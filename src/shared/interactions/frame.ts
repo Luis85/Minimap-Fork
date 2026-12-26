@@ -40,6 +40,8 @@ export interface FrameItem {
   version: number
   title?: string
   sessionId: SessionId
+  /** Der Anbieter der Session, die fragte; für ihren Namen, wenn die Liste der Sessions sie nicht kennt. */
+  principal?: string
   state: InteractionState
   question: FrameQuestion['question']
   /** Der Baustein, den der Rahmen selbst rendert (Kurztyp, Q89); fehlt bei einer Custom-Seite im Gast. */
@@ -77,6 +79,8 @@ export interface FrameItem {
   mainAction?: string
   /** Die Folgeaktion, die der Gast vorschlägt; erst eine Bestätigung im Rahmen sendet sie. */
   proposal?: GuestRequest
+  /** Feldnamen, die der Gast meldete und die nicht erlaubt sind (Ticket 83); ihr Wert kam nicht an. Fehlt ohne. */
+  dropped?: DroppedFields
   /** Ob der Gast dieser Frage gerade in diesem Fenster liegt; fehlt, wenn ihn kein Fenster zeigt. */
   shownHere?: boolean
   /** Ob das Dokument des Gastes fertig geladen ist; fehlt ohne Gast. */
@@ -121,10 +125,17 @@ export interface GuestRequest {
   data: Record<string, string | number | boolean | null>
 }
 
+/** Nicht erlaubte Feldnamen einer eigenen Seite, gekürzt zum Zeigen; `more`, wenn es weitere gab (Ticket 83). */
+export interface DroppedFields {
+  names: string[]
+  more?: true
+}
+
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
 type LocalParts = Pick<
   FrameItem,
   | 'proposal'
+  | 'dropped'
   | 'shownHere'
   | 'guestReady'
   | 'changedAt'
@@ -166,6 +177,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     version: interaction.version,
     ...(interaction.title !== undefined && { title: interaction.title }),
     sessionId: interaction.owner.sessionId,
+    principal: interaction.owner.principal,
     state: interaction.state,
     question: shown.question,
     ...shownPartsOf(shown),
@@ -243,7 +255,8 @@ export function draftOfView(view: CheckpointView | undefined, questionId: string
     const step = view.step === undefined ? {} : { step: view.step }
     return { version, round: { branches: view.branches, skipped, ...step, ...(overview && { overview }) } }
   }
-  const branch = view?.branches.active[questionId]
+  const active = view?.branches.active ?? {}
+  const branch = Object.hasOwn(active, questionId) ? active[questionId] : undefined
   const read = v.safeParse(draftAnswersSchema, branch?.answers)
   if (!read.success || branch?.confirmed) return undefined
   const { version, option, values, recheck } = read.output

@@ -1,3 +1,4 @@
+import type { RunProvider } from '../../shared/agent-api/caller'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { CallRefusal, SessionRefusal } from '../../shared/cli-calls/types'
@@ -21,6 +22,11 @@ export interface TerminalCommand {
    * (`startFilter` in `src/shared/terminal/terminal-output.ts`).
    */
   startMarker: string | null
+  /**
+   * Der Anbieter des Laufs, wenn der Befehl den Server `minimap` mitgibt und das Token je Session aus der Umgebung
+   * liest (Codex, agenten-zugriff/29): Dann bekommt das Terminal eines mit Lauf.
+   */
+  agentRun?: RunProvider
 }
 
 /** Eine im Hintergrund gestartete Session. */
@@ -32,12 +38,18 @@ export interface Backgrounded {
 
 export interface SessionListingOptions {
   includeStopped?: boolean
-  onUnreadable?: (count: number) => void
+  /** Hört die Zahl der nicht lesbaren Einträge, bei mehreren Konten je Konto; ohne `account` gehören sie dem ersten. */
+  onUnreadable?: (count: number, account?: string) => void
   /**
    * Hört jedes Konto, dessen Liste sich nicht lesen ließ, während die übrigen antworteten (mehrere-konten/03). Ohne
    * Zuhörer scheitert dann die ganze Liste, damit niemand eine unvollständige für vollständig hält.
    */
   onUnreadAccount?: (account: string) => void
+  /**
+   * Hört je gescheitertem Konto, woran es lag, auch wenn alle scheiterten (agenten-zugriff/68). Erklärt nur; ob eine
+   * unvollständige Liste gilt, entscheidet `onUnreadAccount`.
+   */
+  onAccountFailure?: (account: string, failure: Failure) => void
 }
 
 /**
@@ -89,11 +101,15 @@ export interface AgentSessions {
   listAgents(options?: SessionListingOptions): Promise<SessionResult<ListedAgent[]>>
   /** `env` ergänzt die Variablen der Plattform um die des Worktrees. */
   startInBackground(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<Backgrounded>>
-  /** `copy`: Die Session lief schon und die CLI hat stattdessen eine Kopie gestartet. */
+  /**
+   * `copy`: Die Session lief schon und die CLI hat stattdessen eine Kopie gestartet. Mit `prompt` arbeitet sie ohne
+   * Nutzer weiter (workflows/84): nur mit ihren gespeicherten Optionen; ein eigenes Zusatzargument startet nichts.
+   */
   resumeInBackground(
     sessionId: SessionId,
     cwd: string,
-    env?: SessionEnv
+    env?: SessionEnv,
+    prompt?: string
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
   /** Der Befehl der PTY zum Anhängen, aus dem Aufruf, den die Route vorbereitet hat (`CliCalls.prepare`, `attachCall`). */
   attach(prepared: PreparedCall): SessionResult<TerminalCommand>

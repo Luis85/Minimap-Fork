@@ -12,13 +12,15 @@
  * Wer etwas darf, sagen die Tokens in der Anfrage, nicht die Tür (`src/main/agent-api/door.ts`).
  */
 import { readFileSync, rmSync } from 'node:fs'
-import { chmod, mkdir, rename, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { doorConnection } from '../../../shared/agent-api/door-connection'
 import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
 import type { AgentDoorClosedReason } from '../../../shared/agent-api/door-state'
 import type { AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
 import { listenForLines, reserveLineAddress } from '../pipe-lines'
+import { renameWithRetry } from '../rename-with-retry'
 import { ownerOnlyPipeAccess, type PipeAccess } from './pipe-access'
 
 interface AgentDoorHostOptions {
@@ -30,27 +32,16 @@ interface AgentDoorHostOptions {
    * nicht. Der Zusammenbau gibt unter Windows `ownerOnlyPipeAccess` (16.4); Tests ohne bleiben bei der Vorgabe.
    */
   access?: PipeAccess
-}
-
-/** Windows weist `rename` ab (EPERM, EBUSY), solange ein anderer die Datei gerade liest; dann kurz erneut. */
-async function renameWithRetry(from: string, to: string): Promise<void> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      await rename(from, to)
-      return
-    } catch (error) {
-      if (attempt >= 5) throw error
-      await new Promise((resolve) => setTimeout(resolve, 20 * attempt))
-    }
-  }
+  /** Dieser Kern kann kein Fenster öffnen; das steht in der Datei, für einen Start der App daneben (`coreWindows`). */
+  windowless?: boolean
 }
 
 /** Schreibt die Datei der Tür neu, über eine Zwischendatei; Ordner 0700, Datei 0600. */
-async function writeDoorFile(file: string, address: string): Promise<boolean> {
+async function writeDoorFile(file: string, content: string): Promise<boolean> {
   try {
     await mkdir(dirname(file), { recursive: true, mode: 0o700 })
     const partial = `${file}.part`
-    await writeFile(partial, JSON.stringify({ address }), { mode: 0o600 })
+    await writeFile(partial, content, { mode: 0o600 })
     await chmod(partial, 0o600)
     await renameWithRetry(partial, file)
     return true
@@ -63,9 +54,9 @@ async function writeDoorFile(file: string, address: string): Promise<boolean> {
  * Löscht die Datei nur, wenn sie noch diese Tür nennt (ein späterer Start hat sie vielleicht neu geschrieben).
  * Synchron: Beim Beenden endet der Prozess gleich danach.
  */
-function removeDoorFile(file: string, address: string): void {
+function removeDoorFile(file: string, content: string): void {
   try {
-    if (readFileSync(file, 'utf8') === JSON.stringify({ address })) rmSync(file, { force: true })
+    if (readFileSync(file, 'utf8') === content) rmSync(file, { force: true })
   } catch {
     // Keine Datei, oder sie ist schon weg.
   }
@@ -76,7 +67,7 @@ export function agentDoorOptions(file: string, system: PlatformId): AgentDoorHos
   return { file, system, ...(system === 'win32' && { access: ownerOnlyPipeAccess() }) }
 }
 
-export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): AgentDoorHost {
+export function agentDoorHost({ file, system, access, windowless }: AgentDoorHostOptions): AgentDoorHost {
   const names = { system, pipeName: 'minimap-agent-api', folderPrefix: 'minimap-door', socketName: 'door.sock' }
   // Die Adresse steht fest, bevor die Tür lauscht (P2-8); `open` lauscht genau dort.
   const at = reserveLineAddress(names)
@@ -97,11 +88,14 @@ export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): A
         at,
         ...(secure && { secure }),
         maxLine: AGENT_DOOR_MAX_LINE,
-        accept: () => ({ receive: answer })
+        // Die Folge sagt `doorConnection`: Nur so erreicht ein `cancel` die Tür, während ein Aufruf noch läuft.
+        ordered: false,
+        accept: () => doorConnection(answer)
       })
       if (!listening) return { reason: unsecured ? 'access-list-failed' : 'listen-failed' }
       const { address, close } = listening
-      if (!(await writeDoorFile(file, address))) {
+      const content = JSON.stringify({ address, ...(windowless && { windows: 'none' }) })
+      if (!(await writeDoorFile(file, content))) {
         close()
         return { reason: 'file-failed' }
       }
@@ -109,7 +103,7 @@ export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): A
         address,
         dispose() {
           close()
-          removeDoorFile(file, address)
+          removeDoorFile(file, content)
         }
       }
     }

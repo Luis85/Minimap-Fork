@@ -52,12 +52,15 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   cliCalls: GLOBAL,
   prompts: GLOBAL,
   inboxTemplates: GLOBAL,
+  /** Gruppen, Archiv und Vorlagen der persönlichen Whiteboards; ihre Pfade gelten ab dem Ordner im Profil. */
+  whiteboardsPersonal: GLOBAL,
   accounts: {
     fate: 'kept',
     because: 'nennt nur Konfigurationsordner der Anbieter; ein Konto entfernt nur der Nutzer (ADR 0037)'
   },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
+  agentSessions: BY_SESSION,
   directAliases: BY_SESSION,
   sessionAccounts: BY_SESSION,
   interactionLinks: BY_SESSION,
@@ -104,6 +107,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   environments: setting(listOf('entries', 'path')),
   workflowTriggers: setting(listOf('entries', 'environment')),
   workflowPolicy: setting(listOf('projects', 'environment')),
+  /** Je Umgebung ihr Pfad als Schlüssel; was unter `personal` steht, gehört keinem Ordner. */
+  whiteboardViews: setting(listOf('project')),
   extensionTools: setting(listOf('grants', 'environment')),
   /** Der Entwicklungsordner einer Erweiterung kann in einer Sandbox liegen. */
   extensionDevelopment: setting([{ at: [], isPath: true }]),
@@ -124,12 +129,15 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   autopilotRuns: trace(),
   autopilotRunCounts: trace(),
   autopilotDecisions: trace(),
+  pullRequestWatch: trace(),
   autopilotQuestions: trace(),
   studioTool: trace([{ at: [], owner: ['environment', 'root'] }]),
+  sessionServerFiles: trace([{ at: [], owner: ['cwd'] }]),
   interactionSessions: trace([{ at: [], owner: ['cwd'] }]),
   workflowRuns: trace(listOf('runs', 'environment')),
   workflowWorkspaces: trace([{ at: ['slots'], owner: ['path'], empties: true }]),
-  interactionComponents: { fate: 'dropped', places: listOf('environments'), because: 'agent-made' }
+  interactionComponents: { fate: 'dropped', places: listOf('environments'), because: 'agent-made' },
+  workflowProposals: { fate: 'dropped', places: listOf('entries', 'environment'), because: 'agent-made' }
 }
 
 /** Eine Datei mit ihrer Zeile. */
@@ -140,11 +148,14 @@ export const APP_ROWS: readonly Row[] = (Object.keys(FOLDER_RULES) as (keyof typ
 ])
 
 /**
- * Erweiterungen von Minimap, die in ihre Daten ohne Zutun des Nutzers schreiben: Sie zählen nicht. Jede andere zählt.
+ * Erweiterungen von Minimap, die in ihre Daten nur ihre eigene Buchführung schreiben: Sie zählen nicht. Jede andere zählt.
  * - `pull-requests`: Stände, Reihenfolge und Abgleich mit GitHub. Ihr Schlüssel ist die Kennung des Projekts, kein
  *   Ordner; auch Befunde des Nutzers darin gehen darum nicht mit der Sandbox.
+ * - `azure-devops`: je Ordner die bestätigte Verbindung, die Zeit des letzten Abrufs und zu welchem Stand der Nutzer von
+ *   Hand geänderte Dateien behalten hat. Ohne den Ordner ist nichts davon etwas wert: Es gilt nur für die Datei der
+ *   Verbindung und die Dateien des Backlogs darin. Was der Nutzer schrieb, steht in diesen Dateien und zählt dort.
  */
-const AUTOMATIC_DATA: ReadonlySet<string> = new Set(['pull-requests'])
+const AUTOMATIC_DATA: ReadonlySet<string> = new Set(['pull-requests', 'azure-devops'])
 
 /** Einstellungen und Daten einer Erweiterung, mit und ohne Hülle. Was darin steht, bestimmt sie. */
 const EXTENSION_PLACES: readonly Place[] = [...TOP, { at: ['data'], loose: true }, { at: ['settings'], loose: true }]

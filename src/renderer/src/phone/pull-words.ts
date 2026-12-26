@@ -1,5 +1,6 @@
 /** Zustände und Zeiten eines Pull Requests als Wörter. */
 import type { PrCheckState, PrView } from '../../../shared/pull-request-view'
+import { prReference } from '../../../shared/pr-platform'
 import type { RemotePull } from '../../../shared/remote/pulls'
 import type { RemoteText } from '../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../shared/i18n/de/pull-requests'
@@ -16,20 +17,38 @@ export function ciOf(checks: PrView['checks']): Ci | undefined {
   return has('passed') && !has('cancelled') && !has('unknown') ? 'passed' : undefined
 }
 
+/** Die Nummer, wie die Plattform sie schreibt; fehlt, solange der PR nur auf dem Rechner liegt. */
+export const pullNumber = ({ number, platform = 'github' }: Pick<RemotePull, 'number' | 'platform'>) =>
+  number === undefined ? undefined : prReference({ kind: platform, number })
+
 interface StateWord {
   text: string
   bad?: true
 }
 
-/** Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
+type Pull = Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers' | 'damage'>
+
+/** Entwurf oder offen. Von einer Akte, die sich nicht lesen ließ, weiß der Rechner es nicht. */
+function publishedWord({ number, draft, damage }: Pull, words: PullRequestsMessages): StateWord[] {
+  if (number !== undefined) return [{ text: draft ? words.draft : words.open }]
+  return damage && damage !== 'unsavable' ? [] : [{ text: words.unpublished }]
+}
+
+function damageWord({ damage }: Pull, { damage: words }: PullRequestsMessages): StateWord[] {
+  if (!damage) return []
+  return [{ text: damage === 'newer-version' ? words.newer.short : words.short, bad: true }]
+}
+
+/** Schaden an der Akte, Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
 export function stateWords(
-  pull: Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers'>,
+  pull: Pull,
   words: PullRequestsMessages,
   { ci, blocked, blockedBy }: RemoteText['pulls']
 ): StateWord[] {
   return [
+    ...damageWord(pull, words),
     ...(pull.stage ? [{ text: words.stages[pull.stage] }] : []),
-    { text: pull.number === undefined ? words.unpublished : pull.draft ? words.draft : words.open },
+    ...publishedWord(pull, words),
     ...(pull.ci ? [{ text: ci[pull.ci], ...(pull.ci === 'failed' && { bad: true as const }) }] : []),
     ...(pull.blocked ? [{ text: pull.blockers.length ? blockedBy(pull.blockers.join(', ')) : blocked }] : [])
   ]

@@ -23,6 +23,7 @@ import { timedSpecs } from './timed-specs.mjs'
 import { listedCases } from './listed-cases.mjs'
 import { compareCases, interventionLines, verdictLines, verdictPasses } from '../../scripts/lib/e2e-expected.mjs'
 import { keepSeededProfile } from '../../scripts/lib/e2e-profile.mjs'
+import { newRunFolder } from '../../scripts/lib/generated-files.mjs'
 import {
   REPEAT_BUDGET_MS,
   planLine,
@@ -149,12 +150,12 @@ const playwrightShard = timedFiles ? undefined : shard
 const firstStageOnly = files !== undefined || affected !== undefined
 
 const artifacts = resolve(import.meta.dirname, '../../artifacts/e2e')
-await mkdir(artifacts, { recursive: true })
 // Ein gemeinsamer Ordner, wenn `parallel.mjs` mehrere Läufe zugleich startet.
-process.env.MINIMAP_E2E_ARTIFACTS ??= await mkdtemp(join(artifacts, 'run-'))
+process.env.MINIMAP_E2E_ARTIFACTS ??= await newRunFolder(artifacts)
 console.log(`E2E-Protokolle: ${process.env.MINIMAP_E2E_ARTIFACTS}`)
 process.env.MINIMAP_E2E_NODE = process.execPath
-delete process.env.ELECTRON_RENDERER_URL
+// Nicht `delete`: electron-vite deklariert die Variable `readonly` (über fixtures/serve-cli-entry.mjs in dieser Prüfung).
+Reflect.deleteProperty(process.env, 'ELECTRON_RENDERER_URL')
 // Die Tests prüfen deutsche Texte: Die Sprache des Rechners darf nicht mitspielen.
 process.env.MINIMAP_LANGUAGE = 'de'
 
@@ -254,6 +255,8 @@ async function playwrightPass(stage, prepare, pass, conclude) {
     MINIMAP_E2E_MISMATCHES: mismatches,
     MINIMAP_E2E_INTERVENTIONS: interventions,
     MINIMAP_E2E_STAGE: stage,
+    // Schon beim Listen: Dieselben Fälle wie danach unter xvfb-run (`canOpenWindows` in support/serve-terminal.mjs).
+    ...(display ? { MINIMAP_E2E_VIRTUAL_DISPLAY: '1' } : {}),
     // Je Stufe und Teil ein eigener Ordner für Playwright (`outputDir` in playwright.config.mjs).
     MINIMAP_E2E_OUTPUT: join(logs, pass.output),
     MINIMAP_E2E_ARTIFACTS: logs,

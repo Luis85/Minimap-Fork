@@ -51,7 +51,9 @@ import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
+import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
+import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { tabs } from './tabs'
@@ -124,6 +126,8 @@ const coreDe = {
   agentAccess,
   clientTokens,
   agentCli,
+  agentReasons,
+  agentCatalog,
   costs,
   tabs,
   whiteboard,

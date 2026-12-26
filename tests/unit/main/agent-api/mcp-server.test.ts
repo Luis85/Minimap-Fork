@@ -14,7 +14,9 @@ import type { McpListening } from '@src/main/ports/mcp-endpoint'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
-import { codex, EXAMPLE_OPERATIONS, U } from '@tests/support/agent-api-example'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { codex, echo, EXAMPLE_OPERATIONS, FIXED_TOOLS, follow, U } from '@tests/support/agent-api-example'
+import { deferred } from '@tests/support/deferred'
 
 const opened: McpListening[] = []
 const clients: Client[] = []
@@ -39,8 +41,21 @@ const gate = createAgentApiGate({
   access: { check: () => verdict }
 })
 
-async function connected(callerOf: CallerOf = () => codex): Promise<Client> {
-  const server = minimapMcpServer({ operations: EXAMPLE_OPERATIONS, gate, callerOf })
+/** Ein Katalog mit einem Aufruf und einem Strom. */
+const withStream = createAgentApiGate({
+  operations: [echo, follow] as const,
+  handlers: {
+    'demo.echo': { scope: callerScope, run: async () => ({ ok: true, value: { said: '' } }) },
+    'demo.follow': { scope: callerScope, open: async () => counterStream() }
+  },
+  access: { check: () => verdict }
+})
+
+async function connected(
+  callerOf: CallerOf = () => codex,
+  at: Parameters<typeof minimapMcpServer>[0]['gate'] = gate
+): Promise<Client> {
+  const server = minimapMcpServer({ gate: at, callerOf })
   const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'minimap', handler: server }) })
   if ('reason' in bound) throw new Error(`Binden scheiterte: ${bound.reason}`)
   opened.push(bound)
@@ -54,10 +69,10 @@ async function connected(callerOf: CallerOf = () => codex): Promise<Client> {
   return client
 }
 
-const refused = (reason: string) => ({
+const refused = (reason: string, detail?: object) => ({
   isError: true,
-  structuredContent: { apiVersion: AGENT_API_VERSION, ok: false, reason },
-  content: [{ type: 'text', text: `refused: ${reason}` }]
+  structuredContent: { apiVersion: AGENT_API_VERSION, ok: false, reason, ...(detail && { detail }) },
+  content: [{ type: 'text', text: `refused: ${reason}${detail ? ` ${JSON.stringify(detail)}` : ''}` }]
 })
 
 describe('Server minimap über HTTP (agenten-zugriff/14)', () => {
@@ -65,12 +80,19 @@ describe('Server minimap über HTTP (agenten-zugriff/14)', () => {
     const client = await connected()
     expect(client.getServerVersion()).toMatchObject({ name: 'minimap', version: AGENT_API_VERSION })
     const { tools } = await client.listTools()
-    expect(tools.map((tool) => tool.name)).toEqual(['demo_echo', 'demo_peek'])
+    expect(tools.map((tool) => tool.name)).toEqual(['demo_echo', 'demo_peek', ...FIXED_TOOLS])
     expect(tools[0]).toMatchObject({
       inputSchema: { type: 'object', required: ['text'] },
       outputSchema: { type: 'object' },
       annotations: { readOnlyHint: true, openWorldHint: false }
     })
+  })
+
+  it('bietet einen Strom nicht als Werkzeug an, obwohl das Tor ihn nennt (agenten-zugriff/38)', async () => {
+    const client = await connected(undefined, withStream)
+    expect(withStream.available(codex).map(({ id }) => id)).toEqual(['demo.echo', 'demo.follow'])
+    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo', ...FIXED_TOOLS])
+    expect(await client.callTool({ name: 'demo_follow', arguments: {} })).toEqual(refused('unknown-operation'))
   })
 
   it('Wert in structuredContent mit Fassung, daneben die Textfassung', async () => {
@@ -90,8 +112,28 @@ describe('Server minimap über HTTP (agenten-zugriff/14)', () => {
     verdict = { reason: 'access-pending', askable: false }
     const client = await connected()
     expect(await client.callTool({ name: 'demo_peek', arguments: {} })).toEqual(refused('access-pending'))
-    expect(await client.callTool({ name: 'demo_echo', arguments: { text: 1 } })).toEqual(refused('invalid-input'))
+    expect(await client.callTool({ name: 'demo_echo', arguments: { text: 1 } })).toEqual(
+      refused('invalid-input', { path: '/text', rule: 'wrong_type' })
+    )
     expect(await client.callTool({ name: 'demo.echo', arguments: {} })).toEqual(refused('unknown-operation'))
+  })
+
+  it('bricht der Client den Aufruf ab, bricht das Signal am Tor ab (agenten-zugriff/30)', async () => {
+    const began = deferred<AbortSignal | undefined>()
+    const client = await connected(undefined, {
+      ...gate,
+      answer: ({ signal }) => {
+        began.resolve(signal)
+        return new Promise(() => {})
+      }
+    })
+    const leaving = new AbortController()
+    const call = client.callTool({ name: 'demo_echo', arguments: { text: 'x' } }, undefined, { signal: leaving.signal })
+    const signal = await began.promise
+    expect(signal?.aborted).toBe(false)
+    leaving.abort()
+    await expect(call).rejects.toThrow()
+    await expect.poll(() => signal?.aborted).toBe(true)
   })
 
   it('ohne erkannten Aufrufer antwortet jeder Aufruf no-caller', async () => {
@@ -113,6 +155,8 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     const asked: string[] = []
     const server = agentApiStdioServer({
       operations: EXAMPLE_OPERATIONS,
+      // Ohne Antwort der App gilt der ganze Katalog.
+      list: { ask: async () => ({ reason: 'app-not-running' }), ended: AbortSignal.abort() },
       answer: async (operation, input) => {
         asked.push(operation)
         return gate.answer({ operation, caller: codex, input })
@@ -124,7 +168,11 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     await client.connect(clientSide)
     clients.push(client)
     verdict = { ok: true, level: 'see' }
-    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(['demo_echo', 'demo_peek'])
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual([
+      'demo_echo',
+      'demo_peek',
+      ...FIXED_TOOLS
+    ])
     expect(await client.callTool({ name: 'demo_echo', arguments: { text: 'a' } })).toMatchObject({
       structuredContent: { apiVersion: AGENT_API_VERSION, ok: true, result: { said: 'a' } }
     })
@@ -132,5 +180,22 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     const big = { text: 'x', times: MCP_REPLY_MAX_BYTES }
     expect(await client.callTool({ name: 'demo_echo', arguments: big })).toEqual(refused('reply-too-large'))
     expect(asked).toEqual(['demo.echo', '', 'demo.echo'])
+  })
+
+  it('bietet einen Strom nicht an, auch wenn die App ihn in ihrer Liste nennt (agenten-zugriff/38)', async () => {
+    const asked: string[] = []
+    const server = agentApiStdioServer({
+      operations: withStream.operations,
+      list: { ask: async () => ['demo.echo', 'demo.follow'], ended: AbortSignal.abort() },
+      answer: async (operation) => (asked.push(operation), { reason: 'unknown-operation' })
+    })
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
+    await server.connect(serverSide)
+    const client = new Client({ name: 'test', version: '1.0.0' })
+    await client.connect(clientSide)
+    clients.push(client)
+    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo', ...FIXED_TOOLS])
+    expect(await client.callTool({ name: 'demo_follow', arguments: {} })).toEqual(refused('unknown-operation'))
+    expect(asked).toEqual([''])
   })
 })

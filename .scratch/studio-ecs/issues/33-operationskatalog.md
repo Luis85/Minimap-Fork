@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 33: Gemeinsamer Operationskatalog für ECS
 
 **What to build:** Den Katalog nach PR #280 um registrierte Typen, Modellabfrage, Revisionsänderung und isolierte Simulation ergänzen. Fachmodule melden spätere Operationen wie Einträge in 38 und Pakete in 43 am selben Vertrag an.
@@ -16,12 +20,15 @@ Die Definitionen in den Katalog aus #280 eintragen. Zu jeder Operation Eingabe, 
 
 ## Abnahmekriterien
 
-- [ ] Jede Operation hat versionierte Schemas für Ein- und Ausgabe, feste Fehlergründe, Seiteneffekte, Rechte und Verhalten ohne Fenster. Ein fehlender Handler fällt beim Bau auf.
+- [x] Jede Operation hat versionierte Schemas für Ein- und Ausgabe, feste Fehlergründe, Seiteneffekte, Rechte und Verhalten ohne Fenster. Ein fehlender Handler fällt beim Bau auf.
   - Prüfung: critical · Das Fehlen eines Handlers lässt die Vollständigkeitsprüfung scheitern · manual
-- [ ] Eine Anfrage ohne Berechtigung gibt keine privaten Metadaten preis. Doppelte Aufträge und veraltete Revisionen erzeugen keine zweite Wirkung.
+  - Beleg: test · tests/unit/main/agent-api/ecs/ecs-handlers.test.ts, „Vollständigkeit“, und tests/unit/shared/agent-api/ecs-catalog.test.ts; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Eine Anfrage ohne Berechtigung gibt keine privaten Metadaten preis. Doppelte Aufträge und veraltete Revisionen erzeugen keine zweite Wirkung.
   - Prüfung: critical · Beide Wiederholungen zusammen ergeben eine Wirkung · manual
-- [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
+  - Beleg: test · tests/unit/main/agent-api/ecs/ecs-handlers.test.ts, „derselbe Auftrag zweimal … hat eine Wirkung“, „ohne Stufe derselbe Grund“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
   - Prüfung: review · Generierte Vollständigkeitsprüfung und Vertragstests mit unbekannter Operation und fehlendem Fenster · manual
+  - Beleg: commit · docs/howto/ecs-cli-mcp.md, „Prüfweg“ mit Grenzen; CI-Lauf 51837270091 grün · 4576046ce
 
 ## Comments
 
@@ -30,3 +37,7 @@ Die Definitionen in den Katalog aus #280 eintragen. Zu jeder Operation Eingabe, 
 [Linux 2/3 auf 9b8fd71d7](https://github.com/MichaelKayos/Minimap/actions/runs/51118203311/job/157858813861) · tool-gateway.test.ts erwartete 15 statt 21 Werkzeuge. Die Vertragsprobe enthält jetzt die sechs neuen Namen.
 
 21.12.2026 · Übergabe an den Autopilot. Katalog und Zugriffsprüfung aus #280 abwarten.
+
+25.12.2026 · Vier Operationen im Katalog der Agenten-API, gebaut auf dem Stand ohne PR #351. [Verträge, Prüfweg und Grenzen](../../../docs/howto/ecs-cli-mcp.md#im-katalog-der-agenten-api). Abweichungen: `ecs.edit` schreibt im Katalog das Produktmodell und verlangt „Steuern“; das öffentliche `minimap ecs edit` gibt weiter nur eine Kopie zurück, bis 35 die CLI umstellt. `AGENT_API_VERSION` ist noch nicht erhöht, das geschieht beim Zusammenführen. Nachtrag vom 25.12.2026: Commit 1c96c3755 hat sie erhöht (damals 1.2), seit dem Zusammenführen mit #351 (84c76d0be) steht sie auf 1.6.
+
+- 2026-12-26, Haken nach dem Schnitt M1 (`4576046ce`, Paket „frei“, CI-Lauf 51837270091 grün). Alle Kriterien belegt.

@@ -1,7 +1,11 @@
 /**
  * Zeilen über eine lokale Pipe mit `node:net`, gemeinsam für die Pipe des Studios (`studio-tool/host.ts`) und die
  * lokale Tür der Agenten-API (`agent-api-door/host.ts`). Je Zeile eine JSON-Nachricht, je Antwort eine Zeile zurück,
- * in der Reihenfolge der Anfragen oder, mit `ordered: false`, sobald sie da ist.
+ * in der Reihenfolge der Anfragen oder, mit `ordered: false`, sobald sie da ist. Liefert die Gegenseite mehrere
+ * Antworten (`AsyncIterable`, ein Strom der Tür, agenten-zugriff/38), zieht die Pipe die nächste erst, wenn der Socket
+ * wieder Platz hat, und schreibt sie erst dann: Wer langsam liest, bremst seinen Strom, statt den Speicher der App zu
+ * füllen. Viele Ströme einer Verbindung teilen sich den Platz der Reihe nach. Endet ein Strom, während seine Zeile auf
+ * Platz wartet, fällt sie weg (`holds`).
  *
  * - **Windows:** eine benannte Pipe `\\.\pipe\<name>-<uuid>`, je Öffnen ein neuer zufälliger Name. Es gilt die
  *   Zugriffsliste, die Windows vorgibt (Lesen für Everyone), außer `secure` setzt eine eigene (die lokale Tür,
@@ -16,8 +20,12 @@ import { chmod, mkdir, rm } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { holds, isAsyncIterable } from '../../shared/util/async-iterable'
 
-/** Die Gegenseite einer Verbindung: beantwortet jede Nachricht (`undefined`, wenn die Zeile kein JSON war). */
+/**
+ * Die Gegenseite einer Verbindung: beantwortet jede Nachricht (`undefined`, wenn die Zeile kein JSON war); ergibt sie
+ * `undefined`, geht keine Zeile zurück, bei einem `AsyncIterable` je Element eine.
+ */
 interface PipeLinePeer {
   receive(message: unknown): unknown
   closed?(): void
@@ -63,6 +71,43 @@ interface ServeOptions {
   ready: Promise<boolean>
 }
 
+/** Schreibt die Elemente eines Stroms, jedes als Zeile; endet die Verbindung, bekommt er sein `return`. */
+function streamWriter(socket: Socket): (lines: AsyncIterable<unknown>) => Promise<void> {
+  // Ein Warten für alle Ströme der Verbindung, sonst sammelte der Socket je Strom eigene Zuhörer.
+  let room: Promise<void> | undefined
+  const drained = (): Promise<void> =>
+    (room ??= new Promise<void>((resolve) => {
+      const done = () => {
+        socket.off('drain', done)
+        socket.off('close', done)
+        room = undefined
+        resolve()
+      }
+      socket.on('drain', done)
+      socket.on('close', done)
+    }))
+  const isFull = (): boolean => !socket.destroyed && socket.writableNeedDrain
+  return async (lines) => {
+    const iterator = lines[Symbol.asyncIterator]()
+    try {
+      for (;;) {
+        while (isFull()) await drained()
+        if (socket.destroyed) return
+        const next = await iterator.next()
+        if (next.done) return
+        // Während er auf das Element wartete, schrieben vielleicht andere Ströme der Verbindung (STROM-4). Zwischen
+        // der letzten Frage und dem Schreiben darf kein `await` stehen, sonst nehmen alle denselben Platz.
+        while (isFull()) await drained()
+        if (socket.destroyed) return
+        // Endete der Zugriff in dieser Zeit, geht die gehaltene Zeile nicht mehr hinaus, nur noch das Ende (STROM-5).
+        if (holds(lines)) socket.write(`${JSON.stringify(next.value)}\n`)
+      }
+    } finally {
+      await iterator.return?.()
+    }
+  }
+}
+
 /**
  * Liest Zeilen einer Verbindung, gibt sie an `peer` und schreibt jede Antwort als Zeile zurück: `ordered`
  * nacheinander in der Reihenfolge der Anfragen, sonst nebeneinander, sobald sie da ist.
@@ -74,6 +119,7 @@ function serve(socket: Socket, peer: PipeLinePeer, { maxLine, ordered, ready }: 
     if (!secured) socket.destroy()
   })
   let queue = gate
+  const writeAll = streamWriter(socket)
   socket.setEncoding('utf8')
   socket.on('error', () => {})
   socket.on('close', () => peer.closed?.())
@@ -89,7 +135,8 @@ function serve(socket: Socket, peer: PipeLinePeer, { maxLine, ordered, ready }: 
       const answered = (ordered ? queue : gate)
         .then(() => (socket.destroyed ? undefined : peer.receive(message)))
         .then((reply) => {
-          if (!socket.destroyed) socket.write(`${JSON.stringify(reply)}\n`)
+          if (isAsyncIterable(reply)) return writeAll(reply)
+          if (!socket.destroyed && reply !== undefined) socket.write(`${JSON.stringify(reply)}\n`)
         })
         .catch(() => {
           socket.destroy()

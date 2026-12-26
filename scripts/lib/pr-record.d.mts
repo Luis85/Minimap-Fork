@@ -35,9 +35,18 @@ export interface Blocker {
 }
 
 export interface ParsedRecord {
+  /** Die Fassung in der Datei; `meta` trägt immer Fassung 3. */
+  version: 1 | 2 | 3
   meta: PrMeta
   description: string
   sections: string
+}
+
+/** Eine Akte, die kein Skript schreibt: Grund, die Felder des Kopfs, soweit lesbar, und sein Fehler. */
+export interface LockedRecord {
+  reason: string
+  head?: Record<string, unknown>
+  error?: Error
 }
 
 export interface UpdateOptions {
@@ -84,7 +93,10 @@ export declare function updateMeta(
   pr: Record<string, unknown> | null,
   options: UpdateOptions
 ): PrMeta
-export declare function parseRecord(text: string): ParsedRecord | null
+export declare function isLossy(text: string): boolean
+export declare function newerVersion(text: string): number | null
+export declare function readRecord(text: string): ParsedRecord | LockedRecord
+export declare function parseRecordFile(text: string): ParsedRecord | null
 export declare function addLine(sections: string, section: string, line: string): string
 export declare function mirrorOf(
   comments: { author?: { login?: string }; body?: string; createdAt?: string; url?: string }[] | undefined

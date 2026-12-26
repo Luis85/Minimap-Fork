@@ -6,7 +6,8 @@ import { useWorkflowsStore } from '../stores/workflows'
 import { useEditingStore } from '../stores/editing'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useDialogsStore } from '../stores/dialogs'
-import { libraryError, libraryTemplates, workflowFile, type LibraryAction } from '../workflows/library'
+import { libraryError, libraryTemplates, type LibraryAction } from '../workflows/library'
+import { workflowFile } from '../../../shared/workflows/autopilots/library'
 import type { WorkflowDocument, LibraryProblem } from '../../../shared/contract/workflows'
 
 function useWorkflowLeave() {
@@ -15,18 +16,19 @@ function useWorkflowLeave() {
   const dialogs = useDialogsStore()
   const store = useWorkflowsStore()
   const t = useMessages()
+  const protects = () => store.dirty || store.busy
   function ask() {
     if (!store.dirty) return Promise.resolve(!store.busy)
     const l = t.value.workflows.library
     return dialogs.confirm({ title: l.leave, body: store.draft?.name, action: l.discard, destructive: true })
   }
-  onScopeDispose(editing.addLeaveCheck(ask))
+  onScopeDispose(editing.addLeaveCheck(ask, protects))
   onScopeDispose(
     guards.guardPage((next) => {
-      if (!store.dirty && !store.busy) return
+      if (!protects()) return
       if (next.kind === 'workflows' && next.definition === store.base?.file) return
       return ask()
-    })
+    }, protects)
   )
 }
 

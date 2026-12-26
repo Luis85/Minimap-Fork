@@ -62,6 +62,10 @@ export const remote = {
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
+  /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
+  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
+  'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
+  'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
   unbuilt: 'Die Handyseite fehlt in dieser Installation. Bitte Minimap neu installieren.',
   loadingHelp: 'Die Seite lädt endlos?',
   firewall:
@@ -79,7 +83,8 @@ export const remote = {
   inputRefused: {
     busy: 'Gerade belegt.',
     closed: 'Projekt nicht geöffnet.',
-    unsuited: 'Das nimmt die Session gerade nicht an.'
+    unsuited: 'Das nimmt die Session gerade nicht an.',
+    command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.'
   },
   recent: 'Letzte Nachrichten · lange Texte gekürzt',
   you: 'Du',
@@ -169,7 +174,7 @@ export const remote = {
     empty: 'Keine Pull Requests in den offenen Projekten',
     unread: 'Pull Requests nicht lesbar',
     gone: 'Dieser Pull Request ist nicht mehr verfügbar.',
-    neverSynced: 'Noch nicht mit GitHub abgeglichen',
+    neverSynced: 'Noch nicht abgeglichen',
     ci: { passed: 'CI grün', failed: 'CI rot', pending: 'CI läuft' },
     blocked: 'Blockiert',
     blockedBy: (refs: string): string => `Blockiert durch ${refs}`,
@@ -196,18 +201,18 @@ export const remote = {
     noChecks: 'Keine Prüfungen',
     noComments: 'Keine Kommentare',
     noDiff: 'Kein Diff verfügbar',
-    noGithub: 'Kein Stand von GitHub',
+    notRead: 'Kein Stand der Plattform',
     /** Warum Angaben fehlen (`PrView.problem`). */
     problem: {
-      offline: 'GitHub nicht erreichbar',
-      'signed-out': 'Nicht bei GitHub angemeldet',
+      offline: 'Plattform nicht erreichbar',
+      'signed-out': 'Nicht angemeldet',
       unavailable: 'Nicht verfügbar',
       stale: 'Stand veraltet',
-      differs: 'Auf GitHub steht ein anderer Stand',
+      differs: 'Auf der Plattform steht ein anderer Stand',
       missing: 'Branch auf dem Rechner nicht gefunden',
       conflict: 'Angaben auf dem Rechner widersprechen sich',
       busy: 'Eine andere Aktion läuft',
-      unsupported: 'Kein GitHub-Repository'
+      unsupported: 'Repository nicht unterstützt'
     }
   }
 }

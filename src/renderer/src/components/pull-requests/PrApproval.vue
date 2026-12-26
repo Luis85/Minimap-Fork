@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import PrReviewSummary from './PrReviewSummary.vue'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { passed } from '../../../../shared/pr-checks'
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { PullRequest, PrInspection } from '../../../../shared/pull-requests'
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const busy = computed(() => store.saving || store.loading)
@@ -16,8 +19,9 @@ const unavailable = computed(
     busy.value ||
     props.pr.notes.some((n) => !n.resolved) ||
     props.inspection.dirty ||
+    !!props.inspection.diffMissing ||
     !!props.inspection.incomplete ||
-    (props.pr.github !== null && !props.inspection.checksPassed) ||
+    (props.pr.platform !== null && !props.inspection.checksPassed) ||
     !!props.pr.blockers.length ||
     !passed(props.inspection.workflows ?? [])
 )
@@ -29,8 +33,9 @@ const unavailable = computed(
     v-if="!approved"
     class="button primary"
     :disabled="unavailable"
-    @click="store.change({ kind: 'approve', id: pr.id, head: inspection.head, base: inspection.base })"
+    @click="change({ kind: 'approve', id: pr.id, head: inspection.head, base: inspection.base })"
   >
     {{ m.approve }}
   </button>
+  <PrProblem :reason="problem" />
 </template>

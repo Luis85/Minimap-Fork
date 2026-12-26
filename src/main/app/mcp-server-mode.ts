@@ -1,7 +1,7 @@
 /**
  * Die App als MCP-Prozess (Spec-Review P1-9): Mit `--minimap-mcp-server=<art>` (`src/shared/mcp/server-switch.ts`)
- * betreibt das Programm der App nur den stdio-Server „studio“, „extensions“, „interactions“, „work-contexts“ oder
- * „folder“, wie `claude` ihn aus `--mcp-config` startet (Codex aus dem `config` des Threads). Kein Zusammenbau, kein Fenster, kein Tray, keine Sperre der einzigen
+ * betreibt das Programm der App nur den stdio-Server „studio“, „extensions“, „minimap“, „work-contexts“ oder „folder“,
+ * wie `claude` ihn aus `--mcp-config` startet (Codex aus dem `config` des Threads). Kein Zusammenbau, kein Fenster, kein Tray, keine Sperre der einzigen
  * Instanz; der Server spricht wie vorher über die Pipe mit dem laufenden Kern. Das Ende der Eingabe beendet den Prozess (`hostShell.exit` im Einstieg).
  */
 import { app } from 'electron'

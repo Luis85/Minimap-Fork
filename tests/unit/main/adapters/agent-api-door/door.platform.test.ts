@@ -7,9 +7,9 @@ import { connect } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { agentDoorClient, defaultDoorFile, doorAddressOf } from '@src/main/adapters/agent-api-door/client'
+import { agentDoorClient, defaultDoorFile, coreWindows, doorAddressOf } from '@src/main/adapters/agent-api-door/client'
 import { agentDoorHost } from '@src/main/adapters/agent-api-door/host'
-import type { AgentDoorListener } from '@src/main/ports/agent-api-door'
+import type { AgentDoorAnswer, AgentDoorListener } from '@src/main/ports/agent-api-door'
 import { agentDoorConformance } from '@tests/agent-door/conformance'
 import type { PlatformId } from '@src/main/ports/host-platform'
 
@@ -33,7 +33,7 @@ agentDoorConformance('agentDoorHost', () => ({
   client: agentDoorClient({ file: doorFile() })
 }))
 
-async function openDoor(answer: (frame: unknown) => Promise<object>) {
+async function openDoor(answer: AgentDoorAnswer) {
   const listener = await agentDoorHost({ file: doorFile(), system: platform.id }).open(answer)
   if ('reason' in listener) throw new Error('Tür nicht offen')
   listeners.push(listener)
@@ -66,6 +66,23 @@ describe('agentDoorHost', () => {
     expect(await doorAddressOf(doorFile())).toBeUndefined()
   })
 
+  it('die Datei sagt, ob der Kern Fenster öffnen kann (agenten-zugriff/33)', async () => {
+    expect(coreWindows(doorFile(), () => true)).toBeUndefined()
+    const listener = await openDoor(async () => ({}))
+    expect(coreWindows(doorFile(), () => true)).toBe('any')
+    listener.dispose()
+    const blind = await agentDoorHost({ file: doorFile(), system: platform.id, windowless: true }).open(
+      async () => ({})
+    )
+    if ('reason' in blind) throw new Error('Tür nicht offen')
+    expect(coreWindows(doorFile(), () => true)).toBe('none')
+    expect(await doorAddressOf(doorFile())).toBe(blind.address)
+    // Nach einem Absturz liegt die Datei noch da, aber an der Adresse lauscht niemand (KERN33-10).
+    expect(coreWindows(doorFile(), (address) => address !== blind.address)).toBeUndefined()
+    blind.dispose()
+    expect(coreWindows(doorFile(), () => true)).toBeUndefined()
+  })
+
   it('nennt die Adresse schon vor dem Öffnen und lauscht dann genau dort (P2-8)', async () => {
     const host = agentDoorHost({ file: doorFile(), system: platform.id })
     const early = host.address
@@ -93,6 +110,23 @@ describe('agentDoorHost', () => {
     })
     const replies = await rawLines(listener.address, '{"wait":30,"n":1}\n{"n":2}\n', 2)
     expect(replies.map((line) => JSON.parse(line))).toEqual([{ echo: { wait: 30, n: 1 } }, { echo: { n: 2 } }])
+  })
+
+  it('mit id nebeneinander auf einer Verbindung, und cancel kommt an, während der Aufruf läuft (agenten-zugriff/30)', async () => {
+    const listener = await openDoor(async (frame, signal) => {
+      const { wait } = frame as { wait?: true }
+      if (wait) await new Promise((done) => signal.addEventListener('abort', done, { once: true }))
+      return { aborted: signal.aborted }
+    })
+    const replies = await rawLines(listener.address, '{"id":1,"wait":true}\n{"id":2}\n{"cancel":1}\n', 2)
+    expect(
+      replies
+        .map((line) => JSON.parse(line) as object)
+        .toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    ).toEqual([
+      { aborted: false, id: 2 },
+      { aborted: true, id: 1 }
+    ])
   })
 
   it('gibt eine Zeile, die kein JSON ist, als undefined an die Tür', async () => {
@@ -144,6 +178,16 @@ describe('agentDoorClient', () => {
     const listener = await openDoor(() => new Promise(() => {}))
     const client = agentDoorClient({ address: listener.address, answerWithinMs: 50 })
     expect(await client.ask({})).toEqual({ reason: 'no-answer' })
+  })
+
+  it('wartet über die längste Wartezeit der Operation hinaus (agenten-zugriff/30)', async () => {
+    const listener = await openDoor(async () => {
+      await new Promise((done) => setTimeout(done, 400))
+      return { waited: true }
+    })
+    const client = agentDoorClient({ address: listener.address, answerWithinMs: 100 })
+    expect(await client.ask({})).toEqual({ reason: 'no-answer' })
+    expect(await client.ask({}, { longestWaitMs: 5_000 })).toEqual({ reply: { waited: true } })
   })
 
   it('lässt sich die Datei der Tür nicht schreiben, bleibt sie mit file-failed zu', async () => {

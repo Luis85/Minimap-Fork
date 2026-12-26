@@ -9,6 +9,7 @@ import { createRunMonitor, type WorkflowExecutor } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 const box = { x: 1, y: 1, width: 20, height: 30 }
 const version = { id: 'def', version: '1' }
@@ -61,6 +62,7 @@ it('ein Lauf über Warten bis zum Ende meldet Aufgaben und Übergänge in der Fo
     data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
     library: {
+      list: emptyListing,
       version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })
     },
     authority: () => ({ allowed: true, level: 'full', connected: true }),
@@ -99,6 +101,7 @@ it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unkla
       data: jsonWorkflows(data),
       environment: absolutePath('/a'),
       library: {
+        list: emptyListing,
         version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })
       },
       authority: () => ({ allowed: true, level: 'full', connected: true }),
@@ -122,3 +125,54 @@ it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unkla
   open(third, async () => ({ value: { kind: 'complete' } }))
   expect(third.names()).toEqual([])
 })
+
+it.each([undefined, 'three'])(
+  'hält im Journal fest, warum ein Schritt scheiterte; der Fehlerpfad gilt weiter: %s (REL-36, REL-39)',
+  async (onError) => {
+    const events = recordingEvents()
+    const failing = {
+      ...definition,
+      nodes: definition.nodes
+        .filter(({ id }) => id !== 'a')
+        .map((node) =>
+          node.id === 'b' ? { ...node, settings: { ...node.settings, ...(onError && { onError }) } } : node
+        ),
+      flows: [{ id: 'one', sourceId: 's', targetId: 'b' }, definition.flows[2]!]
+    }
+    const open = () =>
+      createRunMonitor({
+        claimTicket: freeTickets,
+        data: jsonWorkflows(createAppData((name) => join(folder, name))),
+        environment: absolutePath('/a'),
+        library: {
+          list: emptyListing,
+          version: async () => ({
+            file: 'snapshot',
+            definition: failing,
+            revision: 'one',
+            metadata: { targetNamespace: 'test' }
+          })
+        },
+        authority: () => ({ allowed: true, level: 'full', connected: true }),
+        executors: [
+          {
+            available: () => true,
+            execute: async () => ({ value: { kind: 'fail', blockedBy: 'unsupported-session' } })
+          }
+        ],
+        changed: vi.fn(),
+        events
+      })
+    const monitor = open()
+    const { plan } = value(await monitor.preview(version))
+    value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    const outcome = onError ? 'completed' : 'failed'
+    await vi.waitFor(() => expect(events.names().at(-1)).toBe('workflow.run-ended'))
+    // Ein neuer Monitor liest den gespeicherten Lauf wieder, mit dem Grund.
+    expect(value(open().list()).items[0]?.run.checkpoints.at(-1)).toMatchObject({
+      kind: 'fail',
+      blockedBy: 'unsupported-session',
+      state: { status: outcome }
+    })
+  }
+)

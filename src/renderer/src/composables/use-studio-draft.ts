@@ -37,13 +37,18 @@ export function createDraftPersistence(
 ) {
   const unsaved = ref(false)
   let generation = 0
+  /** So viele Sicherungen sind unterwegs. */
+  let saving = 0
   let removing: Promise<boolean> | undefined
 
   async function persist(): Promise<boolean> {
     const current = ++generation
     if (removing) await removing
     if (current !== generation) return false
-    const saved = await save(draft.value).catch(() => false)
+    saving++
+    const saved = await save(draft.value)
+      .catch(() => false)
+      .finally(() => saving--)
     if (current === generation) unsaved.value = !saved && !!draft.value
     return saved && current === generation
   }
@@ -88,16 +93,20 @@ export function createDraftPersistence(
    * eine Zustimmung, auch während andere Fenster oder Shells noch fragen. */
   function followDraft(inStudio: () => boolean) {
     let revoke: (() => void) | undefined
+    const protects = () => !!draft.value && inStudio()
     return [
-      useEditingStore().addLeaveCheck(async (invalidate, acknowledge) => {
-        revoke = undefined
-        if (draft.value) {
-          acknowledge()
-          if (!(await protectDraft(true))) return false
-        }
-        revoke = invalidate
-        return true
-      }),
+      useEditingStore().addLeaveCheck(
+        async (invalidate, acknowledge) => {
+          revoke = undefined
+          if (draft.value) {
+            acknowledge()
+            if (!(await protectDraft(true))) return false
+          }
+          revoke = invalidate
+          return true
+        },
+        () => unsaved.value || saving > 0
+      ),
       watch(
         draft,
         () => {
@@ -106,8 +115,9 @@ export function createDraftPersistence(
         },
         { flush: 'sync' }
       ),
-      useLeaveGuardsStore().guardPage((next) =>
-        draft.value && inStudio() && next.kind !== STUDIO_PAGE ? protectDraft() : undefined
+      useLeaveGuardsStore().guardPage(
+        (next) => (protects() && next.kind !== STUDIO_PAGE ? protectDraft() : undefined),
+        protects
       )
     ]
   }

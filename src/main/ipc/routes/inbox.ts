@@ -69,16 +69,62 @@ export function routeInbox(
   const deferrals = new WindowPart<ReturnType<InboxReadModel['reminders']['watch']>>()
   const failures = new WindowPart<ReturnType<AutopilotQuestions['failures']['watch']>>()
   const subscriptions = new WindowPart<ReturnType<InboxReadModel['subscribe']>>()
-  const deliverySubscriptions = new WindowPart<Disposable>()
+  /** Je Fenster das Abo der Zustellung, mit dem Ordner des Fensters und seinem Stamm von damals. */
+  const deliverySubscriptions = new WindowPart<Disposable & { context: AbsolutePath | undefined; root: AbsolutePath }>()
+  /** Je Fenster das Abo der Zustellung, das noch auf seinen Stamm wartet, etwa während eines Commits (AGENT-35). */
+  const awaitedDeliveries = new WindowPart<Disposable>()
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }
 
   async function followDelivery(sender: Connection) {
     const root = await rootOf(sender)
-    if (!root || !delivery) return undefined
-    deliverySubscriptions.of(scopeOf(sender), () =>
-      delivery.subscribe(root, (snapshot) => publish(sender, inbox.deliveriesChanged, snapshot))
-    )
+    if (!delivery) return undefined
+    if (!root) return void awaitDelivery(sender, delivery)
+    subscribeDelivery(sender, delivery, root)
     return root
+  }
+
+  function subscribeDelivery(sender: Connection, delivery: InboxDelivery, root: AbsolutePath) {
+    deliverySubscriptions.of(scopeOf(sender), () => {
+      const entry = delivery.subscribe(root, (snapshot) => publish(sender, inbox.deliveriesChanged, snapshot))
+      return { dispose: () => entry.dispose(), context: registry.environmentOf(sender)?.path, root }
+    })
+  }
+
+  /**
+   * Der Stamm für einen Stopp: Er gilt ab dem Klick, darum genügt der Ordner, den dieses Fenster schon verfolgt. Die
+   * Prüfung in `rootOf` scheitert während eines Commits, und bis dahin käme eine Antwort noch als „vorher fertig“ an.
+   */
+  async function stopRoot(sender: Connection) {
+    const followed = deliverySubscriptions.find(scopeOf(sender))
+    if (followed && followed.context === registry.environmentOf(sender)?.path) return followed.root
+    return followDelivery(sender)
+  }
+
+  /** Das Fenster bekam gerade keinen Stamm: Steht er fest, bekommt es den Stand der Zustellung, ohne zu fragen. */
+  function awaitDelivery(sender: Connection, delivery: InboxDelivery) {
+    const context = registry.environmentOf(sender)?.path
+    if (!context || !coordinator || sender.isClosed()) return
+    awaitedDeliveries.of(scopeOf(sender), () =>
+      delivery.follow(coordinator, context, ({ root }) => {
+        if (sender.isClosed() || registry.environmentOf(sender)?.path !== context) return
+        subscribeDelivery(sender, delivery, root)
+        void delivery.read(root).then((snapshot) => publish(sender, inbox.deliveriesChanged, snapshot))
+      })
+    )
+  }
+
+  /**
+   * Der Notstopp fragt nicht erst nach dem Stamm: Der steht während eines Commits nicht fest, und Git kann dauern
+   * (AGENT-34). Einen Ordner, den dieses Fenster noch nicht verfolgt, nimmt ein zweiter Griff dazu; wartet sein Abo
+   * noch, merkt ihn sich die Zustellung (agent-inbox/67).
+   */
+  async function stopAll(sender: Connection): Promise<DeliveryCommandResult> {
+    if (!delivery || !registry.environmentOf(sender)) return unavailable
+    const stopped = delivery.emergency()
+    const scope = scopeOf(sender)
+    if (deliverySubscriptions.find(scope) || awaitedDeliveries.find(scope)) return stopped
+    await followDelivery(sender)
+    return delivery.emergency()
   }
 
   async function sameEnvironment(sender: Connection, root: AbsolutePath) {
@@ -215,7 +261,7 @@ export function routeInbox(
       return readTranscript(sender, root, id, readHistory)
     },
     controlDelivery: async (command, sender) => {
-      const root = await followDelivery(sender)
+      const root = await (command.action === 'stop' ? stopRoot : followDelivery)(sender)
       return root && delivery ? delivery.control(root, command) : unavailable
     },
     configureDelivery: async ({ settings }, sender) => {
@@ -223,7 +269,8 @@ export function routeInbox(
       return root && delivery ? delivery.configure(root, settings) : unavailable
     },
     manageChain: async (command, sender) => {
-      const root = await followDelivery(sender)
+      if (command.action === 'emergency') return stopAll(sender)
+      const root = await (command.action === 'end' ? stopRoot : followDelivery)(sender)
       return root && delivery ? delivery.manage(root, command) : unavailable
     },
     pauseThread: async ({ threadId, paused }, sender) => {

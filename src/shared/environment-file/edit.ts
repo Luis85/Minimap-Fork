@@ -3,8 +3,9 @@
  * Frontmatter, unbekannte Schlüssel, Kommentare, Reihenfolge, BOM und Zeilenenden bleiben. Geändert wird das
  * YAML-Dokument selbst, nicht neu geschrieben. Dazu der Text einer neuen Datei. Rein, ohne Dateizugriff.
  */
-import { isMap, isSeq, parseDocument, type Document } from 'yaml'
+import { isMap, isSeq, type Document } from 'yaml'
 import { splitHead } from '../frontmatter'
+import { readYamlHead } from '../yaml-head'
 import { DOC_KEYS, ENVIRONMENT_VERSION, type EnvironmentFields, type FieldKey } from './model'
 
 const eolOf = (source: string): string => (source.includes('\r\n') ? '\r\n' : '\n')
@@ -31,11 +32,11 @@ const placed = (fields: EnvironmentFields): [FieldKey, string[], unknown][] => [
   ...DOC_KEYS.map((key): [FieldKey, string[], unknown] => ['docs', ['docs', key], fields.docs[key] ?? null])
 ]
 
-/** Das Dokument, wenn es sich lesen lässt und ein Abschnitt (oder leer) ist. */
+/** Das Dokument, wenn es sich ganz lesen lässt und ein Abschnitt (oder leer) ist. */
 function documentOf(yaml: string): Document | undefined {
-  const document = parseDocument(yaml, { uniqueKeys: true })
-  if (document.errors.length) return undefined
-  return document.contents === null || isMap(document.contents) ? document : undefined
+  const head = readYamlHead(yaml, { ignore: 'warnings' })
+  const document = head?.lossy ? undefined : head?.document
+  return document && (document.contents === null || isMap(document.contents)) ? document : undefined
 }
 
 /** Ein `docs`, das kein Abschnitt ist (leer oder ein Wort), weicht den Pfaden, die der Nutzer setzt. */

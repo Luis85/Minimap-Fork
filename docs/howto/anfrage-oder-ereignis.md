@@ -10,6 +10,7 @@ Nichts je Eintrag in `src/preload/`, `src/renderer/src/app/api.ts`, `src/shared/
 
 1. `src/shared/contract/app.ts` (bzw. die Datei des Bereichs): Eintrag `request('bereich.name-in-kebab', { in, out })` oder `message(…, { in })`. Der Schlüssel im Vertrag ist camelCase, der Kanal kebab-case: `windowCount: request('app.window-count', …)`, aufgerufen als `api.app.windowCount()`. Eingaben mit Grenzen (`v.maxLength` …), Ergebnisse nur mit Aufbau. Steht der Typ schon in `src/shared`, das Schema mit `schemaOf<Typ>()(…)` binden; weicht es ab, nennt der Übersetzer das Feld.
    Ändert der Eintrag nichts im Backend (er liest, oder er bedient nur das Fenster und seine eigene Fläche), bekommt er `reads: true`. Nur solche Einträge darf eine Komponente rufen; die Lint-Regel und ihr Test lesen diese Marke.
+   Gibt es die Sache schon als Operation der Agenten-API, zeigt der Eintrag auf den Katalog statt sie zu wiederholen: `show: operationRequest(viewShow)` (`src/shared/contract/operation-request.ts`, Beispiel `src/shared/contract/view.ts`), und die Route ist `show: askGate(operations, view.show)` (`src/main/ipc/routes/agent-operations.ts`). Sie geht durch das Tor zum selben Handler wie CLI und MCP, mit dem Fenster als Aufrufer (`owner`); Schritt 2 entfällt. Einen Strom des Katalogs abonniert das Fenster ohne eigenen Eintrag: erst `api.operationStreams.onElement(kennung, listener)`, dann `subscribe`, nach jedem Element `taken`, am Ende `unsubscribe`.
    Ohne `clients` darf nur ein Fenster den Eintrag rufen, und der Handler bekommt eine `WindowConnection`. Soll auch der Erweiterungs-Host oder ein lokaler Client ihn rufen, nennt der Eintrag alle erlaubten Arten: `clients: ['window', 'extension-host']` (architecture/113, ADR 0024). Der Handler bekommt dann nur eine `Connection`; was ein Fenster braucht (Fokus, Dialog, Terminal), geht dort nicht. `terminal.*` und `shell.*` bleiben ohne `clients`. Jede andere Art weist der Router mit `refused` ab; `tests/unit/main/ipc/contract-clients.test.ts` prüft das für den ganzen Vertrag.
 2. Logik im Hauptprozess, in der Funktion, etwa `src/main/settings/settings.ts`. Zugang zum System nur über einen Port. Andere Ordner (Route, Zusammenbau) importieren sie über die Einstiegsdatei `src/main/<bereich>/index.ts`; dort eine Zeile `export { … } from './…'` (architecture/108).
 3. Route: in `src/main/ipc/routes/app.ts` (bzw. dem Bereich) ein Handler mehr im Objekt von `router.area(app, { … })`, unter dem Namen des Eintrags: `(input, sender) => …`. Fehlt er, scheitert `npm run typecheck`.
@@ -37,6 +38,8 @@ Ein Ereignis, das Fenster, Erweiterungen und später die CLI abonnieren (erweite
 - **einer Nutzer-Erweiterung** (erweiterungen/16, Q32): eine Erweiterung unter `userData/extensions/` oder `.minimap/extensions/`. Name `ext.<id>.<was-geschah>`.
 
 Für alle drei: Name im Perfekt in kebab-case, ein Ereignis ist nur zum Lesen (kein Abonnent verhindert oder ändert etwas). Nutzlast nur Kennungen, Marken und Picklisten, kein Inhalt und keine Zahl.
+
+Dazu der Name für Menschen, mit Feldern und festen Werten, in `src/shared/i18n/de/event-names.ts` und `src/shared/i18n/en/event-names.ts` (workflows/75); `tests/unit/renderer/src/workflows/event-names.node.test.ts` scheitert ohne ihn. Eigene Ereignisse `ext.<id>.*` stehen mit ihrem technischen Namen zur Wahl.
 
 ### Ereignis des Kerns
 

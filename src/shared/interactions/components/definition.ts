@@ -13,7 +13,7 @@
  * Namensraum (`componentId`) und trägt nur Daten.
  */
 import * as v from 'valibot'
-import { counterSchema, filledText } from '../ids'
+import { counterSchema, filledText, isPlainKey } from '../ids'
 import { breach, inputBreach, type Refusal } from '../reasons'
 
 /** Grenzen einer Definition (komponenten.md): Felder, Optionen je Auswahl, Länge der Anzeigenamen. */
@@ -22,15 +22,8 @@ export const COMPONENT_LIMITS = { fields: 20, options: 20, minOptions: 2, label:
 /** Kleinbuchstabe vorn, danach höchstens 47 aus Kleinbuchstaben, Ziffern, `.`, `-` und `_`. */
 const COMPONENT_ID_PATTERN = /^[a-z][a-z0-9._-]{0,47}$/
 
-/**
- * Eine ID der Definition, eines Felds oder einer Option; kein geerbtes Glied (sonst läse `values[id]` es) und nicht
- * `prototype` (wie im Baukasten).
- */
-export const componentPartId = v.pipe(
-  v.string(),
-  v.regex(COMPONENT_ID_PATTERN),
-  v.check((id) => !(id in Object.prototype) && id !== 'prototype')
-)
+/** Eine ID der Definition, eines Felds oder einer Option; sie taugt als Schlüssel (`isPlainKey`). */
+export const componentPartId = v.pipe(v.string(), v.regex(COMPONENT_ID_PATTERN), v.check(isPlainKey))
 
 const label = filledText(COMPONENT_LIMITS.label)
 const optional = v.optional(v.boolean())

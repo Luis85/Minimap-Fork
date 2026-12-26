@@ -28,6 +28,8 @@ export const APP_FILES = {
   nativeSessions: 'native-sessions.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
+  /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */
+  agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
   prices: 'prices.json',
@@ -37,6 +39,8 @@ export const APP_FILES = {
   /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
   rightSidebar: 'right-sidebar.json',
   workspaceLibrary: 'workspace-library.json',
+  /** Der letzte Stand der Pull Requests je Umgebung, solange ein Autopilot auf sie hört (workflows/71, ADR 0050). */
+  pullRequestWatch: 'pull-request-watch.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
   extraChoices: 'extra-choices.json',
@@ -47,6 +51,8 @@ export const APP_FILES = {
   providerPolicy: 'provider-policy.json',
   providerSettings: 'provider-settings.json',
   workflowTriggers: 'workflow-triggers.json',
+  /** Vorschläge der Agenten für Autopiloten, bis ein Mensch sie einschaltet oder verwirft (workflows/78). */
+  workflowProposals: 'workflow-proposals.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
   /** Summen der Autopilot-Läufe je Umgebung und Woche (laufgrenzen/04). */
@@ -72,9 +78,11 @@ export const APP_FILES = {
   /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
   studioTool: 'studio-tool.json',
   studioRules: 'studio-rules.json',
-  /** Welche Umgebung den MCP-Server `minimap-interactions` bekommt (agent-driven-interactions/02, Q75). */
+  /** Welche Umgebung die Operationen `interactions.*` bekommt (agent-driven-interactions/02, Q75). */
   interactionSettings: 'interaction-settings.json',
-  /** Welche Session aus `claude --bg` welche Datei für `--mcp-config` des Servers `minimap-interactions` hat (Q96). */
+  /** Welche Session aus `claude --bg` welche Datei für `--mcp-config` mit dem Server `minimap` hat (ADR 0047). */
+  sessionServerFiles: 'session-server-files.json',
+  /** Dasselbe bis Fassung mit `minimap-interactions`; Einträge, die nur hier stehen, zählen weiter (agenten-zugriff/28). */
   interactionSessions: 'interaction-sessions.json',
   recentItems: 'recent-items.json',
   /** Stand, Antwortereignisse und Zustellaufträge der Interaktionen je Umgebung (agent-driven-interactions/06). */
@@ -100,7 +108,11 @@ export const APP_FILES = {
   /** Die Konten der Anbieter: Name, Ordner und gehashte Kontokennung (mehrere-konten/02, ADR 0037). */
   accounts: 'accounts.json',
   /** Welche Session Minimap in welchem weiteren Konto startete (mehrere-konten/04). */
-  sessionAccounts: 'session-accounts.json'
+  sessionAccounts: 'session-accounts.json',
+  /** Der Index der persönlichen Whiteboards: Gruppen, Archiv, Vorlagen (whiteboards/06). */
+  whiteboardsPersonal: 'whiteboards-personal.json',
+  /** Anheftungen und Reihenfolge der Whiteboards je Bereich und Umgebung, nur lokal (whiteboards/06). */
+  whiteboardViews: 'whiteboard-views.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.
@@ -111,6 +123,8 @@ export type AppFile =
   | `inbox-roles-${string}.json`
   | `inbox-access-${string}.json`
   | `inbox-setup-${string}.json`
+  /** Ein Notstopp je Stamm, nach dem Hash seines Pfads: Eine kaputte Datei hält nur ihren Ordner an (agent-inbox/67). */
+  | `inbox-stop-${string}.json`
   | `inbox-history-${string}.json`
   /** Das Kostenbuch einer Umgebung (kosten/05): eine Datei je Umgebung, damit ein großer Ordner nicht alle anderen neu schreibt. */
   | `cost-book-${string}.json`

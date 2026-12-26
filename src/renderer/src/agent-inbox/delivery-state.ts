@@ -19,7 +19,7 @@ export function pendingForChat(rows: readonly Delivery[], id: string): number {
   return rows.filter((row) => row.threadId === id && isOpenDelivery(row)).length
 }
 
-export function chatDeliveryStatus(deliveries: readonly Delivery[]): DeliveryStatus | undefined {
+export function chatDeliveryStatus(deliveries: readonly Pick<Delivery, 'status'>[]): DeliveryStatus | undefined {
   return priority.find((status) => deliveries.some((delivery) => delivery.status === status))
 }
 

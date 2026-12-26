@@ -1,6 +1,7 @@
 // Pull Requests auf dem Handy gegen einen nachgestellten Rechner (remote-control/12).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, pairedPage, settle } from './phone-page'
@@ -17,6 +18,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   localStorage.clear()
+  setLanguage('de')
 })
 
 const local: RemotePullView['view'] = {
@@ -84,9 +86,43 @@ describe('Liste', () => {
     expect(titles(page)).toEqual(['Neu', 'CSV-Export'])
     const [first, second] = page.findAll('.row-meta').map((row) => row.text())
     expect(first).toMatch(/shop.*Blockiert durch #9.*vor 1 Min/)
-    expect(second).toMatch(/#12 minimap.*GitHub-Draft.*CI läuft/)
-    expect(page.get('.synced').text()).toMatch(/minimap.*vor 5 Min.*shop.*Noch nicht mit GitHub abgeglichen/)
+    expect(second).toMatch(/#12 minimap.*Draft.*CI läuft/)
+    expect(page.get('.synced').text()).toMatch(/minimap.*vor 5 Min.*shop.*Noch nicht abgeglichen/)
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
+  })
+
+  it.each([
+    ['de', 'unsavable', 'Datensatz beschädigt, nichts speicherbar'],
+    ['de', 'unread', 'Datensatz beschädigt, nichts speicherbar'],
+    ['de', 'newer-version', 'Datensatz zu neu, nichts speicherbar'],
+    ['en', 'unsavable', 'Record damaged, nothing can be saved'],
+    ['en', 'newer-version', 'Record too new, nothing can be saved']
+  ] as const)(
+    'nennt in Liste und Ansicht eine Akte, an der nichts speicherbar ist (%s, %s)',
+    async (language, damage, text) => {
+      const unpublished = language === 'de' ? 'Unveröffentlicht' : 'Unpublished'
+      const row = computer.addPull({ id: 'b', title: 'CSV', damage })
+      computer.pullViews.set('b', { row, view: local })
+      setLanguage(language)
+      const page = await pairedPage()
+      await click(page, language === 'de' ? 'Pull Requests' : 'Pull requests')
+      expect(page.get('.row-meta .bad').text()).toBe(text)
+      const meta = page.get('.row-meta').text()
+      if (damage === 'unsavable') expect(meta).toContain(unpublished)
+      else expect(meta).not.toContain(unpublished)
+      await open(page)
+      expect(page.get('.state .bad').text()).toBe(text)
+    }
+  )
+
+  it('schreibt die Nummer wie die Plattform', async () => {
+    const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })
+    computer.pullViews.set('b', { row, view: local })
+    const page = await pairedPage()
+    await click(page, 'Pull Requests')
+    expect(page.get('.row-meta').text()).toMatch(/!12 minimap/)
+    await open(page)
+    expect(page.get('.state').text()).toMatch(/^!12/)
   })
 
   it('filtert und behält die Wahl auf dem Weg in einen Pull Request und zurück', async () => {
@@ -185,8 +221,8 @@ describe('Pull Request', () => {
   })
 
   it.each([
-    ['offline', 'GitHub nicht erreichbar'],
-    ['signed-out', 'Nicht bei GitHub angemeldet'],
+    ['offline', 'Plattform nicht erreichbar'],
+    ['signed-out', 'Nicht angemeldet'],
     ['unavailable', 'Nicht verfügbar'],
     ['stale', 'Stand veraltet']
   ] as const)('nennt bei „%s“ den Grund, zeigt Lokales und versucht es erneut', async (problem, word) => {
@@ -195,7 +231,7 @@ describe('Pull Request', () => {
     expect(page.get('.problem').text()).toContain(word)
     expect(page.get('[role="tabpanel"]').text()).toContain('export/04 CSV schreiben')
     await click(page, 'Prüfungen')
-    expect(page.get('[role="tabpanel"]').text()).toBe('Kein Stand von GitHub')
+    expect(page.get('[role="tabpanel"]').text()).toBe('Kein Stand der Plattform')
     csv()
     await click(page, 'Erneut versuchen')
     expect(page.find('.problem').exists()).toBe(false)

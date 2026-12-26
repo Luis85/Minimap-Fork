@@ -68,6 +68,7 @@ function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   inbox.setView(root, inbox.view(root))
   inbox.setDeferrals(root, {})
   inbox.setBackground(`inbox-${name}`, true)
+  inbox.setStopped(root, true)
   const history = editor.history(root)
   history.store([], '00000000-0000-4000-8000-000000000001', 'alt')
   editor.confirm(root, 'notiz', 'v1')
@@ -88,6 +89,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   const key = folderKey(root, platform)
   const tuple = (...rest: string[]) => JSON.stringify([root, ...rest])
   const f = APP_FILES
+  data.setKey(f.pullRequestWatch, root, { a: 1 })
   for (const target of [f.windowState, f.newSession, f.workflow, f.layouts, f.providerPolicy, f.studioHandoffs])
     data.setKey(target, root, { a: 1 })
   for (const target of [f.autopilot, f.autopilotRuns, f.autopilotRunCounts, f.autopilotDecisions, f.autopilotQuestions])
@@ -106,6 +108,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.extraChoices, tuple('t.md', root, 'x', 'head'), [])
   data.setKey(f.markdownDrafts, tuple('entwurf.md'), { a: 1 })
   list(f.workflowTriggers, 'entries', { id: name, environment: root })
+  list(f.workflowProposals, 'entries', { id: name, environment: root })
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })
@@ -115,7 +118,9 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   list(f.researchPool, 'environments', { path: root })
   record(f.interactions, 'environments', root, { a: 1 })
   record(f.interactionTemplates, 'projects', root, [])
+  record(f.whiteboardViews, 'project', root, { all: { pinned: ['a'], order: [] } })
   record(f.interactionComponents, 'environments', root, [])
+  data.setKey(f.sessionServerFiles, `session-${name}`, { key: 'a', cwd: root })
   data.setKey(f.interactionSessions, `session-${name}`, { key: 'a', cwd: root })
   data.update('extension-data/probe/data.json', (current) => ({
     data: { ...asObject(asObject(current)['data']), [root]: 1 }
@@ -129,7 +134,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
 async function fillFiles(root: AbsolutePath, name: string) {
   for (const open of [
     inboxJournal(file),
-    ...['claims', 'publication', 'checkpoint'].map((kind) =>
+    ...['claims', 'publication', 'checkpoint', 'environment'].map((kind) =>
       inboxJournal((...parts) => file(`inbox-${kind}`, ...parts))
     )
   ]) {

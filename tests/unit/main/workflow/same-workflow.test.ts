@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sameWorkflow } from '@src/main/workflow/same-workflow'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
-import { ticket } from '../../builders'
+import { feature, ticket } from '../../builders'
 
 const board: WorkflowSnapshot = {
   root: '.scratch',
@@ -16,7 +16,18 @@ describe('Gleicher Stand des Boards', () => {
     expect(sameWorkflow(board, { ...board })).toBe(true)
   })
 
+  it('ist ein anderer, wenn ein Feature zu „Ohne Feature“ wird (releases/09)', () => {
+    const [before, after] = [feature(), feature({ withoutFeature: true })]
+    expect(sameWorkflow({ ...board, features: [before] }, { ...board, features: [after] })).toBe(false)
+  })
+
   it('ist ein anderer, wenn ein Ticket mit Worktree im Hauptordner geschlossen wird (always-on-agents Q50)', () => {
     expect(sameWorkflow(board, { ...board, doneInMain: ['.scratch/f/issues/02-t.md'] })).toBe(false)
+  })
+
+  it('ist ein anderer, wenn das Board Tickets weglässt (BOARD67-5)', () => {
+    const cut = { ...board, truncated: { features: false, ticketsOf: ['f'] } }
+    expect(sameWorkflow(board, cut)).toBe(false)
+    expect(sameWorkflow(cut, { ...cut })).toBe(true)
   })
 })

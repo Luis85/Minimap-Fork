@@ -47,8 +47,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       ports: {
         inboxJournal: () => async () => ({ reason: 'unavailable' }),
         captureStore: () => ({}),
-        interactionStore: () => ({}),
-        canonicalPath: async (path: string) => path
+        whiteboardProfile: () => ({}),
+        interactionStore: () => ({})
       },
       agentProvider: {},
       // Der Dienst der Prompttexte kommt aus dem Zusammenbau (cli-aufrufe/17); die Route hört nur zu.

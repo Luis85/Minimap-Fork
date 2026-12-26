@@ -25,12 +25,13 @@ import { jsonSessionChoices } from './session-choices'
 import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
 import { createStartedFromStore } from './started-from'
-import { createAutomaticSessionsStore } from './automatic-sessions'
+import { AGENTS_KEPT, createAutomaticSessionsStore } from './automatic-sessions'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { jsonNativeHistory } from './native-history'
 import { jsonRecents } from './recents'
 import { jsonSettings } from './settings'
 import { jsonCallFiles, storedFile } from './call-files'
+import { succeedingDocument } from './profile-document'
 
 /** Eine Auswahl pro Profil, gemeinsam für alle Fenster. */
 export function jsonProfile(
@@ -60,7 +61,11 @@ export function jsonProfile(
       questions: createAutopilotQuestionStore(data, log, paths)
     },
     windows: jsonWindowProfile(data, log),
-    origins: { startedFrom: createStartedFromStore(data), automatic: createAutomaticSessionsStore(data) },
+    origins: {
+      startedFrom: createStartedFromStore(data),
+      automatic: createAutomaticSessionsStore(data),
+      agents: createAutomaticSessionsStore(data, AGENTS_KEPT, APP_FILES.agentSessions)
+    },
     bindings: { ...jsonDirectBindings(data), accounts: jsonAccountBindings(data) },
     automations: automationStore(data),
     sessionChoices: jsonSessionChoices(data),
@@ -68,6 +73,7 @@ export function jsonProfile(
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
     calls: jsonCallFiles(data),
-    accounts: storedFile(data, APP_FILES.accounts)
+    accounts: storedFile(data, APP_FILES.accounts),
+    sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
   }
 }

@@ -22,9 +22,10 @@ import {
   importedTicketMarkdown,
   type ImportFileLabels
 } from '../../shared/workflow/import/render'
-import { queueKey, type BoardWrite } from './board'
+import { numbersKey, type BoardWrite } from './board'
 import type { SavedEpics } from './import-epics'
 import { namesIn } from './entries'
+import { ensureWithoutFeature } from './without-feature'
 import { ensureRoot } from './write-feature'
 
 /** Ein Epic ohne Platz in der Konfiguration (`MAX_EPICS`); `entry`: sein Titel. */
@@ -64,6 +65,11 @@ class Tally {
 
   created(entry: string): void {
     this.result.created.push(entry)
+    this.progress(++this.done, this.total)
+  }
+
+  /** Eine Datei, die der Plan anlegen wollte und die es inzwischen gibt. */
+  present(): void {
     this.progress(++this.done, this.total)
   }
 
@@ -109,6 +115,27 @@ async function settleNumbers(write: BoardWrite, root: EntryPath, plan: ImportPla
 }
 
 /**
+ * Der Plan mit dem Feature „Ohne Feature“ als vorhandenem Ordner: Fehlt er, entsteht er hier, auf demselben Weg wie bei
+ * einem Ticket ohne Feature (`ensureWithoutFeature`). Scheitert das, fallen seine Tickets mit dem Grund weg.
+ */
+async function settleBucket(write: BoardWrite, root: EntryPath, plan: ImportPlan, tally: Tally): Promise<ImportPlan> {
+  const bucket = plan.features.find((feature) => feature.bucket && !feature.existing)
+  if (!bucket) return plan
+  const others = plan.features.filter((feature) => feature !== bucket)
+  const created: string[] = []
+  const reserved = others.map(({ folder }) => folder)
+  const ensured = await ensureWithoutFeature(write, root, created, reserved)
+  if ('reason' in ensured) {
+    tally.featureFailed(bucket, ensured.reason, `${root}/${bucket.folder}`)
+    return { ...plan, features: others }
+  }
+  const spec = created.at(-1)
+  if (spec === undefined) tally.present()
+  else tally.created(spec)
+  return { ...plan, features: [...others, { ...bucket, folder: ensured.folder, existing: true }] }
+}
+
+/**
  * Die Tickets eines Features in `issues/`. Die Nummern werden innerhalb der
  * Warteschlange des Ordners geprüft: Ist eine inzwischen vergeben, rücken alle
  * nach (`renumberTickets`), „Teil von“ mit.
@@ -122,7 +149,7 @@ async function writeTickets(
   tally: Tally
 ): Promise<void> {
   const { files, environmentPath, state } = write
-  await state.serially(queueKey(environmentPath, issues), async () => {
+  await state.serially(await numbersKey(write, issues), async () => {
     for (const ticket of renumberTickets(feature.tickets, await usedNumbers(write, issues))) {
       const entry = childEntry(issues, importedTicketFile(ticket))
       if (entry === undefined) {
@@ -228,7 +255,7 @@ export async function writeImport(
       tally.featureFailed(feature, reason, `${write.config.root}/${feature.folder}`)
     return tally.result
   }
-  const settled = await settleNumbers(write, root, writable)
+  const settled = await settleNumbers(write, root, await settleBucket(write, root, writable, tally))
   const links = resolveLinkTargets(settled)
   for (const feature of settled.features) await writeFeature(write, root, feature, labels, links, tally)
   return tally.result

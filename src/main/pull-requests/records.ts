@@ -1,58 +1,12 @@
-import * as v from 'valibot'
-import { parse, stringify } from 'yaml'
-import { prStages, type PrCreate, type PrGithub, type PullRequest } from '../../shared/pull-requests'
-
-const words = v.array(v.string())
-const nullable = v.nullish(v.string(), null)
-const recordSchema = v.looseObject({
-  schema_version: v.picklist([2, 3]),
-  id: v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/)),
-  title: v.string(),
-  stage: v.nullish(v.picklist(prStages), null),
-  owner: v.exactOptional(nullable),
-  assignees: v.exactOptional(words),
-  collaborators: v.optional(words, []),
-  branch: nullable,
-  base: nullable,
-  arbeitsstand: nullable,
-  updated_at: v.fallback(nullable, null),
-  blocked_by: v.optional(v.array(v.looseObject({ ref: v.string() })), []),
-  github: v.nullish(
-    v.looseObject({
-      number: v.pipe(v.number(), v.integer(), v.minValue(1)),
-      url: v.string(),
-      state: v.string(),
-      author: v.optional(v.string(), ''),
-      head_sha: nullable,
-      head_repository: nullable,
-      draft: v.optional(v.boolean(), false),
-      labels: v.optional(words, []),
-      assignees: v.optional(words, []),
-      merged_at: nullable
-    }),
-    null
-  ),
-  local_merged_at: nullable
-})
-export interface RecordContent {
-  item: PullRequest
-  meta: v.InferOutput<typeof recordSchema>
-  sections: string
-  body: string
-}
-
-function githubOf(github: NonNullable<RecordContent['meta']['github']>): PrGithub {
-  const repo = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+\/?$/i.exec(github.url)?.[1]
-  return {
-    number: github.number,
-    url: repo ? github.url : '',
-    repository: repo ?? github.head_repository ?? '',
-    draft: github.draft,
-    head: github.head_sha ?? '',
-    labels: github.labels,
-    author: github.author
-  }
-}
+/**
+ * Schreiben der Akten unter `.minimap/pull-requests/`: eine neue Akte und der Text für die Datei. Gelesen wird sie in
+ * `src/shared/pull-request-record.ts`; dort stehen die Fassungen und die Blöcke `github` und `azure_devops`.
+ */
+import { stringify } from 'yaml'
+import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
+import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
+import type { PrCreate, PullRequest } from '../../shared/pull-requests'
+import { isRecord } from '../../shared/util/as-object'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
   return {
@@ -65,7 +19,7 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     base: input.base,
     worktree: null,
     contextId: input.contextId,
-    github: null,
+    platform: null,
     merged: false,
     closed: false,
     blockers: [],
@@ -75,69 +29,6 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     approval: null,
     local: true
   }
-}
-
-function assignments(meta: RecordContent['meta']) {
-  if (meta.github) return meta.github.assignees
-  if (meta.schema_version === 2 && meta.owner) return [meta.owner]
-  return meta.assignees ?? []
-}
-
-function ticketsIn(body: string) {
-  const section = body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''
-  const paths = section.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm)
-  return [...new Set(Array.from(paths, (match) => match[1]!))]
-}
-
-/** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
-function isMerged(meta: RecordContent['meta']) {
-  return Boolean(meta.local_merged_at || meta.github?.merged_at || meta.github?.state.toLowerCase() === 'merged')
-}
-export function parseRecord(source: string): RecordContent | undefined {
-  const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
-  if (!parts) return
-  let raw: unknown
-  try {
-    raw = parse(parts[1]!, { maxAliasCount: 0, logLevel: 'silent' })
-  } catch {
-    return
-  }
-  const parsed = v.safeParse(recordSchema, raw)
-  if (!parsed.success) return
-  const meta = parsed.output
-  const content = parts[2]!
-    .trim()
-    .replace(/^# [^\n]*(?:\n+|$)/, '')
-    .replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, '')
-  const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
-  const body = (split < 0 ? content : content.slice(0, split)).trim()
-  const sections = split < 0 ? '' : content.slice(split)
-  const github = meta.github ? githubOf(meta.github) : null
-  const merged = isMerged(meta)
-  const updatedAt = Date.parse(meta.updated_at ?? '')
-  const item: PullRequest = {
-    id: meta.id,
-    title: meta.title,
-    stage: meta.stage,
-    description: body,
-    assignees: assignments(meta),
-    contributors: meta.collaborators,
-    branch: meta.branch,
-    base: meta.base,
-    contextId: meta.arbeitsstand,
-    github,
-    merged,
-    closed: merged || meta.github?.state.toLowerCase() === 'closed',
-    worktree: null,
-    local: true,
-    blockers: meta.blocked_by.map((b) => b.ref),
-    tickets: ticketsIn(body),
-    notes: [],
-    favorite: false,
-    approval: null,
-    ...(!Number.isNaN(updatedAt) && { updatedAt })
-  }
-  return { meta, item, sections, body }
 }
 
 function withTickets(item: PullRequest) {
@@ -150,60 +41,162 @@ function withTickets(item: PullRequest) {
   return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
 }
 
-function githubFields(item: PullRequest, original?: RecordContent) {
-  const gh = item.github
+const stateWord = ({ merged, closed }: PullRequest): AzureBlock['state'] =>
+  merged ? 'merged' : closed ? 'closed' : 'open'
+
+const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
+
+/**
+ * Aus `next` nur, was sich gegenüber `before` geändert hat. Beide stammen aus dem Modell, das für fehlende und unbekannte
+ * Angaben eine Vorgabe zeigt: Was niemand geändert hat, bleibt in der Akte, wie es gespeichert ist.
+ */
+function changedFields<T extends object>(next: T, before: T | null | undefined): Partial<T> {
+  if (!before) return next
+  const shown = new Map<string, unknown>(Object.entries(before))
+  return Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, shown.get(key)))) as Partial<T>
+}
+
+/** Der Block `github`, wie das Modell ihn zeigt. */
+function shownGithub(item: PullRequest) {
+  const gh = githubOf(item)
   return gh
     ? {
-        ...original?.meta.github,
-        number: gh.number,
-        url: gh.url,
-        head_sha: gh.head,
-        draft: gh.draft,
-        author: gh.author,
-        labels: gh.labels,
-        assignees: item.assignees,
-        head_repository: original?.meta.github?.head_repository ?? gh.repository,
-        state: item.merged ? 'merged' : item.closed ? 'closed' : 'open'
+        ...{ number: gh.number, url: gh.url, head_sha: gh.head, draft: gh.draft, author: gh.author },
+        ...{ labels: gh.labels, assignees: item.assignees, state: stateWord(item) }
       }
     : null
 }
 
-export function writeRecord(item: PullRequest, original?: RecordContent) {
-  const now = new Date().toISOString()
-  const gh = item.github
-  const meta = {
-    schema_version: 3,
-    created_at: now,
-    claim: { status: 'open', since: null },
-    collaborators: [],
+function githubFields(item: PullRequest, original?: RecordContent) {
+  const next = shownGithub(item)
+  if (!next) return null
+  // Der Block aus der Datei, ohne die Vorgaben des Schemas.
+  const stored = original?.head['github']
+  if (!original || !isRecord(stored)) return { ...next, head_repository: githubOf(item)?.repository }
+  const { url, ...changed } = changedFields(next, shownGithub(original.item))
+  // Eine Adresse, die Minimap nicht kennt, bleibt stehen.
+  return { ...stored, ...changed, ...(url && { url }) }
+}
 
-    worktree: null,
-    ...original?.meta,
-    blocked_by: item.blockers.map(
-      (ref) =>
-        original?.meta.blocked_by.find((b) => b.ref === ref) ?? {
-          ref,
-          kind: ref.startsWith('#') ? 'pr' : 'other',
-          reason: null,
-          since: now
-        }
-    ),
+/**
+ * Aus dem bisherigen Block: die Zeit des Merges und ob er schon als gemergt galt, wenn er denselben PR nennt, und alle
+ * übrigen Felder.
+ */
+function keptFields(platform: PrPlatform, original?: RecordContent) {
+  const before = original?.meta.azure_devops
+  if (!before) return { fields: {} }
+  const { merged_at: mergedAt, ...fields } = before
+  return samePullRequest(before, platform) ? { known: mergedAt, merged: original.item.merged, fields } : { fields }
+}
+
+/** Der Block `azure_devops`, wie das Modell ihn zeigt, ohne die Zeit des Merges. */
+function shownAzure(item: PullRequest) {
+  const { platform } = item
+  if (platform?.kind !== 'azure-devops') return null
+  const { repository, number, draft, head } = platform
+  return { repository, number, state: stateWord(item), draft, head_sha: commitId.test(head) ? head : null }
+}
+
+/** Nur, was zum Wiederfinden nötig ist: keine Namen von Personen und keine Adresse. Fremde Felder bleiben. */
+function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | undefined {
+  const next = shownAzure(item)
+  if (!next || !item.platform) return
+  const { known, merged: before, fields } = keptFields(item.platform, original)
+  // Jetzt gemergt ist nur, was es vorher nicht war; sonst bleibt eine fehlende Zeit offen.
+  const now = before ? undefined : new Date().toISOString()
+  const merged = item.merged ? (known ?? item.mergedAt ?? now) : known
+  return {
+    ...next,
+    ...fields,
+    ...changedFields(next, original && shownAzure(original.item)),
+    ...(merged !== undefined && { merged_at: merged })
+  }
+}
+
+/** Die Blocker mit allem, was die Akte zu ihnen sagt, auch wenn sie einen Verweis zweimal nennt. */
+function blockersFor(item: PullRequest, original: RecordContent | undefined, now: string) {
+  const stored = original?.meta.blocked_by ?? []
+  const refs = stored.map((blocker) => blocker.ref)
+  if (same(refs, item.blockers)) return stored
+  return [...new Set(item.blockers)].flatMap((ref) => {
+    const known = stored.filter((blocker) => blocker.ref === ref)
+    return known.length ? known : [{ ref, kind: /^[#!]/.test(ref) ? 'pr' : 'other', reason: null, since: now }]
+  })
+}
+
+/** Mit GitHub gelten die Zuweisungen dort; die oben bleiben nur, bis sich jene ändern. */
+function assigneesFor(item: PullRequest, original?: RecordContent) {
+  if (!githubOf(item)) return item.assignees
+  return original?.meta.github && same(item.assignees, original.item.assignees) ? original.meta.assignees : undefined
+}
+
+/** Ob Fassung 2 ohne GitHub nur `owner` als Zuweisung läse, obwohl andere gelten. */
+const hidesAssignees = (item: PullRequest, owner: string | null | undefined) =>
+  !githubOf(item) && Boolean(owner) && !same(item.assignees, [owner])
+
+/** Nach dem Lösen von Azure DevOps wieder 3, ebenso statt 2, wenn `owner` widerspricht; sonst bleibt die gelesene Fassung. */
+function versionFor(item: PullRequest, azure: AzureBlock | undefined, original?: RecordContent) {
+  if (azure) return 4
+  return original?.meta.schema_version === 2 && !hidesAssignees(item, original.meta.owner) ? 2 : 3
+}
+
+/** Die Felder des Kopfs, die Minimap kennt, zu diesem Stand des Pull Requests. */
+function headFields(item: PullRequest, original: RecordContent | undefined, now: string) {
+  const azure = azureFields(item, original)
+  return {
+    schema_version: versionFor(item, azure, original),
+    blocked_by: blockersFor(item, original, now),
     id: item.id,
     title: item.title,
     stage: item.stage,
-    assignees: gh ? undefined : item.assignees,
+    assignees: assigneesFor(item, original),
     branch: item.branch,
     base: item.base,
     arbeitsstand: item.contextId,
-    updated_at: now,
-    ...(item.merged && !gh ? { local_merged_at: now } : {}),
-    github: githubFields(item, original)
+    ...(item.merged && !item.platform && { local_merged_at: original?.meta.local_merged_at ?? now }),
+    github: githubFields(item, original),
+    azure_devops: azure
   }
-  const label = gh ? ' · [#' + gh.number + '](' + gh.url + ')' : ''
+}
+
+/**
+ * Der Kopf einer gelesenen Akte zu diesem Stand: wie er in der Datei steht, darüber nur, worin sich `item` vom gelesenen
+ * Stand unterscheidet, dazu `updated_at`. Auch ein Feld, das dort fehlt, fehlt so weiter.
+ */
+function updatedHead(item: PullRequest, original: RecordContent, now: string) {
+  const next = headFields(item, original, now)
+  // Nur Fassung 2 liest die Zuweisung aus `owner`; mit einer anderen muss sie dastehen.
+  const lifted = original.meta.schema_version === 2 && next.schema_version !== 2
+  return {
+    ...original.head,
+    ...changedFields(next, headFields(original.item, original, now)),
+    ...(lifted && { assignees: next.assignees }),
+    updated_at: now
+  }
+}
+
+function newHead(item: PullRequest, now: string) {
+  const { schema_version, ...fields } = headFields(item, undefined, now)
+  return {
+    schema_version,
+    created_at: now,
+    claim: { status: 'open', since: null },
+    collaborators: [],
+    worktree: null,
+    ...fields,
+    updated_at: now
+  }
+}
+
+export function writeRecord(item: PullRequest, original?: RecordContent) {
+  const now = new Date().toISOString()
+  const gh = githubOf(item)
+  const meta = original ? updatedHead(item, original, now) : newHead(item, now)
+  const linked = item.platform ? ' · ' + prReference(item.platform) : ''
+  const label = gh ? ' · [' + prReference(gh) + '](' + gh.url + ')' : linked
   return [
-    '---',
-    stringify(meta, { lineWidth: 0 }).trimEnd(),
-    '---',
+    // `stringify` endet selbst mit einem Umbruch; weitere davor gehören zum letzten Wert.
+    '---\n' + stringify(meta, { lineWidth: 0 }) + '---',
     '',
     '# ' + item.title,
     '',

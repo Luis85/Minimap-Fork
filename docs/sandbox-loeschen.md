@@ -15,7 +15,7 @@ Wer solche Daten im Speicher hält und später schreibt (das Register der native
 
 Neben dem, was Git sieht ([ADR 0048](adr/0048-sandbox-projekte-im-eigenen-ordner.md#git)), zählt Text, den der Nutzer schrieb und den nur Minimap hält: ungespeicherter Text im Editor, Entwürfe in der Inbox und in Chats, Notizen aus Reviews, begonnene Antworten und Ähnliches, in der Sandbox und in ihren Worktrees. Welche Datei solchen Text führt und warum eine andere nicht zählt, steht je Datei in `src/main/adapters/app-data/folder-rules.ts`; eine neue Datei ohne Zeile ist ein Typfehler. Wie gezählt wird, steht daneben in `folder-texts.ts`. Lässt sich eine nicht lesen, ist der Stand unbekannt. Einstellungen, Spuren von Minimap selbst und schon gesendete Nachrichten zählen nicht. Nach „Löschen“ geht auch dieser Text.
 
-Auch die Daten der Erweiterungen zählen (`extension-data/<id>/data.json`): je Eintrag unter dem Pfad einmal, wenn darin etwas anderes steht als Leeres. Minimap weiß nicht, was eine Erweiterung ablegt, darum zählt im Zweifel jeder Eintrag. Ausgenommen sind nur Erweiterungen von Minimap, die ohne Zutun des Nutzers schreiben (`AUTOMATIC_DATA` in `folder-rules.ts`): die Pull Requests. Einstellungen der Erweiterungen zählen nicht.
+Auch die Daten der Erweiterungen zählen (`extension-data/<id>/data.json`): je Eintrag unter dem Pfad einmal, wenn darin etwas anderes steht als Leeres. Minimap weiß nicht, was eine Erweiterung ablegt, darum zählt im Zweifel jeder Eintrag. Ausgenommen sind nur Erweiterungen von Minimap, die dort nur ihre eigene Buchführung ablegen (`AUTOMATIC_DATA` in `folder-rules.ts`): die Pull Requests und Azure DevOps (bestätigte Verbindung, Zeit des letzten Abrufs und zu welchem Stand der Nutzer von Hand geänderte Dateien behalten hat). Die gemerkten Antworten sind ohne den Ordner nichts wert: Sie nennen nur Nummer und Revision eines Work Items, und der Text, den der Nutzer behalten wollte, steht in den Dateien des Ordners und zählt dort. Einstellungen der Erweiterungen zählen nicht.
 
 ## Was bei den Anbietern bleibt
 
@@ -40,7 +40,7 @@ Wer sie loswerden will, löscht sie dort selbst. Jede Sandbox hat einen neuen Na
 | `codex/threads/<Konto>/` | der Verlauf der Codex-Chats in Minimap; Format und Dateien gehören Codex |
 | `interaction-packages/` | eingefrorene Seiten je Frage, ohne Pfad |
 | `checkout-writers/` | Belege laufender Prozesse, räumen sich selbst auf |
-| `started-from.json`, `automatic-sessions.json`, `direct-aliases.json`, `session-accounts.json`, `interaction-links.json`, `interaction-pins.json` | nur Kennungen von Sessions und Fragen |
+| `started-from.json`, `automatic-sessions.json`, `agent-sessions.json`, `direct-aliases.json`, `session-accounts.json`, `interaction-links.json`, `interaction-pins.json` | nur Kennungen von Sessions und Fragen |
 
 ## Wann Minimap nicht löscht
 

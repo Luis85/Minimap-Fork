@@ -25,6 +25,7 @@ import { treeRowLabels } from '../../sessions/session-tree-labels'
 import { useSessionTreeOpen } from '../../composables/use-session-tree-open'
 import { useSessionTreeTip } from '../../composables/use-session-tree-tip'
 import { withMovedKey } from '../../sessions/session-tree-rows'
+import { useAgentMarksStore } from '../../stores/agent-marks'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
 import { useTerminalsStore } from '../../stores/terminals'
@@ -58,6 +59,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useSessionsStore()
+const marks = useAgentMarksStore()
 const filters = useSessionFilters()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
@@ -177,6 +179,7 @@ defineExpose({ focusTree, collapseAll, reveal })
             :in-field="inFieldRow(row)"
             :busy="busyWord(row.node)"
             :draggable="draggableRow(row)"
+            :data-agent-mark="row.node.kind === 'session' ? marks.session(row.node.session.id) : undefined"
             :aria-label="labelOf(row)"
             :aria-describedby="describedBy(row)"
             :class="{ 'drop-target': row.node.key === linkDrag.dropKey.value }"

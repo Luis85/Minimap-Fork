@@ -148,6 +148,7 @@ function setup() {
     current,
     subscribe,
     status,
+    delivery,
     coordinator,
     writer,
     publish,
@@ -221,6 +222,62 @@ describe('Inbox-Routen am bestätigten Stamm', () => {
     expect(await search('is:deferred')).toEqual([uid(7)])
     expect(await search('is:unbekannt')).toEqual([])
     expect(current).toHaveBeenCalledWith(root)
+  })
+
+  it('gibt den Notstopp weiter, ohne auf den Stamm zu warten; während eines Commits steht der nicht fest', async () => {
+    const { routes, sender, coordinator, delivery } = fx
+    const emergency = vi.spyOn(delivery, 'emergency').mockResolvedValue({ ok: true })
+    const stop = () => routes.call(inbox.manageChain, { action: 'emergency' }, sender)
+    // Ein Ordner, den das Fenster noch nicht verfolgt, kommt mit dem zweiten Griff dazu.
+    expect(await stop()).toEqual({ ok: true })
+    expect(emergency).toHaveBeenCalledTimes(2)
+    const writable = vi.spyOn(coordinator, 'writable').mockReturnValue(new Promise(() => undefined))
+    expect(await stop()).toEqual({ ok: true })
+    expect(emergency).toHaveBeenCalledTimes(3)
+    writable.mockResolvedValue(undefined)
+    expect(await stop()).toEqual({ ok: true })
+    fx.leave()
+    expect(await stop()).toEqual(unavailable)
+    expect(emergency).toHaveBeenCalledTimes(4)
+  })
+
+  it.each([
+    { name: '„Stoppen“', entry: inbox.controlDelivery, command: { id: uid(6), action: 'stop' as const } },
+    { name: 'das Ende einer Kette', entry: inbox.manageChain, command: { action: 'end' as const, correlationId: id } }
+  ])('gibt $name ab dem Klick weiter, ohne auf den Stamm zu warten', async ({ entry, command }) => {
+    const { routes, sender, coordinator, delivery } = fx
+    const control = vi.spyOn(delivery, 'control').mockResolvedValue({ ok: true })
+    const manage = vi.spyOn(delivery, 'manage').mockResolvedValue({ ok: true })
+    const calls = () => [...control.mock.calls, ...manage.mock.calls]
+    const send = () => routes.call(entry as typeof inbox.manageChain, command as never, sender)
+    // Verfolgt das Fenster den Ordner noch nicht, kommt zuerst der Stamm.
+    expect(await send()).toEqual({ ok: true })
+    vi.spyOn(coordinator, 'writable').mockReturnValue(new Promise(() => undefined))
+    void send()
+    await vi.waitFor(() => expect(calls()).toHaveLength(2))
+    expect(calls()[1]).toEqual([root, command])
+    // Der Stamm gehört dem Ordner, den das Fenster jetzt zeigt, nicht dem vorigen.
+    fx.switchRoot()
+    void send()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(calls()).toHaveLength(2)
+  })
+
+  it('meldet einem Fenster den Stand der Zustellung von selbst, wenn der Ordner erst gesperrt war (AGENT-35)', async () => {
+    const { routes, sender, coordinator, delivery, status } = fx
+    const locked = vi.spyOn(coordinator, 'holding').mockResolvedValue(unavailable)
+    vi.spyOn(coordinator, 'writable').mockResolvedValueOnce(undefined)
+    const follow = vi.spyOn(delivery, 'subscribe')
+    const send = vi.spyOn(sender, 'send')
+    expect(await routes.call(inbox.deliveries, undefined, sender)).toEqual(emptyDeliverySnapshot)
+    expect(follow).not.toHaveBeenCalled()
+    locked.mockRestore()
+    const opened = { ...emptyDeliverySnapshot, revision: 7, journalAvailable: true }
+    status.mockResolvedValue(opened)
+    await vi.waitFor(() => expect(follow).toHaveBeenCalledExactlyOnceWith(root, expect.any(Function)), {
+      timeout: 4_000
+    })
+    await vi.waitFor(() => expect(send).toHaveBeenCalledWith(inbox.deliveriesChanged.channel, opened))
   })
 
   it('verwirft Suchergebnisse nach einem Fensterwechsel', async () => {

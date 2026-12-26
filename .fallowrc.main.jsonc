@@ -25,6 +25,7 @@
         "patterns": ["src/main/agent-api/**"],
         "publicFiles": ["src/main/agent-api/index.ts"]
       },
+      { "name": "agents", "patterns": ["src/main/agents/**"], "publicFiles": ["src/main/agents/index.ts"] },
       {
         "name": "agent-profiles",
         "patterns": ["src/main/agent-profiles/**"],
@@ -125,6 +126,7 @@
       { "name": "prompts", "patterns": ["src/main/prompts/**"], "publicFiles": ["src/main/prompts/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
+      { "name": "releases", "patterns": ["src/main/releases/**"], "publicFiles": ["src/main/releases/index.ts"] },
       // Remote Control (remote-control): was das Handy sieht und was der Rechner von ihm annimmt.
       {
         "name": "remote-control",
@@ -146,6 +148,12 @@
         "publicFiles": ["src/main/system-monitor/index.ts"]
       },
       { "name": "sandbox", "patterns": ["src/main/sandbox/**"], "publicFiles": ["src/main/sandbox/index.ts"] },
+      // Die Verbindung zu Azure DevOps (azure-devops/02): nur Ports und shared.
+      {
+        "name": "azure-devops",
+        "patterns": ["src/main/azure-devops/**"],
+        "publicFiles": ["src/main/azure-devops/index.ts"]
+      },
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
@@ -207,10 +215,12 @@
       // Von unten nach oben; eine Zeile nennt nur Ordner, die über ihr stehen.
       // Agentenprofile gehören zum Kern (erweiterungen/08); die Inbox liest sie, schreibt und zeigt sie.
       { "from": "agent-profiles", "allow": [] },
+      { "from": "agents", "allow": [] },
       // Die Agenten-API (agenten-zugriff/07): das Register der Zugriffe kennt nur Ports und shared; die Handler von
       // Anwendungsfall 1 lesen den Stand der Ansicht je Fenster (agenten-zugriff/08).
       { "from": "agent-api", "allow": ["view"] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
+      { "from": "azure-devops", "allow": [] },
       { "from": "claude-check", "allow": [] },
       // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02): nur Ports, shared und der Stand seiner Datei; der Zusammenbau gibt ihn
       // den Anbietern.
@@ -234,6 +244,8 @@
       { "from": "chat-preview", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
       { "from": "outside-file-sync", "allow": ["page"] },
+      // Die Release-Dateien (releases/03): Den Basisordner des Boards reicht der Zusammenbau.
+      { "from": "releases", "allow": ["page"] },
       { "from": "platform", "allow": [] },
       { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
       { "from": "settings", "allow": ["page"] },
@@ -335,9 +347,13 @@
           "git-ports"
         ]
       },
-      // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier).
+      // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier). Ihre Operationen
+      // meldet er bei der Agenten-API an (agenten-zugriff/24).
       { "from": "git-entry", "allow": ["git-plugin", "git-ports"] },
-      { "from": "plugin-host", "allow": ["lifecycle", "page", "platform", "quit", "settings", "workflows"] },
+      {
+        "from": "plugin-host",
+        "allow": ["agent-api", "lifecycle", "page", "platform", "quit", "settings", "workflows"]
+      },
       // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
       {
         "from": "design-studio",
@@ -353,6 +369,8 @@
       {
         "from": "interactions-plugin",
         "allow": [
+          // Handler ihrer Operationen am Tor (agenten-zugriff/26).
+          "agent-api",
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
@@ -395,10 +413,12 @@
       {
         "from": "assembly",
         "allow": [
+          "agents",
           "agent-api",
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
+          "azure-devops",
           "autopilot",
           "claude-check",
           "cli-calls",
@@ -419,6 +439,7 @@
           "prompts",
           "providers",
           "quit",
+          "releases",
           "remote-control",
           "rename",
           "sessions",

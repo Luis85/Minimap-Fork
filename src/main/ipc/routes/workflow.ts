@@ -28,7 +28,8 @@ import {
   resolveRoot,
   writeRepoConfig,
   type Board,
-  type BoardWrite,
+  boardWriteOf,
+  createBoardTickets,
   deleteTemplate,
   planBuiltinTemplates,
   readTemplateLists,
@@ -43,8 +44,6 @@ import {
   existingEntries,
   createFeature,
   setFeatureSunset,
-  createTicket,
-  updateTicket,
   localTemplates,
   publishConfig,
   publishLinks,
@@ -68,7 +67,7 @@ import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
-import { featureAutopilotRoutes } from './feature-autopilot'
+import { featureMarkRoutes } from './feature-marks'
 import type { Connection } from '../../ports/connection'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
@@ -115,15 +114,6 @@ async function seedSet(
   return builtinTemplates(processLanguage(), await workflowConfigOf(parts, environmentPath))
 }
 
-/** Was ein Schreiber des Boards braucht, einmal je Anfrage gebaut (architecture/98). */
-const boardWriteOf = async (parts: WorkflowParts, environmentPath: AbsolutePath): Promise<BoardWrite> => ({
-  state: parts.board.state,
-  files: parts.files,
-  environmentPath,
-  config: await workflowConfigOf(parts, environmentPath),
-  language: processLanguage()
-})
-
 /**
  * Was am Ordner der Tickets nicht geht, wenn man ihn speichern will. Ein unbrauchbarer Pfad fällt beim
  * Prüfen auf die Vorgabe zurück; das hier meldet ihn. Ein Ordner, den es noch nicht gibt, ist erlaubt:
@@ -143,6 +133,7 @@ async function rootProblem(
 export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposable {
   const { files, boardConfig, reviewProfile, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
+  const tickets = createBoardTickets(parts)
   const notes = createReviewNotes(reviewProfile)
   const serial = createSerially()
   /** Ohne Anbieter der Gespräche, oder wenn er dort keine führt, der Ordner des Fensters (erweiterungen/27). */
@@ -160,7 +151,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
     ...quickRoutes(parts, notes, serial, notesRoot, boardWriteOf),
     ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
-    ...featureAutopilotRoutes(parts, environmentPathOf, boardWriteOf),
+    ...featureMarkRoutes(parts, environmentPathOf, boardWriteOf),
     extraChoices: (scope, sender) => extras.read(environmentPathOf(sender), scope),
     chooseExtra: (input, sender) => {
       const root = environmentPathOf(sender)
@@ -314,18 +305,12 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     },
     update: async ({ path, hash, change }, sender) => {
       const environmentPath = environmentPathOf(sender)
-      const result = await updateTicket(await boardWriteOf(parts, environmentPath), path, hash, change)
+      const result = await tickets.update(environmentPath, path, hash, change)
       if (change.kind === 'reopen' && result.kind === 'saved' && result.ticket.hash !== hash)
         history?.record(environmentPath, path, 'reopened')
-      parts.board.watch.refreshWorkflow(sender)
       return result
     },
-    createTicket: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await createTicket(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
+    createTicket: (input, sender) => tickets.create(environmentPathOf(sender), input),
     createFeature: async (input, sender) => {
       const environmentPath = environmentPathOf(sender)
       const write = await boardWriteOf(parts, environmentPath)

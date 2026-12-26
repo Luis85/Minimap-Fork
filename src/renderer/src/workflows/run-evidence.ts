@@ -5,6 +5,7 @@ import { relativePath } from '../../../shared/workflow/paths'
 import type { WorkflowRun, WorkflowCheckpoint } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { readDecisionId } from '../../../shared/workflows/decision'
+import { readFactsMarker } from '../../../shared/workflows/facts'
 import { taskEffect } from '../../../shared/workflows/effects'
 import { workflowIsolation } from '../../../shared/workflows/git'
 import { taskSettingsSchema } from '../../../shared/workflows/settings'
@@ -14,12 +15,19 @@ function sessionOf(run: WorkflowRun, point: WorkflowCheckpoint, nodeId: string) 
   const checkpoints = run.checkpoints.slice(0, point.sequence)
   for (const entry of checkpoints.toReversed()) {
     if (entry.kind !== 'ask' || !entry.questionId) continue
-    const link = readDecisionId(entry.questionId)
+    const link = readFactsMarker(entry.questionId) ?? readDecisionId(entry.questionId)
     if (link?.runId !== run.runId || link.nodeId !== nodeId || link.revision !== point.state.revision) continue
     const proof = entry.state.pending.find((p) => p.invocationId === link.invocationId && p.nodeId === nodeId)
     if (proof?.questionId === entry.questionId && proof.status === 'waiting') return link.sessionId
   }
   return undefined
+}
+
+/** Der offene Auftrag scheiterte mit einem Grund, der sagt: Es ging sicher nichts hinaus. */
+function neverSent(run: WorkflowRun, point: WorkflowCheckpoint, invocationId: number | undefined) {
+  return run.checkpoints
+    .slice(0, point.sequence)
+    .some((entry) => entry.invocationId === invocationId && entry.blockedBy === 'unsupported-session')
 }
 
 function candidate(run: WorkflowRun, node: WorkflowNode, sessions: Session[]) {
@@ -75,6 +83,7 @@ export function evidenceAt(run: WorkflowRun, point: WorkflowCheckpoint, sessions
         id,
         session,
         confirmed: !!sessionId,
+        notSent: !!current && neverSent(run, point, current.invocationId),
         isolated: isolated(run, node),
         recovering: current?.status === 'unknown'
       }

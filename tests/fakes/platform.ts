@@ -75,13 +75,27 @@ async function sandboxAnswer(args: readonly string[], cwd: string | undefined): 
   return { args: [...args], stdout: args.includes('rev-parse') ? `${'5'.repeat(40)}\n` : '' }
 }
 
-/** Der Stand einer fertigen Sandbox: Neu ist nur, was ein Fall als `notiz.md` hineinlegt. */
+/** Ob Git nach neuen Dateien gefragt ist und ein Fall eine hineingelegt hat. */
+const isNewFileListed = (args: readonly string[], cwd: string): boolean =>
+  args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, 'notiz.md'))
+
+/** Was Git zum eigenen Repository einer fertigen Sandbox ausgibt. */
+function sandboxOutput(args: readonly string[], cwd: string): string {
+  if (args.includes('rev-list')) return '0\n'
+  if (isNewFileListed(args, cwd)) return 'notiz.md\0'
+  return args.includes('worktree') ? `worktree ${cwd}\0\0` : ''
+}
+
+/**
+ * Der Stand einer fertigen Sandbox: Neu ist nur, was ein Fall als `notiz.md` hineinlegt. Auch die Inbox fragt dort nach
+ * den Worktrees; ohne Antwort gälte der Ordner für immer als gesperrt.
+ */
 function sandboxState(args: readonly string[], cwd: string | undefined): RecordedGit | undefined {
-  if (!cwd || !args.includes('--git-dir=.git') || basename(dirname(cwd)) !== 'Sandboxes') return undefined
-  if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
-  if (args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, 'notiz.md')))
-    return { args: [...args], stdout: 'notiz.md\0' }
-  return { args: [...args], stdout: args.includes('worktree') ? `worktree ${cwd}\0\0` : '' }
+  if (!cwd || basename(dirname(cwd)) !== 'Sandboxes') return undefined
+  if (JSON.stringify(args) === LIST_WORKTREES)
+    return { args: [...args], stdout: `worktree ${cwd}\nHEAD ${'5'.repeat(40)}\nbranch refs/heads/main\n\n` }
+  if (!args.includes('--git-dir=.git')) return undefined
+  return { args: [...args], stdout: sandboxOutput(args, cwd) }
 }
 
 async function copyCheckedIn(repo: string, worktree: string): Promise<void> {
@@ -248,7 +262,20 @@ async function queryFakeClaude(args: readonly string[]): Promise<ShellResult> {
   }
 }
 
+/** Die Namen der MCP-Server, die der Aufruf in `--mcp-config` mitbekam, je Wert als JSON; Pfade zählen nicht. */
+function mcpServersOf(args: readonly string[]): string[] {
+  const start = args.indexOf('--mcp-config') + 1
+  if (!start) return []
+  const end = args.findIndex((arg, index) => index >= start && arg.startsWith('--'))
+  return args
+    .slice(start, end < 0 ? undefined : end)
+    .flatMap((text) => Object.keys((parsedJson(text) as { mcpServers?: object } | undefined)?.mcpServers ?? {}))
+}
+
 function inboxDecision(args: readonly string[], stdin: string, reply: boolean) {
+  // Nennt, welche Server der Turn mitbekam (agents-actors-and-personas/71, REL-3).
+  if (stdin.includes('INBOX_MCP'))
+    return { kind: 'reply', body: `Antwort der Ersatz-CLI mit MCP: ${mcpServersOf(args).join(', ') || 'keine'}` }
   if (stdin.includes('INBOX_DELEGATE') && args.includes('inbox-relay')) {
     return {
       kind: 'delegate',

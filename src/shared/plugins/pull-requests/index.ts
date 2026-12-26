@@ -1,15 +1,24 @@
+import * as v from 'valibot'
 import { catalogType, definePlugin } from '../define'
+import { pullRequestEvents } from './events'
 import type { pullRequestsMessages } from './messages'
 
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
   title: (m) => m.pullRequests.title,
+  // Aus dem Vergleich beim regelmäßigen Lesen (workflows/71).
+  events: pullRequestEvents,
   // Lesen und Sessions dazu für die Fernsteuerung (remote-control/12, 13).
   capabilities: ['pull-request-view', 'pull-request-sessions'],
-  events: [],
   // Die Fachtexte lädt usePrMessages erst mit der jeweiligen Ansicht.
   catalog: catalogType<typeof pullRequestsMessages>(),
-  settings: {},
+  settings: {
+    /** So viele Pull Requests beansprucht dieser Rechner höchstens zugleich, über alle Umgebungen (workflows/86). */
+    pullRequestsAtOnce: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50)), 3),
+    /** Der Abstand, in dem Minimap GitHub für die Autopiloten liest, in Minuten (ADR 0050). */
+    pullRequestsInterval: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(60)), 5)
+  },
+  settingLabels: (m) => ({ pullRequestsAtOnce: m.pullRequests.atOnce, pullRequestsInterval: m.pullRequests.interval }),
   menuCommands: {
     'new-pr-work-context': {
       title: (m) => m.pullRequests.newWorkContext,

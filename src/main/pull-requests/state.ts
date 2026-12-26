@@ -1,8 +1,10 @@
 import * as v from 'valibot'
+import type { PrPlatform } from '../../shared/pr-platform'
 import { pullRequestSchema, type PullRequest, type PrSnapshot } from '../../shared/pull-requests'
 import type { PullRequestProfile } from '../ports/pull-request-profile'
+import { remoteToStore, storedOthers, storedRemote } from './stored-remote'
 
-const localSchema = v.object({
+const storedFields = v.object({
   revision: v.number(),
   selections: v.optional(
     v.record(
@@ -22,7 +24,8 @@ const localSchema = v.object({
   login: v.nullable(v.string()),
   order: v.array(v.string()),
   favoriteOrder: v.optional(v.array(v.string()), []),
-  remote: v.array(pullRequestSchema),
+  remote: storedRemote,
+  others: storedOthers,
   personal: v.record(
     v.string(),
     v.object({
@@ -37,6 +40,10 @@ const localSchema = v.object({
     })
   )
 })
+const localSchema = v.pipe(
+  storedFields,
+  v.transform(({ others, remote, ...state }) => ({ ...state, remote: [...remote, ...others] }))
+)
 export type ProjectState = v.InferOutput<typeof localSchema>
 
 export function loadState(profile: PullRequestProfile, project: string): ProjectState | undefined {
@@ -70,7 +77,10 @@ export function saveState(profile: PullRequestProfile, project: string, state: P
       if (!decoded.success || decoded.output.revision !== state.revision) return
     }
 
-    return { ...value.output, [project]: { ...state, revision: state.revision + 1 } }
+    const { remote, others } = remoteToStore(state.remote)
+    // Ohne eine andere Plattform bleibt das Profil, wie es vor ihr war.
+    const next = { ...state, remote, ...(others.length > 0 && { others }), revision: state.revision + 1 }
+    return { ...value.output, [project]: next }
   })
   if (saved === 'saved') state.revision++
   return saved === 'saved'
@@ -84,8 +94,29 @@ export function reorder(order: string[], ids: string[]) {
   return i === ids.length ? next : undefined
 }
 
-function linkKey(p: PullRequest) {
-  return p.github?.repository ? p.github.repository.toLowerCase() + '#' + p.github.number : undefined
+function linkKey({ platform }: PullRequest) {
+  return platform?.repository
+    ? [platform.kind, platform.repository.toLowerCase(), platform.number].join(' ')
+    : undefined
+}
+
+/**
+ * Ändert die Labels im gemerkten Stand von GitHub, den `combine` dem Datensatz vorzieht; alles andere darin bleibt. Vor dem
+ * ersten Abgleich entsteht der Eintrag hier aus `p`, ohne Privates: Das steht unter `personal`.
+ */
+export function relabel(
+  state: ProjectState,
+  { damage: _damage, ...p }: PullRequest & { platform: PrPlatform },
+  change: (labels: readonly string[]) => string[]
+) {
+  const changed = (platform: PrPlatform): PrPlatform => ({ ...platform, labels: change(platform.labels) })
+  const key = linkKey(p)
+  const known = state.remote.find((other) => linkKey(other) === key)
+  if (known?.platform) known.platform = changed(known.platform)
+  else {
+    const platform = changed(p.platform)
+    state.remote.push({ ...p, platform, local: false, worktree: null, favorite: false, notes: [], approval: null })
+  }
 }
 
 export function remember(state: ProjectState, p: PullRequest) {
@@ -136,7 +167,19 @@ function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
     : { ...item, ...personal }
 }
 
-export function combine(state: ProjectState, local: PullRequest[]): PullRequest[] {
+/** Was `combine` aus dem gemerkten Stand über den Datensatz legt; es gilt für die Anzeige, nicht für die Datei. */
+export type Mirrored = Pick<PullRequest, 'platform' | 'assignees' | 'merged' | 'closed'>
+
+/** `shown` aus der Liste ohne den gemerkten Stand: Für die Datei gilt, was im Datensatz steht (native-pull-requests/31). */
+export function recordItem(shown: PullRequest, { platform, assignees, merged, closed }: Mirrored): PullRequest {
+  return { ...shown, platform, assignees, merged, closed }
+}
+
+/**
+ * Die Liste aus Datensätzen und gemerktem Stand der Plattform. `unread`: Einträge zu Akten, die sich nicht lesen ließen.
+ * Sie fallen mit keinem anderen zusammen; ist ihre ID schon vergeben, heißen sie wie ihre Datei.
+ */
+export function combine(state: ProjectState, local: PullRequest[], unread: readonly PullRequest[] = []): PullRequest[] {
   const remote = new Map(state.remote.map((p) => [linkKey(p), p]))
   const items = local.map((row) => {
     const p = personalCopy(state, row)
@@ -151,18 +194,29 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
     return {
       ...p,
       ...(updatedAt > 0 && { updatedAt }),
-      assignees: linked.assignees,
-      github: linked.github,
+      // Azure DevOps kennt keine Zuweisungen: Die lokalen bleiben.
+      assignees: linked.platform?.kind === 'azure-devops' ? p.assignees : linked.assignees,
+      platform: linked.platform,
       merged: p.merged || linked.merged,
       closed: p.closed || linked.closed
     }
   })
   const known = new Set(items.map((item) => item.id))
   for (const p of remote.values()) if (!known.has(p.id)) items.push(personalCopy(state, p))
+  const taken = new Set(items.map((item) => item.id))
+  for (const p of unread) {
+    const id = p.id && !taken.has(p.id) ? p.id : (p.damage?.file ?? p.id)
+    items.push(personalCopy(state, { ...p, id }))
+  }
   return items
 }
 
-export function snapshot(state: ProjectState, items: PullRequest[], invalid: number, revision: number): PrSnapshot {
+export function snapshot(
+  state: ProjectState,
+  items: PullRequest[],
+  invalid: number,
+  revision: number
+): Omit<PrSnapshot, 'platform'> {
   const rank = new Map(state.order.map((id, i) => [id, i]))
   const position = (p: PullRequest) => (p.closed || p.merged ? Infinity : (rank.get(p.id) ?? rank.size))
   items.sort((a, b) => position(a) - position(b))

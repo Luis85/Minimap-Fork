@@ -11,7 +11,7 @@ import {
   roadmapBefunde,
   themaBefunde
 } from '../../../scripts/ueberblick/dokumente.ts'
-import { angabenAus, bereicheAus, mergeAus } from '../../../scripts/ueberblick/lesen.ts'
+import { angabenAus, bereicheAus, mergeAus, nummerAus } from '../../../scripts/ueberblick/lesen.ts'
 import {
   type Bestand,
   type OffenerPr,
@@ -247,6 +247,14 @@ describe('Lesen', () => {
 
   it('ordnet gleich oft genannte Bereiche nach Namen', () => {
     expect(bereicheAus(['.scratch/b/x', '.scratch/a/x', 'docs/c/x'], '.scratch')).toEqual(['a', 'b'])
+  })
+
+  it('nimmt als Nummer nur die von GitHub, nicht die von Azure DevOps', () => {
+    const azure = 'azure_devops:\n  repository: nordlicht/App/app\n  number: 12\n'
+    expect(nummerAus(`---\n${azure}github: null\n---\n`)).toBe(0)
+    expect(nummerAus(`---\n${azure}github:\n  labels:\n    - "claimed"\n  number: 7\n---\n`)).toBe(7)
+    expect(nummerAus('---\r\ngithub:\r\n  number: 7\r\n---\r\n')).toBe(7)
+    expect(nummerAus('')).toBe(0)
   })
 
   it('nimmt den ersten Absatz und das Vorhaben aus „Worum es geht“', () => {

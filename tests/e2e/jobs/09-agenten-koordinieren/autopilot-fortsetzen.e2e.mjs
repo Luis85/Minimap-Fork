@@ -66,9 +66,9 @@ async function workingOrchestrator(cwd, archived) {
 }
 
 /** Der Lauf im Verlauf des Autopiloten, wie ihn ein früherer Start hinterließ. */
-async function knownRun(cwd) {
+async function knownRun(runsFile, cwd) {
   const run = { ticket, title, sessionId, worktree: cwd, start: Date.now() - 20_000, result: 'running' }
-  await writeFile(await appFile('autopilot-runs.json'), JSON.stringify({ [folderKey(cwd)]: [run] }))
+  await writeFile(runsFile, JSON.stringify({ [folderKey(cwd)]: [run] }))
 }
 
 /**
@@ -78,7 +78,7 @@ async function knownRun(cwd) {
 async function askInTicket(cwd, state) {
   await mkdir(join(jobFile, '..'), { recursive: true })
   // Claude schreibt den Datensatz schon beim Start; Minimap liest ihn, bevor es die Session anhält.
-  // Wie der Autopilot startet (fixtures/cli-aufrufe/claude-autopilot/start-entscheidungen.json); das Modell ergänzt Claude.
+  // Wie der Autopilot startet (fixtures/cli-aufrufe/claude-autopilot/start-server.json); das Modell ergänzt Claude.
   const mcpFile = join(e2eRoot, 'interactions-mcp', 'session.json')
   const respawnFlags = ['--permission-mode=acceptEdits', `--mcp-config=${mcpFile}`, '--model', 'haiku']
   await writeFile(
@@ -104,12 +104,17 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Minimap neu starten und Nordlicht öffnen: Der Orchestrator arbeitet an seinem Ticket', async () => {
         state.extra.push(transcriptFile, callFile, jobFile, feature, record)
         state.extra.push(attachInput, attachInput + '.starts')
-        state.extra.push(await appFile('autopilot-runs.json'), await appFile('autopilot-questions.json'))
-        await mkdir(join(project, ticket, '..'), { recursive: true })
-        await writeFile(join(project, ticket), ticketText(''))
-        await workingOrchestrator(cwd, archived)
-        await knownRun(cwd)
-        await restartAndOpenProject()
+        const runsFile = await appFile('autopilot-runs.json')
+        state.extra.push(runsFile, await appFile('autopilot-questions.json'))
+        // Erst wenn die App zu ist: Die laufende kennt die Session noch nicht und schlösse den Lauf als hängengeblieben ab.
+        await restartAndOpenProject({
+          whileClosed: async () => {
+            await mkdir(join(project, ticket, '..'), { recursive: true })
+            await writeFile(join(project, ticket), ticketText(''))
+            await workingOrchestrator(cwd, archived)
+            await knownRun(runsFile, cwd)
+          }
+        })
         await waitUntil(async () => (await orchestrator())?.status === 'running')
         if (!archived) await expect.poll(attachStarts).toBe(1)
       })

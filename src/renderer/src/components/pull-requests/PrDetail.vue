@@ -8,6 +8,7 @@ import PrComposer from './PrComposer.vue'
 import PrReview from './PrReview.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { active } from '../../pull-requests/list'
+import PrDamage from './PrDamage.vue'
 import PrDetailHeading from './PrDetailHeading.vue'
 import PrNextStep from './PrNextStep.vue'
 import PrOverview from './PrOverview.vue'
@@ -18,7 +19,7 @@ const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const tabs = ['overview', 'development', 'changes', 'discussion', 'review', 'history'] as const
-/** Ein anderer Stand auf GitHub ist bei lokaler Arbeit normal und kein Fehler. */
+/** Ein anderer Stand auf der Plattform ist bei lokaler Arbeit normal und kein Fehler. */
 const problem = computed(() => {
   const remote = store.inspection?.remoteProblem
   return store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
@@ -40,6 +41,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
 </script>
 <template>
   <PrDetailHeading :pr="props.pr" />
+  <PrDamage v-if="pr.damage" :damage="pr.damage" />
   <slot name="status" />
   <nav class="pr-row" :aria-label="m.title">
     <button
@@ -52,7 +54,10 @@ async function switchTab(tab: (typeof tabs)[number]) {
       {{ m.tabs[tab] }}
     </button>
   </nav>
-  <p v-if="store.inspecting" role="status">{{ m.loading }}</p>
+  <div v-if="store.inspecting" class="pr-row">
+    <span role="status">{{ m.loading }}</span>
+    <button class="button" @click="store.cancelInspection()">{{ m.cancel }}</button>
+  </div>
   <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
   <template v-if="store.tab === 'overview'">
     <PrNextStep :pr="pr" @prepare="prepare" />

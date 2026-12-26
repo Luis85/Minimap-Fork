@@ -222,9 +222,14 @@ _Avoid_: Whiteboard (das ist die Zeichenfläche der App), Board
 _English_: Canvas
 
 **Whiteboard**:
-Eine Zeichenfläche über der ganzen App unter der Titelzeile, mit Laserpointer, Stift, Pfeil und Notizen, zum Zeigen und Skizzieren beim Präsentieren. „Neues Whiteboard“ öffnet stattdessen eine leere, deckende Fläche. Gespeichert ist es eine `.canvas`-Datei am Speicherort (Einstellungen › Ordner, Vorgabe `Whiteboards/`), die auch die Canvas-Ansicht öffnet. Das einer Seite erscheint dort beim Einschalten von selbst, auch nach einem Neustart, solange die Seite eine feste Kennung oder einen Pfad in der Umgebung hat (nicht Terminals und startende Sessions); „Whiteboard öffnen“ listet alle. Jede Seite hat ihr eigenes; eine Seite ist, was der vordere Tab zeigt: ein gespeicherter Workspace, eine Anordnung nach ihren Inhalten oder eine Ansicht wie das Archiv. Im Code `src/shared/whiteboard/` und `src/renderer/src/whiteboard/`.
+Eine Zeichenfläche über der ganzen App unter der Titelzeile, mit Laserpointer, Stift, Pfeil und Notizen, zum Zeigen und Skizzieren beim Präsentieren. „Neues Whiteboard“ öffnet stattdessen eine leere, deckende Fläche; von dort führt „Im Editor öffnen“ in den Editor der Bibliothek. Gespeichert ist es eine `.canvas`-Datei am Speicherort (Einstellungen › Ordner, Vorgabe `Whiteboards/`), die auch die Canvas-Ansicht öffnet. Das einer Seite erscheint dort beim Einschalten von selbst, auch nach einem Neustart, solange die Seite eine feste Kennung oder einen Pfad in der Umgebung hat (nicht Terminals und startende Sessions); „Whiteboard öffnen“ listet alle des Projekts, wie die Bibliothek; neben einem, das nicht am Speicherort liegt, steht sein Ordner. Jede Seite hat ihr eigenes; eine Seite ist, was der vordere Tab zeigt: ein gespeicherter Workspace, eine Anordnung nach ihren Inhalten oder eine Ansicht wie das Archiv. Im Code `src/shared/whiteboard/` und `src/renderer/src/whiteboard/`.
 _Avoid_: Canvas (eine Datei und ihre Ansicht), Board, Overlay
 _English_: Whiteboard
+
+**Whiteboard-Bibliothek**:
+Die Übersicht der Whiteboards mit Vorschau, Gruppen, Anheftungen, eigener Reihenfolge und Vorlagen, erreichbar über „Whiteboards“ im Ribbon. Sie hat zwei Speicherbereiche der Whiteboards (nicht der Speicherbereich eines _Anbieters_, der den Datenbestand eines Gesprächs bestimmt). „Projekt“ zeigt die `.canvas`-Dateien der Umgebung ohne Vorlagen, `node_modules` und verborgene Ordner außer `.minimap`, bis zu einer Grenze der Suche; neue liegen am Speicherort, Gruppen, Archiv und Vorlagen unter `.minimap/whiteboards/`, über Git teilbar. „Persönlich“ liegt im Profil und ist in jeder Umgebung dasselbe; das liest und ändert nur der Nutzer im Fenster, kein Agent und nicht die CLI. Anheftungen und Reihenfolge stehen in beiden Bereichen nur im Profil. Eine Gruppe ist kein Ordner: Ein Board gehört zu höchstens einer, seine Datei bleibt, wo sie ist. Eine Vorlage ist hier das Layout eines Boards, keine _Session-Vorlage_. Gehört zur Kern-Erweiterung `canvas`; das schnelle Zeichnen über der App läuft auch ohne sie. Im Code `src/shared/contract/whiteboard-library.ts` und `src/main/ipc/plugins/canvas/library/`.
+_Avoid_: Galerie, Boardliste, Sammlung
+_English_: Whiteboard library
 
 **Zusammenführen**:
 Was geschieht, wenn sich eine Canvas von außen ändert, während eigene Änderungen noch nicht geschrieben sind. Verglichen wird pro Knoten und Kante an der `id`: Eine Änderung nur auf einer Seite gilt; ändern beide Seiten verschiedene Felder, bleiben beide; dasselbe Feld ändert die Gegenseite (Claude), dann gewinnt die Änderung von außen, mit Hinweis und Rückgängig; gelöscht gegen geändert: die Änderung gewinnt. Regeln in der [Spec](docs/superpowers/specs/2026-12-04-canvas-design.md), Abschnitt „Zusammenführen pro `id`“.
@@ -253,6 +258,28 @@ Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers 
 _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Board), Aufgabe
 _English_: Ticket
 
+**Release**:
+Ein geplanter oder ausgelieferter Stand des Produkts: eine Datei `releases/plan/<version>.md` im Basisordner (Vorgabe `.scratch/`) mit Version (SemVer, gleich dem Dateinamen), Name, geplantem und tatsächlichem Datum, Status (geplant, in Arbeit, veröffentlicht, abgesagt) und Umfang aus Epics, Features und Tickets ([ADR 0042](docs/adr/0042-releases-als-markdown-dateien-im-backlog.md)). Der Fortschritt kommt aus den Tickets im Umfang; „Veröffentlichen …“ hält die erledigten als `shipped` fest, danach bleibt das Release fest. Dazu Freigabekriterien (`criteria`, mit oder ohne Bezug auf ein Ticket), ein Entwurf der Release Notes im Text und nach dem Veröffentlichen die Meldungen (`follow_ups`). Minimap plant und dokumentiert Releases in der Ansicht „Releases“ im *Feature Backlog*, einer Planungsfläche mit einer Bahn je offenem Release; ein Ticket ohne Feature liegt im Sammel-Feature „Ohne Feature“; Pakete, Tags und GitHub-Releases baut der Release-Workflow (`pakete.yml`). Spec `.scratch/releases/spec.md`.
+Nicht die *Fassung* eines Workflows: „Veröffentlichen“ eines Workflows legt eine unveränderliche Fassung seiner Definition an, ein Release ist ein Stand des Produkts. Auch nicht die Bereiche `release` (Freigabekriterien des Early-Access-Releases) und `release-workflow` (Bauen und Veröffentlichen der Pakete).
+_Avoid_: Version (für das Release selbst; sie ist nur seine Nummer), Fassung, Meilenstein, Sprint
+_English_: Release
+
+**Planungsfläche** (_English_: planning surface):
+Die Ansicht der offenen *Releases* im *Feature Backlog*: links der Backlog als Baum aus Epics, Features und Tickets, rechts je offenem Release eine Bahn in der Reihenfolge der Versionen. Eine Karte auf eine Bahn ziehen nimmt sie in den Umfang; Positionen gibt es nicht. Züge werden gesammelt und erst mit „Speichern …“ nach dem Diff aller betroffenen Dateien geschrieben. Veröffentlichte und abgesagte Releases stehen unter „Abgeschlossen“.
+_Avoid_: Board (das ordnet Tickets nach Spalten), Roadmap, Canvas
+_English_: planning surface
+
+**Freigabekriterium** (_English_: release criterion):
+Eine Bedingung, die vor dem Veröffentlichen eines *Releases* erfüllt sein soll: ein Eintrag in `criteria` seiner Datei, mit Titel und entweder dem Bezug auf ein *Ticket*, dann kommt der Stand von dort, oder `done`, dann wird es von Hand abgehakt. Ein Ticket, das es nicht gibt, heißt „nicht gefunden“ und zählt als nicht erfüllt. Steht im Reiter „Freigabe“.
+Nicht das Akzeptanzkriterium eines Tickets und nicht die *Freigabe* im Studio.
+_Avoid_: Akzeptanzkriterium, Gate, Checkliste
+_English_: release criterion
+
+**Meldung** (am Release, _English_: report):
+Ein *Ticket*, das nach dem Veröffentlichen zu einem *Release* gemeldet und ihm von Hand zugeordnet wurde: eine Kennung `<bereich>/NN` in `follow_ups` der Release-Datei, dem einzigen Feld in deren Kopf, das Minimap an einem veröffentlichten Release noch schreibt. Von selbst kommt nichts dazu.
+_Avoid_: Bug (das ist ein Typ des Tickets), Nachtrag, Folgeticket
+_English_: report
+
 **Idee** (_English_: idea):
 Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem Feature: eine Datei `.scratch/ideen/NN-slug.md` mit Titel, Beschreibung und Status. Ein Feature nennt seine Ideen mit `ideas:` in seiner `spec.md`; die Idee listet nichts. Status als Wort: *offen*, *verfolgt* (ein Feature nennt sie), *umgesetzt* (alle ihre Features geschlossen), *verworfen*; geschrieben werden nur *offen* und *verworfen*. Eine Idee ohne Feature heißt auf der *Projektkarte* *unerkundet*. Was die Ideation des Studios erzeugt, heißt in Doku und Code *Entwurf*, auch wenn das Studio „Neue Idee“ anbietet. Siehe [ADR 0036](docs/adr/0036-ideen-und-pull-requests-in-markdown.md).
 _Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)
@@ -262,6 +289,16 @@ _English_: Idea
 Die Seite, die den Ordner von der *Idee* bis zum Merge zeigt: je Idee eine Bahn, Spalten Idee, Feature, Ticket, Session, Worktree und Pull Request, in den Zoomstufen *Weit* und *Nah*; dazu die Liste mit denselben Daten. Eine Auswahl zeigt ihre *Herkunft* (links davon) und *Folgen* (rechts davon). Die Karte liest nur. Ihre kleine Übersicht mit Sichtfenster unten links heißt *Übersicht der Karte*. Spec `.scratch/projektkarte/spec.md`.
 _Avoid_: Karte (allein, das ist die Karte eines Tickets im Board), Minimap (das ist die App), Graph, Canvas
 _English_: Project map
+
+**Azure-DevOps-Verbindung**:
+Mit welchem Projekt in Azure DevOps ein Ordner verbunden ist: der Name der Organisation und das Projekt. Sie steht in `.minimap/azure-devops/connection.json` und ist über das Repository geteilt. An den Dienst geht erst etwas, wenn der Nutzer sie auf diesem Rechner *bestätigt* hat; eine nur geteilte ist *unbestätigt*. „Trennen“ löscht Datei und Bestätigung, das **Backlog-Abbild** bleibt. Nicht verwechseln mit **Verbindung** (Für Entwickler), dem Client des Hauptprozesses. Im Code `AzureConnection` (`src/shared/azure-devops/connection.ts`). Siehe ADR 0057.
+_Avoid_: Verbindung (allein, außerhalb der Seite „Azure DevOps“), Konto, Login
+_English_: Azure DevOps connection
+
+**Backlog-Abbild**:
+Die offenen Work Items eines Projekts in Azure DevOps als Dateien im Ordner, je Work Item eine: `.minimap/azure-devops/backlog/<id>.md`. *Abrufen* bringt sie auf den Stand von Azure DevOps und entfernt, was dort erledigt ist; geschrieben wird nur in diese Richtung. Eine *von Hand geänderte* Datei überschreibt der Abruf nur nach einer Rückfrage. Hat das Projekt mehrere Teams, zeigt der Umschalter „Team“ davon das *Backlog eines Teams*: die Work Items aus dessen Bereichen und Backlog-Iteration. Work Items sind keine **Tickets** und erscheinen nicht auf dem Board. Siehe ADR 0057.
+_Avoid_: Backlog (allein), Synchronisation, Import (der übernimmt einmal in Tickets), Feature Backlog
+_English_: backlog mirror
 
 **Import** (Anforderungen):
 Das einmalige Übernehmen fremder Anforderungen aus einem Ordner mit Markdown-Dateien (etwa einem Obsidian-Vault) in den Basisordner, über „Anforderungen importieren …“ im *Feature Backlog*. Je gefundenem Typ wählt der Nutzer Epic, Feature, Ticket oder „Nicht importieren“; der Elternteil kommt aus einem Feld der Frontmatter, nicht aus Ordnern. Der Import schreibt nur neue Dateien und neue Epics, nie in die Quelle, und gleicht danach nichts mehr ab. Was er anlegt, trägt in der Frontmatter `imported_from` (Pfad der Quelldatei relativ zur Quelle), Tickets dazu `source_id`; ein zweiter Import derselben Quelle überspringt diese Dateien und legt nichts doppelt an. Die übrige Frontmatter der Quelle steht im Abschnitt `## Herkunft` der Datei; das ist nicht die *Herkunft* einer Session. Spec `.scratch/workflow-board/specs/anforderungen-importieren.md`.
@@ -314,9 +351,14 @@ _Avoid_: Platzhalter (das ist die Schreibweise `{{…}}`, nicht die Variable), M
 _English_: template variable
 
 **Autopilot**:
-Setzt die freigegebenen Tickets eines Ordners selbständig um: Der *Wächter* holt sie aus der *Auslöserspalte*, Minimap legt je Ticket einen Worktree an und startet darin einen *Orchestrator*; der Lauf endet in der Prüfspalte, ohne Merge. Auswahl und Priorität der Features stehen im Repo. Der Schalter und das Holintervall gelten lokal je Ordner und Rechner. Plan in `.scratch/always-on-agents/spec.md`.
-_Avoid_: Always on (in der Oberfläche), Dauerbetrieb, Automatik
+Startet bei einem Ereignis und arbeitet ohne Rückfrage je Schritt. Ein Projekt hat mehrere nebeneinander: den *Ticket-Autopiloten* und jeden Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat. Name, Schritte und Auslöser stehen im Workflow im Repo; ob er an ist und was er darf, gilt lokal je Rechner in seiner Aktivierung. Eine neue Fassung oder andere Rechte setzen ihn aus, bis ein Mensch zustimmt. Zustände: wartet, läuft, braucht dich, angehalten (für eine *Fastlane*), ausgesetzt, aus. Plan in `.scratch/workflows/specs/autopiloten.md`.
+_Avoid_: Automatik, Bot, Trigger (das ist nur sein Auslöser)
 _English_: Autopilot
+
+**Ticket-Autopilot**:
+Der *Autopilot*, der die freigegebenen Tickets eines Ordners selbständig umsetzt; wo nur „Autopilot“ steht und es um Tickets geht, ist er gemeint. Der *Wächter* holt sie aus der *Auslöserspalte*, Minimap legt je Ticket einen Worktree an und startet darin einen *Orchestrator*; der Lauf endet in der Prüfspalte, ohne Merge. Auswahl und Priorität der Features stehen im Repo. Der Schalter und das Holintervall gelten lokal je Ordner und Rechner. Plan in `.scratch/always-on-agents/spec.md`.
+_Avoid_: Always on (in der Oberfläche), Dauerbetrieb, Automatik
+_English_: Ticket autopilot
 
 **Wächter**:
 Der Teil des *Autopilots* im Hauptprozess, der Tickets, Worktrees und Sessions eines Ordners beobachtet und abholbare Tickets startet, ohne ein Modell aufzurufen. Einer je Ordner, auch ohne Fenster über `minimap autopilot`. Nur in Code und Doku, nicht in der Oberfläche.
@@ -328,13 +370,33 @@ Die Session, die der *Wächter* an einem Ticket startet und die es mit Subagents
 _Avoid_: Agent (allein), Worker
 _English_: Orchestrator (Code)
 
+**Factory**:
+Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Art-Director* startet je *Fachbereich* eine Cloud-Sitzung, alle arbeiten nebeneinander. Kein Teil der App; Minimap zeigt nur, was sie in Tickets, Plänen und Akten schreibt.
+_Avoid_: Fabrik, Schwarm
+
+**Art-Director**:
+Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, verteilt es, entscheidet, was der Plan hergibt, und berichtet dem Nutzer; sie baut und mergt nicht. Nur in Skills und Doku.
+_Avoid_: Haupt-Orchestrator
+
+**Leitstand**:
+Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Prozess und seine Gesundheit, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus den Laufdateien baut; als PDF hängt es an Berichten.
+_Avoid_: Statusseite, Dashboard
+
+**Fachbereich**:
+Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Merge, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
+_Avoid_: Rolle, *Bereich* (der ordnet Tickets)
+
+**Schnitt**:
+Der eine Commit einer *Factory*, der freigegeben werden soll: fertige Pakete eines Meilensteins samt dem Stand von `main`, mit grüner CI. Der Merge trägt ihn unter `cut` ein, sobald `npm run factory -- schnitt` bestanden ist; der *Leitstand* zeigt ihn als „Stand zur Freigabe“. „frei“ gilt einem Paket, „mergebar“ einer Behebung oder dem Merge von `main`, „freigegeben“ einem Schnitt. Nur in Skills und Doku.
+_Avoid_: Zwischenstand, Endstand
+
 **Auslöserspalte**:
 Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`); nie die Zielspalte und keine Spalte der Triage. Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
 _Avoid_: Trigger-Spalte, Eingangsspalte
 _English_: Trigger column
 
 **Hängengeblieben**:
-Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das weder in der Auslöserspalte noch in einer Prüfspalte steht, etwa nach einem Absturz oder einem gescheiterten Start. Ebenso ein Ticket, dessen letzten Lauf der Wächter an der Zeitgrenze beendet hat (*an Grenze gestoppt*). Der Wächter startet es nie von selbst neu; der Dialog „Autopilot“ bietet „Erneut starten“.
+Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das weder in der Auslöserspalte noch in einer Prüfspalte steht, etwa nach einem Absturz oder einem gescheiterten Start. Ebenso ein Ticket, dessen letzten Lauf der Wächter an der Zeitgrenze beendet hat (*an Grenze gestoppt*). Der Wächter startet es nie von selbst neu; der Dialog „Autopilot“ bietet „Erneut starten“. Ruht die Session nur für eine *Fastlane*, ist das Ticket nicht hängengeblieben: Es geht danach von selbst weiter.
 _Avoid_: verwaist, kaputt
 _English_: Stuck
 
@@ -357,6 +419,21 @@ _English_: Reservation
 Wer ein Ticket nach dem Start hält: eine verknüpfte Session, die nicht sicher beendet ist, oder ein Workflow-Lauf mit offener Arbeit im Laufjournal. Er steht in gespeicherten Daten und übersteht einen Neustart. Hat ein anderer Rechner das Ticket, siehe *Auf anderem Rechner*.
 _Avoid_: Reservierung (die gilt nur während des Starts), Sperre
 _English_: Claim
+
+**Anspruch** (Pull Request):
+Welcher Rechner die Autopiloten an einem Pull Request laufen lässt: eine Markierung auf GitHub mit Kennung und Name des Rechners und dem Zeitpunkt (ADR 0052). Er gilt von der ersten Arbeit bis nach der Retro, auch wenn alle Rechner dasselbe Konto nutzen. Nur ein Mensch gibt einen fremden frei (*Freigeben*). Nicht das Label `claimed`: Das sagt, welcher Mensch daran schreibt.
+_Avoid_: Sperre, Reservierung, Zuweisung (die gehört dem Konto)
+_English_: Claim
+
+**Fastlane**:
+Der Vorrang eines Features oder Pull Requests vor den übrigen: am Feature `fastlane: true` in der `spec.md`, am Pull Request das Label `fastlane` auf GitHub. Den Vorrang vergibt nur der Mensch. Ein Agent trägt ihn höchstens ein, wenn der Mensch es ihm für genau dieses Stück aufgetragen hat; keine Operation für Agenten setzt ihn (E258, E264). Kein Rang: Etwas trägt sie oder nicht. Epics tragen sie nicht. Arbeitet ein *Autopilot* daran, ruhen die Läufe der übrigen auf diesem Rechner, auch die des *Ticket-Autopiloten*, bis sie abgenommen ist oder auf einen Menschen wartet; Sessions des Nutzers ruhen nie.
+_Avoid_: Eilig, Express, Priorität (das ist die Reihenfolge im Feature Backlog)
+_English_: Fastlane
+
+**Stapel**:
+Die Pull Requests, die ein Rechner beansprucht, an denen seine Autopiloten arbeiten oder die auf ihren Start warten, dazu Features mit *Fastlane*. Wartendes steht in der Reihenfolge, in der es dran ist: *Fastlane* (die ältere zuerst), Priorität (Label `P0` bis `P3`), Alter. Es steht in den Aktivierungen und übersteht einen Neustart. Wie viele Pull Requests der Rechner daraus zugleich beansprucht, begrenzt „Pull Requests zugleich“.
+_Avoid_: Queue, Backlog
+_English_: Stack
 
 **Priorität** (Feature Backlog):
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
@@ -472,11 +549,11 @@ Eine Auswertung des **Mini-Brains** zu genau einem Ereignis, als reine Funktion.
 _English_: tick
 
 **Agenten-API**:
-Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbeiten: ein Katalog von Operationen nach Anwendungsfällen (`view.show`). Daraus entstehen die MCP-Werkzeuge des Servers `minimap` und die Befehle der CLI `minimap`. Der interne Vertrag ist etwas anderes. ADR 0034.
+Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbeiten: ein Katalog von Operationen nach Anwendungsfällen (`view.show`). Daraus entstehen die MCP-Werkzeuge des einen Servers `minimap` und die Befehle der CLI `minimap`. Auch Erweiterungen tragen Operationen bei, etwa die Interaktionsseiten (`interactions.create`). Der interne Vertrag ist etwas anderes. ADR 0034, ADR 0047.
 _English_: agent API
 
 **Aufrufer** (Agenten-API):
-Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session) oder ein fremder Client mit benanntem Client-Token. Der Token des Rechners öffnet nur die Tür.
+Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session), ein fremder Client mit benanntem Client-Token oder der Nutzer selbst an einem Fenster (`owner`), der keinen **Zugriff** braucht. Der Token des Rechners öffnet nur den **MCP-Endpunkt**; wer ruft, sagt er nicht.
 _English_: caller
 
 **Ansicht** (Agenten-API):
@@ -487,10 +564,48 @@ _English_: view
 Ein Bild des Fensters, so wie der Nutzer es sieht (`view.capture`). Minimap speichert es nicht.
 _English_: glance
 
+**Steuern** (Agenten-API):
+Dem Nutzer etwas zeigen oder in seiner Umgebung etwas ändern, mit der gleichnamigen, höchsten Stufe des **Zugriffs**. Zeigen: eine Ansicht, Datei, Session oder ein Ticket öffnen, zurückgehen, eine Stelle markieren. Ändern: einen Autopiloten vorschlagen (`autopilots.propose`) oder das Produktmodell des Studios speichern (`ecs.edit`). Keine Operation tippt, sendet, hängt an, setzt fort oder gibt frei. Die Interaktionsseiten brauchen die Stufe nicht, sie sind je Ordner eingeschaltet (ADR 0047).
+_English_: control
+
+**Vorschlag** (Agenten-API):
+Was ein **Aufrufer** möchte und erst mit einem Klick des Nutzers geschieht. Beim Zeigen, während der Nutzer arbeitet: statt eines Wechsels der Ansicht eine leise Zeile mit „Öffnen“, höchstens eine je Fenster. Beim *Autopiloten*: ein Eintrag „Vorschlag von …“ oben in der Liste, der erst mit „Einschalten“ wirkt (`autopilots.propose`).
+_English_: suggestion
+
 **Zugriff** (Agenten-API):
 Die Stufe, die ein **Aufrufer** für eine Umgebung hat: Aus, Ansicht, Sehen oder Steuern. Erteilt vom Nutzer, mit Frist für Sehen und Steuern, jederzeit widerrufbar.
 _Avoid_: Freigabe (die einer Session für Befehle und Dateien)
 _English_: access
+
+**Erteilung** (Agenten-API):
+Die Handlung des Nutzers, die einem **Aufrufer** einen **Zugriff** gibt, und ihr Eintrag im Register: Stufe, Umgebung und Frist. Sie endet mit der Frist, dem Widerruf oder dem Kern; das **Client-Token** überdauert sie. Ohne Frist stehen Erteilungen nur in den Einstellungen.
+_Avoid_: Freigabe
+_English_: grant
+
+**Client-Token** (Agenten-API):
+Der benannte Ausweis eines fremden **Aufrufers** für einen Ordner, angelegt und widerrufen im Fenster oder am Terminal mit `minimap token`. Es sagt, wer ruft, und trägt selbst keine Stufe. Minimap speichert nur den Hash.
+_Avoid_: Token (allein; das ist auch der Token des Rechners und das Token je Session), API-Schlüssel
+_English_: client token
+
+**Operationskatalog** (Agenten-API):
+Die eine Liste aller Operationen der **Agenten-API**, je mit Kennung, Schemas, Gründen, Stufe und Wirkung (`src/shared/agent-api/catalog.ts`). MCP-Werkzeuge und Befehle der CLI entstehen daraus. In der Agenten-API kurz „Katalog“.
+_Avoid_: Aufrufkatalog (das sind die Aufrufe, mit denen Minimap Agenten-CLIs startet)
+_English_: operation catalog
+
+**Tor** (Agenten-API):
+Die eine Stelle im Kern, die vor jeder Operation Aufrufer, Eingabe, Ziel und **Zugriff** prüft, gleich, ob der Aufruf über die CLI oder MCP kommt (`src/main/agent-api/gate.ts`).
+_Avoid_: Tür (die ist der Weg zum Tor), Router (der gehört zum Vertrag), Gate
+_English_: gate
+
+**Lokale Tür** (Agenten-API):
+Der Weg, auf dem die CLI `minimap` und der MCP-Server über stdio den laufenden Kern erreichen: eine Pipe oder ein Socket nur für den Nutzer dieses Rechners. Sie gibt selbst keinen **Zugriff**; den prüft das **Tor**. ADR 0024, ADR 0059.
+_Avoid_: Endpunkt (das ist der MCP-Endpunkt über HTTP), Socket (allein)
+_English_: local door
+
+**Kern ohne Fenster**:
+Minimap, mit `minimap serve` im Terminal gestartet: dasselbe Programm und derselbe Hauptprozess, ohne offenes Fenster, erreichbar über die **lokale Tür**. Je Profil läuft höchstens ein Kern; startet der Nutzer die App dazu, öffnet er das Fenster. Er läuft im Vordergrund, bis `minimap stop` oder Strg+C ihn beendet oder das Terminal zugeht. Eine laufende Session, ungespeicherte Änderungen (auch in einem Fenster im Tray) und ein offenes Fenster halten ihn: Dann beendet ihn erst ein zweites Strg+C binnen fünf Sekunden, und nach dem Schließen des Terminals endet er, sobald ihn nichts mehr hält. `minimap autopilot` ist ein eigener Prozess ohne Tür. ADR 0059.
+_Avoid_: Daemon, Dienst, Server, Headless-Modus
+_English_: windowless core
 
 **Agentenauftrag** (Agents):
 Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
@@ -652,7 +767,7 @@ Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe z
 _Avoid_: Präferenzen, Optionen, Einstellungsdialog
 
 **MCP-Endpunkt** (_English_: MCP endpoint):
-Der lokale HTTP-Zugang zu Minimaps eigenen MCP-Servern für Clients von außen (Claude Code im eigenen Terminal, Codex, Gemini CLI): ein Port auf `127.0.0.1` (Vorgabe 47615), ein Pfad je Server (`/mcp/extensions`, `/mcp/inbox`), nur mit dem Token des Rechners. Ab Werk aus, gestartet in der Gruppe „MCP-Server“ der Seite Einstellungen, endet immer mit der App. Sein Zustand als Wort: *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt*. Sessions, die Minimap startet, bekommen ihre Server weiter über stdio, nicht über den Endpunkt. Plan in `.scratch/mcp-server/spec.md`.
+Der lokale HTTP-Zugang zu Minimaps eigenen MCP-Servern für Clients von außen (Claude Code im eigenen Terminal, Codex, Gemini CLI): ein Port auf `127.0.0.1` und `::1` (Vorgabe 47615), ein Pfad je Server (`/mcp/extensions`, `/mcp/inbox`), nur mit dem Token des Rechners. Ab Werk aus, gestartet in der Gruppe „MCP-Server“ der Seite Einstellungen, endet immer mit der App. Sein Zustand als Wort: *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt*. Sessions, die Minimap startet, bekommen ihre Server weiter über stdio, nicht über den Endpunkt. Plan in `.scratch/mcp-server/spec.md`.
 _Avoid_: MCP-Dienst, Daemon, Gateway, Server (allein, für den Endpunkt)
 
 **Projekteintrag** (_English_: project entry):

@@ -243,7 +243,6 @@ const allowed: { file: string; text: string; why: string }[] = [
     text,
     why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
   })),
-  { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
   ...['Teile aus dem Manifest fehlen im Bündel', 'Zähler ${area} gescheitert'].map((text) => ({
     file: '**/extension-api/lazy.ts',
     text,
@@ -299,6 +298,16 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: 'src/main/adapters/app-data/folder-rules.ts',
     text,
     why: 'Begründung in der Tabelle für Entwickler, wird nie angezeigt'
+  })),
+  {
+    file: '**/backlog-file.ts',
+    text: 'Aus Azure DevOps übernommen',
+    why: 'Kennzeichen in der Datei eines Work Items; sie ist für jeden Rechner gleich, auch bei anderer Sprache (azure-devops/03)'
+  },
+  ...['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'].map((text) => ({
+    file: '**/html-tokens.ts',
+    text,
+    why: 'Das Zeichen zu einem HTML-Zeichenverweis wie `&auml;` (azure-devops/03)'
   }))
 ]
 

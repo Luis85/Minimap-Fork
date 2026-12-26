@@ -12,16 +12,26 @@ export const whiteboard = {
   undo: 'Rückgängig',
   clear: 'Alles löschen',
   open: 'Whiteboard öffnen',
+  openInEditor: 'Im Editor öffnen',
   search: 'Suchen',
   none: 'Keine Whiteboards',
+  /** Die Suche nach Dateien stieß an ihre Grenze; auch in der Bibliothek. */
+  truncated: 'Liste gekürzt',
   /** Die Art in der Liste: gehört zu einer Seite der App. */
   page: 'Seite',
+  /** Was die Datei enthält, aber nur der Editor zeigt. */
+  cards: (count: number) => (count === 1 ? '1 Karte' : `${count} Karten`),
   saved: 'Gespeichert',
   unsaved: 'Nicht gespeichert',
   saveTitle: 'Whiteboard speichern',
   name: 'Name',
   /** Die Rückfrage vor dem Schließen mit Ungespeichertem. */
   question: 'Whiteboard speichern?',
+  /** Vor dem Neuladen des Fensters (erweiterungen/96): Zeichnungen auf Seiten der App. */
+  reloadQuestion: {
+    message: 'Zeichnungen auf der App sind nicht gespeichert.',
+    detail: 'Beim Neuladen des Fensters gehen sie verloren.'
+  },
   close: 'Whiteboard schließen',
   /** Warum Speichern oder Öffnen nicht ging; die übrigen Gründe stehen in `failures.file`. */
   reasons: {

@@ -21,7 +21,7 @@ import type { Leave } from './leave'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
-import { createViews } from '../view'
+import { createSteering, createViews } from '../view'
 import type { ScopeOf } from '../page/connection-scope'
 import type { CloseAgreement, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import { createAttention } from './attention-window'
@@ -321,10 +321,15 @@ export function createWindows(
       views.changed(page, report)
     },
 
+    answerSteering(page, answer) {
+      steering.steered(page, answer)
+    },
+
     windowPresence(pageId) {
       const window = native.ofPage({ pageId })
       if (!window) return null
-      return { visible: window.isVisible(), minimized: window.isMinimized(), focused: window.isFocused() }
+      // Nicht `isVisible`: Minimiert (Windows, macOS) oder mit Cmd+H ausgeblendet meldet das System `false`.
+      return { visible: !window.isInTray(), minimized: window.isMinimized(), focused: window.isFocused() }
     },
 
     pages() {
@@ -347,6 +352,10 @@ export function createWindows(
       if (!window) return
       if (permission) permissions.set(pageId, permission)
       closeHides.closeForReal(window)
+    },
+
+    reloadPage(pageId) {
+      native.ofPage({ pageId })?.page.reload()
     },
 
     setProgress(pageId, text) {
@@ -378,17 +387,28 @@ export function createWindows(
 
   // Was jedes Fenster zeigt, für die Agenten-API (agenten-zugriff/05); der Stand endet mit dem Fensterbereich.
   const views = createViews({ registry, scopeOf })
+  // Der Weg zurück: eine Aktion des Steuerns an ein Fenster (agenten-zugriff/10).
+  const steering = createSteering({ registry, scopeOf })
 
   return {
     registry,
     views,
+    steering,
     isAppPage: (url: string) => native.isAppPage(url),
     /** Gehört der Absender einer Anfrage zu einem Fenster der App? Für `ipc/sender.ts`. */
     hasAppWindow: (page: Pick<WindowConnection, 'pageId'>) => native.ofPage(page) !== null,
     bringAppToFront,
     /** Verbirgt Schließen gerade das Fenster? Sonst beendet das letzte die App wie bisher. */
     hidesOnClose,
-    /** Ist ein Fenster der App sichtbar? Ohne verbirgt Schließen nur noch (`activate` unter macOS). */
+    /**
+     * Ist ein Fenster der App offen, also nicht geschlossen und nicht im Tray (E261)? Minimiert und unter macOS mit
+     * Cmd+H ausgeblendet zählt. Für `core.status` und alles, was ohne offenes Fenster enden darf.
+     */
+    hasOpenWindow: () => native.all().some((window) => !window.isInTray()),
+    /**
+     * Meldet das System ein Fenster der App als sichtbar? Nur für `activate` unter macOS: Dort ist ein minimiertes
+     * nicht sichtbar, und das Dock holt es nach vorn. Ob ein Fenster offen ist, sagt `hasOpenWindow`.
+     */
     hasVisibleWindow: () => native.all().some((window) => window.isVisible()),
     showStartWindow,
     showEnvironmentWindow,

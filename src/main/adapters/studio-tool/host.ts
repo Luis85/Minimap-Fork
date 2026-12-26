@@ -20,13 +20,15 @@
  * dessen Fuse `runAsNode` aus ist (security/03). Beim Entwickeln steht das
  * Hauptbündel vorne, das Electron laden soll.
  */
-import { chmod, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
+import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
 import { mcpServerArguments, type McpServerKind } from '../../../shared/mcp/server-switch'
 import type { StudioServerCommand } from '../../../shared/studio/studio-tool'
-import type { StudioPipeListener, StudioPipePeer, LocalToolHost } from '../../ports/studio-tool'
+import type { StudioPipeListener, StudioPipePeer, LocalToolHost, ToolConfigFiles } from '../../ports/studio-tool'
 import { listenForLines } from '../pipe-lines'
+import { renameWithRetry } from '../rename-with-retry'
 
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
 const MAX_LINE = 1024 * 1024
@@ -53,60 +55,42 @@ interface ServerOptions {
   /** Anfang des Namens der Pipe bzw. des Temp-Ordners, etwa `minimap-studio`. */
   prefix: string
   env?: Readonly<Record<string, string>>
-  /**
-   * Antworten in der Reihenfolge der Anfragen (Vorgabe: „studio“, „extensions“) oder nebeneinander
-   * (`false`: „interactions“ mit langen Warteaufrufen, agent-driven-interactions/02).
-   */
-  ordered?: boolean
 }
 
 /**
- * Wie `claude` den MCP-Prozess startet: das Programm der App mit dem Startschalter, ein eigenes Profil im Ordner.
- * Auch für den Server `minimap` der eigenen Sessions (agenten-zugriff/11), der keine Pipe braucht.
+ * Programm und Argumente eines MCP-Prozesses: das Programm der App mit dem Startschalter, ein eigenes Profil im Ordner.
+ * So auch der Server `minimap` der eigenen Sessions (agenten-zugriff/11): Er braucht keine Pipe, und seine Variablen
+ * gibt der Turn in die Umgebung, nie der Befehl.
  */
-export function serverCommand(
+export function serverStart(
   { folder, packaged, system, execPath, entry }: HostOptions,
-  { kind, env }: Pick<ServerOptions, 'kind' | 'env'>
-): StudioServerCommand {
+  kind: McpServerKind
+): SessionServerCommand & { args: string[] } {
   const args = mcpServerArguments({
     kind,
     ...(packaged ? {} : { entry }),
     profile: join(folder, 'server'),
     system
   })
-  return { command: execPath, args, env: { ...env } }
+  return { command: execPath, args }
+}
+
+/** Der Start eines MCP-Prozesses mit eigenen Variablen, etwa für Studio, Erweiterungen und die Ordnerwerkzeuge von Codex. */
+export function serverCommand(
+  options: HostOptions,
+  { kind, env }: Pick<ServerOptions, 'kind' | 'env'>
+): StudioServerCommand {
+  return { ...serverStart(options, kind), env: { ...env } }
 }
 
 export function studioToolHost(options: HostOptions): LocalToolHost {
   return pipeToolHost(options, { kind: 'studio', prefix: 'minimap-studio' })
 }
 
-/**
- * Pipe, Dateien und Befehl für einen MCP-Prozess der App: auch für den Werkzeugsatz „extensions“
- * (erweiterungen/17, `../extension-tools/host.ts`) und `minimap-interactions`
- * (agent-driven-interactions/02, `../interactions-mcp/host.ts`), mit eigener Art im Startschalter und eigener Pipe.
- */
-export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalToolHost {
-  const { folder, system } = options
-  const ordered = spec.ordered ?? true
+/** Die Dateien für `--mcp-config` in `folder`: Ordner 0700, je Schlüssel eine Datei 0600, atomar geschrieben. */
+export function toolConfigFiles(folder: AbsolutePath): ToolConfigFiles {
   const configPath = (key: string): string => join(folder, `${key}.json`)
-
-  async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
-    const listening = await listenForLines({
-      system,
-      pipeName: spec.prefix,
-      folderPrefix: spec.prefix,
-      socketName: 'gateway.sock',
-      maxLine: MAX_LINE,
-      ordered,
-      accept
-    })
-    return listening ? { address: listening.address, dispose: listening.close } : { reason: 'failed' }
-  }
-
   return {
-    server: serverCommand(options, spec),
-    listen,
     async writeConfig(key, text) {
       if (!KEY.test(key)) return { reason: 'failed' }
       const path = configPath(key)
@@ -115,7 +99,7 @@ export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalTo
         const partial = `${path}.part`
         await writeFile(partial, text, { mode: 0o600 })
         await chmod(partial, 0o600)
-        await rename(partial, path)
+        await renameWithRetry(partial, path)
         return absolutePath(path)
       } catch {
         return { reason: 'failed' }
@@ -129,5 +113,32 @@ export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalTo
       const stale = names.filter((name) => CONFIG_FILE.test(name) && name.startsWith(prefix))
       await Promise.all(stale.map((name) => rm(join(folder, name), { force: true }).catch(() => undefined)))
     }
+  }
+}
+
+/**
+ * Pipe, Dateien und Befehl für einen MCP-Prozess der App: auch für den Werkzeugsatz „extensions“
+ * (erweiterungen/17, `../extension-tools/host.ts`), mit eigener Art im Startschalter und eigener Pipe.
+ */
+export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalToolHost {
+  const { folder, system } = options
+
+  async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
+    const listening = await listenForLines({
+      system,
+      pipeName: spec.prefix,
+      folderPrefix: spec.prefix,
+      socketName: 'gateway.sock',
+      maxLine: MAX_LINE,
+      ordered: true,
+      accept
+    })
+    return listening ? { address: listening.address, dispose: listening.close } : { reason: 'failed' }
+  }
+
+  return {
+    server: serverCommand(options, spec),
+    listen,
+    ...toolConfigFiles(folder)
   }
 }

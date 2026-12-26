@@ -4,11 +4,11 @@
  * nur, was nach dem Auflösen von Verweisen in der Umgebung liegt.
  */
 import { type AbsolutePath, childEntry, type EntryPath } from '../../shared/brands'
-import { featureInfo, ISSUE_FILE, readTicket } from '../../shared/workflow/markdown'
+import { featureInfo, readTicket } from '../../shared/workflow/markdown'
 import { readIdea, type ProjectIdea } from '../../shared/workflow/project-ideas'
-import type { Feature, RootProblem, Ticket, WorkflowSnapshot } from '../../shared/workflow/model'
+import type { BoardTruncation, Feature, RootProblem, Ticket, WorkflowSnapshot } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
-import { featureShape, visibleEntries } from '../../shared/workflow/write-plan'
+import { areaFolders, featureShape, ticketFiles, visibleEntries } from '../../shared/workflow/board-folders'
 import type { EnvironmentFiles, TextVersion } from '../ports/environment-files'
 
 /** Größer ist kein Ticket, das ein Mensch pflegt. */
@@ -42,11 +42,13 @@ const MAX_REMEMBERED = 32
 
 /**
  * Der Stand der letzten Lesung und der, der bei dieser entsteht. `worktree`: Der Basisordner liegt in
- * diesem Worktree; seine Tickets tragen ihn (worktree-management/12), auch im Gedächtnis.
+ * diesem Worktree; seine Tickets tragen ihn (worktree-management/12), auch im Gedächtnis. `stamps`: ob die Dateien
+ * Stempel bekommen; ohne liest jede Lesung neu, spart aber je Datei einen Blick auf die Platte.
  */
 interface Remembering {
   before: Memo
   after: Memo
+  stamps: boolean
   worktree: string | undefined
 }
 
@@ -104,32 +106,36 @@ export async function resolveRoot(
   return found.kind === 'entry' ? { path: found.target } : { problem: 'missing' }
 }
 
-/** Unterordner und Dateien eines Ordners, ohne versteckte Einträge, mit den Stempeln der Dateien (ein Auflösen des Ordners). */
+/** Unterordner und Dateien eines Ordners, ohne versteckte Einträge, mit `stamps` samt Stempeln der Dateien (ein Auflösen des Ordners). */
 async function entriesOf(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
-  folder: EntryPath
+  folder: EntryPath,
+  withStamps = true
 ): Promise<{ folders: string[]; files: string[]; stamps: ReadonlyMap<string, string> } | undefined> {
-  const entries = await files.list(environmentPath, folder, { stamps: true })
+  const entries = await files.list(environmentPath, folder, { stamps: withStamps })
   if (!Array.isArray(entries)) return undefined
   const stamps = new Map<string, string>()
   for (const { name, stamp } of entries) if (stamp !== undefined) stamps.set(name, stamp)
   return { ...visibleEntries(entries), stamps }
 }
 
-/** Liest ein Feature in `snapshot`. Ein Ordner ohne `spec.md`, `map.md` und `issues/` ist keines. */
-async function readFeature(
+/**
+ * Liest ein Feature ohne seine Tickets in `snapshot` und gibt, was in seinem Ordner liegt. Ein Ordner ohne `spec.md`,
+ * `map.md` und `issues/` ist keines: `undefined`.
+ */
+async function readFeatureInfo(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   root: EntryPath,
   id: string,
   snapshot: WorkflowSnapshot,
   memo: Remembering
-): Promise<void> {
+): Promise<{ folder: EntryPath; issueEntries: Entries | undefined } | undefined> {
   const folder = childEntry(root, id)
-  if (folder === undefined) return
-  const contents = await featureContents(files, environmentPath, folder)
-  if (!contents) return
+  if (folder === undefined) return undefined
+  const contents = await featureContents(files, environmentPath, folder, memo.stamps)
+  if (!contents) return undefined
   const { entries, hasSpec, hasMap, issueEntries } = contents
   const spec = hasSpec ? await readSpec(files, environmentPath, folder, entries.stamps, snapshot, memo) : undefined
   const feature: Feature = {
@@ -142,8 +148,29 @@ async function readFeature(
     specHash: spec?.version ?? ''
   }
   snapshot.features.push(feature)
+  return { folder, issueEntries }
+}
+
+/** Liest ein Feature mit seinen Tickets in `snapshot`. */
+async function readFeature(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  root: EntryPath,
+  id: string,
+  snapshot: WorkflowSnapshot,
+  memo: Remembering
+): Promise<void> {
+  const found = await readFeatureInfo(files, environmentPath, root, id, snapshot, memo)
+  if (!found) return
+  const { folder, issueEntries } = found
+  if (ticketFiles(issueEntries).length > MAX_TICKETS) snapshot.truncated = withTicketsOf(snapshot.truncated, id)
   await readTickets(files, environmentPath, folder, issueEntries, snapshot, memo)
 }
+
+const withTicketsOf = (before: BoardTruncation | undefined, feature: string): BoardTruncation => ({
+  features: before?.features ?? false,
+  ticketsOf: [...(before?.ticketsOf ?? []), feature]
+})
 
 type Entries = NonNullable<Awaited<ReturnType<typeof entriesOf>>>
 
@@ -151,12 +178,13 @@ type Entries = NonNullable<Awaited<ReturnType<typeof entriesOf>>>
 async function featureContents(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
-  folder: EntryPath
+  folder: EntryPath,
+  stamps: boolean
 ): Promise<{ entries: Entries; hasSpec: boolean; hasMap: boolean; issueEntries: Entries | undefined } | undefined> {
-  const entries = await entriesOf(files, environmentPath, folder)
+  const entries = await entriesOf(files, environmentPath, folder, stamps)
   if (!entries) return undefined
   const issueEntries = entries.folders.includes('issues')
-    ? await entriesOf(files, environmentPath, childEntry(folder, 'issues'))
+    ? await entriesOf(files, environmentPath, childEntry(folder, 'issues'), stamps)
     : undefined
   const shape = featureShape(entries, issueEntries)
   return shape && { entries, hasSpec: shape.hasSpec, hasMap: shape.hasMap, issueEntries }
@@ -190,8 +218,7 @@ async function readTickets(
   snapshot: WorkflowSnapshot,
   { before, after, worktree }: Remembering
 ): Promise<void> {
-  const issueFiles = (issueEntries?.files ?? [])
-    .filter((name) => ISSUE_FILE.test(name))
+  const issueFiles = ticketFiles(issueEntries)
     .slice(0, MAX_TICKETS)
     .flatMap((name) => {
       const path = childEntry(folder, 'issues', name)
@@ -236,6 +263,35 @@ export type ReadWorkflow = (
   options?: { worktree?: boolean }
 ) => Promise<WorkflowSnapshot>
 
+/** Der Basisordner und die Ordner darin, die das Board als Feature prüft, höchstens `MAX_FEATURES`; sonst das Problem. */
+async function boardFolders(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  root: string
+): Promise<{ root: EntryPath; ids: string[]; cut: boolean } | { problem: RootProblem }> {
+  const checked = await checkRoot(files, environmentPath, root)
+  if ('problem' in checked) return checked
+  const entries = await entriesOf(files, environmentPath, checked.root)
+  if (!entries) return { problem: 'unreadable' }
+  const folders = areaFolders(entries)
+  return { root: checked.root, ids: folders.slice(0, MAX_FEATURES), cut: folders.length > MAX_FEATURES }
+}
+
+/**
+ * Liest wie das Board, aber nur das Feature `id` und ohne Tickets und Gedächtnis (workflow-board/67): Mit `readBoard`
+ * sagt es einem Schreiber, wie das Board das Feature zeigt und aus welchem Ordner, ohne das ganze Board zu lesen.
+ */
+export const featureReader =
+  (id: string): ReadWorkflow =>
+  async (files, environmentPath, root) => {
+    const snapshot: WorkflowSnapshot = { root, features: [], tickets: [], unreadable: [] }
+    const found = await boardFolders(files, environmentPath, root)
+    if ('problem' in found) return { ...snapshot, problem: found.problem }
+    const memo: Remembering = { before: newMemo(), after: newMemo(), stamps: false, worktree: undefined }
+    if (found.ids.includes(id)) await readFeatureInfo(files, environmentPath, found.root, id, snapshot, memo)
+    return { ...snapshot, root: found.root }
+  }
+
 /**
  * Das Lesen des Boards mit seinem Gedächtnis (workflow-board/54). Das Gedächtnis gehört zu dem Leser, den der
  * Zusammenbau baut (architecture/94), nicht zum Modul. Ein Fehler betrifft nur seine Datei.
@@ -244,22 +300,19 @@ export function createWorkflowReader(): ReadWorkflow {
   const remembered = new Map<string, Memo>()
   return async function readWorkflow(files, environmentPath, root, options = {}) {
     const snapshot: WorkflowSnapshot = { root, features: [], tickets: [], unreadable: [] }
-    const checked = await checkRoot(files, environmentPath, root)
-    if ('problem' in checked) return { ...snapshot, problem: checked.problem }
-    const entries = await entriesOf(files, environmentPath, checked.root)
-    if (!entries) return { ...snapshot, problem: 'unreadable' }
+    const found = await boardFolders(files, environmentPath, root)
+    if ('problem' in found) return { ...snapshot, problem: found.problem }
     const worktree = options.worktree ? environmentPath : undefined
-    const key = `${environmentPath}\0${checked.root}${worktree === undefined ? '' : '\0worktree'}`
-    const memo: Remembering = { before: remembered.get(key) ?? newMemo(), after: newMemo(), worktree }
-    for (const id of entries.folders.filter((name) => name !== 'ideen').slice(0, MAX_FEATURES)) {
-      await readFeature(files, environmentPath, checked.root, id, snapshot, memo)
-    }
+    const key = `${environmentPath}\0${found.root}${worktree === undefined ? '' : '\0worktree'}`
+    const memo: Remembering = { before: remembered.get(key) ?? newMemo(), after: newMemo(), stamps: true, worktree }
+    if (found.cut) snapshot.truncated = { features: true, ticketsOf: [] }
+    for (const id of found.ids) await readFeature(files, environmentPath, found.root, id, snapshot, memo)
     // Das jüngste Lesen gilt; der Schlüssel rückt ans Ende der Reihenfolge.
     remembered.delete(key)
     remembered.set(key, memo.after)
     for (const old of [...remembered.keys()].slice(0, Math.max(0, remembered.size - MAX_REMEMBERED)))
       remembered.delete(old)
-    return { ...snapshot, root: checked.root }
+    return { ...snapshot, root: found.root }
   }
 }
 

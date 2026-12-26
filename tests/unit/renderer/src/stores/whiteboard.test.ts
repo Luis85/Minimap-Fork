@@ -1,9 +1,9 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { emptyBoard, withStroke } from '@src/shared/whiteboard/board'
+import { emptyBoard, QUICK_STYLE, withStroke } from '@src/shared/whiteboard/board'
 import { useWhiteboardStore } from '@src/renderer/src/stores/whiteboard'
 
-const drawn = withStroke(emptyBoard, { tool: 'pen', points: [0, 0, 9, 9], color: '#fff' })
+const drawn = withStroke(emptyBoard, { tool: 'pen', points: [0, 0, 9, 9], color: '#fff', ...QUICK_STYLE })
 
 beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => document.body.replaceChildren())

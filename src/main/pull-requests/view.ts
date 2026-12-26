@@ -16,6 +16,7 @@ import {
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf } from '../../shared/workflow/board'
+import type { PlatformCheck } from '../../shared/pr-checks'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
@@ -37,15 +38,21 @@ const LOCAL_COMMITS = 100
 
 const name = (text: string): string => startOf(text, MAX_NAME)
 
+function damageOf({ damage }: PullRequest): Pick<PrGlance, 'damage'> {
+  if (!damage) return {}
+  if (damage.kind === 'newer-version') return { damage: 'newer-version' }
+  return { damage: damage.unread ? 'unread' : 'unsavable' }
+}
+
 export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
-  const { github, updatedAt } = pr
-  const ci = github?.signals?.ci
+  const { platform, updatedAt } = pr
+  const ci = platform?.signals?.ci
   return {
     id: pr.id,
-    ...(github && { number: github.number }),
+    ...(platform && { number: platform.number, platform: platform.kind }),
     title: name(pr.title),
     stage: pr.stage,
-    draft: github?.draft ?? false,
+    draft: platform?.draft ?? false,
     mine: isMine(pr, login),
     review: isInReview(pr),
     blocked: isBlocked(pr),
@@ -55,6 +62,7 @@ export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
       .slice(0, 5)
       .map(name),
     ...(ci && ci !== 'unknown' && { ci }),
+    ...damageOf(pr),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }
@@ -76,8 +84,27 @@ const STATES: Record<string, PrCheckState> = {
   cancelled: 'cancelled'
 }
 
-function checksOf({ runs }: PrInspection): Pick<PrView, 'checks'> {
-  if (!runs) return {}
+const TYPED: Record<PlatformCheck['state'], PrCheckState> = {
+  passed: 'passed',
+  failed: 'failed',
+  running: 'running',
+  cancelled: 'cancelled',
+  stale: 'unknown',
+  skipped: 'skipped',
+  'not-applicable': 'skipped',
+  unknown: 'unknown'
+}
+
+/** Ohne `runs` (Azure DevOps) die Checks selbst; fehlt davon etwas, darf der Rest nicht wie „alles bestanden“ aussehen. */
+function typedChecks({ checks, checksPassed }: PrInspection): Pick<PrView, 'checks'> {
+  const shown = checks.slice(0, MAX_CHECKS).map((check) => ({ name: name(check.name), state: TYPED[check.state] }))
+  const open = shown.some(({ state }) => state !== 'passed' && state !== 'skipped')
+  return checksPassed === undefined && !open ? {} : { checks: shown }
+}
+
+function checksOf(inspection: PrInspection): Pick<PrView, 'checks'> {
+  const { runs } = inspection
+  if (!runs) return typedChecks(inspection)
   return {
     checks: runs.slice(0, MAX_CHECKS).map(({ name: title, result, ms }) => ({
       name: name(title),
@@ -128,7 +155,8 @@ function filesOf({ diff, files }: PrInspection): Pick<PrView, 'files'> {
   return { files: { items, total: all.length, added: sum('added'), removed: sum('removed') } }
 }
 
-const NAMED: Partial<Record<PrReason, PrViewProblem>> = {
+const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
+  differs: 'differs',
   offline: 'offline',
   'signed-out': 'signed-out',
   stale: 'stale',
@@ -140,13 +168,15 @@ const NAMED: Partial<Record<PrReason, PrViewProblem>> = {
 
 function inspected(result: PrResult<PrInspection>): Partial<PrView> {
   if ('reason' in result) return { problem: NAMED[result.reason] ?? 'unavailable' }
-  const { commits, files, remoteProblem, messages } = result.value
+  const { commits, files, remoteProblem, messages, diffMissing } = result.value
   return {
-    commits: { count: commits.length, more: !files && commits.length >= LOCAL_COMMITS },
-    ...filesOf(result.value),
+    ...(!diffMissing && {
+      commits: { count: commits.length, more: !files && commits.length >= LOCAL_COMMITS },
+      ...filesOf(result.value)
+    }),
     ...checksOf(result.value),
     ...commentsOf(messages),
-    ...(remoteProblem && { problem: remoteProblem })
+    ...(remoteProblem && { problem: NAMED[remoteProblem] ?? 'unavailable' })
   }
 }
 
@@ -171,11 +201,14 @@ export function viewOf(
   config: WorkflowConfig,
   result: PrResult<PrInspection>
 ): PrView {
-  const { description, assignees, branch, base, github } = pr
+  const { assignees, branch, base, platform } = pr
+  // Die Liste der Plattform kann den Text kürzen; ohne eigenen Datensatz gilt der volle aus den Einzelheiten.
+  const full = pr.local || 'reason' in result ? undefined : result.value.description
+  const description = full ?? pr.description
   return {
     description: startOf(description, MAX_DESCRIPTION),
     ...(description.length > MAX_DESCRIPTION && { descriptionCut: true as const }),
-    author: name(github?.author ?? ''),
+    author: name(platform?.author ?? ''),
     assignees: assignees.slice(0, 20).map(name),
     branch,
     base,

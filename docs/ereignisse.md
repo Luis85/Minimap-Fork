@@ -113,16 +113,27 @@ Keine Ereignisse.
 | Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |
 | --- | --- | --- | --- | --- |
 | `interactions.changed` | Interaction pages of some environment changed; each window reads its own again. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
-| `interactions.access-changed` | The choice whether runs get the interactions server changed for some environment. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
+| `interactions.access-changed` | The choice whether runs get the interaction operations of the minimap server changed for some environment. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 | `interactions.library-changed` | Own templates or components of the interaction pages changed. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 | `interactions.links-changed` | A manual link of an interaction page with a feature or ticket changed. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 | `interactions.pins-changed` | An interaction page was pinned, made a tool or unpinned. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 
 ### `pull-requests`
 
-Keine Ereignisse.
+| Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |
+| --- | --- | --- | --- | --- |
+| `pull-requests.label-added` | A pull request has a label it did not have before, or one that was removed and added again. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`label`: Kennung | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c","label":"ready-for-dev"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
+| `pull-requests.opened` | A new pull request was opened, as a draft or not. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`) | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
+| `pull-requests.ready-for-review` | A pull request is no longer a draft, or was opened without draft status. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`) | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
+| `pull-requests.checks-finished` | All checks on the head commit of a pull request finished. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`result`: `passed`, `failed` | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c","result":"passed"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
+| `pull-requests.review-submitted` | Someone submitted a review that approves a pull request or requests changes. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`verdict`: `approved`, `changes` | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c","verdict":"approved"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
+| `pull-requests.merged` | A pull request was merged. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`) | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
 
 ### `github-control-center`
+
+Keine Ereignisse.
+
+### `azure-devops`
 
 Keine Ereignisse.
 
@@ -171,10 +182,16 @@ Jedes Ereignis entsteht an genau einer Stelle: eines des Kerns über den Port `E
 | `worktrees.added` | `worktrees` | `src/main/ipc/plugins/worktrees/events.ts` (`createWorktreeEvents`) | Die Liste der Worktrees einer Umgebung (Wächter `worktree-watch.ts`, `viewsOf`, `onViewsChanged`) nennt einen Ordner, den die vorige nicht nannte, gleich wer ihn anlegte. `checkout` ist der Name des Worktrees unter `.git/worktrees/`, dieselbe Kennung wie in `git.*` (`checkoutIdOfWorktree`, `src/main/git/checkout-ids.ts`), nie ein Pfad; lässt sie sich nicht lesen, meldet der Worktree nichts. `branch` sein Branch, `''` ohne. Die erste Liste nach Öffnen oder Einschalten ist der Stand. Der Wächter läuft, solange ein Fenster der Umgebung die Worktrees zeigt; schließt das letzte, vergisst die Erweiterung den Stand und meldet nichts. Fehlt der Ordner der Umgebung, ist die leere Liste kein Entfernen: Sie vergisst den Stand, die erste Liste danach ist der neue. Ein anderer Branch im selben Ordner ist kein Ereignis. |
 | `worktrees.removed` | `worktrees` | `src/main/ipc/plugins/worktrees/events.ts` (`createWorktreeEvents`) | Ein Ordner der vorigen Liste fehlt in der neuen: entfernt, aufgeräumt oder `git worktree prune`, gleich durch wen. `checkout` und `branch` wie zuletzt gesehen: Der Ordner ist dann oft schon weg. Sonst wie `worktrees.added`. |
 | `interactions.changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `questions`, gesammelt in `composeInteractionFrame`) | Eine Frage änderte sich: Auswahl, Antwort, Fassung oder Zustellung, auch angeheftet oder gelöst; höchstens einmal je `CHANGE_BATCH_MS`. Ohne Umgebung: Jedes Fenster liest seine Fragen selbst, keines erfährt, welche andere Umgebung sich änderte. |
-| `interactions.access-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `access`) | Die Wahl einer Umgebung oder die Vorgabe für alle (`interactionsDefault`), ob Läufe den Server `minimap-interactions` bekommen, änderte sich. |
+| `interactions.access-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `access`) | Die Wahl einer Umgebung oder die Vorgabe für alle (`interactionsDefault`), ob Läufe die Operationen `interactions.*` des Servers `minimap` bekommen, änderte sich. |
 | `interactions.library-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `library`) | Eine eigene Vorlage oder Komponente wurde gespeichert, auch eine Definition eines Agenten (`define_component`). |
 | `interactions.links-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `links`) | Eine Verknüpfung von Hand mit Feature oder Ticket wurde gesetzt oder gelöst. |
 | `interactions.pins-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `pins`) | Eine Frage wurde angeheftet, zum Werkzeug gemacht oder gelöst; danach auch `interactions.changed`. |
+| `pull-requests.label-added` | `pull-requests` | `src/main/ipc/plugins/pull-requests/events.ts` (`createPullRequestEvents`) | Ein Pull Request trägt beim regelmäßigen Lesen ein Label, das der vorige Stand nicht nannte oder das seitdem entfernt und neu gesetzt wurde; je Label eines. Gelesen wird nur, solange in der offenen Umgebung eine aktive Aktivierung oder ein wartender Lauf auf `pull-requests.*` hört (`src/main/pull-requests/watch.ts`, [ADR 0050](adr/0050-github-regelmaessig-lesen-nur-fuer-autopiloten.md)), alle 5 Minuten, auf „GitHub abgleichen“ und nach einer Synchronisierung von Hand. Der Vergleich (`watch-compare.ts`) nimmt den gespeicherten Stand: Das erste Lesen meldet nichts, eine Änderung bei geschlossener App kommt beim nächsten Lesen. Ein Pull Request aus einem Fork oder mit unbekannter Herkunft meldet nie etwas. `number` ist die Nummer als Text, `commit` der Kopf. |
+| `pull-requests.opened` | `pull-requests` | `src/main/ipc/plugins/pull-requests/events.ts` (`createPullRequestEvents`) | Ein Pull Request hat eine höhere Nummer als jeder bisher gelesene. Ein wieder geöffneter meldet nichts. Trägt er schon Labels, beendete Prüfungen oder Reviews, folgen deren Ereignisse. Sonst wie `pull-requests.label-added`. |
+| `pull-requests.ready-for-review` | `pull-requests` | `src/main/ipc/plugins/pull-requests/events.ts` (`createPullRequestEvents`) | Ein Pull Request ist kein Entwurf mehr, oder er entstand ohne Entwurf (dann nach `pull-requests.opened`). Sonst wie `pull-requests.label-added`. |
+| `pull-requests.checks-finished` | `pull-requests` | `src/main/ipc/plugins/pull-requests/events.ts` (`createPullRequestEvents`) | Auf dem Kopf läuft keine Prüfung mehr, und Kopf oder Ergebnis sind andere als im vorigen Stand; `result` ist `passed` nur, wenn GitHub den Gesamtstand `SUCCESS` nennt. Ohne Prüfungen nichts. Sonst wie `pull-requests.label-added`. |
+| `pull-requests.review-submitted` | `pull-requests` | `src/main/ipc/plugins/pull-requests/events.ts` (`createPullRequestEvents`) | Eine neue Review mit Freigabe (`approved`) oder verlangten Änderungen (`changes`); ein Kommentar ohne Urteil und eine verworfene Review melden nichts. Sonst wie `pull-requests.label-added`. |
+| `pull-requests.merged` | `pull-requests` | `src/main/ipc/plugins/pull-requests/events.ts` (`createPullRequestEvents`) | Ein Pull Request, der offen war oder seit dem vorigen Lesen entstand, ist gemergt. Geschlossen ohne Merge meldet nichts. Sonst wie `pull-requests.label-added`. |
 
 ## Kanäle neben dem Katalog
 
@@ -213,6 +230,7 @@ Seit architecture/135 laufen diese Tatsachen über den Katalog statt über eigen
 | `extension-host.ping` | Bitte um ein Lebenszeichen; die Antwort `alive` ist die Auskunft. |
 | `app.command-requested` | Befehl aus dem Menü an das eine Fenster, das ihn ausführt. |
 | `app.leave-requested` | Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort. |
+| `app.unsaved-question` | Stille Frage an die Oberfläche, ob sie Ungespeichertes hat, mit der Kennung der Antwort. |
 | `terminal.opened`, `git.looked` | Wie unter „Paare mit Grund“. |
 | `preview.link-requested` | Ein Link aus der HTML-Vorschau an das Fenster, das sie zeigt; das Fenster fragt erst. |
 | `studio-dev.released` | An das eine Fenster, das die Ansicht des Dev-Browsers hält: die Bindung ist frei, die Fassung nicht mehr gehalten. |
@@ -264,7 +282,7 @@ Start- und Warteereignisse eines Workflows nennen ein Ereignis dieses Katalogs (
 
 ## Ereignis und Eingriff
 
-Ein Ereignis meldet, was geschah: Es kommt danach, niemand wartet auf seine Hörer, und niemand kann es aufhalten. Ein **Eingriff** kommt vorher (architecture/136): Vor einem Lauf oder einer Aufgabe fragt der Kern die **Eingreifer** und wartet höchstens 5 s auf ihre Antwort; sie erlauben, ändern erklärte Felder oder lehnen ab. Was sie entschieden, steht danach in den Ereignissen (`workflow.task-ended` und `workflow.run-ended` mit `rejected`, `workflow.run-waiting` mit `for: 'interceptor'`) und im Laufjournal. Wer Ereignisse der Workflows lesen darf, darf eingreifen. Referenz: [erweiterungs-api.md](erweiterungs-api.md#eingriffe-in-workflows-architecture136).
+Ein Ereignis meldet, was geschah: Es kommt danach, niemand wartet auf seine Hörer, und niemand kann es aufhalten. Ein **Eingriff** kommt vorher (architecture/136): Vor einem Lauf oder einer Aufgabe fragt der Kern die **Eingreifer** und wartet höchstens 5 s auf ihre Antwort; sie erlauben, ändern erklärte Felder oder lehnen ab. Was sie entschieden, steht danach in den Ereignissen (`workflow.task-ended` und `workflow.run-ended` mit `rejected`, `workflow.run-waiting` mit `for: 'interceptor'`) und im Laufjournal. Lesen erlaubt noch keinen Eingriff: Der Eingreifer einer Nutzer-Erweiterung braucht die Freigabe des Nutzers je Lauf ([ADR 0040](adr/0040-gefilterte-ereignissicht.md)). Referenz: [erweiterungs-api.md](erweiterungs-api.md#eingriffe-in-workflows-architecture136).
 
 ## Journal und Cursor
 

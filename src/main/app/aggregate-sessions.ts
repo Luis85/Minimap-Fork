@@ -4,8 +4,13 @@
  * Transkript-Beobachtung und Verlauf für die Leseansicht.
  *
  * Fehler einzelner Zusatz-Anbieter werden abgefangen, damit der Standardanbieter
- * unabhängig arbeitsfähig bleibt.
+ * unabhängig arbeitsfähig bleibt. Fällt der Standardanbieter aus, steht das
+ * neben dem Ergebnis der übrigen, sonst sähe es vollständig aus: bei der
+ * Aktivitätsabfrage über `onUnreadAccount` und `onAccountFailure`, sonst gälte eine
+ * laufende Session als beendet (M2-19); bei der Liste der Sessions über
+ * `unreadAccounts` (agenten-zugriff/68).
  */
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import { refusalFailure } from '../../shared/cli-calls/refusal'
 import { isCallRefusal } from '../../shared/cli-calls/types'
 import { messages } from '../../shared/i18n/current'
@@ -14,6 +19,7 @@ import type { DirectBindings } from '../ports/session-origins'
 import type { SessionOwnership } from '../providers'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { SessionId } from '../../shared/brands'
+import type { Failure } from '../../shared/failure'
 import type { ListedAgent } from '../../shared/sessions/provider-io'
 import type { AgentProvider, AgentSessions, SessionListingOptions } from '../ports/agent-provider'
 import type {
@@ -90,16 +96,32 @@ export function aggregateSessionProviders(
 ): AgentSessions {
   const additional = extras.flatMap((provider) => (provider.sessions ? [provider.sessions] : []))
   if (!additional.length) return primary
+  /** Die Konten des Standardanbieters, die in der letzten Liste fehlen, weil er ganz ausfiel. */
+  let unlisted: readonly string[] | undefined
 
   return {
     ...primary,
+    unreadAccounts: () => unlisted ?? primary.unreadAccounts?.() ?? [],
     async listAgents(options?: SessionListingOptions) {
+      const heard = options?.onUnreadAccount
+      const unread = new Set<string>()
+      const failures = new Map<string, Failure>()
+      const why = options?.onAccountFailure
       const [primaryResult, ...extraResults] = await Promise.all([
-        primary.listAgents(options),
+        primary.listAgents({
+          ...options,
+          ...(heard && { onUnreadAccount: (account) => void unread.add(account) }),
+          ...(why && { onAccountFailure: (account, failure) => void failures.set(account, failure) })
+        }),
         ...additional.map((sessions) => sessions.listAgents(options).catch(() => undefined))
       ])
       const okExtras = extraResults.filter((extra): extra is { ok: true; value: ListedAgent[] } => extra?.ok === true)
+      // Mit nur einem Konto nennt der Fehler keines.
+      if (!primaryResult.ok && !failures.size) failures.set(FIRST_ACCOUNT.id, primaryResult.failure)
+      for (const [account, failure] of failures) why?.(account, failure)
       if (!primaryResult.ok && okExtras.length === 0) return primaryResult
+      if (!primaryResult.ok && !unread.size) unread.add(FIRST_ACCOUNT.id)
+      for (const account of unread) heard?.(account)
       const combined = primaryResult.ok ? [...primaryResult.value] : []
       for (const extra of okExtras) combined.push(...extra.value)
       return { ok: true, value: combined }
@@ -112,6 +134,8 @@ export function aggregateSessionProviders(
       const okExtras = extraResults.filter(
         (extra): extra is { ok: true; value: LocatedSession[] } => extra?.ok === true
       )
+      const named = primary.unreadAccounts?.() ?? []
+      unlisted = primaryResult.ok ? undefined : named.length ? named : [FIRST_ACCOUNT.id]
       if (!primaryResult.ok && okExtras.length === 0) return primaryResult
       const byId = new Map<SessionId, LocatedSession>()
       if (primaryResult.ok) {

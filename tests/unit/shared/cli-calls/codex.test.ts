@@ -28,7 +28,12 @@ it('führt jeden -c-Schlüssel als eigenen Eintrag mit Rolle, app-server --liste
   expect(role('features.shell_snapshot')).toBe('policy')
   expect(role('shell_environment_policy.exclude')).toBe('protocol')
   expect(role('features.shell_tool')).toBe('call')
-  expect(role('mcp_servers.minimap.command')).toBe('call')
+  // Der Server `minimap` steht im `config` des Threads (agenten-zugriff/27), nicht hinter `-c`.
+  expect(config.filter((entry) => entry.name.startsWith('mcp_servers'))).toEqual([])
+  expect(chat.entries.find((entry) => entry.name === 'thread/start.config')).toMatchObject({
+    kind: 'rpc',
+    role: 'call'
+  })
   expect(chat.entries.slice(0, 2)).toMatchObject([
     { kind: 'argument', name: 'app-server', role: 'protocol', default: { value: ['app-server'] }, help: false },
     { kind: 'flag', name: '--listen', role: 'protocol', default: { value: 'stdio://' } }

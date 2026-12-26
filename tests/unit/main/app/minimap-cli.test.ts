@@ -66,19 +66,32 @@ describe('minimap', () => {
   it('fragt die App über die Tür und gibt die Hülle als eine Zeile aus', async () => {
     const { door, asked } = await withApp()
     expect(await run(door, ['demo', 'echo', '--text', 'ab', '--times', '2', '--json'])).toEqual({
-      stdout: '{"apiVersion":"1.1","ok":true,"result":{"said":"abab"}}\n',
+      stdout: '{"apiVersion":"1.8","ok":true,"result":{"said":"abab"}}\n',
       stderr: '',
       exitCode: 0
     })
     expect(asked).toEqual([
       {
-        apiVersion: '1.1',
+        apiVersion: '1.8',
         operation: 'demo.echo',
         input: { text: 'ab', times: 2 },
         tokens: { agent: 'mma_gut' },
         folder: resolve('/arbeit')
       }
     ])
+  })
+
+  it('sagt der Tür die längste Wartezeit der Operation (agenten-zugriff/30)', async () => {
+    const ask = vi.fn<AgentDoorClient['ask']>(async () => ({ reason: 'no-answer' }))
+    await runMinimapCli({
+      argv: ['demo', 'echo', '--text', 'a'],
+      env: {},
+      cwd: resolve('/arbeit'),
+      locale: 'de-DE',
+      operations: [{ ...EXAMPLE_OPERATIONS[0], longestWaitMs: 30_000 }],
+      door: { ask }
+    })
+    expect(ask).toHaveBeenCalledWith(expect.anything(), { longestWaitMs: 30_000 })
   })
 
   it('ohne --json die Textfassung', async () => {
@@ -90,11 +103,11 @@ describe('minimap', () => {
     const door = memoryAgentDoor().client
     expect(await run(door, ['demo', 'echo', '--text', 'a'])).toEqual({
       stdout: '',
-      stderr: 'Minimap läuft nicht (app-not-running)\n',
+      stderr: 'Minimap läuft nicht, Start mit „minimap serve“ (app-not-running)\n',
       exitCode: 5
     })
     expect((await run(door, ['demo', 'echo', '--text', 'a', '--json'])).stdout).toBe(
-      '{"apiVersion":"1.1","ok":false,"reason":"app-not-running"}\n'
+      '{"apiVersion":"1.8","ok":false,"reason":"app-not-running"}\n'
     )
   })
 
@@ -106,7 +119,10 @@ describe('minimap', () => {
       locale: 'en-US',
       operations: EXAMPLE_OPERATIONS
     })
-    expect(result).toMatchObject({ exitCode: 5, stderr: 'Minimap is not running (app-not-running)\n' })
+    expect(result).toMatchObject({
+      exitCode: 5,
+      stderr: 'Minimap is not running, start it with "minimap serve" (app-not-running)\n'
+    })
   })
 
   it('Exitcode je Klasse: Eingabe 2, Zugriff 3, nicht da 4', async () => {
@@ -116,7 +132,8 @@ describe('minimap', () => {
     expect(asked).toEqual([])
     expect(await run(door, ['demo', 'echo', '--text', 'a'])).toMatchObject({
       exitCode: 3,
-      stderr: 'Zugriff angefragt (access-pending)\n'
+      stderr:
+        'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n'
     })
     // „nicht da“ erst mit Zugriff: ohne ihn verrät das Tor nicht, ob es das Fenster gibt.
     expect((await run(door, ['demo', 'peek'])).exitCode).toBe(3)
@@ -139,7 +156,7 @@ describe('minimap', () => {
   it('eine Antwort, die nicht zur Hülle passt, ist operation-failed', async () => {
     const door: AgentDoorClient = { ask: async () => ({ reply: { kaputt: true } }) }
     expect((await run(door, ['demo', 'echo', '--text', 'a', '--json'])).stdout).toBe(
-      '{"apiVersion":"1.1","ok":false,"reason":"operation-failed"}\n'
+      '{"apiVersion":"1.8","ok":false,"reason":"operation-failed"}\n'
     )
   })
 
@@ -158,7 +175,7 @@ describe('minimap', () => {
     const door = memoryAgentDoor().client
     const local = { 'demo.peek': vi.fn(async () => ({ ok: true as const, value: { width: 3 } })) }
     expect((await run(door, ['demo', 'peek', '--json'], { local })).stdout).toBe(
-      '{"apiVersion":"1.1","ok":true,"result":{"width":3}}\n'
+      '{"apiVersion":"1.8","ok":true,"result":{"width":3}}\n'
     )
     expect(local['demo.peek']).toHaveBeenCalledWith({}, resolve('/arbeit'))
   })
@@ -178,7 +195,7 @@ describe('minimap', () => {
       needsApp: true,
       input: v.object({}),
       output: v.object({}),
-      reasons: ['revision-changed'],
+      reasons: { 'revision-changed': 'conflict' },
       description: 'Saves a draft.'
     })
     const operations = [draft] as const
@@ -208,7 +225,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     image: true,
     input: v.object({}),
     output: v.object({ width: v.number() }),
-    reasons: ['window-hidden'],
+    reasons: { 'window-hidden': 'absent' },
     description: 'Takes a picture.'
   })
   const operations = [snap] as const
@@ -253,7 +270,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     })
     expect(written).toEqual([{ path: resolve('/arbeit', 'blick.png'), bytes: png }])
     const json = await run(door, ['demo', 'snap', '--out', 'b.png', '--json'], { operations, writeFile })
-    expect(json.stdout).toBe('{"apiVersion":"1.1","ok":true,"result":{"width":7}}\n')
+    expect(json.stdout).toBe('{"apiVersion":"1.8","ok":true,"result":{"width":7}}\n')
   })
 
   it('--out - schreibt die Bytes auf stdout, Text oder Hülle auf stderr', async () => {
@@ -261,7 +278,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     const text = await run(door, ['demo', 'snap', '--out', '-'], { operations, writeFile })
     expect(text).toEqual({ stdout: png, stderr: 'Blick\n', exitCode: 0 })
     const json = await run(door, ['demo', 'snap', '--out', '-', '--json'], { operations, writeFile })
-    expect(json).toEqual({ stdout: png, stderr: '{"apiVersion":"1.1","ok":true,"result":{"width":7}}\n', exitCode: 0 })
+    expect(json).toEqual({ stdout: png, stderr: '{"apiVersion":"1.8","ok":true,"result":{"width":7}}\n', exitCode: 0 })
     expect(written).toEqual([])
   })
 
@@ -274,7 +291,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     })
     expect(await run(door, ['demo', 'snap', '--out', '-', '--json'], { operations, writeFile })).toEqual({
       stdout: '',
-      stderr: '{"apiVersion":"1.1","ok":false,"reason":"window-hidden"}\n',
+      stderr: '{"apiVersion":"1.8","ok":false,"reason":"window-hidden"}\n',
       exitCode: 4
     })
     expect(written).toEqual([])
@@ -293,13 +310,40 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
   })
 })
 
-it('erhält den öffentlichen ECS-Befehl ohne Verbindung zur App und lehnt Projektpfade ab', async () => {
-  const { door, asked } = await withApp()
-  const cli = (argv: string[]) => runMinimapCli({ argv, cwd: resolve('/arbeit'), env: {}, locale: 'de', door })
-  const result = await cli(['ecs', 'inspect'])
-  expect(result.exitCode).toBe(0)
-  if (typeof result.stdout !== 'string') throw new Error('Textausgabe erwartet')
-  expect(JSON.parse(result.stdout)).toMatchObject({ ok: true, result: { id: 'studio:assignTarget' } })
-  expect((await cli(['ecs', 'inspect', '{"environment":"/a"}'])).exitCode).toBe(1)
-  expect(asked).toEqual([])
+describe('minimap ecs (studio-ecs/35)', () => {
+  const cli = (door: AgentDoorClient, argv: string[]) =>
+    runMinimapCli({ argv, cwd: resolve('/arbeit'), env: { MINIMAP_AGENT_TOKEN: 'mma_gut' }, locale: 'de', door })
+
+  it('antwortet ohne laufende App in jeder Schreibweise app-not-running, Exitcode 5', async () => {
+    const door = memoryAgentDoor().client
+    for (const argv of [
+      ['list'],
+      ['inspect'],
+      ['inspect', '{"id":"studio:model"}'],
+      ['edit', '{"expected":null,"gap":32}'],
+      ['simulate', '{"top":95,"second":null,"keyed":true}'],
+      ['explain', '{"top":95,"second":null,"keyed":true}'],
+      ['replay', '{"record":"{}"}']
+    ]) {
+      expect(await cli(door, ['ecs', ...argv]), argv.join(' ')).toEqual({
+        stdout: '',
+        stderr: 'Minimap läuft nicht, Start mit „minimap serve“ (app-not-running)\n',
+        exitCode: 5
+      })
+    }
+  })
+
+  it('eine Eingabe, die nicht zum Schema passt, ist invalid-input, ohne die App zu fragen', async () => {
+    const { door, asked } = await withApp()
+    for (const argv of [
+      ['inspect', '{"environment":"/a"}'],
+      ['edit', '{"expectedRevision":0,"gap":32}'],
+      ['edit', '{'],
+      ['explain'],
+      ['replay']
+    ]) {
+      expect(await cli(door, ['ecs', ...argv]), argv.join(' ')).toMatchObject({ stdout: '', exitCode: 2 })
+    }
+    expect(asked).toEqual([])
+  })
 })

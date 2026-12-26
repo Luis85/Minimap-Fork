@@ -13,6 +13,7 @@ import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../.
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
+import type { Releases } from '../../releases'
 import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -38,6 +39,8 @@ import type { AgentProvider } from '../../ports/agent-provider'
 import type { Capabilities } from '../plugins/capabilities'
 import type { SessionToolsRegister } from '../../sessions'
 import type { CoreContributions } from '../plugins/contributions'
+import type { LiveRun } from '../../agent-api'
+import type { SessionServerFiles } from '../../ports/session-server-files'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
@@ -63,8 +66,11 @@ import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
 import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { AgentAccessDependencies } from './agent-access'
+import type { AgentOperationParts } from './agent-operations'
+import type { AutopilotProposalDependencies } from './autopilot-proposals'
 import type { ClientTokensDependencies } from './client-tokens'
 import type { AgentDoorDependencies } from './agent-door'
+import type { MinimapAgentsDependencies } from './minimap-agents'
 
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
@@ -77,7 +83,9 @@ export interface RouteDependencies
     InventoryRoutes,
     AgentAccessDependencies,
     ClientTokensDependencies,
-    AgentDoorDependencies {
+    AutopilotProposalDependencies,
+    AgentDoorDependencies,
+    MinimapAgentsDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -146,6 +154,8 @@ export interface RouteDependencies
   explorers: ExplorerWatch
   /** `ENVIRONMENT.md` je Fenster (ADR 0038). */
   environmentFile: EnvironmentFile
+  /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
+  releases: Releases
   previews: PreviewWatch
   images: ImageResources
   searches: FileSearch
@@ -225,4 +235,10 @@ export interface RouteDependencies
    * Fähigkeiten. Start, Inbox und Autopilot lesen nur diese.
    */
   sessionTools: SessionToolsRegister
+  /** Der Server `minimap` für Sessions aus `claude --bg` (agenten-zugriff/27): beim ersten Start und vor jedem Wecken. */
+  sessionServerFiles?: SessionServerFiles | undefined
+  /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
+  agentGate: AgentOperationParts['gate']
+  /** Die Läufe mit gültigem Token der Agenten-API (`SessionTokens.runs`). */
+  agentRuns?: () => readonly LiveRun[]
 }

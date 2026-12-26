@@ -15,6 +15,7 @@ import { useOffer } from '../composables/use-offer'
 import { useRemoteText } from '../composables/use-remote-text'
 import StartDock from '../docks/StartDock.vue'
 import type { Continuation } from '../route'
+import { pullNumber } from '../pull-words'
 import { chosen, startingWith, startProblemText, type StartChoice } from '../start-choice'
 import ChatMessage from './ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
@@ -27,7 +28,7 @@ const props = defineProps<{
   /** Die Session, die der neue Chat fortsetzt. */
   source?: (RemoteRow & Continuation) | undefined
   /** Der Pull Request, in dessen Worktree sie beginnt. */
-  pull?: (Pick<RemotePull, 'id' | 'number' | 'title'> & { projectId: string }) | undefined
+  pull?: (Pick<RemotePull, 'id' | 'number' | 'platform' | 'title'> & { projectId: string }) | undefined
 }>()
 const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>]; back: []; device: [] }>()
 const prompt = defineModel<string>({ required: true })
@@ -59,10 +60,7 @@ const missing = computed(() =>
       : [`${providerShortName(id, messages.value.providerSettings)} ${t.value.providerState[state]}`]
   )
 )
-const pullName = computed(() => {
-  const { number, title: name } = props.pull ?? {}
-  return number === undefined ? name : `#${number} ${name}`
-})
+const pullName = computed(() => props.pull && [pullNumber(props.pull), props.pull.title].filter(Boolean).join(' '))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!prompt.value.trim())
 
 function pick(part: Partial<StartChoice>): void {

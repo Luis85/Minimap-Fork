@@ -5,6 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { contract } from '@src/shared/contract'
+import type { Language } from '@src/shared/i18n'
 import type { PullRequest, PrSnapshot, PrAction } from '@src/shared/pull-requests'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
@@ -16,6 +17,7 @@ import PluginPageLink from '@src/renderer/src/components/frame/PluginPageLink.vu
 const head = 'a'.repeat(40)
 const base = 'b'.repeat(40)
 const github = {
+  kind: 'github' as const,
   repository: 'org/demo',
   author: 'Ada',
   head,
@@ -31,7 +33,7 @@ const item: PullRequest = {
   stage: 'in-review',
   branch: 'map',
   base: 'main',
-  github,
+  platform: github,
   assignees: [],
   contextId: null,
   worktree: null,
@@ -45,22 +47,29 @@ const item: PullRequest = {
   favorite: false
 }
 async function page(
-  items: PullRequest[] = [item, { ...item, id: 'only', title: 'Local work', branch: 'test', local: true, github: null }]
+  items: PullRequest[] = [
+    item,
+    { ...item, id: 'only', title: 'Local work', branch: 'test', local: true, platform: null }
+  ],
+  language: Language = 'en'
 ) {
   const api = createFakeApi()
+  api.answer(pullRequests.claim, () => ({ value: null }))
   const pinia = createPinia()
   setActivePinia(pinia)
   useWorkContextsStore().loaded = true
-  const snapshot: PrSnapshot = { items, revision: 7, login: 'Ada', syncedAt: 12345678, invalid: 0 }
+  const snapshot: PrSnapshot = { items, revision: 7, login: 'Ada', syncedAt: 12345678, invalid: 0, platform: 'github' }
   const change = vi.fn((_input: { revision: number; action: PrAction }) => ({ value: snapshot }))
-  const inspect = vi.fn(() => ({
+  const sync = vi.fn(() => ({ value: snapshot }))
+  api.answer(pullRequests.sync, sync)
+  const inspect = vi.fn((_input: { id: string; local?: boolean }) => ({
     value: {
       head,
       base,
       dirty: false,
       diff: 'diff demo',
       checksPassed: true,
-      checks: ['Linux ✓'],
+      checks: [{ name: 'Linux', state: 'passed' as const }],
       comments: ['Question'],
       commits: ['Map'],
       repository: 'org/demo',
@@ -79,12 +88,44 @@ async function page(
   api.answer(pullRequests.change, change)
   api.answer(pullRequests.inspect, inspect)
   api.answer(contract.gitBar.branches, () => ({ ok: true, local: [], remote: [], defaultRemote: null }))
-  const { wrapper } = mountWithApp(GitHubControlCenter, { api, pinia, language: 'en' })
+  const { wrapper } = mountWithApp(GitHubControlCenter, { api, pinia, language })
   await flushPromises()
   const button = (label: string) => wrapper.findAll('button').find((b) => b.text().trim() === label)!
-  return { api, wrapper, store: usePullRequestsStore(), change, inspect, button }
+  return { api, wrapper, store: usePullRequestsStore(), change, sync, inspect, button }
 }
 describe('GitHub-Kontrollzentrum', () => {
+  it.each([
+    ['syntax', 'de', 'Datensatz beschädigt, nichts speicherbar'],
+    ['syntax', 'en', 'Record damaged, nothing can be saved'],
+    ['newer-version', 'de', 'Datensatz zu neu, nichts speicherbar'],
+    ['newer-version', 'en', 'Record too new, nothing can be saved']
+  ] as const)(
+    'nennt in der Warteschlange eine Akte, an der nichts speicherbar ist (%s, %s)',
+    async (kind, language, text) => {
+      const damage = { kind, file: '.minimap/pull-requests/remote.md' }
+      const { wrapper } = await page(
+        [
+          { ...item, damage },
+          { ...item, id: 'heil' }
+        ],
+        language
+      )
+      const [damaged, sound] = wrapper.findAll('.request')
+      expect(damaged!.get('.pr-warning').text()).toBe(text)
+      expect(damaged!.text()).toContain('map → main')
+      expect(sound!.find('.pr-warning').exists()).toBe(false)
+    }
+  )
+  it('behauptet zu einer nicht lesbaren Akte weder Branches noch Unveröffentlicht', async () => {
+    const damage = { kind: 'no-head' as const, file: '.minimap/pull-requests/x.md', unread: true as const }
+    const { wrapper } = await page([{ ...item, platform: null, branch: null, base: null, local: true, damage }])
+    expect(wrapper.get('.request').text()).toContain('Unknown')
+    expect(wrapper.get('.request').text()).not.toMatch(/→|Unpublished/)
+    await wrapper.get('.request').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.content [role=note]').text()).toContain('.minimap/pull-requests/x.md')
+    expect(wrapper.find('.content nav').exists()).toBe(false)
+  })
   it('lädt Actions auf Wunsch und wiederholt fehlgeschlagene Jobs nur nach Bestätigung', async () => {
     const { api, wrapper } = await page()
     const run = {
@@ -121,7 +162,7 @@ describe('GitHub-Kontrollzentrum', () => {
     expect(wrapper.get('.runs').text()).toContain('Rerun requested')
   })
   it('nutzt die bekannte Liste und synchronisiert erst auf Wunsch', async () => {
-    const { wrapper, change, inspect, button } = await page()
+    const { wrapper, change, sync, inspect, button } = await page()
     expect(wrapper.text()).toContain('@Ada')
     expect(wrapper.findAll('.request')).toHaveLength(2)
     await wrapper.get('.choices select').setValue('github')
@@ -136,14 +177,15 @@ describe('GitHub-Kontrollzentrum', () => {
     await button('Reset filters').trigger('click')
     expect(wrapper.findAll('.request')).toHaveLength(2)
     await button('Sync GitHub').trigger('click')
-    expect(change).toHaveBeenCalledWith({ revision: 7, action: { kind: 'sync' } })
+    expect(sync).toHaveBeenCalledOnce()
+    expect(change).not.toHaveBeenCalled()
   })
   it('behält Auswahl und Entwurf bei Dateidiff, Diskussion und Vorschau', async () => {
     const { wrapper, store, change, inspect, button } = await page()
     await wrapper.get('.request').trigger('click')
     await flushPromises()
     expect(store.selected?.id).toBe('remote')
-    expect(wrapper.text()).toContain('Linux ✓')
+    expect(wrapper.text()).toContain('LinuxPassed')
     await button('Changes').trigger('click')
     expect(wrapper.text()).toContain('diff demo')
     await button('Discussion').trigger('click')
@@ -154,7 +196,8 @@ describe('GitHub-Kontrollzentrum', () => {
     await button('Discussion').trigger('click')
     expect(wrapper.get('textarea[maxlength="10000"]').element).toHaveProperty('value', 'Feedback')
     expect(change).not.toHaveBeenCalled()
-    expect(inspect).toHaveBeenCalledTimes(1)
+    const fetched = () => inspect.mock.calls.filter(([input]) => !input.local)
+    expect(fetched()).toHaveLength(1)
     await button('Preview comment').trigger('click')
     expect(wrapper.text()).toContain('Anyone with access can read this on GitHub')
     expect(change).not.toHaveBeenCalled()
@@ -176,8 +219,19 @@ describe('GitHub-Kontrollzentrum', () => {
         }
       }
     })
-    expect(inspect).toHaveBeenCalledTimes(2)
+    expect(fetched()).toHaveLength(2)
     expect(wrapper.get('textarea[maxlength="10000"]').element).toHaveProperty('value', '')
+  })
+  it('zeigt und zählt keine PRs von Azure DevOps', async () => {
+    const platform = { ...github, kind: 'azure-devops' as const, repository: 'org/projekt/repo' }
+    const azure = { ...item, id: 'azure', title: 'Aus Azure', branch: 'azure', platform }
+    const only = await page([item])
+    const both = await page([item, azure])
+    expect(both.wrapper.text()).toBe(only.wrapper.text())
+    both.store.open('azure')
+    await flushPromises()
+    expect(both.store.id).toBeUndefined()
+    expect(both.wrapper.text()).not.toContain('Aus Azure')
   })
   it('zeigt auch ohne PR den Entwurf und erlaubt die Rückkehr zur Liste', async () => {
     const { wrapper, store, button } = await page([])

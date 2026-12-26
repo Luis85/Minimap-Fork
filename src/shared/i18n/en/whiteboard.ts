@@ -12,14 +12,21 @@ export const whiteboard: WhiteboardMessages = {
   undo: 'Undo',
   clear: 'Clear all',
   open: 'Open whiteboard',
+  openInEditor: 'Open in editor',
   search: 'Search',
   none: 'No whiteboards',
+  truncated: 'List truncated',
   page: 'Page',
+  cards: (count) => (count === 1 ? '1 card' : `${count} cards`),
   saved: 'Saved',
   unsaved: 'Not saved',
   saveTitle: 'Save whiteboard',
   name: 'Name',
   question: 'Save whiteboard?',
+  reloadQuestion: {
+    message: 'Drawings on the app are not saved.',
+    detail: 'They are lost when the window reloads.'
+  },
   close: 'Close whiteboard',
   reasons: {
     exists: 'This name already exists.',

@@ -9,6 +9,9 @@
  * - `external`: ein fremder Client mit einem benannten Client-Token (Q3). `client` ist die Kennung dieses
  *   Tokens, die Minimap vergibt; den Namen, den der Nutzer ihm gibt, zeigt nur die Oberfläche. Zwei Clients
  *   gleichen Namens bleiben so getrennt, und kein Ereignis trägt den Namen.
+ * - `owner`: der Nutzer selbst an einem Fenster von Minimap (agenten-zugriff/43, E86), gebunden an die Umgebung dieses
+ *   Fensters. Er hat kein Token und keinen Halter: Das Register der Zugriffe kennt ihn nicht, und für ihn entsteht nie
+ *   eine Anfrage. Nur die Route eines Fensters erzeugt ihn (`src/main/ipc/routes/agent-operations.ts`).
  */
 import * as v from 'valibot'
 import { profileIdSchema } from '../agent-profiles/model'
@@ -28,14 +31,38 @@ export const clientIdSchema = v.pipe(
 )
 export type ClientId = v.InferOutput<typeof clientIdSchema>
 
+/** Der Anbieter eines Laufs; mit der Session nennt er den Besitzer einer Interaktionsseite (`claude:<Session>`). */
+export type RunProvider = 'claude' | 'codex'
+
+/**
+ * Der Lauf, für den Minimap ein Token je Session vergab (agenten-zugriff/25): ein Turn von Claude nativ, ein App
+ * Server von Codex oder eine Session im Terminal (`claude --bg`, Codex). Die Operationen eines Laufs gelten nur aus
+ * seinem Arbeitsordner.
+ */
+export interface CallerRun {
+  readonly provider: RunProvider
+  readonly workdir: AbsolutePath
+  readonly runId: string
+}
+
 export type Caller =
-  | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath }
+  | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath; run?: CallerRun }
   | { kind: 'external'; client: ClientId; connection: string; environment: AbsolutePath }
+  | { kind: 'owner'; environment: AbsolutePath }
+
+/** Der Nutzer an einem Fenster; er hat keinen Halter. */
+export type Owner = Extract<Caller, { kind: 'owner' }>
+
+/** Ein Aufrufer mit Halter im Register: ein Agent oder ein Client, erkannt an einem Token. */
+export type HeldCaller = Exclude<Caller, Owner>
+
+/** Hat der Aufrufer einen Halter? Nur dann gibt es für ihn Zugriffe, Anfragen und einen Namen. */
+export const hasHolder = (caller: Caller): caller is HeldCaller => caller.kind !== 'owner'
 
 /** Woran ein Zugriff hängt: der Agent oder das Client-Token, nie eine Session. */
 export type AccessHolder = { kind: 'agent'; agentId: AgentId } | { kind: 'client'; clientId: ClientId }
 
-export function holderOf(caller: Caller): AccessHolder {
+export function holderOf(caller: HeldCaller): AccessHolder {
   return caller.kind === 'minimap-agent'
     ? { kind: 'agent', agentId: caller.agentId }
     : { kind: 'client', clientId: caller.client }

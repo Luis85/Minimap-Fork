@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PrInspection } from '../../../../shared/pull-requests'
+import { checksResult } from '../../pull-requests/list'
+import PrPlatformChecks from '../pull-requests/PrPlatformChecks.vue'
 import { useGithubMessages } from '../../composables/use-github-messages'
 const props = defineProps<{ inspection: PrInspection }>()
 const messages = useGithubMessages()
-const status = computed(() => {
-  if (props.inspection.checksPassed === undefined) return messages.value.pullRequests.unknown
-  return props.inspection.checksPassed ? messages.value.pullRequests.ciReady : messages.value.pullRequests.ciOpen
-})
+const result = computed(() => checksResult(props.inspection))
 </script>
 <template>
-  <details v-if="inspection.checks.length" class="checks">
-    <summary>{{ messages.githubCenter.checks }} · {{ status }}</summary>
-    <p v-for="(text, i) in inspection.checks" :key="i">{{ text }}</p>
+  <details v-if="result && inspection.checks.length" class="checks">
+    <summary>{{ messages.pullRequests[result] }}</summary>
+    <PrPlatformChecks :checks="inspection.checks" />
   </details>
 </template>
 <style scoped>

@@ -131,6 +131,18 @@ export const workflowSkill: typeof de = {
     command: 'the command has finished without error (exit code 0)',
     ticket: 'the ticket has been created'
   },
+  facts: {
+    checks: (pull) => `CI of pull request ${pull} is green on its current commit`,
+    draft: (pull, draft) => `pull request ${pull} is ${draft ? 'a' : 'not a'} draft`,
+    label: (pull, label, fresh) =>
+      `pull request ${pull} has the label ${label}${fresh ? ', set in this step for its current commit' : ''}`,
+    review: (pull, verdict) =>
+      verdict === 'approved'
+        ? `a review approves the current commit of pull request ${pull}`
+        : `a review requests changes on the current commit of pull request ${pull}`,
+    opened: (branch, draft) => `a new ${draft ? 'draft ' : ''}pull request from the branch ${branch} exists`,
+    within: (rules, minutes) => `${rules} (deadline: ${minutes} minutes)`
+  },
   artifactAt: (path) => `the file ${path} exists`,
   failure: 'If it fails',
   failureDefault: 'If a step without its own rule fails, stop and ask the user instead of going on.',

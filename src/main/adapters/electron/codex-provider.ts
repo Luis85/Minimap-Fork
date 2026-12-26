@@ -8,7 +8,7 @@ import { planLogin } from '../codex/plan-login'
 import { localServer } from '../codex/process'
 import { createCodex } from '../codex/provider'
 import { electronShell } from './shell'
-import type { SessionServerFor } from '../../../shared/agent-api/session-server'
+import type { CodexAgentApi } from '../../../shared/agent-api/session-server'
 
 export function codexProvider(
   { platform, root, version }: { platform: string; root: string; version: string },
@@ -16,13 +16,14 @@ export function codexProvider(
   calls: Pick<CliCalls, 'prepare' | 'programs'>,
   owners?: CheckoutOwners,
   environment?: () => Readonly<Record<string, string>>,
-  agentApi?: SessionServerFor
+  agentApi?: CodexAgentApi
 ) {
   const credentials = protectedStore(root, safeStorage)
   return createCodex({
     access: createAccess(credentials, planLogin(electronShell.openUrl)),
     isolatedProfile: credentials.matches,
     models: planModels,
+    ...(agentApi && { operations: (cwd) => agentApi.operations(cwd) }),
     server: localServer(platform, root, calls, { owners, environment, agentApi }),
     version
   })

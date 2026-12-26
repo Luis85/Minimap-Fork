@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { relativePath } from '../workflow/paths'
-import { ticketTarget } from '../workflow/write-plan'
+import { ticketTarget } from '../workflow/board-folders'
 import { isRecord } from '../util/as-object'
 import type { WorkflowNode } from './model'
 import { taskSettingsSchema, type WorkflowField } from './settings'
@@ -97,6 +97,8 @@ export function serviceCompletion(node: WorkflowNode, action: ServiceAction) {
   if (node.kind === 'call') return true
   const read = v.safeParse(taskSettingsSchema.entries.completion, node.settings?.['completion'])
   if (!read.success || !read.output) return false
+  // Fakten am Pull Request prüft Minimap nur für Promptschritte (workflows/73).
+  if (typeof read.output === 'object' && !Array.isArray(read.output)) return false
   const rules = Array.isArray(read.output) ? read.output : [read.output]
   const matches = {
     confirmation: false,

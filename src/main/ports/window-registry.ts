@@ -10,6 +10,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { Environment } from '../../shared/environment'
 import type { Session } from '../../shared/session'
+import type { SteerAnswer } from '../../shared/agent-api/steering'
 import type { ViewReport } from '../../shared/agent-api/view'
 import type { Connection, WindowConnection } from './connection'
 
@@ -24,7 +25,10 @@ interface EnvironmentPage {
   page: WindowConnection
 }
 
-/** Wie ein Fenster gerade daliegt; ein minimiertes gilt als sichtbar (`AppWindow.isVisible`). */
+/**
+ * Wie ein Fenster gerade daliegt; `visible` heißt nur: nicht im Tray. Auf jedem System gilt es auch für ein minimiertes
+ * und für ein unter macOS mit Cmd+H ausgeblendetes.
+ */
 export interface WindowPresence {
   visible: boolean
   minimized: boolean
@@ -60,6 +64,8 @@ export interface WindowRegistry {
   windowPresence(pageId: number): WindowPresence | null
   /** Was die Seite zeigt, wie sie es meldet (`view.changed`, agenten-zugriff/05); der Stand endet mit ihrem Bereich. */
   reportView(page: WindowConnection, report: ViewReport): void
+  /** Was aus einer Aktion des Steuerns wurde (`view.steered`, agenten-zugriff/10); nur das gefragte Fenster zählt. */
+  answerSteering(page: Pick<WindowConnection, 'id'>, answer: { requestId: number; answer: SteerAnswer }): void
   /** Die Seiten aller offenen Fenster. */
   pages(): WindowConnection[]
   /** Die Seiten der offenen Umgebungs-Fenster, mit ihrer Umgebung. */
@@ -72,6 +78,8 @@ export interface WindowRegistry {
    * Umgebung hat das vor dem Öffnen getan (terminal/44, Entscheidung 18).
    */
   closePage(pageId: number, permission?: CloseAgreement): void
+  /** Lädt die Seite des Fensters neu, ohne zu fragen; gefragt hat `windows/reload-pages.ts`. */
+  reloadPage(pageId: number): void
   /** Fortschritt in Taskleiste und Titel des Fensters, etwa beim Beenden. `undefined` nimmt ihn weg. */
   setProgress(pageId: number, text: string | undefined): void
   /** Zeigt am Fenster und an der App, welche Sessions der Umgebung dich brauchen. */

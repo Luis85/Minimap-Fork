@@ -70,8 +70,17 @@ export function parseTags(body: unknown): OllamaTag[] | undefined {
 const show = v.object({
   ...remote,
   capabilities: v.optional(v.unknown()),
-  model_info: v.optional(v.record(v.string(), v.unknown()))
+  model_info: v.optional(v.record(v.string(), v.unknown())),
+  thinking: v.optional(v.unknown())
 })
+
+/** Die Werte, die das Modell für `think` kennt: `true`, `false` oder Stufen. Ältere Server nennen sie nicht. */
+const thinkingValues = v.object({ values: v.pipe(v.array(v.unknown()), v.nonEmpty()) })
+
+function thinksAlways(thinking: unknown): boolean {
+  const parsed = v.safeParse(thinkingValues, thinking)
+  return parsed.success && !parsed.output.values.includes(false)
+}
 
 export function parseShow(body: unknown): OllamaShow | undefined {
   const parsed = v.safeParse(show, body)
@@ -82,6 +91,7 @@ export function parseShow(body: unknown): OllamaShow | undefined {
   return {
     capabilities: capabilities(parsed.output.capabilities) ?? [],
     ...(context && { contextLength: context }),
-    ...(isCloud(parsed.output) && { cloud: true as const })
+    ...(isCloud(parsed.output) && { cloud: true as const }),
+    ...(thinksAlways(parsed.output.thinking) && { thinksAlways: true as const })
   }
 }

@@ -12,27 +12,100 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
      id: 'view.show',                  // <bereich>.<verb>; MCP-Werkzeug `view_show`, CLI `minimap view show`
      useCase: 'see-what-the-human-sees',
      access: 'view',                   // view | see | control
-     effect: 'read',                   // read | navigate | write → Annotationen des Werkzeugs
+     effect: 'read',                   // read | navigate | write → Annotationen des Werkzeugs; `idempotent: false`, wenn ein zweiter Aufruf weiterwirkt
      needsApp: true,
      input: v.object({ window: v.optional(windowIdSchema) }), // immer ein Objekt
      output: viewSnapshotSchema,
-     reasons: ['no-window', 'window-hidden'], // nur die eigenen; die allgemeinen kommen von selbst
-     description: 'What the human sees in Minimap right now: …' // englisch, für das Modell
+     reasons: { 'no-window': 'absent', 'window-hidden': 'absent' }, // nur die eigenen, je mit Klasse; die allgemeinen kommen von selbst
+     description: 'What the human sees in Minimap right now: …', // englisch, für das Modell
+     mcpTool: true,                    // Merkmal: ein eigenes Werkzeug in `tools/list`; ohne nur über CLI, Tür und `call-operation`
+     // weitere Merkmale, alle freiwillig: stability: 'stable', destructive: true, callers: 'human' (siehe unten)
+     // example: { … } // freiwillig: gültige Eingabe, die `minimap <bereich> <verb> --help` als Aufruf zeigt
    })
    ```
-   Dann in `AGENT_OPERATIONS` (`catalog.ts`) eintragen. Eine neue Operation erhöht die Nebennummer von `AGENT_API_VERSION`; Entfernen oder Umbenennen die Hauptnummer, mit ADR. Ein Grund, der für „nicht da“ steht, kommt in `ABSENT_REASONS` (`define-operation.ts`, Exitcode 4), einer für einen Konflikt (der Stand änderte sich seit dem Lesen, etwa `revision-changed`) in `CONFLICT_REASONS` (Exitcode 6), sonst gilt er als „Sonst“ (1). Jeder Grund braucht ein Wort in `agentCli.reasons` (`src/shared/i18n/de/agent-cli.ts` und `en/`); das prüft `tests/unit/shared/agent-api/cli-face.test.ts`.
-2. **Wort des Grundes** für die Überwachung der Einstellungen: jeder neue eigene Grund in `MCP_CALL_REASONS` (`src/shared/mcp/monitor.ts`) und als Wort unter `mcpServer.server.results` in `src/shared/i18n/de/mcp-server.ts` und `src/shared/i18n/en/mcp-server.ts`. Ohne den Eintrag zählt ein abgewiesener Aufruf als `tool-failed`.
-3. **Handler** im Register `agentApiHandlers(parts)` (`src/main/agent-api/handlers.ts`), je Anwendungsfall eine Datei unter `src/main/agent-api/<fall>/` (Vorbild `view/handlers.ts`). Fehlt er, scheitert das Übersetzen. Ports des Kerns kommen als Teile der Fabrik herein (`AgentApiHandlerParts`, im Zusammenbau `app/agent-api-wiring.ts`), nicht als Import aus einem anderen Ordner; nur Typen aus Ordnern, die `.fallowrc.main.jsonc` der Zone `agent-api` erlaubt (bisher `view`). Zwei Schritte:
-   - `scope({ caller, input })`: worauf die Operation zielt, `{ environment, pageIncluded, userActive? }`, oder ein eigener Grund (`no-window`). Ohne Fenster `callerScope` (Umgebung des Aufrufers). Hier geschieht nichts außer Nachsehen: Der Zugriff ist noch nicht geprüft. Ein eigener Grund geht nur an Aufrufer mit der Stufe in ihrer Umgebung hinaus; ohne sie antwortet das Tor wie für ein Ziel, das es gibt.
-   - `run({ caller, input, scope })`: läuft nur mit Zugriff. Gibt `{ ok: true, value, text?, images? }` oder `{ reason }` aus den Gründen der Operation zurück. `text` ist die kurze Textfassung neben dem Wert (ohne sie der Wert als JSON), `images` gehen als Inhalt `image` hinaus. Ein Wurf oder ein Wert, der nicht zum Ausgabeschema passt, wird `operation-failed`.
+   Dann der Eintrag in `KERNEL_OPERATIONS` (`src/shared/agent-api/kernel-operations.ts`); seine Stelle ist die in `tools/list`. Eine Operation einer Kern-Erweiterung steht dort nicht, siehe unten. Eine neue Operation erhöht die Nebennummer von `AGENT_API_VERSION`; Entfernen oder Umbenennen die Hauptnummer, mit ADR.
+   - **Klasse eines Grundes:** `absent` (nicht da, Exitcode 4), `conflict` (der Stand hat sich geändert, 6) oder `other` (1). Exitcode, Schema der Antwort und die Gründe der Überwachung folgen daraus. Derselbe Grund hat im ganzen Katalog eine Klasse, sonst scheitert das Laden. `not-found` und `revision-changed` nimmst du aus `COMMON_REASONS`.
+   - **Freie Feldnamen in der Eingabe:** `wholeRecord` (`src/shared/util/whole-record.ts`) statt `v.record`; das ließe `__proto__`, `prototype` und `constructor` still fallen.
+   - **Merkmale** (agenten-zugriff/40); ohne Angabe gilt keines, `traitsOf` nennt alle mit Vorgabe:
+     - `mcpTool: true`: Sie erscheint als eigenes Werkzeug in `tools/list`. Ohne ist sie über CLI und Tür erreichbar und über MCP mit dem festen Werkzeug `call-operation` (siehe unten); das ist die Vorgabe. Höchstens 40 Operationen dürfen es tragen (A26). Die Werkzeuge stehen wörtlich in `tests/unit/main/agent-api/tools-offered.test.ts`, ebenso jeder Aufruf ohne das Merkmal (`WITHOUT_TOOL`).
+     - `stability: 'stable'`: Schemas und eigene Gründe bleiben, sonst neue Hauptnummer mit ADR. Nimm sie auf mit `MINIMAP_STABLE_OPERATIONS=write npx vitest run tests/unit/shared/agent-api/stable-operations.test.ts`; danach scheitert derselbe Test an jeder Änderung. Ohne Angabe ist sie experimentell.
+     - `destructive: true`: Sie löscht Daten endgültig (E186). Nur daraus folgt `destructiveHint`, nicht aus der Wirkung `write`.
+     - `callers: 'human'`: Nur der Mensch löst sie aus. Das Tor weist damit noch niemanden ab (agenten-zugriff/44). Schließt `callers: 'own-runs'` aus.
+     - Kein Merkmal für neue Operationen ist `asksForAccess: false`: Ohne Stufe lehnt das Tor dann ab, ohne beim Nutzer anzufragen. Das tragen nur `catalog.list` und `catalog.describe` (E184); ein Test hält die Liste wörtlich fest.
+2. **Wort des Grundes** in `src/shared/i18n/de/agent-reasons.ts` und `en/agent-reasons.ts`: eine Tabelle für CLI und Einstellungen › MCP-Server. Fehlt eines, scheitert das Übersetzen.
+3. **Handler** im Register `agentApiHandlers(parts)` (`src/main/agent-api/handlers.ts`), je Anwendungsfall eine Datei unter `src/main/agent-api/<fall>/` (Vorbild `view/handlers.ts`). In den Unterordnern liegen nur Handler: Holen dürfen sie nur der Zusammenbau und andere Handler des Kerns; was auch ein Gesicht oder eine Route braucht, liegt direkt in `src/main/agent-api/` (Regel `tests/lint/handler-importe.ts`). Fehlt er, scheitert das Übersetzen. Ports des Kerns kommen als Teile der Fabrik herein (`AgentApiHandlerParts`, im Zusammenbau `app/agent-api-wiring.ts`), nicht als Import aus einem anderen Ordner; nur Typen aus Ordnern, die `.fallowrc.main.jsonc` der Zone `agent-api` erlaubt (bisher `view`). Zwei Schritte:
+   - `scope({ caller, input, signal })`: worauf die Operation zielt, `{ environment, pageIncluded, userActive? }`, oder ein eigener Grund (`no-window`). Ohne Fenster `callerScope` (Umgebung des Aufrufers). Hier geschieht nichts außer Nachsehen: Der Zugriff ist noch nicht geprüft. Ein eigener Grund geht nur an Aufrufer mit der Stufe in ihrer Umgebung hinaus; ohne sie antwortet das Tor wie für ein Ziel, das es gibt.
+   - `run({ caller, input, signal, scope })`: läuft nur mit Zugriff. Gibt `{ ok: true, value, text?, images? }` oder `{ reason, detail? }` aus den Gründen der Operation zurück. `text` ist die kurze Textfassung neben dem Wert (ohne sie der Wert als JSON), `images` gehen als Inhalt `image` hinaus. Ein Wurf oder ein Wert, der nicht zum Ausgabeschema passt, wird `operation-failed`.
+   - **Nur für Agenten** (agenten-zugriff/43, E268): Das Fenster (`owner`) ruft jede Operation, und es hat keinen Halter (`holderOf` übersetzt für ihn nicht). Schlägt eine Operation dem Nutzer etwas vor oder zeigt sie ihm etwas, und Minimap nennt oder speichert, wer es war, umschließt `needsHolder` (`src/main/agent-api/needs-holder.ts`) ihren Handler; das Fenster bekommt dann `no-access`, vor Ziel und Zugriff. Das schränkt ein, was der Nutzer am Fenster kann: Eine neue Operation dieser Art braucht zuerst eine Entscheidung im Plan (`.scratch/architecture/specs/zielarchitektur.md`), dann kommt sie in die Liste im Kopf von `needs-holder.ts`. Heute sind es die acht aus E268.
+   - **Einzelheit** (agenten-zugriff/30): Neben dem Grund kann `run` (und `scope`) ein `detail` nennen, was zu korrigieren ist: `path` (JSON-Pointer), `rule` (`INPUT_RULES`), `docs`, `check` (`src/shared/agent-api/refusal-detail.ts`); nie den gesendeten Wert. Bei `invalid-input` setzt das Tor `path` und `rule` selbst; `docsFor` in der Operation nennt dazu den Abschnitt der Dokumentation (`docs`).
+   - **Wartet sie** (agenten-zugriff/30): `longestWaitMs` in der Operation; der Client der Tür wartet länger. Beide Funktionen bekommen `signal`: Es bricht ab, wenn der Client den Aufruf abbricht oder die Verbindung schließt. Ein wartender Handler endet dann.
    - **Mit Bild** (Vorbild `view.capture`, agenten-zugriff/09): `image: true` in der Operation; die CLI verlangt dann `--out <datei>|-` und schreibt das Bild dorthin. Im Ausgabeschema stehen nur Format und Maße (`imageInfoSchema` aus `src/shared/agent-api/image.ts`), die Bytes gibt `imageAnswer` (`src/main/agent-api/images.ts`) als `images` daneben, mit `reply-too-large` über der Obergrenze. Bytes nie im Wert.
-4. Nichts am Server: Werkzeugliste, Schemas, Annotationen, Hülle `{ apiVersion, ok, result | reason }` und Obergrenze kommen aus `src/shared/agent-api/mcp-face.ts`.
+4. Nichts am Server: Werkzeugliste, Schemas, Annotationen, Hülle `{ apiVersion, ok, result | reason, detail? }` und Obergrenze kommen aus `src/shared/agent-api/mcp-face.ts`. Ist das abgeleitete Schema der Eingabe zu groß, nennt die Operation ein eigenes (`publishedInput`, fest oder als Funktion des abgeleiteten); geprüft wird immer mit `input`.
 
-Dateien ohne Tests: 2 bis 3 (Katalog, Handler; mit eigenen Gründen dazu Überwachung und Wörter).
+Dateien ohne Tests: 2 bis 3 (Katalog, Handler; mit eigenen Gründen dazu die Wörter).
+
+## Operation einer Kern-Erweiterung (agenten-zugriff/24)
+
+Gehört die Operation zu einer Kern-Erweiterung, nennt nur sie sie ([ADR 0047](../adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md)); keine Datei des Kerns ändert sich. `AGENT_OPERATIONS` (`src/shared/agent-api/catalog.ts`) ist die Vereinigung.
+
+1. **Daten** (`definePlugin`): `operations: [...]` mit `defineOperation`, Kennung `<id der Erweiterung>.<verb>` (sonst scheitert das Übersetzen), dazu `reasonWords: (m) => ({ '<grund>': m.… })` mit einem Wort je eigenem Grund aus dem eigenen Katalog. Große Schemas gehören in eine eigene Datei, die erst `<id>/contract.ts` anhängt (Vorbild `interactions`): `corePlugins` lädt der Einstieg der Oberfläche (`npm run budget`).
+2. **Haupt-Teil** (`defineMainPlugin`): `operations: ({ provided }) => ({ '<id>.<verb>': { scope, run } })`, je Operation ein Handler, sonst scheitert das Übersetzen. Der erste Aufruf startet die Erweiterung, `tools/list` nicht.
+3. **Wahl je Ordner**, falls es sie gibt: `operationsOn: { enabled(core, environment), onChange(core, listener) }`. Beide lesen nur Teile des Kerns (`core`), weil sie vor dem Start gefragt werden. `instructions(core, environment)` gibt einen Satz für die Anweisung des Servers `minimap` über stdio.
+4. **Nur eigene Läufe**: `callers: 'own-runs'`, wenn die Operation einen Lauf braucht, den Minimap führt. Andere sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
+
+Ist die Erweiterung aus, global oder für die Umgebung des Aufrufers, fehlt die Operation in `tools/list` und in der Übersicht der CLI, und ein Aufruf bekommt `extension-off`. Laufende MCP-Sitzungen bekommen `tools/list_changed`.
+
+## Strom statt einer Antwort (agenten-zugriff/38)
+
+Ein Strom schickt erst den Stand, dann jede Änderung, bis er endet. Es gibt ihn ab Fassung 1.7 von `AGENT_API_VERSION`. Vorbild ist `follow` in `tests/support/agent-api-example.ts`.
+
+1. **Katalog**: `kind: 'stream'` und statt `output` je ein Schema für den Stand (`snapshot`) und die Änderung (`change`). `reasons`, `publishedInput`, `callers`, `stability` und `destructive` gelten wie bei einem Aufruf; `mcpTool`, `image` und `longestWaitMs` gibt es nicht.
+2. **Handler**: `scope` wie oben, statt `run` ein `open({ caller, input, signal, scope })`. Es gibt einen eigenen Grund zurück oder eine Quelle (`StreamSource`, `src/main/agent-api/operation-stream.ts`):
+   - `snapshot()` ergibt `{ seq, value }`, den Stand mit jeder Änderung, die bis dahin gemeldet war.
+   - `subscribe(listener)` meldet jede Änderung als `{ seq, value }` und gibt ein `Disposable` zurück. `seq` steigt, darf aber Lücken haben.
+3. **Was das Tor übernimmt**: Es meldet sich an, liest den Stand und lässt Änderungen weg, die er schon enthält. Kommt der Leser nicht nach (1 MiB ungelesen), ersetzt es den Rückstand durch einen neuen Stand mit `missed: true`. Es beendet den Strom mit einem Grund, sobald Token, Erteilung, Erweiterung oder der Schalter `mcpServerMinimap` enden.
+4. **Nur beim Abonnieren geprüft** werden das Ziel, „Seite mitsenden“ und die Eingabe des Nutzers. Hängt der Inhalt davon ab, prüft ihn die Quelle selbst.
+
+An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt ihn ab. Eine Verbindung hält höchstens 64 Ströme zugleich offen (`STREAMS_PER_CONNECTION` in `src/shared/agent-api/door-connection.ts`); der nächste bekommt `too-many-streams` (Klasse `other`, Exitcode 1). Die CLI gibt je Element eine Zeile aus; Strg+C beendet sie mit Exitcode 0, auch wenn niemand die Ausgabe liest. Geht der Leser (`| head -1`), endet sie erst an der nächsten Zeile; bis dahin bleibt der Strom abonniert. MCP bietet Ströme nicht als Werkzeug an, und das Verhalten eines Minimap-Agenten kann sie nicht mit `read` lesen.
+
+## Die zwei festen Werkzeuge (agenten-zugriff/41)
+
+Der Server `minimap` nennt nach den Operationen mit `mcpTool` immer `search-catalog` und `call-operation` (`src/shared/agent-api/fixed-tools.ts`, für Endpunkt und stdio). Für eine neue Operation ist dort nichts zu tun:
+
+- `search-catalog` sucht mit einem oder mehreren Wörtern in Kennung und Beschreibung dessen, was der Aufrufer sieht. Bis zu zehn Treffer kommen mit Schemas wie bei `catalog.describe`, die übrigen stehen mit Kennung in `more`. Es fragt nie nach dem Zugriff. Kann Minimap nicht sagen, was der Aufrufer sieht, kommt derselbe Grund wie bei jedem anderen Aufruf (`server-disabled`, `app-not-running`), nie eine leere Liste. Damit ein Agent die Operation findet, gehören die Wörter, nach denen er sucht, in `description`.
+- `call-operation` ruft mit `operation` und `input` durch dasselbe Tor; `input` geht roh dorthin, kein Feld fällt vorher weg: Gründe, Einzelheit, Bilder, `longestWaitMs` und Abbruch sind wie beim eigenen Werkzeug. Eine Ausnahme: Beim eigenen Werkzeug lässt das MCP-SDK ein Feld `__proto__` auf oberster Ebene fallen, bevor Minimap es sieht; über `call-operation` lehnt ein strenges Schema es ab. Einen Strom weist es mit `unknown-operation` ab. Weil es jede Operation rufen kann, trägt es `destructiveHint`, nie `readOnlyHint`.
+
+In den Aktivitäten von Claude, im Verlauf und in Einstellungen › MCP-Server steht statt `call-operation` die gerufene Operation (`shownTool`).
+
+**Regeln in fremden Clients:** Sperrt oder erlaubt jemand dort ein einzelnes Werkzeug, etwa `ecs_edit`, gilt das nicht für dieselbe Operation über `call-operation`. Wer `call-operation` dauerhaft erlaubt, wird im Client für keine Operation mehr gefragt. Was ein Client darf, begrenzt man darum in Minimap mit seiner Stufe; sie gilt auf beiden Wegen.
+
+## Ohne Fenster
+
+Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen sind dann im Katalog. Was sie einem Aufrufer mit der Stufe antworten (agenten-zugriff/34):
+
+| Operation | Ohne Fenster |
+| --- | --- |
+| `core.status` | immer ein Wert, mit `window: "none"` |
+| `catalog.list`, `catalog.describe` | dasselbe wie mit Fenster |
+| `board.show`, `board.create-ticket`, `board.move-ticket` | dasselbe wie mit Fenster, außer bei Worktrees (unten) |
+| `view.windows` | leere Liste |
+| `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back` | `no-window` (Exitcode 4) |
+
+Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa `access-pending`, und erfährt so nicht, ob es ein Fenster gibt. Eine neue Operation nimmt ohne Fenster `callerScope`, wenn sie keins braucht, sonst den Grund `no-window`; `tests/unit/main/app/serve-core.status.test.ts` prüft sie gegen den Kern ohne Fenster.
+
+`core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H ausgeblendetes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers. `view.windows` nennt ein unter macOS mit Cmd+H ausgeblendetes Fenster `unfocused`, nicht `tray`; `view.capture` antwortet dafür trotzdem `window-hidden`.
+
+`board.*` (workflow-board/67, `src/shared/agent-api/operations/work-with-the-board.ts`, Handler in `src/main/agent-api/board/`) liest und schreibt die Tickets über den Port `BoardTickets`, denselben Weg wie das Fenster. Grenze: Welche Worktrees es gibt, erfährt das Board nur von einem Fenster der Umgebung. Ohne eines zählt allein der Hauptordner; eine Fassung oder Nummer, die nur in einem Worktree liegt, sieht es nicht. Alle drei Antworten sagen es mit `worktreesKnown: false`; abgelehnt wird deswegen nichts. Über 500 Features oder 2.000 Tickets eines Features nennt `truncated` in `board.show`, was fehlt; ein solches Ticket ist für `board.move-ticket` `not-found`. Passt das ganze Board nicht in eine Antwort, sagt `board.show` `reply-too-large` mit `detail.path: "/feature"`. `board.move-ticket` nimmt genau eins von `column` und `status`, sonst `invalid-input`.
+
+## Der Katalog nennt sie von selbst
+
+`catalog.list` und `catalog.describe` (agenten-zugriff/39, `src/main/agent-api/catalog/handlers.ts`, Stufe Ansicht) lesen eine neue Operation aus ihrem Eintrag; zu tun ist nichts. `catalog.list` nennt Kennung, Beschreibung, Art, Wirkung, verlangte Stufe und die vier Merkmale, `catalog.describe --operation <kennung>` dazu die Schemas wie in `tools/list` und jeden Grund mit seiner Klasse. Welche Operationen es für den Aufrufer gibt, entscheidet nur `gate.available`; seine Stufe filtert nicht. Eine Kennung, die es für ihn nicht gibt, ist `not-found`, gleich ob sie unbekannt ist, nur eigenen Läufen gehört oder ihre Erweiterung aus ist.
 
 ## Tests
 
 - Katalog: Kennung, Schemas und Gründe in `tests/unit/shared/agent-api/` (Vorbild `define-operation.test.ts`, `mcp-face.test.ts`).
 - Handler: `scope` und `run` mit Fakes der Ports, dann durch das Tor wie in `tests/unit/main/agent-api/gate.test.ts`: mit Zugriff der Wert, ohne Zugriff läuft `run` nie (ein Fake des Registers mit `{ reason: 'access-pending', askable: false }`).
 - Gesicht: ein Aufruf mit dem Client des MCP-SDK gegen den echten HTTP-Host wie in `tests/unit/main/agent-api/mcp-server.test.ts`. Der Client prüft `structuredContent` gegen das `outputSchema`, auch bei Gründen.
+- Erweiterung: an, global aus und aus für einen Ordner wie in `tests/unit/main/app/contributed-operations.test.ts`; Probe `tests/support/operation-probe.ts`.
+- Strom: durch das Tor mit einer Quelle im Speicher (`tests/fakes/agent-stream.ts`) wie in `tests/unit/main/agent-api/operation-stream.test.ts`; nach dem Ende ist die Zahl der Abonnenten 0.
 - Beispielkatalog für Tests ohne Fach: `tests/support/agent-api-example.ts`.

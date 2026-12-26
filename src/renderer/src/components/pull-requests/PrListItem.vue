@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { isFastlane } from '../../../../shared/pr-labels'
+import { githubOf } from '../../../../shared/pr-platform'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { usePrRanking } from '../../composables/use-pr-ranking'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { active, nameOf, prState } from '../../pull-requests/list'
+import { active, damageWord, nameOf, prState } from '../../pull-requests/list'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import PrSchedule from './PrSchedule.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -27,9 +29,14 @@ const expanded = computed(() => editing.value === props.pr.id && rankable.value)
 const first = computed(() => busy.value || peers(props.pr)[0] === props.pr.id)
 const last = computed(() => busy.value || peers(props.pr).at(-1) === props.pr.id)
 const subtitle = computed(() =>
-  [props.context, props.pr.assignees.join(', ') || props.pr.github?.author].filter(Boolean).join(' · ')
+  [props.context, props.pr.assignees.join(', ') || props.pr.platform?.author].filter(Boolean).join(' · ')
 )
-const status = computed(() => m.value[prState(props.pr)])
+const fastlane = computed(() => isFastlane(githubOf(props.pr)?.labels ?? []))
+const status = computed(() => {
+  const platform = props.pr.platform && m.value.platforms[props.pr.platform.kind]
+  const lane = fastlane.value && t.value.workflow.features.fastlane
+  return [platform, m.value[prState(props.pr)], lane].filter(Boolean).join(' · ')
+})
 </script>
 <template>
   <div
@@ -68,7 +75,7 @@ const status = computed(() => m.value[prState(props.pr)])
       class="button quiet"
       :aria-label="m.favorite + ' · ' + nameOf(pr)"
       :aria-pressed="pr.favorite"
-      :disabled="busy"
+      :disabled="busy || pr.damage?.unread"
       @click="store.change({ kind: 'favorite', id: pr.id })"
     >
       {{ pr.favorite ? '★' : '☆' }}
@@ -78,6 +85,7 @@ const status = computed(() => m.value[prState(props.pr)])
       <button v-if="pr.contextId" class="pr-source" @click="actions.openWorkContext(pr.contextId)">
         {{ subtitle }}</button
       ><small v-else>{{ subtitle }}</small>
+      <small v-if="pr.damage" class="pr-warning">{{ damageWord(pr.damage, m) }}</small>
     </div>
     <PrSchedule :pr="pr" compact />
     <div class="state">{{ stage }}<small>{{ status }}</small></div>

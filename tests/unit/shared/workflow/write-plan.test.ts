@@ -4,17 +4,13 @@ import {
   assignedEpicSpec,
   editedFeatureSpec,
   featureFolderTaken,
-  featureShape,
   firstTicketInput,
   imagesValid,
-  isFolderName,
   linkedSessionSpec,
   unlinkedSessionSpec,
   newTicketFiles,
   sunsetNote,
-  ticketTarget,
-  usedNumbers,
-  visibleEntries
+  usedNumbers
 } from '@src/shared/workflow/write-plan'
 import { entryPath } from '@src/shared/brands'
 import { sid, sids } from '@tests/fakes/session-id'
@@ -97,48 +93,10 @@ describe('imagesValid', () => {
   })
 })
 
-describe('ticketTarget', () => {
-  it.each([
-    ['.scratch/f/issues/01-a.md', '.scratch/f/issues/01-a.md'],
-    ['.scratch/f/issues/sub/01-a.md', undefined],
-    ['other/f/issues/01-a.md', undefined],
-    ['.scratch/f/spec.md', undefined],
-    ['../x/.scratch/f/issues/01-a.md', undefined]
-  ])('%s', (path, expected) => expect(ticketTarget('.scratch', path)).toBe(expected))
-})
-
 describe('Namen und Ordner', () => {
-  it('isFolderName', () => {
-    expect(isFolderName('feature')).toBe(true)
-    expect(isFolderName('a/b')).toBe(false)
-    expect(isFolderName('./a')).toBe(false)
-  })
   it('featureFolderTaken ohne Rücksicht auf Groß- und Kleinschreibung der vorhandenen', () => {
     expect(featureFolderTaken(['Alpha', 'beta'], 'alpha')).toBe(true)
     expect(featureFolderTaken(['beta'], 'alpha')).toBe(false)
-  })
-  it('visibleEntries lässt Verstecktes weg und zählt Verweise zu beiden', () => {
-    expect(
-      visibleEntries([
-        { name: '.git', kind: 'folder' },
-        { name: 'b', kind: 'folder' },
-        { name: 'a.md', kind: 'file' },
-        { name: 'l', kind: 'link' }
-      ])
-    ).toEqual({ folders: ['b', 'l'], files: ['a.md', 'l'] })
-  })
-  it('featureShape: ohne spec, map und issues ist es kein Feature', () => {
-    expect(featureShape({ folders: [], files: ['x.md'] }, undefined)).toBeUndefined()
-    expect(featureShape({ folders: [], files: ['spec.md'] }, undefined)).toEqual({
-      hasSpec: true,
-      hasMap: false,
-      issueEntries: undefined
-    })
-    expect(featureShape({ folders: ['issues'], files: [] }, { files: [] })).toEqual({
-      hasSpec: false,
-      hasMap: false,
-      issueEntries: { files: [] }
-    })
   })
 })
 
@@ -191,6 +149,12 @@ describe('Vermerk und Spezifikation', () => {
     expect(
       editedFeatureSpec(undefined, { title: 'T' }, { title: 'Neu', description: '', autopilot: true }, 'de')
     ).toMatch(/^---\ntitle: "Neu"\nautopilot: true\n---\n/)
+  })
+
+  it('editedFeatureSpec: ändert beide Markierungen in einem Schreiben (workflows/87)', () => {
+    const current = '---\ntitle: T\nautopilot: true\n---\n'
+    const input = { title: 'T', description: '', autopilot: false, fastlane: true }
+    expect(editedFeatureSpec(current, { title: 'T' }, input, 'de')).toBe('---\ntitle: T\nfastlane: true\n---\n')
   })
 })
 
