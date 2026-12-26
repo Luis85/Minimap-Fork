@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T00:17:43Z",
+  "updated": "2026-12-26T00:18:30Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -246,7 +246,7 @@
     "26 und 21: gemergt in pr-357/stand (97cc94796). P2 RAHMEN26-4 bis 6: 8a19a945d auf pr-357/befunde-rahmen26-4-6, beim ersten Review.",
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
-    "45 (Journal der Erteilungen): übernommen vom Umbau, Basis pr-369/stand-m2 33c30a311; Lauf rahmen-45-journal, Branch pr-369/agenten-zugriff-45. Fehlt die Gestaltung im Fenster, fragt der Art-Director.",
+    "45 (Journal der Erteilungen): übernommen vom Umbau, Basis pr-369/stand-m2 33c30a311; Lauf wf_79862521-f1f, Branch pr-369/agenten-zugriff-45. Fehlt die Gestaltung im Fenster, fragt der Art-Director.",
     "REL-126 bis 133: pr-357/befunde-rel-126-133 8aab11b89, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
     "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen auch files lesen; steht im Ticketkommentar von 21.",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler."
