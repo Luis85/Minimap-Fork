@@ -24,6 +24,8 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Prüfung: review · Bilder · manual
 - [ ] Der Kopf zeigt höchstens zwei Aktionen. Umbenennen, belegter Kontext, „Bei Änderung wecken“ und Archivieren stehen unter „Mehr“; Archivieren fragt nach.
   - Prüfung: standard · Komponententest · manual
+- [ ] „Mehr zum Chat“ nennt auch den verknüpften Pull Request (aus 221).
+  - Prüfung: standard · Komponententest
 - [ ] Ein angefangener Text übersteht jeden Wechsel der Ansicht, ein Neuladen und eine getrennte Verbindung.
   - Prüfung: critical · Komponententest
 - [ ] Bei einem Verlauf mit 500 Nachrichten rollt der Chat nicht spürbar langsamer als vorher; die Werte stehen in den Comments.

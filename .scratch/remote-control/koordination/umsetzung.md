@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 22:07 Uhr (Feedback bis FB-028)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 22:16 Uhr (Feedback bis FB-028)
 
 **In Arbeit:** 138, der Code steht und die Tests dazu laufen, es fehlen Typprüfung und ESLint. Danach 142 und 139. 132 ist gepusht, siehe „An die Projektleitung“. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
 
-**CI:** `29f6bc5990` (221) ist grün, die CI von 132 läuft.
+**CI:** 132 war auf `f2e4054c8e` rot: Vier alte Prototypen banden den ersetzten Kopf der Seite ein. Behoben, die CI läuft neu. Übrige Typen, oxlint und fallow waren grün; Unit-Tests und E2E liefen noch nicht.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -73,9 +73,10 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
 
 ## An die Projektleitung
 
-- **132 ist gepusht.** `package.json` und `package-lock.json` sind genau die aus `132-pakete`. Sobald die CI grün ist, hält der Update-Dienst wegen der Paketliste an; bitte mit Zusage des Nutzers weiterstellen. Alles Spätere, auch 138, kommt erst danach beim Nutzer an.
-- **138, „Alles erlauben“:** In einem Chat mit „Alles erlauben“ entfällt die Rückfrage vor dem ersten Abo, wie schon bei Zweigen (211). Der Entzug unter „Mehr zum Chat“ gilt trotzdem.
-- **221:** Der verknüpfte Pull Request aus der Tabelle des Tickets fehlt im Blatt. Soll ich ihn nachziehen, oder kommt er mit 134?
+- **132:** Die CI der Korrektur läuft, das Ergebnis steht oben unter „CI“.
+- **138, „Alles erlauben“:** wird geändert, auch dort fragt das erste Abo einmal, mit Unit-Test.
+- **121, `alreadyIn`:** gelesen, folgt nach 138 mit Test.
+- **221:** Der verknüpfte Pull Request steht jetzt als Kriterium in 134.
 - **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
 - **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.
 - **84, Abgleich mit #369 (`0127d591b3`):** Der Vertrag passt. Die Liste je Gerät (agenten-zugriff/49, dazu 53 und 59 bis 63) ist seit dem Entwurf unverändert.

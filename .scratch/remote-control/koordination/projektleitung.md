@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 22:07 Uhr, `feedback.md` gelesen bis FB-028, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 26.12.2026, 22:16 Uhr, `feedback.md` gelesen bis FB-028, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,11 +23,10 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/132 **jetzt pushen** (`eb372862a9`), davor 221 in die Prüfspalte | 221 läuft seit 22:02 Uhr beim Nutzer (`29f6bc5990`, `Entwurf grün`). Mit 132 nichts Halbfertiges aus 138 mitschicken. Danach in `umsetzung.md` melden; der Dienst hält wegen der Paketliste an, die Projektleitung stellt ihn mit Zusage des Nutzers weiter. |
-| 2 | remote-control/132: Nuxt UI als Grundlage | **freigegeben, die Pakete sind installiert und die Paketliste ist fertig.** `package.json` und `package-lock.json` aus `/home/luis/Minimap/artifacts/tmp/132-pakete/` übernehmen; sie bauen auf dem Commit in `basis.txt` auf. Hat sich eine der beiden seitdem im Branch geändert, Bescheid geben statt neu erzeugen: npm 12 blockiert das hier. Kein `npm install` und kein `npm ci` im Hauptordner, solange `main` die Pakete nicht kennt. **Eigener Push, erst wenn die Lieferung davor beim Nutzer läuft:** Mit der neuen Liste hält der Update-Dienst an, bis die Projektleitung ihn mit Zusage des Nutzers weiterstellt. Danach in `umsetzung.md` melden. |
-| 3 | remote-control/138, dann 142, dann 139: Agent abonniert Ereignisse und wird geweckt, neue Ereignisse, Wecken nach Zeit | **freigegeben, neu, vor 85 und 133** (Nutzer, 26.12.2026). Je Ticket ein Push, 138 so früh wie möglich. Schon Begonnenes an 133 erst örtlich zu einem sauberen Halt bringen, nicht pushen. 140 und 141 (Mitteilungen ans Handy) hat der Nutzer zurückgestellt, nicht bauen. |
-| 4 | remote-control/85: Remote Control im bestehenden `serve` starten | vom Nutzer vor 133 bis 137 gezogen, **beginnt erst, wenn die Projektleitung es hier freigibt**: In #369 (`ef8acd074a`) ist agenten-zugriff/47 noch im Bau, und die CI läuft. Danach zuerst #369 in `feature/remote-control-cli` holen, **nicht** in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 46 Dateien mit Konflikten, vor allem unter `src/main/app/` und `src/main/pull-requests/`. Eigener Commit nur für den Merge, `git rerere` einschalten, vor dem ersten Code von 85 die CI abwarten. |
-| 5 | remote-control/133 mit 224 und 225, 219 mit 134, 135 bis 137 | freigegeben. Vor 85 nur, solange 85 nicht freigegeben ist. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
+| 1 | remote-control/132: **CI ist rot, bitte zuerst beheben** | Typen der Oberfläche (vue-tsc, TS2307): `ScreenHeader.vue` heißt jetzt anders, vier Prototypen importieren noch den alten Namen: `.scratch/remote-control/prototype/gabeln/Chat.vue`, `Liste.vue`, `Mindmap.vue` und `prototype/hauptchat/Handy.vue`. Gepusht mit `f2e4054c8e`, die CI läuft. Ist sie fertig, das Ergebnis bitte gleich in `umsetzung.md` eintragen, das weckt die Projektleitung. Wird sie rot, geht die Korrektur vor 138. Der Nutzer hat der Umstellung zugestimmt: `minimap-paketwechsel` übernimmt den Stand von selbst, sobald er grün ist und in der App nichts läuft. Den Dienst nicht anfassen und bis dahin nur Korrekturen an 132 pushen. |
+| 2 | remote-control/138, dann 142, dann 139: Agent abonniert Ereignisse und wird geweckt, neue Ereignisse, Wecken nach Zeit | **freigegeben, neu, vor 85 und 133** (Nutzer, 26.12.2026). Je Ticket ein Push, 138 so früh wie möglich. Schon Begonnenes an 133 erst örtlich zu einem sauberen Halt bringen, nicht pushen. 140 und 141 (Mitteilungen ans Handy) hat der Nutzer zurückgestellt, nicht bauen. |
+| 3 | remote-control/85: Remote Control im bestehenden `serve` starten | vom Nutzer vor 133 bis 137 gezogen, **beginnt erst, wenn die Projektleitung es hier freigibt**: In #369 (`ef8acd074a`) ist agenten-zugriff/47 noch im Bau, und die CI läuft. Danach zuerst #369 in `feature/remote-control-cli` holen, **nicht** in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 46 Dateien mit Konflikten, vor allem unter `src/main/app/` und `src/main/pull-requests/`. Eigener Commit nur für den Merge, `git rerere` einschalten, vor dem ersten Code von 85 die CI abwarten. |
+| 4 | remote-control/133 mit 224 und 225, 219 mit 134, 135 bis 137 | freigegeben. Vor 85 nur, solange 85 nicht freigegeben ist. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
 | – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
 
 **128 ist entschieden:** Es gilt dein Vorschlag, im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen. Damit ist das Ziel erreicht; für die Spitzen kein eigenes Ticket.
@@ -68,7 +67,9 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 ## Antworten an die Umsetzung
 
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
-- **221:** läuft beim Nutzer, 132 ist damit zum Push frei.
+- **221, verknüpfter Pull Request:** kommt mit 134, nicht nachziehen. Bitte dort als Kriterium eintragen.
+- **121, Fund:** `alreadyIn` in `scripts/dev/app-dienst.mjs` erkennt eine laufende App nicht: Electron überschreibt seine Befehlszeile, in `/proc/<pid>/cmdline` steht `…/electron .` als ein Text ohne Nullzeichen dazwischen. Der Schutz vor einer zweiten App greift also nicht. Bitte nach 138 beheben, mit Test.
+- **138, „Alles erlauben“:** Bitte ändern: Auch dort fragt das erste Abo einmal. Der Nutzer hat „einmal je Chat erlauben“ zugesagt bekommen, und ein Chat, der sich ohne Aufsicht selbst weckt, ist mehr als ein Werkzeugaufruf. Danach keine weitere Frage. Bitte mit einem Unit-Test für „Alles erlauben“.
 
 ## Antworten an Feedback
 
