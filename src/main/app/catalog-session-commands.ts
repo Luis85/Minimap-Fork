@@ -45,12 +45,16 @@ const busy = { reason: 'session-busy' } as const
 const missing = { reason: 'no-folder' } as const
 const denied = { reason: 'permission-required' } as const
 type StartResult = { value: SessionId } | { reason: SessionStartReason }
-function failure(reason: string) {
-  if (isAccountStop(reason)) return { reason }
-  if (reason === 'busy' || reason === 'folder-busy' || reason === 'session-busy') return busy
-  if (reason === 'missing-folder') return missing
-  return reason === 'permission-required' || reason === 'invalid-input' ? denied : unavailable
+/** Wie ein gescheiterter Start im Katalog heißt; was fehlt, ist `unavailable`. */
+const START_FAILURES: Readonly<Partial<Record<string, { reason: SessionStartReason }>>> = {
+  busy,
+  'folder-busy': busy,
+  'session-busy': busy,
+  'missing-folder': missing,
+  'permission-required': denied,
+  'invalid-input': denied
 }
+const failure = (reason: string) => (isAccountStop(reason) ? { reason } : (START_FAILURES[reason] ?? unavailable))
 
 export function catalogSessionCommands(parts: Parts): SessionCommands {
   const { native, book, dependencies, sessions } = parts

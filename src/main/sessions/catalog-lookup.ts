@@ -4,6 +4,7 @@ import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../sha
 import type { Session } from '../../shared/session'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { NativeSessions } from './native-sessions'
+import { historyInEnvironment } from './session-history'
 import type { SessionRegister } from './session-register'
 import type { Sessions } from './sessions'
 
@@ -55,3 +56,29 @@ export async function lookupSession(
   const row = rows.find((item) => item.id === id)
   return transient(root, row ?? { id, cwd, archived: false, lastActivity: 0, status: 'ended' })
 }
+
+type HistorySource = Pick<Sessions, 'sessionHistory' | 'cwdInEnvironment'>
+type NativeHistorySource = Pick<NativeSessions, 'find'>
+
+async function historyFrom(
+  native: NativeHistorySource | undefined,
+  sessions: HistorySource,
+  root: AbsolutePath,
+  id: SessionId
+) {
+  const { cwdInEnvironment, sessionHistory: historyOf } = sessions
+  const read = await historyInEnvironment({ native, cwdInEnvironment, historyOf }, root, id)
+  return 'value' in read ? read.value : []
+}
+
+/** Der Verlauf eines Chats der App; leer, wenn er nicht zu dieser Umgebung gehört. */
+export const nativeHistory = async (
+  native: NativeHistorySource,
+  sessions: HistorySource,
+  root: AbsolutePath,
+  id: SessionId
+) => ('reason' in native.find(root, id) ? [] : historyFrom(native, sessions, root, id))
+
+/** Der Verlauf einer Terminal-Session aus der Datei des Anbieters; leer, wenn ihr Ordner nicht zu dieser Umgebung gehört. */
+export const terminalHistory = (sessions: HistorySource, root: AbsolutePath, id: SessionId) =>
+  historyFrom(undefined, sessions, root, id)

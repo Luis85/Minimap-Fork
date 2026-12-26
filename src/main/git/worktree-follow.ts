@@ -30,14 +30,13 @@ interface WorktreeListener {
   looked(): void
 }
 
-/** Wer den Worktrees einer Umgebung folgt: ein Fenster, das sie zeigt, oder ein Dienst der Umgebung, der sie nur braucht. */
-interface WorktreeFollower {
+/** Wer den Worktrees einer Umgebung folgt: ein Strom, der sie zeigt, oder ein Dienst der Umgebung, der sie nur braucht. */
+export interface WorktreeFollower {
   seen(worktrees: WorktreeView[], support: WorktreeSupport): void
-  unchanged(): void
 }
 
 /** Folgt, ohne etwas zu zeigen. */
-const QUIET: WorktreeFollower = { seen: () => undefined, unchanged: () => undefined }
+const QUIET: WorktreeFollower = { seen: () => undefined }
 
 /** Der eine Beobachter einer Umgebung. */
 interface EnvironmentWorktrees {
@@ -57,9 +56,11 @@ interface FollowParts {
   rootsNow(environmentPath: string, roots: readonly string[]): void
   /** Die Ordner einer Umgebung haben sich geändert. */
   rootsChanged(): void
+  /** Ein Blick auf die Umgebung fand nichts Neues (`next-look.ts`). */
+  unchanged(environmentPath: string): void
 }
 
-export function createWorktreeFollowing({ platform, start, rootsNow, rootsChanged }: FollowParts) {
+export function createWorktreeFollowing({ platform, start, rootsNow, rootsChanged, unchanged }: FollowParts) {
   /** Je Umgebung ihr Beobachter. */
   const watched = new Map<string, EnvironmentWorktrees>()
   /**
@@ -115,8 +116,15 @@ export function createWorktreeFollowing({ platform, start, rootsNow, rootsChange
         )
       },
       roots: (paths) => setRoots(environmentPath, owner, paths),
-      unchanged: () => [...owner.followers].forEach((follower) => follower.unchanged()),
-      looked: () => settle()
+      unchanged: () => unchanged(environmentPath),
+      looked() {
+        // Ein Blick ohne Ergebnis: Wer zeigt, erfährt es; für Board und Auslöser bleiben die Worktrees unbekannt.
+        if (!owner.last) {
+          owner.last = { worktrees: [], support: 'silent' }
+          for (const follower of [...owner.followers]) follower.seen([], 'silent')
+        }
+        settle()
+      }
     })
     owner.watch = {
       now: watch.now,

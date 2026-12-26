@@ -1,7 +1,7 @@
 /**
  * Die Ereignisse `git.*` der Erweiterung Git (architecture/131, Plan E3): die eine Stelle, an der sie entstehen. Was
  * die Wächter je Arbeitskopie sehen, kommt hierher: der Wächter des Checkouts für den Hauptordner
- * (`createCheckoutWatch`, je Fenster, ohne eines je offener Umgebung; mit Zustand und Upstream) und der Beobachter der Worktrees für die verknüpften
+ * (`createCheckoutWatch`, je offener Umgebung; mit Zustand und Upstream) und der Beobachter der Worktrees für die verknüpften
  * (`./worktree-checkouts.ts`, nur Branch und Commit). Es gibt keine zweite Abfrage.
  *
  * - Der erste Blick auf eine Arbeitskopie ist ihr Stand und meldet nichts: Start und Öffnen einer Umgebung bleiben
@@ -9,8 +9,8 @@
  * - Gebündelt wie `files.changed`: Die erste Änderung startet `COLLECT_MS`, danach je Art höchstens ein Ereignis vom
  *   Stand davor zum letzten. Was hin und zurück ging, meldet nichts.
  * - Ein Branchwechsel meldet `git.branch-changed`, nicht dazu `git.head-moved`: Der kommt nur auf demselben Branch.
- * - Zwei Fenster derselben Umgebung: Es zählt der Wächter des ersten, schließt es, der des nächsten. So kommt kein
- *   Ereignis doppelt, und ein später Blick eines anderen Fensters meldet keinen alten Stand.
+ * - Zwei Wächter derselben Umgebung: Es zählt der erste, endet er, der nächste. So kommt kein
+ *   Ereignis doppelt, und ein später Blick des anderen meldet keinen alten Stand.
  * - Mit dem letzten Wächter einer Umgebung vergisst sie den Stand; ein neues Öffnen beginnt wieder still.
  */
 import * as v from 'valibot'

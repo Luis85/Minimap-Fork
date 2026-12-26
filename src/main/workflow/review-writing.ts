@@ -106,8 +106,11 @@ export const createReviewWriting =
           const begun = isOwner(viewer)
             ? undefined
             : (found: Ticket) => workBegun(parts.reviewSources()?.returnSources, state, folder, found)
-          if (await assignments.begin(state, folder, config, ticket, revision, begun))
-            return { recorded: assignments.read(folder, ticket) !== null }
+          const begin = await assignments.begin(state, folder, config, ticket, revision, begun)
+          if (begin) {
+            if (assignments.read(folder, ticket) !== null) return { recorded: true }
+            return { recorded: false, because: begin === 'not-needed' ? 'not-needed' : 'work-began' }
+          }
           const { current } = await assignments.view(state, folder, config, ticket)
           if (!current) return { reason: 'not-found' }
           return { reason: current.hash === revision ? 'failed' : 'changed' }

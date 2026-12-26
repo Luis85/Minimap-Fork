@@ -9,7 +9,7 @@ import type { WorktreeOwner } from '@src/shared/git/worktrees'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
 import { boardWriters } from '@tests/support/board-writers'
 import { reviewSources } from '@tests/support/reviewed-ticket'
-import { FRESH, REVIEWED_FILES } from '@tests/support/reviewed-world'
+import { DONE, FRESH, REVIEWED_FILES } from '@tests/support/reviewed-world'
 import { gateOfBoard } from '@tests/support/window-operations'
 
 const TREE = '/tree'
@@ -60,7 +60,7 @@ it('ein Agent ändert package.json, schreibt den Pfad ins Ticket, und nur der Me
   const criterion = { ticket: FRESH, revision: world.revision(FRESH), label: 'Ändert `package.json`' }
   expect(await world.cli('board.add-criterion', criterion)).not.toHaveProperty('reason')
   expect(world.text(FRESH)).toContain('package.json')
-  expect(await others()).toEqual(three({ recorded: false }))
+  expect(await others()).toEqual(three({ recorded: false, because: 'work-began' }))
   expect(await original()).toBeNull()
   expect(await human()).toBe(true)
   expect(await original()).toMatchObject({ path: FRESH })
@@ -75,7 +75,7 @@ it.each([
   ['Änderungen in einem Worktree, der niemandem gehört,', { ...CLEAN, uncommitted: [file('a')] }, { kind: 'none' }]
 ])('%s zählen ebenso', async (_name, details, owner) => {
   const { others, original } = await setup(details, 'kind' in owner ? { owner: owner as WorktreeOwner } : {})
-  expect(await others()).toEqual(three({ recorded: false }))
+  expect(await others()).toEqual(three({ recorded: false, because: 'work-began' }))
   expect(await original()).toBeNull()
 })
 
@@ -108,3 +108,9 @@ it.each([
     expect(await human()).toBe(true)
   }
 )
+
+it('braucht das Ticket keinen, sagt die Antwort auch das', async () => {
+  const { world } = await setup(CLEAN)
+  const input = { ticket: DONE, revision: world.revision(DONE) }
+  expect(await world.cli('board.begin-assignment', input)).toEqual({ recorded: false, because: 'not-needed' })
+})

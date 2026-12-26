@@ -206,7 +206,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     ])
   })
 
-  it('nur core.status, der Katalog und die gekoppelten Geräte gelten für das ganze Profil (E80, E148)', () => {
+  it('nur core.status, der Katalog, die gekoppelten Geräte und die Installation von Git (git/08) gelten für das ganze Profil (E80, E148)', () => {
     // Bewusst wörtlich: Jede antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist.
     expect(AGENT_OPERATIONS.filter(({ wholeProfile }) => wholeProfile).map(({ id }) => id)).toEqual([
       'core.status',
@@ -215,7 +215,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.set-rights',
       'devices.revoke',
       'devices.revoke-all',
-      'devices.accept-certificate'
+      'devices.accept-certificate',
+      'git.watch-requirement'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)
   })

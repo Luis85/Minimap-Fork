@@ -30,6 +30,7 @@ import {
 } from '../../shared/agent-api/devices'
 import type { GrantFact } from '../../shared/agent-api/grant-journal'
 import { createSerially } from '../../shared/util/serially'
+import { createStateSource } from '../page/state-source'
 import type { DeviceFile, OldDevices, StoredDevice } from '../ports/devices'
 import type { Logger } from '../ports/logger'
 import type { PairedDevice, PairedDevices } from '../ports/remote-control'
@@ -108,7 +109,7 @@ export function createDevices({ file, journal, now, log }: DeviceParts) {
   let hadEntries = false
   /** Jedes Gerät, das in diesem Lauf galt; seine Zeile steht im Journal. */
   const known = new Set<string>()
-  const listeners = new Set<() => void>()
+  const changes = createStateSource<[]>()
   const inOrder = createSerially()
 
   const active = () => devices.filter(({ until }) => now() < until)
@@ -117,7 +118,7 @@ export function createDevices({ file, journal, now, log }: DeviceParts) {
   function apply(next: readonly StoredDevice[]): void {
     devices = next
     for (const { id } of next) known.add(id)
-    for (const listener of [...listeners]) listener()
+    changes.emit()
   }
 
   /**
@@ -253,8 +254,8 @@ export function createDevices({ file, journal, now, log }: DeviceParts) {
       return inOrder('file', () => add(name, since))
     },
     onChange(listener) {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
+      const heard = changes.on(listener)
+      return () => heard.dispose()
     }
   }
 

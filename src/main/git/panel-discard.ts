@@ -1,12 +1,16 @@
 import { createHash } from 'node:crypto'
 import type { GitAction, GitActionOutcome, DiscardReceipt } from '../../shared/git/git-actions'
 import { uncommittedOf } from '../../shared/git/worktree-details'
+import type { PathPlatform } from '../../shared/path-containment'
+import { pathRulesFor } from '../platform'
+import type { GitCli } from '../ports/git-cli'
+import { actionResources } from './action-resources'
 import { commitLocation } from './commit-review'
 import { failure, output, type PanelRun } from './panel-run'
 
 type Discard = Extract<GitAction, { kind: 'discard' }>
 export type Selection = Pick<Discard, 'tracked' | 'untracked'>
-type Reader = Pick<PanelRun, 'cli' | 'files' | 'target'>
+type Reader = { cli: Pick<GitCli, 'status'> } & Pick<PanelRun, 'files' | 'target'>
 
 async function status(run: Reader) {
   const raw = output(await run.cli.status(run.target.root, 'removal'))
@@ -28,7 +32,7 @@ async function status(run: Reader) {
   return { rows, records, head: parsed.head }
 }
 
-export async function preview(run: Reader, selection: Selection) {
+async function preview(run: Reader, selection: Selection) {
   const { tracked, untracked } = selection
   const paths = [...untracked, ...tracked]
   if (!untracked.length || new Set(paths).size !== paths.length) return
@@ -53,6 +57,17 @@ export async function preview(run: Reader, selection: Selection) {
     .update(JSON.stringify([commitLocation(run.target), state.head, untracked.length, entries]))
     .digest('hex')
   return { proof, stamps, ...state }
+}
+
+/** Die Prüfsumme der Auswahl, mit der `discard` sie später annimmt; `null`, wenn sie sich so nicht verwerfen lässt. */
+export async function previewDiscard(
+  folder: string,
+  selection: Selection,
+  { cli, files, platform }: Pick<Reader, 'cli' | 'files'> & { platform: PathPlatform }
+): Promise<string | null> {
+  const target = await actionResources(files, pathRulesFor(platform), platform).resolve(folder)
+  if (typeof target === 'string') return null
+  return (await preview({ cli, files, target }, selection))?.proof ?? null
 }
 
 async function unchanged(

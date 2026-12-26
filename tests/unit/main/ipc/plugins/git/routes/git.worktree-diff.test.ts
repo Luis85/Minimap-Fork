@@ -1,6 +1,5 @@
-import { workflowStores } from '@tests/fakes/workflow-profile'
 import { expect, it, vi } from 'vitest'
-import { createBranchWatch, createCheckoutWatch } from '@src/main/git'
+import type { Worktrees } from '@src/main/git/worktree-watch'
 import { routeGit } from '@src/main/ipc/plugins/git/routes/git'
 import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -9,11 +8,10 @@ import { absolutePath } from '@src/shared/brands'
 import { git } from '@src/shared/contract/git'
 import { worktrees } from '@src/shared/contract/worktrees'
 import type { WorktreeDiffTarget } from '@src/shared/git/worktree-diff'
-import { fakeGitCli } from '@tests/fakes/git-cli'
+import { gitOfWorlds } from '@tests/fakes/git-world'
+import { gitWindowOperations } from '@tests/support/git-operations'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
-
-type RouteGit = Parameters<typeof routeGit>
 
 /** Die Route mit einer Umgebung je Fenster (oder keiner); `diff` und `commitContent` antworten für den Hauptprozess. */
 function setup(environment: string | undefined) {
@@ -22,30 +20,30 @@ function setup(environment: string | undefined) {
   const scopes = createConnectionScopes(vi.fn())
   const registry = { environmentOf: () => environment && { name: 'repo', path: absolutePath(environment) } }
   const announceNextLook = vi.fn()
-  const checkouts = { ...createCheckoutWatch(), announceNextLook: vi.fn() }
+  const checkouts = { announceNextLook: vi.fn() }
+  // Beide Bereiche fragen am echten Tor (git/12); nur die Antwort des Hauptprozesses ist vorgegeben.
+  const trees = { asked: () => ({ diff, commitContent }) } as unknown as Partial<Worktrees>
+  const files = { kind: async () => undefined, readText: async () => undefined }
+  const operations = gitWindowOperations(
+    { cli: gitOfWorlds(() => undefined), files, trees },
+    registry as never,
+    scopes.scopeOf
+  )
   const route = routeHarness<Page>((router) => {
     // Die Commits der Ansicht meldet die Erweiterung Worktrees an (erweiterungen/08).
     routeWorktrees(router, {
-      worktrees: { commitContent } as never,
+      worktrees: {} as never,
       registry: registry as never,
       shell: { openPath: async () => null },
-      held: {} as never
+      held: {} as never,
+      operations
     })
-    routeGit(
-      router,
-      { kind: async () => undefined, readText: async () => undefined } as unknown as RouteGit[1],
-      fakeGitCli(),
-      registry as unknown as RouteGit[3],
-      scopes.scopeOf,
-      createBranchWatch(checkouts),
-      checkouts,
-      {
-        reviewProfile: workflowStores().reviewProfile,
-        worktrees: { diff, commitContent, announceNextLook },
-        // Vorbereiten und Verwerfen kommen hier nicht vor.
-        holds: {}
-      } as unknown as RouteGit[7]
-    )
+    routeGit(router, {
+      registry,
+      lookUps: { operations, checkouts, worktrees: { announceNextLook } },
+      // Vorbereiten und Verwerfen kommen hier nicht vor.
+      ...{ reviewProfile: {}, holds: {} }
+    } as unknown as Parameters<typeof routeGit>[1])
   })
   const page = { ...fakePage(1), isClosed: () => false } as unknown as Page
   return {

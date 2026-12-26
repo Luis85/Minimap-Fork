@@ -3,6 +3,7 @@ import { copyFile, readFile, writeFile, rename, mkdir, symlink, rm } from 'node:
 import { join } from 'node:path'
 import { expect, it, type TestContext } from 'vitest'
 import { readBranches, readStashes } from '@src/main/git/git-bar'
+import { previewDiscard } from '@src/main/git/panel-discard'
 import { setup, slow } from './git-panel-fixture'
 
 async function changed(ctx: TestContext) {
@@ -13,7 +14,7 @@ async function changed(ctx: TestContext) {
   await writeFile(a, 'B\n')
   await writeFile(b, 'neu')
   const selection = { tracked: ['a'], untracked: ['b'] }
-  const proof = await repo.actions.previewDiscard(repo.cwd, selection)
+  const proof = await previewDiscard(repo.cwd, selection, repo.sources)
   if (!proof) throw Error('Keine Vorschau')
   return { ...repo, a, b, discard: () => repo.run({ kind: 'discard', ...selection, proof }) }
 }

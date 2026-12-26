@@ -15,6 +15,9 @@ export type OperationFactory<O, H = Readonly<Record<string, AnyOperationHandler>
   bivariant(own: O): H
 }['bivariant']
 
+/** Je Operation der Liste ihr Handler: für die Datei eines Haupt-Teils, die sie baut, ohne die Agenten-API zu kennen. */
+export type HandlersOf<Ops extends readonly AgentOperation[]> = OperationHandlers<Ops>
+
 /** Die Wahl je Umgebung, gelesen aus den Teilen des Kerns. */
 export interface OperationsOn<Core> {
   enabled(core: Core, environment: AbsolutePath): boolean
