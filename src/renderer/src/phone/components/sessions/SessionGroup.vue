@@ -1,14 +1,15 @@
 <script setup lang="ts">
-/** Eine Gruppe der Übersicht. Ein Gespräch mit Zweigen ist eine Zeile, daneben seine Mindmap und der Stern für Favoriten. */
-import { computed } from 'vue'
-import { Network, Star } from '@lucide/vue'
+/** Eine Gruppe der Übersicht. Unter einem Chat stehen seine Zweige; neben ihm die Mindmap und der Stern für das ganze Gespräch. */
+import { computed, ref } from 'vue'
+import { ChevronDown, Network, Star } from '@lucide/vue'
 import { sessionStatusWord, statusClass } from '../../../sessions/status'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullNumber } from '../../pulls/pull-words'
 import { isFavorite, leading, starOf, type ChatGroup } from '../../sessions/session-groups'
-import type { ChatTree } from '../../sessions/tree'
+import type { RemoteRow } from '../../../../../shared/remote'
+import { branchRows, SHOWN_BRANCHES, type ChatTree } from '../../sessions/tree'
 import SessionRow from './SessionRow.vue'
 
 const props = defineProps<{
@@ -31,12 +32,27 @@ const title = computed(() => {
   return group.pull ? [pullNumber(group.pull), group.pull.title].filter(Boolean).join(' ') : t.value.chats.noPull
 })
 /** Was die Überschrift schon nennt, lässt die Zeile weg. */
-const without = computed(() => (props.group.by === 'project' || props.group.by === 'pull' ? props.group.by : undefined))
+function without({ project, pull }: RemoteRow, branch = false): ('project' | 'pull')[] {
+  const { group } = props
+  return [
+    ...(branch || (group.by === 'project' && group.project === project) ? (['project'] as const) : []),
+    ...(group.by === 'pull' && group.pull?.id === pull?.id ? (['pull'] as const) : [])
+  ]
+}
+/** Diese Gespräche zeigen alle Zweige. */
+const unfolded = ref<ReadonlySet<string>>(new Set())
+const branches = (tree: ChatTree) => branchRows(tree, unfolded.value.has(tree.root.id) ? undefined : SHOWN_BRANCHES)
+const folds = ({ members }: ChatTree): boolean => members.length - 1 > SHOWN_BRANCHES
+function fold({ root }: ChatTree): void {
+  const now = new Set(unfolded.value)
+  if (!now.delete(root.id)) now.add(root.id)
+  unfolded.value = now
+}
 </script>
 
 <template>
-  <section :class="status && statusClass(status)">
-    <h2 v-if="title" :class="{ 'status-label': status }">
+  <section>
+    <h2 v-if="title" :class="status && ['status-label', statusClass(status)]">
       <span v-if="status" class="status-dot" />
       <span class="words"
         ><span class="truncate" :class="{ 'status-word': status }">{{ title }}</span
@@ -46,12 +62,11 @@ const without = computed(() => (props.group.by === 'project' || props.group.by =
     <ul class="rows">
       <li v-for="tree in group.trees" :key="tree.root.id">
         <SessionRow
-          :row="tree.front"
-          :root="tree.root"
-          :stated="!status"
-          :without="without"
-          :selected="tree.members.some(({ id }) => id === selected)"
-          @open="navigation.go({ tab: 'chats', session: tree.front })"
+          :row="tree.root"
+          :stated="!status || tree.members.length > 1"
+          :without="without(tree.root)"
+          :selected="tree.root.id === selected"
+          @open="navigation.go({ tab: 'chats', session: tree.root })"
         />
         <button
           v-if="tree.members.length > 1"
@@ -73,6 +88,30 @@ const without = computed(() => (props.group.by === 'project' || props.group.by =
         >
           <Star :size="18" aria-hidden="true" />
         </button>
+        <ul v-if="tree.members.length > 1" class="branches" :aria-label="t.tree.under(tree.root.title)">
+          <li v-for="{ row, origin, depth } in branches(tree)" :key="row.id" :class="{ deep: depth > 1 }">
+            <SessionRow
+              :row="row"
+              :origin="origin.title"
+              stated
+              :without="without(row, true)"
+              :selected="row.id === selected"
+              @open="navigation.go({ tab: 'chats', session: row })"
+            />
+          </li>
+          <li v-if="folds(tree)">
+            <button
+              type="button"
+              class="button quiet fold"
+              :aria-expanded="unfolded.has(tree.root.id)"
+              @click="fold(tree)"
+            >
+              <ChevronDown :size="16" aria-hidden="true" />{{
+                unfolded.has(tree.root.id) ? t.tree.fewer : t.tree.more(tree.members.length - 1 - SHOWN_BRANCHES)
+              }}
+            </button>
+          </li>
+        </ul>
       </li>
     </ul>
   </section>
@@ -90,15 +129,43 @@ h2,
   white-space: pre;
 }
 
-li {
+.rows > li {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  column-gap: 4px;
   align-items: center;
 }
 
-li > :first-child {
+.rows > li > :first-child {
   flex: 1;
   min-width: 0;
+}
+
+/* Eine Linie hält die Zweige am Ursprung zusammen. Tiefere rücken nur einmal weiter ein, damit der Titel Platz behält. */
+.branches {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--line-strong);
+  box-sizing: border-box;
+  list-style: none;
+}
+
+.deep {
+  padding-left: 16px;
+}
+
+.fold {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: -8px;
+  padding: 0 8px;
+}
+
+.fold[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 
 .map {

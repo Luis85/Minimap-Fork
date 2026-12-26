@@ -46,7 +46,7 @@ function sorted(trees: readonly ChatTree[], sort: ChatOrder['sort']): ChatTree[]
   return trees.toSorted((a, b) => age(a) - age(b))
 }
 
-/** Der Pull Request eines Gesprächs: der des Chats, den die Zeile öffnet, sonst einer aus seinen Zweigen. */
+/** Der Pull Request eines Gesprächs: der des Chats, der dich am ehesten braucht, sonst einer aus seinen Zweigen. */
 const pullOf = ({ front, members }: ChatTree): RemoteRow['pull'] =>
   front.pull ?? members.find(({ pull }) => pull !== undefined)?.pull
 

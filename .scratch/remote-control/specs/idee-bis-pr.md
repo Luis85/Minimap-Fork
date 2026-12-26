@@ -148,7 +148,7 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 
 ### Gesprächsbaum statt Hauptchat (Nutzer am 26.12.2026)
 
-70. **Kein Hauptchat als Sonderfall:** Jede Idee beginnt mit der ersten Nachricht im Eingabefeld und hat ihren eigenen Gesprächsbaum. Chat und Sessions sind eine Ansicht; ohne offenen Chat stehen dort die Sessions. Der bisherige Hauptchat bleibt als normaler Chat in der Liste. Ersetzt 20 und die vier Reiter.
+70. **Kein Hauptchat als Sonderfall:** Jede Idee beginnt mit der ersten Nachricht im Eingabefeld und hat ihren eigenen Gesprächsbaum. Chat und Sessions sind eine Ansicht; ohne offenen Chat stehen dort die Sessions. Der bisherige Hauptchat bleibt als normaler Chat in der Liste. Ersetzt 20 und die vier Reiter. **Ergänzt mit Ticket 203:** In der Übersicht steht jeder Chat eines Gesprächs mit eigener Zeile, die Zweige eingerückt unter ihrem Ursprung; ab dem vierten klappt man sie auf. Damit gilt „Ein Baum ist eine Zeile“ (69) nicht mehr.
 71. **Abzweigen neben Senden:** Die Nachricht beginnt einen eigenen Chat, der das Gespräch bis dahin kennt; der alte bleibt, wie er ist.
 72. **Mindmap aus den Abzweigungen:** Jeder Knoten ist ein Chat, die Linien zeigen, was woraus entstand. Kein Agentenlauf.
 73. **Zweige werden zum Pull Request:** Aus ausgewählten Zweigen entsteht ein Konzept, daraus der Draft-PR. Ein Baum kann mehrere ergeben.

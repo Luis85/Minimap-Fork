@@ -4,6 +4,7 @@ import { remoteChats } from './remote-chats'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
+import { remoteTree } from './remote-tree'
 import { remoteVerdict } from './remote-verdict'
 import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
@@ -193,27 +194,7 @@ export const remote = {
   /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
   branchSend: 'Send and branch off',
   branchHere: 'Branch off from this answer',
-  tree: {
-    map: 'Mind map',
-    open: (count: number): string =>
-      count === 0 ? 'Mind map' : `Mind map, ${count === 1 ? '1 branch' : `${count} branches`}`,
-    branches: (count: number): string => (count === 1 ? '1 branch' : `${count} branches`),
-    chats: (count: number): string => (count === 1 ? '1 chat' : `${count} chats`),
-    from: (title: string): string => `from “${title}”`,
-    merged: (count: number): string => `From ${count} branches`,
-    at: (text: string): string => `after “${text}”`,
-    atEnd: 'Continue at the end',
-    thought: 'Thought',
-    after: (title: string): string => `After “${title}”`,
-    merge: 'Merge',
-    pick: 'Tap branches',
-    most: (count: number): string => `At most ${count} branches`,
-    task: 'What should come of it?',
-    concept: (count: number): string => (count < 2 ? 'Concept' : `Concept from ${count}`),
-    conceptOf: (title: string): string => `Concept: ${title}`,
-    archive: (branches: number): string =>
-      branches === 0 ? 'Archive' : branches === 1 ? 'Archive with 1 branch' : `Archive with ${branches} branches`
-  },
+  tree: remoteTree,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',
   interruptRun: 'Interrupt',

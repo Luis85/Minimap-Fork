@@ -4,6 +4,7 @@ import { remoteChats } from './remote-chats'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
+import { remoteTree } from './remote-tree'
 import { remoteVerdict } from './remote-verdict'
 import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
@@ -203,35 +204,7 @@ export const remote = {
   /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
   branchSend: 'Senden und abzweigen',
   branchHere: 'Ab dieser Antwort abzweigen',
-  tree: {
-    map: 'Mindmap',
-    open: (count: number): string =>
-      count === 0 ? 'Mindmap' : `Mindmap, ${count === 1 ? '1 Zweig' : `${count} Zweige`}`,
-    branches: (count: number): string => (count === 1 ? '1 Zweig' : `${count} Zweige`),
-    chats: (count: number): string => (count === 1 ? '1 Chat' : `${count} Chats`),
-    /** Die Zeile, mit der ein Zweig beginnt. */
-    from: (title: string): string => `aus „${title}“`,
-    merged: (count: number): string => `Aus ${count} Zweigen`,
-    /** Die Antwort, ab der die Nachricht abzweigt. */
-    at: (text: string): string => `ab „${text}“`,
-    atEnd: 'Am Ende weiter',
-    thought: 'Gedanke',
-    /** Das Eingabefeld der Mindmap: ab welchem Chat. */
-    after: (title: string): string => `Ab „${title}“`,
-    merge: 'Zusammenführen',
-    pick: 'Zweige antippen',
-    most: (count: number): string => `Höchstens ${count} Zweige`,
-    task: 'Was soll daraus entstehen?',
-    concept: (count: number): string => (count < 2 ? 'Konzept' : `Konzept aus ${count}`),
-    /** Die erste Nachricht, wenn niemand etwas dazu schrieb. */
-    conceptOf: (title: string): string => `Konzept: ${title}`,
-    archive: (branches: number): string =>
-      branches === 0
-        ? 'Archivieren'
-        : branches === 1
-          ? 'Mit 1 Zweig archivieren'
-          : `Mit ${branches} Zweigen archivieren`
-  },
+  tree: remoteTree,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',
   interruptRun: 'Unterbrechen',

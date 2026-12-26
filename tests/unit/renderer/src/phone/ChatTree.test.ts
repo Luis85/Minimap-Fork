@@ -74,16 +74,43 @@ function talk(part: Partial<RemoteRow> = {}): void {
 const branch = (page: VueWrapper) => page.get('.dock button[aria-label="Senden und abzweigen"]')
 
 describe('Liste', () => {
-  it('beginnt mit den Chats; ein Gespräch ist eine Zeile und öffnet den Zweig, der dich braucht', async () => {
+  it('zeigt nach dem Abzweigen Ursprung und Zweig, jeden mit eigenem Status, und öffnet genau den angetippten', async () => {
     talk()
     computer.add(chat('b', 2, { title: 'Format', status: 'needs-you', origins: [{ session: 'a' }] }))
     computer.add(chat('c', 3, { title: 'Tests' }))
     const page = await pairedPage()
-    expect(titles(page)).toEqual(['Export', 'Tests'])
-    expect(page.get('.row-button').text()).toContain('Format')
+    expect(titles(page)).toEqual(['Export', 'Format', 'Tests'])
+    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    const branches = page.get('ul[aria-label="Zweige unter „Export“"]')
+    expect(branches.get('[role=img]').attributes('aria-label')).toBe('Zweig von „Export“')
     expect(page.findAll('nav.tabs button').map((tab) => tab.text())).toEqual(['Chats1 braucht dich', 'Einstellungen'])
     await open(page)
+    expect(page.get('.view h1').text()).toBe('Export')
+    vi.spyOn(history, 'go').mockImplementation(() => {})
+    await click(page, 'Zurück')
+    await page.get('.branches .row-button').trigger('click')
+    await settle()
     expect(page.get('.view h1').text()).toBe('Format')
+  })
+
+  it('zeigt von mehr als drei Zweigen die dringendsten und klappt den Rest auf', async () => {
+    talk()
+    const from = { origins: [{ session: 'a' }] }
+    for (const [id, status] of Object.entries({ b: 'free', c: 'free', d: 'running', e: 'free', f: 'needs-you' }))
+      computer.add(chat(id, id.charCodeAt(0), { status: status as RemoteRow['status'], ...from }))
+    const page = await pairedPage()
+    expect(titles(page)).toEqual(['Export', 'Chat f', 'Chat d', 'Chat b'])
+    await click(page, '2 weitere Zweige')
+    expect(titles(page)).toEqual(['Export', 'Chat f', 'Chat d', 'Chat b', 'Chat c', 'Chat e'])
+    await click(page, 'Weniger Zweige')
+    expect(titles(page)).toHaveLength(4)
+  })
+
+  it('lässt einen Chat ohne Zweige, wie er ist', async () => {
+    talk()
+    const page = await pairedPage()
+    expect(page.get('.row-title').text()).toBe('Export')
+    expect(page.find('.branches, .rows .status-word, .row-title svg').exists()).toBe(false)
   })
 
   it('führt daneben in die Mindmap; ein einzelner Chat hat dort keinen Knopf', async () => {

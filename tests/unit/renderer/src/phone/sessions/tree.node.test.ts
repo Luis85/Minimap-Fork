@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { RemoteRow } from '@src/shared/remote'
-import { branchesOf, pathTo, treeOf, treesOf, withBranches } from '@src/renderer/src/phone/sessions/tree'
+import { branchesOf, branchRows, pathTo, treeOf, treesOf, withBranches } from '@src/renderer/src/phone/sessions/tree'
 
 const row = (id: string, nth: number, from: string[] = [], part: Partial<RemoteRow> = {}): RemoteRow => ({
   id,
@@ -52,4 +52,19 @@ it('kennt den Weg bis zum Anfang und was mit ins Archiv geht', () => {
   expect(withBranches(rows, 'a').sort()).toEqual(['a', 'b', 'c', 'd'])
   // Ein Konzept steht für sich, auch aus nur einem Chat.
   expect(withBranches([row('a', 1), row('k', 2, ['a'], { idea: {} })], 'a')).toEqual(['a'])
+})
+
+it('rückt Zweige unter ihrem Ursprung ein, die dringenden zuerst, und lässt gekürzt keine Lücke', () => {
+  const tree = treeOf(rows, 'a')!
+  const shown = (most?: number) =>
+    branchRows(tree, most).map(({ row: { id }, origin, depth }) => [id, origin.id, depth])
+  expect(shown()).toEqual([
+    ['b', 'a', 1],
+    ['c', 'b', 2],
+    ['e', 'c', 3],
+    ['d', 'a', 1]
+  ])
+  expect(shown(1)).toEqual([['c', 'b', 1]])
+  const [asking] = [rows.map((item) => (item.id === 'd' ? { ...item, status: 'needs-you' as const } : item))]
+  expect(branchRows(treeOf(asking, 'a')!, 2).map(({ row: { id } }) => id)).toEqual(['d', 'c'])
 })
