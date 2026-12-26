@@ -71,16 +71,20 @@ github:
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
+## UI-Bibliothek
+
+Remote Control verwendet **Nuxt UI** (`@nuxt/ui`). Die Entscheidung gilt für den mobilen Client und den Clickdummy des Zielbilds. Die [Vue-Integration für Vite](https://ui.nuxt.com/docs/getting-started/installation/vue) passt zum separaten Build der Handyseite. Die Desktop-Bibliothek und die Plugin-API bleiben unverändert.
+
 ## Akzeptanzkriterien
 
 Für die Abnahme müssen alle sechs Ergebnisse im PR verlinkt und gemeinsam am mobilen Zielbild prüfbar sein.
 
 - [ ] **A1 · User-Flows mit beschriebenen Use-Cases.** Jeder visualisierte Ablauf verweist auf seinen Use-Case. Dieser beschreibt handelnde Person, Ziel, Auslöser, Voraussetzungen, Schritte, Entscheidungen, Alternativen, Fehlerfälle und Ergebnis. Einstieg, Rückweg und Wiedereinstieg sind im Ablauf erkennbar.
-- [ ] **A2 · Clickdummy.** Die beschriebenen zentralen Abläufe lassen sich am Handy vom Einstieg bis zum Ergebnis durchspielen. Vorwärts- und Rücknavigation, relevante Leer- und Fehlerzustände sowie der Wiedereinstieg nach einer Unterbrechung sind erreichbar. Der Einstieg zum Ausprobieren ist verlinkt.
+- [ ] **A2 · Clickdummy.** Der mobile Clickdummy verwendet echte Nuxt-UI-Komponenten. Die beschriebenen zentralen Abläufe lassen sich am Handy vom Einstieg bis zum Ergebnis durchspielen. Vorwärts- und Rücknavigation, relevante Leer- und Fehlerzustände sowie der Wiedereinstieg nach einer Unterbrechung sind erreichbar. Der Einstieg zum Ausprobieren ist verlinkt.
 - [ ] **A3 · Sitemap-Visualisierung.** Eine lesbare Übersicht zeigt alle Ansichten des Zielbilds, ihre Hierarchie, Einstiegspunkte und Querverbindungen. Bestehende und geplante Ansichten sind gekennzeichnet. Erforderliche Schritte am Rechner sind erkennbar.
 - [ ] **A4 · Informationsarchitektur.** Die Dokumentation erklärt, wie Inhalte und Aktionen gruppiert, benannt und einander zugeordnet sind. Sie beschreibt insbesondere den Wechsel zwischen Projekten sowie die Beziehungen zwischen Chats, PRs, Epics, Features und Tickets. Für jede Ansicht ist klar, welche Informationen dort zu finden sind.
-- [ ] **A5 · Styleguide.** Farben, Typografie, Abstände, Symbole, Sprache und Statusdarstellung sind mit Anwendungsbeispielen dokumentiert. Die Beispiele zeigen lesbare Kontraste, bedienbare Touch-Ziele und Statusangaben, die auch ohne Farbe verständlich sind.
-- [ ] **A6 · Design-System.** Wiederverwendbare Gestaltungswerte und Komponenten sind mit Varianten, Zuständen, Verhalten und Einsatzregeln beschrieben. Beispiele aus dem Clickdummy zeigen, wie Navigation, Listen, Eingaben, Aktionen und Hinweise diese Bausteine verwenden.
+- [ ] **A5 · Styleguide.** Der Styleguide ordnet die Gestaltungswerte von Remote Control dem Theme von Nuxt UI zu. Farben, Typografie, Abstände, Symbole, Sprache und Statusdarstellung sind mit Anwendungsbeispielen dokumentiert. Die Beispiele zeigen lesbare Kontraste, bedienbare Touch-Ziele und Statusangaben, die auch ohne Farbe verständlich sind.
+- [ ] **A6 · Design-System.** Für jeden Baustein ist ersichtlich, welche Nuxt-UI-Komponenten er nutzt und welche projektspezifischen Ergänzungen er benötigt. Wiederverwendbare Gestaltungswerte und Komponenten sind mit Varianten, Zuständen, Verhalten und Einsatzregeln beschrieben. Beispiele aus dem Clickdummy zeigen, wie Navigation, Listen, Eingaben, Aktionen und Hinweise diese Bausteine verwenden.
 
 **Basis im Umsetzungsstack:** #388 (feature/inbox-git).
 
@@ -90,7 +94,7 @@ Noch keine. Der Draft reserviert den gemeinsamen Entwurfsraum.
 
 ## Von Hand prüfen
 
-Sobald das Zielbild vorliegt, einen Weg vom Koppeln über die Projektwahl und den Chat bis zum Folge-PR durchgehen. Vom Use-Case über die Sitemap zum Clickdummy wechseln und Begriffe sowie Komponenten mit Informationsarchitektur, Styleguide und Design-System abgleichen. Auch den Wiedereinstieg nach einem Updatehinweis und den lokalen Weg vom Feature-Backlog über die Planung zu den Arbeitsständen prüfen.
+Sobald das Zielbild vorliegt, einen Weg vom Koppeln über die Projektwahl und den Chat bis zum Folge-PR durchgehen. Vom Use-Case über die Sitemap zum Clickdummy wechseln und Begriffe sowie Komponenten mit Informationsarchitektur, Styleguide und Design-System abgleichen. Bei der Projektwahl und einer Texteingabe die verwendeten Nuxt-UI-Komponenten und ihre Zustände mit dem Styleguide abgleichen. Auch den Wiedereinstieg nach einem Updatehinweis und den lokalen Weg vom Feature-Backlog über die Planung zu den Arbeitsständen prüfen.
 
 ## Offen
 
@@ -103,7 +107,7 @@ Sobald das Zielbild vorliegt, einen Weg vom Koppeln über die Projektwahl und de
 <details>
 <summary>Für Reviewer</summary>
 
-Der PR-Eintrag enthält Ziel, Bezugspunkte und sechs offene Akzeptanzkriterien. Navigation, Visualisierung und Umsetzung bleiben offen. Der Eintrag lässt sich ohne Auswirkungen auf die App entfernen.
+Die Entscheidung für Nuxt UI ist im Bereich Remote Control und als Abgrenzung im Plan der Desktop-Komponentenbibliothek festgehalten. Die sechs Ergebnisse bleiben offen. Dieser Entwurf ändert keine Pakete und keinen Laufzeitcode.
 
 </details>
 
