@@ -147,7 +147,8 @@ export function createNativeConversation(
     if (event.kind === 'started' && event.runId !== expected) return
     if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
     if (state.phase === 'active' && state.control === 'reconnecting') return
-    const next = applyNativeEvent(state, event)
+    if (event.kind === 'completed') answers.withdraw()
+    const next = applyNativeEvent(current(), event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()
       return

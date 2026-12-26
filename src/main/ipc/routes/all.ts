@@ -219,6 +219,7 @@ export function routeAll(
           profile: appFiles.file('remote-control'),
           autoStart: settings.get('remoteControlAutoStart'),
           ...parts.aroundUpdate,
+          agentBranches: parts.agentBranches,
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,

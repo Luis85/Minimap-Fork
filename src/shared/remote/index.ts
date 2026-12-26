@@ -240,7 +240,7 @@ const sessionState = {
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
 const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
-const requestKind = v.picklist(['question', 'command', 'file', 'tool'])
+const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),

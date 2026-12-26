@@ -21,9 +21,10 @@ const t = useRemoteText()
 const messages = useMessages()
 const question = computed(() => (props.request.kind === 'question' ? questionParts(props.request) : undefined))
 const title = computed(() => (question.value && props.heading) ?? t.value[props.request.kind])
-const subject = computed(() =>
-  question.value ? { text: question.value.question, look: 'asked' } : { text: props.request.subject, look: 'code' }
-)
+const subject = computed(() => {
+  if (question.value) return { text: question.value.question, look: 'asked' }
+  return { text: props.request.subject, look: props.request.kind === 'branch' ? 'task' : 'code' }
+})
 const change = computed(() => {
   const proposed = props.request.change
   return (

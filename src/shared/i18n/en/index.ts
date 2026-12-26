@@ -91,6 +91,7 @@ export const en: Messages = {
     file: 'Allow file change?',
     question: 'Question',
     tool: 'Run tool?',
+    branch: 'Start a branch?',
     approve: 'Allow once',
     session: 'Allow for this session',
     all: 'Allow everything',

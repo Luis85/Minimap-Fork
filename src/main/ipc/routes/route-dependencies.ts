@@ -112,6 +112,8 @@ export interface RouteDependencies
   aroundUpdate?:
     | Pick<import('../../remote-control').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
     | undefined
+  /** Reicht den Weg, auf dem ein Agent aus seinem Chat abzweigt, an die Agenten-API (remote-control/211). */
+  agentBranches?: import('../../remote-control').RemoteSources['agentBranches']
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

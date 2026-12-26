@@ -69,7 +69,11 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       // Die Chats entstehen nach den Fenstern; gefragt werden sie erst bei einem Aufruf.
-      chats: { rename: (...asked) => late.get('nativeSessions').overview.rename(...asked) },
+      chats: {
+        rename: (...asked) => late.get('nativeSessions').overview.rename(...asked),
+        // Ein Zweig braucht ein Fenster des Projekts, an das sein Worktree gebunden ist.
+        branch: async (order) => (headless ? { reason: 'unavailable' } : late.get('chatBranches')(order))
+      },
       log,
       door
     }

@@ -24,6 +24,8 @@ const sent = ref(false)
 const failure = ref<NativeReason>()
 const locked = computed(() => sent.value || expired.value)
 const question = computed(() => request.value?.kind === 'question')
+// Der Zweig arbeitet in einem eigenen Ordner; seine Aufgabe ist Text, kein Code (remote-control/211).
+const branch = computed(() => request.value?.kind === 'branch')
 const command = computed(() => request.value?.kind === 'command')
 // Ein Werkzeug der Schleife (ollama-integration/10): `subject` ist „Name\n{JSON}“; Name als Überschrift, Eingabe als Code.
 const toolCall = computed(() => {
@@ -39,7 +41,8 @@ const folder = computed(() => active.value?.config.cwd)
 const primary = computed(() => {
   if (question.value) return { decision: 'reply' as const, disabled: locked.value || !text.value.trim() }
   if (command.value && !active.value?.config.shell) return undefined
-  if (active.value?.config.profile === 'approval') return { decision: 'approve' as const, disabled: locked.value }
+  if (active.value?.config.profile === 'approval' || branch.value)
+    return { decision: 'approve' as const, disabled: locked.value }
   return undefined
 })
 // „Für diese Session erlauben“ nur neben „Einmal erlauben“ und nur, wo die Anfrage eine Erlaubnis kennt (G3).
@@ -146,10 +149,10 @@ function rejected(decision: string, reason: NativeReason) {
     :aria-label="t.nativeDecision[request.kind]"
   >
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
-    <div class="folder">{{ folder }}</div>
+    <div v-if="!branch" class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
     <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
-    <pre tabindex="0">{{ subject }}</pre>
+    <pre :class="{ task: branch }" tabindex="0">{{ subject }}</pre>
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
@@ -215,6 +218,9 @@ pre {
   margin: 0;
   max-height: 12em;
   overflow: auto;
+}
+pre.task {
+  font: inherit;
 }
 .actions {
   display: flex;

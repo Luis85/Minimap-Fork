@@ -41,6 +41,12 @@ export const agentReasons: Messages['agentReasons'] = {
   'proposal-too-large': 'proposal too large',
   'not-own': 'proposal of another agent',
   'no-own-chat': 'no chat of its own',
+  pending: 'still open',
+  declined: 'declined',
+  'read-only': 'read-only chat',
+  'is-branch': 'branch of an agent',
+  'too-many-branches': 'too many branches',
+  'no-worktree': 'no worktree',
   unavailable: 'unavailable',
   'not-found': 'not found',
   'revision-changed': 'conflict'

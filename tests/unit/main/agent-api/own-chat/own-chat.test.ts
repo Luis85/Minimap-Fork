@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import {
+  type AgentApiHandlerParts,
   agentApiHandlers,
   callerOfTokens,
   createAccessRegister,
@@ -13,9 +14,11 @@ import {
 import type { RunProvider } from '@src/shared/agent-api/caller'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { chatBranch } from '@src/shared/agent-api/operations/branch-your-own-chat'
 import { chatRename } from '@src/shared/agent-api/operations/name-your-own-chat'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -26,6 +29,7 @@ import { codex } from '@tests/support/agent-api-example'
 import { root, shared, startable } from '../../remote-control/computer'
 
 async function setup() {
+  const branch = vi.fn<AgentApiHandlerParts['chats']['branch']>(async () => ({ value: { chat: 'neu' } }))
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const { chat, sessions } = await shared({ provider })
@@ -52,7 +56,7 @@ async function setup() {
       capture: fakeWindowCapture().capture,
       ecsModel: () => undefined,
       autopilots: noProposals,
-      chats: { rename: (...asked) => sessions.overview.rename(...asked) },
+      chats: { ...noChats, rename: (...asked) => sessions.overview.rename(...asked), branch },
       steering: { steer: async () => 'shown' },
       files: memoryFiles({}),
       nameOf: () => 'Claude'
@@ -69,12 +73,12 @@ async function setup() {
     })
     return callerOfTokens({ sessions: tokens, clients: { recognize: () => undefined } }, { agentToken: token }, 'cli')
   }
-  const ask = (caller: ReturnType<typeof callerIn>, input: unknown) =>
-    gate.answer({ operation: 'chat.rename', caller, input, folder: root })
+  const ask = (caller: ReturnType<typeof callerIn>, input: unknown, operation = 'chat.rename') =>
+    gate.answer({ operation, caller, input, folder: root })
   /** Die Namen am Rechner und auf dem Handy. */
   const computer = () => sessions.overview.list(root).sessions.map(({ id, title }) => [id, title] as const)
   const phone = async () => (await chat.list()).map(({ title }) => title).sort()
-  return { access, ask, begin, callerIn, computer, gate, granted, phone, sessions }
+  return { access, ask, begin, branch, callerIn, computer, gate, granted, phone, sessions }
 }
 
 const idOf = (rows: readonly (readonly [SessionId, string | undefined])[], title: string) =>
@@ -155,5 +159,37 @@ describe('chat.rename', () => {
 
   it('sagt dem Modell, dass nur der Mensch darum bittet', () => {
     expect(chatRename.description).toContain('only when the human asks')
+  })
+})
+
+describe('chat.branch', () => {
+  it('zweigt aus dem Chat des Tokens ab und nimmt keine andere Session an', async () => {
+    const { ask, branch, callerIn } = await setup()
+    const own = sid('eigener')
+    const task = 'Schreibe Tests'
+    await expect(ask(callerIn(own), { task }, 'chat.branch')).resolves.toEqual({ ok: true, value: { chat: 'neu' } })
+    expect(branch).toHaveBeenCalledWith({ environment: root, session: own, task })
+    for (const field of ['session', 'sessionId', 'chat', 'from', 'environment'])
+      await expect(ask(callerIn(own), { task, [field]: 'fremd' }, 'chat.branch'), field).resolves.toMatchObject({
+        reason: 'invalid-input'
+      })
+    expect(branch).toHaveBeenCalledOnce()
+  })
+
+  it('ohne eigenen Chat und ohne Aufgabe beginnt nichts', async () => {
+    const { ask, branch, callerIn } = await setup()
+    await expect(ask(callerIn(), { task: 'A' }, 'chat.branch')).resolves.toEqual({ reason: 'no-own-chat' })
+    await expect(ask({ ...codex, environment: root }, { task: 'A' }, 'chat.branch')).resolves.toEqual({
+      reason: 'no-access'
+    })
+    await expect(ask(callerIn(sid('eigener')), { task: '  ' }, 'chat.branch')).resolves.toMatchObject({
+      reason: 'invalid-input'
+    })
+    expect(branch).not.toHaveBeenCalled()
+  })
+
+  it('sagt dem Modell, wofür es ist und was in die Aufgabe gehört', () => {
+    expect(chatBranch.description).toContain('larger, self-contained task')
+    expect(chatBranch.description).toContain('put everything it needs into the task')
   })
 })

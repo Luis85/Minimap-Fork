@@ -19,6 +19,11 @@ import type { NativeItem } from './sources'
 import type { RemoteTarget } from './visible-sessions'
 
 type Find = Pick<NativeSessions, 'find'>
+/** Was von einer Session zum Abzweigen genügt. */
+interface BranchTarget {
+  environment: Pick<RemoteTarget['environment'], 'path'>
+  session: Pick<RemoteTarget['session'], 'kind' | 'id'>
+}
 
 const entryIn = (sessions: Find, root: AbsolutePath) => (id: SessionId) => {
   const found = sessions.find(root, id)
@@ -79,7 +84,7 @@ export function remoteBranches(
   sessions: Find,
   text: PromptTextOf,
   /** Die Session, die der Rechner diesem Handy unter der Kennung gezeigt hat. */
-  targetOf: (id: string) => RemoteTarget | undefined
+  targetOf: (id: string) => BranchTarget | undefined
 ) {
   /** Eine frühere Stelle kann einem Vorgänger gehören: Dann zweigt der neue Chat dort ab. */
   function originAt(root: AbsolutePath, { session, turn }: RemoteOrigin): NativeOrigin | undefined {

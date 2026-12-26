@@ -202,6 +202,10 @@ Das Aussehen ändert sich dabei nicht.
 98. **Favoriten stehen oben in einer eigenen Gruppe**, nur dort, mit ihrem Status als Wort. Der Stern an der Zeile gilt für das ganze Gespräch mit seinen Zweigen.
 99. **Favoriten liegen am Rechner**, damit alle Geräte dieselben zeigen. Setzen braucht das Recht „Freigaben und Terminaleingaben erlauben“, wie Archivieren; es geht auch an Sessions, die das Handy nur liest.
 
+### Zweige durch einen Agenten (Nutzer am 26.12.2026, Ticket 211)
+
+100. **Ein Agent zweigt aus seinem eigenen Chat ab** und gibt dort eine größere Aufgabe in Auftrag, immer in einem eigenen Worktree; lässt sich keiner anlegen, startet nichts. Vorher fragt der Chat mit der ganzen Aufgabe, außer unter „Alles erlauben“; der Zweig erbt das nicht (77). Dieselbe Aufgabe beginnt aus einem Chat nur einmal. Ein nur lesender Chat lagert nichts aus. Annahmen, vom Nutzer nicht bestätigt: die Frage vor dem Start, höchstens drei Zweige zugleich je Chat, keine Zweige von Zweigen eines Agenten. Das Ergebnis geht nicht von selbst an den Ursprung zurück.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

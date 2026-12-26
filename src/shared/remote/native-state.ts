@@ -36,8 +36,10 @@ export function runningState(state: NativeSnapshot): { runId?: string; requests?
   const { runId, config } = state
   const requests = openRequests(state).map(({ files: _files, automatic: _automatic, ...request }) => {
     const canApprove =
-      config.profile === 'approval' &&
-      (request.kind === 'file' || request.kind === 'tool' || (request.kind === 'command' && config.shell === true))
+      request.kind === 'branch'
+        ? config.profile !== 'read-only'
+        : config.profile === 'approval' &&
+          (request.kind === 'file' || request.kind === 'tool' || (request.kind === 'command' && config.shell === true))
     return { ...request, runId, canApprove, forSession: canApprove && !!grantFor(request) }
   })
   return { runId, requests }

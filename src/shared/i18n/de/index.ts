@@ -90,6 +90,7 @@ const coreDe = {
     file: 'Dateiänderung erlauben?',
     question: 'Rückfrage',
     tool: 'Werkzeug ausführen?',
+    branch: 'Zweig beginnen?',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
     all: 'Alles erlauben',

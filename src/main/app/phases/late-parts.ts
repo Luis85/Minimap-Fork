@@ -9,6 +9,7 @@ import type { AppCommands } from '../../ports/menu-host'
 import type { EventSink } from '../../ports/event-sink'
 import type { Git } from '../../ports/git'
 import type { NativeSessions, Sessions } from '../../sessions'
+import type { AgentBranches } from '../../remote-control'
 import type { AppWindows } from '../../windows'
 import type { composeAgentApiWiring } from '../agent-api-wiring'
 import type { AppParts } from '../app-parts'
@@ -38,6 +39,8 @@ export interface LateParts {
   sessions: Sessions
   /** Die Sessions kennen die Chats, die Chats melden an die Sessions; auch Konten und Fenster fragen sie. */
   nativeSessions: NativeSessions
+  /** Die Agenten-API zweigt aus einem Chat ab; der Weg entsteht mit den Routen. Nur mit Fenstern. */
+  chatBranches: AgentBranches
   /** Eine Sandbox beendet Sessions vor dem Löschen; die Sessions brauchen „Zuletzt geöffnet“ vom Öffnen. */
   actions: Pick<ReturnType<typeof wireSessions>['actions'], 'stop'>
   /** Eine gelöschte Sandbox verlässt das Kostenbuch; das Kostenbuch braucht die Worktrees. */

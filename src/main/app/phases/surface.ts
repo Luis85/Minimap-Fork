@@ -98,7 +98,10 @@ export function composeSurface(
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
       routeRequests: () =>
-        routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate }),
+        routeRequests({
+          ...{ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate },
+          agentBranches: (chatBranches) => late.bind({ chatBranches })
+        }),
       followUpdate:
         request && quietUpdateOf({ request, base, core, window, work, quitting, share: () => share(), opened }),
       menuParts: {

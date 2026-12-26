@@ -76,10 +76,14 @@ function summary(entry: NativeEntry, accountNumber: number, held: Held): Session
   }
 }
 
-/** Woraus die Session abzweigte oder zusammengeführt wurde (remote-control/72). */
-function originIn(entry: NativeEntry): Pick<Session, 'origins'> {
+/**
+ * Woraus die Session abzweigte oder zusammengeführt wurde (remote-control/72). Einen Zweig, den ein Agent begann, führt
+ * der Session-Baum unter seinem Ursprung (211).
+ */
+function originIn(entry: NativeEntry): Pick<Session, 'origins' | 'startedFrom'> {
   const origins = originsOf(entry).map(({ sessionId }) => sessionId)
-  return origins.length ? { origins } : {}
+  const [first] = origins
+  return first ? { origins, ...(entry.branch?.agent && { startedFrom: first }) } : {}
 }
 
 function hasDraft({ draft }: NativeEntry) {
