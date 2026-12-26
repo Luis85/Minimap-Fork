@@ -73,6 +73,7 @@ interface AgentApiSources {
   openWithoutWindow?: EnvironmentOpener['openWithoutWindow']
   /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
   board: Parameters<typeof composeAgentApi>[0]['board']
+  boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -184,6 +185,7 @@ export function composeAgentApiWiring(
       shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
       board: api.board,
+      boardRoot: api.boardRoot,
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }

@@ -14,7 +14,6 @@ import { viewText, type ViewWords } from '../../../shared/agent-api/view-text'
 import type { viewShow, viewWindows } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import { messages } from '../../../shared/i18n/current'
 import type { AbsolutePath } from '../../../shared/brands'
-import type { AgentBoard } from '../../ports/board-tickets'
 import type { WindowCapture } from '../../ports/window-capture'
 import type { KnowsDataFolder } from '../../ports/data-folder'
 import type { ShownFilesQuestions, ViewState, Views } from '../../view'
@@ -30,8 +29,11 @@ export interface ViewHandlerParts {
   files?: KnowsDataFolder | undefined
   /** Fragt das Fenster, welche Dateien es zeigt; ohne gibt es mit einem Datenordner kein Bild. */
   shownFiles?: Pick<ShownFilesQuestions, 'watchShown'> | undefined
-  /** Das Board; hier zählt nur, in welchem Ordner es liegt: Die Ansicht nennt ein Feature ohne ihn. */
-  board: AgentBoard
+  /**
+   * Der Ordner des Boards, wie das Fenster ihn zeigt, also nicht über die Sicht des Aufrufers: Die Ansicht nennt ein
+   * Feature ohne ihn. Ohne die Angabe nennt sie mit einem Datenordner kein Feature.
+   */
+  boardRoot?: BoardRootOf | undefined
   /** Die Wörter des Textes; ohne Angabe die der App, bei jedem Aufruf neu (die Sprache kann wechseln). */
   words?: () => ViewWords
   /** Die Uhr für die Zeit der Aufnahme; nur Tests geben eine andere. */
@@ -56,18 +58,12 @@ export function viewHandlers({
   capture,
   files,
   shownFiles,
-  board,
+  boardRoot,
   words = appWords,
   now = () => new Date()
 }: ViewHandlerParts) {
-  // Der Ordner, den das Fenster zeigt, also wie der Besitzer ihn liest: Für den Aufrufer kann die Datei dazu gesperrt sein.
-  const boardRootOf: BoardRootOf = (environment) =>
-    board({ kind: 'owner' })
-      .config(environment)
-      .then(
-        ({ root }) => root,
-        () => undefined
-      )
+  // Lässt er sich nicht lesen, nennt die Ansicht kein Feature.
+  const boardRootOf: BoardRootOf = async (environment) => boardRoot?.(environment).catch(() => undefined)
   const hiddenFor = (caller: Caller) => privateFiles(files?.dataFolder, caller, boardRootOf)
 
   /** Der Stand des gemeinten Fensters, oder warum es keins gibt. */

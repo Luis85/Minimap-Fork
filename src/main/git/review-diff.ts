@@ -13,7 +13,7 @@ export interface ReviewSnapshot extends Pick<WorktreeDetails, 'files' | 'uncommi
   branch: string | null
   id: string | undefined
   /** Der Hauptordner des Repositorys, wie Git ihn nennt: Auf ihn beziehen sich die Pfade der Listen. */
-  mainFolder: string | undefined
+  mainFolder?: string | undefined
 }
 const unreadable = { reason: 'unreadable' } as const
 const large = { reason: 'too-large' } as const

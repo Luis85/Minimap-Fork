@@ -8,7 +8,7 @@ import { holderOf, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { ShownFiles, ViewSubject } from '@src/shared/agent-api/view'
 import { agentApiHandlers, createAgentApiGate } from '@src/main/agent-api'
-import { boardOver, noBoard } from '@tests/fakes/agent-board'
+import { noBoard } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -86,7 +86,8 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown, ro
         })
       },
       ecsModel: () => undefined,
-      board: root === undefined ? noBoard : boardOver(files, { environment, root }),
+      board: noBoard,
+      ...(root !== undefined && { boardRoot: async () => root }),
       autopilots: { proposals: () => undefined, nameOf: () => 'Codex' },
       core: windowlessCore(),
       catalog: { available: () => KERNEL_OPERATIONS }
