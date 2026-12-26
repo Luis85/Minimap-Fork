@@ -2,10 +2,13 @@
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { currentLocale } from '../../composables/use-i18n'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const props = defineProps<{ pr: PullRequest; index: number }>()
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const note = computed(() => props.pr.notes[props.index])
@@ -18,10 +21,7 @@ async function send() {
   const token = key.value
   const text = draft.value
   if (!text.trim()) return
-  if (
-    (await store.change({ kind: 'reply', id: props.pr.id, index: props.index, text })) &&
-    store.drafts.get(token) === text
-  )
+  if ((await change({ kind: 'reply', id: props.pr.id, index: props.index, text })) && store.drafts.get(token) === text)
     store.drafts.delete(token)
 }
 </script>
@@ -38,6 +38,7 @@ async function send() {
     <form class="pr-row" @submit.prevent="send">
       <textarea rows="2" v-model="draft" :aria-label="m.replyLocal" maxlength="100000" />
       <button class="button" :disabled="store.saving || !draft.trim()">{{ m.save }}</button>
+      <PrProblem :reason="problem" />
     </form>
   </details>
 </template>
