@@ -249,3 +249,22 @@ Stand: 26. Dezember 2026 (workflow-board/71). Einordnung und Stufe jeder Zeile s
 | `workflow.existing` | `board.check-files` | Ergebnis | Eine Liste statt eines Objekts. |
 
 Die Anfragen des Fensters mit einer Antwort behalten Kennung und Form und fragen dieselbe Operation am Tor.
+
+## Nachtrag: Umzug der Gruppe B2
+
+Stand: 26. Dezember 2026 (workflow-board/79). Einordnung und Stufe jeder Zeile stimmen am Dienst; die Tabelle oben bleibt, wie sie erhoben wurde. Alle Operationen sind lesend mit `see` und antworten mit einem Ergebnis. Liegt das Ticket in Minimaps Datenordner, liest es nur der Besitzer, sonst `outside-scope`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.pointEvidence` | `board.point-evidence` | – |
+| `workflow.pointAsset` | `board.point-asset` | Jede Datei der Belege, nicht nur ein Bild: Bytes in base64 im Wert, mit Medientyp. Das Fenster bekommt weiter Bytes. |
+| `workflow.extraChoices` | `board.extra-choices` | – |
+| `workflow.returnHistory` | `board.return-history` | Schließt eine nach einem Absturz liegengebliebene Rückgabe im Profil ab. |
+| `workflow.recheckFiles` | `board.recheck-files` | Wie `board.return-history`. |
+| `workflow.independentReview` | `board.independent-review` | – |
+| `workflow.runbook` | `board.runbook` | – |
+| `workflow.reviewNotes` | `board.review-notes` | – |
+| `workflow.reviewDesign` | `board.review-design` | – |
+| `workflow.assignment` | `board.assignment` | – |
+
+Die Einträge des Fensters behalten Kennung und Form und fragen dieselbe Operation am Tor.
