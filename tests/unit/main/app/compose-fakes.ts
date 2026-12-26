@@ -34,7 +34,9 @@ import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
 import type { AppIpcEvent } from '@src/main/ipc/sender'
+import { createViews } from '@src/main/view'
 import type { AppWindows, WindowParts } from '@src/main/windows/windows'
+import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
@@ -65,6 +67,20 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
   started.order.push('fenster.anlegen')
   host.scopeOf = scopeOf
   host.windowParts.push(windowParts)
+  const registry = {
+    pages: () => started.pages,
+    focusedPage: () => null,
+    environmentPages: () => [],
+    // Jede Seite zeigt den Testordner als Umgebung; so erreichen Nachrichten die Teile je Fenster.
+    environmentOf: () => ({ path: absolutePath(run.folder), name: run.folder }),
+    // Kein Fenster hat eine Lage: Für die Agenten-API ist jedes `tray`.
+    windowPresence: () => null,
+    startPage: () => null,
+    focusPage: () => {
+      throw new Error('Fenster weg')
+    }
+  }
+  const views = createViews({ registry, scopeOf })
   return {
     isAppPage: () => true,
     // Jede Seite im Test gehört zu einem Fenster der App (`ipc/sender.ts`).
@@ -80,17 +96,8 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     updateStartWindow: vi.fn(),
     zoomPage: vi.fn(),
     closeWindow: vi.fn(),
-    registry: {
-      pages: () => started.pages,
-      focusedPage: () => null,
-      environmentPages: () => [],
-      // Jede Seite zeigt den Testordner als Umgebung; so erreichen Nachrichten die Teile je Fenster.
-      environmentOf: () => ({ path: run.folder }),
-      startPage: () => null,
-      focusPage: () => {
-        throw new Error('Fenster weg')
-      }
-    }
+    views,
+    registry: { ...registry, reportView: views.changed }
   } as unknown as AppWindows
 }
 

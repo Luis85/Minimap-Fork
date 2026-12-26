@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { accessFor, type AccessQuestion, type GrantLevel } from '@src/shared/agent-api/access'
-import { holderOf, type Caller } from '@src/shared/agent-api/caller'
+import { holderOf, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { ShownFiles, ViewSubject } from '@src/shared/agent-api/view'
 import { agentApiHandlers, createAgentApiGate } from '@src/main/agent-api'
@@ -52,7 +52,7 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown) {
   })
   const glance = fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } })
   const asked: boolean[] = []
-  const callers: Caller[] = [
+  const callers: HeldCaller[] = [
     { ...codex, environment },
     { ...ownAgent, environment }
   ]
@@ -93,7 +93,10 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown) {
     access: { check: allowed, peek: allowed }
   })
   const answer = (operation: string, caller = callers[0]!) => gate.answer({ operation, caller, input: {} })
-  return { answer, callers, shots: glance.shots, asked }
+  /** Der Nutzer in seinem eigenen Fenster (agenten-zugriff/43), etwa für das Bild im Composer. */
+  const inWindow = (operation: string) =>
+    gate.forWindow.answer({ operation, caller: { kind: 'owner', environment }, input: {} })
+  return { answer, inWindow, callers, shots: glance.shots, asked }
 }
 
 /** Die Kennzeichen in Fläche, Feldern und Text; die Umgebung im Verweis auf das Fenster kennt der Aufrufer schon. */
@@ -207,4 +210,11 @@ describe('view.capture', () => {
     const { answer } = await setup('above', () => ({ subject: OPEN }))
     expect(await answer('view.capture')).toMatchObject({ ok: true, value: { subject: OPEN }, images: [{}] })
   })
+})
+
+it('der Nutzer sieht im eigenen Fenster alles, und niemand fragt seine Seite (agenten-zugriff/43)', async () => {
+  const { inWindow, asked } = await setup('above', (entry) => ({ subject: { kind: 'file', entry }, answers: [null] }))
+  expect(secret(await inWindow('view.show'))).not.toEqual([])
+  expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
+  expect(asked).toEqual([])
 })

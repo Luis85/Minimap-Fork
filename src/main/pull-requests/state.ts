@@ -167,7 +167,19 @@ function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
     : { ...item, ...personal }
 }
 
-export function combine(state: ProjectState, local: PullRequest[]): PullRequest[] {
+/** Was `combine` aus dem gemerkten Stand über den Datensatz legt; es gilt für die Anzeige, nicht für die Datei. */
+export type Mirrored = Pick<PullRequest, 'platform' | 'assignees' | 'merged' | 'closed'>
+
+/** `shown` aus der Liste ohne den gemerkten Stand: Für die Datei gilt, was im Datensatz steht (native-pull-requests/31). */
+export function recordItem(shown: PullRequest, { platform, assignees, merged, closed }: Mirrored): PullRequest {
+  return { ...shown, platform, assignees, merged, closed }
+}
+
+/**
+ * Die Liste aus Datensätzen und gemerktem Stand der Plattform. `unread`: Einträge zu Akten, die sich nicht lesen ließen.
+ * Sie fallen mit keinem anderen zusammen; ist ihre ID schon vergeben, heißen sie wie ihre Datei.
+ */
+export function combine(state: ProjectState, local: PullRequest[], unread: readonly PullRequest[] = []): PullRequest[] {
   const remote = new Map(state.remote.map((p) => [linkKey(p), p]))
   const items = local.map((row) => {
     const p = personalCopy(state, row)
@@ -191,6 +203,11 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
   })
   const known = new Set(items.map((item) => item.id))
   for (const p of remote.values()) if (!known.has(p.id)) items.push(personalCopy(state, p))
+  const taken = new Set(items.map((item) => item.id))
+  for (const p of unread) {
+    const id = p.id && !taken.has(p.id) ? p.id : (p.damage?.file ?? p.id)
+    items.push(personalCopy(state, { ...p, id }))
+  }
   return items
 }
 

@@ -11,7 +11,7 @@ import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import type { Connection } from '../../ports/connection'
+import type { Connection, WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
 import { createNativeTeam, createNativeMail, startNative } from '../../sessions'
@@ -19,7 +19,7 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
-import type { NativeGlance } from './agent-access'
+import type { WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
@@ -52,7 +52,7 @@ export function routeNative(
   preview?: ChatPreview,
   extensions?: NativeExtensions,
   remote?: RemoteSources,
-  glance?: NativeGlance,
+  glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
   // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
@@ -85,10 +85,10 @@ export function routeNative(
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
   }
   /** Der Blick des Fensters, aus dem die Nachricht kommt, nur für einen Verweis „Bild“; ohne Aufnahme `unavailable`. */
-  function glanceFor(page: Connection, draft: { references: readonly { kind: string }[] }) {
+  function glanceFor(page: WindowConnection, draft: { references: readonly { kind: string }[] }) {
     if (!glance || !draft.references.some((ref) => ref.kind === 'glance')) return undefined
     return async () => {
-      const shot = await glance(page.id)
+      const shot = await glance(page)
       return 'reason' in shot ? ({ reason: 'unavailable' } as const) : shot
     }
   }

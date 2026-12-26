@@ -13,6 +13,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'app-not-running': 'Minimap is not running',
   'server-disabled': 'server minimap off',
   'extension-off': 'extension off',
+  'environment-not-open': 'environment not open',
   'api-version-mismatch': 'version mismatch',
   'reply-too-large': 'reply too large',
   'too-many-streams': 'too many open streams',

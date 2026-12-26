@@ -193,6 +193,30 @@ describe('Lokale Tür der Agenten-API', () => {
     expect(await door(frame({ tokens: {} }))).toEqual({ apiVersion: AGENT_API_VERSION, ok: false, reason: 'no-caller' })
   })
 
+  it('ein Rahmen, der sich als Fenster ausgibt, bekommt nur den Aufrufer seiner Tokens (agenten-zugriff/43)', async () => {
+    const seen: unknown[] = []
+    const listening: OperationHandlers<Example> = {
+      ...handlers,
+      'demo.echo': {
+        scope: callerScope,
+        run: async ({ caller }) => {
+          seen.push(caller.kind)
+          return { ok: true, value: { said: '' } }
+        }
+      }
+    }
+    const check = vi.fn<AccessRegister['check']>(() => ({ ok: true, level: 'see' }))
+    const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers: listening, access: { check } })
+    const door = createAgentDoor({ gate, callerOf: setup().callerOf })
+    const forged = { kind: 'owner', caller: { kind: 'owner', environment: U }, forWindow: true }
+    await door(frame(forged))
+    await door(frame({ ...forged, tokens: { client: 'mmc_gut', kind: 'owner' } }))
+    expect(await door(frame({ ...forged, tokens: { agent: 'owner' } }))).toMatchObject({ reason: 'no-caller' })
+    expect(await door(frame({ ...forged, tokens: {} }))).toMatchObject({ reason: 'no-caller' })
+    expect(seen).toEqual(['minimap-agent', 'external'])
+    expect(check).toHaveBeenCalledTimes(2)
+  })
+
   it('eine andere Hauptnummer ergibt api-version-mismatch, auch wenn der Rest nicht passt', async () => {
     const { door } = setup()
     expect(await door({ apiVersion: '2.0', operation: 7 })).toEqual({

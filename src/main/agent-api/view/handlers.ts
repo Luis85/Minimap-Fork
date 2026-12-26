@@ -66,7 +66,8 @@ export function viewHandlers({
   }
 
   // „Seite mitsenden“ gilt für eigene Agenten (ADR 0034): Ein Fenster, dessen Seite nicht mitgeht, nennt ihnen
-  // `view.windows` nicht. Fremde Clients mit erteiltem Zugriff sehen es weiter, wie bei `view.show`.
+  // `view.windows` nicht. Fremde Clients mit erteiltem Zugriff und der Nutzer am Fenster
+  // (`owner`) sehen es weiter, wie bei `view.show`.
   const windows: OperationHandler<typeof viewWindows> = {
     scope: callerScope,
     run: async ({ caller }) => ({

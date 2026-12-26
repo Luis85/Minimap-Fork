@@ -72,7 +72,11 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       views: windows.views,
       steering: windows.steering,
       shownFiles: windows.shownFiles,
-      core: { appVersion: () => appFiles.info().version, windowOpen: () => windows.hasOpenWindow() },
+      core: {
+        appVersion: () => appFiles.info().version,
+        windowOpen: () => windows.hasOpenWindow(),
+        openEnvironments: () => late.get('opener').openEnvironments()
+      },
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       board: createAgentBoard({
@@ -81,7 +85,11 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       }),
       log,
       door,
-      ...(serve && { doorChanged: (state) => serve.doorChanged(state), stop: (gone) => serve.stopAsked(gone) })
+      ...(serve && {
+        doorChanged: (state) => serve.doorChanged(state),
+        stop: (gone) => serve.stopAsked(gone),
+        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted)
+      })
     }
   )
   late.bind({ agentApi })
@@ -93,6 +101,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
       recents: profile.recents.environments,
+      // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
+      openedWithoutWindow: () => late.get('sessions').watchStatus(),
       restarting: () => late.get('hosted').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },

@@ -17,6 +17,7 @@ import {
   type AgentApiHandlerParts,
   type CallerOf,
   type ContributedOperations,
+  type OpensEnvironment,
   type StreamElement
 } from '../agent-api'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
@@ -34,6 +35,8 @@ interface AgentApiWiring {
   callerOf: CallerOf
   /** Die Operationen der Kern-Erweiterungen (agenten-zugriff/24); ohne nur die des Kerns. */
   operations?: ContributedOperations | undefined
+  /** Öffnet die Umgebung des Aufrufers (agenten-zugriff/47); nur im Kern aus `minimap serve`. */
+  environmentOpen?: OpensEnvironment | undefined
   /** Der Stand der Ansicht je Fenster für Anwendungsfall 1 (`AppWindows.views`, agenten-zugriff/08). */
   views: AgentApiHandlerParts['views']
   /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
@@ -172,7 +175,8 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       ...parts.show
     }),
     access: parts.access,
-    contributed: parts.operations
+    contributed: parts.operations,
+    environmentOpen: parts.environmentOpen
   })
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,

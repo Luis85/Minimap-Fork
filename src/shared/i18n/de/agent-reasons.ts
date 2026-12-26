@@ -20,6 +20,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'app-not-running': 'Minimap läuft nicht',
   'server-disabled': 'Server minimap aus',
   'extension-off': 'Erweiterung aus',
+  'environment-not-open': 'Umgebung nicht offen',
   'api-version-mismatch': 'Fassung passt nicht',
   'reply-too-large': 'Antwort zu groß',
   'too-many-streams': 'zu viele offene Ströme',

@@ -28,7 +28,7 @@ export function fakeViewWindows(now = () => new Date('2026-12-20T10:12:03Z')) {
     return page
   }
   const views = createViews({ registry, scopeOf: scopes.scopeOf, now })
-  return { views, scopes, states, open }
+  return { views, scopes, states, open, environmentOf: registry.environmentOf }
 }
 
 /** Der Weg zu keinem Fenster (agenten-zugriff/10). */

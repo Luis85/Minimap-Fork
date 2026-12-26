@@ -13,6 +13,7 @@ export {
   type AgentApiGate,
   type AnyOperationHandler,
   type CallerOf,
+  type OpensEnvironment,
   type RecognizedCaller,
   type OperationHandler,
   type OperationHandlers,
@@ -24,4 +25,3 @@ export { minimapMcpServer } from './mcp-server'
 export { createTokenDesk } from './token-desk'
 export { createSessionServerFiles } from './session-server-files'
 export { createWindowAccess, holderId, type WindowAccessService } from './access-window'
-export { ownWindowGlance, type OwnGlance, type OwnGlanceReason } from './view/capture'

@@ -7,10 +7,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { coreHandlers } from '@src/main/agent-api/core/handlers'
 import type { GrantLevel } from '@src/shared/agent-api/access'
-import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { clientIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { noBoard } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
@@ -19,12 +19,12 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { noShow, noViews } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
-import { ownAgent } from '@tests/support/agent-api-example'
+import { owner, ownAgent } from '@tests/support/agent-api-example'
 
 const U = absolutePath('/u')
 const clientId = v.parse(clientIdSchema, 'codex-1')
 const holder = { kind: 'client', clientId } as const
-const codex: Caller = { kind: 'external', client: clientId, connection: 'cli', environment: U }
+const codex: HeldCaller = { kind: 'external', client: clientId, connection: 'cli', environment: U }
 
 function setup() {
   let preGranted: Record<string, Record<string, GrantLevel>> = {}
@@ -35,7 +35,11 @@ function setup() {
     platform: 'posix',
     preGranted: () => preGranted
   })
-  const core = { ...windowlessCore(() => access.current()), windowOpen: vi.fn(() => false) }
+  const core = {
+    ...windowlessCore(() => access.current()),
+    windowOpen: vi.fn(() => false),
+    openEnvironments: vi.fn((): AbsolutePath[] => [])
+  }
   const parts = { views: noViews, capture: fakeWindowCapture().capture, ecsModel: noEcsModel, autopilots: noProposals }
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
@@ -45,18 +49,33 @@ function setup() {
   const status = (caller: Parameters<typeof gate.answer>[0]['caller'] = codex) =>
     gate.answer({ operation: 'core.status', caller, input: {} })
   const preGrant = (level: GrantLevel) => void (preGranted = { [U]: { [`client:${clientId}`]: level } })
-  return { access, core, preGrant, status }
+  return { access, core, gate, preGrant, status }
 }
 
 describe('core.status (agenten-zugriff/34)', () => {
   it('nennt ohne Fenster die Fassungen, „kein Fenster“ und die Stufe, danach das Fenster', async () => {
     const { access, core, status } = setup()
     access.grant(holder, U, 'see')
-    const value = { appVersion: '1.2.3', apiVersion: AGENT_API_VERSION, window: 'none', access: 'see' }
+    const value = {
+      appVersion: '1.2.3',
+      apiVersion: AGENT_API_VERSION,
+      window: 'none',
+      access: 'see',
+      environments: []
+    }
     const text = `Minimap 1.2.3 · API ${AGENT_API_VERSION} · kein Fenster · Sehen`
     await expect(status()).resolves.toEqual({ ok: true, value, text })
     core.windowOpen.mockReturnValue(true)
     await expect(status()).resolves.toMatchObject({ value: { ...value, window: 'open' } })
+  })
+
+  it('nennt die offene Umgebung des Aufrufers, nie eine fremde (agenten-zugriff/47)', async () => {
+    const { access, core, status } = setup()
+    access.grant(holder, U, 'see')
+    core.openEnvironments.mockReturnValue([absolutePath('/fremd'), U, absolutePath('/u/innen')])
+    const said = await status()
+    expect(said).toMatchObject({ value: { environments: [U] }, text: expect.stringMatching(/ · Sehen · \/u$/) })
+    expect(JSON.stringify(said)).not.toMatch(/fremd|innen/)
   })
 
   it('nennt die höchste gehaltene Stufe, auch eine vorab erteilte, und legt keine Anfrage an', async () => {
@@ -78,6 +97,15 @@ describe('core.status (agenten-zugriff/34)', () => {
     access.revoke(holder, U)
     await expect(status()).resolves.toEqual({ reason: 'access-revoked' })
     expect(core.windowOpen).not.toHaveBeenCalled()
+  })
+
+  it('nennt dem Fenster (owner) die Stufe Steuern, ohne Eintrag und ohne Anfrage (agenten-zugriff/43)', async () => {
+    const { access, gate } = setup()
+    await expect(gate.forWindow.answer({ operation: 'core.status', caller: owner, input: {} })).resolves.toMatchObject({
+      ok: true,
+      value: { access: 'control' }
+    })
+    expect(access.current()).toEqual([])
   })
 
   it('endet der Zugriff nach dem Tor, antwortet der Handler mit dem Grund und fragt nicht neu an', async () => {

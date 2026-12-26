@@ -22,9 +22,9 @@ import {
   createTokenDesk,
   holderId,
   holderNameOf,
-  ownWindowGlance,
   type AgentApiGate,
   type ClientTokens,
+  type OpensEnvironment,
   type SessionTokens
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
@@ -32,6 +32,7 @@ import type { AgentDoorHost } from '../ports/agent-api-door'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import type { AutopilotProposals } from '../ports/autopilot-proposals'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
+import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
@@ -63,8 +64,13 @@ interface AgentApiSources {
   steering: ShowParts['steering']
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
-  /** Fassung der App und ob ein Fenster offen ist, für `core.status` (agenten-zugriff/34). */
-  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen'>
+  /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
+  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen' | 'openEnvironments'>
+  /**
+   * Öffnet den Ordner eines Client-Tokens ohne Fenster (`EnvironmentOpener.openWithoutWindow`); nur bei `minimap serve`.
+   * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.
+   */
+  openWithoutWindow?: EnvironmentOpener['openWithoutWindow']
   /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
   board: Parameters<typeof composeAgentApi>[0]['board']
   log: Pick<Logger, 'error'>
@@ -156,12 +162,22 @@ export function composeAgentApiWiring(
     return folder.success && (await sources.files.folderAt(folder.output)) ? folder.output : undefined
   }
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
+  const { openWithoutWindow } = api
+  /** Der Ordner kommt nur aus dem Token. Widerrufen, während er geprüft wurde: Er bleibt zu. */
+  const environmentOpen: OpensEnvironment | undefined =
+    openWithoutWindow &&
+    (async (caller) => {
+      if (caller.kind !== 'external') return true
+      const valid = () => clients.list().some(({ clientId }) => clientId === caller.client)
+      return !('reason' in (await openWithoutWindow(caller.environment, valid)))
+    })
   const { gate } = sources.own(
     composeAgentApi({
       endpoint: api.endpoint,
       settings: sources.settings,
       access: composed.access,
       callerOf,
+      environmentOpen,
       operations,
       views: api.views,
       capture: api.capture,
@@ -199,11 +215,8 @@ export function composeAgentApiWiring(
         }
       })
     )
-  // Der Blick des eigenen Fensters für den Verweis „Bild“ im Composer (agenten-zugriff/11), ohne Tor.
-  const glance = ownWindowGlance({ views: api.views, capture: api.capture })
   return {
     ...composed,
-    agentAccess: { ...composed.agentAccess, glance },
     gate,
     connectProposals: (service) => void (proposals = service),
     clientTokens,
