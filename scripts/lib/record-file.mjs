@@ -6,9 +6,10 @@
 // und der jüngere zieht zurück. Eine verwaiste zählt nicht mehr und darf jeder löschen: Sie kommt unter ihrem Namen nie
 // wieder, darum trifft das Aufräumen nie die Sperre eines anderen.
 //
-// Hilfsdateien sind versteckt und enden auf `.log`: Akten enden auf `.md`, und Git übergeht `*.log` schon. Ist eine Akte
-// ein Verweis, liegt ihre neben dem Ziel, denn über die Grenze eines Dateisystems lässt sich nichts umbenennen. Dort nennt
-// ihr Name den Ordner der Akten: Für den Ordner des Ziels gilt eine andere Sperre, und keiner räumt die des anderen weg.
+// Hilfsdateien sind versteckt und enden auf `.log`, Akten auf `.md`. In diesem Repository übergeht Git genau
+// `.sperre-*.log` und `.akte-*.log` unter `.minimap/pull-requests/` (`.gitignore`). Ist eine Akte ein Verweis, liegt
+// ihre neben dem Ziel, denn über die Grenze eines Dateisystems lässt sich nichts umbenennen. Dort nennt ihr Name den
+// Ordner der Akten: Für den Ordner des Ziels gilt eine andere Sperre, und keiner räumt die des anderen weg.
 import { createHash, randomUUID } from 'node:crypto'
 import { accessSync, chmodSync, constants, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs'
 import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs'
