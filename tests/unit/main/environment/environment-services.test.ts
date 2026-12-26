@@ -25,6 +25,13 @@ interface Services {
   profile: Probe
 }
 
+/** Ein Versprechen, das der Test selbst erfüllt. */
+function gate() {
+  let resolve = (): void => undefined
+  const promise = new Promise<void>((done) => (resolve = done))
+  return { promise, resolve: () => resolve() }
+}
+
 function setup({ open = [A], on = () => true }: { open?: AbsolutePath[]; on?: (at?: AbsolutePath) => boolean } = {}) {
   const live = new Set<number>()
   const failures = { create: false, dispose: false }
@@ -123,7 +130,7 @@ describe('Lebensdauer', () => {
 
   it('schließt sie während eines Aufrufs, endet der Dienst sofort, und der Aufruf arbeitet zu Ende', async () => {
     const { resolver, ask, close, open, live } = setup()
-    const wait = Promise.withResolvers<void>()
+    const wait = gate()
     const running = resolver.use('notes', { caller: owner, environment: A }, async ({ number }) => {
       await wait.promise
       return number
@@ -141,7 +148,7 @@ describe('Lebensdauer', () => {
 
   it('in einer nicht offenen Umgebung lebt er nur für die laufenden Aufrufe, auch wenn eine andere schließt', async () => {
     const { resolver, ask, close, live } = setup({ open: [B] })
-    const wait = Promise.withResolvers<void>()
+    const wait = gate()
     const running = resolver.use('notes', { caller: external, environment: A }, () => wait.promise)
     expect(await ask(external, A)).toMatchObject({ number: 1 })
     close(B)

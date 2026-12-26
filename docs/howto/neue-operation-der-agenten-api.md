@@ -34,7 +34,7 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
      - `wholeProfile: true` (agenten-zugriff/47): Sie gilt für das ganze Profil statt für einen Ordner und antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist; jede andere bekommt dann vom Tor `environment-not-open`. Sie nennt nur, was die Ordner des Aufrufers betrifft. Die Liste steht wörtlich in `tests/unit/shared/agent-api/define-operation.test.ts`; `traitsOf` und `catalog.*` nennen es nicht.
      - Kein Merkmal für neue Operationen ist `asksForAccess: false`: Ohne Stufe lehnt das Tor dann ab, ohne beim Nutzer anzufragen. Das tragen nur `catalog.list` und `catalog.describe` (E184); ein Test hält die Liste wörtlich fest.
 2. **Wort des Grundes** in `src/shared/i18n/de/agent-reasons.ts` und `en/agent-reasons.ts`: eine Tabelle für CLI und Einstellungen › MCP-Server. Fehlt eines, scheitert das Übersetzen.
-3. **Handler** im Register `agentApiHandlers(parts)` (`src/main/agent-api/handlers.ts`), je Anwendungsfall eine Datei unter `src/main/agent-api/<fall>/` (Vorbild `view/handlers.ts`). In den Unterordnern liegen nur Handler: Holen dürfen sie nur der Zusammenbau und andere Handler des Kerns; was auch ein Gesicht oder eine Route braucht, liegt direkt in `src/main/agent-api/` (Regel `tests/lint/handler-importe.ts`). Fehlt er, scheitert das Übersetzen. Ports des Kerns kommen als Teile der Fabrik herein (`AgentApiHandlerParts`, im Zusammenbau `app/agent-api-wiring.ts`), nicht als Import aus einem anderen Ordner; nur Typen aus Ordnern, die `.fallowrc.main.jsonc` der Zone `agent-api` erlaubt (bisher `view`). Zwei Schritte:
+3. **Handler** im Register `agentApiHandlers(parts)` (`src/main/agent-api/handlers.ts`), je Anwendungsfall eine Datei unter `src/main/agent-api/<fall>/` (Vorbild `view/handlers.ts`). In den Unterordnern liegen nur Handler: Holen dürfen sie nur der Zusammenbau und andere Handler des Kerns; was auch ein Gesicht oder eine Route braucht, liegt direkt in `src/main/agent-api/` (Regel `tests/lint/handler-importe.ts`). Fehlt er, scheitert das Übersetzen. Ports des Kerns kommen als Teile der Fabrik herein (`AgentApiHandlerParts`, im Zusammenbau `app/agent-api-wiring.ts`), einen Dienst der Umgebung holt der Handler über `services` ([unten](#dienste-der-umgebung-agenten-zugriff54)), nicht als Import aus einem anderen Ordner; nur Typen aus Ordnern, die `.fallowrc.main.jsonc` der Zone `agent-api` erlaubt (bisher `view`). Zwei Schritte:
    - `scope({ caller, input, signal })`: worauf die Operation zielt, `{ environment, pageIncluded, userActive? }`, oder ein eigener Grund (`no-window`). Ohne Fenster `callerScope` (Umgebung des Aufrufers). Hier geschieht nichts außer Nachsehen: Der Zugriff ist noch nicht geprüft. Ein eigener Grund geht nur an Aufrufer mit der Stufe in ihrer Umgebung hinaus; ohne sie antwortet das Tor wie für ein Ziel, das es gibt.
    - `run({ caller, input, signal, scope })`: läuft nur mit Zugriff. Gibt `{ ok: true, value, text?, images? }` oder `{ reason, detail? }` aus den Gründen der Operation zurück. `text` ist die kurze Textfassung neben dem Wert (ohne sie der Wert als JSON), `images` gehen als Inhalt `image` hinaus. Ein Wurf oder ein Wert, der nicht zum Ausgabeschema passt, wird `operation-failed`.
    - **Nur für Agenten** (agenten-zugriff/43, E268): Das Fenster (`owner`) ruft jede Operation, und es hat keinen Halter (`holderOf` übersetzt für ihn nicht). Schlägt eine Operation dem Nutzer etwas vor oder zeigt sie ihm etwas, und Minimap nennt oder speichert, wer es war, umschließt `needsHolder` (`src/main/agent-api/needs-holder.ts`) ihren Handler; das Fenster bekommt dann `no-access`, vor Ziel und Zugriff. Das schränkt ein, was der Nutzer am Fenster kann: Eine neue Operation dieser Art braucht zuerst eine Entscheidung im Plan (`.scratch/architecture/specs/zielarchitektur.md`), dann kommt sie in die Liste im Kopf von `needs-holder.ts`. Heute sind es die acht aus E268.
@@ -59,6 +59,47 @@ Minimaps Datenordner (`userData`) bleibt für jeden Aufrufer außer dem Besitzer
    - `none(eingabe)`: berührt keine Dateien. Die Eingabe muss bis zur Antwort des Handlers kommen; jeder Aufruf eines Ports für Dateien macht den Test rot.
    - `byName`, `byPlace` und `onBoard`: durch die Regel. Der Eintrag läuft durch die gemeinsame Probe (`tests/files/data-folder-probe.ts`) und muss mit derselben Eingabe an gewöhnlichen Dateien wirken.
    - `{ files: 'own' }` gibt es nur für `view.show` und `view.capture`.
+
+## Dienste der Umgebung (agenten-zugriff/54)
+
+Braucht ein Handler des Kerns einen Dienst, der an der Umgebung hängt (Board, Import, Bilder), holt er ihn über den einen Auflöser `services` (Port `src/main/ports/environment-services.ts`), nie aus einem Fenster, einer Verbindung oder `scopeOf`:
+
+```ts
+run: ({ caller, scope: { environment }, input }) =>
+  services.use('board', { caller, environment }, async (tickets) => { … })
+```
+
+- **Umgebung als Wert:** Nimm die aus `scope`, dem geprüften Ziel, nicht die aus dem Aufrufer.
+- **Kein Dienst:** Dann ist die Antwort ein Grund, den das Tor für jede Operation kennt. `environment-not-open`: Es gibt keine Umgebung (dann nur, was mit `wholeProfile: true` für das ganze Profil gilt), oder eine Erweiterung nennt eine, die nicht offen ist. `extension-off`: Die rufende Erweiterung ist aus.
+- **Lebensdauer:** Er entsteht beim ersten Aufruf, auch ohne Fenster, einmal je Umgebung, und endet mit ihr. Bleibt sie ohne Fenster offen (`minimap serve`), beendet ihn kein Fenster, das schließt. Ist sie nicht offen, lebt er nur für die laufenden Aufrufe; was er sich merkt, ist danach weg.
+- **Strom:** In `open` statt `use` `services.until(signal, name, { caller, environment })`; er hält den Dienst, bis der Strom endet. Schließt die Umgebung vorher, endet der Dienst, der Strom aber nicht von selbst.
+
+**Ein neuer Dienst** braucht zwei Stellen: seinen Namen und Typ in `KernelServices` (Port) und seine Definition in `kernelServices` (`src/main/app/environment-service-parts.ts`). `agent-api-wiring.ts` bleibt, wie es ist. `create(environment)` baut, was sich alle Aufrufer teilen, und kehrt sofort zurück (kein Versprechen, sonst entstünden zwei). `for(caller)` ergibt daraus die Sicht eines Aufrufers: Was Dateien liest oder nennt, entsteht hier über `agentView(files, caller)`. Der geteilte Teil merkt sich nie einen Namen oder Inhalt, den nur der Besitzer sehen darf. `dispose` räumt auf; ein laufender Aufruf arbeitet danach noch zu Ende.
+
+**Zwei andere Wege** bleiben, jeder nur für seinen Fall:
+
+- Dienste einer **Kern-Erweiterung** gehören der Erweiterung; ihre Handler findet das Tor je Umgebung (`handlerFor`, nächster Abschnitt).
+- Ein Dienst, der **über alle Umgebungen zählt** und mit der App lebt, kommt als Teil der Fabrik herein und nimmt die Umgebung als Argument. Das ist nur `autopilots`: Seine Vorschläge und deren Grenzen gelten für das Profil, und er entsteht erst mit den Routen.
+
+## Einen Eintrag des Fenstervertrags zur Operation machen (agenten-zugriff/54)
+
+1. **Operation definieren** wie oben. Die Eingabe nennt weder Fenster noch Umgebung. Ein Feld, das Text oder `null` nimmt, bleibt an der CLI ein Flag mit Text; `null` geht nur mit der Eingabe als JSON. Dafür ist nichts zu tun.
+2. **Logik in einen Dienst** ohne `Connection`, `WindowPart` und `publish`. Hängt sein Zustand heute am Fenster, wird er ein Dienst der Umgebung. Was zu genau einem Fenster gehört (Dialog, Fokus, Auswahl), bleibt in der Route.
+3. **Handler** mit `services.use(…)`, ohne Zugriffsprüfung.
+4. **Route des Fensters auf denselben Handler:** Im Vertrag wird der Eintrag `operationRequest(<operation>)` (`src/shared/contract/operation-request.ts`), in der Route `askGate(parts, contract.<eintrag>)` (Vorbild `src/main/ipc/routes/view.ts`). Der Kanal heißt danach wie die Operation. Kein zweiter Weg zum Dienst daneben.
+5. **Strom statt Ereignis:** Meldet der Bereich dem Fenster Änderungen über ein Ereignis, wird daraus eine Operation `kind: 'stream'` ([unten](#strom-statt-einer-antwort-agenten-zugriff38)); das Fenster abonniert sie über `operationStreams`, und das Ereignis entfällt. Beide zugleich meldeten doppelt.
+6. **Tests:** der Handler je Art von Aufrufer (`owner`, `external`, `minimap-agent`; Vorbild `tests/unit/main/agent-api/board-handlers.test.ts`), die Operation gegen den Kern ohne Fenster (`tests/unit/main/app/serve-core.board.test.ts`), das Fenster und die CLI mit demselben Ergebnis (`tests/unit/main/app/face-parity.test.ts`), die Lebensdauer eines Dienstes mit Zustand (`tests/unit/main/app/environment-services.test.ts`), und berührt er Dateien, Fenster und Agent nacheinander in beiden Reihenfolgen (`tests/unit/main/app/data-folder/services.platform.test.ts`).
+
+**Diese Dateien teilen sich die Gruppen eines Bereichs.** Darum baut man sie nacheinander, nicht nebeneinander:
+
+| Datei | Was jede Gruppe dort ändert |
+| --- | --- |
+| `src/shared/contract/<bereich>.ts` | die Einträge des Bereichs |
+| `src/main/ipc/routes/<bereich>.ts` | ihre Routen |
+| `src/shared/agent-api/operations/<anwendungsfall>.ts` und `kernel-operations.ts` | die Operationen und ihre Liste |
+| `src/main/agent-api/<fall>/handlers.ts` | die Handler |
+
+Gruppen verschiedener Bereiche laufen nebeneinander, treffen sich aber in `kernel-operations.ts`, `src/main/agent-api/handlers.ts` (nur ein neuer Anwendungsfall), `src/main/ports/environment-services.ts` und `src/main/app/environment-service-parts.ts` (nur ein neuer Dienst), den Wörtern der Gründe und den wörtlichen Listen der Tests (`tests/unit/main/agent-api/tools-offered.test.ts`, `tests/files/data-folder-operations.ts`). Dort fügt jede nur Zeilen an.
 
 ## Operation einer Kern-Erweiterung (agenten-zugriff/24)
 

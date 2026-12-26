@@ -56,9 +56,9 @@ it.each(orders)('owner und $kind nacheinander, zuerst $first', async ({ kind, fi
     if ('reason' in answer) throw new Error(answer.reason)
     return answer.snapshot
   }
-  const second = first === 'owner' ? kind : 'owner'
+  const second = first === 'owner' ? kind : ('owner' as const)
   // Dreimal: Auch was der Erste nach dem Zweiten liest, ist seine eigene Sicht.
-  for (const one of [first, second, first]) {
+  for (const one of [first, second, first] as const) {
     const snapshot = await read(one)
     const paths = snapshot.tickets.map(({ path }) => String(path))
     if (one === 'owner') expect(paths).toEqual([OPEN, HIDDEN])
