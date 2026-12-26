@@ -14,7 +14,7 @@ it('zeigt Aktiv und Vorab erteilt je Agent und Client; eigene Agenten ohne „Au
     { holder: reviewer, name: 'reviewer', level: 'off' },
     { holder: codex, name: 'codex', level: 'see' }
   ])
-  const setPreGrant = vi.fn(() => undefined)
+  const setPreGrant = vi.fn(() => ({ ok: true as const }))
   api.answer(agentAccess.setPreGrant, setPreGrant)
   const { wrapper } = mountWithApp(AccessSettings, { api })
   await flushPromises()

@@ -40,6 +40,6 @@ export const agentAccess = {
    */
   setPreGrant: request('agent-access.set-pre-grant', {
     in: v.object({ holder: accessHolderSchema, level: v.picklist(ACCESS_LEVELS) }),
-    out: v.union([nothing, v.object({ reason: v.picklist(['unknown-client']) })])
+    out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(['unknown-client']) })])
   })
 }

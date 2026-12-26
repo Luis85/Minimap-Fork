@@ -77,9 +77,9 @@ export const useAgentAccessStore = defineStore('agent-access', () => {
   async function setPreGrant(holder: AccessHolder, level: AccessLevel): Promise<boolean> {
     const asked = api.agentAccess.setPreGrant({ holder, level })
     if (!(await run('Vorab erteilen', 'pregrant', asked))) return false
-    const refused = await asked
-    if (!refused) return true
-    failure.value = { where: 'pregrant', text: m().clientTokens.reasons[refused.reason] }
+    const outcome = await asked
+    if (!('reason' in outcome)) return true
+    failure.value = { where: 'pregrant', text: m().clientTokens.reasons[outcome.reason] }
     await loadPreGrants()
     return false
   }

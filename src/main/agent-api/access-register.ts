@@ -60,7 +60,7 @@ interface AccessRegisterParts {
 }
 
 /** Ob erteilt ist; `unknown-client`: Das Client-Token ist widerrufen oder gilt für eine andere Umgebung. */
-export type GrantOutcome = { ok: true } | { reason: 'unknown-client' }
+type GrantOutcome = { ok: true } | { reason: 'unknown-client' }
 
 /** Was das Tor fragt: Aufrufer, Stufe der Operation und das Fenster, auf das sie zielt. */
 type AccessCheck = Omit<AccessQuestion, 'records' | 'now' | 'platform'>
