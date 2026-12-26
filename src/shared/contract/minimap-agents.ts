@@ -34,7 +34,8 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number]
  * auch die Zustellung nichts. `delivery-waiting` (AGENT-35): Der Ordner ist nur gerade gesperrt, etwa während eines
  * Commits; die Zustellung versucht es von selbst erneut. `inbox-paused`: auch nach einem Notstopp. `agent-paused`: eine Pause unter seiner Kennung.
  * `window-closed` (AGENT-N5): Die Umgebung, in der der Mensch schrieb, ist nicht offen; der Agent nimmt keine andere.
- * Die ersten vier gelten dem ganzen Agenten, `chat-paused` und `window-closed` nur einzelnen Nachrichten.
+ * `earlier-window-closed` (AG2): Das gilt für eine frühere Nachricht desselben Chats, und diese steht dahinter.
+ * Die ersten vier gelten dem ganzen Agenten, die übrigen nur einzelnen Nachrichten.
  */
 const agentHaltSchema = v.picklist([
   'delivery-journal-unavailable',
@@ -42,7 +43,8 @@ const agentHaltSchema = v.picklist([
   'inbox-paused',
   'agent-paused',
   'chat-paused',
-  'window-closed'
+  'window-closed',
+  'earlier-window-closed'
 ])
 export type AgentHalt = v.InferOutput<typeof agentHaltSchema>
 

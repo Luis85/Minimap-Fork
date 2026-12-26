@@ -85,7 +85,8 @@ export const inboxProfile = {
       'inbox-paused': 'Die Inbox ist pausiert.',
       'agent-paused': 'Der Agent ist pausiert.',
       'chat-paused': 'Der Chat ist pausiert.',
-      'window-closed': 'Das Fenster, aus dem die Nachricht kommt, ist geschlossen.'
+      'window-closed': 'Das Fenster, aus dem die Nachricht kommt, ist geschlossen.',
+      'earlier-window-closed': 'Eine frühere Nachricht in diesem Chat wartet auf ihr geschlossenes Fenster.'
     } satisfies Record<AgentHalt, string>,
     step: (what: string, outcome: string) => `${what}: ${outcome}`,
     holds: { yes: 'ja', no: 'nein' },

@@ -4,6 +4,7 @@
  *
  * - **Fenster geschlossen:** Eine Nachricht aus einer geschlossenen Umgebung wartet auf ihr Öffnen (E250). Ein
  *   beschlossener Gedanke hält dabei die nächsten Nachrichten seines Chats auf; der Nutzer kann ihn abbrechen (`cancel`).
+ *   Eine Nachricht dahinter, deren eigenes Fenster offen ist, nennt genau das (`earlier-window-closed`, AG2).
  * - **Ordner gelöscht:** Dieses Fenster geht nie wieder auf. Die Nachricht wartet dann nicht, sondern endet einmal mit
  *   `folder-missing`, und der Chat geht weiter. Ob der Ordner fehlt, fragen jeder Weckruf und jede Übersicht neu
  *   (`look`): Ein Ereignis gibt es dazu nicht.
@@ -119,13 +120,19 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
     locked() &&
     rested.some((due) => due.again && due.chat === chat && (message === undefined || due.effect.message === message))
 
-  /** Hält eine Antwort, die auf eine Sperre wartet, den Chat auf? Läuft darin noch etwas, wartet das Nächste darauf. */
-  const isBehind = (chat: string): boolean =>
-    isLocked(chat) && !unfinished(world()).some((one) => one.chat === chat && !rests(chat, one.effect.effectId))
+  /**
+   * Was den Chat aufhält: eine Antwort, die auf eine Sperre wartet, oder ein Gedanke, der auf sein geschlossenes Fenster
+   * wartet. Läuft darin noch etwas, wartet das Nächste darauf.
+   */
+  function blockerOf(chat: string): AgentHalt | undefined {
+    if (unfinished(world()).some((one) => one.chat === chat && !rests(chat, one.effect.effectId))) return undefined
+    if (isLocked(chat)) return 'delivery-waiting'
+    return rested.some((due) => due.chat === chat && waits(due, () => false)) ? 'earlier-window-closed' : undefined
+  }
 
   /** Der Stand einer Nachricht, die noch keine Antwort hat, mit dem Grund. */
   function explainedOpen(work: AgentWork, environment: string): AgentWork {
-    const halted = haltOf(work.chat, environment) ?? (isBehind(work.chat) ? 'delivery-waiting' : undefined)
+    const halted = haltOf(work.chat, environment) ?? blockerOf(work.chat)
     const stoppable = rested.some((due) => isStuck(due, work.chat, work.message))
     return { ...work, ...(halted && { halted }), ...(stoppable && { stoppable }) }
   }
