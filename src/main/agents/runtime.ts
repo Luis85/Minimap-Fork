@@ -361,6 +361,7 @@ function createInstance(
     wake,
     belongs: locks.belongs,
     isOwn: locks.isOwn,
+    awaits: waiting.awaits,
     /** Es gibt ein neues Ereignis: Alles, was von selbst erneut fragt, beginnt von vorn. */
     fresh(): void {
       locks.fresh()
@@ -488,9 +489,15 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     return found
   }
 
-  /** `fresh`: Das Fenster öffnet gerade; was auf einen neuen Versuch wartet, bekommt ihn sofort. */
+  /**
+   * `fresh`: Das Fenster öffnet gerade; was auf einen neuen Versuch wartet, bekommt ihn sofort. Ist während einer Sperre
+   * nicht zu sagen, zu welchem Hauptordner es gehört, erfährt es auch, wer schon auf dieses Fenster wartet: Er fragt
+   * dann selbst erneut und nennt die Sperre statt des Fensters (AG3).
+   */
   const wake = async (environment: AbsolutePath, fresh = false) => {
-    for (const instance of await instancesFor(environment, windows.unsure)) {
+    const here = await instancesFor(environment, windows.unsure)
+    const others = fresh ? [...instances.values()].filter((one) => !here.includes(one) && one.awaits(environment)) : []
+    for (const instance of [...here, ...others]) {
       if (fresh) instance.fresh()
       await instance.wake()
     }

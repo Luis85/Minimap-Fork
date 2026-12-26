@@ -155,6 +155,10 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
       again: rested.some(({ again }) => again)
     }),
     waits,
+    /** Ruht etwas, das aus dieser Umgebung kommt? */
+    awaits: (environment: AbsolutePath): boolean =>
+      unread.some((message) => message.environment === environment) ||
+      rested.some((due) => environmentOf(due) === environment),
     messageOf,
     environmentOf,
     /** Gibt es den Ordner ihrer Nachricht nicht mehr? Dann endet sie, ohne zu beginnen; eine Antwort geht hinaus. */
