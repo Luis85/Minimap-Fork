@@ -54,6 +54,8 @@ export function activity(text: string, minutesAgo = 0) {
 }
 
 export interface Pull {
+  /** Ohne gemeinsame Zuordnung bildet der Pull Request einen eigenen Arbeitsstand. */
+  workItem?: { id: string; title: string }
   activity: ReturnType<typeof activity>
   id: string
   number?: number
@@ -135,6 +137,7 @@ export const events = [
 ]
 
 export function sample() {
+  const search = { id: 'product-search', title: 'Produktsuche' }
   return {
     projects: [
       { id: 'shop', name: 'Shop', open: true },
@@ -288,6 +291,7 @@ export function sample() {
       {
         id: 'p41',
         number: 41,
+        workItem: search,
         activity: activity('Test für kurze Wörter fehlgeschlagen', 2),
         project: 'shop',
         title: 'Suchindex',
@@ -303,6 +307,7 @@ export function sample() {
       {
         id: 'p42',
         number: 42,
+        workItem: search,
         activity: activity('Autopilot hat den Preisfilter ergänzt', 5),
         project: 'shop',
         title: 'Filter',
@@ -318,6 +323,7 @@ export function sample() {
       {
         id: 'p43',
         number: 43,
+        workItem: search,
         activity: activity('Zur Prüfung bereitgestellt', 18),
         project: 'shop',
         title: 'Tastaturbedienung',

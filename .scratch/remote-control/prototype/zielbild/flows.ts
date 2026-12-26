@@ -1,4 +1,4 @@
-/** Die elf Abläufe aus `../../specs/zielbild/user-flows.md`: womit jeder beginnt und was man antippt. */
+/** Die zwölf Abläufe aus `../../specs/zielbild/user-flows.md`: womit jeder beginnt und was man antippt. */
 import { chatOf, jump, reset, s } from './store'
 
 export const flows: { id: string; title: string; steps: string[]; start: () => void }[] = [
@@ -12,7 +12,8 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   { id: 'UC8', title: 'Watcher und Treffer', steps: ['„Watcher“ anlegen, „Ticket erstellt“ wählen', 'Agent „Triage“ ist nicht freigegeben: freigeben, zurück', 'Prompt schreiben, aktivieren; nach vier Sekunden kommt ein Treffer'], start: () => jump('E4') },
   { id: 'UC9', title: 'Entscheiden und teilen', steps: ['Möglichkeit wählen', '„Lokal“ antippen: Teilen einschalten', 'Noch einmal auf „Öffentlich“ stellen, Notiz senden, prüfen'], start: () => jump('I2', 'i1') },
   { id: 'UC10', title: 'Feedback geben', steps: ['„Mehr“, dann „Feedback zu Minimap“', 'Beschreiben, prüfen, veröffentlichen', 'Zurück: Dein Text im Chat steht noch da'], start: () => { s.drafts['suche'] = 'Bitte noch die Umlaute prüfen.'; jump('C3', 'suche') } },
-  { id: 'UC11', title: 'Abriss, Update, Entzug', steps: ['Getrennt eine Nachricht senden: „Unbestätigt“', 'Im Menü „Getrennt“ ausschalten: Sie geht ab', '„Neu laden“ in der Meldung antippen'], start: () => { s.is.offline = true; s.is.newVersion = true; s.drafts['suche'] = 'Bitte noch die Umlaute prüfen.'; jump('C3', 'suche') } }
+  { id: 'UC11', title: 'Abriss, Update, Entzug', steps: ['Getrennt eine Nachricht senden: „Unbestätigt“', 'Im Menü „Getrennt“ ausschalten: Sie geht ab', '„Neu laden“ in der Meldung antippen'], start: () => { s.is.offline = true; s.is.newVersion = true; s.drafts['suche'] = 'Bitte noch die Umlaute prüfen.'; jump('C3', 'suche') } },
+  { id: 'UC12', title: 'Produktsuche', steps: ['Die drei Aktivitäten unter „Produktsuche“ vergleichen', '„#41 · Suchindex“ öffnen und zurückgehen', '„#42 · Filter“ und „#43 · Tastaturbedienung“ jeweils öffnen und zurückgehen'], start: () => jump('B1') }
 ]
 
 export function begin(id: string): void {

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /** Das Backlog mit seinen drei Bereichen: Arbeitsstände (B1), Planung (B5) und Feature-Backlog (B3). */
 import { computed, onUnmounted, ref } from 'vue'
-import type { Feature, PullPhase } from '../data'
+import type { Feature } from '../data'
 import type { ViewId } from '../map'
 import GroupTitle from '../parts/GroupTitle.vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
-import { checkWords } from '../parts/words'
-import { go, here, inProject, newId, projectName, pullName, s, say } from '../store'
+import { checkWords, phaseWords } from '../parts/words'
+import { go, here, inProject, newId, phaseOrder, projectName, pullName, s, say, workItems } from '../store'
 
 const tabs = [
   { label: 'Arbeitsstände', value: 'B1' },
@@ -19,8 +19,6 @@ const tabs = [
 const part = computed({ get: () => here.value.view, set: (view: ViewId) => (s.way[s.way.length - 1] = { view }) })
 const search = ref('')
 const synced = ref('vor 2 Min.')
-const order: PullPhase[] = ['needs-you', 'autopilot', 'review', 'open', 'done']
-const pulls = computed(() => s.pulls.filter((pull) => inProject(pull) && !pull.planned && (s.filter === 'done' ? pull.phase === 'done' : pull.phase !== 'done')))
 const now = ref(Date.now())
 const timer = setInterval(() => (now.value = Date.now()), 30_000)
 onUnmounted(() => clearInterval(timer))
@@ -31,7 +29,10 @@ function when(at: number) {
   return minutes === 1 ? 'vor einer Minute' : `vor ${minutes} Minuten`
 }
 
-const groups = computed(() => order.map((phase) => ({ phase, pulls: pulls.value.filter((pull) => pull.phase === phase).sort((a, b) => b.activity.at - a.activity.at) })).filter((group) => group.pulls.length))
+const groups = computed(() => phaseOrder
+  .filter((phase) => (phase === 'done') === (s.filter === 'done'))
+  .map((phase) => ({ phase, items: workItems.value.filter((item) => item.phase === phase) }))
+  .filter((group) => group.items.length))
 const planned = computed(() => s.pulls.filter((pull) => inProject(pull) && pull.planned))
 const done = (ids: string[]) => s.tickets.filter(({ id, state }) => ids.includes(id) && state === 'done').length
 const hasFeatures = computed(() => s.project === 'shop')
@@ -65,16 +66,31 @@ function addFeature() {
         <span>{{ s.is.noGit ? 'nur auf dem Rechner' : `Stand ${synced}` }}</span>
         <span class="flex"><UButton size="sm" color="neutral" variant="ghost" @click="s.filter = s.filter === 'done' ? 'all' : 'done'">{{ s.filter === 'done' ? 'Offene' : 'Abgeschlossene' }}</UButton><UButton v-if="!s.is.noGit" size="sm" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" square aria-label="Jetzt abgleichen" @click="sync" /></span>
       </div>
-      <UEmpty v-if="!pulls.length" class="mt-6" icon="i-lucide-git-pull-request" :title="s.filter === 'done' ? 'Noch nichts abgeschlossen' : 'Keine Arbeitsstände'" :description="s.filter === 'done' ? 'Unter „Offene“ siehst du die laufenden Arbeiten.' : 'Aus einem Chat, einer Idee oder der Planung entsteht der erste Pull Request.'" variant="naked" />
+      <UEmpty v-if="!groups.length" class="mt-6" icon="i-lucide-git-pull-request" :title="s.filter === 'done' ? 'Noch nichts abgeschlossen' : 'Keine Arbeitsstände'" :description="s.filter === 'done' ? 'Unter „Offene“ siehst du die laufenden Arbeiten.' : 'Aus einem Chat, einer Idee oder der Planung entsteht der erste Pull Request.'" variant="naked" />
       <section v-for="group in groups" :key="group.phase">
         <GroupTitle>{{ { 'needs-you': 'Braucht dich', autopilot: 'Autopilot arbeitet', review: 'Zur Prüfung', open: 'Offen', done: 'Abgeschlossen' }[group.phase] }}</GroupTitle>
-        <RowButton v-for="pull in group.pulls" :key="pull.id" :title="pull.title" :time="when(pull.activity.at)" @click="go('B2', pull.id)">
-          <span class="font-semibold">{{ pullName(pull) }}</span>
-          <span>{{ pull.tickets.length ? `${done(pull.tickets)} von ${pull.tickets.length} erledigt` : 'Keine Tickets' }}</span>
-          <StateWord v-if="pull.checks !== 'none' && !s.is.noGit" :word="checkWords[pull.checks]" quiet />
-          <span class="basis-full text-default">{{ pull.activity.text }}</span>
-          <span v-if="pull.blocker" class="basis-full">{{ pull.blocker }}</span>
-        </RowButton>
+        <template v-for="{ id, members, latest } in group.items" :key="id">
+          <UCard v-if="members.length > 1" class="my-1" :ui="{ header: 'px-3 py-2 sm:px-3 sm:py-2 bg-elevated', body: 'p-0 sm:p-0 divide-y divide-default' }">
+            <template #header>
+              <h3 class="flex flex-wrap items-baseline justify-between gap-x-2 font-bold text-highlighted">
+                {{ latest.workItem?.title }}
+                <span class="text-sm font-normal text-muted">{{ members.length }} Pull Requests</span>
+              </h3>
+            </template>
+            <RowButton v-for="pull in members" :key="pull.id" :title="`${pullName(pull)} · ${pull.title}`" :time="when(pull.activity.at)" @click="go('B2', pull.id)">
+              <StateWord :word="phaseWords[pull.phase]" quiet />
+              <span class="basis-full text-default">{{ pull.activity.text }}</span>
+              <span v-if="pull.blocker" class="basis-full">{{ pull.blocker }}</span>
+            </RowButton>
+          </UCard>
+          <RowButton v-else :title="latest.title" :time="when(latest.activity.at)" @click="go('B2', latest.id)">
+            <span class="font-semibold">{{ pullName(latest) }}</span>
+            <span>{{ latest.tickets.length ? `${done(latest.tickets)} von ${latest.tickets.length} erledigt` : 'Keine Tickets' }}</span>
+            <StateWord v-if="latest.checks !== 'none' && !s.is.noGit" :word="checkWords[latest.checks]" quiet />
+            <span class="basis-full text-default">{{ latest.activity.text }}</span>
+            <span v-if="latest.blocker" class="basis-full">{{ latest.blocker }}</span>
+          </RowButton>
+        </template>
       </section>
     </div>
 

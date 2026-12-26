@@ -15,6 +15,10 @@ Entwurf vom 26.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/
 
 Man beginnt im **Haus** und wählt ein Projekt. Darin gibt es vier Reiter: **Chats** für die Gespräche, **Inbox** für die Agenten, **Backlog** für das, was entstehen soll und entsteht, **Einstellungen** für Projekt und Gerät. Chat und Pull Request sind mit einem Tipp verbunden, und „Zurück“ führt dorthin, woher man kam.
 
+## Mehrere Pull Requests am 26.12.2026
+
+Ein Arbeitsstand kann mehrere Pull Requests umfassen. Für jeden sieht man die jüngste Aktivität und gelangt direkt zu seiner Übersicht. [Ablauf 12](user-flows.md#uc12--mehrere-pull-requests-in-einem-arbeitsstand) zeigt die Produktsuche im Shop.
+
 ## Verfeinerung am 26.12.2026
 
 - Beim Koppeln sind alle sechs Codefelder auch auf 320 Pixel breiten Geräten mindestens 44 mal 44 Pixel groß.

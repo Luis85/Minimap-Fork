@@ -125,7 +125,7 @@ flowchart LR
   classDef geplant stroke-width:1px,stroke-dasharray:3 3
 ```
 
-Jeder Arbeitsstand verweist auf mindestens einen Pull Request. Ein lokaler Pull Request erscheint in B1 mit „lokal“, ein Entwurf in Planung bleibt bis zur Übernahme in B5.
+Jeder Arbeitsstand verweist auf mindestens einen Pull Request. Bei mehreren führt jede Aktivitätszeile in B1 zur eigenen Übersicht B2. Zurück führt wieder zur Gruppe in B1. Ein lokaler Pull Request erscheint in B1 mit „lokal“, ein Entwurf in Planung bleibt bis zur Übernahme in B5.
 
 Im Backlog stehen B1, B5 und B3 nebeneinander als drei Bereiche.
 

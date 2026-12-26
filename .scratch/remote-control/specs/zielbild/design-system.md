@@ -50,7 +50,7 @@ Sie stehen im Theme und gelten für jede Komponente, ohne dass eine Ansicht sie 
 | Regeln | höchstens drei Angaben in der Nebenzeile, zuerst der Stand; Zweige stehen eingerückt unter ihrem Ursprung |
 | Im Clickdummy | `#C1` (Sortieren), `#B1` (nach Geschehen gruppiert), `#E2` |
 
-In B1 führt jede Zeile zu einem Pull Request. Neben dem Titel steht die Zeit der letzten Aktivität. Unter Nummer oder „lokal“ und Fortschritt steht das Ereignis. Das Beispiel „Suchindex“ zeigt einen fehlgeschlagenen Test.
+In B1 führt jede Zeile zu einem Pull Request. Neben dem Titel steht die Zeit der letzten Aktivität. Unter Nummer oder „lokal“ und Fortschritt steht das Ereignis. Bei mehreren Pull Requests fasst UCard die Zeilen zusammen. Im Kopf stehen der Arbeitsstand und die Anzahl. Jede Zeile enthält Nummer oder „lokal“, Titel, Zeit, den Stand als Wort und die letzte Aktivität. Die ganze Zeile öffnet B2. Im Beispiel „Produktsuche“ in `#UC12` gehören Suchindex, Filter und Tastaturbedienung zusammen.
 
 ### Stand als Wort · `StateWord`
 

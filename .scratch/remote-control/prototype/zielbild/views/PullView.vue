@@ -69,7 +69,10 @@ function close() {
 
 <template>
   <template v-if="pull">
-    <ScreenTop :title="pull.title"><StateWord :word="phaseWords[pull.phase]" quiet /><span class="truncate">{{ pullName(pull) }} · {{ pull.branch }}</span></ScreenTop>
+    <ScreenTop v-if="pull.workItem" :title="`${pullName(pull)} · ${pull.title}`">
+      <StateWord :word="phaseWords[pull.phase]" quiet />
+    </ScreenTop>
+    <ScreenTop v-else :title="pull.title"><StateWord :word="phaseWords[pull.phase]" quiet /><span class="truncate">{{ pullName(pull) }} · {{ pull.branch }}</span></ScreenTop>
     <div class="shrink-0 overflow-x-auto px-1 pt-1"><UTabs v-model="part" :items="parts" :content="false" variant="link" :ui="{ root: 'w-max min-w-full', list: 'min-w-max', trigger: 'px-2 text-sm', label: 'overflow-visible' }" /></div>
     <ScreenBody>
       <div v-if="part === 'overview'" class="grid gap-5 p-4">
@@ -79,6 +82,10 @@ function close() {
         </section>
         <UAlert v-if="pull.checks === 'red'" color="error" variant="subtle" icon="i-lucide-x" title="Eine Prüfung ist rot" description="Unit-Tests: „Kurze Wörter liefern keinen Unsinn“" :actions="[{ label: 'Im Chat beheben', color: 'error', variant: 'soft', onClick: () => begin('Behebe den roten Test „Kurze Wörter liefern keinen Unsinn“.') }]" />
         <UAlert v-if="pull.blocker" color="neutral" variant="subtle" icon="i-lucide-lock" title="Blockiert" :description="pull.blocker" />
+        <section v-if="pull.workItem">
+          <h2 class="font-semibold text-highlighted">{{ pull.workItem.title }}</h2>
+          <p class="mt-1 text-sm text-muted">{{ pull.activity.text }}</p>
+        </section>
         <p class="leading-relaxed">{{ pull.body }}</p>
         <section>
           <h2 class="mb-1 font-semibold text-highlighted">Tickets</h2>
@@ -86,6 +93,7 @@ function close() {
           <RowButton v-for="ticket in tickets" :key="ticket.id" class="-mx-3" :title="ticket.title" @click="go('B6', ticket.id)"><StateWord :word="ticketWords[ticket.state]" quiet /></RowButton>
         </section>
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-default bg-elevated p-3">
+          <template v-if="pull.workItem"><dt class="text-muted">Branch</dt><dd class="min-w-0 wrap-anywhere">{{ pull.branch }}</dd></template>
           <dt class="text-muted">Baut auf</dt><dd>{{ pull.base }}</dd>
           <template v-if="feature"><dt class="text-muted">Feature</dt><dd><button type="button" class="-my-2.5 min-h-11 text-left text-primary underline underline-offset-4" @click="go('B4', feature.id)">{{ feature.title }}</button></dd></template>
           <dt class="text-muted">Mergen</dt><dd>am Rechner oder auf GitHub</dd>

@@ -90,6 +90,8 @@ Die Wörter für Chats folgen dem [Glossar](../../../../GLOSSARY.md). Eine Zahl 
 
 Bei Arbeitsständen folgen auf den Titel die Nummer oder „lokal“, Fortschritt und Prüfstand. Die relative Zeit steht beim Titel, die letzte Aktivität darunter, etwa „Autopilot hat den Preisfilter ergänzt“.
 
+Bei mehreren Pull Requests stehen Name und Anzahl im gemeinsamen Kopf. Die Zeilen beginnen mit Nummer und Titel. Die relative Zeit darf bei schmalen Geräten unter den Titel umbrechen. Der Stand steht als Wort vor dem Ereignis.
+
 ## Sprache
 
 - **Du**, kurze Sätze, keine Technik, die man nicht braucht: „Der Rechner öffnet das Projekt …“

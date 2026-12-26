@@ -1,6 +1,6 @@
 # Zielbild von Remote Control ausprobieren
 
-Alle 30 Ansichten der [Sitemap](../../specs/zielbild/sitemap.md) mit echten Komponenten von Nuxt UI, für die elf [Abläufe](../../specs/zielbild/user-flows.md). Chats, Agenten, Pull Requests und Antworten sind erfunden. Es gibt kein Netz, keinen Rechner und nichts wird gespeichert.
+Alle 30 Ansichten der [Sitemap](../../specs/zielbild/sitemap.md) mit echten Komponenten von Nuxt UI, für die zwölf [Abläufe](../../specs/zielbild/user-flows.md). Chats, Agenten, Pull Requests und Antworten sind erfunden. Es gibt kein Netz, keinen Rechner und nichts wird gespeichert.
 
 ## Bauen
 
@@ -20,7 +20,7 @@ Der Build nutzt die Vite-Konfiguration der [Werkbank](../../../../docs/howto/cli
 
 Unten steht **Prototyp**, gestrichelt und nicht Teil der App:
 
-- **Abläufe:** beginnt einen der elf Abläufe mit passenden Daten und nennt, was man antippt.
+- **Abläufe:** beginnt einen der zwölf Abläufe mit passenden Daten und nennt, was man antippt.
 - **Ansichten:** springt zu jeder Ansicht.
 - **Lagen:** getrennt, neue Fassung, fehlende Rechte, Ordner ohne Git, Rechner ohne Fenster, GitHub antwortet nicht.
 - **Styleguide** und **Design-System:** dieselben Bausteine mit ihren Zuständen.
@@ -29,10 +29,12 @@ Der Pfeil daneben beginnt von vorn. Jede Stelle lässt sich verlinken:
 
 | Hash | Zeigt |
 | --- | --- |
-| `#UC1` bis `#UC11` | einen Ablauf ab seinem Anfang |
+| `#UC1` bis `#UC12` | einen Ablauf ab seinem Anfang |
 | `#H1`, `#B2`, … | eine Ansicht |
 | `#C3=terminal`, `#C3=fremd`, `#B2=p42` | eine Ansicht mit einem bestimmten Gegenstand |
 | `#styleguide`, `#design-system` | die beiden Übersichten |
+
+Mit `#UC12` öffnet sich der Arbeitsstand „Produktsuche“ im Shop. Jede der drei Aktivitäten öffnet den zugehörigen Pull Request. „Zurück“ führt wieder zur Gruppe.
 
 Der Zugangscode zum Koppeln ist 426813.
 

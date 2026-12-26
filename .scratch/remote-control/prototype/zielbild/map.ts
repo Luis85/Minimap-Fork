@@ -22,7 +22,7 @@ export const views: Record<ViewId, { name: string; stand: Stand; up?: ViewId; sa
   I1: { name: 'Inbox · Liste', stand: 'heute', up: 'H1' },
   I2: { name: 'Unterhaltung', stand: 'heute', up: 'I1', sample: 'i1' },
   I3: { name: 'Über Git teilen', stand: 'geplant', up: 'I1' },
-  B1: { name: 'Backlog · Arbeitsstände', stand: 'heute', up: 'H1' },
+  B1: { name: 'Arbeitsstände', stand: 'heute', up: 'H1' },
   B2: { name: 'Pull Request', stand: 'heute', up: 'B1', sample: 'p41' },
   B3: { name: 'Backlog · Feature-Backlog', stand: 'geplant', up: 'H1' },
   B4: { name: 'Epic oder Feature', stand: 'geplant', up: 'B3', sample: 'f1' },

@@ -1,6 +1,6 @@
 # User Flows
 
-Elf Abläufe mit ihrem Use-Case. Rechteck: Schritt am Handy mit der Ansicht aus der [Sitemap](sitemap.md). Sechseck: Schritt am Rechner. Raute: Entscheidung. Abgerundet: Ergebnis.
+Zwölf Abläufe mit ihrem Use-Case. Rechteck: Schritt am Handy mit der Ansicht aus der [Sitemap](sitemap.md). Sechseck: Schritt am Rechner. Raute: Entscheidung. Abgerundet: Ergebnis.
 
 |  | Ablauf | Stand |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ Elf Abläufe mit ihrem Use-Case. Rechteck: Schritt am Handy mit der Ansicht aus 
 | UC9 | [In der Inbox entscheiden und die Entscheidung teilen](#uc9--in-der-inbox-entscheiden-und-die-entscheidung-teilen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute, Teilen [#388](https://github.com/MichaelKayos/Minimap/pull/388) geplant |
 | UC10 | [Feedback zu Minimap geben](#uc10--feedback-zu-minimap-geben) | [#390](https://github.com/MichaelKayos/Minimap/pull/390) geplant |
 | UC11 | [Unterbrechung: Abriss, Update, entzogener Zugang](#uc11--unterbrechung-abriss-update-entzogener-zugang) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute, Entzug [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
+| UC12 | [Mehrere Pull Requests in einem Arbeitsstand](#uc12--mehrere-pull-requests-in-einem-arbeitsstand) | Zielbild, im Clickdummy |
 
 ## UC1 · Handy koppeln und das erste Projekt öffnen
 
@@ -395,3 +396,30 @@ flowchart TD
 | **Rückweg** | Unverändert |
 | **Wiedereinstieg** | Von selbst lädt die Seite nie neu |
 | **Ansichten** | C3 Chat |
+
+## UC12 · Mehrere Pull Requests in einem Arbeitsstand
+
+```mermaid
+flowchart TD
+  start["B1 · Shop · Produktsuche"] --> wahl{"Welche Aktivität?"}
+  wahl --> index["B2 · #41 · Suchindex"]
+  wahl --> filter["B2 · #42 · Filter"]
+  wahl --> keys["B2 · #43 · Tastaturbedienung"]
+  index --> rueck(["Zurück zu B1 · Produktsuche"])
+  filter --> rueck
+  keys --> rueck
+  rueck --> wahl
+```
+
+| Use-Case | UC12 |
+| --- | --- |
+| **Person und Ziel** | Eine Entwicklerin prüft unterwegs, was sich bei der Produktsuche geändert hat. |
+| **Auslöser** | Der Reiter Backlog meldet einen Arbeitsstand, der sie braucht. |
+| **Voraussetzungen** | „Shop“ ist gewählt. Drei Pull Requests gehören zur Produktsuche. |
+| **Schritte** | Arbeitsstände öffnen. Zeit, Stand und letzte Aktivität je Pull Request vergleichen. Eine Zeile öffnen und zurückgehen. |
+| **Entscheidung** | Den fehlgeschlagenen Test in #41 prüfen oder in #42 beziehungsweise #43 weiterlesen. |
+| **Alternativen** | Einzelne Pull Requests ohne gemeinsame Gruppe lassen sich wie bisher direkt öffnen. |
+| **Fehlerfälle** | Ohne Verbindung bleibt der letzte Stand sichtbar. Der Hinweis „Getrennt“ erklärt, warum sich die Ansicht nicht aktualisiert. |
+| **Ergebnis** | Die gewählte Übersicht zeigt Nummer, Titel und gemeinsamen Arbeitsstand. |
+| **Wiedereinstieg** | Zurück führt zur Liste. Die neueste Aktivität steht in der Gruppe oben. Sind alle abgeschlossen, findet man die Gruppe unter „Abgeschlossene“. |
+| **Ansichten** | B1 Arbeitsstände, B2 Pull Request |

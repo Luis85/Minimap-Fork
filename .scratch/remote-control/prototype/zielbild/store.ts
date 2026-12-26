@@ -4,7 +4,7 @@
  * Ebene hoch. Darum kommt man nach einem Querverweis immer dorthin zurück, woher man kam.
  */
 import { computed, reactive, watch } from 'vue'
-import { sample, type Agent, type Chat, type Message, type Pull } from './data'
+import { sample, type Agent, type Chat, type Message, type Pull, type PullPhase } from './data'
 import { viewIds, views, type ViewId } from './map'
 
 export interface Place {
@@ -115,10 +115,30 @@ export const chatOfPull = (id: string): Chat | undefined => s.chats.find((chat) 
 export const waitingChats = (project: string): Chat[] =>
   s.chats.filter((chat) => chat.status === 'needs-you' && chat.project === project)
 
+export const phaseOrder: PullPhase[] = ['needs-you', 'autopilot', 'review', 'open', 'done']
+
+/** Ein Arbeitsstand zählt einmal. Seine dringendste Phase bestimmt die Gruppe, die letzte Aktivität die Reihenfolge. */
+export const workItems = computed(() => {
+  const items = new Map<string, Pull[]>()
+  for (const pull of s.pulls) {
+    if (!inProject(pull) || pull.planned) continue
+    const id = pull.workItem?.id ?? pull.id
+    const members = items.get(id)
+    if (members) members.push(pull)
+    else items.set(id, [pull])
+  }
+  return Array.from(items, ([id, members]) => {
+    members.sort((a, b) => b.activity.at - a.activity.at)
+    const latest = members[0]!
+    const phase = phaseOrder.find((value) => members.some((pull) => pull.phase === value))!
+    return { id, members, latest, phase }
+  }).sort((a, b) => b.latest.activity.at - a.latest.activity.at)
+})
+
 export const counts = computed(() => ({
   C1: waitingChats(s.project ?? '').length,
   I1: s.threads.filter((thread) => inProject(thread) && thread.needsYou).length,
-  B1: s.pulls.filter((pull) => inProject(pull) && pull.phase === 'needs-you').length
+  B1: workItems.value.filter((item) => item.phase === 'needs-you').length
 }))
 
 /** Die Stationen vom ersten Chat bis hierher: die Herkunft, nicht die Git-Basis. */
