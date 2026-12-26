@@ -1,6 +1,7 @@
 import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
+import { remoteGroups } from './remote-groups'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -120,6 +121,7 @@ export const remote = {
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
   chats: remoteChats,
+  groups: remoteGroups,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',

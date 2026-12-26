@@ -11,6 +11,7 @@ import { startProblemText } from '../start/start-choice'
 import { agentKey, useAgents } from './use-agents'
 import { useConnection } from './use-connection'
 import { useDrafts } from './use-drafts'
+import { useGroups } from './use-groups'
 import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
@@ -51,7 +52,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
   const { installed, needsHelp, install } = useInstall()
-  const { rows, failed, refresh, count, nextAfter, archived, favor: mark } = useSessions()
+  const { rows, failed, refresh, count, nextAfter, archived, favor: mark, groups: list } = useSessions()
   const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
@@ -132,6 +133,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   async function favor(tree: ChatTree): Promise<void> {
     if (!(await mark(tree))) news.value = t.value.chats.unsaved
   }
+  const groups = useGroups({ list, refresh, refused: (reason) => (news.value = t.value.groups.reason[reason]) })
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
   /** Das Geöffnete gibt es nicht mehr. */
@@ -211,6 +213,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       project: projects.name,
       projects,
       sessions: { rows, failed, refresh, nextAfter, archived, favor, drafts, draftOf, clearDraft },
+      groups,
       backlog: { ...pulls, handed },
       inbox,
       agents,

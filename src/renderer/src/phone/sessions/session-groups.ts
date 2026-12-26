@@ -1,11 +1,12 @@
 import type { RemoteRow } from '../../../../shared/remote'
+import type { RemoteGroup } from '../../../../shared/remote/groups'
 import type { SessionStatus } from '../../../../shared/session'
 import { treesOf, type ChatTree } from './tree'
 
 const order: readonly SessionStatus[] = ['needs-you', 'running', 'free']
 
 /** Wonach die Übersicht gruppiert und worin sie sortiert; das erste ist die Vorgabe. `none`: eine Liste. */
-export const chatGroupings = ['status', 'project', 'pull', 'none'] as const
+export const chatGroupings = ['status', 'project', 'pull', 'own', 'none'] as const
 export const chatSorts = ['newest', 'oldest', 'title'] as const
 export interface ChatOrder {
   group: (typeof chatGroupings)[number]
@@ -14,8 +15,8 @@ export interface ChatOrder {
 export const usualOrder = (): ChatOrder => ({ group: 'status', sort: 'newest' })
 
 /**
- * Eine Gruppe der Übersicht. `by` sagt, was ihre Überschrift nennt: die Favoriten, einen Status, ein Projekt oder einen
- * Pull Request (ohne ihn der Rest), sonst nichts Gemeinsames.
+ * Eine Gruppe der Übersicht. `by` sagt, was ihre Überschrift nennt: die Favoriten, einen Status, ein Projekt, einen
+ * Pull Request oder eine eigene Gruppe (ohne sie der Rest), sonst nichts Gemeinsames.
  */
 export type ChatGroup = { key: string; trees: ChatTree[] } & (
   | { by: 'favorite' }
@@ -23,6 +24,7 @@ export type ChatGroup = { key: string; trees: ChatTree[] } & (
   | { by: 'status'; status: SessionStatus }
   | { by: 'project'; project: string }
   | { by: 'pull'; pull: RemoteRow['pull'] }
+  | { by: 'own'; group: RemoteGroup | undefined }
 )
 
 export const isFavorite = ({ members }: ChatTree): boolean => members.some(({ favorite }) => favorite)
@@ -50,7 +52,29 @@ function sorted(trees: readonly ChatTree[], sort: ChatOrder['sort']): ChatTree[]
 const pullOf = ({ front, members }: ChatTree): RemoteRow['pull'] =>
   front.pull ?? members.find(({ pull }) => pull !== undefined)?.pull
 
-function grouped(trees: readonly ChatTree[], group: ChatOrder['group']): ChatGroup[] {
+/** Die eigene Gruppe eines Gesprächs: die seines Anfangs, sonst eine seiner Zweige. */
+export function groupOf({ root, members }: ChatTree, groups: readonly RemoteGroup[]): RemoteGroup | undefined {
+  const known = ({ group }: RemoteRow) => groups.find(({ id }) => id === group)
+  return known(root) ?? members.map(known).find((group) => group !== undefined)
+}
+
+/** Der Knopf im Dokument, an dem eine Gruppe entsteht, sich ändert oder an dem ein Gespräch hineinkommt. */
+export function groupSpot({ group, tree }: { group?: RemoteGroup; tree?: ChatTree }): string {
+  if (tree) return 'group-of-' + tree.root.id
+  return 'group-' + (group?.id ?? 'new')
+}
+
+/** Alle eigenen Gruppen, auch leere, darunter der Rest. */
+const ownGroups = (trees: readonly ChatTree[], own: readonly RemoteGroup[]): ChatGroup[] =>
+  [...own, undefined].map((group) => ({
+    by: 'own',
+    key: groupSpot(group ? { group } : {}),
+    group,
+    trees: trees.filter((tree) => groupOf(tree, own)?.id === group?.id)
+  }))
+
+function grouped(trees: readonly ChatTree[], group: ChatOrder['group'], own: readonly RemoteGroup[]): ChatGroup[] {
+  if (group === 'own') return ownGroups(trees, own)
   if (group === 'status')
     return order.map((status) => ({
       by: 'status',
@@ -76,12 +100,18 @@ function grouped(trees: readonly ChatTree[], group: ChatOrder['group']): ChatGro
   return [...withPull, { by: 'pull', key: 'none', pull: undefined, trees: trees.filter((tree) => !pullOf(tree)) }]
 }
 
-/** Die Gespräche der Übersicht: oben die Favoriten, jedes nur dort, darunter die Gruppen, in denen etwas steht. */
-export function sessionGroups(rows: readonly RemoteRow[], { group, sort }: ChatOrder = usualOrder()): ChatGroup[] {
+/** Die Gespräche der Übersicht: oben die Favoriten, jedes nur dort, darunter die Gruppen, in denen etwas steht; eigene auch leer. */
+export function sessionGroups(
+  rows: readonly RemoteRow[],
+  { group, sort }: ChatOrder = usualOrder(),
+  own: readonly RemoteGroup[] = []
+): ChatGroup[] {
   const trees = sorted(treesOf(rows), sort)
   const favorites: ChatGroup = { by: 'favorite', key: 'favorite', trees: trees.filter(isFavorite) }
   const others = trees.filter((tree) => !isFavorite(tree))
-  return [favorites, ...grouped(others, group)].filter((found) => found.trees.length > 0)
+  return [favorites, ...grouped(others, group, own)].filter(
+    (found) => found.trees.length > 0 || (found.by === 'own' && found.group)
+  )
 }
 
 /** Ein Statuswort am Anfang einer Zeile; im Satz steht es klein. */

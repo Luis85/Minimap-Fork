@@ -14,6 +14,7 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
 import type {
   RemoteHanded,
@@ -159,10 +160,36 @@ export function fakeComputer() {
     if (row && action.on) row.favorite = true
     else delete row?.favorite
   }
+  /** Eigene Gruppen; jede neue heißt nach ihrer Stelle. */
+  const groups: RemoteGroup[] = []
+  function put(ids: readonly string[], group: string | undefined): void {
+    for (const row of rows.filter(({ id }) => ids.includes(id))) {
+      delete row.group
+      if (group !== undefined) row.group = group
+    }
+  }
+  function group(order: RemoteGroupOrder): Response {
+    if (!state.control) return new Response('', { status: 403 })
+    if ('name' in order && !order.name.trim()) return Response.json({ reason: 'empty' })
+    if ('name' in order && groups.some(({ name }) => name === order.name)) return Response.json({ reason: 'taken' })
+    if (order.do === 'create') {
+      const id = `g${groups.length + 1}`
+      groups.push({ id, name: order.name })
+      put(order.sessions ?? [], id)
+    } else if (order.do === 'put') put(order.sessions, order.group)
+    else if (order.do === 'rename') groups.find(({ id }) => id === order.group)!.name = order.name
+    else
+      groups.splice(
+        groups.findIndex(({ id }) => id === order.group),
+        1
+      )
+    return Response.json({})
+  }
   function receive(path: string, body: unknown): Response {
     if (path !== remotePaths.outcome) sent.push({ path, body })
     // Er kennt keine Kennung: Das Handy schickt den ganzen Auftrag noch einmal.
     if (path === remotePaths.outcome) return new Response('', { status: 404 })
+    if (path === remotePaths.groups) return group(body as RemoteGroupOrder)
     if (path === remotePaths.switcher) return openProject(body as RemoteProjectOpen)
     const taken = inbox.receive(path, body)
     if (taken) return state.start ? taken : new Response('', { status: 403 })
@@ -229,6 +256,7 @@ export function fakeComputer() {
   function read(path: string): Response {
     reads.push(path)
     if (path === remotePaths.sessions) return Response.json(rows)
+    if (path === remotePaths.groups) return Response.json(groups)
     if (path === remotePaths.projects) return found(state.start && projects, 403)
     if (path === remotePaths.switcher) return Response.json(known())
     if (path === remotePaths.update) return Response.json(state.update)
@@ -266,6 +294,7 @@ export function fakeComputer() {
 
   return {
     rows,
+    groups,
     views,
     histories,
     marks,

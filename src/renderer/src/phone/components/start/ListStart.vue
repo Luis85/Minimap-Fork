@@ -8,7 +8,9 @@ import SessionStart from './SessionStart.vue'
 
 const t = useRemoteText()
 const { device } = useConnection()
-const { navigation, opened, project, starts } = usePhone()
+const { navigation, opened, project, starts, groups } = usePhone()
+/** Solange eine Gruppe ihren Namen bekommt, steht dort ihr Feld. */
+const { editing } = groups
 const { route } = navigation
 const { detail } = opened
 const { composing, named, starting, problem } = starts
@@ -17,7 +19,7 @@ const { composing, named, starting, problem } = starts
 <template>
   <template v-if="route.tab === 'inbox'"><LetterStart v-if="!detail && device.start" /></template>
   <SessionStart
-    v-else-if="composing"
+    v-else-if="composing && !editing"
     :key="project"
     :model-value="starts.written('')"
     :named="named"

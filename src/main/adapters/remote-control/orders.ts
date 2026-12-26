@@ -12,6 +12,7 @@ import {
   type RemoteReceipt
 } from '../../../shared/remote'
 import { remoteAgentOrder } from '../../../shared/remote/agents'
+import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
 import { remoteInboxOrder } from '../../../shared/remote/inbox'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
@@ -107,6 +108,15 @@ async function act(input: unknown, scope: RequestScope) {
   received(scope, await chat.act(action.output, authorized))
 }
 
+/** Eigene Gruppen; wie bei einem Favoriten ändert sich an den Sessions nichts. */
+function orderGroups(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remoteGroupOrder, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, scope.chat.groups.order(order.output, authorized))
+}
+
 export async function post(request: IncomingMessage, scope: RequestScope) {
   const { chat, allowed, finish } = scope
   if (request.headers['content-type'] !== 'application/json') return finish(403)
@@ -118,6 +128,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
+  if (request.url === remotePaths.groups) return orderGroups(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)

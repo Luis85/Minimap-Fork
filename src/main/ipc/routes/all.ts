@@ -227,6 +227,7 @@ export function routeAll(
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
           favorites: parts.sessionFavorites,
+          groups: parts.chatGroups,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
           watcher,

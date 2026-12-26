@@ -18,6 +18,8 @@ export const remotePaths = {
   health: '/health',
   pair: '/pair',
   sessions: '/sessions',
+  /** Die eigenen Gruppen lesen; ändern geht an dieselbe Adresse. */
+  groups: '/groups',
   projects: '/projects',
   /** Alle Projekte zur Wahl lesen; ein geschlossenes öffnen geht an dieselbe Adresse. */
   switcher: '/switcher',
@@ -235,6 +237,8 @@ export const remoteRow = v.object({
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
   /** Ein Favorit; er steht in der Übersicht oben. */
   favorite: v.optional(v.literal(true)),
+  /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
+  group: v.optional(v.string()),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
   /** Ein nativer Chat eines offenen Projekts: dessen Kennung (`RemoteProject`). Aus ihm lässt sich abzweigen. */

@@ -18,6 +18,7 @@ import type {
   RemoteAgentOrder,
   RemoteAgentProject
 } from '../../shared/remote/agents'
+import type { RemoteGroup, RemoteGroupDone, RemoteGroupOrder } from '../../shared/remote/groups'
 import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOrder } from '../../shared/remote/inbox'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '../../shared/remote/projects'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
@@ -52,6 +53,12 @@ export interface RemoteProjects {
   list(): RemoteKnownProject[]
   /** Öffnet am Rechner ein Fenster für das Projekt; braucht wie ein Start das Recht dazu. */
   open(order: RemoteProjectOpen, authorized: () => boolean): Promise<RemoteProjectOpened>
+}
+/** Eigene Gruppen für Chats (remote-control/120). Lesen darf sie jedes gekoppelte Gerät; ändern braucht das Recht wie ein Favorit. */
+export interface RemoteGroups {
+  /** Nach Namen geordnet. */
+  list(): RemoteGroup[]
+  order(order: RemoteGroupOrder, authorized: () => boolean): RemoteGroupDone
 }
 /** Der Draft-PR einer Idee (remote-control/22); braucht wie ein Start das Recht dazu. */
 export interface RemoteIdeas {
@@ -115,6 +122,7 @@ export interface RemoteChat {
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   projects: RemoteProjects
+  groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */
   update(): RemoteUpdate
   starts: RemoteStarts

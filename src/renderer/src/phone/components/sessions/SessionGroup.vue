@@ -1,24 +1,27 @@
 <script setup lang="ts">
 /** Eine Gruppe der Übersicht. Unter einem Chat stehen seine Zweige; neben ihm die Mindmap und der Stern für das ganze Gespräch. */
 import { computed, ref } from 'vue'
-import { ChevronDown, Network, Star } from '@lucide/vue'
+import { ChevronDown, Network, Pencil, Star } from '@lucide/vue'
 import { sessionStatusWord, statusClass } from '../../../sessions/status'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullNumber } from '../../pulls/pull-words'
-import { isFavorite, leading, starOf, type ChatGroup } from '../../sessions/session-groups'
+import { groupSpot, isFavorite, leading, starOf, type ChatGroup } from '../../sessions/session-groups'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { branchRows, SHOWN_BRANCHES, type ChatTree } from '../../sessions/tree'
+import GroupChoice from './GroupChoice.vue'
 import SessionRow from './SessionRow.vue'
 
 const props = defineProps<{
   group: ChatGroup
   /** Die einzige Gruppe: Ohne Gemeinsames braucht sie keine Überschrift. */
   alone: boolean
+  /** Die Übersicht zeigt eigene Gruppen: An jeder Zeile lässt sich ihre ändern. */
+  grouping: boolean
 }>()
 defineEmits<{ favor: [tree: ChatTree] }>()
-const { navigation, opened } = usePhone()
+const { navigation, opened, groups } = usePhone()
 const { selected } = opened
 const { device } = useConnection()
 const t = useRemoteText()
@@ -28,9 +31,12 @@ const title = computed(() => {
   if (group.by === 'favorite') return t.value.chats.favorites
   if (group.by === 'status') return leading(sessionStatusWord(group.status))
   if (group.by === 'project') return group.project
+  if (group.by === 'own') return group.group?.name ?? t.value.groups.rest
   if (group.by === 'none') return props.alone ? undefined : t.value.chats.others
   return group.pull ? [pullNumber(group.pull), group.pull.title].filter(Boolean).join(' ') : t.value.chats.noPull
 })
+/** Die eigene Gruppe, wenn sie sich hier ändern lässt. */
+const own = computed(() => (device.value.control && props.group.by === 'own' ? props.group.group : undefined))
 /** Was die Überschrift schon nennt, lässt die Zeile weg. */
 function without({ project, pull }: RemoteRow, branch = false): ('project' | 'pull')[] {
   const { group } = props
@@ -52,14 +58,26 @@ function fold({ root }: ChatTree): void {
 
 <template>
   <section>
-    <h2 v-if="title" :class="status && ['status-label', statusClass(status)]">
-      <span v-if="status" class="status-dot" />
-      <span class="words"
-        ><span class="truncate" :class="{ 'status-word': status }">{{ title }}</span
-        ><span class="count" :class="{ 'status-word': status }">{{ ` · ${group.trees.length}` }}</span></span
+    <div v-if="title" class="head">
+      <h2 :class="[status && ['status-label', statusClass(status)], { full: group.by === 'own' }]">
+        <span v-if="status" class="status-dot" />
+        <span class="words"
+          ><span class="truncate" :class="{ 'status-word': status }">{{ title }}</span
+          ><span class="count" :class="{ 'status-word': status }">{{ ` · ${group.trees.length}` }}</span></span
+        >
+      </h2>
+      <button
+        v-if="own"
+        :id="groupSpot({ group: own })"
+        type="button"
+        class="icon-button edit"
+        :aria-label="t.groups.edit(own.name)"
+        @click="groups.edit({ group: own })"
       >
-    </h2>
-    <ul class="rows">
+        <Pencil :size="16" aria-hidden="true" />
+      </button>
+    </div>
+    <ul v-if="group.trees.length" class="rows">
       <li v-for="tree in group.trees" :key="tree.root.id">
         <SessionRow
           :row="tree.root"
@@ -88,6 +106,7 @@ function fold({ root }: ChatTree): void {
         >
           <Star :size="18" aria-hidden="true" />
         </button>
+        <GroupChoice v-if="device.control && grouping" :tree="tree" />
         <ul v-if="tree.members.length > 1" class="branches" :aria-label="t.tree.under(tree.root.title)">
           <li v-for="{ row, origin, depth } in branches(tree)" :key="row.id" :class="{ deep: depth > 1 }">
             <SessionRow
@@ -118,6 +137,39 @@ function fold({ root }: ChatTree): void {
 </template>
 
 <style scoped>
+.head {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+}
+
+.head > h2 {
+  flex: 1;
+}
+
+/* Einen selbst gewählten Namen schneidet nichts ab. */
+.full .words {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.full .truncate {
+  white-space: normal;
+}
+
+.edit {
+  flex: none;
+  margin: 0 -12px -5px 0;
+  color: var(--muted);
+  border: 0;
+}
+
+/* Nach dem Tippen bleibt am Handy der Zeiger hängen: kein Kasten um den Stift. */
+.head .edit,
+.head .edit:hover:not(:disabled) {
+  background: transparent;
+}
+
 h2,
 .words {
   display: flex;

@@ -197,7 +197,7 @@ Das Aussehen ändert sich dabei nicht.
 
 ### Übersicht der Chats (Nutzer am 26.12.2026)
 
-97. **Gruppieren und sortieren über der Liste**, mit denselben Knöpfen wie im Backlog: nach Status (Vorgabe), Projekt, Pull Request oder ohne Gruppen; zuletzt aktiv (Vorgabe), am längsten ruhig oder nach Titel. Die Projektwahl zieht vom Titel dorthin. Die Wahl bleibt auf dem Gerät. Eigene, selbst benannte Gruppen gibt es nicht.
+97. **Gruppieren und sortieren über der Liste**, mit denselben Knöpfen wie im Backlog: nach Status (Vorgabe), Projekt, Pull Request oder ohne Gruppen; zuletzt aktiv (Vorgabe), am längsten ruhig oder nach Titel. Die Projektwahl zieht vom Titel dorthin. Die Wahl bleibt auf dem Gerät. Dazu kommen eigene, selbst benannte Gruppen (geändert am 26.12.2026, Ticket 120): Ein Gespräch liegt mit seinen Zweigen in höchstens einer, der Rest steht unter „Ohne Gruppe“. Sie liegen am Rechner und brauchen zum Ändern dasselbe Recht wie Favoriten.
 98. **Favoriten stehen oben in einer eigenen Gruppe**, nur dort, mit ihrem Status als Wort. Der Stern an der Zeile gilt für das ganze Gespräch mit seinen Zweigen.
 99. **Favoriten liegen am Rechner**, damit alle Geräte dieselben zeigen. Setzen braucht das Recht „Freigaben und Terminaleingaben erlauben“, wie Archivieren; es geht auch an Sessions, die das Handy nur liest.
 

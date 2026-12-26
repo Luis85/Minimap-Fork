@@ -1,6 +1,8 @@
 /** Die Liste der Sessions, auch über einer geöffneten: für die Ansicht, die Zahl am Reiter und die nächste, die wartet. */
 import { computed, ref, shallowRef } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
+import type { RemoteGroup } from '../../../../shared/remote/groups'
+import { listGroups } from '../api/groups'
 import { listSessions, sendAction } from '../api/sessions'
 import { isReadOnly } from '../sessions/session-groups'
 import { treesOf, withBranches, type ChatTree } from '../sessions/tree'
@@ -13,6 +15,8 @@ export function useSessions() {
   const { report } = useNotifications()
   /** `undefined`, bis die erste Liste da ist. */
   const rows = shallowRef<RemoteRow[]>()
+  /** Die eigenen Gruppen, nach Namen geordnet. */
+  const groups = shallowRef<RemoteGroup[]>([])
   /** Der Rechner antwortete, aber nicht mit einer Liste. */
   const failed = ref(false)
   const waiting = computed(() => rows.value?.filter((row) => row.status === 'needs-you') ?? [])
@@ -21,7 +25,8 @@ export function useSessions() {
 
   async function load(): Promise<void> {
     const before = rows.value ?? []
-    const read = await listSessions(send)
+    const [read, own] = await Promise.all([listSessions(send), listGroups(send)])
+    if (!('reason' in own)) groups.value = own
     failed.value = 'reason' in read && read.reason === 'failed'
     if ('reason' in read) return
     rows.value = read
@@ -53,5 +58,5 @@ export function useSessions() {
     await refresh()
     return sent.every((result) => result === 'done')
   }
-  return { rows, failed, refresh, count, nextAfter, archived, favor }
+  return { rows, groups, failed, refresh, count, nextAfter, archived, favor }
 }

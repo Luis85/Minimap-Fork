@@ -3,7 +3,13 @@ export const remoteChats = {
   /** Die Zeile über der Liste. */
   view: 'Gruppierung, Sortierung und Filter',
   group: 'Gruppierung',
-  groups: { status: 'Nach Status', project: 'Nach Projekt', pull: 'Nach Pull Request', none: 'Ohne Gruppen' },
+  groups: {
+    status: 'Nach Status',
+    project: 'Nach Projekt',
+    pull: 'Nach Pull Request',
+    own: 'Eigene Gruppen',
+    none: 'Ohne Gruppen'
+  },
   sort: 'Sortierung',
   sorts: { newest: 'Zuletzt aktiv', oldest: 'Am längsten ruhig', title: 'Nach Titel' },
   favorites: 'Favoriten',

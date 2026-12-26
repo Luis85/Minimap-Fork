@@ -149,6 +149,7 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
 
 export async function read(url: string, response: ServerResponse, scope: RequestScope) {
   if (url === remotePaths.sessions) return listSessions(scope)
+  if (url === remotePaths.groups) return reply(scope, scope.chat.groups.list())
   if (url === remotePaths.projects) return readStarts(scope)
   if (url === remotePaths.switcher) return readProjects(scope)
   if (url === remotePaths.update) return reply(scope, scope.chat.update())

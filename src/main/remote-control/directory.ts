@@ -18,6 +18,7 @@ import { remoteArrivals } from './arrivals'
 import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
 import { remoteFavorites } from './favorites'
+import { groupAccess } from './groups'
 import { imageModels } from './image-models'
 import { goesOn } from './resting'
 import { nativeAccess } from './native-chat'
@@ -53,11 +54,14 @@ export function directory(
   const waiting = waitingMessages()
   const arrivals = remoteArrivals()
   sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
-  const favorites = remoteFavorites(sources.favorites, (id) => targetOf(id)?.session, current)
+  const sessionOf = (id: string) => targetOf(id)?.session
+  const favorites = remoteFavorites(sources.favorites, sessionOf, current)
+  const groups = groupAccess(sources.groups, sessionOf, current)
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
   function ownRow(target: RemoteTarget): RemoteRow {
     const favorite = favorites.has(target.session) && { favorite: true as const }
-    const row = { ...rowOf(idOf(target), target, now()), ...favorite }
+    const group = groups.of(target.session)
+    const row = { ...rowOf(idOf(target), target, now()), ...favorite, ...(group !== undefined && { group }) }
     if (!target.open || target.session.kind !== 'native') return row
     const projectId = projects.idOf(target.environment.path)
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
@@ -253,6 +257,7 @@ export function directory(
       return current() && targetOf(id) ? page : undefined
     },
     projects: projectSwitcher({ sources, remote, projects, current }),
+    groups: groups.access,
     update: () => sources.updateNews?.() ?? {},
     starts,
     ideas: remoteIdeas(publisher, ideaOf),
@@ -292,7 +297,7 @@ export function directory(
       }
       const native = sessions.overview.onChanged(changed)
       const other = sources.list.onListed(changed)
-      const parts = [native, other, favorites.onChanged(changed)]
+      const parts = [native, other, favorites.onChanged(changed), groups.onChanged(changed)]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
     async act(input, authorized) {

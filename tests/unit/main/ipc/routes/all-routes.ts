@@ -30,6 +30,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       boardConfig: profile.boardConfig,
       recentItems: profile.recents.items,
       sessionFavorites: profile.sessionFavorites,
+      chatGroups: profile.chatGroups,
       chatWakes: profile.chatWakes,
       data: {},
       sessionIdOf: () => undefined,

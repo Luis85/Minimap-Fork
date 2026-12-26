@@ -15,6 +15,7 @@ import type { AutomationStore } from './automation-store'
 import type { SessionChoices } from './session-choices'
 import type { OpenProjects } from './app-update'
 import type { SessionFavorites } from './session-favorites'
+import type { ChatGroups } from './chat-groups'
 import type { SessionBindings, OriginStores } from './session-origins'
 import type { Recents } from './recents'
 import type { NativeHistory } from './native-history'
@@ -45,6 +46,7 @@ export interface Profile {
   automations: AutomationStore
   sessionChoices: SessionChoices
   sessionFavorites: SessionFavorites
+  chatGroups: ChatGroups
   phoneKey: import('./phone-key').PhoneKey
   chatWakes: import('./chat-wakes').ChatWakes
   origins: OriginStores
