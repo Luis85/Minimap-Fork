@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
+import * as fc from 'fast-check'
+import { afterEach, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { agentAccess } from '@src/shared/contract/agent-access'
@@ -7,6 +8,8 @@ import AccessStatus from '@src/renderer/src/components/agent-access/AccessStatus
 import { liveText } from '@src/renderer/src/composables/use-announcer'
 import { Failed } from '@src/shared/failure'
 import { codex, grantOf, requestOf, reviewer } from './access-builders'
+
+afterEach(() => void vi.useRealTimers())
 
 it('ohne Zugriff und ohne Anfrage steht nichts da; die Ansicht eigener Agenten zählt nicht', async () => {
   const api = createFakeApi()
@@ -142,5 +145,26 @@ it('ohne offene Anfrage öffnet die Liste an ihrem Platz unten rechts', async ()
   const { wrapper } = mountWithApp(AccessStatus, { api })
   await flushPromises()
   expect(wrapper.get('.access-popover').attributes()).not.toHaveProperty('data-beside-request')
+  wrapper.unmount()
+})
+
+it('nennt nie mehr Restzeit als erteilt und nie 0, auch wenn die gemeinsame Uhr nachhinkt (REL-152)', async () => {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 26, 9) })
+  const api = createFakeApi()
+  const { wrapper } = mountWithApp(AccessStatus, { api })
+  await flushPromises()
+  const minutes = () => Number(/noch (\d+) Min\./.exec(wrapper.get('.access-meta').text())?.[1])
+  await fc.assert(
+    fc.asyncProperty(fc.integer({ min: 0, max: 60_000 }), fc.nat(15 * 60_000 - 1), async (wait, used) => {
+      vi.advanceTimersByTime(wait)
+      api.emit('agentAccess.changed', { grants: [grantOf({ until: Date.now() + 15 * 60_000 })], requests: [] })
+      await flushPromises()
+      expect(minutes()).toBe(15)
+      vi.advanceTimersByTime(used)
+      await flushPromises()
+      expect(minutes()).toBeGreaterThanOrEqual(1)
+      expect(minutes()).toBeLessThanOrEqual(15)
+    })
+  )
   wrapper.unmount()
 })

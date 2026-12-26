@@ -16,7 +16,7 @@ export function shownGrants(grants: readonly WindowGrant[]): WindowGrant[] {
     .sort((a, b) => GRANT_LEVELS.indexOf(b.level) - GRANT_LEVELS.indexOf(a.level))
 }
 
-/** Die Restzeit in Minuten, aufgerundet, mindestens 1; `undefined` ohne Frist. */
+/** Die Restzeit in Minuten, aufgerundet, mindestens 1; `undefined` ohne Frist. `now` darf nicht nachhinken, sonst steht mehr da als erteilt. */
 export function minutesLeft(grant: Pick<WindowGrant, 'until'>, now: number): number | undefined {
   return grant.until === 'app' ? undefined : Math.max(1, Math.ceil((grant.until - now) / MINUTE))
 }

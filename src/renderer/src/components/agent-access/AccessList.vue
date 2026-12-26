@@ -22,14 +22,19 @@ const props = defineProps<{
 const emit = defineEmits<{ end: [grant: WindowGrant] }>()
 
 const t = useMessages()
-const rows = computed(() =>
-  shownGrants(props.grants).map((grant) => ({
+/**
+ * Die gemeinsame Uhr hinkt bis zu 30 s nach und schöbe einen neuen Zugriff von 15 auf 16 Minuten (REL-152): Darum gilt
+ * bei jeder Berechnung die wirkliche Zeit. `now` stößt sie nur an und zählt, wenn es weiter ist.
+ */
+const rows = computed(() => {
+  const now = Math.max(props.now, Date.now())
+  return shownGrants(props.grants).map((grant) => ({
     grant,
     key: holderKey(grant.holder),
     word: doingWord(grant),
-    meta: grantMeta(grant, props.folder, props.now)
+    meta: grantMeta(grant, props.folder, now)
   }))
-)
+})
 </script>
 
 <template>
