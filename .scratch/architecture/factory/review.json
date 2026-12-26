@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T05:31:10Z",
+  "updated": "2026-12-26T08:03:56Z",
   "state": "wartet",
   "doing": "wartet auf eine Entscheidung zum Fokus beim Laden (Ticket 22) und auf Behebungen",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -191,6 +191,13 @@
       "review": {
         "verdict": "hält",
         "commit": "771478d1e5f8ce66b17172ed7101ce89a7154460"
+      }
+    },
+    {
+      "id": "oberflaechen-architektur-23",
+      "review": {
+        "verdict": "hält",
+        "commit": "d338617e6ae09eaccbc9190e4ff3d58d6f1821ee"
       }
     }
   ],
@@ -1310,6 +1317,60 @@
       "commit": "771478d1e5f8ce66b17172ed7101ce89a7154460"
     },
     {
+      "id": "RAHMEN23-1",
+      "package": "oberflaechen-architektur-23",
+      "severity": "P1",
+      "title": "Tab oder Fenster bleibt trotz Antwort offen, wenn man die Datei währenddessen anklickt",
+      "owner": "rahmen",
+      "rule": "Kein sichtbarer Unterschied ohne Entscheidung (A6)",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN23-2",
+      "package": "oberflaechen-architektur-23",
+      "severity": "P1",
+      "title": "Wer nach der Antwort weiterschreibt, dessen Tab bleibt ohne Meldung offen",
+      "owner": "rahmen",
+      "rule": "Kein sichtbarer Unterschied ohne Entscheidung (A6)",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN23-3",
+      "package": "oberflaechen-architektur-23",
+      "severity": "P2",
+      "title": "Weiterzeichnen im Whiteboard hält das Schließen eines anderen Tabs auf",
+      "owner": "rahmen",
+      "rule": "Vorn darf man weiterarbeiten",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN23-4",
+      "package": "oberflaechen-architektur-23",
+      "severity": "P2",
+      "title": "Sechs Schutzregeln beim Verlassen ohne Test",
+      "owner": "rahmen",
+      "rule": "Eine Schutzregel braucht einen Test",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN23-5",
+      "package": "oberflaechen-architektur-23",
+      "severity": "P2",
+      "title": "Zwei Anleitungen passen nicht zum Code",
+      "owner": "rahmen",
+      "rule": "Dokumente passen zum Code",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN23-6",
+      "package": "oberflaechen-architektur-23",
+      "severity": "P2",
+      "title": "Zwei Grenzen der neuen Regeln fehlen in den Folgetickets",
+      "owner": "rahmen",
+      "rule": "Was ein Ticket weitergibt, steht im Zielticket",
+      "state": "offen"
+    },
+    {
       "id": "BOARD67-14",
       "package": "befunde-board67-5",
       "severity": "P2",
@@ -1448,6 +1509,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (d6093ea87) hält nur noch wegen FACTORY-75 (doppelte Ticketnummer, ein Wort in ownedIn); danach nur dies und 76 nachprüfen. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 771478d1e hält nur noch wegen RAHMEN22-2 (Nutzer entscheidet, fokus-beim-laden)."
+    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (d6093ea87) hält nur noch wegen FACTORY-75 (doppelte Ticketnummer, ein Wort in ownedIn); danach nur dies und 76 nachprüfen. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 771478d1e hält nur noch wegen RAHMEN22-2 (Nutzer entscheidet, fokus-beim-laden). Ticket 23 d338617e6 hält wegen RAHMEN23-1 und 2 (2 entscheidet der Nutzer)."
   ]
 }
