@@ -1,6 +1,6 @@
 import type { sessionsStart, sessionsEnd, sessionsRename } from '../../../shared/agent-api/operations/manage-sessions'
 import { createHash } from 'node:crypto'
-import { holderKey, holderOf, isOwner } from '../../../shared/agent-api/caller'
+import { hasHolder, holderKey, holderOf, isOwner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
 import { callerScope, type OperationHandler } from '../gate'
@@ -34,7 +34,7 @@ export function sessionCommands(parts?: SessionReaders) {
       if (input.source && !(await find(root, input.source))) return missing
       if (signal.aborted) return unavailable
       if (!input.request) return parts.commands.start(root, input, signal)
-      const by = caller.kind === 'owner' ? 'owner' : holderKey(holderOf(caller))
+      const by = hasHolder(caller) ? holderKey(holderOf(caller)) : 'interactive'
       const request = createHash('sha256')
         .update(JSON.stringify([root, by, input.request]))
         .digest('hex')
