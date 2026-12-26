@@ -271,15 +271,16 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     },
     // Welche Fassung gilt und was in der Datei steht, weiß der Dienst; hier entsteht nur die Adresse für diese Seite.
     ticketImage: async ({ ticket, src }, sender) => {
-      const use = windowServices(parts, sender)
+      const shown = windowServices(parts)(sender)
+      if ('reason' in shown) return { kind: 'refused' as const }
       const owner = parts.images.forPage(sender)
-      const found = await use('images', (images) => images.find(ticket, src))
+      const found = await shown.use('images', (images) => images.find(ticket, src))
       if ('reason' in found) return { kind: 'refused' as const }
       if (found.kind !== 'image') return found
       const url = owner.issue({
         root: found.folder,
         async read() {
-          const image = await use('images', (images) => images.read(ticket, src))
+          const image = await shown.use('images', (images) => images.read(ticket, src))
           return 'data' in image && image.folder === found.folder ? image : undefined
         }
       })

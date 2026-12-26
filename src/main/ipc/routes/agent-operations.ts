@@ -11,6 +11,7 @@
 import * as v from 'valibot'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
+import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
 import { operationStreams } from '../../../shared/contract/operation-streams'
@@ -42,26 +43,6 @@ function windowCaller(
 ): Owner | typeof noEnvironment {
   const environment = registry.environmentOf(sender)?.path
   return environment ? { kind: 'owner', environment } : noEnvironment
-}
-
-/** Ruft `run` mit einem Dienst der Umgebung, die das Fenster beim Fragen zeigte. */
-type ServiceUse = <Name extends keyof KernelServices, Result>(
-  name: Name,
-  run: (service: KernelServices[Name]) => Promise<Result>
-) => Promise<Result | NoService>
-
-/**
- * Die Dienste der Umgebung für ein Fenster, dessen Eintrag des Vertrags noch keine Operation ruft (workflow-board/74).
- * Es fragt dort als Nutzer, wie am Tor; der Aufrufer selbst geht nicht hinaus.
- */
-export function windowServices(
-  parts: Pick<AgentOperationParts, 'registry'> & { services: EnvironmentServices },
-  sender: WindowConnection
-): ServiceUse {
-  const caller = windowCaller(parts, sender)
-  if ('reason' in caller) return async () => ({ reason: 'environment-not-open' })
-  const target = { caller, environment: caller.environment }
-  return (name, run) => parts.services.use(name, target, run)
 }
 
 /** Bricht ab, sobald das Fenster schließt, neu lädt oder abstürzt; `dispose` meldet vorher ab. */
@@ -104,6 +85,34 @@ export function windowGlance(parts: Pick<AgentOperationParts, 'gate' | 'registry
     if ('reason' in answer) return { reason: answer.reason }
     const [image] = answer.images ?? []
     return image ? { value: `data:${image.mimeType};base64,${image.data}` } : { reason: 'capture-failed' }
+  }
+}
+
+export interface WindowServiceParts {
+  services: Pick<EnvironmentServices, 'use'>
+  registry: Pick<WindowRegistry, 'environmentOf'>
+}
+
+/** Die Dienste der Umgebung, die ein Fenster gerade zeigte, für den Nutzer an ihm. */
+export interface EnvironmentOfWindow {
+  readonly environment: AbsolutePath
+  use<Name extends keyof KernelServices, Result>(
+    name: Name,
+    run: (service: KernelServices[Name]) => Promise<Result>
+  ): Promise<Result | NoService>
+}
+
+/**
+ * Die Dienste je Umgebung für eine Fensterroute, die noch keine Operation ruft (agenten-zugriff/54). Heraus kommt nur der
+ * Dienst, nie der Aufrufer. Die Antwort bleibt bei ihrer Umgebung: So gibt eine Route dort auch dann noch etwas frei,
+ * wenn das Fenster schon fort ist oder einen anderen Ordner zeigt.
+ */
+export function windowServices({ services, registry }: WindowServiceParts) {
+  return (sender: WindowConnection): EnvironmentOfWindow | typeof noEnvironment => {
+    const caller = windowCaller({ registry }, sender)
+    if ('reason' in caller) return caller
+    const { environment } = caller
+    return { environment, use: (name, run) => services.use(name, { caller, environment }, run) }
   }
 }
 
