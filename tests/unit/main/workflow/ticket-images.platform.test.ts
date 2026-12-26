@@ -6,7 +6,8 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, truncate, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { guardedDoor, watchedDoor } from '@src/main/adapters/node-files/door'
+import { environmentFiles, filesThrough } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createSerially, type BoardState } from '@src/main/workflow/board'
 import { createWorkflowReader } from '@src/main/workflow/read'
@@ -147,36 +148,89 @@ describe('Ein Weg hinaus (workflow-board/74)', () => {
     expect(await service().read(TICKET, 'assets/innen/entwurf.png')).toMatchObject({ kind: 'image' })
   })
 
-  it('auch für den Besitzer: Wer zwischen Prüfung und Lesen den Ordner tauscht, bekommt kein Bild unter', async () => {
-    const outside = await outsideFolder()
-    const assets = join(environment, ASSETS)
-    await cp(join(outside, 'geheim.png'), join(outside, '01-anzeige-1.png'))
-    let turns = 0
-    for (let turn = 1; ; turn++) {
-      let asked = 0
-      let swapped = false
-      // Der Tausch kommt unmittelbar nach der Frage Nummer `turn` der Tür, also vor dem Zugriff.
-      const files: EnvironmentFiles = {
+  /** Die Tür, die der Ordner der Umgebung auf diesem System nimmt, und die von macOS und Windows. */
+  const doors = [
+    ['Tür dieses Systems', guardedDoor],
+    ['verglichen', watchedDoor]
+  ] as const
+
+  describe.each(doors)(
+    'auch für den Besitzer, %s: Wer beim Lesen den Ordner tauscht, bekommt kein Bild unter',
+    (_, door) => {
+      /** Tauscht `assets` gegen einen Verweis nach draußen, wo ein gleichnamiges Bild liegt. */
+      async function swapper() {
+        const outside = await outsideFolder()
+        const assets = join(environment, ASSETS)
+        const image = await readFile(join(FIXTURE, 'worktree/ausleihe/issues/assets/01-anzeige-1.png'))
+        await writeFile(join(outside, '01-anzeige-1.png'), image)
+        return {
+          async swap() {
+            await rename(assets, `${assets}-beiseite`)
+            await symlink(outside, assets, folderLink)
+          },
+          async back() {
+            await rm(assets)
+            await rename(`${assets}-beiseite`, assets)
+          }
+        }
+      }
+      /** Der Port, dessen Tür `before` unmittelbar vor dem Zugriff und `after` nach jeder Antwort der Regel aufruft. */
+      const filesWith = (hooks: { before?: () => Promise<void>; after?: () => Promise<void> }): EnvironmentFiles => ({
         ...environmentFiles,
-        guarded: (closed) =>
-          environmentFiles.guarded!(async (...given) => {
-            const answer = await closed(...given)
-            if (++asked === turn) {
-              await rename(assets, `${assets}-beiseite`)
-              await symlink(outside, assets, folderLink)
-              swapped = true
-            }
+        guarded: (closed) => {
+          const inner = door(async (...asked) => {
+            const answer = await closed(...asked)
+            await hooks.after?.()
             return answer
           })
-      }
-      const read = await service(files).read(TICKET, IMAGE)
-      // Festgehalten liest die Tür die geprüfte Datei zu Ende, sonst weist sie ab.
-      if ('data' in read) expect(Buffer.from(read.data)).toEqual(await original('hauptordner'))
-      if (!swapped) break
-      turns++
-      await rm(assets)
-      await rename(`${assets}-beiseite`, assets)
+          return filesThrough({
+            ...inner,
+            async read(target, step) {
+              await hooks.before?.()
+              return inner.read(target, step)
+            }
+          })
+        }
+      })
+
+      it('zwischen dem Auflösen des Pfads und dem Öffnen: abgewiesen', async () => {
+        const { swap } = await swapper()
+        let swaps = 0
+        const files = filesWith({ before: async () => void (swaps++ === 0 && (await swap())) })
+        expect(await service(files).read(TICKET, IMAGE)).toEqual(refused)
+        expect(swaps).toBe(1)
+      })
+
+      it('nach jeder Antwort der Regel: das geprüfte Bild oder keines', async () => {
+        const { swap, back } = await swapper()
+        let turns = 0
+        for (let turn = 1; ; turn++) {
+          let asked = 0
+          let result: 'getauscht' | 'verhindert' | undefined
+          const files = filesWith({
+            async after() {
+              if (++asked !== turn) return
+              // Die verglichene Tür fragt bei offener Datei: Unter Windows lässt sich ihr Ordner dann nicht umbenennen.
+              result = await swap().then(
+                () => 'getauscht' as const,
+                (error: NodeJS.ErrnoException) => {
+                  if (process.platform !== 'win32' || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code ?? ''))
+                    throw error
+                  return 'verhindert' as const
+                }
+              )
+            }
+          })
+          const read = await service(files).read(TICKET, IMAGE)
+          // Festgehalten liest die Tür die geprüfte Datei zu Ende, sonst weist sie ab.
+          if ('data' in read) expect(Buffer.from(read.data)).toEqual(await original('hauptordner'))
+          if (result === 'verhindert') expect(read).toHaveProperty('data')
+          if (!result) break
+          turns++
+          if (result === 'getauscht') await back()
+        }
+        expect(turns).toBeGreaterThan(0)
+      })
     }
-    expect(turns).toBeGreaterThan(0)
-  })
+  )
 })

@@ -7,7 +7,7 @@ entschieden: "2026-12-26"
 
 # Bringen wir den fertigen Zwischenstand jetzt nach main?
 
-**Empfehlung:** Option A, in zwei Schritten mergen. **Fällig:** jetzt, weil jeder Tag den Abstand vergrößert und 26 von 27 offenen Pull Requests daran hängen.
+**Entschieden:** Option C, der ganze Umbau in #369. **Empfohlen war:** Option A, in zwei Schritten mergen. **Fällig:** jetzt, weil jeder Tag den Abstand vergrößert und 26 von 27 offenen Pull Requests daran hängen.
 
 ## Lage
 
@@ -39,8 +39,11 @@ entschieden: "2026-12-26"
 
 ## Entscheidung
 
-**Option A**, am 26.12.2026 von Luis85 („alles passt“ zur Empfehlung).
+**Option C**, am 26.12.2026 von Luis85: „Wir führen den kompletten umbau auf die zielarchitektur in diesem pr durch, alles danach baut darauf auf“. Sie ersetzt Option A, die am selben Tag zuerst galt („alles passt“ zur Empfehlung).
 
-- #369 wird vorbereitet: Konflikt lösen, vollständige CI, Liste zum Abnehmen. Danach folgt #357.
-- Den Merge gibt der Nutzer jeweils selbst frei.
+- #369 nimmt alle sechs Meilensteine auf und kommt erst danach nach `main`, nicht in Zwischenschritten.
+- #357, #372 und alles Weitere bauen auf #369 auf und warten mit dem Merge so lange.
+- Den Merge gibt der Nutzer selbst frei.
 - „Von unterwegs weiterarbeiten“ steht seitdem in der Roadmap unter „Jetzt“, „Agenten und Mensch arbeiten über Minimap zusammen“ unter „Danach“.
+
+Gegen den wachsenden Abstand, als Vorschlag des Produktmanagements: `main` regelmäßig in #369 holen, nach jedem Meilenstein die vollständige CI starten und den Stand in die aufbauenden Branches weitergeben.
