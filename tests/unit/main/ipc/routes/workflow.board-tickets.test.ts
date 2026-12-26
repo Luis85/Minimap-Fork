@@ -18,9 +18,12 @@ import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createBoard, createBoardTickets } from '@src/main/workflow'
+import { boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { routeHarness } from '@tests/support/route-harness'
+import { windowOperations } from '@tests/support/window-operations'
 
 const TICKET = '.scratch/karten/issues/01-eins.md'
 const TEXT =
@@ -53,7 +56,7 @@ interface SetupOptions {
   platform?: PathPlatform
 }
 
-/** Route und Dienst über einem Board; `refreshed` nennt die Ordner der Fenster, die neu lesen sollten. */
+/** Route und Dienst über einem Board; `refreshed` nennt die Umgebungen, deren Zuhörer neu lesen sollten. */
 function setup({
   files = environmentFiles,
   windows = [],
@@ -63,16 +66,10 @@ function setup({
   const board = createBoard({
     files,
     watcher: fakeFileWatcher(),
-    scopeOf: () => {
-      throw new Error('Der Dienst fragt nach keinem Fensterbereich.')
-    },
     log: { error: vi.fn() }
   })
-  vi.spyOn(board.watch, 'refreshWorkflow').mockImplementation((page) => void refreshed.push(page.id))
-  const pages = windows.map((path) => ({
-    environment: { path, name: '' },
-    page: { kind: 'window', id: path } as unknown as Page
-  }))
+  vi.spyOn(board.watch, 'refresh').mockImplementation((environment) => void refreshed.push(environment))
+  const pages = windows.map((path, at) => ({ environment: { path, name: '' }, page: fakePage(at + 1) as Page }))
   const parts = {
     ...workflowStores(),
     files,
@@ -83,7 +80,8 @@ function setup({
       environmentPages: () => pages
     }
   } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const operations = windowOperations(servicesOf(boardServicesOver(parts as never)), parts.registry)
+  const route = routeHarness<Page>((router) => routeWorkflow(router, { ...parts, operations }))
   const windowOf = (path: AbsolutePath) => pages.find(({ environment }) => environment.path === path)!.page
   const api = extensionApiParts({
     ...parts,
@@ -120,7 +118,8 @@ describe('dieselbe Eingabe über Fenster und Dienst', () => {
     expect(await service.update(b, entryPath(TICKET), hash, change)).toEqual(byWindow)
     expect((await api.tickets.read(c)).map((ticket) => ticket.hash)).toEqual([hash])
     expect(await api.tickets.write(c, entryPath(TICKET), hash, change)).toEqual(byWindow)
-    expect(refreshed).toEqual([a, c])
+    // Auch `b`, das kein Fenster zeigt: Die Wächter gehören der Umgebung (workflow-board/71).
+    expect(refreshed).toEqual([a, b, c])
     const written = await readFile(join(a, TICKET))
     expect((await readFile(join(c, TICKET))).equals(written)).toBe(true)
     expect((await readFile(join(b, TICKET))).equals(written)).toBe(true)
@@ -191,15 +190,15 @@ describe('derselbe Ordner, anders geschrieben', () => {
 })
 
 describe('Fenster der Umgebung', () => {
-  it('frischt nach jedem Schreiben alle offenen auf, keine anderen, und braucht selbst keines', async () => {
+  it('sagt nach jedem Schreiben der Umgebung Bescheid, einmal für alle Fenster, und braucht selbst keines', async () => {
     const [a, b, c] = [await project('a'), await project('b'), await project('c')]
     const { service, refreshed } = setup({ windows: [a, b, a] })
     await service.create(a, input)
-    expect(refreshed).toEqual([a, a])
+    expect(refreshed).toEqual([a])
     await service.update(a, entryPath(TICKET), 'alt', { kind: 'archive' })
-    expect(refreshed).toEqual([a, a, a, a])
+    expect(refreshed).toEqual([a, a])
     expect(await service.create(c, input)).toMatchObject({ kind: 'created' })
-    expect(refreshed).toHaveLength(4)
+    expect(refreshed).toEqual([a, a, c])
   })
 
   const WINDOWS = absolutePath('C:\\Projekte\\App')

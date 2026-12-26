@@ -31,6 +31,8 @@ it('ecs ohne laufende App: der Grund des Tors auf stdout, Exitcode 5, kein Fenst
     return true
   }
   vi.spyOn(process.stdout, 'write').mockImplementation(write)
+  // Vorab geladen: Der ganze Katalog braucht unter Vitest Sekunden, und hier zählt nur, was der Einstieg tut.
+  await import('@src/main/app/minimap-cli')
   await import('@src/main/index')
   await vi.waitFor(() => expect(exit).toHaveBeenCalled())
   expect(exit).toHaveBeenCalledWith(5)

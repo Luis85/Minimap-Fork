@@ -46,7 +46,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
   const { providers, preferences, policy, ownership, agentProvider, accounts, claudeCalls, unattendedAccount } = core
   const { terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events } = core
   const { userExtensions, startReport, tray, contributions, guests, capabilities } = core
-  const { registry, images, opener, services } = window
+  const { registry, images, opener, services, connectWorkflowRuns } = window
   const { git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady } = work
   return {
     ...{ platform, files, watcher, gitFiles },
@@ -54,7 +54,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
     ...{ providers, preferences, policy, ownership, accounts, claudeCalls, unattendedAccount, agentProvider },
     ...{ terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events },
     ...{ userExtensions, startReport, tray, contributions, guests, capabilities },
-    ...{ registry, images, opener, services },
+    ...{ registry, images, opener, services, connectWorkflowRuns },
     ...{ git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady }
   }
 }
@@ -101,6 +101,16 @@ export function routeRequests(built: Built): void {
   const { files, nativeSessions, registry, board, git, events, agentProvider, policy, capabilities } = direct
   const { reviewProfile, boardConfig } = core
   const reviewer = direct.unattendedAccount.of
+  const explorer = explorerParts({
+    files,
+    watcher: direct.watcher,
+    scopeOf: core.scopeOf,
+    log,
+    images: direct.images,
+    previewTickets: core.previewTickets,
+    textSearch: parts.textSearch
+  })
+  window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
     preview: built.preview,
@@ -119,6 +129,9 @@ export function routeRequests(built: Built): void {
     agentGate: window.agentApi.gate.forWindow,
     clientTokens: window.agentApi.clientTokens,
     connectProposals: window.agentApi.connectProposals,
+    connectExtensions: window.connectExtensions,
+    connectReview: window.connectReview,
+    connectAssistant: window.connectAssistant,
     agentDoor: window.agentApi.agentDoor,
     minimapAgents: minimapAgentsOf(built),
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
@@ -142,16 +155,8 @@ export function routeRequests(built: Built): void {
     worktrees: git.worktrees,
     ...hosted.routes,
     // Dateien, Vorschau, Suche und Checkout je Fenster.
-    ...explorerParts({
-      files,
-      watcher: direct.watcher,
-      scopeOf: core.scopeOf,
-      log,
-      images: direct.images,
-      previewTickets: core.previewTickets,
-      textSearch: parts.textSearch
-    }),
-    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und mit jedem Stand, den es einem Fenster zeigt.
+    ...explorer,
+    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und einen Wechsel meldet die Umgebung, auch ohne Fenster.
     releases: own(
       createReleases({
         files,
@@ -159,7 +164,7 @@ export function routeRequests(built: Built): void {
         scopeOf: core.scopeOf,
         log,
         rootOf: async (environment) => (await workflowConfigOf({ boardConfig, files }, environment)).root,
-        onBoard: board.watch.onSnapshot
+        onRoot: board.watch.onRoot
       })
     ),
     assistantProvider: agentProvider.turns

@@ -9,7 +9,7 @@
  * Vertrauen (`src/main/ipc/plugins/user-extensions.ts`).
  */
 import * as v from 'valibot'
-import type { AgentCall } from '../../../shared/agent-api/define-operation'
+import type { AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
@@ -36,14 +36,18 @@ export interface AgentOperationParts {
 const noEnvironment = { reason: 'no-environment' } as const
 const failed = { reason: 'operation-failed' } as const
 
-/** Der Aufrufer hinter einem Fenster; die Startseite hat keine Umgebung. */
-function windowCaller(
-  { registry }: Pick<AgentOperationParts, 'registry'>,
-  sender: WindowConnection
-): Owner | typeof noEnvironment {
+/**
+ * Der Aufrufer hinter einem Fenster. Auf der Startseite hat er keine Umgebung und erreicht nur Operationen für das ganze
+ * Profil (agenten-zugriff/48, E217).
+ */
+function windowCaller({ registry }: Pick<AgentOperationParts, 'registry'>, sender: WindowConnection): Owner {
   const environment = registry.environmentOf(sender)?.path
-  return environment ? { kind: 'owner', environment } : noEnvironment
+  return { kind: 'owner', ...(environment && { environment }) }
 }
+
+/** Der Grund des Tors in den Worten des Fensters: Auf der Startseite fehlt die Umgebung, sie ist nicht bloß zu. */
+const inWindowWords = <Reason extends string>({ environment }: Owner, reason: Reason) =>
+  environment === undefined && reason === 'environment-not-open' ? noEnvironment.reason : reason
 
 /** Bricht ab, sobald das Fenster schließt, neu lädt oder abstürzt; `dispose` meldet vorher ab. */
 function whileOpen(scope: ConnectionScope): { signal: AbortSignal } & Disposable {
@@ -53,21 +57,59 @@ function whileOpen(scope: ConnectionScope): { signal: AbortSignal } & Disposable
   return { signal: gone.signal, dispose: () => scope.disown(ending) }
 }
 
+/** Fragt eine Operation als `owner` am Tor, bis das Fenster fort ist; ein Grund kommt in den Worten des Fensters. */
+export async function askAsWindow(
+  parts: AgentOperationParts,
+  operation: string,
+  input: unknown,
+  sender: WindowConnection
+) {
+  const caller = windowCaller(parts, sender)
+  const open = whileOpen(parts.scopeOf(sender))
+  try {
+    const answer = await parts.gate.answer({ operation, caller, input, signal: open.signal })
+    return 'reason' in answer ? { ...answer, reason: inWindowWords(caller, answer.reason) } : answer
+  } finally {
+    open.dispose()
+  }
+}
+
+/** Der Stand eines Stroms als `owner` am Tor, oder der Grund; danach ist er abbestellt. */
+export async function snapshotAsWindow(
+  parts: AgentOperationParts,
+  operation: string,
+  input: unknown,
+  sender: WindowConnection
+): Promise<{ snapshot: unknown } | { reason: string }> {
+  const caller = windowCaller(parts, sender)
+  const open = whileOpen(parts.scopeOf(sender))
+  try {
+    const elements = await parts.gate.subscribe({ operation, caller, input, signal: open.signal })
+    if ('reason' in elements) return { reason: inWindowWords(caller, elements.reason) }
+    for await (const element of elements) {
+      if ('snapshot' in element) return element
+      return 'reason' in element ? element : failed
+    }
+    return failed
+  } finally {
+    open.dispose()
+  }
+}
+
 /** Die Route eines Eintrags aus `operationRequest`: ruft seine Operation als `owner` am Tor. */
 export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry: OperationRequestEntry<Op>) {
   return async (input: v.InferOutput<Op['input']>, sender: WindowConnection): Promise<OperationAnswer<Op>> => {
-    const caller = windowCaller(parts, sender)
-    if ('reason' in caller) return caller
-    const open = whileOpen(parts.scopeOf(sender))
-    try {
-      const answer = await parts.gate.answer({ operation: entry.operation, caller, input, signal: open.signal })
-      const read = v.safeParse(entry.output, answer)
-      return read.success ? read.output : failed
-    } finally {
-      open.dispose()
-    }
+    const read = v.safeParse(entry.output, await askAsWindow(parts, entry.operation, input, sender))
+    return read.success ? read.output : failed
   }
 }
+
+/**
+ * Der Grund einer Operation, wenn er zu den Gründen eines Eintrags mit eigener Antwortform gehört
+ * (`client-tokens.*`, `agent-access.*`, agenten-zugriff/44); sonst `undefined`, etwa für `operation-failed`.
+ */
+export const reasonFrom = <Reason extends string>(reasons: readonly Reason[], reason: string): Reason | undefined =>
+  reasons.find((one) => one === reason)
 
 /** Der Blick eines Fensters auf sich selbst als `data:`-URL, oder warum es keinen gibt. */
 export type WindowGlance = (page: WindowConnection) => Promise<{ value: string } | { reason: string }>
@@ -80,11 +122,50 @@ export type WindowGlance = (page: WindowConnection) => Promise<{ value: string }
 export function windowGlance(parts: Pick<AgentOperationParts, 'gate' | 'registry'>): WindowGlance {
   return async (page) => {
     const caller = windowCaller(parts, page)
-    if ('reason' in caller) return caller
     const answer = await parts.gate.answer({ operation: viewCapture.id, caller, input: { window: page.id } })
-    if ('reason' in answer) return { reason: answer.reason }
+    if ('reason' in answer) return { reason: inWindowWords(caller, answer.reason) }
     const [image] = answer.images ?? []
     return image ? { value: `data:${image.mimeType};base64,${image.data}` } : { reason: 'capture-failed' }
+  }
+}
+
+/** Ein Bild einer Operation für das Fenster: ihr Wert und die Bytes, oder ihr Grund. */
+type WindowImage<Op extends AgentCall> =
+  | { value: v.InferOutput<Op['output']>; mimeType: string; data: Uint8Array }
+  | { reason: string }
+
+/** Wie `askGate` für eine Operation mit Bild (workflow-board/71), auch für eines, das für einen Agenten zu groß wäre. */
+export function windowImage<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
+  return async (input: v.InferInput<Op['input']>, sender: WindowConnection): Promise<WindowImage<Op>> => {
+    const answer = await askAsWindow(parts, operation.id, input, sender)
+    if ('reason' in answer) return { reason: answer.reason }
+    const value = v.safeParse(operation.output, answer.value)
+    const [image] = answer.images ?? []
+    if (!value.success || !image) return failed
+    return { value: value.output, mimeType: image.mimeType, data: Buffer.from(image.data, 'base64') }
+  }
+}
+
+/**
+ * Der Stand eines Stroms, einmal gelesen und gleich wieder abbestellt, für eine Route, die nach ihrem Schreiben zeigt,
+ * was jetzt gilt (workflow-board/72); `undefined`, wenn es keinen gibt.
+ */
+export function windowSnapshot<Op extends AgentStream>(parts: AgentOperationParts, operation: Op) {
+  return async (
+    input: v.InferInput<Op['input']>,
+    sender: WindowConnection
+  ): Promise<v.InferOutput<Op['snapshot']> | undefined> => {
+    const open = whileOpen(parts.scopeOf(sender))
+    try {
+      const caller = windowCaller(parts, sender)
+      const elements = await parts.gate.subscribe({ operation: operation.id, caller, input, signal: open.signal })
+      if ('reason' in elements) return undefined
+      for await (const element of elements)
+        return 'snapshot' in element ? (element.snapshot as v.InferOutput<Op['snapshot']>) : undefined
+      return undefined
+    } finally {
+      open.dispose()
+    }
   }
 }
 
@@ -110,8 +191,8 @@ export interface EnvironmentOfWindow {
 export function windowServices({ services, registry }: WindowServiceParts) {
   return (sender: WindowConnection): EnvironmentOfWindow | typeof noEnvironment => {
     const caller = windowCaller({ registry }, sender)
-    if ('reason' in caller) return caller
     const { environment } = caller
+    if (environment === undefined) return noEnvironment
     return { environment, use: (name, run) => services.use(name, { caller, environment }, run) }
   }
 }
@@ -199,7 +280,6 @@ export function routeOperationStreams(router: AppRouter, parts: AgentOperationPa
   const area = router.area(operationStreams, {
     async subscribe({ subscription, operation, input }, sender) {
       const caller = windowCaller(parts, sender)
-      if ('reason' in caller) return caller
       const scope = parts.scopeOf(sender)
       const stream = windows.of(scope, () => new WindowStreams()).start(subscription)
       if ('reason' in stream) return stream
@@ -208,7 +288,7 @@ export function routeOperationStreams(router: AppRouter, parts: AgentOperationPa
       const elements = await parts.gate.subscribe({ operation, caller, input, signal: stream.signal })
       if ('reason' in elements) {
         stream.release()
-        return { reason: elements.reason }
+        return { reason: inWindowWords(caller, elements.reason) }
       }
       void passOn(elements, stream, (element) => {
         if (scope.alive) publish(sender, operationStreams.element, { subscription, element })

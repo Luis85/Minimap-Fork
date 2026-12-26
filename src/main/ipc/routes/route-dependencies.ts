@@ -1,3 +1,4 @@
+import type { AssistantRuntime } from '../../workflows'
 import type { InventoryRoutes } from '../../page/runtime-inventory'
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`), aus `all.ts` gezogen, damit beide unter der Grenze der
@@ -53,14 +54,13 @@ import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
 import type { EventJournal } from '../../ports/event-journal'
-import type { Board } from '../../workflow'
+import type { Board, EnvironmentRuns, ReviewSources, RunActors } from '../../workflow'
 import type { routeSandbox } from './sandbox'
 import type { AppWindowShell } from './app'
 import type { PluginPorts } from '../plugins'
 import type { NewSessionRouteDependencies } from './new-session'
 import type { SessionsDependencies } from './sessions'
 import type { WorkflowParts } from './workflow'
-import type { RunActors } from './workflow-runs'
 import type { HostRoutes } from './user-extensions'
 import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
@@ -159,6 +159,8 @@ export interface RouteDependencies
   images: ImageResources
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: EnvironmentServices
+  /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
+  connectWorkflowRuns(runs: Pick<EnvironmentRuns, 'create' | 'jobs'>): void
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches
@@ -240,6 +242,12 @@ export interface RouteDependencies
   sessionServerFiles?: SessionServerFiles | undefined
   /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
   agentGate: AgentOperationParts['gate']
+  /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
+  connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
+  /** Gibt den Diensten der Umgebung, was für die Prüfung eines Tickets erst mit den Routen entsteht (workflow-board/79). */
+  connectReview?: ((sources: ReviewSources) => void) | undefined
+  /** Ebenso dem Assistenten der Workflows seinen Anbieter (workflow-board/83). */
+  connectAssistant?: ((runtime: AssistantRuntime) => void) | undefined
   /** Die Läufe mit gültigem Token der Agenten-API (`SessionTokens.runs`). */
   agentRuns?: () => readonly LiveRun[]
 }

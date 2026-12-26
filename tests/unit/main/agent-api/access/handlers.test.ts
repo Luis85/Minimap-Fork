@@ -1,16 +1,23 @@
 /**
  * `access.journal` hinter dem Tor (agenten-zugriff/45): Nur das Fenster bekommt eine Seite, der eigene Agent und der
- * fremde Client mit jeder Stufe `no-access`, auch wenn der Handler ohne das Tor gerufen wird.
+ * fremde Client am Tor mit jeder Stufe `human-only`, und `no-access`, wenn der Handler ohne das Tor gerufen wird.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createAgentApiGate, createGrantJournal } from '@src/main/agent-api'
 import { accessHandlers } from '@src/main/agent-api/access/handlers'
 import type { GrantFact } from '@src/shared/agent-api/grant-journal'
+import {
+  accessGrant,
+  accessPreGrant,
+  clientTokensCreate,
+  clientTokensRevoke
+} from '@src/shared/agent-api/operations/decide-who-has-access'
 import { accessJournal } from '@src/shared/agent-api/operations/see-who-has-access'
 import { absolutePath } from '@src/shared/brands'
 import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
+const OPERATIONS = [accessJournal, accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke] as const
 const V = absolutePath('/v')
 const at = { holder: 'client:codex-1', level: 'see', term: '1h', way: 'window-card' } as const
 
@@ -22,7 +29,7 @@ function setup() {
   for (const fact of facts) grants.give(fact)
   const access = { check: vi.fn(() => ({ ok: true, level: 'control' }) as const), peek: () => ({ ok: true }) as never }
   const handlers = accessHandlers({ grants })
-  const gate = createAgentApiGate({ operations: [accessJournal], handlers, access })
+  const gate = createAgentApiGate({ operations: OPERATIONS, handlers, access })
   const ask = (input: object) => gate.forWindow.answer({ operation: 'access.journal', caller: owner, input })
   return { access, ask, file, gate, handlers }
 }
@@ -57,13 +64,16 @@ describe('access.journal', () => {
   it.each([
     ['ein eigener Agent', ownAgent],
     ['ein fremder Client', codex]
-  ])('%s bekommt no-access, auch mit „Steuern“, ohne Anfrage und auch am Tor vorbei', async (_name, caller) => {
-    const { access, gate, handlers } = setup()
-    expect(await gate.answer({ operation: 'access.journal', caller, input: {} })).toEqual({ reason: 'no-access' })
-    expect(access.check).not.toHaveBeenCalled()
-    const handler = handlers['access.journal']
-    const request = { caller, input: { limit: 1, everyFolder: true } } as never
-    expect(await handler.scope(request)).toEqual({ reason: 'no-access' })
-    expect(await handler.run(request)).toEqual({ reason: 'no-access' })
-  })
+  ])(
+    '%s bekommt human-only, auch mit „Steuern“, ohne Anfrage, und auch am Tor vorbei nichts',
+    async (_name, caller) => {
+      const { access, gate, handlers } = setup()
+      expect(await gate.answer({ operation: 'access.journal', caller, input: {} })).toEqual({ reason: 'human-only' })
+      expect(access.check).not.toHaveBeenCalled()
+      const handler = handlers['access.journal']
+      const request = { caller, input: { limit: 1, everyFolder: true } } as never
+      expect(await handler.scope(request)).toEqual({ reason: 'no-access' })
+      expect(await handler.run(request)).toEqual({ reason: 'no-access' })
+    }
+  )
 })

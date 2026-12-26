@@ -67,6 +67,10 @@ export function bindGit(internals: GitInternals) {
       unattendedAccount: { of: true, stopIn: true },
       prompts: { filled: true }
     } satisfies CoreFields<GitCore>,
+    contributes: {
+      environmentOpened: ({ provided }, root) =>
+        provided.checkouts.followEnvironment(root, { cli: internals.cli, files: internals.files })
+    },
     // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
     // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
     provides: (scope: CoreContext<GitCore, Record<never, never>, typeof gitWithContract>) => {

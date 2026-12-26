@@ -11,7 +11,7 @@ import { readTicketImage } from './images'
 import { copyOfTicket } from './worktree-board'
 
 interface TicketImageParts {
-  board: { readonly state: Pick<BoardState, 'worktreesOf'> }
+  board: { readonly state: Pick<BoardState, 'worktreesOf' | 'worktreesLooked'> }
   files: EnvironmentFiles
 }
 
@@ -28,8 +28,10 @@ export const createTicketImages =
   ({ board, files }: TicketImageParts, environment: AbsolutePath): ((caller: PathCaller) => TicketImages) =>
   (caller) => {
     const seen = seenBy(files, caller)
-    const folderOf = async (ticket: string) =>
-      (await copyOfTicket(board.state, seen, environment, ticket)) ?? environment
+    async function folderOf(ticket: string): Promise<AbsolutePath> {
+      await board.state.worktreesLooked?.(environment)
+      return (await copyOfTicket(board.state, seen, environment, ticket)) ?? environment
+    }
     async function readAt(folder: AbsolutePath, ticket: string, src: string) {
       const image = await readTicketImage(seen, folder, ticket, src, 'whole')
       return image.kind === 'image' ? { kind: image.kind, folder, mimeType: image.mimeType, data: image.data } : image
