@@ -231,6 +231,16 @@ describe('Mindmap', () => {
     expect(page.get('.view h1').text()).toBe('JSON')
   })
 
+  it('nennt am Knoten den Pull Request, im Lauf mit dem Stand', async () => {
+    talk({ pull: computer.addPull({ id: 'p', number: 44 }) })
+    computer.add(
+      chat('b', 2, { title: 'JSON', status: 'running', pull: computer.pulls.rows[0]!, origins: [{ session: 'a' }] })
+    )
+    const page = await pairedPage()
+    await page.get('.rows .map').trigger('click')
+    expect(nodes(page).map((node) => node.get('.state').text())).toEqual(['#44', 'läuft#44'])
+  })
+
   it('zweigt mit einem Gedanken ab dem Chat ab, bei dem sie steht', async () => {
     const page = await map()
     computer.starts.push({ row: begun('neu', 'Nur Admins') })

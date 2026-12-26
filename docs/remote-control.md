@@ -69,13 +69,17 @@ Unter **Übersicht** stehen die Sessions des Pull Requests: die mit ihm verknüp
 - Gelingt nur die Verknüpfung nicht, läuft die Session weiter, und das Handy sagt es. Solange sie im Worktree arbeitet, steht sie trotzdem beim Pull Request.
 - Hat der Autopilot den Pull Request, beginnt hier keine Session, außer der Antwort auf seine Frage. Dafür fragt der Rechner vor jedem Start GitHub; antwortet GitHub nicht, beginnt auch nichts. Ist `gh` am Rechner nicht angemeldet, entfällt die Frage. Eine schon bestehende Session des Pull Requests nimmt vom Handy solange keine Nachricht an.
 
-## Der Hauptchat
+## Chats und Zweige
 
-Unten wechselst du zwischen **Chat**, **Sessions**, **Backlog** und **Einstellungen**; beim Tippen weicht die Leiste der Tastatur. Die Seite öffnet mit **Chat**: ein dauerhaftes Gespräch je Projekt, im Arbeitsordner. Die erste Nachricht beginnt es; endet es, geht es mit der nächsten weiter. Archivierst du es am Rechner, beginnt ein neues. Bei mehreren offenen Projekten wechselst du oben am Namen des Projekts; dort steht auch, in welchem der Hauptchat auf dich wartet. Am Rechner steht es als **Chat** fest über den Sessions.
+Unten wechselst du zwischen **Chats**, **Backlog** und **Einstellungen**; beim Tippen weicht die Leiste der Tastatur. Die Seite öffnet mit den Chats: allen Sessions, nach Status gruppiert, darunter das Eingabefeld. Die erste Nachricht beginnt einen neuen Chat im Arbeitsordner. Endet ein Chat, geht er mit der nächsten Nachricht weiter.
 
-**Abzweigen** beginnt daraus eine Session oder Idee und gibt auf Wunsch die letzte Nachricht und Antwort mit. Der Hauptchat läuft weiter. Die Zahl in seinem Kopf öffnet die Liste der Abzweigungen, die noch laufen; von dort führt **aus Chat** zurück.
+**Abzweigen** beginnt aus einem Chat einen neuen, der das Gespräch bis dahin kennt; der Chat selbst bleibt, wie er ist. Das geht mit dem Knopf neben **Senden**, auch während der Agent arbeitet, und an jeder fertigen Antwort: Dann zweigt die nächste Nachricht dort ab, und das Kreuz über dem Eingabefeld führt zurück ans Ende. Ein Zweig arbeitet im selben Arbeitsordner und beginnt mit den Vorgaben des Geräts. **Alles erlauben** erbt er nicht.
 
-Oben rechts steht in jedem nativen Chat, wie viel vom Kontext belegt ist. Antippen nennt die Zahlen; im Hauptchat steht dort **Chat leeren**: Er beginnt neu, und das bisherige Gespräch bleibt als gewöhnliche Session am Rechner. Das braucht das Recht **Sessions starten** und geht nicht, solange der Agent arbeitet. Am Rechner steht **Chat leeren** im Kopf des Chats.
+Ein Gespräch mit seinen Zweigen ist in der Liste eine Zeile und öffnet den Chat, der dich am ehesten braucht. Im Verlauf stehen die Zweige an der Stelle, an der sie begannen; im Zweig führt **aus „…“** zurück.
+
+Die **Mindmap** zeigt alle Chats eines Gesprächs mit Titel, dem Anfang der letzten Antwort oder der offenen Frage und ihrem Stand. Du öffnest sie mit dem Knopf neben der Zeile oder im Kopf des Chats. Ihr Eingabefeld zweigt ab dem Chat ab, bei dem sie steht. **Zusammenführen** macht aus den angetippten Chats ein Konzept: eine Idee im eigenen Worktree, die in einen Draft-PR mündet. Ohne Zweige heißt der Knopf **Konzept**.
+
+Oben rechts steht in jedem nativen Chat, wie viel vom Kontext belegt ist. Antippen nennt die Zahlen und bietet **Archivieren** an; Zweige gehen mit. Das braucht das Recht **Freigaben und Terminaleingaben** und geht nicht, solange in einem der Chats jemand arbeitet. Am Rechner nennt der Kopf eines Chats seinen Ursprung und seine Zweige.
 
 Unter **Einstellungen → Neue Chats** stehen Modell, Aufwand, Berechtigungen und Arbeitsordner, mit denen neue Chats auf diesem Gerät beginnen. Die Vorgaben bleiben im Browser des Geräts; ein laufender Chat behält seine Einstellungen.
 
@@ -83,11 +87,11 @@ Arbeitet im Arbeitsordner schon jemand, steht bei der Auswahl **geteilt**. Die n
 
 ## Von der Idee zum Pull Request
 
-Tippe im Chat, bei den Sessions oder im Backlog oben rechts auf das Plus (**Neue Idee**) und beschreibe, was entstehen soll. Der Arbeitsordner **Idee mit Draft-PR** ist vorgewählt; beim **Abzweigen** und in jeder neuen Session lässt er sich ebenso wählen. Minimap legt vom Hauptbranch einen eigenen Worktree an und startet dort einen Chat. Der Agent hat den Auftrag, dort Plan und Tickets unter `.scratch/` zu schreiben. Dateien dieses Worktrees ändert er ohne Rückfrage, außer den Einstellungen von Git und Agenten; Befehle fragen weiter. Er klärt eine Frage nach der anderen, mit Antworten zum Antippen, eigenem Text oder beidem. **Entwurf** zeigt Ergebnis, Entscheidungen, offene Fragen und Tickets.
+Führe in der Mindmap Zweige zu einem Konzept zusammen, oder tippe im Backlog oben rechts auf das Plus (**Neue Idee**) und beschreibe, was entstehen soll. Der Arbeitsordner **Idee mit Draft-PR** ist dann vorgewählt; in jeder neuen Session lässt er sich ebenso wählen. Minimap legt vom Hauptbranch einen eigenen Worktree an und startet dort einen Chat. Der Agent hat den Auftrag, dort Plan und Tickets unter `.scratch/` zu schreiben. Dateien dieses Worktrees ändert er ohne Rückfrage, außer den Einstellungen von Git und Agenten; Befehle fragen weiter. Er klärt eine Frage nach der anderen, mit Antworten zum Antippen, eigenem Text oder beidem. **Entwurf** zeigt Ergebnis, Entscheidungen, offene Fragen und Tickets.
 
 - **Draft-PR anlegen** nennt vorher Repository und Sichtbarkeit. Minimap committet nur Plan und Tickets, pusht den Branch und legt genau einen Entwurf an. Danach führt es ihn von selbst nach, sobald der Agent etwas fragt oder fertig ist.
 - Verlangt das Projekt Git-Hooks oder Signaturen, oder enthält der Branch mehr als den Entwurf, geht das nur am Rechner.
-- Eine Idee steht bei den Sessions, mit ihrer offenen Frage.
+- Eine Idee steht bei den Chats, mit ihrer offenen Frage.
 
 ## Autopilot auf einem anderen Rechner
 

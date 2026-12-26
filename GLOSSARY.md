@@ -191,7 +191,7 @@ _Avoid_: Fernzugriff, Remote (allein; das ist in Git die Gegenstelle)
 _English_: Remote Control
 
 **Handyseite** (_English_: phone page):
-Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit *Hauptchat*, Sessions, *Backlog* und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
+Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit Chats, *Mindmap* (*Gesprächsbaum*), *Backlog* und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
 _Avoid_: App (allein), mobile App, Web-App
 
 **Kopplung** (_English_: pairing):
@@ -290,13 +290,16 @@ Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem F
 _Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)
 _English_: Idea
 
-**Hauptchat** (Oberfläche: „Chat“):
-Der eine dauerhafte native Chat eines Projekts im Arbeitsordner, mit dem die *Handyseite* beginnt. Er geht nach seinem Ende weiter; aus ihm zweigen Sessions und *Ideen im Gespräch* ab. Am Rechner steht er als „Chat“ über den Sessions.
-_Avoid_: Startchat, Dauerchat; nicht der *Minimap-Agent*
-_English_: Main chat
+**Zweig** (_English_: branch, conversation branch):
+Ein nativer Chat, der aus einem anderen entstand und dessen Gespräch bis zur gewählten Stelle kennt, begonnen mit **Abzweigen**. Der Ursprung bleibt unverändert. Ein Chat aus mehreren Zweigen heißt *zusammengeführt*. Archiviert wird ein Chat mit seinen Zweigen.
+_Avoid_: Fork, Branch (das ist der von Git), Kopie, Hauptchat (den gibt es nicht mehr)
+
+**Gesprächsbaum** (_English_: conversation tree):
+Ein Chat mit allen *Zweigen*, die aus ihm entstanden, und dem, was daraus zusammengeführt wurde. Auf der *Handyseite* eine Zeile; als Bild heißt er **Mindmap**. Sie entsteht allein aus den Abzweigungen, kein Agent zeichnet sie.
+_Avoid_: Thread, Projektkarte (das ist eine andere Ansicht)
 
 **Idee im Gespräch** (Handyseite, dort nur „Idee“):
-Ein nativer Chat, der vom Handy mit einer Idee oder einem gewünschten Ergebnis begann und sie im eigenen Worktree zu Plan und Tickets unter `.scratch/<bereich>/` klärt. Sie steht bei den Sessions. Eine Datei `.scratch/ideen/NN-slug.md` entsteht dabei nicht.
+Ein nativer Chat, der vom Handy mit einer Idee oder einem gewünschten Ergebnis begann und sie im eigenen Worktree zu Plan und Tickets unter `.scratch/<bereich>/` klärt. Sie steht bei den Chats. Eine Datei `.scratch/ideen/NN-slug.md` entsteht dabei nicht.
 _Avoid_: Idee (allein, in Doku und Tickets), Grilling
 _English_: Idea in conversation
 

@@ -19,9 +19,9 @@ const props = defineProps<{
   allowsAll: boolean | undefined
   images?: ImageInput | undefined
   /** Die Nachricht darf einen eigenen Chat beginnen. */
-  splits: boolean
+  splits?: boolean
   /** Die Antwort, ab der sie es tut; dann geht hier nur das. */
-  spot: string | undefined
+  spot?: string | undefined
 }>()
 defineEmits<{ send: []; branch: []; end: []; interrupt: []; 'allow-all': [on: boolean] }>()
 const draft = defineModel<string>({ required: true })

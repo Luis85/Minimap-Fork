@@ -25,10 +25,10 @@ const text = ref('')
   <div class="stage">
     <div class="remote phone">
       <TabBar
-        :tab="part === 'session' ? 'sessions' : 'chat'"
-        :waiting="{ chat: 0, sessions: 1, pulls: 0 }"
+        tab="chats"
+        :waiting="{ chats: 1, pulls: 0 }"
         pulls
-        @select="$emit('show', $event === 'chat' ? '' : 'session')"
+        @select="$emit('show', '')"
       />
       <ViewHeader v-if="part === 'session'" :key="current.id" :title="current.title" @back="$emit('show', '')">
         <span class="status-label" :class="statusClass(current.status)"

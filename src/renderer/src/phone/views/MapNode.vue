@@ -18,11 +18,9 @@ const props = defineProps<{
 defineEmits<{ tap: [] }>()
 const t = useRemoteText()
 const core = computed(() => waitingText(props.row, t.value) ?? props.row.gist)
+const pull = computed(() => (props.row.pull?.number === undefined ? undefined : pullNumber(props.row.pull)))
 /** Ruht der Chat, sagt sein Pull Request mehr als „frei“. */
-const pull = computed(() => {
-  const { pull: linked, status } = props.row
-  return status === 'free' && linked?.number !== undefined ? pullNumber(linked) : undefined
-})
+const stated = computed(() => !pull.value || props.row.status !== 'free')
 </script>
 
 <template>
@@ -37,10 +35,10 @@ const pull = computed(() => {
     <span class="title">{{ row.title }}</span>
     <span v-if="core" class="core">{{ core }}</span>
     <span class="state">
-      <span v-if="pull" class="pull"><GitPullRequest :size="14" aria-hidden="true" />{{ pull }}</span>
-      <span v-else class="status-label" :class="statusClass(row.status)"
+      <span v-if="stated" class="status-label" :class="statusClass(row.status)"
         ><span class="status-dot" /><span class="status-word">{{ stateWord(row, t) }}</span></span
       >
+      <span v-if="pull" class="pull"><GitPullRequest :size="14" aria-hidden="true" />{{ pull }}</span>
       <span v-if="picked !== undefined" class="tick"><Check v-if="picked" :size="14" aria-hidden="true" /></span>
     </span>
   </button>
