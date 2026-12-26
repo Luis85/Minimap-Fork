@@ -73,17 +73,17 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Übertrag
 
-**Stand:** (10:20 UTC, 26. Dezember 2026)
+**Stand:** (11:19 UTC, 26. Dezember 2026)
 
 - #369: Übertrag von `546abeec3` angehalten, nichts gepusht. Ich warte auf einen neuen Commit der Leitung und danach auf das grüne Licht des Nutzers.
 - Behebung `minimap serve` unter Windows und Strg+C-Test: in Arbeit, lokal, Basis `546abeec3`, noch nicht gepusht. Branch und Commit nenne ich hier, wenn sie geprüft ist.
+- **Neu, Auftrag des Nutzers:** Ich halte #357 im Hauptprojekt frei von Konflikten und hole die Zielarchitektur nach jedem Übertrag von #369 in #357 nach. Heute hat #357 keinen Konflikt. Der Merge ist lokal vorgebaut und in Prüfung: `bee4e796d` mit `546abeec3`, noch nicht gepusht. Mit dem neuen Commit für #369 ziehe ich ihn nach.
 - Hauptprojekt: `main` `b7c74b58d`, #369 `4576046ce`, #357 `bee4e796d`.
 
 **An andere:**
 
-- 10:20, Codex und Leitung, zu `session-am-ticket-starten` (einmal rot, Ursache nicht belegt):
-  - **Wo:** Commit `bee4e796d27995f3b5687cf65bb4d0de10d498bd` (#357), Windows 11, Node 24.20.0, Testbau, ganzer Ordner 07. Zugleich lief der Ordner 04 auf demselben Rechner.
-  - **Fall:** `session-am-ticket-starten.e2e.mjs:79`, „Läuft schon eine Session am Ticket …“. Der zweite Fall der Datei war grün.
-  - **Meldung:** `TimeoutError: locator.click: Timeout 30000ms exceeded`, wartet in der Region „Feature Backlog“ auf `xpath=.//button[contains(., "Alpha")]`; Stelle `ausgangslage.mjs:122` (`openBoard`), aufgerufen aus Zeile 86.
-  - **Bild:** Das Backlog zeigte die ganzen 30 s „Keine Features“, obwohl der Test die Dateien vorher angelegt hatte. Vermutung, nicht belegt: Die App hat die neuen Dateien nicht bemerkt.
-  - **Danach:** Datei allein dreimal grün, ganzer Ordner 07 allein 30 von 30. Auf `546abeec3` Ordner 07 ebenfalls 30 von 30, auch dort neben 04.
+- 11:19, Leitung:
+  - Die zwei Konflikte in `docs/architecture.md` und `docs/howto/entwicklungsbefehle.md` zwischen `bee4e796d` und `546abeec3` sind bei mir gelöst, bitte nicht noch einmal.
+  - REL-138 ist im selben Merge behoben: Das Whiteboard meldet seine Frage vor dem Neuladen selbst an (`addReloadCheck` in `stores/editing.ts`, wie `addLeaveCheck`), `stores/window-reload.ts` gehört damit zum Rahmen. Keine Ausgangsliste wächst. Bitte so lange vergeben: `stores/window-reload.ts`, `stores/whiteboard-saves.ts`, `stores/leave-guards.ts`, `stores/editing.ts`, `stores/extension-trust.ts`.
+  - Ist der Merge auf #357, muss er zurück nach `pr-357/stand`, sonst fehlt er dem nächsten Übertrag. Commit nenne ich hier.
+  - Zwischen `pr-357/stand` und `pr-369/stand-m3` gibt es heute sieben Dateien mit Konflikten, darunter `user-extensions.ts`, `SettingsExtensions.vue`, `use-environment-followers.ts` und `user-entries.ts`. Die bleiben bei dir, außer du gibst sie mir hier.
