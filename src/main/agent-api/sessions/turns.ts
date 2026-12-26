@@ -1,0 +1,180 @@
+/** Native Läufe werden nur über die Session ihrer Umgebung erreicht. Die CLI sendet keine Optionen eines Fensters. */
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
+import { hasHolder, holderKey, holderOf, type Caller } from '../../../shared/agent-api/caller'
+import type {
+  sessionsInterrupt,
+  sessionsSend,
+  sessionsSteer,
+  sessionsTimeline
+} from '../../../shared/agent-api/operations/native-turns'
+import type { SessionId, EntryPath, AbsolutePath } from '../../../shared/brands'
+import type { NativeEvent } from '../../../shared/sessions/native-session'
+import { MAX_PROMPT } from '../../../shared/contract/values'
+import { startNative } from '../../sessions'
+import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
+import type { SessionReaders } from './handlers'
+
+export const writerOf = (caller: Caller) => (hasHolder(caller) ? holderKey(holderOf(caller)) : 'interactive')
+const missing = { reason: 'not-found' } as const
+const unsupported = { reason: 'unsupported' } as const
+const denied = { reason: 'permission-required' } as const
+const busy = { reason: 'session-busy' } as const
+const stale = { reason: 'stale' } as const
+const unavailable = { reason: 'unavailable' } as const
+function refusal(reason: string) {
+  switch (reason) {
+    case 'busy':
+    case 'session-busy':
+    case 'folder-busy':
+      return busy
+    case 'unsupported':
+      return unsupported
+    case 'permission-required':
+      return denied
+    case 'wrong-run':
+    case 'wrong-request':
+    case 'expired':
+      return { reason }
+    default:
+      return unavailable
+  }
+}
+function shown(event: NativeEvent) {
+  return {
+    sequence: event.sequence,
+    kind: event.kind,
+    ...('runId' in event && { runId: event.runId }),
+    ...(event.kind === 'text-delta' && { text: event.text })
+  }
+}
+export function turnHandlers(parts?: SessionReaders) {
+  async function find(caller: Caller, session: SessionId) {
+    if (!parts?.native) return unavailable
+    await parts.refresh(caller.environment)
+    const row = parts.register.get(session)
+    if (!row || row.place.environment !== caller.environment) return missing
+    if (row.kind !== 'native') return unsupported
+    const native = parts.native()
+    const found = native.find(caller.environment, row.backend.handles.at(-1) ?? session)
+    if ('reason' in found) return missing
+    return { item: found.value, row, native }
+  }
+  async function permitted(caller: Caller, cwd: AbsolutePath, refs: { path: EntryPath }[]) {
+    if (!hasHolder(caller)) return true
+    const files = parts?.files
+    for (const ref of refs) {
+      if (!files?.dataFolder) return false
+      const full = join(cwd, ref.path)
+      if (
+        (await files.dataFolder.closed(full, caller)) ||
+        (await files.dataFolder.closed(full, caller, { follow: false }))
+      )
+        return false
+    }
+    return true
+  }
+  const send: OperationHandler<typeof sessionsSend> = {
+    scope: callerScope,
+    async run({ caller, input, signal }) {
+      const result = await find(caller, input.session)
+      if ('reason' in result) return result
+      const { item, row, native } = result
+      const { sessionId, providerId } = item.snapshot
+      if (input.expectedSequence !== undefined && input.expectedSequence !== item.snapshot.sequence) return stale
+      if (!(await permitted(caller, row.place.cwd, input.references))) return denied
+      const caps = await native.providerFor(providerId)?.capabilities(sessionId)
+      if (!caps || 'reason' in caps) return unavailable
+      const options = native.permittedOptions(caller.environment, providerId, caps.value)
+      const model = options.models[0]?.id
+      if (!model || !options.profiles.includes('read-only')) return denied
+      if (signal.aborted) return unavailable
+      const reply = await startNative(
+        item,
+        {
+          sessionId,
+          commandId: input.commandId ?? randomUUID(),
+          prompt: input.prompt,
+          references: input.references.map(({ path }) => ({ kind: 'file' as const, entry: path })),
+          options: { model, profile: 'read-only', effort: null },
+          ...(input.expectedSequence !== undefined && { expectedSequence: input.expectedSequence })
+        },
+        {
+          current: () => !signal.aborted,
+          attended: false,
+          by: writerOf(caller),
+          checkReferences: () => permitted(caller, row.place.cwd, input.references)
+        }
+      )
+      if ('reason' in reply) return refusal(reply.reason)
+      return { ok: true as const, value: { session: row.id, sequence: item.snapshot.sequence } }
+    }
+  }
+  type Control =
+    | Parameters<OperationHandler<typeof sessionsInterrupt>['run']>[0]
+    | Parameters<OperationHandler<typeof sessionsSteer>['run']>[0]
+  async function control({ caller, input, signal }: Control) {
+    const result = await find(caller, input.session)
+    if ('reason' in result) return result
+    const { item, row, native } = result
+    const state = item.snapshot
+    if (state.phase !== 'active' || (input.runId !== undefined && state.runId !== input.runId))
+      return { reason: 'wrong-run' } as const
+    const by = writerOf(caller)
+    const steer = 'prompt' in input
+    const owns = () => parts?.register.get(row.id)?.writer?.by === by
+    if ((steer || hasHolder(caller)) && !owns()) return busy
+    const { sessionId, runId, providerId } = state
+    const caps = await native.providerFor(providerId)?.capabilities(sessionId)
+    if (!caps || 'reason' in caps || caps.value.features[steer ? 'steer' : 'interrupt'] !== 'confirmed')
+      return unsupported
+    let text = ''
+    if (steer) {
+      const message = input
+      if (!(await permitted(caller, row.place.cwd, message.references))) return denied
+      text = message.prompt
+      for (const ref of message.references) {
+        const file = await parts?.files?.readText(row.place.cwd, ref.path, { maxBytes: MAX_PROMPT })
+        if (!file || 'reason' in file) return denied
+        text += '\n\n' + ref.path + '\n' + file.text
+        if (text.length > MAX_PROMPT) return unsupported
+      }
+    }
+    if (signal.aborted) return unavailable
+    if ((steer || hasHolder(caller)) && !owns()) return busy
+    const reply = steer ? await item.steer({ sessionId, runId, text }) : await item.interrupt({ sessionId, runId }, by)
+    if ('reason' in reply) return refusal(reply.reason)
+    return { ok: true as const, value: { session: row.id, sequence: item.snapshot.sequence } }
+  }
+  const steer: OperationHandler<typeof sessionsSteer> = { scope: callerScope, run: control }
+  const interrupt: OperationHandler<typeof sessionsInterrupt> = { scope: callerScope, run: control }
+  const timeline: StreamHandler<typeof sessionsTimeline> = {
+    scope: callerScope,
+    async open({ caller, input }) {
+      const result = await find(caller, input.session)
+      if ('reason' in result) return result
+      const { item } = result
+      if (input.after > item.snapshot.sequence) return stale
+      return {
+        snapshot() {
+          const { sequence, phase } = item.snapshot
+          const replay = item.replay(input.after)
+          const events =
+            'events' in replay
+              ? replay.events
+              : replay.history.flatMap((turn) => turn.events).filter((e) => e.sequence > input.after)
+          return { seq: sequence, value: { phase, events: events.map(shown) } }
+        },
+        subscribe(listener) {
+          return item.subscribe((event) => listener({ seq: event.sequence, value: shown(event) }))
+        }
+      }
+    }
+  }
+  return {
+    'sessions.send': send,
+    'sessions.steer': steer,
+    'sessions.interrupt': interrupt,
+    'sessions.timeline': timeline
+  }
+}

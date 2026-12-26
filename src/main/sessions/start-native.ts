@@ -11,6 +11,8 @@ type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['val
 type GlanceSource = NonNullable<Parameters<Item['start']>[5]>
 
 interface NativeStartOptions {
+  by?: string
+  checkReferences?: () => Promise<boolean>
   /** Der Grundkontext der Arbeitsstände; ohne geht der Auftrag, wie er ist. */
   gate?: ContextGate | undefined
   /** Ob der Auftrag noch gelten soll, zuletzt unmittelbar vor der Übergabe gefragt. */
@@ -25,7 +27,15 @@ interface NativeStartOptions {
 export async function startNative(
   item: Item,
   input: NativeDraft,
-  { gate, current, permission, glanceOf, attended = !input.after }: NativeStartOptions
+  {
+    gate,
+    current,
+    permission,
+    glanceOf,
+    attended = !input.after,
+    by = 'interactive',
+    checkReferences
+  }: NativeStartOptions
 ) {
   // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
@@ -33,7 +43,7 @@ export async function startNative(
   // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
   let locked = false
   const alive = async () => {
-    if (!current()) return false
+    if (!current() || (checkReferences && !(await checkReferences()))) return false
     locked = !(await prepared.allowed())
     return !locked
   }
@@ -45,15 +55,7 @@ export async function startNative(
     const handover = () => {
       handedOver = true
     }
-    reply = await item.start(
-      prepared.draft,
-      alive,
-      attended,
-      permission,
-      handover,
-      glanceOf?.(prepared.draft),
-      'interactive'
-    )
+    reply = await item.start(prepared.draft, alive, attended, permission, handover, glanceOf?.(prepared.draft), by)
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
     return reply
   } finally {

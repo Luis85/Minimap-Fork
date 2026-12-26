@@ -56,3 +56,9 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 
 - Die CLI startet die App weiter nie von selbst. Neu ist der ausdrückliche Befehl `minimap serve`, der den Kern ohne Fenster im Vordergrund startet.
 - Der Nutzer erteilt ein Client-Token im Fenster oder am interaktiven Terminal mit `minimap token` (im Grilling hieß der Befehl `minimap auth`). Die CLI erteilt höchstens die Stufe Sehen, bis zum Ende des Kerns.
+
+## Nachtrag zu agent-harness/11
+
+Mit `control` können Aufrufer Nachrichten an native Sessions ihrer Umgebung senden. Das Register prüft den Schreiber und den Stand vor der Zustellung. Ein fremder Schreiber erhält `session-busy`. Das Fenster kann einen laufenden Auftrag unterbrechen. Die Zeitleiste erfordert `see`.
+
+Die Eingabe in eine laufende Terminal-Session bleibt dem angehängten Fenster vorbehalten. Der erste Auftrag einer neuen Terminal-Session ist ein Argument des Starts.

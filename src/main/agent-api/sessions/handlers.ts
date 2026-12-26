@@ -13,6 +13,8 @@ import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
+  native?(): import('../../sessions').NativeSessions
+  files?: Pick<import('../../ports/environment-files').EnvironmentFiles, 'dataFolder' | 'readText'>
   commands?: SessionCommands
   register: {
     get(id: SessionId): SessionRecord | undefined

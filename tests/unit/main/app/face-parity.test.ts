@@ -84,6 +84,10 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
     { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
   ],
+  'sessions.send': [{ session: 's1', prompt: 'Hallo' }],
+  'sessions.steer': [{ session: 's1', prompt: 'Hallo' }],
+  'sessions.interrupt': [{ session: 's1' }],
+  'sessions.timeline': [{ session: 's1' }],
   'sessions.list': [{}, { kind: 'terminal' }],
   'sessions.get': [{ session: 's1' }],
   'sessions.read': [{ session: 's1' }],
@@ -125,10 +129,11 @@ async function setup() {
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
   const files = memoryFiles({ 'README.md': 'a', [TICKET]: '# A' })
+  const readers = sessionReaders(U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
-      sessionReaders: sessionReaders(U),
+      sessionReaders: readers,
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
@@ -149,6 +154,7 @@ async function setup() {
     const created = await clients.create('Codex', U)
     if ('reason' in created) throw new Error(created.reason)
     const { clientId } = created.entry
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: 'client:' + clientId } })
     if (level) access.grant({ kind: 'client', clientId }, U, level)
     return { clientId, token: created.token, faces: await facesOf({ clientToken: created.token }) }
   }

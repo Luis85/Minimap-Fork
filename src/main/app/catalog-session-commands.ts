@@ -102,7 +102,8 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     cwd: string,
     input: SessionStartInput,
     prompt: string,
-    signal: AbortSignal
+    signal: AbortSignal,
+    by?: string
   ): Promise<StartResult> {
     const id = v.parse(providerId, input.provider)
     const provider = native.providerFor(id)
@@ -132,7 +133,10 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       },
       async () => !signal.aborted,
       false,
-      () => !signal.aborted
+      () => !signal.aborted,
+      undefined,
+      undefined,
+      by
     )
     if ('value' in result || result.reason === 'unclear') {
       native.overview.list(root)
@@ -170,7 +174,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     return reply.ok ? { value: reply.sessionId } : failure(reply.failure.kind)
   }
   return {
-    async start(root, input, signal) {
+    async start(root, input, signal, by) {
       if ((input.pullRequest && input.worktree) || ((input.pullRequest || input.worktree) && input.directory))
         return missing
       const provider = parts.providers.resolve(input.provider)
@@ -185,7 +189,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       const cwd = await place(root, input, signal)
       if (!cwd) return input.pullRequest || input.worktree ? { reason: 'no-worktree' } : missing
       if (signal.aborted) return unavailable
-      const result = await (input.kind === 'native' ? chat : terminal)(root, cwd, input, prompt.value, signal)
+      const result = await (input.kind === 'native' ? chat : terminal)(root, cwd, input, prompt.value, signal, by)
       if ('reason' in result) return result
       const session = result.value
       const linked = input.pullRequest

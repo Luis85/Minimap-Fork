@@ -3,12 +3,18 @@ import { isOwner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
 import { callerScope, type OperationHandler } from '../gate'
+import { writerOf } from './turns'
 import type { SessionReaders } from './handlers'
 
 type Start = OperationHandler<typeof sessionsStart>
 type Edit = OperationHandler<typeof sessionsEnd>
 export interface SessionCommands {
-  start(root: AbsolutePath, input: Parameters<Start['run']>[0]['input'], signal: AbortSignal): ReturnType<Start['run']>
+  start(
+    root: AbsolutePath,
+    input: Parameters<Start['run']>[0]['input'],
+    signal: AbortSignal,
+    by?: string
+  ): ReturnType<Start['run']>
   edit(
     root: AbsolutePath,
     row: SessionRecord,
@@ -31,7 +37,7 @@ export function sessionCommands(parts?: SessionReaders) {
       const root = caller.environment
       if (input.source && !(await find(root, input.source))) return missing
       if (signal.aborted) return unavailable
-      return parts.commands.start(root, input, signal)
+      return parts.commands.start(root, input, signal, writerOf(caller))
     }
   }
   async function edit({ caller, input, signal }: Parameters<Edit['run']>[0], name?: string) {

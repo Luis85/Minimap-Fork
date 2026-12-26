@@ -106,7 +106,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform
       },
       catalog: { available: () => KERNEL_OPERATIONS },
-      sessionReaders: sessionReaders(environment),
+      sessionReaders: { ...sessionReaders(environment), files },
       services: servicesOver(files),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
@@ -274,6 +274,10 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
+  'sessions.send': byName('sessions.send', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
+  'sessions.steer': byName('sessions.steer', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
+  'sessions.interrupt': none({ session: 's1' }),
+  'sessions.timeline': none({ session: 's1' }),
   'sessions.list#native': none({ kind: 'native' }),
   'sessions.list#terminal': none({ kind: 'terminal' }),
   'sessions.list#shell': none({ kind: 'shell' }),

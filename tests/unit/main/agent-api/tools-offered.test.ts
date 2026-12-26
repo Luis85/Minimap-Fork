@@ -67,6 +67,9 @@ const WITHOUT_TOOL = [
   'sessions.read',
   'sessions.start',
   'sessions.end',
+  'sessions.send',
+  'sessions.steer',
+  'sessions.interrupt',
   'sessions.rename'
 ]
 

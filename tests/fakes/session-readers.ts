@@ -1,5 +1,5 @@
 /** Eine Session der Umgebung für die gemeinsamen Proben des Katalogs, ohne Fenster. */
-import { createSessionRegister } from '@src/main/sessions'
+import { createSessionRegister, type NativeSessions } from '@src/main/sessions'
 import type { AbsolutePath } from '@src/shared/brands'
 import { sid } from './session-id'
 
@@ -16,7 +16,39 @@ export function sessionReaders(environment: AbsolutePath) {
     holder: 'core',
     origin: { source: 'app' }
   })
+  // Für die vier Zugänge dieselbe laufende Session. Die echten Adapter prüft session-turns.test.ts.
+  const snapshot = {
+    phase: 'active',
+    providerId: 'codex',
+    sessionId: sid('s1'),
+    runId: 'run',
+    sequence: 1,
+    config: { profile: 'approval' },
+    pending: [{ kind: 'command', requestId: 'r', actionId: 'a', subject: 'Plan' }]
+  }
+  const accept = async () => ({ value: true })
+  const feature = {
+    models: [{ id: 'm' }],
+    profiles: ['read-only'],
+    features: { interrupt: 'confirmed', steer: 'confirmed' }
+  }
+  const native = {
+    find: () => ({
+      value: {
+        snapshot,
+        start: accept,
+        interrupt: accept,
+        steer: accept,
+        answer: accept,
+        replay: () => ({ events: [] }),
+        subscribe: () => ({ dispose() {} })
+      }
+    }),
+    providerFor: () => ({ capabilities: async () => ({ value: feature }) }),
+    permittedOptions: () => feature
+  } as unknown as NativeSessions
   return {
+    native: () => native,
     register,
     commands: {
       start: async () => ({ ok: true, value: { session: sid('s1') } }) as const,
