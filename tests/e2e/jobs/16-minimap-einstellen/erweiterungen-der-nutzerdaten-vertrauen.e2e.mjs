@@ -20,7 +20,7 @@ import {
   windows
 } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { expectRendererError } from '../../support/logged-errors.mjs'
+import { expectMainError, expectRendererError } from '../../support/logged-errors.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { expectWindows } from '../../support/shared.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
@@ -161,6 +161,7 @@ nordlicht(({ openProject }) => {
         for (const key of Object.keys(localStorage)) if (key.startsWith('probe-')) localStorage.removeItem(key)
       }).catch(() => undefined)
       await rm(userExtensions, { recursive: true, force: true })
+      await inPage((path) => window.minimap.environments.forget(path), secondFolder).catch(() => undefined)
       await rm(secondFolder, { recursive: true, force: true })
       for (const file of [trustFile, mainCount]) await rm(file, { force: true })
     })
@@ -168,13 +169,19 @@ nordlicht(({ openProject }) => {
     /** Öffnet die zweite Umgebung neben der ersten und macht ihr Fenster zum aktuellen. */
     async function openSecond() {
       await mkdir(secondFolder, { recursive: true })
-      const before = windows()
-      await inPage((path) => window.minimap.environments.openBeside(path), secondFolder)
-      await waitUntil(async () => windows().length === before.length + 1)
-      second = windows().find((candidate) => !before.includes(candidate))
+      const chooseFolder = await host.mockDialog('chooseFolder')
+      try {
+        await chooseFolder.resolveWith(secondFolder)
+        await inPage(() => window.minimap.environments.chooseBeside())
+      } finally {
+        await chooseFolder.restore()
+      }
+      // Erst dann ist auch die Startseite zu, von der aus Nordlicht aufging.
+      await expectWindows(projectName, secondName)
+      // Playwright kennt das Fenster manchmal etwas später als die App.
+      await waitUntil(async () => (second = windows().find((candidate) => candidate !== first)) !== undefined)
       await switchTo(second)
       await expect(settingsButton()).toBeVisible()
-      await expectWindows(projectName, secondName)
     }
 
     // 1. Nordlicht mit der Probe in den Nutzerdaten öffnen → die Frage nennt sie und dass das Vertrauen in jedem Ordner gilt, der Fokus steht auf „Nicht starten“; Befehl, Bündel und Haupt-Teil gibt es nicht.
@@ -247,8 +254,10 @@ nordlicht(({ openProject }) => {
     // 1. Nordlicht mit der Probe, deren Bündel fehlt, „Vertrauen und starten“, ihr Befehl → „lädt nicht“, ohne Hinweis auf laufenden Code.
     // 2. Ein Bündel, das beim Laden erst Code startet und dann wirft; die Frage nach dem geänderten Inhalt mit „Vertrauen und starten“, ihr Befehl → „lädt nicht“ mit dem Hinweis, dass geladener Code noch läuft; er lief einmal.
     test('Ein Bündel, das nach dem Start wirft, trägt den Hinweis auf laufenden Code; eins, das fehlt, nicht (M2-63)', async () => {
-      // Gewollt: Das fehlende Bündel ist ein 404 des Protokolls, das andere wirft.
-      expectRendererError({ message: /404|Failed to load|Laden gescheitert/ })
+      // Gewollt: Ein Bündel fehlt, das andere wirft; beide laden nicht.
+      expectMainError({ operation: 'Erweiterung eigen-probe', message: 'Laden gescheitert: TypeError' })
+      expectMainError({ operation: 'Erweiterung eigen-probe', message: 'Laden gescheitert: Error' })
+      expectMainError({ operation: 'renderer: Nicht abgefangener Fehler', message: /Probe wirft beim Laden/ })
       expectRendererError({ message: /Probe wirft beim Laden/ })
       await test.step('Das Bündel fehlt: „lädt nicht“ ohne Hinweis', async () => {
         await place()
