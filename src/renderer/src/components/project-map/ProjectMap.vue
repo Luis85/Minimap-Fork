@@ -48,7 +48,7 @@ const empty = computed(() => !store.data.nodes.length)
 const status = computed(() => (store.state === 'ready' ? t.value.empty : t.value[store.state]))
 function refresh() {
   if (props.hidden) store.hide()
-  else void store.show(older.value ? 0 : (props.days ?? 30))
+  else store.show(older.value ? 0 : (props.days ?? 30))
 }
 watch([() => props.hidden, () => props.days, older], refresh, { immediate: true })
 onBeforeUnmount(() => store.reset())

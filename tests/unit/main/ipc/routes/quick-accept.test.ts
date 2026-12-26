@@ -10,6 +10,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeReviewThreads, uid } from '@tests/fakes/review-threads'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { withReviewReading } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
@@ -18,6 +19,7 @@ import { createWorkflowRuns } from '@src/main/workflows'
 import type { UncommittedFile } from '@src/shared/git/worktree-details'
 
 const root = absolutePath('/test')
+const other = absolutePath('/anderswo')
 const path = entryPath('.scratch/alpha/issues/02-test.md')
 const template =
   '---\nstage: verify\n---\n# Test\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [x] Farbe\n  - Prüfung: standard · Blau · workflow:check@v1\n'
@@ -53,11 +55,14 @@ function setup(depth = 'standard') {
     behind: 0
   }
   const details = vi.fn(async () => info)
+  const stores = workflowStores(appData)
+  /** Fenster 3 zeigt einen anderen Ordner. */
+  const environmentOf = ({ id }: { id: string }) => ({ path: id === fakePage(3).id ? other : root, name: 'Test' })
   const parts = {
     files,
-    ...workflowStores(appData),
+    ...stores,
     reviewBusy: () => false,
-    registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
+    registry: { environmentOf },
     reviewThreads: () => fakeReviewThreads({ root, id: uid(1) }),
     board: {
       state: {
@@ -85,7 +90,12 @@ function setup(depth = 'standard') {
       }
     }
   } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const route = routeHarness<Page>((router) =>
+    routeWorkflow(
+      router,
+      withReviewReading(parts, () => [root, other])
+    )
+  )
   const request = { path, hash, head, worktree, runs: ['run'] }
   function finish() {
     const box = { x: 0, y: 0, width: 20, height: 30 }
@@ -120,7 +130,7 @@ function setup(depth = 'standard') {
   }
   return { request, finish, sender, route, details, info, files, parts }
 }
-it('verlangt den echten aktuellen Lauf und erlaubt die Rücknahme nur dem auslösenden Fenster', async () => {
+it('verlangt den echten aktuellen Lauf und erlaubt die Rücknahme nur in derselben Umgebung', async () => {
   const { route, request, finish, sender, files } = setup()
   const accept = () => route.call(workflow.quickAccept, request, sender)
   expect(await accept()).toEqual({ reason: 'confirm' })
@@ -135,6 +145,35 @@ it('verlangt den echten aktuellen Lauf und erlaubt die Rücknahme nur dem auslö
   })
   expect(await files.readText(root, path)).toMatchObject({ text: template })
 })
+it('schließt das Fenster, das abnahm, nimmt ein anderes derselben Umgebung mit dem Token zurück (workflow-board/75)', async () => {
+  const { route, request, finish, sender, files } = setup()
+  finish()
+  const saved = await route.call(workflow.quickAccept, request, sender)
+  if ('reason' in saved) throw Error(saved.reason)
+  sender.close()
+  const second = fakePage(4)
+  expect(await route.call(workflow.undoQuick, saved.token, second)).toMatchObject({
+    ticket: { status: 'ready-for-agent' }
+  })
+  expect(await files.readText(root, path)).toMatchObject({ text: template })
+  expect(await route.call(workflow.undoQuick, saved.token, second)).toEqual({ reason: 'expired' })
+})
+
+it('schließt das Fenster während der Prüfung oder zeigt es einen anderen Ordner, nimmt niemand ab (workflow-board/75)', async () => {
+  for (const leave of ['schließen', 'wechseln']) {
+    const { route, request, finish, sender, files, details, info, parts } = setup()
+    finish()
+    // Erst bei der letzten Lesung, unmittelbar vor dem Schreiben.
+    details.mockResolvedValueOnce(info).mockImplementation(async () => {
+      if (leave === 'schließen') sender.close()
+      else parts.registry.environmentOf = () => ({ path: other, name: 'Anders' })
+      return info
+    })
+    expect(await route.call(workflow.quickAccept, request, sender), leave).toEqual({ reason: 'confirm' })
+    expect(await files.readText(root, path)).toMatchObject({ text: template })
+  }
+})
+
 it('verweigert den Wechsel der Fassung während der Freigabe und eine parallel gestartete Prüfung', async () => {
   const { route, request, finish, sender, files, details, info, parts } = setup()
   finish()

@@ -2,7 +2,9 @@ export { createExternalExecutor } from './external'
 export { createWorkflowGit } from './git'
 export { createInteractiveExecutor, type PromptRequest } from './interactive'
 export { createServiceExecutor } from './services'
-export { createWorkflowTransfer } from './packages'
+export { createWorkflowExport, createWorkflowImport, inspectTransfer } from './packages'
+export { createWorkflowReadings } from './reading'
+export { WORKFLOW_FOLDER } from './library'
 export { createWorkflowFiles } from './files'
 export { createWorkflowLibrary } from './library'
 export { createWorkflowRuns } from './runs'
@@ -19,7 +21,8 @@ export { createRunMonitor } from './monitor'
 export { createFastlane } from './fastlane'
 export { refused } from './executor'
 export type { WorkflowExecutor, WorkflowOutcome, WorkflowExecution, PrepareWorkspace } from './executor'
-export { askWorkflowAssistant } from './assistant'
+export { assistantRefusal, type AssistantRuntime } from './assistant'
+export { createWorkflowAssistants, type WorkflowAssistantParts } from './assistant/service'
 export {
   createInterceptors,
   localInterceptor,
@@ -27,4 +30,4 @@ export {
   type InterceptReply,
   type Interceptors
 } from './intercept/registry'
-export { createWorkflowSkills, standardSkillFolders } from './skills'
+export { createProjectSkills, createWorkflowSkills, standardSkillFolders } from './skills'

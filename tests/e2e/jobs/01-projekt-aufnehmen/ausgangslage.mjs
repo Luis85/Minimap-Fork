@@ -1,8 +1,8 @@
 // Ausgangslage für Job 01 „Projekt aufnehmen“ (job.md): Nordlicht und dazu leere Ordner neben
 // Nordlicht, die eine Journey öffnet. Sie kommen in „Zuletzt geöffnet“ und gehen danach wieder heraus,
 // damit die Startseite der Journeys danach nur Nordlicht zeigt.
-import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import { byRole, e2eRoot, ensureClaude, inPage, test } from '../../support/harness.mjs'
 import { setSettings, writeSettingsFile } from '../../support/start-state.mjs'
 
@@ -50,6 +50,18 @@ export function useStartState({ folders = [], setupOffer = false } = {}) {
       await rm(folder(name), { recursive: true, force: true })
     }
   })
+}
+
+/** Die Vorlage des Projekt-Kits im Repository. */
+export const kitTemplate = resolve(import.meta.dirname, '../../../../packages/project-kit/kit.mjs.txt')
+
+/**
+ * Legt die Vorlage des Projekt-Kits in den Ordner der App. Der ist beim Testbau `out-e2e/main`, neben dem Einstieg; beim
+ * Entwickeln ist es das Repository, in der gepackten App liegt sie dort schon (electron-builder.yml).
+ */
+export function useKitTemplate() {
+  const app = join(process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, '../../../../out-e2e'), 'main')
+  test.beforeAll(() => cp(kitTemplate, join(app, 'packages', 'project-kit', 'kit.mjs.txt')))
 }
 
 /**

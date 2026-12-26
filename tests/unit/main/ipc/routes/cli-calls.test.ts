@@ -78,7 +78,7 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
   )
 
   it('die Agenten-API und damit die CLI minimap kennen keine Operation auf CLI-Aufrufen', () => {
-    expect(AGENT_OPERATIONS.map((operation) => operation.id).filter((id) => /cli|call/i.test(id))).toEqual([])
+    expect(AGENT_OPERATIONS.map((operation) => operation.id).filter((id) => /\bcli\b|call/i.test(id))).toEqual([])
   })
 
   it('ein Fenster ändert, sieht die Vorschau mit gekürztem Geheimnis und setzt zurück; Änderungen gehen an alle Seiten', async () => {

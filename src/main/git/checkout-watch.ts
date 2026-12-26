@@ -167,15 +167,27 @@ export function watchCheckout(
   }
 }
 
+/** Eine offene Umgebung (`followEnvironment`): Der Wächter läuft, solange kein Fenster ihren Checkout zeigt. */
+interface FollowedCheckout {
+  windows: number
+  /** Beginnt den Wächter ohne Fenster und gibt sein Ende; fehlt es, ist die Umgebung nicht offen gemeldet. */
+  begin: (() => () => void) | undefined
+  end: (() => void) | undefined
+}
+
 /** Je Fenster läuft höchstens ein Wächter. Er endet mit dem Fenster. */
 class CheckoutOfWindow implements Disposable {
   readonly nextLook = createNextLook('checkout')
   watch: CheckoutWatch | undefined
   observation: ReturnType<CheckoutObserver['open']> | undefined
+  /** Das Fenster zeigt den Checkout nicht mehr; vor dem Ende der Beobachtung, damit der nächste Wächter ihren Stand erbt. */
+  left: (() => void) | undefined
 
   dispose(): void {
     this.watch?.close()
     this.watch = undefined
+    this.left?.()
+    this.left = undefined
     this.observation?.close()
     this.observation = undefined
   }
@@ -184,6 +196,41 @@ class CheckoutOfWindow implements Disposable {
 /** Der Zustand des Checkouts je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
 export function createCheckoutWatch(observer?: CheckoutObserver) {
   const checkouts = new WindowPart<CheckoutOfWindow>()
+  const followed = new Map<AbsolutePath, FollowedCheckout>()
+
+  /** Ändert, wer den Checkout der Umgebung zeigt oder verfolgt, und beginnt oder beendet den Wächter ohne Fenster. */
+  function follow(environment: AbsolutePath, change: (entry: FollowedCheckout) => void): void {
+    const entry = followed.get(environment) ?? { windows: 0, begin: undefined, end: undefined }
+    change(entry)
+    if (entry.begin && !entry.windows) entry.end ??= entry.begin()
+    else {
+      entry.end?.()
+      entry.end = undefined
+    }
+    if (entry.begin || entry.windows) followed.set(environment, entry)
+    else followed.delete(environment)
+  }
+
+  /**
+   * Die Umgebung ist offen: Auch ohne Fenster erfährt der Beobachter, was sich am Checkout tut (workflow-board/77). Zeigt
+   * ein Fenster ihn, genügt dessen Wächter; es gibt nie zwei Abfragen.
+   */
+  function followEnvironment(environment: AbsolutePath, sources: CheckoutSources): Disposable {
+    follow(environment, (entry) => {
+      entry.begin = () => {
+        const observation = observer?.open(environment)
+        const nothing = (): void => undefined
+        const watch = watchCheckout(environment, nothing, sources, CHECK_MS, nothing, (facts) =>
+          observation?.seen(facts)
+        )
+        return () => {
+          watch.close()
+          observation?.close()
+        }
+      }
+    })
+    return { dispose: () => follow(environment, (entry) => (entry.begin = undefined)) }
+  }
 
   /** Ab jetzt zeigt das Fenster den Zustand des Checkouts der Umgebung. Er kommt sofort, danach bei jeder Änderung. */
   function showGitCheckout(
@@ -199,6 +246,8 @@ export function createCheckoutWatch(observer?: CheckoutObserver) {
     if (!scope.alive) return
     const observation = observer?.open(environmentPath)
     watcher.observation = observation
+    follow(environmentPath, (entry) => (entry.windows += 1))
+    watcher.left = () => follow(environmentPath, (entry) => (entry.windows -= 1))
     watcher.watch = watchCheckout(
       environmentPath,
       (checkout) => publish(contents, git.checkout, checkout),
@@ -221,11 +270,15 @@ export function createCheckoutWatch(observer?: CheckoutObserver) {
   }
 
   return {
+    followEnvironment,
     showGitCheckout,
     refreshGitCheckout,
     announceNextLook,
-    /** Beendet die Wächter aller Fenster: mit dem Haupt-Teil der Erweiterung Git (architecture/130). */
-    dispose: () => checkouts.dispose()
+    /** Beendet die Wächter aller Fenster und Umgebungen: mit dem Haupt-Teil der Erweiterung Git (architecture/130). */
+    dispose() {
+      for (const environment of [...followed.keys()]) follow(environment, (entry) => (entry.begin = undefined))
+      checkouts.dispose()
+    }
   }
 }
 

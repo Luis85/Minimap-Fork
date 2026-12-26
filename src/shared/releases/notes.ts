@@ -6,7 +6,7 @@
 
 const FENCE = /^[ \t]*(?:```|~~~)/
 const HEADING = /^#{1,2}(?:[ \t]|\r?$)/
-const NOTES_HEADING = /^##[ \t]+Release Notes[ \t]*#*[ \t]*\r?$/
+const NOTES_HEADING = /^##[ \t]+Release Notes[ \t]*(?:#+[ \t]*)?\r?$/
 
 /** Die Überschriften der Ebenen 1 und 2 (`to`: hinter dem Zeilenende); `open`: Ein Code-Block ist nicht geschlossen. */
 function headingsOf(text: string) {

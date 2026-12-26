@@ -63,7 +63,7 @@ describe('Antwort auf eine Frage', () => {
     const doc = vi.fn(() => ({ set, onSnapshot: vi.fn() }))
     const { find, said } = open({ db: { doc } })
     find('[data-choice=empfehlung]').click()
-    await vi.waitFor(() => expect(said()).toContain('Empfehlung angenommen. Der Art-Director liest es'))
+    await vi.waitFor(() => expect(said()).toContain('Empfehlung angenommen. Der Delivery Manager liest es'))
     expect(doc).toHaveBeenCalledWith('answers/dauer')
     // Auch das gelbe Feld oben und die Knöpfe wissen jetzt, dass geantwortet ist.
     expect(find('.you li').textContent).toBe('Wie lange?Beantwortet, wird beim nächsten Abgleich gelesen')

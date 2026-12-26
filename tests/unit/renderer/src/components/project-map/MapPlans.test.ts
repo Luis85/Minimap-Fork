@@ -46,8 +46,7 @@ type Answer = { plans: FeaturePlan[] } | { reason: 'unavailable' }
 async function setup(answer: () => Answer) {
   const api = createFakeApi()
   const plans = vi.fn(answer)
-  api.answer(projectMap.show, data)
-  api.answer(projectMap.hide, () => undefined)
+  api.streams.stream('board.watch-map', data)
   api.answer(projectMap.plans, plans)
   const { wrapper } = mountWithApp(ProjectMap, { api, props: {} })
   onTestFinished(() => wrapper.unmount())
@@ -107,7 +106,7 @@ it('liest nach einer Änderung neu und meldet unlesbare Pläne', async () => {
   let answer: Answer = { plans: [plan()] }
   const { wrapper, api } = await setup(() => answer)
   answer = { reason: 'unavailable' }
-  api.emit('projectMap.snapshot', data())
+  api.streams.change('board.watch-map', data())
   await flushPromises()
   expect(wrapper.find('.map-plan').exists()).toBe(false)
   expect(wrapper.get('.map-details [role="status"]').text()).toBe('Pläne nicht lesbar')

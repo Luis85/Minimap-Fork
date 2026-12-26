@@ -33,6 +33,7 @@ async function mount(calls: CalledWorkflow[]) {
   const start = vi.fn(() => ({ reason: 'denied' as const }))
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.preview, () => ({ plan: plan('haupt', []), calls }))
+  api.answer(workflowRuns.grant, () => ({ ok: true as const }))
   api.answer(workflowRuns.start, start)
   const { wrapper } = mountWithApp(RunStartDialog, {
     api,
@@ -42,6 +43,13 @@ async function mount(calls: CalledWorkflow[]) {
   })
   await flushPromises()
   return { wrapper, api, primary: () => wrapper.get('button.primary') }
+}
+
+/** Was der Dialog vor dem Start erteilt (workflow-board/89). */
+function grantSent(api: ReturnType<typeof createFakeApi>) {
+  const [sent] = vi.mocked(api.workflowRuns.grant).mock.calls[0] ?? []
+  if (sent?.kind !== 'version') throw new Error('nichts erteilt')
+  return sent
 }
 
 it('gruppiert die Rechte je aufgerufenem Workflow und startet erst nach allen Freigaben', async () => {
@@ -58,11 +66,12 @@ it('gruppiert die Rechte je aufgerufenem Workflow und startet erst nach allen Fr
   expect(primary().attributes('disabled')).toBeUndefined()
   await primary().trigger('click')
   await flushPromises()
-  const sent = vi.mocked(api.workflowRuns.start).mock.calls[0]?.[0]
-  expect(sent?.calls?.map((item) => [item.plan.id, item.keys])).toEqual([
-    ['kind', ['kind-a', 'kind-b']],
-    ['enkel', ['enkel-a', 'enkel-b']]
+  const sent = grantSent(api)
+  expect(sent.calls?.map((item) => [item.file, item.keys])).toEqual([
+    ['kind.bpmn', ['kind-a', 'kind-b']],
+    ['enkel.bpmn', ['enkel-a', 'enkel-b']]
   ])
+  expect(api.workflowRuns.start).toHaveBeenCalledOnce()
 })
 
 it('zeigt eine schon freigegebene Fassung nur als Wort', async () => {
@@ -93,6 +102,6 @@ it('wählt mit einem Haken alle Rechte samt denen der Aufrufe und nimmt sie wied
   await all.setValue(true)
   await primary().trigger('click')
   await flushPromises()
-  const sent = vi.mocked(api.workflowRuns.start).mock.calls[0]?.[0]
-  expect(sent?.calls?.map((item) => [item.plan.id, item.keys])).toEqual([['kind', ['kind-a', 'kind-b']]])
+  const sent = grantSent(api)
+  expect(sent.calls?.map((item) => [item.file, item.keys])).toEqual([['kind.bpmn', ['kind-a', 'kind-b']]])
 })

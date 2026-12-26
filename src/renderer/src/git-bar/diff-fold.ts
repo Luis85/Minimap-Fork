@@ -1,7 +1,9 @@
 /**
  * Faltet lange Läufe gleicher Zeilen eines Diffs mit allen Zeilen (`lineDiff`) zu Lücken, die `DiffTable` als
  * aufklappbares „n Zeilen“ zeigt (workflows/32): Ein Lauf gleicher Zeilen behält je Seite zu einer Änderung eine
- * Zeile; der Rest wird Lücke, wenn es mindestens drei Zeilen sind (sonst spart der Knopf keine Zeile). Rein; Lücke
+ * Zeile; der Rest wird Lücke, wenn es mindestens drei Zeilen sind (sonst spart der Knopf keine Zeile). Auch ein sehr
+ * langer Lauf von Änderungen klappt nach `MAX_CHANGED` Zeilen ein: Tausende Zeilen auf einmal (das neue Projekt-Kit,
+ * geteilte-domaene/11) hielten das Fenster sekundenlang an. Rein; Lücke
  * `i` steht vor Abschnitt `i`, eine weitere nach dem letzten.
  */
 import type { DiffView } from '../../../shared/git/diff-lines'
@@ -13,6 +15,9 @@ type Hunk = DiffView['hunks'][number]
 const MIN_GAP = 3
 /** So viele gleiche Zeilen bleiben neben einer Änderung stehen. */
 const KEEP = 1
+
+/** So viele geänderte Zeilen in Folge stehen offen; der Rest liegt in einer Lücke. */
+const MAX_CHANGED = 1_000
 
 interface FoldedDiff {
   view: DiffView
@@ -47,6 +52,12 @@ export function foldDiff(view: DiffView): FoldedDiff {
     header = hunk.header
     const parts = runs(hunk.lines)
     parts.forEach((part, at) => {
+      if (part[0]!.kind !== 'context' && part.length >= MAX_CHANGED + MIN_GAP) {
+        lines.push(...part.slice(0, MAX_CHANGED))
+        flush()
+        gap = part.slice(MAX_CHANGED)
+        return
+      }
       const before = at === 0 ? 0 : KEEP
       const after = at === parts.length - 1 ? 0 : KEEP
       if (part[0]!.kind !== 'context' || part.length - before - after < MIN_GAP) return void lines.push(...part)

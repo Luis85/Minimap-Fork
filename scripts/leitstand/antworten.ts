@@ -152,7 +152,7 @@ function latestAnswers(documents: readonly Document[], all: readonly Question[])
   return new Set(latest.values())
 }
 
-/** Was dem Nutzer und dem Art-Director zu einer Antwort zu sagen ist. */
+/** Was dem Nutzer und dem Delivery Manager zu einer Antwort zu sagen ist. */
 interface Outcome {
   /** Für die Quittung auf der Seite. */
   result: string

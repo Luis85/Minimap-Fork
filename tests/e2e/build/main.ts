@@ -18,7 +18,7 @@ import { callPreparation, createCliCalls, noPrograms } from '../../../src/main/c
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
 import { compose } from '../../../src/main/app/compose'
 import type { AppParts } from '../../../src/main/app/app-parts'
-import { serveCore } from '../../../src/main/app/serve-core'
+import { serveProgram } from '../../../src/main/app/serve-core'
 import { hostParts, hostShell, prepareServeProcess } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
 import type { PersonalGit } from '../../../src/main/ports/personal-git'
@@ -64,7 +64,7 @@ const mcpServer = mcpServerKind(process.argv)
 // `minimap serve` (agenten-zugriff/32) nimmt dieselben Ersatzteile, nur ohne Startfenster.
 function start(given: AppParts, shell: typeof hostShell): void {
   if (!process.argv.slice(2).includes('serve')) return void compose(given, shell)
-  serveCore(given, shell, prepareServeProcess())
+  serveProgram(given, shell, prepareServeProcess(), process.argv.slice(2))
 }
 if (mcpServer)
   void import('../../../src/main/app/mcp-server-mode')

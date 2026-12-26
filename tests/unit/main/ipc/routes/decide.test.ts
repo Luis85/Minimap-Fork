@@ -8,6 +8,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
+import { withReviewReading } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import { createWorkflowReader } from '@src/main/workflow/read'
@@ -29,7 +30,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const create = (text: string) =>
     route.call(
       workflow.changeReviewNotes,
@@ -153,12 +154,15 @@ it('veröffentlicht nach einem Schreibfehler keine Rückgabe und holt nur einen 
   const files = memoryFiles({ [path]: text })
   const restart = () =>
     routeHarness<Page>((router) =>
-      routeWorkflow(router, {
-        files,
-        ...workflowStores(appData),
-        registry: { environmentOf: () => ({ path: root }) },
-        board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
-      } as unknown as WorkflowParts)
+      routeWorkflow(
+        router,
+        withReviewReading({
+          files,
+          ...workflowStores(appData),
+          registry: { environmentOf: () => ({ path: root }) },
+          board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
+        })
+      )
     )
   const input = {
     path,
@@ -191,7 +195,7 @@ it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster'
       environmentOf: (page: Page) => ({ name: 'Projekt', path: absolutePath(page === east ? '/ost' : '/west') })
     }
   } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const path = '.scratch/board/issues/12-karte.md'
   const state = await route.call(
     workflow.changeReviewNotes,
@@ -235,7 +239,7 @@ function decisionWorld() {
     registry: { environmentOf: () => ({ path: root }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const input = { path, hash: files.hash.sha256OfText(text), notes: [], review: { worktree: tree.path, head } }
   return { route, sender, input, current }
 }

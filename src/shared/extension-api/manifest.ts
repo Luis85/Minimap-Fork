@@ -97,6 +97,9 @@ const ownEventSpec = v.object({
 
 type OwnEventSpec = v.InferOutput<typeof ownEventSpec>
 
+/** Die Kennung einer Operation des Katalogs: `<bereich>.<verb>`; ob es sie gibt, sagt erst das Tor. */
+const operationId = v.pipe(v.string(), v.maxLength(200), v.regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/))
+
 /** Eine Ebene eines Eingriffs: die Gründe einer Ablehnung, je ein Wort wie ein Befehl (architecture/136). */
 const interceptSpec = v.object({ reasons: names(cliName) })
 
@@ -210,6 +213,11 @@ const manifestSchema = v.object({
    * geschlossene Menge der Gründe einer Ablehnung. Nur erklärte Ebenen nimmt `api.workflows.intercept` an.
    */
   intercepts: v.optional(v.object({ run: v.optional(interceptSpec), task: v.optional(interceptSpec) }), {}),
+  /**
+   * Die Operationen des Katalogs, die sie über die API v1 hinaus ruft (agenten-zugriff/48, E162, E183). Das Tor weist jede
+   * andere ab. Eine Änderung ändert den Inhalt der Erweiterung: Der Nutzer wird neu gefragt, ob er ihr vertraut.
+   */
+  calls: v.optional(names(operationId), []),
   messages: v.object({ en: catalog, de: v.optional(catalog) })
 })
 

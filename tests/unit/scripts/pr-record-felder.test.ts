@@ -137,7 +137,8 @@ const calls: [string, string[], Fields, unknown, string[]][] = [
   ['--triage', ['--triage'], linked, [row], ['github/labels/0', 'github/assignees/0', 'claim/since']],
   ['--sync', ['--sync'], linked, pull, ['github/synced_at']],
   ['der Aufruf mit PR ohne Schalter', [], linked, pull, ['github/synced_at']],
-  ['--sync beim Verknüpfen', ['--sync'], local, pull, ['assignees/0', 'github']]
+  // Diese Akte ist lokal gemergt: Über den Branch fände der Abgleich sie nicht (A4), über ihre ID schon.
+  ['--sync beim Verknüpfen', ['--sync', '--id', own.id], local, pull, ['assignees/0', 'github']]
 ]
 
 describe('Felder einer Akte', () => {
@@ -287,9 +288,9 @@ describe('Akten, die nur Minimap schreibt oder die niemand lesen kann', () => {
     ['kein UTF-8', Buffer.from(version('schema_version: 3\nort: Köln'), 'latin1')],
     ['leere Datei', '']
   ])('bleiben Zeichen für Zeichen: %s', (_name, text) => {
-    // Nennt der Kopf den Branch nicht lesbar, weiß `--new` von nichts; es legt immer an.
+    // Steht der Branch nirgends darin, legt `--new` an.
     const head = parseSafe(text)
-    const readable = head?.['branch'] === 'zweig'
+    const readable = Buffer.from(text).toString('latin1').includes('zweig')
     const newer = [4, 7].some((known) => head?.['schema_version'] === known)
     const calls = attempts.map(([name, args, input, fails]): (typeof attempts)[number] => [
       ...([name, args, input] as const),

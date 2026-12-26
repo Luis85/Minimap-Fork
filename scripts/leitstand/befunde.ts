@@ -89,17 +89,46 @@ function isClosed(told: Told): boolean {
   return states.includes('erledigt') && states.every((state) => UNDERWAY.includes(state))
 }
 
+/** Ein Befund, wie ihn die Dateien zusammen beschreiben. */
+type Settled = Finding & {
+  /** Eine Datei nennt ihn schon in `main`, aber nicht jede, die zählt, mit demselben Ticket. */
+  isInMainDisputed?: true
+}
+
+/** Dass ein Fehler schon in `main` steckt, zählt nur, wenn es jeder sagt, der den Befund mit einer Schwere nennt. */
+function inMainOf(told: readonly Finding[]): Pick<Settled, 'inMain' | 'isInMainDisputed'> {
+  const [first, ...others] = told.filter(isRated).map(({ inMain }) => inMain || undefined)
+  if (first && others.every((one) => one === first)) return { inMain: first }
+  return { inMain: undefined, ...(told.some(({ inMain }) => inMain) && { isInMainDisputed: true }) }
+}
+
+/** Ob das Vorhaben vereinbart hat, dass dieser Befund nichts aufhält: ein schwerer, der schon in `main` steckt und ein Ticket hat. */
+export const isAgreed = (finding: Finding, { inMainFindings }: Pick<Run, 'inMainFindings'>): boolean =>
+  inMainFindings === 'Hinweis' && severe(finding) && !!finding.inMain
+
 /**
  * Der offene Befund aus seinen Teilen. Es gilt die schwerste offene Schwere, und wer sie nennt, beschreibt ihn. Ist jede
  * Schwere schon erledigt, gilt die schwerste davon.
  */
-function settled(told: Told): Finding {
+function settled(told: Told): Settled {
   const [done, open] = [allOf(told).filter(isDone), allOf(told).filter((one) => !isDone(one))]
   const valid = heaviestFirst(open.filter(isRated))[0]?.severity
   const yields = (one: Finding): boolean => isRated(one) && one.severity !== valid
   // Der spätere Teil gilt: erst Erledigtes, dann die leichteren Schweren, jeweils die schwerste zuletzt.
   const weaker = [done, open.filter(yields)].flatMap((part) => heaviestFirst(part).toReversed())
-  return joined([...weaker.map((one) => ({ ...one, state: undefined })), ...open.filter((one) => !yields(one))])
+  const parts = [...weaker.map((one) => ({ ...one, state: undefined })), ...open.filter((one) => !yields(one))]
+  return { ...joined(parts), ...inMainOf(open) }
+}
+
+/** Ein geschlossener Befund, der ein Paket aufhielte, und mit welchen Commits er laut Dateien behoben ist. */
+type Closed = Settled & { fixedBy: string[] }
+
+/** Wer die Schwere nennt, sagt auch, womit der Befund behoben ist; schweigt er dazu, gilt, was der meldet, der ihn behob. */
+function closedOf(told: Told): Closed {
+  const all = allOf(told)
+  const commitsIn = (from: readonly Finding[]): string[] => distinct(from.map(({ commit }) => commit))
+  const reviewed = commitsIn(all.filter(isRated))
+  return { ...settled(told), ...inMainOf(all), fixedBy: reviewed.length ? reviewed : commitsIn(all) }
 }
 
 const titlesIn = (findings: readonly Finding[]): string[] => distinct(findings.map(({ title }) => title))
@@ -133,7 +162,7 @@ function conflictOf(id: string, told: Told, parts: readonly Told[], open: readon
   return all.some(isDone) ? [unclosed(id)] : []
 }
 
-/** Die offenen Befunde aller Dateien und, je Kennung, worin die Dateien sich widersprechen. */
+/** Die Befunde aller Dateien und, je Kennung, worin die Dateien sich widersprechen. */
 export function findingsOf(run: Run, files: readonly Pick<DepartmentFile, 'findings'>[]) {
   const own = grouped(run.findings, ({ id }) => id)
   const theirs = grouped(
@@ -142,26 +171,39 @@ export function findingsOf(run: Run, files: readonly Pick<DepartmentFile, 'findi
   )
   const read = [...new Set([...own.keys(), ...theirs.keys()])].map((id) => {
     const told = { run: own.get(id) ?? [], files: theirs.get(id) ?? [] }
-    const parts = perPackage(told).filter((one) => !isClosed(one))
+    const all = perPackage(told)
+    const parts = all.filter((one) => !isClosed(one))
     const open = parts.map(settled)
-    return { open, conflicts: conflictOf(id, told, parts, open) }
+    return {
+      open,
+      closed: all.filter(isClosed).map(closedOf).filter(holding),
+      conflicts: conflictOf(id, told, parts, open)
+    }
   })
-  return { findings: read.flatMap(({ open }) => open), conflicts: read.flatMap(({ conflicts }) => conflicts) }
+  return {
+    findings: read.flatMap(({ open }) => open),
+    /** Die geschlossenen, die ihr Paket aufhielten, wären sie offen. */
+    closed: read.flatMap(({ closed }) => closed),
+    conflicts: read.flatMap(({ conflicts }) => conflicts)
+  }
 }
 
 /** Was an den offenen Befunden auffällt; `printed` ist der Satz für den Bericht. */
 export function findingWarnings(
-  { findings, conflicts }: ReturnType<typeof findingsOf>,
+  { findings, closed, conflicts }: ReturnType<typeof findingsOf>,
   departments: ReadonlySet<unknown>,
   packages: ReadonlySet<unknown>
 ): { text: string; printed?: string }[] {
-  const { severity: strange, unrated, state, unowned, lost, lostPrinted } = TEXT.warnings
+  const { severity: strange, unrated, state, unowned, lost, lostPrinted, inMain, unfixed } = TEXT.warnings
+  const bare = closed.filter((one) => severe(one) && !one.fixedBy.length).map(({ id }) => id)
   return [
     ...conflicts.map((text) => ({ text })),
     ...findings
       .filter((one) => !among(SEVERITIES, one.severity))
       .map(({ id, severity }) => ({ text: strange(id, severity ?? '') })),
+    ...(bare.length ? [{ text: unfixed(bare) }] : []),
     ...findings.filter(lacksSeverity).map(({ id }) => ({ text: unrated(id) })),
+    ...findings.filter(({ isInMainDisputed }) => isInMainDisputed).map(({ id }) => ({ text: inMain(id) })),
     ...findings
       .filter((one) => !among(FINDING_STATES, one.state))
       .map((one) => ({ text: state(one.id, one.state ?? '', FINDING_STATES.join(', ')) })),

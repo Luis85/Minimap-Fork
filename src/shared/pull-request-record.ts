@@ -97,6 +97,8 @@ export interface RecordContent {
   meta: v.InferOutput<typeof recordSchema>
   /** Der Kopf, wie er in der Datei steht, ohne die Vorgaben des Schemas: Das Schreiben legt keine davon neu fest. */
   head: Readonly<Record<string, unknown>>
+  /** Der Text des Kopfs, aus dem beim Schreiben die Kommentare kommen. */
+  yaml: string
   sections: string
   body: string
   /** Die Blocker mit Art, Grund und Datum; `item.blockers` nennt nur die Verweise. */
@@ -258,7 +260,17 @@ export function parseRecord(source: string): RecordContent | undefined {
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
   const damage = damageOf(head, parts.yaml, meta)
   return {
-    ...{ meta, head: head.data, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty },
+    ...{
+      meta,
+      head: head.data,
+      yaml: parts.yaml,
+      item,
+      sections,
+      body,
+      blockers,
+      claim: claimOf(meta),
+      faultyYaml: head.faulty
+    },
     ...(damage && { damage })
   }
 }

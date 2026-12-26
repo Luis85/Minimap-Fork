@@ -371,23 +371,31 @@ _Avoid_: Agent (allein), Worker
 _English_: Orchestrator (Code)
 
 **Factory**:
-Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Art-Director* startet je *Fachbereich* eine Cloud-Sitzung, alle arbeiten nebeneinander. Kein Teil der App; Minimap zeigt nur, was sie in Tickets, Plänen und Akten schreibt.
+Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Delivery Manager* teilt einen Pull Request in *Pakete*, die Sitzungen auf mehreren Rechnern und Abos nebeneinander bauen, abgestimmt nur über Dateien und Branches. Kein Teil der App.
 _Avoid_: Fabrik, Schwarm
 
-**Art-Director**:
-Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, verteilt es, entscheidet, was der Plan hergibt, und berichtet dem Nutzer; sie baut und mergt nicht. Nur in Skills und Doku.
+**Delivery Manager**:
+Die Sitzung, die den Skill `factory` ausführt. Sie schneidet die *Pakete*, prüft und übernimmt Lieferungen in den Branch des Pull Requests und ist der einzige Ansprechpartner des Nutzers. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator
 
+**Paket**:
+Eine Gesamtlieferung der *Factory*: mehrere Tickets mit einem Ziel, eigenem Branch und einem *Umsetzer*. Nur in Skills und Doku.
+_Avoid_: Arbeitspaket-Ticket
+
+**Umsetzer**:
+Die Sitzung, die mit dem Skill `factory-worker` ein *Paket* übernimmt, erkannt an ihrem Namen (`codex-windows`), nicht am GitHub-Konto. Sie leitet ihre Unteragenten selbst. Nur in Skills und Doku.
+_Avoid_: *Orchestrator* (der startet am Autopilot)
+
 **Leitstand**:
-Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Prozess und seine Gesundheit, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus den Laufdateien baut; als PDF hängt es an Berichten.
+Eine freiwillige Seite, auf der der Nutzer ein großes Vorhaben überblickt und steuert: Kurzfassung, Prozess und seine Gesundheit, Fortschritt, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus Laufdateien baut; als PDF hängt es an Berichten.
 _Avoid_: Statusseite, Dashboard
 
 **Fachbereich**:
-Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Merge, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
+Im *Leitstand* eine Sitzung mit eigener Laufdatei, etwa Bau oder Review.
 _Avoid_: Rolle, *Bereich* (der ordnet Tickets)
 
 **Schnitt**:
-Der eine Commit einer *Factory*, der freigegeben werden soll: fertige Pakete eines Meilensteins samt dem Stand von `main`, mit grüner CI. Der Merge trägt ihn unter `cut` ein, sobald `npm run factory -- schnitt` bestanden ist; der *Leitstand* zeigt ihn als „Stand zur Freigabe“. „frei“ gilt einem Paket, „mergebar“ einer Behebung oder dem Merge von `main`, „freigegeben“ einem Schnitt. Nur in Skills und Doku.
+Im *Leitstand* der eine Commit, der freigegeben werden soll; die Seite zeigt ihn als „Stand zur Freigabe“. Nur in Skripten und Doku.
 _Avoid_: Zwischenstand, Endstand
 
 **Auslöserspalte**:

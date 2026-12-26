@@ -1,5 +1,7 @@
 import { afterEach, it, expect, vi } from 'vitest'
-import { quickAcceptance } from '@src/main/workflow/quick-accept'
+import type { BoardWrite } from '@src/main/workflow/board'
+import { quickAcceptanceOf } from '@tests/fakes/quick-acceptance'
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { useWorkflowEnvironment, put, ticketAt, write } from './workflow.testutil'
 useWorkflowEnvironment()
 const path = '.scratch/a/issues/01-ticket.md'
@@ -11,8 +13,10 @@ async function setup() {
   await put(path, original)
   const ticket = await ticketAt(path)
   const board = write()
-  const service = quickAcceptance()
-  const accept = (allowed = true) => service.accept(board, ticket.path, ticket.hash, async () => allowed)
+  const parts = { board, files: board.files, boardConfig: workflowStores().boardConfig }
+  const quick = quickAcceptanceOf(parts, board.environmentPath, { kind: 'owner' })
+  const service = { undo: (_board: BoardWrite, token: string) => quick.undo(token) }
+  const accept = (allowed = true) => quick.accept(ticket.path, ticket.hash, async () => allowed)
   return { board, ticket, accept, service }
 }
 it.each([14, 16])('prüft das Zeitfenster im Hauptprozess nach %i Sekunden', async (seconds) => {

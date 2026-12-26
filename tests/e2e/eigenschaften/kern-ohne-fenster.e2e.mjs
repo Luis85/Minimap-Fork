@@ -7,7 +7,13 @@
 // mit: Der Kern hat ein eigenes Profil. Reihenfolge, Gründe und Wörter prüfen tests/unit/main/app/serve-core.test.ts
 // und minimap-serve.test.ts.
 import { expect, test as base } from '@playwright/test'
-import { canLackDisplay, canOpenWindows, coreSignals, serveProfile } from '../support/serve-terminal.mjs'
+import {
+  canLackDisplay,
+  canOpenWindows,
+  coreSignals,
+  serveProfile,
+  rootWithoutSandbox
+} from '../support/serve-terminal.mjs'
 
 /**
  * `tray`: Schließen legt ein Fenster in den Tray, wie ab Werk. `display: false`: Der Kern sieht keine Anzeige.
@@ -51,6 +57,7 @@ function watchDoor(ask) {
 }
 
 test.describe('Eigenschaft › Kern ohne Fenster', () => {
+  if (rootWithoutSandbox) return
   /** @type {Awaited<ReturnType<typeof serveProfile>>} */
   let profile
   test.beforeEach(async ({ tray, display }) => {
@@ -282,6 +289,12 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
 
         await test.step('Ist die Arbeit zu Ende, endet auch der Kern, und seine Tür ist zu', async () => {
           await endWork()
+          // Ohne SIGHUP ist die CLI noch da: Er endet dann auf eine Bitte hin, und schon auf die erste.
+          if (!coreSignals.includes('SIGHUP')) {
+            await new Promise((done) => setTimeout(done, FORCE_WITHIN_MS + 500))
+            expect(terminal.exitCode()).toBeUndefined()
+            terminal.interrupt()
+          }
           await expect.poll(terminal.exitCode, ready).toBe(0)
           expect(profile.doorOpen()).toBe(false)
         })
@@ -458,6 +471,8 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
   })
 
   test('Zwei gleichzeitige Starts von serve ergeben einen Kern, und keiner öffnet ein Fenster', async () => {
+    // Zehn Starts und fünf Enden: Ein Start braucht unter Windows allein 6 bis 9 s.
+    test.setTimeout(180_000)
     await profile.grant('see')
     for (const _round of [1, 2, 3, 4, 5]) {
       const terminals = [profile.serve({ watched: false }), profile.serve({ watched: false })]
@@ -484,6 +499,8 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
 
   if (canOpenWindows)
     test('serve und App zugleich ergeben einen Kern mit einer Tür und immer ein Fenster', async () => {
+      // Zehn Starts und fünf Fenster: Eine Runde braucht unter Windows 9 bis 15 s.
+      test.setTimeout(180_000)
       for (const round of [1, 2, 3, 4, 5]) {
         // Je Runde ein eigenes Profil: Welcher der beiden Starts der Kern wurde, entscheidet, wie er endet.
         const own = await serveProfile({ display: true })

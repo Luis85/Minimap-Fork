@@ -1,6 +1,6 @@
 /** Was der Zusammenbau dem Kern ohne Fenster (`serve-core.ts`) meldet (agenten-zugriff/32, 33). */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
-import type { NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
+import type { CoreHeldReason, NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
 import type { AccessRequests } from '../agent-api'
 import type { CoreHeld } from '../quit'
 
@@ -12,6 +12,11 @@ export interface RunningCore {
   end(cancelled: () => void): void
   /** Der Schalter `mcpServerMinimap`; aus antwortet die Tür `server-disabled`. */
   serverOn: boolean
+  /** Das System beendet den Dienst auch über eine offene Rückfrage hinweg. */
+  sessionEnd(): void
+  waiting?: boolean
+  /** Nur am Mac. Ohne ausdrückliche Zustimmung bleibt der Kern offen. */
+  confirmLogout?(reason: CoreHeldReason): Promise<boolean>
   /** Die offenen Anfragen auf eine Stufe, für die Rückfrage im Terminal (agenten-zugriff/46). */
   requests: Pick<AccessRequests, 'watch' | 'answer'>
 }
@@ -22,14 +27,14 @@ type StopAnswer = { ok: true } | { reason: StopRefusal; cause?: NotCheckedCause 
 /**
  * Der Start mit `minimap serve`. Anders als der Autopilot (`HeadlessRun`) geht er durch alle Phasen: Tür, Routen und
  * Dienste entstehen wie mit Fenster. Es fehlen nur das Startfenster, bis zum ersten Fenster der Tray
- * (`serve-windows.ts`) und, solange keins offen ist, jeder Dialog (`unseen-dialog.ts`).
+ * (`serve-windows.ts`) und, solange keins offen ist, jeder Dialog außer dem Hinweis beim Abmelden am Mac (`unseen-dialog.ts`).
  */
 export interface ServeRun {
   /** Die Ordner aus `--folder` (agenten-zugriff/47); offen, bevor er „bereit“ ist. */
   folders: readonly string[]
   /**
    * Die App soll enden, aber nicht über `RunningCore.end`: Electrons Umgang mit einem Signal, das System, das letzte
-   * Fenster. `true`: Der Kern übernimmt es, nichts endet jetzt und niemand wird gefragt.
+   * Fenster. `true`: Der Kern übernimmt es, nichts endet jetzt und nur am Mac kann ein Hinweis folgen.
    */
   quitAsked(at: { quiet: boolean; visible: boolean }): boolean
   /**

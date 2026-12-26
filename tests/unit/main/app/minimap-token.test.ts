@@ -28,6 +28,7 @@ function setup(...answers: Asked[]) {
       interactive: true,
       door: { ask: elsewhere },
       serve: {
+        linuxRoot: false,
         launcher: { launch: vi.fn() },
         door: { ask },
         signals: process,

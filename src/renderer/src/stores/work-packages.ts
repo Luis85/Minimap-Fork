@@ -2,7 +2,7 @@ import { requestClient } from '../pull-requests/client'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { LINK_LIMITS, validRef } from '../../../shared/work-contexts/links'
-import type { PullRequest } from '../../../shared/pull-requests'
+import type { PrDamage, PullRequest } from '../../../shared/pull-requests'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { useWorktreesStore } from './worktrees'
 import { usePullRequestsStore } from './pull-requests'
@@ -34,6 +34,8 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
   const { running } = usePluginStates()
   const enabled = computed(() => running.value.has('pull-requests'))
   const draftFailed = ref(false)
+  /** Die beschädigte Akte, neben der für das Paket kein Pull Request entstand (E298). */
+  const draftDamage = ref<PrDamage>()
   const savedPr = ref<PullRequest>()
   const packagesPr = (id: string) => prs.items.filter((p) => p.contextId === id && p.local && !p.merged && !p.closed)
   function primary(id: string) {
@@ -92,7 +94,10 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
       reuse: true,
       ...source
     })
-    if ('reason' in result) return
+    if ('reason' in result) {
+      draftDamage.value = result.damage
+      return
+    }
     await prs.load()
     return result.value
   }
@@ -138,6 +143,7 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
     if (!enabled.value) return true
     if (!known.size && !missing.length) return false
     draftFailed.value = true
+    draftDamage.value = undefined
     savedPr.value = await ensureDraft(job, [...known, ...missing])
     draftFailed.value = !savedPr.value
     return !!savedPr.value
@@ -188,7 +194,7 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
     if (busy.value) return
     pending.value = undefined
     incomplete.value = ''
-    savedPr.value = undefined
+    savedPr.value = draftDamage.value = undefined
     draftFailed.value = false
   }
   return {
@@ -197,6 +203,7 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
     enabled,
     draftOf,
     draftFailed,
+    draftDamage,
     loadDrafts,
     load,
     targets,

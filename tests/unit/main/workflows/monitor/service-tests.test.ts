@@ -71,18 +71,35 @@ function harness(interceptors = createInterceptors()) {
   })
   return { monitor, called, events }
 }
+const version = { id: 'project', version: '1', file: 'plan' }
+/** Die Kennung, unter der der erlaubte Probelauf startet. */
+function granted(answer: { ok: true; runId?: string } | { reason: string }): string {
+  if ('reason' in answer || !answer.runId) throw Error('nicht erteilt')
+  return answer.runId
+}
+
 it('startet erst nach Bestätigung mit eingeschränkten Rechten und weder Vor- noch Folgeaufgaben', async () => {
   const { monitor, called, events } = harness()
   const ready = await monitor.preview({ id: 'project', version: '1', file: 'plan' })
   if ('reason' in ready) throw Error(ready.reason)
   const plan = ready.plan
   const keys = plan.permissions.filter((p) => p.nodeIds.includes('b')).map((p) => p.key)
-  const input = { nodeId: 'b', confirmed: true as const, run: { plan, keys, values: { 'start.branch': 'main' } } }
-  expect(await monitor.testService({ ...input, run: { ...input.run, keys: [] } })).toEqual({ reason: 'denied' })
+  const agreed = { kind: 'service-test', ...version, nodeId: 'b' } as const
+  const input = {
+    ...{ nodeId: 'b', confirmed: true as const, runId: 'selbst-gewählt' },
+    run: { plan, values: { 'start.branch': 'main' } }
+  }
+  expect(await monitor.grant({ ...agreed, keys: [] })).toEqual({ reason: 'denied' })
+  expect(await monitor.testService(input)).toEqual({ reason: 'denied' })
+  input.runId = granted(await monitor.grant({ ...agreed, keys }))
+  // Erteilt ist nur dieser Schritt und nur dieser Probelauf, kein Start der Fassung (workflow-board/89).
+  expect(await monitor.testService({ ...input, nodeId: 'a' })).toEqual({ reason: 'denied' })
+  expect(await monitor.start(input.run)).toEqual({ reason: 'denied' })
   expect(await monitor.testService({ ...input, run: { ...input.run, values: {} } })).toEqual({ reason: 'inputs' })
   expect(called).not.toHaveBeenCalled()
   const started = await monitor.testService(input)
   if ('reason' in started) throw Error(started.reason)
+  expect(started.runId).toBe(input.runId)
   await vi.waitFor(() => {
     const list = monitor.list()
     if ('reason' in list) throw Error(list.reason)
@@ -123,7 +140,8 @@ it('ein Testlauf einer Aufgabe fragt keine Eingreifer, weder vor dem Lauf noch v
   const started = await monitor.testService({
     nodeId: 'b',
     confirmed: true,
-    run: { plan, keys, values: { 'start.branch': 'main' } }
+    runId: granted(await monitor.grant({ kind: 'service-test', ...version, nodeId: 'b', keys })),
+    run: { plan, values: { 'start.branch': 'main' } }
   })
   if ('reason' in started) throw Error(started.reason)
   const current = () => {

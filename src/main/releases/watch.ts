@@ -25,6 +25,8 @@ export interface ReleaseWatchParts {
   log: Pick<Logger, 'error'>
   /** Der Basisordner des Boards, wie er gerade eingestellt ist (`WorkflowConfig.root`). */
   rootOf(environment: AbsolutePath): Promise<string>
+  /** Meldet einen neuen Basisordner der Umgebung, mit oder ohne Fenster (`board.watch.onRoot`). */
+  onRoot(environment: AbsolutePath, listener: (root: string) => void): Disposable
 }
 
 /** Eine Beobachtung eines Fensters; ein neues `watch` legt eine neue an. */
@@ -35,6 +37,7 @@ class ReleaseWatch implements Disposable {
   /** Der beobachtete Ordner; `null` vor dem ersten Lesen. */
   private folder: EntryPath | undefined | null = null
   private watching: FileWatch | undefined
+  private readonly root: Disposable
   private closed = false
 
   constructor(parts: ReleaseWatchParts, environment: AbsolutePath, send: (state: ReleaseFolder) => void) {
@@ -47,12 +50,13 @@ class ReleaseWatch implements Disposable {
       collectMs: COLLECT_MS,
       failed: (error) => parts.log.error('Release-Dateien ließen sich nicht lesen', error)
     })
+    this.root = parts.onRoot(environment, (root) => this.rootChanged(root))
     void this.follower.refresh()
   }
 
-  /** Das Board zeigt diesen Basisordner; ist es ein anderer als der beobachtete, liest das Fenster neu. */
-  rootShown(environment: AbsolutePath, root: string): void {
-    if (environment === this.environment && planFolder(root) !== this.folder) this.follower.touch()
+  /** Ist der Basisordner ein anderer als der beobachtete, liest das Fenster neu. */
+  private rootChanged(root: string): void {
+    if (planFolder(root) !== this.folder) this.follower.touch()
   }
 
   /** Die App hat in dieser Umgebung geschrieben: sofort lesen, statt auf den Wächter zu warten. */
@@ -96,6 +100,7 @@ class ReleaseWatch implements Disposable {
 
   dispose(): void {
     this.closed = true
+    this.root.dispose()
     this.follower.close()
     this.watching?.close()
   }
@@ -116,10 +121,6 @@ export class ReleasesOfWindow implements Disposable {
     this.current = new ReleaseWatch(this.parts, environment, (state) =>
       publish(connection, contract.state, { revision: ++this.revision, ...state })
     )
-  }
-
-  rootShown(environment: AbsolutePath, root: string): void {
-    this.current?.rootShown(environment, root)
   }
 
   written(environment: AbsolutePath): void {

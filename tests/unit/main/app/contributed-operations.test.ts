@@ -103,7 +103,7 @@ function app({ failing = false } = {}) {
   const ids = (caller: Parameters<typeof gate.available>[0]) => gate.available(caller).map(({ id }) => id)
   const ask = (caller: typeof ownAgent = ownAgent, input: object = {}) =>
     gate.answer({ operation: 'probe.look', caller, input })
-  return { gate, folders, turn, ids, ask, started, ran, check }
+  return { contributed, gate, folders, turn, ids, ask, started, ran, check }
 }
 
 const closing: (() => Promise<unknown>)[] = []
@@ -142,6 +142,16 @@ describe('Tor mit Operationen einer Erweiterung', () => {
     turn('off')
     await expect(ask()).resolves.toEqual({ reason: 'extension-off' })
     expect(check).not.toHaveBeenCalled()
+  })
+
+  it('ruft sie ohne Anfrage, gilt derselbe Schalter, global und je Ordner (agenten-zugriff/48)', async () => {
+    const { contributed, folders, turn } = app()
+    expect(contributed.callsOf('probe', OTHER)).toEqual([])
+    folders.turnOff(OTHER)
+    expect(contributed.callsOf('probe', OTHER)).toBeUndefined()
+    expect(contributed.callsOf('probe')).toEqual([])
+    turn('off')
+    expect(contributed.callsOf('probe')).toBeUndefined()
   })
 
   it('aus nur für einen Ordner: dort nicht genannt und extension-off, im anderen unverändert', async () => {

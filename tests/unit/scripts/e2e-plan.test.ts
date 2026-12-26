@@ -8,6 +8,7 @@ import {
   e2eJobs,
   e2eParts,
   fileFilters,
+  onlyServeSpecs,
   outputName,
   reportName,
   stageSpecs
@@ -195,4 +196,16 @@ describe('stageSpecs', () => {
   it('fährt die Eigenschaft mit dem ersten Fenster des Laufs zuerst', () => {
     expect(specs[0]).toBe('eigenschaften/erstes-fenster.e2e.mjs')
   })
+})
+
+it('als root entfällt nur eine Auswahl, die ausschließlich echte serve-Fälle trifft', () => {
+  const specs = [
+    'eigenschaften/kern-ohne-fenster.e2e.mjs',
+    'eigenschaften/tokens-ohne-fenster.e2e.mjs',
+    'jobs/07-backlog/board.e2e.mjs'
+  ]
+  expect(onlyServeSpecs(specs, e2eFiles(['--files=kern-ohne,tokens-ohne']))).toBe(true)
+  expect(onlyServeSpecs(specs, e2eFiles(['--files=kern-ohne,07']))).toBe(false)
+  expect(onlyServeSpecs(specs, e2eFiles(['--files=falsch']))).toBe(false)
+  expect(onlyServeSpecs(specs, undefined)).toBe(false)
 })

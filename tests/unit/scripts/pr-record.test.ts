@@ -177,6 +177,15 @@ describe('lokal zuerst', () => {
     expect(findRecord([linked], { number: 999 })).toBeNull()
   })
 
+  it('übergeht über den Branch eine schon lokal gemergte Akte, über ID und Markierung nicht (A4)', () => {
+    const merged = { meta: { ...local, local_merged_at: now } }
+    const next = { meta: newMeta({ title: 'Danach', branch: 'pr-lebenszyklus', now }) }
+    expect(findRecord([merged], { number: 301, branch: 'pr-lebenszyklus', marker: null })).toBeNull()
+    expect(findRecord([merged, next], { branch: 'pr-lebenszyklus' })).toBe(next)
+    expect(findRecord([merged], { id: local.id })).toBe(merged)
+    expect(findRecord([merged], { branch: 'pr-lebenszyklus', marker: local.id })).toBe(merged)
+  })
+
   it('liest die ID aus ihrer Markierung, sonst keine', () => {
     expect(idFromBody(`Text\n\n${idMarker(local.id)}`)).toBe(local.id)
     expect(idFromBody('Text')).toBeNull()

@@ -3,10 +3,12 @@ import { isRequestsPage } from '../pull-requests/page'
 import { computed, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { sameFolder, pathPlatformFor } from '../../../shared/path-containment'
-import type { PersonalTarget, PrReason } from '../../../shared/pull-requests'
+import { pullRequestMessages } from '../../../shared/i18n/pull-requests'
+import type { PersonalTarget, PrDamage, PrReason } from '../../../shared/pull-requests'
 import { api } from '../app/api'
 import { usePluginStates } from '../composables/use-plugin-states'
-import { m } from '../composables/use-i18n'
+import { currentLanguage, m } from '../composables/use-i18n'
+import { notCreatedText } from '../pull-requests/damage'
 import { useEnvironmentStore } from './environment'
 import { useStartTargetsStore } from './start-targets'
 import { useViewStore } from './view'
@@ -38,8 +40,11 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
   const unavailable = shallowRef('')
   const failed = shallowRef(false)
   const reason = shallowRef<PrReason>()
+  /** Die beschädigte Akte, neben der kein persönlicher Pull Request entstand (E298). */
+  const damage = shallowRef<PrDamage>()
   /** Warum es die Kopie nicht gibt, in Worten. */
   const problem = computed(() => {
+    if (damage.value) return notCreatedText(damage.value, pullRequestMessages[currentLanguage()].pullRequests.damage)
     const { problems, unavailable: other } = m().workContexts.personal
     return problems[reason.value as keyof typeof problems] ?? other
   })
@@ -82,9 +87,10 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
       const reply = await requestClient(api).personal()
       if (root.value !== at || !enabled.value) return null
       unavailable.value = ''
-      reason.value = undefined
+      reason.value = damage.value = undefined
       if ('value' in reply) return setTarget(reply.value)
       reason.value = reply.reason
+      damage.value = reply.damage
       if (reply.reason === 'unsupported') {
         unavailable.value = at
         current.value = undefined
@@ -93,7 +99,7 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
         return undefined
       }
     } catch {
-      if (root.value === at) reason.value = undefined
+      if (root.value === at) reason.value = damage.value = undefined
       // Ein Fehler beim Ermitteln der Kopie ist keine Freigabe für den Hauptordner.
     }
     if (root.value === at) failed.value = true

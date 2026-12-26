@@ -23,6 +23,12 @@ export const agentCli = {
   },
   /** `minimap serve` (agenten-zugriff/32). */
   serve: {
+    serviceEnding: (reason?: string) => (reason ? 'Dienst wird beendet (' + reason + ')' : 'Dienst wird beendet'),
+    logout: (reason: string) => 'Minimap hält das Abmelden auf – ' + reason,
+    logoutDetail: 'Beim Beenden wird laufende Arbeit unterbrochen. Ungespeicherte Änderungen gehen verloren.',
+    keep: 'Weiterarbeiten',
+    quit: 'Minimap beenden',
+    waiting: 'Erweiterungen aus den Nutzerdaten warten. Öffne Minimap und vertraue ihnen im Fenster.',
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
     running: 'Kern läuft schon',
@@ -88,10 +94,12 @@ export const agentCli = {
       'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
     'access-expired':
       'Zugriff abgelaufen: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten; steht dort nichts, noch einmal aufrufen',
+    'human-only': 'nur für den Menschen, im Fenster von Minimap',
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',
     'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
     'app-not-found': 'Programm der App nicht gefunden',
+    'linux-root': 'Minimap unter Linux als gewöhnlicher Nutzer starten, nicht als root',
     'start-failed': 'Kern nicht gestartet',
     'start-timeout': 'Kern nicht rechtzeitig bereit',
     'core-ended': 'Kern unerwartet beendet',
@@ -100,7 +108,7 @@ export const agentCli = {
     'file-failed': 'Datei der lokalen Tür nicht geschrieben',
     'session-running': 'eine Session läuft',
     'program-running': 'in einem Terminal läuft ein Programm',
-    'work-running': 'eine Erweiterung arbeitet noch',
+    'work-running': 'eine Erweiterung oder ein Workflow arbeitet noch',
     'unsaved-changes': 'ungespeicherte Änderungen',
     'not-checked': 'nicht feststellbar, ob noch etwas läuft',
     'window-open': 'ein Fenster ist offen',

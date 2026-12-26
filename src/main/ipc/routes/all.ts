@@ -6,10 +6,10 @@
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { RouteDependencies } from './route-dependencies'
 import { closedEvents } from '../../data-folder'
-import { MAIN_PART } from '../../ports/data-folder'
+import { MAIN_PART, RECIPIENT } from '../../ports/data-folder'
 import type { GitFiles } from '../../ports/git-files'
 import type { TracePorts } from '../../diagnostics'
-import { reviewTreesOf } from '../../workflow'
+import { createEnvironmentRuns } from '../../workflow'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { createWhiteboardFiles } from '../../whiteboards'
@@ -19,7 +19,8 @@ import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
-import { routeProjectMap } from './project-map'
+import { routeProjectMap } from './board-look-ups'
+import { routeProjectKit } from './project-kit'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -61,6 +62,7 @@ import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
 import { routeShell } from './shell'
 import { routeTerminal } from './terminal'
+import { reviewSourcesOf } from './review-sources'
 import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns } from './workflow-runs'
 import { routeWorkflows } from './workflows'
@@ -105,6 +107,8 @@ export function routeAll(
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
+  /** Womit eine Route für ihr Fenster am Tor fragt (agenten-zugriff/43). */
+  const operations = { gate: parts.agentGate, registry, scopeOf }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts = sessionRouteParts(parts, setupAllowed)
@@ -136,6 +140,7 @@ export function routeAll(
   }
   // Der Dienst der Assistenten (erweiterungen/31): für den Workflow-Assistenten und die Assistenten des Studios.
   const assistants = assistantsOf(parts)
+  parts.connectAssistant?.(assistants)
   // Umbenennen in den Kosten gilt so gleich für die Ansprüche auf Pull Requests (workflows/85).
   const machine = machineLabelsOf(parts)
   const pluginParts = {
@@ -171,13 +176,19 @@ export function routeAll(
     events: parts.ownEvents,
     ...(parts.localEvents && { feed: { on: parts.localEvents.on, since } })
   })
+  // Die Projektkarte liest Pull Requests nur, solange deren Erweiterung läuft.
+  parts.connectExtensions?.(plugins)
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
   connectExtensionEvents(parts, accepted)
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
-  const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
+  const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
+  const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
+  parts.connectWorkflowRuns(runs)
+  const reviewSources = reviewSourcesOf(parts, list)
+  parts.connectReview?.(reviewSources)
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
   const projectWrites = createSerially()
   // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
@@ -186,7 +197,8 @@ export function routeAll(
     [
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
-      routeProjectMap(router, { ...parts, since }, plugins.running),
+      routeProjectKit(router, operations),
+      routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts, machine), parts.registry),
       routeEnvironments(router, parts.opener, log),
@@ -281,43 +293,29 @@ export function routeAll(
         previews: parts.previews,
         log
       }),
-      routeWorkflowAssistant(router, assistants),
+      routeWorkflowAssistant(router, { ...assistants, operations }),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
-      runRoutes,
-      routeWorkflows(router, files, registry, projectWrites),
+      runs,
+      routeWorkflowRuns(router, operations),
+      routeWorkflows(router, files, operations, projectWrites),
       routeWorkflowImport(router, parts),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
-        returnSources: {
-          // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).
-          get git() {
-            return parts.git.workflow
-          },
-          get trees() {
-            return reviewTreesOf(parts.git)
-          },
-          get review() {
-            return parts.git.review
-          },
-          sessions: (root) => list.environmentSessions(root)
-        },
-        reviewBusy: runRoutes.reviewBusy,
+        ...reviewSources,
+        reviewBusy: runs.reviewBusy,
         automaticReview: parts.automaticReview,
-        // Bei jeder Frage neu gelesen: Ohne Anbieter gilt der Ordner des Fensters (erweiterungen/27).
-        reviewThreads: () => parts.capabilities?.get('review-threads'),
         files,
         board: parts.board,
         images: parts.images,
+        operations,
         services: parts.services,
         reviewProfile,
         workflows: parts.workflows,
         boardConfig: parts.boardConfig,
-        costProfile: parts.costProfile,
         appFiles,
         registry,
         shell: system.shell,
-        previews: parts.previews,
         scopeOf,
         pathPlatform: pathPlatformFor(platform.id),
         log
@@ -333,12 +331,12 @@ export function routeAll(
         prompts: parts.prompts,
         skillWrites: projectWrites
       }),
-      routeSettings(router, parts.settings, parts.agentAccess),
+      routeSettings(router, parts.settings),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
-      routeAgentAccess(router, parts.agentAccess, registry),
-      routeGrantJournal(router, { gate: parts.agentGate, registry, scopeOf }),
-      routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
+      routeAgentAccess(router, parts.agentAccess, operations),
+      routeGrantJournal(router, operations),
+      routeClientTokens(router, parts.clientTokens, operations, platform.id),
       routeAgentDoor(router, parts.agentDoor),
       routeMinimapAgents(router, parts.minimapAgents, registry),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),

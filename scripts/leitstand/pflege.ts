@@ -5,6 +5,7 @@
 import { TEXT } from './beschriftung.ts'
 import { SHORT } from './fragen.ts'
 import type { Overview } from './rechnen.ts'
+import { architectureSentences } from './schaubild.ts'
 import type { Run } from './schema.ts'
 
 type Sentences = readonly [field: string, sentences: readonly (string | null | undefined)[]]
@@ -16,11 +17,13 @@ const BRANCH = /(?<![\p{L}\d/-])[a-z][a-z\d]*(?:[-/][a-z\d]+)+(?![\p{L}\d/-])/u
 const firstMatch = (sentences: Sentences[1], pattern: RegExp): string | undefined =>
   sentences.flatMap((one) => pattern.exec(one ?? '')?.[0] ?? [])[0]
 
-function printedSentences({ summary, recent, strands }: Run, state: Overview): Sentences[] {
+function printedSentences(run: Run, state: Overview): Sentences[] {
+  const { summary, recent, strands } = run
   return [
     ['Kurzfassung', [summary?.headline, ...(summary?.where ?? []), ...(summary?.stuck ?? [])]],
     ['Zuletzt geschafft', recent],
     ...strands.map((one): Sentences => [one.title, [one.benefit, one.metrics?.next]]),
+    ...architectureSentences(run),
     ...state.packages.map((one): Sentences => [`Paket ${one.id}`, [one.benefit]]),
     ...state.departments.map((one): Sentences => [one.title, [one.doing]])
   ]
