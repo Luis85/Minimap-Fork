@@ -1,5 +1,7 @@
 /** Das Register der Zugriffe für die Oberfläche (agenten-zugriff/17): Ablehnen, Übersicht, vorab erteilen, alle beenden. */
 import * as fc from 'fast-check'
+import type { AccessRegister } from '@src/main/agent-api'
+import { GRANT_LEVELS, type GrantLevel } from '@src/shared/agent-api/access'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   advance,
@@ -175,32 +177,41 @@ describe('widerrufene Clients (REL-148)', () => {
     expect(events.names()).toEqual([])
   })
 
+  /** Register mit Schritten an einem Client; `stored` ist ein Eintrag der Einstellung, den niemand mehr prüfte. */
+  function played() {
+    setPreGranted({})
+    let known = true
+    const access = register(() => known)
+    const stored = (level: GrantLevel): void => setPreGranted({ '/u': { 'client:codex-1': level } })
+    const steps = {
+      ask: (level: GrantLevel) => ask(access, codex(), level),
+      grant: (level: GrantLevel) => access.grant(client, U, level),
+      stored,
+      preGrant: (level: GrantLevel) => 'ok' in access.preGrant(client, U, level) && stored(level),
+      revoke: () => access.revoke(client, U),
+      tokenCreated: () => void (known = true),
+      tokenRevoked: () => {
+        known = false
+        access.endAllOf(client)
+      }
+    }
+    return { access, steps, known: () => known }
+  }
+
   it('nach jeder Folge von Schritten nennt die Übersicht nur, wer die Stufe wirklich hat', () => {
-    const step = fc.constantFrom('ask', 'grant', 'preGrant', 'stored', 'revoke', 'token-revoked', 'token-created')
-    const level = fc.constantFrom('view' as const, 'see' as const, 'control' as const)
-    fc.assert(
-      fc.property(fc.array(fc.tuple(step, level), { maxLength: 12 }), (steps) => {
-        setPreGranted({})
-        let known = true
-        const access = register(() => known)
-        for (const [what, wanted] of steps) {
-          if (what === 'ask') ask(access, codex(), wanted)
-          if (what === 'grant') access.grant(client, U, wanted)
-          if (what === 'preGrant' && !('reason' in access.preGrant(client, U, wanted)))
-            setPreGranted({ '/u': { 'client:codex-1': wanted } })
-          if (what === 'stored') setPreGranted({ '/u': { 'client:codex-1': wanted } })
-          if (what === 'revoke') access.revoke(client, U)
-          if (what === 'token-created') known = true
-          if (what === 'token-revoked') {
-            known = false
-            access.endAllOf(client)
-          }
+    const step = fc.constantFrom(...(Object.keys(played().steps) as (keyof ReturnType<typeof played>['steps'])[]))
+    const sequence = fc.array(fc.tuple(step, fc.constantFrom(...GRANT_LEVELS)), { maxLength: 12 })
+    const holds = (access: AccessRegister, required: GrantLevel) =>
+      'ok' in access.peek({ caller: codex(), required, environment: U, pageIncluded: true })
+    void fc.assert(
+      fc.property(sequence, (sequence) => {
+        const { access, steps, known } = played()
+        for (const [what, level] of sequence) {
+          steps[what](level)
           const { grants, requests } = access.overview(U)
-          if (!known) expect([grants, requests, access.holdersIn(U), access.current()]).toEqual([[], [], [], []])
-          for (const grant of grants)
-            expect(
-              access.peek({ caller: codex(), required: grant.level, environment: U, pageIncluded: true })
-            ).toMatchObject({ ok: true })
+          expect(grants.filter((grant) => !holds(access, grant.level))).toEqual([])
+          const named = [...grants, ...requests, ...access.holdersIn(U), ...access.current()]
+          expect(known() ? [] : named).toEqual([])
         }
       })
     )
