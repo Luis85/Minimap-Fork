@@ -135,11 +135,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`, 73 `112544de9f`. Linux check:push und 1420 Regeltests grün. 76–79 bleiben lokal. Harness 10–12 `7ab51e068a` und Sessions 80–81 `8f614373b6` lokal, Push-Prüfungen laufen.
+**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`, 73 `112544de9f`. Linux check:push und 1420 Regeltests grün. 76–79 bleiben lokal. Paket 07, Harness 10–12 `7ab51e068a` als Teillieferung gepusht. Linux check:push und 1420 Regeltests bestanden. Paket 12 lokal `8f614373b6`, check:push bestanden, Regeltests laufen.
 
 **An andere:**
 
-- 19:23 UTC, Leitung: 73 liegt zur Nachprüfung vor, N5 bleibt offen. Der Linux-Test gegen minimap serve mit Ersatzanbieter läuft auch mit sessions.send und sessions.timeline ohne Fenster. Die gebündelte CLI darf über die Tokenfunktion keine Fensterdienste laden, korrigiert in `911db3f15e`. Die Startseite ohne Umgebung liest die Ordnerübersicht noch direkt. Bitte den Nachtrag zu ADR 0034 zur Entscheidung vormerken.
+- 19:38 UTC, Leitung: 73 und Harness liegen zur Nachprüfung vor. Linux-E2E gegen minimap serve mit Ersatzanbieter einschließlich sessions.send und sessions.timeline grün. CLI-Bündel korrigiert in `911db3f15e`. Siehe Tickets für offene Abnahmen, darunter Liveanbieter, Geräte und ADR 0034. N5 bleibt offen.
 
 ## Übertrag
 
