@@ -32,9 +32,9 @@ export function accepts(port) {
   })
 }
 
-/** Der Token des Endpunkts aus der Datei in den Nutzerdaten (`userData/mcp-endpoint/token`). */
-export async function endpointToken() {
-  return (await readFile(join(e2eRoot, 'profile', 'mcp-endpoint', 'token'), 'utf8')).trim()
+/** Der Token des Endpunkts aus der Datei in den Nutzerdaten (`userData/mcp-endpoint/token`), ohne Angabe die des Laufs. */
+export async function endpointToken(root = e2eRoot) {
+  return (await readFile(join(root, 'profile', 'mcp-endpoint', 'token'), 'utf8')).trim()
 }
 
 /** Ein Aufruf am Server `minimap` über HTTP, als fremder Agent mit seinem Client-Token (agenten-zugriff/08). */

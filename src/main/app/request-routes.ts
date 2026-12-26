@@ -7,6 +7,7 @@ import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { accountTurns } from '../providers'
 import type { AppCommands } from '../ports/menu-host'
+import { rememberedAgentSessions } from './agent-sessions'
 import type { AppParts } from './app-parts'
 import { explorerParts } from './explorer-parts'
 import { composeMinimapAgents } from './minimap-agents-parts'
@@ -62,6 +63,12 @@ function sameNames({ parts, base, core, window, work }: Built) {
 function minimapAgentsOf({ parts, base, core, window }: Built) {
   const { appFiles, log, own, prompts, settings, endpointParts } = base
   const server = parts.agentApiServer?.(appFiles)
+  const { gitSupport } = parts.platform
+  const { ownership, ...remembered } = rememberedAgentSessions({
+    store: base.profile.origins.agents,
+    ...{ ownership: core.ownership, contributions: core.contributions, log }
+  })
+  own(remembered)
   return own(
     composeMinimapAgents({
       files: parts.files,
@@ -73,9 +80,14 @@ function minimapAgentsOf({ parts, base, core, window }: Built) {
       server: () => (settings.get('mcpServerMinimap') ? server : undefined),
       tokenOfAgent: endpointParts.tokenOfAgent,
       accounts: core.unattendedAccount,
+      gitChecked: async () => void (await gitSupport?.check()),
+      loginChanged: [
+        core.accounts.onChanged,
+        (listener) => gitSupport?.onChange?.(() => listener()) ?? { dispose: () => undefined }
+      ],
       agentOf: (id) => core.providers.agent(id),
       policy: core.policy,
-      ownership: core.ownership,
+      ownership,
       gate: window.agentApi.gate
     })
   )
@@ -103,6 +115,8 @@ export function routeRequests(built: Built): void {
     list: work.sessions,
     sandboxes: window.sandboxes.routes,
     agentAccess: window.agentApi.agentAccess,
+    // Das nackte Tor: Der Schalter `mcpServerMinimap` gilt Tür und Server, nicht dem Fenster (agenten-zugriff/43).
+    agentGate: window.agentApi.gate.forWindow,
     clientTokens: window.agentApi.clientTokens,
     connectProposals: window.agentApi.connectProposals,
     agentDoor: window.agentApi.agentDoor,

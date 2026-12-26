@@ -149,17 +149,20 @@ Datei: `erweiterungen-vertrauen.e2e.mjs` (erweiterungen/11)
 
 - **Auslöser:** Einen Ordner öffnen, der unter `.minimap/extensions/` Erweiterungen mitbringt, denen nicht vertraut wird; nach einer Änderung an ihren Dateien erneut.
 - **Ergebnis:** Die Vertrauensfrage nennt Ordner und Erweiterungen, der Fokus steht auf „Nicht starten“. „Vertrauen und starten“ speichert den Hash je Erweiterung für den Ordner, die Erweiterung ist „an“. Ändert sich ihr Inhalt, fragt Minimap beim nächsten Öffnen erneut, mit „geändert“; nach Esc steht sie als „nicht vertraut“.
-- **Grenzen:** Dateien im Ordner der Umgebung, der Hash im Hauptprozess, `extension-trust.json` in den Nutzerdaten über einen Neustart.
+- **Grenzen:** Dateien im Ordner der Umgebung, der Hash im Hauptprozess, `extension-trust.json` in den Nutzerdaten über einen Neustart, das Renderer-Bündel über `minimap-extension:` und sein Aufruf `view.show` durch das Tor der Agenten-API (agenten-zugriff/43).
 
 Die Journey legt die Erweiterung vor jedem Fall an und löscht danach `.minimap/extensions/` in Nordlicht und `extension-trust.json`. Was darunter liegt: Dialog, Marken, Zeile zum Risiko, Fokus und Esc (`tests/unit/renderer/src/components/extensions/ExtensionTrustDialog.test.ts`), wann das Fenster fragt und Zurücknehmen (`tests/unit/renderer/src/stores/extension-trust.node.test.ts`, `tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`), Hash, Speicher, Adressen je Umgebung und Protokoll (`tests/unit/main/ipc/plugins/extension-trust.platform.test.ts`, `tests/unit/shared/extension-api/trust.test.ts`).
 
 ### Journey: Die Frage kommt beim ersten Öffnen und nach einer Änderung erneut; erst nach dem Vertrauen ist sie an
 
-1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“.
+1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“; ihr Befehl fehlt im Menü, ihr Bündel lädt auch auf Nachfrage nicht.
 2. „Vertrauen und starten“ → die Frage ist zu; die Nutzerdaten halten den Hash der Erweiterung für Nordlicht.
-3. „Einstellungen“, „Erweiterungen“ → Team-Notizen steht unter „Aus diesem Ordner“ als „an“.
-4. Das Bündel der Erweiterung ändern, Minimap neu starten, Nordlicht öffnen → die Frage kommt erneut, mit „geändert“.
-5. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“.
+3. „Ansicht › Ansicht fragen“ → ihr Bündel lädt, fragt schon dabei und dann im Befehl über das Fenster nach der Ansicht, in der Statusleiste steht „Ansicht gesehen“.
+4. „Einstellungen“, „Erweiterungen“ → Team-Notizen steht unter „Aus diesem Ordner“ als „an“.
+5. Das Bündel der Erweiterung ändern, Minimap neu starten, Nordlicht öffnen → die Frage kommt erneut, mit „geändert“.
+6. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“, ihr Befehl fehlt im Menü, und ihr Bündel lädt auch auf Nachfrage nicht.
+
+Zurücknehmen und was dann mit geladenem Code geschieht: Use Case 19.
 
 ## 7. Eine Erweiterung stürzt ab
 
@@ -365,3 +368,42 @@ Datei: `konten-je-projekt.e2e.mjs` (mehrere-konten/18, 19)
 3. Sessions → die Kachel bleibt und nennt „Konto in diesem Projekt aus“.
 4. Dialog „Neue Session“ → das Standardkonto steht als aus da, „Starten“ ist gesperrt.
 5. „Nur ausgewählte Konten“ ausschalten → die Kachel nennt den Grund nicht mehr.
+
+## 19. Code einer Erweiterung beenden
+
+Datei: `code-einer-erweiterung-beenden.e2e.mjs` (erweiterungen/96)
+
+- **Auslöser:** „Vertrauen zurücknehmen“ unter „Aus diesem Ordner“, oder eine Erweiterung abhaken, deren Code das Fenster schon geladen hat.
+- **Ergebnis:** Das Zurücknehmen lädt das Fenster neu; danach läuft von den Erweiterungen des Ordners nichts mehr, auch kein Timer, Zuhörer oder Haupt-Teil. Ist etwas ungespeichert, fragt Minimap vorher; „Abbrechen“ lässt alles, wie es war. Abschalten lädt nichts neu: Eine Zeile sagt, dass geladener Code noch läuft, „Fenster neu laden“ beendet ihn. Sessions und Shells laufen weiter.
+- **Grenzen:** Neuladen des echten Fensters trotz `beforeunload` (`will-prevent-unload`), das Protokoll `minimap-extension:`, der Erweiterungs-Host als eigener Prozess, `extension-trust.json`, PTY von Shell und `claude attach`.
+
+Die Probe schreibt die Journey selbst nach `.minimap/extensions/dauer-probe/`; `afterEach` löscht sie, `extension-trust.json`, ihre Zähler und die Notiz und schließt die Shells. Was darunter liegt: Reihenfolge, Abbruch, gescheitertes Speichern, verworfene Entwürfe, mehrere Fenster und andere Umgebungen (`tests/unit/main/windows/reload-pages.test.ts`), die Route (`tests/unit/main/ipc/routes/user-extensions.test.ts`), das Vertrauen nach gescheitertem Schreiben (`tests/unit/main/ipc/plugins/extension-trust.platform.test.ts`), Hinweise und Liste (`tests/unit/renderer/src/stores/extension-trust.node.test.ts`, `tests/unit/renderer/src/stores/user-extensions-code-stays.node.test.ts`, `tests/unit/renderer/src/stores/window-reload.node.test.ts`).
+
+### Journey: Vertrauen zurücknehmen lädt das Fenster neu; danach läuft von der Erweiterung nichts mehr
+
+1. Nordlicht mit der Probe öffnen, „Vertrauen und starten“, ihr Befehl im Menü → Timer, Aufrufe und Haupt-Teil zählen.
+2. „Einstellungen“, „Erweiterungen“ → die Probe ist „an“; unter „Vertrauen zurücknehmen“ steht, dass das Fenster neu lädt.
+3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, ohne die Vertrauensfrage gleich wieder zu stellen.
+4. → Timer, Aufrufe und Zuhörer stehen, auch nach Klicks; die Probe ist „nicht vertraut“, obwohl sie sich das Vertrauen beim Gehen zurückholen wollte.
+5. → der Prozess des Haupt-Teils ist beendet und startet nicht wieder.
+
+### Journey: Mit ungespeicherter Datei fragt das Zurücknehmen vorher; „Abbrechen“ lässt alles, wie es war
+
+1. Nordlicht mit der zählenden Probe, README.md und daneben probe-notiz.txt öffnen, „!“ tippen → ungespeichert.
+2. „Vertrauen zurücknehmen“ → die Rückfrage zu probe-notiz.txt.
+3. „Abbrechen“ → nichts lädt neu, die Probe ist „an“ und zählt weiter.
+4. Noch einmal, „Verwerfen“ → das Fenster lädt neu; die Datei auf der Platte ist unverändert, der Editor zeigt sie.
+
+### Journey: Laufende Session und Shell überstehen das Zurücknehmen; ein ungespeichertes Whiteboard fragt vorher
+
+1. Eine Session im Hintergrund, Nordlicht mit der zählenden Probe, „Neues Terminal“ mit `ticken` → beide laufen.
+2. „Erweiterungen“, „Auf der App zeichnen“, ein Strich, „Vertrauen zurücknehmen“ → die Rückfrage zu den Zeichnungen; „Abbrechen“ → der Strich bleibt.
+3. Noch einmal, „Verwerfen“ → das Fenster lädt neu, ohne nach Shell oder Session zu fragen.
+4. → dieselbe Shell schreibt weiter; die Session hängt wieder an, mit genau einem Prozess.
+
+### Journey: Abschalten sagt, dass geladener Code noch läuft; „Fenster neu laden“ beendet ihn
+
+1. Nordlicht mit der vertrauten, nie benutzten Probe, „Erweiterungen“, abhaken → „aus“ ohne Hinweis.
+2. Anhaken, ihr Befehl im Menü → sie zählt.
+3. Abhaken → „aus“, der Hinweis mit „Fenster neu laden“; nichts lädt von selbst neu, der Zähler läuft weiter.
+4. „Fenster neu laden“ → der Zähler steht; die Probe ist „aus“, ohne Hinweis.

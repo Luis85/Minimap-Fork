@@ -88,7 +88,7 @@ describe('macOS: claude einmal auflösen, dann direkt starten', () => {
   })
 
   it.each<[string, () => Promise<ReturnType<typeof ok>>, boolean]>([
-    ['die Shell kennt es nicht', async () => ok(`claude: none\n\0\0${env}`), true],
+    ['die Shell kennt es nicht', async () => ok('claude: none\n\0\0PATH=/gibt/es/nicht\0'), true],
     ['es ist ein Programm', async () => ok(`claude: command\n\0/usr/local/bin/claude\n\0${env}`), false],
     ['es ist ein Alias', async () => ok(`claude: alias\n\0\0${env}`), false],
     ['die Shell sagt nichts', async () => ok(''), false],

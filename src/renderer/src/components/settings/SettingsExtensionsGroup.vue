@@ -11,7 +11,8 @@ import { useExtensionList } from '../../composables/use-extension-list'
 import { useSettingsPageStore } from '../../stores/settings-page'
 import SettingsExtensions from '../extensions/SettingsExtensions.vue'
 
-const { entries, origins, toggle, setting, trust, revokeTrust, safeMode, restart, reload } = useExtensionList()
+const { entries, origins, toggle, setting, trust, revokeTrust, safeMode, restart, reload, reloadWindow } =
+  useExtensionList()
 const page = useSettingsPageStore()
 </script>
 
@@ -24,6 +25,7 @@ const page = useSettingsPageStore()
     @toggle="toggle"
     @setting="setting"
     @reload="reload"
+    @reload-window="reloadWindow"
     @trust="trust"
     @revoke-trust="revokeTrust"
     @restart="restart"

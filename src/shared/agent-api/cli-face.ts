@@ -15,26 +15,41 @@
  * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason, detail? }` auf stdout; ohne die
  *   Textfassung auf stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr, darunter je Feld der
  *   Einzelheit (`detail`) eine Zeile.
+ * - **Strom** (agenten-zugriff/38): je Element eine Ausgabe wie oben, sofort, bis Strg+C (`minimap-cli-stream.ts`).
  * - **Hilfe:** Form und Grenzen je Feld aus dem JSON-Schema, das Beispiel aus `example` der Operation. Namen von
  *   MCP-Werkzeugen in der Beschreibung (`ecs_inspect`) werden zum Befehl (`minimap ecs inspect`).
  * - **Falsches Feld:** Ohne `--json` nennt `invalid-input` die Felder, die nicht passen, mit dem Namen aus dem Katalog.
  *   Werte und fremde Namen aus der Kommandozeile stehen nie im Text; die Hülle bleibt ohne sie. Lehnt erst das Tor der
  *   App die Eingabe nach dem Schema ab, nennt `detail` Feld und Regel (`path`, `rule`), auch in der Hülle.
+ * - **Eigene Befehle** (`CLI_OWN_COMMANDS`, agenten-zugriff/32): stehen nicht im Katalog, weil sie den Kern selbst starten
+ *   oder beenden oder seine Client-Tokens verwalten (agenten-zugriff/31). `minimap-cli.ts` zweigt für sie vor `parseCli` ab; hier steht nur ihre Hilfe.
  * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
  */
 import * as v from 'valibot'
 import { toJsonSchema } from '@valibot/to-json-schema'
+import type { AccessLevel } from './access'
 import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
 import { AGENT_OPERATIONS } from './catalog'
-import { REASON_EXIT_CODES, reasonClass, type AgentOperation, type OperationCatalog } from './define-operation'
+import {
+  isStream,
+  REASON_EXIT_CODES,
+  reasonClass,
+  type AgentOperation,
+  type OperationCatalog
+} from './define-operation'
 import { envelopeOfReply, type DoorReply } from './door-frames'
 import { operationOfTool } from './mcp-face'
+import type { NotCheckedCause } from './own-commands'
 import { reasonWords } from './reason-words'
 import type { RefusalDetail } from './refusal-detail'
 
 /** Die festen Flags des Programms; ein Feld einer Eingabe darf nicht so heißen. */
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
+
+/** Die Befehle neben dem Katalog, in der Reihenfolge der Hilfe. */
+export const CLI_OWN_COMMANDS = ['serve', 'stop', 'token'] as const
+export type CliOwnCommand = (typeof CLI_OWN_COMMANDS)[number]
 
 /** Wie ein Flag seinen Wert liest. */
 type CliFlagKind = 'string' | 'number' | 'integer' | 'boolean' | 'json'
@@ -128,8 +143,8 @@ function flagAt(
 /** Beginnt wie eine Eingabe als JSON, auch nach Leerraum. Eine Liste lehnt danach `jsonInputOf` ab. */
 const JSON_INPUT = /^\s*[[{]/
 
-/** Trennt Wörter und Flags; `--name wert`, `--name=wert` und Schalter ohne Wert. */
-function scan(argv: readonly string[], booleans: (name: string) => boolean): Scanned {
+/** Trennt Wörter und Flags, auch für `minimap token`; `--name wert`, `--name=wert` und Schalter ohne Wert. */
+export function scan(argv: readonly string[], booleans: (name: string) => boolean): Scanned {
   const scanned: Scanned = { words: [], options: new Map(), broken: false }
   for (let at = 0; at < argv.length;) {
     const argument = argv[at] ?? ''
@@ -149,7 +164,8 @@ function scan(argv: readonly string[], booleans: (name: string) => boolean): Sca
   return scanned
 }
 
-const SWITCHES = new Set(['json', 'help'])
+/** Die festen Flags ohne Wert. */
+export const CLI_SWITCHES: ReadonlySet<string> = new Set(['json', 'help'])
 
 function booleanOf(raw: string | true): boolean | undefined {
   if (raw === true || raw === 'true') return true
@@ -247,7 +263,7 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
   const bare = argv.filter((argument) => !argument.startsWith('-'))
   const guess = bare.map((_word, at) => find(bare.slice(at, at + 2))).find((command) => command !== undefined)
   const booleans = (name: string) =>
-    SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
+    CLI_SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
   const scanned = scan(argv, booleans)
   const { words, options } = scanned
   const json = options.get('json') === true
@@ -277,7 +293,21 @@ interface CliWords {
   readonly example: string
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
   readonly quoting: string
-  readonly fixed: Readonly<Record<'body' | 'json' | 'folder' | 'out' | 'help', string>>
+  readonly fixed: Readonly<Record<'body' | 'json' | 'stream' | 'folder' | 'out' | 'help', string>>
+  readonly serve: {
+    readonly help: string
+    readonly ready: string
+    readonly running: string
+    readonly busy: (reason: string) => string
+  }
+  readonly stop: { readonly help: string; readonly done: string }
+  readonly causes: Readonly<Record<NotCheckedCause, string>>
+  readonly token: Readonly<Record<'help' | 'note' | 'created' | 'revoked' | 'granted', string>> & {
+    readonly levels: Readonly<Record<AccessLevel, string>>
+    /** Mit der Kennung: wie man das Token widerruft, das niemand sah, und wie man einen Widerruf wiederholt. */
+    readonly lost: (client: string) => string
+    readonly again: (client: string) => string
+  }
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 
@@ -296,6 +326,8 @@ export interface CliOutput {
   stdout: string | Uint8Array
   stderr: string
   exitCode: number
+  /** Für stderr, wenn stdout nicht ankommt und sich die Ausgabe nicht wiederholen lässt. */
+  lost?: string
 }
 
 /** Ein Grund als Wort; fehlt eines im Katalog, die Kennung selbst. */
@@ -405,18 +437,27 @@ const descriptionOf = (catalog: OperationCatalog, { description }: AgentOperatio
   })
 
 /** Die Zeilen, die nicht aus dem Schema kommen: das JSON-Argument bei einem Befehl mit Feldern, dann die festen Flags. */
-function fixedLines(words: CliWords, { body = false, image = false } = {}): string[] {
+function fixedLines(words: CliWords, { body = false, image = false, stream = false } = {}): string[] {
   return [
     ...(body ? [`  <json>           ${words.fixed.body}`] : []),
-    `  --json           ${words.fixed.json}`,
+    `  --json           ${stream ? words.fixed.stream : words.fixed.json}`,
     `  --folder <path>  ${words.fixed.folder}`,
     ...(image ? [`  --out <file|->   ${words.fixed.out}`] : []),
     `  --help           ${words.fixed.help}`
   ]
 }
 
-/** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. */
-export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: CliCommand): string {
+/** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
+export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
+  `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
+
+/** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. `own`: die eigenen Befehle, die dieses Programm kann. */
+export function cliHelp(
+  catalog: OperationCatalog,
+  words: CliWords,
+  command?: CliCommand,
+  own: readonly CliOwnCommand[] = []
+): string {
   if (command) {
     const image = command.operation.image === true
     const fields = inputLines(command.operation)
@@ -437,16 +478,18 @@ export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: Cl
         ? [`${words.example}:`, `  ${example}`, ...(example.includes("'") ? [`  ${words.quoting}`] : []), '']
         : []),
       `${words.options}:`,
-      ...fixedLines(words, { body: command.flags.length > 0, image })
+      ...fixedLines(words, { body: command.flags.length > 0, image, stream: isStream(command.operation) })
     ]
       .join('\n')
       .concat('\n')
   }
   const commands = cliCommands(catalog)
-  const width = Math.max(0, ...commands.map((entry) => entry.words.join(' ').length))
-  const list = commands.map(
-    (entry) => `  ${entry.words.join(' ').padEnd(width)}  ${descriptionOf(catalog, entry.operation)}`
-  )
+  const width = Math.max(0, ...[...own, ...commands.map((entry) => entry.words.join(' '))].map((name) => name.length))
+  const line = (name: string, description: string) => `  ${name.padEnd(width)}  ${description}`
+  const list = [
+    ...commands.map((entry) => line(entry.words.join(' '), descriptionOf(catalog, entry.operation))),
+    ...own.map((name) => line(name, words[name].help))
+  ]
   return [
     `${words.usage}: minimap <area> <verb> [--json] [--folder <path>]`,
     '',

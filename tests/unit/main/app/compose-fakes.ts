@@ -20,7 +20,7 @@ import type { ScopeOf } from '@src/main/page/connection-scope'
 import type { MenuParts } from '@src/main/menu/menu'
 import type { Diagnostics } from '@src/main/ports/diagnostics'
 import type { MenuHost } from '@src/main/ports/menu-host'
-import type { AppShell, AppShellEvents } from '@src/main/ports/app-shell'
+import type { AppShell, AppShellEvents, StartKind } from '@src/main/ports/app-shell'
 import type { ClaudeCli } from '@src/main/ports/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/git-files'
@@ -33,7 +33,9 @@ import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
 import type { AppIpcEvent } from '@src/main/ipc/sender'
+import { createViews } from '@src/main/view'
 import type { AppWindows, WindowParts } from '@src/main/windows/windows'
+import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
@@ -53,7 +55,7 @@ import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
-export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
+export const started = { order: [] as string[], pages: [] as unknown[], visible: true, minimized: false }
 /** Was die Teile vom Zusammenbau bekommen: den Bereich der Fenster und wie viele Menüs gerade angemeldet sind. */
 export const host = { scopeOf: undefined as ScopeOf | undefined, menus: 0, windowParts: [] as WindowParts[] }
 
@@ -64,6 +66,20 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
   started.order.push('fenster.anlegen')
   host.scopeOf = scopeOf
   host.windowParts.push(windowParts)
+  const registry = {
+    pages: () => started.pages,
+    focusedPage: () => null,
+    environmentPages: () => [],
+    // Jede Seite zeigt den Testordner als Umgebung; so erreichen Nachrichten die Teile je Fenster.
+    environmentOf: () => ({ path: absolutePath(run.folder), name: run.folder }),
+    // Kein Fenster hat eine Lage: Für die Agenten-API ist jedes `tray`.
+    windowPresence: () => null,
+    startPage: () => null,
+    focusPage: () => {
+      throw new Error('Fenster weg')
+    }
+  }
+  const views = createViews({ registry, scopeOf })
   return {
     isAppPage: () => true,
     // Jede Seite im Test gehört zu einem Fenster der App (`ipc/sender.ts`).
@@ -71,23 +87,16 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showAppMenu: vi.fn(),
     showStartWindow: step('fenster.start'),
     bringAppToFront: step('fenster.nachVorn'),
-    hasVisibleWindow: () => started.visible,
+    hasOpenWindow: () => started.visible,
+    // Wie Windows und macOS: Ein minimiertes Fenster ist offen, aber nicht sichtbar.
+    hasVisibleWindow: () => started.visible && !started.minimized,
     hidesOnClose: () => windowParts.hidesOnClose(),
     showEnvironmentWindow: vi.fn(),
     updateStartWindow: vi.fn(),
     zoomPage: vi.fn(),
     closeWindow: vi.fn(),
-    registry: {
-      pages: () => started.pages,
-      focusedPage: () => null,
-      environmentPages: () => [],
-      // Jede Seite zeigt den Testordner als Umgebung; so erreichen Nachrichten die Teile je Fenster.
-      environmentOf: () => ({ path: run.folder }),
-      startPage: () => null,
-      focusPage: () => {
-        throw new Error('Fenster weg')
-      }
-    }
+    views,
+    registry: { ...registry, reportView: views.changed }
   } as unknown as AppWindows
 }
 
@@ -149,8 +158,9 @@ type Listener = (...args: never[]) => void
 /** Die Hülle als Fake: merkt sich, was angemeldet ist, und wann. */
 export function fakeShell({
   single = true,
-  ready = Promise.resolve()
-}: { single?: boolean; ready?: Promise<void> } = {}) {
+  ready = Promise.resolve(),
+  display = true
+}: { single?: boolean; ready?: Promise<void>; display?: boolean } = {}) {
   const { order } = started
   const handlers = new Map<string, unknown>()
   const listeners = new Map<string, unknown>()
@@ -160,10 +170,12 @@ export function fakeShell({
   let isReady = false
   const shell = {
     setAppUserModelId: vi.fn(() => void order.push('hülle.appId')),
-    requestSingleInstance: vi.fn(() => {
+    requestSingleInstance: vi.fn((_start: StartKind) => {
       order.push('hülle.einzigeInstanz')
       return single
     }),
+    canShowWindows: () => display,
+    showInDock: vi.fn(),
     info: vi.fn(() => {
       order.push('hülle.angaben')
       return {
@@ -389,6 +401,7 @@ export function useComposeFolder(): void {
     started.order.length = 0
     started.pages = []
     started.visible = true
+    started.minimized = false
     host.scopeOf = undefined
     host.menus = 0
     host.windowParts = []

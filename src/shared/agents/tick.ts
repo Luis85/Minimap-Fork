@@ -14,7 +14,7 @@
  */
 import type { AgentPredicate, AgentStep } from '../contract/minimap-agents'
 import type { BehaviorNode, ReplyTemplate } from './model'
-import { applyInput, type AgentInput, type ChatWorld, type PlannedEffect, type World } from './world'
+import { applyInput, connectionOf, type AgentInput, type ChatWorld, type PlannedEffect, type World } from './world'
 
 type Status = 'success' | 'failure' | 'running'
 
@@ -27,13 +27,16 @@ interface AgentTick {
 
 interface Evaluation {
   readonly input: AgentInput
-  readonly brain: boolean
+  readonly world: World
   readonly chat: ChatWorld
   readonly effects: PlannedEffect[]
   steps: AgentStep[]
   /** Die Nachricht, um die es im laufenden Ast geht. */
   subject: string | undefined
 }
+
+/** Kann der Agent in der Umgebung der Nachricht denken, um die es im Ast geht? */
+const connected = ({ world, chat, subject }: Evaluation) => connectionOf(world, chat, subject)
 
 /** Der älteste beendete Gedanke, zu dem noch keine Antwort beschlossen ist. */
 const endedThought = ({ chat }: Evaluation) =>
@@ -47,7 +50,7 @@ const tests: Readonly<Record<AgentPredicate, (e: Evaluation) => { holds: boolean
     const message = chat.messages.find(({ state }) => state === 'unanswered')
     return { holds: !!message, subject: message?.id }
   },
-  'brain-connected': ({ brain }) => ({ holds: brain }),
+  'brain-connected': (e) => ({ holds: connected(e).brain }),
   'thought-ended': (e) => {
     const thought = endedThought(e)
     return { holds: !!thought, subject: thought?.message }
@@ -78,6 +81,7 @@ function plan(e: Evaluation, effect: PlannedEffect): 'running' {
 function reply(template: ReplyTemplate, effectId: string, message: string, e: Evaluation): Status {
   const thought = endedThought(e)
   const view = viewOf(e)
+  const { stop } = connected(e)
   if (template === 'view-and-offer' && view === undefined) return 'failure'
   if (template === 'answer' && thought?.answer === undefined) return 'failure'
   if (template === 'thought-failed' && thought?.fault === undefined) return 'failure'
@@ -87,14 +91,15 @@ function reply(template: ReplyTemplate, effectId: string, message: string, e: Ev
     message,
     template,
     ...(thought && { thought: thought.effectId }),
-    ...(template === 'view-and-offer' && { view })
+    ...(template === 'view-and-offer' && { view }),
+    ...(!thought && stop && { stop })
   })
   // Ab dem Beschluss gilt die Nachricht als erledigt; die Zustellung steht im Quittungsbuch.
   return 'success'
 }
 
 function think(effectId: string, message: string, e: Evaluation): Status {
-  if (!e.brain) return 'failure'
+  if (!connected(e).brain) return 'failure'
   if (e.chat.thoughts.some(({ state }) => state === 'running')) return 'running'
   const view = viewOf(e)
   return plan(e, { kind: 'start-thought', effectId, message, ...(view !== undefined && { view }) })
@@ -134,7 +139,7 @@ export function tick(behavior: BehaviorNode, world: World, input: AgentInput): A
   const next = applyInput(world, input)
   const chat = next.chats[input.chat]
   if (!chat) return { effects: [], steps: [] }
-  const e: Evaluation = { input, brain: next.brain, chat, effects: [], steps: [], subject: undefined }
+  const e: Evaluation = { input, world: next, chat, effects: [], steps: [], subject: undefined }
   // „Warum?“ zeigt nur den Ast, der entschied: Vor jedem Ast der Wurzel beginnen die Schritte neu.
   const branches = behavior.type === 'selector' ? behavior.children : [behavior]
   for (const branch of branches) {

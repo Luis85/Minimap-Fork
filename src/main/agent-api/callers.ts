@@ -65,7 +65,7 @@ export function callerOfTokens(
       ...(session.sessionId !== undefined && { sessionId: session.sessionId }),
       environment: session.environment,
       ...(session.run && { run: session.run }),
-      ...(session.hold && { hold: session.hold })
+      hold: session.hold
     }
   }
   const clientToken = presentedToken(presented.clientToken)

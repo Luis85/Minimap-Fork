@@ -34,7 +34,7 @@ export const quitsWhenAllClosed = (platform: PlatformId, hidesOnClose: boolean):
 
 /**
  * Wer die App über das Dock aktiviert (macOS): ohne Fenster die Startseite, mit
- * nur verborgenen Fenstern das zuletzt benutzte (ADR 0025, Q11), sonst nichts.
+ * nur verborgenen oder minimierten Fenstern das zuletzt benutzte (ADR 0025, Q11), sonst nichts.
  */
 export function activateShows({ open, anyVisible }: { open: number; anyVisible: boolean }): 'start' | 'last' | 'none' {
   if (open === 0) return 'start'

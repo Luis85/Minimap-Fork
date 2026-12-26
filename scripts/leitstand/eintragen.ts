@@ -40,13 +40,14 @@ function enterMetrics(strand: Record<string, unknown>, { metrics }: StrandCount)
 function enterMilestones({ run }: RunFile, target: Record<string, unknown>, counted: StrandCount): string[] {
   const { strand: at, milestones } = counted
   const strand = run.strands[at]
-  return milestones.flatMap(({ milestone, counts, unknown, ambiguous }) => {
+  return milestones.flatMap(({ milestone, counts, unknown, ambiguous, onlyWritten }) => {
     const one = strand?.milestones[milestone]
     const id = `${strand?.id ?? at + 1}/${milestone + 1}`
     return [
       `${setCounts(asList(target['milestones'])[milestone], id, { ...counts })} (${one?.title})`,
       ...named(counting.missing(one?.stand ?? standOf(run, at)), unknown),
-      ...named(counting.ambiguous, ambiguous)
+      ...named(counting.ambiguous, ambiguous),
+      ...named(counting.onlyWritten, onlyWritten)
     ]
   })
 }
@@ -54,13 +55,14 @@ function enterMilestones({ run }: RunFile, target: Record<string, unknown>, coun
 /** Was über die Tickets fehlt, die der Strang selbst nennt. Mit Meilensteinen bleibt davon, was in keinem steht. */
 function gapsOf({ run }: RunFile, { strand, milestones, own }: StrandCount): string[] {
   if (!own) return []
-  const { outside, unknown, ambiguous } = own
+  const { outside, unknown, ambiguous, onlyWritten } = own
   const about = (lines: readonly string[]): string[] =>
     lines.filter((line) => !milestones.length || outside.some((id) => line === id || line.startsWith(`${id} `)))
   return [
     ...(milestones.length ? named(counting.outside, outside) : []),
     ...named(counting.missing(standOf(run, strand)), about(unknown)),
-    ...named(counting.ambiguous, about(ambiguous))
+    ...named(counting.ambiguous, about(ambiguous)),
+    ...named(counting.onlyWritten, about(onlyWritten))
   ]
 }
 

@@ -26,6 +26,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { WindowPart, type ConnectionScopes } from '../../page/connection-scope'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import { routeOperationStreams, type AgentOperationParts } from './agent-operations'
 import { routeView } from './view'
 
 /**
@@ -49,8 +50,10 @@ export interface AppRouteDependencies {
   /** Die Grenzen je Fenster (`page/connection-scope.ts`). */
   scopes: Pick<ConnectionScopes, 'rateLimitPerConnection' | 'scopeOf'>
   shell: Pick<ShellHost, 'openUrl'>
+  /** Das Tor der Agenten-API, wie ein Fenster es fragt (agenten-zugriff/43). */
+  agentGate: AgentOperationParts['gate']
   /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
-  leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
+  leave: Pick<Leave, 'answerLeave' | 'answerUnsaved' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived' | 'quitQuestionShown'>
   /** Die Rückfragen vor dem Abschalten einer Kern-Erweiterung (erweiterungen/08). */
   switchOff: Pick<SwitchOff, 'mayDisable' | 'panesAnswered'>
@@ -82,10 +85,16 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
   const layoutWriters = new WindowPart<LayoutWriter>()
   const { layouts, files, workspaceLibrary } = dependencies
   // Was das Fenster zeigt (agenten-zugriff/05): ein eigener Bereich des Vertrags, aber eine Sache des Fensters.
-  const view = routeView(router, {
-    changed: (sender, report) => registry.reportView(sender, report),
-    steered: (sender, answer) => registry.answerSteering(sender, answer)
-  })
+  const operations = { gate: dependencies.agentGate, registry, scopeOf: dependencies.scopes.scopeOf }
+  const view = routeView(
+    router,
+    {
+      changed: (sender, report) => registry.reportView(sender, report),
+      steered: (sender, answer) => registry.answerSteering(sender, answer)
+    },
+    operations
+  )
+  const streams = routeOperationStreams(router, operations)
 
   const area = router.area(app, {
     claudeStatus: () => claude.status(),
@@ -141,6 +150,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     checkingLeave: ({ requestId }, sender) => dependencies.leave.checkingLeave(requestId, sender),
     answerLeave: ({ requestId, allowed, drafts }, sender) =>
       dependencies.leave.answerLeave(requestId, allowed, sender, drafts),
+    answerUnsaved: ({ requestId, unsaved }, sender) => dependencies.leave.answerUnsaved(requestId, unsaved, sender),
     openExternal: ({ url }, sender) =>
       openOutside(
         url,
@@ -163,6 +173,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     dispose: () => {
       area.dispose()
       view.dispose()
+      streams.dispose()
     }
   }
 }

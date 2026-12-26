@@ -5,8 +5,13 @@
  * mit „neu“ oder „geändert“. Der Knopf „Vertrauen…“ der Liste fragt jederzeit (`ask`).
  *
  * „Vertrauen und starten“ vertraut genau den Hashes, nach denen gefragt wurde; was sich seitdem änderte, fragt erneut.
- * Zurücknehmen (`revoke`) beendet die Erweiterungen des Ordners und fragt nicht sofort wieder. Danach liest die Liste
- * neu (Store `user-extensions`); was startet, folgt daraus.
+ * Danach liest die Liste neu (Store `user-extensions`); was startet, folgt daraus.
+ *
+ * Zurücknehmen (`revoke`, erweiterungen/96): Erst die Frage nach Zeichnungen auf Seiten (Store `window-reload`), dann fragt
+ * der Hauptprozess nach dem übrigen Ungespeicherten, speichert und lädt das Fenster neu; erst damit endet geladener
+ * Code. Die Liste liest hier darum nicht neu: Sie zeigt „nicht vertraut“ erst im neu geladenen Fenster. Dieses fragt
+ * nicht gleich wieder (`justRevoked`, E297), als hätte der Nutzer „Nicht starten“ gewählt; beim nächsten Öffnen des
+ * Ordners schon. Nach einem Abbruch bleibt alles, wie es war.
  */
 import { defineStore } from 'pinia'
 import type { Language } from '../../../shared/i18n'
@@ -18,11 +23,13 @@ import { awaitingTrust, type ExtensionEntry } from '../extensions/extension-view
 import type { LoadedExtension } from '../extensions/user-entries'
 import { receiveNotice } from '../frame/window-notices'
 import { useUserExtensionsStore } from './user-extensions'
+import { useWindowReloadStore } from './window-reload'
 
 const signature = ({ id, hash }: LoadedExtension): string => `${id} ${hash ?? ''}`
 
 export const useExtensionTrustStore = defineStore('extension-trust', () => {
   const users = useUserExtensionsStore()
+  const windowReload = useWindowReloadStore()
   const asking = ref(false)
   /** Wonach dieses Fenster schon fragte, als `<id> <hash>`: Das fragt es nicht wieder von selbst. */
   const asked = new Set<string>()
@@ -35,9 +42,20 @@ export const useExtensionTrustStore = defineStore('extension-trust', () => {
   /** Die Einträge, nach denen die Frage fragt. */
   const waiting = (language: Language): ExtensionEntry[] => awaitingTrust(users.entries(language))
 
+  /** Lud das Fenster gerade nach einem Entzug neu? Lässt sich das nicht sagen, fragt es wie beim Öffnen. */
+  async function justRevoked(): Promise<boolean> {
+    try {
+      return await api.userExtensions.justRevoked()
+    } catch (error) {
+      reportError('Vertrauensfrage nach dem Zurücknehmen', error)
+      return false
+    }
+  }
+
   /** Beim Öffnen des Ordners: liest die Liste und fragt, wenn etwas wartet, wonach noch nicht gefragt wurde. */
   async function openFolder(): Promise<void> {
-    await users.load()
+    const [quiet] = await Promise.all([justRevoked(), users.load()])
+    if (quiet) remember()
     if (pending().some((one) => !asked.has(signature(one)))) asking.value = true
   }
 
@@ -54,8 +72,16 @@ export const useExtensionTrustStore = defineStore('extension-trust', () => {
   }
 
   async function revoke(): Promise<void> {
-    await save('Vertrauen zurücknehmen', () => api.userExtensions.revokeTrust())
-    remember()
+    if (!(await windowReload.confirmDrawings())) return
+    let reason: string | undefined
+    try {
+      const revoked = await api.userExtensions.revokeTrust()
+      if ('reason' in revoked) reason = revoked.reason
+    } catch (error) {
+      reportError('Vertrauen zurücknehmen', error)
+      reason = 'failed'
+    }
+    if (reason && reason !== 'canceled') receiveNotice({ message: m().extensions.revokeFailed })
   }
 
   /** Speichert und liest neu; scheitert das Speichern, sagt es ein leiser Hinweis. */

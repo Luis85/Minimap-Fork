@@ -75,7 +75,7 @@ Der Katalog ist aus [PRODUCT.md](../PRODUCT.md) („Product Purpose“, „Opera
 
 | Art | Ort | Läuft |
 | --- | --- | --- |
-| **Eigenschaften:** Prüfungen mit echtem Electron, aber ohne Auslöser durch den Nutzer: erstes Fenster, Last (zehn und zwanzig Kacheln, 5 MB Ausgabe, Shell unter Last), Maße des Workflow-Boards im echten Fenster, Schema `app://` mit CSP und Rechten, Diagnose und Startprotokoll, Bericht nach einem Absturz, „weniger Bewegung“, der MCP-Endpunkt mit der App und ein MCP-Client über HTTP. Je Eigenschaft eine Datei, die oben sagt, was sie prüft | `tests/e2e/eigenschaften/` | Stufe `fake`, bei jedem Pull Request |
+| **Eigenschaften:** Prüfungen mit echtem Electron, aber ohne Auslöser durch den Nutzer: erstes Fenster, Last (zehn und zwanzig Kacheln, 5 MB Ausgabe, Shell unter Last), Maße des Workflow-Boards im echten Fenster, Schema `app://` mit CSP und Rechten, Diagnose und Startprotokoll, Bericht nach einem Absturz, „weniger Bewegung“, der MCP-Endpunkt mit der App und ein MCP-Client über HTTP, der Kern ohne Fenster aus `minimap serve`. Je Eigenschaft eine Datei, die oben sagt, was sie prüft | `tests/e2e/eigenschaften/` | Stufe `fake`, bei jedem Pull Request |
 | Echte Plattform, echte PTY | `tests/e2e/real/start.e2e.mjs`, eine Datei; Titel `<Job> › <Use Case>` und Schritte nach dieser Strategie | Stufe `real` |
 | Sprache über einen Neustart, englische Oberfläche | `tests/e2e/sprache/` | Stufen `sprache`, `englisch` |
 | Messungen (Latenz, Inbox-Last) | `tests/e2e/messen/` | auf Verlangen |

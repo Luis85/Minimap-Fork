@@ -41,6 +41,8 @@ interface AppQuitParts {
   log: Ask['log'] & Parameters<typeof quitFlow>[1]['log']
   /** Die Schritte nach der Rückfrage, erst beim Beenden gelesen (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
+  /** Nur bei `minimap serve` (`ServeRun.quitAsked`). */
+  takes?: Parameters<typeof quitFlow>[1]['takes']
 }
 
 /** Der Ablauf des Beendens: Rückfrage, Schritte aus der Liste, genau ein `app.quit()`. */
@@ -70,6 +72,7 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
     sessionEnds: sandboxes.sessionEnds,
     quiet: nothingToAsk({ registry, terminals, contributions, nativeSessions, sandboxes }),
     steps: parts.steps,
+    ...(parts.takes && { takes: parts.takes }),
     log,
     ...quitTimeouts
   })

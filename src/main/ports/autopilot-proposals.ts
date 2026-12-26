@@ -27,7 +27,11 @@ export interface Proposer {
 
 export interface AutopilotProposals {
   events(): EventList
-  overview(environment: AbsolutePath, holder: AccessHolder): Promise<AutopilotOverview | Refused<'unavailable'>>
+  /** Alles aus dieser Umgebung; `holder` sagt nur, welche Vorschläge `own` sind, ohne ihn (das Fenster) ist es keiner. */
+  overview(
+    environment: AbsolutePath,
+    holder: AccessHolder | undefined
+  ): Promise<AutopilotOverview | Refused<'unavailable'>>
   /** Die Umgebung eines Vorschlags, damit das Tor einen aus einer anderen abweist. */
   environmentOf(id: string): AbsolutePath | undefined
   propose(

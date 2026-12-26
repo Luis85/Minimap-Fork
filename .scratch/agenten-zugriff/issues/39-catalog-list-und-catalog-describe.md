@@ -30,3 +30,6 @@ Baut auf Pull Request #351 auf (agenten-zugriff/24, 30). Was ein Aufrufer sieht,
   - Prüfung: standard · Die bestehenden Tests des Rahmens `list` laufen unverändert · manual
 
 ## Comments
+
+- 2026-12-25 (Umsetzung): Dieses Ticket hebt `AGENT_API_VERSION` nicht selbst; das geschieht einmal je Welle, mit workflow-board/67 auf `1.8`. Beide Operationen tragen das Merkmal `mcpTool` nicht: Über MCP bringt agenten-zugriff/41 das Durchsuchen des Katalogs. Eine Operation mit `callers: 'human'` steht mit `humanOnly: true` in der Liste.
+- 2026-12-25 (KATALOG-1): Beide Operationen tragen `asksForAccess: false`: Ein Aufrufer ganz ohne erteilte Stufe bekommt am Tor `no-access`, und es entsteht keine Anfrage (E184). Ein Test hält wörtlich fest, dass nur diese zwei das Merkmal tragen. Es zählt nicht zu den vier Merkmalen aus agenten-zugriff/40 und steht darum nicht in der Antwort. Den Katalog sieht ein solcher Aufrufer damit nicht; das Kriterium verlangt `view`.

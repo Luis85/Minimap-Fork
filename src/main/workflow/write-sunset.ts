@@ -10,7 +10,7 @@ import { setSunset } from '../../shared/workflow/markdown'
 import { featureMarkdown } from '../../shared/workflow/new-markdown'
 import { type Feature, type SunsetResult, type Ticket } from '../../shared/workflow/model'
 import { fileHeadings } from '../../shared/workflow/prompt'
-import { isFolderName, ticketTarget } from '../../shared/workflow/board-folders'
+import { isFolderName, listedTicket } from '../../shared/workflow/board-folders'
 import { sunsetNote } from '../../shared/workflow/write-plan'
 import type { BoardWrite } from './board'
 import { readBoard, ticketCopy } from './worktree-board'
@@ -133,7 +133,7 @@ async function rewrite(
   change: Change,
   changed: (ticket: Ticket) => boolean
 ): Promise<{ kind: 'saved' | 'skipped' } | ({ kind: 'failed' } & FileProblem)> {
-  const entry = ticketTarget(write.config.root, path)
+  const entry = listedTicket(write.config.root, path)
   if (!entry) return { kind: 'skipped' }
   const { state, files, environmentPath } = write
   const copy = await ticketCopy(files, environmentPath, entry, state.worktreesOf?.(environmentPath) ?? [])

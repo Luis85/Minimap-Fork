@@ -23,12 +23,14 @@ export const viewWindows = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({}),
   output: v.strictObject({ windows: v.array(viewWindowSchema) }),
   reasons: {},
   description:
     'Lists the Minimap windows of your environment, the most recently focused first, with their visibility ' +
-    '(shown, unfocused, minimized, tray). Use a window id with view_show.'
+    '(shown, unfocused, minimized, tray). On macOS, a window hidden with Cmd+H is unfocused, not tray. Use a window ' +
+    'id with view_show.'
 })
 
 export const viewShow = defineOperation({
@@ -37,6 +39,7 @@ export const viewShow = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({ window: v.optional(windowId) }),
   output: viewSnapshotSchema,
   reasons: VIEW_REASONS,
@@ -52,6 +55,7 @@ export const viewCapture = defineOperation({
   access: 'see',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   image: true,
   input: v.object({ window: v.optional(windowId) }),
   output: glanceSchema,
@@ -59,6 +63,7 @@ export const viewCapture = defineOperation({
   description:
     'A PNG image of a Minimap window as the human sees it (long edge at most 1568 px), with the same view as ' +
     'view_show, the capture time and the image size. Without a window id, the most recently focused window of your ' +
-    'environment. A minimized window or one hidden in the tray is window-hidden. partial: ["studio"] means a studio ' +
-    'preview is missing from the image. Minimap does not keep the image.'
+    'environment. A minimized window or one hidden in the tray is window-hidden, and so is one hidden with ' +
+    'Cmd+H on macOS, although view_windows calls it unfocused. partial: ["studio"] means a studio preview is missing ' +
+    'from the image. Minimap does not keep the image.'
 })

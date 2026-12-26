@@ -23,6 +23,7 @@ import { runMinimapCli } from '@src/main/app/minimap-cli'
 import type { CoreContext } from '@src/main/ipc/plugins/core-context'
 import { defineMainPlugin } from '@src/main/ipc/plugins/define'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
+import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { createSettings } from '@src/main/settings'
 import { doorListRequest, LIST_WAIT_MS, offeredIn } from '@src/shared/agent-api/door-list'
@@ -30,7 +31,7 @@ import { doorReplyOfAsked } from '@src/shared/agent-api/door-frames'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
-import { codex, echo, ownAgent } from '@tests/support/agent-api-example'
+import { codex, echo, FIXED_TOOLS, owner, ownAgent } from '@tests/support/agent-api-example'
 import { look, operationProbe } from '@tests/support/operation-probe'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -133,6 +134,16 @@ describe('Tor mit Operationen einer Erweiterung', () => {
     await expect(ask()).resolves.toMatchObject({ ok: true })
   })
 
+  it('das Fenster (owner) bekommt die Antwort ohne Frage an das Register, aus auch hier extension-off', async () => {
+    const { gate, turn, check } = app()
+    check.mockReturnValue({ reason: 'no-access', askable: true })
+    const ask = () => gate.forWindow.answer({ operation: 'probe.look', caller: owner, input: {} })
+    await expect(ask()).resolves.toEqual({ ok: true, value: { seen: 'Probe' } })
+    turn('off')
+    await expect(ask()).resolves.toEqual({ reason: 'extension-off' })
+    expect(check).not.toHaveBeenCalled()
+  })
+
   it('aus nur für einen Ordner: dort nicht genannt und extension-off, im anderen unverändert', async () => {
     const { ids, ask, folders, ran } = app()
     folders.turnOff(OTHER)
@@ -197,8 +208,8 @@ describe('tools/list am HTTP-Server', () => {
     const here = await connect('hier')
     const there = await connect('anders')
     expect(here.client.getServerCapabilities()?.tools).toEqual({ listChanged: true })
-    expect(await here.names()).toEqual(['demo_echo', 'probe_look'])
-    expect(await there.names()).toEqual(['demo_echo', 'probe_look'])
+    expect(await here.names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
+    expect(await there.names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
     // Der Strom für Meldungen öffnet nach dem Anmelden; bis er steht, verfällt eine Meldung.
     await vi.waitFor(() => {
       turn('off')
@@ -210,8 +221,8 @@ describe('tools/list am HTTP-Server', () => {
     there.changed.mockClear()
     folders.turnOff(OTHER)
     await vi.waitFor(() => expect(there.changed).toHaveBeenCalled())
-    expect(await there.names()).toEqual(['demo_echo'])
-    expect(await here.names()).toEqual(['demo_echo', 'probe_look'])
+    expect(await there.names()).toEqual(['demo_echo', ...FIXED_TOOLS])
+    expect(await here.names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
   })
 })
 
@@ -264,17 +275,17 @@ describe('Liste über die lokale Tür', () => {
     await client.connect(clientSide)
     closing.push(() => client.close())
     const names = async () => (await client.listTools()).tools.map(({ name }) => name)
-    expect(await names()).toEqual(['demo_echo', 'probe_look'])
+    expect(await names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
     running.turn('off')
     await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
-    expect(await names()).toEqual(['demo_echo'])
+    expect(await names()).toEqual(['demo_echo', ...FIXED_TOOLS])
     running.turn('on')
     await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(2))
   })
 
   it('die Hilfe der CLI nennt, was der Aufrufer sieht; ohne App und gegen eine ältere App alles', async () => {
     const running = app()
-    const help = async (door: Awaited<ReturnType<typeof doorOf>>) =>
+    const help = async (door: AgentDoorClient) =>
       String(
         (
           await runMinimapCli({

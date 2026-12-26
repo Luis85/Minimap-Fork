@@ -1,6 +1,6 @@
 /**
- * Die Wörter des Programms `minimap` (agenten-zugriff/16): Hilfe, dazu der eine Grund, den nur sie
- * gibt; die übrigen Gründe stehen in `agentReasons`. Die
+ * Die Wörter des Programms `minimap` (agenten-zugriff/16): Hilfe, dazu Gründe, die nur sie gibt oder zu denen sie den
+ * nächsten Schritt nennt; ein Wort hier geht dem kurzen aus `agentReasons` vor. Die
  * Beschreibungen der Befehle kommen aus dem Katalog der Agenten-API (englisch, für das Modell), nicht von hier.
  */
 export const agentCli = {
@@ -15,10 +15,82 @@ export const agentCli = {
   fixed: {
     body: 'Ganze Eingabe als ein JSON-Objekt statt der Flags',
     json: 'Antwort als eine Zeile JSON',
+    stream: 'Jedes Element als eine Zeile JSON, Ende mit Strg+C',
     folder: 'Ordner des Aufrufs (Vorgabe: Arbeitsordner)',
     out: 'Bild in diese Datei, - für stdout',
     help: 'Hilfe'
   },
-  /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
-  reasons: { 'out-failed': 'Bild nicht geschrieben' }
+  /** `minimap serve` (agenten-zugriff/32). */
+  serve: {
+    help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
+    ready: 'Kern bereit',
+    running: 'Kern läuft schon',
+    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`
+  },
+  /** `minimap stop` (agenten-zugriff/33). */
+  stop: {
+    help: 'Kern aus „minimap serve“ beenden, wenn ihn nichts hält',
+    done: 'Kern beendet'
+  },
+  /** `minimap token` (agenten-zugriff/35). */
+  token: {
+    help: 'Client-Tokens für fremde Programme anlegen, auflisten, widerrufen und ihren Zugriff neu erteilen',
+    note: [
+      'Nur an einem Terminal. Der Zugriff ist immer „see“ und gilt, bis der Kern endet; danach erteilt ihn „grant“ neu.',
+      '„control“, etwa für neue Tickets, gibt es nur im Fenster: Der erste Aufruf fragt an, dann das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten.',
+      'Nach einem Neustart hält diese Anfrage auch „see“ auf, bis sie beantwortet ist.'
+    ].join('\n'),
+    created: 'Client-Token angelegt',
+    revoked: 'Client-Token widerrufen',
+    granted: 'Zugriff erteilt, bis der Kern endet',
+    lost: (client: string) => `Token nicht ausgegeben, widerrufen mit: minimap token revoke --client=${client}`,
+    again: (client: string) => `Noch einmal versuchen: minimap token revoke --client=${client}`,
+    levels: { off: 'Aus', view: 'Ansicht', see: 'Sehen', control: 'Steuern' }
+  },
+  /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */
+  coreWindow: { open: 'Fenster offen', none: 'kein Fenster' },
+  /** Woran es bei `not-checked` liegt, neben dem Grund (agenten-zugriff/68). */
+  causes: {
+    'claude-not-started': 'Claude Code startet nicht',
+    'claude-no-answer': 'Claude Code antwortet nicht',
+    'claude-unreadable': 'Antwort von Claude Code nicht lesbar',
+    'sessions-unknown': 'Sessions nicht feststellbar'
+  },
+  reasons: {
+    'access-pending': 'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
+    'access-expired':
+      'Zugriff abgelaufen: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten; steht dort nichts, noch einmal aufrufen',
+    /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
+    'out-failed': 'Bild nicht geschrieben',
+    'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
+    'app-not-found': 'Programm der App nicht gefunden',
+    'start-failed': 'Kern nicht gestartet',
+    'start-timeout': 'Kern nicht rechtzeitig bereit',
+    'core-ended': 'Kern unerwartet beendet',
+    'listen-failed': 'lokale Tür nicht geöffnet',
+    'access-list-failed': 'lokale Tür nicht geschützt',
+    'file-failed': 'Datei der lokalen Tür nicht geschrieben',
+    'session-running': 'eine Session läuft',
+    'program-running': 'in einem Terminal läuft ein Programm',
+    'work-running': 'eine Erweiterung arbeitet noch',
+    'unsaved-changes': 'ungespeicherte Änderungen',
+    'not-checked': 'nicht feststellbar, ob noch etwas läuft',
+    'window-open': 'ein Fenster ist offen',
+    'start-pending': 'Kern startet noch',
+    'not-served': 'Kern nicht mit „minimap serve“ gestartet, Ende in der App',
+    'stop-timeout': 'Kern noch nicht beendet',
+    'no-terminal': 'nur an einem Terminal möglich',
+    'session-token': 'in einer Session von Minimap nicht möglich',
+    'level-too-high':
+      '„control“ nur im Fenster: Ein Aufruf, der es braucht, fragt an, dann das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
+    'access-higher': 'schon mehr erlaubt, nichts geändert',
+    'access-off': 'Zugriff steht in den Einstellungen auf „Aus“, nichts geändert',
+    'request-higher':
+      'eine offene Anfrage verlangt mehr, nichts geändert: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
+    'folder-not-found': 'Ordner nicht gefunden',
+    'ambiguous-name': 'mehrere Client-Tokens heißen so, --folder oder --client=<Kennung> ergänzen',
+    'not-loaded': 'Client-Tokens nicht gelesen',
+    'write-failed': 'nicht gespeichert',
+    'revoke-not-saved': 'widerrufen, aber nicht gespeichert: nach einem Neustart gilt das Client-Token wieder'
+  }
 }

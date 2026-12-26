@@ -27,14 +27,21 @@ import { composeProviderPhase } from './phases/providers'
 import { composeSurface } from './phases/surface'
 import { composeWindowPhase } from './phases/windows'
 import { composeWorkPhase } from './phases/work'
+import type { ServeRun } from './serve-run'
 import type { StartFailure } from './start-failure'
 
 export const { compose, composeHeadless } = appEntry(build)
 
-function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFailure, headless?: HeadlessRun) {
-  const setup = prepareProcess(parts, shell, failure, headless)
+function build(
+  parts: AppParts,
+  shell: AppShell<AppIpcEvent>,
+  failure: StartFailure,
+  headless?: HeadlessRun,
+  serve?: ServeRun
+) {
+  const setup = prepareProcess(parts, shell, failure, headless, serve)
   if (setup.locked) return setup.lifecycle
-  const start = { parts, shell, failure, headless, late: lateParts() }
+  const start = { parts, shell, failure, headless, serve, late: lateParts() }
   const base = composeBase(start, setup)
   const core = composeProviderPhase(start, base)
   const window = composeWindowPhase(start, base, core)

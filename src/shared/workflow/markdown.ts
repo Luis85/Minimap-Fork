@@ -6,7 +6,7 @@
  * Felder und der übrige Text erhalten.
  */
 import { splitHead } from '../frontmatter'
-import { markdownShape, stripBom, toLf } from '../text-shape'
+import { jsonLine, markdownShape, singleLine, stripBom, toLf } from '../text-shape'
 import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticket } from './model'
 import type { CheckPlan } from './check-plan'
 import { IMPORTED_BUCKET, WITHOUT_FEATURE_BUCKET } from './import/bucket'
@@ -284,13 +284,6 @@ export function featureInfo(
   }
 }
 
-/**
- * JSON in einer Zeile: Die Zeilen- und Absatztrenner U+2028 und U+2029 lässt
- * `JSON.stringify` stehen, der Leser (`frontmatterField`) endet an ihnen die Zeile.
- */
-const jsonLine = (value: string | readonly string[]): string =>
-  JSON.stringify(value).replace(/[\u2028\u2029]/g, (char) => `\\u${char.charCodeAt(0).toString(16)}`)
-
 /** Ein Wert fürs Frontmatter: Listen und Text mit Sonderzeichen als JSON, das YAML ebenso liest; ein Wahrheitswert bloß. */
 function yamlValue(value: string | readonly string[] | boolean): string {
   if (typeof value === 'boolean') return String(value)
@@ -482,7 +475,7 @@ export function setSunset(markdown: string, reason: string | undefined): string 
 }
 
 function withSunset(markdown: string, reason: string | undefined): string {
-  const text = reason?.replace(/\s+/g, ' ').trim()
+  const text = reason === undefined ? undefined : singleLine(reason)
   const next = setStatus(markdown, reason === undefined ? 'active' : 'sunset')
   if (frontmatterField(splitMarkdown(normalize(next)).frontmatter, 'status') !== undefined) {
     return text ? setField(next, 'sunset_reason', text) : removeField(next, 'sunset_reason')
@@ -537,7 +530,7 @@ export function editFeatureSpec(
 
 /** Hängt eine Zeile an den Abschnitt „Comments“ an; ohne ihn entsteht er am Ende. */
 export function appendComment(markdown: string, note: string): string {
-  const line = `- ${note.replace(/\s+/g, ' ').trim()}`
+  const line = `- ${singleLine(note)}`
   return editBody(markdown, (body, head) => {
     const comments = commentsHeading(body)
     if (!comments) return head + body.replace(/\n*$/, '\n\n') + `## Comments\n\n${line}\n`
