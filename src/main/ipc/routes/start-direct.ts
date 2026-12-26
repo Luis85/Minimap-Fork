@@ -99,7 +99,7 @@ export async function startDirect(
     return reply
   }
   const id = sessionIdFrom(randomUUID())!
-  const lease = direct.ownership.reserve(id)
+  const lease = direct.ownership.reserve(id, 'direct')
   if (!lease) return unavailable
   let started = false
   let use: Disposable | undefined

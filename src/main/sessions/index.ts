@@ -2,7 +2,13 @@
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'
-export { startNewSession, type NewSessionDependencies, type RunInTerminal, type StartInput } from './new-session'
+export {
+  startNewSession,
+  provisionChatWorktree,
+  type NewSessionDependencies,
+  type RunInTerminal,
+  type StartInput
+} from './new-session'
 export { sessionToolsWaker, wakeSessionTools, type SessionToolsRegister } from './start-tools'
 export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
@@ -26,3 +32,4 @@ export { verifyPreview } from './native-verification'
 export { lendWriter } from './background-writer'
 export { readBranchAndBase } from './branch-and-base'
 export { readTemplateExample } from './template-example'
+export { createSessionRegister, type SessionRegister } from './session-register'

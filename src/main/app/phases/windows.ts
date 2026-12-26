@@ -2,6 +2,7 @@
  * Phase 3 des Zusammenbaus: die Fenster mit ihrem Verzeichnis, die Agenten-API dahinter und das Öffnen von Ordnern
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
+import { historyInEnvironment } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
@@ -98,6 +99,32 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
       endpoint: base.mcpEndpoint,
+      sessionReaders: {
+        commands: {
+          start: (...args) => late.get('sessionCommands').start(...args),
+          edit: (...args) => late.get('sessionCommands').edit(...args)
+        },
+        register: core.sessionRegister,
+        async refresh(root) {
+          late.get('nativeSessions').overview.list(root)
+          await late.get('sessions').environmentSessions(root)
+        },
+        async history(root, id, kind) {
+          const list = late.get('sessions')
+          const native = late.get('nativeSessions')
+          if (kind === 'native' && 'reason' in native.find(root, id)) return []
+          const result = await historyInEnvironment(
+            {
+              native: kind === 'native' ? native : undefined,
+              cwdInEnvironment: list.cwdInEnvironment,
+              historyOf: list.sessionHistory
+            },
+            root,
+            id
+          )
+          return 'value' in result ? result.value : []
+        }
+      },
       sessionTokens: base.sessionTokens,
       clientTokenFile,
       // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.

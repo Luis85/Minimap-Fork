@@ -262,7 +262,7 @@ export function trackPty(
 ): Runtime {
   const { pty, timings, directWriter, folderUse, kind, log } = parts
   const terminalId = terminalIdOf(id)
-  const observation = observeTerminal(observer, parts.owner, terminalId)
+  const observation = observeTerminal(observer, parts.owner, terminalId, parts)
   // Start und Ende als Zeile `info` (architecture/120): Kennung, Art und wie es endete; nie Ordner, Befehl oder Ausgabe.
   log.info('terminal.start', { terminal: terminalId, kind })
   let settle!: () => void

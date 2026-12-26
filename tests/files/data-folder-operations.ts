@@ -33,6 +33,7 @@ import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
 import { memoryGrantJournalFile } from '../fakes/grant-journal'
 import { memoryFiles } from '../fakes/memory-files'
+import { sessionReaders } from '../fakes/session-readers'
 import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
@@ -105,6 +106,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform
       },
       catalog: { available: () => KERNEL_OPERATIONS },
+      sessionReaders: sessionReaders(environment),
       services: servicesOver(files),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
@@ -114,7 +116,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       }),
       ...more
     }),
-    access: { check: allowed, peek: allowed }
+    access: { check: allowed, peek: allowed, onChange: () => ({ dispose() {} }) }
   })
   const onlyHuman = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'human' ? [id] : [])))
   const answer = async (operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number] = 'external') => {
@@ -124,6 +126,16 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
     }
     const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
+    if (catalogue(operation).kind === 'stream') {
+      const stream = await gate.subscribe({ operation, caller, input })
+      if ('reason' in stream) return { answer: stream, shown }
+      const reader = stream[Symbol.asyncIterator]()
+      try {
+        return { answer: (await reader.next()).value, shown }
+      } finally {
+        await reader.return?.()
+      }
+    }
     return { answer: await gate.answer({ operation, caller, input }), shown }
   }
   return { answer, view, gate }
@@ -262,6 +274,16 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
+  'sessions.list#native': none({ kind: 'native' }),
+  'sessions.list#terminal': none({ kind: 'terminal' }),
+  'sessions.list#shell': none({ kind: 'shell' }),
+  'sessions.get': none({ session: 's1' }),
+  'sessions.read': none({ session: 's1' }),
+  'sessions.start#terminal': none({ kind: 'terminal', provider: 'claude', prompt: 'Hallo' }),
+  'sessions.start#native': none({ kind: 'native', provider: 'codex', prompt: 'Hallo' }),
+  'sessions.end': none({ session: 's1' }),
+  'sessions.rename': none({ session: 's1', name: 'Plan' }),
+  'sessions.watch': none(),
   'access.journal': none()
 }
 

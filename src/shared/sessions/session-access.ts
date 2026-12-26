@@ -35,7 +35,7 @@ import type {
 } from './session-access-model'
 import type { ConnectionId, SessionId } from '../brands'
 
-import { beginTyping, endTyping } from './session-typing'
+import { beginTyping, endTyping, queueKeys } from './session-typing'
 import { cancelResume, resumeBegin } from './session-resume-access'
 
 export type { AccessEffect, AccessEvent, SessionAccess } from './session-access-model'
@@ -415,8 +415,9 @@ function windowGone(state: SessionAccess, { owner, reload }: { owner: Connection
  */
 function terminal(state: SessionAccess, event: LifecycleEvent): AccessStep {
   // Zwischen automatisiertem Einfügen und Enter darf keine manuelle Eingabe an dasselbe PTY gelangen.
-  if (event.type === 'write' && !event.automated && state.typing[event.sessionId] === 'prompt') return same(state)
   const step = nextTerminals(state.terminals, event)
+  if (event.type === 'write' && !event.automated && state.typing[event.sessionId] === 'prompt')
+    return queueKeys(state, event, step.effects[0])
   const settled = step.effects.flatMap((effect) =>
     effect.kind === 'settled' && effect.pty in state.terminals.ending ? [effect.pty] : []
   )

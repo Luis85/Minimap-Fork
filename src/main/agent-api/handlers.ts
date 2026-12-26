@@ -1,9 +1,11 @@
+import { sessionCommands } from './sessions/commands'
 /**
  * Das Register der Handler (agenten-zugriff/14): je Operation des Kerns (`KERNEL_OPERATIONS`) genau ein Handler.
  * Fehlt einer, scheitert das Übersetzen (`OperationHandlers`), wie bei `router.area`. Der Handler bekommt den
  * Aufrufer und die geprüfte Eingabe und läuft erst nach dem Zugriff (`./gate.ts`). Die Ports des Kerns kommen als
  * Teile dieser Fabrik herein.
  */
+import { sessionHandlers, type SessionReaders } from './sessions/handlers'
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
@@ -29,10 +31,12 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CoreHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
-  AccessHandlerParts & { autopilots: AutopilotHandlerParts }
+  AccessHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
   return {
+    ...sessionHandlers(parts.sessionReaders),
+    ...sessionCommands(parts.sessionReaders),
     ...viewHandlers(parts),
     ...showHandlers(parts),
     ...ecsHandlers(parts),

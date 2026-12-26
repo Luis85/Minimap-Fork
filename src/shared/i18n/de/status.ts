@@ -49,6 +49,7 @@ export const status = {
     unknown: 'unbekannt'
   },
   /** Ein Subagent, dessen Namen Minimap noch nicht lesen konnte. */
+  unclearSession: 'Unklar',
   unnamedSubagent: 'Subagent',
   /** Woher eine Session kommt (Herkunft im Glossar). */
   origin: {

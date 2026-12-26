@@ -138,7 +138,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
       connected,
       turns: accountTurns(accounts, agentOf, policy),
       reserve(session: SessionId) {
-        const lease = sources.ownership.reserve(session)
+        const lease = sources.ownership.reserve(session, 'minimap-agent')
         return lease && { dispose: () => lease.release(true) }
       },
       access({ cwd, sessionId, agentId }) {

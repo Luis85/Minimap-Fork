@@ -203,7 +203,7 @@ export function fakeNativeProvider(
       const conversation = conversations.get(sessionId)
       if (!conversation) return { reason: 'wrong-session' }
       conversations.delete(sessionId)
-      send(conversation, { kind: 'closed' })
+      if (conversation.state.phase !== 'ended') send(conversation, { kind: 'closed' })
       return { value: true }
     }
   }

@@ -45,7 +45,7 @@ it('behält nach unbestätigtem Verbindungsverlust die Schreibsperre', async () 
   await send()
   item.subscribe(() => {}).dispose()
   emit({ kind: 'connection-lost', sessionId, sequence: 3 })
-  expect(ownership.reserve(sessionId)).toBeUndefined()
+  expect(ownership.reserve(sessionId, 'test')).toBeUndefined()
 })
 
 it('prüft vor dem Senden und Wiederverbinden das gebundene Konto erneut', async () => {
@@ -383,6 +383,7 @@ it('führt nach Neustart und erneutem Verlust ohne neuen Auftrag die Folge lück
   const source = vi.spyOn(provider, 'resume')
   const again = testSessions(data, provider, fakeNativeFolders()).find(root, sessionId)
   if ('reason' in again) throw Error(again.reason)
+  expect(source).not.toHaveBeenCalled()
   expect(again.value.entry.conversation.history.at(-1)?.events.at(-1)).toMatchObject({
     kind: 'connection-lost',
     sequence: 3

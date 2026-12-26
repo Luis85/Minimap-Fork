@@ -93,14 +93,15 @@ function hasDraft({ draft }: NativeEntry) {
 interface Attempts {
   entry: NativeEntry
   start(...args: never[]): Promise<NativeReply<unknown>>
-  resume(): Promise<NativeReply<unknown>>
+  resume(confirmLost?: boolean): Promise<NativeReply<unknown>>
 }
 type Overview = SessionList & { reason?: NativeReason }
 type Listener = (list: Overview) => void
 export function nativeOverview(
   entries: () => NativeReply<NativeEntry[]>,
   save: () => NativeReply<true>,
-  unsaved?: (entry: NativeEntry) => boolean
+  unsaved?: (entry: NativeEntry) => boolean,
+  sessionRegister?: import('./session-register').SessionRegister
 ) {
   let revision = 0
   const accounts = new Map<string, number>()
@@ -114,7 +115,7 @@ export function nativeOverview(
     accounts.set(key, number)
     const row = summary(entry, number, { denied: denied.get(entry), settled: settled.get(entry) })
     if (unsaved?.(entry)) row.historyUnsaved = true
-    return row
+    return sessionRegister?.project(entry.environment, row) ?? row
   }
   const listeners = new Map<Listener, AbsolutePath>()
   const changes = createStateSource<[root: AbsolutePath]>()
@@ -184,8 +185,8 @@ export function nativeOverview(
         noteAccess(entry, result)
         return result
       },
-      async resume() {
-        const result = await resume()
+      async resume(confirmLost?: boolean) {
+        const result = await resume(confirmLost)
         noteAccess(entry, result)
         return result
       }

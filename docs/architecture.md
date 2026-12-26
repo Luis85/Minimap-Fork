@@ -240,6 +240,18 @@ flowchart LR
 - 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
 - 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).
 
+### Session-Register (Paket 06)
+
+Der Zusammenbau erstellt nach der Einzelinstanzprüfung einmal das Register in `src/main/sessions/session-register.ts`. Das Schema in `src/shared/sessions/session-record.ts` trennt Lebenszyklus, Aktivität und Schreibrecht. Die erste Kennung bleibt stabil. Spätere Anbieterkennungen verweisen über `backend.handles` auf denselben Eintrag. Der Profiladapter schreibt `session-register.json` mit Fassungsprüfung. Ein Wechsel der Aktivität allein löst keinen Schreibvorgang aus. Bei der Wiederaufnahme ist ein nicht bestätigter Prozess kein freier Schreibplatz.
+
+`nextAccess` entscheidet weiterhin über Eingaben. Tasten während einer automatischen Anweisung werden an die bestätigte PTY gebunden. Nach dem Enter prüft der Lebenszyklus die Berechtigung erneut und gibt die Tasten in der ursprünglichen Reihenfolge aus. Die Warteschlange bleibt im Speicher.
+
+### Sessions im Katalog (sessions/72)
+
+Ab API 1.9 lesen `sessions.list`, `sessions.get`, `sessions.read` und `sessions.watch` ab Stufe `see` die Umgebung des Aufrufers. Die Liste sortiert nach stabiler Kennung. Der Cursor ist die letzte gelieferte Kennung und gilt mit denselben Filtern. Der Strom liefert den Stand und danach je Änderung den betroffenen Eintrag. Der gemeinsame Strom des Tors prüft den Zugriff weiter und erneuert bei Rückstand den Stand.
+
+Der Verlauf kommt über `historyInEnvironment` aus dem nativen Gespräch oder dem Transkript der aktuellen Anbieterkennung. `limit` begrenzt die letzten Beiträge, `length` die Länge je Beitrag. `more` meldet ausgelassene ältere Beiträge und `truncated` gekürzten Text. Für Shells und fehlende Verläufe gilt `no-history`. Kein Handler liest den Bildschirm.
+
 ## Kernteile im laufenden System
 
 Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienste und die erlaubten Schlüssel verschachtelter Bündel. [Die Projektion](../src/main/ipc/plugins/core-fields.ts) erzeugt für Start und inaktive Beiträge eine eigene Sicht. Git bindet seine internen Adapter im eigenen Einstieg. Der Systemmonitor erhält seine Diagnosefabrik beim Zusammenbau. [Das Rezept](howto/neue-kern-erweiterung.md#welche-dienste-sieht-der-haupt-teil) nennt die zugehörigen Prüfungen.
