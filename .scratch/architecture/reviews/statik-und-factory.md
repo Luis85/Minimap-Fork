@@ -293,3 +293,31 @@ Geprüft am 26. Dezember 2026 gegen `3b8912f1c`: zwei Prüfer (falsches BESTANDE
 ### Die Commits ohne Paket am Stand von M2
 
 33 von 80 bringen eigenen Inhalt, 26 davon deckt das „frei“ zu M1 (`4576046ce`). Die sieben neuen gelesen, kein Einwand: `3b8912f1c8` (Projekt-Kit neu erzeugt), `f22987ee0c` (Listeneintrag), `5b5ff594e7` (Fassung 1.8 samt Tests), `ae8be9a650` (nur Anleitung), `4f95899566` (nur Kommentar und Dokument), `4f3c2f639c` und `8cf1e7e12e` (nur `.scratch`).
+
+## `factory schnitt`, dritte Fassung, `d6093ea870c0b29f5bd1f868b01701a711e965f3` (`pr-369/factory-schnitt-2`): hält wegen FACTORY-75
+
+Geprüft am 26. Dezember 2026 gegen `298c28780`: zwei Prüfer, danach ein Gegenprüfer, mit Wegwerf-Repositorys und den echten Laufdateien.
+
+**Erledigt:** FACTORY-58 (21 Lagen nachgestellt, keine besteht mehr) und 68 bis 74. Die zwei Festlegungen der Bauenden sind in Ordnung: „frei“ für den ganzen Schnitt am Namen `schnitt-m<n>`, Markdown außerhalb der Dokumentordner zählt wie Code.
+
+**BESTANDEN zählt noch nicht als Beleg.** Nach der Behebung von FACTORY-75 sehe ich nur diese und den Test zu FACTORY-76 nach. Die drei Freigaben meldet der Befehl nicht, wenn sie fehlen; sie werden weiter von Hand belegt.
+
+### FACTORY-75. P1 · Bei doppelter Ticketnummer gilt fremder Code als Code des Pakets
+
+*Regel: Was der Befehl nicht zuordnen kann, ist „nicht geprüft“.*
+
+**Stelle:** `ownedIn` in `scripts/factory/tickets-im-schnitt.ts`: Auch die Spur „unklar“ zählt als Zugehörigkeit.
+
+**Beleg:** `05-bon.md` und `05-rabatt.md`; Paket `bon` ist frei, danach kommt der Merge des Rabatts, dann ein „frei“ für einen späteren Commit. Vier Lagen BESTANDEN, etwa „kasse/05 in stand gemergt“ mit `cutReview`; der Merge des Rabatts steht in keiner Zeile. Dafür muss auch der Eintrag des zweiten Tickets fehlen. Die Vorfassung verhält sich gleich. Heute trifft es keinen echten Stand, aber in `stand-m2` tragen 24 Nummern mehrere Tickets.
+
+**Vorschlag:** Dort nur `gebaut` zählen. Ausprobiert: alle vier Lagen UNVOLLSTÄNDIG und mit Nennung des Merges, 127 Tests bleiben grün. Dazu ein Test mit doppelter Nummer und „frei“ für die Spitze.
+
+### P2, owner art-director
+
+- **FACTORY-76** (gleich mitnehmen): *Eine Schutzregel braucht einen Test.* In `laterThan` lässt sich `(from) => !all.has(from)` durch `() => true` ersetzen, 254 Tests bleiben grün. Probe: Branch mit freiem Commit und einem zweiten danach, gemergt als „kasse/05 gemergt“; ohne die Regel BESTANDEN.
+- **FACTORY-77:** *Was geprüft wurde, steckt auch im Schnitt.* Ein Merge ohne Ticket im Betreff, der den Code des Branches verwirft (`-s ours`, `-X ours`), steht nirgends. Schon vorher so. Merge nur dann harmlos nennen, wenn er seinen Baum beim erneuten Mergen ergibt; sonst ein Satz in der Anleitung.
+- **FACTORY-78:** *Ausgeliefertes zählt nicht als Dokument.* `.minimap/templates/` und `.minimap/agents/` wirken wie Skills, gelten aber als Dokumente. Von `.minimap/` nur `pull-requests/` als Dokument zählen.
+- **FACTORY-79:** *Eine Meldung nennt einen Weg, der hilft.* Drei Sätze: „als Merge eintragen“ hilft nur unter `merges` am Ticket, nicht als `commit`; „darin …“ steht nur da, wenn die Spitze des geholten Standes zu einem Paket gehört; der Stand darf nur mit `--no-ff` wachsen, sonst verdeckt ein Vorrücken, was darunter lag.
+- **FACTORY-80:** *Was der Befehl nicht zuordnen kann, ist „nicht geprüft“.* „kasse/05 (Bon) und kasse/77 (Rabatt) in stand gemergt“ und „Merge branches …“ mit zwei Tickets bestehen, ohne das zweite zu nennen. Schon vorher so, in der echten Geschichte kein Fall gefunden.
+
+**Lokal grün:** 1400 Regeltests, 2562 Tests zu Skripten, Skills und Dokumenten, Typen (node, scripts), `quality:static`, `quality:change`, oxlint, ESLint, Format. **Nicht geprüft:** CI, Windows und macOS.

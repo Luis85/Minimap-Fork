@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T04:15:59Z",
+  "updated": "2026-12-26T05:31:10Z",
   "state": "wartet",
   "doing": "wartet auf eine Entscheidung zum Fokus beim Laden (Ticket 22) und auf Behebungen",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -162,7 +162,7 @@
       "id": "factory-schnitt-nutzbar",
       "review": {
         "verdict": "hält",
-        "commit": "298c28780f5c4b8bffef7363601b4b5444e0d8ec"
+        "commit": "d6093ea870c0b29f5bd1f868b01701a711e965f3"
       }
     },
     {
@@ -1014,7 +1014,8 @@
       "title": "Code, den kein Paket nennt, meldet der Freigabebefehl nicht",
       "owner": "art-director",
       "rule": "Nicht zuzuordnender Code ist „nicht geprüft“",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "52a34c5cdd6fe56caa2b3532970d836bfc751469"
     },
     {
       "id": "FACTORY-59",
@@ -1324,7 +1325,8 @@
       "title": "Ein „hält“ verschwindet, wenn eine spätere Reviewdatei „frei“ sagt",
       "owner": "art-director",
       "rule": "„hält“ gilt, bis das Review es ändert",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "dff9bd322f37100d57833b470e2f585804da3be8"
     },
     {
       "id": "FACTORY-69",
@@ -1333,7 +1335,8 @@
       "title": "Zwei Schutzregeln für Fehler aus main ohne Test",
       "owner": "art-director",
       "rule": "Eine Schutzregel braucht einen Test",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "35c298ee926508e2f0d2c35254dbb39a502dc657"
     },
     {
       "id": "FACTORY-70",
@@ -1342,7 +1345,8 @@
       "title": "Merge eines geprüften Commits gilt als ungeprüft",
       "owner": "art-director",
       "rule": "Ein geprüfter Commit bleibt geprüft",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "35c298ee926508e2f0d2c35254dbb39a502dc657"
     },
     {
       "id": "FACTORY-71",
@@ -1351,7 +1355,8 @@
       "title": "Reine Planungs-Commits machen Pakete „nicht geprüft“",
       "owner": "art-director",
       "rule": "Nennen ist nicht Bauen",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d6093ea870c0b29f5bd1f868b01701a711e965f3"
     },
     {
       "id": "FACTORY-72",
@@ -1360,7 +1365,8 @@
       "title": "Paket im Bau ohne Ticket: genannte Auswege helfen nicht",
       "owner": "art-director",
       "rule": "Eine Meldung nennt einen Weg, der hilft",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "35c298ee926508e2f0d2c35254dbb39a502dc657"
     },
     {
       "id": "FACTORY-73",
@@ -1369,7 +1375,8 @@
       "title": "Zwei Meldungen ohne Commit oder Ausweg",
       "owner": "art-director",
       "rule": "Das Ergebnis nennt den Grund",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "35c298ee926508e2f0d2c35254dbb39a502dc657"
     },
     {
       "id": "FACTORY-74",
@@ -1378,6 +1385,61 @@
       "title": "Leitstand kennt „hält“ für den Schnitt nicht",
       "owner": "art-director",
       "rule": "Leitstand und Freigabebefehl sagen dasselbe",
+      "state": "erledigt",
+      "commit": "dff9bd322f37100d57833b470e2f585804da3be8"
+    },
+    {
+      "id": "FACTORY-75",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P1",
+      "title": "Teilen sich zwei Tickets eine Nummer, gilt ungeprüfter Code als geprüft",
+      "owner": "art-director",
+      "rule": "Nicht zuzuordnender Code ist „nicht geprüft“",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-76",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Schutzregel für reine Merges hat keinen Test",
+      "owner": "art-director",
+      "rule": "Eine Schutzregel braucht einen Test",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-77",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Ein Merge, der geprüften Code verwirft, fällt nicht auf",
+      "owner": "art-director",
+      "rule": "Was geprüft wurde, steckt auch im Schnitt",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-78",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Vorlagen und Agentenprofile gelten als bloße Dokumente",
+      "owner": "art-director",
+      "rule": "Ausgeliefertes zählt nicht als Dokument",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-79",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Meldung und Anleitung führen bei Merges an drei Stellen in die Irre",
+      "owner": "art-director",
+      "rule": "Eine Meldung nennt einen Weg, der hilft",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-80",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Zweites Ticket nach einer Klammer bleibt unbemerkt",
+      "owner": "art-director",
+      "rule": "Nicht zuzuordnender Code ist „nicht geprüft“",
       "state": "offen"
     }
   ],
@@ -1386,6 +1448,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (298c28780) hält nur noch wegen FACTORY-58, Rest: Code ohne Paket. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 771478d1e hält nur noch wegen RAHMEN22-2 (Nutzer entscheidet, fokus-beim-laden)."
+    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (d6093ea87) hält nur noch wegen FACTORY-75 (doppelte Ticketnummer, ein Wort in ownedIn); danach nur dies und 76 nachprüfen. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 771478d1e hält nur noch wegen RAHMEN22-2 (Nutzer entscheidet, fokus-beim-laden)."
   ]
 }
