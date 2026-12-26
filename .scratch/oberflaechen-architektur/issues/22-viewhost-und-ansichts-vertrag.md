@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 22: `ViewHost` und der Ansichts-Vertrag
 
 **What to build:** Eine Region zeigt eine Ansicht nur über Typ-ID und Angaben durch `ViewHost`; Fokus, Esc, Verlauf, Name im Tab und Ansage laufen über den Vertrag.
@@ -107,3 +111,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-26, nach der Nachprüfung (RAHMEN22-13, 22-14):
   - **Auslöser weg (RAHMEN22-13):** Verschwindet nach einem Dialog die Zeile, aus der er kam, sucht die Ansicht zuerst selbst eine Stelle, etwa die Nachbarzeile (`useRowDeparture`), wie heute. Erst wenn ihn danach niemand hat, bietet der Platz ihn an. Der neue Fall in `ViewHost.overlay.test.ts` war ohne die Zeile rot.
   - **Nur Text (RAHMEN22-14):** Der Kopf von `ViewHost.vue` und Ticket 24 nennen die Grenze beim Abbau einer Ansicht, in der das Einsetzen scheiterte.
+- 2026-12-26, zu RAHMEN22-2: Der Nutzer hat entschieden, der Fokus bleibt, wo der Nutzer ihn beim Laden hingesetzt hat (Entscheidung 138, Ausnahme von A6). So ist es gebaut, am Code ändert sich nichts. Kriterium 5 gilt mit dieser Ausnahme; sein Wortlaut bleibt, wie er ist.
