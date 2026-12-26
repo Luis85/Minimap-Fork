@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T06:37:19Z",
+  "updated": "2026-12-26T08:15:38Z",
   "state": "wartet",
   "doing": "wartet auf den Übertrag des Schnitts M2 auf #369",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -470,7 +470,8 @@
           "id": "agenten-zugriff/45",
           "file": ".scratch/agenten-zugriff/issues/45-journal-der-erteilungen.md",
           "merges": [
-            "04bc5410c6b17e62ed1d88bd445f45036b4b0424"
+            "04bc5410c6b17e62ed1d88bd445f45036b4b0424",
+            "eaf88a5a653d6cdf222a2de110df29f279bf36c9"
           ],
           "branch": "pr-369/stand-m3"
         }
@@ -514,6 +515,14 @@
             "db337efd718164c42ee61228cc94dc8b7497d855",
             "2baa9cb7c1c6448b8859846714a56b477681683e",
             "a8b3cf77a430b7cd03452fae5a04fb1d2b6b62ef"
+          ],
+          "branch": "pr-369/stand-m3"
+        },
+        {
+          "id": "agenten-zugriff/54",
+          "file": ".scratch/agenten-zugriff/issues/54-ein-aufloeser-vom-aufrufer-zu-den-diensten-seiner-umgebung-m.md",
+          "merges": [
+            "7a4134c9ca261c5701c794c30607952b47491850"
           ],
           "branch": "pr-369/stand-m3"
         }
@@ -584,11 +593,11 @@
     "Umbau: M1 ist im Hauptprojekt; Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
     "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692) und frei. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
     "Schnitt M2: 546abeec3dc254bc64683bf88fce3a0d4ea2741c auf pr-369/stand, pr-369/stand-m2 und #2, freigegeben von Review und Release; alle drei eingefroren bis zum bestätigten Übertrag. Danach stand-m2 in stand-m3 holen und Haken zu M2 setzen (kein Haken an native-pull-requests/29, REL-146).",
-    "stand-m3 d3043e4d8e29790f00e1554521398748eb7c6a90 enthält den Schnitt M2 (546abeec3), dazu 47 (prüft Sitzung 4), 65 (mergebar mit M2-68 bis 76, M2-74, M2-84, M2-85), 46 und 45 (beide frei, nur zusammen in einen Schnitt; Merge-Commit 04bc5410c von Sitzung 8 bestätigt), erweiterungen/97 (frei), workflow-board/68 (frei, Lauf 51898209646), Fehlertickets native-pull-requests/34 bis 37 und agent-driven-interactions/84. Volle Prüfung lokal auf 04bc5410c, rot nur Maschinenfälle; electron-e2e.yml (Linux) grün auf 4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5, Lauf 51910237206; danach kamen nur Tickets. Vor dem nächsten Schnitt: Antwort des Nutzers zu M2-83 (P1, liegt beim Art-Director) und zu journal-anzeige (Laufdatei App-Rahmen). Neue Lieferungen aller Sitzungen gegen stand-m3. AGENT_API_VERSION bleibt 1.8, solange sie in keiner Fassung der App erschienen ist.",
-    "Kommt von Improvement gegen stand-m3: akten-gesamt, uhr-rest-2, zugriff-fenster-2, REL-154.",
+    "stand-m3 824affba388d833b31b3ccc0c190fa40cd3b8ce0 enthält den Schnitt M2 (546abeec3), dazu 47 (prüft Sitzung 4), 65 (mergebar mit M2-68 bis 76, M2-74, M2-84, M2-85), 46 und 45 (beide frei, nur zusammen in einen Schnitt; Merge-Commit 04bc5410c von Sitzung 8 bestätigt), erweiterungen/97 (frei), workflow-board/68 (frei, Lauf 51898209646), agenten-zugriff/54 (Urteil fehlt), M2-81 und M2-82 zu 45, UHR-1 und M2-61 (mergebar), Fehlertickets native-pull-requests/34 bis 37 und agent-driven-interactions/84. Volle Prüfung lokal auf 86e15f8f151deb1b2e0e416373ec0244538e48a2, rot nur Maschinenfälle; electron-e2e.yml (Linux) grün auf 4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5, Lauf 51910237206; danach kamen 54, M2-81, M2-82, UHR-1 und M2-61, ein neuer Lauf fehlt. Vor dem nächsten Schnitt: Antwort des Nutzers zu M2-83 (P1, liegt beim Art-Director) und zu journal-anzeige (Laufdatei App-Rahmen). Neue Lieferungen aller Sitzungen gegen stand-m3. AGENT_API_VERSION bleibt 1.8, solange sie in keiner Fassung der App erschienen ist.",
+    "Kommt gegen stand-m3: von Improvement akten-gesamt, zugriff-fenster-2, REL-154; vom Bau Umbau workflow-board/74 und 76 als ein Branch.",
     "factory -- schnitt ist geparkt (Ansage Art-Director): Es gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. Nicht mergen: pr-369/factory-schnitt-nutzbar, pr-369/factory-schnitt-2; pr-369/leitstand-worte erst mit mergebar.",
     "Haken: M1 57 von 69 Kriterien in 17 Tickets, M2 116 von 129 in 22 Tickets, je mit Beleg; offene mit Grund im Kommentar des Tickets.",
-    "Wackelt unter Last: ReleaseRisks.test.ts (auch in main, bei Improvement gemeldet) und agent-lock.real-git.test.ts; bei Rot dreimal einzeln nachfahren.",
+    "Wackelt unter Last: agent-lock.real-git.test.ts; bei Rot dreimal einzeln nachfahren. ReleaseRisks.test.ts ist mit UHR-1 behoben.",
     "Push nur, wenn tor.sh jeden unbekannten roten Test ausschließt (ae8be9a65 und 324d2d231 gingen rot hinaus). pruef.sh und tor.sh liegen in stand-m3 unter artifacts/tmp/, Protokolle unter artifacts/logs/."
   ]
 }
