@@ -54,6 +54,7 @@ async function served(clientTokenFile: MemoryClientTokenFile = memoryClientToken
       interactive: true,
       door: door.client,
       serve: {
+        linuxRoot: false,
         launcher: { launch: vi.fn() },
         door: door.client,
         signals: process,

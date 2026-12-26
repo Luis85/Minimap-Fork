@@ -30,6 +30,7 @@ function setup(over: Partial<ServeParts> = {}) {
     return { send: (text) => void sent.push(text), kill, ended: end.promise }
   })
   const serve: ServeParts = {
+    linuxRoot: false,
     launcher: { launch },
     door: closed,
     signals,

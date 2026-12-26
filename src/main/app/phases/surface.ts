@@ -128,6 +128,7 @@ export function composeSurface(
               held,
               waiting,
               ...(platform.id === 'darwin' && { confirmLogout: confirmLogout(base.sessionDialog, log) }),
+              sessionEnd: quitting.sessionEnd,
               end: quitting.end,
               serverOn: settings.get('mcpServerMinimap'),
               requests: own(window.agentApi.accessRequests())

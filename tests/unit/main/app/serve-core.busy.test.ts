@@ -56,11 +56,13 @@ function core({
   const by = vi.fn(
     async ({ fresh = true } = {}) => state.held ?? (!fresh && 'reason' in old ? old.reason : state.later)
   )
+  const sessionEnd = vi.fn()
   const start = () => {
     run.ready({
       ...(confirmLogout && { confirmLogout }),
       held: { now, by },
       end,
+      sessionEnd,
       serverOn: true,
       requests: { watch() {}, answer: () => 'gone' }
     })
@@ -68,7 +70,7 @@ function core({
     said.length = 0
   }
   if (ready) start()
-  return { said, on, state, old, end, by, run, start }
+  return { said, on, state, old, end, sessionEnd, by, run, start }
 }
 
 const flush = () => vi.advanceTimersByTimeAsync(0)
@@ -87,7 +89,7 @@ describe('Anhalten des Linux-Dienstes', () => {
   it.each(['CLI', 'Kern', 'beide'])('SIGTERM an %s reicht, ohne Arbeit und mit Arbeit genau einmal', async (way) => {
     for (const held of [undefined, 'session-running', 'unsaved-changes'] as const) {
       const service = new EventEmitter()
-      const { state, on, end, said } = core({ service })
+      const { state, on, sessionEnd, said } = core({ service })
       state.held = held
       await flush()
       if (way !== 'Kern') on.line('service-stop')
@@ -96,18 +98,28 @@ describe('Anhalten des Linux-Dienstes', () => {
         on.signal('stop')
       }
       await flush()
-      expect(end).toHaveBeenCalledOnce()
+      expect(sessionEnd).toHaveBeenCalledOnce()
       expect(said).toEqual([JSON.stringify({ event: 'service-ending', reason: held })])
     }
   })
   it('auch wenn die Auskunft scheitert, endet der Dienst', async () => {
-    const { state, by, on, end, said } = core({ service: new EventEmitter() })
+    const { state, by, on, sessionEnd, said } = core({ service: new EventEmitter() })
     state.held = undefined
     by.mockRejectedValue(new Error('Auskunft fehlt'))
     on.line('service-stop')
     await flush()
-    expect(end).toHaveBeenCalledOnce()
+    expect(sessionEnd).toHaveBeenCalledOnce()
     expect(said).toEqual([JSON.stringify({ event: 'service-ending', reason: 'not-checked' })])
+  })
+  it('überholt ein von Electron abgebrochenes Beenden', async () => {
+    const { state, on, end, sessionEnd } = core({ service: new EventEmitter() })
+    state.held = undefined
+    on.line('stop')
+    await flush()
+    end.mock.calls[0]![0]()
+    on.line('service-stop')
+    await flush()
+    expect(sessionEnd).toHaveBeenCalledOnce()
   })
   it('im Terminal gilt die Dienstzeile nicht', async () => {
     const { on, end, said } = core()
@@ -117,12 +129,12 @@ describe('Anhalten des Linux-Dienstes', () => {
     expect(said).toEqual([])
   })
   it('schließt nach einer frühen Anforderung die Tür nach dem Öffnen', async () => {
-    const { on, end, start } = core({ service: new EventEmitter(), ready: false })
+    const { on, sessionEnd, start } = core({ service: new EventEmitter(), ready: false })
     on.line('service-stop')
-    expect(end).not.toHaveBeenCalled()
+    expect(sessionEnd).not.toHaveBeenCalled()
     start()
     await flush()
-    expect(end).toHaveBeenCalledOnce()
+    expect(sessionEnd).toHaveBeenCalledOnce()
   })
 })
 

@@ -79,10 +79,7 @@ function watchWindowsEnd(end: () => void): Disposable {
  * Unter Linux aktiviert Electron 45.7.0 den Aufschub nicht, wenn shutdown das erste Abonnement ist.
  * Die Typen lassen außerdem das im Kommentar beschriebene Ereignis aus (agenten-zugriff/67).
  */
-export function watchShutdown(
-  monitor: NodeJS.EventEmitter,
-  end: (event: { preventDefault(): void }) => void
-): Disposable {
+function watchShutdown(monitor: NodeJS.EventEmitter, end: (event: { preventDefault(): void }) => void): Disposable {
   const suspend = () => {}
   monitor.on('suspend', suspend)
   monitor.on('shutdown', end)

@@ -145,6 +145,7 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     userExtensions.list.mockRejectedValue(new Error('Liste fehlt'))
     made.start()
     expect(await made.waitingForTrust()).toBe(false)
+    await expect(made.host.checksReady?.()).rejects.toThrow('Liste fehlt')
     made.dispose()
   })
 

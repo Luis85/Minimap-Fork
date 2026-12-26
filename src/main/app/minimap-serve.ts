@@ -37,7 +37,7 @@ import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
   service?: boolean
-  linuxRoot?: boolean
+  linuxRoot: boolean
   launcher: CoreLauncher
   /** Die Tür des Profils, in dem der Kern startet; nie die aus `MINIMAP_AGENT_DOOR`, die kann einem anderen gehören. */
   door: AgentDoorClient

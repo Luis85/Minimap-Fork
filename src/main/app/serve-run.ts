@@ -12,6 +12,8 @@ export interface RunningCore {
   end(cancelled: () => void): void
   /** Der Schalter `mcpServerMinimap`; aus antwortet die Tür `server-disabled`. */
   serverOn: boolean
+  /** Das System beendet den Dienst auch über eine offene Rückfrage hinweg. */
+  sessionEnd(): void
   waiting?: boolean
   /** Nur am Mac. Ohne ausdrückliche Zustimmung bleibt der Kern offen. */
   confirmLogout?(reason: CoreHeldReason): Promise<boolean>

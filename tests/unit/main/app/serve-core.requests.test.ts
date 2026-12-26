@@ -57,6 +57,7 @@ async function serving({ interactive = true, language = 'de' } = {}) {
       interactive: true,
       door: door.client,
       serve: {
+        linuxRoot: false,
         launcher: {
           async launch(onLine) {
             const app = serveCore(

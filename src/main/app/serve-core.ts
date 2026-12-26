@@ -140,12 +140,13 @@ export function serveCore(
     const reason =
       running.held.now() ??
       (await untilAborted(running.held.by({ fresh: false }), AbortSignal.timeout(250), 'not-checked' as const))
-    if (ending) return
+    ending = true
+    clearTimeout(again)
     say({ event: 'service-ending', ...(reason && { reason }) })
-    end(running)
+    running.sessionEnd()
   }
   function stopService() {
-    if (!service || serviceStopping || ending) return
+    if (!service || serviceStopping) return
     serviceStopping = true
     const running = started()
     if (running) void finishService(running)

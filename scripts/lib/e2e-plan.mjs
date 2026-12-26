@@ -283,3 +283,20 @@ export function fileFilters(names) {
 
 /** Mehr gescheiterte Fälle wiederholt `parallel.mjs` nicht einzeln: Dann ist etwas grundsätzlich kaputt. */
 export const MAX_REPEATS = 5
+
+/**
+ * Ist ein gefilterter Lauf allein für den Kern ohne Fenster bestimmt? Ein Tippfehler bleibt ein Fehler.
+ * @param {readonly string[]} specs
+ * @param {readonly string[] | undefined} filters
+ */
+export function onlyServeSpecs(specs, filters) {
+  if (!filters?.length) return false
+  return filters.every((pattern) => {
+    const filter = new RegExp(pattern)
+    const matches = specs.filter((file) => filter.test('/e2e/' + file))
+    return (
+      matches.length > 0 &&
+      matches.every((file) => file.startsWith('eigenschaften/') && file.endsWith('-ohne-fenster.e2e.mjs'))
+    )
+  })
+}

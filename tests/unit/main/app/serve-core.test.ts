@@ -4,10 +4,11 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { AppParts } from '@src/main/app/app-parts'
+import * as extensionHost from '@src/main/app/extension-host-parts'
 import { serveCore } from '@src/main/app/serve-core'
 import { QUESTION_TIMEOUT_MS } from '@src/main/page/window-question'
 import { app as appContract } from '@src/shared/contract/app'
-import { readCoreEvent } from '@src/shared/agent-api/core-events'
+import { channel, serve } from './serve-core.testutil'
 import { doorStopRequest } from '@src/shared/agent-api/door-frames'
 import type { AgentDoorListener } from '@src/main/ports/agent-api-door'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
@@ -18,39 +19,6 @@ import { join } from 'node:path'
 import { writeFileSync } from 'node:fs'
 
 useComposeFolder()
-
-function channel() {
-  const events: unknown[] = []
-  const on = {
-    line: (_line: string): void => {},
-    end: (): void => {},
-    signal: (_signal: 'stop' | 'hangup'): void => {}
-  }
-  return {
-    events,
-    on,
-    port: {
-      onLine: (listener: (line: string) => void) => void (on.line = listener),
-      onEnd: (listener: () => void) => void (on.end = listener),
-      onSignal: (listener: (signal: 'stop' | 'hangup') => void) => void (on.signal = listener),
-      say: (line: string) => void events.push(readCoreEvent(line))
-    }
-  }
-}
-
-function serve(over: Partial<AppParts> = {}, shell = fakeShell()) {
-  const cli = channel()
-  // Ohne Fenster ist keins offen; ein Test macht eins auf.
-  started.visible = false
-  const app = serveCore({ ...parts(), ...over }, shell.shell, cli.port)
-  /** Wie Electron nach `app.quit()`: erst fragen, dann abbauen. */
-  shell.spy.quit.mockImplementation(() => {
-    const event = { preventDefault: vi.fn() }
-    shell.emit('before-quit', event)
-    if (!event.preventDefault.mock.calls.length) shell.emit('will-quit', event)
-  })
-  return { ...cli, ...shell, app }
-}
 
 describe('Kern ohne Fenster', () => {
   it('nimmt die Einzelinstanz, meldet die Routen an, öffnet aber weder Fenster noch Tray', async () => {
@@ -63,6 +31,21 @@ describe('Kern ohne Fenster', () => {
     expect(tray.created).toBe(0)
     expect(registered().ipc).toBeGreaterThan(0)
     app.dispose()
+  })
+
+  it('gibt wartende Erweiterungen vom Host mit der Bereitschaft an die CLI weiter', async () => {
+    const original = extensionHost.hostOf
+    const hostOf = vi
+      .spyOn(extensionHost, 'hostOf')
+      .mockImplementation((...args) => ({ ...original(...args), waitingForTrust: async () => true }))
+    try {
+      const { app, events } = serve()
+      await settle()
+      expect(events).toEqual([{ event: 'ready', server: 'on', waiting: true }])
+      app.dispose()
+    } finally {
+      hostOf.mockRestore()
+    }
   })
 
   it('schreibt kein Protokoll auf stdout: Das gehört den Ereignissen', async () => {
@@ -180,6 +163,20 @@ describe('Kern ohne Fenster', () => {
       core.events.length = 0
       return { ...core, dialog: given.system.dialog }
     }
+
+    it('zwei Abmeldeversuche öffnen am Mac nur einen Hinweis', async () => {
+      const answer = deferred<number>()
+      const { emit, app, dialog } = await working(false, undefined, undefined, undefined, 'darwin')
+      vi.mocked(dialog.message).mockReturnValue(answer.promise)
+      emit('before-quit', { preventDefault: vi.fn() })
+      await settle()
+      emit('before-quit', { preventDefault: vi.fn() })
+      await settle()
+      expect(dialog.message).toHaveBeenCalledOnce()
+      answer.resolve(0)
+      await settle()
+      app.dispose()
+    })
 
     it.each([0, 1])('macOS fragt vor dem Abmelden ohne Fenster, Wahl %i', async (choice) => {
       const door = memoryAgentDoor()
