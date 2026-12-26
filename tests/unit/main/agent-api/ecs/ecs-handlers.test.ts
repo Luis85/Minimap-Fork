@@ -22,6 +22,7 @@ import { emptyModel } from '@src/shared/studio/product-model'
 import { agentId, clientId, codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -50,7 +51,8 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
     views: noViews,
     capture: fakeWindowCapture().capture,
     ecsModel: ecsModel ?? (() => model),
-    autopilots: noProposals
+    autopilots: noProposals,
+    chats: noChats
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
   const ask = (operation: string, input: unknown = {}, caller: Caller = codex) =>

@@ -16,6 +16,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { noShow, noViews } from '@tests/fakes/views'
+import { noChats } from '@tests/fakes/own-chat'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -54,6 +55,7 @@ async function setup(headless = false) {
       steering: noShow.steering,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
+      chats: noChats,
       log: { error: vi.fn() },
       door: headless ? undefined : { host: door.host, userData: '/daten' }
     }

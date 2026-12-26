@@ -7,6 +7,7 @@ import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
 import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { allowsAll } from '../../shared/sessions/native-grants'
+import { chatName } from '../../shared/sessions/native-name'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
@@ -76,7 +77,7 @@ export function nativeAccess(
   /** Der Anbieter nimmt im Lauf nichts an: Die Nachricht wartet hier auf sein Ende. */
   const queues = () => working() && !steers()
   function rename(wanted: string): RemoteReceipt {
-    const name = wanted.replace(/\s+/gu, ' ').trim()
+    const name = chatName(wanted)
     if (!name) return { reason: 'no-name' }
     return receipt(sessions.overview.rename(item.entry.environment, item.snapshot.sessionId, name))
   }

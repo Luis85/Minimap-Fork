@@ -34,3 +34,4 @@ Der Nutzer führt Chats mit festen Rollen und bat einen davon, sich „Projektle
 ## Comments
 
 - 26.12.2026, Projektleitung: Beim Abgleich mit #369 in sessions/73 nachziehen, dass die eigene Session kein `control` braucht (weicht von E115 ab).
+- 26.12.2026, Umsetzung: gebaut als `chat.rename` (Werkzeug `chat_rename`, Agenten-API 1.7). Welcher Chat gemeint ist, sagt nur das Token des Aufrufs; ein Feld für eine Session weist das Tor ab. Nur für eigene Läufe, Stufe „Ansicht“, darum ohne Rückfrage. Gründe: `no-own-chat` (etwa ein Terminal), `unavailable` (nicht gesichert), leere, zu lange und mehrzeilige Namen `invalid-input` mit Regel. Die Regel „Schreiben verlangt Steuern“ nennt den Fall jetzt als zweite Ausnahme (`ecs-catalog.test.ts`).

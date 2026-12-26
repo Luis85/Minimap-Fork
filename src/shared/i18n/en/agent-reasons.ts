@@ -40,6 +40,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'too-many-proposals': 'too many proposals',
   'proposal-too-large': 'proposal too large',
   'not-own': 'proposal of another agent',
+  'no-own-chat': 'no chat of its own',
   unavailable: 'unavailable',
   'not-found': 'not found',
   'revision-changed': 'conflict'

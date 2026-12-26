@@ -68,6 +68,8 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
       steering: windows.steering,
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
+      // Die Chats entstehen nach den Fenstern; gefragt werden sie erst bei einem Aufruf.
+      chats: { rename: (...asked) => late.get('nativeSessions').overview.rename(...asked) },
       log,
       door
     }

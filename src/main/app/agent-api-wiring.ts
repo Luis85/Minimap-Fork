@@ -52,6 +52,7 @@ interface AgentApiSources {
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
+  chats: Parameters<typeof composeAgentApi>[0]['chats']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
   log: Pick<Logger, 'error'>
@@ -142,6 +143,7 @@ export function composeAgentApiWiring(
       views: api.views,
       capture: api.capture,
       ecsModel: api.ecsModel,
+      chats: api.chats,
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf }
     })

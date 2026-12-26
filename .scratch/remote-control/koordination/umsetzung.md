@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026 (Feedback bis FB-010)
 
-**In Arbeit:** 127
+**In Arbeit:** 201
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -18,6 +18,7 @@ Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllt
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 127 | gebaut, wartet auf die CI | ja |
 | 204 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 120 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 203 | in der Prüfspalte, `Entwurf grün` | nein, läuft |

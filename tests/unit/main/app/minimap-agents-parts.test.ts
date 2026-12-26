@@ -32,6 +32,7 @@ import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -59,7 +60,7 @@ function door() {
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       ...noShow,
-      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals }
+      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, chats: noChats }
     }),
     access
   })
