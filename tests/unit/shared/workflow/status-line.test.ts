@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { statusComment } from '@src/renderer/src/workflow/ticket-view'
 import { entryPath } from '@src/shared/brands'
 import {
   archiveTicket,
@@ -30,7 +29,6 @@ describe('zerschneidet kein Statuswort (TK5)', () => {
       expect(setSunset(text, '')).toBe(file(`sunset${note}`))
       expect(setSunset(text, undefined)).toBe(file(`active${note}`))
       expect(changeStatus(text, read(text).statusText, 'needs-info')).toBe(file(`needs-info${note}`))
-      expect(statusComment(word + note)).toBe(note.replace(/^ — |^: |^ /, ''))
     }
   })
 

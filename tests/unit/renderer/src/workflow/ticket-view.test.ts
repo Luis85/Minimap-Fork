@@ -81,6 +81,12 @@ describe('statusComment', () => {
     expect(statusComment('ready-for-agent')).toBe('')
     expect(statusComment('')).toBe('')
   })
+
+  it('zerschneidet kein Wort mit Umlaut oder in anderer Schrift (TK5)', () => {
+    expect(statusComment('geprüft')).toBe('')
+    expect(statusComment('geprüft — bis Mai')).toBe('bis Mai')
+    expect(statusComment('прийнято: K')).toBe('K')
+  })
 })
 
 describe('criteriaProgress und criterionChecked', () => {
