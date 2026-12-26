@@ -21,7 +21,7 @@ interface NativeStartOptions {
   glanceOf?: ((draft: NativeDraft) => GlanceSource | undefined) | undefined
   /** Ob ein Mensch die Belegung des Ordners sah; nur er teilt ihn mit anderen Schreibern (ADR 0024). */
   attended?: boolean
-  /** Die Texte des Katalogs: Die erste Nachricht des Hauptchats sagt dem Agenten, was dieses Gespräch ist. */
+  /** Die Texte des Katalogs: Die erste Nachricht eines Chats im Gesprächsbaum sagt dem Agenten, was dieses Gespräch ist. */
   promptText?: PromptTextOf | undefined
 }
 
@@ -33,7 +33,8 @@ export async function startNative(
   // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
   if ('reason' in prepared) return prepared
-  const opens = item.entry.main && item.entry.conversation.history.length === 0
+  const { branch, idea, conversation } = item.entry
+  const opens = branch && !idea && conversation.history.length === 0
   const draft = { ...prepared.draft, ...(opens && { frame: promptText?.('main.frame') }) }
   // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
   let locked = false

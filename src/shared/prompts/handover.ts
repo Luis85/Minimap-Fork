@@ -46,10 +46,59 @@ function quoted(text: string, limit: number): string {
   }
 }
 
-/** Nur der Auftrag einer ersten Nachricht aus `composeHandover`, ohne die Zitate; jeder andere Text bleibt, wie er ist. */
+/** Nur der Auftrag einer ersten Nachricht aus `composeHandover` oder `composeBranch`, ohne die Zitate; jeder andere Text bleibt, wie er ist. */
 export function handoverTask(message: string, text: PromptTextOf): string {
-  const quotes = message.indexOf(`\n\n${text('handover.frame')}\n\n`)
-  return quotes < 0 ? message : message.slice(0, quotes)
+  for (const id of ['handover.frame', 'branch.frame'] as const) {
+    const quotes = message.indexOf(`\n\n${text(id)}\n\n`)
+    if (quotes >= 0) return message.slice(0, quotes)
+  }
+  return message
+}
+
+/** Höchstens so viele Zeichen des Gesprächs bekommt ein Zweig mit, samt `> `. */
+const TALK_LIMIT = 60_000
+
+/** Ein Chat, den ein Zweig kennt: sein Titel und was darin gesagt wurde, in der Folge des Gesprächs. */
+interface BranchTalk {
+  title: string
+  said: readonly { own: boolean; text: string }[]
+}
+
+/**
+ * Die erste Nachricht eines Zweigs (remote-control/67): der Auftrag, dahinter das Gespräch bis dahin als Zitat. Passt es
+ * nicht ganz, fehlt der Anfang; das Letzte ist das, woran der Auftrag anknüpft.
+ */
+export function composeBranch(
+  prompt: string,
+  talks: readonly BranchTalk[],
+  text: PromptTextOf
+): { value: string } | Refused<'empty' | 'too-large'> {
+  const task = prompt.trim()
+  if (!task) return { reason: 'empty' }
+  const blocks = talks.flatMap(({ title, said }) => {
+    if (!said.length) return []
+    const lines = said.map(({ own, text: words }) => {
+      const speaker = text(own ? 'branch.user' : 'branch.agent')
+      return quote(`${speaker} ${maskText(plain(words)).trim()}`)
+    })
+    return [quote(`# ${maskText(plain(title)).split('\n', 1)[0]}`), ...lines]
+  })
+  const frame = text('branch.frame')
+  let room = Math.min(TALK_LIMIT, MAX_PROMPT - task.length - frame.length - 4)
+  if (blocks.length && room < PART_MINIMUM) return { reason: 'too-large' }
+  const kept: string[] = []
+  for (const block of blocks.toReversed()) {
+    if (block.length + 3 > room) {
+      if (!kept.length) kept.unshift(quoted(block.replaceAll(/^> /gm, ''), room - 10))
+      kept.unshift('> […]')
+      break
+    }
+    kept.unshift(block)
+    room -= block.length + 3
+  }
+  const guarded = guardText([task, ...(kept.length ? [frame, kept.join('\n>\n')] : [])].join('\n\n'), RULES)
+  if ('text' in guarded) return { value: guarded.text }
+  return { reason: guarded.reason === 'too-large' ? 'too-large' : 'empty' }
 }
 
 /** Auftrag und Teile als ein Text unter `MAX_PROMPT`; ohne vorhandene Teile nur der Auftrag. */

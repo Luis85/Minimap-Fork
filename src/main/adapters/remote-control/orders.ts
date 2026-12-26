@@ -88,7 +88,7 @@ async function act(input: unknown, scope: RequestScope) {
   const may = () => {
     if (decision === 'interrupt') return mayInterrupt(scope)
     // Nach dem Leeren beginnt ein neuer Chat: Das darf, wer Sessions starten darf.
-    return decision === 'clear' ? devices.starts(token) : devices.controls(token)
+    return decision === 'archive' ? devices.starts(token) : devices.controls(token)
   }
   const authorized = () => allowed() && may()
   if (!authorized()) return finish(403)

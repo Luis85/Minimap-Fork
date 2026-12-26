@@ -11,9 +11,10 @@ import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteIdeas } from './ideas'
+import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
 import { imageModels } from './image-models'
-import { goesOn } from './main-chat'
+import { goesOn } from './resting'
 import { nativeAccess } from './native-chat'
 import { openProjectIds, sessionIds } from './phone-ids'
 import { pullLinks } from './pull-links'
@@ -36,15 +37,19 @@ export function directory(
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
-  const { idOf, targetOf, keepOnly } = sessionIds()
+  const { idOf, knownId, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
   const readsImages = imageModels(sources.clock)
-  /** Die Zeile der Session; am Hauptchat und an dem, was aus ihm abzweigte, steht das Projekt. */
+  /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
   function ownRow(target: RemoteTarget): RemoteRow {
     const row = rowOf(idOf(target), target, now())
-    if (!target.main && !(target.open && target.session.fromMain)) return row
-    const project = projects.idOf(target.environment.path)
-    return project === undefined ? row : { ...row, [target.main ? 'main' : 'from']: project }
+    if (!target.open || target.session.kind !== 'native') return row
+    const projectId = projects.idOf(target.environment.path)
+    const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
+      const session = knownId({ ...target.session, id: sessionId })
+      return session === undefined ? [] : [{ session, ...(turn !== undefined && { turn }) }]
+    })
+    return { ...row, ...(projectId !== undefined && { projectId }), ...(origins.length && { origins }) }
   }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
@@ -64,6 +69,8 @@ export function directory(
     const targets = inOrder([...found.values()])
     const linked = await pullsOf(targets)
     if (!current()) return []
+    // Erst jede kennen: Eine Zeile nennt andere.
+    targets.forEach(idOf)
     return targets.map((target) => {
       const pull = linked.get(target)
       return { ...ownRow(target), ...(pull && { pull }) }
@@ -82,7 +89,7 @@ export function directory(
     if (session.kind !== 'native') return terminal(session, environment, valid)
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
-    // Der Hauptchat und der Chat einer Idee gehen auch nach ihrem Ende weiter, etwa nach einem Neustart der App.
+    // Ein Chat im Gesprächsbaum und der einer Idee gehen auch nach ihrem Ende weiter, etwa nach einem Neustart der App.
     const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item)
     if ('reason' in found || over(found.value)) return { reason: 'gone' } as const
     return nativeAccess(
@@ -152,7 +159,9 @@ export function directory(
     current,
     gate,
     begun,
-    continued: remoteContinuation(sources, remote, sessions, targetOf),
+    continued: remoteContinuation(sources, remote, targetOf),
+    branched: remoteBranches(sessions, sources.promptText, targetOf),
+    folderOf: (id) => folderOf(sessions, targetOf(id)),
     inPull: pullSessions.startIn
   })
   async function readNow(id: string): Promise<RemoteView | undefined> {

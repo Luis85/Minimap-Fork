@@ -68,18 +68,22 @@ export function pullLinks({ source, sessions, rowsIn, platform, now }: LinksPart
 
   function pullOf({ session }: RemoteTarget, { places, rows, folders }: Known): RemotePull | undefined {
     const ids: string[] = [session.id, ...(session.replaces ?? [])]
+    // Ein Gespräch im Hauptordner gehört nicht zu dem, dessen Branch dort gerade ausgecheckt ist.
+    const loose = session.kind === 'native' && !session.worktree
     const place =
       places.find(({ sessions: linked }) => ids.some((id) => linked.includes(id))) ??
-      places.find(({ worktree }) => worktree !== null && worksIn(session, worktree, folders, platform))
+      (loose
+        ? undefined
+        : places.find(({ worktree }) => worktree !== null && worksIn(session, worktree, folders, platform)))
     return place && rows.get(place.id)
   }
 
-  /** Der Hauptchat gehört zu keinem, ebenso eine Session aus einem geschlossenen Projekt. */
+  /** Eine Session aus einem geschlossenen Projekt gehört zu keinem. */
   return async (targets: readonly RemoteTarget[]): Promise<Map<RemoteTarget, RemotePull>> => {
     const found = new Map<RemoteTarget, RemotePull>()
     const offer = source()
     if (!offer) return found
-    const mine = targets.filter(({ open, main }) => open && !main)
+    const mine = targets.filter(({ open }) => open)
     const roots = new Map(mine.map(({ environment }) => [environment.path, environment]))
     const known = new Map(
       await Promise.all([...roots].map(async ([root, one]) => [root, await knownIn(offer, one)] as const))

@@ -16,13 +16,16 @@ interface AnswerContext {
   claimFolder(): Promise<NativeReply<Disposable>>
   before(run: string, action: string, proposal: Pending['change']): Promise<void>
   provider: Pick<NativeAgentProvider, 'answer'>
-  /** Was Minimap in einer Idee selbst einmal erlaubt (`native-idea.ts`). */
+  /** „Alles erlauben“, wie es am Chat gespeichert ist; `set` sichert es (remote-control/57). */
+  lasting: { on(): boolean; set(on: boolean): NativeReply<true> }
+  /** Was Minimap selbst einmal erlaubt: Dateien einer Idee (`native-idea.ts`) und lesende Befehle. */
   unasked: { concerns(request: Pending): boolean; allowed(request: Pending): Promise<boolean> }
 }
 
 /**
  * Pro Gespräch nur eine Antwort je Anfrage. Nach jedem Warten zählt der aktuelle Lauf. Hier liegt auch die Erlaubnis
- * „Für diese Session erlauben“ (G15): nur im Speicher, bis die Session schließt, über neue Läufe hinweg.
+ * „Für diese Session erlauben“ (G15): nur im Speicher, bis die Session schließt, über neue Läufe hinweg. „Alles erlauben“
+ * steht dagegen am Chat und gilt, bis der Nutzer es zurücknimmt.
  */
 export function nativeAnswers({
   current,
@@ -32,13 +35,15 @@ export function nativeAnswers({
   claimFolder,
   before,
   provider,
+  lasting,
   unasked
 }: AnswerContext) {
   const answering = new Set<string>()
   // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
   const forSession = new Set<string>()
   const followed = new Set<string>()
-  let grants: readonly NativeGrant[] = []
+  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [{ kind: 'all' }] : [])
+  let grants = lastingGrants()
   function recheckApproval(
     input: NativeAnswer,
     pending: Pending
@@ -99,7 +104,10 @@ export function nativeAnswers({
       if (decision !== event.decision) shown = { ...event, decision }
     }
     grants = nextGrants(grants, state, shown)
-    if (shown.kind === 'closed') forSession.clear()
+    if (shown.kind === 'closed') {
+      forSession.clear()
+      grants = lastingGrants()
+    }
     return shown
   }
 
@@ -157,14 +165,16 @@ export function nativeAnswers({
    * Ordner prüft jede Freigabe selbst. Offene Ansichten lesen danach den neuen Stand.
    */
   function allowAll(on: boolean): NativeReply<true> {
-    if (current().phase === 'ended') return { reason: 'connection-lost' }
     if (on === allowsAll(grants)) return { value: true }
-    grants = on ? [{ kind: 'all' }] : []
+    const saved = lasting.set(on)
+    // Ungespeichert gälte es nach einem Neustart nicht mehr. Das Zurücknehmen gilt trotzdem sofort.
+    if (on && 'reason' in saved) return saved
+    grants = lastingGrants()
     // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
     if (on) followed.clear()
     const state = current()
     refresh(on && state.phase === 'active' ? { ...state, pending: state.pending.map(marked) } : state)
-    if (!on) return { value: true }
+    if (!on) return saved
     follow(current())
     return { value: true }
   }

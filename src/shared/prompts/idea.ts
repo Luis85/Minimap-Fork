@@ -20,7 +20,7 @@ export function composeAnswer(
 
 /**
  * Eine Nachricht von `composeIdea` oder `composeAnswer` ohne den Ablauf dahinter; jeder andere Text bleibt, wie er ist.
- * Auch die erste des Hauptchats: Früher stand sein Rahmen mit im Verlauf.
+ * Auch die erste eines Gesprächs: Früher stand sein Rahmen mit im Verlauf.
  */
 export function ideaTask(message: string, text: PromptTextOf): string {
   for (const id of ['main.frame', 'idea.frame', 'idea.answer'] as const) {

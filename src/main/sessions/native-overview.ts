@@ -6,7 +6,7 @@ import { isAccountStop, type AccountStop } from '../../shared/cli-calls/types'
 import { nativeName } from '../../shared/sessions/native-name'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
-import { mainEntry } from './main-chat'
+import { originsOf } from './native-branches'
 import { createStateSource } from '../page/state-source'
 import type { NativeReason } from '../../shared/sessions/native-values'
 
@@ -76,13 +76,10 @@ function summary(entry: NativeEntry, accountNumber: number, held: Held): Session
   }
 }
 
-/** Ob die Session der Hauptchat ihres Projekts ist oder aus ihm abzweigte (remote-control/38). */
-function placeAt(main: NativeEntry | undefined, entry: NativeEntry): Pick<Session, 'main' | 'fromMain'> {
-  if (!main) return {}
-  if (entry === main) return { main: true }
-  const { kind, sessionId } = entry.parentLink ?? {}
-  const branched = kind === 'handoff' || kind === 'fork'
-  return branched && sessionId === main.conversation.snapshot.sessionId ? { fromMain: true } : {}
+/** Woraus die Session abzweigte oder zusammengeführt wurde (remote-control/72). */
+function originIn(entry: NativeEntry): Pick<Session, 'origins'> {
+  const origins = originsOf(entry).map(({ sessionId }) => sessionId)
+  return origins.length ? { origins } : {}
 }
 
 function hasDraft({ draft }: NativeEntry) {
@@ -136,11 +133,10 @@ export function nativeOverview(
     const read = entries()
     if ('reason' in read) return { revision, sessions: [], unavailable: true, reason: read.reason }
     const own = read.value.filter((item) => item.environment === root)
-    const main = mainEntry(own)
     return {
       revision,
       sessions: own
-        .map((entry) => ({ ...summarize(entry), ...placeAt(main, entry) }))
+        .map((entry) => ({ ...summarize(entry), ...originIn(entry) }))
         .sort((a, b) => b.lastActivity - a.lastActivity)
     }
   }

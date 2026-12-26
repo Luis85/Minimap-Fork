@@ -12,8 +12,9 @@ import { sameFolder } from '../../shared/path-containment'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemoteStarts } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
-import { mainChatOf, type NativeSessions } from '../sessions'
+import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import type { remoteBranches } from './branches'
 import type { remoteContinuation } from './continuation'
 import type { RemoteSources } from './sources'
 import { remoteProviders } from './offer'
@@ -33,6 +34,10 @@ interface StartsParts {
   begun(environment: OpenEnvironment, id: SessionId): RemoteRow | undefined
   /** Die erste Nachricht aus der Session, die der neue Chat fortsetzt. */
   continued: ReturnType<typeof remoteContinuation>
+  /** Die erste Nachricht eines Zweigs. */
+  branched: ReturnType<typeof remoteBranches>
+  /** Der Ordner des Chats mit dieser Kennung, solange es ihn gibt. */
+  folderOf(id: string): AbsolutePath | undefined
   /** Ort und Verknüpfung einer Session, die in einem Pull Request beginnt. */
   inPull(id: string, root: AbsolutePath, question?: string): PullStart
 }
@@ -45,12 +50,11 @@ const markOf = (idea: string): string => createHash('sha256').update(idea).diges
 
 function placeOf(folder: RemoteStart['folder'], idea: NativeIdea | undefined) {
   if (idea) return { kind: 'new-worktree', idea } as const
-  if (folder === 'chat') return { kind: 'main', chat: true } as const
   return { kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const
 }
 
 export function remoteStarts(parts: StartsParts): RemoteStarts {
-  const { sessions, sources, remote, projects, current, gate, begun, continued, inPull } = parts
+  const { sessions, sources, remote, projects, current, gate, begun, continued, branched, folderOf, inPull } = parts
   const { account, worktrees } = sources.start
   const providers = remoteProviders(sessions, account)
   const starter = sessionStarter({
@@ -76,12 +80,19 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     return { worktree, ...(shared && { shared: true as const }), providers: offered }
   }
   const messageOf =
-    (root: AbsolutePath, { prompt, source, folder }: RemoteStart, idea: NativeIdea | undefined, answers?: PullStart) =>
+    (
+      root: AbsolutePath,
+      { prompt, source, branches }: RemoteStart,
+      idea: NativeIdea | undefined,
+      answers?: PullStart
+    ) =>
     async (): Promise<FirstMessage | RemoteStartRefusal> => {
       if (answers) return answers.message(prompt)
-      // Hier statt vor dem Start: Wer denselben Aufruf wiederholt, bekommt den Chat, den er begann.
-      if (folder === 'chat') return mainChatOf(sessions, root) ? { reason: 'changed' } : { value: prompt }
-      const first = source ? await continued(source, root, prompt) : { value: prompt }
+      const first = branches
+        ? branched(branches, root, prompt)
+        : source
+          ? await continued(source, root, prompt)
+          : { value: prompt }
       if (!idea || 'reason' in first) return first
       return { ...first, value: composeIdea(first.value, idea.area, sources.promptText) }
     }
@@ -96,9 +107,21 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     const idea = folder === 'idea' ? { area: ideaArea(input.prompt, markOf(input.prompt)) } : undefined
     // Der Agent einer Idee schreibt Plan und Tickets, der einer Antwort das Ticket; nur lesend entstünde nichts.
     if ((idea || answers) && profile === 'read-only') return { reason: 'changed' }
-    const place = pull ? ({ kind: 'existing', find: pull.find, alone: !!answers } as const) : placeOf(folder, idea)
+    // Ein Zweig arbeitet im Ordner seines Vorgängers; mehrere haben keinen gemeinsamen.
+    if (folder === 'branch' && input.branches?.length !== 1) return { reason: 'changed' }
+    if (input.branches && (pull || input.source)) return { reason: 'changed' }
+    const beside = async () => {
+      const value = folderOf(input.branches?.[0]?.session ?? '')
+      return value ? { value } : ({ reason: 'changed' } as const)
+    }
+    const place = pull
+      ? ({ kind: 'existing', find: pull.find, alone: !!answers } as const)
+      : folder === 'branch'
+        ? ({ kind: 'existing', find: beside } as const)
+        : placeOf(folder, idea)
     const prompt = messageOf(root, input, idea, answers)
-    const order = { request, root, provider, model, effort, profile, images, files, place, prompt, link: pull?.link }
+    const choice = { provider, model, effort, profile, images, files }
+    const order = { request, root, ...choice, place, tree: !pull && !input.source, prompt, link: pull?.link }
     const release = pull?.hold()
     const started = await starter.begin(order, authorized).finally(() => release?.())
     if ('reason' in started) return started

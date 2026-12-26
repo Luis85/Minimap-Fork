@@ -3,14 +3,15 @@ import type { NativeEvent, NativeSnapshot } from './native-session'
 import { identifier, requestSubject } from './native-values'
 
 /**
- * Eine Erlaubnis „Für diese Session erlauben“ (G15): gilt bis zum Schließen der Session und wird nie gespeichert.
+ * Eine Erlaubnis „Für diese Session erlauben“ (G15): gilt bis zum Schließen der Session und wird nie gespeichert, außer `all`.
  * `file` für alle Dateiänderungen; `tool` je Werkzeug über seinen Namen (ollama-integration/11, G13), für jede
  * Anfrage der Art `tool`, ob fremdes MCP-Werkzeug oder Minimaps eigenes mit Freigabe. Ein fremdes hängt zudem am
  * Eintrag seines Servers (`serverEntry`, G35): Ändern sich Befehl, Argumente, Umgebung oder Adresse, erlischt sie.
  * `command` gilt für genau denselben Befehl, Zeichen für Zeichen (remote-control, Entscheidung 12). Fragen bleiben
  * einmalig (G3).
  * `all` erteilt der Nutzer mit „Alles erlauben“ (remote-control/27) und nimmt es mit „Wieder fragen“ zurück: Der Lauf
- * fragt dann vor Befehlen, Dateien und Werkzeugen nicht mehr, stellt aber weiter seine Fragen. Allein gehalten.
+ * fragt dann vor Befehlen, Dateien und Werkzeugen nicht mehr, stellt aber weiter seine Fragen. Allein gehalten und am
+ * Chat gespeichert (remote-control/57).
  */
 export const nativeGrant = v.variant('kind', [
   v.strictObject({ kind: v.literal('all') }),

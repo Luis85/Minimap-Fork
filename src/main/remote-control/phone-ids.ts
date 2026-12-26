@@ -18,6 +18,8 @@ export function sessionIds() {
       targets.set(id, target)
       return id
     },
+    /** Die Kennung einer Session, die das Handy schon kennt. */
+    knownId: (session: Parameters<typeof identityOf>[0]): string | undefined => ids.get(identityOf(session)),
     targetOf: (id: string): RemoteTarget | undefined => targets.get(id),
     /**
      * Vor einem Lesen der Liste gerufen, danach mit dem Gefundenen: Was davor bekannt war und fehlt, wird vergessen. Was

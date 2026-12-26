@@ -2,7 +2,7 @@
  * Welche Sessions das Handy sieht (remote-control/08): jede laufende dieses Rechners, die der offenen Projekte und,
  * nur lesbar, die der übrigen. Jede steht einmal da, auch wenn mehrere offene Projekte sie enthalten.
  */
-import { goesOn } from './main-chat'
+import { goesOn } from './resting'
 import { basename } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { containsPath } from '../../shared/path-containment'
@@ -13,7 +13,9 @@ import type { Session } from '../../shared/session'
 import { openRequests } from '../../shared/sessions/native-session'
 import { startOf } from '../../shared/util/cut-text'
 import type { OpenEnvironment } from '../ports/window-registry'
-import type { NativeSessions } from '../sessions'
+import type { NativeOrigin } from '../../shared/sessions/native-branch'
+import { originsOf, type NativeSessions } from '../sessions'
+import { gistOf } from './branches'
 import { ideaDraft } from './idea-draft'
 import type { RemoteSources } from './sources'
 
@@ -30,8 +32,9 @@ export interface RemoteTarget {
   idea?: RemoteRow['idea']
   /** Die offene Anfrage eines nativen Chats. */
   asks?: RemoteRow['asks']
-  /** Der Hauptchat des Projekts. */
-  main?: true
+  /** Ein nativer Chat: der erste Satz seiner letzten Antwort und woraus er entstand. */
+  gist?: string
+  origins?: NativeOrigin[]
 }
 
 export function remoteSessions(sessions: NativeSessions, sources: RemoteSources) {
@@ -50,27 +53,21 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return { path, name: known?.name ?? (basename(path) || path) }
   }
 
-  /** Ein nativer Chat, bei einer Idee mit ihrer offenen Frage. Idee und Hauptchat gehen auch aus der Ruhe mit der nächsten Nachricht weiter. */
+  /** Ein nativer Chat, bei einer Idee mit ihrer offenen Frage. Was `goesOn`, geht auch aus der Ruhe mit der nächsten Nachricht weiter. */
   function chatOf(environment: OpenEnvironment, open: boolean, session: Session): RemoteTarget {
     const found = sessions.find(environment.path, session.id)
     if ('reason' in found) return { environment, open, session }
     const { snapshot, entry } = found.value
-    const main = open && session.main
     const pending = snapshot.phase === 'active' && !snapshot.control ? openRequests(snapshot) : []
     const [first] = pending
     const asks = first && { asks: { kind: first.kind, subject: lineOf(first.subject) } }
     const asked = pending.find(({ kind }) => kind === 'question')
     const resting = !session.status || session.status === 'ended'
     const shown: Session = resting ? { ...session, status: 'free', location: 'app' } : session
-    if (main) return { environment, open, session: shown, main, ...asks }
-    if (!entry.idea) return { environment, open, session: goesOn(found.value) ? shown : session, ...asks }
-    return {
-      environment,
-      open,
-      session: shown,
-      ...asks,
-      idea: asked ? { question: lineOf(asked.subject) } : {}
-    }
+    const gist = gistOf(found.value, sources.promptText)
+    const chat = { environment, open, origins: originsOf(entry), ...(gist && { gist }), ...asks }
+    if (!entry.idea) return { ...chat, session: goesOn(found.value) ? shown : session }
+    return { ...chat, session: shown, idea: asked ? { question: lineOf(asked.subject) } : {} }
   }
 
   /** Dazu, was der Entwurf einer Idee offen lässt; arbeitet ihr Agent, ist das noch nicht die Frage an den Nutzer. */

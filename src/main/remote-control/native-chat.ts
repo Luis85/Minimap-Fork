@@ -3,19 +3,18 @@
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
-import { chatHistory } from '../../shared/remote/chat-history'
 import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
-import { historyPage } from '../../shared/remote/history-page'
 import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { askingProfile } from '../../shared/sessions/native-provider'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
-import { clearMainChat, startNative, type NativeSessions } from '../sessions'
+import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import { treePage } from './branches'
 import { ideaDraft } from './idea-draft'
-import { goesOn } from './main-chat'
+import { goesOn } from './resting'
 import type { IdeaPublisher } from './idea-publisher'
 import type { ReadsImages } from './image-models'
 import type { NativeItem, RemoteSources } from './sources'
@@ -74,7 +73,7 @@ export function nativeAccess(
   }: Pick<RemoteSources, 'promptText' | 'files'> & { publisher: IdeaPublisher; readsImages: ReadsImages },
   gate?: ContextGate
 ) {
-  /** Beendet, aber nur bis zur nächsten Nachricht: der Hauptchat und der Chat einer Idee (remote-control/20). */
+  /** Beendet, aber nur bis zur nächsten Nachricht: was im Gesprächsbaum steht oder eine Idee ist (`goesOn`). */
   const resting = () => item.snapshot.phase === 'ended' && goesOn(item)
   const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
   const writable = () =>
@@ -99,7 +98,7 @@ export function nativeAccess(
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: status(),
-        history: historyPage(chatHistory(item, promptText)),
+        history: treePage(sessions, item, promptText),
         ...(ending && { ending }),
         ...(runMs !== undefined && { runMs }),
         ...contextOf(item.snapshot),
@@ -114,7 +113,7 @@ export function nativeAccess(
       if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
       if (!current()) return { reason: 'gone' }
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
-      if (input.decision === 'clear') return receipt(await clearMainChat(sessions, item))
+      if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
       if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.

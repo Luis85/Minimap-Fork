@@ -3,6 +3,7 @@
  * (`src/main/adapters/remote-control`), die Seite (`src/renderer/src/phone/api`) und ihr nachgestellter Rechner in den
  * Tests lesen dieselben; Pull Requests stehen in `./pulls`.
  */
+import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
 import { remoteFiles, remoteImages } from './images'
@@ -131,10 +132,10 @@ export const remoteAction = v.variant('decision', [
   /** `approve-session`: dieselbe Aktion ohne weitere Rückfrage, bis der Chat schließt. */
   v.strictObject({ ...request, decision: v.picklist(['approve', 'approve-session', 'deny']) }),
   v.strictObject({ ...request, decision: v.literal('reply'), text }),
-  /** Ob ein nativer Chat ab jetzt alles ohne Freigabe tut, bis er schließt oder jemand es zurücknimmt. */
+  /** Ob ein nativer Chat ab jetzt alles ohne Freigabe tut, bis jemand es zurücknimmt. */
   v.strictObject({ ...target, decision: v.literal('allow-all'), on: v.boolean() }),
-  /** Leert den Hauptchat (remote-control/60). */
-  v.strictObject({ ...target, decision: v.literal('clear') }),
+  /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
+  v.strictObject({ ...target, decision: v.literal('archive') }),
   v.strictObject({
     ...target,
     decision: v.literal('key'),
@@ -177,6 +178,9 @@ const sessionState = {
   waitingFor: v.optional(v.string()),
   limitUntil: v.optional(v.number())
 }
+/** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
+const remoteBranch = v.object({ session: v.string(), turn: v.optional(v.string()) })
+export type RemoteBranch = v.InferOutput<typeof remoteBranch>
 const requestKind = v.picklist(['question', 'command', 'file', 'tool'])
 export const remoteRow = v.object({
   id: v.string(),
@@ -197,10 +201,12 @@ export const remoteRow = v.object({
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
-  /** Der Hauptchat dieses offenen Projekts (`RemoteProject`). */
-  main: v.optional(v.string()),
-  /** Das offene Projekt, aus dessen Hauptchat sie abzweigte (remote-control/38). */
-  from: v.optional(v.string()),
+  /** Ein nativer Chat eines offenen Projekts: dessen Kennung (`RemoteProject`). Aus ihm lässt sich abzweigen. */
+  projectId: v.optional(v.string()),
+  /** Woraus er entstand, soweit das Handy es sieht: beim Abzweigen eines, beim Zusammenführen mehrere. */
+  origins: v.optional(v.array(remoteBranch)),
+  /** Der erste Satz seiner letzten Antwort. */
+  gist: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
   quietMs: v.optional(v.pipe(v.number(), v.minValue(0)))
 })
@@ -234,7 +240,11 @@ export type RemoteRequest = v.InferOutput<typeof remoteRequest>
 /** Ein Ausschnitt des Verlaufs. `from` ist die Stelle des ersten Eintrags; davor steht Älteres, wenn sie nicht 0 ist. */
 export const remoteHistory = v.object({
   from: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  entries: sessionHistorySchema
+  entries: sessionHistorySchema,
+  /** Wo in diesem Ausschnitt fertige Aufträge enden: `at` zählt wie `from`. Hier lässt sich abzweigen. */
+  turns: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
+  /** Bei einem Zweig: Bis hierher ist der Verlauf der seines Vorgängers, ab hier sein eigener. */
+  own: v.optional(v.number())
 })
 export type RemoteHistory = v.InferOutput<typeof remoteHistory>
 
@@ -339,19 +349,23 @@ export const remoteStart = v.strictObject({
   effort: v.nullable(name),
   profile: remoteProfile,
   /**
-   * `chat`: beginnt den Hauptchat des Projekts im Arbeitsordner. `idea`: `prompt` ist eine Idee; sie bekommt einen eigenen Worktree vom Hauptbranch. `pull`: im Worktree dieses Pull
+   * `branch`: im Ordner des Chats, aus dem er abzweigt. `idea`: `prompt` ist eine Idee; sie bekommt einen eigenen Worktree vom Hauptbranch. `pull`: im Worktree dieses Pull
    * Requests und mit ihm verknüpft. Den Ordner findet der Rechner. Mit `question` ist `prompt` die Antwort auf diese
    * Frage des Autopiloten, wie das Handy sie zeigte; leer, wenn er keine nannte.
    */
   folder: v.union([
-    v.picklist(['chat', 'main', 'worktree', 'idea']),
+    v.picklist(['branch', 'main', 'worktree', 'idea']),
     v.strictObject({ pull: uuid, question: v.optional(v.pipe(v.string(), v.maxLength(4000))) })
   ]),
   prompt: text,
   images: remoteImages,
   files: remoteFiles,
   /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
-  source: v.optional(v.strictObject({ session: uuid, parts: handoverParts }))
+  source: v.optional(v.strictObject({ session: uuid, parts: handoverParts })),
+  /** Zweigt aus diesem Chat ab oder führt mehrere zusammen (remote-control/67, 68); das Gespräch liest der Rechner. */
+  branches: v.optional(
+    v.pipe(v.array(v.strictObject({ session: uuid, turn: v.optional(name) })), v.minLength(1), v.maxLength(MAX_ORIGINS))
+  )
 })
 export type RemoteStart = v.InferOutput<typeof remoteStart>
 

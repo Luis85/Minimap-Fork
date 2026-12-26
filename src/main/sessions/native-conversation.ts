@@ -22,9 +22,10 @@ import type { SessionEventSource } from './session-events'
 import { startAllowed, bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
 import { heldEvents } from './native-held-events'
 import { nativeAnswers } from './native-answers'
-import { ideaWrites } from './native-idea'
+import { unaskedActions } from './native-unasked'
 import { observeGitActions, type NativeObserver } from './native-observer'
 import { acceptChangedLogin, conversationAccess, type NativeAccess } from './native-access'
+import { lastingAllowance } from './native-allowance'
 import { nativeCompactions } from './native-compactions'
 
 type Conversation = NativeEntry['conversation']
@@ -83,7 +84,8 @@ export function createNativeConversation(
     before: (run, action, proposal) =>
       inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
     approvalAllowed,
-    unasked: ideaWrites(entry, contextFiles)
+    lasting: lastingAllowance(entry, () => save()),
+    unasked: unaskedActions(entry, contextFiles)
   })
 
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {

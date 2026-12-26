@@ -237,8 +237,8 @@ it('verweigert „Für diese Session erlauben“ für ein Werkzeug ohne Namen', 
   expect(answer).not.toHaveBeenCalled()
 })
 
-it('gibt mit „Alles erlauben“ auch Offenes frei, fragt weiter nach und speichert es nie', async () => {
-  const { item, data, answer, request, emit, next, settled } = await approvalRun()
+it('gibt mit „Alles erlauben“ auch Offenes frei und fragt weiter nach', async () => {
+  const { item, answer, request, emit, next, settled } = await approvalRun()
   const waiting = request('a', 'command', undefined, undefined, 'npm test')
   expect(item.allowAll(true)).toEqual({ value: true })
   await settled()
@@ -253,7 +253,6 @@ it('gibt mit „Alles erlauben“ auch Offenes frei, fragt weiter nach und speic
   }
   expect(answer).toHaveBeenCalledTimes(4)
   expect(item.grants()).toEqual([{ kind: 'all' }])
-  expect(JSON.stringify(data)).not.toContain('"all"')
   emit({
     ...next(),
     kind: 'requested',
@@ -264,8 +263,42 @@ it('gibt mit „Alles erlauben“ auch Offenes frei, fragt weiter nach und speic
   expect(item.snapshot).toMatchObject({ pending: [{ kind: 'question' }] })
 })
 
-it('fragt nach „Wieder fragen“ und nach dem Schließen erneut', async () => {
-  const { item, answer, request, emit, next, settled } = await approvalRun()
+// remote-control/57
+it('hält „Alles erlauben“ über Ende und Neustart, bis „Wieder fragen“ es zurücknimmt', async () => {
+  const { item, data, emit, next, sessionId } = await approvalRun()
+  const again = () => {
+    const sessions = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider('wait'), fakeNativeFolders())
+    const found = sessions.find(root, sessionId)
+    if ('reason' in found) throw new Error(found.reason)
+    return found.value
+  }
+  item.allowAll(true)
+  emit({ ...next(), kind: 'completed' })
+  await item.close()
+  expect(item.grants()).toEqual([{ kind: 'all' }])
+  const later = again()
+  expect(later.grants()).toEqual([{ kind: 'all' }])
+  // Auch an einem beendeten Chat: Wer es zurücknimmt, muss ihn dafür nicht fortsetzen.
+  expect(later.allowAll(false)).toEqual({ value: true })
+  expect(later.grants()).toEqual([])
+  expect(again().grants()).toEqual([])
+})
+
+// remote-control/66
+it('erlaubt lesende Befehle selbst, ohne sich etwas zu merken, und fragt bei jedem anderen', async () => {
+  const { item, answer, request, settled } = await approvalRun()
+  const reading = request('a', 'command', undefined, undefined, 'git status')
+  await settled()
+  expect(answer).toHaveBeenLastCalledWith({ ...reading, decision: 'approve' })
+  expect(item.grants()).toEqual([])
+  request('b', 'command', undefined, undefined, 'git status; rm a')
+  await settled()
+  expect(answer).toHaveBeenCalledTimes(1)
+  expect(openRequests(item.snapshot)).toHaveLength(1)
+})
+
+it('fragt nach „Wieder fragen“ erneut', async () => {
+  const { item, answer, request, settled } = await approvalRun()
   item.allowAll(true)
   item.allowAll(false)
   expect(item.grants()).toEqual([])
@@ -275,10 +308,6 @@ it('fragt nach „Wieder fragen“ und nach dem Schließen erneut', async () => 
   item.allowAll(true)
   await settled()
   expect(answer).toHaveBeenCalledWith({ ...open, decision: 'approve' })
-  emit({ ...next(), kind: 'completed' })
-  await item.close()
-  expect(item.grants()).toEqual([])
-  expect(item.allowAll(true)).toEqual({ reason: 'connection-lost' })
 })
 
 it('gibt mit „Alles erlauben“ keinen Befehl frei, wenn der Lauf keine Shell hat oder das Recht fehlt', async () => {

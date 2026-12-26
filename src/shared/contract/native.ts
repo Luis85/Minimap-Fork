@@ -176,10 +176,6 @@ export const native = {
     in: v.union([providerId, v.strictObject({ providerId, folder: identifier })]),
     out: current
   }),
-  /** Der Hauptchat des Projekts, den auch das Handy führt; fehlt er, beginnt hier ein leerer (remote-control/43). */
-  openMain: request('native.open-main', { in: providerId, out: reply(sessionId) }),
-  /** Leert den Hauptchat; das Gespräch bleibt als Session (remote-control/60). */
-  clearMain: request('native.clear-main', { in: sessionId, out: accepted }),
   saveTransfer: request('native.save-transfer', { in: handoffDraft, out: accepted }),
   transfer: request('native.transfer', { in: handoffRequest, out: reply(destination) }),
   transferInfo: request('native.transfer-info', { in: sessionId, out: reply(handoffInfo), reads: true }),
@@ -210,7 +206,7 @@ export const native = {
   compactionDone: request('native.compaction-done', { in: sessionId, out: reply(compactionLog) }),
   compactions: request('native.compactions', { in: sessionId, out: reply(compactionLog), reads: true }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
-  /** „Alles erlauben“ (`on`) oder „Wieder fragen“, bis die Session schließt; nie gespeichert. */
+  /** „Alles erlauben“ (`on`) oder „Wieder fragen“; gilt für diesen Chat, bis der Nutzer es zurücknimmt. */
   allowAll: request('native.allow-all', { in: v.strictObject({ sessionId, on: v.boolean() }), out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),

@@ -7,10 +7,10 @@ import type { RemoteHistory, RemoteView } from '../../shared/remote'
 import type { HistoryEntry, Session } from '../../shared/session'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { historyInEnvironment, type NativeSessions } from '../sessions'
-import { chatHistory } from '../../shared/remote/chat-history'
+import { treePage } from './branches'
 import { historyPage } from '../../shared/remote/history-page'
 import { steadyHistory } from './history'
-import { goesOn } from './main-chat'
+import { goesOn } from './resting'
 import type { NativeItem, RemoteSources } from './sources'
 import { stateOf } from '../../shared/remote/rows'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
@@ -72,7 +72,7 @@ export function remoteReading(
     return read
   }
 
-  /** Der native Chat hinter einer Session; nach seinem Ende nur noch der Hauptchat und der einer Idee, wie beim Schreiben. */
+  /** Der native Chat hinter einer Session; nach seinem Ende nur noch, was weitergeht (`goesOn`), wie beim Schreiben. */
   function chatOf({ environment, session }: RemoteTarget): NativeItem | undefined {
     const found = sessions.find(environment.path, session.id)
     if ('reason' in found) return
@@ -96,7 +96,7 @@ export function remoteReading(
       ...stateOf(latest),
       closed: true,
       writable: false,
-      history: historyPage(chatHistory(item, promptText))
+      history: treePage(sessions, item, promptText)
     }
   }
 
@@ -123,7 +123,7 @@ export function remoteReading(
   async function earlier(target: RemoteTarget, before: number): Promise<RemoteHistory | undefined> {
     if (target.session.kind === 'native') {
       const item = chatOf(target)
-      return item && historyPage(chatHistory(item, promptText), before)
+      return item && treePage(sessions, item, promptText, before)
     }
     const latest = await remote.latest(target)
     if (!latest) return

@@ -10,12 +10,13 @@ import type { RemoteStartRefusal } from '../../shared/remote'
 import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer'
 import { attachmentsOf } from '../../shared/remote/images'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { NativeOrigin } from '../../shared/sessions/native-branch'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
-import { claimMainChat, startNative, type NativeSessions } from '../sessions'
+import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { PullStart } from './pull-sessions'
 import type { ChatWorktrees, NativeItem } from './sources'
@@ -23,17 +24,17 @@ import type { remoteProviders } from './offer'
 
 /**
  * Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. `find` nennt ihn erst unmittelbar
- * vor dem Öffnen; `alone`: nur ohne andere Schreiber. `chat`: Hieraus wird der Hauptchat des Projekts.
+ * vor dem Öffnen; `alone`: nur ohne andere Schreiber.
  */
 type StartPlace =
-  | { kind: 'main'; chat?: true }
+  | { kind: 'main' }
   | { kind: 'new-worktree'; idea?: NativeIdea }
   | { kind: 'existing'; alone?: boolean; find: PullStart['find'] }
 
-/** Die erste Nachricht; `from`: der Hauptchat, aus dem die Session abzweigt (remote-control/38). */
+/** Die erste Nachricht; `origins`: die Chats, aus denen sie abzweigt oder die sie zusammenführt (remote-control/67). */
 export interface FirstMessage {
   value: string
-  from?: SessionId
+  origins?: NativeOrigin[]
 }
 
 interface SessionStart extends RemoteChoice {
@@ -42,6 +43,8 @@ interface SessionStart extends RemoteChoice {
   root: AbsolutePath
   provider: string
   place: StartPlace
+  /** Der Chat gehört in einen Gesprächsbaum, ohne `origins` in einen eigenen; sonst gehört er zu einem Pull Request oder setzt eine fremde Session fort. */
+  tree: boolean
   /** Die erste Nachricht. Erst gefragt, wenn alles andere stimmt, und bevor ein Worktree entsteht. */
   prompt: () => Promise<FirstMessage | RemoteStartRefusal>
   /** Verknüpft die begonnene Session. Scheitert es, läuft sie weiter und das Ergebnis sagt es. */
@@ -136,17 +139,19 @@ export function sessionStarter({
     return key ? { key, branch: created.branch } : { reason: 'worktree', ...left }
   }
 
-  /** Was der Chat ist und woher er kommt, vor dem ersten Auftrag: Der speichert ihn. `false`: Einen Hauptchat gibt es schon. */
-  function mark(item: NativeItem, { place, request }: SessionStart, from: SessionId | undefined): boolean {
-    if (from) item.entry.parentLink = { kind: 'handoff', id: request, sessionId: from }
-    if (place.kind === 'new-worktree' && place.idea) item.entry.idea = place.idea
-    return place.kind !== 'main' || !place.chat || claimMainChat(sessions, item)
+  /** Was der Chat ist und woher er kommt, vor dem ersten Auftrag: Der speichert ihn. */
+  function mark({ entry }: NativeItem, { place, request, tree }: SessionStart, origins: NativeOrigin[]): void {
+    const [first] = origins
+    // Der Verweis führt auch die Übergaben am Rechner hin und zurück.
+    if (first) entry.parentLink = { kind: 'handoff', id: request, sessionId: first.sessionId }
+    if (tree) entry.branch = { from: origins }
+    if (place.kind === 'new-worktree' && place.idea) entry.idea = place.idea
   }
 
   /** Öffnet den Chat und schickt den Auftrag. Nimmt ihn niemand an, bleibt auch kein leerer Chat. */
   async function launch(
     input: SessionStart,
-    { value: prompt, from }: FirstMessage,
+    { value: prompt, origins = [] }: FirstMessage,
     instance: NativeSnapshot['providerId'],
     key: string | undefined,
     valid: () => boolean
@@ -163,8 +168,8 @@ export function sessionStarter({
       sessions.deleteHistory(root, sessionId)
       return { reason }
     }
-    if (!mark(item, input, from)) return drop('changed')
-    if (profile === 'allow-all') item.allowAll(true)
+    mark(item, input, origins)
+    if (profile === 'allow-all' && 'reason' in item.allowAll(true)) return drop('failed')
     const draft = {
       sessionId,
       commandId: request,
