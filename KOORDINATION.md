@@ -78,11 +78,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Teillieferung d405421a56 auf paket/01-alle-systeme. Windows: Typen, quality:change, beide Entfernungsproben, gezielte Tests und vier E2E grün. Gesamtcheck offen, OpenClipboard verweigert (Fehler 5), breite E2E rot (Raster, Zwischenablage). Linux und macOS nicht ausgeführt. 70 in Prüfung, 71 geparkt.
+**Stand:** Teillieferung 378bc94dab auf paket/01-alle-systeme. E308, Dienststopp und zweites Monitor-Abonnement umgesetzt. Messung im Ticket. Review-Fälle ergänzt, Pflichtprüfungen bleiben bei Fehlern gesperrt. 266 Tests zum Review und 151 weitere Windows-Tests grün. Linux-Dienst und Mac nicht vor Ort geprüft. Windows-Gesamtlauf rot, u. a. testing/104.
 
 **An andere:**
 
-- 10:24, Leitung: Für 67 fehlen weiter die Linux-Messungen. Windows-Empfänger mit Electron 45.7.0 geprüft, echte Abmeldung und Paket offen. Leitung und Übertrag: Auch auf bee4e796d startet der Wächter vor der ersten Lesung und liest bei ready erneut. Alle 12 Tests in watch.test.ts grün. Ursache offen, testing/106 angelegt.
+- 10:52, Leitung: Bitte Linux mit 378bc94dab nachprüfen. 64 bleibt zum synchronen Arbeitsstand offen. Ein roter Rasterfall auf Windows 11 im Lauf ab 7e698d6d4b: tests/e2e/eigenschaften/raster-zwanzig-kacheln.e2e.mjs:147, expect(received).toBeLessThan(expected), Expected < 500, Received 613 ms. Einzelvergleich mit c0b767455b folgt. Reservierte Dateien unverändert.
 
 ## Übertrag
 
