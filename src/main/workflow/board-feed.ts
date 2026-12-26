@@ -41,7 +41,7 @@ export interface BoardFeedParts extends BoardReadParts {
   board: Pick<Board, 'read' | 'reviewSince' | 'watch' | 'state'>
   /** Wo die lokalen Vorlagen liegen. */
   appFiles: { file(...parts: string[]): AbsolutePath }
-  /** Die Fenster einer Umgebung, für `onSnapshot`. */
+  /** Die Fenster einer Umgebung: Solange eines liest, ruht der Leser ohne Fenster. */
   registry: Pick<WindowRegistry, 'environmentPages'>
   pathPlatform: PathPlatform
 }
@@ -53,6 +53,8 @@ interface BoardReader {
   listed: EnvironmentFiles
   connections?: (() => readonly Connection[]) | undefined
   feature?: string | undefined
+  /** Bekommt jeden neuen Stand, wenn er für keins liest. */
+  seen?: (snapshot: WorkflowSnapshot) => void
   /** Wie der Basisordner in der Antwort heißt. */
   rootSeen?: (root: string) => Promise<string>
 }
@@ -79,7 +81,7 @@ function onlyFeature(snapshot: WorkflowSnapshot, id: string): WorkflowSnapshot {
 function boardFeed(
   { board, boardConfig, log }: BoardReadParts,
   environment: AbsolutePath,
-  { files, listed, connections, feature, rootSeen = async (root) => root }: BoardReader
+  { files, listed, connections, feature, seen, rootSeen = async (root) => root }: BoardReader
 ): OwnedFeed<WorkflowSnapshot, BoardChange> {
   const speaker = connections && feature === undefined ? { connections } : undefined
   async function read(): Promise<WorkflowSnapshot> {
@@ -114,6 +116,7 @@ function boardFeed(
       ]
       return { dispose: () => listening.forEach((one) => one.dispose()) }
     },
+    ...(seen && { seen }),
     ...(speaker && { seen: (snapshot) => board.watch.told(environment, speaker, snapshot) }),
     collectMs: COLLECT_MS,
     holdMs: HOLD_MS,
@@ -121,10 +124,14 @@ function boardFeed(
   })
 }
 
-/** Folgt dem Board für eine Verbindung ohne Fenster (`minimap autopilot`), bis `dispose`. */
-export function followBoard(parts: BoardReadParts, environment: AbsolutePath, connection: Connection): Disposable {
-  const { files } = parts
-  const feed = boardFeed(parts, environment, { files, listed: files, connections: () => [connection] })
+/**
+ * Folgt dem Board einer Umgebung ohne Fenster, bis `dispose` (`minimap serve`, `minimap autopilot`): Jeder neue Stand geht
+ * an `board.watch.onSnapshot`, wie sonst der eines Fensters.
+ */
+export function followBoard(parts: BoardReadParts, environment: AbsolutePath): Disposable {
+  const { files, board } = parts
+  const seen = (snapshot: WorkflowSnapshot) => board.watch.observed(environment, snapshot)
+  const feed = boardFeed(parts, environment, { files, listed: files, seen })
   const listening = feed.subscribe(() => {})
   // Der erste Stand kommt nur, wenn ihn jemand holt; scheitert er, steht es schon im Protokoll.
   void feed.snapshot().catch(() => undefined)
@@ -138,18 +145,34 @@ async function rootSeenBy(files: EnvironmentFiles, viewer: ServiceViewer, enviro
   return (await files.dataFolder?.closed(join(environment, root), viewer)) ? '' : root
 }
 
+const pagesOf = (
+  { registry, pathPlatform }: Pick<BoardFeedParts, 'registry' | 'pathPlatform'>,
+  environment: AbsolutePath
+) =>
+  registry
+    .environmentPages()
+    .filter((shown) => samePath(shown.environment.path, environment, pathPlatform))
+    .map(({ page }) => page)
+
+/**
+ * Folgt dem Board einer offenen Umgebung, solange es kein Fenster liest (workflow-board/77): für Ereignisse, Prüfläufe und
+ * alle anderen, die über `board.watch.onSnapshot` folgen.
+ */
+export const followUnattended = (parts: BoardFeedParts, environment: AbsolutePath): Disposable =>
+  parts.board.watch.unattended(
+    environment,
+    () => followBoard(parts, environment),
+    pagesOf(parts, environment).length > 0
+  )
+
 /** Ergibt den Dienst je Umgebung. */
 export const createBoardFeeds =
   (parts: BoardFeedParts) =>
   (environment: AbsolutePath): SharedService<BoardFeed> => {
-    const { board, boardConfig, log, registry, pathPlatform } = parts
+    const { board, boardConfig, log } = parts
     const worktrees = board.state.followWorktrees?.(environment)
     const feeds = createFeedSet()
-    const connections = () =>
-      registry
-        .environmentPages()
-        .filter((shown) => samePath(shown.environment.path, environment, pathPlatform))
-        .map(({ page }) => page)
+    const connections = () => pagesOf(parts, environment)
 
     /** Ein Stand, dessen Änderung der ganze neue Stand ist. */
     function whole<Value>(read: () => Promise<Value>, watch: (on: FeedTouch) => Disposable): Feed<Value> {

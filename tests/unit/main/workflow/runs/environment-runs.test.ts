@@ -1,6 +1,7 @@
 /** Der Monitor der Läufe lebt mit seiner Umgebung, nicht mit einem Fenster (workflow-board/77). */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createBoard } from '@src/main/workflow'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
+import { createBoard, followBoard } from '@src/main/workflow'
 import type { BoardState } from '@src/main/workflow/board'
 import type { RunsChange } from '@src/main/ports/workflow-runs'
 import { createWorkflowRuns } from '@src/main/workflows'
@@ -8,6 +9,7 @@ import { entryPath, eventIdOf } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { workflowRuns } from '@src/shared/contract/workflow-runs'
 import { readCheckPlan } from '@src/shared/workflow/check-plan'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { ok, pending, root, runsWorld, service, workflow } from './runs-harness'
@@ -79,7 +81,7 @@ describe('ohne Fenster', () => {
         id: eventIdOf('t', past.length + 1),
         at: Date.now(),
         payload,
-        origin: { version: 1, environment: root }
+        origin: { version: 1 as const, environment: root }
       }
       past.push(event)
       deliver(event)
@@ -148,7 +150,10 @@ describe('Prüfläufe im Hintergrund', () => {
       board.state.assignments = { read: () => ({ criteria: ['Baut'], plans }) } as unknown as NonNullable<
         BoardState['assignments']
       >
-      return { board, watcher, git }
+      const boardConfig = jsonBoardConfig(memoryAppData().appData)
+      const following = followBoard({ board, boardConfig, files, log: { error: vi.fn() } }, root)
+      onTestFinished(() => following.dispose())
+      return { board, git }
     })
     // Seine Rechte hat der Mensch schon freigegeben: Ein Prüflauf erteilt nie eines.
     await world.begin()
@@ -157,12 +162,11 @@ describe('Prüfläufe im Hintergrund', () => {
       await world.files.writeText(root, entryPath(path), text('verify'), 'any')
       watcher.at(`${root}/.scratch`)?.touch('a/issues/01-a.md')
     }
-    const watched = () => watcher.watches.filter(({ closed }) => !closed)
-    return { world, watcher, moved, watched }
+    return { world, watcher, moved }
   }
 
   it('ein Ticket kommt ohne Fenster in die Prüfspalte: Der Prüflauf startet, einmal', async () => {
-    const { world, watcher, moved, watched } = await checked()
+    const { world, watcher, moved } = await checked()
     await vi.waitFor(() => expect(watcher.at(`${root}/.scratch`)).toBeDefined())
     await new Promise((resolve) => setTimeout(resolve, 200))
     await moved()
@@ -171,8 +175,6 @@ describe('Prüfläufe im Hintergrund', () => {
     watcher.at(`${root}/.scratch`)?.touch()
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(world.runs()).toHaveLength(2)
-    world.closeEnvironment()
-    expect(watched()).toEqual([])
   })
 })
 

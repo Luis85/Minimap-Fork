@@ -69,18 +69,19 @@ import { accountWaits } from './account-wait'
 import { boundTo, laneStarts } from './lane-starts'
 import { ticketHalts } from './ticket-halt'
 import { ticketLanes } from './ticket-lanes'
+import { folderAudience, type Audience } from './folder-audience'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
 
 /**
- * Ein beobachteter Ordner: seine Fenster, seine Lesung, der zuletzt gemeldete
+ * Ein beobachteter Ordner: wer ihm folgt, seine Lesung, der zuletzt gemeldete
  * Stand und wie der Wecker für die nächste Frist abgesagt wird (`wake`).
  */
 interface Folder {
   endLock?: (() => void) | undefined
   readonly environmentPath: AbsolutePath
-  readonly pages: Map<ConnectionId, Connection>
+  readonly audience: Audience
   /** Die Fenster mit offenem Dialog „Autopilot“ (Q47): Solange eines da ist, liest der Wächter auch ausgeschaltet. */
   readonly dialogs: Set<ConnectionId>
   /** Der gespeicherte Schalter, hier gehalten: Die Meldungen der Sessions kommen oft, auch ausgeschaltet. */
@@ -143,7 +144,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const text = JSON.stringify(state)
     if (text === folder.sent) return
     folder.sent = text
-    for (const page of folder.pages.values()) if (!page.isClosed()) deps.publish(page, state)
+    for (const tell of folder.audience.values()) tell(state)
   }
 
   async function currentQueue(environmentPath: AbsolutePath, prior: Look, path: string) {
@@ -391,7 +392,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       sync,
       reader,
       environmentPath,
-      pages: new Map(),
+      audience: new Map(),
       dialogs: new Set(),
       on: store.config(environmentPath).on,
       print: undefined,
@@ -422,8 +423,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
   }
 
-  /** Ein Fenster zeigt den Ordner (sein Board meldet einen Stand): Der Wächter lebt, solange eines offen ist. */
-  function attach(environmentPath: AbsolutePath, page: Connection): void {
+  /** Der Wächter des Ordners; es gibt ihn, solange ihn ein Fenster zeigt oder ihm jemand folgt. */
+  function watched(environmentPath: AbsolutePath): Folder {
     const key = keyOf(environmentPath)
     let folder = folders.get(key)
     if (!folder) {
@@ -440,20 +441,18 @@ export function createAutopilot(deps: AutopilotDependencies) {
       folder.sync.schedule(config)
       folder.on = config.on
     }
-    const own = folder
-    if (!own.pages.has(page.id)) {
-      own.pages.set(page.id, page)
-      if (own.state) deps.publish(page, own.state)
-      deps.whenClosed(page, () => {
-        own.pages.delete(page.id)
-        own.dialogs.delete(page.id)
-        if (own.pages.size === 0) close(key, own)
-      })
-    }
-    touch(environmentPath)
+    return folder
   }
 
+  const { attach, follow: followFolder } = folderAudience({
+    watched,
+    close: (own) => close(keyOf(own.environmentPath), own),
+    touch,
+    deps
+  })
+
   return {
+    follow: followFolder,
     selectPr: createPrSelection({ store, look, startsOf, launch, now, runs: deps.runs }),
     attach,
     /** Board oder Worktrees des Ordners haben sich geändert: neu lesen, wenn er gerade liest. */

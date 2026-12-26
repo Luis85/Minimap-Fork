@@ -10,7 +10,7 @@ import { createEnvironmentRuns, type RunParts } from '@src/main/workflow'
 import type { AbsolutePath } from '@src/shared/brands'
 
 /** Was ein Test nennt; ohne `opener` ist offen, was ein Fenster zeigt. */
-export type RunsGiven = Omit<RunParts, 'opener' | 'closedEvent' | 'log' | 'registry'> &
+export type RunsGiven = Omit<RunParts, 'opener' | 'closedEvent' | 'registry'> &
   Partial<Pick<RunParts, 'opener' | 'closedEvent'>> & {
     registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   }
@@ -22,7 +22,7 @@ export function workflowRunServices(given: RunsGiven) {
   const opener = given.opener ?? {
     openEnvironments: () => given.registry.environmentPages().map(({ environment }) => environment.path)
   }
-  const runs = createEnvironmentRuns({ closedEvent: async () => false, ...given, opener, log })
+  const runs = createEnvironmentRuns({ closedEvent: async () => false, ...given, opener })
   const definitions: Pick<ServiceDefinitions<KernelServices>, 'workflowRuns'> = {
     workflowRuns: { fromOpening: true, create: runs.create }
   }

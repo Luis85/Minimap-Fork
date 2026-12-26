@@ -8,10 +8,8 @@ import type { BoardConfig } from '../../ports/board-config'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EventSink } from '../../ports/event-sink'
-import type { FileWatcher } from '../../ports/file-watcher'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import type { HaltSessions } from '../../ports/halt-sessions'
-import type { Logger } from '../../ports/logger'
 import type { PullRequestClaims } from '../../ports/pull-request-claims'
 import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import type { ClaimTicket } from '../../ports/ticket-claims'
@@ -58,9 +56,6 @@ export interface RunParts {
   opener: { openEnvironments(): readonly AbsolutePath[] }
   trackActivity?: TrackActivity | undefined
   board?: Board | undefined
-  /** Beobachtet das Board einer Umgebung ohne Fenster; ohne ihn starten dort keine Prüfläufe. */
-  watcher?: FileWatcher | undefined
-  log?: Pick<Logger, 'error'> | undefined
   worktrees?:
     | (Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged'>>)
     | undefined

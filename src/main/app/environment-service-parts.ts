@@ -13,6 +13,7 @@ import {
   createQuickAcceptances,
   createRequirementsImports,
   createTicketImages,
+  followUnattended,
   type EnvironmentRuns
 } from '../workflow'
 
@@ -36,11 +37,23 @@ function kernelServices({
     const worktrees = board.board.state.followWorktrees?.(environment)
     return { for: seen, dispose: () => worktrees?.dispose() }
   }
+  const feeds = createBoardFeeds(board)
+  const followed: ReturnType<typeof createBoardFeeds> = (environment) => {
+    const service = feeds(environment)
+    const following = followUnattended(board, environment)
+    return {
+      for: service.for,
+      dispose() {
+        following.dispose()
+        service.dispose?.()
+      }
+    }
+  }
   return {
     // Hält selbst nur die Worktrees: Gedächtnis und Warteschlange der Nummern gehören dem Board.
     board: { create: (environment) => withWorktrees(environment, createAgentBoard(board)) },
-    // Beobachtet nur, solange jemand zuhört, einmal für alle.
-    boardFeed: { create: createBoardFeeds(board) },
+    // Folgt dem Board, solange die Umgebung offen ist: Ereignisse und Prüfläufe brauchen es auch ohne Fenster.
+    boardFeed: { fromOpening: true, create: followed },
     // Hält nichts: Jede Frage liest neu.
     boardLookup: { create: createBoardLookups(board) },
     projectMap: { create: createProjectMaps(projectMap) },

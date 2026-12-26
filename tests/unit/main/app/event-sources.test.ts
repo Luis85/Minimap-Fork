@@ -63,14 +63,13 @@ it('ein Fenster einer Umgebung beginnt Wächter und Abfrage des Status; mit ihm 
 
 it('jeder Stand des Boards geht in den Vergleich: ein neues Ticket meldet ticket.created, nach dem Schließen nicht', async () => {
   const { events, sources, snapshot, listener } = setup()
-  const page = {} as never
   const opened = sources.opened(environment, { dispose: vi.fn() })
 
-  listener()(environment, page, snapshot())
-  listener()(environment, page, snapshot('.scratch/a/issues/01-a.md'))
+  listener()(environment, snapshot())
+  listener()(environment, snapshot('.scratch/a/issues/01-a.md'))
   await vi.waitFor(() => expect(events.names()).toEqual(['ticket.created']))
   opened.dispose()
-  listener()(environment, page, snapshot('.scratch/a/issues/01-a.md', '.scratch/a/issues/02-b.md'))
+  listener()(environment, snapshot('.scratch/a/issues/01-a.md', '.scratch/a/issues/02-b.md'))
   await new Promise((done) => setTimeout(done, 20))
 
   expect(events.names()).toEqual(['ticket.created'])

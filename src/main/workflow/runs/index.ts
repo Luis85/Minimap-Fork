@@ -21,7 +21,6 @@ import type { RunsChange, WorkflowRuns } from '../../ports/workflow-runs'
 import { createFastlane, runningInJournal } from '../../workflows'
 import { createBackgroundChecks } from '../background-checks'
 import { workflowConfigOf } from '../follow'
-import { boardWithoutWindow } from './board-source'
 import { laneSeat, runMonitor, type RunMonitor, type RunSurroundings } from './monitor'
 import { currentReview, reviewedHead } from './review'
 import type { RunParts } from './run-parts'
@@ -92,27 +91,6 @@ export function createEnvironmentRuns(parts: RunParts) {
       .catch(() => undefined)
   }
 
-  /** Das Board selbst beobachten, solange es kein Fenster tut. */
-  function boardWatch(environment: AbsolutePath): { look(): void } & Disposable {
-    const { watcher, log } = parts
-    const windowed = () => windowOf(environment) !== undefined
-    let own: Disposable | undefined
-    const stop = () => {
-      own?.dispose()
-      own = undefined
-    }
-    return {
-      look() {
-        if (windowed()) stop()
-        else if (board && watcher && log)
-          own ??= boardWithoutWindow({ ...parts, board, watcher, log }, environment, windowed, (snapshot) =>
-            boardSeen(environment, snapshot)
-          )
-      },
-      dispose: stop
-    }
-  }
-
   function seatOf(environment: AbsolutePath) {
     const seat = seats.get(environment) ?? laneSeat(parts, fastlane, surroundings, environment)
     seats.set(environment, seat)
@@ -132,7 +110,6 @@ export function createEnvironmentRuns(parts: RunParts) {
     const seat = seatOf(environment)
     const monitor = monitorOf(environment, seat)
     const revisions = { runs: 0, triggers: 0 }
-    const watching = boardWatch(environment)
     const ticks = parts.trackActivity?.(environment, 'workflowTick')
     let begun = false
 
@@ -150,7 +127,6 @@ export function createEnvironmentRuns(parts: RunParts) {
       same: () => false,
       async apply(_, alive) {
         if (!alive()) return true
-        watching.look()
         ticks?.notify()
         await monitor.tick()
         ticked.emit()
@@ -172,7 +148,6 @@ export function createEnvironmentRuns(parts: RunParts) {
       dispose() {
         timer.close()
         ticks?.dispose()
-        watching.dispose()
         seat.detach()
         const left = () => void (finishing.get(environment) === monitor && finishing.delete(environment))
         if (monitor.whenIdle(left)) finishing.set(environment, monitor)
@@ -235,7 +210,7 @@ export function createEnvironmentRuns(parts: RunParts) {
     const monitor = isOpen(environment) ? live.get(environment)?.monitor : undefined
     void monitor?.listed().catch(() => undefined)
   })
-  const boards = board?.watch?.onSnapshot?.((root, _connection, snapshot) => boardSeen(root, snapshot))
+  const boards = board?.watch?.onSnapshot?.(boardSeen)
   const trees = parts.worktrees?.onViewsChanged?.((root) => {
     const environment = parts.opener.openEnvironments().find((open) => open === root)
     if (environment && !closed) void checks.retry(environment).catch(() => undefined)

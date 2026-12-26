@@ -61,10 +61,7 @@ export function runMonitor(
     claimTicket: (ticket) => parts.claimTicket(environment, ticket),
     triggers: {
       ...projectEvents(environment, files, parts.git.workflow),
-      refreshTickets: () => {
-        const page = windowOf(environment)
-        if (page) board?.watch.refreshWorkflow(page)
-      },
+      refreshTickets: () => board?.watch.refresh(environment),
       latest,
       since: feed?.since,
       accepts: feed?.accepts,

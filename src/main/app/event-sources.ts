@@ -34,9 +34,7 @@ export function environmentEventSources(parts: EventSourceParts, sessions: () =>
     configOf: (environment) => workflowConfigOf({ boardConfig, files }, environment),
     log
   })
-  const snapshots = board.watch.onSnapshot(
-    (environment, _page, snapshot) => void tickets.observe(environment, snapshot)
-  )
+  const snapshots = board.watch.onSnapshot((environment, snapshot) => void tickets.observe(environment, snapshot))
   return {
     /** Ein Fenster zeigt jetzt die Umgebung `root`; `alongside` endet mit ihm (die Beiträge der Erweiterungen). */
     opened(root: AbsolutePath, alongside: Disposable): Disposable {
