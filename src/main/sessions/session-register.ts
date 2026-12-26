@@ -266,7 +266,7 @@ export function createSessionRegister(
     })
     return reconcile(before, environment, kind, row)
   }
-  function reconcile(before: SessionRecord, environment: AbsolutePath, kind: SessionRecord['kind'], row: Session) {
+  function reconcile(before: SessionRecord, environment: AbsolutePath, kind: SessionRecord['kind'], row: Session): Session {
     if (before.kind !== kind || before.place.environment !== environment) return row
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
     if (before.backend.handles.at(-1) !== row.id && before.backend.catalogueId !== row.id) return row
