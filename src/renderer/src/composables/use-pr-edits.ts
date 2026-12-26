@@ -14,8 +14,9 @@ export async function focusNextEdit(form: Element | null): Promise<void> {
 }
 
 /**
- * Felder einer Akte in einem Formular bearbeiten (REL-154). Ein Feld ohne Eingabe folgt der Akte; ist es außen und hier
- * verschieden geändert, speichert `save` nicht, sondern führt zur Karte in `form` (`PrEditConflict`).
+ * Felder einer Akte in einem Formular bearbeiten (REL-154). Ein Feld ohne Eingabe folgt der Akte, außer in einem
+ * geöffneten Formular (`open` in `stores/pr-edits.ts`). Wartet eine fremde Änderung auf eine Wahl, speichert `save` nicht,
+ * sondern führt zur Karte in `form` (`PrEditConflict`).
  */
 export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => Promise<boolean>) {
   const store = usePrEditsStore()

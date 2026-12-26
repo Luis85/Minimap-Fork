@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Ein Feld, das außen und hier verschieden geändert ist (REL-154), gezeigt und entschieden wie der Konflikt eines
+ * Ein Feld, dessen fremde Änderung auf eine Wahl wartet (REL-154), gezeigt und entschieden wie der Konflikt eines
  * Arbeitsstands (`WorkContextConflict.vue`): Basis und beide Fassungen, je eine Wahl. Ändert sich die fremde Fassung noch
  * einmal, sperrt die Karte die Wahl, bis neu verglichen ist. Kombiniert wird im Feld darüber, das offen bleibt.
  */
@@ -41,7 +41,7 @@ function choose(side: 'own' | 'other') {
   if (stale.value || seen.value === undefined) return
   const form = card.value?.$el.closest('form') ?? null
   if (side === 'own') store.keep(props.pr.id, props.field, seen.value)
-  else store.drop(props.pr.id, [props.field])
+  else store.take(props.pr.id, props.field, seen.value)
   emit('chosen', form)
 }
 

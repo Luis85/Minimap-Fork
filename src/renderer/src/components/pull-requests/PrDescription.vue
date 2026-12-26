@@ -26,23 +26,21 @@ const editing = computed(() => drafts.isOpen(props.pr.id))
 const texts = computed(() => ({ title: value('title'), source: value('description'), tickets: value('tickets') }))
 const type = (field: PrField, event: Event) =>
   input(field, (event.target as HTMLInputElement | HTMLTextAreaElement).value)
-function cancel() {
-  drafts.drop(props.pr.id, fields)
-  drafts.close(props.pr.id)
-}
+const cancel = () => drafts.drop(props.pr.id, fields)
 async function save({ currentTarget }: Event) {
   const { id } = props.pr
   const { title, source, tickets } = texts.value
   const action = { kind: 'edit' as const, id, title: title.trim(), description: source, tickets: entriesOf(tickets) }
   const saved = await saveEdits(fields, action, currentTarget as Element)
   // Was während des Speicherns getippt wurde, hält das Formular offen.
-  if (saved && !fields.some((field) => drafts.editsOf(id)[field])) drafts.close(id)
+  const edits = drafts.editsOf(id)
+  if (saved && fields.every((field) => edits[field]?.to === edits[field]?.from)) drafts.drop(id, fields)
 }
 </script>
 <template>
   <div class="pr-row">
     <h2>{{ m.description }}</h2>
-    <button v-if="pr.local && active(pr) && !editing" class="button quiet" @click="drafts.open(pr.id)">
+    <button v-if="pr.local && active(pr) && !editing" class="button quiet" @click="drafts.open(pr, fields)">
       {{ m.change }}
     </button>
   </div>

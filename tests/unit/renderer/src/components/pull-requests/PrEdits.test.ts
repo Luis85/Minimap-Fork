@@ -148,12 +148,16 @@ describe('Beschreibung eines Pull Requests, die sich außen geändert hat', () =
     expect(view.disk.items[0]!.description).toBe('Fremder Text')
   })
 
-  it('ein Feld ohne eigene Änderung folgt der Akte und speichert ihren heutigen Wert', async () => {
+  it('fragt auch zu Feldern ohne eigene Änderung und speichert danach die gewählte Fassung', async () => {
     const view = await page()
     await view.edit()
     await view.title().setValue('CSV und PDF')
     view.outside({ description: 'Fremder Text', tickets: ['a.md', 'b.md'] })
     await view.reread()
+    await view.save()
+    expect(view.sent).toEqual([])
+    expect(view.text().element.value).toBe('Export als CSV')
+    for (const card of view.cards()) await view.press(conflictsDe.take, card)
     expect(view.text().element.value).toBe('Fremder Text')
     expect(view.tickets().element.value).toBe('a.md\nb.md')
     await view.save()

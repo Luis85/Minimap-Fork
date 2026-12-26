@@ -7,6 +7,7 @@ import { expect, it } from 'vitest'
 import {
   conflictOf,
   editedValue,
+  openedEdits,
   recordValue,
   sameValue,
   withInput,
@@ -79,5 +80,63 @@ it('überschreibt nie einen Wert, den der Nutzer nicht vor sich hatte, und behä
   await fc.assert(
     fc.property(fc.array(step, { maxLength: 30 }), (steps) => run(steps)),
     { seed: 154, numRuns: 3000 }
+  )
+})
+
+const formFields = ['title', 'description', 'tickets'] as const
+const formStep = fc.record({
+  kind: fc.constantFrom('type', 'outside', 'keep', 'take', 'save'),
+  field: fc.constantFrom(...formFields),
+  text: fc.constantFrom('a', 'b', 'c', 'a ', 'b\nc')
+})
+
+/** Dieselben Schritte im offenen Formular gegen ein Modell: der Wert, dem der Nutzer zuletzt zugestimmt hat, und seiner. */
+function runForm(steps: readonly { kind: string; field: (typeof formFields)[number]; text: string }[]) {
+  let pr = { title: 'a', description: 'a', tickets: ['a'], blockers: ['a'], base: 'a' } as unknown as PullRequest
+  let edits: PrEdits = openedEdits(pr, formFields)
+  const agreed = { title: 'a', description: 'a', tickets: 'a' }
+  const own = { ...agreed }
+  const plain = (name: PrField) => recordValue(pr, name).trim()
+  const asks = (name: (typeof formFields)[number]) => plain(name) !== agreed[name] && plain(name) !== own[name].trim()
+  const actions: Record<string, (name: (typeof formFields)[number], value: string) => void> = {
+    type(name, value) {
+      edits = withInput(edits, name, value, pr)
+      own[name] = value
+    },
+    outside: (name, value) => (pr = { ...pr, ...stored(name, value.trim()) }),
+    keep(name) {
+      if (!asks(name)) return
+      edits = { ...edits, [name]: { ...edits[name]!, from: recordValue(pr, name) } }
+      agreed[name] = plain(name)
+    },
+    take(name) {
+      if (!asks(name)) return
+      edits = { ...edits, ...openedEdits(pr, [name]) }
+      agreed[name] = own[name] = plain(name)
+    },
+    save() {
+      if (formFields.some(asks)) return
+      const sent = edits
+      for (const name of formFields) {
+        pr = { ...pr, ...stored(name, editedValue(edits, name, pr).trim()) }
+        agreed[name] = own[name].trim()
+        expect(plain(name)).toBe(agreed[name])
+      }
+      edits = withoutSent(edits, sent)
+    }
+  }
+  for (const { kind, field: name, text: value } of steps) {
+    actions[kind]!(name, value)
+    for (const each of formFields) {
+      expect(conflictOf(edits, each, pr) !== undefined).toBe(asks(each))
+      expect(editedValue(edits, each, pr).trim()).toBe(own[each].trim())
+    }
+  }
+}
+
+it('fragt im offenen Formular nach jeder fremden Änderung, sonst nie, und behält das Getippte', async () => {
+  await fc.assert(
+    fc.property(fc.array(formStep, { maxLength: 30 }), (steps) => runForm(steps)),
+    { seed: 35, numRuns: 3000 }
   )
 })

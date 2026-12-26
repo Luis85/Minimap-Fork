@@ -16,12 +16,12 @@ const labels = computed<Record<PrField, string>>(() => {
 const fields = ['title', 'description', 'tickets', 'base', 'blockers'] as const
 const kept = computed(() => {
   const edits = store.editsOf(props.id)
-  return fields.flatMap((field) => (edits[field] ? [{ field, text: edits[field].to }] : []))
+  return fields.flatMap((field) => {
+    const edit = edits[field]
+    return edit && edit.to !== edit.from ? [{ field, text: edit.to }] : []
+  })
 })
-function discard() {
-  store.drop(props.id, fields)
-  store.close(props.id)
-}
+const discard = () => store.drop(props.id, fields)
 </script>
 <template>
   <section v-if="kept.length" class="pr-panel" :aria-label="words.kept">
