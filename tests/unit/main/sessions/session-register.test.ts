@@ -251,3 +251,82 @@ it('gleicht eine weiterlaufende Hintergrund-Session erst mit der nächsten Anbie
   next.project(place.environment, { id, cwd: place.cwd, status: 'running', lastActivity: 1, archived: false })
   expect(next.get(id)).toMatchObject({ lifecycle: 'live', activity: 'running', writer: null })
 })
+
+it.each([true, false])(
+  'nach Verbindungsabbruch und Listenabruf zählt die Bestätigung des Anbieters (%s)',
+  async (confirmed) => {
+    const { book, open } = setup()
+    const provider = fakeNativeProvider('wait')
+    if (!confirmed) provider.close = async () => ({ reason: 'timeout' })
+    const history = nativeAppData()
+    function load(register: typeof book) {
+      const sessions = createSessionEvents({ sessionRegister: register, sink: undefined, environments: () => [] })
+      return testSessions(
+        history,
+        register === book ? provider : fakeNativeProvider('complete'),
+        fakeNativeFolders(),
+        undefined,
+        undefined,
+        createSessionOwnership(register),
+        [],
+        { sessions, sessionRegister: register }
+      )
+    }
+    const chats = load(book)
+    const root = place.environment
+    const opened = await chats.open(root)
+    if ('reason' in opened) throw Error(opened.reason)
+    const id = opened.value.snapshot.sessionId
+    const found = chats.find(root, id)
+    if ('reason' in found) throw Error(found.reason)
+    expect(
+      await found.value.start({
+        commandId: 'one',
+        sessionId: id,
+        prompt: 'Hallo',
+        references: [],
+        options: { profile: 'read-only', effort: null, model: 'm' }
+      })
+    ).toHaveProperty('value')
+    provider.report(id, { kind: 'connection-lost' })
+    await vi.waitFor(() => expect(book.get(id)?.lifecycle).toBe(confirmed ? 'ended' : 'unclear'))
+    chats.overview.list(root)
+    if (confirmed) {
+      expect(await found.value.resume()).toHaveProperty('value')
+    } else {
+      expect(await found.value.resume()).toHaveProperty('reason')
+      book.shutdown()
+      const again = open()
+      const next = load(again)
+      next.overview.list(root)
+      const item = next.find(root, id)
+      if ('reason' in item) throw Error(item.reason)
+      expect(await item.value.resume()).toEqual({ reason: 'busy' })
+      expect(again.get(id)?.lifecycle).toBe('unclear')
+      const result = await item.value.resume(true)
+      expect(result).toHaveProperty('value')
+    }
+  }
+)
+
+it('übernimmt Anbieterstatus trotz direkter PTY und erkennt einen späteren externen Start', () => {
+  const { book } = setup()
+  const handle = sid('gemini')
+  const t = book.terminal({
+    ...place,
+    handle,
+    provider: 'gemini',
+    kind: 'terminal',
+    owner: 'window',
+    terminalId: 'pty'
+  })
+  t.live()
+  const row = { id: handle, cwd: place.cwd, providerId: 'gemini', lastActivity: 1, archived: false }
+  for (const status of ['running', 'free', 'needs-you'] as const) {
+    expect(book.project(place.environment, { ...row, status }).status).toBe(status)
+    expect(book.get(handle)?.activity).toBe(status)
+  }
+  t.end('ended')
+  expect(book.project(place.environment, { ...row, status: 'running' }).status).toBe('running')
+  expect(book.get(handle)?.holder).toBe('external')
+})

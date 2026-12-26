@@ -293,9 +293,9 @@ export function routeNative(
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => sessions.open(root, folder, id))
     },
-    resume: (id, page) =>
-      write(page, id, async (item) => {
-        const resumed = await item.resume()
+    resume: (input, page) =>
+      write(page, typeof input === 'string' ? input : input.sessionId, async (item) => {
+        const resumed = typeof input === 'string' ? await item.resume() : await item.resume(input.confirmLost)
         if ('value' in resumed) sessions.revive(item)
         return resumed
       }),

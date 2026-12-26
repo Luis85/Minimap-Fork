@@ -112,7 +112,9 @@ export function createSessionEvents({
       if (!row) return
       // Nur ein vollständig gespeicherter, freier Turn bestätigt das Ende eines alten Laufs.
       if (row.lifecycle === 'unclear' && !(from === 'now' && status === 'free' && snapshot.phase === 'free')) return
-      if (status === 'ended') sessionRegister?.finish(row.id, 'closed')
+      if (status === 'ended' && snapshot.lastRun?.result.kind === 'unknown' && row.writer)
+        sessionRegister?.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
+      else if (status === 'ended') sessionRegister?.finish(row.id, 'closed')
       else {
         sessionRegister?.change(row.id, { lifecycle: 'live', reason: undefined })
         sessionRegister?.activity(row.id, status)

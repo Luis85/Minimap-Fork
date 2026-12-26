@@ -34,7 +34,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
   attached(): boolean
   starting(value: boolean): void
   expectRun(id: NativeInterrupt['runId']): void
-  hold(folder: Disposable, write: boolean): void
+  hold(folder: Disposable): void
 }
 
 /** Vor und nach dem Warten prüfen: Ein anderer Turn kann den Auftrag bereits erledigt haben. */
@@ -109,7 +109,7 @@ export function nativeTurns({
       if ('reason' in result) return result
       const checked = await claim(draft.options.profile !== 'read-only', attended)
       if ('reason' in checked) return checked
-      hold(checked.value, draft.options.profile !== 'read-only')
+      hold(checked.value)
       if (guard && !(await guard().catch(() => false))) {
         release()
         return allowed(draft.options) ? { reason: 'permission-required' } : denied()

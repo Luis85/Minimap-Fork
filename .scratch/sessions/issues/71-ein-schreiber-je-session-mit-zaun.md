@@ -37,3 +37,5 @@ Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie
 ## Comments
 
 Die Übernahme nach einem automatischen Auftrag ist im nativen Test belegt. Ein eigener Test mit dem laufenden Minimap-Agenten bleibt offen.
+
+Offen (Nachprüfung N5, 26.12.): Die Schreibreservierung gilt innerhalb eines Kernprozesses. Zwei gleichzeitig laufende Kerne auf demselben Profil können denselben Schreiber vergeben. Die Dateisperre schützt den Schreibvorgang, aber weder die Vergabe noch die Reihenfolge konkurrierender Änderungen desselben Eintrags.

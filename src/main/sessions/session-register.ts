@@ -69,7 +69,11 @@ export function createSessionRegister(
   let changes = createStateSource<[row: SessionRecord]>()
   const pendingWriters = new Map<SessionId, NonNullable<SessionRecord['writer']>>()
   function markWriter(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>) {
-    if (get(id)) change(id, patch)
+    const row = get(id)
+    // Nur die Freigabe des betroffenen Schreibers bestätigt das Ende, nie das Einlesen der Liste.
+    if (row?.kind === 'native' && row.lifecycle === 'unclear' && !patch.writer && row.writer?.fence === patch.fence)
+      finish(id, 'closed')
+    else if (row) change(id, patch)
     else if (patch.writer) pendingWriters.set(id, patch.writer)
     else pendingWriters.delete(id)
   }
@@ -260,11 +264,13 @@ export function createSessionRegister(
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
     if (before.backend.handles.at(-1) !== row.id && before.backend.catalogueId !== row.id) return row
     if (before.lifecycle === 'unclear') {
-      if (kind === 'terminal' && row.status === 'ended') finish(row.id, 'exited')
-      else return { ...row, status: undefined, unclear: true }
+      if (kind === 'terminal' && row.status === 'ended') {
+        finish(row.id, 'exited')
+        return row
+      } else return { ...row, status: undefined, unclear: true }
     }
     updateMetadata(before, row)
-    return projectStatus(before, row)
+    return projectStatus(get(row.id)!, row)
   }
   function updateMetadata(before: SessionRecord, row: Session) {
     const origin = {
@@ -275,16 +281,25 @@ export function createSessionRegister(
     }
     if (JSON.stringify(origin) !== JSON.stringify(before.origin)) change(row.id, { origin })
     if (row.title !== undefined && row.title !== before.title) change(row.id, { title: row.title })
-    if (row.account && row.account !== before.backend.account)
-      change(row.id, { backend: { ...before.backend, account: row.account } })
+    const provider = row.providerId ?? before.backend.provider
+    const account = row.account ?? before.backend.account
+    if (provider !== before.backend.provider || account !== before.backend.account)
+      change(row.id, { backend: { ...before.backend, provider, ...(account && { account }) } })
   }
   function projectStatus(before: SessionRecord, row: Session): Session {
-    if (!before.backend.terminalId) {
-      if (row.status === 'ended') finish(row.id, 'exited')
-      else if (row.status) change(row.id, { lifecycle: 'live', reason: undefined })
-      else if (before.lifecycle === 'ended') change(row.id, { lifecycle: 'unreconciled', reason: undefined })
-      if (row.status !== 'ended') activity(row.id, row.status ?? 'unknown')
+    if (before.kind === 'native' && before.lifecycle === 'ended' && !row.status) return { ...row, status: 'ended' }
+    if (before.backend.terminalId && before.lifecycle !== 'ended') {
+      if (row.status && row.status !== 'ended') activity(row.id, row.status)
+      return row
     }
+    if (before.backend.terminalId && row.status && row.status !== 'ended') {
+      const { terminalId: _old, ...backend } = before.backend
+      change(row.id, { backend, holder: 'external' })
+    }
+    if (row.status === 'ended') finish(row.id, 'exited')
+    else if (row.status) change(row.id, { lifecycle: 'live', reason: undefined })
+    else if (before.lifecycle === 'ended') change(row.id, { lifecycle: 'unreconciled', reason: undefined })
+    if (row.status !== 'ended') activity(row.id, row.status ?? 'unknown')
     const current = get(row.id)!
     const status =
       current.lifecycle === 'ended' ? 'ended' : current.activity === 'unknown' ? undefined : current.activity

@@ -51,7 +51,6 @@ export function createNativeConversation(
   let attached = false
   let binding = false
   let lease: Disposable | undefined
-  let writing = false
   let generation = 0
   let closing = false
   let detaching: Promise<unknown> | undefined
@@ -92,7 +91,7 @@ export function createNativeConversation(
     changes.points.note(event)
     first.note(event)
     if (next.phase === 'ended') attached = false
-    if (event.kind === 'connection-lost' && writing && lease) {
+    if (event.kind === 'connection-lost' && lease) {
       detaching = bounded(writer.retire(provider, lease))
       lease = undefined
     }
@@ -173,7 +172,6 @@ export function createNativeConversation(
   }
 
   function release() {
-    writing = false
     finished?.()
     finished = undefined
     expected = undefined
@@ -213,13 +211,14 @@ export function createNativeConversation(
     changed(entry.environment)
     return persist()
   }
-  async function resume(): Promise<NativeReply<Conversation>> {
+  async function resume(confirmLost = false): Promise<NativeReply<Conversation>> {
     if (current().providerId !== provider.id) return { reason: 'unsupported' }
     if (!allowed()) return denied()
     if (binding || closing || changes.modifying) return { reason: 'busy' }
     binding = true
     try {
       await Promise.all([detaching, first.settled()])
+      if (confirmLost) ownership.confirmLost(current().sessionId)
       return await writer.bind(bindThread)
     } finally {
       binding = false
@@ -270,9 +269,8 @@ export function createNativeConversation(
     expectRun: (id) => {
       expected = id
     },
-    hold: (folder, write) => {
+    hold: (folder) => {
       lease = folder
-      writing = write
     }
   })
   async function interrupt(input: NativeInterrupt, by?: string) {
