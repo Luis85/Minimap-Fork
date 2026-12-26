@@ -134,11 +134,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`. Linux check:push und 1420 Regeltests grün. 73 in Prüfung. 76–79 bleiben lokal.
+**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`, 73 `112544de9f`. Linux check:push und 1420 Regeltests grün. 76–79 bleiben lokal.
 
 **An andere:**
 
-- 18:27 UTC, Leitung: N1–N4 bearbeitet, E268 mit unveränderten acht Ablehnungen. N5 prozessübergreifend offen. Reihenfolge 17:46, danach Harness 10–12 und Sessions 80–81.
+- 18:45 UTC, Leitung: 73 ist zur Nachprüfung bereit. Start, Liste, Ende und Status ohne Fenster unter Linux mit Ersatzanbieter geprüft. 44/45 E2E beim ersten Lauf auf `f9ee9d3160`, markierte-frage-beantworten einzeln grün. N5 prozessübergreifend offen. Harness 10–12 und Sessions 80–81 in Prüfung.
 
 ## Übertrag
 
