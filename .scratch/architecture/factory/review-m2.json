@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T05:14:04Z",
+  "updated": "2026-12-26T05:18:40Z",
   "state": "arbeitet",
   "doing": "prüft agenten-zugriff/65 nach und agenten-zugriff/45; wartet auf die CI zum Schnitt",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -1488,6 +1488,30 @@
       "owner": "umbau",
       "state": "erledigt",
       "commit": "6ade30534ff79521b28d1e14414d456d31cb20e3"
+    },
+    {
+      "id": "M2-81",
+      "package": "agenten-zugriff-45",
+      "severity": "P2",
+      "title": "Nach zwei Starts mit unlesbaren Einstellungen heißt eine fremde Stufe „galt schon vor dem Journal“ statt „außerhalb“",
+      "rule": "Eine Erteilung ohne Zeile heißt „außerhalb von Minimap geändert“ (agenten-zugriff/45, Kriterium 2)",
+      "files": [
+        "src/main/agent-api/grant-journal.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-82",
+      "package": "agenten-zugriff-45",
+      "severity": "P2",
+      "title": "Eine Senkung mit längerer Frist gilt ohne Zeile im Journal",
+      "rule": "Was gibt, gilt erst, wenn seine Zeile steht (agenten-zugriff/45, E84)",
+      "files": [
+        "src/main/agent-api/access-register.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": [
