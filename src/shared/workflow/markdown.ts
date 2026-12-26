@@ -22,7 +22,15 @@ import {
   type FieldReader
 } from './head'
 import { criterionMarkdown, headingText } from './new-markdown'
-import { statusInText, statusNote, statusSource, withStatusValue, withStatusWord } from './status-line'
+import {
+  statusInText,
+  statusNote,
+  statusSource,
+  withNewStatusLine,
+  withoutNewStatusLine,
+  withStatusValue,
+  withStatusWord
+} from './status-line'
 import { pad, statusLineWord, ticketLocation, UNREAD_BLOCKER } from './ticket-names'
 import {
   COMMENTS_HEADING,
@@ -315,10 +323,7 @@ export function setStatus(markdown: HeadEdit, status: string, keepsNote = false)
   return editBody(checked, (body, head) => {
     const found = statusSource(body)
     if (found) return head + withStatusValue(body, found, keepsNote ? line + statusNote(found.value) : line)
-    // Eine Überschrift in einem Code-Block zählt nicht: Dort läse der Leser die Zeile nicht.
-    const heading = /^#[ \t]+[^\n]*\n/m.exec(ticketPart(body))
-    const at = heading ? heading.index + heading[0].length : 0
-    return head + body.slice(0, at) + `\n**Status:** ${line}\n` + (heading ? '' : '\n') + body.slice(at)
+    return head + withNewStatusLine(body, line)
   })
 }
 
@@ -338,9 +343,21 @@ export function archiveTicket(markdown: HeadEdit, previous: string): HeadEdit {
   return previous ? setField(next, 'archived_from', previous) : next
 }
 
-/** Holt ein Ticket aus dem Archiv: mit dem gemerkten Status, sonst `needs-triage`. */
+/**
+ * Der Text mit dem gemerkten Status, sonst `needs-triage`. Nannte ihn vorher nur ein Satz des Nutzers („Status: In
+ * progress“), fällt stattdessen die Zeile weg, die Minimap daneben setzte: Die Datei ist wieder, wie sie war.
+ */
+function withFormerStatus(markdown: HeadEdit, previous: string): HeadEdit {
+  if (typeof markdown === 'string' && !previous && !hasField(markdown, 'status')) {
+    const former = editBody(markdown, (body, head) => head + withoutNewStatusLine(body))
+    if (former !== markdown) return former
+  }
+  return setStatus(markdown, previous || 'needs-triage', true)
+}
+
+/** Holt ein Ticket aus dem Archiv: mit dem gemerkten Status (`withFormerStatus`). */
 export function restoreTicket(markdown: HeadEdit, previous: string): HeadEdit {
-  const next = setStatus(readable(markdown, 'archived_from'), previous || 'needs-triage', true)
+  const next = withFormerStatus(readable(markdown, 'archived_from'), previous)
   return withOneStatus(markdown, removeField(next, 'archived_from'))
 }
 
@@ -353,11 +370,11 @@ export function resolveTicket(markdown: HeadEdit, previous: string): HeadEdit {
 
 /**
  * Öffnet ein geschlossenes Ticket wieder: mit dem gemerkten Status, sonst
- * `needs-triage`. Ohne Erinnerung entscheidet so wieder ein Mensch, was mit
+ * `needs-triage` (`withFormerStatus`). Ohne Erinnerung entscheidet so wieder ein Mensch, was mit
  * dem Ticket geschieht, statt dass ein Agent es ungeprüft umsetzt.
  */
 export function reopenTicket(markdown: HeadEdit, previous: string): HeadEdit {
-  const next = setStatus(readable(markdown, 'resolved_from'), previous || 'needs-triage', true)
+  const next = withFormerStatus(readable(markdown, 'resolved_from'), previous)
   return withOneStatus(markdown, removeField(next, 'resolved_from'))
 }
 

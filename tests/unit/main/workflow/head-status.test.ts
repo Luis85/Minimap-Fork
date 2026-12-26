@@ -172,7 +172,7 @@ describe('löscht nie Text des Nutzers (TK4)', () => {
       await change({ kind: 'archive' })
       expect(splitHead(await text(TICKET))!.body).toBe(withStatus('archived'))
       await change({ kind: 'restore' })
-      expect(splitHead(await text(TICKET))!.body).toBe(withStatus('needs-triage'))
+      expect(splitHead(await text(TICKET))!.body).toBe(PROSE)
     }
   })
 
