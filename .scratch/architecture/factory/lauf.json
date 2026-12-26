@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T05:54:27Z",
+      "updated": "2026-12-26T08:06:02Z",
       "state": "arbeitet",
-      "doing": "begleitet den Übertrag und behebt den Prüfbefehl vor einer Freigabe"
+      "doing": "begleitet den Übertrag und sammelt die offenen Fragen"
     },
     {
       "id": "umbau",
@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-26T05:01:51Z",
+      "updated": "2026-12-26T08:06:02Z",
       "state": "arbeitet",
-      "doing": "behebt beschädigte Akten und Tickets im Board"
+      "doing": "behebt alte Fehler aus main: überschriebene Beschreibungen, beschädigte Akten und Tickets"
     },
     {
       "id": "merge",
@@ -479,6 +479,18 @@
     {
       "id": "befunde-akten-gesamt-2",
       "title": "Beschädigte Akten von Pull Requests sicher behandeln"
+    },
+    {
+      "id": "oberflaechen-architektur-23",
+      "title": "App-Rahmen: Rückfrage bei ungespeicherter Arbeit"
+    },
+    {
+      "id": "befunde-uhr-rest",
+      "title": "Tests ohne Zeitfallen"
+    },
+    {
+      "id": "befunde-m2-81-82",
+      "title": "Nacharbeit am zweiten Teil"
     }
   ],
   "findings": [
@@ -1205,7 +1217,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T07:00:54Z",
+    "updated": "2026-12-26T08:06:02Z",
     "headline": "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf grünes Licht für den Übertrag.",
     "where": [
       "Der nächste Stand des Umbaus ist von Review, Produkt, UX und Architektur freigegeben; die CI unter Linux ist grün.",
@@ -1215,7 +1227,7 @@
     "stuck": [
       "Der Übertrag wartet auf grünes Licht im Chat der lokalen Sitzung. Bis dahin sollte main ruhen.",
       "Die Schritte nach dem zweiten Meilenstein beginnen erst nach dem Urteil des Nutzers zum Hypothesentest.",
-      "Zwei Ansichten des App-Rahmens und das Journal der Freigaben warten auf Antworten des Nutzers.",
+      "Zwei Teile des App-Rahmens und das Journal der Freigaben warten auf Antworten des Nutzers.",
       "Läufe unter Windows und macOS brauchen eine Erlaubnis im Chat des Merge-Koordinators."
     ]
   },
@@ -1526,7 +1538,7 @@
         }
       ],
       "metrics": {
-        "next": "die Sperre für alles, was nur ein Mensch auslösen darf; der Rest wartet auf das Urteil zum Hypothesentest",
+        "next": "die übrigen Board-Funktionen über die Kommandozeile und die Sperre für alles, was nur ein Mensch auslösen darf",
         "yours": 0,
         "ready": 4,
         "criteria": {
