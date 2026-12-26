@@ -1,16 +1,16 @@
 # Übertrag von #369 ins Hauptprojekt
 
-**Stand:** M1 ist übertragen (25. Dezember 2026, `4576046ce26124dd54c3928e0c73a1d461f89d09`). Für den nächsten Meilenstein kommt hier ein neuer Commit; bis dahin nichts übertragen. Jeder Übertrag braucht ein eigenes grünes Licht des Nutzers.
+**Stand:** M2, erster Teil „Kern ohne Fenster“, ist freigegeben (26. Dezember 2026) und wartet auf den Übertrag. Übertragen ist bisher M1 (`4576046ce26124dd54c3928e0c73a1d461f89d09`, 25. Dezember 2026). Jeder Übertrag braucht ein eigenes grünes Licht des Nutzers mit dem vollen Commit.
 
 Der Umbau der Zielarchitektur entsteht im Fork `Luis85/Minimap-Fork`, weil die Cloud-Sitzungen nicht nach `MichaelKayos/Minimap` pushen dürfen. Eine lokale Sitzung überträgt je Meilenstein einen freigegebenen Commit auf den Branch von Pull Request #369. #369 geht vor #357.
 
 | | |
 | --- | --- |
 | Quelle | `Luis85/Minimap-Fork`, Branch `pr-369/freigegeben` |
-| Freigegebener Commit | `4576046ce26124dd54c3928e0c73a1d461f89d09` |
+| Freigegebener Commit | `546abeec3dc254bc64683bf88fce3a0d4ea2741c` |
 | Ziel | `MichaelKayos/Minimap`, Branch `feature/zielarchitektur-umbau-tickets` (#369) |
-| Enthaltenes `main` | `b26e44f0d50cc3a9063ae69d25b791922f88ae05` (#336), vor der Freigabe erneut geprüft; Schritt 3 prüft es vor dem Push |
-| Freigaben | [Übersicht](release-uebersicht.md) |
+| Enthaltenes `main` | `b7c74b58d7ba084c492bd6defbee4215484fe576` (#381), vor der Freigabe erneut geprüft; Schritt 3 prüft es vor dem Push |
+| Freigaben | [Prüfung am Schnitt](release-umbau-m2-schnitt.md), [Übersicht](release-uebersicht.md) |
 | Beschreibung | [pr-369-beschreibung.md](pr-369-beschreibung.md) |
 
 ## Prompt für die lokale Sitzung
@@ -25,7 +25,7 @@ Hol dazu den Branch pr-369/release aus https://github.com/Luis85/Minimap-Fork un
 .scratch/architecture/reviews/uebertrag-369.md ganz. Führ den Abschnitt „Ablauf“ Schritt für
 Schritt aus, mit dem Commit, der dort steht. Weicht ein Ergebnis vom erwarteten ab, halte an und
 melde es mir; löse keinen Konflikt, ändere keinen Code und pushe nie mit Gewalt. Zeig mir vor dem
-Push (Schritt 5) die Ergebnisse der Schritte 2 bis 4 und den Punkt „In der Historie sichtbar“ und vor Schritt 7 die Beschreibung und warte
+Push (Schritt 5) die Ergebnisse der Schritte 2 bis 4 und vor Schritt 7 die Beschreibung und warte
 jeweils auf mein Ja. Setz den Pull Request nicht bereit, merge nicht und schließ kein Ticket.
 ```
 
@@ -49,24 +49,24 @@ Meldet der erste Befehl „remote fork already exists“, zeigt `git remote get-
 git rev-parse fork/pr-369/freigegeben
 ```
 
-Erwartet: genau `4576046ce26124dd54c3928e0c73a1d461f89d09`. Sonst anhalten.
+Erwartet: genau `546abeec3dc254bc64683bf88fce3a0d4ea2741c`. Sonst anhalten.
 
 **3. Nichts geht verloren**
 
 ```sh
-git rev-list --count 4576046ce26124dd54c3928e0c73a1d461f89d09..origin/feature/zielarchitektur-umbau-tickets
-git rev-list --count 4576046ce26124dd54c3928e0c73a1d461f89d09..origin/main
+git rev-list --count 546abeec3dc254bc64683bf88fce3a0d4ea2741c..origin/feature/zielarchitektur-umbau-tickets
+git rev-list --count 546abeec3dc254bc64683bf88fce3a0d4ea2741c..origin/main
 ```
 
 Erwartet: beide Male `0`.
 
-- Erste Zahl größer: Auf dem Branch von #369 liegt etwas, das der Stand nicht kennt. Anhalten; `git log --oneline 4576046ce26124dd54c3928e0c73a1d461f89d09..origin/feature/zielarchitektur-umbau-tickets` in die Meldung.
+- Erste Zahl größer: Auf dem Branch von #369 liegt etwas, das der Stand nicht kennt. Anhalten; `git log --oneline 546abeec3dc254bc64683bf88fce3a0d4ea2741c..origin/feature/zielarchitektur-umbau-tickets` in die Meldung.
 - Zweite Zahl größer: `main` ist weitergelaufen. Anhalten; die Umbau-Sitzung holt `main` in ihren Stand, danach gibt es einen neuen Commit.
 
 **4. Prüfen**, in einem eigenen Arbeitsbaum neben dem Klon:
 
 ```sh
-git worktree add --detach ../minimap-uebertrag-369 4576046ce26124dd54c3928e0c73a1d461f89d09
+git worktree add --detach ../minimap-uebertrag-369 546abeec3dc254bc64683bf88fce3a0d4ea2741c
 cd ../minimap-uebertrag-369
 git rev-parse HEAD
 git ls-files ".scratch/*/factory/*"
@@ -79,10 +79,10 @@ npm run check:push -- --voll
 Gibt es den Arbeitsbaum schon, etwa aus der Vorbereitung, ersetzt diese Zeile die erste; `npm ci` läuft trotzdem noch einmal:
 
 ```sh
-git -C ../minimap-uebertrag-369 switch --detach 4576046ce26124dd54c3928e0c73a1d461f89d09
+git -C ../minimap-uebertrag-369 switch --detach 546abeec3dc254bc64683bf88fce3a0d4ea2741c
 ```
 
-`git rev-parse HEAD` nennt genau `4576046ce26124dd54c3928e0c73a1d461f89d09`. Lehnt `switch` wegen geänderter Dateien ab, anhalten und melden, nichts verwerfen.
+`git rev-parse HEAD` nennt genau `546abeec3dc254bc64683bf88fce3a0d4ea2741c`. Lehnt `switch` wegen geänderter Dateien ab, anhalten und melden, nichts verwerfen.
 
 Erwartet: Exit 0, kein gescheiterter Schritt. `--voll` nimmt Typen und die statische Prüfung dazu, an denen die CI zuerst scheitert; das braucht mehr als 12 GB Speicher, sonst überspringt der Befehl einen Teil und sagt es. Nichts Schweres daneben laufen lassen: Bei hoher Last scheitern Regeltests an ihrer Zeitgrenze. Bricht `oxlint` mit `SIGKILL` ab, fehlte Speicher (es braucht neben den Typprüfungen rund 7 GB, so bei 16 GB hier geschehen); dann allein wiederholen: `node node_modules/oxlint/bin/oxlint`, erwartet Exit 0. Danach die Punkte aus „Hier nicht prüfbar“, die der eigene Rechner kann.
 
@@ -90,7 +90,7 @@ Erwartet: Exit 0, kein gescheiterter Schritt. `--voll` nimmt Typen und die stati
 
 ```sh
 gh run list --repo MichaelKayos/Minimap --branch feature/zielarchitektur-umbau-tickets --limit 5
-git push origin 4576046ce26124dd54c3928e0c73a1d461f89d09:refs/heads/feature/zielarchitektur-umbau-tickets
+git push origin 546abeec3dc254bc64683bf88fce3a0d4ea2741c:refs/heads/feature/zielarchitektur-umbau-tickets
 ```
 
 Lehnt Git den Push ab, ist jemand dazwischengekommen: anhalten, zurück zu Schritt 1. Nie `--force`.
@@ -122,14 +122,10 @@ git worktree remove ../minimap-uebertrag-doku
 ## Was der Stand außer den Tickets enthält
 
 - **Skill `factory` samt Leitstand** (`.claude/skills/factory/`): gehört zu keinem Ticket des Umbaus. Der Nutzer hat am 25. Dezember 2026 entschieden, dass er mit #369 kommt und nicht als eigener Pull Request. Die Beschreibung nennt ihn eigens.
-- **Nicht dabei:** die Laufdateien der Sitzungen (Branches `factory/zielarchitektur/*` im Fork). Schritt 4 prüft das; das Hauptprojekt ist öffentlich.
+- **Nicht dabei:** der zweite Teil von M2 (Rückfrage im Terminal, Hypothesentest) und die Laufdateien der Sitzungen (Branches `factory/zielarchitektur/*` im Fork). Schritt 4 prüft das; das Hauptprojekt ist öffentlich.
 
 - **Idee „Page Widgets“** (`.scratch/page-widgets/`, nur Dokumente, kein Code): gehört zu keinem Ticket. Der Nutzer hat am 25. Dezember 2026 entschieden, dass sie mit #369 kommt; die Beschreibung nennt sie eigens.
-- **In der Historie sichtbar, vor dem Push dem Nutzer zeigen:** Frühere Commits des Stands enthalten weiter
-  - die Laufdatei `.scratch/architecture/factory/lauf.json` mit einer Kostensumme (505 USD), fünf Links auf seine Sitzungen und der Adresse des Leitstands;
-  - eine zweite Kostenangabe (rund 290 USD in den ersten anderthalb Stunden) in `.claude/skills/factory/SKILL.md`.
-
-  Im Stand selbst steht beides nicht mehr. Der Laufdatei in der Geschichte hat der Nutzer am 25. Dezember 2026 zugestimmt, die zweite Angabe zeigt ihm die Sitzung noch einmal. Ob die Links nur mit seinem Konto öffnen, hängt an der Freigabe der Sitzungen und der Seite; das ist hier nicht geprüft. Die Geschichte wird nicht umgeschrieben.
+- **In der Historie:** Gegenüber M1 kommen keine Laufdateien, Kosten oder Links auf Sitzungen dazu. Was mit M1 sichtbar wurde, liegt schon im Hauptprojekt.
 
 ## Nur im Hauptprojekt möglich
 
@@ -137,7 +133,7 @@ git worktree remove ../minimap-uebertrag-doku
 - **Marker:** `claimed` bleibt; ob `ready-for-dev` noch passt, entscheidet der Nutzer.
 - **Bild:** noch keins festgelegt. `npm run pr:bild` legt es im Hauptprojekt ab und macht es sofort öffentlich.
 - **Kommentare:** keine nötig.
-- **Bereit setzen und mergen:** nur der Nutzer, und erst wenn der ganze Umbau gebaut ist (M6), nicht nach M1.
+- **Bereit setzen und mergen:** nur der Nutzer, und erst wenn der ganze Umbau gebaut ist (M6), nicht nach einem Meilenstein davor.
 
 ## Hier nicht prüfbar, lokal nachzuholen
 
@@ -150,14 +146,15 @@ Die Cloud-Maschinen laufen als root, mit Git 2.43, ohne IPv6 und ohne `ssh-keyge
 | Schreibschutz ohne root | `npm run build:e2e`, dann `node tests/e2e/run.mjs --files=04,07` | grün, darunter `dateien-loeschen`, `ticket-anlegen`, `ticket-weiterschieben` |
 | Echter Fall mit `::1` (mcp-server/18) | App starten, MCP-Server in den Einstellungen einschalten, `curl -i "http://[::1]:47615/mcp/extensions"` (Windows: `curl.exe`) | eine HTTP-Antwort, die ohne Token abweist; kein Verbindungsfehler |
 | macOS und Windows | `npx vitest run --project platform` | grün |
+| Kern ohne Fenster auf dem eigenen System | im gebauten Paket `minimap serve`, in einem zweiten Terminal `minimap stop` | „Kern bereit“, danach „Kern beendet“; vorher Minimap schließen |
 | Bildschirme von Codex und Gemini (sessions/94, Kriterium 2) | `scripts/fixtures/record-prompt-screen.mjs` nach `docs/howto/eingabe-eines-anbieters.md`, auf einem Rechner mit angemeldeten CLIs | je drei Aufnahmen; bis dahin tippt Minimap dort keine Aufträge |
 
 Der letzte Punkt ergibt neue Dateien. Sie gehören nicht in den Übertrag, sondern als eigener Beitrag zum Ticket.
 
 ## Trockenprobe
 
-Am 25. Dezember 2026 unter Linux mit frischem Klon des Hauptprojekts und genau diesem Commit (Schritt 4 auf `2e7face128c5dcd9e50352e36da565332e99bafa`, demselben Baum), Push nur in ein lokales Ziel:
+Am 26. Dezember 2026 unter Linux mit frischem Klon des Hauptprojekts und genau diesem Commit, Push nur in ein lokales Ziel:
 
-- Schritt 3: beide Zählungen `0`. Schritt 4: alles grün, keine Laufdatei; `oxlint` brach zuerst am Speicher ab und lief allein durch.
-- Schritt 5: Push `8627f3f87..4576046ce`, vorwärts, ohne Gewalt. Schritt 8: beide Arbeitsbäume ließen sich entfernen.
-- Nicht geprobt: die `gh`-Befehle in den Schritten 5 bis 7, macOS, Windows, PowerShell.
+- Schritt 3: beide Zählungen `0`. Schritt 4: keine Laufdatei; `oxlint` scheiterte am Speicher und lief allein durch, alles andere grün.
+- Schritt 5: Push `4576046ce..546abeec3`, vorwärts, ohne Gewalt.
+- Nicht geprobt: die `gh`-Befehle in den Schritten 5 bis 7, das Aufräumen, macOS, Windows, PowerShell.

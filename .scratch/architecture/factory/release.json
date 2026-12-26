@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:39:34Z",
+  "updated": "2026-12-26T05:53:31Z",
   "state": "wartet",
-  "doing": "Vorprüfung „Minimap läuft ohne Fenster“ fertig, wartet auf die Behebungen und den Schnitt",
+  "doing": "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf das grüne Licht zum Übertragen",
   "packages": [
     {
       "id": "rahmen-1",
@@ -102,15 +102,294 @@
         "architecture": "frei"
       },
       "delivered": "1db700e7e8a5ee900bb9b32d814b7c665146d649"
+    },
+    {
+      "id": "board-ohne-fenster",
+      "release": {
+        "commit": "3b8912f1c860cee02c851c0d6e7e9c3a851127f9",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "workflow-board-67",
+      "release": {
+        "commit": "2c4d4ec536fd62b64f1bad71acb7108cdb59459f",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "agenten-zugriff-36",
+      "release": {
+        "commit": "7e6713a3f67f92c144234f6c72204e784809ab72",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "agenten-zugriff-41",
+      "release": {
+        "commit": "ba007e74e18b55771843444d87f5ca6e04b4f1ca",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "entscheidungen-289-hinweis",
+      "release": {
+        "commit": "6f6858329b94c134ea7f63d1f96a1e8fbdad9f9c",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-notstopp",
+      "release": {
+        "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "agenten-zugriff-33",
+      "release": {
+        "commit": "df2f35648a1a304a4242a467de87c749faf37124",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "agenten-zugriff-35",
+      "release": {
+        "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "entscheidungen-291",
+      "release": {
+        "commit": "72d555fb59990bc1e9302da3da86e8208b796422",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-agent-stand",
+      "release": {
+        "commit": "186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-akten",
+      "release": {
+        "commit": "b334b0a577ffeb91090a74e82c096d72de635276",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-azure-lesen",
+      "release": {
+        "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-quiz-antworten",
+      "release": {
+        "commit": "1a1247702120eeec4372011cfc3ed9257825aed4",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "nachtrag-nach-m1",
+      "release": {
+        "commit": "034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "agenten-zugriff-43",
+      "release": {
+        "commit": "61381c435d46e4305411d319bc78cf91e1a54c24",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "entscheidungen-295",
+      "release": {
+        "commit": "d946d5a91ca22563541d99c311d66ed96fc31642",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-akten-gleichzeitig",
+      "release": {
+        "commit": "73df0fcf0075c6d02becfa9114bcfe870856526f",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-e2e-sandbox",
+      "release": {
+        "commit": "b1a57187a6d03f539476c0a8f871bcd074ba23c8",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "agenten-zugriff-50",
+      "release": {
+        "commit": "c30d328f250625a11dc7556302b47cc7277e8081",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-akten-anzeige",
+      "release": {
+        "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "agenten-zugriff-68",
+      "release": {
+        "commit": "189a72c198356eb1fd72cb35b27cc098d1ee5a85",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "erweiterungen-96",
+      "release": {
+        "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-e2e-paket",
+      "release": {
+        "commit": "d2d657204ac48e571b8a29fc79a3c61e2345db1c",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-antworten-kennungen",
+      "release": {
+        "commit": "eef9401081cfc82f0db4cd98efe08ef90172411e",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "entscheidungen-298",
+      "release": {
+        "commit": "0a9a00bf0a29a73c50fe420e81d7eb2365f91498",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-akten-pairing",
+      "release": {
+        "commit": "4d73e003db8ed9585757c51087c4e0d2e4a71476",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "fehler-aus-main",
+      "release": {
+        "commit": "dc03dd51419bad3651a42f7dafe534e51f4f4c90",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-rel-142",
+      "release": {
+        "commit": "44ded6a4b6942212c6d45431c1a5c0ad226fc038",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "stand-m2",
+      "release": {
+        "commit": "546abeec3dc254bc64683bf88fce3a0d4ea2741c",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-rel-147",
+      "release": {
+        "commit": "382596f083459cfe843022427c14f94ee3f42334",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "befunde-m2-77-health",
+      "release": {
+        "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
     }
   ],
   "findings": [],
   "questions": [],
   "handover": [
+    "M2 Umbau, erster Teil: freigegeben, 546abeec3dc254bc64683bf88fce3a0d4ea2741c, pr-369/freigegeben, Anleitung uebertrag-369.md. Nach dem Übertrag selbst nachsehen, delivered für alle Pakete ohne delivered außer rahmen setzen, Merge und Art-Director Bescheid geben, CI dort abwarten.",
+    "Nächste freie Befundnummer: REL-163. REL-153 bis 155 (schon in main) brauchen ein Ticket.",
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
     "M1 App-Rahmen: übertragen, bee4e796d27995f3b5687cf65bb4d0de10d498bd. CI dort grün (51867247184). Offen: Beschreibung von #357 setzt die lokale Sitzung (Schritt 7).",
-    "Nächster Schnitt Umbau: „Kern ohne Fenster“ vorab allein (Art-Director, 26.12., 00:09 UTC), was in stand-m2 steckt, nach M2-60 und grüner CI. Prüfplan: release-umbau-m2-vorbereitung.md, Basis 4576046ce26124dd54c3928e0c73a1d461f89d09.",
-    "Vorprüfung fertig: release-umbau-m2-vorpruefung.md, REL-138 bis 152 (nächste freie: 153). Am Schnitt prüfen: REL-142, 146, 147, M2-60, M2-62. Kein P1 am Schnitt offen; was schon in main steckt (146), hält nach E279 nicht, dann aber keinen Haken an native-pull-requests/29.",
     "Seit 22:03 UTC gelten shared-rules.md, run-files.md und departments.md auf stand-m2 (44192f946). Nach jedem Verdichten neu lesen.",
     "Nächste UX-Prüfung zusätzlich hell und dunkel mit Bildern; am Schnitt des Rahmens nicht eigens belegt.",
     "Vor jeder Übergabe auf genau dem Commit: check:push -- --voll (oxlint notfalls allein), Tests zu den Dokumenten, main und Branch im Hauptprojekt enthalten, keine Laufdateien, Nummern nicht doppelt.",

@@ -2,6 +2,14 @@
 
 Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben, die Review-Sitzung „frei“ sagt, kein P0 oder P1 offen ist und der Prüfstand für diesen Commit `Entwurf grün` meldet. Eine Freigabe gilt nur für ihren Commit. Ausnahme (Nutzer, 25. Dezember 2026): Ein P0 oder P1, der schon in `main` steckt, hält nicht auf; er bekommt ein eigenes Ticket, und die Freigabe nennt ihn als offen. Dass er in `main` steckt, wird dort nachgewiesen. Was der Umbau verursacht oder verschlimmert, hält weiter. Geführt von der Release-Sitzung; je Paket liegt daneben eine Datei `release-<paket>.md`.
 
+## Umbau (#369), M2, erster Teil „Kern ohne Fenster“: freigegeben
+
+**Commit:** `546abeec3dc254bc64683bf88fce3a0d4ea2741c` (26. Dezember 2026), Branch `pr-369/freigegeben`. Produkt, UX, Architektur und Review frei, `Entwurf grün` (Lauf 51900092161) und Electron E2E samt Linux-Paket (Lauf 51900121887). Kein P0 oder P1 aus dem Schnitt. `main` `b7c74b58d` und #369 (`4576046ce`) sind enthalten. Belege: [Prüfung am Schnitt](release-umbau-m2-schnitt.md), [Vorprüfung](release-umbau-m2-vorpruefung.md).
+
+**Offen gesagt:** Tickets schreiben geht erst nach Freigabe im Fenster; die Hypothese ist nicht belegt. Drei ältere schwere Fehler aus `main` brauchen noch ein Ticket (REL-153 bis 155).
+
+**Übertrag:** wartet auf das grüne Licht des Nutzers in der lokalen Sitzung. [Anleitung](uebertrag-369.md), [Beschreibung](pr-369-beschreibung.md).
+
 ## Umbau (#369), M1: übertragen
 
 **Commit:** `4576046ce26124dd54c3928e0c73a1d461f89d09`, Branch `pr-369/freigegeben`. Prüfstand #2: `Entwurf grün`, Lauf 51837270091 (Linux). „frei“ der Review-Sitzung: 25. Dezember 2026, 19:55 UTC, `meilenstein-m1-umbau.md` auf `pr-369/reviews`. `main` `b26e44f0d` und der Branch von #369 (`8627f3f87`) sind enthalten. Belege: [Freigabeprüfung und letzte Nachprüfung](release-umbau-m1-schnitt.md).

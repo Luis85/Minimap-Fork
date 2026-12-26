@@ -1,6 +1,6 @@
 ## Worum es geht
 
-**Was:** Minimap bekommt einen Kern, der ohne Fenster läuft und alles, was die App kann, als Operation anbietet. Fenster, Kommandozeile, MCP, HTTP und Erweiterungen sind danach nur noch Wege zu demselben Kern. Dieser Pull Request hält den Plan, alle Tickets und den Bau; fertig ist der erste von sechs Meilensteinen.
+**Was:** Minimap bekommt einen Kern, der ohne Fenster läuft und alles, was die App kann, als Operation anbietet. Fenster, Kommandozeile, MCP, HTTP und Erweiterungen sind danach nur noch Wege zu demselben Kern. Dieser Pull Request hält den Plan, alle Tickets und den Bau; fertig sind der erste von sechs Meilensteinen und der erste Teil des zweiten: Minimap läuft ohne Fenster.
 
 **Nutzen:** Heute geht vieles nur im Fenster, und jeder Weg in die App hat eigene Regeln. Danach arbeitet ein Mensch oder ein Agent über die Kommandozeile so wie in der App, mit denselben Rechten und denselben Rückfragen, und ein Agent findet selbst heraus, was er tun darf.
 
@@ -10,7 +10,7 @@
 
 ## Tickets
 
-285 Tickets in 24 Bereichen unter `.scratch/<bereich>/issues/`: 261 sind baubar (`ready-for-agent`), 23 sind Vorarbeiten und erledigt (`resolved`), eins wartet auf seine Triage. Gebaut sind die 17 des ersten Meilensteins (M1). Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
+286 Tickets in 24 Bereichen unter `.scratch/<bereich>/issues/`: 262 sind baubar (`ready-for-agent`), 23 sind Vorarbeiten und erledigt (`resolved`), eins wartet auf seine Triage. Gebaut sind die 17 des ersten Meilensteins (M1) und die ersten 14 des zweiten (M2). Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
 
 | Schritt | Was |
 | --- | --- |
@@ -29,6 +29,15 @@
 - Minimap tippt einen Auftrag nur in ein Terminal, dessen leere Eingabe es erkennt (sessions/94); Regeln sichern den Kern ohne Fenster (erweiterungen/63, agenten-zugriff/37).
 - Das Produktmodell des Studios ist bei laufender App über Kommandozeile und MCP erreichbar (studio-ecs/33, 35).
 
+**Neu mit dem ersten Teil von M2:**
+
+- `minimap serve` startet Minimap ohne Fenster, `minimap stop` beendet es, `minimap token` erteilt und entzieht Skripten den Zugang (agenten-zugriff/32 bis 36, 68). Unter Linux läuft das auch ohne Anzeige.
+- Über die Kommandozeile lassen sich Tickets anlegen, verschieben und das Board lesen (workflow-board/67). **Schreiben geht erst nach einer Freigabe im Fenster.** Sie gilt, bis Minimap endet; dauerhaft geht es in den Einstellungen unter „MCP-Server“, „Vorab erteilt“ auf „Steuern“, und auf einem Rechner ohne Anzeige nur so. Die Rückfrage im Terminal kommt mit dem zweiten Teil (agenten-zugriff/46).
+- Ein Agent findet selbst heraus, was es gibt und welche Stufe es braucht; der MCP-Server hat dafür zwei feste Werkzeuge (agenten-zugriff/38 bis 41).
+- Das Fenster ruft Operationen durch dieselbe Prüfung wie alle anderen, und eine Regel sperrt jeden Weg daran vorbei (agenten-zugriff/43, 50).
+- Entzogenes Vertrauen in eine Erweiterung wirkt sofort (erweiterungen/96).
+- Behoben, vorher auch in `main`: Akten von Pull Requests verlieren keine Felder mehr (native-pull-requests/27 bis 29), Antworten im Quiz und in Formularen gehen nicht mehr verloren (agent-driven-interactions/82, 83), eine präparierte Backlog-Datei hält Minimap nicht mehr an (azure-devops/20), der Notstopp erfasst auch Ordner, die gerade öffnen (agent-inbox/67).
+
 **Dazu, ohne Ticket des Umbaus:** der Skill `factory`. Mit ihm führt eine Sitzung ein sehr großes Vorhaben mit mehreren Sitzungen nebeneinander und zeigt den Stand auf einer Seite (Leitstand). Er ist beim Bau dieses Pull Requests entstanden und kommt auf Entscheidung des Nutzers hier mit. An der App ändert er nichts.
 
 **Außerdem als Idee, ohne Code:** „Page Widgets“, kleine Bausteine um eine Seite herum (`.scratch/page-widgets/`). Gebaut wird davon hier nichts.
@@ -37,22 +46,24 @@
 
 ## Von Hand prüfen
 
+- `minimap` im gebauten Paket: `serve`, `token create`, Board lesen, ein Ticket anlegen, im Fenster freigeben, `stop`. In der CI lief nur der Start aus dem Linux-Paket, der Rest aus dem Quellstand unter Linux.
 - Inbox: Mit angemeldetem Claude Code eine Nachricht an „Minimap“ schreiben; die Antwort kommt, „Stoppen“, „Pausieren“ und „Notstopp“ halten sie an. Bisher nur mit einem nachgebauten Claude geprüft.
 - Remote Control: Ein echtes Handy koppeln, ein Recht geben und entziehen.
 - MCP-Server in den Einstellungen starten, auf einem Mac mit IPv6 (unter Windows geprüft).
-- Dokumentvorschau: „Agent fragen“ an eine laufende Claude-Code-Session mit leerer und mit halb getippter Eingabe.
 - `node .minimap/kit.mjs stand` in einem geklonten Projekt ohne Minimap (die Datei vorher aus der Vorlage kopieren, `docs/projekt-kit.md`).
 
 ## Offen
 
-- **Als Nächstes:** der zweite Meilenstein (Schritte 1 bis 4) mit dem Test der Hypothese. #333, #351 und #352, auf die er wartete, sind in `main`.
+- **Als Nächstes:** der zweite Teil von M2 mit dem Test der Hypothese (workflow-board/68). Bis dahin ist nicht belegt, dass ein Ablauf des Boards ganz ohne Fenster gelingt.
+- **Zugang nach einem Neustart:** Ist er nicht „Vorab erteilt“, brauchen Skripte nach jedem Start von `minimap serve` zuerst `minimap token grant`. Schreibt das Skript vorher, ist auch das Lesen gesperrt, bis im Fenster geantwortet wird.
+- **Nur im selben Konto geschützt:** Ein Programm, das unter deinem Konto läuft, kann sich „Sehen“ selbst erteilen und über die Einstellungsdatei auch „Steuern“ (E84, ADR `0059`).
 - **Codex und Gemini im Terminal:** Es fehlen aufgenommene Bildschirme (sessions/94, Kriterium 2); bis dahin tippt Minimap dort keine Aufträge.
-- **Fehler, die schon in `main` stecken** und hier gleich geblieben sind, je mit Ticket. Drei verlieren Daten: native-pull-requests/27 (Skript verliert Felder einer Akte), 28 (Skript stuft eine neuere Akte zurück), 29 (App speichert eine beschädigte Akte und verliert Felder). Fünf weitere schwere: azure-devops/20, reliability/17, design-studio/41 und agent-inbox/66 (eine präparierte Datei hält Minimap für Sekunden an), agent-driven-interactions/82 (Quiz verliert Antworten).
+- **Fehler, die schon in `main` stecken** und hier gleich geblieben sind, je mit Ticket: workflow-board/92 (eine Änderung am Board beschädigt den Kopf von Tickets mit mehrzeiligen Werten), native-pull-requests/33 (eine Akte lässt sich nur einmal ändern, wenn ihr Branch nirgends ausgecheckt ist), workflows/92 (Felder mit Namen wie „prototype“ verlieren ihren Wert), reliability/17, design-studio/41 und agent-inbox/66 (eine präparierte Datei oder Eingabe hält Minimap für Sekunden an). Noch ohne Ticket: Wer die Beschreibung eines Pull Requests bearbeitet und nach „Neu laden“ speichert, überschreibt einen inzwischen von außen geänderten Text; zu einer beschädigten Akte lässt sich ein zweiter Pull Request für denselben Branch anlegen; das Beispiel für eigene Seiten von Agenten funktioniert nicht.
 - **Mitgelieferter Agent:** Beliebig viele Chats denken zugleich; nach dem Anmelden steht bis zur nächsten Nachricht noch „Claude Code anmelden“.
 - **Studio:** Ändert ein Agent das Produktmodell, während ein Entwurf offen ist, lässt sich der Entwurf nur verwerfen (studio-ecs/67).
 - **Projekt-Kit:** Minimap legt es noch nicht selbst ins Projekt (geteilte-domaene/11); Akten aus Azure DevOps liest es noch nicht (geteilte-domaene/18).
-- **Haken der 17 Tickets:** Sie stehen noch auf `ready-for-agent` und bekommen Haken und Prüfspalte mit dem nächsten Paket. Bitte nicht noch einmal bauen. Auch die Akte des Pull Requests sagt noch „kein Code“.
-- **Nicht geprüft:** macOS. Unter Windows liefen die Plattform-Tests und die E2E-Fälle zu Dateien und Backlog; rot ist dort nur das Kopieren aus der Dateivorschau, bekannt als testing/104. Das volle `CI grün` kommt erst am bereiten Pull Request.
+- **Haken:** 57 von 69 Kriterien der 17 Tickets aus M1 sind mit Beleg abgehakt, die übrigen nennen ihren Grund im Ticket. Die 14 aus M2 stehen noch auf `ready-for-agent` und bekommen ihre Haken mit dem nächsten Paket, ebenso die sieben behobenen Fehlertickets, die noch `needs-triage` sagen; bitte nicht noch einmal bauen.
+- **Nicht geprüft:** macOS und Windows für den ersten Teil von M2, vom gebauten Paket nur der Start unter Linux. Aus M1 bekannt: Unter Windows ist das Kopieren aus der Dateivorschau rot (testing/104). Das volle `CI grün` kommt erst am bereiten Pull Request.
 - **Gates:** Der Nutzer hat G1 bis G5 mit Grund übersprungen (Plan, Abschnitt „Gates“); die Prüfer hatten „nicht erfüllt“ empfohlen, ihre Befunde sind eingearbeitet.
 - **Prüfung im Entwurf:** Der Lauf der CI am Entwurf fährt nicht alle Regeltests und keine Coverage. Der volle Lauf kommt erst, wenn der Pull Request bereit ist; bis dahin prüft die bauende Sitzung lokal.
 - ADR `0054` steht noch auf „Vorgeschlagen“.
@@ -63,13 +74,14 @@
 <details>
 <summary>Für Reviewer</summary>
 
-- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E290, zwölf Schritte.
-- 285 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
+- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E298, zwölf Schritte.
+- 286 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
 - Gemeinsamer Bauauftrag mit #357 und Startprompt für die bauende Sitzung (`.scratch/architecture/specs/`).
 - Einordnungen, Entwürfe und Prüfberichte unter `.scratch/architecture/research/`, darunter die Belege je Meilenstein und die Kosten eines Pushes in der CI.
 - ADR `0054` bis `0056` und `0059` und der Abschnitt „Zielarchitektur“ in `docs/architecture.md`.
+- Neu mit M2: `minimap serve`, `stop`, `token`, Agenten-API 1.8; nur hinzugefügt bis auf drei Dinge: `destructiveHint` am MCP-Server ist jetzt nur noch bei zerstörenden Werkzeugen gesetzt (ein fremder Client, der danach fragt, fragt seltener), der Text zu `app-not-running` ist neu, und „Vertrauen zurücknehmen“ lädt das Fenster neu. In `docs/breaking-changes.md` fehlen davon noch die Fassung 1.8, `destructiveHint` und das Neuladen.
 - Brechende Änderungen und neue Dateien: `docs/breaking-changes.md`: der mitgelieferte Agent; MCP-Endpunkt auch auf `::1`; `minimap ecs` braucht jetzt die laufende App und ein Token, hat neue Exit-Codes, und `edit` speichert; `ecs_edit` am Server `studio` heißt `ecs_draft`; `autopilots.list` verlangt „Sehen“; Prüfnotizen gehen nur noch in eine erkannte, leere Eingabe, für Gemini entfällt der Weg vorerst; neuer Grund `unsupported-session`.
-- Skill `factory` samt Leitstand: `.claude/skills/factory/`; gehört zu keinem Ticket des Umbaus.
+- Skill `factory` samt Leitstand: `.claude/skills/factory/`, `scripts/leitstand/`, `scripts/factory/`; gehört zu keinem Ticket des Umbaus.
 - Befunde und Behebungen je Paket: `.scratch/architecture/reviews/`; Verlauf: `.scratch/architecture/specs/baubericht.md`.
 
 </details>
@@ -79,14 +91,14 @@
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-Commit `4576046ce26124dd54c3928e0c73a1d461f89d09`, geprüft unter Linux im Fork `Luis85/Minimap-Fork`:
+Commit `546abeec3dc254bc64683bf88fce3a0d4ea2741c`, geprüft unter Linux im Fork `Luis85/Minimap-Fork`:
 
-- [x] `npm run check:fast -- d8695a76f`: 813 Tests zum letzten Unterschied bestanden
-- [x] E2E: alle Fälle der ersten Stufe in `Entwurf grün` (Lauf 51837270091 im Fork)
+- [x] Unit-Tests: 42.439 grün, 86 übersprungen, keiner rot in `Entwurf grün` (Lauf 51900092161 im Fork)
+- [x] E2E: 300 von 300 im selben Lauf; dazu Electron E2E mit dem gebauten Linux-Paket (Lauf 51900121887)
 - [x] `npm run check:push -- --voll`: bestanden; `oxlint` wegen des Speichers allein gefahren
-- [x] `npm run check` (volle Suite, auf einem Stand mit gleichem Produktcode): 40.712 Tests grün, 13 rot. Die 13 scheitern an der Cloud-Maschine (root, Git-Variablen)
+- [ ] `npm run quality:change`: auf diesem Commit nicht gelaufen; `quality:static` ist in `check:push -- --voll` grün
 - [x] `npm run wertstrom:spur -- .scratch/architecture/specs/zielarchitektur.md`: Exit 0
-- [x] `Entwurf grün` in diesem Repository: Lauf 51844927900
+- [ ] `Entwurf grün` in diesem Repository: nach dem Übertrag
 - [ ] `CI grün`: erst am bereiten Pull Request
 - [ ] Regeln aus `DEFINITION_OF_DONE.md`: erst mit dem letzten Meilenstein (M6)
 
@@ -95,5 +107,3 @@ Commit `4576046ce26124dd54c3928e0c73a1d461f89d09`, geprüft unter Linux im Fork 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 <!-- minimap-pr: pr-feature-zielarchitektur-umbau-36991ce -->
-
-
