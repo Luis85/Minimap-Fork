@@ -15,6 +15,8 @@ export const tabs: TabsMessages = {
   search: 'Search tabs',
   noHits: 'No matches',
   moved: (n: number, of: number) => `Moved: tab ${n} of ${of}`,
+  leaveFailed: (view: string | undefined) =>
+    `${view ? `“${view}” stays` : 'Everything stays'} open: Minimap could not tell whether all changes are saved.`,
   close: 'Close tab',
   keep: 'Keep tab',
   closeOthers: 'Close other tabs',

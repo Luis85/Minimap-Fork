@@ -13,7 +13,7 @@ import type { View } from '../frame/view-history'
 import { activePaneOf, layoutOf, viaOf } from '../frame/view-reducer'
 import { createViewTransitions, type NavigateHow } from '../frame/view-transitions'
 import { overviewWorktreeOf, worktreeHereOf } from '../frame/worktree-here'
-import { useNavigationGuards } from './leave-guards'
+import { useLeaveGuardsStore, useNavigationGuards } from './leave-guards'
 import { usePluginRegisterStore } from './plugin-register'
 import { useViewFrameStore } from './view-frame'
 
@@ -34,6 +34,7 @@ export type { ViewChange } from './view-frame'
 export const useViewStore = defineStore('view', () => {
   const frame = useViewFrameStore()
   const view = computed<View>(() => frontView(frame.tabs))
+  useLeaveGuardsStore().connectFrame(frame.frameNow)
 
   const { navigate, switchWorkspace } = createViewTransitions({
     frameNow: frame.frameNow,

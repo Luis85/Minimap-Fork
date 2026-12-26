@@ -6,7 +6,7 @@
  * (Zone `renderer-plugins`). Symbole der Befehle stehen in den Daten (`icon` in `src/shared/plugins/define.ts`).
  */
 import type { ImplOf, RendererCapabilityName } from '../../../shared/capabilities'
-import { nameIn, viewTypeOf, type Plugin } from '../../../shared/plugins/define'
+import { nameIn, viewTypeOf, type Plugin, type PluginView } from '../../../shared/plugins/define'
 import {
   mergeSlots,
   type AutopilotTemplatesLoader,
@@ -35,9 +35,15 @@ export type PageLoader = { readonly component: object } | { readonly load: () =>
 /** Die Ribbon-Bereiche der Erweiterung, mit dem Namen aus ihren Daten. */
 type AreasOf<P extends Plugin> = keyof NonNullable<P['ribbonAreas']> & string
 
+/** `moves` aus den Daten braucht `kept`: Sonst wüsste der Rahmen nicht, was ohne Neuaufbau umziehen kann. */
+type KeptOf<V extends PluginView> = V extends { readonly moves: true }
+  ? { kept(): readonly { readonly params: ViewParams<V>; readonly build?: number }[] }
+  : unknown
+
 /** Je Ansicht aus den Daten ihr Teil; `takes` bekommt die Angaben nach ihrem Schema. */
 type ViewsOf<P extends Plugin> = {
-  readonly [K in keyof NonNullable<P['views']>]: ViewPart<ViewParams<NonNullable<P['views']>[K]>>
+  readonly [K in keyof NonNullable<P['views']>]: ViewPart<ViewParams<NonNullable<P['views']>[K]>> &
+    KeptOf<NonNullable<P['views']>[K]>
 }
 
 interface RendererPlugin<P extends Plugin = Plugin> {
@@ -51,7 +57,7 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   readonly pageAside?: { readonly [K in keyof P['pages']]?: PageLoader }
   /**
    * Je Ansicht aus den Daten (`views`, oberflaechen-architektur/21, `unstable`) ihr Lader und, teilt sie ihren
-   * gemerkten Namen und nennt keine `files`, `takes`. Das Register (`frame/view-register.ts`) hält sie; gezeigt werden
+   * gemerkten Namen und nennt keine `files`, `takes`; dazu die Rückfrage vor dem Verlassen (`leave`). Das Register (`frame/view-register.ts`) hält sie; gezeigt werden
    * sie erst mit oberflaechen-architektur/22.
    */
   readonly views?: ViewsOf<P>

@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import type { Release } from '../canvas/document-registry'
 import { canLeave, flushWithRetries } from '../canvas/leave'
-import type { LeaveDecision } from '../explorer/edit-guard'
+import type { LeaveDecision } from '../frame/view-contract'
 import { useEditingStore } from '../stores/editing'
 import type { createCanvasDocument } from './use-canvas-document'
 import { m } from './use-i18n'

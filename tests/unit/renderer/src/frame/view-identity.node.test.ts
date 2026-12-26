@@ -1,0 +1,91 @@
+/** Welcher Inhalt derselbe ist, wer ihn zeigt und wohin das Öffnen führt (oberflaechen-architektur/23, A15). */
+import * as v from 'valibot'
+import { describe, expect, it } from 'vitest'
+import { draftView, fileView } from './leave-probe.testutil'
+import { single, split } from '@src/renderer/src/frame/layout'
+import type { Frame } from '@src/renderer/src/frame/main-view'
+import { homeOf, identityOf, openingOf } from '@src/renderer/src/frame/view-identity'
+import { registerViews } from '@src/renderer/src/frame/view-register'
+import type { View } from '@src/renderer/src/frame/view-history'
+import { sid } from '@tests/fakes/session-id'
+
+const session = {
+  regions: ['pane', 'right'] as const,
+  params: v.object({ id: v.string(), reading: v.optional(v.boolean()) }),
+  identity: { of: 'session', param: 'id' }
+}
+const terminal = draftView('sessions.terminal', { ...session, name: 'session' })
+const chat = draftView('chat.chat', session)
+const files = fileView('files.text', '.md')
+const page = draftView('probe.a')
+const register = registerViews([terminal, chat, files, page].map(({ view }) => ({ id: view.plugin, views: [view] })))
+const inPane = { kind: 'session' as const, id: sid('s1'), reading: false }
+const frame = (front: number, ...views: View[]): Frame => ({
+  tabs: { list: views.map((view, id) => ({ id, kind: 'loose' as const, view })), front, next: views.length },
+  paneCount: 0
+})
+const opened = (layout = single('p1', inPane)): View => ({ kind: 'open', layout })
+const grid: View = { kind: 'grid' }
+
+describe('identityOf', () => {
+  it('Terminal und Chat derselben Session sind ein Inhalt, zwei Sessions zwei', () => {
+    expect(identityOf(terminal.view, { id: 's1', reading: true })).toBe(identityOf(chat.view, { id: 's1' }))
+    expect(identityOf(chat.view, { id: 's1' })).not.toBe(identityOf(chat.view, { id: 's2' }))
+  })
+
+  it('ohne `identity` und ohne ihre Angabe zählt die Ansicht mit allen Angaben', () => {
+    expect(identityOf(files.view, { path: 'a.md' })).toBe(identityOf(files.view, { path: 'a.md' }))
+    expect(identityOf(files.view, { path: 'a.md' })).not.toBe(identityOf(files.view, { path: 'b.md' }))
+    expect(identityOf(chat.view, {})).not.toBe(identityOf(terminal.view, {}))
+    expect(identityOf(chat.view, undefined)).not.toBe(identityOf(terminal.view, undefined))
+  })
+})
+
+describe('homeOf', () => {
+  it('melden sich drei Plätze zugleich, gilt rechte Leiste vor Feld vor Kachel', () => {
+    const claims = [{ region: 'nested' }, { region: 'pane' }, { region: 'right' }] as const
+    expect(homeOf(claims)).toBe(claims[2])
+    expect(homeOf(claims.slice(0, 2))).toBe(claims[1])
+    expect(homeOf(claims.slice(0, 1))).toBe(claims[0])
+    expect(homeOf([])).toBeUndefined()
+  })
+
+  it('ein verdeckter Platz meldet sich nicht; unter gleichen gilt der erste', () => {
+    const claims = [
+      { region: 'right', hidden: true },
+      { region: 'pane', at: 1 },
+      { region: 'pane', at: 2 }
+    ] as const
+    expect(homeOf(claims)).toBe(claims[1])
+  })
+})
+
+describe('openingOf', () => {
+  it('zweimal dasselbe öffnen führt zum bestehenden Feld, auch in einem Tab dahinter', () => {
+    const now = frame(1, opened(single('p1', { kind: 'file', path: 'a.md' })), grid)
+    const target = { view: 'files.text', params: { path: 'a.md' } }
+    expect(openingOf(register, now, undefined, target)).toEqual({ tab: 0, pane: 'p1', fromRight: false })
+    expect(openingOf(register, now, undefined, { ...target, params: { path: 'b.md' } })).toEqual({ fromRight: false })
+  })
+
+  it('auch über eine andere Ansicht derselben Session', () => {
+    const now = frame(0, opened())
+    const target = { view: 'chat.chat', params: { id: sid('s1') } }
+    expect(openingOf(register, now, undefined, target)).toEqual({ tab: 0, pane: 'p1', fromRight: false })
+  })
+
+  it('steht der Inhalt rechts, holt ihn das Öffnen dort heraus', () => {
+    const right = { view: 'chat.chat', params: { id: sid('s1') } }
+    const target = { view: 'sessions.terminal', params: { id: sid('s1') } }
+    expect(openingOf(register, frame(0, grid), right, target)).toEqual({ fromRight: true })
+  })
+
+  it('der vordere Tab geht vor, eine Seite führt zu ihrem Tab, ein Unbekanntes nirgendhin', () => {
+    const both = split(single('p1', { kind: 'file', path: 'a.md' }), 'p1', 'right', 'p2', inPane)
+    const now = frame(1, opened(single('p9', inPane)), opened(both), { kind: 'probe.a' } as unknown as View)
+    const target = { view: 'sessions.terminal', params: { id: sid('s1') } }
+    expect(openingOf(register, now, undefined, target)).toMatchObject({ tab: 1, pane: 'p2' })
+    expect(openingOf(register, now, undefined, { view: 'probe.a' })).toEqual({ tab: 2, fromRight: false })
+    expect(openingOf(register, now, undefined, { view: 'fremd.a' })).toBeUndefined()
+  })
+})

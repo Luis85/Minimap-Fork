@@ -207,6 +207,19 @@ export interface PluginView<M = CatalogPart> {
    * `tests/unit/shared/plugins/views.test.ts` steht (Entscheidungen 71 und 101).
    */
   readonly eager?: true
+  /**
+   * Welchen einmaligen Inhalt sie zeigt, über Ansichten hinweg (oberflaechen-architektur/23): `of` nennt ihn, `param`
+   * die Angabe mit seiner ID. So sind Terminal, Chat und Leseansicht derselben Session einer (`{ of: 'session', param:
+   * 'id' }`) und haben ein Zuhause. Ohne sie ist der Inhalt die Art mit allen Angaben.
+   */
+  readonly identity?: { readonly of: string; readonly param: string }
+  /**
+   * `'mounted'`: Sie möchte ohne Platz montiert bleiben. Ein Wunsch: Gezeichnet sind höchstens der vordere Tab und der
+   * zuletzt gezeigte Workspace-Tab (ADR 0049). Vorgabe `'shown'`.
+   */
+  readonly keep?: 'shown' | 'mounted'
+  /** Sie zieht ohne Neuaufbau an einen anderen Platz; braucht `keep: 'mounted'` und `kept` im Renderer-Teil. */
+  readonly moves?: true
 }
 
 /**
@@ -454,8 +467,8 @@ export function pluginProblem(plugin: Plugin): string | undefined {
   if (badName !== undefined) return `plugin-command-id:${plugin.id}:${badName}`
   const capability = capabilityProblem(plugin)
   if (capability !== undefined) return `plugin-capability:${plugin.id}:${capability}`
-  const badFiles = Object.entries(plugin.views ?? {}).find(([, view]) => !filesFit(view))
-  if (badFiles) return `plugin-view-files:${plugin.id}:${badFiles[0]}`
+  const view = viewProblem(plugin)
+  if (view !== undefined) return view
   if (plugin.origin !== 'user') return undefined
   const eager = Object.entries(plugin.views ?? {}).find(([, view]) => view.eager)
   if (eager) return `plugin-view-eager:${plugin.id}:${eager[0]}`
@@ -475,6 +488,33 @@ const ENDING = /^(\.[a-z0-9]+)+$/
  */
 const filesFit = ({ files = [], name }: PluginView): boolean =>
   files.length === 0 || (name === 'file' && files.every((file) => ENDING.test(file)))
+
+/**
+ * Ob `identity` einer Ansicht einen Inhalt nennen kann: Ihr Schema kennt die Angabe. Sonst gälte derselbe Inhalt still
+ * als zwei.
+ */
+function identityFits({ identity, params }: PluginView): boolean {
+  if (!identity) return true
+  if (!params) return false
+  return !('entries' in params) || Object.hasOwn(params.entries as object, identity.param)
+}
+
+/** Je Regel für die Daten einer Ansicht ihr Name im Befund. `moves` ohne den Wunsch, montiert zu bleiben, wirkte nie. */
+const VIEW_RULES: Readonly<Record<string, (view: PluginView) => boolean>> = {
+  files: filesFit,
+  moves: ({ moves, keep }) => !moves || keep === 'mounted',
+  identity: identityFits
+}
+
+/** Die erste Ansicht, deren Daten nicht zusammenpassen. */
+function viewProblem(plugin: Plugin): string | undefined {
+  const views = Object.entries(plugin.views ?? {})
+  for (const [rule, fits] of Object.entries(VIEW_RULES)) {
+    const wrong = views.find(([, view]) => !fits(view))
+    if (wrong) return `plugin-view-${rule}:${plugin.id}:${wrong[0]}`
+  }
+  return undefined
+}
 
 /**
  * Eine Fähigkeit, die die Erweiterung nicht anbieten darf (erweiterungen/26): ein Name außerhalb des Katalogs, und für

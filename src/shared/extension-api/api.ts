@@ -442,6 +442,15 @@ export interface ExtensionView {
    * einteilige.
    */
   readonly files?: readonly string[]
+  /**
+   * Welchen einmaligen Inhalt sie zeigt, über Ansichten hinweg: `of` nennt ihn, `param` die Angabe mit seiner ID. Ohne
+   * sie ist es die Ansicht mit allen Angaben.
+   */
+  readonly identity?: { readonly of: string; readonly param: string }
+  /** `'mounted'`: Sie möchte ohne Platz montiert bleiben, soweit Minimap es zulässt. Vorgabe `'shown'`. */
+  readonly keep?: 'shown' | 'mounted'
+  /** Sie zieht ohne Neuaufbau an einen anderen Platz; braucht `keep: 'mounted'`. */
+  readonly moves?: true
 }
 
 /** Was ein Bündel einer Erweiterung exportiert (`export default defineExtension({ … })`). */

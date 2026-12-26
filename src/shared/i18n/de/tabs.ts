@@ -19,6 +19,9 @@ export const tabs = {
   noHits: 'Keine Treffer',
   /** Die Ansage nach Mod+Umschalt+Bild auf/ab (app-rahmen/99). */
   moved: (n: number, of: number) => `Verschoben: Tab ${n} von ${of}`,
+  /** Ein Tab, Feld oder Fenster blieb offen, weil eine Ansicht nicht sagen konnte, ob alles gesichert ist. */
+  leaveFailed: (view: string | undefined) =>
+    `${view ? `„${view}“ bleibt` : 'Es bleibt alles'} offen: Ob alles gesichert ist, ließ sich nicht feststellen.`,
   close: 'Tab schließen',
   keep: 'Tab behalten',
   closeOthers: 'Andere Tabs schließen',

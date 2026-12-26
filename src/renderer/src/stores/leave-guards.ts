@@ -1,17 +1,46 @@
 import { defineStore } from 'pinia'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
-import type { LeaveDecision } from '../explorer/edit-guard'
+import type { LeaveDecision } from '../frame/view-contract'
 import type { View } from '../frame/view-history'
+import { reportError } from '../errors/report-error'
+import { m } from '../composables/use-i18n'
+import { createViewLeaving } from '../frame/leaving'
+import type { Frame } from '../frame/main-view'
 import { useEditingStore } from './editing'
+import { NOTICE_TTL, useNoticesStore } from './notices'
+import { usePluginRegisterStore } from './plugin-register'
 
 /**
  * Wer den Hauptbereich verlassen darf: Dateien mit Änderungen fragen, eine
  * Canvas fragt über ihren Wächter. Aus dem Terminals-Store gezogen (user-interface/02);
  * gefragt werden sie nur von `navigate` (`stores/view.ts`, user-interface/10).
  * Beides hängt je Feld an seiner ID (app-rahmen/46).
+ *
+ * Eine Ansicht aus dem Register mit `leave` antwortet selbst (`views`, oberflaechen-architektur/23): Für das Feld ihres
+ * Inhalts gelten die Wächter hier nicht, sonst fragte er doppelt. Seitenwächter und `addLeaveCheck` nennen keinen
+ * Besitzer; ein Bereich meldet sie ab, sobald seine Ansicht `leave` hat.
  */
 export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   const editing = useEditingStore()
+  const register = usePluginRegisterStore()
+  /** Der Stand des Hauptbereichs, von `stores/view.ts` angemeldet; ohne ihn hält das Fenster keinen Inhalt. */
+  let frameNow: (() => Frame) | undefined
+  const views = createViewLeaving({
+    register: () => register.views,
+    frame: () => frameNow?.(),
+    fail(error, stays, view) {
+      reportError(`Ansicht verlassen: ${view?.type ?? ''}`, error)
+      if (!stays) return
+      const text = m().tabs.leaveFailed(view?.spec.title(m()))
+      useNoticesStore().show({ kind: 'window', tone: 'error', text, ttl: NOTICE_TTL.window })
+    }
+  })
+  editing.connectViews(views)
+  /** Die Felder, nach denen die Wächter hier gefragt werden. */
+  function guarded(panes: Iterable<PaneId>): PaneId[] {
+    const answered = views.answered()
+    return [...panes].filter((pane) => !answered.has(pane))
+  }
   // Seiten ohne Feld, etwa der Workflow-Editor, haben keinen PaneId.
   type PageGuard = (next: View) => Promise<boolean> | undefined
   /** Je Wächter, ob er gerade etwas zu schützen hat. */
@@ -59,10 +88,10 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   }
   /** Eine Ansicht mit Wächter, etwa eine Canvas, hat in diesem Feld Ungespeichertes. */
   function hasGuardedUnsaved(pane: PaneId): boolean {
-    return unsavedChecks.get(pane)?.() ?? false
+    return (unsavedChecks.get(pane)?.() ?? false) || views.unsavedIn(pane)
   }
   async function mayLeave(panes: PaneScope): Promise<boolean> {
-    for (const pane of inScope(leaveGuards.keys(), panes))
+    for (const pane of guarded(inScope(leaveGuards.keys(), panes)))
       if (!((await leaveGuards.get(pane)?.()) ?? true)) return false
     return true
   }
@@ -70,10 +99,11 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   editing.addLeaveCheck(() => mayLeave('all'))
   /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
   function hasUnsaved(panes: readonly PaneId[]): boolean {
-    if (!panes.length) return false
+    const asked = guarded(panes)
+    if (!asked.length) return false
     // Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt.
     return (
-      editing.hasUnsaved(panes) || panes.some((pane) => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true))
+      editing.hasUnsaved(asked) || asked.some((pane) => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true))
     )
   }
 
@@ -82,13 +112,19 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Canvas, dann jede Datei mit Änderungen, einzeln. `false`: „Abbrechen“.
    */
   async function confirm(panes: PaneScope): Promise<boolean> {
-    return (await mayLeave(panes)) && (await editing.confirmLeave(panes))
+    return (await mayLeave(panes)) && (await editing.confirmLeave(panes === 'all' ? panes : guarded(panes)))
+  }
+
+  /** Wie `confirm`, nur wirken die Antworten zu den Dateien erst, wenn der Aufrufer sie ausführt. */
+  async function decide(panes: readonly PaneId[]): Promise<LeaveDecision[] | undefined> {
+    return (await mayLeave(panes)) ? editing.askLeave(guarded(panes)) : undefined
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */
   async function prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined> {
     const decisions: LeaveDecision[] = []
-    for (const pane of panes) {
+    const asked = guarded(panes)
+    for (const pane of asked) {
       if (!current()) return undefined
       const guard = leaveGuards.get(pane)
       if (!guard || unsavedChecks.get(pane)?.() === false) continue
@@ -97,7 +133,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
       if (!decision || leaveGuards.get(pane) !== guard) return undefined
       decisions.push(decision)
     }
-    const files = await editing.prepareLeave(panes, current)
+    const files = await editing.prepareLeave(asked, current)
     return files && [...decisions, ...files]
   }
 
@@ -107,7 +143,13 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     pageGuarded,
     hasUnsaved,
     confirm,
+    decide,
     prepare,
+    views,
+    /** Meldet den Hauptbereich an: Ohne ihn kennte dieser Store seine Tabs nicht, denn `view` importiert ihn. */
+    connectFrame(read: () => Frame): void {
+      frameNow = read
+    },
     registerLeaveGuard,
     unregisterLeaveGuard,
     hasGuardedUnsaved
@@ -120,7 +162,9 @@ export function useNavigationGuards() {
   return {
     hasUnsaved: guards.hasUnsaved,
     confirm: guards.confirm,
+    decide: guards.decide,
     prepare: guards.prepare,
+    views: guards.views,
     confirmPage: guards.confirmPage,
     pageGuarded: guards.pageGuarded
   }

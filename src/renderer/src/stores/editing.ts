@@ -1,12 +1,13 @@
 import { toLf } from '../../../shared/text-shape'
-import type { DraftReference } from '../../../shared/markdown-draft'
 import { defineStore } from 'pinia'
 import { computed, shallowReactive, shallowRef } from 'vue'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
-import type { EditGuard, LeaveDecision } from '../explorer/edit-guard'
+import type { EditGuard } from '../explorer/edit-guard'
 import { createParkedDrafts } from '../explorer/parked-drafts'
+import type { LeaveDecision, LeaveDraft } from '../frame/view-contract'
+import { createWindowLeave } from '../frame/window-leave'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import { useSettingsStore } from './settings'
 
@@ -34,9 +35,10 @@ export interface Ask {
 /** Rückfrage „Speichern, Verwerfen, Abbrechen“. */
 type UnsavedChoice = 'save' | 'discard' | 'cancel'
 
-async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
+/** „Verwerfen“ beim Schließen des Fensters: Die Sicherung fällt erst mit seinem Ende weg. */
+async function discardWithWindow(guard: EditGuard): Promise<LeaveDecision> {
   const revision = await guard.draftRevision?.()
-  if (revision) drafts.push({ path: guard.path, revision })
+  return revision ? { drafts: [{ path: guard.path, revision }] } : {}
 }
 
 /**
@@ -54,22 +56,12 @@ export const useEditingStore = defineStore('editing', () => {
   const asking = shallowRef<Ask>()
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
-  /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
-  const leaveChecks = new Set<LeaveCheck>()
-
-  /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. */
-  function addLeaveCheck(check: LeaveCheck): () => void {
-    leaveChecks.add(check)
-    return () => leaveChecks.delete(check)
-  }
-
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
-  async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
-    for (const check of leaveChecks)
-      if (!(await check(revoke, () => api.app.checkingLeave({ requestId })))) return false
-    return confirmLeave('all', drafts)
-  }
+  const windowLeave = createWindowLeave({
+    answer: (answer) => api.app.answerLeave(answer),
+    asking: (requestId) => api.app.checkingLeave({ requestId }),
+    files: (except) => askLeave('all', { except, window: true })
+  })
 
   function register(pane: PaneId, guard: EditGuard): void {
     guards.set(pane, guard)
@@ -167,27 +159,37 @@ export const useEditingStore = defineStore('editing', () => {
    * entschieden ist, wird gespeichert und verworfen: Mit „Abbrechen“ bleibt
    * alles, wie es war.
    */
-  async function confirmLeave(panes: PaneScope = 'all', drafts?: DraftReference[]): Promise<boolean> {
-    const asking: EditGuard[] = []
-    for (const { guard } of dirtyIn(panes)) {
-      if (autoSave.value && guard.canAutoSave() && (await guard.autoSave())) continue
-      asking.push(guard)
-    }
-    if (!asking.length) return true
-    const choice = await askAllUnsaved(asking)
-    if (choice === 'cancel') return false
-    if (choice === 'save') return saveAll(asking)
-    for (const guard of asking) {
-      if (drafts) await rememberDiscard(guard, drafts)
-      else guard.discardDraft?.()
+  async function confirmLeave(panes: PaneScope = 'all', drafts?: LeaveDraft[]): Promise<boolean> {
+    const decisions = await askLeave(panes, { window: !!drafts })
+    if (!decisions) return false
+    // Eine Datei nach der anderen; sobald eine scheitert, bleibt alles.
+    for (const { save } of decisions) if (save && !(await save())) return false
+    for (const decision of decisions) {
+      decision.finish?.()
+      drafts?.push(...(decision.drafts ?? []))
     }
     return true
   }
 
-  /** Speichert eine Datei nach der anderen; `false`, sobald eine scheitert. */
-  async function saveAll(open: readonly EditGuard[]): Promise<boolean> {
-    for (const guard of open) if (!(await guard.save())) return false
-    return true
+  /**
+   * Die Fragen von `confirmLeave`, ohne auszuführen, was der Nutzer wählt; `undefined`: Abbrechen. `window`: Das Fenster
+   * schließt, eine verworfene Sicherung fällt dann erst mit ihm weg. `except`: Felder, für die ihre Ansicht antwortet.
+   */
+  async function askLeave(
+    panes: PaneScope,
+    { except, window = false }: { except?: ReadonlySet<PaneId>; window?: boolean } = {}
+  ): Promise<LeaveDecision[] | undefined> {
+    const asking: EditGuard[] = []
+    for (const { pane, guard } of dirtyIn(panes)) {
+      if (except?.has(pane) || (autoSave.value && guard.canAutoSave() && (await guard.autoSave()))) continue
+      asking.push(guard)
+    }
+    if (!asking.length) return []
+    const choice = await askAllUnsaved(asking)
+    if (choice === 'cancel') return undefined
+    if (choice === 'save') return asking.map((guard) => ({ save: () => guard.save() }))
+    if (window) return Promise.all(asking.map(discardWithWindow))
+    return asking.map((guard) => ({ finish: () => guard.discardDraft?.() }))
   }
 
   /**
@@ -226,22 +228,8 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
-    // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
-    api.app.onLeaveRequested((requestId) => {
-      const drafts: DraftReference[] = []
-      let revoked = false
-      let approved = false
-      function revoke() {
-        revoked = true
-        if (approved) api.app.answerLeave({ requestId, allowed: false })
-      }
-      void confirmWindowLeave(drafts, revoke, requestId)
-        .catch(() => false)
-        .then((result) => {
-          approved = result && !revoked
-          api.app.answerLeave({ requestId, allowed: approved, ...(approved && drafts.length ? { drafts } : {}) })
-        })
-    })
+    // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort. Der eine Empfänger des Fensters.
+    api.app.onLeaveRequested(windowLeave.request)
   ])
 
   function exportDiagram(request: Parameters<typeof api.preview.exportDiagram>[0]) {
@@ -309,7 +297,10 @@ export const useEditingStore = defineStore('editing', () => {
 
   return {
     autoSave,
-    addLeaveCheck,
+    /** Fragt vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. */
+    addLeaveCheck: windowLeave.addCheck,
+    /** Meldet die Ansichten aus dem Register an, die vor allen anderen antworten (`stores/leave-guards.ts`). */
+    connectViews: windowLeave.connectViews,
     asking,
     register,
     unregister,
@@ -321,6 +312,7 @@ export const useEditingStore = defineStore('editing', () => {
     askOverwrite,
     hasUnsaved,
     confirmLeave,
+    askLeave,
     prepareLeave,
     exportDiagram,
     saveDocumentImage,

@@ -9,14 +9,38 @@ import type { Session } from '../../../shared/session'
 import { sessionsNeedingYou } from './ribbon-counts'
 import { contentsOf, type View } from './view-history'
 
-/** Die Sessions in den Feldern des Tabs, die dich brauchen: nicht archiviert, jede einmal, unbekannte nicht. */
+/** Warum die Ansicht eines Inhalts sagt, er brauche dich; leer für nein (`attentionOfNamed`). */
+type AttentionOf = (name: string, params: object) => string
+
+/** Was der Tab zeigt, Felder oder Seite, mit dem Grund seiner Ansicht. */
+const shownIn = (view: View, attentionOf: AttentionOf) =>
+  (view.kind === 'open' ? contentsOf(view) : [view]).map((content) => {
+    const { kind, ...params } = content
+    return { content, reason: attentionOf(kind, params) }
+  })
+
+/**
+ * Wie viele Inhalte des Tabs dich brauchen: Sessions in den Feldern (nicht archiviert, jede einmal, unbekannte nicht)
+ * und was seine Ansicht meldet (oberflaechen-architektur/23). Meldet beides dieselbe Session, zählt sie einmal.
+ */
 export function tabNeedsYou(
   view: View,
-  sessions: readonly Pick<Session, 'id' | 'archived' | 'status'>[] | undefined
+  sessions: readonly Pick<Session, 'id' | 'archived' | 'status'>[] | undefined,
+  attentionOf: AttentionOf = () => ''
 ): number {
-  const ids = new Set(contentsOf(view).flatMap((content) => (content.kind === 'session' ? [content.id] : [])))
-  return ids.size ? sessionsNeedingYou(sessions?.filter(({ id }) => ids.has(id))) : 0
+  const shown = shownIn(view, attentionOf)
+  const ids = new Set(shown.flatMap(({ content }) => (content.kind === 'session' ? [content.id] : [])))
+  const told = shown.filter(({ reason }) => reason)
+  const toldSessions = new Set(told.flatMap(({ content }) => (content.kind === 'session' ? [content.id] : [])))
+  const others = told.filter(({ content }) => content.kind !== 'session').length
+  const rest = sessions?.filter(({ id }) => ids.has(id) && !toldSessions.has(id))
+  return toldSessions.size + others + (rest?.length ? sessionsNeedingYou(rest) : 0)
 }
+
+/** Die Gründe dazu, jeder einmal, für Name und Tooltip des Tabs. */
+export const tabReasons = (view: View, attentionOf: AttentionOf): string[] => [
+  ...new Set(shownIn(view, attentionOf).flatMap(({ reason }) => reason || []))
+]
 
 /** Das Wort am Tab: „braucht dich“ für eine Session, „2 brauchen dich“ für mehrere, sonst nichts. */
 export function tabNeedsYouWord(count: number, m: Messages): string {

@@ -21,13 +21,15 @@ import { useTabNames } from '../../composables/use-tab-names'
 import { useTabRow } from '../../composables/use-tab-row'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
 import { toStored } from '../../frame/layout-memory'
-import { tabNeedsYou, tabNeedsYouWord } from '../../frame/tab-attention'
+import { tabNeedsYou, tabNeedsYouWord, tabReasons } from '../../frame/tab-attention'
 import { tabElementId, tabKey, tabTexts, TAB_PANEL_ID, type TabEntry } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
+import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { layoutOf } from '../../frame/view-reducer'
+import { attentionOfNamed } from '../../frame/view-showing'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import TabAllList from './TabAllList.vue'
@@ -46,11 +48,14 @@ const allButton = useTemplateRef('allButton')
 const listOpen = ref(false)
 const names = useTabNames()
 
+const register = usePluginRegisterStore()
+const attentionOf = (name: string, params: object) => attentionOfNamed(register.views, name, params)
 /** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
 const rows = computed(() =>
   viewTabs.tabList.map((tab: TabEntry, index, list) => {
-    const needs = tabNeedsYou(tab.view, sessions.sessions)
-    const texts = tabTexts(tab, index, list.length, t.value, names, tabNeedsYouWord(needs, t.value))
+    const needs = tabNeedsYou(tab.view, sessions.sessions, attentionOf)
+    const word = [tabNeedsYouWord(needs, t.value), ...tabReasons(tab.view, attentionOf)].filter(Boolean).join(', ')
+    const texts = tabTexts(tab, index, list.length, t.value, names, word)
     return { ...tab, ...texts, key: String(tab.id), needs }
   })
 )

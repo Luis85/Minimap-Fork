@@ -6,7 +6,14 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { readManifest } from '@src/shared/extension-api/manifest'
 import { corePlugins } from '@src/shared/plugins'
-import { checkedPlugins, definePlugin, pluginProblem, viewTypeOf, type Plugin } from '@src/shared/plugins/define'
+import {
+  checkedPlugins,
+  definePlugin,
+  pluginProblem,
+  viewTypeOf,
+  type Plugin,
+  type PluginView
+} from '@src/shared/plugins/define'
 import { manifestToPlugin } from '@src/shared/plugins/manifest-to-plugin'
 import { registerPlugins } from '@src/shared/plugins/register'
 import { probeManifest, userProbe } from '@tests/support/user-probe'
@@ -100,6 +107,35 @@ describe('Ansichten mit files', () => {
   it('eine leere Liste zählt wie keine und braucht den Namen nicht', () => {
     const empty: Plugin = { ...core, views: { liste: { ...core.views.liste, files: [] } } }
     expect(pluginProblem(empty)).toBeUndefined()
+  })
+})
+
+describe('Lebensdauer und Identität (oberflaechen-architektur/23)', () => {
+  const { zaehlung, liste } = core.views
+  const problem = (view: PluginView) => pluginProblem({ ...core, views: { liste, zaehlung: view } })
+
+  it('ohne Neuaufbau umziehen kann nur, was montiert bleiben will; sonst ist es ein Befund', () => {
+    expect(problem({ ...zaehlung, moves: true })).toBe('plugin-view-moves:ansichten-probe:zaehlung')
+    expect(problem({ ...zaehlung, moves: true, keep: 'shown' })).toBe('plugin-view-moves:ansichten-probe:zaehlung')
+    expect(problem({ ...zaehlung, moves: true, keep: 'mounted' })).toBeUndefined()
+    expect(problem({ ...zaehlung, keep: 'mounted' })).toBeUndefined()
+  })
+
+  it('`identity` nennt eine Angabe, die das Schema kennt; sonst gälte derselbe Inhalt still als zwei', () => {
+    const params = v.object({ id: v.string() })
+    const { params: _params, ...plain } = zaehlung as PluginView
+    expect(problem({ ...plain, params, identity: { of: 'session', param: 'id' } })).toBeUndefined()
+    expect(problem({ ...plain, params, identity: { of: 'session', param: 'nummer' } })).toBe(
+      'plugin-view-identity:ansichten-probe:zaehlung'
+    )
+    expect(problem({ ...plain, identity: { of: 'session', param: 'id' } })).toBe(
+      'plugin-view-identity:ansichten-probe:zaehlung'
+    )
+  })
+
+  it('gilt für Nutzer-Erweiterungen genauso: Ihr Manifest ist dann ungültig', () => {
+    const user: Plugin = { ...userProbe(probeManifest('probe')), views: { liste: { ...liste, moves: true } } }
+    expect(registerPlugins([], [user]).failed).toEqual(new Map([['probe', 'invalid-manifest']]))
   })
 })
 

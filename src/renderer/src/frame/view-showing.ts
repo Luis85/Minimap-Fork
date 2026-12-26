@@ -68,6 +68,23 @@ export function typeOfNamed(
   }
 }
 
+/** Die Ansicht zu gemerktem Namen und Angaben, für einen Inhalt, den auch niemand zeichnet. */
+export function readNamed(register: ViewRegister, name: string, params: unknown): ReadView | NotShown {
+  const named = typeOfNamed(register, name, params)
+  return 'type' in named ? readView(register, named.type, params) : named
+}
+
+/** Warum ein Inhalt dich braucht (`attention` aus `describe`), leer für nein; ein Wurf ist kein Grund. */
+export function attentionOfNamed(register: ViewRegister, name: string, params: unknown): string {
+  const read = readNamed(register, name, params)
+  if (!('view' in read)) return ''
+  try {
+    return read.view.describe?.(read.params).attention ?? ''
+  } catch {
+    return ''
+  }
+}
+
 /** Der Titel eines Inhalts: was `describe` sagt, sonst der Name der Art. */
 export function titleOfView(view: RegisteredView, params: unknown, m: Messages): string {
   try {
