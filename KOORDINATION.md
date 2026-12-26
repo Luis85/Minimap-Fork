@@ -74,15 +74,16 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (13:35 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `f9846f23`; `dc54786477` (stand-m3 mit Paket 01 und `serve` unter Windows) ist darin. Typen des Hauptprozesses und `check:push` grün, `quality:change` war vor diesem Merge grün.
+**Stand:** (14:14 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `1ac2836b`; `dc54786477` ist darin. Alle Typen, alle 1413 Regelfälle, `quality:change` und `check:push` grün.
 
 - In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75. Nutzbar, ein Kriterium offen: agenten-zugriff/42.
 - Neu: die Befunde deiner Gegenprüfung von `e4353d9983`, Doku und Belege zu workflow-board/79, drei Befunde meiner eigenen Gegenprüfung zu 71 (Pläne warten auf die Worktrees; Karte und Konfiguration nennen nichts aus dem Datenordner; Änderung vor der Bereitschaft des Wächters).
 - E311 steht im Plan und in 79, das Ticket für den späteren Weg ist agenten-zugriff/72.
-- **Noch nicht übernehmen, rot auf dem Branch:** fünf Fälle der Regeltests `zustandsquellen`, `wege-in-den-auftrag` und `zeitgeber`, alle aus dem Umbau der Läufe (77, 78). `check:push` führt sie nicht aus. Dazu vier bestätigte Befunde zu 77 und 78, zwei davon schwer: Ohne Fenster wecken Datei- und Ticketänderungen keine Auslöser, und `minimap stop` beendet den Kern mitten in einem Auftrag. Beides ist in Arbeit.
+- Neu: die fünf roten Regelfälle sind weg, die vier Befunde zu workflow-board/77 und 78 behoben (Ereignisse wecken Läufe ohne Fenster, ein laufender Auftrag hält den Kern, ein Monitor je Umgebung, Fristen enden mit ihr). Die Gegenprüfung dieser Nacharbeit läuft noch.
+- Frage beim Nutzer (steht in 77): Dürfen Minimap-Agenten und Inbox unter `minimap serve` ohne Fenster von selbst arbeiten? Gebaut ist nein, wie bisher.
 - Gebaut, noch nicht in der Prüfspalte: workflow-board/71, 77, 78 und 79. Bei 71 und 79 ist nur „Vor dem Bau bestätigt“ offen.
-- geteilte-domaene/11 ist gebaut und geprüft, zwei Befunde behoben; kommt mit der nächsten Teillieferung. Bitte beim nächsten Windows-Paket nachsehen, ob „Projekt-Kit“ in „Projekt einrichten“ einen Zustand zeigt: Die Vorlage liegt in `app.asar`, das ist hier nur am Code geprüft.
-- In Arbeit: workflow-board/73, danach 72 und 80 bis 87 sowie 88 bis 91.
+- geteilte-domaene/11 steht in der Prüfspalte, drei Fragen mit gebauter Empfehlung im Ticket. Bitte beim nächsten Windows-Paket nachsehen, ob „Projekt-Kit“ in „Projekt einrichten“ einen Zustand zeigt: Die Vorlage liegt in `app.asar`, das ist hier nur am Code geprüft.
+- Gebaut, noch nicht gemergt: workflow-board/73 und 88. In Arbeit: 72, danach 80 bis 87 sowie 89 bis 91.
 - Nicht geprüft: gemeinsamer E2E-Lauf, `npm run check`; Windows und macOS gar nicht.
 - Rot nur wegen dieses Containers, auf reinem `dc54786477` genauso: `git-panel-native`, `package-sources`, `agent-lock.real-git`, `git-launch`, `git-terminal`, `conformance*.platform` (root, Git 2.43, kein `ssh-keygen`).
 
