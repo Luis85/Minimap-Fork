@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T05:12:23Z",
+  "updated": "2026-12-26T06:53:02Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -94,7 +94,9 @@
         {
           "id": "agenten-zugriff/45",
           "file": ".scratch/agenten-zugriff/issues/45-journal-der-erteilungen.md",
-          "merges": []
+          "merges": [
+            "04bc5410c6"
+          ]
         }
       ]
     },
@@ -242,6 +244,16 @@
       "state": "geliefert",
       "branch": "pr-357/oberflaechen-architektur-22",
       "commit": "771478d1e5f8ce66b17172ed7101ce89a7154460"
+    },
+    {
+      "id": "M2-81",
+      "state": "in Arbeit",
+      "branch": "pr-369/befunde-m2-81-82"
+    },
+    {
+      "id": "M2-82",
+      "state": "in Arbeit",
+      "branch": "pr-369/befunde-m2-81-82"
     }
   ],
   "questions": [
@@ -305,7 +317,7 @@
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
     "23: 2be394e0d (zweite Nachbesserung, auf -23-fertig). Lauf rahmen-23-letzte-pruefung mischt 22 (771478d1e) ein, prüft gegen und in der echten App; Ergebnis auf pr-357/oberflaechen-architektur-23-geprueft, dann als pr-357/oberflaechen-architektur-23 liefern.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
-    "45: e813b4d1c geliefert auf pr-369/agenten-zugriff-45, Basis pr-369/stand-m3 8a920244b, Naht mit 46 gebaut, wartet auf das zweite Review. Die Anzeige im Fenster nimmt der Nutzer ab (journal-anzeige). E2E lief nicht. AGENT_API_VERSION bleibt 1.8, der Merge-Koordinator hebt sie je Welle.",
+    "45: gemergt in pr-369/stand-m3 (04bc5410c). M2-81 und M2-82: Lauf wf_1346684e-b21, Branch pr-369/befunde-m2-81-82(-fertig); Basis ist ein eigener, nicht gelieferter Merge 1befa749b, vor der Lieferung die Commits auf pr-369/stand-m3 übertragen (cherry-pick). Anzeige im Fenster nimmt der Nutzer ab (journal-anzeige).",
     "Offen: in der echten App nachstellen, wenn der Rechner frei ist: app-rahmen/146 und 144 an main; dazu: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
     "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
