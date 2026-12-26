@@ -138,8 +138,11 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
   return {
     rest: (due: Due): void => void rested.push(due),
     rests,
-    /** Wartet eine Antwort darauf, dass der Chat sie wieder annimmt? */
-    replies: (): boolean => rested.some(({ again }) => again),
+    /** Wartet eine Antwort (`any`), auch eine, die ein Profil des Projekts aufhielt; `again`: eine, die von selbst erneut fragt? */
+    replies: () => ({
+      any: rested.some(({ effect }) => effect.kind === 'write-reply'),
+      again: rested.some(({ again }) => again)
+    }),
     waits,
     messageOf,
     environmentOf,

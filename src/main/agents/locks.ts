@@ -16,6 +16,12 @@ import type { Logger } from '../ports/logger'
 /** Wem die Adresse gehört: diesem Agenten, sonst jemandem, etwa einem Profil des Projekts, oder gerade nicht zu sagen. */
 export type Owner = 'agent' | 'other' | 'unsure'
 
+/** Ob eine fertige Antwort wartet, und ob eine davon von selbst erneut fragt (`waiting.ts`). */
+interface WaitingReplies {
+  any: boolean
+  again: boolean
+}
+
 interface LockParts {
   /** Ist noch ein Fenster offen, das fragt? */
   asks(): boolean
@@ -92,15 +98,17 @@ export function createLocks(parts: LockParts) {
     /** Gehört die Adresse, soweit bekannt, dem Agenten? Während einer Sperre gilt, was davor war. */
     isOwn: () => owner === 'agent',
     replies,
-    /** Wem `rootOf` die Adresse gibt; `answers`: Eine nicht angenommene Antwort wartet. */
-    ownerOf(found: Awaited<ReturnType<AgentChats['rootOf']>>, root: AbsolutePath, answers: boolean): Owner {
+    /** Wem `rootOf` die Adresse gibt. */
+    ownerOf(found: Awaited<ReturnType<AgentChats['rootOf']>>, root: AbsolutePath, answers: WaitingReplies): Owner {
       if (found === root) return belongs('agent')
-      // Die Antwort fragt weiter, auch wenn gerade ein anderer Prozess in den Chat schreibt.
-      if (answers) replies.unsure()
       if (typeof found !== 'object') {
+        // Die Antwort fragt weiter, auch wenn gerade ein anderer Prozess in den Chat schreibt.
+        if (answers.again) replies.unsure()
         address.settled()
         return belongs('other')
       }
+      // Ein Profil des Projekts, das eine Antwort aufhielt, kann während der Sperre verschwunden sein (L2).
+      if (answers.any) replies.unsure()
       address.unsure()
       return 'unsure'
     },

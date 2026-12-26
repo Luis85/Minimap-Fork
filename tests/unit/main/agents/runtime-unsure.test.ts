@@ -146,6 +146,45 @@ describe('Adresse gerade nicht feststellbar', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('stellt auch die Antwort zu, die erst ein Profil aufhielt, das während einer langen Sperre verschwand (L2)', async () => {
+    const { bench } = await opened()
+    bench.write('m1')
+    await settle()
+    bench.state.profile = true
+    bench.turns[0]!.finish(answer('Eins'))
+    await settle()
+    expect(vi.getTimerCount()).toBe(0)
+    Object.assign(bench.state, { unsure: true, profile: false })
+    bench.runtime.messageReceived(ROOT)
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
+    expect(bench.replies).toEqual([])
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
+    expect(await work(bench)).toBeUndefined()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('fragt nach der Sperre nicht weiter, wenn das Profil noch da ist (L2)', async () => {
+    const { bench } = await opened()
+    bench.write('m1')
+    await settle()
+    bench.state.profile = true
+    bench.turns[0]!.finish(answer('Eins'))
+    await settle()
+    bench.state.unsure = true
+    bench.runtime.messageReceived(ROOT)
+    await vi.advanceTimersByTimeAsync(60 * MINUTE)
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(bench.replies).toEqual([])
+    bench.state.profile = false
+    bench.runtime.messageReceived(ROOT)
+    await settle()
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
+  })
+
   it('hört nach einer Weile auf und beginnt mit der nächsten Nachricht wieder', async () => {
     const { bench } = await opened()
     bench.state.unsure = true
