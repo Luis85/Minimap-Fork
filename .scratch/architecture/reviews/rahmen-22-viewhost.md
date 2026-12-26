@@ -13,6 +13,8 @@ Geprüft: `ad3f04894e09fc86383d92e40bdda7d1a1ff0a57` (`pr-357/oberflaechen-archi
 - **RAHMEN22-1:** Der Fokus bleibt beim Auslöser, selbst nachgestellt mit echtem Dialog; die Rücknahme macht Tests rot. Heute holt ihn nur das Terminal zurück, für den Editor fand sich keine Stelle.
 - **Kriterien:** 1 bis 4, 6 und 7 erfüllt (4: höchster Median 50,5 ms). 5 teilweise, bis RAHMEN22-2 entschieden ist.
 
+**Nachtrag, `771478d1e5f8ce66b17172ed7101ce89a7154460`:** RAHMEN22-13 und 14 sind behoben, wie vorgeschlagen; ohne die neue Zeile wird ihr Test rot. Regeltests, Typen der Oberfläche, static, change, oxlint, ESLint, Format und 173 berührte Tests grün; die übrigen Läufe gelten für `53df04bf7`. RAHMEN22-2 bleibt offen.
+
 ### P2, owner rahmen, neu
 
 **RAHMEN22-13: Ist der Auslöser nach einem Dialog weg, nimmt `ViewHost` den Fokus vor der Ansicht.**
