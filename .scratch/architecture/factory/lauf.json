@@ -469,6 +469,14 @@
       "title": "Qualitätsprüfung für den Schnitt wieder grün",
       "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065",
       "started": true
+    },
+    {
+      "id": "agenten-zugriff-45",
+      "title": "Journal der Freigaben"
+    },
+    {
+      "id": "befunde-akten-gesamt-2",
+      "title": "Beschädigte Akten von Pull Requests sicher behandeln"
     }
   ],
   "findings": [
@@ -1195,7 +1203,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T05:54:27Z",
+    "updated": "2026-12-26T07:00:54Z",
     "headline": "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf grünes Licht für den Übertrag.",
     "where": [
       "Der nächste Stand des Umbaus ist von Review, Produkt, UX und Architektur freigegeben; die CI unter Linux ist grün.",
@@ -1205,8 +1213,8 @@
     "stuck": [
       "Der Übertrag wartet auf grünes Licht im Chat der lokalen Sitzung. Bis dahin sollte main ruhen.",
       "Die Schritte nach dem zweiten Meilenstein beginnen erst nach dem Urteil des Nutzers zum Hypothesentest.",
-      "Läufe unter Windows und macOS brauchen eine Erlaubnis im Chat des Merge-Koordinators.",
-      "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt."
+      "Zwei Ansichten des App-Rahmens und das Journal der Freigaben warten auf Antworten des Nutzers.",
+      "Läufe unter Windows und macOS brauchen eine Erlaubnis im Chat des Merge-Koordinators."
     ]
   },
   "strands": [
@@ -1245,8 +1253,8 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 41,
-          "built": 20,
-          "proven": 0,
+          "built": 21,
+          "proven": 11,
           "delivered": 0,
           "tickets": [
             "agenten-zugriff/32",
@@ -1516,11 +1524,11 @@
         }
       ],
       "metrics": {
-        "next": "der Rest wartet auf Tickets, die gerade gebaut werden",
+        "next": "die Sperre für alles, was nur ein Mensch auslösen darf; der Rest wartet auf das Urteil zum Hypothesentest",
         "yours": 0,
-        "ready": 0,
+        "ready": 1,
         "criteria": {
-          "done": 57,
+          "done": 146,
           "total": 1544
         },
         "areas": [
@@ -1534,7 +1542,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 19
+            "built": 20
           },
           {
             "id": "sessions",
@@ -1774,12 +1782,12 @@
     }
   ],
   "recent": [
+    "Beim zweiten Meilenstein sind die ersten elf Tickets mit Beleg abgehakt.",
     "„Minimap läuft ohne Fenster“ ist freigegeben: starten, beenden und Tickets bearbeiten über die Kommandozeile.",
     "Lässt sich eine beschädigte Akte nicht speichern, steht der Grund jetzt neben der Bedienung.",
     "Ticket anlegen, verschieben und Board lesen gehen ohne Fenster; Kommandozeile und MCP brauchten dafür keinen eigenen Code.",
     "Eine Freigabe lässt sich jetzt auch im Terminal beantworten.",
-    "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner.",
-    "Minimap öffnet Ordner auch ohne Fenster."
+    "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1795,6 +1803,7 @@
     "agenten-zugriff/40": "2026-12-25T15:07:38Z",
     "agenten-zugriff/41": "2026-12-25T18:03:38Z",
     "agenten-zugriff/43": "2026-12-25T23:36:04Z",
+    "agenten-zugriff/45": "2026-12-26T06:07:58Z",
     "agenten-zugriff/46": "2026-12-26T03:12:44Z",
     "agenten-zugriff/47": "2026-12-26T01:51:35Z",
     "agenten-zugriff/50": "2026-12-25T23:36:04Z",
@@ -1926,55 +1935,62 @@
         "at": "2026-12-26T05:01:29Z",
         "used": 31,
         "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T06:42:06Z",
+        "used": 36,
+        "resets": "2027-01-01T18:00:00Z"
       }
     ],
     "costs": [
       {
         "session": "029e0db6c3cae7b8",
-        "at": "2026-12-25T23:58:00Z",
-        "usd": 160.45,
+        "at": "2026-12-26T05:54:35Z",
+        "usd": 210.14,
         "department": "release"
       },
       {
         "session": "3f2714e9ce65a843",
-        "at": "2026-12-25T23:57:49Z",
-        "usd": 539.8,
+        "at": "2026-12-26T07:00:19Z",
+        "usd": 606.15,
         "department": "review"
       },
       {
         "session": "4b5d2482912ef1ec",
-        "at": "2026-12-25T23:58:11Z",
-        "usd": 561.68,
+        "at": "2026-12-26T06:58:11Z",
+        "usd": 822.3,
         "department": "improvement"
       },
       {
         "session": "7c05bf231e909b7d",
-        "at": "2026-12-26T00:04:35Z",
-        "usd": 599.53,
+        "at": "2026-12-26T07:00:26Z",
+        "usd": 684.88,
         "department": "art-director"
       },
       {
         "session": "89cf691338ac71b5",
-        "at": "2026-12-26T00:02:44Z",
-        "usd": 67.96,
+        "at": "2026-12-26T06:56:10Z",
+        "usd": 98.1,
         "department": "merge"
       },
       {
         "session": "caff2d529a442958",
-        "at": "2026-12-25T23:58:17Z",
-        "usd": 72.59,
+        "at": "2026-12-26T06:51:28Z",
+        "usd": 131.76,
         "department": "review-m2"
       },
       {
         "session": "e30af16ac405c464",
-        "at": "2026-12-25T23:51:01Z",
-        "usd": 298.8,
+        "at": "2026-12-26T06:42:50Z",
+        "usd": 414.09,
         "department": "umbau"
       },
       {
         "session": "e39db355c73c8ffb",
-        "at": "2026-12-26T00:04:07Z",
-        "usd": 405.63,
+        "at": "2026-12-26T06:59:24Z",
+        "usd": 581.35,
         "department": "rahmen"
       }
     ]
