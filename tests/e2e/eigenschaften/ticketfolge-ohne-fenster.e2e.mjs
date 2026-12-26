@@ -22,7 +22,7 @@ async function filesIn(folder) {
 }
 
 for (const display of displays)
-  test.describe(`Eigenschaft › Board ohne Fenster › ${display ? 'mit' : 'ohne'} Anzeige`, () => {
+  test.describe(`Eigenschaft › Ticketfolge ohne Fenster › ${display ? 'mit' : 'ohne'} Anzeige`, () => {
     /** @type {Awaited<ReturnType<typeof serveProfile>>} */
     let profile
     test.beforeEach(async () => {
