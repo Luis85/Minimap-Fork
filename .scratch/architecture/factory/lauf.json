@@ -1165,7 +1165,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T04:21:48Z",
+    "updated": "2026-12-26T04:23:09Z",
     "headline": "Der Hypothesentest ist lokal bestanden: Tickets und Board gehen ohne Fenster. Der nächste Schnitt wartet auf zwei Behebungen.",
     "where": [
       "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
@@ -1175,7 +1175,7 @@
     ],
     "stuck": [
       "Der Schnitt wartet auf das Urteil zur Meldung beim Speichern beschädigter Akten und auf eine rote Qualitätsprüfung, deren Behebung in Prüfung ist.",
-      "Die Schritte nach dem zweiten Meilenstein beginnen erst nach deinem Urteil zum Hypothesentest.",
+      "Die Schritte nach dem zweiten Meilenstein beginnen erst nach dem Urteil des Nutzers zum Hypothesentest.",
       "Am gesperrten Datenordner werden die Lücken geschlossen, die das Review fand.",
       "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt."
     ]
