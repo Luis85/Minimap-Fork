@@ -16,7 +16,7 @@ const LINE_MAX = 1_024
 
 const INTERRUPT = '\x03'
 /** Danach beginnt eine neue Zeile: Enter in beiden Betriebsarten, Strg+C und Strg+D. */
-const LINE_OVER = /[\r\n\x03\x04]$/
+const LINE_OVER = ['\r', '\n', INTERRUPT, '\x04']
 
 type Stdin = Pick<ReadStream, 'on' | 'off' | 'pause' | 'resume' | 'setEncoding' | 'setRawMode'>
 
@@ -44,7 +44,7 @@ export function terminalInput(stdin: Stdin): TerminalInput {
       stdin.off('data', swallow)
       stdin.setRawMode(false)
       if (over) return 'ended'
-      return typed === '' || LINE_OVER.test(typed) ? 'nothing' : 'half-line'
+      return typed === '' || LINE_OVER.includes(typed) ? 'nothing' : 'half-line'
     },
 
     lines({ line, end }) {

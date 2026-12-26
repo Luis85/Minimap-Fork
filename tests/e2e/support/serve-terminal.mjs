@@ -333,6 +333,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
       interrupt: () => terminal.write('\x03'),
       /** Tasten im Terminal; `\r` ist Enter. @param {string} keys */
       type: (keys) => terminal.write(keys),
+      /** Beendet die Eingabe: Strg+D, unter Windows Strg+Z und Enter. */
+      endInput: () => terminal.write(process.platform === 'win32' ? '\x1a\r' : '\x04'),
       /** Ein Signal an den Kern selbst, wie `kill` oder `systemctl stop`. @param {NodeJS.Signals} name */
       signalCore: async (name) => void process.kill(await inCore('return process.pid'), name),
       /** Schließt das Terminal samt der CLI darin, wie der Nutzer das Fenster des Terminals. */
