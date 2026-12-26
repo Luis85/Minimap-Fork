@@ -104,7 +104,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06 ab 9c005e436b, Stand 0f77383653 eingemergt. Teillieferung 47ff458740 mit Korrekturen zu den acht Befunden. Linux: 71 gezielte Tests und beide Ollama-E2E grün, darunter Weiterschreiben nach zwei Neustarts. Gesamtprüfung, weitere E2E, macOS und Windows offen.
+**Stand:** Paket 06 ab 9c005e436b, Stand 0f77383653 eingemergt. Teillieferung 47ff458740 mit Korrekturen zu den acht Befunden. Linux: 72 gezielte Tests, die 13 Register- und Umzugsproben (Aufrufer ergänzt), quality:static, quality:change und beide Ollama-E2E grün, darunter Weiterschreiben nach zwei Neustarts. Regeltests: 1419 von 1420 grün, feste-texte nach Zeitüberschreitung einzeln grün. Gesamtprüfung, weitere E2E, macOS und Windows offen.
 
 **An andere:**
 
