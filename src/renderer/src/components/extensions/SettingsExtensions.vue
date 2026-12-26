@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
  * Gruppe „Erweiterungen“ der Seite Einstellungen (erweiterungen/06, 07; Teile für 11 bis 13): je Ort ein Abschnitt
- * (Q16), eingebaut mit Schaltern für die optionalen und einer Zeile für die festen Kernteile (Q11), für alle Ordner und
- * aus diesem Ordner mit Vertrauen und dessen Rücknahme (Q7, 11). Im abgesicherten Start steht oben, dass er gilt, mit
+ * (Q16), eingebaut mit Schaltern für die optionalen und der Gruppe „Immer an“ für die festen (Q11, `FixedExtensions.vue`),
+ * für alle Ordner und aus diesem Ordner mit Vertrauen und dessen Rücknahme (Q7, 11). Im abgesicherten Start steht oben, dass er gilt, mit
  * dem Weg zurück (Q23). Den Entwicklermodus bringt seit erweiterungen/32 die Kern-Erweiterung „Erweiterungs-Entwicklung“
  * als Abschnitt unter ihrer Zeile (`settingsSections`); `expand` klappt eine Zeile auf und setzt den Fokus in ihren
  * Abschnitt (Befehl „Neue Erweiterung…“). Sind welche fehlgeschlagen,
- * sagt es eine ruhige Summenzeile über der Liste (Abnahme 06). `origins` nennt die Orte mit eigenem Abschnitt (seit
+ * sagt es eine ruhige Summenzeile über der Liste (Abnahme 06); feste zählt ihre Gruppe selbst. `origins` nennt die Orte mit eigenem Abschnitt (seit
  * dem Lader, erweiterungen/10, alle drei). Die Gruppe hält keinen Stand außer, welche Einstellungen aufgeklappt sind; alles andere meldet sie
  * nach oben.
  */
@@ -21,6 +21,7 @@ import {
   type ExtensionOrigin
 } from '../../extensions/extension-view'
 import ExtensionRow from './ExtensionRow.vue'
+import FixedExtensions from './FixedExtensions.vue'
 
 const props = defineProps<{
   entries: readonly ExtensionEntry[]
@@ -81,7 +82,7 @@ watch(
   { immediate: true }
 )
 
-const failed = computed(() => failedCount(props.entries))
+const failed = computed(() => failedCount(props.entries.filter((entry) => !entry.fixed)))
 const untrusted = computed(() => awaitingTrust(props.entries).length > 0)
 /** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11): Vertrauen erfragen oder zurücknehmen. */
 const folderTrust = (origin: ExtensionOrigin, count: number): 'trust' | 'revokeTrust' | undefined => {
@@ -94,8 +95,11 @@ const TRUST_BUTTONS = {
 } as const
 const sections = computed(() =>
   (props.origins ?? EXTENSION_ORIGINS).map((origin) => {
-    const entries = ofOrigin(props.entries, origin)
-    return { origin, entries, trust: folderTrust(origin, entries.length) }
+    const all = ofOrigin(props.entries, origin)
+    const entries = all.filter((entry) => !entry.fixed)
+    // Nach der Kennung, auch eine fehlgeschlagene: Sie behält ihren Platz in der Gruppe.
+    const fixed = all.filter((entry) => entry.fixed).toSorted((a, b) => a.id.localeCompare(b.id))
+    return { origin, entries, fixed, trust: folderTrust(origin, entries.length) }
   })
 )
 </script>
@@ -108,7 +112,7 @@ const sections = computed(() =>
     </p>
     <p v-if="failed" class="summary" role="status">{{ t.failedCount(failed) }}</p>
     <section
-      v-for="{ origin, entries: list, trust } in sections"
+      v-for="{ origin, entries: list, fixed, trust } in sections"
       :key="origin"
       :data-origin="origin"
       :aria-labelledby="`${headingId}-${origin}`"
@@ -137,11 +141,15 @@ const sections = computed(() =>
           @reload="emit('reload', entry.id)"
         />
       </ul>
-      <p v-else class="settings-empty">{{ t.none }}</p>
-      <p v-if="origin === 'core'" class="fixed">
-        <span class="fixed-label">{{ t.fixed }}</span>
-        <span>{{ t.fixedParts.join(' · ') }}</span>
-      </p>
+      <p v-else-if="!fixed.length" class="settings-empty">{{ t.none }}</p>
+      <FixedExtensions
+        v-if="fixed.length"
+        :entries="fixed"
+        :opened="opened"
+        :expand="expand"
+        @update:opened="setOpen"
+        @setting="(id, key, value) => emit('setting', id, key, value)"
+      />
     </section>
   </div>
 </template>
@@ -182,18 +190,5 @@ const sections = computed(() =>
 /* Der Abstand steht am Kopf; `h3` bringt aus settings-page.css eigene Ränder mit. */
 .section-head h3 {
   margin: 0;
-}
-
-.fixed {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 10px 0 0 24px;
-  color: var(--muted);
-}
-
-.fixed-label {
-  color: var(--text);
-  font-weight: 600;
 }
 </style>

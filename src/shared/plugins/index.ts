@@ -8,6 +8,7 @@
  * Das Design-Studio steht vor dem Systemmonitor: Beide Bereiche stehen ohne `before` am Ende des Ribbons, das Studio
  * wie früher zuerst. Die Assistenten des Studios (ohne eigenen Bereich) folgen dem Studio, das sie nutzen.
  */
+import { azureDevOpsPlugin } from './azure-devops'
 import { canvasPlugin } from './canvas'
 import { checkedPlugins, type Plugin } from './define'
 import { diagramsPlugin } from './diagrams'
@@ -23,6 +24,21 @@ import { harnessDetailsPlugin } from './harness-details'
 import { pullRequestsPlugin } from './pull-requests'
 import { githubControlCenterPlugin } from './github-control-center'
 import { worktreesPlugin } from './worktrees'
+import { sessionsPlugin } from './sessions'
+import { terminalPlugin } from './terminal'
+import { boardPlugin } from './board'
+import { workflowsPlugin } from './workflows'
+import { explorerPlugin } from './explorer'
+import { previewPlugin } from './preview'
+import { workContextsPlugin } from './work-contexts'
+import { settingsPlugin } from './settings'
+import { costsPlugin } from './costs'
+import { autopilotPlugin } from './autopilot'
+import { agentAccessPlugin } from './agent-access'
+import { projectMapPlugin } from './project-map'
+import { outsideImportPlugin } from './outside-import'
+import { whiteboardPlugin } from './whiteboard'
+import { accountsPlugin } from './accounts'
 
 export const corePlugins = checkedPlugins([
   gitPlugin,
@@ -38,7 +54,23 @@ export const corePlugins = checkedPlugins([
   interactionsPlugin,
   pullRequestsPlugin,
   githubControlCenterPlugin,
-  extensionDevelopmentPlugin
+  azureDevOpsPlugin,
+  extensionDevelopmentPlugin,
+  sessionsPlugin,
+  terminalPlugin,
+  boardPlugin,
+  workflowsPlugin,
+  explorerPlugin,
+  previewPlugin,
+  workContextsPlugin,
+  settingsPlugin,
+  costsPlugin,
+  autopilotPlugin,
+  agentAccessPlugin,
+  projectMapPlugin,
+  outsideImportPlugin,
+  whiteboardPlugin,
+  accountsPlugin
 ] as const satisfies readonly Plugin[])
 
 export type CorePlugins = typeof corePlugins

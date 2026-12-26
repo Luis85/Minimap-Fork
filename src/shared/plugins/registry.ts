@@ -95,7 +95,9 @@ export interface PluginAreaInfo {
   page?: string | undefined
   focus: boolean
   /** Das „+“ seiner Kopfzeile mit seinem Namen (erweiterungen/30); ohne keines. */
-  add?: { title(m: CatalogPart): string } | undefined
+  add?: { title(m: CatalogPart): string; popup?: 'dialog' } | undefined
+  /** Die Lupe seiner Kopfzeile mit ihrem Namen (whiteboards/08); ohne keine. */
+  search?: { title(m: CatalogPart): string } | undefined
   /** Die `id` der Erweiterung, zu der er gehört: Läuft sie nicht, zeigt das Ribbon ihn nicht (erweiterungen/08). */
   plugin: string
   /**
@@ -297,6 +299,7 @@ function areaInfo(plugin: Plugin, id: string, area: NonNullable<Plugin['ribbonAr
     page: area.page === undefined ? undefined : nameIn(plugin, area.page),
     focus: area.focus === true,
     ...(area.add && { add: area.add }),
+    ...(area.search && { search: area.search }),
     ...(plugin.origin === 'user' &&
       plugin.messages &&
       titleKey !== undefined && { user: { messages: plugin.messages, titleKey } })
@@ -310,15 +313,24 @@ interface PaneKindRef {
 }
 
 /**
+ * Ob eine Datei (Name oder Pfad) auf eine der Endungen endet, ohne Groß- und Kleinschreibung; eine Endung darf
+ * mehrteilig sein (`.diagrams.json`). Dieselbe Rechnung für `paneKinds` und für `files` einer Ansicht
+ * (oberflaechen-architektur/21).
+ */
+export function hasEnding(name: string, endings: readonly string[]): boolean {
+  const lower = name.toLowerCase()
+  return endings.some((ending) => lower.endsWith(ending))
+}
+
+/**
  * Welche Erweiterung der Liste eine Datei in ihrer eigenen Ansicht zeigt (`paneKinds`, an der Endung, ohne
  * Groß- und Kleinschreibung); keine: `undefined`, das Feld zeigt sie als Text. Die erste gewinnt; wer fragt, welche
  * Ansicht gilt, gibt die laufenden in der Folge des Registers (erweiterungen/24: die frühere unter den laufenden).
  */
 export function paneKindOf(list: readonly Plugin[], name: string): PaneKindRef | undefined {
-  const lower = name.toLowerCase()
   for (const plugin of list)
     for (const [kind, { files }] of Object.entries(plugin.paneKinds ?? {}))
-      if (files.some((ending) => lower.endsWith(ending))) return { plugin: plugin.id, kind: nameIn(plugin, kind) }
+      if (hasEnding(name, files)) return { plugin: plugin.id, kind: nameIn(plugin, kind) }
   return undefined
 }
 

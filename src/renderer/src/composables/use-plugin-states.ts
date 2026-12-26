@@ -16,7 +16,10 @@ import { usePluginRegisterStore } from '../stores/plugin-register'
 interface PluginStates {
   /** Je Erweiterung im Register ihr Zustand. */
   states: ComputedRef<ReadonlyMap<string, PluginState>>
-  /** Kern-Erweiterungen, deren Start im Hauptprozess fehlschlug, mit Grund. */
+  /**
+   * Erweiterungen, deren Start fehlschlug, mit Grund: im Hauptprozess, oder im Fenster an ihren Ansichten
+   * (oberflaechen-architektur/21).
+   */
   failures: ComputedRef<ReadonlyMap<string, FailureReason>>
   /** Die Erweiterungen, die laufen. */
   running: ComputedRef<ReadonlySet<string>>
@@ -29,7 +32,7 @@ export function usePluginStates(): PluginStates {
   const failed = usePluginFailuresStore()
   return {
     states: computed(() => register.states),
-    failures: computed(() => failed.failures),
+    failures: computed(() => new Map([...register.viewFailures, ...failed.failures])),
     running: computed(() => register.running),
     setEnabled: (id, on) => register.setEnabled(id, on)
   }

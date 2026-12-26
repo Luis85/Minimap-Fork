@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/app-parts'
@@ -27,6 +28,7 @@ import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
+import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
@@ -271,15 +273,23 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     pullRequestGit: {
       inspect: async () => ({ reason: 'unavailable' as const }),
       sync: async () => ({ reason: 'offline' as const }),
+      watched: async () => ({ reason: 'offline' as const }),
+      claims: async () => ({ reason: 'offline' as const }),
+      fastlane: async () => ({ reason: 'offline' as const }),
       run: async () => ({ reason: 'unsupported' as const })
     },
+    azureDevOps: () => fakeAzureDevOps(),
+    azurePullRequestWrites: () => fakeAzureWrites(),
+    azureOrigin: async () => undefined,
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
     captureStore: () => fakeCaptureStore(),
-    canonicalPath: async (path: string) => path
+    whiteboardProfile: (...parts: Parameters<typeof createAppData>) => jsonWhiteboards(createAppData(...parts))
   }
   return {
+    canonicalPath: async (path: string) => path,
+    canonicalPathNow: (path: string) => path,
     system,
     pty: vi.fn(() => pty),
     platform,
@@ -311,6 +321,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
     clientTokenFile: () => memoryClientTokenFile(),
     agentDoorHost: () => memoryAgentDoor().host,
+    agentJournalKey: () => memoryTokenFile(),
     windowCapture: fakeWindowCapture().capture,
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
@@ -326,10 +337,23 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
     github: {
+      kind: 'github' as const,
+      repositoryOf: () => undefined,
+      account: async () => ({ reason: 'forbidden' }),
       login: async () => undefined,
       remotePulls: async () => new Map<string, string>(),
       nativeAction: async () => ({ reason: 'failed' as const }),
       list: async () => ({ reason: 'offline' as const }),
+      watched: async () => ({ reason: 'offline' as const }),
+      claims: (repository: string) => ({
+        repository,
+        list: async () => ({ reason: 'offline' as const }),
+        read: async () => ({ reason: 'offline' as const }),
+        create: async () => ({ reason: 'offline' as const }),
+        remove: async () => ({ reason: 'offline' as const }),
+        closedAt: async () => ({ reason: 'offline' as const })
+      }),
+      fastlane: async () => ({ reason: 'offline' as const }),
       inspect: async () => ({ reason: 'offline' as const }),
       publish: async () => ({ reason: 'offline' as const }),
       merge: async () => ({ reason: 'offline' as const }),

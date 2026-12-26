@@ -11,7 +11,10 @@ import type { InlineConfig } from 'vitest/node'
 export const resolveAlias = {
   alias: {
     ...Object.fromEntries(
-      ['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, fileURLToPath(new URL(`./${dir}`, import.meta.url))])
+      ['src', 'tests', 'fixtures', 'scripts'].map((dir) => [
+        `@${dir}`,
+        fileURLToPath(new URL(`./${dir}`, import.meta.url))
+      ])
     ),
     '@clickdummy': fileURLToPath(new URL('./scripts/clickdummy', import.meta.url))
   }
@@ -77,11 +80,13 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'interaction-frame/document-adoption-io',
+  'ipc/plugins/canvas/library/routes',
   'ipc/plugins/interactions/parts.codex.platform',
   'ipc/plugins/interactions/parts.two-sessions',
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
+  'releases/releases.real-folder',
   'sandbox/changes.real-git.platform',
   'sandbox/create.real-git.platform',
   'sandbox/delete.platform',
@@ -93,7 +98,8 @@ const ioSuites = [
   'workflow/import-existing',
   'workflow/templates',
   'workflows/monitor/wertstrom',
-  'workflows/project-workflows'
+  'workflows/project-workflows',
+  'workflows/pull-workspace.real-git'
 ].map((suite) => `tests/unit/${suite.startsWith('scripts/') ? '' : 'main/'}${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne

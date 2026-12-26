@@ -4,14 +4,15 @@
  * läuft dafür nicht (Q17).
  *
  * Eine bereite läuft, solange der Schalter sie nicht abschaltet (`pluginSwitches`, `switchedOff`) und alles, was sie nutzt (`uses`), läuft: eine
- * Kern-Erweiterung oder eine andere bereite. Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen. Die Folge
+ * Kern-Erweiterung oder eine andere bereite; fiel eine dieses Namens mit `reserved-id` aus, zählt der Kern nicht
+ * (`lackedBy`). Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen. Die Folge
  * rechnet mit denselben Funktionen wie das Register des Fensters (`manifestToPlugin`, `registerPlugins`,
  * `switchedOrder`, erweiterungen/25); Darstellungsdaten (Name, Version, Art und Grenzen der Einstellungen) liest die
  * Liste aus dem Manifest.
  */
 import * as v from 'valibot'
 import type { Language } from '../../../shared/i18n'
-import type { LoadState, ExtensionPlace } from '../../../shared/extension-api/discover'
+import { lackedBy, type LoadState, type ExtensionPlace } from '../../../shared/extension-api/discover'
 import {
   readManifest,
   settingSchemaOf,
@@ -36,6 +37,8 @@ export interface LoadedExtension {
   readonly place: ExtensionPlace
   readonly state: LoadState
   readonly manifest?: ExtensionManifest
+  /** Die Kennungen aus `uses`, deren Nutzer-Erweiterung ausfiel (`lackedBy`); ohne solche keine. */
+  readonly lacks?: readonly string[]
   /** Aus dem Ordner: der Inhalts-Hash, nach dem die Vertrauensfrage fragt (erweiterungen/11). */
   readonly hash?: string
   /** Aus einem vertrauten Ordner: die Umgebung in der Adresse des Bündels (`extensionUrl`). */
@@ -62,19 +65,25 @@ type SettingValue = boolean | string | number
 
 /** Liest die Manifeste noch einmal mit dem Schema (fremde Daten); passt eins nicht, ist die Erweiterung ungültig. */
 export function readUserExtensions(listed: readonly Listed[]): LoadedExtension[] {
-  return listed.map(({ id, place, state, manifest, hash, scope, development, status }) => {
-    const trust = {
-      ...(hash !== undefined && { hash }),
-      ...(scope !== undefined && { scope }),
-      ...(development && { development }),
-      ...(status !== undefined && { status })
-    }
-    if (manifest === undefined) return { id, place, state, ...trust }
-    const read = readManifest(manifest)
-    return 'reason' in read
-      ? { id, place, state: { kind: 'failed', reason: 'invalid-manifest' } }
-      : { id, place, state, manifest: read.manifest, ...trust }
+  const read = listed.map(readOne)
+  return read.map((one) => {
+    const lacks = lackedBy(one, read)
+    return lacks.length > 0 ? { ...one, lacks } : one
   })
+}
+
+function readOne({ id, place, state, manifest, hash, scope, development, status }: Listed): LoadedExtension {
+  const trust = {
+    ...(hash !== undefined && { hash }),
+    ...(scope !== undefined && { scope }),
+    ...(development && { development }),
+    ...(status !== undefined && { status })
+  }
+  if (manifest === undefined) return { id, place, state, ...trust }
+  const read = readManifest(manifest)
+  return 'reason' in read
+    ? { id, place, state: { kind: 'failed', reason: 'invalid-manifest' } }
+    : { id, place, state, manifest: read.manifest, ...trust }
 }
 
 interface Switches {
@@ -86,8 +95,8 @@ interface Switches {
 
 /** Die Folge der bereiten mit Schalter und `uses`; Kern-Erweiterungen, die laufen, zählen als da. */
 function orderOf(list: readonly LoadedExtension[], { disabled, core }: Switches) {
-  const ready = list.flatMap(({ state, manifest }) =>
-    state.kind === 'ready' && manifest ? [manifestToPlugin(manifest)] : []
+  const ready = list.flatMap(({ state, manifest, lacks }) =>
+    state.kind === 'ready' && manifest ? [manifestToPlugin(manifest, lacks)] : []
   )
   // Eine Kern-Erweiterung, die läuft, ist da, auch mit gespeichertem „aus“ (eine feste, architecture/130).
   return switchedOrder(

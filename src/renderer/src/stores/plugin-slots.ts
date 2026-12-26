@@ -41,7 +41,18 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const userParts = shallowRef<readonly PluginPart[]>([])
   /** Die Teile der Nutzer-Erweiterungen, die das Register eintrug. */
   const registered = computed(() => userParts.value.filter(({ id }) => !register.failed.has(id)))
-  const active = computed(() => [...parts.value, ...registered.value].filter(({ id }) => running.value.has(id)))
+  // Nur der Kern hat Ansichten. `userParts` setzt der Store `user-extensions` neu, sobald sich ändert, was läuft; läse
+  // das Register auch sie, hinge das Laufende an sich selbst.
+  register.connectViews(() => parts.value)
+  /**
+   * Alle eingetragenen Teile, Kern vor Nutzern. Beim Kern zählt der Teil, nicht seine `id`: Die zweite Erweiterung
+   * einer `id` scheitert ganz und nicht nur mit ihren Ansichten (oberflaechen-architektur/21).
+   */
+  const known = computed(() => [
+    ...parts.value.filter((part) => register.views.enteredParts.has(part)),
+    ...registered.value
+  ])
+  const active = computed(() => known.value.filter(({ id }) => running.value.has(id)))
   const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
   /** Je Lader eine Komponente, einmal gebaut: So bleibt ein offenes Feld stehen, wenn sich die Liste ändert. */
   const loaded = new WeakMap<PaneLoader, Component>()
@@ -90,7 +101,7 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
       return found && asideOf(found)
     },
     /** Kern- und eingetragene Nutzer-Teile, ob sie laufen oder nicht (für die Fähigkeiten). */
-    known: computed(() => [...parts.value, ...registered.value]),
+    known,
     /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */
     followers: computed(() =>
       active.value.flatMap(({ id, slots: one }) =>
@@ -142,9 +153,15 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     ),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
+    /** Lader der Vorlagen für Autopiloten (workflows/77, `useAutopilotTemplates`). */
+    autopilotTemplates: computed(() => slots.value.autopilotTemplates ?? []),
+    /** Der Stapel unter den Zeilen der Autopiloten (workflows/90). */
+    autopilotStack: computed(() => slots.value.autopilotStack && paneOf(slots.value.autopilotStack)),
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */
     overviewButtons: computed(() => slots.value.overviewButtons),
     openQuestion: computed(() => slots.value.openQuestion),
+    /** „Im Editor öffnen“ auf der leeren Fläche des Whiteboards (die Canvas). */
+    boardEditor: computed(() => slots.value.boardEditor),
     /**
      * Die eigene Ansicht für eine Datei (`paneKinds`, erweiterungen/08), solange ihre Erweiterung läuft; sonst
      * `undefined`, das Feld zeigt sie als Text. Belegen zwei dieselbe Endung, gilt die frühere unter den laufenden

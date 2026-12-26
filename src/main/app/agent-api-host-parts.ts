@@ -1,3 +1,5 @@
+import { realpathSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { AppFiles } from '../host'
 import type { CliCalls } from '../ports/agent-cli'
@@ -12,7 +14,7 @@ import {
 import { accountPlatform } from '../adapters/claude-account'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
-import { serverCommand } from '../adapters/studio-tool/host'
+import { serverStart, toolConfigFiles } from '../adapters/studio-tool/host'
 import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
 import { electronWindowCapture } from '../adapters/electron/window-capture'
 import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
@@ -26,19 +28,38 @@ function withSessionTokensOf<P extends Pick<ClaudeProcess, 'printClaude'>>(platf
   return tokens ? withPrintSessionTokens(platform, tokens) : platform
 }
 
+function canonicalPathNow(path: string): string | undefined {
+  try {
+    return realpathSync.native(path)
+  } catch {
+    return undefined
+  }
+}
+
 /** Die Teile der Agenten-API auf dem echten System (agenten-zugriff/07, 11, 15): Tokens, Tür, Blick und Server. */
 export function agentApiHostParts(
   system: PlatformId,
   mainEntry: string
-): Pick<AppParts, 'clientTokenFile' | 'agentDoorHost' | 'windowCapture' | 'agentApiServer'> {
+): Pick<
+  AppParts,
+  | 'canonicalPath'
+  | 'canonicalPathNow'
+  | 'clientTokenFile'
+  | 'agentDoorHost'
+  | 'windowCapture'
+  | 'agentApiServer'
+  | 'sessionServerFiles'
+> {
   return {
+    canonicalPath: (path) => realpath(path).catch(() => undefined),
+    canonicalPathNow,
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles: AppFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
     agentDoorHost: (appFiles, id) => agentDoorHost(agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id)),
     windowCapture: electronWindowCapture(),
     // Der Server `minimap` für eigene Sessions (agenten-zugriff/11): das Programm der App über stdio, eigenes Profil.
     agentApiServer: (appFiles) =>
-      serverCommand(
+      serverStart(
         {
           folder: appFiles.file('agent-api', 'server'),
           packaged: appFiles.info().packaged,
@@ -46,8 +67,10 @@ export function agentApiHostParts(
           execPath: process.execPath,
           entry: mainEntry
         },
-        { kind: 'minimap' }
-      )
+        'minimap'
+      ),
+    // Der Ordner heißt wie bei `minimap-interactions`: Deren Sessions nennen Pfade darin (agenten-zugriff/28).
+    sessionServerFiles: (appFiles) => toolConfigFiles(appFiles.file('interactions-tool'))
   }
 }
 
@@ -70,13 +93,13 @@ export function nativeClaudeOn(
   branches?: ReadBranches
 ): NonNullable<AppParts['native']['claude']> {
   return (owners, environment = noEndpointVariables, turns = {}) => {
-    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored, programs, accounts, account } = turns
+    const { sessionTokens, agentApi, promptText, stored, programs, accounts, account } = turns
     const printing = withSessionTokensOf(
       withAgentEnvironment(placeOf(platform, account), environment),
       sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
     )
     const plain = createCliCalls(claudeAgentCli(printing), stored, branches, programs)
     const calls = boundTo(plain, accounts, account)
-    return nativeClaudeProvider(printing, undefined, files, owners, interactions, agentApi, safeMode, calls, promptText)
+    return nativeClaudeProvider(printing, undefined, files, owners, agentApi, calls, promptText)
   }
 }

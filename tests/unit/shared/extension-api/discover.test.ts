@@ -4,7 +4,7 @@
  * fehlgeschlagen mit Grund, der Rest läuft. Aus einem Ordner startet bis zur Vertrauensfrage (11) nichts.
  */
 import { describe, expect, it } from 'vitest'
-import { newerThan, resolveExtensions, type FoundExtension } from '@src/shared/extension-api/discover'
+import { lackedBy, newerThan, resolveExtensions, type FoundExtension } from '@src/shared/extension-api/discover'
 
 const manifest = (id: string, more: Record<string, unknown> = {}) => ({
   id,
@@ -83,6 +83,48 @@ describe('resolveExtensions (erweiterungen/10, Q16)', () => {
       appVersion: '0.4.0'
     })
     expect(ready?.manifest).toMatchObject({ id: 'zaehler', contributes: { commands: {}, pages: {} }, settings: {} })
+  })
+})
+
+describe('lackedBy (Q22, oberflaechen-architektur/26)', () => {
+  const lacks = (list: FoundExtension[]) => {
+    const all = resolveExtensions(list, { reserved: ['board', 'costs', 'canvas'], appVersion: '0.4.0' })
+    return Object.fromEntries(all.map((one) => [one.id, lackedBy(one, all)]))
+  }
+
+  it('nennt nur, was mit reserved-id ausfiel; aus den Nutzerdaten für alle, aus dem Ordner nur für den Ordner', () => {
+    const uses = ['board', 'costs', 'fehlt', 'zu-neu']
+    expect(
+      lacks([
+        found('user', 'board', manifest('board')),
+        found('folder', 'costs', manifest('costs')),
+        found('user', 'zu-neu', manifest('zu-neu', { minAppVersion: '0.5.0' })),
+        found('user', 'nutzer', manifest('nutzer', { uses })),
+        found('folder', 'team', manifest('team', { uses }))
+      ])
+    ).toEqual({ board: [], costs: [], 'zu-neu': [], nutzer: ['board'], team: ['board', 'costs'] })
+  })
+
+  it('auch mit kaputtem Manifest, fehlender Datei oder falscher `id` ausgefallene zählen (RAHMEN26-4)', () => {
+    const uses = ['board', 'costs', 'settings', 'accounts']
+    expect(
+      lacks([
+        found('user', 'board', { id: 'board' }),
+        found('user', 'costs', undefined),
+        found('user', 'settings', manifest('andere')),
+        found('user', 'nutzer', manifest('nutzer', { uses }))
+      ])
+    ).toEqual({ board: [], costs: [], settings: [], nutzer: ['board', 'costs', 'settings'] })
+  })
+
+  it('eine früher vergebene Kennung meint weiter den Kern, auch neben einem ausgefallenen Ordner (RAHMEN26-W1)', () => {
+    expect(
+      lacks([
+        found('user', 'canvas', manifest('canvas')),
+        found('user', 'nutzer', manifest('nutzer', { uses: ['canvas'] })),
+        found('folder', 'team', manifest('team', { uses: ['canvas'] }))
+      ])
+    ).toEqual({ canvas: [], nutzer: [], team: [] })
   })
 })
 

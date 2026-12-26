@@ -53,6 +53,8 @@ export const workflowInspector = {
   reuseCancel: 'Cancel',
   reuseConfirm: 'Send once',
   sessionName: 'Name or session ID',
+  /** After a disabled session in the choice. */
+  sessionUnsupported: 'terminal input not recognized',
   provider: 'Provider',
   model: 'Model',
   effort: 'Effort',
@@ -86,6 +88,34 @@ export const workflowInspector = {
     artifact: 'Artifact',
     command: 'Command result',
     ticket: 'Ticket status'
+  },
+  facts: {
+    title: 'Checked conditions',
+    pull: 'Pull request',
+    choose: 'Choose',
+    minutes: 'Deadline in minutes',
+    condition: 'Condition',
+    add: 'Add condition',
+    remove: 'Remove condition',
+    kinds: {
+      'checks-passed': 'CI green',
+      draft: 'Draft status',
+      label: 'Label set',
+      review: 'Review submitted',
+      opened: 'New pull request'
+    },
+    label: 'Label',
+    verdict: 'Verdict',
+    state: 'Status',
+    branch: 'Branch',
+    states: { draft: 'Draft', ready: 'Not a draft' },
+    verdicts: { approved: 'approved', changes: 'changes requested' },
+    words: {
+      checks: 'CI green',
+      label: (name: string, fresh: boolean) => `Label “${name}”${fresh ? ' newly set' : ''}`,
+      review: (verdict: string) => `Review: ${verdict}`,
+      opened: (branch: string, draft: boolean) => `New ${draft ? 'draft ' : ''}pull request from ${branch}`
+    }
   },
   calledWorkflow: 'Workflow ID',
   version: 'Published version',

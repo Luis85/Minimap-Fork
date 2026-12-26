@@ -9,6 +9,7 @@ import { autopilotWiring, incrementsOf } from '../autopilot-parts'
 import { nativeOccupancy, nativeRegistry } from '../native-lifecycle'
 import { createRemovalProtection } from '../pr-removal'
 import { automaticTurns, composeStartupStatus, registeredChat } from '../provider-registry'
+import { endWithSessions } from '../session-servers'
 import { wireSessions } from '../session-wiring'
 import { workContextStorage } from '../work-context-parts'
 import type { Base, Start } from './base'
@@ -46,7 +47,7 @@ export function composeWorkPhase(
       images.rootsChanged()
       late.get('sessions').schedulePush()
     },
-    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals)
+    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals, profile.workflows)
   })
   const { git } = own(gitService)
   const { usageFolders } = providers
@@ -73,14 +74,15 @@ export function composeWorkPhase(
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
-    // Vor jedem Wecken neue Tokens: Werkzeugsätze und `minimap-interactions` (Q96, aus `contributions`).
+    // Vor jedem Wecken neue Tokens: Werkzeugsätze und der Server `minimap`.
     {
-      ...{ files, dialog, scopeOf, contributions },
+      ...{ files, dialog, scopeOf, sessionServerFiles: core.sessionServerFiles },
       sessionTools: core.capabilities,
       directTerminalOf: session.directTerminalOf
     }
   )
   own(sessions)
+  own(endWithSessions(core.sessionServerFiles, localEvents))
   const chat = { ...registeredChat(providers, core.nativeProvider.id, policy.allows), accountStop: policy.accountStop }
   const nativeSessions = own(
     nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
@@ -108,8 +110,8 @@ export function composeWorkPhase(
         scopeOf,
         log,
         terminalAllowed: policy.automation,
-        // Ticketläufe bekommen `minimap-interactions` wie jeder Terminal-Start (Q96).
-        interactionsTool: contributions.interactionSessions,
+        // Ticketläufe bekommen `minimap` wie jeder Terminal-Start.
+        sessionServerFiles: core.sessionServerFiles,
         questionAsks: contributions,
         nativeFolders: git.nativeFolders,
         gitCli: parts.gitCli,

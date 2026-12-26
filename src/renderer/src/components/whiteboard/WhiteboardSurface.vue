@@ -21,25 +21,34 @@ import {
   INKS,
   isEmpty,
   NOTE_SIZE,
-  STROKE_WIDTH,
+  QUICK_STYLE,
   withStroke,
   type Board,
-  type Stroke
+  type QuickTool
 } from '../../../../shared/whiteboard/board'
+import type { Stroke } from '../../../../shared/whiteboard/stroke'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardDrawing } from '../../composables/use-whiteboard-drawing'
 import type { WhiteboardStorage } from '../../composables/use-whiteboard-files'
 import { useWhiteboardKeys } from '../../composables/use-whiteboard-keys'
 import { useWhiteboardStore } from '../../stores/whiteboard'
 import type { WhiteboardAction } from '../../whiteboard/keys'
-import { extended, longEnough, strokePath, type Point } from '../../whiteboard/strokes'
+import { extended, longEnough, type Point } from '../../whiteboard/strokes'
 import { isTypingTarget } from '../../util/typing-target'
 import WhiteboardLaser from './WhiteboardLaser.vue'
 import WhiteboardNotes from './WhiteboardNotes.vue'
+import WhiteboardStroke from './WhiteboardStroke.vue'
 import WhiteboardToolbar from './WhiteboardToolbar.vue'
 
-const { page, storage } = defineProps<{ page: string; storage?: WhiteboardStorage | undefined }>()
-const emit = defineEmits<{ open: []; save: []; close: [] }>()
+const { page, storage, editor, locked } = defineProps<{
+  page: string
+  storage?: WhiteboardStorage | undefined
+  /** Ob sich das Whiteboard im Editor öffnen lässt. */
+  editor: boolean
+  /** Solange der Editor öffnet, nimmt die Fläche nichts an: Was jetzt noch dazukäme, stünde nicht in der Datei. */
+  locked: boolean
+}>()
+const emit = defineEmits<{ open: []; save: []; edit: []; close: [] }>()
 
 const t = useMessages()
 const store = useWhiteboardStore()
@@ -52,7 +61,7 @@ watch(
   { immediate: true }
 )
 /** Der Strich, der gerade entsteht. */
-const live = shallowRef<Omit<Stroke, 'id'>>()
+const live = shallowRef<Omit<Stroke, 'id'> & { tool: QuickTool }>()
 
 const { board, change, undo, undoable } = useWhiteboardDrawing(() => page)
 const pointing = computed(() => store.tool === 'laser')
@@ -68,10 +77,10 @@ function place(event: MouseEvent): Point {
 }
 
 function start(event: PointerEvent): void {
-  if (event.button !== 0 || store.tool === 'laser') return
+  if (locked || event.button !== 0 || store.tool === 'laser') return
   surface.value?.setPointerCapture(event.pointerId)
   const { x, y } = place(event)
-  live.value = { tool: store.tool, points: [x, y], color: color.value }
+  live.value = { tool: store.tool, points: [x, y], color: color.value, ...QUICK_STYLE }
 }
 
 function move(event: PointerEvent): void {
@@ -107,7 +116,7 @@ const ACTIONS: { [K in WhiteboardAction['kind']]: (action: Extract<WhiteboardAct
 
 const focus = (): void => surface.value?.focus({ preventScroll: true })
 const focused = (): boolean => !!surface.value?.contains(document.activeElement)
-useWhiteboardKeys((action) => (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action), {
+useWhiteboardKeys((action) => !locked && (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action), {
   blocking: () => store.blocking,
   focused
 })
@@ -141,6 +150,7 @@ onUnmounted(() => returning && store.returnFocus())
     :class="{ through: !store.blocking, blank: store.blank, pointing }"
     :aria-label="store.blank ? t.whiteboard.board : t.whiteboard.overApp"
     tabindex="-1"
+    :inert="locked"
     @pointerdown="start"
     @pointermove="move"
     @pointerup="finish"
@@ -158,14 +168,8 @@ onUnmounted(() => returning && store.returnFocus())
     />
     <!-- Striche liegen über den Notizen, nehmen aber keine Klicks. -->
     <svg class="strokes" aria-hidden="true">
-      <path
-        v-for="stroke in board.strokes"
-        :key="stroke.id"
-        :d="strokePath(stroke)"
-        :stroke="stroke.color"
-        :stroke-width="STROKE_WIDTH"
-      />
-      <path v-if="live" :d="strokePath(live)" :stroke="live.color" :stroke-width="STROKE_WIDTH" />
+      <WhiteboardStroke v-for="stroke in board.strokes" :key="stroke.id" :stroke="stroke" />
+      <WhiteboardStroke v-if="live" :stroke="live" />
     </svg>
     <WhiteboardLaser v-if="pointing" />
     <WhiteboardToolbar
@@ -174,10 +178,12 @@ onUnmounted(() => returning && store.returnFocus())
       :empty="isEmpty(board)"
       :undoable="undoable"
       :storage="storage"
+      :editor="editor"
       @undo="undo"
       @clear="change(emptyBoard)"
       @open="emit('open')"
       @save="emit('save')"
+      @edit="emit('edit')"
       @close="emit('close')"
       @focus-lost="focus"
     />
@@ -222,11 +228,5 @@ onUnmounted(() => returning && store.returnFocus())
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-
-.strokes path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 </style>

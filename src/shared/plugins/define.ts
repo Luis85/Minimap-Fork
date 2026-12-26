@@ -6,10 +6,12 @@
  * Kein Import mit Node oder Vue: ESLint lädt den Vertrag samt dieser Datei über `runnerImport` (`eslint.config.js`).
  */
 import type * as v from 'valibot'
+import type { AgentOperation } from '../agent-api/define-operation'
 import type { AppMenuState, AppSubmenu } from '../app-menu-commands'
 import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
 import type { CoreEventEntry } from '../contract/events/define'
+import type { ViewRegion } from '../extension-api/api'
 import type { InterceptLevel } from '../extension-api/intercept'
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
@@ -122,8 +124,9 @@ export interface PluginPage<M = CatalogPart> {
 
 /**
  * Ein Ribbon-Bereich (erweiterungen/18): ein Knopf im Ribbon mit Liste in der Seitenleiste, Befehl unter „Gehe zu“
- * (`go-<bereich>`, bei Nutzer-Erweiterungen `<id>.go-<bereich>`, `goCommandOf`, erweiterungen/29) und gemerkt wie die Bereiche des Kerns (`sidebarTabs`, `ribbonOrder`). Liste und Zähler bringt
- * der Renderer-Teil (`sidebarLists`, `ribbonCount`). Der Name liest nur den eigenen Katalog.
+ * (`go-<bereich>`, bei Nutzer-Erweiterungen `<id>.go-<bereich>`, `goCommandOf`, erweiterungen/29) und gemerkt wie die
+ * Bereiche des Kerns (`sidebarTabs`, `ribbonOrder`). Liste und Zähler bringt der Renderer-Teil (`sidebarLists`,
+ * `ribbonCount`). Der Name liest nur den eigenen Katalog.
  */
 type PluginRibbonArea<M, Page extends string> = {
   /** Sein Name im Ribbon, in der Kopfzeile der Seitenleiste und unter „Gehe zu“. */
@@ -144,12 +147,20 @@ type PluginRibbonArea<M, Page extends string> = {
   titleKey?: string
   /**
    * Ein „+“ in seiner Kopfzeile (erweiterungen/30) mit diesem Namen: Es öffnet das Menü seiner Liste
-   * (`showAddMenu(opener)` und `addMenu` der Liste aus `sidebarLists`). Ohne Angabe hat die Kopfzeile keine Aktion.
+   * (`showAddMenu(opener)` und `addMenu` der Liste aus `sidebarLists`), mit `popup: 'dialog'` statt des Menüs einen
+   * Dialog (whiteboards/02). Ohne Angabe hat die Kopfzeile keines.
    */
-  add?: { title(m: M): string }
+  add?: { title(m: M): string; popup?: 'dialog' }
+  /**
+   * Eine Lupe in seiner Kopfzeile, vor dem „+“, mit diesem Namen (whiteboards/08): Sie öffnet und schließt die Suche
+   * seiner Liste (`search` der Liste aus `sidebarLists`: `{ open, toggle }`).
+   */
+  search?: { title(m: M): string }
 } & (
   | {
-      /** Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich. */
+      /**
+       * Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich.
+       */
       overview: true
       page: Page
     }
@@ -164,6 +175,38 @@ type PluginRibbonArea<M, Page extends string> = {
 interface PluginPaneKind {
   /** Die Endungen ihrer Dateien, klein und mit Punkt (`.canvas`). */
   readonly files: readonly `.${string}`[]
+}
+
+/**
+ * Eine Ansicht (oberflaechen-architektur/21, `unstable`): was in linker Leiste, Hauptbereich, Feld oder rechter Leiste
+ * steht. Ihre Typ-ID ist `<erweiterung>.<name>` (`viewTypeOf`), nur der Schlüssel des Registers; gemerkt wird sie unter
+ * `name`. Den Lader gibt der Renderer-Teil (`views`), das Register steht in `src/renderer/src/frame/view-register.ts`.
+ */
+export interface PluginView<M = CatalogPart> {
+  readonly regions: readonly ViewRegion[]
+  /** Name der Art, etwa im Menü; liest nur den eigenen Katalog. */
+  title(m: M): string
+  /** Merkt die App sie in Anordnung und Tabs? Ohne Vorgabe: Jede Ansicht sagt es (Entscheidung 105). */
+  readonly stored: boolean
+  /**
+   * Ihr heutiger Name in Anordnung und Speicher, etwa `session`; ohne Angabe die Typ-ID. Teilen sich Ansichten einen
+   * Namen, sagt jede ohne `files` mit `takes` in ihrem Renderer-Teil, welche Angaben sie zeigt.
+   */
+  readonly name?: string
+  /** Das Schema ihrer Angaben; ohne nimmt sie keine. */
+  readonly params?: v.GenericSchema
+  /**
+   * Die Endungen der Dateien, die sie zeigt, klein und mit Punkt (`.canvas`), wie `paneKinds`. Sie trägt dann den
+   * gemerkten Namen der allgemeinen Ansicht für Dateien (`name: 'file'`, sonst ein Befund in `pluginProblem`) und gilt
+   * vor ihr, ohne `takes`; die Datei nennt die Angabe `path`. Läuft ihre Erweiterung nicht, zeigt die allgemeine Ansicht
+   * die Datei. Eine leere Liste zählt wie keine.
+   */
+  readonly files?: readonly `.${string}`[]
+  /**
+   * Gleich geladen statt erst beim Zeigen. Nur Kern-Erweiterungen (`pluginProblem`), und nur, was in der Liste von
+   * `tests/unit/shared/plugins/views.test.ts` steht (Entscheidungen 71 und 101).
+   */
+  readonly eager?: true
 }
 
 /**
@@ -189,7 +232,9 @@ interface PluginSpec<
   >,
   Caps extends readonly string[] = readonly string[],
   E extends readonly PluginEvent<Id>[] = readonly PluginEvent<Id>[],
-  I extends PluginIntercepts = PluginIntercepts
+  I extends PluginIntercepts = PluginIntercepts,
+  Ops extends readonly PluginOperation<Id>[] = readonly PluginOperation<Id>[],
+  V extends Readonly<Record<string, PluginView<M>>> = Readonly<Record<string, PluginView<M>>>
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -234,6 +279,12 @@ interface PluginSpec<
    */
   readonly uses?: U
   /**
+   * Die Kennungen aus `uses`, die nicht da sind, auch wenn eine Kern-Erweiterung so heißt (`lackedBy` in
+   * `../extension-api/discover.ts`): Gemeint war eine Nutzer-Erweiterung, die mit `reserved-id` ausfiel. Nur
+   * `manifestToPlugin` setzt sie.
+   */
+  readonly lacks?: readonly string[]
+  /**
    * Der Schalter ohne Wahl (erweiterungen/37): ohne Angabe an. Nur Kern-Erweiterungen erklären ihn, `manifestToPlugin`
    * setzt ihn nie; ein gesetzter Eintrag in `pluginSwitches` überschreibt ihn (`switchedOff` in `./order.ts`).
    */
@@ -242,6 +293,8 @@ interface PluginSpec<
   readonly ribbonAreas?: R
   /** Inhaltsarten der Felder (erweiterungen/08): je Art die Endungen ihrer Dateien. */
   readonly paneKinds?: Readonly<Record<string, PluginPaneKind>>
+  /** Ansichten (oberflaechen-architektur/21, `unstable`), je Name; die Lader gibt der Renderer-Teil. */
+  readonly views?: V
   /**
    * Die Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26, `src/shared/capabilities/`); die Umsetzung gibt
    * ihr Teil (`capabilities: { '<name>': … }`). Nennen die Daten eine, verlangt der Teil sie beim Übersetzen.
@@ -265,7 +318,17 @@ interface PluginSpec<
    * seinen Handler mit `workflows.intercept` an (`src/main/ipc/plugins/define.ts`).
    */
   readonly intercepts?: I
+  /**
+   * Die Operationen, die sie zur Agenten-API beiträgt (agenten-zugriff/24, ADR 0047), mit `defineOperation` wie die des
+   * Kerns und der Kennung `<id>.<verb>`. Die Handler gibt ihr Haupt-Teil (`operations`, dort Pflicht).
+   */
+  readonly operations?: Ops
+  /** Je eigenem Grund ihrer Operationen das Wort für CLI und Einstellungen; liest nur den eigenen Katalog. */
+  reasonWords?(m: M): Readonly<Record<string, string>>
 }
+
+/** Eine Operation der Kern-Erweiterung `Id`. */
+type PluginOperation<Id extends string = string> = AgentOperation & { readonly id: `${Id}.${string}` }
 
 /** Die Ebenen, auf denen `P` eingreift, und je Ebene ihre Gründe. */
 export type InterceptsOf<P extends Plugin> = NonNullable<P['intercepts']>
@@ -308,11 +371,13 @@ export function definePlugin<
   const Caps extends readonly CapabilityName[] = readonly [],
   const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly [],
   const I extends PluginIntercepts = Record<never, never>,
-  C extends Readonly<Record<string, ContractArea>> = Record<never, never>
+  const Ops extends readonly PluginOperation<NoInfer<Id>>[] = readonly [],
+  C extends Readonly<Record<string, ContractArea>> = Record<never, never>,
+  const V extends Readonly<Record<string, PluginView<M>>> = Readonly<Record<string, PluginView<M>>>
 >(
-  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I>
-): Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I> {
-  return spec as Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I>
+  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops, V>
+): Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops, V> {
+  return spec as Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops, V>
 }
 
 /** Was `definePlugin` liefert: Mit Vertrag ist `contract` gesetzt, ohne bleibt es offen (Kern-Erweiterungen). */
@@ -328,24 +393,36 @@ type Defined<
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   Caps extends readonly CapabilityName[],
   E extends readonly PluginEvent<Id>[],
-  I extends PluginIntercepts
-> = PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I> &
+  I extends PluginIntercepts,
+  Ops extends readonly PluginOperation<Id>[],
+  V extends Readonly<Record<string, PluginView<M>>>
+> = PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I, Ops, Given<V>> &
+  // Genannte Ansichten sind da: Der Renderer-Teil und Tests lesen sie ohne Abfrage.
+  ([keyof Given<V>] extends [never] ? unknown : { readonly views: V }) &
   ([keyof C] extends [never] ? unknown : { readonly contract: C })
 
 /**
- * Ohne `uiCommands` (oder `ribbonAreas`) bleibt der Parameter bei seiner Schranke (ein Index über `string`); dann
- * keine. Eine Vorgabe statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
+ * Ohne `uiCommands` (oder `ribbonAreas`, `views`) bleibt der Parameter bei seiner Schranke (ein Index über `string`);
+ * dann keine. Eine Vorgabe statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
  */
 type Given<UI> = string extends keyof UI ? Record<never, never> : UI
 
 /**
  * Der Name eines Beitrags im Register: Kern-Erweiterungen behalten ihn, Nutzer-Erweiterungen (aus dem Manifest,
- * `manifestToPlugin`) bekommen `<id>.`. Nur hier entsteht `<id>.<name>`; zurück geht es mit `ownerOf`.
+ * `manifestToPlugin`) bekommen `<id>.`. Nur hier und in `viewTypeOf` entsteht `<id>.<name>`; zurück geht es mit
+ * `ownerOf`.
  */
 export type NameIn<P extends Plugin, K extends string> = NonNullable<P['origin']> extends 'user' ? `${P['id']}.${K}` : K
 
 export const nameIn = (plugin: Pick<Plugin, 'id' | 'origin'>, name: string): string =>
   plugin.origin === 'user' ? `${plugin.id}.${name}` : name
+
+/**
+ * Die Typ-ID einer Ansicht (oberflaechen-architektur/21, Entscheidung 22): `<erweiterung>.<name>`, auch beim Kern. IDs
+ * und Namen haben keinen Punkt (`pluginProblem`), zwei Erweiterungen verschiedener `id` treffen sich darum nie. Seite,
+ * Ribbon-Bereich und Inhaltsart sind andere Arten und dürfen denselben Namen tragen.
+ */
+export const viewTypeOf = (plugin: Pick<Plugin, 'id'>, name: string): string => `${plugin.id}.${name}`
 
 /**
  * Der Befehl „Gehe zu“ eines Ribbon-Bereichs (erweiterungen/29, Entscheidung 7): im Kern `go-<bereich>`, bei einer
@@ -358,10 +435,11 @@ export const goCommandOf = (plugin: Pick<Plugin, 'id' | 'origin'>, area: string)
 export const CLI_NAME = /^[a-z][a-z0-9-]*$/
 
 /**
- * Was der Typ nicht sagen kann, beim Eintrag in das Register: IDs für die CLI (Q24) und die Kanäle einer
- * Nutzer-Erweiterung unter `ext.<id>.` (Q20). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`; ohne
- * Befund `undefined`. Für eine Nutzer-Erweiterung ist das ein Ergebnis (`registerPlugins`, erweiterungen/25), für
- * den Kern ein Programmierfehler (`checkedPlugins` wirft).
+ * Was der Typ nicht sagen kann, beim Eintrag in das Register: IDs für die CLI (Q24), die Kanäle einer
+ * Nutzer-Erweiterung unter `ext.<id>.` (Q20) und dass keine Nutzer-Erweiterung eine Ansicht gleich laden lässt
+ * (`eager`). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`; ohne Befund `undefined`. Für eine
+ * Nutzer-Erweiterung ist das ein Ergebnis (`registerPlugins`, erweiterungen/25), für den Kern ein Programmierfehler
+ * (`checkedPlugins` wirft).
  */
 export function pluginProblem(plugin: Plugin): string | undefined {
   if (!CLI_NAME.test(plugin.id)) return `plugin-id:${plugin.id}`
@@ -369,19 +447,34 @@ export function pluginProblem(plugin: Plugin): string | undefined {
     ...Object.keys(plugin.menuCommands),
     ...Object.keys(plugin.uiCommands ?? {}),
     ...Object.keys(plugin.ribbonAreas ?? {}),
-    ...Object.keys(plugin.paneKinds ?? {})
+    ...Object.keys(plugin.paneKinds ?? {}),
+    ...Object.keys(plugin.views ?? {})
   ]
   const badName = names.find((id) => !CLI_NAME.test(id))
   if (badName !== undefined) return `plugin-command-id:${plugin.id}:${badName}`
   const capability = capabilityProblem(plugin)
   if (capability !== undefined) return `plugin-capability:${plugin.id}:${capability}`
+  const badFiles = Object.entries(plugin.views ?? {}).find(([, view]) => !filesFit(view))
+  if (badFiles) return `plugin-view-files:${plugin.id}:${badFiles[0]}`
   if (plugin.origin !== 'user') return undefined
+  const eager = Object.entries(plugin.views ?? {}).find(([, view]) => view.eager)
+  if (eager) return `plugin-view-eager:${plugin.id}:${eager[0]}`
   const channels = Object.values(plugin.contract ?? {}).flatMap((area) =>
     Object.values(area).map(({ channel }) => channel)
   )
   const foreign = channels.find((channel) => !channel.startsWith(`ext.${plugin.id}.`))
   return foreign === undefined ? undefined : `plugin-channel:${plugin.id}:${foreign}`
 }
+
+/** Eine Endung, wie `hasEnding` sie findet: mit Punkt und klein, auch mehrteilig (`.diagrams.json`). */
+const ENDING = /^(\.[a-z0-9]+)+$/
+
+/**
+ * Ob `files` einer Ansicht wirken kann: nur unter dem Namen `file`, und jede Endung in der Form, die `hasEnding`
+ * findet. Sonst zeigte die Ansicht still nie eine Datei. Eine leere Liste zählt wie keine.
+ */
+const filesFit = ({ files = [], name }: PluginView): boolean =>
+  files.length === 0 || (name === 'file' && files.every((file) => ENDING.test(file)))
 
 /**
  * Eine Fähigkeit, die die Erweiterung nicht anbieten darf (erweiterungen/26): ein Name außerhalb des Katalogs, und für

@@ -44,7 +44,7 @@ Minimap is an open-source desktop app (MIT license). Version 1 began as a privat
 - **Watch live.** Sessions in the background run visibly inside their tile. One click opens the full screen.
 - **Work as usual.** The embedded terminal runs the provider's normal program, such as `claude` or `codex`. Minimap does not rebuild the agent tools.
 - **Control sessions.** Start new sessions, read or take over outside sessions, stop, resume and rename sessions.
-- **Decide with your agents.** An agent asks you through Minimap's MCP server `minimap-interactions`: a quick choice, a ranking, a form, a quiz or a page of its own such as a report, an ADR or a C4 diagram. The questions wait on the **Decisions** page, opened with the counter above the grid, and your answer goes back to the session that asked. Native sessions get the server directly; terminal sessions get it only as one more `--mcp-config` and are otherwise left as they are.
+- **Decide with your agents.** An agent asks you through Minimap's MCP server `minimap`: a quick choice, a ranking, a form, a quiz or a page of its own such as a report, an ADR or a C4 diagram. The questions wait on the **Decisions** page, opened with the counter above the grid, and your answer goes back to the session that asked. Native sessions get the server directly; terminal sessions get it only as one more `--mcp-config` and are otherwise left as they are.
 - **Continue on your phone.** With Remote Control, a paired phone on the same Wi-Fi reads your running sessions and the pull requests of open projects and sends tasks, see [Remote Control](docs/remote-control.md) (German).
 - **Keep the project in view.** The file explorer sits next to the sessions: find files, view them, edit text files, open `.canvas` files, and drag files into a session's chat. HTML files appear rendered with their scripts running, but without network access and without files next to them; a link to the outside only opens in the browser after you confirm it in a bar above the page. The status bar shows the current Git branch.
 
@@ -85,7 +85,7 @@ Each ticket names its earlier number (`**Früher:**`, e.g. `feinschliff/24`), fr
 
 **Verification:** Minimap is built and tested on macOS and Windows; the current focus is on macOS. Some checks (E2E, package smoke test, measurements) have so far mostly been run on Windows, and the remaining macOS points are the `ready-for-human` tickets. **CI is not confirmed to run:** the repository has workflows ([`checks.yml`](.github/workflows/checks.yml) for type check, lint, unit tests and fallow on macOS and Windows, [`electron-e2e.yml`](.github/workflows/electron-e2e.yml) for E2E), but GitHub had created no jobs for them and nobody has checked that since. Until then, verification is local with `npm run check` (see below).
 
-The [glossary](GLOSSARY.md) explains the terms. The [user flows](docs/user-flows.md) describe what the app can do today, with a sitemap and a table of shortcuts. Decisions are in [docs/adr/](docs/adr/). How the project itself is developed with agents is described in [My AI workflow](docs/ai-workflow.md).
+The [glossary](GLOSSARY.md) explains the terms. The [user flows](docs/user-flows.md) describe what the app can do today, with a sitemap and a table of shortcuts. Decisions are in [docs/adr/](docs/adr/). To query a cloned project without Minimap, copy the [project kit](docs/projekt-kit.md) (German). How the project itself is developed with agents is described in [My AI workflow](docs/ai-workflow.md).
 
 ## Costs and usage
 

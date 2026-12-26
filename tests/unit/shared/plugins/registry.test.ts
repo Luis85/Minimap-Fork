@@ -99,12 +99,34 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
   it('die Liste mit Vertrag hat dieselben Erweiterungen in derselben Folge, mit denselben Daten', () => {
     expect(corePluginsWithContract.map(({ id }) => id)).toEqual(corePlugins.map(({ id }) => id))
     corePluginsWithContract.forEach((plugin, index) => {
-      expect({ ...plugin, contract: undefined }).toEqual({ ...corePlugins[index], contract: undefined })
+      // Operationen der Agenten-API darf erst `<id>/contract.ts` anhängen, wie den Vertrag (agenten-zugriff/26).
+      const added = corePlugins[index]?.operations ? {} : { operations: undefined }
+      expect({ ...plugin, contract: undefined, ...added }).toEqual({ ...corePlugins[index], contract: undefined })
     })
     // Nur die reinen Ansichts-Erweiterungen nutzen ausschließlich vorhandene Kanäle.
     expect(
       corePluginsWithContract.filter((plugin) => Object.keys(plugin.contract).length === 0).map((plugin) => plugin.id)
-    ).toEqual(['git-control-center', 'diagrams', 'github-control-center'])
+    ).toEqual([
+      'git-control-center',
+      'diagrams',
+      'github-control-center',
+      // Die Kernbereiche der Gruppe „Immer an“ sind bis zu ihrem Umzug nur Hülle (oberflaechen-architektur/26).
+      'sessions',
+      'terminal',
+      'board',
+      'workflows',
+      'explorer',
+      'preview',
+      'work-contexts',
+      'settings',
+      'costs',
+      'autopilot',
+      'agent-access',
+      'project-map',
+      'outside-import',
+      'whiteboard',
+      'accounts'
+    ])
     // Die Daten ohne Vertrag lädt die Oberfläche vor dem ersten Bild; die Schemas bleiben draußen.
     for (const plugin of corePlugins) expect(plugin.contract).toBeUndefined()
   })

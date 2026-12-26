@@ -15,6 +15,7 @@ import {
 } from 'vue'
 import { providePageHeading } from '../../composables/use-page-heading'
 import { headingFocusKey, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
+import { VIEW_LOADING_DELAY_MS } from '../../frame/view-loading'
 import { viaOf } from '../../frame/view-reducer'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
@@ -26,27 +27,24 @@ import type { CorePlugins } from '../../../../shared/plugins'
 import type { PagesOf } from '../../../../shared/plugins/registry'
 import { pluginPages } from '../../plugins'
 
-/** Ab wann eine Seite, deren Code noch lädt, den Platzhalter zeigt: Kommt sie früher, blitzt nichts auf. */
-const PAGE_LOADING_DELAY_MS = 300
-
-// Erst beim Öffnen des Boards; bis dahin, nach `PAGE_LOADING_DELAY_MS`, ein Platzhalter mittig (workflow-board/56).
+// Erst beim Öffnen des Boards; bis dahin, nach `VIEW_LOADING_DELAY_MS`, ein Platzhalter mittig (workflow-board/56).
 const WorkflowView = defineAsyncComponent({
   loader: () => import('../workflow/WorkflowView.vue'),
   loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
+  delay: VIEW_LOADING_DELAY_MS
 })
 
 const WorkflowsView = defineAsyncComponent({
   loader: () => import('../workflows/WorkflowsView.vue'),
   loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
+  delay: VIEW_LOADING_DELAY_MS
 })
 
 // Arbeitsstände (M15, Ticket 53): Übersicht und Editor, erst beim Öffnen geladen.
 const WorkContextPage = defineAsyncComponent({
   loader: () => import('../work-contexts/WorkContextPage.vue'),
   loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
+  delay: VIEW_LOADING_DELAY_MS
 })
 
 /** Die Seiten der Kern-Erweiterungen (erweiterungen/03): gleich geladen oder erst beim Öffnen; welche fehlt, prüft `rendererPlugins`. */
@@ -55,7 +53,7 @@ const pluginComponents = Object.fromEntries(
     kind,
     'component' in page
       ? page.component
-      : defineAsyncComponent({ loader: page.load, loadingComponent: PageLoading, delay: PAGE_LOADING_DELAY_MS })
+      : defineAsyncComponent({ loader: page.load, loadingComponent: PageLoading, delay: VIEW_LOADING_DELAY_MS })
   ])
 ) as Record<PagesOf<CorePlugins>, Component>
 
@@ -70,18 +68,18 @@ const components: Record<PageKind, Component> = {
   imports: defineAsyncComponent({
     loader: () => import('../outside-import/ImportView.vue'),
     loadingComponent: PageLoading,
-    delay: PAGE_LOADING_DELAY_MS
+    delay: VIEW_LOADING_DELAY_MS
   }),
   review: defineAsyncComponent({
     loader: () => import('../workflow/ReviewPage.vue'),
     loadingComponent: PageLoading,
-    delay: PAGE_LOADING_DELAY_MS
+    delay: VIEW_LOADING_DELAY_MS
   }),
   // Die Kosten (kosten/06) laden erst beim Öffnen.
   costs: defineAsyncComponent({
     loader: () => import('../costs/CostsPage.vue'),
     loadingComponent: PageLoading,
-    delay: PAGE_LOADING_DELAY_MS
+    delay: VIEW_LOADING_DELAY_MS
   }),
   archive: ArchiveList,
   ended: EndedList,
@@ -89,7 +87,7 @@ const components: Record<PageKind, Component> = {
   projectMap: defineAsyncComponent({
     loader: () => import('../project-map/ProjectMapPage.vue'),
     loadingComponent: PageLoading,
-    delay: PAGE_LOADING_DELAY_MS
+    delay: VIEW_LOADING_DELAY_MS
   }),
   settings: SettingsPage,
   ...pluginComponents,

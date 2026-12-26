@@ -6,10 +6,12 @@
  * (Zone `renderer-plugins`). Symbole der Befehle stehen in den Daten (`icon` in `src/shared/plugins/define.ts`).
  */
 import type { ImplOf, RendererCapabilityName } from '../../../shared/capabilities'
-import { nameIn, type Plugin } from '../../../shared/plugins/define'
+import { nameIn, viewTypeOf, type Plugin } from '../../../shared/plugins/define'
 import {
   mergeSlots,
+  type AutopilotTemplatesLoader,
   type NativeChatParts,
+  type BoardEditor,
   type OpenQuestion,
   type PaneLoader,
   type PaneKindView,
@@ -20,6 +22,8 @@ import {
   type TerminalSessionParts
 } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
+import type { ViewParams, ViewPart } from '../frame/view-contract'
+import type { RegisteredView } from '../frame/view-register'
 import type { SearchSource } from '../search/app-search'
 
 /**
@@ -31,6 +35,11 @@ export type PageLoader = { readonly component: object } | { readonly load: () =>
 /** Die Ribbon-Bereiche der Erweiterung, mit dem Namen aus ihren Daten. */
 type AreasOf<P extends Plugin> = keyof NonNullable<P['ribbonAreas']> & string
 
+/** Je Ansicht aus den Daten ihr Teil; `takes` bekommt die Angaben nach ihrem Schema. */
+type ViewsOf<P extends Plugin> = {
+  readonly [K in keyof NonNullable<P['views']>]: ViewPart<ViewParams<NonNullable<P['views']>[K]>>
+}
+
 interface RendererPlugin<P extends Plugin = Plugin> {
   readonly plugin: P
   /** Je Seite der Erweiterung ihre Komponente; fehlt eine, scheitert die Typprüfung. */
@@ -40,6 +49,12 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Vorgabe des Rahmens (`RightSidebarContent.vue`). Ohne Eintrag, oder läuft die Erweiterung nicht, die Vorgabe.
    */
   readonly pageAside?: { readonly [K in keyof P['pages']]?: PageLoader }
+  /**
+   * Je Ansicht aus den Daten (`views`, oberflaechen-architektur/21, `unstable`) ihr Lader und, teilt sie ihren
+   * gemerkten Namen und nennt keine `files`, `takes`. Das Register (`frame/view-register.ts`) hält sie; gezeigt werden
+   * sie erst mit oberflaechen-architektur/22.
+   */
+  readonly views?: ViewsOf<P>
   /**
    * Behälter für Beiträge an Stellen des Rahmens (erweiterungen/05): genau die, an denen heute die Inbox hängt,
    * jeweils an ihrem Platz. Komponenten als `object` wie bei den Seiten.
@@ -84,6 +99,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   readonly overviewButtons?: readonly object[]
   /** „Zur Frage“ am Lauf des Autopiloten, der auf eine Rückfrage wartet (agent-inbox/13); ohne Beitrag kein Knopf. */
   readonly openQuestion?: OpenQuestion
+  /**
+   * „Im Editor öffnen“ auf der leeren Fläche des Whiteboards (gemeinsames-system.md, Entscheidungen 5 und 6; die
+   * Canvas); ohne Beitrag kein Knopf. Es gilt die erste Erweiterung, die ihn bietet.
+   */
+  readonly boardEditor?: BoardEditor
   /**
    * Je Inhaltsart der Felder aus den Daten (`paneKinds`, erweiterungen/08) ihre Ansicht: Das Feld einer passenden
    * Datei zeigt sie statt des Textes (`FilePreview.vue`).
@@ -149,6 +169,13 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Er heißt wie die Erweiterung (`id`) und lädt erst beim Zeigen; die Gruppe steht nur, solange sie läuft.
    */
   readonly settingsGroup?: PaneLoader
+  /**
+   * Mitgelieferte Vorlagen für Autopiloten, die auf Ereignisse der Erweiterung hören (workflows/77; Pull Requests:
+   * „Umsetzen“, „Review“, „Retro“). Sie laden erst mit der Ansicht „Autopiloten“.
+   */
+  readonly autopilotTemplates?: AutopilotTemplatesLoader
+  /** Der Stapel in der Ansicht „Autopiloten“, unter den Zeilen (workflows/90; Pull Requests). Er lädt erst mit ihr. */
+  readonly autopilotStack?: PaneLoader
 }
 
 /** Die Renderer-Fähigkeiten, die die Daten nennen. */
@@ -159,9 +186,19 @@ type OfferedPart<P extends Plugin> = [RendererOffered<P>] extends [never]
   ? { readonly capabilities?: never }
   : { readonly capabilities: { readonly [N in RendererOffered<P>]: ImplOf<N, 'renderer'> } }
 
+/**
+ * Nennen die Daten Ansichten, ist ihr Teil Pflicht; sonst gibt es keinen. Kennt der Typ die Namen nicht, bleibt er
+ * frei.
+ */
+type ViewedPart<P extends Plugin> = [keyof NonNullable<P['views']>] extends [never]
+  ? { readonly views?: never }
+  : string extends keyof NonNullable<P['views']>
+    ? { readonly views?: ViewsOf<P> }
+    : { readonly views: ViewsOf<P> }
+
 export function defineRendererPlugin<P extends Plugin>(
   plugin: P,
-  part: Omit<RendererPlugin<P>, 'plugin' | 'capabilities'> & OfferedPart<P>
+  part: Omit<RendererPlugin<P>, 'plugin' | 'capabilities' | 'views'> & OfferedPart<P> & ViewedPart<P>
 ): RendererPlugin<P> {
   return { plugin, ...part }
 }
@@ -170,6 +207,7 @@ export function defineRendererPlugin<P extends Plugin>(
 type SlotPart = Pick<
   RendererPlugin,
   | 'plugin'
+  | 'views'
   | 'pageAside'
   | 'followers'
   | 'searchSources'
@@ -180,6 +218,7 @@ type SlotPart = Pick<
   | 'sessionOverviewItems'
   | 'overviewButtons'
   | 'openQuestion'
+  | 'boardEditor'
   | 'paneKinds'
   | 'dialogs'
   | 'ticketHints'
@@ -194,6 +233,8 @@ type SlotPart = Pick<
   | 'studioProposals'
   | 'settingsSections'
   | 'settingsGroup'
+  | 'autopilotTemplates'
+  | 'autopilotStack'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -216,6 +257,7 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   sessionOverviewItems: orEmpty(one.sessionOverviewItems),
   overviewButtons: orEmpty(one.overviewButtons),
   openQuestion: one.openQuestion,
+  boardEditor: one.boardEditor,
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
@@ -232,7 +274,9 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
     Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)
   ),
   settingsGroups: one.settingsGroup ? { [one.plugin.id]: one.settingsGroup } : {},
-  pageAsides: perName<PageLoader>(one, byName(one.pageAside))
+  pageAsides: perName<PageLoader>(one, byName(one.pageAside)),
+  autopilotTemplates: listOf(one.autopilotTemplates),
+  autopilotStack: one.autopilotStack
 })
 
 /**
@@ -241,12 +285,24 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
  */
 export const slotsOf = (list: readonly SlotPart[]): PluginSlots => mergeSlots(list.map(slotsOfOne))
 
+/** Die Ansichten eines Teils mit Typ-ID und Daten, in der Folge der Daten. */
+const viewsOfOne = ({ plugin, views }: SlotPart): readonly RegisteredView[] =>
+  Object.entries(plugin.views ?? {}).flatMap(([name, spec]) => {
+    const part = views?.[name]
+    return part ? [{ ...part, type: viewTypeOf(plugin, name), plugin: plugin.id, spec }] : []
+  })
+
 /**
- * Je Teil seine Erweiterung (`id`), seine Beiträge und seine Fähigkeiten: Der Store `plugin-slots` legt die Beiträge
- * der laufenden zusammen, der Store `capabilities` wählt die Anbieter.
+ * Je Teil seine Erweiterung (`id`), seine Beiträge, seine Fähigkeiten und seine Ansichten: Der Store `plugin-slots`
+ * legt die Beiträge der laufenden zusammen, der Store `capabilities` wählt die Anbieter.
  */
 export const slotsByPlugin = (list: readonly SlotPart[]) =>
-  list.map((one) => ({ id: one.plugin.id, slots: slotsOfOne(one), capabilities: one.capabilities ?? {} }))
+  list.map((one) => ({
+    id: one.plugin.id,
+    slots: slotsOfOne(one),
+    capabilities: one.capabilities ?? {},
+    views: viewsOfOne(one)
+  }))
 
 /**
  * Je Erweiterung der Liste ihr Renderer-Teil unter ihrer `id` (erweiterungen/19); die Folge gibt die Liste

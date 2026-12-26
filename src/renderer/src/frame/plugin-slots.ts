@@ -4,6 +4,7 @@
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08). Dienste mit einer
  * Regel statt einer Summe sind Fähigkeiten (erweiterungen/26, Store `capabilities`).
  */
+import type { AutopilotTemplatesOf } from '../../../shared/workflows/autopilot-template'
 import type { ApiOf } from '../../../shared/contract/define'
 import type { ideation } from '../../../shared/contract/ideation'
 import type { DesignSystemsMessages } from '../../../shared/i18n/de/studio-design-systems'
@@ -13,6 +14,7 @@ import type { SessionId } from '../../../shared/brands'
 import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
+import type { RegisteredView } from './view-register'
 
 /**
  * Die eigene Ansicht einer Inhaltsart der Felder (erweiterungen/08, `contributes.paneKinds`): erst beim Öffnen
@@ -38,6 +40,8 @@ export interface PluginPart {
   readonly id: string
   readonly slots: PluginSlots
   readonly capabilities: Readonly<Record<string, object | undefined>>
+  /** Ihre Ansichten für das Ansichtsregister (`registerViews`); bei Nutzer-Erweiterungen noch keine. */
+  readonly views?: readonly RegisteredView[]
 }
 
 /**
@@ -99,6 +103,9 @@ export type PluginPaneKind =
 export type PaneLoader = () => Promise<object>
 export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
 
+/** Lädt die Vorlagen einer Erweiterung für Autopiloten; Name und Auftrag folgen Sprache und Prompttexten. */
+export type AutopilotTemplatesLoader = () => Promise<AutopilotTemplatesOf>
+
 /** Eine Komponente gleich (`component`) oder erst beim Zeigen (`load`), wie eine Seite (`PageLoader`). */
 export type PageAside = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
 
@@ -117,6 +124,13 @@ interface StudioFrame {
 /** Zeigt die Rückfrage eines Autopilot-Laufs; `false`, wenn die Ansicht blieb. */
 export type OpenQuestion = (question: RunQuestion) => Promise<boolean>
 
+/**
+ * Öffnet ein gespeichertes Whiteboard des Projekts (`path` relativ zur Umgebung) im Editor. `shown`: Das Dokument steht
+ * lesbar da. Sonst blieb alles, wie es war: `unreadable`, weil die Datei fehlt oder sich nicht zeigen lässt, `stayed`,
+ * weil die Ansicht davor nicht ging.
+ */
+export type BoardEditor = (board: { path: string; name: string }) => Promise<'shown' | 'unreadable' | 'stayed'>
+
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
   readonly followers: readonly (() => readonly { follow(): void }[])[]
@@ -134,6 +148,8 @@ export interface PluginSlots {
   readonly overviewButtons: readonly object[]
   /** „Zur Frage“ am Lauf des Autopiloten, der auf eine Rückfrage wartet (agent-inbox/13); ohne Beitrag kein Knopf. */
   readonly openQuestion?: OpenQuestion | undefined
+  /** „Im Editor öffnen“ auf der leeren Fläche des Whiteboards; ohne Beitrag kein Knopf. */
+  readonly boardEditor?: BoardEditor | undefined
   /** Je Inhaltsart der Felder (Name im Register) ihre Ansicht. */
   readonly paneKinds: readonly (readonly [kind: string, view: PaneKindView])[]
   /** Rückfragen über dem offenen Dialog der Umgebung. */
@@ -164,6 +180,10 @@ export interface PluginSlots {
   readonly settingsGroups: Readonly<Record<string, PaneLoader>>
   /** Je Seite einer Erweiterung (Name im Register) ihre rechte Seitenleiste (erweiterungen/30). */
   readonly pageAsides: readonly (readonly [page: string, aside: PageAside])[]
+  /** Vorlagen für Autopiloten (workflows/77), je Erweiterung ein Lader; Nutzer-Erweiterungen bringen keine. */
+  readonly autopilotTemplates?: readonly AutopilotTemplatesLoader[]
+  /** Der Stapel in der Ansicht „Autopiloten“ (workflows/90): der der ersten Erweiterung, die einen bietet. */
+  readonly autopilotStack?: PaneLoader | undefined
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -178,6 +198,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     sessionOverviewItems: list.flatMap((one) => one.sessionOverviewItems),
     overviewButtons: list.flatMap((one) => one.overviewButtons),
     openQuestion: list.find((one) => one.openQuestion)?.openQuestion,
+    boardEditor: list.find((one) => one.boardEditor)?.boardEditor,
     paneKinds: list.flatMap((one) => one.paneKinds),
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
@@ -193,6 +214,8 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
       Record<string, object>
     >,
     settingsGroups: Object.assign({}, ...list.map((one) => one.settingsGroups)) as Readonly<Record<string, PaneLoader>>,
-    pageAsides: list.flatMap((one) => one.pageAsides)
+    pageAsides: list.flatMap((one) => one.pageAsides),
+    autopilotTemplates: list.flatMap((one) => one.autopilotTemplates ?? []),
+    autopilotStack: list.find((one) => one.autopilotStack)?.autopilotStack
   }
 }

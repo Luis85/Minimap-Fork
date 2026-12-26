@@ -19,11 +19,12 @@ import type { MarkdownSource } from '../ports/markdown-source'
 import type { ImportPlanner } from '../ports/import-planner'
 import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
-import type { LocalToolHost } from '../ports/studio-tool'
+import type { ToolConfigFiles } from '../ports/studio-tool'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { ExtensionHostAppParts } from './extension-host-parts'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
+import type { McpTokenFile } from '../ports/mcp-endpoint'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { FolderFactsReader } from '../ports/native-folder-facts'
@@ -49,13 +50,17 @@ import type { PtyPort } from '../ports/pty'
 import type { ImportParts } from '../outside-file-sync'
 import type { BrowserHost } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
-import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
-import type { SessionAgentApi, SessionServerCommand, SessionServerFor } from '../../shared/agent-api/session-server'
+import type {
+  CodexAgentApi,
+  SessionAgentApi,
+  SessionServerCommand,
+  TerminalServerFor
+} from '../../shared/agent-api/session-server'
 import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
@@ -70,16 +75,12 @@ import type { StoredOverrides } from '../../shared/cli-calls/types'
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
 export interface ClaudeTurnParts {
-  /** Die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
-  interactions?: InteractionLaunch | undefined
   /**
-   * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`, agenten-zugriff/11)
+   * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` über stdin, agenten-zugriff/27)
    * bekommen (agenten-zugriff/15).
    */
   sessionTokens?: SessionVariables | undefined
   agentApi?: SessionAgentApi | undefined
-  /** `safe-mode` aus `cli-calls.json` (cli-aufrufe/08), je Turn gelesen. */
-  safeMode?: (() => boolean) | undefined
   /** Die Prompttexte in der Sprache der App (cli-aufrufe/42), aus `LoggedParts`. */
   promptText?: PromptTextOf | undefined
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
@@ -110,7 +111,8 @@ export interface AppParts {
   /** `calls`: Der Startdienst bereitet den Aufruf des Terminals vor (cli-aufrufe/52). */
   directTerminal?: (
     settings: () => { enabled: boolean },
-    calls: CallPreparation
+    calls: CallPreparation,
+    server?: TerminalServerFor
   ) => NonNullable<ProviderInstance['terminal']>
   /** Codex für Agenten-Turns der Inbox (agent-inbox/17), mit der Anmeldung der CLI; ohne: Codex nimmt keine an. */
   codexAgent?: (
@@ -179,6 +181,8 @@ export interface AppParts {
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
+  /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
+  agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
   agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
   /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
@@ -200,7 +204,7 @@ export interface AppParts {
       calls: CallPreparation,
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      agentApi?: SessionServerFor
+      agentApi?: CodexAgentApi
     ): NativeAgentProvider & Disposable
     /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(
@@ -225,11 +229,12 @@ export interface AppParts {
    */
   // Die Sicherung beim Entfernen und der Autopilot brauchen den Git-Port auch ohne PR-Oberfläche.
   pluginPorts: PluginPorts & import('../pull-requests').PrParts['ports']
-  /**
-   * Pipe und Dateien des Servers `minimap-interactions` für den Kern: Ist die Erweiterung „Interaktionen“ aus, leert er
-   * damit vor dem Wecken die Datei einer Session (R5). Die Erweiterung bekommt ihren eigenen aus `pluginPorts`.
-   */
-  interactionsTool?(appFiles: AppFiles): LocalToolHost
+  /** Der Pfad in kanonischer Form (realpath), ohne ihn `undefined`: So vergleichen die Tokens je Session Ordner. */
+  canonicalPath(path: string): Promise<string | undefined>
+  /** Dasselbe sofort, für die Zuordnung eines Ordners zu seiner Umgebung (`environmentOfRun`). */
+  canonicalPathNow(path: string): string | undefined
+  /** Die Dateien für `--mcp-config` der Sessions aus `claude --bg` mit dem Server `minimap` (agenten-zugriff/27). */
+  sessionServerFiles?(appFiles: AppFiles): ToolConfigFiles
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
   appTray?: AppTray
   /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */

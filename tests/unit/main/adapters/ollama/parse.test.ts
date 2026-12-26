@@ -49,6 +49,16 @@ describe('Antworten von Ollama', () => {
     expect(parseShow(fixture('show-gemma3_1b.json'))).toEqual({ capabilities: ['completion'], contextLength: 32768 })
   })
 
+  it('erkennt ein Modell, das immer denkt, an den Werten für `think`; ohne Angabe nicht', () => {
+    expect(parseShow(fixture('show-qwen3_4b.json'))).toEqual({
+      capabilities: ['completion', 'tools', 'thinking'],
+      contextLength: 262144,
+      thinksAlways: true
+    })
+    for (const thinking of [undefined, null, 'an', {}, { values: [] }, { values: 'true' }, { values: [true, false] }])
+      expect(parseShow({ capabilities: ['thinking'], thinking })).toEqual({ capabilities: ['thinking'] })
+  })
+
   it('erkennt ein Modell der Ollama-Cloud an seinem entfernten Server, auch unter eigenem Namen', () => {
     const remote = { remote_model: 'gpt-oss:120b', remote_host: 'https://ollama.com:443' }
     expect(parseTags({ models: [{ name: 'meins', size: 300, ...remote }] })).toEqual([

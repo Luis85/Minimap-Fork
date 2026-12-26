@@ -5,11 +5,11 @@
  * „Markdown als Arbeitsstand“). Beim Schreiben bleiben Zeilenenden, unbekannte
  * Felder und der übrige Text erhalten.
  */
-import * as v from 'valibot'
 import { splitHead } from '../frontmatter'
 import { markdownShape, stripBom, toLf } from '../text-shape'
-import { sessionIdsIn, type Feature, type Ticket } from './model'
+import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticket } from './model'
 import type { CheckPlan } from './check-plan'
+import { IMPORTED_BUCKET, WITHOUT_FEATURE_BUCKET } from './import/bucket'
 import { criterionMarkdown, headingText } from './new-markdown'
 import {
   COMMENTS_HEADING,
@@ -95,8 +95,8 @@ export function readList(value: string | string[] | undefined): string[] {
     .filter(Boolean)
 }
 
-/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets. */
-function legacyField(body: string, label: string): string | undefined {
+/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
+export function legacyField(body: string, label: string): string | undefined {
   return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, 'mi')
     .exec(ticketPart(body))?.[1]
     ?.trim()
@@ -127,6 +127,17 @@ export function splitBlockerId(id: string): { feature?: string | undefined; numb
   return slash < 0 ? { number: id } : { feature: id.slice(0, slash), number: id.slice(slash + 1) }
 }
 
+const BLOCKER_LINK = new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, 'gi')
+
+/**
+ * Ersetzt `pattern`, dessen Treffer alle mit `)` enden. Hinter der letzten `)` kann keiner liegen; dort sucht der
+ * Ausdruck nicht erst, sonst liefe er von jeder offenen Klammer bis ans Ende.
+ */
+function replaceClosed(text: string, pattern: RegExp, replacement: string): string {
+  const end = text.lastIndexOf(')') + 1
+  return text.slice(0, end).replace(pattern, replacement) + text.slice(end)
+}
+
 /**
  * Die Abhängigkeiten aus `**Blocked by:** 02, 03` und ähnlichem: auch Links wie
  * `[02](…)`, Kommentare in Klammern oder hinter `;`, Bereiche wie `05 bis 09`
@@ -134,11 +145,7 @@ export function splitBlockerId(id: string): { feature?: string | undefined; numb
  */
 export function legacyBlockers(line = ''): string[] {
   const ids = new Set<string>()
-  const plain =
-    line
-      .replace(new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, 'gi'), '$1')
-      .replace(/\([^)]*\)/g, '')
-      .split(';')[0] ?? ''
+  const plain = replaceClosed(replaceClosed(line, BLOCKER_LINK, '$1'), /\([^)]*\)/g, '').split(';')[0] ?? ''
   const range = /^\s*#?(\d+)\s*(?:bis|to|-|–)\s*#?(\d+)\s*$/i.exec(plain)
   if (range) {
     const first = Number(range[1])
@@ -213,8 +220,20 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
   }
 }
 
-/** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
-const AUTOPILOT_ON = v.picklist(['true', 'True', 'TRUE'])
+/** Ist es das Feature „Ohne Feature“ (releases/09)? Der Wert von `imported_bucket` sagt es, nicht der Titel. */
+const bucketMark = (value: string) => (value.trim() === WITHOUT_FEATURE_BUCKET ? { withoutFeature: true as const } : {})
+
+/**
+ * `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
+ * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
+ */
+const MARK_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/
+
+/** Roh gelesen, damit `"true"` als Text aus bleibt. */
+function hasMark(frontmatter: string | undefined, mark: FeatureMark): boolean {
+  const raw = frontmatterField(frontmatter, mark)
+  return typeof raw === 'string' && MARK_ON.test(raw)
+}
 
 /**
  * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
@@ -225,7 +244,16 @@ export function featureInfo(
   spec: string | undefined
 ): Pick<
   Feature,
-  'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'ideas' | 'studio' | 'sessions' | 'autopilot'
+  | 'title'
+  | 'description'
+  | 'sunset'
+  | 'sunsetReason'
+  | 'epic'
+  | 'ideas'
+  | 'studio'
+  | 'withoutFeature'
+  | 'sessions'
+  | FeatureMark
 > {
   const { frontmatter, body } = splitMarkdown(normalize(spec ?? ''))
   const sunset = statusLineWord(fieldText(frontmatter, 'status') || legacyField(body, 'Status') || '') === 'sunset'
@@ -241,10 +269,6 @@ export function featureInfo(
   ]
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
   const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, 'sessions')))
-  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt;
-  // ein YAML-Kommentar dahinter (`#` nach Leerraum) zählt nicht.
-  const rawAutopilot = frontmatterField(frontmatter, 'autopilot')
-  const autopilot = typeof rawAutopilot === 'string' && v.is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ''))
   return {
     title: title || fallback,
     description,
@@ -253,8 +277,10 @@ export function featureInfo(
     epic,
     ...(ideas.length && { ideas }),
     ...studioLink(fieldText(frontmatter, 'studio')),
+    ...bucketMark(fieldText(frontmatter, IMPORTED_BUCKET)),
     sessions,
-    autopilot
+    autopilot: hasMark(frontmatter, 'autopilot'),
+    fastlane: hasMark(frontmatter, 'fastlane')
   }
 }
 
@@ -447,12 +473,12 @@ const LEGACY_SUNSET_REASON = /^(?:\*\*)?Sunset reason:(?:\*\*)?[^\n]*\n?/im
 /**
  * Stellt ein Feature ein (`reason` gesetzt, auch leer) oder belebt es wieder
  * (`undefined`): Status `sunset` oder `active` in `spec.md`, der Grund daneben.
- * Beim Einstellen fällt die Markierung `autopilot` weg (workflow-board/62):
- * Wiederbelebt holt der Autopilot erst wieder, wenn jemand ihn einschaltet.
+ * Beim Einstellen fallen die Markierungen (`FEATURE_MARKS`) weg (workflow-board/62):
+ * Wiederbelebt gelten sie erst wieder, wenn jemand sie setzt.
  */
 export function setSunset(markdown: string, reason: string | undefined): string {
   const next = withSunset(markdown, reason)
-  return reason === undefined ? next : removeField(next, 'autopilot')
+  return reason === undefined ? next : FEATURE_MARKS.reduce(removeField, next)
 }
 
 function withSunset(markdown: string, reason: string | undefined): string {

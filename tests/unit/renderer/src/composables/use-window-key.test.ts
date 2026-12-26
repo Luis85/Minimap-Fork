@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, effectScope, h, nextTick, ref, type EffectScope } from 'vue'
+import { defineComponent, effectScope, h, nextTick, onMounted, ref, type EffectScope } from 'vue'
 import { useOverlay, type OverlayHandle } from '@src/renderer/src/composables/use-overlay'
 import { useWindowKey, type WindowKeyOptions } from '@src/renderer/src/composables/use-window-key'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
@@ -45,6 +45,24 @@ describe('useWindowKey (user-interface/03)', () => {
     useOverlaysStore().close(overlay)
     press()
     expect(view).toHaveBeenCalledTimes(2)
+  })
+
+  it('mit `first` vor allen anderen am Fenster, auch später angemeldet, einmal je Taste und bis zur Abmeldung', () => {
+    const asked: string[] = []
+    inScope(() => useWindowKey(() => asked.push('Rahmen')))
+    const scope = effectScope()
+    scope.run(() => useWindowKey(() => asked.push('zuerst'), { first: true }))
+    press()
+    expect(asked).toEqual(['zuerst', 'Rahmen'])
+    useOverlaysStore().open('dialog')
+    press()
+    expect(asked).toHaveLength(2)
+    useOverlaysStore().close(useOverlaysStore().top!)
+    press('Alt', 'keyup')
+    expect(asked).toHaveLength(2)
+    scope.stop()
+    press()
+    expect(asked).toEqual(['zuerst', 'Rahmen', 'Rahmen'])
   })
 
   it('gibt einem Overlay die Taste nur, wenn es oben liegt', () => {
@@ -91,6 +109,18 @@ describe('useWindowKey (user-interface/03)', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('sieht nach dem Abmelden auch im Erfassen keine Taste mehr', () => {
+    const scope = effectScope()
+    scope.run(() => useWindowKey(() => undefined))
+    const seen = vi.spyOn(useOverlaysStore(), 'topAt')
+    press()
+    expect(seen).toHaveBeenCalled()
+    seen.mockClear()
+    scope.stop()
+    press()
+    expect(seen).not.toHaveBeenCalled()
+  })
+
   it('gilt in einer Komponente, solange sie eingehängt ist', () => {
     const handler = vi.fn()
     const wrapper = mount(defineComponent({ setup: () => (useWindowKey(handler), () => h('span')) }))
@@ -99,6 +129,42 @@ describe('useWindowKey (user-interface/03)', () => {
     wrapper.unmount()
     press()
     expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('gilt sofort, wenn die Komponente schon eingehängt ist, und endet mit dem eigenen Scope des Aufrufers', () => {
+    const own = vi.fn()
+    const detached = vi.fn()
+    const scope = effectScope(true)
+    const setup = () => {
+      onMounted(() => {
+        useWindowKey(own)
+        scope.run(() => useWindowKey(detached))
+      })
+      return () => h('span')
+    }
+    const wrapper = mount(defineComponent({ setup }))
+    press()
+    expect(own).toHaveBeenCalledTimes(1)
+    expect(detached).toHaveBeenCalledTimes(1)
+    scope.stop()
+    press()
+    expect(own).toHaveBeenCalledTimes(2)
+    expect(detached).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+    press()
+    expect(own).toHaveBeenCalledTimes(2)
+  })
+
+  it('aus dem Setup hört das Kind vor dem Elternteil, in der Reihenfolge des Dokuments', () => {
+    const order: string[] = []
+    const Child = defineComponent({
+      setup: () => (useWindowKey(() => order.push('Kind')), () => h('span'))
+    })
+    const Parent = defineComponent({ setup: () => (useWindowKey(() => order.push('Eltern')), () => h(Child)) })
+    const wrapper = mount(Parent)
+    press()
+    expect(order).toEqual(['Kind', 'Eltern'])
+    wrapper.unmount()
   })
 })
 

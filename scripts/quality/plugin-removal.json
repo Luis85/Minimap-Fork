@@ -270,11 +270,15 @@
       "src/renderer/src/agent-inbox/**",
       "src/renderer/src/components/agent-inbox/**",
       "src/renderer/src/composables/use-inbox-*.ts",
+      "src/renderer/src/composables/use-question-*.ts",
       "src/renderer/src/stores/inbox.ts",
       "src/renderer/src/stores/inbox-*.ts",
       "tests/unit/shared/plugins/inbox.test.ts",
       "tests/unit/main/ipc/plugins/inbox.test.ts",
       "tests/unit/main/ipc/plugins/inbox/**",
+      "tests/unit/main/app/agent-answered.test.ts",
+      "tests/unit/main/app/agent-lock.real-git.test.ts",
+      "tests/unit/main/app/agent-pause.test.ts",
       "tests/unit/main/ipc/routes/inbox*.test.ts",
       "tests/unit/renderer/src/plugins/inbox.node.test.ts",
       "tests/unit/renderer/src/agent-inbox/**",
@@ -455,19 +459,65 @@
       "src/renderer/src/plugins/canvas/**",
       "src/shared/contract/canvas.ts",
       "src/shared/i18n/*/canvas.ts",
-      "src/shared/canvas/parse.ts",
-      "src/shared/canvas/serialize.ts",
+      "src/shared/contract/whiteboard-library.ts",
+      "src/shared/i18n/*/canvas-sources.ts",
+      "src/shared/i18n/*/whiteboards.ts",
+      "src/shared/i18n/*/whiteboard-*.ts",
+      "src/shared/whiteboards/**",
+      "src/shared/canvas/source-ref.ts",
+      "src/shared/canvas/strokes.ts",
       "src/renderer/src/canvas/**",
       "src/renderer/src/components/canvas/**",
+      "src/renderer/src/components/whiteboards/**",
+      "src/renderer/src/whiteboards/**",
       "src/renderer/src/composables/use-canvas-*.ts",
+      "src/renderer/src/composables/use-board-editor.ts",
+      "src/renderer/src/composables/use-library-boards.ts",
+      "src/renderer/src/composables/use-new-whiteboard.ts",
+      "src/renderer/src/composables/use-stroke-choice.ts",
+      "src/renderer/src/composables/use-whiteboard-create-choice.ts",
+      "src/renderer/src/composables/use-whiteboard-groups.ts",
+      "src/renderer/src/composables/use-whiteboard-navigation.ts",
+      "src/renderer/src/composables/use-whiteboard-priority.ts",
+      "src/renderer/src/composables/use-whiteboard-settled.ts",
+      "src/renderer/src/composables/use-whiteboard-sidebar.ts",
+      "src/renderer/src/composables/use-whiteboard-sync.ts",
+      "src/renderer/src/composables/use-whiteboard-templates.ts",
+      "src/renderer/src/composables/use-whiteboard-transfer.ts",
+      "src/renderer/src/composables/use-element-size.ts",
+      "src/renderer/src/composables/use-first-sight.ts",
       "src/renderer/src/stores/canvas-writes.ts",
+      "src/renderer/src/stores/canvas-documents.ts",
+      "src/renderer/src/stores/canvas-pens.ts",
+      "src/renderer/src/stores/whiteboard-create.ts",
+      "src/renderer/src/stores/whiteboard-create-dialog.ts",
+      "src/renderer/src/stores/whiteboard-editor.ts",
+      "src/renderer/src/stores/whiteboard-library.ts",
+      "src/renderer/src/stores/whiteboard-overview.ts",
+      "src/renderer/src/stores/whiteboard-previews.ts",
+      "src/renderer/src/stores/whiteboard-scope.ts",
+      "src/renderer/src/stores/whiteboard-side-search.ts",
+      "src/renderer/src/stores/whiteboard-templates.ts",
+      "src/renderer/src/stores/whiteboard-writes.ts",
       "tests/unit/shared/plugins/canvas.test.ts",
       "tests/unit/shared/contract/canvas.test.ts",
-      "tests/unit/shared/canvas/parse.test.ts",
-      "tests/unit/shared/canvas/serialize.test.ts",
+      "tests/unit/shared/canvas/drawing-roundtrip.test.ts",
+      "tests/unit/shared/canvas/source-ref.test.ts",
+      "tests/unit/shared/canvas/strokes.test.ts",
+      "tests/unit/shared/whiteboards/**",
       "tests/unit/shared/canvas/whiteboard-file.test.ts",
       "tests/unit/main/ipc/plugins/canvas.test.ts",
       "tests/unit/main/ipc/plugins/canvas/**",
+      "tests/unit/renderer/src/whiteboards/**",
+      "tests/unit/renderer/src/components/whiteboards/**",
+      "tests/unit/renderer/src/components/frame/SidePanel.whiteboards.test.ts",
+      "tests/unit/renderer/src/frame/whiteboards-area.node.test.ts",
+      "tests/unit/renderer/src/composables/use-board-editor.test.ts",
+      "tests/unit/renderer/src/composables/use-whiteboard-sync.node.test.ts",
+      "tests/unit/renderer/src/stores/canvas-documents.node.test.ts",
+      "tests/unit/renderer/src/stores/canvas-pens.node.test.ts",
+      "tests/unit/renderer/src/stores/whiteboard-library.test.ts",
+      "tests/unit/renderer/src/stores/whiteboard-previews.test.ts",
       "tests/unit/renderer/src/canvas/**",
       "tests/unit/renderer/src/components/canvas/**",
       "tests/unit/renderer/src/composables/use-canvas-*.ts"
@@ -635,10 +685,12 @@
       "src/renderer/src/composables/use-style-rules.ts",
       "src/renderer/src/composables/use-terminal-decisions.ts",
       "src/renderer/src/composables/use-version-history.ts",
+      "src/renderer/src/interactions/origin-name.ts",
       "src/renderer/src/stores/interaction-*.ts",
       "src/renderer/src/stores/interactions.ts",
       "src/renderer/src/stores/studio-exchange.ts",
       "tests/unit/shared/plugins/interactions.test.ts",
+      "tests/unit/shared/plugins/interaction-operations.test.ts",
       "tests/unit/main/ipc/plugins/interactions.test.ts",
       "tests/unit/main/ipc/plugins/interactions/**",
       "tests/unit/renderer/src/plugins/interactions.node.test.ts",
@@ -670,8 +722,24 @@
       "src/main/ipc/plugins/pull-requests/**",
       "src/renderer/src/plugins/pull-requests/**",
       "tests/unit/main/ipc/plugins/pull-requests.test.ts",
+      "tests/unit/main/ipc/plugins/pull-requests/**",
+      "tests/unit/main/app/pull-request-autopilot/**",
+      "src/shared/i18n/de/pull-request-autopilots.ts",
+      "src/shared/i18n/en/pull-request-autopilots.ts",
+      "tests/unit/renderer/src/components/pull-requests/PrStack.test.ts",
+      "tests/unit/renderer/src/components/workflows/autopilots/AutopilotGithub.test.ts",
+      "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
+      "tests/unit/renderer/src/plugins/pull-requests/**",
+      "tests/unit/shared/plugins/pull-requests/**",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",
       "tests/web/plugins/pull-requests.ts"
+    ],
+    "except": [
+      {
+        "pattern": ".scratch/azure-devops/prototype/*/**",
+        "why": "Clickdummys aus azure-devops/01 und 07 mit `contract.pullRequests` in den Beispieldaten (`daten.ts`); die Prototypen sind Prüfmittel",
+        "followUp": "42"
+      }
     ]
   },
   "github-control-center": {
@@ -686,6 +754,32 @@
       "tests/unit/renderer/src/components/github-center/**"
     ]
   },
+  "azure-devops": {
+    "files": [
+      "src/shared/plugins/azure-devops/**",
+      "src/shared/contract/azure-devops.ts",
+      "src/shared/i18n/*/azure-devops.ts",
+      "src/shared/i18n/*/azure-devops-link.ts",
+      "src/renderer/src/composables/use-azure-messages.ts",
+      "src/main/ipc/plugins/azure-devops/**",
+      "src/main/azure-devops/**",
+      "src/renderer/src/plugins/azure-devops/**",
+      "src/renderer/src/stores/azure-devops.ts",
+      "src/renderer/src/stores/azure-backlog.ts",
+      "src/renderer/src/stores/azure-backlog-list.ts",
+      "src/renderer/src/azure-devops/**",
+      "src/renderer/src/components/azure-devops/**",
+      "tests/unit/shared/plugins/azure-devops.test.ts",
+      "tests/unit/main/ipc/plugins/azure-devops.test.ts",
+      "tests/unit/main/azure-devops/**",
+      "tests/unit/renderer/src/components/azure-devops/**",
+      "tests/unit/renderer/src/stores/azure-devops.test.ts",
+      "tests/unit/renderer/src/stores/azure-backlog.test.ts",
+      "tests/unit/renderer/src/stores/azure-backlog-list.test.ts",
+      "tests/unit/renderer/src/azure-devops/**",
+      "tests/web/plugins/azure-devops.ts"
+    ]
+  },
   "extension-development": {
     "files": [
       "src/shared/plugins/extension-development/**",
@@ -694,13 +788,13 @@
       "src/shared/contract/extension-development.ts",
       "src/shared/i18n/*/extension-development.ts",
       "src/renderer/src/stores/extension-development.ts",
-      "src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue",
+      "src/renderer/src/components/extension-development/**",
       "tests/unit/shared/plugins/extension-development.test.ts",
       "tests/unit/main/ipc/plugins/extension-development/**",
       "tests/unit/main/ipc/plugins/autoren-weg.test.ts",
       "tests/unit/renderer/src/stores/extension-development.node.test.ts",
       "tests/unit/renderer/src/plugins/extension-development/**",
-      "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.test.ts",
+      "tests/unit/renderer/src/components/extension-development/**",
       "tests/web/plugins/extension-development.ts"
     ],
     "except": [
@@ -709,6 +803,99 @@
         "why": "Prototyp aus app-rahmen/83 (Zustände der Einstellungen) mit `contract.extensionDevelopment` im Ersatz der API in `zustaende.ts`; geduldet mit dem ganzen Prototyp, denn `main.ts` und `Fenster.vue` lesen `zustaende.ts`. Der Prototyp ist ein Prüfmittel und zieht mit dem Rest von 32 um",
         "followUp": "32"
       }
+    ]
+  },
+  "sessions": {
+    "files": [
+      "src/shared/plugins/sessions/**",
+      "src/main/ipc/plugins/sessions/**",
+      "src/renderer/src/plugins/sessions/**"
+    ]
+  },
+  "terminal": {
+    "files": [
+      "src/shared/plugins/terminal/**",
+      "src/main/ipc/plugins/terminal/**",
+      "src/renderer/src/plugins/terminal/**"
+    ]
+  },
+  "board": {
+    "files": ["src/shared/plugins/board/**", "src/main/ipc/plugins/board/**", "src/renderer/src/plugins/board/**"]
+  },
+  "workflows": {
+    "files": [
+      "src/shared/plugins/workflows/**",
+      "src/main/ipc/plugins/workflows/**",
+      "src/renderer/src/plugins/workflows/**"
+    ]
+  },
+  "explorer": {
+    "files": [
+      "src/shared/plugins/explorer/**",
+      "src/main/ipc/plugins/explorer/**",
+      "src/renderer/src/plugins/explorer/**"
+    ]
+  },
+  "preview": {
+    "files": ["src/shared/plugins/preview/**", "src/main/ipc/plugins/preview/**", "src/renderer/src/plugins/preview/**"]
+  },
+  "work-contexts": {
+    "files": [
+      "src/shared/plugins/work-contexts/**",
+      "src/main/ipc/plugins/work-contexts/**",
+      "src/renderer/src/plugins/work-contexts/**"
+    ]
+  },
+  "settings": {
+    "files": [
+      "src/shared/plugins/settings/**",
+      "src/main/ipc/plugins/settings/**",
+      "src/renderer/src/plugins/settings/**"
+    ]
+  },
+  "costs": {
+    "files": ["src/shared/plugins/costs/**", "src/main/ipc/plugins/costs/**", "src/renderer/src/plugins/costs/**"]
+  },
+  "autopilot": {
+    "files": [
+      "src/shared/plugins/autopilot/**",
+      "src/main/ipc/plugins/autopilot/**",
+      "src/renderer/src/plugins/autopilot/**"
+    ]
+  },
+  "agent-access": {
+    "files": [
+      "src/shared/plugins/agent-access/**",
+      "src/main/ipc/plugins/agent-access/**",
+      "src/renderer/src/plugins/agent-access/**"
+    ]
+  },
+  "project-map": {
+    "files": [
+      "src/shared/plugins/project-map/**",
+      "src/main/ipc/plugins/project-map/**",
+      "src/renderer/src/plugins/project-map/**"
+    ]
+  },
+  "outside-import": {
+    "files": [
+      "src/shared/plugins/outside-import/**",
+      "src/main/ipc/plugins/outside-import/**",
+      "src/renderer/src/plugins/outside-import/**"
+    ]
+  },
+  "whiteboard": {
+    "files": [
+      "src/shared/plugins/whiteboard/**",
+      "src/main/ipc/plugins/whiteboard/**",
+      "src/renderer/src/plugins/whiteboard/**"
+    ]
+  },
+  "accounts": {
+    "files": [
+      "src/shared/plugins/accounts/**",
+      "src/main/ipc/plugins/accounts/**",
+      "src/renderer/src/plugins/accounts/**"
     ]
   }
 }

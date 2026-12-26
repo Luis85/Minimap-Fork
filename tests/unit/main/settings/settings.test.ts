@@ -80,6 +80,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpServerMinimap: true,
       interactionsDefault: false,
       interactionsSkill: false,
+      pullRequestsAtOnce: 3,
+      pullRequestsInterval: 5,
       ollamaPort: 11434,
       ollamaModel: null,
       ollamaFolderModels: {},

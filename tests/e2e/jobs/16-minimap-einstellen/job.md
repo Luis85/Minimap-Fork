@@ -94,8 +94,8 @@ Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in de
 Datei: `erweiterung-abschalten.e2e.mjs` (erweiterungen/07)
 
 - **Auslöser:** Der Schalter einer Kern-Erweiterung in der Gruppe „Erweiterungen“ der Seite Einstellungen.
-- **Ergebnis:** Abschalten wirkt sofort und ohne Neustart: Status „aus“, ihr Eintrag im Menü ist aus. Der Zustand bleibt über einen Neustart; Einschalten bringt die Erweiterung samt Menü und Seite zurück. Hat sie laufende Arbeit (Inbox: Turns), fragt das Fenster vorher wie beim Beenden; „Abbrechen“ lässt sie an (erweiterungen/08).
-- **Grenzen:** Menü des Hauptprozesses, die Routen der Erweiterung im Hauptprozess (`switchMainPlugins`), `settings.json` über einen Neustart; für die laufende Arbeit die Zustellung der Inbox mit der Ersatz-CLI (`INBOX_WAIT`; Profil, Chats, `.gitignore` und `agents.json` stellt `useInboxTurnState` in `ausgangslage.mjs` zurück).
+- **Ergebnis:** Abschalten wirkt sofort und ohne Neustart: Status „aus“, ihr Eintrag im Menü ist aus. Der Zustand bleibt über einen Neustart; Einschalten bringt die Erweiterung samt Menü und Seite zurück. Hat sie laufende Arbeit (Inbox: Turns), fragt das Fenster vorher wie beim Beenden; „Abbrechen“ lässt sie an (erweiterungen/08). Feste Erweiterungen haben keinen Schalter; sie stehen darunter in der Gruppe „Immer an“, die Tab erreicht und Enter öffnet (oberflaechen-architektur/26).
+- **Grenzen:** Fokus und Tasten am nativen `summary`; Menü des Hauptprozesses, die Routen der Erweiterung im Hauptprozess (`switchMainPlugins`), `settings.json` über einen Neustart; für die laufende Arbeit die Zustellung der Inbox mit der Ersatz-CLI (`INBOX_WAIT`; Profil, Chats, `.gitignore` und `agents.json` stellt `useInboxTurnState` in `ausgangslage.mjs` zurück).
 
 Was darunter liegt: Liste, Status als Wort de/en, Tastatur und Summenzeile (`tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`, `tests/unit/renderer/src/components/extensions/SettingsExtensions.test.ts`), Einstellungen aus dem Schema (`tests/unit/renderer/src/extensions/core-entries.node.test.ts`, `tests/unit/renderer/src/composables/use-extension-list.node.test.ts`), Bereiche im Hauptprozess (`tests/unit/main/ipc/plugins/switch.test.ts`), Menü und Suche (`tests/unit/main/menu/menu.test.ts`, `tests/unit/renderer/src/search/sources/actions.node.test.ts`), offene Seite und Effekt-Bereiche im Fenster (`tests/unit/renderer/src/plugins/switch.node.test.ts`).
 
@@ -106,6 +106,13 @@ Was darunter liegt: Liste, Status als Wort de/en, Tastatur und Summenzeile (`tes
 3. Minimap neu starten, Nordlicht öffnen → der Eintrag im Menü ist weiter aus; in den Einstellungen steht der Systemmonitor als „aus“.
 4. Den Systemmonitor anhaken → „an“, der Eintrag im Menü ist wieder wählbar.
 5. „Diagnose › Systemmonitor“ → die Seite Systemmonitor.
+
+### Journey: Tab erreicht „Immer an“, Enter klappt die festen Erweiterungen auf und wieder zu
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“, „Erweiterungen“ → unter den Schaltern steht „Immer an“ mit einer Zahl, zu: keine feste Erweiterung ist zu sehen.
+2. Tab am letzten Schalter (Worktrees) → der Fokus steht auf der Überschrift „Immer an“.
+3. Enter → die Gruppe ist offen, Git steht darin als „fest“.
+4. Enter → die Gruppe ist wieder zu, der Fokus bleibt auf der Überschrift.
 
 ### Journey: Laufen Turns der Inbox, fragt das Abschalten wie das Beenden; „Abbrechen“ lässt sie an
 
@@ -283,7 +290,7 @@ Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `
 3. „Freigabemodus“ von „Arbeitsordner freigeben“ auf „Nicht fragen“ → Zustand „geändert · 1“.
 4. „Sessions“, „Mit Optionen“ → der Dialog „Neue Session“ bietet die Profile, nicht die Wörter der CLI.
 5. Profil „Arbeitsordner freigeben“, „Starten“ → Claude Code fragt im Terminal nach dem Vertrauen.
-6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44).
+6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44) mit der Datei für den Server `minimap` (`--mcp-config`).
 7. „j“ → Claude Code hat die Session angelegt (agents.json).
 
 ## 14. Erweiterung messen

@@ -21,7 +21,7 @@ Festgehalten in [ADR 0034](../../docs/adr/0034-agenten-api-nach-anwendungsfaelle
 
 - **Q1 Wörter (D1):** Ein Minimap-Agent ist eine stabile Identität. Der Chat ist das Gespräch zwischen Mensch und Agent in der Oberfläche. Eine Session ist die technische Ausführung beim Anbieter, und ein Chat kann mehrere haben. Der Faden der Inbox geht im Chat auf.
 - **Q2 Ansicht ohne Rückfrage (D2, E3):** Eigene Agenten lesen die Ansicht ohne Frage. Ist „Seite mitsenden“ in einem Fenster aus, liest kein eigener Agent dessen Ansicht. Der Schalter gilt je Fenster, wie heute (Nachfrage). Fremde Agenten fragen immer.
-- **Q3 Fremde Agenten (D3):** Ein benanntes Client-Token, das der Nutzer einmal erteilt und einzeln widerruft (`minimap auth`). Es gilt für CLI und MCP.
+- **Q3 Fremde Agenten (D3):** Ein benanntes Client-Token, das der Nutzer einmal erteilt und einzeln widerruft (`minimap token`, im Grilling noch `minimap auth`; ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`). Es gilt für CLI und MCP.
 - **Q4 Lokale Tür (D4):** eine eigene versionierte Tür (Socket oder Named Pipe nur für den Nutzer). Sie spricht nur den Katalog mit `AGENT_API_VERSION` und läuft unabhängig vom Endpunkt. Das beantwortet architecture/116 für die CLI.
 - **Q5 Programm der CLI (D5):** ein eigenes schlankes Programm (Node SEA).
 - **Q6 Ein Server (D6):** `minimap`. `extensions` und `inbox` gehen später mit Übergangszeit darin auf, nicht in Anwendungsfall 1.
@@ -164,12 +164,12 @@ Regeln (Vorbild Prüftab, design-studio/20):
 - **Name des Clients ist unbelegt:** `clientInfo` nennt der Client selbst. Jedes Programm mit dem Token kann sich „Claude Code“ nennen. Die Rückfrage zeigt deshalb auch Ordner und Zeit des Verbindens und bindet den Zugriff an die eine MCP-Sitzung, nicht an den Namen.
 - **Läuft ab:** Vorgabe 15 Minuten für Sehen und Steuern, Ansicht bis zum Ende der Identität (E4).
 - **Sichtbar und widerrufbar:** In der Statusleiste steht als Wort, wer gerade sieht oder steuert („Claude Code sieht mit“, „Codex steuert“). Ein Klick zeigt die Liste mit „Beenden“. Dieselbe Liste steht in der Überwachung der Gruppe „MCP-Server“. Jeder Blick und jede Aktion steht im Verlauf der Aufrufe.
-- **Nutzer hat Vorrang:** Während Steuern unterbricht jede Eingabe des Nutzers im Fenster den Zugriff für eine kurze Zeit (Grund `user-active`), wie die Übernahme bei Skydive. Der Agent wartet oder fragt erneut.
+- **Nutzer hat Vorrang:** Während Steuern unterbricht jede Eingabe des Nutzers im Fenster den Zugriff für eine kurze Zeit (Grund `user-active`), wie die Übernahme bei Skydive. Der Agent wartet oder fragt erneut. Gebaut mit Ticket 10 ist der leise Vorschlag nach E5 statt `user-active`; der Grund bleibt im Katalog, kein Handler meldet ihn.
 - **Geschlossene Gründe:** `no-access`, `access-pending`, `access-expired`, `access-revoked`, `outside-scope` (Datei außerhalb, Fenster einer anderen Umgebung), `no-window`, `window-hidden`, `capture-failed`, `user-active`, `app-not-running`.
 
 ### Ruhige Oberfläche
 
-- Eine Aktion des Agenten wechselt die Ansicht nur, wenn das Fenster nicht gerade den Fokus mit Eingabe hat (E5). Sonst erscheint sie als leiser Vorschlag („Codex möchte öffnen: Board · sessions“) mit „Öffnen“.
+- Eine Aktion des Agenten wechselt die Ansicht nur, wenn das Fenster nicht gerade den Fokus mit Eingabe hat (E5). Sonst erscheint sie als leiser Vorschlag („Codex möchte öffnen: Board · sessions“) mit „Öffnen“. Als Eingabe zählt auch, was der Nutzer in den letzten zwei Sekunden mit Zeiger, Rad oder Tasten tat.
 - Keine Systemmeldung, kein Ton, kein Blinken. Der Zustand steht als Wort in der Statusleiste.
 - Ein Rahmen um das Fenster beim Steuern (wie bei Skydive) ist eine Option für den Clickdummy (04), keine Vorgabe.
 

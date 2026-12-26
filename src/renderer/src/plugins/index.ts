@@ -13,6 +13,7 @@ import { usePluginStates } from '../composables/use-plugin-states'
 import { useCapabilitiesStore } from '../stores/capabilities'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
+import { azureDevOpsRenderer } from './azure-devops'
 import { canvasRenderer } from './canvas'
 import { diagramsRenderer } from './diagrams'
 import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
@@ -29,6 +30,21 @@ import { harnessDetailsRenderer } from './harness-details'
 import { pullRequestsRenderer } from './pull-requests'
 import { githubControlCenterRenderer } from './github-control-center'
 import { worktreesRenderer } from './worktrees'
+import { sessionsRenderer } from './sessions'
+import { terminalRenderer } from './terminal'
+import { boardRenderer } from './board'
+import { workflowsRenderer } from './workflows'
+import { explorerRenderer } from './explorer'
+import { previewRenderer } from './preview'
+import { workContextsRenderer } from './work-contexts'
+import { settingsRenderer } from './settings'
+import { costsRenderer } from './costs'
+import { autopilotRenderer } from './autopilot'
+import { agentAccessRenderer } from './agent-access'
+import { projectMapRenderer } from './project-map'
+import { outsideImportRenderer } from './outside-import'
+import { whiteboardRenderer } from './whiteboard'
+import { accountsRenderer } from './accounts'
 
 export const rendererPlugins = {
   git: gitRenderer,
@@ -42,9 +58,25 @@ export const rendererPlugins = {
   interactions: interactionsRenderer,
   'pull-requests': pullRequestsRenderer,
   'github-control-center': githubControlCenterRenderer,
+  'azure-devops': azureDevOpsRenderer,
   'extension-development': extensionDevelopmentRenderer,
   'design-studio': designStudioRenderer,
-  'studio-assistants': studioAssistantsRenderer
+  'studio-assistants': studioAssistantsRenderer,
+  sessions: sessionsRenderer,
+  terminal: terminalRenderer,
+  board: boardRenderer,
+  workflows: workflowsRenderer,
+  explorer: explorerRenderer,
+  preview: previewRenderer,
+  'work-contexts': workContextsRenderer,
+  settings: settingsRenderer,
+  costs: costsRenderer,
+  autopilot: autopilotRenderer,
+  'agent-access': agentAccessRenderer,
+  'project-map': projectMapRenderer,
+  'outside-import': outsideImportRenderer,
+  whiteboard: whiteboardRenderer,
+  accounts: accountsRenderer
 } as const satisfies RendererPartsById<CorePlugins>
 
 /** Die Renderer-Teile in der Folge von `corePlugins`: Wer die Folge liest (Behälter, „die erste gewinnt“), liest sie hier. */

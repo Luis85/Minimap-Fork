@@ -11,6 +11,7 @@
  * jeder Werkzeugaufruf geht durch `McpToolServer.call`, das der Kern umhüllen kann.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { Disposable } from './disposable'
 import type { ExtensionToolAnswer, GatewayRequest } from '../../shared/extension-tools/tools'
 import type { EventsSinceQuery } from '../../shared/extension-tools/events-since'
 import type { McpRequestReason, McpServerName } from '../../shared/mcp/endpoint'
@@ -47,10 +48,8 @@ export interface McpClient {
   readonly version: string | undefined
 }
 
-/** Ein Werkzeugaufruf über den Endpunkt; `folder` aus der Kopfzeile `X-Minimap-Folder` (Q18), roh. */
-export interface McpToolCall {
-  readonly tool: string
-  readonly arguments: Readonly<Record<string, unknown>>
+/** Wer fragt, für `tools/list` und einen Aufruf; `folder` aus der Kopfzeile `X-Minimap-Folder` (Q18), roh. */
+export interface McpToolAsker {
   readonly client: McpClient
   readonly folder: string | undefined
   /**
@@ -59,6 +58,14 @@ export interface McpToolCall {
    */
   readonly agentToken?: string | undefined
   readonly clientToken?: string | undefined
+}
+
+/** Ein Werkzeugaufruf über den Endpunkt. */
+export interface McpToolCall extends McpToolAsker {
+  readonly tool: string
+  readonly arguments: Readonly<Record<string, unknown>>
+  /** Bricht ab, wenn der Client den Aufruf abbricht oder seine Sitzung endet (agenten-zugriff/30). */
+  readonly signal?: AbortSignal | undefined
 }
 
 /**
@@ -76,7 +83,10 @@ interface McpToolReply {
 export interface McpToolServer {
   readonly name: string
   readonly version: string
-  tools(): readonly McpToolDescriptor[]
+  /** Die Werkzeuge, wie `asker` sie sieht (agenten-zugriff/24); ohne ihn die für die Überwachung. */
+  tools(asker?: McpToolAsker): readonly McpToolDescriptor[]
+  /** Meldet, dass `tools` jetzt anders antworten kann; ein Server mit fester Liste hat es nicht. */
+  onToolsChanged?(listener: () => void): Disposable
   call(call: McpToolCall): Promise<McpToolReply>
   /** Eine MCP-Sitzung dieses Servers endete (der Client ging, getrennt, Stopp); für Zustand je Sitzung (Ticket 05). */
   closed?(client: McpClient): void
@@ -114,20 +124,23 @@ export interface McpHttpHandlers {
 
 /** Ein gebundener Endpunkt. */
 export interface McpListening {
-  /** Die Adresse, an die der Adapter wirklich gebunden hat. */
+  /** Die Adresse, unter der Clients den Endpunkt erreichen: immer `127.0.0.1`, auch wenn er `::1` dazu hält. */
   readonly host: string
   readonly port: number
   /** Trennt alle offenen MCP-Sitzungen, oder nur die eines Servers; der Endpunkt bleibt gebunden. */
   disconnect(server?: McpServerName): Promise<void>
-  /** Trennt alles und gibt den Port frei. */
+  /** Trennt alles und gibt den Port auf beiden Adressen frei. */
   close(): Promise<void>
 }
 
-/** Warum das Binden scheiterte: Der Port ist belegt (kein Ausweichen, Q10), oder ein anderer Fehler. */
+/** Warum das Binden scheiterte: Der Port ist auf einer der zwei Adressen belegt (Q10), oder ein anderer Fehler. */
 export type McpBindReason = 'port-in-use' | 'bind-failed'
 
 export interface McpHttpHost {
-  /** Bindet genau einmal an `127.0.0.1:<port>`; kein zweiter Versuch, kein anderer Port. */
+  /**
+   * Bindet je genau einmal an `127.0.0.1:<port>` und `[::1]:<port>` (E196); kein zweiter Versuch, kein anderer Port.
+   * Scheitert eine Adresse, bleibt keine gebunden. Kennt der Rechner `::1` nicht, genügt `127.0.0.1`.
+   */
   listen(port: number, handlers: McpHttpHandlers): Promise<McpListening | { reason: McpBindReason }>
 }
 

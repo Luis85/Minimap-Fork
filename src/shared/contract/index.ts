@@ -7,6 +7,7 @@ import { agentDoor } from './agent-door'
 import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
+import { autopilotProposals } from './autopilot-proposals'
 import { workflowAssistant } from './workflow-assistant'
 import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
@@ -23,6 +24,7 @@ import { extensionEvents } from './extension-events'
 import { extensionHost } from './extension-host'
 import { mcpEndpoint } from './mcp-endpoint'
 import { environmentFile } from './environment-file'
+import { minimapAgents } from './minimap-agents'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
@@ -35,6 +37,7 @@ import { templateVariables } from './template-variables'
 import { providers } from './providers'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
+import { releases } from './releases'
 import { sandbox } from './sandbox'
 import { search } from './search'
 import { sessions } from './sessions'
@@ -98,13 +101,16 @@ const coreContract = {
   settings,
   projectMap,
   autopilot,
+  autopilotProposals,
   outsideImport,
   recent,
+  releases,
   view,
   whiteboards,
   agentAccess,
   agentDoor,
   clientTokens,
+  minimapAgents,
   workContexts,
   workContextSources,
   workContextDerivations,

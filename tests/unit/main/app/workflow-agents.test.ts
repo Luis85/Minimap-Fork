@@ -60,6 +60,7 @@ function setup({
   answer = 'Fertig',
   busy = false,
   writes = false,
+  able = false,
   accounts = false,
   hold = undefined as AccountHold | undefined,
   off = [] as string[]
@@ -97,7 +98,8 @@ function setup({
       native: fakeNativeProvider('complete', id, (input, finish) => (startedIn(input), finish(answer)))
     }
   })
-  const terminal = { strategy: 'background' as const, jobs: {} as never, availability }
+  const background = { strategy: 'background', jobs: {} as never, availability } as const
+  const terminal = able ? { ...background, unattended: true as const } : background
   registry.register({ instanceId: 'claude', terminal, ...(accounts && { native: chats[0]!.native }) })
   if (accounts) registry.register({ instanceId: arbeit, terminal, native: chats[1]!.native })
   registry.register({ instanceId: 'neu', native })
@@ -146,7 +148,7 @@ function setup({
   } as unknown as RouteDependencies
   const actors = withWorkflowActors(parts, fakeSetupShell(), { realPath: async (path) => path }).workflowActors
   if (!actors) throw new Error('Ausführer fehlen')
-  const { authority, executors, agents } = actors
+  const { authority, executors, agents, unattended } = actors
   const plan = (definition: WorkflowDefinition) => {
     const built = buildPlan(environment, definition, 'w.bpmn', authority)
     if ('reason' in built) throw new Error(built.reason)
@@ -177,6 +179,7 @@ function setup({
   const [first, second] = chats.map((chat) => chat.startedIn)
   return {
     ...{ execute, plan, agents, started, page, preferences, nativeSessions, message, allows, claim, authority },
+    ...{ unattended, registry },
     startedIn: { first: first!, arbeit: second! }
   }
 }
@@ -329,5 +332,20 @@ describe('Anbieter eines Auftrags', () => {
     expect(await agents.accepts(target!, { model: 'gross', effort: 'tief' })).toBe(true)
     expect(await agents.accepts(target!, { model: 'fremd' })).toBe(false)
     expect(await agents.accepts(target!, { effort: 'max' })).toBe(false)
+  })
+})
+
+describe('Autopilot ohne Menschen (workflows/74)', () => {
+  it('nimmt nur Anbieter, die unbeaufsichtigt starten und dabei Werkzeuge verweigern', () => {
+    expect(setup().unattended?.(environment, [definitionOf({})])).toBe(false)
+    const { unattended } = setup({ able: true })
+    expect(unattended?.(environment, [definitionOf({})])).toBe(true)
+    expect(unattended?.(environment, [definitionOf({ provider: neu })])).toBe(false)
+  })
+
+  it('prüft auch aufgerufene Workflows und weist eine bestehende Session ab', () => {
+    const { unattended } = setup({ able: true })
+    expect(unattended?.(environment, [definitionOf({}), definitionOf({ provider: neu })])).toBe(false)
+    expect(unattended?.(environment, [definitionOf({ session: 'named:Review', rights: 'full' })])).toBe(false)
   })
 })

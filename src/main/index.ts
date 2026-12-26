@@ -2,17 +2,19 @@
 import { compose } from './app/compose'
 import { hostParts, hostShell, prepareAutopilotProcess } from './app/host-parts'
 import { readEnv } from '../shared/env-catalog'
-import { mcpServerKind } from '../shared/mcp/server-switch'
+import { asksForMcpServer, mcpServerKind } from '../shared/mcp/server-switch'
 
 const mcpServer = mcpServerKind(process.argv)
 
 const args = process.argv.filter((arg) => arg !== '--ozone-platform=headless').slice(hostShell.info().packaged ? 1 : 2)
 if (args[0] === 'ecs') {
-  void import('../shared/studio/ecs-operations')
-    .then(({ ecsCli }) => {
-      const reply = ecsCli(args.slice(1))
-      process.stdout.write(JSON.stringify(reply) + '\n', () => hostShell.exit('reason' in reply ? 1 : 0))
-    })
+  // Dasselbe Programm wie `minimap`: Es fragt das Tor der laufenden App und öffnet kein Fenster (studio-ecs/35).
+  const { locale } = Intl.DateTimeFormat().resolvedOptions()
+  void import('./app/minimap-cli')
+    .then(({ runMinimapCli }) => runMinimapCli({ argv: args, env: process.env, cwd: process.cwd(), locale }))
+    .then(({ stdout, stderr, exitCode }) =>
+      process.stdout.write(stdout, () => process.stderr.write(stderr, () => hostShell.exit(exitCode)))
+    )
     .catch(() => hostShell.exit(1))
 } else if (args[0] === 'autopilot') {
   prepareAutopilotProcess()
@@ -32,6 +34,9 @@ if (args[0] === 'ecs') {
       (code) => hostShell.exit(code),
       () => hostShell.exit(1)
     )
+} else if (asksForMcpServer(process.argv)) {
+  // Ein alter Eintrag mit einer Art, die es nicht mehr gibt: Der Client sieht einen Server, der nicht startet.
+  process.stderr.write('minimap-mcp-server: unknown-kind\n', () => hostShell.exit(1))
 } else if (process.argv.includes('--test-remote-control')) {
   void import('./app/test-remote-control')
     .then(({ testRemoteControl }) => testRemoteControl())

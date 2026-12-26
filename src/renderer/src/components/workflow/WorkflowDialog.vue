@@ -12,14 +12,27 @@ import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import { dialogShortcuts, submitOnShortcut } from '../../workflow/dialog-shortcut'
 
-const props = defineProps<{
-  title: string
-  wide?: boolean
-  /** Läuft das Schreiben, bricht Esc nicht scheinbar ab: Es liefe im Hintergrund weiter. */
-  busy?: boolean
-  /** Eine Rückfrage: Abbrechen, Bestätigen und `answer` zählen zusammen nur einmal (siehe `ModalDialog`). */
-  once?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    title: string
+    wide?: boolean
+    /** Läuft das Schreiben, bricht Esc nicht scheinbar ab: Es liefe im Hintergrund weiter. */
+    busy?: boolean
+    /** Eine Rückfrage: Abbrechen, Bestätigen und `answer` zählen zusammen nur einmal (siehe `ModalDialog`). */
+    once?: boolean
+    /**
+     * Ein Druck auf einen Knopf nimmt dem Feld nicht den Fokus. Für Dialoge, die mit der offenen Liste eines Suchfelds
+     * wachsen: Sonst ginge sie mit dem Druck zu, der Dialog schrumpfte, und der Klick ginge daneben.
+     */
+    keepFocus?: boolean
+    /**
+     * Wie in `ModalDialog`: Ohne Angabe geht der Fokus an den Auslöser zurück. Die Vorgabe steht auch hier, denn aus
+     * einer fehlenden Angabe macht Vue `false`, und das reichte dieser Rahmen sonst weiter.
+     */
+    returnFocus?: boolean
+  }>(),
+  { returnFocus: true }
+)
 const emit = defineEmits<{ close: []; submit: [] }>()
 defineSlots<{
   default(): unknown
@@ -42,6 +55,10 @@ function submit(answer: (run: () => void) => void): void {
   else emit('submit')
 }
 
+function pressed(event: MouseEvent): void {
+  if (props.keepFocus && event.target instanceof Element && event.target.closest('button')) event.preventDefault()
+}
+
 function keydown(event: KeyboardEvent): void {
   submitOnShortcut(event, form.value, props.busy)
 }
@@ -55,10 +72,11 @@ function keydown(event: KeyboardEvent): void {
     :aria-labelledby="titleId"
     :busy="busy"
     :once="once"
+    :return-focus="returnFocus"
     @close="emit('close')"
     @keydown="keydown"
   >
-    <form ref="form" :aria-busy="busy || undefined" @submit.prevent="submit(answer)">
+    <form ref="form" :aria-busy="busy || undefined" @submit.prevent="submit(answer)" @mousedown="pressed">
       <header class="dialog-heading">
         <h1 :id="titleId">{{ title }}</h1>
         <button

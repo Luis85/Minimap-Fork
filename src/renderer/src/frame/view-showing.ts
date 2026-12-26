@@ -1,0 +1,139 @@
+/**
+ * Was zum Zeigen einer Ansicht gerechnet wird (oberflaechen-architektur/22): ihre geprüften Angaben, ihr Titel und der
+ * Schritt, der ein Ziel zeigt. Rein und ohne Ausnahme: Wirft Code der Erweiterung (`params`, `takes`, `describe`), fällt
+ * nur diese Ansicht aus, nicht die Region.
+ */
+import * as v from 'valibot'
+import type { Messages } from '../../../shared/i18n'
+import type { NavigationStep } from './main-view'
+import { isSimplePage } from './pages'
+import type { ViewTarget } from './view-contract'
+import type { RegisteredView, ViewRegister } from './view-register'
+
+/** Niemand kennt die Ansicht, oder sie nimmt die Angaben nicht; `error`, wenn dabei ihr Code warf. */
+interface NotShown {
+  readonly reason: 'unknown-type' | 'invalid-params'
+  readonly error?: unknown
+}
+
+/** Eine Ansicht mit dem, was ihr Schema aus den Angaben macht; `key` ist gleich, solange Typ und Angaben es sind. */
+interface ReadView {
+  readonly view: RegisteredView
+  readonly params: unknown
+  readonly key: string
+}
+
+/** Keine Funktion, kein Symbol und keine eigene Klasse: Davon schriebe JSON still nur einen Teil oder nichts. */
+function isData(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return typeof value !== 'function' && typeof value !== 'symbol'
+  const proto: unknown = Object.getPrototypeOf(value)
+  return Array.isArray(value) || !proto || Object.getPrototypeOf(proto) === null
+}
+
+/**
+ * Schreibt für den Schlüssel auch, was JSON still wegließe oder gleich schriebe: `Set` und `Map` mit ihrem Inhalt und
+ * Zahlen wie `Infinity`. Wirft bei allem, was keine Daten sind (Funktionen, Klassen ohne `toJSON`).
+ */
+function written(_key: string, value: unknown): unknown {
+  if (value instanceof Set) return { set: [...value] }
+  if (value instanceof Map) return { map: [...value] }
+  if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
+  if (!isData(value)) throw new TypeError('view-params-not-data')
+  return value
+}
+const keyOf = (type: string, params: unknown): string => JSON.stringify([type, params], written)
+
+/**
+ * Die Ansicht zu Typ-ID und Angaben. Angaben sind Daten, auch als `Set` oder `Map`: Was sich nicht schreiben lässt
+ * (`written`), gilt als ungültig, sonst erreichten neue Angaben die Ansicht nicht.
+ */
+export function readView(register: ViewRegister, type: string, params: unknown = {}): ReadView | NotShown {
+  const view = register.get(type)
+  if (!view) return { reason: 'unknown-type' }
+  try {
+    const read = v.safeParse(view.spec.params ?? v.object({}), params)
+    if (!read.success) return { reason: 'invalid-params' }
+    return { view, params: read.output, key: keyOf(type, read.output) }
+  } catch (error) {
+    return { reason: 'invalid-params', error }
+  }
+}
+
+/**
+ * Der bisherige Stand, wenn der neue dieselbe Ansicht mit denselben Angaben ist: So bleibt auch das Objekt der Angaben
+ * dasselbe, und die Ansicht zeichnet nicht neu, nur weil die Region es neu gebaut hat.
+ */
+export const sameRead = (before: ReadView | NotShown | undefined, now: ReadView | NotShown): ReadView | NotShown =>
+  before && 'view' in before && 'view' in now && before.view === now.view && before.key === now.key ? before : now
+
+/** Wie `written`, nur mit einem Platzhalter für alles, was keine Daten sind. */
+function writtenLoosely(key: string, value: unknown): unknown {
+  try {
+    return written(key, value)
+  } catch {
+    return { noData: typeof value }
+  }
+}
+
+/**
+ * Woran ein Platz erkennt, dass ein anderer Inhalt ausfällt, auch wenn darin eine Funktion oder Klasse steht. Nur
+ * Angaben, die sich gar nicht schreiben lassen (`BigInt`, ein Kreis, eine werfende Angabe), unterscheidet er nicht.
+ */
+export function failureKey(type: string, params: unknown): string {
+  try {
+    return JSON.stringify([type, params], writtenLoosely)
+  } catch {
+    return type
+  }
+}
+
+/**
+ * Der Typ zu gemerktem Namen und Angaben, für die Regionen: wie `typeOf` des Registers, nur wird ein werfendes `takes`
+ * zu `invalid-params` mit dem Fehler.
+ */
+export function typeOfNamed(
+  register: ViewRegister,
+  name: string,
+  params: unknown
+): { readonly type: string } | NotShown {
+  try {
+    return register.typeOf(name, params)
+  } catch (error) {
+    return { reason: 'invalid-params', error }
+  }
+}
+
+/** Der Titel eines Inhalts: was `describe` sagt, sonst der Name der Art. */
+export function titleOfView(view: RegisteredView, params: unknown, m: Messages): string {
+  try {
+    const title = view.describe?.(params).title
+    if (title) return title
+  } catch {
+    // Ein Titel ist kein Ausfall: Es bleibt beim Namen der Art.
+  }
+  return view.spec.title(m)
+}
+
+/** Der Titel einer Seite, die das Register unter diesem gemerkten Namen kennt; sonst `undefined`. */
+export function titleOfNamed(register: ViewRegister, name: string, m: Messages): string | undefined {
+  const named = typeOfNamed(register, name, {})
+  const view = 'type' in named ? register.get(named.type) : undefined
+  if (!view) return undefined
+  const read = readView(register, view.type)
+  return 'view' in read ? titleOfView(view, read.params, m) : view.spec.title(m)
+}
+
+/**
+ * Der Schritt, der das Ziel zeigt, unter dem gemerkten Namen der Ansicht (Entscheidung 51). `undefined`: Es gibt keinen
+ * Weg dorthin. Bisher nur Seiten ohne Angaben; Angaben fielen sonst still weg. Zeigt der Name eine andere Ansicht, weil
+ * zwei ihn sich teilen, gibt es auch keinen.
+ */
+export function stepOf(register: ViewRegister, target: ViewTarget): NavigationStep | undefined {
+  const read = readView(register, target.view, target.params)
+  if (!('view' in read) || !read.view.spec.regions.includes('main') || Object.keys(target.params ?? {}).length > 0)
+    return undefined
+  const kind = read.view.spec.name ?? read.view.type
+  const named = typeOfNamed(register, kind, {})
+  if (!('type' in named) || named.type !== read.view.type) return undefined
+  return isSimplePage(kind) ? { type: 'page', kind } : undefined
+}

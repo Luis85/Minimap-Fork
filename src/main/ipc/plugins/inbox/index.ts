@@ -21,6 +21,7 @@ import {
   type InboxTraySlot
 } from '../../../agent-inbox'
 import { createAppInbox } from './parts'
+import { inboxAgentChats } from './agent-chats'
 import { inboxHandover } from './handover'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
@@ -36,6 +37,7 @@ import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
+import type { SessionServerFiles } from '../../../ports/session-server-files'
 import type { Git } from '../../../ports/git'
 import type { GitFiles } from '../../../ports/git-files'
 import type { HostPlatform } from '../../../ports/host-platform'
@@ -106,7 +108,9 @@ interface InboxCore {
   /** Die Prompttexte in der Sprache der App für die Turns der Inbox (cli-aufrufe/18). */
   prompts: Pick<Prompts, 'filled'>
   /** Die Entscheidungen der Interaktionsseiten (`workflowDecisions`), bei jedem Takt neu: abgeschaltet keine. */
-  contributions?: Pick<PluginContributions, 'workflowDecisions' | 'interactionSessions'> | undefined
+  contributions?: Pick<PluginContributions, 'workflowDecisions'> | undefined
+  /** Der Server `minimap` einer Session aus `claude --bg` (agenten-zugriff/27). */
+  sessionServerFiles?: Pick<SessionServerFiles, 'wake'> | undefined
   /** Die Läufe des Autopiloten je Umgebung: Wessen Session wartet auf eine Entscheidung (Q94)? */
   autopilot?: Pick<Autopilot, 'stateOf'> | undefined
   /** Die Entscheidungsläufe des Autopiloten im Profil (agent-driven-interactions/22). */
@@ -192,10 +196,10 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
       ...core,
       data: core.inboxProfile,
       platform: core.platform.id,
-      // Neue Tokens vor dem Wecken: Werkzeugsätze und `minimap-interactions` (Q96), sonst ruft die Session ins Leere.
+      // Neue Tokens vor dem Wecken: Werkzeugsätze und der Server `minimap`, sonst ruft die Session ins Leere.
       wake: async (id) => {
         await wakeSessionTools(core.sessionTools, id)
-        await core.contributions?.interactionSessions.wake(id)
+        await core.sessionServerFiles?.wake(id)
       },
       decisions: () => core.contributions?.workflowDecisions(),
       ended: endedRun((root) => core.autopilot?.stateOf(root).runs ?? []),
@@ -237,13 +241,16 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     )
     // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
     const decisions = services.autopilotDecisions?.follow(root)
-    if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
+    const background =
+      inboxCoordinator &&
+      inboxDelivery.follow(inboxCoordinator, root, (found) => inboxBackground.opened(found, () => active))
     return {
       dispose() {
         active = false
         activity?.dispose()
         attention.dispose()
         decisions?.dispose()
+        background?.dispose()
       }
     }
   }
@@ -261,6 +268,10 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
       deliveries: (root) => inboxDelivery.read(root),
       ...(inboxCoordinator && { writable: (context: AbsolutePath) => inboxCoordinator.writable(context) }),
       writer: services.inboxWriter
+    }),
+    // Der mitgelieferte Agent antwortet in den Chats der Inbox (agents-actors-and-personas/71).
+    ...(inboxCoordinator && {
+      agentChats: inboxAgentChats({ coordinator: inboxCoordinator, files: core.files, delivery: inboxDelivery })
     }),
     // Die blockierende Frage eines Autopilot-Laufs meldet den Lauf an (agent-driven-interactions/22, Q94).
     ...(services.autopilotDecisions && {
@@ -316,7 +327,8 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     tray: { available: true, refresh: true },
     mcpEndpoint: { mount: true },
     settings: { get: true, onSet: true },
-    contributions: { workflowDecisions: true, interactionSessions: true },
+    contributions: { workflowDecisions: true },
+    sessionServerFiles: { wake: true },
     autopilot: { stateOf: true },
     autopilotDecisions: true,
     autopilotQuestions: true,
@@ -359,6 +371,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     tray: ({ provided }) => provided.contributions.tray(),
     trayArrived: ({ provided }) => provided.contributions.trayArrived(),
     handoverInbox: ({ provided }) => provided.contributions.handoverInbox,
+    agentChats: ({ provided }) => provided.contributions.agentChats,
     decisionWaits: ({ provided }, wait) => provided.contributions.decisionWaits?.(wait),
     askAutopilotQuestion: async ({ provided }, root, ask) =>
       (await provided.contributions.askAutopilotQuestion?.(root, ask)) ?? 'unavailable'

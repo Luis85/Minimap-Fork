@@ -14,8 +14,10 @@ import type { RunQuestion } from '../../../../shared/autopilot/run-waits'
 import type { Session } from '../../../../shared/session'
 import type { WorkingRow } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
+import { useLaneUntil } from '../../composables/use-lane-until'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { statusClass } from '../../sessions/status'
+import { texts } from '../../workflows/autopilots/texts'
 import AppIcon from '../ui/AppIcon.vue'
 import AutopilotTicketRow from './AutopilotTicketRow.vue'
 
@@ -24,12 +26,14 @@ const emit = defineEmits<{ open: [session: Session]; question: [question: RunQue
 
 const slots = usePluginSlotsStore()
 const t = useMessages()
+const until = useLaneUntil()
 /** Die Frage hinter „Zur Frage“; ohne die Inbox führt nichts dorthin. */
 const question = computed(() => (slots.openQuestion ? props.row.question : undefined))
 
 const status = computed(() => {
   const { status: now } = props.row
   if (now === 'unknown') return { tone: statusClass(undefined), word: t.value.autopilot.tickets.refused.unknown }
+  if (now === 'halted') return { tone: statusClass(undefined), word: texts().states.halted }
   // Wartet auf die Entscheidung des Nutzers (Q94): im Ton von *braucht dich*, mit eigenem Wort.
   if (now === 'deciding') return { tone: statusClass('needs-you'), word: t.value.status.autopilotRun.deciding }
   return now === 'starting'
@@ -47,6 +51,7 @@ const status = computed(() => {
     <span v-if="row.stopFailed" class="stop-failed status-failed"
       ><span class="status-word">{{ row.stopFailed }}</span></span
     >
+    <span v-if="row.status === 'halted' && until">{{ until }}</span>
     <span v-if="row.cause" class="cause">{{ row.cause }}</span>
     <span v-if="row.fresh" class="fresh">{{ t.autopilot.tickets.fresh }}</span>
     <span v-if="row.worktree" class="worktree"

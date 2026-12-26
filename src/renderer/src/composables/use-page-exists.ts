@@ -1,10 +1,11 @@
 /**
- * Ob es eine Seite des Hauptbereichs heute noch gibt: ihr Feature, Epic, Ticket, Worktree oder Arbeitsstand. Das fragen
+ * Ob es eine Seite des Hauptbereichs heute noch gibt: ihr Feature, Epic, Ticket, Release, Worktree oder Arbeitsstand. Das fragen
  * Zurück und Vor (`use-view-history.ts`) und ein gespeichertes Whiteboard (`use-whiteboard-page.ts`).
  */
 import { pageResolves, type PageFacts } from '../frame/pages'
 import type { View } from '../frame/view-history'
 import { useCostsStore } from '../stores/costs'
+import { useViewStore } from '../stores/view'
 import { useWorkContextsStore } from '../stores/work-contexts'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -14,6 +15,7 @@ export function usePageExists() {
   const worktrees = useWorktreesStore()
   const workContexts = useWorkContextsStore()
   const costs = useCostsStore()
+  const mainView = useViewStore()
 
   const featureExists = (id: string): boolean => board.features.some((one) => one.id === id)
 
@@ -38,6 +40,7 @@ export function usePageExists() {
     epicExists,
     ticketExists,
     sessionExists,
+    releaseExists: mainView.releaseExists,
     workContextExists: (id) => workContexts.exists(id)
   }
 

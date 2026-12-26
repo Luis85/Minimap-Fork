@@ -1,13 +1,14 @@
 import { workflowCall } from '../../shared/workflows/service'
-import { workflowPreview } from '../../shared/workflows/preview'
+import { archived, frozenName, publicationFile, readWorkflowFile, workflowSummary } from '../../shared/workflows/file'
 import type { AbsolutePath } from '../../shared/brands'
 import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../shared/contract/workflows'
-import { readBpmn, writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
+import { writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
 import type { WorkflowDefinition } from '../../shared/workflows/model'
+import { triggerOf } from '../../shared/workflows/triggers'
 import { validateWorkflow } from '../../shared/workflows/validation'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createWorkflowFiles } from './files'
-import { archived, boundDefinition, frozenName, publicationFile, uniqueVersion } from './publications'
+import { boundDefinition, uniqueVersion } from './publications'
 
 type Base = Pick<WorkflowDocument, 'file' | 'revision'>
 type Copy = Base & { next: string; id: string }
@@ -19,9 +20,10 @@ interface Library {
 const folder = '.minimap/workflows'
 const failed = (entry: string, reason: LibraryProblem['reason']): LibraryProblem => ({ entry, reason })
 
-function summary({ file, revision, definition }: WorkflowDocument) {
-  const { id, name, version } = definition
-  return { file, revision, id, name, version, archived: archived(definition), preview: workflowPreview(definition) }
+/** Die Zeile der Bibliothek: dazu der Auslöser. Er steht nicht in `workflowSummary`, sonst trüge das Projekt-Kit den Ereigniskatalog. */
+function summary(document: WorkflowDocument) {
+  const trigger = triggerOf(document.definition)
+  return { ...workflowSummary(document), ...(trigger && { trigger }) }
 }
 
 /** Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. */
@@ -32,20 +34,17 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   async function read(file: string): Promise<DocumentRead> {
     const item = await entries.read(file)
     if ('reason' in item) return failed(file, item.reason)
-    if (frozenName(file) && file !== snapshotName(item.text)) return failed(file, 'integrity')
-    const doc = readBpmn(item.text)
-    if ('reason' in doc)
-      return failed(file, doc.reason === 'xml' || doc.reason === 'unsupported' ? doc.reason : 'invalid')
-    if (frozenName(file) !== (doc.definition.version !== undefined)) return failed(file, 'integrity')
-    return { file, revision: item.version, ...doc }
+    const doc = readWorkflowFile(file, item.text, files.hash.sha256OfText)
+    if ('reason' in doc) return failed(file, doc.reason)
+    return { ...doc, revision: item.version }
   }
 
   async function scan(): Promise<Library | LibraryProblem> {
     const names = await entries.list()
     if (!Array.isArray(names)) return failed(folder, names.reason)
     const result: Library = { documents: [], problems: [] }
-    for (const file of names) {
-      const item = await read(file)
+    // Gleichzeitig: Nacheinander stünde jede Datei einzeln hinter dem Lesen der Tickets an, das Einschalten Minuten.
+    for (const item of await Promise.all(names.map(read))) {
       if ('reason' in item) result.problems.push(item)
       else result.documents.push(item)
     }
@@ -109,7 +108,8 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   ): Promise<DocumentRead> {
     const all = await scan()
     if ('reason' in all) return all
-    if (all.documents.some((d) => d.definition.id === definition.id)) return failed(file, 'exists')
+    // Ein zweiter Entwurf wäre mehrdeutig; zu veröffentlichten Fassungen ohne Entwurf darf wieder einer entstehen (workflows/76).
+    if (all.documents.some(({ definition: d }) => d.id === definition.id && !d.version)) return failed(file, 'exists')
     return write(file, definition, metadata)
   }
 
@@ -195,6 +195,8 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   }
 
   return {
+    /** Alle lesbaren Dokumente mit ihren Definitionen in einem Durchgang, ungeprüft. */
+    documents: scan,
     list,
     open,
     version,
