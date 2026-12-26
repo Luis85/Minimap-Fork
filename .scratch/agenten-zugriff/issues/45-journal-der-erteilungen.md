@@ -12,7 +12,7 @@ stage: build
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84, 303, 304, 305
 
 **Anforderungen:** A11, A23, A28
 
@@ -22,8 +22,12 @@ Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84
 
 - [ ] Jeder Weg schreibt einen Eintrag mit Zeit, Halter, Ordner, Stufe und Weg: die Karte im Fenster, die Einstellungen (`agentApiAccess`), `minimap token create --level see` und die Rückfrage am Terminal.
   - Prüfung: critical · Test je Weg · manual
-- [ ] Beim Start gleicht der Kern `agentApiAccess` mit dem Journal ab: Eine Erteilung in der Datei ohne Zeile im Journal wird als „außerhalb von Minimap geändert“ eingetragen und im Fenster als Wort gezeigt. Der Abgleich liest auch die gedrehten Dateien des Journals; sonst gälte eine ehrliche Erteilung nach dem Drehen als fremd.
-  - Prüfung: review · Test mit einer von Hand geänderten Datei · manual
+- [ ] Beim Start gleicht der Kern `agentApiAccess` mit dem Journal ab: Eine Erteilung in der Datei ohne Zeile im Journal wird als „außerhalb von Minimap geändert“ eingetragen und im Fenster als Wort gezeigt. Der Abgleich liest auch die gedrehten Dateien des Journals; sonst gälte eine ehrliche Erteilung nach dem Drehen als fremd. Ausnahme: Beim allerersten Start mit dem Journal trägt Minimap vorhandene Freigaben einmalig als „vor dem Journal erteilt“ ein (E304).
+  - Prüfung: review · Test mit einer von Hand geänderten Datei; Test des ersten und des zweiten Starts mit vorhandenen Freigaben · manual
+- [ ] Das Fenster zeigt das Journal unter Einstellungen, MCP-Server, unter den Client-Tokens als Liste „Journal“, nur für diesen Ordner. Je Eintrag steht dort zum Beispiel „Codex: „Sehen“ erteilt“, darunter Zeit, Weg und Dauer; „Außerhalb von Minimap geändert“ steht fett (E303).
+  - Prüfung: standard · Komponententest der Liste; Sichtprüfung in der laufenden App · manual
+- [ ] Lässt sich das Journal nicht schreiben, lehnt Minimap eine neue Freigabe ab; Beenden und Zurücknehmen gehen trotzdem (E305).
+  - Prüfung: critical · Test je Weg mit einem Journal, das sich nicht schreiben lässt · manual
 - [ ] Das Journal wird nur angehängt, hat eine Grenze für seine Größe und wandert nur vorwärts (A28).
   - Prüfung: standard · Test: Drehen der Datei bei der Grenze, alte Datei bleibt · manual
 - [ ] Das Lesen des Journals ist eine Operation mit dem Merkmal „nur der Mensch“.
@@ -80,3 +84,7 @@ Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84
   - **Grenze (2) von oben ist weg:** „Vorab erteilt“ nach einem „Beenden“ braucht immer seine eigene Zeile, auch wenn `settings.set` inzwischen dieselbe oder eine höhere Stufe gesetzt hat. Grenze (1) bleibt.
   - **Das Ende durch die Frist steht einmal da:** Erteilt der Nutzer auf der Karte neu, nachdem die Frist um ist und bevor der Zeitgeber feuerte, endet die alte Stufe zuerst ganz, auch wenn die neue keine Zeile bekommt. **Folge:** Der Strom der Ereignisse meldet dann `access.ended` vor `access.granted`, wie schon bei `minimap token grant`.
   - **Belege:** `tests/unit/main/agent-api/grant-journal.waiting.test.ts` (neu), `tests/unit/main/agent-api/access-register.journal.test.ts` (27 Paare aus vorab erteilter und laufender Stufe gegen alle neun neuen) und `tests/unit/main/app/grant-journal.test.ts`; jeder neue Fall war vor seiner Behebung rot. Kein E2E, kein CI-Lauf.
+- 2026-12-26 (Entscheidungen des Nutzers): Die Anzeige ist abgenommen (E303, `journal-anzeige`); „Offen: Für den Abschnitt gibt es keinen Entwurf“ in den Einträgen darüber ist damit beantwortet. Dazu E304 (`journal-bestand`) und E305 (`journal-schreibfehler`). Kriterium 2 nennt jetzt die Ausnahme beim ersten Start, zwei Kriterien sind neu.
+  - **Folgerung, nicht eigens gefragt:** Der gebaute Leitsatz passt zu E305; dass auch eine Verlängerung ohne Zeile nicht gilt, geht auf ihn zurück.
+  - **Am Code gelesen, noch zu tun oder zu klären:** Das Fenster schreibt „galt schon vor dem Journal“ (`before-journal` in `src/shared/i18n/de/agent-access.ts`), E304 sagt „vor dem Journal erteilt“. Fett steht auch „vorgefunden, eine neuere Fassung schrieb das Journal“ (`after-newer`), was E303 nicht nennt.
+  - **Grenze:** Fehlt das Journal ganz, etwa weil jemand es gelöscht hat, gilt der nächste Start wieder als erster. E304 sagt dazu nichts.
