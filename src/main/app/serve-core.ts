@@ -152,18 +152,22 @@ export function serveCore(
     if (running) void leaveWhenFree(running)
   }
 
+  /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
+  function opened({ serverOn, requests }: RunningCore): void {
+    say({ event: 'ready', server: serverOn ? 'on' : 'off' })
+    requests.watch({
+      asked: (asked) => say({ event: 'access-asked', ...asked }),
+      closed: (request) => say({ event: 'access-closed', request })
+    })
+  }
+
   /** Der Start ist durch, und die Tür ist offen oder bleibt zu: Das hört die CLI einmal; dann gilt, was vorher kam. */
   function settle(): void {
     const running = started()
     if (!running || announced) return
     announced = true
     if (door.state === 'closed') say({ event: 'closed', reason: door.reason })
-    else say({ event: 'ready', server: running.serverOn ? 'on' : 'off' })
-    if (door.state === 'open')
-      running.requests.watch({
-        asked: (asked) => say({ event: 'access-asked', ...asked }),
-        closed: (request) => say({ event: 'access-closed', request })
-      })
+    else opened(running)
     if (early === 'forced') return end(running)
     if (early) void ask()
     if (door.state === 'closed') leaving = true
