@@ -1,9 +1,18 @@
 import type { PaneId } from '../../../shared/pane'
 import type { Layout } from './layout'
-import { leavingOf } from './content-queries'
-import { advance, heldLayoutsOf, viewOf, workspaceFrame, type Frame, type NavigationStep, type Step } from './main-view'
-import { leave, type ViewLeaving } from './leaving'
-import type { LeaveDecision } from './view-contract'
+import {
+  leaveWithViews,
+  leavingPlan,
+  pageAnswered,
+  pageStands,
+  sameFrame,
+  type NavigationGuards,
+  type PageAnswer,
+  type Plan
+} from './leaving-plan'
+import { advance, viewOf, workspaceFrame, type Frame, type NavigationStep, type Step } from './main-view'
+import { frontTab } from './tabs'
+import { unsavedSince } from './unsaved-since'
 import type { View } from './view-history'
 
 interface NavigationHost {
@@ -12,18 +21,7 @@ interface NavigationHost {
   commit(after: Frame, workspace?: boolean, edited?: boolean): void
   restored(): void
   moved(): void
-  guards: {
-    confirmPage?(next: View): Promise<boolean> | undefined
-    /** Könnte eine Seite beim Verlassen fragen oder sichern? */
-    pageGuarded?(): boolean
-    hasUnsaved(panes: readonly PaneId[]): boolean
-    confirm(panes: readonly PaneId[]): Promise<boolean>
-    prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined>
-    /** Wie `confirm`, nur wirken die Antworten zu Dateien noch nicht. */
-    decide?(panes: readonly PaneId[]): Promise<LeaveDecision[] | undefined>
-    /** Die Rückfragen der Ansichten aus dem Register (oberflaechen-architektur/23). */
-    views?: ViewLeaving
-  }
+  guards: NavigationGuards
 }
 
 /**
@@ -51,17 +49,6 @@ function exactRestore(step: Step): boolean {
   return step.type === 'restore' && step.view.kind === 'open' && !!step.view.restoreShares
 }
 
-/** Ein Wechsel, der sich auf jedem Stand neu rechnen lässt, für die Rückfragen der Ansichten. */
-interface Plan {
-  from(now: Frame): Frame
-  /** Ein Workspace kommt in den Tab. */
-  workspace: boolean
-  /** Die alten Seitenwächter haben schon geantwortet. */
-  pageChecked?: boolean
-  valid?: (() => boolean) | undefined
-  accept(before: Frame, planned: Frame): void
-}
-
 interface WorkspaceSwitch {
   /** Der Entwurf, zu dem der Workspace-Tab danach gehört (app-rahmen/93). */
   workspaceId?: string
@@ -70,84 +57,25 @@ interface WorkspaceSwitch {
 }
 
 /**
- * Die Felder, die ein Plan verlassen: deren Inhalt danach in keinem Tab des Fensters mehr steht, montiert oder nicht,
- * etwa beim Schließen eines Tabs (app-rahmen/93). Ein Wechsel des Tabs verlässt nichts und fragt nie (Entscheidung 21):
- * Ein Feld, das dabei abgehängt wird, behält seinen Entwurf (`editing.park`).
- */
-function leavingPlan(before: Frame, planned: Frame): PaneId[] {
-  return leavingOf(heldLayoutsOf(before), heldLayoutsOf(planned))
-}
-
-function sameFrame(a: Frame, b: Frame): boolean {
-  return a.tabs === b.tabs && a.maximized === b.maximized && a.paneCount === b.paneCount
-}
-
-/**
  * Fragt für Felder, die gehen, wie beim Schließen einer geänderten Datei (Speichern, Verwerfen, Abbrechen) und führt
- * die Antworten aus, sobald alle feststehen; `false`: abgebrochen, ein Speichern scheiterte oder `current` gilt nicht
- * mehr.
+ * die Antworten aus, sobald alle feststehen; `false`: abgebrochen, ein Speichern scheiterte, `current` gilt nicht mehr
+ * oder der Nutzer arbeitete nach seiner Antwort weiter.
  */
 async function finishPanes(
-  guards: Pick<NavigationHost['guards'], 'prepare'>,
+  guards: Pick<NavigationGuards, 'prepare' | 'unsaved'>,
   leaving: readonly PaneId[],
   current: () => boolean
 ): Promise<boolean> {
+  const marks = unsavedSince(() => guards.unsaved(leaving))
   const decisions = await guards.prepare(leaving, current)
   if (!decisions) return false
+  marks.answered()
   for (const decision of decisions) {
     if (!current() || (decision.save && !(await decision.save()))) return false
   }
-  if (!current()) return false
+  if (!current() || !marks.holds() || decisions.some(({ holds }) => holds?.() === false)) return false
   for (const decision of decisions) decision.finish?.()
   return true
-}
-
-/**
- * Der Weg, auf dem mindestens eine Ansicht aus dem Register gefragt wird (oberflaechen-architektur/23): erst sie, dann
- * die alten Wächter, dann wirkt alles zusammen. Ändert sich der Hauptbereich inzwischen, gilt der Plan auf dem neuen
- * Stand, solange er nichts Ungefragtes verlässt; für einen Workspace und nach einem Seitenwächter nur auf demselben.
- * `undefined`: Es gibt nichts mehr zu fragen, etwa weil ein Ablauf davor gesichert hat; dann gilt der gewöhnliche Weg.
- */
-async function leaveWithViews(
-  { frameNow, guards }: Pick<NavigationHost, 'frameNow' | 'guards'>,
-  views: ViewLeaving,
-  plan: Plan
-): Promise<boolean | undefined> {
-  if (plan.valid?.() === false) return false
-  let before = frameNow()
-  const questions = () => views.moving(frameNow(), plan.from(frameNow()), plan.workspace)
-  if (!questions().length) return undefined
-  let exact = plan.workspace
-  let revoked = false
-  /** Die Felder, nach denen die alten Wächter gefragt haben. */
-  let asked: ReadonlySet<PaneId> | undefined
-  const leavingNow = (): PaneId[] => leavingPlan(frameNow(), plan.from(frameNow()))
-  const current = (): boolean => {
-    if (revoked || plan.valid?.() === false || (exact && !sameFrame(before, frameNow()))) return false
-    return !asked || !leavingNow().some((pane) => !asked?.has(pane) && guards.hasUnsaved([pane]))
-  }
-  async function older(): Promise<readonly LeaveDecision[] | undefined> {
-    const page = plan.pageChecked ? undefined : guards.confirmPage?.(viewOf(plan.from(frameNow())))
-    if (page) {
-      // Wie sonst gilt die Antwort des Wächters nur auf dem Stand, auf dem er gefragt wurde.
-      before = plan.workspace ? before : frameNow()
-      exact = true
-      if (!(await page)) return undefined
-    }
-    if (!current()) return undefined
-    const leaving = leavingNow()
-    asked = new Set(leaving.filter((pane) => guards.hasUnsaved([pane])))
-    if (!asked.size) return []
-    return plan.workspace || !guards.decide ? guards.prepare(leaving, current) : guards.decide(leaving)
-  }
-  return leave({
-    questions,
-    hold: { asking: () => undefined, revoke: () => void (revoked = true) },
-    older,
-    current,
-    act: () => plan.accept(frameNow(), plan.from(frameNow())),
-    fail: views.fail
-  })
 }
 
 /** Plant zusammengehörige Schritte und bestätigt Abgänge, bevor der Store den neuen Stand übernimmt. */
@@ -173,8 +101,19 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
   /** Fragt die Ansichten und wechselt; gibt es dann nichts mehr zu fragen, geht `plain` weiter. */
   async function askingViews(plan: Plan, plain: () => Promise<boolean>): Promise<boolean> {
     const { views } = guards
-    const done = await views?.queued(() => leaveWithViews({ frameNow, guards }, views, plan))
+    const done = await views?.queued((asking) => leaveWithViews({ frameNow, guards }, views, plan, { asking }))
     return done ?? plain()
+  }
+
+  /**
+   * Nur alte Wächter haben Ungespeichertes, aber eine Ansicht könnte während ihrer Fragen welches bekommen: derselbe Weg
+   * wie mit einer Frage an sie, nur ohne auf einen anderen Ablauf zu warten. `undefined`: Keine Ansicht kann das.
+   */
+  function besideViews(plan: Plan): Promise<boolean> | undefined {
+    const { views } = guards
+    if (!views?.asking()) return undefined
+    const how = { asking: () => undefined, always: true }
+    return leaveWithViews({ frameNow, guards }, views, plan, how).then((done) => done === true)
   }
 
   /** Ginge der Plan ohne Rückfrage und ohne Sichern? Die Wächter selbst laufen dabei nicht. */
@@ -195,7 +134,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     steps: NavigationStep | readonly NavigationStep[],
     how: TransitionHow,
     edited: boolean,
-    pageChecked = false
+    pageAnswer?: PageAnswer
   ): Promise<boolean> {
     if (how.valid?.() === false) return Promise.resolve(false)
     const list: readonly Step[] = Array.isArray(steps) ? steps : [steps as NavigationStep]
@@ -209,83 +148,85 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
       take(list, before, planned, edited, how)
       return Promise.resolve(true)
     }
-    const workspace = list.some(exactRestore)
-    if (how.ask !== false && asksViews(before, planned, workspace)) {
-      const plan: Plan = {
-        from: (now) => list.reduce(advance, now),
-        workspace,
-        pageChecked,
-        valid: how.valid,
-        accept: (now, next) => take(list, now, next, edited, how)
-      }
-      return askingViews(plan, () => navigateWithIntent(steps, how, edited, pageChecked))
-    }
-    if (how.ask !== false && workspace) {
-      return confirmWorkspace(
-        before,
-        planned,
-        () => {
-          commit(planned, false, edited)
-          restored()
-          how.onCommit?.()
-        },
-        how.valid
-      )
-    }
-    if (!pageChecked && how.ask !== false) {
-      const answer = guards.confirmPage?.(viewOf(planned))
-      if (answer)
-        return answer.then((ok) =>
-          ok && sameFrame(before, frameNow()) ? navigateWithIntent(steps, how, edited, true) : false
-        )
-    }
-    const leaving = leavingPlan(before, planned)
-    if (how.ask === false || !guards.hasUnsaved(leaving)) {
+    if (how.ask === false) {
       take(list, before, planned, edited, how)
       return Promise.resolve(true)
     }
-    return guards.confirm(leaving).then((allowed) => {
-      if (allowed) return navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
-      return false
-    })
+    const workspace = list.some(exactRestore)
+    const page = pageAnswer && pageStands(pageAnswer, before, guards) ? pageAnswer : undefined
+    const plan: Plan = {
+      from: (now) => list.reduce(advance, now),
+      workspace,
+      tab: list.some(({ type }) => type === 'restore') ? frontTab(before.tabs)?.id : undefined,
+      page,
+      valid: how.valid,
+      accept: (now, next) => take(list, now, next, edited, how)
+    }
+    if (asksViews(before, planned, workspace))
+      return askingViews(plan, () => navigateWithIntent(steps, how, edited, page))
+    if (workspace) return confirmWorkspace(plan)
+    const answer = page ? undefined : guards.confirmPage?.(viewOf(planned))
+    if (answer)
+      return answer.then((ok) =>
+        ok && sameFrame(before, frameNow())
+          ? navigateWithIntent(steps, how, edited, pageAnswered(guards, before))
+          : false
+      )
+    const leaving = leavingPlan(before, planned)
+    if (!guards.hasUnsaved(leaving)) {
+      take(list, before, planned, edited, how)
+      return Promise.resolve(true)
+    }
+    return (
+      besideViews({ ...plan, page: page ?? pageAnswered(guards) }) ??
+      guards.confirm(leaving).then((allowed) => allowed && navigateWithIntent(steps, { ...how, ask: false }, edited))
+    )
   }
 
   /** Wechselt den Workspace erst, wenn derselbe Plan noch gilt und alle Abgänge bestätigt sind. */
   async function switchWorkspace(target: Layout | undefined, options: WorkspaceSwitch = {}): Promise<boolean> {
-    const before = frameNow()
-    const shown = viewOf(before)
-    if (shown.kind === 'starting') return false
-    const after = workspaceFrame(before, target, options.workspaceId)
-    const accept = (planned: Frame): void => {
-      options.onCommit?.()
-      commit(planned, true, false)
-      restored()
-    }
-    if (asksViews(before, after, true)) {
-      const plan: Plan = {
-        from: (now) => workspaceFrame(now, target, options.workspaceId),
-        workspace: true,
-        valid: options.valid,
-        accept: (_now, planned) => accept(planned)
+    const starting = (): boolean => viewOf(frameNow()).kind === 'starting'
+    if (starting()) return false
+    return confirmWorkspace({
+      from: (now) => workspaceFrame(now, target, options.workspaceId),
+      workspace: true,
+      valid: () => !starting() && (options.valid?.() ?? true),
+      accept(_now, planned) {
+        options.onCommit?.()
+        commit(planned, true, false)
+        restored()
       }
-      return askingViews(plan, () => switchWorkspace(target, options))
-    }
-    return confirmWorkspace(before, after, () => accept(after), options.valid)
+    })
   }
 
-  async function confirmWorkspace(
-    before: Frame,
-    after: Frame,
-    accept: () => void,
-    valid?: () => boolean
-  ): Promise<boolean> {
-    const current = (): boolean => sameFrame(before, frameNow()) && (valid?.() ?? true)
-    const leaving = leavingPlan(before, after)
+  /** Fragt der Reihe nach Ansichten, Seite und Felder; `plan.accept` läuft nur auf dem Stand, zu dem gefragt wurde. */
+  async function confirmWorkspace(plan: Plan): Promise<boolean> {
+    const before = frameNow()
+    const after = plan.from(before)
+    if (asksViews(before, after, true)) return askingViews(plan, () => confirmWorkspace(plan))
+    const current = (): boolean => sameFrame(before, frameNow()) && plan.valid?.() !== false
     if (!current()) return false
-    const answer = guards.confirmPage?.(viewOf(after))
-    if (answer && (!(await answer) || !current())) return false
-    if (guards.hasUnsaved(leaving) && !(await finishPanes(guards, leaving, current))) return false
-    accept()
+    const known = plan.page && pageStands(plan.page, before, guards) ? plan.page : undefined
+    const answer = known ? undefined : guards.confirmPage?.(viewOf(after))
+    if (!answer) return leaveWorkspace({ ...plan, page: known ?? pageAnswered(guards) }, current)
+    if (!(await answer) || !current()) return false
+    const next = { ...plan, page: pageAnswered(guards, before) }
+    // Während der Frage zur Seite kann eine Ansicht Ungespeichertes bekommen haben.
+    if (asksViews(before, after, true)) return askingViews(next, () => confirmWorkspace(next))
+    return leaveWorkspace(next, current)
+  }
+
+  /** Die Ansichten und die Seite sind gefragt: Jetzt die Felder, dann der Wechsel. */
+  async function leaveWorkspace(plan: Plan, current: () => boolean): Promise<boolean> {
+    const before = frameNow()
+    const after = plan.from(before)
+    const leaving = leavingPlan(before, after)
+    if (guards.hasUnsaved(leaving)) {
+      const beside = besideViews(plan)
+      if (beside) return beside
+      if (!(await finishPanes(guards, leaving, current))) return false
+    }
+    plan.accept(before, after)
     return true
   }
 

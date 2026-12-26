@@ -72,4 +72,19 @@ Ausnahmen von der Testregel: Prüft ein bestehender Test den Weg über `editing.
     - Beim Abschalten fragt eine Canvas in einem Tab dahinter wie heute nicht, eine Ansicht mit `leave` schon.
     - Mehrere Fenster beim Abschalten: Verwirft das erste und bricht das zweite ab, ist im ersten schon verworfen.
     - Der Grund aus `attention` steht nur in Name und Tooltip. Schmale Tabs (unter 200 px) zeigen wie heute Punkt und Zahl statt des Worts.
-    - Nur gelesen, nicht nachgestellt: Bricht nach „Verwerfen“ einer Canvas ein späterer Schritt ab, bleibt `discard` in `use-canvas-leave.ts` gesetzt; das spätere Schließen verwürfe ohne Frage. Unverändert gelassen.
+    - Nur gelesen, nicht nachgestellt: Bricht nach „Verwerfen“ einer Canvas ein späterer Schritt ab, bleibt `discard` in `use-canvas-leave.ts` gesetzt; das spätere Schließen verwürfe ohne Frage. Mit der Nachbesserung unten behoben.
+- 2026-12-26, Nachbesserung nach der unabhängigen Prüfung, auf `215236c66`. Alle Befunde haben sich am Code bestätigt, keiner ist widerlegt.
+  - **Regel:** Eine Antwort gilt nur dem Stand, zu dem gefragt wurde (`frame/unsaved-since.ts`). Unmittelbar vor dem Wirken wird nachgesehen: Ist etwas Ungespeichertes dazugekommen oder ein Text weitergeschrieben, bleibt alles offen. Das gilt für Ansichten, alte Feld- und Seitenwächter, offene Dateien und alte Anmeldungen, beim Schließen eines Tabs, beim Wechsel des Workspace, beim Fenster und beim Abschalten.
+  - **Alte Anmeldungen (`addLeaveCheck`):** Ein zweites Argument sagt, wie sie eine spätere Eingabe bemerken (`'revokes'` oder eine Auskunft). Ohne fragt der Rahmen sie noch einmal, sobald eine Ansicht gesichert hat. Alle heutigen nennen es, damit niemand zweimal gefragt wird.
+  - **Hat irgendeine Ansicht `leave`,** läuft jeder fragende Weg über `leave()`, auch wenn anfangs nur eine alte Datei ungespeichert ist. Ohne eine solche Ansicht, also heute, bleibt der alte Weg.
+  - **Fenster:** `checkingLeave` geht erst hinaus, wenn der laufende Ablauf seine Rückfrage meldet. Hängt er ohne sie, fragt nach zehn Sekunden das System.
+  - **Vertrag:** `drafts` verwirft nur bei `window` und mit mindestens einem Eintrag. Mit `save` wird immer nachgeprüft, auch neben `finish`.
+  - **Abschalten:** Ein fester Tab mit der Seite der Erweiterung schließt, der lose Tab bleibt. Ein Fenster, in dem die Erweiterung nicht läuft, stimmt zu. Was nach der Zustimmung wieder ungespeichert ist, bleibt als Feld offen.
+  - **Zurück und Vor** gelten dem Tab, in dem sie gewünscht waren.
+  - **Heute schon sichtbar, nur nach einer Eingabe zwischen Antwort und Wirkung:** Wer nach „Verwerfen“ weitertippt oder weiterzeichnet, während eine andere Datei noch gesichert wird, verliert das Neue nicht mehr; der Weg bricht ab. Sonst ist nichts anders (A6).
+  - **Belege:** `frame/leaving.node.test.ts`, `stores/view.leave-late.node.test.ts`, `stores/window-leave.node.test.ts`, `plugins/leaving.views.node.test.ts`, `composables/use-canvas-leave.discard.node.test.ts`, `composables/use-whiteboard-sync.node.test.ts`; für die fehlenden Tests `frame/view-lifetime.node.test.ts` und `frame/view-identity.node.test.ts`. Die neuen Prüfungen waren gegen `215236c66` oder an einer verfälschten Stelle rot.
+  - **Eigener Test angepasst** (nicht auf der Basis `ad3f04894`): In `window-leave.node.test.ts` meldet die wartende Ansicht jetzt `asking()`, bevor das Fenster fragt. In `leaving.node.test.ts` entfiel `busy()`, das es nicht mehr gibt.
+  - **Grenzen:**
+    - Hängt ein `leave` für immer, warten alle weiteren Wege, die Ansichten fragen. Der Vertrag verlangt darum ein Ende.
+    - Die Frage eines alten Seitenwächters oder von `mayLeave` kann sich einem wartenden Fenster nicht melden; dort fragt nach zehn Sekunden auch das System.
+    - Nach der Zustimmung lässt sich das Abschalten nicht mehr zurücknehmen; nur das Feld bleibt offen. Eine Seite mit neuer Eingabe schließt dann trotzdem.

@@ -3,6 +3,7 @@
  * gefragt wurde, und der Test bestimmt ihre Antwort. Das Produkt hat noch keine Ansicht mit `leave`.
  */
 import * as v from 'valibot'
+import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import type { LeaveDecision, LeaveHold, LeaveReason, ViewPart } from '@src/renderer/src/frame/view-contract'
 import type { RegisteredView } from '@src/renderer/src/frame/view-register'
 import type { PluginView } from '@src/shared/plugins/define'
@@ -73,6 +74,31 @@ export function draftView(type: string, spec: Partial<PluginView> = {}, log: str
     spec: { regions: ['main'], title: () => name, stored: false, ...spec }
   }
   return Object.assign(state, { view })
+}
+
+/** Eine offene Datei im Editor, in der man weitertippen kann: ungespeichert, solange `text` nicht `disk` ist. */
+export function typedFile(path: string, text = '') {
+  const file = { text, disk: '', discarded: [] as string[] }
+  const save = async (): Promise<boolean> => ((file.disk = file.text), true)
+  const guard: EditGuard = {
+    path,
+    name: path,
+    isDirty: () => file.text !== file.disk,
+    canAutoSave: () => false,
+    save,
+    autoSave: save,
+    snapshot: () => ({ draft: file.text, base: { text: file.disk, hash: null } }),
+    discardDraft: () => void file.discarded.push(file.text),
+    draftRevision: async () => 'r1'
+  }
+  return Object.assign(file, { guard })
+}
+
+/** Ein `save`, das auf den Test wartet; `done` lässt es gelingen. */
+export function slowSave(saved: () => void) {
+  let done = (): void => undefined
+  const save = () => new Promise<boolean>((resolve) => (done = () => (saved(), resolve(true))))
+  return { decision: { save } satisfies LeaveDecision, done: () => done() }
 }
 
 /** Eine Ansicht für Dateien im Feld mit dieser Endung, unter dem heutigen Namen `file`. */

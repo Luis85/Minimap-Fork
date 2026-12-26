@@ -88,4 +88,19 @@ describe('openingOf', () => {
     expect(openingOf(register, now, undefined, { view: 'probe.a' })).toEqual({ tab: 2, fromRight: false })
     expect(openingOf(register, now, undefined, { view: 'fremd.a' })).toBeUndefined()
   })
+
+  it('ein Feld unter einem Overlay ist ein Platz, das Board hinter „◀“ keiner', () => {
+    const overlay: View = {
+      kind: 'open',
+      layout: single('p2', { kind: 'file', path: 'a.md' }),
+      overlay: { under: opened() },
+      via: { kind: 'features' }
+    } as View
+    const board = draftView('board.features', { name: 'features' })
+    const all = registerViews([terminal, files, board].map(({ view }) => ({ id: view.plugin, views: [view] })))
+    const now = frame(0, overlay)
+    const session = { view: 'sessions.terminal', params: { id: sid('s1') } }
+    expect(openingOf(all, now, undefined, session)).toEqual({ tab: 0, pane: 'p1', fromRight: false })
+    expect(openingOf(all, now, undefined, { view: 'board.features' })).toEqual({ fromRight: false })
+  })
 })

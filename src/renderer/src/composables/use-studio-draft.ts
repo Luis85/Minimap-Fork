@@ -98,7 +98,7 @@ export function createDraftPersistence(
         }
         revoke = invalidate
         return true
-      }),
+      }, 'revokes'),
       watch(
         draft,
         () => {

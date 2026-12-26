@@ -10,8 +10,8 @@ import type { Plugin } from '../../../shared/plugins/define'
 import { ownerOf, paneKindOf } from '../../../shared/plugins/registry'
 import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
-import { leave } from '../frame/leaving'
-import type { LeaveDecision } from '../frame/view-contract'
+import { leave, type GuardDecision } from '../frame/leaving'
+import { unsavedSince } from '../frame/unsaved-since'
 import { useNavigationGuards } from '../stores/leave-guards'
 import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useViewStore } from '../stores/view'
@@ -41,15 +41,16 @@ export function useAnswerPluginLeaving(): void {
 
   async function finish(plugin: string): Promise<boolean> {
     const { views } = guards
-    const run = (): Promise<boolean> => ask(plugin)
     // Nur mit einer Frage an eine Ansicht: Ein alter Wächter allein wartet auf keinen anderen Ablauf.
-    return views.ofPlugin(plugin).length ? views.queued(run) : run()
+    return views.ofPlugin(plugin).length ? views.queued((asking) => ask(plugin, asking)) : ask(plugin, () => undefined)
   }
 
   /** Fragt alles, was die Erweiterung hier hält, und geht dann schon von ihrer Seite, solange der Haupt-Teil noch
    * schreibt; `closePages` fragte danach zu spät. */
-  async function ask(plugin: string): Promise<boolean> {
+  async function ask(plugin: string, asking: () => void): Promise<boolean> {
     const { views } = guards
+    // In einem Fenster mit einem anderen Ordner fehlt die Erweiterung vielleicht; dort steht dem Abschalten nichts entgegen.
+    const ran = running.value.has(plugin)
     const shown = register.plugins.filter(({ id }) => running.value.has(id))
     const page = view.page
     const owned = page !== undefined && ownerOf(shown, 'pages', page)?.plugin.id === plugin
@@ -60,28 +61,38 @@ export function useAnswerPluginLeaving(): void {
     )
     let revoked = false
     let went: Promise<boolean> | undefined
-    const current = (): boolean => !revoked && running.value.has(plugin)
+    const current = (): boolean => !revoked && running.value.has(plugin) === ran
     if (questions.length) api.app.focusWindow()
 
-    async function older(): Promise<readonly LeaveDecision[] | undefined> {
-      const leaving = panesOfPlugin(view, shown, plugin)
+    const leavingPanes = (): PaneId[] => panesOfPlugin(view, shown, plugin)
+    let settled = (): boolean => true
+
+    async function older(): Promise<readonly GuardDecision[] | undefined> {
+      const leaving = leavingPanes()
       if (leaving.length && guards.hasUnsaved(leaving)) api.app.focusWindow()
-      const decisions = leaving.length ? await guards.prepare(leaving, current) : []
+      const marks = unsavedSince(() => guards.unsaved(leavingPanes()))
+      const decisions = leaving.length ? await guards.prepare(leaving, current, asking) : []
       if (!decisions) return undefined
+      marks.answered()
       const answer = owned ? guards.confirmPage({ kind: 'grid' }) : undefined
-      if (!answer) return decisions
-      api.app.focusWindow()
-      pageAsked = true
-      return (await answer) ? decisions : undefined
+      if (answer) {
+        api.app.focusWindow()
+        pageAsked = true
+        if (!(await answer)) return undefined
+      }
+      const pageGuarded = guards.pageGuarded()
+      settled = () => marks.holds() && (!owned || pageGuarded || !guards.pageGuarded())
+      return decisions
     }
 
     const allowed = await leave({
       questions: () => views.ofPlugin(plugin),
-      hold: { asking: () => undefined, revoke: () => void (revoked = true) },
+      hold: { asking, revoke: () => void (revoked = true) },
       older,
       current,
+      settled: () => settled(),
       act() {
-        if (pageAsked && view.page === page) went = view.navigate({ type: 'grid' }, { ask: false })
+        if (pageAsked && view.page === page) went = view.navigate(views.stepAway(), { ask: false })
       },
       fail: views.fail
     })

@@ -10,6 +10,7 @@ import { watch } from 'vue'
 import type { Plugin } from '../../../shared/plugins/define'
 import { messagesOfPlugin } from '../../../shared/plugins/messages'
 import { paneKindOf } from '../../../shared/plugins/registry'
+import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useNoticesStore } from '../stores/notices'
 import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useViewPanesStore } from '../stores/view-panes'
@@ -18,11 +19,13 @@ import { currentLanguage, m } from './use-i18n'
 
 /**
  * Schließt die Felder, die eine Datei in der Ansicht von `id` zeigen; `list` sind die laufenden in der Folge von vor
- * dem Abschalten, sonst fände `paneKindOf` die eben abgeschaltete nicht mehr. Ohne solches Feld kein Hinweis.
+ * dem Abschalten, sonst fände `paneKindOf` die eben abgeschaltete nicht mehr. Ohne solches Feld kein Hinweis. Was ihre
+ * Ansicht nach der Rückfrage vor dem Abschalten wieder ungespeichert hält, bleibt offen (oberflaechen-architektur/23).
  */
 export function closePaneKindPanes(list: readonly Plugin[], id: string, name: string): void {
   const viewPanes = useViewPanesStore()
-  const shows = (path: string): boolean => paneKindOf(list, path)?.plugin === id
+  const { views } = useLeaveGuardsStore()
+  const shows = (path: string): boolean => paneKindOf(list, path)?.plugin === id && !views.holdsFile(id, path)
   if (![...useViewTabsStore().filesInPanes].some(shows)) return
   viewPanes.closeDeletedFiles(shows)
   useNoticesStore().showNotice(m().extensions.panesClosed(name))

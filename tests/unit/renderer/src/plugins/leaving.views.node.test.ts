@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { fakeApi } from '@tests/unit/api-module'
 import type { FakeApi } from '@tests/unit/fake-api'
-import { draftView } from '../frame/leave-probe.testutil'
+import { closePaneKindPanes } from '@src/renderer/src/composables/use-closing-pane-kinds'
+import { corePlugins } from '@src/shared/plugins'
+import { draftView, fileView, settle, slowSave } from '../frame/leave-probe.testutil'
 import { useAnswerPluginLeaving } from '@src/renderer/src/plugins/leaving'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
@@ -31,11 +33,13 @@ vi.mock('@src/shared/plugins', async () => {
 let api: FakeApi
 let a: ReturnType<typeof draftView>
 let other: ReturnType<typeof draftView>
+let files: ReturnType<typeof fileView>
 beforeEach(() => {
   api = fakeApi()
   setActivePinia(createPinia())
   a = draftView('probe.a')
   other = draftView('andere.a')
+  files = fileView('probe.files', '.probe')
   usePluginRegisterStore().connectViews(() => [
     { id: 'probe', slots: {} as never, capabilities: {}, views: [a.view] },
     { id: 'andere', slots: {} as never, capabilities: {}, views: [other.view] }
@@ -143,5 +147,157 @@ describe('Die offene Canvas vor dem Abschalten', () => {
     a.respond = async (contents) => contents.map(a.save)
     expect(await off(3)).toBe(true)
     expect(finish).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Was das Abschalten nicht mitnimmt', () => {
+  const show = (path: string) => useViewStore().navigate({ type: 'show', content: { kind: 'file', path } })
+
+  it('steht ihre Seite in einem festen Tab, schließt nur er: Ein fremder Entwurf im losen Tab bleibt', async () => {
+    await openPage('probe.a')
+    await useViewTabsStore().keepTab(useViewTabsStore().frontTab!.id)
+    a.write()
+    const kept = useViewTabsStore().frontTab!.id
+    await openPage('andere.a')
+    other.write()
+    await useViewTabsStore().showTab(kept)
+    a.respond = async (contents) => contents.map(a.save)
+    expect(await off(1)).toBe(true)
+    expect(useViewTabsStore().tabs.list.map(({ view }) => view.kind)).toEqual(['andere.a'])
+    expect([other.has(), other.calls.length]).toEqual([true, 0])
+  })
+
+  it('ebenso mit einem alten Seitenwächter', async () => {
+    await openPage('tafel')
+    await useViewTabsStore().keepTab(useViewTabsStore().frontTab!.id)
+    const kept = useViewTabsStore().frontTab!.id
+    await openPage('andere.a')
+    other.write()
+    await useViewTabsStore().showTab(kept)
+    useLeaveGuardsStore().guardPage(
+      async () => true,
+      () => true
+    )
+    expect(await off(1)).toBe(true)
+    expect(useViewTabsStore().tabs.list.map(({ view }) => view.kind)).toEqual(['andere.a'])
+  })
+
+  it('läuft die Erweiterung in diesem Fenster nicht, etwa mit einem anderen Ordner, steht nichts entgegen', async () => {
+    api.emit('app.pluginLeaving', { requestId: 7, plugin: 'ordner-erweiterung' })
+    await settle()
+    expect(api.app.answerPluginLeaving).toHaveBeenCalledWith({ requestId: 7, allowed: true })
+  })
+
+  /** Die Seite sichert auf Wunsch des Tests; daneben steht ein Feld mit Wächter, das noch nichts zu sichern hat. */
+  async function savingBeside() {
+    await openPage('probe.a')
+    await useViewTabsStore().keepTab(useViewTabsStore().frontTab!.id)
+    a.write()
+    const slow = slowSave(() => a.discard({}).finish!())
+    a.respond = async () => [slow.decision]
+    await show('a.probe')
+    return slow
+  }
+
+  it('ein Feld, das erst beim Sichern der Ansicht ungespeichert wird, hält sie an', async () => {
+    const slow = await savingBeside()
+    let dirty = false
+    useLeaveGuardsStore().registerLeaveGuard(
+      useViewStore().panes[0]!.id,
+      async () => true,
+      () => dirty
+    )
+    const going = off(1)
+    await settle()
+    dirty = true
+    slow.done()
+    expect(await going).toBe(false)
+  })
+
+  it('auch die Antwort einer Canvas gilt nur dem Stand, zu dem gefragt wurde', async () => {
+    const slow = await savingBeside()
+    let same = true
+    const finish = vi.fn()
+    useLeaveGuardsStore().registerLeaveGuard(
+      useViewStore().panes[0]!.id,
+      async () => true,
+      () => true,
+      async () => ({ finish, holds: () => same })
+    )
+    const going = off(1)
+    await settle()
+    same = false
+    slow.done()
+    expect(await going).toBe(false)
+    expect(finish).not.toHaveBeenCalled()
+  })
+
+  it('eine Seite, deren alter Wächter erst beim Sichern etwas zu schützen hat, hält sie an', async () => {
+    const slow = await savingBeside()
+    await openPage('tafel')
+    let dirty = false
+    useLeaveGuardsStore().guardPage(
+      () => undefined,
+      () => dirty
+    )
+    const going = off(1)
+    await settle()
+    dirty = true
+    slow.done()
+    expect(await going).toBe(false)
+  })
+
+  it('eine Rücknahme vor dem Wirken lässt sie an', async () => {
+    const slow = await savingBeside()
+    const going = off(1)
+    await settle()
+    a.hold().revoke()
+    slow.done()
+    expect(await going).toBe(false)
+  })
+
+  it('ging sie beim Sichern schon aus, etwa aus einem anderen Fenster, gilt die Frage nicht mehr', async () => {
+    const slow = await savingBeside()
+    const going = off(1)
+    await settle()
+    usePluginRegisterStore().setEnabled('probe', false)
+    slow.done()
+    expect(await going).toBe(false)
+  })
+
+  it('zwei Abläufe zugleich ergeben eine Frage nach der anderen', async () => {
+    await openPage('probe.a')
+    a.write()
+    const reply = a.held()
+    const leavingPage = useViewStore().navigate({ type: 'page', kind: 'archive' as never })
+    const going = off(1)
+    await settle()
+    expect(a.calls).toHaveLength(1)
+    reply([a.discard({})])
+    expect([await leavingPage, await going]).toEqual([true, true])
+    expect(a.calls).toHaveLength(1)
+  })
+
+  it('eine Eingabe nach der Zustimmung: Das Feld bleibt offen, die übrigen schließen', async () => {
+    usePluginRegisterStore().connectViews(() => [
+      { id: 'probe', slots: {} as never, capabilities: {}, views: [files.view] }
+    ])
+    await show('a.probe')
+    await useViewStore().navigate({
+      type: 'split',
+      edge: 'right',
+      content: { kind: 'file', path: 'b.probe' }
+    })
+    files.write({ path: 'a.probe' })
+    files.respond = async (contents) => contents.map(files.discard)
+    expect(await off(1)).toBe(true)
+    files.write({ path: 'a.probe' })
+    // Aus: Die Datei zeigt jetzt eine andere Ansicht, der Entwurf gehört weiter ihrer.
+    usePluginRegisterStore().setEnabled('probe', false)
+    closePaneKindPanes(corePlugins, 'probe', 'Probe')
+    expect(useViewStore().panes.flatMap(({ content }) => content ?? [])).toEqual([{ kind: 'file', path: 'a.probe' }])
+    files.discard({ path: 'a.probe' }).finish!()
+    closePaneKindPanes(corePlugins, 'probe', 'Probe')
+    expect(useViewStore().panes.flatMap(({ content }) => content ?? [])).toEqual([])
   })
 })

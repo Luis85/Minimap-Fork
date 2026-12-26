@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
-import type { LeaveDecision } from '../frame/view-contract'
 import type { View } from '../frame/view-history'
 import { reportError } from '../errors/report-error'
 import { m } from '../composables/use-i18n'
-import { createViewLeaving } from '../frame/leaving'
+import { createViewLeaving, type GuardDecision } from '../frame/leaving'
+import type { UnsavedState } from '../frame/unsaved-since'
 import type { Frame } from '../frame/main-view'
 import { useEditingStore } from './editing'
 import { NOTICE_TTL, useNoticesStore } from './notices'
@@ -64,15 +64,16 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Ein Feld mit einer Canvas mit ungeschriebenen Änderungen fragt, bevor ihre Ansicht verschwindet. `true`:
    * weiter. Gefragt wird, wenn ein Weg das Feld schließt (`navigate` in `stores/view.ts`).
    */
-  const leaveGuards = new Map<PaneId, () => Promise<boolean>>()
+  type LeaveGuard = () => Promise<boolean>
+  const leaveGuards = new Map<PaneId, LeaveGuard>()
   /** Ob die Ansicht mit Wächter gerade Ungespeichertes hat, ohne zu fragen; etwa für die Rückfrage beim Löschen. */
-  const preparations = new Map<PaneId, () => Promise<LeaveDecision | undefined>>()
+  const preparations = new Map<PaneId, () => Promise<GuardDecision | undefined>>()
   const unsavedChecks = new Map<PaneId, () => boolean>()
   function registerLeaveGuard(
     pane: PaneId,
     guard: () => Promise<boolean>,
     unsaved?: () => boolean,
-    prepare?: () => Promise<LeaveDecision | undefined>
+    prepare?: () => Promise<GuardDecision | undefined>
   ): void {
     leaveGuards.set(pane, guard)
     if (prepare) preparations.set(pane, prepare)
@@ -96,16 +97,22 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     return true
   }
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
-  editing.addLeaveCheck(() => mayLeave('all'))
-  /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
-  function hasUnsaved(panes: readonly PaneId[]): boolean {
-    const asked = guarded(panes)
-    if (!asked.length) return false
-    // Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt.
-    return (
-      editing.hasUnsaved(asked) || asked.some((pane) => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true))
-    )
+  editing.addLeaveCheck(
+    () => mayLeave('all'),
+    () => unsavedGuards(guarded(leaveGuards.keys()))
+  )
+  /** Die Wächter der Felder mit Ungespeichertem. Eine Ansicht, die nicht sagt, ob sie welches hat, wird gefragt. */
+  function unsavedGuards(panes: readonly PaneId[]): UnsavedState {
+    const dirty = panes.filter((pane) => unsavedChecks.get(pane)?.() ?? true)
+    return new Map(dirty.flatMap((pane) => (leaveGuards.has(pane) ? [[leaveGuards.get(pane), true]] : [])))
   }
+  /** Was in den Feldern ungespeichert ist, Dateien und Ansichten mit Wächter: Wer nachrechnet, sieht, was dazukam. */
+  function unsaved(panes: readonly PaneId[]): UnsavedState {
+    const asked = guarded(panes)
+    return new Map([...editing.unsaved(asked), ...unsavedGuards(asked)])
+  }
+  /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
+  const hasUnsaved = (panes: readonly PaneId[]): boolean => panes.length > 0 && unsaved(panes).size > 0
 
   /**
    * Die Felder `panes` gehen, etwa bei Zurück und Vor (app-rahmen/44): erst jede
@@ -115,25 +122,36 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     return (await mayLeave(panes)) && (await editing.confirmLeave(panes === 'all' ? panes : guarded(panes)))
   }
 
-  /** Wie `confirm`, nur wirken die Antworten zu den Dateien erst, wenn der Aufrufer sie ausführt. */
-  async function decide(panes: readonly PaneId[]): Promise<LeaveDecision[] | undefined> {
-    return (await mayLeave(panes)) ? editing.askLeave(guarded(panes)) : undefined
+  /** Wie `confirm`, nur wirken die Antworten zu den Dateien erst, wenn der Aufrufer sie ausführt; `onAsk` vor ihrer Frage. */
+  async function decide(panes: readonly PaneId[], onAsk?: () => void): Promise<GuardDecision[] | undefined> {
+    return (await mayLeave(panes)) ? editing.askLeave(guarded(panes), { ...(onAsk && { onAsk }) }) : undefined
   }
 
-  /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */
-  async function prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined> {
-    const decisions: LeaveDecision[] = []
+  /** Fragt den Wächter eines Felds; `undefined`: Es bleibt, oder das Feld hat inzwischen einen anderen. */
+  async function askGuard(pane: PaneId, guard: LeaveGuard, onAsk?: () => void): Promise<GuardDecision | undefined> {
+    const prepareCanvas = preparations.get(pane)
+    if (prepareCanvas) onAsk?.()
+    const decision = prepareCanvas ? await prepareCanvas() : (await guard()) ? {} : undefined
+    return leaveGuards.get(pane) === guard ? decision : undefined
+  }
+
+  /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. `onAsk` läuft vor jeder Rückfrage. */
+  async function prepare(
+    panes: readonly PaneId[],
+    current: () => boolean,
+    onAsk?: () => void
+  ): Promise<GuardDecision[] | undefined> {
+    const decisions: GuardDecision[] = []
     const asked = guarded(panes)
     for (const pane of asked) {
       if (!current()) return undefined
       const guard = leaveGuards.get(pane)
       if (!guard || unsavedChecks.get(pane)?.() === false) continue
-      const prepareCanvas = preparations.get(pane)
-      const decision = prepareCanvas ? await prepareCanvas() : (await guard()) ? {} : undefined
-      if (!decision || leaveGuards.get(pane) !== guard) return undefined
+      const decision = await askGuard(pane, guard, onAsk)
+      if (!decision) return undefined
       decisions.push(decision)
     }
-    const files = await editing.prepareLeave(asked, current)
+    const files = await editing.prepareLeave(asked, current, onAsk)
     return files && [...decisions, ...files]
   }
 
@@ -142,6 +160,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     confirmPage,
     pageGuarded,
     hasUnsaved,
+    unsaved,
     confirm,
     decide,
     prepare,
@@ -161,6 +180,7 @@ export function useNavigationGuards() {
   const guards = useLeaveGuardsStore()
   return {
     hasUnsaved: guards.hasUnsaved,
+    unsaved: guards.unsaved,
     confirm: guards.confirm,
     decide: guards.decide,
     prepare: guards.prepare,

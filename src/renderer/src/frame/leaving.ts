@@ -5,16 +5,18 @@
  * 1. **Sammeln**, ohne Wirkung: welche Inhalte gehen und `unsaved` sind, je Ansicht eine Frage (`questionsOf`).
  * 2. **Fragen**: erst jede Ansicht, dann die alten Wächter der Bereiche, die noch nicht umgezogen sind (`older`). Die
  *    Ansichten stehen vorn, weil ihre Antwort noch nichts tut; ein alter Wächter sichert schon mit seiner Antwort.
- * 3. **Wirken**: jedes `save`, dann ohne Unterbrechung jedes `finish` und der Wechsel.
+ * 3. **Wirken**: jedes `save`, dann ohne Unterbrechung jedes `finish` und der Wechsel. Sichern dauert, und der Nutzer
+ *    kann weiterarbeiten; darum wird davor noch einmal gerechnet, ob die Antworten zum Stand von jetzt passen.
  *
  * Im Zweifel bleibt alles offen. Reine Logik ohne Vue; Stand und Meldung bekommt sie als Argument (`stores/leave-guards.ts`).
  */
 import type { PaneId } from '../../../shared/pane'
 import { heldIn, heldOf, leavingHeld, sameHeld, type HeldContent } from './held-contents'
-import type { Frame } from './main-view'
+import type { Frame, NavigationStep } from './main-view'
+import { frontTab } from './tabs'
 import type { LeaveDecision, LeaveHold, LeaveReason, ViewTarget } from './view-contract'
 import type { View } from './view-history'
-import type { RegisteredView, ViewRegister } from './view-register'
+import { registerViews, type RegisteredView, type ViewRegister } from './view-register'
 import { readNamed, typeOfNamed } from './view-showing'
 
 /** Ein ungespeicherter Inhalt; mit `error`, wenn seine Ansicht das nicht sagen konnte, sondern warf. */
@@ -116,12 +118,22 @@ function reasonIn(register: ViewRegister, planned: Frame, { tab, pane }: HeldCon
   return next ? { kind: 'replace', next } : { kind: 'close' }
 }
 
+/** Die Antwort eines alten Wächters. */
+export interface GuardDecision extends LeaveDecision {
+  /** Gilt sie noch für das, was jetzt da steht? Sonst bleibt alles offen. */
+  readonly holds?: () => boolean
+}
+
 /** Eine Antwort: die Entscheidung und, sofern sie nichts verwirft, ob der Inhalt immer noch ungespeichert ist. */
 interface Answer {
-  readonly decision: LeaveDecision
+  readonly decision: GuardDecision
   readonly view?: RegisteredView
   readonly stillUnsaved?: () => boolean
 }
+
+/** Der Nutzer verwirft: Der Inhalt darf ungespeichert gehen. Mit einem `save` nie, und `drafts` gibt es nur beim Fenster. */
+const discards = ({ save, finish, drafts = [] }: LeaveDecision, why: LeaveReason): boolean =>
+  !save && (!!finish || (why.kind === 'window' && drafts.length > 0))
 
 /** Fragt eine Ansicht; `undefined`: Es bleibt alles, wie es ist. */
 async function askView(
@@ -146,7 +158,7 @@ async function askView(
     if (extra < 0 || (extra > 0 && why.kind !== 'window')) throw new TypeError('view-leave-count')
     return decisions.map((decision, at): Answer => {
       const content = contents[at]
-      if (!content || !view.unsaved || decision.finish || decision.drafts) return { decision, view }
+      if (!content || !view.unsaved || discards(decision, why)) return { decision, view }
       const stillUnsaved = (): boolean => {
         const state = unsavedIn({ view, params: content.params })
         if ('error' in state) fail(state.error, true, view)
@@ -192,9 +204,15 @@ async function saveAll(answers: readonly Answer[], current: () => boolean, fail:
 interface LeaveParts {
   /** Die Fragen auf dem Stand von jetzt; später noch einmal gerechnet, darf keine neue dazugekommen sein. */
   questions(): readonly Question[]
+  /** Bliebe dieser Inhalt nach dem Weg, wie er jetzt gerechnet ist, doch stehen? Dann gilt keine Antwort zu ihm. */
+  stays?(held: HeldContent): boolean
   hold: LeaveHold
   /** Die alten Wächter, nach den Ansichten; `undefined`: Einer sagt Nein. */
-  older(): Promise<readonly LeaveDecision[] | undefined>
+  older(): Promise<readonly GuardDecision[] | undefined>
+  /** Hat eine Ansicht gesichert: fragt die alten Wächter noch einmal, die nicht sagen können, ob etwas dazukam. */
+  again?(): Promise<boolean>
+  /** Kam nach den Antworten der alten Wächter nichts dazu? Gefragt unmittelbar vor dem Wirken. */
+  settled?(): boolean
   /** Gilt der Weg noch? */
   current(): boolean
   /** Der Wechsel; läuft im selben Zug nach dem letzten `finish`. */
@@ -202,24 +220,11 @@ interface LeaveParts {
   fail: Fail
 }
 
-/** Ein ganzer Ablauf: fragen, dann wirken. `false`: Es blieb alles offen, und nichts ist verworfen. */
-export async function leave({ questions, hold, older, current, act, fail }: LeaveParts): Promise<boolean> {
-  const asked = questions()
-  /** Was während der Fragen dazukam oder erst jetzt ungespeichert ist, hat niemand beantwortet. */
-  const covered = (): boolean =>
-    questions().every(({ view, contents }) => {
-      const known = asked.find((question) => question.view === view)?.contents ?? []
-      return contents.every(({ held }) => known.some((one) => sameHeld(one.held, held)))
-    })
-  const holds = (): boolean => current() && covered()
-  const views = await askViews(asked, hold, holds, fail)
-  if (!views) return false
-  const others = await older()
-  if (!others) return false
-  const answers: Answer[] = [...views, ...others.map((decision) => ({ decision }))]
-  if (!(await saveAll(answers, holds, fail))) return false
-  // Eine Eingabe, während gesichert wurde: Der Inhalt ist wieder ungespeichert.
-  if (answers.some(({ stillUnsaved }) => stillUnsaved?.())) return false
+/** Ob die Antwort noch zu dem passt, was jetzt da steht: Der Inhalt ist gesichert, oder sein Stand ist der verworfene. */
+const stands = ({ decision, stillUnsaved }: Answer): boolean => !stillUnsaved?.() && decision.holds?.() !== false
+
+/** Führt jedes `finish` aus, ohne Unterbrechung. */
+function finishAll(answers: readonly Answer[], fail: Fail): void {
   for (const { decision, view } of answers) {
     try {
       decision.finish?.()
@@ -228,6 +233,30 @@ export async function leave({ questions, hold, older, current, act, fail }: Leav
       fail(error, false, view)
     }
   }
+}
+
+/** Ein ganzer Ablauf: fragen, dann wirken. `false`: Es blieb alles offen, und nichts ist verworfen. */
+export async function leave(parts: LeaveParts): Promise<boolean> {
+  const { questions, hold, older, current, act, fail } = parts
+  const asked = questions()
+  /** Was während der Fragen dazukam oder erst jetzt ungespeichert ist, hat niemand beantwortet. */
+  const covered = (): boolean =>
+    questions().every(({ view, contents }) => {
+      const known = asked.find((question) => question.view === view)?.contents ?? []
+      return contents.every(({ held }) => known.some((one) => sameHeld(one.held, held)))
+    })
+  const stays = (): boolean => asked.some(({ contents }) => contents.some(({ held }) => parts.stays?.(held)))
+  const holds = (): boolean => current() && covered() && !stays()
+  const views = await askViews(asked, hold, holds, fail)
+  if (!views) return false
+  const others = await older()
+  if (!others) return false
+  const answers: Answer[] = [...views, ...others.map((decision) => ({ decision }))]
+  if (!(await saveAll(answers, holds, fail))) return false
+  if (parts.again && views.some(({ decision }) => decision.save) && !(await parts.again())) return false
+  // Eine Eingabe seit den Antworten, etwa während gesichert wurde: Sie ginge ungefragt verloren.
+  if (!holds() || parts.settled?.() === false || !answers.every(stands)) return false
+  finishAll(answers, fail)
   act(answers.map(({ decision }) => decision))
   return true
 }
@@ -238,13 +267,30 @@ export async function leave({ questions, hold, older, current, act, fail }: Leav
  */
 function createQueue() {
   let last: Promise<unknown> = Promise.resolve()
-  let open = 0
+  /** Der laufende Ablauf und ob seine Rückfrage steht. */
+  let running: { asking: boolean } | undefined
+  const waiting = new Set<() => void>()
   return {
-    busy: (): boolean => open > 0,
-    queued<T>(run: () => Promise<T>): Promise<T> {
-      open++
-      const result = last.then(run)
-      const done = (): void => void open--
+    /**
+     * `run` bekommt, womit der Ablauf eine stehende Rückfrage meldet. `whenAsking` läuft höchstens einmal, solange dieser
+     * Ablauf wartet: sobald die Rückfrage dessen steht, der dran ist. Hängt der ohne Rückfrage, erfährt es niemand.
+     */
+    queued<T>(run: (asking: () => void) => Promise<T>, whenAsking?: () => void): Promise<T> {
+      if (whenAsking && running?.asking) whenAsking()
+      else if (whenAsking) waiting.add(whenAsking)
+      const result = last.then(() => {
+        if (whenAsking) waiting.delete(whenAsking)
+        const own = { asking: false }
+        running = own
+        return run(() => {
+          if (running !== own) return
+          own.asking = true
+          const told = [...waiting]
+          waiting.clear()
+          for (const tell of told) tell()
+        })
+      })
+      const done = (): void => void (running = undefined)
       last = result.then(done, done)
       return result
     }
@@ -271,6 +317,8 @@ export function createViewLeaving({ register, frame, fail }: LeavingParts) {
   return {
     ...createQueue(),
     fail,
+    /** Kann eine Ansicht gefragt werden? Dann läuft auch ein Weg, der nur alte Wächter fragt, über `leave`. */
+    asking,
     /** Die Fragen eines Wechsels; leer: Er wirkt sofort. */
     moving(before: Frame, planned: Frame, workspace: boolean): Question[] {
       if (!asking()) return []
@@ -290,6 +338,20 @@ export function createViewLeaving({ register, frame, fail }: LeavingParts) {
       questionsOf(register(), heldNow(), () => ({ kind: 'extension-off' })).filter(
         ({ view }) => view.plugin === plugin
       ),
+    /**
+     * Hält die Erweiterung zu dieser Datei Ungespeichertes? Gilt auch, wenn sie nicht mehr läuft: Dann zeigt das Feld die
+     * Datei schon in einer anderen Ansicht.
+     */
+    holdsFile(plugin: string, path: string): boolean {
+      const own = registerViews([{ id: plugin, views: register().all.filter((view) => view.plugin === plugin) }])
+      return !!questionOf(own, { tab: 0, name: 'file', params: { path } }, () => ({ kind: 'close' }))
+    },
+    /** Der Schritt, der die vordere Seite verlässt und sonst nichts: Einen festen Tab ersetzt kein Ziel, er schließt. */
+    stepAway(): NavigationStep {
+      const now = frame()
+      const front = now && frontTab(now.tabs)
+      return front?.kind === 'kept' ? { type: 'close-tab', tab: front.id } : { type: 'grid' }
+    },
     /** Die Felder, für deren Inhalt eine Ansicht antwortet. */
     answered: (): ReadonlySet<PaneId> =>
       new Set(heldNow().flatMap((held) => (held.pane && answersFor(register(), held) ? [held.pane] : []))),

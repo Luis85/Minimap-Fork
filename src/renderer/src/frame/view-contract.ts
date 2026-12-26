@@ -48,7 +48,8 @@ export interface ViewPart<P = unknown> {
    * Die Antwort nennt je Inhalt genau eine Entscheidung, in derselben Folge; bei `window` dürfen weitere folgen, für
    * Entwürfe ohne offenen Inhalt. `'stay'`, ein Wurf und eine andere Zahl halten alles an.
    *
-   * Sie wartet nie auf `navigate`: Der Rahmen beantwortet eine Rückfrage nach der anderen. Wer `leave` hat, meldet im
+   * Sie wartet nie auf `navigate` und kommt immer zu einem Ende: Der Rahmen beantwortet eine Rückfrage nach der anderen,
+   * und hängt eine, warten alle weiteren. Wer `leave` hat, meldet im
    * selben Commit seine alten Wächter ab (`guardPage`, `addLeaveCheck`), sonst fragt er doppelt; die eines Feldes
    * (`registerLeaveGuard`, offene Dateien) übergeht der Rahmen selbst.
    */
@@ -72,9 +73,10 @@ export type LeaveReason =
   | { readonly kind: 'replace'; readonly next: ViewTarget }
 
 /**
- * Eine Entscheidung beim Verlassen, deren Wirkung wartet, bis alle Antworten feststehen. Leer: Alles ist gesichert. Ohne
- * `finish` und ohne `drafts` darf der Inhalt danach nicht mehr `unsaved` sein, sonst bleibt alles offen; „Verwerfen“
- * nennt darum immer eines von beiden, notfalls ein leeres `finish`.
+ * Eine Entscheidung beim Verlassen, deren Wirkung wartet, bis alle Antworten feststehen. Leer: Alles ist gesichert.
+ * Danach darf der Inhalt nicht mehr `unsaved` sein, sonst bleibt alles offen. Nur „Verwerfen“ ist davon frei: ein
+ * `finish` ohne `save`, notfalls ein leeres, oder beim Fenster `drafts` mit mindestens einem Eintrag. Mit `save` wird
+ * immer nachgeprüft, vor dem ersten `finish`.
  */
 export interface LeaveDecision {
   /** Sichert; `false` oder ein Wurf: Alles bleibt offen, und nichts wird verworfen. */
@@ -96,12 +98,17 @@ export interface LeaveDraft {
 
 /** Was eine Ansicht dem Rahmen melden kann, solange `leave` läuft und danach. */
 export interface LeaveHold {
-  /** Eine Rückfrage steht, oder stilles Sichern dauert länger. Bei `window` fragt das System dann nicht dazwischen. */
+  /**
+   * Eine Rückfrage steht, oder stilles Sichern dauert länger. Bei `window` fragt das System dann nicht dazwischen; das
+   * gilt auch für ein Fenster, das auf die Rückfrage eines anderen Anlasses wartet. Ohne diese Meldung fragt nach zehn
+   * Sekunden das System.
+   */
   asking(): void
   /**
    * Die Antwort gilt nicht mehr, etwa nach einer neuen Eingabe: Es bleibt alles offen. Nach „Verwerfen“ ist das der
    * einzige Weg, eine neue Eingabe zu melden, denn `unsaved` sagt dabei die ganze Zeit ja. Bei `window` gilt es, bis
-   * das Fenster zu ist, sonst bis zum Wechsel.
+   * das Fenster zu ist, sonst bis `finish` läuft. Bei `extension-off` schaltet der Hauptprozess erst danach ab, und
+   * zurücknehmen lässt es sich nicht mehr: Sagt `unsaved` dann wieder ja, bleibt das Feld offen.
    */
   revoke(): void
 }

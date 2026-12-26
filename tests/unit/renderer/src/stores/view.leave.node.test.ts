@@ -3,25 +3,15 @@
  * 125): wann der Rahmen fragt, mit welchem Anlass, und wie sie neben den alten Wächtern der Bereiche stehen, die noch
  * nicht umgezogen sind.
  */
-import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '@tests/unit/api-module'
-import { draftView, fileView, settle } from '../frame/leave-probe.testutil'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
-import { single, type Content } from '@src/renderer/src/frame/layout'
-import { tabStep } from '@src/renderer/src/frame/tab-history'
-import { useEditingStore } from '@src/renderer/src/stores/editing'
-import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
+import { single } from '@src/renderer/src/frame/layout'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
-import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
-import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
-import { useViewStore } from '@src/renderer/src/stores/view'
-import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { settle } from '../frame/leave-probe.testutil'
+import { file, leaveWindow, page } from './view.leave.testutil'
 
 fakeApi()
-
-const file = (path: string): Content => ({ kind: 'file', path })
-const page = (kind: string) => ({ type: 'page' as const, kind: kind as never })
 
 function dirty(path: string) {
   return {
@@ -36,46 +26,21 @@ function dirty(path: string) {
   } satisfies EditGuard
 }
 
-let view: ReturnType<typeof useViewStore>
-let viewTabs: ReturnType<typeof useViewTabsStore>
-let history: ReturnType<typeof useViewHistoryStore>
-let editing: ReturnType<typeof useEditingStore>
-let guards: ReturnType<typeof useLeaveGuardsStore>
-let log: string[]
-let a: ReturnType<typeof draftView>
-let b: ReturnType<typeof draftView>
-let probe: ReturnType<typeof fileView>
-let offer: (...views: (typeof a.view)[]) => void
+type Window = ReturnType<typeof leaveWindow>
+let view: Window['view']
+let viewTabs: Window['viewTabs']
+let history: Window['history']
+let editing: Window['editing']
+let guards: Window['guards']
+let log: Window['log']
+let a: Window['a']
+let probe: Window['probe']
+let followHistory: Window['followHistory']
+let answer: Window['answer']
+let draftBehind: Window['draftBehind']
 beforeEach(() => {
-  setActivePinia(createPinia())
-  view = useViewStore()
-  viewTabs = useViewTabsStore()
-  history = useViewHistoryStore()
-  editing = useEditingStore()
-  guards = useLeaveGuardsStore()
-  log = []
-  a = draftView('probe.a', {}, log)
-  b = draftView('probe.b', {}, log)
-  probe = fileView('probe.files', '.probe', log)
-  offer = (...views) =>
-    usePluginRegisterStore().connectViews(() => [{ id: 'probe', slots: {} as never, capabilities: {}, views }])
-  offer(a.view, b.view, probe.view)
+  ;({ view, viewTabs, history, editing, guards, log, a, probe, followHistory, answer, draftBehind } = leaveWindow())
 })
-
-async function answer(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
-  await vi.waitFor(() => expect(editing.asking).toBeDefined())
-  editing.asking!.resolve(choice)
-}
-
-/** Ein Tab dahinter mit der Seite `probe.a` und Entwurf, vorn das Archiv. */
-async function draftBehind(): Promise<number> {
-  await view.navigate(page('probe.a'))
-  const id = viewTabs.frontTab!.id
-  await viewTabs.keepTab(id)
-  a.write()
-  await view.navigate(page('archive'))
-  return id
-}
 
 describe('Wechsel des Tabs', () => {
   it('fragt eine Ansicht aus dem Register nie, auch nicht im Feld', async () => {
@@ -394,22 +359,6 @@ describe('Ein anderer Workspace', () => {
     expect(onCommit).toHaveBeenCalledOnce()
     expect(view.panes.map(({ content }) => content)).toEqual([file('b.md')])
   })
-
-  /** Verbindet den Verlauf mit dem Hauptbereich, wie `use-view-history.ts` in der Umgebung. */
-  function followHistory(): void {
-    const unattach = history.attach({
-      resolves: () => true,
-      current: () => view.view,
-      show: (entry) => view.navigate({ type: 'restore', view: entry })
-    })
-    onTestFinished(unattach)
-    onTestFinished(
-      view.onNavigated(({ tabs, workspace: switched }) => {
-        const step = tabStep(tabs.before, tabs.after, switched === true)
-        if (step) history.follow(step)
-      })
-    )
-  }
 
   it('auch über Zurück', async () => {
     followHistory()

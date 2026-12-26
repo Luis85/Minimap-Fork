@@ -7,12 +7,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { fakeApi } from '@tests/unit/api-module'
 import type { FakeApi } from '@tests/unit/fake-api'
-import { draftView, fileView, settle } from '../frame/leave-probe.testutil'
+import { draftView, fileView, settle, slowSave, typedFile } from '../frame/leave-probe.testutil'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { MAX_STORED_PANES } from '@src/shared/contract/stored-layout'
 
 const page = (kind: string) => ({ type: 'page' as const, kind: kind as never })
@@ -233,6 +234,7 @@ describe('Mehrere Fragen zugleich', () => {
     const reply = a.held()
     const going = view.navigate(page('archive'))
     await settle()
+    a.hold().asking()
     await request(9)
     expect(api.app.checkingLeave).toHaveBeenCalledWith({ requestId: 9 })
     expect(a.calls).toHaveLength(1)
@@ -245,5 +247,160 @@ describe('Mehrere Fragen zugleich', () => {
       [1, 'replace'],
       [0, 'window']
     ])
+  })
+})
+
+describe('Wer nach der Antwort weiterarbeitet', () => {
+  /** `x.probe` ungespeichert, daneben die offene Datei `a.md`; das Sichern der Ansicht wartet auf den Test. */
+  async function saving(text = '') {
+    const typed = typedFile('a.md', text)
+    await view.navigate([
+      { type: 'show', content: { kind: 'file', path: 'a.md' } },
+      { type: 'split', edge: 'right', content: { kind: 'file', path: 'x.probe' } }
+    ])
+    editing.register(view.panes[0]!.id, typed.guard)
+    probe.write({ path: 'x.probe' })
+    const slow = slowSave(() => probe.discard({ path: 'x.probe' }).finish!())
+    probe.respond = async () => [slow.decision]
+    return { typed, done: async () => (slow.done(), settle()) }
+  }
+
+  it('eine Datei, die erst beim Sichern einer Ansicht geändert wird, hält das Fenster offen', async () => {
+    const { typed, done } = await saving()
+    await request()
+    typed.text = 'neu getippt'
+    await done()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+  })
+
+  it('„Verwerfen“ gilt dem Text, zu dem gefragt wurde: Weitertippen hält es offen, sonst fällt die Sicherung weg', async () => {
+    const { typed, done } = await saving('alt')
+    await request(1)
+    await choose('discard')
+    typed.text = 'alt und neu'
+    await done()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+
+    probe.write({ path: 'x.probe' })
+    await request(2)
+    await choose('discard')
+    await done()
+    expect(answers()[1]).toEqual({ requestId: 2, allowed: true, drafts: [{ path: 'a.md', revision: 'r1' }] })
+  })
+
+  it('auch solange die Sicherung zum Verworfenen noch geschrieben wird', async () => {
+    const typed = typedFile('a.md', 'alt')
+    let written = (_revision: string): void => undefined
+    typed.guard.draftRevision = () => new Promise((resolve) => (written = resolve))
+    await view.navigate({ type: 'show', content: { kind: 'file', path: 'a.md' } })
+    editing.register(view.panes[0]!.id, typed.guard)
+    await request()
+    await choose('discard')
+    typed.text = 'alt und neu'
+    written('r1')
+    await settle()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+  })
+
+  it('„Speichern“ sichert keine Datei, deren Feld inzwischen eine andere hält', async () => {
+    const { typed, done } = await saving('alt')
+    await request()
+    await choose('save')
+    editing.register(view.panes[0]!.id, typedFile('b.md').guard)
+    await done()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+    expect(typed.disk).toBe('')
+  })
+
+  it('eine alte Anmeldung ohne Auskunft wird nach dem Sichern einer Ansicht noch einmal gefragt', async () => {
+    const { done } = await saving()
+    let clean = true
+    const old = vi.fn(async () => clean)
+    editing.addLeaveCheck(old)
+    await request(1)
+    clean = false
+    await done()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+    expect(old).toHaveBeenCalledTimes(2)
+  })
+
+  it('was während dieser zweiten Frage dazukommt, hält das Fenster auch offen', async () => {
+    const { done } = await saving()
+    let answer = (_allowed: boolean): void => undefined
+    const old = vi.fn(async () => true)
+    editing.addLeaveCheck(old)
+    await request()
+    old.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    await done()
+    expect(answers()).toEqual([])
+    b.write()
+    await view.navigate({ type: 'open-tab', view: { kind: 'probe.b' } as never })
+    answer(true)
+    await settle()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+  })
+
+  it('eine mit Auskunft nur einmal: Verworfenes bleibt verworfen, eine neue Eingabe hält es offen', async () => {
+    const { done } = await saving()
+    let text = 'verworfen'
+    const old = vi.fn(async () => true)
+    const revoking = vi.fn(async () => true)
+    editing.addLeaveCheck(old, () => new Map(text ? [['entwurf', text]] : []))
+    editing.addLeaveCheck(revoking, 'revokes')
+    await request(1)
+    await done()
+    expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+    expect([old.mock.calls.length, revoking.mock.calls.length]).toEqual([1, 1])
+
+    probe.write({ path: 'x.probe' })
+    await request(2)
+    text = 'weitergeschrieben'
+    await done()
+    expect(answers()[1]).toEqual({ requestId: 2, allowed: false })
+  })
+
+  it('ein Feld mit Wächter, das beim Sichern ungespeichert wird, hält es offen', async () => {
+    const { done } = await saving()
+    let dirty = false
+    useLeaveGuardsStore().registerLeaveGuard(
+      view.panes[0]!.id,
+      async () => true,
+      () => dirty
+    )
+    await request()
+    dirty = true
+    await done()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+  })
+})
+
+describe('Ein Ablauf davor hängt', () => {
+  it('ohne stehende Rückfrage meldet das Fenster keine: Sonst fragte das System nie', async () => {
+    await view.navigate(page('probe.a'))
+    a.write()
+    a.held()
+    void view.navigate(page('archive'))
+    await settle()
+    await request(7)
+    expect(api.app.checkingLeave).not.toHaveBeenCalled()
+    a.hold().asking()
+    a.hold().asking()
+    expect(api.app.checkingLeave.mock.calls).toEqual([[{ requestId: 7 }]])
+    expect(answers()).toEqual([])
+  })
+
+  it('steht dort die Frage zu einer Datei, sagt es das Fenster', async () => {
+    await openFile()
+    await view.navigate({ type: 'split', edge: 'right', content: { kind: 'file', path: 'x.probe' } })
+    probe.write({ path: 'x.probe' })
+    const reply = probe.held()
+    void useViewTabsStore().closeTab(useViewTabsStore().frontTab!.id)
+    await settle()
+    await request(8)
+    expect(api.app.checkingLeave).not.toHaveBeenCalled()
+    reply([probe.discard({ path: 'x.probe' })])
+    await settle()
+    expect(editing.asking).toBeDefined()
+    expect(api.app.checkingLeave.mock.calls).toEqual([[{ requestId: 8 }]])
   })
 })

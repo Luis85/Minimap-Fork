@@ -145,7 +145,7 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     if (!(await finishRunning())) return false
     revoke = invalidate
     return true
-  })
+  }, 'revokes')
   watch(
     () => store.boardOf(BLANK_PAGE),
     () => {

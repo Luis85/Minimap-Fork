@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import type { Release } from '../canvas/document-registry'
 import { canLeave, flushWithRetries } from '../canvas/leave'
-import type { LeaveDecision } from '../frame/view-contract'
+import type { GuardDecision } from '../frame/leaving'
 import { useEditingStore } from '../stores/editing'
 import type { createCanvasDocument } from './use-canvas-document'
 import { m } from './use-i18n'
@@ -19,7 +19,12 @@ interface CanvasLeave {
 /** Sichert Entwürfe beim Schließen und trennt beim Workspace-Wechsel Rückfrage und Wirkung. */
 export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLeave) {
   const editing = useEditingStore()
-  let discard = false
+  /** Was auf dem Bildschirm steht: Zeichnung und offenes Textfeld. */
+  const standNow = () => [canvas.doc.value, edit.editing.value, edit.draft.value] as const
+  type Stand = ReturnType<typeof standNow>
+  const isNow = (stand: Stand): boolean => standNow().every((part, at) => part === stand[at])
+  /** Der verworfene Stand; wer danach weiterarbeitet, hat einen anderen, und der wird wieder geschrieben. */
+  let discarded: Stand | undefined
   /** „Verwerfen“ auf die Rückfrage: Das letzte Schreiben beim Schließen bleibt, gehalten wird danach nichts. */
   let dropped = false
 
@@ -57,19 +62,17 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
     return canLeave(written, edit.hasUnsaved(), askDiscard)
   }
 
-  async function prepareLeave(): Promise<LeaveDecision | undefined> {
+  async function prepareLeave(): Promise<GuardDecision | undefined> {
     const choice = await editing.askUnsaved(path.slice(path.lastIndexOf('/') + 1))
     switch (choice) {
       case 'cancel':
         return undefined
       case 'save':
         return { save: async () => (await writeAll()) && !edit.hasUnsaved() }
-      case 'discard':
-        return {
-          finish() {
-            discard = true
-          }
-        }
+      case 'discard': {
+        const stand = standNow()
+        return { holds: () => isNow(stand), finish: () => void (discarded = stand) }
+      }
     }
   }
 
@@ -85,7 +88,7 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
    */
   function close(): void {
     // Verworfen, oder nie ein brauchbarer Stand: nichts zu schreiben.
-    if (discard || !usable()) {
+    if ((discarded && isNow(discarded)) || !usable()) {
       release({ unsaved: true, discard: true })
       return
     }

@@ -270,7 +270,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       }
     }
   }
-  editing.addLeaveCheck(confirmLeave)
+  editing.addLeaveCheck(confirmLeave, 'revokes')
 
   /** Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. */
   function leave() {

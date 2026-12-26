@@ -93,6 +93,15 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     expect(removed).toHaveBeenCalled()
   })
 
+  it('sagt dem Fenster, ob nach der Antwort noch etwas dazukam, statt noch einmal zu fragen', () => {
+    const add = vi.spyOn(useEditingStore(), 'addLeaveCheck').mockReturnValue(vi.fn())
+    for (const unsaved of [false, true]) {
+      const { sync } = setup('personal', unsaved)
+      sync.start()
+      expect((add.mock.calls.at(-1)![1] as () => ReadonlyMap<unknown, unknown>)().size).toBe(unsaved ? 1 : 0)
+    }
+  })
+
   it('meldet beim Stopp alles ab und schließt die Canvas', () => {
     const { sync, leave } = setup()
     sync.start()

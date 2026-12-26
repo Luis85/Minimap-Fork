@@ -271,6 +271,35 @@ describe('Fragen, dann wirken', () => {
     expect(act).toHaveBeenCalledOnce()
   })
 
+  it('ein leeres `drafts` und `drafts` ohne Fenster verwerfen nichts: Der Inhalt bleibt offen', async () => {
+    const { a, run, act } = two()
+    a.respond = async () => [{ drafts: [] }]
+    expect(await run()).toBe(false)
+    a.respond = async () => [{ drafts: [{ path: 'a.md', revision: '1' }] }]
+    expect(await run()).toBe(false)
+    expect([a.has(), act.mock.calls.length]).toEqual([true, 0])
+  })
+
+  it('beim Fenster verwirft nur ein genannter Entwurf', async () => {
+    const a = draftView('probe.a')
+    const { state, leaving, parts } = setup(a)
+    state.frame = frame(page('probe.a'))
+    a.write()
+    a.respond = async () => [{ drafts: [] }]
+    expect(await leave({ ...parts, questions: leaving.atWindow })).toBe(false)
+    a.respond = async () => [{ drafts: [{ path: 'a.md', revision: '1' }] }]
+    expect(await leave({ ...parts, questions: leaving.atWindow })).toBe(true)
+  })
+
+  it('wer sichert und danach aufräumt, verwirft nicht: Eine neue Eingabe hält alles an, vor dem Aufräumen', async () => {
+    const { a, b, log, run, act } = two()
+    a.respond = async (contents) => contents.map((params) => ({ ...a.save(params), ...a.discard(params) }))
+    b.respond = async (contents) =>
+      contents.map((params) => ({ save: async () => (a.write(), (await b.save(params).save!()) as boolean) }))
+    expect(await run()).toBe(false)
+    expect([a.has(), log.includes('a:discard'), act.mock.calls.length]).toEqual([true, false, 0])
+  })
+
   it('eine Eingabe, während eine andere Ansicht sichert, hält alles an', async () => {
     const { a, b, run, act } = two()
     b.respond = async (contents) =>
@@ -329,6 +358,27 @@ describe('Fragen, dann wirken', () => {
 })
 
 describe('Ein Ablauf nach dem anderen', () => {
+  it('wer wartet, erfährt einmal von der stehenden Rückfrage, auch einer, die schon steht; danach von keiner', async () => {
+    const { leaving } = setup()
+    const [early, late, never] = [vi.fn(), vi.fn(), vi.fn()]
+    let release = (): void => undefined
+    let asking = (): void => undefined
+    const first = leaving.queued((ask) => ((asking = ask), new Promise<void>((resolve) => (release = resolve))))
+    const second = leaving.queued(async () => undefined, early)
+    await Promise.resolve()
+    expect(early).not.toHaveBeenCalled()
+    asking()
+    asking()
+    const third = leaving.queued(async () => undefined, late)
+    expect([early.mock.calls.length, late.mock.calls.length]).toEqual([1, 1])
+    release()
+    await Promise.all([first, second, third])
+    const last = leaving.queued(async () => undefined, never)
+    asking()
+    await last
+    expect(never).not.toHaveBeenCalled()
+  })
+
   it('der zweite beginnt erst, wenn der erste fertig ist, auch wenn der wirft', async () => {
     const { leaving } = setup()
     const log: string[] = []
@@ -340,10 +390,10 @@ describe('Ein Ablauf nach dem anderen', () => {
     })
     const second = leaving.queued(async () => void log.push('zwei'))
     await Promise.resolve()
-    expect([log, leaving.busy()]).toEqual([['eins'], true])
+    expect(log).toEqual(['eins'])
     release()
     await expect(first).rejects.toThrow('kaputt')
     await second
-    expect([log, leaving.busy()]).toEqual([['eins', 'zwei'], false])
+    expect(log).toEqual(['eins', 'zwei'])
   })
 })
