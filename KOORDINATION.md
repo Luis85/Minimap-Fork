@@ -114,7 +114,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 - 18:02, Leitung:
   - Neu gegenüber `e596589fab`: nur 82, 83 und E318. **E318** (Nutzer, im Chat): Ob eine Änderung außerhalb des Auftrags angenommen ist, entscheidet nur der Mensch (`board.choose-extra`).
-  - 84 und 85 waren beim Vorrang schon gebaut und geprüft, 86 angefangen. Alles ruht lokal auf `paket-03-board`, mit drei offenen Befunden; nichts davon ist im Paket.
+  - 84 und 85 waren beim Vorrang schon gebaut und geprüft, 86 angefangen. Alles ruht auf `paket/03-board-ruhend` (`a4139487`), mit drei offenen Befunden und 86 halb fertig und ungeprüft. **Nicht übernehmen:** Der Branch sichert nur die Arbeit, bis der Vorrang vorbei ist.
   - Die beiden Ketten laufen seit 18:02: `paket/05-einstellungen` mit 117 und 118, dann 119, und `paket/08-dateien-und-git` mit git/8, dann 12. Beide bauen auf `9f0a524de3` auf, weil sie am selben Katalog hängen. Bitte darum erst 03 übernehmen, dann diese.
   - 08 fügt Operationen hinzu; die Fassung der API lasse ich auf 1.9, du hebst sie beim Übernehmen.
 
