@@ -26,3 +26,7 @@ Die Ursache ist offen. Ob der Schub zum Speicherbedarf nach dem Start beiträgt 
   - Prüfung: standard · Test
 
 ## Comments
+
+- Ursache (26.12.2026, Umsetzung): Nach dem Start liest das Board zuerst nur den Hauptordner, weil die Worktrees noch nicht bekannt sind. Mit dem zweiten Stand kommen rund 760 Tickets aus den Worktrees dazu, und alle galten als neu angelegt.
+- Behoben: Der Stand nennt jetzt die Worktrees, die mitzählen (`worktrees`). Tickets eines Worktrees, der im vorigen Stand fehlte, melden nichts, auch kein `ticket.moved` und `ticket.changed` (`src/main/workflow/ticket-events.ts`). Ein Ticket, das bei beendeter App dazukam, wird nicht gemeldet; ein neues in einem schon bekannten Worktree genau einmal.
+- `ticket.review-changed` hat eine andere Ursache: Alle 5334 Einträge nennen kein Ticket und kommen vom Beobachter der Worktrees, der alle fünf Sekunden grundlos „geändert“ meldete. Das ist mit 128 behoben (Test in `worktree-watch.test.ts`).

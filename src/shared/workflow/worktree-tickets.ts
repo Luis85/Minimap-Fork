@@ -176,5 +176,11 @@ export function mergeWorktreeSnapshots(
       features.push(feature)
     }
   }
-  return { ...main, features, tickets, doneInMain: doneInMain(main.tickets, tickets) }
+  return {
+    ...main,
+    features,
+    tickets,
+    doneInMain: doneInMain(main.tickets, tickets),
+    worktrees: copies.map(({ worktree }) => worktree.path)
+  }
 }
