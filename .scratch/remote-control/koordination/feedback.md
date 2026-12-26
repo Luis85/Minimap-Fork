@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 18:52 Uhr
+**Gelesen bis:** 26.12.2026, 19:13 Uhr
 
 ## Meldungen
 
@@ -20,18 +20,17 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-010 | 26.12.2026 | Bug | Gesendete Nachricht steht kurz doppelt im Verlauf | stört | remote-control/207 | übergeben (gebaut, Abnahme offen) |
 | FB-011 | 26.12.2026 | Verbesserung | Projektauswahl als Startseite mit Haus-Symbol statt Schalter in den Einstellungen | stört | remote-control/208 | übergeben (angenommen, nach 130) |
 | FB-012 | 26.12.2026 | Bug | Kopf der installierten App liegt im unscharfen Bereich unter der iOS-Statusleiste | stört | remote-control/209 | übergeben (angenommen, nach 130) |
-| FB-013 | 26.12.2026 | Verbesserung | Chats bleiben an ihrem Platz und lassen sich per Ziehen sortieren | stört | remote-control/210 | übergeben (angenommen, vor 208) |
-| FB-014 | 26.12.2026 | Verbesserung | Agent zweigt aus seinem Chat ab und stößt dort eine größere Aufgabe an | Idee | remote-control/211 | übergeben |
-| FB-015 | 26.12.2026 | Verbesserung | „PR erstellen“ statt „Abzweigen“ neben Senden | stört | remote-control/212 | Rückfrage (Verhalten im Hauptordner) |
-| FB-016 | 26.12.2026 | Bug | Backlog und Pull Requests öffnen langsam und reagieren träge | stört | remote-control/213 | übergeben |
-| FB-017 | 26.12.2026 | Verbesserung | Backlog und Pull Requests hängen zu stark an ihren Integrationen | stört | remote-control/214 | übergeben |
+| FB-013 | 26.12.2026 | Verbesserung | Chats bleiben an ihrem Platz und lassen sich per Ziehen sortieren | stört | remote-control/210 | übergeben (gebaut, Abnahme offen) |
+| FB-014 | 26.12.2026 | Verbesserung | Agent zweigt aus seinem Chat ab und stößt dort eine größere Aufgabe an | Idee | remote-control/211 | übergeben (angenommen, eigener Worktree, nach 212) |
+| FB-015 | 26.12.2026 | Verbesserung | „PR erstellen“ statt „Abzweigen“ neben Senden | stört | remote-control/212 | übergeben (angenommen, im Hauptordner gesperrt, nach 213) |
+| FB-016 | 26.12.2026 | Bug | Backlog und Pull Requests öffnen langsam und reagieren träge | stört | remote-control/213 | übergeben (angenommen, nach 214) |
+| FB-017 | 26.12.2026 | Verbesserung | Backlog und Pull Requests hängen zu stark an ihren Integrationen | stört | remote-control/214 | übergeben (angenommen, vor 213) |
+| FB-018 | 26.12.2026 | Verbesserung | Gewählte Filter bleiben am Gerät gespeichert | stört | remote-control/215 | übergeben |
 
 ## Fragen an die Projektleitung
 
-- **FB-016:** 213 hängt vermutlich zum Teil an der Last aus 128. Die laufende App (`47454cfa7e`) enthält die Korrekturen dazu noch nicht. Bitte nach dem nächsten Neustart zuerst messen, dann 213 einordnen.
-- **FB-017:** 214 ist davon unabhängig: Die Einzelansicht hält fertige Angaben aus Git zurück, bis GitHub geantwortet hat. Vorschlag: vor 213, weil die Ursache im Code belegt ist.
-- **FB-014:** 211 zieht aus sessions/90 nur das Abzweigen des eigenen Chats vor, wie 127 beim Umbenennen. Einverstanden? Offen ist auch, ob der Zweig einen eigenen Worktree bekommt.
-- **FB-015:** 212 ändert Entscheidung 71 und Ticket 70. Der Weg zum Draft-PR geht heute nur für Ideen; für normale Chats fehlt er am Rechner. Bitte erst freigeben, wenn der Nutzer das Verhalten im Hauptordner entschieden hat.
+- **FB-018:** 215 ist klein: Für die Chats wird die Wahl schon gespeichert, nur im Backlog nicht. Bitte einordnen, etwa zusammen mit 213, das dieselbe Stelle berührt.
+- **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.
 - **FB-009:** Beantwortet: zurückgestellt, eigener Branch in `studio-ecs`, sobald der Nutzer es angehen will. Die Angaben bleiben hier stehen:
   - Wunsch des Nutzers (26.12.2026): „In unserem Actors/ECS Konzept fehlt noch das Objekt „Scene“, eine Szene fasst ECS zusammen, ließe sich später auch für user-flows etc verwenden“

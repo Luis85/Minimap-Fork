@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 128: Der Hauptprozess der App wächst auf bis zu 2,2 GB
 
 **What to build:** Die App bleibt auch nach Stunden mit arbeitenden Chats klein genug, dass ein Rechner mit 8 GB sie nicht wegen Speichermangel beendet.
@@ -30,11 +34,11 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
 
 ## Abnahmekriterien
 
-- [ ] Die Ursache der Spitzen steht mit Messwerten in den Comments.
+- [x] Die Ursache der Spitzen steht mit Messwerten in den Comments.
   - Prüfung: standard · Profil vor der Änderung, die größten Verursacher mit Anteil · manual
 - [ ] Mit einer Chatablage von mindestens 5 MB und einem arbeitenden Chat bleibt der Hauptprozess 30 Minuten lang unter 600 MB. Ist das nach der Messung kein sinnvoller Wert, steht der begründete neue in den Comments.
   - Prüfung: standard · Speicher über 30 Minuten vorher und nachher · manual
-- [ ] Ist das Schreiben der Chatablage ein Verursacher, schreibt eine Änderung an einem Chat nicht mehr alle Chats neu, und nach einem Absturz fehlt nicht mehr als heute.
+- [x] Ist das Schreiben der Chatablage ein Verursacher, schreibt eine Änderung an einem Chat nicht mehr alle Chats neu, und nach einem Absturz fehlt nicht mehr als heute.
   - Prüfung: standard · Unit-Test an der Ablage · unit
 
 ## Comments
@@ -54,3 +58,4 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
 - 26.12.2026, Umsetzung: Zwei Ursachen behoben. Gleiche Tickets liegen nur noch einmal im Speicher (`read.ts`): mit 9 Worktrees 114 MB. Der Beobachter meldet nur echte Änderungen (`worktree-watch.ts`): in 45 s einmal gemeldet, 13-mal unverändert. Offen: das Sichern der Chats und die Messung über 30 Minuten in einer eigenen Instanz.
 - 26.12.2026, Umsetzung: Das Sichern der Chats ist kein wesentlicher Verursacher. Ein Dauerlauf außerhalb der App mit einer Kopie der Ablage (15 Chats, 5 bis 6 MB) und vier Sicherungen je Sekunde blieb bei höchstens 145 MB für den ganzen Prozess. Darum bleibt das Format der Ablage, wie es ist, und das dritte Kriterium greift nicht. Übrig bleiben 66 ms Rechenzeit je Sicherung; wer das senken will, tut es mit agent-providers/08 und 09.
 - 26.12.2026, Umsetzung: Offen ist die Messung über 30 Minuten. Eine eigene Instanz passt neben der laufenden App nicht in den Speicher (2 GB frei). Vorschlag: nach dem nächsten Neustart mit diesem Stand an der laufenden App messen, nur lesend. Der Sockel des Boards erklärt gut 600 MB von rund 1,6 GB; ob der Rest vom ständigen Neulesen kam, zeigt sich erst dort.
+- 26.12.2026, Umsetzung: `Entwurf grün` auf `1d81957885` ([Lauf 51987757849](https://github.com/MichaelKayos/Minimap/actions/runs/51987757849)). Das dritte Kriterium ist abgehakt, weil das Sichern nach Messung kein Verursacher ist. Offen bleibt die Messung über 30 Minuten nach dem Neustart.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 209: Kopf der installierten App steht unter dem unscharfen Rand von iOS
 
 **What to build:** In der installierten App auf dem iPhone sitzt der Kopf etwas zu hoch und liegt im unscharfen Bereich, den iOS unter der Statusleiste zeichnet.
@@ -57,7 +61,7 @@ Titel und Knöpfe im Kopf sind ganz scharf und beginnen knapp unter dem unscharf
 
 ## Abnahmekriterien
 
-- [ ] Ein Test mit den Maßen des betroffenen iPhones (Seite beginnt unter der Statusleiste, Bildschirm 844) stellt den Fehler nach und besteht nach der Korrektur.
+- [x] Ein Test mit den Maßen des betroffenen iPhones (Seite beginnt unter der Statusleiste, Bildschirm 844) stellt den Fehler nach und besteht nach der Korrektur.
   - Prüfung: standard · Unit-Test `status-bar.node.test.ts` · manual
 - [ ] Am iPhone des Nutzers liegen Titel, Status und Knöpfe vom Homescreen aus vollständig unter dem unscharfen Bereich, in der Liste, im Chat mit ein- und zweizeiligem Titel und in den Einstellungen.
   - Prüfung: review · am Gerät · Nutzer
@@ -65,7 +69,7 @@ Titel und Knöpfe im Kopf sind ganz scharf und beginnen knapp unter dem unscharf
   - Prüfung: review · am Gerät · Nutzer
 - [ ] Beim Öffnen und Schließen der Tastatur und beim Rollen bleibt der Kopf an seiner Stelle.
   - Prüfung: standard · Komponententest, dazu am iPhone · manual
-- [ ] In Safari, im Querformat, auf dem iPad, auf iPhones mit Home-Taste und auf Android ändert sich nichts.
+- [x] In Safari, im Querformat, auf dem iPad, auf iPhones mit Home-Taste und auf Android ändert sich nichts.
   - Prüfung: standard · Unit-Test je Fall · manual
 
 ## Comments
@@ -74,3 +78,4 @@ Titel und Knöpfe im Kopf sind ganz scharf und beginnen knapp unter dem unscharf
 - 26.12.2026, Feedback: Maße aus dem Bildschirmfoto ergänzt. Das Bild selbst liegt nicht im Repository, weil es Chatinhalte zeigt.
 - 26.12.2026, Projektleitung: angenommen, nach 130 als kleinster Punkt zuerst. Am Gerät bestätigt es der Nutzer.
 - 26.12.2026, Umsetzung: Auf iPhones mit Kamera im Bildschirm bleiben jetzt 28 statt 16 Punkte frei, wenn die Seite unter der Statusleiste beginnt (`status-bar.ts`). Nach den Maßen vom Bildschirmfoto beginnt die erste Titelzeile damit bei etwa 81 statt 69 Punkten und die Knöpfe bei 84. Der Wert liegt zwischen 16 (zu hoch) und 32 (am 25.12. „etwas zu weit unten“); genau trifft es erst der Blick am Gerät. iPad, Querformat, Home-Taste und der Fall, dass die Seite den ganzen Bildschirm einnimmt, sind unverändert.
+- 26.12.2026, Umsetzung: `Entwurf grün` auf `1d81957885` ([Lauf 51987757849](https://github.com/MichaelKayos/Minimap/actions/runs/51987757849)). Offen sind die drei Punkte, die nur am iPhone zu sehen sind.
