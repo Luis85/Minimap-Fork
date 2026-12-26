@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { entryPath } from '@src/shared/brands'
-import { boardParts, mapParts } from '@tests/fakes/agent-board'
+import { boardParts, mapParts, noWorkflowRuns } from '@tests/fakes/agent-board'
 import { importParts } from '@tests/fakes/requirements-import'
 import {
   DATA_NAME,
@@ -44,7 +44,8 @@ const resolver = () =>
     {
       board: boardParts(world.files),
       projectMap: mapParts(boardParts(world.files)),
-      requirementsImport: importParts(world.files)
+      requirementsImport: importParts(world.files),
+      workflowRuns: noWorkflowRuns
     },
     {
       openEnvironments: () => [world.environment],

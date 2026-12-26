@@ -53,14 +53,13 @@ import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
 import type { EventJournal } from '../../ports/event-journal'
-import type { Board } from '../../workflow'
+import type { Board, EnvironmentRuns, RunActors } from '../../workflow'
 import type { routeSandbox } from './sandbox'
 import type { AppWindowShell } from './app'
 import type { PluginPorts } from '../plugins'
 import type { NewSessionRouteDependencies } from './new-session'
 import type { SessionsDependencies } from './sessions'
 import type { WorkflowParts } from './workflow'
-import type { RunActors } from './workflow-runs'
 import type { HostRoutes } from './user-extensions'
 import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
@@ -159,6 +158,8 @@ export interface RouteDependencies
   images: ImageResources
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: EnvironmentServices
+  /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
+  connectWorkflowRuns(create: EnvironmentRuns['create']): void
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches

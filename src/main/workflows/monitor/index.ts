@@ -1,82 +1,40 @@
 import { createServiceTests } from './service-tests'
+import type { MonitorParts } from './parts'
 import type { RepeatInput } from '../../../shared/workflow/repeat-check'
 import { createTriggers } from '../triggers'
 import { assigned } from '../triggers/verify'
 import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
-import { createFactsWait, type FactSources } from '../triggers/facts-wait'
-import type { ClaimSource } from '../triggers/pull-claim'
+import { createFactsWait } from '../triggers/facts-wait'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import { claimedControl } from '../triggers/ticket-runs'
-import type { TriggerSources } from '../triggers/sources'
-import type { AbsolutePath } from '../../../shared/brands'
 import type { CalledWorkflow, RunControl, RunStart, MonitoredRun } from '../../../shared/contract/workflow-runs'
-import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { knownCheck } from './known-check'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import { controlEvent } from './control-event'
-import type { Seat } from '../fastlane'
 import { createHalts } from '../halts'
-import type { HaltSessions } from '../../ports/halt-sessions'
 import { createConsent, type Refusal as Problem } from './consent'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WindowConnection } from '../../ports/connection'
-import type { WorkflowProfile } from '../../ports/workflow-profile'
-import type { EventSink } from '../../ports/event-sink'
-import type { ClaimTicket } from '../../ports/ticket-claims'
-import type { WorkflowCipher } from '../../ports/workflow-cipher'
-import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
-import type { createWorkflowLibrary } from '../library'
 import { createWorkflowPolicy } from '../policy'
 import { createSecretGuard } from '../policy/secret-guard'
 import { sensitive } from '../runs/storage'
-import type { WorkflowAuthority } from '../policy/plan'
 import { createWorkflowRuns, runTrigger } from '../runs'
 import { rootOf } from '../runs/family'
 import { createDispatch } from './dispatch'
 import { createGates, skipped, skippedBefore, type RunSubject } from '../intercept/gate'
-import type { Interceptors } from '../intercept/registry'
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
 
-type Library = ReturnType<typeof createWorkflowLibrary>
-interface Parts extends FactSources, ClaimSource {
-  manualRepeat?: (path: string) => void
-  triggers?: TriggerSources
-  claimTicket: ClaimTicket
-  /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
-  decisions?: DecisionSource | undefined
-  data: WorkflowProfile
-  environment: AbsolutePath
-  owns?: (page: WindowConnection | undefined) => boolean
-  library: Pick<Library, 'version' | 'list'>
-  cipher?: WorkflowCipher | undefined
-  authority: WorkflowAuthority
-  prepareWorkspace?: PrepareWorkspace | undefined
-  /** Ob alle Agentenschritte dieser Definitionen ohne Menschen starten können (workflows/74). */
-  unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
-  /** Ob die Anbieter noch geprüft werden (workflows/74): Bis dahin sagt eine fehlende Freigabe nichts. */
-  checking?: (() => boolean) | undefined
-  /** Beendet und weckt die Sessions angehaltener Läufe (workflows/84); ohne sie hält kein Lauf an. */
-  haltSessions?: HaltSessions | undefined
-  /** Der Platz dieser Umgebung an der Fastlane des Rechners (workflows/88). */
-  lane?: Seat | undefined
-  executors: WorkflowExecutor[]
-  changed: (runId: string) => void
-  /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
-  events?: Pick<EventSink, 'publish'> | undefined
-  /** Die Eingreifer der App vor Lauf und Aufgabe (architecture/136); ohne sie fragt niemand. */
-  interceptors?: Interceptors | undefined
-}
 type Changed = { runId: string } | Problem
 
 /** Eine Fassung eines Workflows, auf Wunsch mit der Datei, in der sie stehen muss. */
 type VersionRef = { id: string; version: string; file?: string }
 
-export function createRunMonitor(parts: Parts) {
+export function createRunMonitor(parts: MonitorParts) {
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
   const decisions: DecisionSource = () => parts.decisions?.()
@@ -404,10 +362,13 @@ export function createRunMonitor(parts: Parts) {
     sessions: parts.haltSessions,
     sessionActivity: parts.sessionActivity,
     now: () => source.now(),
-    usable: (page) => (!parts.owns || parts.owns(page)) && !parts.checking?.(),
+    // Eine Session weckt nur, wer sie auch zeigen kann: In einer Umgebung ohne Fenster bleibt der Halt.
+    usable: (page) => (!parts.owns || (!!page && parts.owns(page))) && !parts.checking?.(),
     catchUp: triggers.open
   })
-  const attach = () => parts.lane?.attach({ drain: triggers.drain, halts })
+  /** Was die Fastlane von diesem Monitor braucht. */
+  const controls = { drain: triggers.drain, halts }
+  const attach = () => parts.lane?.attach(controls)
   if (ready) void ready.then(attach)
   else attach()
   return {
@@ -444,6 +405,8 @@ export function createRunMonitor(parts: Parts) {
     control,
     testService: createServiceTests({ preview, library, runs, policy, delivery, containsSecret: secrets.contains }),
     saveSecret,
-    revoke: policy.revoke
+    revoke: policy.revoke,
+    whenIdle: delivery.whenIdle,
+    controls
   }
 }

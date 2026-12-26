@@ -84,6 +84,9 @@ export function createDispatch(parts: Delivery) {
   const controllers = new Map<string, Map<AbortController, number>>()
   /** Läufe vor einem Halt (workflows/84): Ergebnisse, die weitere Aufträge auslösen können, warten auf ihn. */
   const draining = new Map<string, (() => void)[]>()
+  let idle: (() => void) | undefined
+  /** Ob dieser Monitor etwas hält, das kein anderer aus dem Journal übernehmen kann: Aufträge unterwegs oder zurückgestellt. */
+  const busy = () => controllers.size > 0 || paused.size > 0 || draining.size > 0
 
   /**
    * Direkt vor der Ausführung einer Aufgabe, nach allen Prüfungen (architecture/128): meldet `workflow.task-started`,
@@ -265,6 +268,7 @@ export function createDispatch(parts: Delivery) {
     } finally {
       active.delete(controller)
       if (!active.size) controllers.delete(runId)
+      if (!busy()) idle?.()
     }
   }
 
@@ -303,7 +307,16 @@ export function createDispatch(parts: Delivery) {
     const open = openCalls(run, all)
     return [...(controllers.get(run.runId)?.values() ?? [])].some((invocationId) => !open.has(invocationId))
   }
-  return { accept, resume, stop, interruption, drain, settle, underway }
+  /** Meldet einmal, wenn nichts mehr unterwegs ist; `false`, wenn es schon so ist (workflow-board/77). */
+  function whenIdle(done: () => void): boolean {
+    if (!busy()) return false
+    idle = () => {
+      idle = undefined
+      done()
+    }
+    return true
+  }
+  return { accept, resume, stop, interruption, drain, settle, underway, whenIdle }
 }
 
 function unresolved(run: WorkflowRun) {

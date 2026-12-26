@@ -12,17 +12,25 @@ import {
   createBoardLookups,
   createQuickAcceptances,
   createRequirementsImports,
-  createTicketImages
+  createTicketImages,
+  type EnvironmentRuns
 } from '../workflow'
 
 interface ServiceSources {
   board: Parameters<typeof createAgentBoard>[0] & Parameters<typeof createBoardFeeds>[0]
   projectMap: ProjectMapParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
+  /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
+  workflowRuns: EnvironmentRuns['create']
 }
 
 /** Je Name, wie der Dienst entsteht. */
-function kernelServices({ board, projectMap, requirementsImport }: ServiceSources): ServiceDefinitions<KernelServices> {
+function kernelServices({
+  board,
+  projectMap,
+  requirementsImport,
+  workflowRuns
+}: ServiceSources): ServiceDefinitions<KernelServices> {
   /** Die Worktrees der Umgebung gelten auch ohne Fenster, solange der Dienst lebt (workflow-board/71). */
   const withWorktrees = <T>(environment: AbsolutePath, seen: (caller: ServiceViewer) => T): SharedService<T> => {
     const worktrees = board.board.state.followWorktrees?.(environment)
@@ -41,7 +49,9 @@ function kernelServices({ board, projectMap, requirementsImport }: ServiceSource
     // Hält die gelesenen Quellen, bis ihr Import fertig ist.
     requirementsImport: { create: createRequirementsImports(requirementsImport) },
     // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.
-    quickAcceptance: { create: createQuickAcceptances(board) }
+    quickAcceptance: { create: createQuickAcceptances(board) },
+    // Hält den Laufmonitor: Er tickt, solange die Umgebung offen ist, auch wenn niemand fragt.
+    workflowRuns: { fromOpening: true, create: workflowRuns }
   }
 }
 

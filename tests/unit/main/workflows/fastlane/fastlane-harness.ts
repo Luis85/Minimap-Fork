@@ -94,6 +94,7 @@ export function rechner() {
     const sit = () => {
       const seat = fastlane.seat({
         environment,
+        open: () => state.open,
         page: () => (state.open ? page : undefined),
         facts: () => ({
           latest: reading,

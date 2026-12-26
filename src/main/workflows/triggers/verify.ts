@@ -40,7 +40,7 @@ export interface Checks {
   unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
   /** Ob noch offen ist, welche Anbieter starten können: Nach dem Start der App prüft Minimap sie erst. */
   checking?: (() => boolean) | undefined
-  /** Ob das Fenster die Umgebung noch zeigt; ohne Angabe ja. */
+  /** Ob die Umgebung noch offen ist; ohne Angabe ja. */
   owns?: ((page: WindowConnection | undefined) => boolean) | undefined
 }
 
@@ -143,7 +143,7 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     return agreed && policy.granted(plan) ? { plan } : { paused: 'rights' }
   }
 
-  /** Ohne Fenster erteilt niemand ein Recht: Eine Ablehnung sagt dann nichts, ebenso, solange Anbieter geprüft werden. */
+  /** Ist die Umgebung zu, erteilt niemand ein Recht: Eine Ablehnung sagt dann nichts, ebenso, solange Anbieter geprüft werden. */
   async function verify(row: Activation, page?: WindowConnection): Promise<Verified | Doubt> {
     const doc = await library.version({ id: row.id, version: row.version })
     if ('reason' in doc) return absent()

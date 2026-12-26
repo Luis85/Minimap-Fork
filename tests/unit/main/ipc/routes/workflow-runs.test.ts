@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
-import { routeWorkflowRuns } from '@src/main/ipc/routes/workflow-runs'
+import { boundWorkflowRuns } from '@tests/fakes/workflow-runs'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { WindowRegistry } from '@src/main/ports/window-registry'
 import type { WorkflowDecisions } from '@src/main/ports/workflow-decisions'
@@ -64,9 +64,9 @@ function windows() {
     setProgress: vi.fn(),
     showAttention: vi.fn()
   }
-  function switchProject() {
-    const current = pages.find((entry) => entry.page === sender)
-    if (current) current.environment = foreign
+  /** Beide Fenster des Projekts zeigen ein anderes: Seine Umgebung ist damit zu. `false`: Das zweite zeigt es wieder. */
+  function switchProject(away = true) {
+    for (const entry of pages) if (entry.page === peer || away) entry.environment = away ? foreign : root
   }
   return { sender, peer, other, root, registry, switchProject }
 }
@@ -123,7 +123,7 @@ async function bind(
   const activity = createActivityLedger()
   const { call } = routeHarness<Page>((router) => {
     const data = createAppData((name) => join(folder, name))
-    bound = routeWorkflowRuns(router, {
+    bound = boundWorkflowRuns(router, {
       claimTicket: freeTickets,
       trackActivity: activity.start,
       boardConfig: jsonBoardConfig(data),
@@ -221,12 +221,12 @@ it('verweigert den Start nach Entzug der zuvor geprüften Rechte', async () => {
   expect(execute).not.toHaveBeenCalled()
 })
 
-it('lässt einen Auftrag aus einer geschlossenen Seite nicht von einem anderen Fenster ausführen', async () => {
+it('führt einen Auftrag ohne Fensterbedarf auch aus, wenn die anfragende Seite schon zu ist (workflow-board/77)', async () => {
   const { call, sender, input, execute, last } = await setup()
   sender.isClosed = () => true
   checked(await call(workflowRuns.start, input, sender))
-  await vi.waitFor(async () => expect((await last())?.blockedBy).toBe('denied'), { timeout: 5000 })
-  expect(execute).not.toHaveBeenCalled()
+  await vi.waitFor(async () => expect((await last())?.state.status).toBe('completed'), { timeout: 5000 })
+  expect(execute).toHaveBeenCalledOnce()
 }, 10000)
 
 it('behandelt eine fehlende Schätzung bei begrenztem Promptbudget nicht als Nullkosten', async () => {
@@ -237,11 +237,12 @@ it('behandelt eine fehlende Schätzung bei begrenztem Promptbudget nicht als Nul
   expect((await items())[0]?.usage).toEqual([])
 }, 10000)
 
-it('prüft vor der Wirkung erneut, ob die anfragende Seite noch zum Projekt gehört', async () => {
+it('prüft vor der Wirkung erneut, ob das Projekt noch offen ist', async () => {
   const { call, sender, input, execute, last, switchProject, items } = await setup()
   // Zwischen der Meldung des gespeicherten Prüfpunkts und dem ersten Auftrag wechselt das Fenster.
-  sender.send.mockImplementationOnce(switchProject)
+  sender.send.mockImplementationOnce(() => switchProject())
   checked(await call(workflowRuns.start, input, sender))
+  switchProject(false)
   await vi.waitFor(async () => expect((await last())?.blockedBy).toBe('denied'), { timeout: 5000 })
   expect(await items(sender)).toEqual([])
   expect(execute).not.toHaveBeenCalled()

@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
-import { routeWorkflowRuns } from '@src/main/ipc/routes/workflow-runs'
+import { boundWorkflowRuns } from '@tests/fakes/workflow-runs'
 import type { Disposable } from '@src/main/ports/disposable'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type * as Workflows from '@src/main/workflows'
@@ -52,7 +52,7 @@ async function opened(more: object = {}) {
   }
   const { appData } = memoryAppData()
   const { call } = routeHarness<WindowConnection>((router) => {
-    bound = routeWorkflowRuns(router, {
+    bound = boundWorkflowRuns(router, {
       claimTicket: freeTickets,
       trackActivity: () => ({ dispose: () => undefined }),
       boardConfig: jsonBoardConfig(appData),
@@ -61,7 +61,7 @@ async function opened(more: object = {}) {
       workflows: jsonWorkflows(appData),
       git: { workflow: { head: async () => ({ reason: 'failed' }) } },
       ...more
-    } as unknown as Parameters<typeof routeWorkflowRuns>[1])
+    } as unknown as Parameters<typeof boundWorkflowRuns>[1])
   })
   for (const { page } of [...pages]) await call(workflowRuns.list, undefined, page)
   return Object.assign(pages, { stack: (at: number) => call(workflowRuns.stack, undefined, pages[at]!.page) })

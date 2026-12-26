@@ -16,6 +16,7 @@ import type { ProjectMap } from './project-map'
 import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
 import type { TicketImages } from './ticket-images'
+import type { WorkflowRuns } from './workflow-runs'
 
 /** Die Dienste des Kerns mit ihrem Namen. */
 export interface KernelServices {
@@ -33,6 +34,8 @@ export interface KernelServices {
   requirementsImport: RequirementsImport
   /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */
   quickAcceptance: QuickAcceptance
+  /** Die Workflow-Läufe mit ihrem Monitor, der mit der offenen Umgebung entsteht (workflow-board/77). */
+  workflowRuns: WorkflowRuns
 }
 
 /** Wer fragt: ein Aufrufer des Tors, eine Erweiterung (`plugin`) mit ihrer Kennung (agenten-zugriff/48). */
@@ -65,9 +68,16 @@ export interface SharedService<T> extends Partial<Disposable> {
   for(caller: ServiceViewer): T
 }
 
-/** Wie ein Dienst entsteht: beim ersten Aufruf, einmal je Umgebung oder einmal für das ganze Profil. */
+/**
+ * Wie ein Dienst entsteht: beim ersten Aufruf, einmal je Umgebung oder einmal für das ganze Profil. `fromOpening`: schon
+ * mit dem Öffnen der Umgebung, weil er auch arbeitet, wenn niemand ihn ruft.
+ */
 type ServiceDefinition<T> =
-  | { readonly wholeProfile?: false; create(environment: AbsolutePath): SharedService<T> }
+  | {
+      readonly wholeProfile?: false
+      readonly fromOpening?: true
+      create(environment: AbsolutePath): SharedService<T>
+    }
   | { readonly wholeProfile: true; create(): SharedService<T> }
 
 export type ServiceDefinitions<Services> = { readonly [Name in keyof Services]: ServiceDefinition<Services[Name]> }
