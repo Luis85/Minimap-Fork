@@ -208,4 +208,27 @@ describe('Nachrichten veröffentlichen', () => {
     await press()
     expect(sendMessage).toHaveBeenCalledTimes(2)
   })
+
+  it('jedes „×“ in der Zeile der Empfänger ist ein Symbolknopf des Designsystems, nicht der graue des Browsers (REL-152)', async () => {
+    const references = [{ kind: 'ticket' as const, path: '.scratch/demo/issues/01-a.md' }]
+    const data = snapshot([message(1, { from: 'agent:tester', to: ['human:owner'] })])
+    const thread = data.threads[0]!
+    const { wrapper, pinia } = mountWithApp(InboxComposer, {
+      props: { thread },
+      api: {
+        inbox: {
+          chatDraft: vi.fn().mockResolvedValue(null),
+          saveChatDraft: vi.fn().mockResolvedValue({ ok: true })
+        }
+      }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = data
+    const draft = { body: '', to: ['agent:tester'], kind: 'message' as const, expectsResponse: false, references }
+    useInboxDraftStore(pinia).set(thread.id, draft)
+    await flushPromises()
+    const marks = wrapper.findAll('.to-row .chip button')
+    expect(marks).toHaveLength(2)
+    for (const mark of marks) expect(mark.classes()).toContain('icon-button')
+  })
 })

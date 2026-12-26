@@ -14,6 +14,7 @@ const references = useInboxReferences()
     {{ references.label(entry) }}
     <button
       type="button"
+      class="icon-button"
       :aria-label="t.inbox.chatWrites.remove(references.label(entry))"
       @click="entries = entries.filter((_, n) => n !== index)"
     >
@@ -32,9 +33,8 @@ const references = useInboxReferences()
   border-radius: var(--radius-round);
 }
 button {
-  display: grid;
-  padding: 2px;
-  place-items: center;
+  width: 20px;
+  height: 20px;
 }
 button svg {
   width: 12px;

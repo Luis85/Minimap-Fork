@@ -123,14 +123,14 @@ const sendLabel = computed(() =>
       <span class="caption">{{ words.to }}</span>
       <span v-if="draft.round" class="chip">
         {{ words.roundChip(receivers.length) }}
-        <button type="button" :aria-label="words.removeRound" @click="patch({ round: false })">
+        <button type="button" class="icon-button" :aria-label="words.removeRound" @click="patch({ round: false })">
           <AppIcon name="close" />
         </button>
       </span>
       <template v-else>
         <span v-for="id in receivers" :key="id" class="chip">
           {{ name(id) }}
-          <button type="button" :aria-label="words.remove(name(id))" @click="removeRecipient(id)">
+          <button type="button" class="icon-button" :aria-label="words.remove(name(id))" @click="removeRecipient(id)">
             <AppIcon name="close" />
           </button>
         </span>
@@ -238,9 +238,8 @@ label,
   border-radius: var(--radius-round);
 }
 .chip button {
-  display: grid;
-  place-items: center;
-  padding: 2px;
+  width: 20px;
+  height: 20px;
 }
 .chip svg {
   width: 12px;
