@@ -584,13 +584,11 @@
     "Umbau: M1 ist im Hauptprojekt; Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
     "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692) und frei. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
     "Schnitt M2: 546abeec3dc254bc64683bf88fce3a0d4ea2741c auf pr-369/stand, pr-369/stand-m2 und #2, freigegeben von Review und Release; alle drei eingefroren bis zum bestätigten Übertrag. Danach stand-m2 in stand-m3 holen und Haken zu M2 setzen (kein Haken an native-pull-requests/29, REL-146).",
-    "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
-    "Kommt von Improvement gegen stand-m3: akten-gesamt, uhr-rest-2, zugriff-fenster-2, REL-154.",
-    "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
-    "Haken: M1 57 von 69 Kriterien in 17 Tickets, M2 116 von 129 in 22 Tickets, je mit Beleg; offene mit Grund im Kommentar des Tickets.",
     "stand-m3 d3043e4d8e29790f00e1554521398748eb7c6a90 enthält den Schnitt M2 (546abeec3), dazu 47 (prüft Sitzung 4), 65 (mergebar mit M2-68 bis 76, M2-74, M2-84, M2-85), 46 und 45 (beide frei, nur zusammen in einen Schnitt; Sitzung 8 prüft den Merge-Commit 04bc5410c nach), erweiterungen/97 (frei), workflow-board/68 (frei, Lauf 51898209646), Fehlertickets native-pull-requests/34 bis 37 und agent-driven-interactions/84. Volle Prüfung lokal auf 04bc5410c, rot nur Maschinenfälle; electron-e2e.yml (Linux) läuft auf 4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5, Lauf 51910237206; danach kamen nur Tickets. Vor dem nächsten Schnitt: Antwort des Nutzers zu M2-83 (P1, liegt beim Art-Director) und zu journal-anzeige (Laufdatei App-Rahmen). Neue Lieferungen aller Sitzungen gegen stand-m3. AGENT_API_VERSION bleibt 1.8, solange sie in keiner Fassung der App erschienen ist.",
-    "ReleaseRisks.test.ts ist in vollen Läufen manchmal rot: useNow behält die echte Uhr, wenn eine andere Datei im Worker einen Nutzer stehen lässt; auch in main, bei Improvement gemeldet.",
-    "Gelernt: 324d2d231 ging mit einem roten Skripttest hinaus, weil die Kette nur check:push abfragte. Push nur noch über ein Tor, das jeden unbekannten roten Test sperrt.",
-    "Prüfskripte pruef.sh und tor.sh liegen nach der neuen Regel in stand-m3 unter artifacts/tmp/, Protokolle unter artifacts/logs/."
+    "Kommt von Improvement gegen stand-m3: akten-gesamt, uhr-rest-2, zugriff-fenster-2, REL-154.",
+    "factory -- schnitt ist geparkt (Ansage Art-Director): Es gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. Nicht mergen: pr-369/factory-schnitt-nutzbar, pr-369/factory-schnitt-2; pr-369/leitstand-worte erst mit mergebar.",
+    "Haken: M1 57 von 69 Kriterien in 17 Tickets, M2 116 von 129 in 22 Tickets, je mit Beleg; offene mit Grund im Kommentar des Tickets.",
+    "Wackelt unter Last: ReleaseRisks.test.ts (auch in main, bei Improvement gemeldet) und agent-lock.real-git.test.ts; bei Rot dreimal einzeln nachfahren.",
+    "Push nur, wenn tor.sh jeden unbekannten roten Test ausschließt (ae8be9a65 und 324d2d231 gingen rot hinaus). pruef.sh und tor.sh liegen in stand-m3 unter artifacts/tmp/, Protokolle unter artifacts/logs/."
   ]
 }
