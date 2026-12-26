@@ -1,12 +1,18 @@
 // Der Starter der gebündelten Befehle im selben Prozess: Ausgabe, Exit-Code, und ein Satz statt eines Stapels ohne Pakete.
-import { writeFileSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { tempFolder } from './leitstand/leitstand.testutil.ts'
 
 const COMMAND = `export const sage = async (args: string[], root: string) => ({
   out: root ? 'gesagt' : '', err: 'gewarnt', exitCode: Array.isArray(args) ? 3 : 0
 })`
+
+function tempFolder(): string {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'minimap-befehl-')))
+  onTestFinished(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }))
+  return folder
+}
 
 /** Ruft `runBundled` auf und gibt zurück, was der Prozess danach gesagt hätte. */
 async function run() {

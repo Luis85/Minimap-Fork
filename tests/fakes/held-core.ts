@@ -3,6 +3,7 @@
  * Konten, die Zusammenführung der Anbieter, die Statusabfrage und die Prüfung sind die echten. Ersetzt sind nur der
  * Prozess `claude`, die Listen der Transkripte und die Suche nach dem Programm.
  */
+import { resolve } from 'node:path'
 import { vi } from 'vitest'
 import { claudeCli } from '@src/main/adapters/claude-cli'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
@@ -26,7 +27,7 @@ import { sessionsWithFakes, type EnvironmentPage } from './sessions'
 
 type Parts = Parameters<typeof coreHeld>[0]
 
-export const folder = absolutePath('/projekte/nordlicht')
+export const folder = absolutePath(resolve('/projekte/nordlicht'))
 export const WORK = 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11'
 /** Der Anfang jeder Ausgabe, die nirgends erscheinen darf. */
 export const SECRET = '/Users/alice/geheim'
@@ -127,6 +128,7 @@ export function heldCore({ first, work, gemini = [], over = {} }: HeldCoreOption
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: async () => [] },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
+    workflowJobs: () => 0,
     claude: { chosen: () => state.chosen, missing },
     claudeOn: (account: string) => !state.off.has(account),
     environmentOpen: () => state.open,

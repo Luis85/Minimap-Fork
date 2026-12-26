@@ -81,5 +81,26 @@ export const setup: Messages['setup'] = {
       "Claude asks about the project's goal, commands and terms, fills in the created files and checks that everything fits the board.",
     sessionName: 'Setup',
     sessionFailed: (message: string) => `The folder is set up, but the setup session could not start: ${message}`
+  },
+  kit: {
+    title: 'Project kit',
+    states: { missing: 'not set up', current: 'current', outdated: 'outdated', modified: 'modified' },
+    deviations: {
+      edited: 'edited by hand',
+      newer: 'newer than this Minimap',
+      unmarked: 'not from Minimap',
+      link: 'link',
+      unreadable: 'not readable'
+    },
+    version: (version: number) => `version ${version}`,
+    actions: { setUp: 'Set Up …', update: 'Update …', replace: 'Replace …', remove: 'Remove …' },
+    titles: {
+      setUp: (file: string) => `Create "${file}"?`,
+      update: (file: string) => `Update "${file}"?`,
+      replace: (file: string) => `Replace "${file}"?`,
+      remove: (file: string) => `Remove "${file}"?`
+    },
+    confirm: { setUp: 'Set Up', update: 'Update', replace: 'Replace', remove: 'Remove' },
+    failed: (reason: string) => `Not changed: ${reason}`
   }
 }

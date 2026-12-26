@@ -7,7 +7,8 @@ import PrRemoteComposer from './PrRemoteComposer.vue'
 import PrDraftFields from './PrDraftFields.vue'
 import PrAgentOptions from './PrAgentOptions.vue'
 import { api } from '../../app/api'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { notCreatedText } from '../../pull-requests/damage'
 import { useEnvironmentStore } from '../../stores/environment'
 import { usePersonalTargetStore } from '../../stores/personal-target'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
@@ -25,7 +26,7 @@ const props = defineProps<{
   inline?: boolean
 }>()
 const emit = defineEmits<{ cancel: []; created: [id: string]; started: [contextId: string] }>()
-const messages = useMessages()
+const messages = usePrMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const drafts = usePrDraftsStore()
 const contexts = useWorkContextsStore()
@@ -91,6 +92,11 @@ watch(
 const planningPath = computed(() => (props.planning ? environment.environment?.path : undefined))
 const chooseContext = computed(() => creating.value && !props.contextId && !props.newContext)
 const canSend = computed(() => ready.value && !unavailable.value)
+const problem = computed(() => {
+  const { error, damage } = draft.value
+  if (damage) return notCreatedText(damage, messages.value.pullRequests.damage)
+  return error && words.value.errors[error]
+})
 const sendLabel = computed(() => (draft.value.busy ? words.value.starting : words.value.send))
 const contextIdForSubmit = computed(() => context.value || undefined)
 const showCancel = computed(() => !props.inline && creating.value)
@@ -163,7 +169,7 @@ async function send() {
         </button>
       </div>
     </fieldset>
-    <p v-if="draft.error" role="alert">{{ words.errors[draft.error] }}</p>
+    <p v-if="problem" role="alert">{{ problem }}</p>
     <p v-if="draft.created">{{ draft.created.title }} · {{ draft.created.branch }} → {{ draft.created.base }}</p>
   </form>
 </template>

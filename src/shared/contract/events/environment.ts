@@ -1,7 +1,7 @@
 /** Ereignisse der Umgebungen (erweiterungen/14): Ursprung ist das Fenster der Umgebung (`main/windows/windows.ts`). */
-import { coreEvent, environment } from './define'
+import { coreEvent, environment, forCallers } from './define'
 
-export const environmentEvents = [
+export const environmentEvents = forCallers([
   coreEvent(
     'environment.opened',
     'A window now shows this environment.',
@@ -14,4 +14,4 @@ export const environmentEvents = [
     { environment },
     { environment: '/projects/demo' }
   )
-] as const
+])

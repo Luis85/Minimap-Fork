@@ -1,3 +1,3 @@
 export { readBpmn } from './read'
 export { writeBpmn } from './write'
-export type { BpmnMetadata } from './xml'
+export type { BpmnMetadata } from './metadata'

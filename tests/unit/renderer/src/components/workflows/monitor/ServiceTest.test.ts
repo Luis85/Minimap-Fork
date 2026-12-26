@@ -33,6 +33,7 @@ it('beschränkt den echten Einzeltest auf die gewählte Aufgabe und verlangt ein
       ]
     }
   }))
+  api.answer(workflowRuns.grant, () => ({ ok: true, runId: 'test' }))
   api.answer(workflowRuns.testService, () => ({ runId: 'test' }))
   const { wrapper } = mountWithApp(RunStartDialog, { props: { definition, file: 'f', disabled: false, task }, api })
   await flushPromises()
@@ -46,11 +47,16 @@ it('beschränkt den echten Einzeltest auf die gewählte Aufgabe und verlangt ein
   expect(api.workflowRuns.testService).not.toHaveBeenCalled()
   await button.trigger('click')
   await flushPromises()
+  const version = { id: 'd', version: '1', file: 'f' }
+  expect(api.workflowRuns.grant).toHaveBeenCalledExactlyOnceWith({
+    ...{ kind: 'service-test', ...version, nodeId: 'a', keys: ['one'] }
+  })
   expect(api.workflowRuns.testService).toHaveBeenCalledWith(
     expect.objectContaining({
       nodeId: 'a',
       confirmed: true,
-      run: expect.objectContaining({ keys: ['one'], values: { 'start.branch': 'main' } })
+      runId: 'test',
+      run: expect.objectContaining({ values: { 'start.branch': 'main' } })
     })
   )
   expect(api.workflowRuns.start).not.toHaveBeenCalled()

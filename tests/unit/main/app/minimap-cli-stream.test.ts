@@ -162,4 +162,24 @@ describe('Ausgang am Prozess', () => {
     expect(written).toEqual(['a\n'])
     expect(stdout.listenerCount('error')).toBe(1)
   })
+
+  it('nimmt Windows das blockierende Schreiben, das Node an stdout einsetzt, am Griff und am Strom', async () => {
+    const ways: string[] = []
+    const writes = (way: string) => (_chunk: unknown, _encoding: unknown, done: () => void) => {
+      ways.push(way)
+      done()
+    }
+    class Pipe extends Writable {
+      override _write(...call: Parameters<ReturnType<typeof writes>>) {
+        writes('frei')(...call)
+      }
+    }
+    const setBlocking = vi.fn()
+    const stdout = new Pipe()
+    // So setzt es `lib/net.js`: eigene Felder vor denen der Klasse.
+    Object.assign(stdout, { _handle: { setBlocking }, _write: writes('blockierend'), _writev: null })
+    expect(await processOutlet(stdout, new EventEmitter(), () => {}).write('a\n')).toBe(true)
+    expect(ways).toEqual(['frei'])
+    expect(setBlocking).toHaveBeenCalledWith(false)
+  })
 })

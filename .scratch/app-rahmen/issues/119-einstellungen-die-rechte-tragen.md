@@ -16,13 +16,31 @@ Dieses Ticket baut die Regel der Schicht und prüft sie an Definitionen unter `f
 
 ## Abnahmekriterien
 
-- [ ] Das Merkmal tragen die Schlüssel aus E88 (`agentApiAccess`, die Schalter der MCP-Server, `ollamaMcpServers`, `pluginSwitches`, Entwicklungsmodus, Fernzugriff) und aus E132; die Liste steht als Daten neben dem Test. Eine Definition, deren Schlüssel auf der Liste steht, scheitert ohne Merkmal oder ohne strengsten Wert.
+- [x] Das Merkmal tragen die Schlüssel aus E88 (`agentApiAccess`, die Schalter der MCP-Server, `ollamaMcpServers`, `pluginSwitches`, Entwicklungsmodus, Fernzugriff) und aus E132; die Liste steht als Daten neben dem Test. Eine Definition, deren Schlüssel auf der Liste steht, scheitert ohne Merkmal oder ohne strengsten Wert.
   - Prüfung: critical · Regeltest gegen die Liste, mit gutem und schlechtem Fall unter `fixtures/` · manual
-- [ ] Ein Wert aus dem Projektordner unter `.minimap/` wird für einen Schlüssel mit Merkmal nie gelesen.
+  - Beleg: test · `tests/unit/shared/setting-definitions/rights.test.ts` gegen `rights-list.ts` daneben, gute und schlechte Fälle aus `fixtures/app-settings/rights-definitions.json`, bestanden · e5b78758
+- [x] Ein Wert aus dem Projektordner unter `.minimap/` wird für einen Schlüssel mit Merkmal nie gelesen.
   - Prüfung: critical · Test: Datei im Projekt mit einem solchen Schlüssel bleibt ohne Wirkung · manual
-- [ ] Schreiben nimmt die Schicht nur von einem Aufrufer der Art `owner` an; jeder andere bekommt `not-allowed`.
+  - Beleg: test · `tests/unit/main/settings/rights.test.ts`: „liest einen Wert unter .minimap/ nie“, je Form, auch für eine Definition ohne „lokal“ am Typ vorbei, mit Gegenprobe ohne Rechte, bestanden · e5b78758
+- [x] Schreiben nimmt die Schicht nur von einem Aufrufer der Art `owner` an; jeder andere bekommt `not-allowed`.
   - Prüfung: critical · Test je Art von Aufrufer · manual
-- [ ] Ist ein Wert unlesbar oder ungültig, startet nichts ohne Klick, und kein Agent, Client, Server und keine Nutzer-Erweiterung bekommt Zugang; was der Nutzer selbst im Fenster startet, bleibt möglich. Das Fenster zeigt den Zustand als Wort (E133).
+  - Beleg: test · `tests/unit/main/settings/rights.test.ts`: „nimmt von … keinen Wert an“ für `minimap-agent`, `external`, `plugin` und `core`, je Form, bestanden; `tests/lint/einstellungsschicht.test.ts`: den Port hält nur die Schicht, bestanden · e5b78758
+- [x] Ist ein Wert unlesbar oder ungültig, startet nichts ohne Klick, und kein Agent, Client, Server und keine Nutzer-Erweiterung bekommt Zugang; was der Nutzer selbst im Fenster startet, bleibt möglich. Das Fenster zeigt den Zustand als Wort (E133).
   - Prüfung: critical · Test mit Definitionen unter `fixtures/`: Schalter, Liste und Wert je Ordner, je mit beschädigtem Wert; Komponententest für das Wort · manual
+  - Beleg: test · `tests/unit/main/settings/rights.test.ts`: Schalter, Liste, Wert und Gruppe je Ordner, je mit beschädigtem Wert und unlesbarer Datei, bestanden; `tests/unit/renderer/src/components/settings/SettingRightsState.test.ts`: das Wort in beiden Sprachen, bestanden · e5b78758
 
 ## Comments
+
+- 2026-12-26, Umsetzung: Merkmal, strengster Wert, Ablage im Profil und `not-allowed` standen schon mit 117 und 118. Neu sind die Liste `RIGHTS` mit Regeltest, die Tests an `fixtures/app-settings/rights-definitions.json` durch Schicht und Adapter, die Regel über den Port und die Komponente `SettingRightsState`. Rezept: `docs/howto/gespeicherte-einstellung.md`, „Einstellung, die Rechte trägt“.
+- Die Liste hat 26 Einträge aus E88 und E132. Zehn haben schon einen Schlüssel; die übrigen liegen in eigenen Dateien und stehen mit Fundstelle und Ticket da. Erst wenn das Ticket mit der Definition den `name` einträgt, prüft der Regeltest sie. Vergisst es Namen und Merkmal zugleich, fällt das hier nicht auf. Eine Definition mit Merkmal, die nicht auf der Liste steht, fällt auf.
+- Heute gibt es keine Definition des Kerns; der Regeltest greift für jede, die in `core.ts` dazukommt. Die Definitionen der Kern-Erweiterungen nimmt erweiterungen/94 in `shipped` auf (`rights.test.ts`).
+- Über den Wortlaut hinaus: Hat eine Gruppe mit Rechten ein unbekanntes Feld, ist der ganze Wert ungültig, beim Lesen wie beim Schreiben. Bisher fiel das Feld still weg, auch wenn es etwas verbot. Folge: Wer später ein Feld aus einer solchen Definition nimmt, muss alte Werte umziehen, sonst gilt bei ihnen der strengste Wert.
+- Über den Wortlaut hinaus: Setzt der Nutzer einen unlesbaren Wert neu, kommt `setting.changed` auch dann, wenn er genau den Wert wählt, der schon galt. Sonst bliebe „Nicht lesbar“ im Fenster stehen.
+- 2026-12-26, nach unabhängiger Prüfung behoben: War ein Wert beim Lesen unlesbar und beim Setzen wieder lesbar, blieb `setting.changed` aus, wenn der Nutzer den gespeicherten Wert wählte. Die Schicht merkt sich jetzt je Einstellung und Ordner, was sie seit der letzten Meldung herausgab, und meldet bei `set` einmal, wenn das vom neuen Stand abweicht. Dieselbe Lücke hatten Werte je Ordner und im Projekt, die inzwischen ein anderer Prozess geschrieben hatte; auch sie ist zu. Scheitert das Schreiben, kommt das Ereignis, wenn die Datei anderes sagt als zuvor gelesen. Tests: `tests/unit/main/settings/layer.test.ts`, „Melden, wenn … hier anders gelesen wurde“, je Geltung.
+- Grenze: Eine Änderung der Datei von außen meldet weiter erst das nächste `set` dieses Schlüssels, nicht schon das Lesen.
+- Grenze zu Kriterium 4: Geprüft ist, dass die Schicht den strengsten Wert liefert und welches Wort die Komponente zeigt („Nicht lesbar · Server aus“). Im Fenster steht das Wort noch nirgends, weil noch keine Einstellung mit Rechten über die Schicht läuft; die Komponente bauen 133, 137 bis 140 oder 121 in ihre Zeilen ein. Dass bei diesem Wert wirklich nichts startet und niemand Zugang bekommt, prüfen dieselben Tickets je Schlüssel.
+- Grenze: Fehlt der Eintrag, gilt die Vorgabe, auch wenn jemand die ganze Datei im Profil gelöscht hat.
+- Grenze: Kommt eine Definition als fremde Daten (Manifest) und fehlt ihr `strictest`, gibt die Schicht keinen Wert zurück. Der Typ verbietet das nur im eigenen Code; das Schema des Manifests muss es abweisen, falls Nutzer-Erweiterungen das Merkmal je setzen dürfen.
+- Offen aus 118 und vor dem ersten Schlüssel zu klären: ob ein Wert je Ordner auch in dessen Worktrees gilt, und der gemerkte Stand für Werte mit Geltung `app`, falls ein zweiter Prozess schreibt.
+- **Frage:** `set` weist auch den Kern ab. Wie schreiben dann der Umzug (133, 137 bis 140), die Ordnerwahl des Entwicklungsordners (E213) und der Handler von `inbox.reviewRoles` (E233)? Empfehlung: Der Umzug schreibt über den Mechanismus aus 120, am `set` vorbei und nur solange der neue Wert fehlt. Für die zwei Werte, die `settings.set` nie schreibt, bekommt die Schicht in 140 eine eigene, benannte Methode, die nur den Handler des Besitzers erreicht. `set` bekommt keine Ausnahme für den Kern.
+- Nicht geprüft: Windows und macOS, E2E, Bau, CI, die laufende App. `quality:change` gegen den Stand davor: kein neuer Befund.

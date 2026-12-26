@@ -1,4 +1,5 @@
 /** Eine neue Fassung oder mehr Rechte schalten aus, bis ein Mensch zustimmt (workflows/76, Entscheidung 12). */
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -37,7 +38,7 @@ describe('Zustimmung zu Fassung und Rechten', () => {
     context.document.definition.version = '2'
     const { plan } = ok(await context.monitor.preview({ id: 'def', version: '2' }))
     const keys = plan.permissions.map((row) => row.key)
-    ok(await context.monitor.triggers.activate({ plan, values: {}, keys }))
+    ok(await activateGranted(context.monitor, { plan, values: {}, keys }))
     expect(context.row()).toMatchObject({ version: '2', status: 'active' })
     expect(context.row()).not.toHaveProperty('reason')
     await context.deliver('ticket.moved', moved)
@@ -60,7 +61,7 @@ describe('Zustimmung zu Fassung und Rechten', () => {
     const plan = await context.plan()
     context.source.fingerprint = 'wider'
     const keys = plan.permissions.map((row) => row.key)
-    expect(await context.monitor.triggers.activate({ plan, values: {}, keys })).toEqual({ reason: 'denied' })
+    expect(await activateGranted(context.monitor, { plan, values: {}, keys })).toEqual({ reason: 'denied' })
     expect(context.row()).toBeUndefined()
   })
 })

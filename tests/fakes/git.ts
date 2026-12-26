@@ -28,6 +28,8 @@ function emptyWorktrees(): GitWorktrees {
     viewsOf: () => [],
     hasViews: () => false,
     onViewsChanged: () => ({ dispose: () => undefined }),
+    follow: () => ({ dispose: () => undefined }),
+    looked: async () => undefined,
     create: async () => ({ reason: 'git-unavailable' }) as never,
     locationFolderOf: () => undefined,
     form: async () => ({ kind: 'unavailable' }) as never,

@@ -49,6 +49,13 @@ it.each([
   expect(readdirSync(folder)).toEqual(['pr-csv.md'])
   expect(readFileSync(join(folder, 'pr-csv.md'), 'utf8')).toBe(paired)
 })
+it('nennt eine heile Akte dieser Fassung ohne Zusatz, eine beschädigte mit „erst reparieren“ (AS2)', () => {
+  const file = join(folder, 'pr-csv.md')
+  const refused = () => run(['--set', '--id', 'pr-csv', '--stage', 'design']).stderr.trim().split('\n').at(-1)
+  expect(refused()).toBe(`${file}: Fassung 4 ändert nur Minimap (mit Azure DevOps gekoppelt)`)
+  writeFileSync(file, paired.replace('base: main', '}'))
+  expect(refused()).toMatch(/; der Aufruf meint diese Akte, erst reparieren$/)
+})
 it('liest ihn nicht, statt ihn zurückzustufen', () => {
   expect(newerVersion(paired)).toBe(4)
   expect(parseRecordFile(paired)).toBeNull()

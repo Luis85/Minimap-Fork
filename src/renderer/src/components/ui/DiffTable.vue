@@ -31,13 +31,17 @@ function toggle(at: number) {
   else expanded.value.add(at)
 }
 
-const t = useMessages()
+/** Erst die aufgeklappte Lücke davor, dann der Abschnitt; nur seine Zeilen bekommen den Platz `line`. */
+const partsOf = (hunk: { header: string; lines: ReviewLine[]; gap?: ReviewLine[] | undefined }, at: number) => [
+  { header: '', lines: expanded.value.has(at) ? (hunk.gap ?? []) : [], folded: true },
+  { header: hunk.header, lines: hunk.lines, folded: false }
+]
 
-function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label: string } | undefined {
-  if (kind === 'added') return { symbol: '＋', label: t.value.gitBar.diff.added }
-  if (kind === 'removed') return { symbol: '−', label: t.value.gitBar.diff.removed }
-  return undefined
-}
+/** Eine Lücke steht für gleiche Zeilen oder für den Rest eines sehr langen Laufs von Änderungen (`foldDiff`). */
+const gapWords = (gap: readonly ReviewLine[]) =>
+  gap[0]?.kind === 'context' ? t.value.gitBar.review.lines(gap.length) : t.value.gitBar.review.changedLines(gap.length)
+
+const t = useMessages()
 </script>
 
 <template>
@@ -46,30 +50,21 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
       <tr v-if="hunk.gap?.length" class="gap">
         <td :colspan="sides.length + 2">
           <button type="button" :aria-expanded="expanded.has(at)" @click="toggle(at)">
-            {{ t.gitBar.review.lines(hunk.gap.length) }}
+            {{ gapWords(hunk.gap) }}
           </button>
         </td>
       </tr>
-      <tr v-for="line in expanded.has(at) ? hunk.gap : []" :key="'context' + line.new" class="context">
-        <GitDiffNumbers :line="line" :sides="sides" />
-        <td class="mark"></td>
-        <td class="text">{{ line.text }}</td>
-      </tr>
-      <tr v-if="hunk.header" class="hunk">
-        <td :colspan="sides.length" class="number"></td>
-        <td class="mark"></td>
-        <td class="text">{{ hunk.header }}</td>
-      </tr>
-      <tr v-for="(line, row) in hunk.lines" :key="row" :class="line.kind">
-        <GitDiffNumbers :line="line" :sides="sides" />
-        <td class="mark">
-          <template v-if="markOf(line.kind)">
-            <span aria-hidden="true">{{ markOf(line.kind)!.symbol }}</span>
-            <span class="visually-hidden">{{ markOf(line.kind)!.label }}</span>
-          </template>
-        </td>
-        <td class="text"><slot name="line" :line="line" />{{ line.text }}</td>
-      </tr>
+      <template v-for="(part, step) in partsOf(hunk, at)" :key="step">
+        <tr v-if="part.header" class="hunk">
+          <td :colspan="sides.length" class="number"></td>
+          <td class="mark"></td>
+          <td class="text">{{ part.header }}</td>
+        </tr>
+        <tr v-for="(line, row) in part.lines" :key="row" :class="line.kind">
+          <GitDiffNumbers :line="line" :sides="sides" />
+          <td class="text"><slot v-if="!part.folded" name="line" :line="line" />{{ line.text }}</td>
+        </tr>
+      </template>
     </tbody>
   </table>
 </template>
@@ -123,7 +118,7 @@ table :deep(.number) {
   font-variant-numeric: tabular-nums;
 }
 
-.mark {
+:deep(.mark) {
   width: 1%;
   padding: 0 4px;
   color: var(--hidden);
@@ -140,7 +135,7 @@ table :deep(.number) {
   color: var(--muted);
 }
 
-.added .mark {
+.added :deep(.mark) {
   color: var(--green);
 }
 
@@ -148,7 +143,7 @@ table :deep(.number) {
   background: var(--diff-removed-bg);
 }
 
-.removed .mark {
+.removed :deep(.mark) {
   color: var(--red);
 }
 

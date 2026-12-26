@@ -17,7 +17,8 @@ interface Library {
   documents: WorkflowDocument[]
   problems: LibraryProblem[]
 }
-const folder = '.minimap/workflows'
+/** Der Ordner der Bibliothek, wie eine Ablehnung ihn nennt. */
+export const WORKFLOW_FOLDER = '.minimap/workflows'
 const failed = (entry: string, reason: LibraryProblem['reason']): LibraryProblem => ({ entry, reason })
 
 /** Die Zeile der Bibliothek: dazu der Auslöser. Er steht nicht in `workflowSummary`, sonst trüge das Projekt-Kit den Ereigniskatalog. */
@@ -41,7 +42,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
 
   async function scan(): Promise<Library | LibraryProblem> {
     const names = await entries.list()
-    if (!Array.isArray(names)) return failed(folder, names.reason)
+    if (!Array.isArray(names)) return failed(WORKFLOW_FOLDER, names.reason)
     const result: Library = { documents: [], problems: [] }
     // Gleichzeitig: Nacheinander stünde jede Datei einzeln hinter dem Lesen der Tickets an, das Einschalten Minuten.
     for (const item of await Promise.all(names.map(read))) {
@@ -61,7 +62,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
     const all = await scan()
     if ('reason' in all) return all
     const item = uniqueVersion(all.documents, id, version)
-    if (!item) return failed(folder, 'binding')
+    if (!item) return failed(WORKFLOW_FOLDER, 'binding')
     if (archived(item.definition) || !validateWorkflow(item.definition).canStart) return failed(item.file, 'invalid')
     return boundDefinition(item.definition, all.documents) ? item : failed(item.file, 'binding')
   }

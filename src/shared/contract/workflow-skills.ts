@@ -95,7 +95,8 @@ const skillHint = schemaOf<SkillHint>()(
 const change = v.object({ path: v.string(), change: v.picklist(['added', 'changed', 'removed']), diff: diffView })
 
 const notOpen = v.object({ reason: v.literal('folder-not-open') })
-const removable = v.object({
+/** Ein eigener Ordner, der sich auch ohne gültige Fassung entfernen lässt. */
+export const skillRemovable = v.object({
   target,
   folder: v.string(),
   status: installState,
@@ -103,29 +104,30 @@ const removable = v.object({
   removes: v.array(v.string())
 })
 
+/** Der Stand eines Ziels mit seinen Diffs. */
+export const skillTargetStatus = v.object({
+  target,
+  folder: v.string(),
+  status: installState,
+  token: v.string(),
+  removeToken: v.string(),
+  changes: v.array(change),
+  removes: v.array(v.string()),
+  rename: v.nullable(v.object({ folder: v.string(), changes: v.array(change) })),
+  errors: v.array(skillError),
+  hints: v.array(skillHint),
+  language: v.nullable(v.picklist(LANGUAGES)),
+  unchanged: v.boolean(),
+  lost: v.nullable(v.array(change))
+})
+
 export const skillStatus = schemaOf<SkillStatus>()(
   v.union([
     notOpen,
-    v.object({ reason: v.literal('not-published'), removable: v.array(removable) }),
+    v.object({ reason: v.literal('not-published'), removable: v.array(skillRemovable) }),
     v.object({
       name: v.string(),
-      targets: v.array(
-        v.object({
-          target,
-          folder: v.string(),
-          status: installState,
-          token: v.string(),
-          removeToken: v.string(),
-          changes: v.array(change),
-          removes: v.array(v.string()),
-          rename: v.nullable(v.object({ folder: v.string(), changes: v.array(change) })),
-          errors: v.array(skillError),
-          hints: v.array(skillHint),
-          language: v.nullable(v.picklist(LANGUAGES)),
-          unchanged: v.boolean(),
-          lost: v.nullable(v.array(change))
-        })
-      )
+      targets: v.array(skillTargetStatus)
     })
   ])
 )

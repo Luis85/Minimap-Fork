@@ -1,7 +1,7 @@
 import type { BoardConfig } from '../ports/board-config'
 /**
  * Das Board als ein Objekt: Gedächtnis des Lesens, Warteschlange der Nummern (`serially`) und die Wächter der
- * Fenster. Der Zusammenbau baut es einmal und reicht es den Routen; zwei Zusammenbauten teilen nichts (architecture/94).
+ * Umgebungen. Der Zusammenbau baut es einmal und reicht es den Routen; zwei Zusammenbauten teilen nichts (architecture/94).
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { join } from 'node:path'
@@ -11,11 +11,12 @@ import { boardWorktrees, type BoardWorktree, type ViewWithChanges } from '../../
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
-import type { ScopeOf } from '../page/connection-scope'
+import type { Disposable } from '../ports/disposable'
 import { createWorkflowReader, type ReadWorkflow } from './read'
 import { reviewClock } from './review-times'
 import type { ReviewProfile } from '../ports/review-profile'
 import { createBoardWatch } from './watch'
+import { workflowConfigOf } from './follow'
 import type { createAssignments } from './assignment'
 import { readBoard } from './worktree-board'
 import { createSerially, type Serially } from '../../shared/util/serially'
@@ -34,8 +35,14 @@ export interface BoardState {
    * Worktree gilt, schreibt die App dorthin. Ohne gilt nur der Hauptordner.
    */
   worktreesOf?: ((environmentPath: string) => readonly BoardWorktree[]) | undefined
-  /** Hat ein Fenster die Worktrees der Umgebung gemeldet, auch keine? Sonst zählt nur der Hauptordner. */
+  /** Sind die Worktrees der Umgebung schon gelesen, auch wenn es keine gibt? Sonst zählt nur der Hauptordner. */
   worktreesKnown?: ((environmentPath: string) => boolean) | undefined
+  /**
+   * Beobachtet die Worktrees der Umgebung, auch ohne Fenster (workflow-board/71), bis `dispose`. Ein Dienst der Umgebung
+   * ruft es beim Entstehen; `worktreesLooked` wartet dann den ersten Blick ab, gleich ob er etwas fand oder scheiterte.
+   */
+  followWorktrees?: ((environmentPath: string) => Disposable) | undefined
+  worktreesLooked?: ((environmentPath: string) => Promise<void>) | undefined
 }
 
 /**
@@ -86,6 +93,9 @@ export async function numbersKey({ files, environmentPath }: BoardWrite, issues:
   return queueKey(environmentPath, issues)
 }
 
+/** Der Basisordner, solange niemand eine Konfiguration reicht. */
+const DEFAULT_ROOT = '.scratch'
+
 interface BoardParts {
   boardConfig?: BoardConfig
   reviewProfile?: ReviewProfile
@@ -93,8 +103,9 @@ interface BoardParts {
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`). */
   watcher: FileWatcher
-  scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
+  /** Der Ordner der lokalen Vorlagen; ohne beobachtet das Board nur die der Umgebung. */
+  localTemplates?: string | undefined
   /**
    * Die Worktrees einer Umgebung aus der letzten Meldung, mit den Pfaden aus `git status` darin und den committeten
    * Tickets eines Features (worktree-management/12). Erst beim Lesen gefragt; ohne liest das Board nur den Hauptordner.
@@ -102,6 +113,8 @@ interface BoardParts {
   worktreesOf?: ((environmentPath: string) => readonly ViewWithChanges[]) | undefined
   /** Ob `worktreesOf` für die Umgebung etwas weiß (`BoardState.worktreesKnown`). */
   worktreesKnown?: BoardState['worktreesKnown']
+  followWorktrees?: BoardState['followWorktrees']
+  worktreesLooked?: BoardState['worktreesLooked']
 }
 
 export function createBoard({
@@ -110,10 +123,12 @@ export function createBoard({
   assignments,
   files,
   watcher,
-  scopeOf,
   log,
+  localTemplates,
   worktreesOf,
-  worktreesKnown
+  worktreesKnown,
+  followWorktrees,
+  worktreesLooked
 }: BoardParts) {
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
@@ -122,18 +137,16 @@ export function createBoard({
     readWorkflow: createWorkflowReader(),
     serially: createSerially(),
     worktreesOf: active,
-    worktreesKnown
+    ...{ worktreesKnown, followWorktrees, worktreesLooked }
   }
   return {
     state,
+    /** Seit wann Tickets auf ihre Prüfung warten; nur mit den Daten der Prüfung. */
+    reviewSince: reviewProfile && boardConfig ? reviewClock(files, reviewProfile, boardConfig) : undefined,
     watch: createBoardWatch({
-      reviewSince: reviewProfile && boardConfig ? reviewClock(files, reviewProfile, boardConfig) : undefined,
-      files,
-      watcher,
-      scopeOf,
-      log,
-      readWorkflow: state.readWorkflow,
-      worktreesOf: active
+      ...{ files, watcher, log, localTemplates, worktreesOf: active },
+      rootOf: async (environment) =>
+        boardConfig ? (await workflowConfigOf({ boardConfig, files }, environment)).root : DEFAULT_ROOT
     }),
     /**
      * Der Stand des Boards einer Umgebung ohne Fenster dazu, wie die Fenster ihn bekommen: mit den

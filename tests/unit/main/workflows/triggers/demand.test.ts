@@ -1,4 +1,5 @@
 /** Ob etwas in der Umgebung den Stand der Pull Requests braucht (workflows/71). */
+import { startGranted } from '@tests/support/granted-runs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -42,7 +43,7 @@ describe('Bedarf an Ereignissen', () => {
   it('besteht, solange ein Lauf auf ein solches Ereignis wartet', async () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.moved' }, opened)
     const plan = await context.plan()
-    ok(await context.monitor.start({ plan, keys: plan.permissions.map((entry) => entry.key), values: {} }))
+    ok(await startGranted(context.monitor, { plan, keys: plan.permissions.map((entry) => entry.key), values: {} }))
     await vi.waitFor(() => expect(awaits()).toBe(true))
     // Ein wartender Lauf liest, aber nur ein Autopilot erlaubt das Schreiben von selbst (workflows/85).
     expect(listens()).toBe(false)

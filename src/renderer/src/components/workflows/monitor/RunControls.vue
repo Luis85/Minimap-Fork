@@ -48,8 +48,9 @@ const actionable = computed(() =>
   props.point.state.pending.filter((one) => !failedBy.value || one.invocationId !== props.point.invocationId)
 )
 async function recheck(skip?: string) {
-  const authorize = !skip && needsPermission.value && failedBy.value
-  await store.change({ ...reference.value, kind: 'intercept', ...(skip && { skip }), ...(authorize && { authorize }) })
+  const interceptor = !skip && needsPermission.value ? failedBy.value : undefined
+  const grant = interceptor ? ({ ...reference.value, kind: 'interceptor', interceptor } as const) : undefined
+  await store.change({ ...reference.value, kind: 'intercept', ...(skip && { skip }) }, grant)
 }
 async function ask(input: RunControl) {
   if (input.kind === 'answer' || input.kind === 'intercept') return

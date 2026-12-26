@@ -30,13 +30,27 @@ export interface StreamOutlet {
 /** So lange hat ein Leser nach Strg+C noch Zeit, die angefangene Zeile abzuholen. */
 const LEAVE_WITHIN_MS = 500
 
+/** Was Node an stdout nicht öffentlich macht. */
+interface StdoutInternals {
+  _handle?: { setBlocking?: (blocking: boolean) => unknown } | null
+  _write?: unknown
+  _writev?: unknown
+}
+
 /**
  * Windows schreibt nach stdout in eine Pipe sonst blockierend: Liest niemand, stünde das ganze Programm und hörte auch
- * Strg+C nicht. Den Griff gibt Node nicht öffentlich heraus; fehlt er oder die Funktion, bleibt es dabei.
+ * Strg+C nicht. Node stellt das an zwei Stellen ein (`lib/net.js`, gelesen und gemessen mit 24.20.0): am Griff, und
+ * indem es `_write` an diesem einen Strom durch `fs.writeSync` ersetzt; der Griff allein ändert darum nichts. Ohne die
+ * beiden eigenen Felder gilt wieder das Schreiben jeder anderen Pipe. Wo Node sie nicht setzt (macOS, Linux, Datei,
+ * Terminal), und ohne den Griff, bleibt alles, wie es ist.
  */
-function writeWithoutBlocking(stdout: object): void {
-  const { _handle: handle } = stdout as { _handle?: { setBlocking?: (blocking: boolean) => unknown } | null }
-  handle?.setBlocking?.(false)
+function writeWithoutBlocking(stdout: StdoutInternals): void {
+  const { _handle: handle } = stdout
+  if (!handle?.setBlocking) return
+  handle.setBlocking(false)
+  if (!Object.hasOwn(stdout, '_write') || !Object.hasOwn(stdout, '_writev')) return
+  delete stdout._write
+  delete stdout._writev
 }
 
 /** Der Ausgang am laufenden Prozess; `exit` beendet ihn sofort, mit dem Exitcode, der schon feststeht. */
@@ -56,7 +70,7 @@ export function processOutlet(
       if (!heard) {
         // Ein geschlossener Leser (EPIPE) meldet sich auch als Ereignis; ungehört endete das Programm mit einem Wurf.
         stdout.on('error', () => {})
-        writeWithoutBlocking(stdout)
+        writeWithoutBlocking(stdout as StdoutInternals)
       }
       heard = true
       return new Promise((resolve) => stdout.write(text, (error) => resolve(!error)))

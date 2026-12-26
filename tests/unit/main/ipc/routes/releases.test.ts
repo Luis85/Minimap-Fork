@@ -25,7 +25,7 @@ function setup(open: boolean) {
     scopeOf: createConnectionScopes(vi.fn()).scopeOf,
     log: { error: vi.fn() },
     rootOf: async () => '.scratch',
-    onBoard: () => ({ dispose() {} })
+    onRoot: () => ({ dispose() {} })
   })
   const environment = { path: absolutePath('/projekt'), name: 'projekt' }
   const registry = { environmentOf: () => (open ? environment : null) }

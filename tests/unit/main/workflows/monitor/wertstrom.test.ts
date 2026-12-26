@@ -1,5 +1,6 @@
 // Der Wertstrom (docs/wertstrom.md) durch Bibliothek, Freigaben, Journal und Teilläufe der App. Nur die Arbeit der
 // Agenten und die Antworten der Menschen sind gestellt.
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -111,7 +112,7 @@ type Monitor = ReturnType<Awaited<ReturnType<typeof setup>>['open']>
 async function start(monitor: Monitor, id: string, values: Record<string, string>) {
   const { plan, calls } = value(await monitor.preview({ id, version: VERSION }))
   const granted = calls.map((item) => ({ plan: item.plan, keys: item.plan.permissions.map((p) => p.key) }))
-  return value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), calls: granted, values }))
+  return value(await startGranted(monitor, { plan, keys: plan.permissions.map((p) => p.key), calls: granted, values }))
 }
 type Listed = ReturnType<typeof runsOf>[number]
 const runsOf = (monitor: Monitor) => value(monitor.list()).items.map((item) => item.run)
@@ -158,7 +159,7 @@ it('nennt vor dem Start jede Phase, deren Rechte fehlen, und startet ohne sie ni
   const { plan, calls } = value(await monitor.preview({ id: MAIN, version: VERSION }))
   expect(calls.map((item) => item.plan.id).sort()).toEqual(FILES.slice(1).sort())
   const keys = plan.permissions.map((p) => p.key)
-  expect(await monitor.start({ plan, keys, values: IDEA })).toMatchObject({
+  expect(await startGranted(monitor, { plan, keys, values: IDEA })).toMatchObject({
     reason: 'denied',
     workflow: expect.any(String)
   })

@@ -5,7 +5,7 @@
 import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { canLackDisplay, canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+import { canLackDisplay, canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/serve-terminal.mjs'
 
 const ready = { timeout: 30_000 }
 /** Unter Linux läuft die Folge immer auch ohne Anzeige: Dort kann nie ein Fenster aufgehen. */
@@ -13,6 +13,7 @@ const displays = [...(canOpenWindows ? [true] : []), ...(canLackDisplay ? [false
 
 for (const display of displays)
   test.describe(`Eigenschaft › Umgebungen ohne Fenster › ${display ? 'mit' : 'ohne'} Anzeige`, () => {
+    if (rootWithoutSandbox) return
     /** @type {Awaited<ReturnType<typeof serveProfile>>} */
     let profile
     test.beforeEach(async () => {

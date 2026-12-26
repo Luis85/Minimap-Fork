@@ -1,3 +1,4 @@
+import { startGranted } from '@tests/support/granted-runs'
 import { scanWait } from '@src/main/workflows/triggers/wait-journal'
 import { ownRun } from '@src/main/workflows/triggers/events'
 import { eventIdOf } from '@src/shared/brands'
@@ -104,7 +105,7 @@ describe('Auslöser kind: event (architecture/129)', () => {
     const context = harness(directory, { kind: 'event', event: 'workflow.run-ended', where: { outcome: 'completed' } })
     ok(await context.activate())
     const p = await context.plan()
-    ok(await context.monitor.start({ plan: p, keys: p.permissions.map((r) => r.key), values: {} }))
+    ok(await startGranted(context.monitor, { plan: p, keys: p.permissions.map((r) => r.key), values: {} }))
     const ended = () => context.sink.events.filter((event) => event.name === 'workflow.run-ended')
     await vi.waitFor(() => expect(ended()).toHaveLength(1))
     for (const event of ended()) await context.monitor.wake(event)
@@ -176,7 +177,7 @@ describe('Kein Abfragen an der Uhr', () => {
     const context = harness(directory, trigger, { kind: 'file', path: 'docs/b.md' })
     ok(await context.activate())
     const p = await context.plan()
-    ok(await context.monitor.start({ plan: p, keys: p.permissions.map((r) => r.key), values: {} }))
+    ok(await startGranted(context.monitor, { plan: p, keys: p.permissions.map((r) => r.key), values: {} }))
     await vi.waitFor(() => expect(context.list()[0]?.run.checkpoints.at(-1)?.state.status).toBe('waiting'))
     const before = context.source.reads
     context.source.stamp = 'changed'
@@ -267,7 +268,9 @@ describe('Wartepunkt nach dem Öffnen', () => {
   it('nimmt nur den lokalen Lauf auf der zweiten Seite und antwortet trotz Wiederholung einmal', async () => {
     const context = harness(directory, { kind: 'manual' }, { kind: 'event', event: 'workflow.run-ended' })
     const plan = await context.plan()
-    const { runId } = ok(await context.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    const { runId } = ok(
+      await startGranted(context.monitor, { plan, keys: plan.permissions.map((p) => p.key), values: {} })
+    )
     const state = () => context.list()[0]?.run.checkpoints.at(-1)?.state.status
     await vi.waitFor(() => expect(state()).toBe('waiting'))
     const foreign = signal(2, 'fremd')
@@ -311,7 +314,7 @@ describe('Wartepunkt nach dem Öffnen', () => {
       ] as const
     ).map(([sourceId, targetId], i) => ({ id: 'f' + i, sourceId, targetId }))
     const plan = await context.plan()
-    ok(await context.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    ok(await startGranted(context.monitor, { plan, keys: plan.permissions.map((p) => p.key), values: {} }))
     const state = () => context.list()[0]?.run.checkpoints.at(-1)?.state
     const waiting = () => state()?.pending.filter((p) => p.status === 'waiting').length
     await vi.waitFor(() => expect(waiting()).toBe(2))

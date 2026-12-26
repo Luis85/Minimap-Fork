@@ -24,7 +24,13 @@ function setup(...answers: Asked[]) {
       locale: 'de-DE',
       interactive: true,
       door: { ask: elsewhere },
-      serve: { launcher: { launch }, door: { ask }, signals: process, say: { out: () => {}, error: () => {} } },
+      serve: {
+        linuxRoot: false,
+        launcher: { launch },
+        door: { ask },
+        signals: process,
+        say: { out: () => {}, error: () => {} }
+      },
       ...over
     })
   return { run, ask, elsewhere, launch }

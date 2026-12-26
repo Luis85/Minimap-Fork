@@ -1,6 +1,7 @@
 import type { Box, Point } from '../../canvas/geometry'
 import { readWorkflow, type WorkflowProblem, type WorkflowDefinition } from '../model'
-import { children, createReader, ns, parseDocument, tasks, type BpmnMetadata, type Reader } from './xml'
+import type { BpmnMetadata } from './metadata'
+import { children, createReader, ns, parseDocument, tasks, type Reader } from './xml'
 
 function coordinate(reader: Reader, e: Element, key: string) {
   const text = reader.attr(e, key)

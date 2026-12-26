@@ -42,8 +42,11 @@ it('wartet auf das Register, hält nach Hostwechsel erneut an und startet erst n
     const runId = await pending
     expect(last(runId)?.interventions).toMatchObject([{ interceptor: 'wache', failure: 'permission' }])
     expect(first.send).not.toHaveBeenCalled()
-    const approve = (sequence: number, authorize = 'wache') =>
-      monitor.control({ kind: 'intercept', runId, sequence, authorize })
+    // Wie das Fenster: erst die Zustimmung, dann die neue Prüfung (workflow-board/89).
+    const approve = async (sequence: number, interceptor = 'wache') => {
+      const granted = await monitor.grant({ kind: 'interceptor', runId, sequence, interceptor })
+      return 'reason' in granted ? granted : monitor.control({ kind: 'intercept', runId, sequence })
+    }
     expect(await approve(1, 'fremd')).toEqual({ reason: 'denied' })
     const next = fakeConnection('extension-host:2', 'extension-host')
     host.opened(next)
@@ -82,7 +85,8 @@ it('verwirft beim Entzug die ausstehende Aufgabenantwort vor dem Ausführungsada
     const runId = await start()
     await vi.waitFor(() => expect(last(runId)?.interventions?.at(-1)?.failure).toBe('permission'))
     const sequence = last(runId)!.sequence
-    value(await monitor.control({ kind: 'intercept', runId, sequence, authorize: 'wache' }))
+    value(await monitor.grant({ kind: 'interceptor', runId, sequence, interceptor: 'wache' }))
+    value(await monitor.control({ kind: 'intercept', runId, sequence }))
     await vi.waitFor(() => expect(connection.send).toHaveBeenCalledTimes(1))
     allowed = false
     host.reply(0, { output: { allow: true } }, connection)

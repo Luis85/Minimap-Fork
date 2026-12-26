@@ -100,16 +100,28 @@ export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, 
     return ticket && { ticket, base }
   }
 
+  /**
+   * Hält den Auftrag fest, wenn das Ticket einen braucht. `begun` sagt vorher, ob an ihm schon gearbeitet wurde
+   * (`work-begun.ts`); `undefined`: Niemand weiß es, dann scheitert es.
+   */
   async function begin(
     state: BoardState,
     environment: AbsolutePath,
     config: WorkflowConfig,
     path: string,
-    hash: string
+    hash: string,
+    begun?: (ticket: Ticket) => Promise<boolean | undefined>
   ) {
     const selected = await resolve(state, environment, config, path)
     if (!selected || selected.ticket.hash !== hash) return false
-    return !isImplementation(selected.ticket, config) || capture(environment, selected.base, selected.ticket, config)
+    const { base, ticket } = selected
+    if (!isImplementation(ticket, config)) return true
+    if (begun && !read(environment, ticket.path)) {
+      const early = await begun(base === environment ? ticket : { ...ticket, worktree: base })
+      // Schon begonnen: Wie ein bearbeitetes Altticket bekommt es keinen erfundenen Beginn.
+      if (early !== false) return early === true
+    }
+    return capture(environment, base, ticket, config)
   }
   async function view(state: BoardState, environment: AbsolutePath, config: WorkflowConfig, path: string) {
     const selected = await resolve(state, environment, config, path)

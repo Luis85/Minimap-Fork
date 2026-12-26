@@ -1,7 +1,29 @@
 // Eine Sperre über Prozesse hinweg, als Datei: Wer sie anlegen kann (`wx`), hält sie. Die E2E-Teile von
 // `npm run test:e2e:parallel` teilen sich so die Zwischenablage des Systems (tests/e2e/support/clipboard.mjs).
 import { randomUUID } from 'node:crypto'
+import { readFileSync, readdirSync, readlinkSync } from 'node:fs'
 import { open, readFile, rename, rm } from 'node:fs/promises'
+
+/**
+ * Ob von einem Prozess nur noch der Eintrag da ist, weil sein Elternprozess ihn nicht abgeholt hat. Das sagt nur Linux
+ * unter `/proc`, und nur, wenn die Nummern dort die eigenen sind. Es zählt jeder Thread: Der erste kann enden, während
+ * andere weiterlaufen.
+ * @param {number} pid
+ */
+function isZombie(pid) {
+  try {
+    if (readlinkSync('/proc/self') !== String(process.pid)) return false
+    const threads = readdirSync(`/proc/${pid}/task`)
+    // Der Name davor steht in Klammern und kann selbst welche enthalten.
+    const ended = (/** @type {string} */ thread) => {
+      const stat = readFileSync(`/proc/${pid}/task/${thread}/stat`, 'utf8')
+      return /^\) [ZX] /.test(stat.slice(stat.lastIndexOf(')')))
+    }
+    return threads.length > 0 && threads.every(ended)
+  } catch {
+    return false
+  }
+}
 
 /**
  * Ob der Prozess `pid` noch läuft. `EPERM`: Er läuft, gehört aber einem anderen Nutzer.
@@ -10,9 +32,9 @@ import { open, readFile, rename, rm } from 'node:fs/promises'
 export function processAlive(pid) {
   try {
     process.kill(pid, 0)
-    return true
+    return !isZombie(pid)
   } catch (error) {
-    return /** @type {NodeJS.ErrnoException} */ (error).code === 'EPERM'
+    return /** @type {NodeJS.ErrnoException} */ (error).code === 'EPERM' && !isZombie(pid)
   }
 }
 

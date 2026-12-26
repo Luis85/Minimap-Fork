@@ -3,7 +3,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
-import { contract } from '@src/shared/contract'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Environment } from '@src/shared/environment'
 import type { WorktreeDiffTarget } from '@src/shared/git/worktree-diff'
@@ -103,7 +102,7 @@ async function view() {
     newSession: { choices: () => Promise.resolve({ folder: '' }) }
   } as never)
   // Das Board liest die Konfiguration beim Einhängen; ohne Antwort schrieb jeder Fall einen TypeError auf stderr.
-  fake.answer(contract.workflow.config, () => ({ config: defaultConfig(titles, 'P', 'F', 'B'), source: 'local' }))
+  fake.streams.stream('board.watch-config', () => ({ config: defaultConfig(titles, 'P', 'F', 'B'), source: 'local' }))
   const { wrapper, api } = mountWithApp(EnvironmentView, {
     props: { environment },
     api: fake,

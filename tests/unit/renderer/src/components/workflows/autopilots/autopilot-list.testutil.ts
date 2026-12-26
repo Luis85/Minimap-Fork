@@ -62,6 +62,7 @@ export async function setup(
   api.answer(workflowRuns.triggers, () => ({ actor: 'human:a', entries: state.entries }))
   api.answer(workflowRuns.agents, () => agents)
   api.answer(workflowRuns.preview, ports.workflowRuns.preview)
+  api.answer(workflowRuns.grant, ports.workflowRuns.grant)
   api.answer(workflowRuns.activate, ports.workflowRuns.activate)
   api.answer(workflowRuns.deactivate, ports.workflowRuns.deactivate)
   for (const definition of existing) await world.publish(definition)

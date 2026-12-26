@@ -8,7 +8,6 @@ import { captureCode, changedSinceReturn, returnSources } from '@src/main/workfl
 import type { ReviewParts } from '@src/main/workflow/review-parts'
 import type { ReviewThreadsMain } from '@src/main/workflow/review-threads'
 import { gitOutput } from '@tests/fakes/git-cli'
-import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeReviewThreads, message, uid } from '@tests/fakes/review-threads'
 import { acceptedReview, gitWorkflow } from '@src/main/git'
@@ -143,7 +142,7 @@ it('zählt Prüfartefakte seit der Rückgabe nicht als geänderte Dateien', asyn
 })
 
 describe('Gespräch der Prüfung über die Fähigkeit review-threads (erweiterungen/27)', () => {
-  const sender = fakePage(1)
+  const reader = { environment: root, stillAsked: () => true }
   const chatId = uid(900)
   const link = { threadId: uid(3), chatId }
   function partsWith(threads: () => ReviewThreadsMain | undefined): ReviewParts {
@@ -151,11 +150,10 @@ describe('Gespräch der Prüfung über die Fähigkeit review-threads (erweiterun
       reviewThreads: threads,
       files: memoryFiles({}),
       board: { state: {} } as ReviewParts['board'],
-      ...workflowStores(),
-      registry: { environmentOf: () => ({ path: root, name: 'Test' }) }
+      ...workflowStores()
     }
   }
-  const chatOf = (parts: ReviewParts) => returnSources(parts, sender, root, root).sources(item, undefined)
+  const chatOf = (parts: ReviewParts) => returnSources(parts, reader, root).sources(item, undefined)
 
   it('ohne Anbieter: kein Gespräch, `missing` nennt chat, kein Wurf', async () => {
     const result = await chatOf(partsWith(() => undefined))

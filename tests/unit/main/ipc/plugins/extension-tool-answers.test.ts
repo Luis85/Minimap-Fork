@@ -33,6 +33,7 @@ const manifest = {
   settings: {},
   events: { gezaehlt: { title: 'counted', payload: { art: { type: 'choice', options: ['ticket'] } } } },
   intercepts: {},
+  calls: [],
   messages: { en: { counted: 'Counted' } }
 } as ExtensionManifest
 

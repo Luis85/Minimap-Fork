@@ -19,6 +19,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const snapshot = shallowRef<PrSnapshot>()
   const inspection = shallowRef<PrInspection>()
   const items = computed(() => snapshot.value?.items ?? [])
+  const lockedBranches = computed(() => snapshot.value?.lockedBranches ?? [])
   const id = ref<string>()
   const selected = computed(() => items.value.find((item) => item.id === id.value))
   const loading = ref(false)
@@ -206,6 +207,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   return {
     snapshot,
     items,
+    lockedBranches,
     selected,
     id,
     loading,

@@ -1,7 +1,7 @@
 /** Der Speicher der App-Daten über JSON-Dateien im Nutzerdatenordner. */
 import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
-import { mkdirSync, renameSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import type { AppData, AppFile } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
@@ -80,7 +80,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
   }
 
   /** Der Inhalt zum Ändern; ein Grund, wenn nichts geschrieben werden darf. */
-  function contentToChange(file: AppFile, path: string): StoredRead {
+  function contentToChange(file: AppFile, path: string, isCopied = false): StoredRead {
     const read = readJsonFileChecked(path)
     const value = normalised(file, read.value)
     if (isNewer(value)) {
@@ -92,7 +92,8 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     if (read.corrupt || (value !== undefined && !isRecord(value))) {
       // Die kaputte Datei bleibt als Sicherung, bevor etwas an ihre Stelle tritt.
       const backup = `${path}.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}`
-      renameSync(path, backup)
+      if (isCopied) copyFileSync(path, backup)
+      else renameSync(path, backup)
       log?.info('app-data.corrupt', { file: path, backup, ...(wrongShape ? { reason: 'wrong-shape' } : {}) })
       return { ok: true, value: undefined }
     }
@@ -121,7 +122,9 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     const path = pathOf(file)
     return transaction(file, path, () => {
       const current =
-        options?.onCorrupt === 'preserve' ? read(file) : attempt('app-data.read', () => contentToChange(file, path))
+        options?.onCorrupt === 'preserve'
+          ? read(file)
+          : attempt('app-data.read', () => contentToChange(file, path, options?.onCorrupt === 'copy'))
       if (!current.ok) return current
       const next = change(current.value)
       return next === undefined ? { ok: false, reason: 'unchanged' } : save(path, next)

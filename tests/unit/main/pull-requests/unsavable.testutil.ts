@@ -72,6 +72,7 @@ export async function setup(lines: string, overrides: Partial<PullRequest> = {},
   git.workflow.listWorktrees = async () => ({
     value: `worktree ${root}\nHEAD ${head}\nbranch refs/heads/main\n\nworktree /pr\nHEAD ${head}\nbranch refs/heads/feature/csv\n\n`
   })
+  git.workflow.tip = async () => ({ value: base })
   git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'key', busy: false }] })
   const claimWriter = vi.fn(async () => ({ value: { dispose: () => undefined } }))
   git.nativeFolders.claimWriter = claimWriter

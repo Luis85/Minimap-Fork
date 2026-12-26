@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createSerially, type BoardWrite } from '@src/main/workflow/board'
-import { quickAcceptance } from '@src/main/workflow/quick-accept'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { createTicket, updateTicket, writeTicket } from '@src/main/workflow/write-ticket'
 import { absolutePath, sessionIdFrom, type AbsolutePath, type EntryPath } from '@src/shared/brands'
@@ -22,6 +21,8 @@ import { workflow } from '@src/shared/contract/workflow'
 import type { Change } from '@src/shared/workflow/apply-change'
 import { relativePath } from '@src/shared/workflow/paths'
 import type { BoardWorktree } from '@src/shared/workflow/worktree-tickets'
+import { quickAcceptanceOf } from '@tests/fakes/quick-acceptance'
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { boardGate } from '@tests/support/board-gate'
 import { config } from '../workflow/workflow.testutil'
 
@@ -222,12 +223,10 @@ describe('das Board zeigt das Feature aktiv, obwohl der Hauptordner es einstellt
     await expectProtected(boardWithoutSpec(), 'f')
     await put(ticketOf('f'), REVIEW)
     const hash = environmentFiles.hash.sha256OfText(REVIEW)
-    const accepted = await quickAcceptance().accept(
-      writeWith(boardWithoutSpec()),
-      ticketOf('f'),
-      hash,
-      async () => true
-    )
+    const board = writeWith(boardWithoutSpec())
+    const parts = { board, files: board.files, boardConfig: workflowStores().boardConfig }
+    const quick = quickAcceptanceOf(parts, environment, { kind: 'owner' })
+    const accepted = await quick.accept(ticketOf('f'), hash, async () => true)
     expect(accepted).toEqual({ reason: 'confirm' })
     expect(await text(ticketOf('f'))).toBe(REVIEW)
   })

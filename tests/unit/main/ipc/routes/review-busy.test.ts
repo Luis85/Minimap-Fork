@@ -3,7 +3,7 @@ import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { routeWorkflowRuns } from '@src/main/ipc/routes/workflow-runs'
+import { boundWorkflowRuns, type RunsGiven } from '@tests/fakes/workflow-runs'
 import { runningInJournal } from '@src/main/workflows'
 import { createWorkflowRuns } from '@src/main/workflows'
 import type { AppData } from '@src/main/ports/app-data'
@@ -56,21 +56,22 @@ function journalRun(data: AppData, runId: string) {
 }
 
 /** Der Hauptprozess nach einem Neustart: noch kein Fenster hat Läufe gelistet. */
-function restarted(data: AppData, pages: Page[] = [fakePage(1)]) {
+function restarted(data: AppData, pages: Page[] = [fakePage(1)], more: Partial<RunsGiven> = {}) {
   const entries = pages.map((page) => ({ environment: { name: 'Projekt', path: root }, page }))
   const registry = {
     environmentOf: (page: Page) => entries.find((item) => item.page === page)?.environment ?? null,
     environmentPages: () => entries
   } as unknown as WindowRegistry
-  let routes: ReturnType<typeof routeWorkflowRuns> | undefined
+  let routes: ReturnType<typeof boundWorkflowRuns> | undefined
   routeHarness<Page>((router) => {
-    routes = routeWorkflowRuns(router, {
+    routes = boundWorkflowRuns(router, {
       claimTicket: freeTickets,
       registry,
       files: memoryFiles({}),
       workflows: jsonWorkflows(data),
       boardConfig: jsonBoardConfig(data),
-      git: { workflow: { head: async () => ({ reason: 'failed' }) } }
+      git: { workflow: { head: async () => ({ reason: 'failed' }) } },
+      ...more
     })
     return routes
   })
@@ -105,7 +106,19 @@ it('sperrt nicht ewig: Ein beim Neustart unterbrochener Lauf wird wiederhergeste
   routes.dispose()
 })
 
-it('sperrt ohne Fenster der Umgebung allein aus dem Journal', async () => {
+it('gibt auch ohne Fenster frei: Der Monitor der offenen Umgebung stellt den Lauf wieder her (workflow-board/77)', async () => {
+  const { appData } = memoryAppData()
+  const paused = journalRun(appData, 'alt')
+  const routes = restarted(appData, [], { opener: { openEnvironments: () => [root] } })
+  expect(await routes.reviewBusy(root, path)).toBe(false)
+  expect(status(appData, 'alt')).toBe('blocked')
+  expect(paused.cancel()).not.toHaveProperty('reason')
+  journalRun(appData, 'neu').pause()
+  expect(await routes.reviewBusy(root, path)).toBe(true)
+  routes.dispose()
+})
+
+it('sperrt in einer Umgebung, die nicht offen ist, allein aus dem Journal', async () => {
   const { appData } = memoryAppData()
   journalRun(appData, 'run')
   const routes = restarted(appData, [])
