@@ -70,7 +70,7 @@ export { createSerially }
  * vergäben dort dieselbe Nummer. Sind es doch zwei Ordner, wartet nur einer auf den anderen. Für die Nummern in einem
  * `issues/` gilt der wirkliche Ordner (`numbersKey`).
  */
-const queueKey = (environmentPath: AbsolutePath, entry: string): string =>
+export const queueKey = (environmentPath: AbsolutePath, entry: string): string =>
   join(environmentPath, ...entry.split('/'))
     .normalize('NFC')
     .toLowerCase()
@@ -79,8 +79,7 @@ const queueKey = (environmentPath: AbsolutePath, entry: string): string =>
  * Die Warteschlange der Nummern in `issues`: am wirklichen Ordner, denn über einen Verweis meinen zwei Features denselben
  * (M2-8). Neue Tickets und der Import nehmen beide diesen Schlüssel. Gefragt wird der Hauptordner, auch wenn das Ticket
  * in einem Worktree entsteht: Beide teilen sich die Nummern. Gibt es `issues` dort noch nicht, gilt der wirkliche Ordner
- * darüber: Der Schlüssel bleibt derselbe, wenn es entsteht (BOARD67-11). Für das Feature „Ohne Feature“ ist es der
- * Basisordner (`ensureWithoutFeature`, workflow-board/72).
+ * darüber: Der Schlüssel bleibt derselbe, wenn es entsteht (BOARD67-11).
  */
 export async function numbersKey({ files, environmentPath }: BoardWrite, issues: EntryPath): Promise<string> {
   const names = issues.split('/')
