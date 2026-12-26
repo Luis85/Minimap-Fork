@@ -16,17 +16,24 @@ Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie
 
 ## Abnahmekriterien
 
-- [ ] Jede Vergabe erhöht einen Zähler am Eintrag (`fence`); ein Aufruf mit altem Zähler wird abgewiesen.
+- [x] Jede Vergabe erhöht einen Zähler am Eintrag (`fence`); ein Aufruf mit altem Zähler wird abgewiesen.
   - Prüfung: critical · Test mit zwei Vergaben und einem Aufruf mit altem Zähler · manual
-- [ ] Derselbe Aufrufer in einer nativen Session wird vorgemerkt und nach dem Turn zugestellt; jeder andere Aufrufer bekommt `session-busy`. Nichts wird still verworfen. Fenster und gekoppelte Geräte gelten dabei als derselbe Aufrufer, der Besitzer (E168, E201): Ob Halter und Rufender derselbe Schreiber sind, entscheidet eine Funktion des Registers, nicht der Vergleich von Art und Kennung.
+  - Beleg: test · session-register.test.ts verwirft den ersten Zaun nach der zweiten Vergabe, native-queue.test.ts stoppt vor der Übergabe · 16bfacb70e
+- [x] Derselbe Aufrufer in einer nativen Session wird vorgemerkt und nach dem Turn zugestellt; jeder andere Aufrufer bekommt `session-busy`. Nichts wird still verworfen. Fenster und gekoppelte Geräte gelten dabei als derselbe Aufrufer, der Besitzer (E168, E201): Ob Halter und Rufender derselbe Schreiber sind, entscheidet eine Funktion des Registers, nicht der Vergleich von Art und Kennung.
   - Prüfung: critical · Test je Fall; Test der Funktion mit zwei verschiedenen Aufrufern, die als derselbe Schreiber gelten: Der zweite wird vorgemerkt, nicht abgewiesen · manual
+  - Beleg: test · native-queue.test.ts und native.test.ts liefern nacheinander an beide Fenster, session-register.test.ts prüft gleichgestellte Aufrufer und Abweisung · 16bfacb70e
 - [ ] Ein Aufrufer der Art `owner` unterbricht jeden Lauf und übernimmt damit die Reservierung. Ein gekoppeltes Gerät unterbricht wie der Besitzer, wenn es „Zusatzrechte“ oder „Sessions starten“ hat (E168); das Recht prüft das Tor, nicht das Register.
   - Prüfung: standard · Test: Unterbrechen eines Laufs, den ein Agent hält · manual
-- [ ] Es gibt genau eine Instanz der Schreibreservierungen im Prozess; die Vorgabeargumente in `src/main/sessions/native-sessions.ts` und `src/main/terminal/terminal-ownership.ts`, die sonst eine eigene Instanz erzeugen, entfallen.
+- [x] Es gibt genau eine Instanz der Schreibreservierungen im Prozess; die Vorgabeargumente in `src/main/sessions/native-sessions.ts` und `src/main/terminal/terminal-ownership.ts`, die sonst eine eigene Instanz erzeugen, entfallen.
   - Prüfung: review · Test im Zusammenbau: eine Instanz · manual
-- [ ] `nextAccess` bleibt der Schiedsrichter im Weg der Terminals.
+  - Beleg: test · session-registration.test.ts prüft die gemeinsame Sperre im Terminalweg, native-lifecycle.test.ts dieselbe Instanz über zwei Register · 16bfacb70e
+- [x] `nextAccess` bleibt der Schiedsrichter im Weg der Terminals.
   - Prüfung: standard · Bestehende Tests von `src/shared/sessions/session-access.ts` laufen · manual
-- [ ] Tasten des Nutzers, die zwischen dem Einfügen und dem Enter eines automatischen Auftrags an dasselbe PTY gehen, werden vorgemerkt und nach dem Enter in ihrer Reihenfolge zugestellt (E204); heute verwirft `nextAccess` sie still (`src/shared/sessions/session-access.ts`, Zweig `typing … === 'prompt'`).
+  - Beleg: test · session-access.test.ts und session-access-direct.test.ts, 34 Fälle bestanden · e6ffac5b9b
+- [x] Tasten des Nutzers, die zwischen dem Einfügen und dem Enter eines automatischen Auftrags an dasselbe PTY gehen, werden vorgemerkt und nach dem Enter in ihrer Reihenfolge zugestellt (E204); heute verwirft `nextAccess` sie still (`src/shared/sessions/session-access.ts`, Zweig `typing … === 'prompt'`).
   - Prüfung: standard · Unit-Test am Reducer: Tasten während `prompt` kommen nach dem Enter an, keine geht verloren · manual
+  - Beleg: test · session-access.test.ts und writer-evidence.test.ts prüfen Reihenfolge und Bindung an die PTY · 16bfacb70e
 
 ## Comments
+
+Die Übernahme nach einem automatischen Auftrag ist im nativen Test belegt. Ein eigener Test mit dem laufenden Minimap-Agenten bleibt offen.
