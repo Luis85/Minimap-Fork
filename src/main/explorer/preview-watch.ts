@@ -118,11 +118,6 @@ export function framedUpdates(
   }
 }
 
-/**
- * Je Fenster und Feld (Slot) läuft höchstens ein Wächter. Er endet, wenn die
- * Oberfläche das Feld ohne Datei meldet (das Feld schließt oder zeigt anderes),
- * spätestens mit dem Fenster.
- */
 /** Was ein Feld zeigt: den Eintrag, den Ordner, aus dem er kommt, und wie seine Vorschau endet. */
 interface ShownPreview {
   root: AbsolutePath
@@ -132,6 +127,11 @@ interface ShownPreview {
   close(): void
 }
 
+/**
+ * Je Fenster und Feld (Slot) läuft höchstens ein Wächter. Er endet, wenn die
+ * Oberfläche das Feld ohne Datei meldet (das Feld schließt oder zeigt anderes),
+ * spätestens mit dem Fenster.
+ */
 class PreviewsOfWindow implements Disposable {
   readonly slots = new Map<PaneId, ShownPreview>()
   /** Je Feld die Zahl seiner Meldungen; `begin` erkennt daran eine überholte Anfrage. */
@@ -173,7 +173,17 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     const { slots } = nextTurn(contents, slot).window
     slots.get(slot)?.close()
     slots.delete(slot)
-    if (entry === undefined) return
+    if (entry !== undefined) slots.set(slot, watched(environmentPath, slot, entry, contents, ticketCopy))
+  }
+
+  /** Beginnt den Wächter eines Felds. */
+  function watched(
+    environmentPath: AbsolutePath,
+    slot: PaneId,
+    entry: EntryPath,
+    contents: Connection,
+    ticketCopy: boolean
+  ): ShownPreview {
     const updates = framedUpdates(tickets, { environmentPath, slot, entry }, (preview) => {
       const update: PreviewUpdate = { slot, path: entry, preview }
       publish(contents, contract.update, update)
@@ -187,7 +197,7 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
       log
     )
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
-    slots.set(slot, {
+    return {
       root: environmentPath,
       entry,
       ticketCopy,
@@ -196,7 +206,19 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
         shown.dispose()
         updates.dispose()
       }
-    })
+    }
+  }
+
+  /**
+   * Liest neu, was dieses Feld zeigt, und meldet es noch einmal. Zählt nicht als Meldung des Feldes: Was das Fenster gerade
+   * selbst sucht (`begin`), gilt danach weiter.
+   */
+  function showAgain(contents: Connection, slot: PaneId): void {
+    const slots = previews.find(scopeOf(contents))?.slots
+    const shown = slots?.get(slot)
+    if (!slots || !shown) return
+    shown.close()
+    slots.set(slot, watched(shown.root, slot, shown.entry, contents, shown.ticketCopy))
   }
 
   /** Welche Datei die Vorschau dieses Feldes gerade zeigt und aus welchem Ordner. */
@@ -226,7 +248,7 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     return () => window.turns.get(slot) === turn
   }
 
-  return { showPreview, begin, shownIn }
+  return { showPreview, showAgain, begin, shownIn }
 }
 
 export type PreviewWatch = ReturnType<typeof createPreviewWatch>

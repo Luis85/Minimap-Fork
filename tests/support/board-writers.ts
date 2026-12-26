@@ -13,7 +13,7 @@ import { sha256OfBytes } from '@src/main/adapters/node-hash'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { createRequirementsImports } from '@src/main/workflow'
+import { createRequirementsImports, type ReviewSources } from '@src/main/workflow'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { workflow } from '@src/shared/contract/workflow'
 import type { BoardTicketChange } from '@src/shared/workflow/model'
@@ -35,17 +35,19 @@ interface WriterOptions {
   source?: Record<string, string>
   /** Die Uhr der Rücknahmen einer schnellen Abnahme (workflow-board/82). */
   clock?: ReturnType<typeof takeBackClock>
+  /** Woraus die Prüfung liest, etwa die Änderungen im Worktree eines Tickets. */
+  review?: ReviewSources
 }
 
 export async function boardWriters(
   content: Record<string, string | Uint8Array>,
-  { level = 'control', wrap = (files) => files, worktrees, source = {}, clock }: WriterOptions = {}
+  { level = 'control', wrap = (files) => files, worktrees, source = {}, clock, review }: WriterOptions = {}
 ) {
   const memory = memoryFiles(content)
   const page = fakePage(1) as WindowConnection
   const parts = boardParts(wrap(memory), [{ page, environment: { path: U, name: 'U' } }], worktrees)
   const given: ServicesOfTest = {
-    ...boardServicesOver({ ...parts, ...(clock && { clock }) }),
+    ...boardServicesOver({ ...parts, ...(clock && { clock }), ...(review && { review }) }),
     requirementsImport: {
       create: createRequirementsImports({
         ...parts,

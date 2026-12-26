@@ -81,8 +81,10 @@ Stand 26. Dezember 2026. Vier Tickets ruhen, weil der Server für Remote Control
 
 **Ruht, noch nicht in diesem Branch:** workflow-board/84 und 85 sind gebaut und geprüft, drei Befunde sind offen; 86 ist angefangen, 87 nicht begonnen. `workflow.decide`, schnelle Abnahme, die Marken `autopilot` und `fastlane`, der Import und das Schreiben der Workflows gehen darum weiter nur über das Fenster.
 
-**Vom Nutzer entschieden:** E311 bis E318.
+**Vom Nutzer entschieden:** E311 bis E319.
 
 **Fragen, je mit Empfehlung im Ticket:** Prüfnotizen von Agenten (82), eigenes Ticket für große Eingaben (72, 82), Stand der Konfiguration über MCP lesen (81), Ticketkopie in einem neuen Feld öffnen (83).
+
+**E2E** auf `b3f96214` (Linux, Stufe `fake`, deutsch): Journeys 01, 05, 07 und 14, 55 von 55; zwei Fälle mit Schreibschutz nur ohne die Sonderrechte von root.
 
 **Nicht geprüft:** Windows, macOS, gepackte App, Stufe `real`, `npm run check` als Ganzes.

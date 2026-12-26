@@ -98,12 +98,13 @@ export const workflowsFork = defineOperation({
   id: 'workflows.fork',
   idempotent: false,
   input: only,
-  reasons: { ...steerReasons, 'unsafe-restart': openEffectReasons['unsafe-restart'] },
+  reasons: { ...steerReasons, 'unsafe-restart': openEffectReasons['unsafe-restart'], denied },
   description:
     'Branches a new workflow run off any checkpoint of a run ("sequence", also an earlier one); the reply names the new ' +
     'run, the old one goes on unchanged. A step that was working at that point is "unknown" in the new run and has to be ' +
     `settled there (workflows.reconcile). ${RIGHTS}missing: no such run or checkpoint. unsafe-restart: a test run, or a ` +
-    'run that had not begun, cannot be forked.',
+    'run that had not begun, cannot be forked. denied: an approval was given before this checkpoint, and the new run ' +
+    'would take it along; only the human, in the Minimap window, may branch off there. Before the approval you may.',
   example
 })
 

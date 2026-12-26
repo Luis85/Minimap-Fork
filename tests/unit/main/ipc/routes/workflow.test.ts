@@ -144,6 +144,8 @@ beforeEach(() => {
 describe('Bilder und „Datei öffnen“ eines Tickets aus einem Worktree (worktree-management/12)', () => {
   const TICKET = '.scratch/board/issues/12-karte.md'
 
+  beforeEach(() => void mocks.workflowConfigState.mockResolvedValue(config('repo')))
+
   it('liest ein Bild aus dem Ordner der geltenden Fassung, sonst aus der Umgebung', async () => {
     vi.mocked(readTicketImage).mockResolvedValue({ kind: 'missing' })
     // Der Dienst fragt vor und nach dem Lesen, welche Fassung gilt.

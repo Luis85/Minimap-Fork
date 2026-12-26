@@ -82,18 +82,20 @@ function onlyFeature(snapshot: WorkflowSnapshot, id: string): WorkflowSnapshot {
 /**
  * Hält zurück, was gelesen wurde, bevor die Worktrees bekannt waren: Wer vergleicht (`ticket.*`, Auslöser, Prüfläufe), nähme
  * sonst die Fassung im Hauptordner als Stand und die im Worktree als Änderung, bei jedem Öffnen (workflow-board/77).
- * `ended`: Der erste Blick ist vorbei, es lohnt, neu zu lesen.
+ * Scheitert der erste Blick, wartet es weiter: Sobald ein späterer gelingt, meldet der Wächter des Boards es, und das
+ * nächste Lesen gilt. `ended`: Der erste Blick ist vorbei, es lohnt, neu zu lesen; `known`: ob er gelang.
  */
 function onceLooked(
   { worktreesKnown, worktreesLooked }: Pick<Board['state'], 'worktreesKnown' | 'worktreesLooked'>,
   environment: AbsolutePath,
   tell: (snapshot: WorkflowSnapshot) => void
 ) {
-  let looked = !worktreesLooked || worktreesKnown?.(environment) === true
+  let settled = !worktreesLooked
+  const looked = () => (settled ||= worktreesKnown?.(environment) === true)
   const early = new WeakSet<WorkflowSnapshot>()
   let held: WorkflowSnapshot | undefined
   return {
-    looked: () => looked,
+    looked,
     /** `known`: Waren die Worktrees schon bekannt, als dieses Lesen begann? */
     read(snapshot: WorkflowSnapshot, known: boolean): void {
       if (!known) early.add(snapshot)
@@ -107,14 +109,11 @@ function onceLooked(
       held = early.has(snapshot) ? snapshot : undefined
       if (!held) tell(snapshot)
     },
-    wait(ended: () => void): void {
-      if (looked) return
+    wait(ended: (known: boolean) => void): void {
+      if (looked()) return
       void worktreesLooked?.(environment)
         .catch(() => undefined)
-        .then(() => {
-          looked = true
-          ended()
-        })
+        .then(() => ended(looked()))
     }
   }
 }
@@ -126,7 +125,8 @@ function boardFeed(
 ): OwnedFeed<WorkflowSnapshot, BoardChange> {
   const speaker = connections && feature === undefined ? { connections } : undefined
   const { state } = board
-  const told = speaker && onceLooked(state, environment, (snapshot) => board.watch.told(environment, speaker, snapshot))
+  const tell = speaker ? (snapshot: WorkflowSnapshot) => board.watch.told(environment, speaker, snapshot) : seen
+  const told = tell && onceLooked(state, environment, tell)
   async function read(): Promise<WorkflowSnapshot> {
     // Ein Fenster zeigt das Board sofort und berichtigt es; alle anderen warten, bis die Worktrees gelesen sind.
     if (!connections) await state.worktreesLooked?.(environment)
@@ -166,7 +166,12 @@ function boardFeed(
         ...(speaker ? [board.watch.speaks(environment, speaker)] : [])
       ]
       let closed = false
-      told?.wait(() => !closed && on.refresh())
+      told?.wait((known) => {
+        if (closed) return
+        if (!known)
+          log.error(`Worktrees von ${environment} unbekannt: Ereignisse und Auslöser des Boards warten`, undefined)
+        on.refresh()
+      })
       return {
         dispose() {
           closed = true
@@ -174,7 +179,6 @@ function boardFeed(
         }
       }
     },
-    ...(seen && { seen }),
     ...(told && { seen: (snapshot) => told.seen(snapshot) }),
     collectMs: COLLECT_MS,
     holdMs: HOLD_MS,

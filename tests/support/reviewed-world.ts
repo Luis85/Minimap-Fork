@@ -5,7 +5,7 @@
 import type { PointEvidence } from '@src/shared/workflow/point-evidence'
 import type { ReviewNote } from '@src/shared/workflow/review-notes'
 import { boardWriters } from './board-writers'
-import { reviewedTicket } from './reviewed-ticket'
+import { reviewedTicket, withoutWorktrees } from './reviewed-ticket'
 
 export type ReviewedWorld = Awaited<ReturnType<typeof boardWriters>>
 
@@ -26,7 +26,7 @@ export const NEW_ID = '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
 export const POINT = { pointId: 'criterion:0', revision: 'r1', anchorKey: 'Eins', target: 'point' as const }
 
 export async function reviewedWorld(options: Parameters<typeof boardWriters>[1] = {}): Promise<ReviewedWorld> {
-  const world = await boardWriters(REVIEWED_FILES, options)
+  const world = await boardWriters(REVIEWED_FILES, { worktrees: [], review: withoutWorktrees(), ...options })
   REVIEWED.save(world.parts.reviewProfile, world.environment)
   return world
 }

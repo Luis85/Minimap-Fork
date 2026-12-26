@@ -39,11 +39,11 @@ function turned(field: Field, entry: EntryPath, copy: Copy) {
 }
 
 /** Ein anderer fragt: Das Feld liest nur neu, was es schon zeigt. */
-function refreshed(field: Field, entry: EntryPath, copy: Copy, shown: AbsolutePath | undefined) {
+function refreshed(field: Field, copy: Copy, shown: AbsolutePath | undefined) {
   if ('reason' in copy) return copy
   if (copy.worktree === undefined) return main
   if (copy.worktree !== shown) return { reason: 'not-visible' } as const
-  field.show(entry, copy.worktree)
+  field.showAgain()
   return shows(copy.worktree)
 }
 
@@ -61,10 +61,11 @@ export function ticketCopyHandlers({ services, ticketCopies }: TicketCopyHandler
       if (entry === undefined) return { reason: 'not-found' }
       const shown = field.copyOf(entry)
       if (!isOwner(caller) && shown === undefined) return { reason: 'not-visible' }
-      const current = field.begin()
+      // Nur die Anfrage des Fensters überholt eine frühere: Ein fremder Aufruf verdrängte sonst seine eigene.
+      const current = isOwner(caller) ? field.begin() : () => field.copyOf(entry) === shown
       const copy = await services.use('boardLookup', { caller, environment }, (lookup) => lookup.ticketCopy(ticket))
       if (!current()) return { ok: true, value: { outcome: 'stale', worktree: null } }
-      return isOwner(caller) ? turned(field, entry, copy) : refreshed(field, entry, copy, shown)
+      return isOwner(caller) ? turned(field, entry, copy) : refreshed(field, copy, shown)
     }
   }
   return { 'board.show-ticket-copy': show } as const
