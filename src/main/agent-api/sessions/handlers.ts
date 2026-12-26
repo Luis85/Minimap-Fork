@@ -1,3 +1,4 @@
+import type { SessionCommands } from './commands'
 /** Ein Stand für Liste, Einzelabfrage und Strom. Nur der Verlauf fragt das Backend nach Inhalt. */
 import type {
   sessionsGet,
@@ -12,6 +13,7 @@ import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
+  commands?: SessionCommands
   register: {
     get(id: SessionId): SessionRecord | undefined
     snapshot(): { seq: number; records: SessionRecord[] }

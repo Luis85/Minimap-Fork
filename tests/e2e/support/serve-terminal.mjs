@@ -58,9 +58,9 @@ const shownText = (raw) => stripVTControlCharacters(raw.replace(title, ''))
  * Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. `tray`: Schließen legt ein Fenster in den
  * Tray, wie ab Werk; ohne schließt es wirklich. `display: false`: Kern und jeder weitere Start sehen keine Anzeige,
  * auch wenn der Lauf eine hat (Linux).
- * @param {{ tray?: boolean, display?: boolean }} [options]
+ * @param {{ tray?: boolean, display?: boolean, chats?: boolean }} [options]
  */
-export async function serveProfile({ tray = false, display = canOpenWindows } = {}) {
+export async function serveProfile({ tray = false, display = canOpenWindows, chats = false } = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-serve-')))
   const cli = join(root, 'minimap.cjs')
   await bundleProgram(resolve(import.meta.dirname, '../fixtures/serve-cli-entry.mjs'), cli)
@@ -80,6 +80,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     MINIMAP_LANGUAGE: 'de',
     ...(tray && { MINIMAP_E2E_TRAY: '1' }),
     // Wie in der App ist neben Claude immer ein Anbieter dabei, der auch ohne sein Programm antwortet.
+    ...(chats && { MINIMAP_E2E_KONTEN: '1' }),
     MINIMAP_E2E_LEERER_ANBIETER: '1',
     MINIMAP_E2E_ROOT: root,
     // Die Transkripte dieses Profils, nicht die des Laufs.

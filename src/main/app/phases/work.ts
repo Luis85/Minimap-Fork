@@ -1,3 +1,4 @@
+import { catalogSessionCommands } from '../catalog-session-commands'
 /**
  * Phase 4 des Zusammenbaus: die Arbeit in den Umgebungen. Git mit den Worktrees, Kosten, Sessions und Chats, der
  * Autopilot und die Prüfung der Anbieter. Mehr braucht der Autopilot ohne Fenster nicht.
@@ -91,7 +92,7 @@ export function composeWorkPhase(
   )
   late.bind({ sessions, actions, nativeSessions })
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
-  const { autopilot, ticketClaims } = own(
+  const { autopilot, ticketClaims, sessionStart } = own(
     autopilotWiring(
       {
         automation: gitService.automation,
@@ -136,7 +137,22 @@ export function composeWorkPhase(
     checked: runtimes.checked
   })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
-  late.bind({ autopilot, claudeStatus })
+  late.bind({
+    autopilot,
+    claudeStatus,
+    sessionCommands: catalogSessionCommands({
+      dependencies: sessionStart,
+      native: nativeSessions,
+      sessions,
+      book: core.sessionRegister,
+      rename: actions.rename,
+      terminals,
+      providers,
+      folders: git.nativeFolders,
+      pulls: () => core.capabilities.get('pull-request-sessions'),
+      promptText: (id) => prompts.filled(id)
+    })
+  })
   return {
     ...{ workContexts, gitService, git, costs, sessions, actions, nativeSessions, autopilot, ticketClaims },
     ...{ startupStatus, claudeReady, claudeStatus, providersStatus }

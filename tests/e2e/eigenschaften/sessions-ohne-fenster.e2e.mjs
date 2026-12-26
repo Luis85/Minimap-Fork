@@ -8,6 +8,31 @@ import { canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/ser
 
 const ready = { timeout: 30_000 }
 
+if (!rootWithoutSandbox)
+  test('Ein Client startet, liest und beendet einen nativen Chat ohne Fenster', async () => {
+    const profile = await serveProfile({ chats: true })
+    try {
+      await profile.grant('control')
+      const terminal = profile.serve({ folders: [profile.root] })
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      /** @param {...string} args */
+      async function ask(...args) {
+        const reply = await profile.run('sessions', ...args, '--json')
+        expect(reply.exitCode, reply.stdout + reply.stderr).toBe(0)
+        return JSON.parse(reply.stdout).result
+      }
+      const { session } = await ask('start', '--kind', 'native', '--provider', 'codex', '--prompt', 'Hallo')
+      expect((await ask('list')).sessions).toContainEqual(
+        expect.objectContaining({ id: session, kind: 'native', lifecycle: 'live' })
+      )
+      expect(await ask('end', '--session', session)).toEqual({ session })
+      expect(await ask('get', '--session', session)).toMatchObject({ id: session, lifecycle: 'ended' })
+      expect(await profile.pages()).toBe(0)
+    } finally {
+      await profile.close()
+    }
+  })
+
 // Eine Umgebung öffnet nur ein Fenster.
 if (canOpenWindows)
   test.describe('Eigenschaft › Sessions ohne Fenster', () => {

@@ -64,7 +64,10 @@ const WITHOUT_TOOL = [
   'access.journal',
   'sessions.list',
   'sessions.get',
-  'sessions.read'
+  'sessions.read',
+  'sessions.start',
+  'sessions.end',
+  'sessions.rename'
 ]
 
 const ownRun: Caller = {

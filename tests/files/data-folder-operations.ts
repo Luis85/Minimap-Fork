@@ -279,6 +279,10 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'sessions.list#shell': none({ kind: 'shell' }),
   'sessions.get': none({ session: 's1' }),
   'sessions.read': none({ session: 's1' }),
+  'sessions.start#terminal': none({ kind: 'terminal', provider: 'claude', prompt: 'Hallo' }),
+  'sessions.start#native': none({ kind: 'native', provider: 'codex', prompt: 'Hallo' }),
+  'sessions.end': none({ session: 's1' }),
+  'sessions.rename': none({ session: 's1', name: 'Plan' }),
   'sessions.watch': none(),
   'access.journal': none()
 }
