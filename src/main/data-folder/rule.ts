@@ -7,7 +7,7 @@
  * Verglichen wird wie im Dateisystem: an den Kennungen der Ordner (`ports/real-places.ts`), nicht an der Schreibung.
  * Nur was es noch nicht gibt, hat keine; dort zählt der Name, im Zweifel als gesperrt.
  */
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
@@ -40,9 +40,6 @@ const lastNames = (path: string, count: number): string[] =>
         .filter((name) => name !== '')
         .slice(-count)
 
-/** Der Ordner darüber, in der Schreibung des Pfads. */
-const parentOf = (path: string): string => path.replace(/[\\/][^\\/]+$/, '')
-
 export function createDataFolder({ places, platform, folder, sandboxes, personalFiles }: DataFolderParts): DataFolder {
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
   const plain = (name: string): string => (platform === 'posix' ? name : name.normalize('NFC').toLowerCase())
@@ -67,11 +64,17 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
     return containsPath(plain(outer.path), plain(place.path), platform)
   }
 
-  /** Der Ordner, der dem Aufrufer im Datenordner offen steht, außer den Sandboxes; er ist nie selbst ein Verweis. */
+  /**
+   * Der Ordner, der dem Aufrufer im Datenordner offen steht, außer den Sandboxes. Er steht mit genau diesem Namen in
+   * `extensions/` und ist nie ein Verweis, auch kein Ordner darüber: Sonst führte `.minimap/extensions/<id>` einer
+   * Umgebung in eine andere installierte Erweiterung.
+   */
   async function ownFolder(caller: PathCaller, data: RealPlace): Promise<RealPlace | undefined> {
     if (caller.kind !== 'extension-tools') return undefined
+    if (!samePath(dirname(caller.folder), join(folder, 'extensions'), platform)) return undefined
     const own = await places.placeOf(caller.folder)
-    return own && samePath(parentOf(own.path), join(data.path, 'extensions'), platform) ? own : undefined
+    const straight = join(data.path, 'extensions', basename(caller.folder))
+    return own && samePath(own.path, straight, platform) ? own : undefined
   }
 
   async function closed(path: string, caller: PathCaller, options: ClosedOptions = {}): Promise<boolean> {
