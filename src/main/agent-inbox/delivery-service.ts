@@ -64,9 +64,12 @@ class EnvironmentDelivery {
   private journal: DeliveryJournal | undefined
   private watch: ReturnType<WatchInbox> | undefined
   private generation = 0
-  private readonly profiles = createProfileWatch(() => {
-    for (const observer of this.observers) observer.profiles?.(this.root)
-  })
+  private readonly profiles = createProfileWatch(
+    () => {
+      for (const observer of this.observers) observer.profiles?.(this.root)
+    },
+    () => this.scanProfiles()
+  )
   private timer: NodeJS.Timeout | undefined
   private readonly retry = createRetry(() => {
     this.unwatch()
@@ -182,12 +185,15 @@ class EnvironmentDelivery {
     this.timer.unref()
   }
 
-  /** Jemand sah auf der Platte nach; weicht das vom letzten Scan ab, sagt ein neuer, ob es noch gilt (AG1). */
+  /** Jemand sah auf der Platte nach, ob es ein Profil mit dieser Kennung gibt (AG1). */
   profileSeen(id: string, there: boolean): void {
+    if (this.watch) this.profiles.seen(id, there)
+  }
+
+  private scanProfiles(): void {
     const { watch } = this
-    if (!this.profiles.seen(id, there) || !watch) return
     void watch
-      .read()
+      ?.read()
       .then((snapshot) => {
         if (watch === this.watch) this.profiles.scanned(snapshot)
       })
@@ -198,6 +204,7 @@ class EnvironmentDelivery {
     this.generation++
     if (this.timer) clearInterval(this.timer)
     this.timer = undefined
+    this.profiles.stop()
     this.watch?.dispose()
     this.watch = undefined
   }

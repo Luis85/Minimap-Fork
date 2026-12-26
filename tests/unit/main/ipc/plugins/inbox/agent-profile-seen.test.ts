@@ -36,9 +36,17 @@ describe('Ein kurz vorhandenes Projektprofil', () => {
       },
       readText: async (root, entry, ...options) => late(entry, await files.readText(root, entry, ...options))
     }
+    let hidden = false
+    const scanning: typeof files = {
+      ...files,
+      list: async (...given) => {
+        const found = await files.list(...given)
+        return hidden && Array.isArray(found) ? found.filter(({ name }) => !PROFILE.endsWith(name)) : found
+      }
+    }
     const watcher = fakeFileWatcher()
     const log = { error: vi.fn() }
-    const inbox = createInboxReadModel({ files, watcher, branchOf: async () => null, log })
+    const inbox = createInboxReadModel({ files: scanning, watcher, branchOf: async () => null, log })
     const delivery = createInboxDelivery({
       openJournal: async () => ({ reason: 'unavailable' }),
       watchInbox: (root, listener) => inbox.subscribe(root, listener),
@@ -63,6 +71,8 @@ describe('Ein kurz vorhandenes Projektprofil', () => {
       ...{ changed, log },
       /** Was der Agent beim Nachsehen erfährt: Gehört die Adresse ihm? */
       isOwn: async () => (await chats.rootOf(ROOT, SHIPPED_AGENT_ID)) === ROOT,
+      /** Der Scan sieht das Profil von jetzt an nicht, der Agent schon. */
+      hide: () => void (hidden = true),
       slowly: (next: () => number) => void (slow = next),
       appears: async () => void (await files.writeText(ROOT, PROFILE, 'kein Profil', 'any')),
       vanishes: async () => void (await files.remove(ROOT, PROFILE)),
@@ -108,6 +118,49 @@ describe('Ein kurz vorhandenes Projektprofil', () => {
     expect(bench.changed).toHaveBeenCalledWith(ROOT)
   })
 
+  it('meldet es auch, wenn vor dem nächsten Scan noch jemand nachsieht, etwa die Übersicht (AG1)', async () => {
+    const bench = setup()
+    await vi.advanceTimersByTimeAsync(LATER)
+    await bench.appears()
+    expect(await bench.isOwn()).toBe(false)
+    await bench.vanishes()
+    bench.changed.mockClear()
+    expect(await bench.isOwn()).toBe(true)
+    await vi.advanceTimersByTimeAsync(LATER)
+    expect(bench.changed).toHaveBeenCalledWith(ROOT)
+  })
+
+  it('meldet auch eines, das gleich nach dieser Meldung wiederkam und vor dem nächsten Scan verschwand (AG1)', async () => {
+    const bench = setup()
+    await vi.advanceTimersByTimeAsync(LATER)
+    let own: boolean | undefined
+    await bench.appears()
+    own = await bench.isOwn()
+    await bench.vanishes()
+    // Bei der ersten Meldung ist es wieder da, danach endgültig weg; der Wächter meldet von allem nichts.
+    bench.changed.mockImplementationOnce(async () => {
+      await bench.appears()
+      own = await bench.isOwn()
+      await bench.vanishes()
+      bench.changed.mockImplementation(() => void bench.isOwn().then((found) => (own = found)))
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(own).toBe(true)
+  })
+
+  it('fragt immer seltener, wenn der Scan ein Profil nie sieht, das der Agent sieht', async () => {
+    const bench = setup()
+    await vi.advanceTimersByTimeAsync(LATER)
+    bench.hide()
+    await bench.appears()
+    bench.changed.mockClear()
+    bench.changed.mockImplementation(() => void bench.isOwn())
+    await bench.isOwn()
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60_000)
+    expect(bench.changed.mock.calls.length).toBeGreaterThan(5)
+    expect(bench.changed.mock.calls.length).toBeLessThan(500)
+  })
+
   it('fragt bei einem bleibenden Profil nicht im Kreis und meldet ohne Neues nichts', async () => {
     const bench = setup()
     await vi.advanceTimersByTimeAsync(LATER)
@@ -134,12 +187,15 @@ describe('Ein kurz vorhandenes Projektprofil', () => {
       bench.changed.mockImplementation(look)
       if (next(2)) bench.slowly(() => next(3) * next(400))
       look()
+      // Eine Übersicht sieht ebenso nach, doch der Agent erfährt davon nichts.
+      const overview = () => void bench.isOwn()
       const steps = [
         async () => {
           await ((await bench.exists()) ? bench.vanishes() : bench.appears())
           bench.reported()
         },
         look,
+        overview,
         () => vi.advanceTimersByTimeAsync(next(400))
       ]
       for (let step = 0; step < 14; step++) await steps[next(steps.length)]!()
