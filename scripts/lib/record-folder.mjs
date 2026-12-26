@@ -229,9 +229,9 @@ function damagedIn({ records, locked }) {
   ]
 }
 
-/** @param {{ file: string, reason: string }} one @param {string} why @returns {never} */
+/** @param {{ file: string, reason: string }} one @param {string} [why] @returns {never} */
 function refuse({ file, reason }, why) {
-  throw new Refused(`${file}: ${reason}; ${why}`)
+  throw new Refused(`${file}: ${reason}${why ? `; ${why}` : ''}`)
 }
 
 /**
@@ -292,7 +292,7 @@ function isMeant(one, { id, marker, number }, found) {
  */
 export function refuseNamed(locked, key, found) {
   const meant = locked.find((one) => isMeant(one, key, found))
-  if (meant) refuse(meant, `der Aufruf meint diese Akte${meant.damaged ? ', erst reparieren' : ''}`)
+  if (meant) refuse(meant, meant.damaged ? 'der Aufruf meint diese Akte, erst reparieren' : undefined)
 }
 
 /** Ob der Branch irgendwo in der Datei steht, auch wenn sie kein UTF-8 ist. */
