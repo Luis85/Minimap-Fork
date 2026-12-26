@@ -74,3 +74,14 @@ it('ein Ende, für das beim Start die Zeile fehlte, gilt nicht als fremd', () =>
     { how: 'beim Start so vorgefunden, Weg unbekannt', foreign: false }
   ])
 })
+
+it.each([
+  ['device-paired', {}, 'gekoppelt'],
+  ['device-removed', {}, 'entfernt'],
+  ['device-right-granted', { right: 'control' }, 'Recht „Freigaben und Terminaleingaben“ erteilt'],
+  ['device-right-withdrawn', { right: 'start' }, 'Recht „Sessions starten“ entzogen']
+])('%s nennt das Gerät mit dem Anfang seiner Kennung, nie seinen Hash (agenten-zugriff/59)', (kind, fields, what) => {
+  const device = 'abcdef12-0000-4000-8000-000000000001'
+  const line = v.parse(grantEntrySchema, { kind, seq: 1, at: 5, device, hash: 'a'.repeat(64), ...fields })
+  expect(journalRows([line], [])).toEqual([{ seq: 1, at: 5, name: 'Gerät abcdef', what, how: '', foreign: false }])
+})

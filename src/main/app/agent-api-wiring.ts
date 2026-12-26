@@ -14,7 +14,9 @@
  *
  * Das Journal der Erteilungen (agenten-zugriff/45) ist hier eines für das Register, die Einstellung und die Client-Tokens.
  *
- * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg) und das Tor.
+ * Die gekoppelten Geräte von Remote Control (agenten-zugriff/59) hängen am selben Journal: Ohne es gilt keines.
+ *
+ * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg), die Geräte und das Tor.
  */
 import * as v from 'valibot'
 import {
@@ -23,6 +25,7 @@ import {
   operationsOfRun,
   createAccessRequests,
   createClientTokens,
+  createDevices,
   createGrantJournal,
   createTokenDesk,
   holderId,
@@ -30,6 +33,7 @@ import {
   type AccessRequests,
   type AgentApiGate,
   type ClientTokens,
+  type Devices,
   type OpensEnvironment,
   type SessionTokens
 } from '../agent-api'
@@ -41,6 +45,7 @@ import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { DeviceFile } from '../ports/devices'
 import type { GrantJournalFile } from '../ports/grant-journal'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -66,6 +71,8 @@ interface AgentApiSources {
    * niemand erteilen, und es schreibt nur der eine Kern des Profils.
    */
   grantJournalFile?: GrantJournalFile | undefined
+  /** Der Bestand der gekoppelten Geräte (agenten-zugriff/59); er gilt nur mit dem Journal, darum ohne Fenster keiner. */
+  deviceFile?: DeviceFile | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
   views: Parameters<typeof composeAgentApi>[0]['views']
@@ -89,7 +96,7 @@ interface AgentApiSources {
   boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
   /** Die Ereignisse des Kerns für `events.subscribe` (agenten-zugriff/42). */
   feed: Parameters<typeof composeAgentApi>[0]['events']
-  log: Pick<Logger, 'error'>
+  log: Pick<Logger, 'error' | 'warn'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
    * (Autopilot, `minimap autopilot`) keine: Der Lauf teilt das Profil mit der App und überschriebe sonst ihre Datei.
@@ -142,6 +149,8 @@ export function composeAgentApiWiring(
 ): ReturnType<typeof composeAccess> & {
   gate: AgentApiGate
   clientTokens: ClientTokens
+  /** Die gekoppelten Geräte von Remote Control; ohne Journal keine. */
+  devices: Devices | undefined
   /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
   connectProposals(service: AutopilotProposals): void
   doorVariables(): Record<string, string>
@@ -174,6 +183,11 @@ export function composeAgentApiWiring(
         .filter((entry) => sameFolder(entry.environment, environment, platform))
         .map(({ clientId }) => clientId)
   })
+  const devices = journal && api.deviceFile && createDevices({ file: api.deviceFile, journal, now, log: api.log })
+  // Nach dem Abgleich der Stufen: Er liest das Journal zuerst.
+  void devices?.start()
+  // Der Abschnitt „Journal“ der Fenster liest neu.
+  devices?.onChange(() => composed.refresh())
   const loaded = clients.load().then((read) => {
     if ('reason' in read) api.log.error('agent-api.client-tokens', read.reason)
     return !('reason' in read)
@@ -215,7 +229,8 @@ export function composeAgentApiWiring(
       grants: journal,
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
-        clientTokens: { tokens: clientTokens, platform }
+        clientTokens: { tokens: clientTokens, platform },
+        devices
       },
       show: { steering: api.steering, files: sources.files, nameOf },
       events: api.feed,
@@ -255,6 +270,7 @@ export function composeAgentApiWiring(
     accessRequests: () => createAccessRequests({ register: composed.access, nameOf }),
     connectProposals: (service) => void (proposals = service),
     clientTokens,
+    devices,
     doorVariables: () => door?.variables() ?? {},
     operationsIn: (environment) => operationsOfRun(gate, environment),
     // Ohne Tür gibt es kein Fenster, das nach ihr fragt.

@@ -62,6 +62,8 @@ export const agentAccess: Messages['agentAccess'] = {
         ? '1 entry cannot be written to the journal yet.'
         : `${count} entries cannot be written to the journal yet.`,
     loaded: (count) => (count === 1 ? '1 older entry loaded' : `${count} older entries loaded`),
+    device: (id) => `Device ${id}`,
+    deviceRights: { control: 'Approvals and terminal input', start: 'Start sessions' },
     did: {
       began: 'Journal started',
       resumed: 'Compared again after a newer version of Minimap',
@@ -73,6 +75,10 @@ export const agentAccess: Messages['agentAccess'] = {
       unblocked: '“Off” removed',
       declined: (level) => `request for “${level}” declined`,
       'token-created': 'client token created',
+      'device-paired': 'paired',
+      'device-removed': 'removed',
+      'device-right-granted': (right) => `right “${right}” granted`,
+      'device-right-withdrawn': (right) => `right “${right}” withdrawn`,
       'token-revoked': 'client token revoked'
     },
     inFile: {

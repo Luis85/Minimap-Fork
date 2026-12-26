@@ -219,7 +219,7 @@ describe('über den Server', () => {
     )
     const waiting = call('/pull/' + id)
     await expect.poll(() => read.mock.calls.length).toBe(1)
-    await devices.manage(devices.devices()[0]!.id)
+    await devices.revoke(devices.list()[0]!.id)
     finish()
     expect(await waiting).toEqual({ status: 401, data: '' })
     expect((await call('/pulls')).status).toBe(401)

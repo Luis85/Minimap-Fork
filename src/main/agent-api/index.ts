@@ -22,6 +22,7 @@ export {
   type StreamHandler
 } from './gate'
 export type { StreamElement, StreamSource } from './operation-stream'
+export { createDevices, type Devices } from './paired-devices'
 export { createGrantJournal, type GrantJournal, type Stored } from './grant-journal'
 export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'
 export { minimapMcpServer } from './mcp-server'

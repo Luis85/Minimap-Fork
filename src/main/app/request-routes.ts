@@ -128,6 +128,7 @@ export function routeRequests(built: Built): void {
     // Das nackte Tor: Der Schalter `mcpServerMinimap` gilt Tür und Server, nicht dem Fenster (agenten-zugriff/43).
     agentGate: window.agentApi.gate.forWindow,
     clientTokens: window.agentApi.clientTokens,
+    devices: window.agentApi.devices,
     connectProposals: window.agentApi.connectProposals,
     connectExtensions: window.connectExtensions,
     connectReview: window.connectReview,

@@ -1,8 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import type { MinimapApi } from '@src/shared/contract'
-import type { RemoteInfo, RemoteSettings, RemoteUnsaved } from '@src/shared/remote'
+import type { RemoteInfo, RemoteSettings, RemoteStock, RemoteUnsaved } from '@src/shared/remote'
 import RemoteControl from '@src/renderer/src/components/sessions/RemoteControl.vue'
 
 it('startet erst nach dem Klick und meldet das Handy unabhängig vom Chat ab', async () => {
@@ -32,7 +32,8 @@ describe('Entzug, der sich nicht speichern lässt', () => {
     url: 'https://example.test',
     code: '',
     remembered: devices.length > 0,
-    details: { devices, fingerprint: '', custom: false, firewall: 'unknown', checked: true }
+    devices,
+    details: { fingerprint: '', custom: false, firewall: 'unknown', checked: true }
   })
   const device = phone.id
   type Answer = Awaited<ReturnType<MinimapApi['native']['remote']>>
@@ -56,7 +57,9 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       const reply = await answer(settings)
       if ('reason' in reply && (reply.reason === 'removal-unsaved' || reply.reason === 'right-unsaved'))
         computer.unsaved = reply.reason
-      return computer.unsaved ? { ...reply, unsaved: computer.unsaved } : reply
+      // Jede Antwort nennt den Bestand, auch eine Ablehnung.
+      const { devices } = computer.state
+      return { ...(devices && { devices }), ...reply, unsaved: computer.unsaved }
     })
     return { computer, changes, remote }
   }
@@ -263,7 +266,8 @@ describe('Fokus im Dialog', () => {
     url: 'https://example.test',
     code: '',
     remembered: devices.length > 0,
-    details: { ...details, devices }
+    devices,
+    details
   })
 
   /** Ein offener Dialog, dessen nächste Änderung erst mit `answer` beantwortet wird. */
@@ -348,5 +352,54 @@ describe('Fokus im Dialog', () => {
     } finally {
       wrapper.unmount()
     }
+  })
+})
+
+describe('Geräte, während Remote Control aus ist (agenten-zugriff/59)', () => {
+  const phone = { id: 'abcdef12-0000-4000-8000-000000000001', name: 'iPhone', until: 0, control: true, start: false }
+
+  async function offWith(stock: RemoteStock) {
+    const remote = vi.fn(async (_settings: RemoteSettings) => ({ reason: 'off' as const, ...stock }))
+    const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+    onTestFinished(() => wrapper.unmount())
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    return { wrapper, remote }
+  }
+
+  it('listet sie, ändert Rechte und entfernt sie, ohne einzuschalten; koppeln geht nur eingeschaltet', async () => {
+    const { wrapper, remote } = await offWith({ devices: [phone] })
+    expect(wrapper.text()).toContain('iPhone · abcdef')
+    expect(wrapper.text()).not.toContain('Weiteres Gerät koppeln')
+    const [control, start] = wrapper.findAll<HTMLInputElement>('.device input')
+    expect([control!.element.checked, start!.element.checked]).toEqual([true, false])
+    await control!.trigger('change')
+    await flushPromises()
+    expect(remote).toHaveBeenLastCalledWith({ enabled: false, device: phone.id, control: false })
+    await wrapper.get('.device button').trigger('click')
+    await flushPromises()
+    expect(remote).toHaveBeenLastCalledWith({ enabled: false, device: phone.id })
+  })
+
+  it('nennt jeden Eintrag, der nicht gilt, als Wort', async () => {
+    const { wrapper } = await offWith({
+      notices: [
+        { kind: 'unpaired', device: phone.id },
+        { kind: 'removed', device: phone.id },
+        { kind: 'right', device: phone.id },
+        { kind: 'unreadable' },
+        { kind: 'journal-unreadable' },
+        { kind: 'old-devices' }
+      ]
+    })
+    expect(wrapper.findAll('.remote [role="status"]').map((line) => line.text())).toEqual([
+      'Gerät abcdef gilt nicht: außerhalb von Minimap eingetragen.',
+      'Gerät abcdef gilt nicht: bereits entfernt.',
+      'Recht von Gerät abcdef gilt nicht: nicht in Minimap erteilt.',
+      'Gerätebestand nicht lesbar. Kein Gerät ist gekoppelt.',
+      'Journal der Erteilungen nicht lesbar. Kein Gerät ist gekoppelt.',
+      'Bisherige Geräte einmal neu koppeln.'
+    ])
   })
 })

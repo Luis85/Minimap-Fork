@@ -86,8 +86,15 @@ export const agentAccess = {
       unblocked: '„Aus“ aufgehoben',
       declined: (level: string) => `Anfrage nach „${level}“ abgelehnt`,
       'token-created': 'Client-Token angelegt',
-      'token-revoked': 'Client-Token widerrufen'
+      'token-revoked': 'Client-Token widerrufen',
+      'device-paired': 'gekoppelt',
+      'device-removed': 'entfernt',
+      'device-right-granted': (right: string) => `Recht „${right}“ erteilt`,
+      'device-right-withdrawn': (right: string) => `Recht „${right}“ entzogen`
     },
+    /** Ein gekoppeltes Gerät von Remote Control, mit dem Anfang seiner Kennung wie in dessen Dialog. */
+    device: (id: string) => `Gerät ${id}`,
+    deviceRights: { control: 'Freigaben und Terminaleingaben', start: 'Sessions starten' },
     /** Der Weg `not-saved`: was in der Datei der Einstellungen steht, gleich was gerade gilt. */
     inFile: {
       still: (level: string) => `„${level}“ steht noch in den Einstellungen`,

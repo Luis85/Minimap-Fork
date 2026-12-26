@@ -204,6 +204,7 @@ Terminal-Session; Rufender ist ein Gerät über `remote.input`:
 - Widerruf und Entzug gewinnen immer über eine ältere Zeile (E207): Ein widerrufenes Gerät und ein entzogenes Recht gelten nicht, auch wenn der Bestand sie wieder nennt.
 - Die Frist ist beim Lesen auf 90 Tage ab der Kopplung begrenzt. Der Abgleich liest auch die gedrehten Dateien des Journals.
 - **Umzug (E187).** Nach dem Umzug ins Profil wird jedes Gerät einmal neu gekoppelt; alte Einträge werden nicht ins Journal übernommen.
+- **Gebaut** mit agenten-zugriff/59: Bestand in `userData/agent-api/devices.json`, geändert nur über `devices.*` am Tor. Hat eine neuere Fassung ins Journal geschrieben, zählen nur die Zeilen dahinter, denn ihre Widerrufe kennt diese nicht.
 
 *Protokoll und Zertifikat (E188).*
 

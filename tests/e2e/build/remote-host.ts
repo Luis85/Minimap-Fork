@@ -1,6 +1,6 @@
 /**
- * Die Fernsteuerung der Testbuilds (Job 18): Server, Zertifikat und Handyseite sind echt, getrennt sind der Ordner der
- * Kopplungen (im Testprofil statt `~/.minimap-remote`), der Port (ein freier statt 47831) und die Adresse. Die Schleife
+ * Die Fernsteuerung der Testbuilds (Job 18): Server, Zertifikat und Handyseite sind echt, getrennt sind der Ordner des
+ * Zertifikats (im Testprofil statt `~/.minimap-remote`), der Port (ein freier statt 47831) und die Adresse. Die Schleife
  * `127.0.0.1` gibt es auf jedem Rechner, und nichts lauscht während der Tests im Netz. Die Vorgabe steht nur in diesem
  * Bau: Die ausgelieferte App liest sie weder aus der Umgebung noch aus Argumenten.
  */
@@ -15,4 +15,4 @@ const place = {
   port: 0
 }
 
-export const isolatedRemote: RemoteControl = (chat, log) => remoteHost(chat, log, place)
+export const isolatedRemote: RemoteControl = (chat, devices, log) => remoteHost(chat, devices, log, place)

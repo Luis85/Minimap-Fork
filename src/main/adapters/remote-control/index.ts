@@ -17,14 +17,15 @@ import { manifest, worker } from './install'
 import type { RemoteLog } from './pairing-log'
 import { limitPerSender } from './sender-limit'
 import { stream } from './stream'
-import { addresses, identity, pairing, privateAddress } from './identity'
+import { addresses, identity, privateAddress } from './identity'
+import { pairing } from './pairing'
 import { createServer } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import type { PlatformId } from '../../ports/host-platform'
-import type { RemoteChat, RemoteControl } from '../../ports/remote-control'
+import type { PairedDevices, RemoteChat, RemoteControl } from '../../ports/remote-control'
 import { pageFiles, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
@@ -82,7 +83,7 @@ function finishResponse(response: ServerResponse) {
     response.end(data)
   }
 }
-type Devices = Awaited<ReturnType<typeof pairing>>
+type Devices = ReturnType<typeof pairing>
 type Finish = (status: number, data?: string | Buffer, kind?: string) => void
 interface RequestScope {
   token: string
@@ -121,6 +122,8 @@ async function pair({ headers, socket }: IncomingMessage, { chat, devices, token
   const name = headers['user-agent']?.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/i)?.[0] ?? ''
   const credential = await devices.exchange(token, name, socket.remoteAddress)
   if (!credential || !chat.current()) return finish(401)
+  // Ohne Antwort: Der Code stimmte, das Handy soll nicht „Zugangscode prüfen“ sagen.
+  if (typeof credential !== 'string') return void socket.destroy()
   finish(200, credential)
 }
 
@@ -309,7 +312,7 @@ async function respond(
 export interface RemotePlace {
   /** Der Ordner der gebauten Seite; ohne sie führte der QR-Code ins Leere. */
   pageRoot: string
-  /** Zertifikat und Kopplungen. */
+  /** Zertifikat und Schlüssel. */
   folder: string
   /** Die Adressen zur Wahl, die beste zuerst. */
   addresses: string[]
@@ -318,6 +321,7 @@ export interface RemotePlace {
 
 export async function serveRemote(
   chat: RemoteChat,
+  paired: PairedDevices,
   icons: Icons,
   platform: PlatformId,
   place: Partial<RemotePlace> = {},
@@ -332,7 +336,7 @@ export async function serveRemote(
     if (!ips.length) return { reason: 'network' }
     const credentials = await identity(folder, ips)
     if (!credentials) return { reason: 'certificate' }
-    devices = await pairing(folder, chat.id, log)
+    devices = pairing(paired, chat.id, log)
     return await listen(chat, credentials, devices, { icons, page }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.
@@ -344,7 +348,7 @@ export async function serveRemote(
 export function listen(
   chat: RemoteChat,
   { key, cert, address, custom = false }: { key: string; cert: string; address: string; custom?: boolean },
-  devices: Awaited<ReturnType<typeof pairing>>,
+  devices: Devices,
   serving: Serving,
   port = PORT,
   platform?: PlatformId
@@ -358,8 +362,8 @@ export function listen(
   server.maxConnections = 64
   limitPerSender(server)
   server.setTimeout(15000)
-  function dispose() {
-    devices.close()
+  function dispose(cause?: 'forgotten') {
+    devices.close(cause)
     server.close()
     server.closeAllConnections()
   }
@@ -389,16 +393,11 @@ export function listen(
           }
           resolve({
             url,
-            details: () => ({ fingerprint, custom, checked, firewall: rule, devices: devices.devices() }),
-            manage: devices.manage,
+            details: () => ({ fingerprint, custom, checked, firewall: rule }),
             invite: devices.invite,
             get code() {
               return devices.invitation()
             },
-            remembered: devices.remembered,
-            forget: devices.forget,
-            unsaved: devices.unsaved,
-            save: devices.save,
             dispose
           })
         },

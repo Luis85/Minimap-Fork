@@ -148,6 +148,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       clientTokenFile,
       // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.
       grantJournalFile: headless ? undefined : parts.grantJournalFile(appFiles),
+      deviceFile: headless ? undefined : parts.deviceFile(appFiles),
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,

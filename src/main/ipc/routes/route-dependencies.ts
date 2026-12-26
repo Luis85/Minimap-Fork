@@ -105,6 +105,8 @@ export interface RouteDependencies
   /** Der Client der API v1 für die Kern-Erweiterungen (erweiterungen/19); ohne ihn scheitert erst ein Zugriff auf `api`. */
   coreApi?: CoreApiClient | undefined
   remote?: import('../../ports/remote-control').RemoteControl | undefined
+  /** Die gekoppelten Geräte von Remote Control (agenten-zugriff/59); ohne sie lässt sich nichts freigeben. */
+  devices?: import('../../remote-control').RemoteDeviceStock | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

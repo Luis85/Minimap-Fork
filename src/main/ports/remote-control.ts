@@ -8,9 +8,9 @@ import type {
   RemoteRow,
   RemoteStart,
   RemoteStarted,
-  RemoteUnsaved,
   RemoteView
 } from '../../shared/remote'
+import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { Logger } from './logger'
 import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
 
@@ -38,11 +38,6 @@ export interface RemotePulls {
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
 }
-/** Die Rechte, die ein Gerät einzeln bekommt; anfangs hat es keines. */
-export interface RemoteRights {
-  control: boolean
-  start: boolean
-}
 export interface RemoteChat {
   id: string
   current(): boolean
@@ -56,21 +51,36 @@ export interface RemoteChat {
   pulls: RemotePulls
   watch(id: string, changed: () => void): { dispose(): void }
 }
+/** Ein Gerät, das der Rechner an seinem Token erkennt, mit den Rechten von jetzt. */
+export interface PairedDevice extends DeviceRights {
+  readonly id: string
+}
+/**
+ * Die gekoppelten Geräte, wie der Server sie braucht (agenten-zugriff/59). Den Bestand führt der Kern
+ * (`src/main/agent-api/paired-devices.ts`); der Server erkennt daraus Aufrufer und koppelt, er verwaltet nicht.
+ */
+export interface PairedDevices {
+  /** Das Gerät zu diesem Token; ein widerrufenes, abgelaufenes oder fremdes Token ergibt nichts. */
+  recognize(token: string): PairedDevice | undefined
+  /** Ist mindestens eines gekoppelt, und passt noch eines dazu? */
+  any(): boolean
+  full(): boolean
+  /** Koppelt ein neues Gerät ohne Rechte; das Token kommt nur hier, einmal. */
+  pair(name: string): Promise<{ token: string } | { reason: 'full' | 'not-saved' }>
+  /** Meldet jede Änderung an Kopplungen und Rechten, sobald sie gilt; zurück kommt das Abmelden. */
+  onChange(listener: () => void): () => void
+}
+
+/** Wie die Kennung des Profils entsteht, aus der Seite und alter Bestand ihren Prüfwert bilden. */
+export const remoteProfileId = (profile: string): string => 'minimap-app:' + profile
+
 export interface RemoteShare {
   url: string
   code: string
-  remembered(): boolean
   details(): RemoteDetails
   invite(): void
-  /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. Ein Entzug gilt mit dem Aufruf, auch ungespeichert. */
-  manage(id: string, rights?: Partial<RemoteRights>): Promise<RemoteUnsaved | undefined>
-  /** Entfernt alle Geräte; geht auch nach `dispose` und noch einmal, wenn es sich nicht speichern ließ. */
-  forget(): Promise<RemoteUnsaved | undefined>
-  /** Der Entzug, der gilt, aber noch nicht in der Datei steht; stimmt auch nach `dispose`. */
-  unsaved(): RemoteUnsaved['reason'] | undefined
-  /** Schreibt diesen Entzug noch einmal und ändert sonst nichts; geht auch nach `dispose`. */
-  save(): Promise<void>
-  dispose(): void
+  /** Beendet den Server und eine offene Einladung; `forgotten`: weil der Nutzer alle Geräte entfernt hat. */
+  dispose(cause?: 'forgotten'): void
 }
 
 /**
@@ -79,5 +89,6 @@ export interface RemoteShare {
  */
 export type RemoteControl = (
   chat: RemoteChat,
+  devices: PairedDevices,
   log: Pick<Logger, 'info' | 'warn' | 'error'>
 ) => Promise<RemoteShare | { reason: 'certificate' | 'network' | 'unbuilt' }>

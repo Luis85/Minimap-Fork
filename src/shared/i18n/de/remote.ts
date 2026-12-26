@@ -66,6 +66,15 @@ export const remote = {
   'removal-unsaved': 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
   'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
+  notice: {
+    unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,
+    removed: (device: string): string => `Gerät ${device} gilt nicht: bereits entfernt.`,
+    right: (device: string): string => `Recht von Gerät ${device} gilt nicht: nicht in Minimap erteilt.`,
+    unreadable: 'Gerätebestand nicht lesbar. Kein Gerät ist gekoppelt.',
+    'journal-unreadable': 'Journal der Erteilungen nicht lesbar. Kein Gerät ist gekoppelt.',
+    'old-devices': 'Bisherige Geräte einmal neu koppeln.'
+  },
   unbuilt: 'Die Handyseite fehlt in dieser Installation. Bitte Minimap neu installieren.',
   loadingHelp: 'Die Seite lädt endlos?',
   firewall:

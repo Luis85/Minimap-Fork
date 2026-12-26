@@ -33,6 +33,7 @@ import {
   type StoredLevels
 } from '../../shared/agent-api/grant-journal'
 import { isGain, storedLevels, type PreGrantedAccess } from '../../shared/agent-api/stored-access'
+import { deviceStandOf, type DeviceStand } from '../../shared/agent-api/device-stand'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameFolderKey, type PathPlatform } from '../../shared/path-containment'
 import type { GrantJournalContent, GrantJournalFile } from '../ports/grant-journal'
@@ -280,6 +281,19 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
       arrived()
       lost = access === undefined
       waiting = lost ? marks : []
+    },
+
+    /** Stehen Zeilen aus, weil sie sich nicht schreiben ließen? Direkt nach `take`: ob dessen Zeilen fehlen. */
+    owes: (): boolean => missing.length > 0,
+
+    /**
+     * Was für die gekoppelten Geräte gilt (agenten-zugriff/59), frisch aus allen Dateien, auch den gedrehten, und dem, was
+     * noch aussteht. Hat eine neuere Fassung geschrieben, zählt erst, was danach steht: Ihre Widerrufe kennt diese nicht.
+     */
+    devices(): DeviceStand | { reason: 'journal-unreadable' } {
+      const read = file.read()
+      if ('reason' in read) return { reason: 'journal-unreadable' }
+      return deviceStandOf([...read.entries.slice(read.newerAfter ?? 0), ...missing])
     },
 
     /** Eine Seite des Journals, immer frisch gelesen. */

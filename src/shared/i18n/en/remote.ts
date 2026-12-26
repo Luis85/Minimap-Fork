@@ -65,6 +65,14 @@ export const remote = {
   'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
   'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  notice: {
+    unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
+    removed: (device: string): string => `Device ${device} is not valid: already removed.`,
+    right: (device: string): string => `A permission of device ${device} is not valid: not granted in Minimap.`,
+    unreadable: 'The device list cannot be read. No device is paired.',
+    'journal-unreadable': 'The journal of access grants cannot be read. No device is paired.',
+    'old-devices': 'Pair existing devices again once.'
+  },
   unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:

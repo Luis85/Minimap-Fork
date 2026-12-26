@@ -28,12 +28,15 @@ const watched = { ...follow, callers: 'human' } as const
 const ownRun = { ...ownAgent, run: { provider: 'claude', workdir: U, runId: 'r1' } } as const
 const refused = { reason: 'human-only' }
 
+const DEVICE = '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60'
 const holder = { kind: 'client', clientId: 'codex-1' }
 /** Passende Eingaben je Operation, dazu welche, die zu keiner passen. */
 const INPUTS: readonly unknown[] = [
   {},
   { name: 'Neu' },
   { clientId: 'codex-1' },
+  { device: DEVICE },
+  { device: DEVICE, control: true, start: true },
   { holder, level: 'control' },
   { holder, level: 'control', duration: 'app' },
   { action: 'write' },
@@ -138,6 +141,9 @@ describe('das Fenster', () => {
       'access.pre-grant': { holder, level: 'see' },
       'client-tokens.create': { name: 'Neu' },
       'client-tokens.revoke': { clientId: 'codex-1' },
+      'devices.set-rights': { device: DEVICE, control: true },
+      'devices.revoke': { device: DEVICE },
+      'devices.revoke-all': {},
       'project-kit.preview': { action: 'write' },
       'project-kit.write': { token: 'a'.repeat(64), replace: true },
       'project-kit.remove': { token: 'a'.repeat(64), replace: true }
@@ -158,6 +164,9 @@ describe('das Fenster', () => {
       ['access.pre-grant', { holder, level: 'see' }],
       ['client-tokens.create', { name: 'Neu' }],
       ['client-tokens.revoke', { clientId: 'codex-1' }],
+      ['devices.set-rights', { device: DEVICE, control: true }],
+      ['devices.revoke', { device: DEVICE }],
+      ['devices.revoke-all', {}],
       ['project-kit.preview', { action: 'write' }],
       ['project-kit.write', { token: 'a'.repeat(64), replace: true }],
       ['project-kit.remove', { token: 'a'.repeat(64), replace: true }]
