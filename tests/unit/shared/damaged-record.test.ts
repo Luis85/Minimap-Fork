@@ -3,11 +3,14 @@
  * dasteht. App und Skripte fragen dieselbe Funktion.
  */
 import { describe, expect, it } from 'vitest'
-import { recordIdentity } from '@src/shared/damaged-record'
+import { recordIdentity, wholeHead } from '@src/shared/damaged-record'
 import { isSafeRefName } from '@src/shared/git/ref-name'
 import { readYamlHead } from '@src/shared/yaml-head'
 
-const read = (text: string) => recordIdentity(text, { read: readYamlHead, isBranch: isSafeRefName })
+const readers = { read: readYamlHead, isBranch: isSafeRefName }
+const read = (text: string) => recordIdentity(text, readers)
+/** Wie App und Skript: Ein Kopf ohne Fehler zählt als Ganzes. */
+const readAll = (text: string) => recordIdentity(text, readers, wholeHead(text, readers))
 const start = '---\nschema_version: 3\nid: pr-alt\n'
 /** Ein Kopf, der mit diesen Zeilen und einem Fehler am Ende weitergeht. */
 const broken = (lines: string) => `${start}${lines}\nbase: main\n}\n---\n\n# Alt\n`
@@ -25,7 +28,6 @@ describe('ein Branch, der nicht sicher ganz dasteht, gilt als nicht lesbar, und 
     ['ein Anführungszeichen am Ende', broken('branch: true"'), 'true'],
     ['eine Klammer darin', broken('branch: feature]/csv'), 'feature'],
     ['ein fremdes Zeichen darin', broken('branch: feature/§csv'), 'feature/'],
-    ['ein fremdes Zeichen in Anführungszeichen', broken('branch: "feature/c&sv"'), 'feature/c'],
     ['ein offener Wert', broken('branch: "feature/csv'), 'feature/csv']
   ])('%s', (_, text, cut) => {
     expect(read(text)).toMatchObject({ branch: undefined, cut: [cut] })
@@ -50,6 +52,50 @@ describe('ein Branch, der sicher ganz dasteht, bleibt lesbar', () => {
     ['ohne Ende des Kopfs vor einer Überschrift', `${start}branch: feature/csv\n\n# Alt\n`]
   ])('%s', (_, text) => {
     expect(read(text)).toMatchObject({ branch: 'feature/csv', cut: [] })
+  })
+})
+
+/** Zeichen, die Git in einem Namen erlaubt, die aber auch von einem Schaden stammen können. */
+const SPECIAL = [
+  'fix(csv)',
+  'a&b',
+  '100%',
+  'a=b',
+  'feat!x',
+  'x$y',
+  'a,b',
+  'a§b',
+  "it's",
+  'a"b',
+  'a{b}',
+  'a;b',
+  'a<b>c|d'
+]
+
+describe('ein Branch mit Zeichen, die Git erlaubt', () => {
+  it.each(SPECIAL)('gilt in einem Kopf ohne Fehler: %s', (branch) => {
+    const quoted = JSON.stringify(branch)
+    for (const value of [branch, quoted, `'${branch.replaceAll("'", "''")}'`])
+      for (const more of ['stage: geplant', 'eigen: 12345678901234567890', '# so\n\n# und so'])
+        expect(readAll(`${start}branch: ${value}\n${more}\n---\n\n# Alt\n`)).toMatchObject({ branch, doubtful: [] })
+    expect(readAll(`---\nschema_version: 1\nhead: ${quoted}\n---\n`)).toMatchObject({ branch })
+  })
+
+  it.each(SPECIAL)('gilt in Anführungszeichen auch in einem kaputten: %s', (branch) => {
+    for (const value of [JSON.stringify(branch), `'${branch.replaceAll("'", "''")}'`])
+      expect(readAll(broken(`branch: ${value}`))).toMatchObject({ branch, cut: [], doubtful: [] })
+  })
+
+  it.each(SPECIAL)('ist ohne sie in einem kaputten zweifelhaft: %s', (branch) => {
+    const found = readAll(broken(`branch: ${branch}`))
+    expect(found.branch).toBeUndefined()
+    expect(found.doubtful).toContain(branch)
+    expect(found.doubtful).not.toContain('feature/csv')
+  })
+
+  it('gilt nicht, wenn er aus einer Datei stammt, die kein UTF-8 ist', () => {
+    for (const text of [`${start}branch: K\uFFFDln\n---\n`, broken('branch: "K\uFFFDln"')])
+      expect(readAll(text).branch).toBeUndefined()
   })
 })
 

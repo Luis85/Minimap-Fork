@@ -131,6 +131,39 @@ it('eine heile Akte einer neueren Fassung gilt nicht als beschädigt: Gekoppelt 
   expect(fresh('zweig')).toMatchObject({ status: 0, stderr: '' })
 })
 
+describe('ein Branch mit Zeichen, die Git erlaubt', () => {
+  const special = ['fix(csv)', 'a&b', '100%', 'a=b', 'feat!x', 'x$y']
+  const expectRefused = (branch: string) => {
+    const before = contents(folder)
+    for (const ran of [fresh(branch), run(['--sync'], [pull(7, branch)])]) {
+      expect(ran.stderr).toContain('erst reparieren')
+      expect(ran.status).toBe(1)
+      expect(contents(folder)).toEqual(before)
+    }
+  }
+
+  it.each(special)('sperrt nur sich selbst, wenn er sicher dasteht: %s', (branch) => {
+    const texts = [
+      record(`branch: "${branch}"\neigen: 1\neigen: 2`),
+      record(`branch: '${branch}'\n}`),
+      record(`branch: ${branch}\neigen: 12345678901234567890`)
+    ]
+    for (const [at, text] of texts.entries()) {
+      put('pr-alt.md', text)
+      expectRefused(branch)
+      expect(run(['--sync'], [pull(8, `fremd/${at}`)])).toMatchObject({ status: 0 })
+    }
+  })
+
+  it('sperrt den Abgleich weiter ganz, wenn er ohne Anführungszeichen in einem kaputten Kopf steht (E296)', () => {
+    put('pr-alt.md', record('branch: fix(csv)\n}'))
+    expectRefused('fix(csv)')
+    expect(run(['--sync'], [pull(8, 'fremd/eins')]).stderr).toContain('ihr Branch ist nicht lesbar')
+    expect(contents(folder)).toHaveProperty(['pr-alt.md'])
+    expect(Object.keys(contents(folder))).toHaveLength(1)
+  })
+})
+
 describe('identityIn', () => {
   it.each([
     ['branch: zweig,', undefined],

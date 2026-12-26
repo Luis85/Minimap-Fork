@@ -7,6 +7,9 @@
  * Zeichen darin, wäre der Rest der Name eines anderen Branchs, und der richtige bekäme eine zweite Akte. Im Zweifel ist
  * er nicht lesbar.
  *
+ * Git erlaubt in einem Namen auch Zeichen wie `(`, `&` und `%`. Sie gelten in einem Kopf ohne Fehler und in
+ * Anführungszeichen; sonst können sie von einem Schaden stammen, und der Name ist nur zweifelhaft.
+ *
  * Rein, ohne Node; die Skripte laden das Modul direkt, darum importiert es im Lauf nur `yaml`, und die Leser gibt der
  * Aufrufer mit.
  */
@@ -25,6 +28,8 @@ export interface RecordIdentity {
   branch: string | undefined
   /** Ist der Branch nicht lesbar: die Anfänge der Namen, die mittendrin abbrechen. */
   cut: string[]
+  /** Namen, die es sein können: Der Branch gilt damit nicht als lesbar, für ihn selbst entsteht aber keine zweite Akte. */
+  doubtful: string[]
   numbers: number[]
   ids: string[]
 }
@@ -32,6 +37,8 @@ export interface RecordIdentity {
 /** Länger ist kein Feld, das einen Branch, eine Fassung oder eine ID nennt, und öfter nennt es kein Konflikt. */
 const MAX_FIELD = 2000
 const MAX_VALUES = 20
+/** So lang darf ein Kopf sein, der als Ganzes zählt, in Zeichen. */
+const MAX_WHOLE = 512_000
 
 const CONFLICT_MARK = /^(?:<{7}|={7}|>{7}|\|{7})(?: |$)/
 const countStarts = (lines: readonly string[], start: string): number =>
@@ -39,16 +46,32 @@ const countStarts = (lines: readonly string[], start: string): number =>
 /** Ob jeder Konflikt, der in den Zeilen beginnt, dort auch endet. */
 const isWhole = (lines: readonly string[]): boolean => countStarts(lines, '<<<<<<<') === countStarts(lines, '>>>>>>>')
 
+const linesOf = (text: string): string[] =>
+  text
+    .replace(/^\uFEFF/, '')
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+/** Die Nummer der Zeile, die den Kopf beendet; -1 ohne Anfang oder Ende. */
+const endOf = (lines: readonly string[]): number => (lines[0] === '---' ? lines.indexOf('---', 1) : -1)
+
+/** Der Kopf als Daten, wenn er Anfang und Ende hat und als Ganzes YAML ohne Fehler ist. */
+export function wholeHead(text: string, { read }: Pick<Readers, 'read'>): Record<string, unknown> | undefined {
+  const lines = linesOf(text)
+  const end = endOf(lines)
+  if (end < 0) return undefined
+  const data = read(`${lines.slice(1, end).join('\n')}\n`, { ignore: 'warnings', maxLength: MAX_WHOLE })?.data
+  return typeof data === 'object' && data !== null && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : undefined
+}
+
 /**
  * Die Zeilen des Kopfs ohne Konfliktmarken und dazu die erste danach. Ohne Anfang oder Ende, oder wenn ein Konflikt über das
  * Ende reicht: alles bis zur ersten Überschrift. Bricht die Datei im Kopf ab, ist die letzte Zeile die, in der sie endet.
  */
 function headLines(text: string): string[] {
-  const lines = text
-    .replace(/^\uFEFF/, '')
-    .replaceAll('\r\n', '\n')
-    .split('\n')
-  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1
+  const lines = linesOf(text)
+  const end = endOf(lines)
   const title = lines.findIndex((line) => /^(?:#|```)/.test(line))
   const upToTitle = title < 0 ? lines : lines.slice(0, title + 1)
   const head = end > 0 && isWhole(lines.slice(0, end)) ? lines.slice(1, end + 1) : upToTitle
@@ -130,21 +153,24 @@ function openFrom(lines: readonly string[]): number {
  */
 const OWN_LINE = /^(?:(?:"[^"]*"|'[^']*'|[\w.-]+)[ \t]*:(?:\s|$)|#+(?:\s|$)|-{3}\s*$|\.{3}\s*$|```|[\]}][\s,\]}]*$)/
 
-/** Aus diesen Zeichen besteht ein Name; Git erlaubt mehr, aber jedes andere kann von einem Schaden stammen. */
+/** Diese Zeichen gelten in einem Namen überall; Git erlaubt mehr, aber jedes andere kann von einem Schaden stammen. */
 const NAME = /^[\p{L}\p{M}\p{N}._/+@#-]+/u
 const isPlain = (name: string): boolean => NAME.exec(name)?.[0] === name
 
-/** Ob ein Wert als Name eines Branchs taugt. Ein Komma gehört in Anführungszeichen dazu, sonst trennt es Einträge. */
+/** Ob ein Wert als Name eines Branchs taugt. U+FFFD steht für ein Zeichen, das sich nicht lesen ließ. */
 const isName = (value: unknown, { isBranch }: Readers): value is string =>
-  typeof value === 'string' && isBranch(value) && value.split(',').every((part) => !part || isPlain(part))
+  typeof value === 'string' && isBranch(value) && !value.includes('\uFFFD')
 
 /** Der Wert eines Felds allein gelesen; `undefined`, wenn das nicht ohne Fehler geht. */
-function valueIn({ text }: Place, key: string, { read }: Readers): unknown {
-  const data = read(text, { ignore: 'warnings', maxLength: MAX_FIELD })?.data as
-    | Record<string, unknown>
-    | null
-    | undefined
-  const value = data?.[key]
+function readValue({ text }: Place, key: string, { read }: Readers): unknown {
+  const data = read(text, { ignore: 'warnings', maxLength: MAX_FIELD })?.data
+  return (data as Record<string, unknown> | null | undefined)?.[key]
+}
+
+/** Dasselbe, aber nur, wenn der Wert sicher nur zu diesem Feld gehört. */
+function valueIn(place: Place, key: string, readers: Readers): unknown {
+  const { text } = place
+  const value = readValue(place, key, readers)
   // Der Rest einer Klammer, die eine Zeile davor begann, gehört nicht zum Wert.
   const isRest = typeof value === 'string' && /[,}\]]$/.test(value) && !/:\s*["']/.test(text)
   return isRest ? undefined : value
@@ -160,16 +186,37 @@ function nameIn(lines: readonly string[], place: Place, key: string, readers: Re
   return isQuoted || isPlain(value) ? value : undefined
 }
 
-/** Der Branch aus dem Text eines Kopfs mit Fehlern; in Fassung 1 heißt das Feld `head`, im Konflikt zählen beide. */
-function branchIn(lines: readonly string[], versions: readonly unknown[], readers: Readers): string | undefined {
+/** Wo der Branch steht: in Fassung 1 unter `head`, im Konflikt zählen beide. */
+function branchKeys(versions: readonly unknown[]): string[] {
   const first = versions.includes(1)
-  const keys = [...(first ? ['head'] : []), ...(first && versions.length === 1 ? [] : ['branch'])]
+  return [...(first ? ['head'] : []), ...(first && versions.length === 1 ? [] : ['branch'])]
+}
+
+/** Der Branch aus dem Text eines Kopfs mit Fehlern. */
+function branchIn(lines: readonly string[], keys: readonly string[], readers: Readers): string | undefined {
   const open = openFrom(lines)
   const found = keys.flatMap((key) =>
     distinct(placesOf(lines, key), (place) => (place.from < open ? nameIn(lines, place, key, readers) : undefined))
   )
   const [branch, ...others] = new Set(found)
   return others.length ? undefined : branch
+}
+
+/** Was in einem Feld als Name dasteht, auch wenn es nicht sicher ganz ist: der Wert, ohne einen der Text der Zeile. */
+function writtenIn(place: Place, key: string, readers: Readers): string | undefined {
+  const [raw = ''] = place.value.slice(0, MAX_FIELD).split(/\n|\s#/, 1)
+  const name = readValue(place, key, readers) ?? raw.trimEnd()
+  return isName(name, readers) ? name : undefined
+}
+
+/** Die Namen, die wegen eines Zeichens zweifelhaft sind, das Git erlaubt. */
+function doubtfulNames(lines: readonly string[], keys: readonly string[], readers: Readers): string[] {
+  const names = keys.flatMap((key) =>
+    placesOf(lines, key)
+      .slice(0, MAX_VALUES)
+      .flatMap((place) => writtenIn(place, key, readers) ?? [])
+  )
+  return [...new Set(names)].filter((name) => !isPlain(name))
 }
 
 /** Womit die Namen beginnen, die nicht sicher ganz dastehen. */
@@ -206,12 +253,13 @@ function identityOf(head: Readonly<Record<string, unknown>>, readers: Readers): 
   const number = first ? head['number'] : (head['github'] as { number?: unknown } | null | undefined)?.number
   return {
     branch: isName(branch, readers) ? branch : undefined,
+    doubtful: [],
     numbers: numbersOf([number]),
     ids: idsOf([head['id']])
   }
 }
 
-/** `numbers` und `ids` nennen jeden Wert. `head`: der Kopf, wenn er sich ohne Fehler lesen ließ. */
+/** `numbers` und `ids` nennen jeden Wert. `head`: der Kopf, wenn er sich ohne Fehler lesen ließ (`wholeHead`). */
 export function recordIdentity(
   text: string,
   readers: Readers,
@@ -220,10 +268,13 @@ export function recordIdentity(
   const lines = headLines(text)
   const valuesOf = (key: string) => distinct(placesOf(lines, key), (place) => valueIn(place, key, readers))
   const versions = valuesOf('schema_version')
+  const keys = branchKeys(versions)
+  const branch = branchIn(lines, keys, readers)
   const known = head
     ? identityOf(head, readers)
     : {
-        branch: branchIn(lines, versions, readers),
+        branch,
+        doubtful: doubtfulNames(lines, keys, readers).filter((name) => name !== branch),
         numbers: numbersOf([...(versions.includes(1) ? valuesOf('number') : []), ...linkedNumbers(lines, readers)]),
         ids: idsOf(valuesOf('id'))
       }

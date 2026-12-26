@@ -6,7 +6,7 @@
 import { isUtf8 } from 'node:buffer'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { recordIdentity } from '../../src/shared/damaged-record.ts'
+import { recordIdentity, wholeHead } from '../../src/shared/damaged-record.ts'
 import { isSafeRefName } from '../../src/shared/git/ref-name.ts'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
 import { isLossy, readRecord } from './pr-record.mjs'
@@ -19,11 +19,12 @@ import { Refused } from './record-file.mjs'
 const READERS = { read: readYamlHead, isBranch: isSafeRefName }
 
 /**
- * Was der Text einer beschädigten Akte noch über sie verrät. `head`: ihr Kopf, wenn er sich ohne Fehler lesen ließ.
+ * Was der Text einer beschädigten Akte noch über sie verrät, wie in der App. `head`: ihr Kopf, wenn ihn das Skript schon
+ * ohne Fehler las; er kann auch Verweise enthalten.
  * @param {string} text
  * @param {Record<string, unknown>} [head]
  */
-export const identityIn = (text, head) => recordIdentity(text, READERS, head)
+export const identityIn = (text, head) => recordIdentity(text, READERS, head ?? wholeHead(text, READERS))
 
 /** Branch und Nummer aus einem lesbaren Kopf; in Fassung 1 heißen und stehen sie anders. */
 const branchOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.head : head?.branch)
@@ -153,7 +154,7 @@ function refuse({ file, reason }, why) {
 function refuseSecond(files, branch) {
   if (!branch) return
   const second = `für den Branch ${branch} entsteht keine zweite Akte`
-  const damaged = damagedIn(files).find((one) => one.branch === branch)
+  const damaged = damagedIn(files).find((one) => one.branch === branch || one.doubtful.includes(branch))
   if (damaged) refuse(damaged, `${second}, die beschädigte erst reparieren`)
   const other = files.locked.find((one) => !one.damaged && !numberOf(one.head) && branchOf(one.head) === branch)
   if (other) refuse(other, second)

@@ -4,11 +4,9 @@
  * kommt in keinen Eintrag der Liste, sonst fiele dieser mit einem fremden Pull Request zusammen (`unread.ts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { recordIdentity } from '../../shared/damaged-record'
+import { recordIdentity, wholeHead } from '../../shared/damaged-record'
 import { isSafeRefName } from '../../shared/git/ref-name'
-import { recordHead, recordParts } from '../../shared/pull-request-record'
 import type { PrDamage } from '../../shared/pull-requests'
-import { isRecord } from '../../shared/util/as-object'
 import { readYamlHead } from '../../shared/yaml-head'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Catalog, DamagedFile } from './files'
@@ -16,12 +14,18 @@ import type { Catalog, DamagedFile } from './files'
 /** So viel vom Anfang der Datei zählt; der Kopf steht vorn. */
 const MAX_BYTES = 1024 * 1024
 
+const READERS = { read: readYamlHead, isBranch: isSafeRefName }
+
+/** Was der Text einer beschädigten Akte noch über ihren Pull Request verrät, wie `identityIn` im Skript. */
+const identityIn = (text: string) => recordIdentity(text, READERS, wholeHead(text, READERS))
+
 /** Der Branch, den der Text einer beschädigten Akte noch sicher nennt; im Zweifel `undefined`. */
-export function branchIn(text: string): string | undefined {
-  const parts = recordParts(text)
-  const head = parts && recordHead(parts.yaml)
-  const data = head && !head.fault && isRecord(head.data) ? head.data : undefined
-  return recordIdentity(text, { read: readYamlHead, isBranch: isSafeRefName }, data).branch
+export const branchIn = (text: string): string | undefined => identityIn(text).branch
+
+/** Ob neben diesem Text für den Branch keine zweite Akte entsteht: Er nennt ihn, sicher oder zweifelhaft. */
+function names(text: string, branch: string): boolean {
+  const found = identityIn(text)
+  return found.branch === branch || found.doubtful.includes(branch)
 }
 
 /** Ob die Kopie zählt: nicht, wenn für ihre Akte eine heile gilt, etwa die in der Arbeitskopie des Branchs. */
@@ -46,7 +50,7 @@ export async function damagedFor(
   for (const { item, root, path } of damaged) {
     // Als Bytes: Auch eine Datei, die kein UTF-8 oder zu groß ist, kann ihren Branch noch nennen.
     const read = await files.readBytes(root, path, MAX_BYTES, { mode: 'start' })
-    if ('reason' in read || !item.damage || branchIn(new TextDecoder().decode(read.data)) !== branch) continue
+    if ('reason' in read || !item.damage || !names(new TextDecoder().decode(read.data), branch)) continue
     return { ...item.damage, ...(root !== opened && { folder: root }) }
   }
   return undefined

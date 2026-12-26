@@ -213,6 +213,24 @@ describe('neben einer beschädigten Akte, deren Branch sich nicht lesen lässt',
   })
 })
 
+describe('neben einer beschädigten Akte, deren Branch Zeichen hat, die Git erlaubt', () => {
+  const kinds = ['stage: geplant', '}', 'eigen: 12345678901234567890']
+  it.each(['fix(csv)', 'a&b', '100%', 'a=b', 'feat!x', 'x$y'])(
+    'entsteht kein zweiter Pull Request: %s',
+    async (name) => {
+      for (const value of [name, `"${name}"`, `'${name}'`])
+        for (const damage of kinds) {
+          const { create, stored, createWorktree } = project({ [file]: record(`branch: ${value}\n${damage}`) })
+          const before = stored()
+          expect(await create(name), `${value} ${damage}`).toMatchObject({ reason: 'damaged', damage: { file } })
+          expect(stored()).toBe(before)
+          expect(createWorktree).not.toHaveBeenCalled()
+          expect(await create('ganz-anders')).toMatchObject({ value: { branch: 'ganz-anders' } })
+        }
+    }
+  )
+})
+
 describe('branchIn', () => {
   // Dieselben Fälle wie `identityIn` im Skript.
   it.each([
