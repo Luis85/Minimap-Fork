@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-feature-produktmanagement-3981dd6"
-title: "Produktmanagement: Lagebild, Vorlagen und Kanal zwischen Sessions"
+title: "Agententeam: Produkt, Support, Lieferung und Umsetzung"
 stage: "in-development"
 claim:
   status: "claimed"
@@ -57,53 +57,61 @@ github:
   synced_at: "2026-12-26T15:25:29.768Z"
 ---
 
-# Produktmanagement: Lagebild, Vorlagen und Kanal zwischen Sessions
+# Agententeam: Produkt, Support, Lieferung und Umsetzung
 
 `pr-feature-produktmanagement-3981dd6` · [#391](https://github.com/MichaelKayos/Minimap/pull/391) · Stufe: in-development
 
 ## Worum es geht
 
-**Was:** Ein Befehl zeigt in wenigen Sekunden, wie es um die Lieferung steht und was auffällt. Zwei Skills und ein Agent machen daraus Lageberichte, eine Reihenfolge für die Umsetzung und Entscheidungsvorlagen. Mehrere Sessions stimmen sich über Dateien ab, von denen jede nur einen Schreiber hat.
+**Was:** Vier Agenten, die ein Projekt gemeinsam voranbringen. Der Produktmanager ordnet die Arbeit und setzt normale Features mit einem eigenen Team um. Der Support Manager hilft Nutzern und sammelt, was sie stört. Der Delivery Manager bringt große und kritische Pull Requests nach `main`. Factory Worker bauen für beide.
 
-**Nutzen:** Wer viele Agenten nebeneinander steuert, sucht den Stand heute aus CI, Pull Requests und einzelnen Chats zusammen. Danach steht er auf einer Seite, und was nur ein Mensch entscheiden kann, liegt mit Belegen und Empfehlung bereit.
+**Nutzen:** Wer mit vielen Agenten entwickelt, ist heute selbst die Schaltstelle: Stand zusammensuchen, Aufträge verteilen, Fehlern in der CI nachgehen, Rückmeldungen sortieren. Danach hat jede dieser Aufgaben einen festen Ansprechpartner, und beim Menschen landet nur, was er entscheiden muss, mit Belegen und Empfehlung.
 
-**Outcome:** Annahme – der Nutzer steuert die Arbeit vom Handy mit kurzen Antworten, ohne selbst in CI, Pull Requests oder Sessions nachzusehen. Der erste Lauf fand, dass 26 von 27 offenen Pull Requests an einem hängen.
+**Outcome:** Annahme – der Nutzer steuert das Projekt mit kurzen Antworten, auch vom Handy. Erkennbar daran, dass Features vom Ticket bis zum fertigen Pull Request kommen, ohne dass er Aufträge zwischen Sitzungen hin- und herträgt.
 
 ```mermaid
 flowchart LR
-  F[Feedback] --> P[Produktmanagement]
-  L[Lagebild: CI, PRs, Sessions] --> P
-  P -->|Reihenfolge| U[Umsetzung]
-  U -->|Stand, Fragen| P
-  P -->|Bericht, Vorlage| N[Nutzer]
-  N -->|Entscheidung| P
+  A[Anwender] <-->|Fragen, Beschwerden, Antworten| S[Support Manager]
+  S <-->|Nutzerprobleme, Entscheidungen| P[Produktmanager]
+  P -->|normale Features| W[Factory Worker]
+  P -->|groß oder kritisch| D[Delivery Manager]
+  D -->|Inkremente| W
+  P <-->|Ziele, Freigaben| N[Nutzer]
+  D <-->|Beratung, Merge| N
 ```
 
 **Vorhaben:** neben der Roadmap
 
 ## Tickets
 
-Keine; Auftrag des Nutzers vom 26.12.2026.
+Keine; Aufträge des Nutzers vom 26.12.2026.
 
 ## Von Hand prüfen
 
-- `npm run lagebild` und `npm run lagebild -- --html` im Hauptordner aufrufen.
-- Den Agenten „Produktmanagement“ in der Inbox ansehen und freigeben, dann nach der Lage fragen.
+- Die vier Agenten in der Inbox ansehen und freigeben. Die Umsetzung darf in den Projektordner schreiben, die drei anderen lesen nur.
+- Dem Produktmanagement eine kleine Aufgabe geben und sehen, ob es sie an die Umsetzung weitergibt.
+- `npm run lieferweg -- 391`, `npm run werkbank`, `npm run support` und `npm run lagebild` aufrufen.
+- In einer Sitzung `/deliver-pr 391` starten und die erste Nachricht lesen.
 
 ## Offen
 
-- Der Agent wacht nicht von selbst auf; ein regelmäßiger Bericht braucht einen Autopiloten oder remote-control/124.
-- Der freie Speicher ist nur unter Linux bekannt, sonst steht er unter „Nicht gelesen“.
-- Der Agent arbeitet nur lesend und ist in der Inbox noch nicht ausprobiert.
+- Die Agenten sind in der Inbox noch nicht ausprobiert. Delivery Manager, Support und Produktmanagement liefen nur lesend als Probe; ihre 18 Befunde sind eingearbeitet.
+- Kein Agent wacht von selbst auf; ein regelmäßiger Bericht braucht einen Autopiloten.
+- Der freie Speicher im Lagebild ist nur unter Linux bekannt, sonst steht er unter „Nicht gelesen“.
+- Skills und Befehle sind auf dieses Projekt zugeschnitten; in einem anderen fehlen ihnen Teile der Doku und der Skripte.
+- `factory` und `factory-worker` kommen auch mit #369; wer später mergt, hat dort kleine Konflikte.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
-- `scripts/lagebild/`: Regeln (`lage.ts`), Kanaldateien (`kanal.ts`), Lesen (`lesen.ts`), Ausgabe (`ausgabe.ts`). Liest nur; scheitert eine Quelle, steht sie als Lücke da.
-- Skills `manage-product` und `decision-brief`, Agent `.minimap/agents/product-manager.md`.
-- `docs/entscheidungen/` ist neu, mit der ersten Entscheidung zum Weg nach main.
+- Agenten unter `.minimap/agents/` (`product-manager`, `support-manager`, `delivery-manager`, `factory-worker`), dazu der Subagent `.claude/agents/factory-worker.md`.
+- Skills `manage-product`, `decision-brief`, `support-users`, `deliver-pr`, `factory`, `factory-worker`; Codex-Einstieg `minimap-factory-worker`.
+- `scripts/lagebild/`, `scripts/lieferweg/`, `scripts/werkbank/`, `scripts/support/`: je Regeln, Lesen und Ausgabe getrennt. Sie lesen nur; scheitert eine Quelle, steht sie als Lücke da.
+- `docs/faq.md`: acht geprüfte Antworten mit Beleg. `docs/entscheidungen/`: die Entscheidung zum Weg nach main.
+- Kanal zwischen Sitzungen: je Datei ein Schreiber, Format in `manage-product/references/kanal.md`.
+- Bereitsetzen, Merge, Release und öffentliche Antworten bleiben beim Nutzer; das steht in jedem Skill.
 - Roadmap: „Von unterwegs weiterarbeiten“ nach „Jetzt“, „Agenten und Mensch arbeiten über Minimap zusammen“ nach „Danach“.
 
 </details>
@@ -113,16 +121,21 @@ Keine; Auftrag des Nutzers vom 26.12.2026.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+- [x] `npm run check:push -- --voll`: Format, Typen, oxlint, ESLint, Regeln, Build, `quality:static` grün
+- [x] `npx vitest run --project lint`: 1253 von 1253
+- [x] `npx vitest run --changed origin/main` (Linux): 26.039 grün, 50 rot in 14 Dateien. Alle scheitern in der Cloud auch ohne diese Änderung (root, altes Git, kein `ssh-keygen`)
+- [x] `npm run quality:change`: kein sicherer neuer Befund
+- [ ] `node tests/e2e/run.mjs --affected`: nicht gelaufen, an der App ändert sich nichts
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+- Nicht geprüft: Windows und macOS
 
 </details>
 
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk
 
 <!-- minimap-pr: pr-feature-produktmanagement-3981dd6 -->
 
