@@ -15,6 +15,8 @@
  *
  * Den Haupt-Teil (`main` im Manifest) startet der Erweiterungs-Host-Prozess (erweiterungen/12): `mainParts` gibt ihm
  * den Code der bereiten aus den Nutzerdaten und den vertrauten aus den Ordnern, dort nur Bytes mit dem Hash der Lesung.
+ * Wessen `uses` eine ausgefallene, spät vergebene Kennung nennt (`lackedBy`), kann nie laufen: ohne Haupt-Teil und
+ * ohne Einträge im Menü (oberflaechen-architektur/26); das Fenster zeigt sie als „braucht X“.
  * Im abgesicherten Start (`safeMode`, Q23) läuft von Nutzern nichts: Die Liste zeigt sie als `safe-mode`, das Protokoll
  * liefert ihre Dateien nicht, und es gibt keinen Haupt-Teil.
  *
@@ -33,6 +35,7 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import {
   instanceKeyOf,
+  lackedBy,
   resolveExtensions,
   type ExtensionPlace,
   type UserExtension
@@ -107,7 +110,8 @@ export interface UserExtensions {
   revokeTrust(environment: AbsolutePath): SaveResult
   /**
    * Die Haupt-Teile der letzten Lesungen für den Erweiterungs-Host-Prozess (erweiterungen/12): aus den Nutzerdaten
-   * jede bereite mit `main`, aus jedem gelesenen Ordner jede vertraute, nur mit Bytes vom Hash der Lesung.
+   * jede bereite mit `main`, aus jedem gelesenen Ordner jede vertraute, nur mit Bytes vom Hash der Lesung. Ohne die,
+   * deren `uses` eine mit `reserved-id` ausgefallene Kennung nennt.
    */
   mainParts(): Promise<MainPart[]>
   /** Die Instanz von `id` für ein Fenster mit dem Ordner `environment`: Nutzerdaten vor Ordner (Q16). */
@@ -119,6 +123,7 @@ export interface UserExtensions {
   /**
    * Die bereiten Manifeste für ein Fenster mit dem Ordner `environment` (erweiterungen/28): Nutzerdaten, dann der
    * vertraute Ordner, in der Folge der Liste; ohne Ordner nur die Nutzerdaten. Eine `id` beider zählt einmal (Q16).
+   * Ohne die, deren `uses` eine ausgefallene, spät vergebene Kennung nennt (`lackedBy`).
    */
   shownManifests(environment?: AbsolutePath): ExtensionManifest[]
   /** Meldet das Ende jeder Lesung, jedes Vertrauen, Zurücknehmen und Vergessen eines Ordners (Menü, erweiterungen/28). */
@@ -140,7 +145,7 @@ export function createUserExtensions(options: Options): UserExtensions {
   const { safeMode = false, exempt: covers = NEVER_EXEMPT } = options
   const trust = createExtensionTrust({ files, data })
   /** Die bereiten Erweiterungen der letzten Lesung aus den Nutzerdaten, je `id`. */
-  let ready = new Map<string, UserExtension>()
+  let ready = new Map<string, Ready>()
   /** Je Umgebung ihre Kennung in den Adressen, vergeben beim ersten Lesen; nie zweimal dieselbe. */
   const scopes = new Map<AbsolutePath, string>()
   let lastScope = 0
@@ -189,7 +194,8 @@ export function createUserExtensions(options: Options): UserExtensions {
         // Im Entwicklungsordner ohne Frage (Q36); gelesen und ausgeliefert wird wie sonst.
         const exempt = covers(one.id, environment)
         const state = exempt ? ({ kind: 'ready' } as const) : trustState(one.id, content.hash, trusted)
-        if (state.kind === 'ready') served.set(one.id, { ...content, manifest: one.manifest, exempt })
+        if (state.kind === 'ready')
+          served.set(one.id, { ...content, manifest: one.manifest, exempt, lacking: lacking(one, resolved) })
         return { ...one, state, hash: content.hash, ...marksOf(state.kind === 'ready' ? scope : undefined, exempt) }
       })
     )
@@ -252,7 +258,9 @@ export function createUserExtensions(options: Options): UserExtensions {
         one.place === 'user' && covers(one.id) ? { ...one, development: true as const } : one
       )
       ready = new Map(
-        resolved.filter(({ place, state }) => place === 'user' && state.kind === 'ready').map((one) => [one.id, one])
+        resolved
+          .filter(({ place, state }) => place === 'user' && state.kind === 'ready')
+          .map((one) => [one.id, { ...one, lacking: lacking(one, resolved) }])
       )
       return told(environment ? await withTrust(environment, resolved, remember) : resolved)
     },
@@ -284,11 +292,15 @@ export function createUserExtensions(options: Options): UserExtensions {
       return told(trust.revoke(environment))
     },
     async mainParts() {
-      const own = [...ready.values()].map(({ id, manifest }) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))
+      const own = [...ready.values()]
+        .filter(startable)
+        .map(({ id, manifest }) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))
       const trusted = [...folders].flatMap(([scope, { ready: served }]) =>
-        [...served].map(([id, { manifest }]) =>
-          mainOf(instanceKeyOf({ id, scope }), manifest, readTrusted(scope, id, manifest?.main ?? ''))
-        )
+        [...served]
+          .filter(([, one]) => startable(one))
+          .map(([id, { manifest }]) =>
+            mainOf(instanceKeyOf({ id, scope }), manifest, readTrusted(scope, id, manifest?.main ?? ''))
+          )
       )
       return (await Promise.all([...own, ...trusted])).flat()
     },
@@ -314,7 +326,7 @@ export function createUserExtensions(options: Options): UserExtensions {
       const folder = scope ? folders.get(scope) : undefined
       const own = [...ready.values()]
       const trusted = (folder?.present ?? []).flatMap((id) => (ready.has(id) ? [] : (folder?.ready.get(id) ?? [])))
-      return [...own, ...trusted].flatMap(({ manifest }) => (manifest ? [manifest] : []))
+      return [...own, ...trusted].filter(startable).flatMap(({ manifest }) => (manifest ? [manifest] : []))
     },
     onChanged(listener) {
       const subscription = changes.on(listener)
@@ -348,7 +360,18 @@ type Served = ExtensionContent & {
   readonly manifest?: ExtensionManifest | undefined
   /** Ohne Vertrauensfrage ausgeliefert (`exempt`, erweiterungen/32). */
   readonly exempt?: boolean
+} & Lacking
+
+/** Ob ihr `uses` eine spät vergebene Kennung nennt, die ausfiel (`lackedBy`): Dann startet sie nicht (Q22). */
+interface Lacking {
+  readonly lacking: boolean
 }
+
+/** Eine bereite aus den Nutzerdaten. */
+type Ready = UserExtension & Lacking
+
+const lacking = (one: UserExtension, all: readonly UserExtension[]): boolean => lackedBy(one, all).length > 0
+const startable = (one: Lacking): boolean => !one.lacking
 
 type Bytes = { readonly data: Uint8Array } | undefined
 

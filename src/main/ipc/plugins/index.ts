@@ -23,6 +23,21 @@ import { harnessDetailsMain } from './harness-details'
 import { pullRequestsMain } from './pull-requests'
 import { githubControlCenterMain } from './github-control-center'
 import { worktreesMain } from './worktrees'
+import { sessionsMain } from './sessions'
+import { terminalMain } from './terminal'
+import { boardMain } from './board'
+import { workflowsMain } from './workflows'
+import { explorerMain } from './explorer'
+import { previewMain } from './preview'
+import { workContextsMain } from './work-contexts'
+import { settingsMain } from './settings'
+import { costsMain } from './costs'
+import { autopilotMain } from './autopilot'
+import { agentAccessMain } from './agent-access'
+import { projectMapMain } from './project-map'
+import { outsideImportMain } from './outside-import'
+import { whiteboardMain } from './whiteboard'
+import { accountsMain } from './accounts'
 
 export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
   const plugins = {
@@ -40,7 +55,22 @@ export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
     'azure-devops': azureDevOpsMain,
     'extension-development': extensionDevelopmentMain,
     'design-studio': designStudioMain,
-    'studio-assistants': studioAssistantsMain
+    'studio-assistants': studioAssistantsMain,
+    sessions: sessionsMain,
+    terminal: terminalMain,
+    board: boardMain,
+    workflows: workflowsMain,
+    explorer: explorerMain,
+    preview: previewMain,
+    'work-contexts': workContextsMain,
+    settings: settingsMain,
+    costs: costsMain,
+    autopilot: autopilotMain,
+    'agent-access': agentAccessMain,
+    'project-map': projectMapMain,
+    'outside-import': outsideImportMain,
+    whiteboard: whiteboardMain,
+    accounts: accountsMain
   } as const satisfies MainPartsById<CorePluginsWithContract>
 
   /** Die Haupt-Teile in der Folge von `corePluginsWithContract`, mit ihren genauen Typen: So liest `routeAll` sie. */

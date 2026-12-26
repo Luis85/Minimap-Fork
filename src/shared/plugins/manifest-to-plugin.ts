@@ -166,7 +166,7 @@ const viewOf = (name: string, { title, params, files, ...view }: ExtensionView):
   ...(files && { files: files as NonNullable<PluginView['files']> })
 })
 
-export function manifestToPlugin(manifest: ManifestWithViews): UserPlugin {
+export function manifestToPlugin(manifest: ManifestWithViews, lacks: readonly string[] = []): UserPlugin {
   const { contributes } = manifest
   return {
     id: manifest.id,
@@ -183,6 +183,7 @@ export function manifestToPlugin(manifest: ManifestWithViews): UserPlugin {
       views: Object.fromEntries(Object.entries(contributes.views).map(([name, view]) => [name, viewOf(name, view)]))
     }),
     uses: manifest.uses,
+    ...(lacks.length > 0 && { lacks }),
     ribbonAreas: ribbonAreasOf(manifest),
     capabilities: manifest.capabilities,
     // Eingriffe in Workflows (architecture/136), wie bei Kern-Erweiterungen in den Daten.

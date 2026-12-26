@@ -13,10 +13,10 @@ Der Knopf **Prototyp** unten rechts (gestrichelt, nicht Teil der App) öffnet da
 
 | Hash | Was |
 |---|---|
-| `#heute` | Die Liste von heute: 14 Zeilen, die festen Kernteile in einer Zeile „Immer an: Sessions · Terminal · Dateien · Feature Backlog · Fenster · Einrichtung“ |
+| `#heute` | Die Liste der App, seit Ticket 26 mit der gebauten Gruppe „Immer an“. Ein kleines Dreieck vor ihrer Überschrift zeigt, ob sie offen oder zu ist (Entscheidung 136). Vorher: 14 Zeilen, die festen Kernteile in einer Zeile „Immer an: Sessions · Terminal · Dateien · Feature Backlog · Fenster · Einrichtung“ |
 | `#zeilen` | Entscheidung 8: jede feste Kern-Erweiterung als Zeile, 29 Zeilen im Abschnitt „Eingebaut“ |
 | `#gruppe` | Variante: die 16 festen unter der Überschrift „Immer an“, aufgeklappt |
-| `#eingeklappt` | Gewählt: dieselbe Gruppe zu, mit ihrer Zahl |
+| `#eingeklappt` | Gewählt: dieselbe Gruppe zu, mit ihrer Zahl. Wie `#gruppe` noch der Entwurf ohne Dreieck; gebaut zeigt die Überschrift eines (Entscheidung 136), siehe `#heute` |
 | `#zeilen&fehlgeschlagen`, `#eingeklappt&fehlgeschlagen` | Randfall: die feste Erweiterung „Sessions“ ist abgestürzt |
 | `#zeilen&last` | Lastdaten: zwölf Erweiterungen „Für alle Ordner“ dazu |
 | `#zeilen&lang=en` | Englisch; geht mit jedem Zustand |
@@ -31,13 +31,14 @@ Zum Durchklicken:
 ## Was echt ist und was erfunden
 
 - Echt: die Komponenten `SettingsExtensions.vue` und `ExtensionRow.vue`, die 14 Zeilen von heute samt Ordnung (schaltbare vor festen, je nach Kennung), alle Texte der Zeilen und die Überschrift „Immer an“ (Katalog `extensions.fixed`).
-- Erfunden: die 15 neuen Zeilen in [`eintraege.ts`](eintraege.ts), alle fest: `sessions`, `terminal`, `board`, `workflows`, `explorer`, `preview`, `work-contexts`, `settings`, `costs`, `autopilot`, `agent-access`, `project-map`, `outside-import`, `whiteboard`, `accounts` (Entscheidungen 34, 35 und 56). Die Namen sind ein Vorschlag, wo der Katalog heute keinen hat.
-- Erfunden: die Gruppe „Immer an“ als aufklappbarer Abschnitt mit Zahl. Sie besteht aus der echten Zeile und einem `details`-Element des Entwurfs.
+- Seit Ticket 26 echt, vorher erfunden: die 15 neuen Zeilen, alle fest: `sessions`, `terminal`, `board`, `workflows`, `explorer`, `preview`, `work-contexts`, `settings`, `costs`, `autopilot`, `agent-access`, `project-map`, `outside-import`, `whiteboard`, `accounts` (Entscheidungen 34, 35 und 56). Name und Folge kommen aus den Kern-Erweiterungen der App.
+- Erfunden: die Gruppe „Immer an“ als aufklappbarer Abschnitt mit Zahl. Sie besteht aus der echten Zeile und einem `details`-Element des Entwurfs; die gebaute (`FixedExtensions.vue`) steht in `#heute`.
+- In `#zeilen&fehlgeschlagen` trägt „Sessions“ seit Ticket 26 einen Schalter, weil der Entwurf dort die Marke `fixed` weglässt; die App zeigt ihn nie.
 - Die Schalter merken sich ihren Stand nur im Clickdummy.
 
 ## Beobachtungen
 
-Gesehen in Bildern eines Browsers ohne Fenster (1030 px breit, Deutsch und Englisch), Tastatur dort mit Tab, Leertaste und Enter geprüft. Nicht geprüft: Screenreader, schmale Breiten, helles Farbschema.
+Gesehen in Bildern eines Browsers ohne Fenster (1030 px breit, Deutsch und Englisch), Tastatur dort mit Tab, Leertaste und Enter geprüft. Nicht geprüft: Screenreader, schmale Breiten, helles Farbschema. Stand vor Ticket 26; `#heute` war damals noch die alte Liste.
 
 - Höhe des Inhalts bei 1030 px Breite: `#heute` 1082 px, `#zeilen` 1846 px, `#gruppe` 1888 px, `#eingeklappt` 1039 px.
 - In `#zeilen` stehen 16 Zeilen ohne Schalter am Ende von „Eingebaut“. Die Orte „Für alle Ordner“ und „Aus diesem Ordner“ rutschen unter den ersten Bildschirm.

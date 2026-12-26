@@ -2,7 +2,7 @@
 
 Stand 24.12.2026 · Profil: komplex · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940` · Prüfungen: [erste](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md), [zweite](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md), beide vom 24.12.2026
 
-Der Plan beschreibt ein Zielbild und seine Stufen. Der Abschnitt „Entwurf“ ist ein Vorschlag für G5, kein beschlossener Vertrag.
+Der Plan beschreibt ein Zielbild und seine Stufen. Der Abschnitt „Entwurf“ gilt seit dem Urteil zu G5 vom 25.12.2026 (erfüllt, mit Auflage); eine Abweichung braucht eine Entscheidung.
 
 ## Problem
 
@@ -122,7 +122,7 @@ Nicht enthalten:
 
 ## Entwurf
 
-Vorschlag für G5. Namen und Formen sind offen, bis der Architektur-Review sie bestätigt.
+Mit dem Urteil zu G5 angenommen (25.12.2026, siehe „Gates“), Grundsätze in [ADR 0060](../../../docs/adr/0060-app-rahmen-als-reine-huelle.md).
 
 ### Einteilung: Rahmen oder Erweiterung
 
@@ -143,11 +143,11 @@ Fünfzehn neue Kern-Erweiterungen, alle fest (Entscheidungen 34, 35 und 56). Die
 | --- | --- | --- |
 | `sessions` | Sessions / Sessions | `sessions` |
 | `terminal` | Terminal / Terminal | `terminal` |
-| `board` | Feature Backlog / Feature backlog | `workflow` |
+| `board` | Feature Backlog / Feature Backlog | `workflow` |
 | `workflows` | Workflows / Workflows | `workflows` |
 | `explorer` | Dateien / Files | `explorer` |
 | `preview` | Vorschau / Preview | `preview` |
-| `work-contexts` | Arbeitsstände / Work contexts | `work-contexts` |
+| `work-contexts` | Arbeitsstände / Work Contexts | `work-contexts` |
 | `settings` | Einstellungen / Settings | `settings`, `environment-file` |
 | `costs` | Kosten / Costs | `costs` |
 | `autopilot` | Autopilot / Autopilot | `autopilot` |
@@ -610,6 +610,12 @@ Der mittlere Weg (Stufe 0, Register, Felder und rechte Leiste, Probe) ist nicht 
 129. **Die Ausnahme aus Entscheidung 126 wird nicht eingetragen** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Der strengere Weg ist schon gebaut, und das Verhalten ist laut Review gleich.“ Der Import der Releases ist beim Merge von #284 gelöst, die Liste bleibt bei 357, das Kriterium dazu in Ticket 27 entfällt. Ersetzt die Ausnahme aus Entscheidung 126; die Listen werden weiter nur kürzer. · betrifft A1, Tickets 17, 27
 130. **Eine Dateiansicht meldet der Vorschau ihren Stand** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Ja, als zusätzliche Meldung im Vertrag der Ansichten. Die Vorschau verhält sich dann wie heute.“ Eine Ansicht mit `files` meldet einen der sechs heutigen Stände `loading`, `edit`, `readOnly`, `invalidAtStart`, `tooLarge` und `unavailable`. · betrifft A3, A6, Ticket 35
 131. **Minimap unterscheidet gleiche Namen einer Erweiterung selbst** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Ja. Die Seite behält ihren Namen, die anderen zwei bekommen intern einen festen Zusatz.“ Gemeint sind Seite, Ribbon-Bereich und Dateiansicht aus einem Manifest. Bestehende Manifeste laufen weiter, gemerkte Tabs bleiben gültig. · betrifft A3, A20, Tickets 27, 28, 35
+132. **Die Kennung `terminal` bekommt eine befristete Ausnahme** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Ja, nur für „terminal“. Mit dem Umzug fällt die Ausnahme wieder weg.“ Die Regel in `tests/lint/ereignisse-der-erweiterungen.test.ts` sperrt die Bereiche der Kernereignisse als Kennung, und der Kern meldet `terminal.ended`. Die Ausnahme steht dort einzeln und mit Grund; Ticket 48 zieht das Ereignis um und streicht sie. · betrifft A4, Tickets 26, 48
+133. **Vier Aufzählungen aller Kern-Erweiterungen wachsen um die 15 neuen** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Ja. Die Listen nennen nur, was es jetzt gibt; die neuen Einträge erlauben nichts.“ Ausnahme von A21 nur für die vier Stellen, die Ticket 26 nennt. Drei davon waren vor der Bestätigung geändert; das bleibt nach Entscheidung 116 untersagt. · betrifft A21, Ticket 26
+134. **Die 15 Kennungen sind für selbst installierte Erweiterungen vergeben** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Ja. Der Ausweg, sie umzubenennen, steht in den Hinweisen zu Änderungen.“ Eine solche Erweiterung lädt nicht und steht als „Kennung vergeben“ in der Liste; das ist eine weitere Ausnahme von A6. · betrifft A4, A6, Ticket 26
+135. **Englische Namen der festen Erweiterungen folgen Ribbon und Menü** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Wie in Ribbon und Menü, mit zwei großen Anfangsbuchstaben.“ Es heißt „Feature Backlog“ und „Work Contexts“; die Tabelle oben ist nachgezogen. · betrifft A4, Ticket 26
+136. **Die Überschrift „Immer an“ zeigt mit einem kleinen Dreieck, ob die Gruppe offen oder zu ist** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“). Gefragt war, ob sie es bekommen soll, weil man ihr das Öffnen nicht ansieht; angenommen ist „Ja.“ Der Clickdummy zeigte keines und wird nachgezogen. Ergänzt Entscheidung 32. · betrifft A4, A6, Ticket 26
+137. **Vorleseprogramme bekommen „Immer an 16“ mit Lücke vor der Zahl und dort auch den Fehlschlag** (Luis, 25.12.2026, im Chat: „ok“). Gefragt war, ob der Vorlesetext der Überschrift berichtigt wird; empfohlen war, „beides zu berichtigen“: aus „Immer an16“ wird „Immer an 16“, bei einem Fehlschlag „Immer an 16 · 1 fehlgeschlagen“. Sichtbar ändert sich nichts. Dafür darf sich die eine Erwartung `'Immer an16'` in `SettingsExtensionsGroup.test.ts` ändern. Ergänzt Entscheidungen 32 und 47. · betrifft A4, A6, Ticket 26
 
 ## Stufen
 

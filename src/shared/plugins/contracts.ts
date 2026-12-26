@@ -19,6 +19,21 @@ import { studioAssistantsWithContract } from './studio-assistants/contract'
 import { systemMonitorWithContract } from './system-monitor/contract'
 import { harnessDetailsWithContract } from './harness-details/contract'
 import { worktreesWithContract } from './worktrees/contract'
+import { sessionsWithContract } from './sessions/contract'
+import { terminalWithContract } from './terminal/contract'
+import { boardWithContract } from './board/contract'
+import { workflowsWithContract } from './workflows/contract'
+import { explorerWithContract } from './explorer/contract'
+import { previewWithContract } from './preview/contract'
+import { workContextsWithContract } from './work-contexts/contract'
+import { settingsWithContract } from './settings/contract'
+import { costsWithContract } from './costs/contract'
+import { autopilotWithContract } from './autopilot/contract'
+import { agentAccessWithContract } from './agent-access/contract'
+import { projectMapWithContract } from './project-map/contract'
+import { outsideImportWithContract } from './outside-import/contract'
+import { whiteboardWithContract } from './whiteboard/contract'
+import { accountsWithContract } from './accounts/contract'
 
 export const corePluginsWithContract = [
   gitWithContract,
@@ -35,7 +50,22 @@ export const corePluginsWithContract = [
   pullRequestsWithContract,
   githubControlCenterWithContract,
   azureDevOpsWithContract,
-  extensionDevelopmentWithContract
+  extensionDevelopmentWithContract,
+  sessionsWithContract,
+  terminalWithContract,
+  boardWithContract,
+  workflowsWithContract,
+  explorerWithContract,
+  previewWithContract,
+  workContextsWithContract,
+  settingsWithContract,
+  costsWithContract,
+  autopilotWithContract,
+  agentAccessWithContract,
+  projectMapWithContract,
+  outsideImportWithContract,
+  whiteboardWithContract,
+  accountsWithContract
 ] as const satisfies readonly Plugin[]
 
 export type CorePluginsWithContract = typeof corePluginsWithContract
