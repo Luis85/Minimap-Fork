@@ -7,6 +7,7 @@ import { conversation } from '@src/shared/contract/native'
 import { nativeEvent } from '@src/shared/sessions/native-session'
 import { textMessage } from '@src/renderer/src/sessions/native-queue'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
 
@@ -44,12 +45,27 @@ async function open(value = initial) {
   return { ...result, start }
 }
 
+it('bestätigt den Verlust nur beim ausdrücklichen Fortsetzen einer unklaren Session', async () => {
+  const ended = v.parse(conversation, { ...initial, snapshot: { ...base, phase: 'ended' } })
+  const { wrapper, api } = await open(ended)
+  useSessionsStore().sessions = [{ id: ended.snapshot.sessionId, unclear: true } as never]
+  await flushPromises()
+  expect(wrapper.text()).toContain('Unklar')
+  expect(api.native.resume).not.toHaveBeenCalled()
+  api.native.resume.mockResolvedValue({ value: initial })
+  await wrapper.get('footer button').trigger('click')
+  await flushPromises()
+  expect(api.native.resume).toHaveBeenCalledExactlyOnceWith({ sessionId, confirmLost: true })
+  expect(api.native.start).not.toHaveBeenCalled()
+})
+
 it('zeigt den Kontowechsel beim Fortsetzen und bewahrt den Verlauf', async () => {
   const ended = v.parse(conversation, { ...initial, snapshot: { ...base, phase: 'ended' } })
   const { wrapper, api } = await open(ended)
   api.native.resume.mockResolvedValue({ reason: 'wrong-account' })
   await wrapper.get('footer button').trigger('click')
   await flushPromises()
+  expect(api.native.resume).toHaveBeenCalledExactlyOnceWith(sessionId)
   expect(wrapper.text()).toContain('jetzt anders angemeldet')
   expect(api.native.acceptLogin).not.toHaveBeenCalled()
 

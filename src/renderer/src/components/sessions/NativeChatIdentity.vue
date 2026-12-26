@@ -10,6 +10,7 @@ import { useAccountsStore } from '../../stores/accounts'
 import { providerLabel } from '../../sessions/session-identity'
 import type { SessionStatus } from '../../../../shared/session'
 const props = defineProps<{
+  unclear?: boolean
   sessionId: SessionId
   title: string
   status: SessionStatus | undefined
@@ -18,7 +19,11 @@ const props = defineProps<{
 const messages = useMessages()
 const accounts = useAccountsStore()
 const statusWord = computed(() =>
-  props.status ? messages.value.status.session[props.status] : messages.value.nativeChat.loading
+  props.unclear
+    ? messages.value.status.unclearSession
+    : props.status
+      ? messages.value.status.session[props.status]
+      : messages.value.nativeChat.loading
 )
 /** Anbieter und Art, bei mehreren Konten des Anbieters mit dem Kontonamen dazwischen (mehrere-konten/14). */
 const sessionKind = computed(() => {

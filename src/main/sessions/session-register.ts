@@ -3,7 +3,7 @@
  * Die Datei enthält weder PTY-Ausgabe noch Nachrichten. Nur der letzte Stand einer Runde wird geschrieben.
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
-import { excessSessions, savedFence } from './session-retention'
+import { excessSessions, retentionFloor, savedFence } from './session-retention'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
@@ -107,6 +107,7 @@ export function createSessionRegister(
     evict(row)
     compact = true
   }
+  let oldest = retentionFloor(records.values())
   if (compact) queueMicrotask(flush)
 
   /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt. */
@@ -157,6 +158,7 @@ export function createSessionRegister(
         const local = records.get(row.id)
         if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
       }
+      oldest = retentionFloor(records.values())
     } else log.error('sessions.register', saved.reason)
   }
   function publish(value: SessionRecord, persist: boolean) {
@@ -245,6 +247,8 @@ export function createSessionRegister(
     const cwd = v.safeParse(absolutePathSchema, row.cwd)
     if (!cwd.success) return row
     linkPredecessor(row)
+    // Alte Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
+    if (row.status === 'ended' && row.lastActivity <= oldest && !get(row.id) && !pendingWriters.has(row.id)) return row
     const kind = row.kind ?? 'terminal'
     const before = start({
       kind,
@@ -260,6 +264,9 @@ export function createSessionRegister(
       title: row.title,
       createdAt: row.lastActivity
     })
+    return reconcile(before, environment, kind, row)
+  }
+  function reconcile(before: SessionRecord, environment: AbsolutePath, kind: SessionRecord['kind'], row: Session) {
     if (before.kind !== kind || before.place.environment !== environment) return row
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
     if (before.backend.handles.at(-1) !== row.id && before.backend.catalogueId !== row.id) return row
@@ -292,6 +299,13 @@ export function createSessionRegister(
       if (row.status && row.status !== 'ended') activity(row.id, row.status)
       return row
     }
+    updateLifecycle(before, row)
+    const current = get(row.id)!
+    const status =
+      current.lifecycle === 'ended' ? 'ended' : current.activity === 'unknown' ? undefined : current.activity
+    return { ...row, status, ...(current.title && { title: current.title }) }
+  }
+  function updateLifecycle(before: SessionRecord, row: Session) {
     if (before.backend.terminalId && row.status && row.status !== 'ended') {
       const { terminalId: _old, ...backend } = before.backend
       change(row.id, { backend, holder: 'external' })
@@ -300,10 +314,6 @@ export function createSessionRegister(
     else if (row.status) change(row.id, { lifecycle: 'live', reason: undefined })
     else if (before.lifecycle === 'ended') change(row.id, { lifecycle: 'unreconciled', reason: undefined })
     if (row.status !== 'ended') activity(row.id, row.status ?? 'unknown')
-    const current = get(row.id)!
-    const status =
-      current.lifecycle === 'ended' ? 'ended' : current.activity === 'unknown' ? undefined : current.activity
-    return { ...row, status, ...(current.title && { title: current.title }) }
   }
 
   /** Eine direkte PTY oder Shell, auch bei einem Ende vor der Startbestätigung. */

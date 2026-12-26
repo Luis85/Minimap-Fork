@@ -13,6 +13,7 @@ import { api } from '../app/api'
 import { accountAllowed } from '../../../shared/accounts/instance'
 import { isProjectStop } from '../../../shared/cli-calls/types'
 import { useProviderSettingsStore } from '../stores/provider-settings'
+import { useSessionsStore } from '../stores/sessions'
 import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
 import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
@@ -23,6 +24,7 @@ import { useNativeText } from './use-native-text'
 
 export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const store = useNativeChatStore()
+  const sessions = useSessionsStore()
   const draft = store.draftFor(sessionId)
   const handoff = useMarkdownHandoffStore()
   const contexts = useWorkContextSessionsStore()
@@ -259,7 +261,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const free = () => available() && status.value === 'free'
   const sendText = useNativeText({ draft, free, busy, sendMessage, feed })
   const resume = async () => {
-    if (status.value === 'ended') await reopen(store.resume)
+    if (status.value === 'ended')
+      await reopen((id) => store.resume(id, sessions.sessions?.find((row) => row.id === id)?.unclear))
   }
   /** Der Klick des Nutzers nach einer geänderten Anmeldung (mehrere-konten/20); der Entwurf bleibt und geht nicht mit. */
   const acceptLogin = () => {
