@@ -129,8 +129,9 @@ export async function leaveGuarded(host: PlanHost, plan: Plan, leaving: readonly
   const now = planNow(host, plan)
   const asked = leaving.filter((pane) => guards.hasUnsaved([pane]))
   const allowed = await guards.confirm(leaving, () => (now.stands(plan.page, asked) ? now.leaving() : undefined))
-  if (allowed) plan.accept(frameNow(), now.planned())
-  return allowed
+  if (!allowed || !now.stands(plan.page, asked) || now.leaving().some((pane) => !leaving.includes(pane) && guards.hasUnsaved([pane]))) return false
+  plan.accept(frameNow(), now.planned())
+  return true
 }
 
 /**

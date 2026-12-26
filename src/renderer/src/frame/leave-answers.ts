@@ -13,6 +13,8 @@ interface UnsavedEntry {
    * unterwegs neu auf, meldet ihn ein neuer Wächter, und die Antwort gilt weiter.
    */
   readonly source?: unknown
+  /** Gilt eine Antwort zu diesem Stand noch? */
+  readonly holds?: () => boolean
   /** Speichert es sich von selbst: der Weg dorthin, ohne Frage. */
   readonly save?: () => Promise<boolean>
 }
@@ -41,7 +43,7 @@ export function unsavedOf(source: unknown, here: UnsavedHere | undefined): Unsav
 /** Gibt es zu dieser Quelle eine Antwort, die ihrem Stand von jetzt gilt? */
 const answered = (answers: readonly GuardDecision[], source: unknown, { state }: UnsavedEntry): boolean =>
   answers.some(
-    ({ of = [], holds }) => of.some(([to, at]) => to === source && at.state === state) && holds?.() !== false
+    ({ of = [], holds }) => of.some(([to, at]) => to === source && at.state === state && at.holds?.() !== false) && holds?.() !== false
   )
 
 /**

@@ -50,11 +50,17 @@ const textOf = (guard: EditGuard): string | undefined => guard.snapshot()?.draft
  * Wächter: Kommt ihr Tab unterwegs nach vorn, hält ein neuer denselben Entwurf (`takeParked`). Pfade sind relativ zur
  * Umgebung, und ein Fenster hat eine.
  */
+const written = new Map<string, { text: string }>()
+/** Seit jetzt nichts anderes in die Datei geschrieben als dieser Text. */
+function stillLast(path: string, text: () => string | undefined): () => boolean {
+  const before = written.get(path)
+  return () => { const last = written.get(path); return last === before || last?.text === text() }
+}
 const about = (guard: EditGuard): GuardDecision => ({ of: [[guard.path, { state: textOf(guard) }]] })
 
 /** „Speichern“: Die Antwort gilt dem Text, der gesichert wird. */
 function saving(guard: EditGuard, save: () => Promise<boolean>) {
-  const entry = { state: textOf(guard) }
+  const entry = { state: textOf(guard), holds: stillLast(guard.path, () => entry.state) as () => boolean }
   return {
     of: [[guard.path, entry]],
     save() {
@@ -181,7 +187,7 @@ export const useEditingStore = defineStore('editing', () => {
     const dirty = open.filter((guard) => guard.isDirty() && !parked.stale(guard))
     return dirty.map((guard) => [
       guard.path,
-      { state: textOf(guard), ...(savesItself(guard) && { save: () => guard.autoSave() }) }
+      { state: textOf(guard), holds: stillLast(guard.path, () => textOf(guard)), ...(savesItself(guard) && { save: () => guard.autoSave() }) }
     ])
   }
 
@@ -304,7 +310,7 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Speichert eine Datei aus dem Editor; Argumente und Antwort gehen unverändert durch. */
   function savePreview(request: Parameters<typeof api.preview.save>[0]): ReturnType<typeof api.preview.save> {
-    return api.preview.save(request)
+    return api.preview.save(request).then((result) => { if (result?.ok) written.set(request.path, { text: request.text }); return result })
   }
 
   /** Die Freigabe gilt für diese Umgebung bis zum Schließen des Fensters. */
