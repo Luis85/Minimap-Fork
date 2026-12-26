@@ -59,7 +59,8 @@ async function openPull() {
   await open(page)
   return page
 }
-const titles = (page: Awaited<ReturnType<typeof pairedPage>>) => page.findAll('.row-title').map((row) => row.text())
+const titles = (page: Awaited<ReturnType<typeof pairedPage>>) =>
+  page.findAll('[data-slot=row-title]').map((row) => row.text())
 
 describe('Liste', () => {
   it('fehlt ohne die Erweiterung und verschwindet, wenn sie am Rechner ausgeht', async () => {
@@ -71,7 +72,7 @@ describe('Liste', () => {
     await settle(5_000)
     expect(page.get('nav').text()).not.toContain('Backlog')
     expect(page.text()).not.toContain('CSV-Export')
-    expect(page.get('h1').text()).toBe('Chats')
+    expect(page.get('nav.tabs [aria-current]').text()).toBe('Chats')
   })
 
   it('zeigt Zustände als Wort, das Alter des Abgleichs und lädt keine Einzelheiten', async () => {
@@ -82,7 +83,7 @@ describe('Liste', () => {
     expect(computer.reads).not.toContain('/pulls')
     await click(page, 'Backlog')
     expect(titles(page)).toEqual(['Neu', 'CSV-Export'])
-    const [first, second] = page.findAll('.row-button').map((row) => row.text())
+    const [first, second] = page.findAll('[data-slot=row]').map((row) => row.text())
     expect(first).toMatch(/shop.*vor 1 Min.*Blockiert durch #9/s)
     expect(second).toMatch(/minimap #12.*Draft.*CI läuft/s)
     expect(page.get('.sync').text()).toBe('Letzter Abgleich vor 5 Min.')
@@ -95,7 +96,7 @@ describe('Liste', () => {
     computer.pullViews.set('b', { row, view: local })
     const page = await pairedPage()
     await openTab(page, 'Backlog')
-    expect(page.get('.row-button').text()).toMatch(/minimap !12/)
+    expect(page.get('[data-slot=row]').text()).toMatch(/minimap !12/)
     await open(page)
     expect(page.get('.state').text()).toMatch(/^!12/)
   })
@@ -122,7 +123,7 @@ describe('Liste', () => {
     computer.pullViews.set('a', { row: computer.pulls.rows[0]!, view: local })
     await page.get('.master select[aria-label="Projekt"]').setValue('minimap')
     expect(titles(page)).not.toContain('Suche')
-    await page.findAll('.row-button').at(-1)!.trigger('click')
+    await page.findAll('[data-slot=row]').at(-1)!.trigger('click')
     await settle()
     await page.get('.back').trigger('click')
     await settle()
@@ -153,7 +154,7 @@ describe('Liste', () => {
     await pick('Sortierung', 'oldest')
     expect(titles(page)).toEqual(['Suche', 'Import'])
     expect(page.find('.master h2').exists()).toBe(false)
-    expect(page.get('.row-meta').text()).toContain('Braucht dich')
+    expect(page.get('[data-slot=row-meta]').text()).toContain('Braucht dich')
     await openTab(page, 'Chats')
     await openTab(page, 'Backlog')
     expect(titles(page)).toEqual(['Suche', 'Import'])
@@ -198,15 +199,15 @@ describe('Liste', () => {
     const lists = () => computer.reads.filter((path) => path === '/pulls').length
     const before = lists()
     await page.get('.back').trigger('click')
-    expect(page.get('.row-meta').text()).toContain('CI rot')
+    expect(page.get('[data-slot=row-meta]').text()).toContain('CI rot')
     expect(lists()).toBe(before)
     // Der Rechner nennt weiter seinen älteren Stand.
     await settle(61_000)
     expect(lists()).toBeGreaterThan(before)
-    expect(page.get('.row-meta').text()).toContain('CI rot')
+    expect(page.get('[data-slot=row-meta]').text()).toContain('CI rot')
     computer.pulls.projects[0] = { name: 'minimap', syncedMs: 0 }
     await settle(61_000)
-    expect(page.get('.row-meta').text()).toContain('CI läuft')
+    expect(page.get('[data-slot=row-meta]').text()).toContain('CI läuft')
     expect(computer.reads.filter((path) => path === '/pull/a')).toHaveLength(1)
   })
 

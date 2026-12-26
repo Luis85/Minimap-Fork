@@ -81,7 +81,7 @@ it('schickt eingefügte Bilder mit und stellt sie zurück ins Feld, wenn sie nic
 it('behält Bilder auf dem Weg zur Liste und zurück, je Chat', async () => {
   computer.add({ id: 'b', title: 'Anderer' }, { writable: true, images: true })
   const page = await chat()
-  const rows = () => page.findAll('.row-button')
+  const rows = () => page.findAll('[data-slot=row]')
   await click(page, 'Zurück')
   await rows()
     .find((row) => row.text().includes('Chat'))!

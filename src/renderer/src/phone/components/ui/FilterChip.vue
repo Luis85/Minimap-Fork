@@ -24,54 +24,21 @@ const pick = (event: Event): void =>
 </script>
 
 <template>
-  <span class="chip" :class="{ on: chosen && !plain }">
+  <span
+    class="relative inline-flex h-11 flex-none items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap ring ring-inset has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-1 has-[select:focus-visible]:outline-primary [&_svg]:flex-none [&_svg]:text-muted"
+    :class="chosen && !plain ? 'bg-primary/10 ring-primary/50' : 'ring-accented'"
+  >
     <slot name="icon" />
     <span v-if="named || !plain" aria-hidden="true">{{ chosen?.name ?? label }}</span>
     <ChevronDown :size="14" aria-hidden="true" />
-    <select :aria-label="label" :value="chosen?.value ?? ''" @change="pick">
+    <select
+      class="absolute inset-0 w-full cursor-pointer opacity-0"
+      :aria-label="label"
+      :value="chosen?.value ?? ''"
+      @change="pick"
+    >
       <option v-if="!always" value="">{{ t.all }}</option>
       <option v-for="item in options" :key="item.value" :value="item.value">{{ item.name }}</option>
     </select>
   </span>
 </template>
-
-<style scoped>
-.chip {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  gap: 6px;
-  align-items: center;
-  height: 34px;
-  padding: 0 12px;
-  font-size: var(--text-m);
-  white-space: nowrap;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-round);
-}
-
-.chip :deep(svg) {
-  flex: none;
-  color: var(--muted);
-}
-
-.on {
-  background: var(--selected);
-  border-color: var(--line-accent);
-}
-
-.chip:has(select:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-/* Höher als der sichtbare Knopf: Der Finger trifft auch knapp daneben. */
-select {
-  position: absolute;
-  inset: -6px 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-</style>

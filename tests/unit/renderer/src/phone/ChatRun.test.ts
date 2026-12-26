@@ -204,7 +204,7 @@ describe('Lauf', () => {
     computer.add({ id: ID, status: 'needs-you', waits: 1 }, { waiting: paused({ why: 'denied' }) })
     computer.add({ id: 'zwei', status: 'running', waits: 2 })
     const page = await pairedPage()
-    const rows = page.findAll('.row-button').map((row) => row.text())
+    const rows = page.findAll('[data-slot=row]').map((row) => row.text())
     expect(rows[0]).toContain('1 Nachricht wartet')
     expect(rows[1]).toContain('2 Nachrichten warten')
     expect(page.text()).not.toContain('Danach')

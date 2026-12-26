@@ -150,7 +150,7 @@ it('steht nach dem Neuladen im Entwurf und kommt aus dem Pull Request der Idee d
   const page = await pairedPage()
   await openTab(page, 'Backlog')
   await openTab(page, 'Chats')
-  await page.findAll('.row-button').at(-1)!.trigger('click')
+  await page.findAll('[data-slot=row]').at(-1)!.trigger('click')
   await settle()
   await click(page, 'Entwurf')
   page.unmount()

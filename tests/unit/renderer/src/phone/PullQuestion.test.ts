@@ -72,7 +72,7 @@ const posts = (path: string) => computer.sent.filter((sent) => sent.path === pat
 it('steht im Backlog unter „Braucht dich“, ohne ihre Antworten', async () => {
   const page = await backlog()
   expect(page.get('.master h2').text()).toBe('Braucht dich · 1')
-  expect(page.get('.row-button .ask').text()).toBe('Welches Format?')
+  expect(page.get('[data-slot=row] .ask').text()).toBe('Welches Format?')
 })
 
 describe('am Pull Request', () => {

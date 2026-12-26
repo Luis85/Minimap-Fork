@@ -9,10 +9,11 @@ import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
 import NativeProviderMark from '../../../components/sessions/NativeProviderMark.vue'
-import { statusClass } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ContextMeter from './ContextMeter.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
+import { chatLooks } from '../../state-looks'
+import StateWord from '../ui/StateWord.vue'
 
 const props = defineProps<{
   session: RemoteRow
@@ -52,9 +53,8 @@ const waking = computed(() => {
 
 <template>
   <ScreenTop :title="session.title" long @back="$emit('back')">
-    <span class="status-label" :class="statusClass(status)" role="status"
-      ><span class="status-dot" /><span class="status-word">{{ word }}</span
-      ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
+    <StateWord :look="chatLooks[status]" :text="word" role="status"
+      ><span v-if="question" class="sr-only">: {{ question }}</span></StateWord
     >
     <span v-if="waking" class="truncate">{{ waking }}</span>
     <span v-if="allowsAll" class="truncate">{{ messages.nativeDecision.all }}</span>

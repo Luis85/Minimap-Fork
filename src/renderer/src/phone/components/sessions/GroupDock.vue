@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der untere Rand der Übersicht, solange eine eigene Gruppe ihren Namen bekommt oder gelöscht wird. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { ref } from 'vue'
 import { GROUP_NAME_LIMIT } from '../../../../../shared/remote/groups'
 import type { GroupRefusal } from '../../api/groups'
@@ -49,8 +50,14 @@ const remove = () => run(async () => props.editing.group && groups.remove(props.
     @close="$emit('close')"
     @save="save"
   >
-    <button v-if="editing.group" type="button" class="button" :disabled="underway" @click="removing = true">
-      {{ t.groups.remove }}
-    </button>
+    <UButton
+      v-if="editing.group"
+      class="flex-1"
+      color="error"
+      variant="ghost"
+      :disabled="underway"
+      @click="removing = true"
+      >{{ t.groups.remove }}</UButton
+    >
   </NameDock>
 </template>

@@ -34,7 +34,7 @@ async function inbox(): Promise<VueWrapper> {
 }
 async function openChat(title: string): Promise<VueWrapper> {
   const page = await inbox()
-  const row = page.findAll('.row-button').find((item) => item.text().includes(title))
+  const row = page.findAll('[data-slot=row]').find((item) => item.text().includes(title))
   await row!.trigger('click')
   await settle()
   return page
@@ -58,9 +58,9 @@ it('zeigt zuerst, was dich braucht, und zählt es am Reiter', async () => {
   computer.inbox.add(a, { row: { title: 'Doku' } })
   computer.inbox.add(b, decision)
   const page = await inbox()
-  expect(page.findAll('.row-title').map((item) => item.text())).toEqual(['Migration', 'Doku'])
+  expect(page.findAll('[data-slot=row-title]').map((item) => item.text())).toEqual(['Migration', 'Doku'])
   expect(page.findAll('h2').map((item) => item.text())).toEqual(['Braucht dich · 1', 'Unterhaltungen · 1'])
-  expect(page.get('.row-button').text()).toContain('Entscheidung')
+  expect(page.get('[data-slot=row]').text()).toContain('Entscheidung')
   expect(page.get('nav [aria-current]').text()).toMatch(/Inbox.*1|1.*Inbox/)
 })
 
@@ -140,9 +140,9 @@ it('zeigt das Archiv nur auf Wunsch und holt daraus zurück', async () => {
   computer.inbox.add(a, { row: { title: 'Doku' } })
   computer.inbox.add(b, { row: { title: 'Alt', archived: true } })
   const page = await inbox()
-  expect(page.findAll('.row-title').map((item) => item.text())).toEqual(['Doku'])
+  expect(page.findAll('[data-slot=row-title]').map((item) => item.text())).toEqual(['Doku'])
   await page.get('.chips select').setValue('archive')
-  await page.get('.row-button').trigger('click')
+  await page.get('[data-slot=row]').trigger('click')
   await settle()
   await click(page, 'Zurückholen')
   expect(moves()).toEqual([{ kind: 'archive', chat: b, on: false }])

@@ -9,7 +9,9 @@ const lines = computed(() => screenLines(props.frame))
 </script>
 
 <template>
-  <pre><template v-for="(line, index) in lines" :key="index">{{ line.before }}<mark v-if="line.cursor">{{ line.cursor }}</mark>{{ line.after + '\n' }}</template></pre>
+  <pre
+    data-canvas
+  ><template v-for="(line, index) in lines" :key="index">{{ line.before }}<mark v-if="line.cursor">{{ line.cursor }}</mark>{{ line.after + '\n' }}</template></pre>
 </template>
 
 <style scoped>

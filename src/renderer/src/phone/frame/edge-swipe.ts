@@ -1,19 +1,22 @@
 /**
- * Der Wisch vom Bildschirmrand (remote-control/201), rein: wo er beginnt, wann er einer ist und wann er gilt. Er beginnt
- * am Rand, nie im Inhalt: So bleiben Rollen, Mindmap und Markieren, was sie sind.
+ * Der Wisch zurück und vor (remote-control/201, 225), rein: wohin er geht, wann er einer ist und wann er gilt. Am Rand
+ * steht seine Seite schon fest; mitten im Inhalt sagt sie erst die Richtung, und er braucht mehr Weg.
  */
 
-/** Links geht es zurück, rechts wieder vor. */
+/** Woher er kommt: von links geht es zurück, von rechts wieder vor. */
 export type Edge = 'left' | 'right'
 
 /** So breit ist der Streifen am Rand; der Inhalt beginnt meist erst bei 16 px. */
 const EDGE = 24
 /** Vorher ist nicht zu sagen, wohin der Finger will. */
 const SLACK = 4
-/** Ab hier gilt der Wisch beim Loslassen. */
-const FAR = 72
-/** Ein schneller Wisch gilt schon früher. */
-const FLICK = { distance: 28, speed: 0.5 }
+/** Mitten im Inhalt muss er so viel mehr quer als senkrecht gehen: Schräg rollt der Daumen. */
+const FLAT = 1.5
+/** Ab `far` gilt der Wisch beim Loslassen, ein schneller schon ab `flick`. */
+const RIM = { far: 72, flick: 28 }
+const INSIDE = { far: 104, flick: 48 }
+/** So schnell ist ein schneller, in px je ms. */
+const FAST = 0.5
 
 export function edgeAt(x: number, width: number): Edge | undefined {
   if (x <= EDGE) return 'left'
@@ -29,9 +32,19 @@ export function isSwipe(edge: Edge, dx: number, dy: number): boolean | undefined
   return inward(edge, dx) > Math.abs(dy)
 }
 
-/** 0 bis 1; mit 1 gilt er. */
-export const progress = (distance: number): number => Math.min(1, distance / FAR)
+/** Wohin ein Wisch mitten im Inhalt geht. `undefined`: noch offen. `false`: Er rollt senkrecht oder schräg. */
+export function sideOf(dx: number, dy: number): Edge | false | undefined {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SLACK) return undefined
+  if (Math.abs(dx) <= Math.abs(dy) * FLAT) return false
+  return dx > 0 ? 'left' : 'right'
+}
+
+/** 0 bis 1; mit 1 gilt er. `inside`: Er begann nicht am Rand. */
+export const progress = (distance: number, inside: boolean): number =>
+  Math.min(1, distance / (inside ? INSIDE : RIM).far)
 
 /** Gilt er beim Loslassen? `speed`: die letzte Geschwindigkeit ins Bild, in px je ms. */
-export const counts = (distance: number, speed: number): boolean =>
-  distance >= FAR || (distance >= FLICK.distance && speed >= FLICK.speed)
+export function counts(distance: number, speed: number, inside: boolean): boolean {
+  const { far, flick } = inside ? INSIDE : RIM
+  return distance >= far || (distance >= flick && speed >= FAST)
+}

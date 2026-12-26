@@ -23,6 +23,9 @@ export const themeComponents = {
       { size: 'sm', square: true, class: 'p-0 size-11' }
     ]
   },
+  dropdownMenu: {
+    slots: { content: 'min-w-52', item: 'min-h-11 items-center text-[15px]', itemLeadingIcon: 'size-5' }
+  },
   badge: { slots: { base: 'font-semibold' }, defaultVariants: { variant: 'subtle' } },
   empty: { slots: { root: 'p-6', title: 'text-lg', description: 'text-[15px]' } }
 }

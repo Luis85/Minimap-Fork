@@ -15,7 +15,14 @@ export const remoteChats = {
   /** Was unter den Favoriten steht, wenn nichts gruppiert ist. */
   others: 'Weitere',
   noPull: 'Ohne Pull Request',
-  favorite: (title: string): string => `Favorit: ${title}`,
+  /** Die Wahl im Menü der Zeile. */
+  favorite: 'Favorit',
+  menu: (title: string): string => `Aktionen für „${title}“`,
+  upward: 'Nach oben',
+  downward: 'Nach unten',
+  empty: 'Noch keine Chats',
+  first: 'Schreib unten, was entstehen soll.',
+  forbidden: 'Dieses Gerät darf keine Chats beginnen. Erlaube am Rechner „Sessions starten“.',
   unsaved: 'Favorit nicht geändert.',
   /** Umstellen in der eigenen Reihenfolge (remote-control/210). */
   arrange: 'Ordnen',
@@ -23,5 +30,11 @@ export const remoteChats = {
   up: (title: string): string => `Nach oben: ${title}`,
   down: (title: string): string => `Nach unten: ${title}`,
   moved: (title: string, at: number, of: number): string => `„${title}“ an Stelle ${at} von ${of}`,
-  unmoved: 'Reihenfolge nicht geändert.'
+  unmoved: 'Reihenfolge nicht geändert.',
+  /** Ein langer Druck griff nichts (remote-control/224). */
+  stuck: {
+    sort: 'Ziehen geht nur in der eigenen Reihenfolge.',
+    right: 'Dieses Gerät darf nichts umstellen. Erlaube am Rechner „Freigaben und Terminaleingaben“.',
+    alone: 'In dieser Gruppe steht nur ein Chat.'
+  }
 }

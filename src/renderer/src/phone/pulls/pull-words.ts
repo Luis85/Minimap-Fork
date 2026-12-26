@@ -6,6 +6,7 @@ import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
 import { m } from '../../composables/use-i18n'
 import type { PullTab } from '../route'
+import { checkLooks, type StateLook } from '../state-looks'
 
 type Ci = NonNullable<RemotePull['ci']>
 
@@ -43,7 +44,8 @@ export const missingParts = ({
 
 interface StateWord {
   text: string
-  bad?: true
+  /** Nur die CI hat Farbe und Zeichen. */
+  look?: StateLook
 }
 
 /** Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
@@ -55,7 +57,7 @@ export function stateWords(
   return [
     ...(pull.stage ? [{ text: words.stages[pull.stage] }] : []),
     { text: pull.number === undefined ? words.unpublished : pull.draft ? words.draft : words.open },
-    ...(pull.ci ? [{ text: ci[pull.ci], ...(pull.ci === 'failed' && { bad: true as const }) }] : []),
+    ...(pull.ci ? [{ text: ci[pull.ci], look: checkLooks[pull.ci === 'pending' ? 'running' : pull.ci] }] : []),
     ...(pull.blocked ? [{ text: pull.blockers.length ? blockedBy(pull.blockers.join(', ')) : blocked }] : [])
   ]
 }

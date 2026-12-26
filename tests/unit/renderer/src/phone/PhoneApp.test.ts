@@ -43,7 +43,7 @@ describe('Koppeln', () => {
     await settle()
     expect(page.find('form').exists()).toBe(false)
     await openTab(page, 'Chats')
-    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
   })
 
   it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {
@@ -84,11 +84,11 @@ describe('Sessionliste', () => {
     computer.add({ id: 'a', title: 'Frei' })
     computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
     const page = await pairedPage()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
-    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
+    expect(page.findAll('[data-slot=state]').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
     expect(page.find('h2').exists()).toBe(false)
     expect(page.get('nav').text()).toContain('1 braucht dich')
-    expect(page.findAll('.row-meta')[1]!.text()).toContain('shop')
+    expect(page.findAll('[data-slot=row-meta]')[1]!.text()).toContain('shop')
   })
 
   it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {
@@ -96,9 +96,9 @@ describe('Sessionliste', () => {
     computer.add({ id: 'a', status: 'needs-you', place: 'external', waitingFor, quietMs: 5 * 60_000 })
     computer.add({ id: 'b', place: 'chat' })
     const page = await pairedPage()
-    const [first, second] = page.findAll('.row-button')
-    expect(first!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
-    expect(first!.get('.row-meta').text()).toMatch(/Im Terminal.*vor 5 Min/)
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[data-slot=row-asks]').text()).toBe('Wartet auf deine Erlaubnis')
+    expect(first!.get('[data-slot=row-meta]').text()).toMatch(/vor 5 Min.*Im Terminal/)
     expect(first!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
     expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
   })

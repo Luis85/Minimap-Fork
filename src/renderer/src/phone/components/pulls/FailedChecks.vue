@@ -9,7 +9,7 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <button type="button" class="row-button failed" @click="$emit('open')">
+  <button type="button" data-slot="row" class="row-button failed" @click="$emit('open')">
     <span class="text"
       ><span class="bad">{{ names.length ? t.pulls.failedChecks(names.length) : t.pulls.ci.failed }}</span
       ><span class="names">{{ names.join(', ') || t.loading }}</span></span

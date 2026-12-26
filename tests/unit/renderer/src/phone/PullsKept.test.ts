@@ -39,7 +39,7 @@ function holdList(): { release(): Promise<void> } {
   }
 }
 type Page = Awaited<ReturnType<typeof pairedPage>>
-const titles = (page: Page) => page.findAll('.row-title').map((row) => row.text())
+const titles = (page: Page) => page.findAll('[data-slot=row-title]').map((row) => row.text())
 
 /** Einmal gelesen, dann zehn Minuten später neu geladen; die Antwort lässt auf sich warten. */
 async function reloaded() {
@@ -55,7 +55,7 @@ async function reloaded() {
 it('zeigt nach dem Neuladen den letzten Stand mit seinem Alter, bis der Rechner antwortet', async () => {
   const { page, release } = await reloaded()
   expect(titles(page)).toEqual(['CSV-Export', 'Hilfe'])
-  expect(page.get('.row-button').text()).toContain('vor 11 Min.')
+  expect(page.get('[data-slot=row]').text()).toContain('vor 11 Min.')
   expect(page.get('.sync').text()).toBe('Letzter Abgleich vor 15 Min.')
   computer.addPull({ id: 'b', title: 'Import', quietMs: 0 })
   await release()
@@ -67,7 +67,7 @@ it('reagiert auf Reiter, Filter und Öffnen, während die Abfrage läuft', async
   narrow()
   const { page } = await reloaded()
   await openTab(page, 'Chats')
-  expect(page.get('h1').text()).toBe('Chats')
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chats')
   await openTab(page, 'Backlog')
   expect(titles(page)).toEqual(['CSV-Export', 'Hilfe'])
   await page.get('select[aria-label="CI"]').setValue('passed')

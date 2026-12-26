@@ -1,6 +1,7 @@
-// Wischgesten der installierten Seite (remote-control/201): vom linken Rand zurück, vom rechten wieder vor.
+// Wischgesten der installierten Seite (remote-control/201): vom linken Rand zurück, vom rechten wieder vor, seit 225 auch von
+// überall, wo nichts anderes dem Finger folgt.
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, openTab, pairedPage, settle } from './phone-page'
 
@@ -119,11 +120,19 @@ it.each<[string, [number, number][]]>([
     ]
   ],
   [
-    'ein Wisch mitten im Inhalt',
+    'schräges Rollen mitten im Inhalt',
     [
       [60, 300],
-      [120, 300],
-      [220, 300]
+      [90, 330],
+      [260, 330]
+    ]
+  ],
+  [
+    'ein kurzer Wisch mitten im Inhalt',
+    [
+      [60, 300],
+      [80, 300],
+      [95, 300]
     ]
   ],
   [
@@ -235,4 +244,79 @@ it('folgt nach Zurück und Vor wieder dem Ende, wenn man dort las', async () => 
   await back(page)
   await forward(page)
   expect(page.find('.to-end').exists()).toBe(false)
+})
+
+describe('Mitten im Inhalt (remote-control/225)', () => {
+  const right = (on: Element) => swipe(on, [150, 300], [200, 302], [270, 304], [330, 304])
+  const left = (on: Element) => swipe(on, [300, 300], [250, 302], [180, 304], [120, 304])
+  /** Ein Kasten im Inhalt, der seitlich 400 px rollen kann und bei `at` steht. */
+  function rolling(page: VueWrapper, at: number): Element {
+    const box = inView(page).appendChild(document.createElement('pre'))
+    box.style.overflowX = 'auto'
+    for (const [name, value] of Object.entries({ scrollWidth: 700, clientWidth: 300, scrollLeft: at }))
+      Object.defineProperty(box, name, { value, configurable: true })
+    return box.appendChild(document.createElement('code'))
+  }
+
+  it('führt nach rechts zurück und nach links wieder vor', async () => {
+    const page = await pairedPage()
+    await open(page)
+    await right(inView(page))
+    expect(heading(page)).toBeUndefined()
+    await left(content(page))
+    expect(heading(page)).toBe('Suchindex')
+  })
+
+  it('löst den Knopf nicht aus, auf dem er beginnt', async () => {
+    const page = await pairedPage()
+    await open(page)
+    const on = inView(page).appendChild(document.createElement('button'))
+    touch(on, 'touchstart', 150, 300)
+    expect(touch(on, 'touchmove', 170, 300).defaultPrevented).toBe(true)
+    touch(on, 'touchcancel', 170, 300)
+  })
+
+  it.each<[string, number, 'right' | 'left', boolean]>([
+    ['mitten im Kasten nach rechts', 200, 'right', false],
+    ['am Anfang nach rechts', 0, 'right', true],
+    ['am Anfang nach links', 0, 'left', false],
+    ['in der Mitte vom Rand her', 200, 'right', true]
+  ])('rollt zuerst, was seitlich rollen kann: %s', async (name, at, way, changes) => {
+    const page = await pairedPage()
+    await open(page)
+    const on = rolling(page, at)
+    if (name.endsWith('vom Rand her')) await swipe(on, [5, 300], [40, 302], [90, 305], [120, 305])
+    else await (way === 'right' ? right : left)(on)
+    expect(heading(page)).toBe(changes ? undefined : 'Suchindex')
+  })
+
+  it('lässt Mindmap und Terminal ihre Fläche; dort gilt nur der Rand', async () => {
+    const page = await pairedPage()
+    await open(page)
+    const canvas = inView(page).appendChild(document.createElement('div'))
+    canvas.dataset.canvas = ''
+    await right(canvas)
+    expect(heading(page)).toBe('Suchindex')
+    await swipe(canvas, [5, 300], [40, 302], [90, 305], [120, 305])
+    expect(heading(page)).toBeUndefined()
+  })
+
+  it('überlässt den Finger der Schreibmarke, einem Regler und einer gegriffenen Zeile', async () => {
+    const page = await pairedPage()
+    await open(page)
+    const field = page.get<HTMLTextAreaElement>('.view textarea').element
+    field.focus()
+    await right(field)
+    const slider = inView(page).appendChild(document.createElement('input'))
+    slider.type = 'range'
+    await right(slider)
+    const row = inView(page).appendChild(document.createElement('div'))
+    touch(row, 'touchstart', 150, 300)
+    // Erst der lange Druck macht sie zum Griff.
+    row.dataset.grip = ''
+    touch(row, 'touchmove', 330, 300)
+    touch(row, 'touchend', 0, 0)
+    await settle()
+    expect(heading(page)).toBe('Suchindex')
+  })
 })

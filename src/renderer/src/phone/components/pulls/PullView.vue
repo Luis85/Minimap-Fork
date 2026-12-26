@@ -29,6 +29,7 @@ import ScreenDock from '../frame/ScreenDock.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
+import StateWord from '../ui/StateWord.vue'
 
 const props = defineProps<{
   /** Die Zeile der Liste; sie steht da, bis die Einzelheiten geladen sind, und auch ohne sie. */
@@ -146,7 +147,9 @@ const unread = computed(() => {
       <ScreenTop :title="row.title" long @back="$emit('back')">
         <p class="state">
           <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
-          <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
+          <template v-for="{ text, look } in states" :key="text"
+            ><StateWord v-if="look" :look="look" :text="text" /><span v-else>{{ text }}</span></template
+          >
           <AgeWord v-if="answer?.agoMs !== undefined" :ms="answer.agoMs" />
         </p>
       </ScreenTop>

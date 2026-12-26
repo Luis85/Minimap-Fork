@@ -40,7 +40,7 @@ const focused = () => {
   return `${tagName} ${textContent.trim()}`
 }
 async function openRow(page: Page, title: string): Promise<void> {
-  const row = page.findAll<HTMLElement>('.row-button').find((item) => item.text().includes(title))!
+  const row = page.findAll<HTMLElement>('[data-slot=row]').find((item) => item.text().includes(title))!
   row.element.focus()
   await row.trigger('click')
   await settle()
@@ -108,7 +108,7 @@ it('steht auf der Liste, wenn die geöffnete Session endet', async () => {
   computer.views.delete('a')
   computer.changed()
   await settle(16_000)
-  expect(focused()).toBe('H1 Chats')
+  expect(focused()).toBe('H1 Alle Projekte')
 })
 
 it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', async () => {

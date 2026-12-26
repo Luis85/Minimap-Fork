@@ -110,7 +110,7 @@ const fields: Record<string, [action: string, enter: () => Promise<VueWrapper>]>
       computer.add({ id: 'a', title: 'A', projectId: ID, nth: 1 }, { writable: true })
       computer.add({ id: 'b', title: 'B', projectId: ID, nth: 2, origins: [{ session: 'a' }] }, { writable: true })
       const page = await pairedPage()
-      await page.get('.rows [aria-label^="Mindmap, "]').trigger('click')
+      await page.get('.master [aria-label^="Mindmap, "]').trigger('click')
       await settle()
       return page
     }
