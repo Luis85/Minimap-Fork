@@ -29,7 +29,11 @@ export const agentCli: Messages['agentCli'] = {
   },
   token: {
     help: 'Create, list and revoke client tokens for other programs and grant their access again',
-    note: 'Only in a terminal. Access lasts until the core ends; it is always "see", "control" is only in the window.',
+    note: [
+      'Only in a terminal. Access is always "see" and lasts until the core ends; after that "grant" gives it again.',
+      '"control", for example for new tickets, is only given in the window: the first call asks for it, then open the project in Minimap and answer under "Grant access".',
+      'After a restart this request also holds up "see" until it is answered.'
+    ].join('\n'),
     created: 'Client token created',
     revoked: 'Client token revoked',
     granted: 'Access granted until the core ends',
@@ -45,6 +49,9 @@ export const agentCli: Messages['agentCli'] = {
     'sessions-unknown': 'cannot determine the sessions'
   },
   reasons: {
+    'access-pending': 'access requested: open the project in Minimap and answer there under "Grant access"',
+    'access-expired':
+      'access expired: open the project in Minimap and answer there under "Grant access"; if nothing is there, call again',
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',
@@ -65,10 +72,12 @@ export const agentCli: Messages['agentCli'] = {
     'stop-timeout': 'core not ended yet',
     'no-terminal': 'only possible in a terminal',
     'session-token': 'not possible in a Minimap session',
-    'level-too-high': '"control" only in the window',
+    'level-too-high':
+      '"control" only in the window: a call that needs it asks for it, then open the project in Minimap and answer there under "Grant access"',
     'access-higher': 'more is already allowed, nothing changed',
     'access-off': 'access is set to "Off" in the settings, nothing changed',
-    'request-higher': 'an open request asks for more, nothing changed',
+    'request-higher':
+      'an open request asks for more, nothing changed: open the project in Minimap and answer there under "Grant access"',
     'folder-not-found': 'folder not found',
     'ambiguous-name': 'several client tokens have this name, add --folder or --client=<id>',
     'not-loaded': 'client tokens not read',
