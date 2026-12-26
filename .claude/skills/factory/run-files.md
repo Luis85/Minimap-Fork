@@ -1,10 +1,10 @@
 # Run files
 
-The state of a run lives in small JSON files, not in messages: **one file, one writer, one branch.**
+The state of a run lives in small JSON files: **one file, one writer, one branch.**
 
-`npm run leitstand -- zeigen` computes the overview from them, `pruefen` names broken fields and contradictions and says what to do. Schema: `scripts/leitstand/schema.ts`; numbers, quota and thresholds: `docs/howto/leitstand.md`.
+`npm run leitstand -- zeigen` computes the overview from them, `pruefen` names broken fields, contradictions, ways out. Schema: `scripts/leitstand/schema.ts`; numbers, quota and thresholds: `docs/howto/leitstand.md`.
 
-They name sessions, pages and cost, so they never enter `stand` or a pull request, not even once: history keeps them. No secrets, no transcript text.
+They name sessions and cost, so they never enter `stand` or a pull request: history keeps them. No secrets, no transcripts.
 
 ## Art-Director
 
@@ -13,28 +13,28 @@ They name sessions, pages and cost, so they never enter `stand` or a pull reques
 ```json
 {
   "title": "Kasse umbauen",
-  "goal": "Bestellungen laufen auch ohne Netz weiter.",
+  "goal": "Bestellen ohne Netz.",
   "summary": {
     "updated": "2026-01-05T10:30:00Z",
-    "headline": "Die Kasse läuft ohne Netz, es fehlt der Bondruck.",
-    "where": ["Bestellen geht ohne Netz, das Kassenbuch folgt."],
-    "stuck": ["Der Drucker meldet Fehler zu spät. In Arbeit."]
+    "headline": "Es fehlt nur der Bondruck.",
+    "where": ["Bestellen geht ohne Netz."],
+    "stuck": ["Der Drucker hängt. In Arbeit."]
   },
   "pace": "weiter",
   "strands": [
     {
       "id": "kasse",
       "title": "Kasse (#12)",
-      "benefit": "Verkaufen geht immer.",
+      "benefit": "Immer verkaufen.",
       "stand": "origin/pr-12/stand",
-      "metrics": { "next": "drei, sobald der Drucker da ist" },
+      "metrics": { "next": "drei danach" },
       "milestones": [
-        { "title": "1 · Ohne Netz bestellen", "tickets": ["kasse/04", "kasse/05"] },
+        { "title": "1 · Bestellen", "tickets": ["kasse/04", "kasse/05"] },
         { "title": "2 · Drucken", "tickets": ["kasse/06"], "stand": "origin/pr-12/stand-m2" }
       ]
     }
   ],
-  "recent": ["Bestellen ohne Netz ist fertig."],
+  "recent": ["Bestellen ist fertig."],
   "stand": "origin/pr-12/stand",
   "main": "origin/main",
   "staleHours": 2,
@@ -43,18 +43,18 @@ They name sessions, pages and cost, so they never enter `stand` or a pull reques
   "departments": [
     { "id": "bau", "title": "Bau", "branch": "origin/factory/kasse/bau", "file": ".scratch/kasse/factory/bau.json" }
   ],
-  "packages": [{ "id": "offline", "title": "Bestellen ohne Netz", "benefit": "Die Kasse nimmt weiter an." }],
+  "packages": [{ "id": "offline", "title": "Bestellen ohne Netz", "benefit": "Die Kasse nimmt an." }],
   "questions": []
 }
 ```
 
-- `summary`, `recent`: plain sentences for someone who has not followed the run. `stuck` says what is being done about it.
+- `summary`, `recent`: plain sentences; `stuck` also what is done.
 - `strands` holds **every** milestone of the undertaking, also those not begun, each with its `tickets` and the branch they are built on (`stand`; else the strand's, then the run's). `zaehlen` computes the counts and `builtAt`; `next` is yours: what frees more.
 - `main`: `main` of the target repository; in a fork `ziel/main`.
-- `processLimits` changes thresholds of the process block for this run. The block is computed from the commits of all run files, so commit yours at every change.
-- Only a command writes `quota` (`kontingent`) and `pace` (`antworten`; `vorhaben --tempo` when the user says it in the chat).
+- `processLimits` changes thresholds of the process block for this run. It is computed from the commits of all run files: commit at every change.
+- Only a command writes `quota` (`kontingent`) and `pace` (`antworten`; `vorhaben --tempo` if said in the chat).
 - Agreed limits: `quotaLimit` (percent of the week, else 85), `costLimit` (US dollars).
-- `departments`: when two files state the same field, the later one wins. Order: build, merge, improvement, review, release readiness.
+- `departments`: when two files state the same field, the later wins. Order: build, merge, improvement, review, release readiness.
 
 ## Department
 
@@ -75,35 +75,37 @@ On `factory/<undertaking>/<department>`, in its own worktree: `git worktree add 
 }
 ```
 
-- `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing`: one sentence the user understands.
-- `handover`: at most ten lines, for the session that takes over; never on the page.
+- `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing`: a plain sentence.
+- `handover`: at most ten lines, for the next session; never on the page.
 - `progress` (`{ "M1": { "built": 17, "proven": 2 } }`): only for a strand whose milestones name no `tickets`.
-- Update when a stage, an owner or your work changes and before you end a turn. Fetch before you begin anything.
+- Update when a stage, an owner or your work changes and before you end a turn. Fetch first.
 
 ## Who writes what
 
-Each writes only its part; the parts of a package are joined by `id`.
+Each writes only its part; parts of a package join by `id`.
 
 | Department | Writes |
 | --- | --- |
 | Art-Director | everything in `lauf.json` but computed fields; of a package `title`, `benefit`, planned `tickets` or `cutNote` |
 | Build | `started`; `tickets` begun, with empty `merges` |
-| Merge | `tickets` with every merge in order; `commit` once every ticket of the package is merged: its last merge, fixes included; `cut` |
-| Review | `review: { verdict, commit }` with `frei` or `hält`; `findings` |
-| Owner of a finding | `findings: [{ id, state, branch }]`, `state` `offen`, `in Arbeit` or `geliefert` |
-| Release readiness | `release: { commit, product, ux, architecture }`, each `frei` or `nicht frei`; `delivered` once the package reached the pull request or the user confirmed the transfer |
+| Merge | `tickets` with every merge in order; `commit` once all are merged: the last merge, fixes included; `namedOnly`; `cut` |
+| Review | `review: { verdict, commit }` with `frei` or `hält`; `cutReview`; `findings` |
+| Owner of a finding | `findings: [{ id, state, branch, commit }]`, `state` `offen`, `in Arbeit` or `geliefert` |
+| Release readiness | `release: { commit, product, ux, architecture }`, each `frei` or `nicht frei`; `delivered` once the package reached the pull request or the user confirmed it |
 
-- **Commits** are full hashes; those in `review`, `release` and `delivered` repeat the package's own `commit`, never the head of `stand`.
-- **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` (until begun) or `außerhalb` (of this cut). Without it, tickets or commit `schnitt` fails. Check at every cut; hides no P0 or P1.
-- **`cut`:** `{ milestone, commit, state }`, `commit` only after `schnitt` passed; `state` in words for the user.
-- **Findings:** `{ id, package, severity, title, owner, rule, state }`, and `decision` where one was taken for it. `severity` is `P0` to `P3`, `owner` a department's id, `rule` the broken rule, short. One finding, one `package`, one `id`; hits it several, write it once for each. Only review sets `erledigt`; an owner leaves `title` and `severity` out.
+- **Commits** are full hashes; `review`, `release` and `delivered` repeat the package's `commit`, never the head of `stand`.
+- **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` (until begun) or `außerhalb` (of this cut), if tickets and commit are missing. Check at every cut; hides no P0 or P1.
+- **`cutReview`:** `{ verdict, commit }` for a package partly in a cut or changed since `review`. **`namedOnly`:** commits naming a ticket without building it.
+- **Code in no package** fails a cut: enter ticket or `merges`, or review frees the cut as package `schnitt-m<n>`.
+- **`cut`:** `{ milestone, commit, state }`, `commit` only after `schnitt` passed; `state` in plain words.
+- **Findings:** `{ id, package, severity, title, owner, rule, state }`, `decision` if taken. `severity` is `P0` to `P3`, `owner` a department's id, `rule` the broken rule, short. One finding, one `package`, one `id`; hits it several, one for each. Only review sets `erledigt`, with the fixing `commit` (a cut without it still has the finding), and `inMain` (ticket of a bug already on `main`; needs `inMainFindings: "Hinweis"` in `lauf.json`); an owner leaves `title` and `severity` out.
 - **Stages** follow: `geplant` → `im Bau` → `gebaut` (merged) → `geprüft` („frei“ for this commit, no open P0 or P1) → `freigegeben` (three releases for this commit) → `übertragen`. A later fix makes the old verdict stale by itself.
 
 Other papers: findings and check results in full under `.scratch/<area>/reviews/` on `pr-<n>/reviews` (review); the build report `.scratch/<area>/reviews/baubericht.md` on `stand` (Art-Director creates it, then merge).
 
 ## Questions
 
-`{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide and never what needs the chat (rights, push targets, spending beyond the agreement, gates, marking ready, merging), in the words the user should read. The department gives the `id`; a changed question gets a new one. `blocks` names the tickets that wait. If the Art-Director rewords it, the department's text goes into `asks` (`frage --wortlaut`). For the user it is answered at once; the owner of the file writes `answer` there and pushes, and `pruefen` reminds until then.
+`{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide and never what needs the chat (rights, push targets, extra spending, gates, marking ready, merging), in the words the user should read. The department gives the `id`; a changed question gets a new one. `blocks` names the tickets that wait. If the Art-Director rewords it, the department's text goes into `asks` (`frage --wortlaut`). For the user it is answered at once; the file's owner writes `answer` and pushes, `pruefen` reminds.
 
 ## Clicks
 

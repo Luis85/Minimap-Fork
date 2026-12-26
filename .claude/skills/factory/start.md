@@ -29,7 +29,7 @@ One message, your recommendation at each point:
 - **Easings,** each only with an explicit yes; without it the stricter rule holds:
   - A green CI run on exactly the same commit replaces the local repeat in review. Local stays what CI leaves out, and once per milestone the full check.
   - Fixes of P2 and plain documents may enter `stand` before „mergebar“, with green checks. Never during a cut, never when they change criteria or decisions; review checks them afterwards.
-  - A P0 or P1 that is already in `<main>` holds no milestone. It gets its own ticket instead of an entry in `findings` and is named openly in the release. What the rebuild causes or worsens still holds; the finding proves that on the state of `<main>`.
+  - A P0 or P1 that is already in `<main>` holds no milestone. It gets its own ticket, set as `inMain` in the finding, and is named openly in the release. What the rebuild causes or worsens still holds; the finding proves that on the state of `<main>`.
   - What the plan leaves open and can be undone is built as recommended and reported for objection. Rights, money, gates, deleting and effects outside always wait.
 
 Write each permission into `absprache.md`: the user's words, the time, what it covers, what it does not, until when. In doubt the narrower reading holds. The user's wishes go there in their own words, and so does every filled-in prompt.

@@ -15,11 +15,12 @@ const store = usePullRequestsStore()
 const env = useEnvironmentStore()
 const available = ref<string[]>([])
 let request = 0
+/** Schon belegt, oder neben einer beschädigten Akte entstünde nichts. */
+const taken = computed(
+  () => new Set([...store.items.flatMap((p) => (p.closed || p.merged ? [] : p.branch)), ...store.lockedBranches])
+)
 const candidates = computed(() =>
-  available.value.filter(
-    (branch) =>
-      props.branches.includes(branch) && !store.items.some((p) => p.branch === branch && !p.closed && !p.merged)
-  )
+  available.value.filter((branch) => props.branches.includes(branch) && !taken.value.has(branch))
 )
 watch(
   () => props.contextId,

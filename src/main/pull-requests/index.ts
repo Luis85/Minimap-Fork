@@ -30,6 +30,7 @@ import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { lockedBy, placeOf } from './place'
 import { createProjectLock } from './project-lock'
+import { lockedBranches } from './second-record'
 import { createSync } from './sync'
 import {
   pruneSelection,
@@ -40,6 +41,7 @@ import {
   remember,
   saveState,
   snapshot,
+  unpaired,
   type Mirrored,
   type ProjectState
 } from './state'
@@ -103,6 +105,12 @@ function refusalOf(w: Workspace, p: PullRequest, action: PrAction): PrReason | u
   return 'reason' in text ? text.reason : undefined
 }
 
+/** Was Koppeln, Lösen und Holen der Beschreibung am Stand der Plattform in der Akte ändern; `p`: der Stand davor. */
+function setBy(state: ProjectState, p: PullRequest, { op }: PrRemote, { platform }: PullRequest): Partial<Mirrored> {
+  if (op === 'unpair') return unpaired(state, p)
+  return op === 'pull' ? {} : { platform }
+}
+
 async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>> {
   try {
     return await work()
@@ -130,7 +138,7 @@ export function createPullRequests(parts: PrParts) {
     const fingerprint = JSON.stringify([
       project,
       state.revision,
-      records.map((r) => [r.item.id, r.version, r.item.worktree]),
+      records.map((r) => [r.item.id, r.version, r.item.worktree, r.item.damage]),
       unread
     ])
     const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
@@ -139,7 +147,12 @@ export function createPullRequests(parts: PrParts) {
       records.map((r) => r.item),
       unread
     )
-    const view = { ...snapshot(state, items, catalog.invalid, revision), ...(platform && { platform }) }
+    const locked = await lockedBranches(files, catalog)
+    const view = {
+      ...snapshot(state, items, catalog.invalid, revision),
+      ...(platform && { platform }),
+      ...(locked.length > 0 && { lockedBranches: locked })
+    }
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
     return { value: { root, project, state, catalog, view } }
   }
@@ -231,10 +244,11 @@ export function createPullRequests(parts: PrParts) {
     const result = await remote.interact(w.root, p, request)
     if ('reason' in result) return result.reason
     if (request.op === 'comment' || request.op === 'push') return
+    const set = setBy(w.state, p, request, result.value)
     Object.assign(p, result.value)
     if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
-    return saveRecord(w, p, request.op === 'pull' ? {} : { platform: p.platform })
+    return saveRecord(w, p, set)
   }
   async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
     if (!open(p) || p.platform || !p.local) return 'blocked'
@@ -364,7 +378,7 @@ export function createPullRequests(parts: PrParts) {
     }
   }
 
-  const create = createCreation(parts)
+  const { create, damageOn } = createCreation(parts)
 
   return {
     list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
@@ -407,6 +421,12 @@ export function createPullRequests(parts: PrParts) {
         // Eine Liste, die gerade noch geholt wird, kennt das neue Label nicht.
         if (!refused && 'value' in bound) synchronize.written(bound.value)
         return refused ? { reason: refused } : { value: null }
+      }),
+    /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */
+    permits: (root: AbsolutePath, branch: string) =>
+      using<true>(root, false, async (w) => {
+        const damage = await damageOn(w, branch)
+        return damage ? { reason: 'damaged', damage } : { value: true }
       }),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
