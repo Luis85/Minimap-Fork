@@ -44,6 +44,7 @@ function setup() {
     triggers: async () => ({ reason: 'unavailable' }),
     watch: (changed) => listen(listeners, changed),
     overview,
+    log: { error: vi.fn() },
     onTick: (tell) => listen(ticks, tell)
   })
   return {

@@ -33,6 +33,7 @@
     "tests/support/extension-tools-server.ts",
     "tests/support/review-route.ts",
     "tests/support/reviewed-ticket.ts",
+    "tests/support/granted-runs.ts",
     "tests/support/run-services.ts",
     "tests/support/stream-reader.ts",
     "tests/support/switched-plugins.ts",

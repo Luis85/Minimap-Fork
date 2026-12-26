@@ -17,6 +17,7 @@ import type {
   CatchUp,
   RunActivation,
   RunControl,
+  RunGrant,
   RunStart,
   ServiceTest,
   StartableAgent,
@@ -43,6 +44,9 @@ export interface WorkflowRuns {
   /** Womit ein Auftrag hier gerade starten kann. */
   agents(): readonly StartableAgent[]
   preview(version: { id: string; version: string; file: string }): Answer<'preview'>
+  /** Erteilt Rechte im Register dieses Geräts oder eine Zustimmung; führt nichts aus (workflow-board/89). */
+  grant(input: RunGrant): Answer<'grant'>
+  /** Ohne Erteilung `denied`. */
   start(input: RunStart): Answer<'start'>
   control(input: RunControl): Answer<'control'>
   /** Wiederholt die Prüfung eines Tickets, solange es sie noch so in der Prüfspalte nennt; erteilt nie ein Recht. */

@@ -1,6 +1,7 @@
 // Ein Workflow-Zweig wartet auf eine benannte Entscheidung (agent-driven-interactions/22, Q47) – mit dem lokalen
 // Fake der Interaktionsseiten, ohne echte Hintergrundaufträge oder Sessions. Ablauf:
 // start → split → [gate (wartet auf release-1) → next] ∥ [other] → end.
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -106,7 +107,7 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
   const last = () => list()[0]?.run.checkpoints.at(-1)
   async function start() {
     const p = ok(await monitor.preview(version)).plan
-    return ok(await monitor.start({ plan: p, keys: p.permissions.map((row) => row.key), values: {} }))
+    return ok(await startGranted(monitor, { plan: p, keys: p.permissions.map((row) => row.key), values: {} }))
   }
   const gatePending = () => last()?.state.pending.find((p) => p.nodeId === 'gate')
   return { monitor, fresh, decisions, ran, list, last, start, gatePending, leave: () => void (owned = false) }

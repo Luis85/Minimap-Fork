@@ -1,6 +1,6 @@
 /**
- * Die Workflow-Läufe für ein Fenster: Was es liest, fragt es am Tor (`workflow-run-look-ups.ts`, workflow-board/88). Jede
- * andere Anfrage geht an den Dienst seiner Umgebung (`ports/workflow-runs.ts`, workflow-board/77), mit dem Besitzer als
+ * Die Workflow-Läufe für ein Fenster: Was es liest und was der Mensch an Rechten entscheidet, fragt es am Tor
+ * (`workflow-run-look-ups.ts`, workflow-board/88; `workflow-run-rights.ts`, workflow-board/89). Jede andere Anfrage geht an den Dienst seiner Umgebung (`ports/workflow-runs.ts`, workflow-board/77), mit dem Besitzer als
  * Aufrufer. Kein Fenster geht mit (workflow-board/78).
  */
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
@@ -12,6 +12,7 @@ import type { WorkflowRuns } from '../../ports/workflow-runs'
 import type { AppRouter } from '../sender'
 import { windowServices, type AgentOperationParts, type WindowServiceParts } from './agent-operations'
 import { workflowRunLookUpRoutes } from './workflow-run-look-ups'
+import { workflowRunRightsRoutes } from './workflow-run-rights'
 
 export function routeWorkflowRuns(
   router: AppRouter,
@@ -20,6 +21,7 @@ export function routeWorkflowRuns(
 ): Disposable {
   const servicesOf = windowServices(parts)
   const reading = workflowRunLookUpRoutes(operations)
+  const rights = workflowRunRightsRoutes(operations)
   const noEnvironment = () => new Failed('gone', messages().failures.common.noEnvironment)
   /** Ohne Umgebung scheitert auch eine Frage am Tor wie jede andere. */
   const inEnvironment =
@@ -42,7 +44,7 @@ export function routeWorkflowRuns(
     basis: inEnvironment(reading.basis),
     repeat: (input, sender) => ask(sender, (runs) => runs.repeat(input)),
     triggers: inEnvironment(reading.triggers),
-    activate: (input, sender) => ask(sender, (runs) => runs.activate(input)),
+    activate: inEnvironment(rights.activate),
     deactivate: (input, sender) => ask(sender, (runs) => runs.deactivate(input.file)),
     catchUp: (input, sender) => ask(sender, (runs) => runs.catchUp(input)),
     list: inEnvironment(reading.list),
@@ -51,7 +53,8 @@ export function routeWorkflowRuns(
     testService: (input, sender) => ask(sender, (runs) => runs.testService(input)),
     start: (input, sender) => ask(sender, (runs) => runs.start(input)),
     control: (input, sender) => ask(sender, (runs) => runs.control(input)),
-    revoke: (input, sender) => ask(sender, (runs) => runs.revoke(input.file)),
-    saveSecret: (input, sender) => ask(sender, (runs) => runs.saveSecret(input.name, input.value))
+    grant: inEnvironment(rights.grant),
+    revoke: inEnvironment(rights.revoke),
+    saveSecret: inEnvironment(rights.saveSecret)
   })
 }

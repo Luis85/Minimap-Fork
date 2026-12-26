@@ -1,4 +1,5 @@
 /** Der Monitor der Läufe lebt mit seiner Umgebung, nicht mit einem Fenster (workflow-board/77). */
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBoard } from '@src/main/workflow'
 import type { BoardState } from '@src/main/workflow/board'
@@ -43,7 +44,11 @@ describe('ohne Fenster', () => {
     const world = await runsWorld(workflow([service('eins')], everyMinute))
     const { plan } = ok(await world.app.ask(root, (runs) => runs.preview(world.version)))
     const keys = plan.permissions.map(({ key }) => key)
-    ok(await world.app.ask(root, (runs) => runs.activate({ plan, keys, values: {} })))
+    ok(
+      await world.app.ask(root, (runs) =>
+        activateGranted({ grant: runs.grant, triggers: runs }, { plan, keys, values: {} })
+      )
+    )
     await vi.advanceTimersByTimeAsync(MINUTE + 5000)
     expect(world.runs().length).toBeGreaterThan(0)
     expect(world.runs()[0]?.checkpoints.at(-1)?.state.status).toBe('completed')

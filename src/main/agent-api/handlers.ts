@@ -20,6 +20,7 @@ import type { OperationHandlers } from './gate'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
+import { workflowRightsHandlers } from './workflows/rights-handlers'
 import { workflowRunHandlers, type WorkflowRunHandlerParts } from './workflows/run-handlers'
 
 /**
@@ -60,6 +61,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...boardReviewHandlers(parts),
     ...workflowReadingHandlers(parts),
     ...workflowRunHandlers(parts),
+    ...workflowRightsHandlers(parts),
     ...accessHandlers(parts),
     ...eventHandlers(parts)
   }

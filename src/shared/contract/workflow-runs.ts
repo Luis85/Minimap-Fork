@@ -31,8 +31,7 @@ const control = v.variant('kind', [
   v.object({
     ...reference,
     kind: v.literal('intercept'),
-    skip: v.optional(interceptorIdSchema),
-    authorize: v.optional(interceptorIdSchema)
+    skip: v.optional(interceptorIdSchema)
   }),
   v.object({
     ...reference,
@@ -82,11 +81,26 @@ export const calledWorkflow = v.object({
   definition: workflowDefinitionSchema,
   granted: v.boolean()
 })
+/** Eine veröffentlichte Fassung und die Datei, in der sie steht. */
+const version = { id: key, version: key, file: key }
+/**
+ * Was ein Mensch erteilt (workflow-board/89, E123); ausgeführt wird dabei nichts. `version`: die Rechte des Wirkungsplans
+ * einer Fassung (`keys`) und der Workflows, die sie aufruft (`calls`), alle oder keine. `service-test`: die Rechte eines
+ * Schritts für einen einzigen Probelauf. `interceptor`: die Zustimmung, um die ein Eingreifer für diesen Lauf bat.
+ */
+export const runGrant = v.variant('kind', [
+  v.strictObject({
+    ...version,
+    kind: v.literal('version'),
+    keys,
+    calls: v.optional(v.pipe(v.array(v.strictObject({ file: key, keys })), v.maxLength(100)))
+  }),
+  v.strictObject({ ...version, kind: v.literal('service-test'), nodeId: key, keys }),
+  v.strictObject({ ...reference, kind: v.literal('interceptor'), interceptor: interceptorIdSchema })
+])
+export type RunGrant = v.InferOutput<typeof runGrant>
 const startFields = {
   plan: effectPlanSchema,
-  keys,
-  /** Die Freigaben für die Workflows, die der Lauf aufruft. */
-  calls: v.optional(v.pipe(v.array(v.object({ plan: effectPlanSchema, keys })), v.maxLength(100))),
   values: v.record(v.string(), v.union([text, v.boolean(), v.number()]))
 }
 const bounded = (value: object) => JSON.stringify(value).length <= 1000000
@@ -94,7 +108,8 @@ const start = v.pipe(
   v.object(startFields),
   v.check((value) => bounded(value))
 )
-const serviceTest = v.strictObject({ run: start, nodeId: key, confirmed: v.literal(true) })
+/** `runId`: unter dieser Kennung hat ein Mensch den Probelauf erlaubt (`grant` nennt sie). */
+const serviceTest = v.strictObject({ run: start, nodeId: key, runId: key, confirmed: v.literal(true) })
 export type ServiceTest = v.InferOutput<typeof serviceTest>
 /**
  * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
@@ -149,7 +164,7 @@ export const activation = v.object({
   next: v.number(),
   missed: v.number()
 })
-const activate = v.pipe(
+export const runActivation = v.pipe(
   v.object({
     ...startFields,
     parallel: v.optional(parallelRuns),
@@ -159,6 +174,7 @@ const activate = v.pipe(
   }),
   v.check((value) => bounded(value))
 )
+export const secretToSave = v.strictObject({ name: secretName, value: v.pipe(text, v.nonEmpty()) })
 const triggerStatus = v.object({ actor: key, entries: v.array(activation) })
 const catchUp = v.object({ file: key, next: v.number(), decision: v.picklist(['latest', 'bounded', 'skip']) })
 export type CatchUp = v.InferOutput<typeof catchUp>
@@ -167,7 +183,7 @@ export type RunReason = v.InferOutput<typeof runReason>
 export type RunControl = v.InferOutput<typeof control>
 export type CalledWorkflow = v.InferOutput<typeof calledWorkflow>
 export type RunStart = v.InferOutput<typeof start>
-export type RunActivation = v.InferOutput<typeof activate>
+export type RunActivation = v.InferOutput<typeof runActivation>
 export type MonitoredRun = v.InferOutput<typeof monitoredRun>
 export const workflowRuns = {
   basis: request('workflow-runs.basis', {
@@ -187,20 +203,25 @@ export const workflowRuns = {
   /** Womit ein Auftrag gerade starten kann (workflows/82). */
   agents: request('workflow-runs.agents', { in: none, out: v.array(startableAgent), reads: true }),
   preview: request('workflow-runs.preview', {
-    in: v.object({ id: key, version: key, file: key }),
+    in: v.object(version),
     out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),
     reads: true
   }),
   testService: request('workflow-runs.test-service', { in: serviceTest, out: status }),
   start: request('workflow-runs.start', { in: start, out: status }),
   control: request('workflow-runs.control', { in: control, out: status }),
+  grant: request('workflow-runs.grant', {
+    in: runGrant,
+    /** `runId`: die Kennung, unter der der erlaubte Probelauf startet. */
+    out: v.union([v.object({ ok: v.literal(true), runId: v.optional(key) }), issue])
+  }),
   revoke: request('workflow-runs.revoke', { in: v.object({ file: key }), out: ok }),
   saveSecret: request('workflow-runs.save-secret', {
-    in: v.object({ name: secretName, value: v.pipe(text, v.nonEmpty()) }),
+    in: secretToSave,
     out: ok
   }),
   triggers: request('workflow-runs.triggers', { in: none, out: v.union([triggerStatus, issue]) }),
-  activate: request('workflow-runs.activate', { in: activate, out: ok }),
+  activate: request('workflow-runs.activate', { in: runActivation, out: ok }),
   deactivate: request('workflow-runs.deactivate', { in: v.object({ file: key }), out: ok }),
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
   /**

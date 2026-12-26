@@ -1,3 +1,4 @@
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -48,7 +49,7 @@ describe('Eingaben aus dem Ereignis (workflows/72)', () => {
     const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
     const plan = await context.plan()
     const keys = plan.permissions.map((row) => row.key)
-    expect(await context.monitor.triggers.activate({ plan, keys, values: { 'start.pr': '1' } })).toEqual({
+    expect(await activateGranted(context.monitor, { plan, keys, values: { 'start.pr': '1' } })).toEqual({
       reason: 'inputs'
     })
   })

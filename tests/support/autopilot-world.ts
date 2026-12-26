@@ -7,7 +7,7 @@ import { createWorkflowLibrary } from '@src/main/workflows'
 import { buildPlan } from '@src/main/workflows/policy/plan'
 import { absolutePath } from '@src/shared/brands'
 import type { MinimapApi } from '@src/shared/contract'
-import type { RunReason, TriggerStatus } from '@src/shared/contract/workflow-runs'
+import type { RunGrant, RunReason, TriggerStatus } from '@src/shared/contract/workflow-runs'
 import type { WorkflowDocument } from '@src/shared/contract/workflows'
 import { targets } from '@src/shared/provider-settings'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
@@ -46,6 +46,8 @@ export function autopilotWorld() {
   const library = createWorkflowLibrary(memoryFiles({}), environment)
   const state = {
     entries: [] as TriggerStatus['entries'],
+    /** Die erteilten Rechte je Datei. */
+    granted: new Map<string, string[]>(),
     fingerprint: 'f',
     refuse: {} as { activate?: RunReason; publish?: boolean; deactivate?: RunReason }
   }
@@ -68,11 +70,21 @@ export function autopilotWorld() {
     },
     workflowRuns: {
       preview: plan,
+      /** Merkt sich die Rechte einer Datei, nur mit genau denen des Plans (workflow-board/89). */
+      async grant(input: RunGrant) {
+        if (input.kind !== 'version') return { reason: 'denied' as const }
+        const live = await plan(input)
+        if ('reason' in live) return live
+        if (live.plan.permissions.some(({ key }) => !input.keys.includes(key))) return { reason: 'denied' as const }
+        state.granted.set(input.file, input.keys)
+        return { ok: true as const }
+      },
       async activate(input: ActivateInput) {
         if (state.refuse.activate) return { reason: state.refuse.activate }
         const live = await plan(input.plan)
         if ('reason' in live) return live
-        if (live.plan.permissions.some(({ key }) => !input.keys.includes(key))) return { reason: 'denied' as const }
+        const granted = state.granted.get(input.plan.file) ?? []
+        if (live.plan.permissions.some(({ key }) => !granted.includes(key))) return { reason: 'denied' as const }
         const { id, version, file } = input.plan
         const { parallel = 1, startsPerDay, existing } = input
         const options = { ...(startsPerDay && { startsPerDay }), ...(existing && { existing: true as const }) }

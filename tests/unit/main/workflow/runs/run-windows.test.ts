@@ -1,4 +1,5 @@
 /** Start und Steuerung der Läufe ohne Fenster; ein Auftrag, der eines braucht, nimmt eines der Umgebung (workflow-board/78). */
+import { activateGranted } from '@tests/support/granted-runs'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
@@ -131,7 +132,11 @@ it('ein Lauf ohne Klick hält ohne Fenster an und geht von selbst weiter, sobald
     })
     const { plan } = ok(await world.app.ask(root, (runs) => runs.preview(world.version)))
     const keys = plan.permissions.map(({ key }) => key)
-    ok(await world.app.ask(root, (runs) => runs.activate({ plan, keys, values: {} })))
+    ok(
+      await world.app.ask(root, (runs) =>
+        activateGranted({ grant: runs.grant, triggers: runs }, { plan, keys, values: {} })
+      )
+    )
     await vi.advanceTimersByTimeAsync(65_000)
     expect(world.last()).toMatchObject({ kind: 'blocked', blockedBy: 'window' })
     const held = world.last()?.sequence

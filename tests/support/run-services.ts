@@ -7,6 +7,7 @@ import type { ServiceDefinitions, KernelServices } from '@src/main/ports/environ
 import { createEnvironmentRuns } from '@src/main/workflow'
 import type { AbsolutePath } from '@src/shared/brands'
 import { targets } from '@src/shared/provider-settings'
+import { fakeWorkflowCipher } from '../fakes/workflow-cipher'
 import { freeTickets } from '../fakes/ticket-claims'
 import { workflowStores } from '../fakes/workflow-profile'
 
@@ -22,6 +23,7 @@ export function runServiceOver(
     opener: { openEnvironments: open },
     git: { workflow: { head: async () => ({ reason: 'failed' }) } },
     claimTicket: freeTickets,
+    workflowCipher: fakeWorkflowCipher(),
     closedEvent: async () => false,
     log: { error: () => {} },
     workflowActors: {

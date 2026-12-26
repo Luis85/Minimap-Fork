@@ -1,4 +1,5 @@
 /** Ein Agent schlägt einen Autopiloten vor (workflows/78): Der Vorschlag wirkt nicht, und jeder Grund ist behebbar. */
+import { activateGranted } from '@tests/support/granted-runs'
 import { describe, expect, it, vi } from 'vitest'
 import { holderOf } from '@src/shared/agent-api/caller'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
@@ -132,7 +133,7 @@ describe('Vorschlagen', () => {
     const live = await all.monitor.preview({ id: 'neu', version: '1' })
     if ('reason' in live) throw new Error(live.reason)
     const keys = live.plan.permissions.map(({ key }) => key)
-    expect(await all.monitor.triggers.activate({ plan: live.plan, values: {}, keys })).not.toHaveProperty('reason')
+    expect(await activateGranted(all.monitor, { plan: live.plan, values: {}, keys })).not.toHaveProperty('reason')
     await all.deliver('ticket.moved', moved)
     expect(all.runs()).toHaveLength(1)
   })
@@ -142,7 +143,7 @@ describe('Vorschlagen', () => {
     await all.publish(workflow('Bau', onMoved))
     const live = await all.monitor.preview({ id: 'bau', version: '1' })
     if ('reason' in live) throw new Error(live.reason)
-    await all.monitor.triggers.activate({ plan: live.plan, values: {}, keys: live.plan.permissions.map((r) => r.key) })
+    await activateGranted(all.monitor, { plan: live.plan, values: {}, keys: live.plan.permissions.map((r) => r.key) })
     const before = structuredClone({ on: all.activations(), files: [...all.files.contents()] })
     expect(before.on).toMatchObject([{ status: 'active' }])
 

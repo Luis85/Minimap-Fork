@@ -131,7 +131,14 @@ const noMap: ProjectMap = { map: refuse, plans: unasked }
 export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
   for: () => ({
     ...{ list: unasked, basis: unasked, preview: unasked, start: unasked, control: unasked, repeat: unasked },
-    ...{ testService: unasked, revoke: unasked, saveSecret: unasked, triggers: unasked, activate: unasked },
+    ...{
+      testService: unasked,
+      grant: unasked,
+      revoke: unasked,
+      saveSecret: unasked,
+      triggers: unasked,
+      activate: unasked
+    },
     ...{ deactivate: unasked, catchUp: unasked, agents: () => [], watch: () => ({ dispose: () => {} }) },
     ...{ followRuns: refuse, followTriggers: refuse, followStack: refuse }
   })

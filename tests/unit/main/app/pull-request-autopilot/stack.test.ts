@@ -1,4 +1,5 @@
 /** Der Stapel des Rechners (workflows/86) vom Lesen auf GitHub bis zum Lauf: Reihenfolge, Grenze, vorhandene, Tagesgrenze. */
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { labels, pull } from '@tests/fakes/watched-pulls'
@@ -136,7 +137,7 @@ describe('Vorhandene aufnehmen', () => {
     await context.tick()
     await context.cancel()
     vi.setSystemTime(Date.now() + 1000)
-    await context.app.monitor.triggers.activate({ ...context.input, existing: false })
+    await activateGranted(context.app.monitor, { ...context.input, existing: false })
     await context.tick()
     expect(started(context)).toEqual(['2'])
   })
@@ -157,13 +158,12 @@ it('setzt nach so vielen Starts am Tag aus, wie der Autopilot erlaubt', async ()
 
 it('bleibt nach dem Speichern einer neuen Tagesgrenze an und behält, was wartet', async () => {
   const context = await setUp({ settings: { pullRequestsAtOnce: 1 }, parallel: 5 })
-  const { triggers } = context.app.monitor
   await context.read(ready(2), ready(3))
   await context.tick()
-  expect(await triggers.activate({ ...context.input, startsPerDay: 50 })).toEqual({ ok: true })
+  expect(await activateGranted(context.app.monitor, { ...context.input, startsPerDay: 50 })).toEqual({ ok: true })
   expect(context.row()).toMatchObject({ status: 'active', startsPerDay: 50, queued: 1 })
   // Wer sie nicht nennt, ändert sie nicht.
-  expect(await triggers.activate(context.input)).toEqual({ ok: true })
+  expect(await activateGranted(context.app.monitor, context.input)).toEqual({ ok: true })
   expect(context.row()).toMatchObject({ status: 'active', startsPerDay: 50, queued: 1 })
   await context.read(ready(2, 'done'), ready(3))
   await context.tick()

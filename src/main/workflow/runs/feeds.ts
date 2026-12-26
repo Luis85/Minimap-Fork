@@ -31,7 +31,7 @@ interface FeedParts extends Pick<WorkflowRuns, 'list' | 'triggers' | 'watch'> {
   /** Die Arbeit aller offenen Umgebungen; `onTick`: Sie kann jetzt anders sein. */
   overview(): Overview
   onTick(tell: () => void): Disposable
-  log?: Pick<Logger, 'error'> | undefined
+  log: Pick<Logger, 'error'>
 }
 
 const sameJson = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other)
@@ -56,11 +56,12 @@ function stackSeen({ overview, registry, environment }: FeedParts, everywhere: b
 
 /** Die drei Ströme einer Umgebung; `dispose` beendet alle, die noch offen sind. */
 export function createRunFeeds(parts: FeedParts) {
+  const { log } = parts
   const feeds = createFeedSet()
   const timing = {
     collectMs: COLLECT_MS,
     holdMs: HOLD_MS,
-    failed: (error: unknown) => parts.log?.error('Workflow-Läufe melden', error)
+    failed: (error: unknown) => log.error('Workflow-Läufe melden', error)
   }
   const onPart = (part: RunsChange['part'], touch: () => void) =>
     parts.watch((change) => {

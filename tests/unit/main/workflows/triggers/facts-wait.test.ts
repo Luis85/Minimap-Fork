@@ -2,6 +2,7 @@
  * Ein Promptschritt endet durch geprüfte Fakten (workflows/73): der ganze Weg im Laufmonitor mit dem echten Ausführer,
  * einem Fake für GitHub und einer gestellten Uhr. „Session“ ist ihr Stand in der Liste.
  */
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -114,7 +115,7 @@ function setup(completion: unknown = green) {
   const question = () => state()?.pending[0]?.questionId
   async function start(pr = '7') {
     const { plan } = ok(await monitor.preview({ id: 'def', version: '1' }))
-    return monitor.start({ plan, keys: plan.permissions.map(({ key }) => key), values: { 'start.pr': pr } })
+    return startGranted(monitor, { plan, keys: plan.permissions.map(({ key }) => key), values: { 'start.pr': pr } })
   }
   async function started() {
     ok(await start())

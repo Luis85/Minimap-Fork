@@ -4,7 +4,7 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ auch (workflow-board/79), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ ebenso (workflow-board/88),
+ * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ auch (workflow-board/79), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso,
  * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
  * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
@@ -12,6 +12,12 @@
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
 import type { AgentOperation, ReasonOf } from './define-operation'
+import {
+  workflowsActivate,
+  workflowsGrant,
+  workflowsRevoke,
+  workflowsSaveSecret
+} from './operations/decide-what-workflows-may-do'
 import { accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke } from './operations/decide-who-has-access'
 import {
   goBack,
@@ -127,6 +133,10 @@ export const KERNEL_OPERATIONS = [
   workflowsStartableAgents,
   workflowsEffectPlan,
   workflowsRunBasis,
+  workflowsGrant,
+  workflowsRevoke,
+  workflowsSaveSecret,
+  workflowsActivate,
   accessJournal,
   accessGrant,
   accessPreGrant,

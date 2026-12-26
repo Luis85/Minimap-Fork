@@ -9,7 +9,13 @@ import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { createFactsWait } from '../triggers/facts-wait'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import { claimedControl } from '../triggers/ticket-runs'
-import type { CalledWorkflow, RunControl, RunStart, MonitoredRun } from '../../../shared/contract/workflow-runs'
+import type {
+  CalledWorkflow,
+  RunControl,
+  RunGrant,
+  RunStart,
+  MonitoredRun
+} from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { knownCheck } from './known-check'
@@ -17,6 +23,7 @@ import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import { controlEvent } from './control-event'
 import { createHalts } from '../halts'
+import { createGrants } from './grant'
 import { createConsent, type Refusal as Problem } from './consent'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { createWorkflowPolicy } from '../policy'
@@ -32,6 +39,14 @@ type Changed = { runId: string } | Problem
 
 /** Eine Fassung eines Workflows, auf Wunsch mit der Datei, in der sie stehen muss. */
 type VersionRef = { id: string; version: string; file?: string }
+
+/** Ob an diesem Prüfpunkt zuletzt dieser Eingreifer ausfiel: Nur ihn darf ein Mensch überspringen. */
+const failedLast = ({ interventions }: WorkflowRun['checkpoints'][number], id: string) =>
+  interventions?.findLast((item) => item.result === 'failed')?.interceptor === id
+
+/** Wie der Lauf begann, für die Eingreifer davor. */
+const originOf = ({ source }: WorkflowRun) =>
+  source?.kind === 'restart' || source?.kind === 'fork' ? source.kind : 'start'
 
 export function createRunMonitor(parts: MonitorParts) {
   const { data, environment, library } = parts
@@ -127,22 +142,33 @@ export function createRunMonitor(parts: MonitorParts) {
     return 'reason' in called ? called : { plan: own.plan, calls: called.calls }
   }
 
+  const grantRights = createGrants({ ...parts, preview, consent, policy, runs })
+  /** Nur ein Mensch erteilt (workflow-board/89). */
+  async function grant(input: RunGrant) {
+    await ready
+    return secrets.available() ? grantRights(input) : ({ reason: 'unavailable' } as const)
+  }
+
+  /** Startet, was jemand erteilt hat. Ist das Register nicht lesbar, gilt nichts als erteilt (E136). */
   async function start(input: RunStart): Promise<Changed> {
+    if (!policy.readable()) return { reason: 'denied' }
     const { id, version } = input.plan
     const ready = await preview({ id, version, file: input.plan.file })
     if ('reason' in ready) return ready
     if (ready.plan.file !== input.plan.file) return { reason: 'changed' }
-    if (!ready.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
+    const lacks = consent.lacking(ready.plan, ready.calls)
+    if (lacks) return lacks
     const doc = await library.version({ id, version })
     if ('reason' in doc || doc.file !== ready.plan.file) return { reason: 'changed' }
     const fields = inputs(doc.definition, input.values)
     if (!fields) return { reason: 'inputs' }
     if (secret(fields)) return { reason: 'sensitive' }
-    const grant = await consent.approve(ready.plan, ready.calls, input)
-    if ('reason' in grant) return grant
     const runId = crypto.randomUUID()
     const subject = { definition: doc.definition, runId, origin: 'start', trigger: 'manual', values: fields } as const
     const { values, gate } = await beforeRun(subject)
+    // Während die Eingreifer urteilten, kann jemand die Rechte entzogen haben.
+    const revoked = consent.lacking(ready.plan, ready.calls)
+    if (revoked) return revoked
     return delivery.accept(runs.start(doc.definition, runId, { values, approved: ready.plan, gate }))
   }
 
@@ -249,19 +275,6 @@ export function createRunMonitor(parts: MonitorParts) {
     return delivery.accept(runs.restart(run.runId, sequence, newRunId, gate))
   }
 
-  function prepareRecheck(last: WorkflowRun['checkpoints'][number], input: Extract<RunControl, { kind: 'intercept' }>) {
-    const failed = last.interventions?.findLast((item) => item.result === 'failed')
-    if (input.skip) return !input.authorize && input.skip === failed?.interceptor
-    if (!input.authorize) return true
-    if (failed?.failure !== 'permission' || failed.interceptor !== input.authorize) return false
-    const level = failed.task ? 'task' : 'run'
-    const check = parts.interceptors?.list(level, environment).find((item) => item.id === input.authorize)
-    if (!check?.authorize) return false
-    // Nach einem Hostwechsel fehlt die Anfrage. Die neue Prüfung hält dann erneut zur Zustimmung an.
-    check.authorize(environment, input.runId)
-    return true
-  }
-
   /**
    * Ein Lauf oder eine Aufgabe, die ein ausgefallener Eingreifer anhielt: noch einmal prüfen, auf Wunsch ohne den
    * Eingreifer `skip` (architecture/136). Das Überspringen steht im Journal.
@@ -269,15 +282,14 @@ export function createRunMonitor(parts: MonitorParts) {
   async function recheck(run: WorkflowRun, input: Extract<RunControl, { kind: 'intercept' }>) {
     const last = run.checkpoints.at(-1)
     if (!last) return { reason: 'conflict' } as const
-    if (!prepareRecheck(last, input)) return { reason: 'denied' } as const
+    if (input.skip && !failedLast(last, input.skip)) return { reason: 'denied' } as const
     if (intercepted(run) === 'held') {
       const skip = skippedBefore(run.checkpoints)
       if (input.skip) skip.add(input.skip)
-      const origin = run.source?.kind === 'restart' || run.source?.kind === 'fork' ? run.source.kind : 'start'
       const verdict = await beforeRun({
         definition: run.definition,
         runId: run.runId,
-        origin,
+        origin: originOf(run),
         trigger: runTrigger(run),
         source: run.source?.runId,
         values: last.state.initial,
@@ -340,7 +352,7 @@ export function createRunMonitor(parts: MonitorParts) {
     runs,
     preview,
     policy,
-    approve: consent.approve,
+    lacking: consent.lacking,
     accept: delivery.accept,
     hasPlace: delivery.hasPlace,
     ready,
@@ -394,6 +406,7 @@ export function createRunMonitor(parts: MonitorParts) {
     listed: triggers.listed,
     list,
     preview,
+    grant,
     start,
     repeat,
     basis: rules.basis,

@@ -43,3 +43,9 @@ Einträge (5): `workflowRuns.basis`, `workflowRuns.list`, `workflowRuns.agents`,
   - `workflowRuns.agents` wird `workflows.startable-agents`, Ergebnis.
   - `workflowRuns.preview` wird `workflows.effect-plan`, Ergebnis. Der Dienst liest dafür nur und ändert das Register der Freigaben nicht.
   - Zusätzlich `workflow-runs.stack` mit `workflow-runs.stack-changed` (#333): lesend, `see`, der Strom `workflows.watch-stack`. Nur der Besitzer sieht alle offenen Ordner, jeder andere Aufrufer nur seinen; dann fehlen auch `lane` und angehaltene Tickets anderer Ordner.
+- 2026-12-26 (gebaut, Abweichungen und Grenzen):
+  - Das Fenster liest Läufe und Auslöser weiter nach der Revision `workflowRuns.changed` neu, wie das sechste Kriterium es beschreibt; seine Einträge `list` und `triggers` nehmen dafür den Stand derselben Ströme. Dem Stapel folgt es selbst: `workflow-runs.stack` und `workflow-runs.stack-changed` entfallen.
+  - Ein abgelehnter Wirkungsplan nennt den aufgerufenen Workflow (`workflow`) nicht mehr, an dem es liegt. Die Oberfläche zeigte ihn nie.
+  - Ohne `run` schickt `workflows.watch-runs` alle Läufe mit ihrem ganzen Journal; passt das nicht, endet der Strom für einen Agenten mit `reply-too-large`.
+  - Zwei Regeltests waren seit 77 rot, weil Takt und Frage nach dem Datenordner umgezogen sind (`tests/lint/zeitgeber.test.ts`, `tests/lint/wege-in-den-auftrag.test.ts`). Sie nennen jetzt die neuen Dateien, die Regeln sind dieselben.
+  - Nicht geprüft: E2E und das echte Fenster.

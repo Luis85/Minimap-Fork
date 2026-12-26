@@ -42,7 +42,7 @@ interface Running extends Disposable {
 }
 
 export function createEnvironmentRuns(parts: RunParts) {
-  const { registry, board, feed } = parts
+  const { registry, board, feed, log = { error: () => undefined } } = parts
   const live = new Map<AbsolutePath, Running>()
   /**
    * Monitore geschlossener Umgebungen, bei denen noch ein Auftrag unterwegs ist: Er arbeitet zu Ende, und öffnet die
@@ -205,6 +205,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         return 'items' in result && background.length ? { ...result, background } : result
       },
       agents: () => parts.workflowActors?.agents?.(environment) ?? [],
+      grant: monitor.grant,
       start: monitor.start,
       control: monitor.control,
       repeat: (input: RepeatInput) => repeat(environment, input),
@@ -220,7 +221,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         return { dispose: () => void listeners.delete(changed) }
       }
     }
-    const feeds = createRunFeeds({ ...shared, ...stack, registry, environment, log: parts.log })
+    const feeds = createRunFeeds({ ...shared, ...stack, registry, environment, log })
     return {
       for(caller) {
         running.begin()

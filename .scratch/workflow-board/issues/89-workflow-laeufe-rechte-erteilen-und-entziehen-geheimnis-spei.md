@@ -34,3 +34,18 @@ Einträge (3): `workflowRuns.revoke`, `workflowRuns.saveSecret`, `workflowRuns.a
   - Prüfung: critical · Test mit unlesbarem Register: Start antwortet `denied`; Suche nach dem Wert in Antwort und Protokoll · manual
 
 ## Comments
+
+- 2026-12-26 (vor dem Bau, je Eintrag am Dienst `workflowRuns` bestätigt): „nur Mensch“ mit `control` stimmt für alle drei Einträge. Wirkung `write`, Antwortform Ergebnis.
+  - `workflowRuns.revoke` wird `workflows.revoke`: leert die Erteilungen dieser Datei im Register, auch die für Probeläufe.
+  - `workflowRuns.saveSecret` wird `workflows.save-secret`: verschlüsselt den Wert und legt ihn ins Profil; die Antwort ist leer.
+  - `workflowRuns.activate` wird `workflows.activate`. Sie erteilt nichts mehr; ohne Erteilung antwortet sie `denied`.
+  - Neu `workflows.grant` mit drei Arten unter dem Feld `right`: `version` (Wirkungsplan einer Fassung, dazu `calls`), `service-test` (nur dieser Schritt, nur für einen Probelauf) und `interceptor`.
+  - Ein Probelauf bekam seine Rechte bisher unter der Kennung des Laufs, die beim Start entstand. Weil das Erteilen jetzt davor liegt, vergibt `workflows.grant` diese Kennung und antwortet mit ihr (`runId`), und `testService` startet den Lauf unter ihr. Ohne sie, oder für einen anderen Schritt, ist es `denied`. So bleibt eine Erteilung für einen Probelauf auf ihn beschränkt.
+- 2026-12-26 (gebaut, Abweichungen und Grenzen):
+  - Weil das Fenster zuerst erteilt, bleiben die Rechte stehen, wenn das Starten oder Einschalten danach aus einem anderen Grund scheitert (`inputs`, `loop`, `unattended`). Bisher wurde erst nach diesen Prüfungen erteilt. Der Mensch hat ihnen zugestimmt, und `workflows.revoke` nimmt sie zurück.
+  - Ein Start prüft die Rechte noch einmal, nachdem die Eingreifer geurteilt haben: Wer sie währenddessen entzieht, verhindert den Lauf.
+  - Ist das Register schon beim Öffnen unlesbar, antwortet der Start jetzt `denied` (vorher `unavailable`). Im Fenster steht weiter „nicht verfügbar“, denn dort scheitert schon das Erteilen.
+  - Eine Erteilung für einen Probelauf, der danach nicht startet, bleibt im Register, bis jemand die Rechte der Datei entzieht. Sie gilt nur für die Kennung, die niemand sonst kennt.
+  - `workflowRuns.start`, `testService` und `control` sind noch keine Operationen (90, 91). Ein Agent kann heute also nichts starten, auch nicht mit Erteilung.
+  - Die CLI bekommt für alle vier Operationen `human-only`; „dasselbe Ergebnis“ aus dem ersten Kriterium heißt hier diese Ablehnung.
+  - Nicht geprüft: E2E und das echte Fenster. Das sechste Kriterium bleibt darum offen, bis `ablauf-freigeben-und-ausfuehren` gelaufen ist.

@@ -14,6 +14,7 @@ import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { sha256OfText } from '@src/main/adapters/node-hash'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
+import { activateGranted } from '@tests/support/granted-runs'
 import { boardFaces } from '@tests/support/board-faces'
 import { gateOfBoard } from '@tests/support/window-operations'
 import { readStream } from '@tests/support/stream-reader'
@@ -31,7 +32,7 @@ async function world() {
   await vi.waitFor(() => expect(made.last()?.state.status).toBe('completed'))
   const { plan } = ok(await made.app.ask(root, (runs) => runs.preview(made.version)))
   const input = { plan, keys: plan.permissions.map(({ key }) => key), values: {} }
-  ok(await made.app.ask(root, (runs) => runs.activate(input)))
+  ok(await made.app.ask(root, (runs) => activateGranted({ grant: runs.grant, triggers: runs }, input)))
   const services = made.app.services as unknown as EnvironmentServices
   return { ...made, services, faces: (level?: GrantLevel) => boardFaces(services, level, root) }
 }

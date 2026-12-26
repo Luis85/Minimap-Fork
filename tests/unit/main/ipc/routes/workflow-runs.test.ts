@@ -18,6 +18,7 @@ import { workflowRuns } from '@src/shared/contract/workflow-runs'
 import type { PullRequestFacts } from '@src/main/ports/pull-request-facts'
 import { pull } from '@tests/fakes/watched-pulls'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
+import { grantOf } from '@tests/support/granted-runs'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -141,23 +142,51 @@ async function bind(
     })
   })
   const source = { id: definition.id, version: 'v1', file: published.file }
-  return { call, sender, peer, other, execute, authority, switchProject, source, registry, activity, root }
+  type Agreed = Parameters<typeof grantOf>[0]
+  /** Wie das Fenster: erst erteilen, dann starten oder einschalten (workflow-board/89). */
+  async function grantFirst(
+    { keys, ...input }: Agreed & { values: Record<string, string> },
+    to: Page,
+    how: 'start' | 'activate'
+  ) {
+    const granted = await call(workflowRuns.grant, grantOf({ plan: input.plan, keys }), to)
+    if ('reason' in granted) return granted
+    return how === 'start' ? call(workflowRuns.start, input, to) : call(workflowRuns.activate, input, to)
+  }
+  const begin = async (input: Parameters<typeof grantFirst>[0], to: Page) =>
+    (await grantFirst(input, to, 'start')) as { runId: string } | { reason: string }
+  const switchOn = (input: Parameters<typeof grantFirst>[0], to: Page) => grantFirst(input, to, 'activate')
+  return {
+    call,
+    begin,
+    switchOn,
+    sender,
+    peer,
+    other,
+    execute,
+    authority,
+    switchProject,
+    source,
+    registry,
+    activity,
+    root
+  }
 }
 async function setup(kind: 'human' | 'prompt' = 'human') {
-  const { call, sender, peer, other, execute, authority, switchProject, source } = await bind(kind)
+  const { call, begin, switchOn, sender, peer, other, execute, authority, switchProject, source } = await bind(kind)
   const { plan } = checked(await call(workflowRuns.preview, source, sender))
   const input = { plan, keys: plan.permissions.map((p) => p.key), values: {} }
   const items = async (page: Page = peer) => checked(await call(workflowRuns.list, undefined, page)).items
   const last = async () => (await items())[0]?.run.checkpoints.at(-1)
-  return { call, sender, peer, other, execute, authority, input, items, last, switchProject }
+  return { call, begin, switchOn, sender, peer, other, execute, authority, input, items, last, switchProject }
 }
 
 it('teilt einen Monitor je Projekt, trennt fremde Fenster und meldet gemessene lokale Kosten', async () => {
-  const { call, sender, peer, other, execute, input, items, last } = await setup()
+  const { call, begin, sender, peer, other, execute, input, items, last } = await setup()
   await expect(call(workflowRuns.list, undefined, fakePage(99))).rejects.toMatchObject({ failure: { kind: 'gone' } })
-  expect(await call(workflowRuns.start, { ...input, keys: [] }, sender)).toEqual({ reason: 'denied' })
+  expect(await begin({ ...input, keys: [] }, sender)).toEqual({ reason: 'denied' })
   expect(execute).not.toHaveBeenCalled()
-  const { runId } = checked(await call(workflowRuns.start, input, sender))
+  const { runId } = checked(await begin(input, sender))
   await vi.waitFor(async () => expect((await last())?.state.status).toBe('completed'), { timeout: 5000 })
   expect(execute).toHaveBeenCalledOnce()
   expect((await items(sender))[0]).toMatchObject({
@@ -185,7 +214,7 @@ it('prüft die Bedingungen eines Schritts mit dem Stand, den die Erweiterung bei
     })
   }
   const completion = { kind: 'facts', minutes: 1, conditions: [{ kind: 'opened', branch: opened.branch }] }
-  const { call, sender, execute, source } = await bind('prompt', undefined, { completion, port })
+  const { call, begin, sender, execute, source } = await bind('prompt', undefined, { completion, port })
   // Die Frist ist schon um: Der nächste Takt liest und entscheidet.
   execute.mockImplementation(async ({ command: { runId, revision, invocationId, nodeId } }) => ({
     value: {
@@ -197,7 +226,7 @@ it('prüft die Bedingungen eines Schritts mit dem Stand, den die Erweiterung bei
     }
   }))
   const { plan } = checked(await call(workflowRuns.preview, source, sender))
-  checked(await call(workflowRuns.start, { plan, keys: plan.permissions.map((p) => p.key), values: {} }, sender))
+  checked(await begin({ plan, keys: plan.permissions.map((p) => p.key), values: {} }, sender))
   const status = async () =>
     checked(await call(workflowRuns.list, undefined, sender)).items[0]?.run.checkpoints.at(-1)?.state.status
   await vi.waitFor(async () => expect(await status()).toBe('completed'), { timeout: 20_000, interval: 200 })
@@ -207,41 +236,41 @@ it('prüft die Bedingungen eines Schritts mit dem Stand, den die Erweiterung bei
 
 it('schaltet einen Agentenschritt nicht ein, wenn niemand sagt, ob er ohne Menschen startet', async () => {
   const timed = { trigger: { kind: 'schedule', minutes: 1, missed: 'latest', limit: 1 } }
-  const { call, sender, source } = await bind('prompt', undefined, undefined, timed)
+  const { call, switchOn, sender, source } = await bind('prompt', undefined, undefined, timed)
   const { plan } = checked(await call(workflowRuns.preview, source, sender))
   const input = { plan, keys: plan.permissions.map((p) => p.key), values: {} }
-  expect(await call(workflowRuns.activate, input, sender)).toEqual({ reason: 'unattended' })
+  expect(await switchOn(input, sender)).toEqual({ reason: 'unattended' })
 })
 
 it('verweigert den Start nach Entzug der zuvor geprüften Rechte', async () => {
-  const { call, sender, input, authority, execute, items } = await setup()
+  const { begin, sender, input, authority, execute, items } = await setup()
   authority.allowed = false
-  expect(await call(workflowRuns.start, input, sender)).toEqual({ reason: 'denied' })
+  expect(await begin(input, sender)).toEqual({ reason: 'denied' })
   expect(await items()).toEqual([])
   expect(execute).not.toHaveBeenCalled()
 })
 
 it('führt einen Auftrag ohne Fensterbedarf auch aus, wenn die anfragende Seite schon zu ist (workflow-board/77)', async () => {
-  const { call, sender, input, execute, last } = await setup()
+  const { begin, sender, input, execute, last } = await setup()
   sender.isClosed = () => true
-  checked(await call(workflowRuns.start, input, sender))
+  checked(await begin(input, sender))
   await vi.waitFor(async () => expect((await last())?.state.status).toBe('completed'), { timeout: 5000 })
   expect(execute).toHaveBeenCalledOnce()
 }, 10000)
 
 it('behandelt eine fehlende Schätzung bei begrenztem Promptbudget nicht als Nullkosten', async () => {
-  const { call, sender, input, execute, last, items } = await setup('prompt')
-  checked(await call(workflowRuns.start, input, sender))
+  const { begin, sender, input, execute, last, items } = await setup('prompt')
+  checked(await begin(input, sender))
   await vi.waitFor(async () => expect((await last())?.blockedBy).toBe('budget'), { timeout: 5000 })
   expect(execute).not.toHaveBeenCalled()
   expect((await items())[0]?.usage).toEqual([])
 }, 10000)
 
 it('prüft vor der Wirkung erneut, ob das Projekt noch offen ist', async () => {
-  const { call, sender, input, execute, last, switchProject, items } = await setup()
+  const { begin, sender, input, execute, last, switchProject, items } = await setup()
   // Zwischen der Meldung des gespeicherten Prüfpunkts und dem ersten Auftrag wechselt das Fenster.
   sender.send.mockImplementationOnce(() => switchProject())
-  checked(await call(workflowRuns.start, input, sender))
+  checked(await begin(input, sender))
   switchProject(false)
   await vi.waitFor(async () => expect((await last())?.blockedBy).toBe('denied'), { timeout: 5000 })
   expect(await items(sender)).toEqual([])
@@ -249,8 +278,8 @@ it('prüft vor der Wirkung erneut, ob das Projekt noch offen ist', async () => {
 }, 10000)
 
 it('aktiviert manuelle Abläufe nicht automatisch und verweigert Geheimnisse ohne sicheren Speicher', async () => {
-  const { call, sender, input, items, execute } = await setup()
-  expect(await call(workflowRuns.activate, input, sender)).toEqual({ reason: 'invalidDefinition' })
+  const { call, switchOn, sender, input, items, execute } = await setup()
+  expect(await switchOn(input, sender)).toEqual({ reason: 'invalidDefinition' })
   expect(checked(await call(workflowRuns.triggers, undefined, sender)).entries).toEqual([])
   expect(await call(workflowRuns.saveSecret, { name: 'registry', value: 'privat' }, sender)).toEqual({
     reason: 'unavailable'
@@ -286,9 +315,7 @@ it('gibt dem Monitor die Entscheidungen aus dem Behälter der Beiträge; ohne si
   const decisions: WorkflowDecisions = { verdict: vi.fn(async () => ({ kind: 'open', cause: 'pending' }) as const) }
   const given = await bind('decision', decisions)
   const { plan } = checked(await given.call(workflowRuns.preview, given.source, given.sender))
-  checked(
-    await given.call(workflowRuns.start, { plan, keys: plan.permissions.map((p) => p.key), values: {} }, given.sender)
-  )
+  checked(await given.begin({ plan, keys: plan.permissions.map((p) => p.key), values: {} }, given.sender))
   const items = async () => checked(await given.call(workflowRuns.list, undefined, given.sender)).items
   await vi.waitFor(async () => expect((await items())[0]?.run.checkpoints.at(-1)?.state.status).toBe('waiting'))
   expect(given.execute).not.toHaveBeenCalled()

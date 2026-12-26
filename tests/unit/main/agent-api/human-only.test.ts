@@ -127,6 +127,10 @@ describe('das Fenster', () => {
     const { access, gate, ran } = setup()
     const check = vi.spyOn(access, 'check')
     const inputs: Record<string, object> = {
+      'workflows.grant': { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } },
+      'workflows.revoke': { file: 'a.bpmn' },
+      'workflows.save-secret': { name: 'registry', value: 'geheim' },
+      'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
       'access.journal': {},
       'access.grant': { holder, level: 'see', duration: '1h' },
       'access.pre-grant': { holder, level: 'see' },
@@ -142,6 +146,9 @@ describe('das Fenster', () => {
   it('nennt nie eine Umgebung: Ein Feld dafür ist ungültig', async () => {
     const { gate, ran } = setup()
     for (const [operation, input] of [
+      ['workflows.grant', { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
+      ['workflows.revoke', { file: 'a.bpmn' }],
+      ['workflows.save-secret', { name: 'registry', value: 'geheim' }],
       ['access.grant', { holder, level: 'see', duration: '1h' }],
       ['access.pre-grant', { holder, level: 'see' }],
       ['client-tokens.create', { name: 'Neu' }],

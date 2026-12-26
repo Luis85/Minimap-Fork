@@ -279,3 +279,14 @@ Stand: 26. Dezember 2026 (workflow-board/88). Einordnung und Stufe jeder Zeile s
 | `workflowRuns.preview` | `workflows.effect-plan` | Ergebnis | Der Grund nennt den aufgerufenen Workflow nicht, an dem es liegt; die Oberfläche zeigte ihn nie. |
 
 `workflowRuns.changed` bleibt für das Fenster: Es liest nach der Revision neu, mit dem Stand derselben Ströme.
+
+## Nachtrag: Umzug aus der Gruppe B10, nur der Mensch
+
+Stand: 26. Dezember 2026 (workflow-board/89). Einordnung und Stufe jeder Zeile stimmen am Dienst: nur Mensch, `control`, Wirkung `write`, Antwortform Ergebnis.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflowRuns.revoke` | `workflows.revoke` | – |
+| `workflowRuns.saveSecret` | `workflows.save-secret` | – |
+| `workflowRuns.activate` | `workflows.activate` | Erteilt nichts mehr und antwortet ohne Erteilung `denied`. |
+| `keys` in `start`, `activate`, `testService`; `authorize` in `control` | `workflows.grant` (neu) | Drei Arten: `version` mit `calls`, `service-test`, `interceptor`. Bei `service-test` nennt die Antwort die Kennung, unter der der Probelauf startet. |

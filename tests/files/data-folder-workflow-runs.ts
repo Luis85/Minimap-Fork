@@ -54,6 +54,10 @@ export const workflowRunRows = (gateOver: GateOver) =>
         }
       }
     },
+    'workflows.grant': { files: 'human' },
+    'workflows.revoke': { files: 'none', input: { file: 'Review.bpmn' } },
+    'workflows.save-secret': { files: 'none', input: { name: 'registry', value: 'geheim' } },
+    'workflows.activate': { files: 'human' },
     'workflows.run-basis': {
       files: 'rule',
       async probe() {
