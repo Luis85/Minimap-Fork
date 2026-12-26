@@ -20,3 +20,15 @@ it('gestaltet das dargestellte Markdown, in einer Nachricht wie in einer Überga
     expect(getComputedStyle(body.get('p').element).marginBottom).toBe('0px')
   }
 })
+
+it('zeigt Verweise über Abschnittsgrenzen und belässt Quelltext und HTML als Text', () => {
+  const body =
+    '## **Plan**\n\n[Quelle][doc]\n\n```ts\nconst x = 1\n```\n\n## Ziel\n\n[doc]: ./test.md\n\n<script>alert(1)</script>'
+  const { wrapper } = mountWithApp(InboxMessageBody, { props: { message: message(1, { kind: 'handoff', body }) } })
+  cleanups.push(() => wrapper.unmount())
+  expect(wrapper.get('.handoff details summary').text()).toBe('Plan')
+  expect(wrapper.get('.message-body a').text()).toBe('Quelle')
+  expect(wrapper.get('.message-body pre code').text()).toContain('const x = 1')
+  expect(wrapper.find('script').exists()).toBe(false)
+  expect(wrapper.get('.handoff details:last-child pre').text()).toBe(body)
+})
