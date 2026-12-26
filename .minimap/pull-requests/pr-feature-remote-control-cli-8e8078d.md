@@ -79,6 +79,8 @@ flowchart LR
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
+**Basis im Umsetzungsstack:** #372 (feature/idee-bis-backlog).
+
 ## Tickets
 
 Noch keine Umsetzungstickets. [CLI-Entwurf mit A1–A7 und Messplan](https://github.com/MichaelKayos/Minimap/blob/feature/remote-control-cli/.scratch/remote-control/specs/cli-server.md)
@@ -89,7 +91,7 @@ Den Weg vom Terminal über Kopplung und Projektwahl zur ersten Session und zurü
 
 ## Offen
 
-Unabhängig von #383 auf #372 aufgebaut. Geräteverwaltung im Terminal, Stopp laufender Sessions und Ressourcenbudget vor der Umsetzung klären.
+Geräteverwaltung im Terminal, Stopp laufender Sessions und Ressourcenbudget vor der Umsetzung klären.
 
 ## Änderungen
 
