@@ -1,7 +1,7 @@
 /** Einen PR anlegen: Branch und Arbeitskopie reservieren oder eine freie übernehmen, zuordnen, Datensatz schreiben. */
 import type { AbsolutePath } from '../../shared/brands'
 import { isSafeRefName } from '../../shared/git/ref-name'
-import type { PrCreate, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
+import type { PrCreate, PrDamage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import { checkouts, persist, recordText } from './files'
 import { copyTickets } from './package-tickets'
 import { newRecord } from './records'
@@ -67,15 +67,21 @@ export function createCreation(parts: PrParts) {
       return { value: found }
     return { reason: 'conflict' }
   }
-  /** Was es für den Branch schon gibt: einen offenen Pull Request oder eine beschädigte Akte (E298). */
-  async function presentFor(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest> | undefined> {
-    const { branch } = input
-    const found = w.view.items.find((p) => open(p) && p.branch === branch)
+  /** Die beschädigte Akte zu diesem Branch (E298), auch wenn ihr Pull Request schon fertig wäre: Das sagt sie nicht sicher. */
+  async function damageOn(w: Workspace, branch: string): Promise<PrDamage | undefined> {
     // Zwei Fassungen sind kein Schaden: Der Pull Request ist da, nur nicht speicherbar.
-    if (found && (!found.damage || found.damage.kind === 'copies')) return duplicate(found, input)
-    // Auch wenn der Pull Request der beschädigten Akte schon fertig wäre: Das sagt sie nicht sicher.
-    const damage = (await damagedFor(files, w.catalog, branch)) ?? found?.damage
-    return damage && { reason: 'damaged', damage }
+    const shown = w.view.items.find((p) => open(p) && p.branch === branch && p.damage && p.damage.kind !== 'copies')
+    return (await damagedFor(files, w.catalog, branch)) ?? shown?.damage
+  }
+  /**
+   * Was es für den Branch schon gibt. Eine beschädigte Akte geht vor, auch wenn der Pull Request aus dem Abgleich bekannt
+   * ist: Ein anderer Name hülfe ihr nicht.
+   */
+  async function presentFor(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest> | undefined> {
+    const damage = await damageOn(w, input.branch)
+    if (damage) return { reason: 'damaged', damage }
+    const found = w.view.items.find((p) => open(p) && p.branch === input.branch)
+    return found && duplicate(found, input)
   }
   return async function create(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest>> {
     const { contextId, branch, base } = input

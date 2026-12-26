@@ -318,6 +318,21 @@ describe('mit mehreren Arbeitskopien', () => {
   })
 })
 
+it.each([
+  ['Kopf ohne Ende', record('branch: zweig').replace('\n---\n\n', '\n\n'), 'no-head'],
+  ['lesbar, aber nicht speicherbar', record('branch: zweig\nid: pr-alt'), 'duplicate-key']
+])('auch nach dem Abgleich nennt die Ablehnung die beschädigte Akte: %s', async (_, text, kind) => {
+  const { service, sync, create, stored } = project({ [file]: text })
+  const refused = { reason: 'damaged', damage: expect.objectContaining({ kind, file }) }
+  expect(await create('zweig')).toEqual(refused)
+  const remote = { id: 'github-1', title: 'Neu', branch: 'zweig', base: 'main', platform: github }
+  sync.mockResolvedValue({ value: { items: [{ ...template, ...remote }], login: 'ann' } })
+  expect(await service.sync(root, new AbortController().signal)).toHaveProperty('value')
+  const before = stored()
+  for (const more of [{}, { reuse: true }]) expect(await create('zweig', more)).toEqual(refused)
+  expect(stored()).toBe(before)
+})
+
 it('der Abgleich legt keine Akte an und gleicht neben einer beschädigten weiter ab', async () => {
   const { service, sync, stored } = project({ [file]: record('branch: zweig\n}').replace('id: pr-alt\n', '') })
   const remote = { id: 'github-1', title: 'Fern', branch: 'zweig', platform: github, local: false }
