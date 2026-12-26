@@ -12,8 +12,8 @@ const t = useRemoteText()
   <button
     type="button"
     class="icon-button branch"
-    :aria-label="t.branchOff"
-    :title="t.branchOff"
+    :aria-label="t.branchSend"
+    :title="t.branchSend"
     :disabled="disabled"
     @mousedown.prevent
     @click="$emit('branch')"

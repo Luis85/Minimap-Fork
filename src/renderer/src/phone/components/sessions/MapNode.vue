@@ -10,6 +10,8 @@ import { stateWord, waitingText } from '../../sessions/row-words'
 
 const props = defineProps<{
   row: RemoteRow
+  /** Die Chats, aus denen er entstand; die Linien der Karte sagen es nur den Augen. */
+  from: string[]
   /** Bei ihm steht die Karte. */
   here: boolean
   /** Ob er zur Auswahl gehört; ohne Angabe wird gerade nicht ausgewählt. */
@@ -41,6 +43,7 @@ const stated = computed(() => !pull.value || props.row.status !== 'free')
       <span v-if="pull" class="pull"><GitPullRequest :size="14" aria-hidden="true" />{{ pull }}</span>
       <span v-if="picked !== undefined" class="tick"><Check v-if="picked" :size="14" aria-hidden="true" /></span>
     </span>
+    <span v-for="title in from" :key="title" class="visually-hidden">{{ t.tree.from(title) }}</span>
   </button>
 </template>
 

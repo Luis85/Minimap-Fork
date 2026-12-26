@@ -20,7 +20,14 @@ function pick(): void {
 </script>
 
 <template>
-  <button v-if="turn !== undefined" type="button" class="button quiet" :aria-pressed="chosen === turn" @click="pick">
+  <button
+    v-if="turn !== undefined"
+    type="button"
+    class="button quiet"
+    :aria-label="t.branchHere"
+    :aria-pressed="chosen === turn"
+    @click="pick"
+  >
     <Split :size="16" aria-hidden="true" />{{ t.branchOff }}
   </button>
 </template>

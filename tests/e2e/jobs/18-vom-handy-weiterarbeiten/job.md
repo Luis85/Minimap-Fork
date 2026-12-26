@@ -50,3 +50,19 @@ Datei: `fremde-session-fortsetzen.e2e.mjs`
 2. Wartende Session auf dem Handy öffnen → ihr Verlauf, „Nur lesen“ und „In neuem Chat fortsetzen“.
 3. „In neuem Chat fortsetzen“, Auftrag, „Senden“ → die Antwort im neuen Chat auf dem Handy.
 4. Den Chat am Rechner öffnen → Auftrag mit dem Zitat der Vorlage; `agents.json` ist unverändert.
+
+## 3. Remote Control mit der App einschalten
+
+Datei: `mit-der-app-einschalten.e2e.mjs`
+
+- **Auslöser:** „Beim Start von Minimap aktivieren“ im Bedienfeld, dann ein Neustart der App.
+- **Ergebnis:** Die Freigabe läuft ohne Klick, das gekoppelte Gerät gilt weiter, ein Zugangscode entsteht nicht.
+- **Grenzen:** `settings.json` und Kopplung auf der Platte, Zusammenbau beim Start.
+
+Was darunter liegt: erneute Versuche ohne Netzwerk, die Gründe und das Ausschalten dazwischen (`tests/unit/main/remote-control/launch.test.ts`).
+
+### Journey: Nach dem Neustart läuft die Freigabe ohne Klick, mit dem gekoppelten Gerät und ohne neuen Code
+
+1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln → „Gekoppelte Geräte“.
+2. „Beim Start von Minimap aktivieren“ ist aus; anhaken und die App neu starten.
+3. Bedienfeld öffnen → Adresse und Gerät stehen da, kein Zugangscode.

@@ -1,12 +1,11 @@
 <script setup lang="ts">
-/** Das Eingabefeld unter jeder Liste: Die erste Nachricht beginnt einen neuen Chat, bei den Chats eine Idee. */
+/** Das Eingabefeld unter jeder Liste: Die erste Nachricht beginnt einen neuen Chat. */
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import SessionStart from './SessionStart.vue'
 
 const t = useRemoteText()
-const { navigation, project, starts } = usePhone()
-const { route } = navigation
+const { project, starts } = usePhone()
 const { composing, named, starting, problem } = starts
 </script>
 
@@ -16,7 +15,7 @@ const { composing, named, starting, problem } = starts
     :key="project"
     :model-value="starts.written('')"
     :named="named"
-    :placeholder="route.tab === 'chats' ? t.newIdea : undefined"
+    :placeholder="t.newChat"
     :starting="starting"
     :problem="problem"
     @update:model-value="starts.write('', $event)"

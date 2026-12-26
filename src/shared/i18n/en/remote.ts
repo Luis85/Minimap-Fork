@@ -46,7 +46,7 @@ export const remote = {
   add: 'Pair another device',
   addFirst: 'Pair a device',
   title: 'Remote Control',
-  trust: 'Notifications unavailable. Installation may require a trusted certificate.',
+  trust: 'Unavailable. This may require a trusted certificate.',
   test: 'Connection test',
   scan: 'Scan on the same Wi-Fi and send a test message. This test has no access to projects or agents.',
   connected: 'Phone connected. Send a test message from your phone.',
@@ -57,7 +57,9 @@ export const remote = {
   forget: 'Forget all and stop',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones. Sharing stays on until you stop it or quit Minimap.',
+    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones.',
+  /** Ohne den Haken `autoStart`. */
+  ends: 'Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
   stop: 'Stop Remote Control',
   autoStart: 'Enable when Minimap starts',
@@ -187,6 +189,9 @@ export const remote = {
     start: 'Start sessions'
   },
   branchOff: 'Branch off',
+  /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
+  branchSend: 'Send and branch off',
+  branchHere: 'Branch off from this answer',
   tree: {
     map: 'Mind map',
     open: (count: number): string =>
@@ -208,6 +213,8 @@ export const remote = {
     archive: (branches: number): string =>
       branches === 0 ? 'Archive' : branches === 1 ? 'Archive with 1 branch' : `Archive with ${branches} branches`
   },
+  /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
+  otherWays: 'More options',
   interruptRun: 'Interrupt',
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {
@@ -254,6 +261,7 @@ export const remote = {
     }
   },
   newSession: 'New session',
+  newChat: 'New chat',
   newIdea: 'New idea',
   /** Überschrift über den Vorgaben dieses Geräts. */
   newChats: 'New chats',

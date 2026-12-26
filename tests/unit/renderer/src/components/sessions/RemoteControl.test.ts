@@ -43,6 +43,23 @@ it('merkt sich, dass die Freigabe mit der App beginnt, und ändert dabei nichts 
   }
 })
 
+it('sagt, dass das Einschalten mit der App noch wartet oder woran es scheiterte', async () => {
+  const remote = vi.fn().mockResolvedValue({ reason: 'off', launch: 'waiting' })
+  const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+  try {
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').text()).toBe('Lokales Netzwerk wird geprüft …')
+    remote.mockResolvedValue({ reason: 'off', launch: 'certificate' })
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('HTTPS konnte nicht eingerichtet werden')
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 describe('Entzug, der sich nicht speichern lässt', () => {
   const phone = { id: crypto.randomUUID(), name: 'iPhone', until: 0, control: true, start: false }
   const sharing = (...devices: (typeof phone)[]): RemoteInfo => ({

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /** Wie voll der Kontext ist, mit Zahlen, und der Weg des Chats ins Archiv (remote-control/60, 67). */
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import type { RemoteContext } from '../../../../../shared/remote'
 import { currentLocale, useMessages } from '../../../composables/use-i18n'
 import { fractionPercent } from '../../../util/format'
 import { useRemoteText } from '../../composables/use-remote-text'
+import ConfirmDock from './ConfirmDock.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
@@ -17,6 +18,8 @@ const props = defineProps<{
 defineEmits<{ close: []; archive: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
+/** Vom Handy führt kein Weg zurück; darum fragt es nach und nennt die Zweige. */
+const confirming = ref(false)
 const group = useTemplateRef<{ $el: HTMLElement }>('group')
 const usage = computed(() => {
   if (!props.context) return messages.value.nativeOptions.measure.states.unknown
@@ -35,10 +38,18 @@ onMounted(() => group.value?.$el.focus({ preventScroll: true }))
 </script>
 
 <template>
-  <ScreenDock ref="group" choice role="group" tabindex="-1" :aria-label="messages.nativeOptions.context">
+  <ConfirmDock
+    v-if="confirming && branches !== undefined"
+    :question="`${t.tree.archive(branches)}?`"
+    :action="t.tree.archive(0)"
+    :locked="locked"
+    @cancel="confirming = false"
+    @confirm="$emit('archive')"
+  />
+  <ScreenDock v-else ref="group" choice role="group" tabindex="-1" :aria-label="messages.nativeOptions.context">
     <p>{{ usage }}</p>
     <button type="button" class="button" @click="$emit('close')">{{ t.close }}</button>
-    <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="$emit('archive')">
+    <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="confirming = true">
       {{ t.tree.archive(branches) }}
     </button>
   </ScreenDock>

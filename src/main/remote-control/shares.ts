@@ -2,7 +2,7 @@
  * Die eine Freigabe dieses Rechners: an, aus, Geräte und Einladungen. Sie gehört keinem Fenster; solange sie läuft,
  * fragt Minimap den Status der Sessions auch ohne Fenster ab.
  */
-import type { RemoteSettings } from '../../shared/remote'
+import type { RemoteLaunch, RemoteSettings } from '../../shared/remote'
 import type { Disposable } from '../ports/disposable'
 import type { RemoteControl, RemoteShare } from '../ports/remote-control'
 import type { NativeSessions } from '../sessions'
@@ -26,6 +26,8 @@ export function remoteShares(
   let slot: Slot | undefined
   /** Der Beginn der App schaltet die Freigabe noch ein; endet, sobald jemand sie selbst ein- oder ausschaltet. */
   let launching = false
+  /** Was der Dialog dazu sagt, solange die Freigabe aus ist. */
+  let launchState: RemoteLaunch | undefined
   // Unabhängig von der Freigabe: Ein Gespräch geht auch am Rechner weiter.
   const publisher = sources && ideaPublisher(sessions, sources)
   /** Die letzte Freigabe, auch die beendete: Sie weiß, welcher Entzug noch nicht in der Datei steht, und speichert ihn. */
@@ -45,7 +47,7 @@ export function remoteShares(
           remembered: share.remembered(),
           details: share.details()
         }
-      : ({ reason: 'off' } as const)
+      : { reason: 'off' as const, ...(launchState && { launch: launchState }) }
   }
   async function manage({ device, invite, control, start: starts }: RemoteSettings) {
     const share = slot?.share
@@ -86,6 +88,7 @@ export function remoteShares(
     if (query || save) return inspect()
     if (device || invite) return manage(settings)
     launching = false
+    launchState = undefined
     if (!enabled) {
       if (forget) return forgetAll()
       stop()
@@ -117,11 +120,14 @@ export function remoteShares(
    */
   async function launch() {
     launching = true
+    launchState = 'waiting'
     for (let left = LAUNCH_ATTEMPTS; left && launching; left--) {
       const reply = await start(false)
-      if (!('reason' in reply)) break
+      if (!('reason' in reply)) launchState = undefined
+      if (!launching || !('reason' in reply) || reply.reason === 'off') break
       if (reply.reason !== 'network' || left === 1) {
         sources?.log.warn('remote-control.launch', { reason: reply.reason })
+        launchState = reply.reason
         break
       }
       await sources?.clock.wait(LAUNCH_RETRY_MS)

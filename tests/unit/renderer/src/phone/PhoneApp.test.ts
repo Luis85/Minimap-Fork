@@ -265,7 +265,7 @@ describe('Freigaben und Rückfragen', () => {
 
   /** Der Pfeil neben „Einmal erlauben“. */
   const more = (page: Awaited<ReturnType<typeof pairedPage>>) =>
-    page.get<HTMLSelectElement>('select[aria-label="Weitere Freigaben"]')
+    page.get<HTMLSelectElement>('select[aria-label="Weitere Möglichkeiten"]')
 
   it('erteilt eine Freigabe mit einem Tipper, aber nicht in dem Augenblick, in dem sie erscheint', async () => {
     computer.state.control = true
@@ -324,7 +324,7 @@ describe('Freigaben und Rückfragen', () => {
     const page = await pairedPage()
     await open(page)
     expect(page.text()).not.toContain('Einmal erlauben')
-    expect(page.find('select[aria-label="Weitere Freigaben"]').exists()).toBe(false)
+    expect(page.find('select[aria-label="Weitere Möglichkeiten"]').exists()).toBe(false)
     await settle(GUARD_MS)
     await click(page, 'Ablehnen')
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'deny' }])

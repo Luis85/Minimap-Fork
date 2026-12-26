@@ -1,6 +1,7 @@
 /** Der belegte Kontext im Kopf und der Weg ins Archiv auf dem Handy (remote-control/58, 67). */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import type { RemoteAction } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
@@ -40,6 +41,10 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   await meter(page).trigger('click')
   expect(page.get('.dock').text()).toContain('Kontext: 45.000 von 200.000 Token')
   await click(page, 'Mit 1 Zweig archivieren')
+  expect(page.get('.dock').text()).toContain('Mit 1 Zweig archivieren?')
+  expect(computer.actions()).toEqual([])
+  await settle(GUARD_MS)
+  await click(page, 'Archivieren')
   expect(computer.sent.at(-1)?.body as RemoteAction).toMatchObject({ id: 'chat', decision: 'archive' })
   // Noch bevor die nächste Liste es sagt.
   expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Anderes'])

@@ -101,6 +101,13 @@ const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
  * Freigabe. Fehlt er, ist alles gespeichert.
  */
 export const remotePending = { unsaved: v.optional(withdrawal) }
+/**
+ * Wie es um das Einschalten mit der App steht (`remoteControlAutoStart`), solange die Freigabe aus ist: Sie wartet auf das
+ * Netzwerk, oder der Grund, aus dem sie nicht begann. Fehlt, sobald jemand selbst ein- oder ausschaltet.
+ */
+const remoteLaunch = v.picklist(['waiting', 'certificate', 'network', 'unbuilt', 'unavailable'])
+export type RemoteLaunch = v.InferOutput<typeof remoteLaunch>
+export const remoteLaunching = { launch: v.optional(remoteLaunch) }
 export const remoteInfo = v.strictObject({
   ...remotePending,
   url: v.string(),

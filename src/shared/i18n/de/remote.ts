@@ -47,7 +47,7 @@ export const remote = {
   add: 'Weiteres Gerät koppeln',
   addFirst: 'Gerät koppeln',
   title: 'Remote Control',
-  trust: 'Benachrichtigungen nicht verfügbar. Für die Installation kann ein vertrauenswürdiges Zertifikat nötig sein.',
+  trust: 'Nicht verfügbar. Dafür kann ein vertrauenswürdiges Zertifikat nötig sein.',
   test: 'Verbindungstest',
   scan: 'Im selben WLAN scannen und eine Testnachricht senden. Der Test hat keinen Zugriff auf Projekte oder Agenten.',
   connected: 'Handy verbunden. Sende eine Testnachricht vom Handy.',
@@ -58,7 +58,9 @@ export const remote = {
   forget: 'Alle Geräte entfernen und beenden',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
-    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
+    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere.',
+  /** Ohne den Haken `autoStart`. */
+  ends: 'Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
   stop: 'Remote Control beenden',
   autoStart: 'Beim Start von Minimap aktivieren',
@@ -196,6 +198,9 @@ export const remote = {
   },
   /** Das Gespräch und seine Zweige (remote-control/70, 71). */
   branchOff: 'Abzweigen',
+  /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
+  branchSend: 'Senden und abzweigen',
+  branchHere: 'Ab dieser Antwort abzweigen',
   tree: {
     map: 'Mindmap',
     open: (count: number): string =>
@@ -225,6 +230,8 @@ export const remote = {
           ? 'Mit 1 Zweig archivieren'
           : `Mit ${branches} Zweigen archivieren`
   },
+  /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
+  otherWays: 'Weitere Möglichkeiten',
   interruptRun: 'Unterbrechen',
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {
@@ -272,6 +279,7 @@ export const remote = {
   },
   // Neue Session (remote-control/10).
   newSession: 'Neue Session',
+  newChat: 'Neuer Chat',
   newIdea: 'Neue Idee',
   /** Überschrift über den Vorgaben dieses Geräts. */
   newChats: 'Neue Chats',

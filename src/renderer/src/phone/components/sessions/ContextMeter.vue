@@ -4,16 +4,25 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { RemoteContext } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
 import { fractionPercent } from '../../../util/format'
+import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
   /** Fehlt, solange ihn niemand misst; der Weg ins Archiv bleibt. */
   context: RemoteContext | undefined
+  /** Dahinter lässt sich der Chat archivieren. */
+  archives?: boolean
+  /** Nur der Kreis, wo der Kopf den Platz braucht. */
+  short?: boolean
   open: boolean
 }>()
 defineEmits<{ toggle: [] }>()
+const t = useRemoteText()
 const messages = useMessages()
 const percent = computed(() => props.context && fractionPercent(props.context.fraction))
-const label = computed(() => [messages.value.nativeOptions.usage, percent.value].filter(Boolean).join(' '))
+const label = computed(() => {
+  const usage = [messages.value.nativeOptions.usage, percent.value].filter(Boolean).join(' ')
+  return props.archives ? `${usage}, ${t.value.tree.archive(0)}` : usage
+})
 const button = useTemplateRef('button')
 // Der Knopf zum Schließen ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
 watch(
@@ -55,13 +64,14 @@ watch(
         transform="rotate(-90 8 8)"
       />
     </svg>
-    <span v-if="percent">{{ percent }}</span>
+    <span v-if="percent && !short">{{ percent }}</span>
   </button>
 </template>
 
 <style scoped>
 .meter {
   gap: 6px;
+  min-width: 44px;
   padding-inline: 10px;
   font-size: var(--text-m);
   font-variant-numeric: tabular-nums;

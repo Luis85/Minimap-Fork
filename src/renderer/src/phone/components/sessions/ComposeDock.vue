@@ -32,10 +32,11 @@ const written = computed(() => !!draft.value.trim())
 const branching = computed(() => props.spot !== undefined)
 const ready = computed(() => (props.writable || branching.value) && written.value)
 const splittable = computed(() => written.value && !props.locked && !props.images?.blocked)
+/** Der Anbieter nimmt im Lauf nichts an: Das steht da, solange jemand schreibt, sonst wirkte das gesperrte „Senden“ kaputt. */
+const drafting = computed(() => props.running && !props.writable && !branching.value)
 const hint = computed(() => {
   if (branching.value) return t.value.tree.thought
-  if (!props.running) return t.value.placeholder
-  return props.writable ? t.value.followUp : t.value.afterwards
+  return props.running && props.writable ? t.value.followUp : t.value.placeholder
 })
 </script>
 
@@ -56,7 +57,10 @@ const hint = computed(() => {
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"
     >
-      <template v-if="spot !== undefined" #place><BranchSpot :text="spot" @end="$emit('end')" /></template>
+      <template v-if="spot !== undefined" #place
+        ><BranchSpot :text="t.tree.at(spot)" ends @end="$emit('end')"
+      /></template>
+      <template v-else-if="drafting" #place><span class="drafting">{{ t.afterwards }}</span></template>
       <template v-if="allowsAll !== undefined || splits" #options>
         <ComposerChoice
           v-if="allowsAll !== undefined"
@@ -78,6 +82,12 @@ const hint = computed(() => {
 </template>
 
 <style scoped>
+.drafting {
+  padding: 6px 6px 0;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
 .access {
   margin-right: auto;
 }

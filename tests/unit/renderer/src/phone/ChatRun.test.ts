@@ -98,6 +98,17 @@ describe('Lauf', () => {
     expect(computer.actions()).toMatchObject([{ decision: 'interrupt', runId: 'r' }])
   })
 
+  it('sagt beim Schreiben, dass der Text wartet, wenn der Anbieter im Lauf nichts annimmt', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, status: 'running' }, { status: 'running', writable: false, runId: 'r' })
+    const page = await pairedPage()
+    await open(page)
+    page.get('textarea').element.focus()
+    await page.get('textarea').setValue('Danach')
+    expect(page.get('.phone-composer .place').text()).toBe('Entwurf für danach')
+    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
+  })
+
   it('hält den Lauf auch an, während er auf eine Freigabe wartet', async () => {
     computer.state.control = true
     const request = {
@@ -112,7 +123,7 @@ describe('Lauf', () => {
     const page = await pairedPage()
     await open(page)
     await settle(GUARD_MS)
-    await page.get('select[aria-label="Weitere Freigaben"]').setValue('interrupt')
+    await page.get('select[aria-label="Weitere Möglichkeiten"]').setValue('interrupt')
     await settle()
     expect(computer.actions()).toMatchObject([{ decision: 'interrupt', runId: 'r' }])
   })

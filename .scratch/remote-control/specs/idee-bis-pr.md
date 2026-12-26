@@ -178,7 +178,8 @@ Das Aussehen ändert sich dabei nicht.
 ### Senden, Unterbrechen und Einschalten (Nutzer am 26.12.2026)
 
 86. **Ein Platz für Senden und Unterbrechen**, nie beide zugleich. Arbeitet der Agent, steht dort „Unterbrechen“; sobald jemand im Feld ist und Text darin steht, „Senden“. Ein Tipper im Augenblick des Wechsels gilt nicht. Ersetzt 67.
-87. **Remote Control beginnt auf Wunsch mit der App:** ein Haken im Dialog am Rechner, anfangs aus. Dabei öffnet sich keine Einladung. Fehlt das WLAN noch, versucht Minimap es fünf Minuten lang erneut. „Remote Control beenden“ gilt bis zum nächsten Start der App.
+87. **Remote Control beginnt auf Wunsch mit der App:** ein Haken im Dialog am Rechner, anfangs aus. Dabei öffnet sich keine Einladung. Fehlt das WLAN noch, versucht Minimap es fünf Minuten lang erneut. „Remote Control beenden“ gilt bis zum nächsten Start der App. Wartet oder scheitert es, sagt es der Dialog.
+88. **Nachgeschärft nach dem Review vom 26.12.2026:** Nimmt der Anbieter im Lauf nichts an, steht „Entwurf für danach“ über dem Text. Archivieren fragt nach und nennt die Zweige. Die Mindmap nennt beim Schreiben den Chat, ab dem sie abzweigt. Das Eingabefeld unter den Listen heißt überall „Neuer Chat“; „Neue Idee“ ist nur noch das Plus im Backlog.
 
 ## Beim Bau zu klären
 

@@ -11,6 +11,7 @@ import { currentLocale } from '../../../composables/use-i18n'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useImageNote } from '../../composables/use-image-note'
 import type { ImageInput } from '../../composables/use-images'
+import { usePressed } from '../../composables/use-asked'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import ComposerImages from './ComposerImages.vue'
 
@@ -59,6 +60,11 @@ const { problem, note, spoken } = useImageNote(
 const attached = computed(() => !!props.images?.count)
 /** „Unterbrechen“ und „Senden“ teilen sich einen Platz: Im Lauf geht Senden vor, solange jemand hier schreibt. */
 const stops = computed(() => !!props.interruptible && !(active.value && text.value.trim()))
+const pressed = usePressed<'stop'>(() => !!props.locked)
+function stop(): void {
+  pressed.value = 'stop'
+  emit('interrupt')
+}
 /** Was am gemeinsamen Platz eben erst erschien, nimmt noch nichts an. „Senden“ nach dem Tippen gilt sofort. */
 const fresh = useTapGuard(() => stops.value)
 const ended = ref(false)
@@ -113,6 +119,7 @@ onMounted(() => {
     class="phone-composer"
     :class="{ single: !slots.options && !slots.place, rests: rests && !attached && !showsWays }"
     @submit.prevent="submit"
+    @mousedown.self.prevent
     @focusin="active = true"
     @focusout="left"
     @paste="receive"
@@ -144,10 +151,11 @@ onMounted(() => {
         :readonly="locked"
       />
     </div>
-    <div class="actions">
+    <div class="actions" @mousedown.self.prevent>
       <button
         type="button"
         class="icon-button add"
+        :class="{ alone: !slots.options }"
         :aria-label="t.images.add"
         :aria-expanded="showsWays"
         :disabled="locked || images?.full"
@@ -166,7 +174,8 @@ onMounted(() => {
         :title="t.interruptRun"
         :disabled="locked || fresh"
         @mousedown.prevent
-        @click="$emit('interrupt')"
+        :aria-busy="pressed === 'stop' && locked"
+        @click="stop"
       >
         <Square aria-hidden="true" />
       </button>
@@ -220,11 +229,27 @@ onMounted(() => {
   gap: 8px;
 }
 
+/* Ohne Auswahl daneben hält er selbst den Abstand zum Senden. */
+.actions .add.alone {
+  margin-right: auto;
+}
+
+/* Ein gesperrter Knopf gibt den Tipper weiter; `mousedown.self` fängt ihn, sonst verlöre das Feld Fokus und Tastatur. */
+.actions :deep(button:disabled) {
+  pointer-events: none;
+}
+
 /* Ein gefülltes Quadrat im Kreis: anhalten, nicht ankreuzen. */
 .actions .button.interrupt {
   width: var(--composer-target);
   background: var(--composer-control);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-round);
+}
+
+/* Heller als ein gesperrtes „Senden“ an derselben Stelle. */
+.actions .button.interrupt:not(:disabled) {
+  color: var(--text);
 }
 
 .actions .button.interrupt svg {

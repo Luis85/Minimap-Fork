@@ -21,12 +21,12 @@ it('beginnt ohne Einladung; von Hand eingeschaltet lädt die Freigabe ein', asyn
   expect(host.mock.calls[1]?.[2]).toBe(true)
 })
 
-it('versucht es erneut, solange das Netzwerk fehlt, und nennt jeden anderen Grund nur im Protokoll', async () => {
+it('versucht es erneut, solange das Netzwerk fehlt, und nennt jeden anderen Grund im Dialog und im Protokoll', async () => {
   const { shares, host, wait, next } = starting()
   host.mockResolvedValueOnce({ reason: 'network' }).mockResolvedValueOnce(fakeRemoteShare())
   const launched = shares.launch()
   await vi.waitFor(() => expect(wait).toHaveBeenCalledOnce())
-  expect(await shares.change({ enabled: true, inspect: true })).toEqual({ reason: 'off' })
+  expect(await shares.change({ enabled: true, inspect: true })).toEqual({ reason: 'off', launch: 'waiting' })
   next()
   await launched
   expect(await shares.change({ enabled: true, inspect: true })).toHaveProperty('url')
@@ -36,6 +36,9 @@ it('versucht es erneut, solange das Netzwerk fehlt, und nennt jeden anderen Grun
   await broken.shares.launch()
   expect(broken.host).toHaveBeenCalledOnce()
   expect(broken.sources.log.warn).toHaveBeenCalledWith('remote-control.launch', { reason: 'certificate' })
+  expect(await broken.shares.change({ enabled: true, inspect: true })).toEqual({ reason: 'off', launch: 'certificate' })
+  await broken.shares.change({ enabled: false })
+  expect(await broken.shares.change({ enabled: true, inspect: true })).toEqual({ reason: 'off' })
 })
 
 it('schaltet nicht mehr ein, nachdem jemand am Rechner ausgeschaltet hat', async () => {

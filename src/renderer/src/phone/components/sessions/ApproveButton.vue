@@ -30,7 +30,7 @@ function pickWider(event: Event): void {
     </button>
     <span v-if="forSession || allowable || interruptible" class="button primary split-arrow" :aria-disabled="locked">
       <ChevronDown aria-hidden="true" />
-      <select :aria-label="messages.nativeDecision.more" :disabled="locked" @change="pickWider">
+      <select :aria-label="t.otherWays" :disabled="locked" @change="pickWider">
         <option value="" hidden></option>
         <option v-if="forSession" value="session">{{ messages.nativeDecision.session }}</option>
         <option v-if="allowable" value="all">{{ messages.nativeDecision.all }}</option>

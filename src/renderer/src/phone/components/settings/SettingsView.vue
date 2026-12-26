@@ -40,7 +40,9 @@ const cancel = useTemplateRef('cancel')
 async function ask(open: boolean): Promise<void> {
   leaving.value = open
   await nextTick()
-  ;(open ? cancel : signOut).value?.focus({ preventScroll: true })
+  const button = (open ? cancel : signOut).value
+  button?.focus({ preventScroll: true })
+  button?.scrollIntoView({ block: 'nearest' })
 }
 </script>
 
@@ -60,12 +62,12 @@ async function ask(open: boolean): Promise<void> {
         </dl>
       </section>
       <StartDefaults />
-      <section v-if="available">
+      <section v-if="available || checked">
         <h2>{{ t.notifications }}</h2>
-        <SwitchButton class="notify" :on="on" :label="t.whileOpen" @toggle="toggle" />
+        <SwitchButton v-if="available" class="notify" :on="on" :label="t.whileOpen" @toggle="toggle" />
+        <p v-else class="help">{{ t.trust }}</p>
         <p v-if="denied" class="help" role="alert">{{ t.notAllowed }}</p>
       </section>
-      <p v-else-if="checked" class="help">{{ t.trust }}</p>
       <section>
         <h2>{{ t.rights }}</h2>
         <ul class="rows">
@@ -83,7 +85,7 @@ async function ask(open: boolean): Promise<void> {
         </ul>
         <p v-if="leaving" class="ask" role="status">{{ t.confirmSignOut }}</p>
         <div class="more">
-          <button v-if="!installed" type="button" class="button" @click="install">{{ t.install }}</button>
+          <button v-if="!installed && !leaving" type="button" class="button" @click="install">{{ t.install }}</button>
           <template v-if="leaving">
             <button ref="cancel" type="button" class="button" @click="ask(false)">{{ t.cancel }}</button>
             <button type="button" class="button primary" @click="leave">{{ t.signOut }}</button>
@@ -124,6 +126,10 @@ b {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
+}
+
+.more button {
+  scroll-margin-block: 16px;
 }
 
 .ask {

@@ -15,6 +15,7 @@ import PhoneComposer from '../composer/PhoneComposer.vue'
 import { mindmap, NODE } from '../../sessions/mindmap'
 import { startProblemText } from '../../start/start-choice'
 import { nodesOf, pathTo, treeOf } from '../../sessions/tree'
+import BranchSpot from './BranchSpot.vue'
 import MapNode from './MapNode.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 import ScreenHeader from '../frame/ScreenHeader.vue'
@@ -41,10 +42,12 @@ const { online, device } = useConnection()
 const tree = computed(() => treeOf(props.rows ?? [], props.session.id))
 const members = computed(() => tree.value?.members ?? [props.session])
 const map = computed(() => mindmap(nodesOf(members.value)))
+const titleOf = (id: string): string => members.value.find((row) => row.id === id)?.title ?? ''
 const nodes = computed(() =>
   map.value.places.flatMap((place) => {
     const row = members.value.find(({ id }) => id === place.id)
-    return row ? [{ ...place, row }] : []
+    const from = map.value.lines.filter(({ to }) => to === place.id).map((line) => titleOf(line.from))
+    return row ? [{ ...place, row, from }] : []
   })
 )
 /** Der Weg vom Anfang bis hierher ist hervorgehoben. */
@@ -74,6 +77,12 @@ function tap(row: RemoteRow): void {
   if (!next.delete(row.id) && next.size < MAX_ORIGINS) next.add(row.id)
   picked.value = next
 }
+/** Mit der Tastatur steht der erreichte Chat ganz im Bild. */
+function show({ target }: FocusEvent): void {
+  if (target instanceof HTMLElement && target.matches('.node:focus-visible')) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+}
 function submit(): void {
   if (!picking.value) {
     void props.begin(props.session, { branches: [{ session: props.session.id }], prompt: text.value.trim() })
@@ -86,7 +95,7 @@ function submit(): void {
 const field = computed(() => {
   const { tree: words, branchOff } = t.value
   if (!picking.value) {
-    return { label: words.after(props.session.title), action: branchOff, ready: !!text.value.trim() }
+    return { label: words.thought, action: branchOff, ready: !!text.value.trim() }
   }
   const count = chosen.value.length
   const label = count === MAX_ORIGINS ? words.most(count) : count ? words.task : words.pick
@@ -104,7 +113,7 @@ const field = computed(() => {
         </template>
       </ScreenHeader>
     </template>
-    <div ref="area" class="area" tabindex="0" role="region" :aria-label="t.tree.map">
+    <div ref="area" class="area" tabindex="0" role="region" :aria-label="t.tree.map" @focusin="show">
       <div class="map" :style="{ width: `${map.width}px`, height: `${map.height}px` }">
         <svg :width="map.width" :height="map.height" fill="none" aria-hidden="true">
           <path
@@ -115,9 +124,10 @@ const field = computed(() => {
           />
         </svg>
         <MapNode
-          v-for="{ row, x, y } in nodes"
+          v-for="{ row, from, x, y } in nodes"
           :key="row.id"
           :row="row"
+          :from="from"
           :here="row.id === session.id"
           :picked="picking ? picked.has(row.id) : undefined"
           :style="{ left: `${x}px`, top: `${y}px`, width: `${NODE.width}px`, height: `${NODE.height}px` }"
@@ -140,8 +150,11 @@ const field = computed(() => {
           labelled
           :ready="field.ready"
           :locked="locked"
+          rests
           @send="submit"
-        />
+        >
+          <template v-if="!picking" #place><BranchSpot :text="t.tree.after(session.title)" /></template>
+        </PhoneComposer>
       </ScreenDock>
     </template>
   </ScreenView>

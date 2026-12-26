@@ -33,7 +33,7 @@ progress {
   overflow: hidden;
   background: var(--line-strong);
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-round);
   appearance: none;
 }
 

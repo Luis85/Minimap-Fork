@@ -1,18 +1,18 @@
 <script setup lang="ts">
-/** Die Antwort, ab der die Nachricht abzweigt, über dem Eingabefeld; das Kreuz führt zurück ans Ende des Gesprächs. */
+/** Wovon die Nachricht abzweigt, über dem Eingabefeld: ein Chat oder eine Antwort darin; dort führt das Kreuz zurück ans Ende. */
 import { Split } from '@lucide/vue'
 import AppIcon from '../../../components/ui/AppIcon.vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 
-defineProps<{ text: string }>()
+defineProps<{ text: string; ends?: boolean }>()
 defineEmits<{ end: [] }>()
 const t = useRemoteText()
 </script>
 
 <template>
   <span class="spot"
-    ><Split aria-hidden="true" /><span class="truncate">{{ t.tree.at(text) }}</span
-    ><button type="button" class="icon-button" :aria-label="t.tree.atEnd" @click="$emit('end')">
+    ><Split aria-hidden="true" /><span class="truncate">{{ text }}</span
+    ><button v-if="ends" type="button" class="icon-button" :aria-label="t.tree.atEnd" @click="$emit('end')">
       <AppIcon name="close" /></button
   ></span>
 </template>

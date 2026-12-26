@@ -2,7 +2,7 @@
 
 Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Geräte lesen jede laufende Session, die Minimap kennt, auch aus Projekten, die in keinem Fenster offen sind, und sehen Titel, Projektname und Verlauf. Bedienen lassen sich nur Sessions der offenen Projekte. Später geöffnete Projekte und neu gestartete Sessions kommen von selbst dazu. Solange die Freigabe läuft, fragt Minimap den Status der Claude-Sessions auch ab, wenn weder ein Projekt noch die Startseite offen ist; ohne Freigabe ruht die Abfrage dann. Der Rechner muss wach bleiben und Minimap muss laufen. Das Schließen einer Chatansicht beendet die Freigabe nicht.
 
-Mit **Beim Start von Minimap aktivieren** im selben Dialog beginnt die Freigabe künftig mit der App; der Haken ist anfangs aus. Gekoppelte Geräte verbinden sich dann ohne einen Klick am Rechner. Ein Zugangscode entsteht dabei nicht; ein neues Gerät koppelt weiter nur, wer ihn im Dialog anfordert. Steht das WLAN beim Start noch nicht, versucht Minimap es fünf Minuten lang erneut. **Remote Control beenden** gilt bis zum nächsten Start der App.
+Mit **Beim Start von Minimap aktivieren** im selben Dialog beginnt die Freigabe künftig mit der App; der Haken ist anfangs aus. Gekoppelte Geräte verbinden sich dann ohne einen Klick am Rechner. Ein Zugangscode entsteht dabei nicht; ein neues Gerät koppelt weiter nur, wer ihn im Dialog anfordert. Steht das WLAN beim Start noch nicht, versucht Minimap es fünf Minuten lang erneut. Solange es wartet oder wenn es scheitert, steht das im Dialog. **Remote Control beenden** gilt bis zum nächsten Start der App.
 
 ## Handy koppeln
 
@@ -83,7 +83,7 @@ Ein Gespräch mit seinen Zweigen ist in der Liste eine Zeile und öffnet den Cha
 
 Die **Mindmap** zeigt alle Chats eines Gesprächs mit Titel, dem Anfang der letzten Antwort oder der offenen Frage und ihrem Stand. Du öffnest sie mit dem Knopf neben der Zeile oder im Kopf des Chats. Ihr Eingabefeld zweigt ab dem Chat ab, bei dem sie steht. **Zusammenführen** macht aus den angetippten Chats ein Konzept: eine Idee im eigenen Worktree, die in einen Draft-PR mündet. Ohne Zweige heißt der Knopf **Konzept**.
 
-Oben rechts steht in jedem nativen Chat, wie viel vom Kontext belegt ist. Antippen nennt die Zahlen und bietet **Archivieren** an; Zweige gehen mit. Das braucht das Recht **Freigaben und Terminaleingaben** und geht nicht, solange in einem der Chats jemand arbeitet. Am Rechner nennt der Kopf eines Chats seinen Ursprung und seine Zweige.
+Oben rechts steht in jedem nativen Chat, wie viel vom Kontext belegt ist. Antippen nennt die Zahlen und bietet **Archivieren** an, mit Rückfrage; Zweige gehen mit. Das braucht das Recht **Freigaben und Terminaleingaben** und geht nicht, solange in einem der Chats jemand arbeitet. Am Rechner nennt der Kopf eines Chats seinen Ursprung und seine Zweige.
 
 Unter **Einstellungen → Neue Chats** stehen Modell, Aufwand, Berechtigungen und Arbeitsordner, mit denen neue Chats auf diesem Gerät beginnen. Die Vorgaben bleiben im Browser des Geräts; ein laufender Chat behält seine Einstellungen.
 

@@ -50,7 +50,9 @@ const messages = useMessages()
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
     >
     <span v-if="allowsAll" class="truncate">{{ messages.nativeDecision.all }}</span>
-    <span v-else class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
+    <span v-else class="project"
+      ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
+    >
     <template #end>
       <button
         v-if="linked"
@@ -70,7 +72,14 @@ const messages = useMessages()
       >
         <Network :size="18" aria-hidden="true" />{{ others || '' }}
       </button>
-      <ContextMeter v-if="context || archives" :context="context" :open="measuring" @toggle="$emit('measure')" />
+      <ContextMeter
+        v-if="context || archives"
+        :context="context"
+        :archives="archives"
+        :short="!!linked"
+        :open="measuring"
+        @toggle="$emit('measure')"
+      />
     </template>
   </ScreenHeader>
 </template>
@@ -80,9 +89,7 @@ const messages = useMessages()
   display: flex;
   align-items: center;
   gap: 5px;
-  overflow: hidden;
   min-width: 0;
-  text-overflow: ellipsis;
 }
 
 .map {

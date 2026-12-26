@@ -71,7 +71,7 @@ function talk(part: Partial<RemoteRow> = {}): void {
     ]
   })
 }
-const branch = (page: VueWrapper) => page.get('.dock button[aria-label="Abzweigen"]')
+const branch = (page: VueWrapper) => page.get('.dock button[aria-label="Senden und abzweigen"]')
 
 describe('Liste', () => {
   it('beginnt mit den Chats; ein Gespräch ist eine Zeile und öffnet den Zweig, der dich braucht', async () => {
@@ -99,7 +99,7 @@ describe('Liste', () => {
   it('fragt ohne Chats, was entstehen soll', async () => {
     const page = await pairedPage()
     expect(page.get('.empty').text()).toBe('Was soll entstehen?')
-    expect(page.get('textarea').attributes('placeholder')).toBe('Neue Idee')
+    expect(page.get('textarea').attributes('placeholder')).toBe('Neuer Chat')
   })
 })
 
@@ -185,7 +185,7 @@ describe('Abzweigen', () => {
     delete computer.rows[0]!.projectId
     const other = await pairedPage()
     await open(other)
-    expect(other.find('.dock [aria-label="Abzweigen"]').exists()).toBe(false)
+    expect(other.find('.dock [aria-label="Senden und abzweigen"]').exists()).toBe(false)
     expect(other.find('.view .map').exists()).toBe(false)
   })
 })
@@ -235,8 +235,8 @@ describe('Mindmap', () => {
     expect(page.get('.view h1').text()).toBe('Export')
     expect(nodes(page).map((node) => node.text())).toEqual([
       'ExportNachts.frei',
-      'JSONSchema stehtfrei',
-      'RechteWer darf?braucht dich'
+      'JSONSchema stehtfreiaus „Export“',
+      'RechteWer darf?braucht dichaus „Export“'
     ])
     expect(page.get('.node[aria-current]').text()).toContain('Rechte')
     await nodes(page)[1]!.trigger('click')
@@ -257,7 +257,7 @@ describe('Mindmap', () => {
   it('zweigt mit einem Gedanken ab dem Chat ab, bei dem sie steht', async () => {
     const page = await map()
     computer.starts.push({ row: begun('neu', 'Nur Admins') })
-    expect(page.get('.view textarea').attributes('placeholder')).toBe('Ab „Rechte“')
+    expect(page.get('.view .phone-composer .place').text()).toBe('Ab „Rechte“')
     await page.get('.view textarea').setValue('Nur Admins')
     await page.get('.view form').trigger('submit')
     await settle()
