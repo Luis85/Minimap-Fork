@@ -37,24 +37,32 @@ export interface BoardTicketsParts extends BoardWriteParts {
   pathPlatform: PathPlatform
 }
 
+/**
+ * Der Ordner, wie ihn das offene Fenster nennt: Unter diesem Text kennt das Board seine Worktrees. Verglichen wird so
+ * streng wie im Datei-Port (`containsPath`), sonst schriebe ein Aufrufer in ein anderes Projekt.
+ */
+export function knownFolder(
+  { registry, pathPlatform }: Pick<BoardTicketsParts, 'registry' | 'pathPlatform'>,
+  environment: AbsolutePath
+): AbsolutePath {
+  const open = registry.environmentPages().map((page) => page.environment.path)
+  const same = open.filter((path) => samePath(path, environment, pathPlatform))
+  return same.includes(environment) ? environment : (same[0] ?? environment)
+}
+
+/** Derselbe Ordner, sobald seine Worktrees gelesen sind: Ohne sie zählte nur der Hauptordner (workflow-board/71). */
+export async function lookedFolder(
+  parts: Pick<BoardTicketsParts, 'registry' | 'pathPlatform'> & { board: Pick<Board, 'state'> },
+  environment: AbsolutePath
+): Promise<AbsolutePath> {
+  const folder = knownFolder(parts, environment)
+  await parts.board.state.worktreesLooked?.(folder)
+  return folder
+}
+
 export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
-  const { board, registry, pathPlatform } = parts
-  const pagesOf = (environment: AbsolutePath) =>
-    registry.environmentPages().filter((open) => samePath(open.environment.path, environment, pathPlatform))
-  /**
-   * Der Ordner, wie ihn das offene Fenster nennt: Unter diesem Text kennt das Board seine Worktrees. Verglichen wird so
-   * streng wie im Datei-Port (`containsPath`), sonst schriebe ein Aufrufer in ein anderes Projekt.
-   */
-  function known(environment: AbsolutePath): AbsolutePath {
-    const open = pagesOf(environment).map((page) => page.environment.path)
-    return open.includes(environment) ? environment : (open[0] ?? environment)
-  }
-  /** Der Ordner, sobald seine Worktrees gelesen sind: Ohne sie zählte nur der Hauptordner (workflow-board/71). */
-  async function looked(environment: AbsolutePath): Promise<AbsolutePath> {
-    const folder = known(environment)
-    await board.state.worktreesLooked?.(folder)
-    return folder
-  }
+  const { board } = parts
+  const looked = (environment: AbsolutePath) => lookedFolder(parts, environment)
   return {
     async read(environment) {
       const folder = await looked(environment)
@@ -62,7 +70,7 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
       const snapshot = await board.read(folder, config.root)
       return { config, snapshot, worktreesKnown: board.state.worktreesKnown?.(folder) ?? false }
     },
-    config: (environment) => workflowConfigOf(parts, known(environment)),
+    config: (environment) => workflowConfigOf(parts, knownFolder(parts, environment)),
     async create(environment, input) {
       const folder = await looked(environment)
       const result = await createTicket(await boardWriteOf(parts, folder), input)

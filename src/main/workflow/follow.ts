@@ -2,6 +2,7 @@
  * Konfiguration und lokale Vorlagen des Boards lesen, und was die Fenster über gescheiterte Verknüpfungen erfahren.
  * Änderungen an Konfiguration und Vorlagen kommen als Ströme (`board-feed.ts`, workflow-board/71).
  */
+import { resolve } from 'node:path'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import { workflow } from '../../shared/contract/workflow'
 import { processLanguage } from '../../shared/i18n/current'
@@ -11,6 +12,7 @@ import { LOCAL_TEMPLATES_FOLDER } from '../../shared/workflow/templates'
 import { publish } from '../page/publish'
 import type { BoardConfig } from '../ports/board-config'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { ServiceViewer } from '../ports/environment-services'
 import type { WindowRegistry } from '../ports/window-registry'
 import { workflowConfigState } from './repo-config'
 import type { LocalTemplates } from './templates'
@@ -39,6 +41,35 @@ export const localTemplates = (parts: OwnFiles): LocalTemplates => ({
 /** Die Konfiguration der Umgebung und woher sie kommt: `.minimap/workflow.json` oder die lokale (workflow-board/41). */
 export const workflowState = (parts: ConfigParts, environmentPath: AbsolutePath): Promise<WorkflowConfigState> =>
   workflowConfigState(parts.boardConfig, parts.files, environmentPath, processLanguage())
+
+/** Die Konfiguration mit ihrem Stand, für Speichern ohne Überschreiben (workflow-board/81). */
+export type RevisedConfig = WorkflowConfigState & { revision: string }
+
+/**
+ * `workflowState` mit Stand: im Repository der der Datei, lokal der des gespeicherten Eintrags, denn die Datei im Profil
+ * hält alle Umgebungen. Nicht der der gelesenen Konfiguration: Ihre Vorgaben folgen der Sprache der App.
+ */
+export async function revisedConfig(parts: ConfigParts, environmentPath: AbsolutePath): Promise<RevisedConfig> {
+  // Zuerst der Stand: Speichert jemand dazwischen, gilt er als veraltet, statt dass der Nächste überschreibt.
+  const stored = parts.boardConfig.exportEntry(environmentPath)
+  const entry = 'reason' in stored ? undefined : stored.value
+  const state = await workflowState(parts, environmentPath)
+  return { ...state, revision: state.hash ?? parts.files.hash.sha256OfText(JSON.stringify(entry ?? null)) }
+}
+
+/**
+ * Ein eingestellter Ordner (Basisordner, Ort der Worktrees), absolut oder zur Umgebung, wie `viewer` ihn sieht: `''`,
+ * wenn der Besitzer ihn in Minimaps Datenordner gelegt hat.
+ */
+export async function folderSeenBy(
+  files: EnvironmentFiles,
+  viewer: ServiceViewer,
+  environment: AbsolutePath,
+  folder: string
+): Promise<string> {
+  if (folder === '') return folder
+  return (await files.dataFolder?.closed(resolve(environment, folder), viewer)) ? '' : folder
+}
 
 /** Nur die Konfiguration der Umgebung, ohne ihre Herkunft. */
 export const workflowConfigOf = async (

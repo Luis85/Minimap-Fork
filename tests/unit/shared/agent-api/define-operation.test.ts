@@ -103,6 +103,23 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.link-session',
       'board.unlink-session',
       'board.set-status',
+      'board.create-feature',
+      'board.edit-feature',
+      'board.assign-epic',
+      'board.sunset-feature',
+      'board.revive-feature',
+      'board.link-feature-session',
+      'board.unlink-feature-session',
+      'board.link-epic-session',
+      'board.set-review-history',
+      'board.save-config',
+      'board.store-config-in-repo',
+      'board.save-template',
+      'board.delete-template',
+      'board.seed-templates',
+      'board.save-local-template',
+      'board.delete-local-template',
+      'board.seed-local-templates',
       'workflows.list',
       'workflows.open',
       'workflows.version',
@@ -202,11 +219,18 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), was Workflows dürfen (workflow-board/89), und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löschen nur Vorlagen und Prüfverlauf endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), was Workflows dürfen (workflow-board/89), und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
-    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
+      'board.set-review-history',
+      'board.delete-template',
+      'board.delete-local-template'
+    ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',
+      'board.save-local-template',
+      'board.delete-local-template',
+      'board.seed-local-templates',
       'workflows.grant',
       'workflows.revoke',
       'workflows.save-secret',

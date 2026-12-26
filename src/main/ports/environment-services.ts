@@ -7,8 +7,10 @@
 import type { Caller, HeldCaller, PluginCaller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
+import type { BoardFeatures } from './board-features'
 import type { BoardFeed } from './board-feed'
 import type { BoardLookup } from './board-lookup'
+import type { BoardSettings } from './board-settings'
 import type { BoardTickets } from './board-tickets'
 import type { PathCaller } from './data-folder'
 import type { Disposable } from './disposable'
@@ -25,10 +27,14 @@ import type { WorkflowRuns } from './workflow-runs'
 export interface KernelServices {
   /** Die Tickets des Boards (workflow-board/67). */
   board: BoardTickets
+  /** Features und Epics schreiben (workflow-board/80). */
+  boardFeatures: BoardFeatures
   /** Board, Konfiguration und Vorlagen als Stand mit Änderungen (workflow-board/71). */
   boardFeed: BoardFeed
   /** Einzelne Fragen zu Ordnern, Vorlagen und Prüfverlauf (workflow-board/71). */
   boardLookup: BoardLookup
+  /** Konfiguration, Vorlagen und Prüfverlauf schreiben (workflow-board/81). */
+  boardSettings: BoardSettings
   /** Die Bilder, die Tickets verlinken (workflow-board/74). */
   images: TicketImages
   /** Das Projekt-Kit `.minimap/kit.mjs` (geteilte-domaene/11). */

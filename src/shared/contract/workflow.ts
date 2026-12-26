@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { reviewRequests } from './workflow-review'
 import { checkPlan } from '../workflow/check-plan'
 import type { FileProblem } from '../file-problem'
+import { featureSlug, featureText, MAX_ASSIGNED_FEATURES, sunsetReason } from '../workflow/feature-fields'
 import { newTicketBug, newTicketFields } from '../workflow/new-ticket'
 import {
   criterionIndex as index,
@@ -23,7 +24,7 @@ import {
 } from '../workflow/model'
 import { event, message, none, request, schemaOf } from './define'
 import { config, configState, epicId, rootProblem } from './workflow-board'
-import { filledEntry, filledPath, MAX_NAME, paneId, path, sessionId } from './values'
+import { filledEntry, filledPath, paneId, path, sessionId } from './values'
 import {
   seedEntries,
   templateContent,
@@ -45,8 +46,6 @@ import {
 
 /** So viele Referenzen schickt die Oberfläche höchstens auf einmal. */
 const MAX_REFERENCE_PATHS = 200
-/** So viele Features ordnet die Oberfläche höchstens auf einmal einem Epic zu. */
-const MAX_ASSIGNED_FEATURES = 1_000
 /** Die Features, an denen ein Schalter eine Markierung setzt oder entfernt. */
 const markedFeatures = v.pipe(
   v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
@@ -175,8 +174,9 @@ export const workflow = {
   ...reviewRequests,
   /**
    * Speichert die Konfiguration des Boards, wenn der Basisordner taugt; sonst kommt der Grund. Kommt
-   * die Konfiguration aus dem Repository, schreibt die App die Datei, aber nur,
-   * wenn sie noch den Stand `hash` hat (den aus `WorkflowConfigState`).
+   * die Konfiguration aus dem Repository, schreibt die App die Datei, sonst speichert sie lokal; beides nur, wenn sie noch
+   * den Stand `hash` hat (`revision` aus `WorkflowConfigState`). Diese und die Anfragen zu den Vorlagen fragen je ihre
+   * Operation `board.*` (workflow-board/81).
    */
   saveConfig: request('workflow.save-config', {
     in: v.object({ config, hash: v.optional(configHash) }),
@@ -257,12 +257,14 @@ export const workflow = {
     in: v.object({ ticket: filledPath, src: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1_000)) }),
     out: v.object({ kind: v.picklist(['main', 'opened', 'failed']) })
   }),
-  /** `complete`: Einen vorhandenen Ordner nur um Fehlendes ergänzen. */
+  /**
+   * `complete`: Einen vorhandenen Ordner nur um Fehlendes ergänzen. Diese und die folgenden Anfragen zu Features und Epics
+   * fragen je ihre Operation `board.*` (workflow-board/80); die Markierungen setzt die Route daneben.
+   */
   createFeature: request('workflow.create-feature', {
     in: v.object({
-      slug: v.pipe(v.string(), v.maxLength(60)),
-      title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
-      description: text(2_000),
+      slug: featureSlug,
+      ...featureText,
       complete: v.optional(v.boolean()),
       /** Ersetzt für dieses Feature die Einstellung `featureSession`: das Ticket „Erstes Konzept“ und eine Session dazu. */
       startSession: v.optional(v.boolean()),
@@ -276,8 +278,7 @@ export const workflow = {
     in: v.object({
       feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
       hash: text(128),
-      title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
-      description: text(2_000),
+      ...featureText,
       /** Fehlt: `epic:` bleibt, wie es ist; leer entfernt die Zeile (workflow-board/50). */
       epic: v.optional(epicOrNone),
       /** Fehlt: `autopilot:` bleibt, wie es ist; sonst setzt oder entfernt es die Markierung (always-on-agents/20). */
@@ -362,7 +363,7 @@ export const workflow = {
   sunsetFeature: request('workflow.sunset-feature', {
     in: v.object({
       feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
-      reason: v.optional(text(500)),
+      reason: v.optional(sunsetReason),
       restoreTickets: v.optional(v.boolean())
     }),
     out: sunsetResult
@@ -388,20 +389,20 @@ export const workflow = {
   /**
    * Schreibt eine Vorlage nach `<id>.md` im Repository (`repo`) oder lokal.
    * `hash`: `null` legt nur an und überschreibt nie; ein Kennzeichen schreibt nur
-   * über diesen gelesenen Stand; ohne wird ersetzt.
+   * über diesen gelesenen Stand. Ohne Angabe wie `null`.
    */
   saveTemplate: request('workflow.save-template', {
     in: v.object({
       origin: templateOrigin,
       id: templateId,
       template: templateContent,
-      hash: v.optional(v.nullable(text(128)))
+      hash: v.optional(v.nullable(text(128)), null)
     }),
     out: templateWriteResult
   }),
-  /** Löscht eine Vorlage; mit `hash` nur, wenn die Datei noch diesen Stand hat. */
+  /** Löscht eine Vorlage, wenn die Datei noch den Stand `hash` hat; ohne Angabe gilt sie als geändert. */
   deleteTemplate: request('workflow.delete-template', {
-    in: v.object({ origin: templateOrigin, id: templateId, hash: v.optional(text(128)) }),
+    in: v.object({ origin: templateOrigin, id: templateId, hash: v.optional(text(128), '') }),
     out: templateDeleteResult
   }),
   /**

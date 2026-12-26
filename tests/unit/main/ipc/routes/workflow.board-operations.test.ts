@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { sha256OfText } from '@src/main/adapters/node-hash'
 import { agentApiReply } from '@src/shared/agent-api/mcp-face'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
@@ -43,10 +44,12 @@ describe('board.show', () => {
     const { show } = setup(environment, { level: 'see' })
     const shown = await show()
     expect(shown.columns.map(({ id }) => id)).toEqual(['inbox', 'clarify', 'ready', 'build', 'verify', 'closed'])
+    const unmarked = { sunset: false, autopilot: false, fastlane: false }
+    const revisionOf = async (feature: string) => sha256OfText(await text(environment, `.scratch/${feature}/spec.md`))
     expect(shown.features).toEqual([
-      { id: 'agent-inbox', title: 'Agent inbox', sunset: false, autopilot: false, fastlane: false },
-      { id: 'sessions', title: 'Sitzungen', sunset: false, autopilot: false, fastlane: false },
-      { id: 'terminal', title: 'Terminal', sunset: false, autopilot: false, fastlane: false }
+      { id: 'agent-inbox', title: 'Agent inbox', ...unmarked, revision: '' },
+      { id: 'sessions', title: 'Sitzungen', ...unmarked, revision: await revisionOf('sessions') },
+      { id: 'terminal', title: 'Terminal', ...unmarked, revision: '' }
     ])
     expect(shown.tickets.map(({ ticket, column }) => [ticket, column])).toEqual([
       [UNCLEAR, 'clarify'],

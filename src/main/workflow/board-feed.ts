@@ -3,7 +3,6 @@
  * teilen sich alle (`watch.ts`); gelesen wird je Zuhörer, mit den Dateien, wie sein Aufrufer sie sieht. Schließt die
  * Umgebung, enden alle, und mit dem letzten Zuhörer die Wächter.
  */
-import { resolve } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { samePath, type PathPlatform } from '../../shared/path-containment'
@@ -22,7 +21,7 @@ import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 import { withoutClosedLinks } from './agent-board'
 import type { Board } from './board'
-import { localTemplates, workflowConfigOf, workflowState } from './follow'
+import { folderSeenBy, localTemplates, revisedConfig, workflowConfigOf } from './follow'
 import { sameWorkflow } from './same-workflow'
 import { readTemplateLists } from './templates'
 import { COLLECT_MS } from './watch'
@@ -140,15 +139,6 @@ export function followBoard(parts: BoardReadParts, environment: AbsolutePath): D
 
 const sameJson = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other)
 
-/**
- * Ein eingestellter Ordner (Basisordner, Ort der Worktrees), absolut oder zur Umgebung, wie `viewer` ihn sieht: `''`,
- * wenn der Besitzer ihn in Minimaps Datenordner gelegt hat.
- */
-async function folderSeenBy(files: EnvironmentFiles, viewer: ServiceViewer, environment: AbsolutePath, folder: string) {
-  if (folder === '') return folder
-  return (await files.dataFolder?.closed(resolve(environment, folder), viewer)) ? '' : folder
-}
-
 const pagesOf = (
   { registry, pathPlatform }: Pick<BoardFeedParts, 'registry' | 'pathPlatform'>,
   environment: AbsolutePath
@@ -200,7 +190,7 @@ export const createBoardFeeds =
         config: () =>
           whole(
             async () => {
-              const state = await workflowState({ boardConfig, files }, environment)
+              const state = await revisedConfig({ boardConfig, files }, environment)
               const { root, worktreeLocation } = state.config
               const shown = { root: await seen(root), worktreeLocation: await seen(worktreeLocation) }
               return { ...state, config: { ...state.config, ...shown } }

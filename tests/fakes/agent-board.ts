@@ -1,6 +1,8 @@
 import { createEnvironmentServices } from '@src/main/environment'
+import type { BoardFeatures } from '@src/main/ports/board-features'
 import type { BoardFeed } from '@src/main/ports/board-feed'
 import type { BoardLookup } from '@src/main/ports/board-lookup'
+import type { BoardSettings } from '@src/main/ports/board-settings'
 import type { AgentBoard } from '@src/main/ports/board-tickets'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -24,8 +26,10 @@ import {
   createAgentBoard,
   createAssignments,
   createBoard,
+  createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
+  createBoardSettings,
   createReviewReadings,
   createTicketImages,
   workflowDefaults,
@@ -112,6 +116,11 @@ const noImport: RequirementsImport = {
 /** Kein Test über diesem Auflöser nimmt schnell ab. */
 const noQuick: QuickAcceptance = { accept: unasked, undo: unasked }
 
+/** Kein Test über diesem Auflöser schreibt an Features. */
+const noFeatures: BoardFeatures = {
+  ...{ worktreesKnown: refuse, create: unasked, edit: unasked, assignEpic: unasked, sunset: unasked },
+  ...{ revive: unasked, linkSession: unasked, unlinkSessions: unasked, linkEpicSession: refuse }
+}
 /** Kein Test über diesem Auflöser folgt dem Board oder schlägt etwas nach. */
 const noFeed: BoardFeed = { board: refuse, config: refuse, templates: refuse }
 const noLookup: BoardLookup = {
@@ -119,6 +128,11 @@ const noLookup: BoardLookup = {
   existing: unasked,
   templatePlan: unasked,
   reviewHistory: refuse
+}
+/** Kein Test über diesem Auflöser richtet das Board ein. */
+const noSettings: BoardSettings = {
+  ...{ setReviewHistory: refuse, saveConfig: unasked, storeConfigInRepo: unasked },
+  ...{ saveTemplate: unasked, deleteTemplate: unasked, seedTemplates: unasked }
 }
 /** Kein Test über diesem Auflöser liest die Prüfung eines Tickets. */
 const noReview: ReviewReading = {
@@ -163,8 +177,10 @@ export const servicesOf = (
   createEnvironmentServices<KernelServices>({
     services: {
       board: { create: () => ({ for: noBoard }) },
+      boardFeatures: { create: () => ({ for: () => noFeatures }) },
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
+      boardSettings: { create: () => ({ for: () => noSettings }) },
       projectKit: { create: () => ({ for: () => noKit }) },
       projectMap: { create: () => ({ for: () => noMap }) },
       reviewReading: { create: () => ({ for: () => noReview }) },
@@ -190,8 +206,10 @@ export const boardServicesOver = (
   parts: ReturnType<typeof boardParts> & Partial<Pick<ProjectMapParts, 'sources'>> & { review?: ReviewSources }
 ): ServicesOfTest => ({
   board: { create: () => ({ for: createAgentBoard(parts) }) },
+  boardFeatures: { create: (environment) => ({ for: createBoardFeatures(parts, environment) }) },
   boardFeed: { create: createBoardFeeds(parts) },
   boardLookup: { create: createBoardLookups(parts) },
+  boardSettings: { create: createBoardSettings(parts) },
   projectMap: { create: createProjectMaps(mapParts(parts)) },
   reviewReading: { create: createReviewReadings({ ...parts, reviewSources: () => parts.review }) },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },

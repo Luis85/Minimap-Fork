@@ -1,11 +1,8 @@
-import type { CostProfile } from '../../ports/cost-profile'
 /** Anfragen des Bereichs Workflow-Board. */
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflow } from '../../../shared/contract/workflow'
-import { processLanguage } from '../../../shared/i18n/current'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { normalizeConfig } from '../../../shared/workflow/config'
 import type { Logger } from '../../ports/logger'
 import type { BoardConfig } from '../../ports/board-config'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -14,34 +11,14 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EnvironmentServices } from '../../ports/environment-services'
 import type { ShellHost } from '../../ports/host-shell'
 import type { PreviewWatch } from '../../explorer'
-import type { RootProblem } from '../../../shared/workflow/model'
 import {
-  saveConfigState,
-  keepsConfigPrompts,
   createReviewNotes,
   decideTicket,
-  storedWorkflowEntry,
-  workflowDefaults,
   ticketImageToOpen,
-  resolveRoot,
-  writeRepoConfig,
   type Board,
   boardWriteOf,
-  deleteTemplate,
-  seedBuiltinTemplates,
-  seedSet,
-  templateStore,
-  writeTemplate,
-  assignEpic,
-  editFeature,
-  linkFeatureSession,
-  unlinkFeatureSession,
-  checkReference,
-  createFeature,
-  setFeatureSunset,
   publishLinks,
   workflowConfigOf,
-  workflowState,
   closedTicketPart,
   copyOfTicket,
   notesRootOf,
@@ -60,7 +37,9 @@ import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import type { AgentOperationParts } from './agent-operations'
 import { boardChangeRoutes } from './board-changes'
+import { boardFeatureRoutes } from './board-features'
 import { boardLookUpRoutes } from './board-look-ups'
+import { boardSettingsRoutes } from './board-settings'
 import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
 import { featureMarkRoutes } from './feature-marks'
@@ -82,7 +61,6 @@ export interface WorkflowParts extends ReviewParts {
   services: EnvironmentServices
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Umgebungen (architecture/94). */
   board: Board
-  costProfile: CostProfile
   boardConfig: BoardConfig
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
@@ -96,24 +74,8 @@ export interface WorkflowParts extends ReviewParts {
   log: Logger
 }
 
-/**
- * Was am Ordner der Tickets nicht geht, wenn man ihn speichern will. Ein unbrauchbarer Pfad fällt beim
- * Prüfen auf die Vorgabe zurück; das hier meldet ihn. Ein Ordner, den es noch nicht gibt, ist erlaubt:
- * „Neues Feature“ legt ihn an. Nur nicht hinter einem Verweis nach draußen.
- */
-async function rootProblem(
-  files: EnvironmentFiles,
-  environmentPath: AbsolutePath,
-  root: string
-): Promise<RootProblem | undefined> {
-  const resolved = await resolveRoot(files, environmentPath, root)
-  if (!('problem' in resolved)) return undefined
-  if (resolved.problem !== 'missing') return resolved.problem
-  return (await checkReference(files, environmentPath, root)) === undefined ? 'outside' : undefined
-}
-
 export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposable {
-  const { files, boardConfig, reviewProfile, registry } = parts
+  const { files, reviewProfile, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   const notes = createReviewNotes(reviewProfile)
   const queued = reviewQueue(parts)
@@ -121,16 +83,17 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const notesRoot = (sender: Connection) =>
     notesRootOf(reviewReaderIn(registry, sender, environmentPathOf(sender)), parts.reviewThreads?.())
   const extras = reviewProfile.extras
-  const epicSessions = parts.costProfile.epics
   const history = parts.board?.state?.reviewHistory
+  const marks = featureMarkRoutes(parts, environmentPathOf, boardWriteOf)
   return router.area(workflow, {
-    setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
+    ...boardSettingsRoutes(parts.operations),
     ...boardChangeRoutes(parts.operations),
     ...boardLookUpRoutes(parts.operations, parts.images),
     ...reviewLookUpRoutes(parts.operations),
     ...quickRoutes(parts, notes, queued, notesRoot),
     ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
-    ...featureMarkRoutes(parts, environmentPathOf, boardWriteOf),
+    ...marks,
+    ...boardFeatureRoutes(parts.operations, marks),
     chooseExtra: (input, sender) => {
       const root = environmentPathOf(sender)
       const saved = extras.choose(root, input, input.choice)
@@ -174,35 +137,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const state = parts.board.state
       return state.assignments?.begin(state, root, await workflowConfigOf(parts, root), path, hash) ?? false
     },
-    saveConfig: async ({ config: input, hash }, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const wanted = normalizeConfig(input, workflowDefaults(processLanguage()))
-      const problem = await rootProblem(files, environmentPath, input.root)
-      if (problem) return { kind: 'invalid' as const, problem }
-      // Der Dialog hat einen anderen Stand bearbeitet: Die Datei im Repository ist entstanden, verschwunden oder geändert.
-      return saveConfigState(parts, environmentPath, wanted, hash)
-    },
-    storeConfigInRepo: async (_input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const before = await workflowState(parts, environmentPath)
-      if (before.source === 'repo') return { kind: 'exists' as const, state: before }
-      const carried = before.source === 'local' ? storedWorkflowEntry(boardConfig, environmentPath) : undefined
-      const written = await writeRepoConfig(
-        files,
-        environmentPath,
-        before.config,
-        null,
-        await keepsConfigPrompts(parts, environmentPath),
-        carried
-      )
-      const after = await workflowState(parts, environmentPath)
-      if (written.kind === 'refused') return { kind: 'refused' as const }
-      if (written.kind === 'failed') return written
-      parts.board.watch.configChanged(environmentPath)
-      return written.kind === 'saved'
-        ? { kind: 'saved' as const, state: after }
-        : { kind: 'exists' as const, state: after }
-    },
     releaseTicketImage: (url, sender) => parts.images.forPage(sender).revoke(url),
     // Nur die Datei der geltenden Fassung, aus dem Ordner, den der Hauptprozess bestimmt.
     openTicketFile: async ({ path }, sender) => {
@@ -228,65 +162,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const target = await ticketImageToOpen(files, copy, ticket, src)
       if (target === undefined) return { kind: 'failed' as const }
       return { kind: (await parts.shell.openPath(target)) === null ? ('opened' as const) : ('failed' as const) }
-    },
-    createFeature: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await createFeature(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    editFeature: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await editFeature(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    linkFeatureSession: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await linkFeatureSession(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    linkEpicSession: ({ epic, sessionId }, sender) => epicSessions.link(environmentPathOf(sender), epic, sessionId),
-    unlinkFeatureSession: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await unlinkFeatureSession(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    assignEpic: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await assignEpic(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    sunsetFeature: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await setFeatureSunset(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    saveTemplate: async ({ origin, id, template, hash }, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await writeTemplate(files, templateStore(parts, origin, environmentPath), id, template, hash)
-      if (result.kind === 'saved') parts.board.watch.templatesChanged(origin, environmentPath)
-      return result
-    },
-    seedTemplates: async ({ origin }, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await seedBuiltinTemplates(
-        files,
-        templateStore(parts, origin, environmentPath),
-        await seedSet(parts, environmentPath)
-      )
-      if (result.some(({ action }) => action === 'create')) parts.board.watch.templatesChanged(origin, environmentPath)
-      return result
-    },
-    deleteTemplate: async ({ origin, id, hash }, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await deleteTemplate(files, templateStore(parts, origin, environmentPath), id, hash)
-      if (result.kind === 'deleted') parts.board.watch.templatesChanged(origin, environmentPath)
-      return result
     },
     pendingLinks: (_input, sender) => pendingLinks(environmentPathOf(sender)),
     rememberLink: (link, sender) =>

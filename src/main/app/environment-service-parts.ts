@@ -9,20 +9,24 @@ import { createProjectMaps, type ProjectMapParts } from '../project-map'
 import { createProjectKits, type ProjectKitParts } from '../setup'
 import {
   createAgentBoard,
+  createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
+  createBoardSettings,
   createQuickAcceptances,
   createRequirementsImports,
   createReviewReadings,
   createTicketImages,
   followUnattended,
+  type BoardFeaturesParts,
+  type BoardSettingsParts,
   type EnvironmentRuns,
   type ReviewReadingParts
 } from '../workflow'
 import { createWorkflowReadings } from '../workflows'
 
 interface ServiceSources {
-  board: Parameters<typeof createAgentBoard>[0] & Parameters<typeof createBoardFeeds>[0]
+  board: BoardFeaturesParts & BoardSettingsParts & Parameters<typeof createBoardFeeds>[0]
   projectKit: ProjectKitParts
   projectMap: ProjectMapParts
   reviewReading: ReviewReadingParts
@@ -61,10 +65,14 @@ function kernelServices({
   return {
     // Hält selbst nur die Worktrees: Gedächtnis und Warteschlange der Nummern gehören dem Board.
     board: { create: (environment) => withWorktrees(environment, createAgentBoard(board)) },
+    // Hält ebenso nur die Worktrees; geschrieben wird in der Warteschlange des Boards.
+    boardFeatures: { create: (environment) => withWorktrees(environment, createBoardFeatures(board, environment)) },
     // Folgt dem Board, solange die Umgebung offen ist: Ereignisse und Prüfläufe brauchen es auch ohne Fenster.
     boardFeed: { fromOpening: true, create: followed },
     // Hält nichts: Jede Frage liest neu.
     boardLookup: { create: createBoardLookups(board) },
+    // Hält nichts; Konfiguration und Vorlagen schreiben je Umgebung nacheinander.
+    boardSettings: { create: createBoardSettings(board) },
     // Hält nur die Warteschlange der Klicks: Jeder Aufruf liest neu.
     projectKit: { create: createProjectKits(projectKit) },
     projectMap: { create: createProjectMaps(projectMap) },

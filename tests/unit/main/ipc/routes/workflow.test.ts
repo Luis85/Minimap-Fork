@@ -1,3 +1,4 @@
+import { sha256OfText } from '@src/main/adapters/node-hash'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { join } from 'node:path'
 import type * as v from 'valibot'
@@ -5,13 +6,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OutputOf } from '@src/shared/contract/define'
 import { workflow } from '@src/shared/contract/workflow'
 import { defaultConfig } from '@src/shared/workflow/config'
+import type { WorkflowConfigState } from '@src/shared/workflow/model'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import { saveWorkflowConfig, workflowDefaults } from '@src/main/workflow/config-store'
 import { readTicketImage, ticketImageToOpen } from '@src/main/workflow/images'
 import { resolveRoot } from '@src/main/workflow/read'
 import { checkReference } from '@src/main/workflow/entries'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { ticketImagesOver } from '@tests/fakes/agent-board'
+import { createSerially } from '@src/shared/util/serially'
+import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
@@ -75,13 +78,18 @@ vi.mock('@src/main/workflow/templates', () => ({
 }))
 /** Die Wächter des Boards, ersetzt: Eine Route sagt ihnen nur, was sie schrieb; wer dann neu liest, prüft `board-feed.test.ts`. */
 const board = {
-  state: {},
+  state: { serially: createSerially() },
   watch: {
+    onConfig: () => ({ dispose: () => {} }),
     refreshWorkflow: vi.fn(),
     configChanged: mocks.configChanged,
     templatesChanged: mocks.templatesChanged
   }
 }
+
+/** Der Stand, den das Speichern verlangt (lokal steht hier nie ein Eintrag im Profil), und die Konfiguration, wie das Fenster sie damit bekommt (workflow-board/81). */
+const revisionOf = (read: WorkflowConfigState) => read.hash ?? sha256OfText('null')
+const shown = (read: WorkflowConfigState) => ({ ...read, revision: revisionOf(read) })
 
 let route: RouteHarness<Page>
 
@@ -113,15 +121,19 @@ beforeEach(() => {
     environmentPages: () =>
       state.windows.map(({ environment, contents }) => ({ environment, page: contents as unknown as Page }))
   }
-  const services = ticketImagesOver(files, board.state)
+  const stores = workflowStores()
+  const appFiles = { file: (...parts: string[]) => ['/profil', ...parts].join('/') }
+  const shared = { ...stores, files, board, registry, appFiles, log: mocks.log, pathPlatform: 'posix' }
+  // Geschrieben wird im Dienst, die Route fragt am Tor (workflow-board/81).
+  const services = servicesOf(boardServicesOver(shared as unknown as ReturnType<typeof boardParts>))
   const parts = {
     files,
     images: { forPage: () => ({}) },
     board,
     services,
     operations: windowOperations(services, registry as unknown as WorkflowParts['registry']),
-    ...workflowStores(),
-    appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') },
+    ...stores,
+    appFiles,
     registry,
     shell: { openPath: mocks.openPath },
     log: mocks.log
@@ -203,7 +215,7 @@ describe('workflow.saveConfig („Speichern“ im Einstellungsdialog)', () => {
     vi.mocked(resolveRoot).mockResolvedValue({ problem: 'missing' })
     vi.mocked(checkReference).mockResolvedValue({ kind: 'invalid' } as never)
     mocks.workflowConfigState.mockResolvedValue(config('local'))
-    expect((await call(workflow.saveConfig, { ...input, hash: undefined })).kind).toBe('saved')
+    expect((await call(workflow.saveConfig, { ...input, hash: revisionOf(config('local')) })).kind).toBe('saved')
   })
 
   it('weist einen fehlenden Ordner hinter einem Verweis nach draußen ab', async () => {
@@ -215,7 +227,7 @@ describe('workflow.saveConfig („Speichern“ im Einstellungsdialog)', () => {
   it('meldet „changed“ mit dem neuen Stand, wenn der Dialog einen anderen Stand bearbeitet hat', async () => {
     const before = config('repo', { hash: 'h2' })
     mocks.workflowConfigState.mockResolvedValue(before)
-    expect(await call(workflow.saveConfig, input)).toEqual({ kind: 'changed', state: before })
+    expect(await call(workflow.saveConfig, input)).toEqual({ kind: 'changed', state: shown(before) })
     expect(mocks.configChanged.mock.calls).toEqual([['/ost']])
     expect(mocks.writeRepoConfig).not.toHaveBeenCalled()
   })
@@ -224,7 +236,7 @@ describe('workflow.saveConfig („Speichern“ im Einstellungsdialog)', () => {
     const after = config('repo', { hash: 'h3' })
     mocks.workflowConfigState.mockResolvedValueOnce(config('repo')).mockResolvedValue(after)
     mocks.writeRepoConfig.mockResolvedValue({ kind: 'saved', hash: 'h3' })
-    expect(await call(workflow.saveConfig, input)).toEqual({ kind: 'saved', state: after })
+    expect(await call(workflow.saveConfig, input)).toEqual({ kind: 'saved', state: shown(after) })
     expect(mocks.writeRepoConfig).toHaveBeenCalledWith(files, '/ost', expect.anything(), 'h1', true)
     expect(mocks.configChanged.mock.calls).toEqual([['/ost']])
   })
@@ -254,14 +266,17 @@ describe('workflow.saveConfig („Speichern“ im Einstellungsdialog)', () => {
     const after = config('repo', { hash: 'h9' })
     mocks.workflowConfigState.mockResolvedValueOnce(config('repo')).mockResolvedValue(after)
     mocks.writeRepoConfig.mockResolvedValue({ kind: 'conflict' })
-    expect(await call(workflow.saveConfig, input)).toEqual({ kind: 'changed', state: after })
+    expect(await call(workflow.saveConfig, input)).toEqual({ kind: 'changed', state: shown(after) })
     expect(mocks.configChanged.mock.calls).toEqual([['/ost']])
   })
 
   it('speichert ohne Repository-Datei lokal und sagt den Fenstern Bescheid', async () => {
     const after = config('local', { config: { ...config('local').config, root: 'plan' } })
     mocks.workflowConfigState.mockResolvedValueOnce(config('local')).mockResolvedValue(after)
-    expect(await call(workflow.saveConfig, { ...input, hash: undefined })).toEqual({ kind: 'saved', state: after })
+    expect(await call(workflow.saveConfig, { ...input, hash: revisionOf(config('local')) })).toEqual({
+      kind: 'saved',
+      state: shown(after)
+    })
     expect(saveWorkflowConfig).toHaveBeenCalledTimes(1)
     expect(mocks.configChanged.mock.calls).toEqual([['/ost']])
   })
@@ -271,7 +286,7 @@ describe('workflow.storeConfigInRepo („Im Repository speichern“)', () => {
   it('lässt eine vorhandene Datei in Ruhe und meldet sie als „exists“, ohne zu schreiben oder zu melden', async () => {
     const before = config('repo')
     mocks.workflowConfigState.mockResolvedValue(before)
-    expect(await call(workflow.storeConfigInRepo, undefined)).toEqual({ kind: 'exists', state: before })
+    expect(await call(workflow.storeConfigInRepo, undefined)).toEqual({ kind: 'exists', state: shown(before) })
     expect(mocks.writeRepoConfig).not.toHaveBeenCalled()
     expect(mocks.configChanged).not.toHaveBeenCalled()
   })
@@ -296,7 +311,7 @@ describe('workflow.storeConfigInRepo („Im Repository speichern“)', () => {
     const after = config('repo')
     mocks.workflowConfigState.mockResolvedValueOnce(before).mockResolvedValue(after)
     mocks.writeRepoConfig.mockResolvedValue({ kind: 'saved', hash: 'h1' })
-    expect(await call(workflow.storeConfigInRepo, undefined)).toEqual({ kind: 'saved', state: after })
+    expect(await call(workflow.storeConfigInRepo, undefined)).toEqual({ kind: 'saved', state: shown(after) })
     expect(mocks.writeRepoConfig).toHaveBeenCalledWith(files, '/ost', before.config, null, true, undefined)
     expect(mocks.configChanged.mock.calls).toEqual([['/ost']])
   })
@@ -305,7 +320,7 @@ describe('workflow.storeConfigInRepo („Im Repository speichern“)', () => {
     const after = config('repo')
     mocks.workflowConfigState.mockResolvedValueOnce(config('local')).mockResolvedValue(after)
     mocks.writeRepoConfig.mockResolvedValue({ kind: 'exists' })
-    expect(await call(workflow.storeConfigInRepo, undefined)).toEqual({ kind: 'exists', state: after })
+    expect(await call(workflow.storeConfigInRepo, undefined)).toEqual({ kind: 'exists', state: shown(after) })
     expect(mocks.configChanged.mock.calls).toEqual([['/ost']])
   })
 

@@ -49,6 +49,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         board: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          costProfile: profile.costs,
           pathPlatform: pathPlatformFor(platform.id)
         },
         projectKit: { files, appFiles, allowed: core.policy.setup },

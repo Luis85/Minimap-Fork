@@ -28,9 +28,11 @@ const sourceIcon = computed(() => (repo.value ? 'branch' : 'app'))
 const whereText = computed(() =>
   repo.value ? t.value.workflow.configSource.repo : t.value.workflow.configSource.local
 )
-const conflictText = computed(() =>
-  props.conflict === 'save' ? t.value.workflow.configSource.changed : t.value.workflow.configSource.changedWhileEditing
-)
+const conflictText = computed(() => {
+  const { changed, changedLocal, changedWhileEditing } = t.value.workflow.configSource
+  if (props.conflict !== 'save') return changedWhileEditing
+  return repo.value ? changed : changedLocal
+})
 
 const storing = ref(false)
 const result = ref<{ ok: boolean; message: string }>()

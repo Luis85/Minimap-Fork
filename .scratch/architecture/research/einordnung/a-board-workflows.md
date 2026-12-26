@@ -338,3 +338,34 @@ Stand: 26. Dezember 2026 (workflow-board/89). Einordnung und Stufe jeder Zeile s
 | `workflowRuns.saveSecret` | `workflows.save-secret` | – |
 | `workflowRuns.activate` | `workflows.activate` | Erteilt nichts mehr und antwortet ohne Erteilung `denied`. |
 | `keys` in `start`, `activate`, `testService`; `authorize` in `control` | `workflows.grant` (neu) | Drei Arten: `version` mit `calls`, `service-test`, `interceptor`. Bei `service-test` nennt die Antwort die Kennung, unter der der Probelauf startet. |
+
+## Nachtrag: Umzug der Features und Epics (Gruppe B3)
+
+Stand: 26. Dezember 2026 (workflow-board/80), vor dem Bau am Dienst gelesen (`src/main/workflow/write-feature.ts`, `write-spec.ts`, `write-sunset.ts`, `src/main/adapters/app-data/epic-sessions.ts`). Einordnung und Stufe jeder Zeile stimmen: schreibend mit `control`, Antwortform Ergebnis, kein Eintrag braucht ein Fenster.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.createFeature` | `board.create-feature` | `startSession` heißt `firstTicket`: Es entsteht nur das Ticket „Erstes Konzept“, nie eine Session. Scheitert das Anlegen, geht das Angefangene wieder weg. |
+| `workflow.editFeature` | `board.edit-feature` | Ohne `autopilot` und `fastlane` (E124, E258); das Fenster setzt beide danach über `workflow.setFeatureAutopilot` und `workflow.setFeatureFastlane`. |
+| `workflow.linkFeatureSession` | `board.link-feature-session` | – |
+| `workflow.linkEpicSession` | `board.link-epic-session` | Schreibt nur ins Profil. |
+| `workflow.unlinkFeatureSession` | `board.unlink-feature-session` | – |
+| `workflow.assignEpic` | `board.assign-epic` | `epic: null` entfernt das Epic. Je Feature steht in der Antwort sein neuer Stand oder sein Grund. |
+| `workflow.sunsetFeature` | `board.sunset-feature` und `board.revive-feature` | Zwei Operationen (wie E116): Im Fenster entscheidet, ob `reason` fehlt; bei einem vergessenen Feld täte ein Aufruf das Gegenteil. |
+
+Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor. `board.show` nennt je Feature dazu seinen Stand (`revision`), den `board.edit-feature` und `board.assign-epic` verlangen.
+
+## Nachtrag: Umzug der Gruppe B4
+
+Stand: 26. Dezember 2026 (workflow-board/81), vor dem Bau am Dienst gelesen (`src/main/workflow/save-config.ts`, `repo-config.ts`, `templates.ts`, `src/main/adapters/app-data/review-history.ts`). Schreibend mit `control`, Antwortform Ergebnis, stimmt für jede Zeile; kein Eintrag braucht ein Fenster. Eine Ausnahme: Eine Vorlage im Profil (`origin: local`) wirkt in jedem Ordner, darum schreibt und löscht sie nur der Mensch (A11). Dafür gibt es eigene Operationen mit `callers: 'human'`, wie bei `board.set-status`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.setReviewHistory` | `board.set-review-history` | Ausschalten löscht den Verlauf endgültig, darum `destructive` (E186). |
+| `workflow.saveConfig` | `board.save-config` | Auch die lokale Konfiguration hat einen Stand (`revision` in `board.watch-config`); bisher überschrieb dort der Letzte den Vorigen. |
+| `workflow.storeConfigInRepo` | `board.store-config-in-repo` | Gibt es die Datei schon, ist es ein Grund (`config-exists`). |
+| `workflow.saveTemplate` | `board.save-template`; im Profil `board.save-local-template`, nur der Mensch | Ohne `revision` legt es nur an; ein Überschreiben ohne gelesenen Stand gibt es nicht mehr (das Fenster schickte immer einen). |
+| `workflow.deleteTemplate` | `board.delete-template`; im Profil `board.delete-local-template`, nur der Mensch | Nur über den gelesenen Stand; `destructive`. |
+| `workflow.seedTemplates` | `board.seed-templates`; im Profil `board.seed-local-templates`, nur der Mensch | – |
+
+`workflow.setIndependentReview` bleibt bei workflow-board/86 (E132). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.

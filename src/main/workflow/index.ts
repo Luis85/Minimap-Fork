@@ -25,8 +25,10 @@ export { createPointEvidence } from './point-evidence'
 export { createReviewNotes } from './review-notes'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
 export { createAgentBoard, withoutClosedLinks } from './agent-board'
+export { createBoardFeatures, type BoardFeaturesParts } from './board-features'
 export { createBoardFeeds, followBoard, followUnattended } from './board-feed'
 export { createBoardLookups, seedSet, templateStore } from './board-lookup'
+export { createBoardSettings, type BoardSettingsParts } from './board-settings'
 export { boardWriteOf, createBoardTickets } from './board-tickets'
 export { createTicketEventSource } from './ticket-events'
 export { storedWorkflowEntry, workflowDefaults } from './config-store'
@@ -35,7 +37,6 @@ export { createTicketImages } from './ticket-images'
 export { localTemplates, localTemplatesFolder, publishLinks, workflowConfigOf, workflowState } from './follow'
 export { checkRoot, resolveRoot } from './read'
 export { readRepoConfig, writeRepoConfig } from './repo-config'
-export { keepsConfigPrompts, saveConfigState } from './save-config'
 export {
   deleteTemplate,
   planBuiltinTemplates,
@@ -43,11 +44,8 @@ export {
   seedBuiltinTemplates,
   writeTemplate
 } from './templates'
-export { createFeature } from './write-feature'
 export { createRequirementsImports } from './import-service'
 export { checkReference } from './entries'
-export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
-export { setFeatureSunset } from './write-sunset'
 export { setFeatureMark, type MarkTarget } from './write-marks'
 export { fastlaneFeature } from './fastlane-feature'
 export { writeTicket } from './write-ticket'
