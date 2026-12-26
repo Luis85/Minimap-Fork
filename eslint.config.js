@@ -572,7 +572,9 @@ const allowedCalls = {
     in: ['src/renderer/**'],
     // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort ihren Zugang (remote-control/03)
     // ihre Vorgaben für neue Chats (remote-control/45) und, nur für den Tab, wo sie stand (remote-control/18).
-    allowed: ['token-store', 'defaults-store', 'place-store'].map((name) => `src/renderer/src/phone/${name}.ts`),
+    allowed: ['token-store', 'defaults-store', 'place-store', 'pulls-store'].map(
+      (name) => `src/renderer/src/phone/${name}.ts`
+    ),
     message: (name) =>
       `${name} ist der Speicher des Webview: Er hängt am Ursprung der Seite und unterscheidet sich je Engine. Gemerkt wird über api.* (App-Daten im Hauptprozess).`
   },

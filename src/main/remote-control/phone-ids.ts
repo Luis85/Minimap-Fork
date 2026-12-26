@@ -1,19 +1,36 @@
 /**
- * Die Kennungen, unter denen das Handy Sessions und Projekte kennt, statt ihrer IDs und Pfade auf dem Rechner. Eine
- * Kennung gilt, solange die Freigabe läuft; aus ihr findet nur der Rechner zurück.
+ * Die Kennungen, unter denen das Handy Sessions, Projekte und Pull Requests kennt, statt ihrer IDs und Pfade auf dem
+ * Rechner. Aus einer Kennung findet nur der Rechner zurück. Sie bleibt über Freigaben und Neustarts dieselbe, damit das
+ * Handy nach einem Update im selben Chat weiterarbeitet (remote-control/121).
  */
+import { createHmac } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import { identityOf } from '../../shared/remote/rows'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
-export function sessionIds() {
+/** Macht aus dem, woran der Rechner etwas erkennt, die Kennung fürs Handy, in der Form einer UUID (Fassung 8). */
+export function phoneNames(key: string) {
+  return (kind: 'session' | 'project' | 'pull', identity: string): string => {
+    const hash = createHmac('sha256', key).update(`${kind}\0${identity}`).digest('hex')
+    return [
+      hash.slice(0, 8),
+      hash.slice(8, 12),
+      `8${hash.slice(13, 16)}`,
+      `8${hash.slice(17, 20)}`,
+      hash.slice(20, 32)
+    ].join('-')
+  }
+}
+type PhoneNames = ReturnType<typeof phoneNames>
+
+export function sessionIds(nameOf: PhoneNames) {
   const ids = new Map<string, string>()
   const targets = new Map<string, RemoteTarget>()
   return {
     /** Die Kennung der Session; sie bleibt, wenn ihr Projekt auf- oder zugeht. */
     idOf(target: RemoteTarget): string {
       const identity = identityOf(target.session)
-      const id = ids.get(identity) ?? crypto.randomUUID()
+      const id = ids.get(identity) ?? nameOf('session', identity)
       ids.set(identity, id)
       targets.set(id, target)
       return id
@@ -42,11 +59,12 @@ export function sessionIds() {
 export function projectIds(
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects'>,
   /** Ob die Freigabe noch läuft. */
-  current: () => boolean
+  current: () => boolean,
+  nameOf: PhoneNames
 ) {
   const ids = new Map<AbsolutePath, string>()
   function idFor(path: AbsolutePath): string {
-    const id = ids.get(path) ?? crypto.randomUUID()
+    const id = ids.get(path) ?? nameOf('project', path)
     ids.set(path, id)
     return id
   }

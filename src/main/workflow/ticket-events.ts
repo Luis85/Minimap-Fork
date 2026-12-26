@@ -8,7 +8,9 @@
  * - `ticket.moved`: derselbe Pfad steht in einer anderen Spalte (`columnOf`);
  * - `ticket.changed`: derselbe Pfad, dieselbe Spalte, ein anderer Inhalt (Hash).
  *
- * Der erste Stand einer Umgebung, ein anderer Basisordner und ein unlesbarer Stand melden nichts. Beide Stände
+ * Der erste Stand einer Umgebung, ein anderer Basisordner und ein unlesbarer Stand melden nichts, ebenso die Tickets
+ * eines Worktrees, der im vorigen Stand noch fehlte: Nach dem Start der App kommen die Worktrees erst mit dem zweiten
+ * Stand dazu, und ihre Tickets sind nicht neu (remote-control/130). Beide Stände
  * rechnen die Spalte mit derselben, aktuellen Konfiguration: Eine geänderte Konfiguration verschiebt kein Ticket.
  * Zwei Fenster derselben Umgebung liefern denselben Stand; der zweite meldet nichts mehr. Die Stände einer Umgebung
  * kommen der Reihe nach dran, auch wenn das Lesen der Konfiguration dauert.
@@ -25,9 +27,10 @@ import type { Logger } from '../ports/logger'
 /** Was von einem Ticket für den Vergleich zählt. */
 type Seen = Pick<Ticket, 'status' | 'stage' | 'hash'>
 
-/** Der zuletzt verglichene Stand einer Umgebung: Basisordner und Tickets nach Pfad. */
+/** Der zuletzt verglichene Stand einer Umgebung: Basisordner, Worktrees darin und Tickets nach Pfad. */
 interface Baseline {
   readonly root: string
+  readonly worktrees: ReadonlySet<string>
   readonly tickets: ReadonlyMap<EntryPath, Seen>
 }
 
@@ -46,6 +49,7 @@ export function createTicketEventSource({ events, configOf, log }: TicketEventPa
 
   function compare(environment: AbsolutePath, before: Baseline, after: WorkflowSnapshot, config: WorkflowConfig) {
     for (const ticket of after.tickets) {
+      if (ticket.worktree !== undefined && !before.worktrees.has(ticket.worktree)) continue
       const earlier = before.tickets.get(ticket.path)
       if (!earlier) {
         events.publish('ticket.created', { environment, ticket: ticket.path })
@@ -64,7 +68,7 @@ export function createTicketEventSource({ events, configOf, log }: TicketEventPa
     if (snapshot.problem) return
     const before = baselines.get(environment)
     const tickets = new Map(snapshot.tickets.map(({ path, status, stage, hash }) => [path, { status, stage, hash }]))
-    baselines.set(environment, { root: snapshot.root, tickets })
+    baselines.set(environment, { root: snapshot.root, worktrees: new Set(snapshot.worktrees), tickets })
     if (!before || before.root !== snapshot.root) return
     try {
       const config = await configOf(environment)

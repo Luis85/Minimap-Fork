@@ -20,7 +20,7 @@ const CLOSING_MS = 350
 const OPENING_MS = 900
 
 const focusIn = (fields: string): boolean => !!document.activeElement?.matches(fields)
-/** Ohne Fokus im Text wurde nur das Fenster kleiner. Auch gesperrt, solange eine Nachricht unterwegs ist: Die Tastatur bleibt. */
+/** Ohne Fokus im Text wurde nur das Fenster kleiner. Ein gesperrtes Feld zählt mit: Seine Tastatur ist noch offen. */
 const isTyping = (): boolean => focusIn('textarea, input')
 /** Dieses Feld öffnet eine Tastatur. */
 const opensKeyboard = (): boolean =>

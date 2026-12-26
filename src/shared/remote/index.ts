@@ -10,6 +10,7 @@ import { remoteFiles, remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
+import { MAX_NAME } from '../contract/values'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
 
@@ -18,9 +19,13 @@ export const remotePaths = {
   health: '/health',
   pair: '/pair',
   sessions: '/sessions',
+  /** Die eigenen Gruppen lesen; ändern geht an dieselbe Adresse. */
+  groups: '/groups',
   projects: '/projects',
   /** Alle Projekte zur Wahl lesen; ein geschlossenes öffnen geht an dieselbe Adresse. */
   switcher: '/switcher',
+  /** Was zum letzten Update der App zu sagen ist. */
+  update: '/update',
   pulls: '/pulls',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
   waiting: '/waiting',
@@ -32,6 +37,8 @@ export const remotePaths = {
   /** Wie ein Auftrag mit dieser Kennung ausging. */
   outcome: '/outcome',
   publish: '/publish',
+  /** Der Draft-PR aus den Änderungen eines Chats. */
+  publishWork: '/publish-work',
   handover: '/handover',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
@@ -45,9 +52,13 @@ export const remoteItems = {
   chat: '/chat/',
   history: '/history/',
   offer: '/offer/',
-  /** Wohin der Draft-PR einer Idee ginge. */
+  /** Wohin der Draft-PR eines Chats ginge. */
   place: '/place/',
+  /** Was aus den Änderungen eines Chats hineinkäme. */
+  work: '/work/',
   pull: '/pull/',
+  /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
+  pullAtOnce: '/pull-at-once/',
   pullSessions: '/pull-sessions/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
@@ -69,7 +80,9 @@ export const remoteHeaders = {
   /** Ob der Rechner Pull Requests anbietet. */
   pulls: 'X-Minimap-Pulls',
   /** Ob er eine Inbox und ihre Agenten anbietet. */
-  inbox: 'X-Minimap-Inbox'
+  inbox: 'X-Minimap-Inbox',
+  /** Die Fassung der Seite, die der Rechner jetzt ausliefert (remote-control/123). */
+  page: 'X-Minimap-Page'
 } as const
 
 const uuid = v.pipe(v.string(), v.uuid())
@@ -143,6 +156,7 @@ export const remoteCommand = v.strictObject({
   files: remoteFiles
 })
 export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
+const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
@@ -156,8 +170,16 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('withdraw'), message: uuid }),
   /** Setzt pausierte Nachrichten fort. */
   v.strictObject({ ...target, decision: v.literal('go-on') }),
+  /** Weckt einen nativen Chat, sobald sich die Datei seines Projekts ändert, mit diesem festen Text; ohne `on` nicht mehr. */
+  v.strictObject({ ...target, decision: v.literal('wake'), on: v.optional(v.strictObject({ file: wakeFile, text })) }),
+  /** Gibt genau diesem nativen Chat einen anderen Namen, auch während er arbeitet (remote-control/204). */
+  v.strictObject({ ...target, decision: v.literal('rename'), name: v.pipe(v.string(), v.maxLength(MAX_NAME)) }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
   v.strictObject({ ...target, decision: v.literal('archive') }),
+  /** Macht die Session zum Favoriten oder nimmt es zurück; hängt nicht am gezeigten Stand (remote-control/96). */
+  v.strictObject({ id: uuid, decision: v.literal('favorite'), on: v.boolean() }),
+  /** Stellt das Gespräch in der eigenen Reihenfolge direkt vor oder hinter ein anderes (remote-control/210). */
+  v.strictObject({ id: uuid, decision: v.literal('move'), beside: uuid, side: v.picklist(['before', 'after']) }),
   v.strictObject({
     ...target,
     decision: v.literal('key'),
@@ -175,15 +197,30 @@ export const remoteAction = v.variant('decision', [
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>
+/** Was die Session selbst tun soll; Favorit und Platz sind nur Angaben der Übersicht. */
+export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' | 'move' }>
 
 /**
  * Warum eine Nachricht oder Aktion nicht ankam. `gone`: Session, Recht oder Verbindung ist weg. `closed`: Ihr Projekt
  * hat kein Fenster mehr. `changed`: Der Stand, auf den sie sich bezog, gilt nicht mehr. `busy`: Dort gibt gerade
  * jemand anderes etwas ein. `unsuited`: So etwas nimmt die Session gerade nicht an. `command`: So, wie der
  * Auftrag beginnt, läse der Anbieter ihn als Befehl. `handed`: Der Autopilot arbeitet in ihrem Pull Request. `failed`: Beim Übergeben scheiterte es.
+ * `no-file`: Die Datei, bei der er geweckt werden soll, fehlt im Projekt oder ist kein Text.
+ * `no-name`: Der neue Name ist leer.
  */
 export const remoteRefused = v.object({
-  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'command', 'handed', 'failed'])
+  reason: v.picklist([
+    'gone',
+    'closed',
+    'changed',
+    'busy',
+    'unsuited',
+    'command',
+    'handed',
+    'failed',
+    'no-file',
+    'no-name'
+  ])
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | { reason: RemoteInputRefusal }
@@ -203,7 +240,7 @@ const sessionState = {
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
 const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
-const requestKind = v.picklist(['question', 'command', 'file', 'tool'])
+const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),
@@ -221,6 +258,10 @@ export const remoteRow = v.object({
   ),
   /** Die Anfrage, die gerade offen ist, in einer Zeile; nur für Geräte, die sie beantworten dürfen. */
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
+  /** Ein Favorit; er steht in der Übersicht oben. */
+  favorite: v.optional(v.literal(true)),
+  /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
+  group: v.optional(v.string()),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
   /** Ein nativer Chat eines offenen Projekts: dessen Kennung (`RemoteProject`). Aus ihm lässt sich abzweigen. */
@@ -229,6 +270,8 @@ export const remoteRow = v.object({
   origins: v.optional(v.array(remoteOrigin)),
   /** Der wievielte seines Projekts er ist: Danach ordnet die Mindmap, damit sie beim Arbeiten nicht springt. */
   nth: v.optional(v.number()),
+  /** Ihr Platz in der eigenen Reihenfolge; kleiner steht weiter oben. Ein Zweig steht unter seinem Ursprung. */
+  rank: v.optional(v.number()),
   /** Der erste Satz seiner letzten Antwort. */
   gist: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
@@ -268,7 +311,9 @@ export const remoteHistory = v.object({
   /** Wo in diesem Ausschnitt fertige Aufträge enden: `at` zählt wie `from`. Hier lässt sich abzweigen. */
   turns: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Bei einem Zweig: Bis hierher ist der Verlauf der seines Vorgängers, ab hier sein eigener. */
-  own: v.optional(v.number())
+  own: v.optional(v.number()),
+  /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */
+  arrived: v.optional(v.array(v.string()))
 })
 export type RemoteHistory = v.InferOutput<typeof remoteHistory>
 
@@ -313,6 +358,11 @@ export const remoteView = v.object({
   /** Der Anbieter nimmt im Lauf nichts an; eine Nachricht wartet am Rechner auf sein Ende. */
   queues: v.optional(v.literal(true)),
   waiting: v.optional(remoteWaiting),
+  /**
+   * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines
+   * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
+   */
+  wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
   /** Die nächste Nachricht beginnt einen neuen Lauf; dafür braucht ein Gerät das Recht zu starten. */
   restarts: v.optional(v.literal(true)),
   // Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest.

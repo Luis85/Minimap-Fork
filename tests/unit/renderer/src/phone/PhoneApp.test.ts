@@ -80,14 +80,15 @@ describe('Koppeln', () => {
 })
 
 describe('Sessionliste', () => {
-  it('gruppiert nach Status und zählt am Reiter, wer dich braucht', async () => {
+  it('zeigt eine Liste mit dem Status je Zeile und zählt am Reiter, wer dich braucht', async () => {
     computer.add({ id: 'a', title: 'Frei' })
     computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
     const page = await pairedPage()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Wartet', 'Frei'])
-    expect(page.findAll('h2').map((row) => row.text())).toEqual(['Braucht dich · 1', 'Frei · 1'])
+    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
+    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    expect(page.find('h2').exists()).toBe(false)
     expect(page.get('nav').text()).toContain('1 braucht dich')
-    expect(page.get('.row-meta').text()).toContain('shop')
+    expect(page.findAll('.row-meta')[1]!.text()).toContain('shop')
   })
 
   it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {
@@ -100,24 +101,6 @@ describe('Sessionliste', () => {
     expect(first!.get('.row-meta').text()).toMatch(/Im Terminal.*vor 5 Min/)
     expect(first!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
     expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
-  })
-
-  it('filtert nach Projekt und zeigt wieder alle, wenn das gewählte keine Session mehr hat', async () => {
-    computer.add({ id: 'a', title: 'Eins' })
-    const page = await pairedPage()
-    expect(page.find('select').exists()).toBe(false)
-    computer.add({ id: 'b', title: 'Zwei', project: 'shop' })
-    computer.add({ id: 'c', title: 'Drei', project: 'wiki' })
-    computer.changed()
-    await settle()
-    expect(page.findAll('option').map((row) => row.text())).toEqual(['Alle Projekte', 'minimap', 'shop', 'wiki'])
-    await page.get('select').setValue('shop')
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Zwei'])
-    computer.rows.splice(1, 1)
-    computer.changed()
-    await settle()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Eins', 'Drei'])
-    expect(page.get('select').element.value).toBe('')
   })
 
   it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {

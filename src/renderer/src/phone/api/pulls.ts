@@ -39,6 +39,11 @@ export async function readPull(send: Send, id: string, left: AbortSignal): Promi
   return read(remotePullAnswer, await patient(() => send(remoteItems.pull + id, undefined, left)))
 }
 
+/** Derselbe Pull Request, ohne auf die Plattform zu warten (remote-control/214). */
+export async function readPullAtOnce(send: Send, id: string, left: AbortSignal): Promise<RemotePullAnswer | Unread> {
+  return read(remotePullAnswer, await patient(() => send(remoteItems.pullAtOnce + id, undefined, left)))
+}
+
 /** Welche Sessions der Liste zu ihm gehören und ob dort eine beginnen kann. */
 export async function readPullSessions(
   send: Send,

@@ -10,7 +10,7 @@ import { messages } from '../../shared/i18n/current'
 import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
 import type { DialogHost } from '../ports/host-dialog'
-import { windowQuestions } from '../page/window-question'
+import { readyToAsk, windowQuestions } from '../page/window-question'
 import type { ScopeOf } from '../page/connection-scope'
 
 /** Antwortet die Oberfläche nicht, fragt das System, ob das Fenster trotzdem schließen soll. */
@@ -33,6 +33,7 @@ async function askNatively(contents: WindowConnection, dialog: Pick<DialogHost, 
  */
 export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference) => void) {
   const questions = windowQuestions<boolean | DraftReference[]>(true)
+  const looks = windowQuestions<boolean>(true)
   const pending = new Map<ConnectionId, DraftReference[]>()
   const approvals = new Map<ConnectionId, { requestId: number; transition: symbol; valid: boolean }>()
 
@@ -79,6 +80,18 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
       if (root && drafts) for (const draft of drafts) discard?.(root, draft)
     },
     askToLeave,
+    /** Ob das Fenster Ungespeichertes hat, ohne den Nutzer zu fragen. Schweigt es, gilt Ja. */
+    unsaved(page: WindowConnection, scopeOf: ScopeOf): Promise<boolean> {
+      if (page.isClosed()) return Promise.resolve(false)
+      if (!readyToAsk(page)) return Promise.resolve(true)
+      return looks.ask(
+        page,
+        scopeOf,
+        (requestId) => publish(page, app.unsavedRequested, requestId),
+        () => Promise.resolve(true)
+      )
+    },
+    answerUnsaved: looks.answer,
     checkingLeave: questions.acknowledged,
     /** Eine spätere Einzelfrage darf nie die Zustimmung zum App-Ende ersetzen oder umgekehrt. */
     stillAllowed(page: WindowConnection, transition: symbol) {

@@ -36,6 +36,8 @@ interface Built {
   hosted: ReturnType<typeof hostOf>
   /** Das Menü der App; es entsteht erst nach den Routen, darum erst beim Aufruf gefragt. */
   appMenu: () => AppCommands
+  aroundUpdate: RouteDependencies['aroundUpdate']
+  agentBranches: RouteDependencies['agentBranches']
 }
 
 /** Was eine Route unter demselben Namen bekommt, wie der Zusammenbau es hält. */
@@ -117,6 +119,8 @@ export function routeRequests(built: Built): void {
     sessionIdOf: work.sessions.sessionIdOfAttachId,
     sessions: work.actions,
     ...nativeTools(parts),
+    aroundUpdate: built.aroundUpdate,
+    agentBranches: built.agentBranches,
     windows: {
       showStartPage: window.windows.showStartWindow,
       showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

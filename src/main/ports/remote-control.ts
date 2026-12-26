@@ -18,9 +18,11 @@ import type {
   RemoteAgentOrder,
   RemoteAgentProject
 } from '../../shared/remote/agents'
+import type { RemoteGroup, RemoteGroupDone, RemoteGroupOrder } from '../../shared/remote/groups'
 import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOrder } from '../../shared/remote/inbox'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '../../shared/remote/projects'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
+import type { RemoteWork, RemoteWorkDone, RemoteWorkOrder } from '../../shared/remote/work'
 import type {
   RemoteHanded,
   RemoteHandover,
@@ -29,6 +31,7 @@ import type {
   RemotePullSessions,
   RemoteWaiting
 } from '../../shared/remote/pulls'
+import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
 
 /**
@@ -45,17 +48,29 @@ export interface RemoteStarts {
   offer(project: string): Promise<RemoteOffer | undefined>
   start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
 }
-/** Der Projektumschalter (remote-control/83). */
+/** Die Projektauswahl (remote-control/83). */
 export interface RemoteProjects {
   /** Die offenen Projekte, dann die zuletzt geöffneten; `closed` nimmt der Server Geräten ohne das Recht zu starten. */
   list(): RemoteKnownProject[]
   /** Öffnet am Rechner ein Fenster für das Projekt; braucht wie ein Start das Recht dazu. */
   open(order: RemoteProjectOpen, authorized: () => boolean): Promise<RemoteProjectOpened>
 }
+/** Eigene Gruppen für Chats (remote-control/120). Lesen darf sie jedes gekoppelte Gerät; ändern braucht das Recht wie ein Favorit. */
+export interface RemoteGroups {
+  /** Nach Namen geordnet. */
+  list(): RemoteGroup[]
+  order(order: RemoteGroupOrder, authorized: () => boolean): RemoteGroupDone
+}
 /** Der Draft-PR einer Idee (remote-control/22); braucht wie ein Start das Recht dazu. */
 export interface RemoteIdeas {
+  /** Wohin ein Draft-PR aus diesem Chat ginge, ob Idee oder nicht. */
   place(id: string): Promise<RemoteTarget>
   publish(input: RemotePublish, authorized: () => boolean): Promise<RemotePublished>
+}
+/** Der Draft-PR aus den Änderungen eines anderen Chats (remote-control/212), mit demselben Recht. */
+export interface RemoteWorks {
+  look(id: string): Promise<RemoteWork>
+  publish(input: RemoteWorkOrder, authorized: () => boolean): Promise<RemoteWorkDone>
 }
 /** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lässt sich nur die Übergabe an den Autopiloten. */
 export interface RemotePulls {
@@ -68,6 +83,8 @@ export interface RemotePulls {
   sync(): Promise<object>
   /** Ohne diesen Pull Request in einem offenen Projekt nichts. */
   read(id: string): Promise<RemotePullAnswer | undefined>
+  /** Dasselbe, ohne auf die Plattform zu warten: der letzte Stand oder der aus Git (remote-control/214). */
+  readAtOnce(id: string): Promise<RemotePullAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */
@@ -108,12 +125,18 @@ export interface RemoteChat {
     sequence: number,
     authorized?: () => boolean,
     mayStart?: () => boolean,
-    attached?: RemoteAttached
+    attached?: RemoteAttached,
+    /** Die Kennung, unter der das Handy den Auftrag kennt; an ihr findet es ihn im Verlauf wieder. */
+    request?: string
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   projects: RemoteProjects
+  groups: RemoteGroups
+  /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */
+  update(): RemoteUpdate
   starts: RemoteStarts
   ideas: RemoteIdeas
+  works: RemoteWorks
   pulls: RemotePulls
   inbox: RemoteInbox
   agents: RemoteAgents

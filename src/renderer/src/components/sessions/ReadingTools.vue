@@ -12,6 +12,8 @@ const props = defineProps<{ row: Extract<ReadingRow, { kind: 'tools' }> }>()
 
 const t = useMessages()
 const title = computed(() => props.row.tools.map(({ name, count }) => `${name} ×${count}`).join('\n'))
+/** Was Minimap selbst ablehnte, steht schon eingeklappt da: Der Agent kam hier nicht weiter. */
+const notes = computed(() => [...new Set(props.row.calls.flatMap(({ note }) => note ?? []))])
 const expandable = computed(() => props.row.calls.some(({ target }) => target))
 /** Die Aufrufe stehen erst aufgeklappt im Dokument: Ein langer Verlauf hat Tausende. */
 const open = ref(false)
@@ -21,20 +23,23 @@ const onToggle = (event: Event): void => {
 </script>
 
 <template>
-  <component :is="expandable ? 'details' : 'div'" class="tools" @toggle="onToggle">
-    <component :is="expandable ? 'summary' : 'p'" class="tool" :title="title">
-      <AppIcon v-if="expandable" name="right" />
-      <span class="tool-count">{{ t.files.reading.tools(row.count) }}</span>{{ ' ' }}
-      <span class="tool-names">{{ toolSummary(row.tools) }}</span>{{ ' ' }}
-      <span v-if="row.subagents" class="tool-sub">{{ t.files.reading.toolsSubagents(row.subagents) }}</span>
+  <div class="tools">
+    <component :is="expandable ? 'details' : 'div'" @toggle="onToggle">
+      <component :is="expandable ? 'summary' : 'p'" class="tool" :title="title">
+        <AppIcon v-if="expandable" name="right" />
+        <span class="tool-count">{{ t.files.reading.tools(row.count) }}</span>{{ ' ' }}
+        <span class="tool-names">{{ toolSummary(row.tools) }}</span>{{ ' ' }}
+        <span v-if="row.subagents" class="tool-sub">{{ t.files.reading.toolsSubagents(row.subagents) }}</span>
+      </component>
+      <ul v-if="expandable && open" class="calls">
+        <li v-for="(call, index) in row.calls" :key="index">
+          <span :title="call.name">{{ toolLabel(call.name) }}</span>
+          <code v-if="call.target">{{ call.target }}</code>
+        </li>
+      </ul>
     </component>
-    <ul v-if="expandable && open" class="calls">
-      <li v-for="(call, index) in row.calls" :key="index">
-        <span :title="call.name">{{ toolLabel(call.name) }}</span>
-        <code v-if="call.target">{{ call.target }}</code>
-      </li>
-    </ul>
-  </component>
+    <p v-for="note in notes" :key="note" class="tool-note">{{ note }}</p>
+  </div>
 </template>
 
 <style scoped>
@@ -93,6 +98,14 @@ summary.tool:hover {
   text-overflow: ellipsis;
 }
 
+.tool-note {
+  margin: 0;
+  padding: 0 0 4px var(--reading-gutter);
+  color: var(--red);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
 .tool-sub {
   flex: none;
 }
@@ -128,6 +141,10 @@ summary.tool:hover {
 @container (max-width: 560px) {
   .tools {
     --tool-indent: 0px;
+  }
+
+  .tool-note {
+    padding-left: 0;
   }
 
   summary.tool {

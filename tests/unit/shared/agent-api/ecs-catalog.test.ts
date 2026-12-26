@@ -33,9 +33,10 @@ describe('ecs.* im Katalog', () => {
 
   // Die benannte Ausnahme (ADR 0047, Entscheidung 3): Interaktionsseiten rufen nur Läufe, die Minimap führt, ohne Stufe;
   // frei gibt sie das Einschalten je Ordner. E145 nimmt sie nur von A4 aus, nicht von der Stufe (A11).
-  it('jede schreibende Operation des Katalogs verlangt „Steuern“, außer den Interaktionsseiten eigener Läufe', () => {
+  // Die zweite (remote-control/127, Nutzer, 26.12.2026): Den eigenen Chat benennt ein Agent ohne Rückfrage.
+  it('jede schreibende Operation des Katalogs verlangt „Steuern“, außer Interaktionsseiten und dem eigenen Chat eigener Läufe', () => {
     const own = AGENT_OPERATIONS.filter(({ callers }) => callers === 'own-runs')
-    for (const { id } of own) expect(id).toMatch(/^interactions\./)
+    for (const { id } of own) expect(id).toMatch(/^interactions\.|^chat\.(rename|branch)$/)
     const writing = AGENT_OPERATIONS.filter((operation) => operation.effect === 'write' && !own.includes(operation))
     expect(writing.map(({ id }) => id)).toContain('ecs.edit')
     for (const { access, id } of writing) expect(access, id).toBe('control')

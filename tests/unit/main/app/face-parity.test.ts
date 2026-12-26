@@ -25,6 +25,7 @@ import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { noChats } from '@tests/fakes/own-chat'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -61,9 +62,12 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { name: 'Prüfen', template: 'pruefen' },
     { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
   ],
-  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }]
+  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
+  'chat.rename': [{ name: 'Projektleitung' }]
 }
-const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+/** Ohne die Operationen nur für eigene Läufe: Ein Client-Token bekommt sie nie, auch nicht mit „Steuern“. */
+const OPEN = KERNEL_OPERATIONS.filter((operation) => !('callers' in operation && operation.callers))
+const cases = OPEN.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
 const ending: (() => unknown)[] = []
 afterEach(async () => {
@@ -94,6 +98,7 @@ async function setup() {
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
+      chats: noChats,
       autopilots: oneProposal('vorschlag-1'),
       steering: { steer: async () => 'shown' },
       files: memoryFiles({ 'README.md': 'a', [TICKET]: '# A' }),

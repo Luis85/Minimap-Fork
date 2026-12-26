@@ -221,5 +221,6 @@ export function nativeOccupancy(
 }
 
 export function nativeTools({ native, handedPulls }: AppParts) {
-  return { extensions: native.extensions, remote: native.remote, ideaPublish: native.ideaPublish, handedPulls }
+  const { extensions, remote, ideaPublish, workPublish } = native
+  return { extensions, remote, ideaPublish, workPublish, handedPulls }
 }

@@ -19,7 +19,7 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, agents } = usePhone()
 const { projects, failed, refresh } = agents
-const { project: chosen } = useProjectFilter(() => (projects.value ?? []).map(({ name }) => name))
+const { chosen } = useProjectFilter(() => (projects.value ?? []).map(({ name }) => name))
 /** Nur die des gewählten Projekts. */
 const shown = computed(() => (projects.value ?? []).filter(({ name }) => !chosen.value || name === chosen.value))
 const allowed = computed(() => device.value.control && device.value.start)

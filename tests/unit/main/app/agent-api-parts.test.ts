@@ -17,6 +17,7 @@ import { ownAgent } from '@tests/support/agent-api-example'
 import { absolutePath } from '@src/shared/brands'
 import { noShow, noViews } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 vi.mock('@src/shared/plugins/contracts', async (original) => {
@@ -72,6 +73,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
     ecsModel: noEcsModel,
     show: noShow,
     autopilots: noProposals,
+    chats: noChats,
     capture: fakeWindowCapture().capture,
     ...more
   })
@@ -106,6 +108,7 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
         'autopilots_list',
         'autopilots_propose',
         'autopilots_withdraw'
+        // Ohne `chat_rename`: Das sehen nur eigene Läufe.
       ]
     })
   })

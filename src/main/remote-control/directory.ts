@@ -5,20 +5,26 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
+import type { Disposable } from '../ports/disposable'
 import type { RemoteChat } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteAgents } from './agents'
+import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
 import { remoteInbox } from './inbox'
+import { remoteArrivals } from './arrivals'
 import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
+import { remoteFavorites } from './favorites'
+import { groupAccess } from './groups'
+import { remoteOrder } from './order'
 import { imageModels } from './image-models'
 import { goesOn } from './resting'
 import { nativeAccess } from './native-chat'
-import { projectIds, sessionIds } from './phone-ids'
+import { phoneNames, projectIds, sessionIds } from './phone-ids'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
@@ -29,6 +35,8 @@ import { remoteStarts } from './starts'
 import { terminalAccess } from './terminal'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 import { waitingMessages } from './waiting-messages'
+import { startWaiting } from './waiting-start'
+import { chatWakes } from './wakes'
 
 export function directory(
   sessions: NativeSessions,
@@ -36,20 +44,32 @@ export function directory(
   publisher: IdeaPublisher,
   current: () => boolean,
   gate?: ContextGate
-): RemoteChat {
+): RemoteChat & Disposable {
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
-  const { idOf, knownId, targetOf, keepOnly } = sessionIds()
-  const projects = projectIds(remote, current)
+  const nameOf = phoneNames(sources.phoneKey.read())
+  const { idOf, knownId, targetOf, keepOnly } = sessionIds(nameOf)
+  const projects = projectIds(remote, current, nameOf)
   const readsImages = imageModels(sources.clock)
   const waiting = waitingMessages()
-  /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
+  const arrivals = remoteArrivals()
+  sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
+  const sessionOf = (id: string) => targetOf(id)?.session
+  const favorites = remoteFavorites(sources.favorites, sessionOf, current)
+  const groups = groupAccess(sources.groups, sessionOf, current)
+  const order = remoteOrder(sources.order, sessionOf, current)
+  /**
+   * Die Zeile der Session. An einem nativen Chat steht, woraus er entstand, auch wenn sein Projekt zu ist: Sonst stünden
+   * dessen Chats flach da und sprängen beim Öffnen um (216). Die Kennung des Projekts hat nur ein offenes.
+   */
   function ownRow(target: RemoteTarget): RemoteRow {
-    const row = rowOf(idOf(target), target, now())
-    if (!target.open || target.session.kind !== 'native') return row
-    const projectId = projects.idOf(target.environment.path)
+    const favorite = favorites.has(target.session) && { favorite: true as const }
+    const group = groups.of(target.session)
+    const row = { ...rowOf(idOf(target), target, now()), ...favorite, ...(group !== undefined && { group }) }
+    if (target.session.kind !== 'native') return row
+    const projectId = target.open ? projects.idOf(target.environment.path) : undefined
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
       const session = knownId({ ...target.session, id: sessionId })
       return session === undefined ? [] : [{ session, ...(turn !== undefined && { turn }) }]
@@ -81,11 +101,19 @@ export function directory(
     if (!current()) return []
     // Erst jede kennen: Eine Zeile nennt andere.
     targets.forEach(idOf)
-    const places = new Map(remote.openProjects().map(({ path }) => [path, bornIn(path)]))
+    const roots = new Set(targets.filter(({ origins }) => origins).map(({ environment }) => environment.path))
+    const places = new Map([...roots].map((path) => [path, bornIn(path)]))
+    const rankOf = order.placesOf(targets.map(({ session }) => session))
     return targets.map((target) => {
       const pull = linked.get(target)
+      const rank = rankOf(target.session)
       const nth = target.origins && places.get(target.environment.path)?.get(target.session.id)
-      return { ...ownRow(target), ...(nth !== undefined && { nth }), ...(pull && { pull }) }
+      return {
+        ...ownRow(target),
+        ...(nth !== undefined && { nth }),
+        ...(rank !== undefined && { rank }),
+        ...(pull && { pull })
+      }
     })
   }
   /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
@@ -102,7 +130,7 @@ export function directory(
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
     // Ein Chat im Gesprächsbaum und der einer Idee gehen auch nach ihrem Ende weiter, etwa nach einem Neustart der App.
-    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item)
+    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item, sources.wakes)
     if ('reason' in found || over(found.value)) return { reason: 'gone' } as const
     return nativeAccess(
       sessions,
@@ -116,7 +144,9 @@ export function directory(
         ...sources,
         publisher,
         readsImages,
+        arrivals,
         waiting,
+        wakes,
         held: () => pullSessions.isHeld(target),
         authorized: () => current() && authorized()
       },
@@ -127,21 +157,22 @@ export function directory(
     const chosen = select(id)
     return 'reason' in chosen ? undefined : chosen
   }
-  function ideaAt({ session, environment }: Pick<RemoteTarget, 'session' | 'environment'>): NativeItem | undefined {
+  function chatAt({ session, environment }: Pick<RemoteTarget, 'session' | 'environment'>): NativeItem | undefined {
     if (session.kind !== 'native') return
     const found = sessions.find(environment.path, session.id)
-    return 'value' in found && found.value.entry.idea ? found.value : undefined
+    return 'value' in found ? found.value : undefined
   }
-  function ideaOf(id: string): NativeItem | undefined {
+  function chatOf(id: string): NativeItem | undefined {
     const target = targetOf(id)
-    return target && writable(target) ? ideaAt(target) : undefined
+    return target && writable(target) ? chatAt(target) : undefined
   }
+  const onlyIdea = (item: NativeItem | undefined) => (item?.entry.idea ? item : undefined)
   const pulls = remotePulls({
     source: sources.pulls,
     handover: sources.pullHandover,
     async renewed({ root, number }) {
       for (const session of sessions.overview.list(root).sessions) {
-        const item = ideaAt({ session, environment: { path: root, name: '' } })
+        const item = chatAt({ session, environment: { path: root, name: '' } })
         const pull = item?.entry.idea?.pull
         if (item && pull && pull.number === number) return publisher.renew(item, pull)
       }
@@ -151,6 +182,7 @@ export function directory(
     worked: (target) => pullSessions.worked(target),
     remote,
     current,
+    nameOf,
     now
   })
   const pullsOf = pullLinks({
@@ -170,6 +202,32 @@ export function directory(
     idOf,
     projectOf: projects.idOf
   })
+  const wakes = chatWakes({
+    store: sources.wakes,
+    sources,
+    current,
+    find(session) {
+      for (const { path } of remote.openProjects()) {
+        const found = sessions.find(path, session as SessionId)
+        if ('value' in found) return found.value
+      }
+      return undefined
+    },
+    waits: waiting.has,
+    starter(item, prompt) {
+      const { environment } = item.entry
+      const session = sessions.overview.list(environment).sessions.find(({ id }) => id === item.snapshot.sessionId)
+      const open = () => current() && remote.isOpen(environment)
+      return startWaiting(item, {
+        ...{ sessions, prompt, gate, promptText: sources.promptText, attached: undefined },
+        ...{ current: open, authorized: open, mayStart: () => true },
+        held: async () =>
+          !!session && pullSessions.isHeld({ environment: { path: environment, name: '' }, open: true, session })
+      })
+    }
+  })
+  const projectsChanged = sessions.overview.onChanged(wakes.sync)
+  wakes.sync()
   const starts = remoteStarts({
     sessions,
     sources,
@@ -214,19 +272,33 @@ export function directory(
       return current() && targetOf(id) ? page : undefined
     },
     projects: projectSwitcher({ sources, remote, projects, current }),
+    groups: groups.access,
+    update: () => sources.updateNews?.() ?? {},
     starts,
-    ideas: remoteIdeas(publisher, ideaOf),
+    ideas: remoteIdeas(publisher, (id) => onlyIdea(chatOf(id)), chatOf),
+    works: chatPublisher({
+      sessions,
+      port: sources.publishWork,
+      find: chatOf,
+      // Der Abgleich verknüpft ihn über seinen Branch mit dem Chat.
+      created: () => void pulls.sync()
+    }),
     pulls: {
       available: pulls.available,
       list: pulls.list,
       waiting: pulls.waiting,
       sync: pulls.sync,
       read: pulls.read,
+      readAtOnce: pulls.readAtOnce,
       sessions: pullSessions.list,
       hand: pulls.hand
     },
     inbox: remoteInbox({ source: sources.inboxChats, remote, projects, current, now }),
     agents: remoteAgents({ source: sources.agentProfiles, remote, projects, current }),
+    dispose() {
+      projectsChanged.dispose()
+      wakes.dispose()
+    },
     watch(id, changed) {
       const target = targetOf(id)
       if (target) {
@@ -236,7 +308,8 @@ export function directory(
             const parts = [
               found.value.subscribe(changed, changed),
               publisher.onChanged(changed),
-              waiting.onChanged(changed)
+              waiting.onChanged(changed),
+              wakes.onChanged(changed)
             ]
             return { dispose: () => parts.forEach((part) => part.dispose()) }
           }
@@ -247,22 +320,20 @@ export function directory(
       }
       const native = sessions.overview.onChanged(changed)
       const other = sources.list.onListed(changed)
-      return {
-        dispose() {
-          native.dispose()
-          other.dispose()
-        }
-      }
+      const parts = [native, other, ...[favorites, groups, order].map((own) => own.onChanged(changed))]
+      return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
     async act(input, authorized) {
+      if (input.decision === 'favorite') return favorites.mark(input, authorized)
+      if (input.decision === 'move') return order.move(input, authorized)
       const chosen = select(input.id, authorized)
       return 'reason' in chosen ? chosen : chosen.act(input)
     },
-    async send(id, prompt, sequence, authorized, mayStart, attached) {
+    async send(id, prompt, sequence, authorized, mayStart, attached, request) {
       const target = targetOf(id)
       if (target?.open && (await pullSessions.isHeld(target))) return { reason: 'handed' }
       const chosen = select(id, authorized)
-      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart, attached)
+      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart, attached, request)
     }
   }
 }

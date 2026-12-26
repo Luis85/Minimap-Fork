@@ -45,6 +45,8 @@ interface SessionStart extends RemoteChoice {
   place: StartPlace
   /** Der Chat gehört in einen Gesprächsbaum, ohne `origins` in einen eigenen; sonst gehört er zu einem Pull Request oder setzt eine fremde Session fort. */
   tree: boolean
+  /** Der Agent des Ursprungs beginnt ihn, nicht der Nutzer (`agent-branches.ts`). */
+  agent?: true
   /** Die erste Nachricht. Erst gefragt, wenn alles andere stimmt, und bevor ein Worktree entsteht. */
   prompt: () => Promise<FirstMessage | RemoteStartRefusal>
   /** Verknüpft die begonnene Session. Scheitert es, läuft sie weiter und das Ergebnis sagt es. */
@@ -140,7 +142,11 @@ export function sessionStarter({
   }
 
   /** Was der Chat ist und woher er kommt, vor dem ersten Auftrag: Der speichert ihn. */
-  function mark({ entry }: NativeItem, { root, place, request, tree }: SessionStart, origins: NativeOrigin[]): void {
+  function mark(
+    { entry }: NativeItem,
+    { root, place, request, tree, agent }: SessionStart,
+    origins: NativeOrigin[]
+  ): void {
     const [first] = origins
     // Auch ein Vorgänger, der anders begann, gehört jetzt zum Baum: Sonst fehlte er dem Zweig nach seinem Ende.
     for (const { sessionId } of origins) {
@@ -149,7 +155,7 @@ export function sessionStarter({
     }
     // Der Verweis führt auch die Übergaben am Rechner hin und zurück.
     if (first) entry.parentLink = { kind: 'handoff', id: request, sessionId: first.sessionId }
-    if (tree) entry.branch = { from: origins }
+    if (tree) entry.branch = { from: origins, ...(agent && { agent }) }
     if (place.kind === 'new-worktree' && place.idea) entry.idea = place.idea
   }
 

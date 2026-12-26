@@ -1,5 +1,5 @@
 /**
- * Der Projektumschalter des Handys (remote-control/83): offene und zuletzt geöffnete Projekte. Läuft am Rechner nur die
+ * Die Projektauswahl des Handys (remote-control/83): offene und zuletzt geöffnete Projekte. Läuft am Rechner nur die
  * Startseite, öffnet das Handy darüber ein Projekt; dabei gelten dieselben Regeln wie beim Klick auf dessen Karte.
  */
 import type { RemoteProjects } from '../ports/remote-control'

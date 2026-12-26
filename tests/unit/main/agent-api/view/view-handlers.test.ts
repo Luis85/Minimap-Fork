@@ -17,6 +17,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -39,6 +40,7 @@ function setup() {
   const handlers = agentApiHandlers({
     ...noShow,
     autopilots: noProposals,
+    chats: noChats,
     views: windows.views,
     capture: fakeWindowCapture().capture,
     ecsModel: noEcsModel,

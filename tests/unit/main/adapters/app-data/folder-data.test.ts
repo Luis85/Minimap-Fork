@@ -47,6 +47,7 @@ type Stores = ReturnType<typeof stores>
 function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   const { reviews, windows, extensions, worktrees, studio, inbox, editor } = profile
   profile.recents.environments.remember(root, 1)
+  profile.openProjects.save([...profile.openProjects.read(), root])
   profile.recents.items.remember(root, { kind: 'file', id: 'a.md' }, 1)
   reviews.history.set(root, true)
   reviews.saveTimes(root, '.scratch', { a: 1 })

@@ -7,7 +7,13 @@ import type { ImplOf } from '../../../../shared/capabilities'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { githubOf } from '../../../../shared/pr-platform'
 import { handoverOf, mayHandOver } from '../../../../shared/pull-request-handover'
-import type { PrReason, PullRequest } from '../../../../shared/pull-requests'
+import {
+  onlyLocal,
+  type PrInspection,
+  type PrReason,
+  type PrResult,
+  type PullRequest
+} from '../../../../shared/pull-requests'
 import {
   glanceOf,
   MAX_TICKETS,
@@ -49,6 +55,14 @@ export function pullRequestViews(
     const pr = listed.value.items.find((item) => item.id === id)
     return pr ? { project: project.value, pr } : { reason: 'missing' }
   }
+  const inspectLocally = (root: AbsolutePath, id: string) => service.inspect(root, id, undefined, true)
+  /** Nennt die Plattform nichts, bleibt, was der Rechner von den Commits hat, mit dem Grund. */
+  async function inspect(root: AbsolutePath, { id, platform }: PullRequest): Promise<PrResult<PrInspection>> {
+    const read = await service.inspect(root, id)
+    if (!('reason' in read) || !platform) return read
+    const known = await inspectLocally(root, id)
+    return 'reason' in known ? read : onlyLocal(read.reason, known.value)
+  }
   const view: ImplOf<'pull-request-view', 'main'> = {
     async list({ root }) {
       const [project, listed, config] = await Promise.all([
@@ -81,16 +95,19 @@ export function pullRequestViews(
       const done = await service.refresh(root, now)
       return 'reason' in done ? refusal(done.reason) : { value: {} }
     },
-    async read({ root, id }) {
+    async read({ root, id, local }) {
       const found = await pick(root, id)
       if ('reason' in found) return found
       const { project, pr } = found
       const [tickets, config, inspection] = await Promise.all([
         ticketsOf(root, project, pr),
         workflowConfigOf(parts, root),
-        service.inspect(root, id)
+        local ? inspectLocally(root, id) : inspect(root, pr)
       ])
-      return { value: { glance: glanceOf(pr, tickets, config), view: viewOf(pr, tickets, config, inspection) } }
+      const { problem, ...view } = viewOf(pr, tickets, config, inspection)
+      // Ohne die Plattform gefragt zu haben, ist noch offen, ob wirklich etwas fehlt.
+      const known = problem && !(local && pr.platform) ? { ...view, problem } : view
+      return { value: { glance: glanceOf(pr, tickets, config), view: known } }
     }
   }
   const handover: ImplOf<'pull-request-handover', 'main'> = {

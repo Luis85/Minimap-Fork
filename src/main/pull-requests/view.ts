@@ -193,8 +193,9 @@ const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
 
 function inspected(result: PrResult<PrInspection>): Partial<PrView> {
   if ('reason' in result) return { problem: NAMED[result.reason] ?? 'unavailable' }
-  const { commits, files, remoteProblem, messages, diffMissing } = result.value
+  const { head, commits, files, remoteProblem, messages, diffMissing } = result.value
   return {
+    ...(head && { head }),
     ...(!diffMissing && {
       commits: { count: commits.length, more: !files && commits.length >= LOCAL_COMMITS },
       ...filesOf(result.value)

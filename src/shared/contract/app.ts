@@ -261,6 +261,12 @@ export const app = {
     })
   }),
   /**
+   * Ob in diesem Fenster etwas steht, das mit ihm verloren ginge, ohne den Nutzer zu fragen (remote-control/121): Danach
+   * endet die App für ein Update still. Der Wert ist die ID der Frage; ohne Antwort gilt Ja.
+   */
+  unsavedRequested: event('app.unsaved-requested', v.number(), { role: 'command' }),
+  answerUnsaved: message('app.answer-unsaved', { in: v.object({ requestId, unsaved: v.boolean() }) }),
+  /**
    * Vor dem Abschalten einer Kern-Erweiterung (erweiterungen/07, 08): Jedes Fenster eines Ordners schließt erst
    * ihre Felder, wie beim Schließen einer geänderten Datei, eines nach dem anderen; dann fragt das schaltende Fenster
    * nach ihrer laufenden Arbeit wie beim Beenden (`quitQuestion`). `true`: Sie darf aus. Ändert selbst nichts

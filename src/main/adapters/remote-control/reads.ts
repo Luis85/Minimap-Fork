@@ -12,8 +12,13 @@ const hasPulls = ({ pulls }: RemoteChat) => pulls.available()
 /** Ebenso Inbox und Agenten. */
 const hasInbox = ({ inbox }: RemoteChat) => inbox.available()
 
-function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
+function changes(
+  response: ServerResponse,
+  id: string,
+  { devices, token, finish, chat, allowed, version }: RequestScope
+) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
+  response.setHeader(remoteHeaders.page, version)
   response.setHeader(remoteHeaders.device, devices.label(token) ?? '')
   // Die Rechte des Geräts für die Anzeige. Ändern sie sich, endet der Strom und das Handy verbindet sich neu.
   const control = devices.controls(token)
@@ -70,13 +75,13 @@ function readProjects(scope: RequestScope) {
   reply(scope, scope.devices.starts(scope.token) ? known : known.filter(({ closed }) => !closed))
 }
 
-/** Wohin der Draft-PR einer Idee ginge: nur mit dem Recht zu starten. */
-async function readPlace(id: string, scope: RequestScope) {
-  const { chat, allowed, devices, token, finish } = scope
+/** Was zu einem Draft-PR vorab zu wissen ist: nur mit dem Recht zu starten. */
+async function readAhead(scope: RequestScope, work: () => Promise<unknown>) {
+  const { allowed, devices, token, finish } = scope
   if (!devices.starts(token)) return finish(403)
-  const place = await soon(scope, chat.ideas.place(id))
-  if (!place && allowed()) return finish(202)
-  reply(scope, place?.value)
+  const answer = await soon(scope, work())
+  if (!answer && allowed()) return finish(202)
+  reply(scope, answer?.value)
 }
 
 /** Die Liste der Sessions; was eine gerade fragt, erfährt nur, wer antworten darf. */
@@ -121,7 +126,20 @@ async function readEarlier(rest: string, scope: RequestScope) {
 }
 
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
-  const { events, chat, history, offer, place: target, pull, pullSessions, inboxChat, agent } = remoteItems
+  const { chat: chatOf } = scope
+  const {
+    events,
+    chat,
+    history,
+    offer,
+    place: target,
+    work,
+    pull,
+    pullAtOnce,
+    pullSessions,
+    inboxChat,
+    agent
+  } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
   const session = idIn(chat, url)
@@ -130,22 +148,28 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (place !== undefined) return readEarlier(place, scope)
   const project = idIn(offer, url)
   if (project !== undefined) return readStarts(scope, project)
-  const idea = idIn(target, url)
-  if (idea !== undefined) return readPlace(idea, scope)
+  const published = idIn(target, url)
+  if (published !== undefined) return readAhead(scope, () => chatOf.ideas.place(published))
+  const changed = idIn(work, url)
+  if (changed !== undefined) return readAhead(scope, () => chatOf.works.look(changed))
   const ofPull = idIn(pullSessions, url)
   if (ofPull !== undefined) return readPullSessions(ofPull, scope)
   const thread = idIn(inboxChat, url)
   if (thread !== undefined) return readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(thread))
   const profile = idIn(agent, url)
   if (profile !== undefined) return readAgent(profile, scope)
+  const atOnce = idIn(pullAtOnce, url)
+  if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
   const id = idIn(pull, url)
   return id === undefined ? scope.finish(404) : readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.read(id))
 }
 
 export async function read(url: string, response: ServerResponse, scope: RequestScope) {
   if (url === remotePaths.sessions) return listSessions(scope)
+  if (url === remotePaths.groups) return reply(scope, scope.chat.groups.list())
   if (url === remotePaths.projects) return readStarts(scope)
   if (url === remotePaths.switcher) return readProjects(scope)
+  if (url === remotePaths.update) return reply(scope, scope.chat.update())
   // Lesen darf das jedes gekoppelte Gerät, wie die Sessions.
   const { pulls, inbox, agents } = scope.chat
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)

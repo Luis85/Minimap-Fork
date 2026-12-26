@@ -2,19 +2,28 @@
  * Was die Fernsteuerung vom übrigen Hauptprozess braucht. Der Zusammenbau der Routen (`src/main/ipc/routes/all.ts`)
  * füllt es; hier stehen nur Typen.
  */
-import type { AbsolutePath } from '../../shared/brands'
+import type { BranchRefusal } from '../../shared/agent-api/operations/branch-your-own-chat'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
+import type { RemoteUpdate } from '../../shared/remote/update'
 import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
+import type { ChatWakes } from '../ports/chat-wakes'
 import type { WindowConnection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { FileWatcher } from '../ports/file-watcher'
 import type { HandedPulls } from '../ports/handed-pulls'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
+import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
+import type { ChatGroups } from '../ports/chat-groups'
+import type { ChatOrder } from '../ports/chat-order'
+import type { SessionFavorites } from '../ports/session-favorites'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
+import type { WorkPublish } from '../ports/work-publish'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 
@@ -56,6 +65,17 @@ export interface ChatWorktrees {
   ): Promise<NewChatWorktree>
 }
 
+/** Die Aufgabe, die ein Agent aus seinem eigenen Chat auslagert (remote-control/211). */
+export interface BranchOrder {
+  environment: AbsolutePath
+  /** Der Chat, dessen Agent fragt; er steht im Token, nie in der Eingabe. */
+  session: SessionId
+  task: string
+  name?: string | undefined
+}
+export type BranchOutcome = { value: { chat: SessionId; name?: string } } | { reason: BranchRefusal }
+export type AgentBranches = (order: BranchOrder) => Promise<BranchOutcome>
+
 interface RemoteStartSources {
   /** Das Standardkonto des Ordners für Claude, wie bei jedem Start ohne Wahl eines Kontos. */
   account(root: AbsolutePath): string | undefined
@@ -70,9 +90,24 @@ interface Clock {
 
 export interface RemoteSources {
   clock: Clock
+  favorites: SessionFavorites
+  groups: ChatGroups
+  order: ChatOrder
+  phoneKey: PhoneKey
+  /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
+  wakes: ChatWakes
+  watcher: Pick<FileWatcher, 'watch'>
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string
+  /** Nimmt entgegen, wo die laufende Freigabe steht und ob in ihr Nachrichten warten (64); die jüngste gilt. */
+  shared?: ((current: () => { messageWaits(): boolean } | undefined) => void) | undefined
+  /** Nimmt entgegen, womit ein Agent aus seinem eigenen Chat abzweigt (211); unabhängig von der Freigabe. */
+  agentBranches?: ((branch: AgentBranches) => void) | undefined
+  /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
+  updateNews?: (() => RemoteUpdate) | undefined
+  /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */
+  projectsOpened?: Promise<unknown> | undefined
   /** Ob die Freigabe mit der App beginnt (Einstellung `remoteControlAutoStart`). */
   autoStart?: boolean
   pathPlatform: PathPlatform
@@ -99,6 +134,8 @@ export interface RemoteSources {
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
   /** Legt aus einer Idee den Draft-PR an (remote-control/22); fehlt es, geht das hier nicht. */
   publish?: IdeaPublish | undefined
+  /** Legt aus den Änderungen eines Chats den Draft-PR an (remote-control/212); fehlt es, geht das hier nicht. */
+  publishWork?: WorkPublish | undefined
   /** Gleicht den Worktree eines Pull Requests mit seinem Branch auf GitHub ab, bevor und nachdem jemand den Autopiloten berät (25), und holt den Branch für einen neuen (29). */
   branches?: Pick<HandedPulls, 'advance' | 'pushed' | 'start'> | undefined
   log: Pick<Logger, 'info' | 'warn' | 'error'>

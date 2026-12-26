@@ -41,7 +41,7 @@ export function narrow(): void {
 
 /** `code`: aus dem QR-Code; mit `ask` fragt die Seite erst, wie auf dem iPhone. */
 export async function openPage(code = '', ask = false): Promise<VueWrapper> {
-  const connection = createConnection('profil')
+  const connection = createConnection('profil', 'alt')
   const notifications = createNotifications(() => 'Meldung')
   void connection.start({ code, ask })
   const wrapper = mount(PhoneApp, {
@@ -64,7 +64,9 @@ export async function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   sessionStorage.clear()
   history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
-  return await openPage()
+  const page = await openPage()
+  await openTab(page, 'Chats')
+  return page
 }
 /** Ein Knopf mit diesem Wort; ein Zeichen ohne Text trägt es als Namen. */
 export const button = (page: VueWrapper, text: string) => {

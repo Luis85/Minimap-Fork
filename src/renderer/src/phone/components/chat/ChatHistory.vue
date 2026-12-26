@@ -11,16 +11,18 @@ import WaitingCard from '../../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { besideRequest, waitingRequest } from '../../../sessions/reading'
 import { providerShortName } from '../../../sessions/session-identity'
-import type { Attached } from '../../api/sessions'
+import type { Message } from '../../api/sessions'
 import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import { useRemoteText } from '../../composables/use-remote-text'
+import type { Verdict } from '../../composables/use-session'
 import BranchOff from './BranchOff.vue'
 import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
 import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
+import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
 
 const props = defineProps<{
@@ -31,14 +33,14 @@ const props = defineProps<{
   provider: string
   /** Eine Anfrage steht schon als Karte darunter, mit Knöpfen am unteren Rand. */
   asked: boolean
-  /** Dein Text, solange er unterwegs ist. */
-  sending: string | undefined
-  /** Was mit ihm geht. */
-  carried: Attached
+  /** Deine Nachricht, solange sie unterwegs ist. */
+  sending: Message | undefined
   /** Was an ihm hängt: Zweige, Ursprung und die Stelle, ab der die nächste Nachricht abzweigt. */
   tree: ChatPlace
   /** Ein Auftrag ist unterwegs, oder der Rechner ist nicht erreichbar. */
   locked: boolean
+  /** Unter der letzten Antwort stehen die Daumen. */
+  judges: boolean
 }>()
 defineEmits<{
   earlier: []
@@ -46,6 +48,7 @@ defineEmits<{
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
   'go-on': []
+  judge: [verdict: Verdict]
 }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -60,6 +63,14 @@ const rows = computed(() =>
     running.value || props.asked || !!request.value
   )
 )
+/** Die Nachricht, an der der Agent gerade schreibt: die letzte Zeile, solange er arbeitet. */
+const growing = computed(() => (running.value ? rows.value.at(-1)?.key : undefined))
+/** Die Antwort, unter der die Daumen stehen: die neueste, solange keine eigene Nachricht auf sie folgt. */
+const judged = computed(() => {
+  if (!props.judges || props.sending) return undefined
+  const last = rows.value.findLast(({ kind }) => kind === 'message')
+  return last?.kind === 'message' && last.closes ? last.key : undefined
+})
 const placed = computed(() =>
   branchesIn(
     rows.value.map(({ key }) => key),
@@ -94,7 +105,14 @@ const ending = computed(() => {
         :images="row.entry.images"
         :files="row.entry.files"
       />
-      <ChatMessage v-else :text="row.entry.text" :author="author" :follows="!row.leads" :copyable="row.closes">
+      <ChatMessage
+        v-else
+        :text="row.entry.text"
+        :author="author"
+        :follows="!row.leads"
+        :grows="row.key === growing"
+        :closes="row.closes"
+      >
         <BranchOff
           v-if="tree.splits"
           :turn="turnAt(history?.turns, row.key)"
@@ -102,6 +120,7 @@ const ending = computed(() => {
           :chosen="tree.spot?.turn"
           @pick="$emit('spot', $event)"
         />
+        <VerdictButtons v-if="row.key === judged" :locked="locked" @judge="$emit('judge', $event)" />
       </ChatMessage>
       <BranchRows
         v-if="placed.after.has(row.key)"
@@ -111,10 +130,10 @@ const ending = computed(() => {
     </template>
     <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
     <ChatMessage
-      v-if="sending !== undefined"
-      :text="sending"
-      :images="carried.images.length"
-      :files="carried.files.map(({ name }) => name)"
+      v-if="sending"
+      :text="sending.text"
+      :images="sending.images.length"
+      :files="sending.files.map(({ name }) => name)"
       pending
     />
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
@@ -154,6 +173,17 @@ const ending = computed(() => {
 
 .history :deep(.tools + .message) {
   margin-top: 4px;
+}
+
+/* Neben den Daumen reicht dem Kopieren auf dem schmalsten Handy sein Zeichen. */
+@container (max-width: 340px) {
+  .history :deep(.more:has(.verdict) .copy .word) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* Fingerbreit wie die Knöpfe (`phone.css`), der Pfeil an der Textkante. */

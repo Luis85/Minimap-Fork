@@ -14,7 +14,10 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
+import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
+import type { RemoteWork, RemoteWorkDone } from '@src/shared/remote/work'
 import type {
   RemoteHanded,
   RemoteHandover,
@@ -24,6 +27,7 @@ import type {
   RemotePullSessions
 } from '@src/shared/remote/pulls'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '@src/shared/remote/projects'
+import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeInbox } from './fake-inbox'
 
 export interface Sent {
@@ -41,6 +45,8 @@ export function fakeComputer() {
   const histories = new Map<string, RemoteHistory['entries']>()
   /** Fertige Aufträge und das Eigene eines Zweigs je Session, mit Stellen im ganzen Verlauf. */
   const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own'>>()
+  /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
+  const arrived = new Map<string, string[]>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -51,8 +57,12 @@ export function fakeComputer() {
     start: false,
     pulls: false,
     inbox: false,
+    /** Die Fassung der Seite, die er ausliefert; die Seite im Test ist „alt“. */
+    page: 'alt',
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
-    refuse: undefined as RemoteInputRefusal | undefined
+    refuse: undefined as RemoteInputRefusal | undefined,
+    /** Was er zum letzten Update der App sagt. */
+    update: {} as RemoteUpdate
   }
   const inbox = fakeInbox()
   const projects: RemoteProject[] = []
@@ -77,6 +87,8 @@ export function fakeComputer() {
   const pulls: RemotePullList = { rows: [], branches: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
+  /** Was der Rechner ohne die Plattform hat; ohne Eintrag kann er das gerade nicht lesen. */
+  const pullsAtOnce = new Map<string, RemotePullAnswer>()
   /** Sessions je Pull Request; ohne Eintrag kennt der Rechner ihn nicht. */
   const pullSessions = new Map<string, RemotePullSessions>()
   /** Jede gelesene Adresse. */
@@ -88,6 +100,9 @@ export function fakeComputer() {
   /** Wohin der Draft-PR einer Idee ginge, und die Antworten auf „Draft-PR anlegen“ der Reihe nach. */
   const places = new Map<string, RemoteTarget>()
   const published: (RemotePublished | 'pending' | 'lost')[] = []
+  /** Was aus den Änderungen eines Chats in einen Pull Request käme, und die Antworten auf den Auftrag. */
+  const works = new Map<string, RemoteWork>()
+  const worked: (RemoteWorkDone | 'pending' | 'lost')[] = []
 
   /** Antworten auf die Übergabe eines Pull Requests der Reihe nach; ohne Eintrag gelingt sie. */
   const handed: (RemoteHanded | 'lost')[] = []
@@ -112,7 +127,8 @@ export function fakeComputer() {
         [remoteHeaders.control]: String(state.control),
         [remoteHeaders.start]: String(state.start),
         [remoteHeaders.pulls]: String(state.pulls),
-        [remoteHeaders.inbox]: String(state.inbox)
+        [remoteHeaders.inbox]: String(state.inbox),
+        [remoteHeaders.page]: state.page
       }
     })
   }
@@ -145,10 +161,44 @@ export function fakeComputer() {
     if (answer === 'pending') return new Response('', { status: 202 })
     return found(answer, 403)
   }
+  function mark(action: RemoteAction): void {
+    if (action.decision === 'rename') rows.find(({ id }) => id === action.id)!.title = action.name
+    if (action.decision === 'move') rows.splice(0, rows.length, ...movedBeside(rows, action.id, action))
+    if (action.decision !== 'favorite') return
+    const row = rows.find(({ id }) => id === action.id)
+    if (row && action.on) row.favorite = true
+    else delete row?.favorite
+  }
+  /** Eigene Gruppen; jede neue heißt nach ihrer Stelle. */
+  const groups: RemoteGroup[] = []
+  function put(ids: readonly string[], group: string | undefined): void {
+    for (const row of rows.filter(({ id }) => ids.includes(id))) {
+      delete row.group
+      if (group !== undefined) row.group = group
+    }
+  }
+  function group(order: RemoteGroupOrder): Response {
+    if (!state.control) return new Response('', { status: 403 })
+    if ('name' in order && !order.name.trim()) return Response.json({ reason: 'empty' })
+    if ('name' in order && groups.some(({ name }) => name === order.name)) return Response.json({ reason: 'taken' })
+    if (order.do === 'create') {
+      const id = `g${groups.length + 1}`
+      groups.push({ id, name: order.name })
+      put(order.sessions ?? [], id)
+    } else if (order.do === 'put') put(order.sessions, order.group)
+    else if (order.do === 'rename') groups.find(({ id }) => id === order.group)!.name = order.name
+    else
+      groups.splice(
+        groups.findIndex(({ id }) => id === order.group),
+        1
+      )
+    return Response.json({})
+  }
   function receive(path: string, body: unknown): Response {
     if (path !== remotePaths.outcome) sent.push({ path, body })
     // Er kennt keine Kennung: Das Handy schickt den ganzen Auftrag noch einmal.
     if (path === remotePaths.outcome) return new Response('', { status: 404 })
+    if (path === remotePaths.groups) return group(body as RemoteGroupOrder)
     if (path === remotePaths.switcher) return openProject(body as RemoteProjectOpen)
     const taken = inbox.receive(path, body)
     if (taken) return state.start ? taken : new Response('', { status: 403 })
@@ -156,7 +206,10 @@ export function fakeComputer() {
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.start) return begin(starts)
     if (path === remotePaths.publish) return begin(published)
-    return state.refuse ? Response.json({ reason: state.refuse }, { status: 409 }) : new Response(null, { status: 204 })
+    if (path === remotePaths.publishWork) return begin(worked)
+    if (state.refuse) return Response.json({ reason: state.refuse }, { status: 409 })
+    if (path === remotePaths.action) mark(body as RemoteAction)
+    return new Response(null, { status: 204 })
   }
   function readPullSessions(id: string): Response {
     const { startIn, ...rest } = pullSessions.get(id) ?? { sessions: [] }
@@ -174,6 +227,8 @@ export function fakeComputer() {
     if (ofPull !== undefined) return readPullSessions(ofPull)
     if (path === remotePaths.pulls) return Response.json(pulls)
     if (path === remotePaths.waiting) return readWaiting()
+    const atOnce = idIn(remoteItems.pullAtOnce, path)
+    if (atOnce !== undefined) return Response.json(pullsAtOnce.get(atOnce) ?? { reason: 'unavailable' })
     const view = pullViews.get(idIn(remoteItems.pull, path) ?? '')
     return view === 'pending' ? new Response('', { status: 202 }) : found(view, 404)
   }
@@ -187,7 +242,8 @@ export function fakeComputer() {
       from,
       entries: all.slice(from, end),
       ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
-      ...(own !== undefined && own >= from && own < end && { own })
+      ...(own !== undefined && own >= from && own < end && { own }),
+      ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) })
     }
   }
   /** Was das Handy nur mit dem passenden Recht erfährt. */
@@ -212,14 +268,18 @@ export function fakeComputer() {
   function read(path: string): Response {
     reads.push(path)
     if (path === remotePaths.sessions) return Response.json(rows)
+    if (path === remotePaths.groups) return Response.json(groups)
     if (path === remotePaths.projects) return found(state.start && projects, 403)
     if (path === remotePaths.switcher) return Response.json(known())
+    if (path === remotePaths.update) return Response.json(state.update)
     const earlier = idIn(remoteItems.history, path)
     if (earlier !== undefined) return readEarlier(earlier)
     const project = idIn(remoteItems.offer, path)
     if (project !== undefined) return found(offers.get(project), 404)
     const idea = idIn(remoteItems.place, path)
     if (idea !== undefined) return found(state.start && places.get(idea), 403)
+    const work = idIn(remoteItems.work, path)
+    if (work !== undefined) return found(state.start && (works.get(work) ?? { reason: 'empty' }), 403)
     const ofInbox = state.inbox ? inbox.read(path) : undefined
     if (ofInbox) return ofInbox
     const chat = idIn(remoteItems.chat, path)
@@ -248,9 +308,11 @@ export function fakeComputer() {
 
   return {
     rows,
+    groups,
     views,
     histories,
     marks,
+    arrived,
     sent,
     state,
     inbox,
@@ -259,12 +321,15 @@ export function fakeComputer() {
     open,
     pulls,
     pullViews,
+    pullsAtOnce,
     pullSessions,
     reads,
     offers,
     starts,
     places,
     published,
+    works,
+    worked,
     handed,
     fetch,
     add(row: Partial<RemoteRow> & { id: string }, view: Partial<RemoteView> = {}): void {

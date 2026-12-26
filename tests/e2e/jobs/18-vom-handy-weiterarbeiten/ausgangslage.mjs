@@ -10,6 +10,15 @@ const profile = join(e2eRoot, 'profile')
 /** Zertifikat und Kopplungen der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
 export const pairings = join(e2eRoot, 'remote-control')
 
+/** Was die Fälle im Profil hinterlassen. */
+const leftovers = [
+  'konten-native-sessions.json',
+  'konten-layouts.json',
+  'session-accounts.json',
+  'open-projects.json',
+  'remote-ids.json'
+]
+
 /** Der Haken „Beim Start von Minimap aktivieren“ gälte sonst auch für die folgenden Fälle. */
 async function forgetAutoStart() {
   const file = join(profile, 'settings.json')
@@ -22,8 +31,7 @@ export function useStartState() {
   test.afterEach(async () => {
     await restartApp({
       whileClosed: async () => {
-        for (const name of ['konten-native-sessions.json', 'konten-layouts.json', 'session-accounts.json'])
-          await rm(join(profile, name), { force: true })
+        for (const name of leftovers) await rm(join(profile, name), { force: true })
         await rm(pairings, { recursive: true, force: true })
         await forgetAutoStart()
       }
@@ -52,12 +60,19 @@ export async function shareComputer() {
 }
 
 /**
- * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Chats.
+ * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Projekten, von dort geht es zu
+ * den Chats.
  * @param {{ url: string, code: string }} share
  */
 export async function pairPhone({ url, code }) {
   const phone = await openPhone(url)
   await phone.page.getByLabel('Zugangscode').fill(code)
+  await expect(byRole('heading', 'Projekte', phone.page)).toBeVisible()
+  // Am Reiter kann stehen, wie viele Chats dich brauchen.
+  await phone.page
+    .getByRole('navigation')
+    .getByRole('button', { name: /^Chats/ })
+    .click()
   await expect(byRole('heading', 'Chats', phone.page)).toBeVisible()
   return phone
 }

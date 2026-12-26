@@ -35,17 +35,19 @@ it('schließt mit der Zurück-Geste die Session und setzt den Fokus auf ihre Zei
   await open(page)
   expect(push).toHaveBeenCalledOnce()
   expect(page.find('.view h1').text()).toBe('Suchindex')
-  await gesture(0)
+  await gesture(1)
   expect(page.find('.view').exists()).toBe(false)
   expect(document.activeElement?.textContent).toContain('Suchindex')
 })
 
-it('führt aus einem Reiter erst zur Liste zurück, bevor die Seite endet', async () => {
+it('führt aus einem Reiter erst zu den Chats und den Projekten zurück, bevor die Seite endet', async () => {
   const page = await pairedPage()
   await openTab(page, 'Einstellungen')
-  await gesture(0)
+  await gesture(1)
   expect(page.get('nav.tabs [aria-current]').text()).toBe('Chats')
   expect(document.title).toBe('Chats · Minimap')
+  await gesture(0)
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Projekte')
 })
 
 it('führt auch aus einer Session über einen anderen Reiter gleich zur Liste zurück', async () => {
@@ -54,7 +56,7 @@ it('führt auch aus einer Session über einen anderen Reiter gleich zur Liste zu
   const push = vi.spyOn(history, 'pushState')
   await openTab(page, 'Einstellungen')
   expect(push).not.toHaveBeenCalled()
-  await gesture(0)
+  await gesture(1)
   expect(page.get('nav.tabs [aria-current]').text()).toBe('Chats')
 })
 
@@ -79,7 +81,7 @@ it('steht nach dem Neuladen in derselben Session mit dem angefangenen Text', asy
   const again = await openPage()
   expect(again.get('.view h1').text()).toBe('Suchindex')
   expect(again.get('textarea').element.value).toBe('Angefangen')
-  await gesture(0)
+  await gesture(1)
   expect(again.find('.view').exists()).toBe(false)
 })
 
@@ -96,7 +98,9 @@ it('behält angefangene Texte, wenn der Weg aus einer älteren Fassung stammt', 
   page.unmount()
   const kept = JSON.parse(sessionStorage.getItem('minimap-place')!) as object
   sessionStorage.setItem('minimap-place', JSON.stringify({ ...kept, routes: [{ tab: 'sessions' }] }))
-  expect((await openPage()).get('textarea').element.value).toBe('Prüfe die Tests')
+  const again = await openPage()
+  await openTab(again, 'Chats')
+  expect(again.get('textarea').element.value).toBe('Prüfe die Tests')
 })
 
 it('vergisst alles, sobald der Zugang nicht mehr gilt, und liest nichts Fremdes', async () => {
@@ -110,7 +114,7 @@ it('vergisst alles, sobald der Zugang nicht mehr gilt, und liest nichts Fremdes'
   locked.unmount()
   sessionStorage.setItem('minimap-place', '{"routes":[{"tab":"fremd"}]}')
   localStorage.setItem('minimap-profil', 'zugang')
-  expect((await openPage()).find('nav.tabs [aria-current]').text()).toBe('Chats')
+  expect((await openPage()).find('nav.tabs [aria-current]').text()).toBe('Projekte')
 })
 
 const view = {

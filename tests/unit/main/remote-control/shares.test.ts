@@ -20,7 +20,8 @@ it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts me
       { kind: 'message', role: 'user', text: 'Test' },
       { kind: 'message', role: 'assistant', text: 'Hallo' }
     ],
-    turns: [{ at: 2, turn: expect.any(String) }]
+    turns: [{ at: 2, turn: expect.any(String) }],
+    arrived: [expect.any(String)]
   })
   const asked = async (of: string) =>
     (await chat.read(of))?.history?.entries.findLast((entry) => entry.kind === 'message' && entry.role === 'user')

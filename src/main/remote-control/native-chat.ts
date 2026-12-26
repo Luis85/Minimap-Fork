@@ -2,20 +2,23 @@
  * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Jede
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteReceipt, RemoteSessionAction, RemoteView } from '../../shared/remote'
 import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
 import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { allowsAll } from '../../shared/sessions/native-grants'
+import { chatName } from '../../shared/sessions/native-name'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import type { remoteArrivals } from './arrivals'
 import { treePage } from './branches'
 import { ideaDraft } from './idea-draft'
 import { goesOn } from './resting'
 import { optionsFor } from './run-options'
 import { startWaiting } from './waiting-start'
 import type { WaitingMessages } from './waiting-messages'
+import type { Wakes } from './wakes'
 import type { IdeaPublisher } from './idea-publisher'
 import type { ReadsImages } from './image-models'
 import type { NativeItem, RemoteSources } from './sources'
@@ -45,13 +48,18 @@ export function nativeAccess(
     files,
     publisher,
     readsImages,
+    arrivals,
     waiting,
+    wakes,
+    wakes: { store },
     held,
     authorized
   }: Pick<RemoteSources, 'promptText' | 'files'> & {
     publisher: IdeaPublisher
     readsImages: ReadsImages
+    arrivals: ReturnType<typeof remoteArrivals>
     waiting: WaitingMessages
+    wakes: Wakes
     /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
     held: () => Promise<boolean>
     /** Das Gerät ist noch gekoppelt und die Freigabe an. */
@@ -60,7 +68,7 @@ export function nativeAccess(
   gate?: ContextGate
 ) {
   /** Beendet, aber nur bis zur nächsten Nachricht: was im Gesprächsbaum steht oder eine Idee ist (`goesOn`). */
-  const resting = () => item.snapshot.phase === 'ended' && goesOn(item)
+  const resting = () => item.snapshot.phase === 'ended' && goesOn(item, store)
   const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
   /** Ein Auftrag läuft, und niemand hat schon sein Ende verlangt. */
   const working = () => status() === 'running' && item.snapshot.phase === 'active' && !item.snapshot.control
@@ -68,6 +76,11 @@ export function nativeAccess(
   const writable = () => status() === 'free' || (working() && steers())
   /** Der Anbieter nimmt im Lauf nichts an: Die Nachricht wartet hier auf sein Ende. */
   const queues = () => working() && !steers()
+  function rename(wanted: string): RemoteReceipt {
+    const name = chatName(wanted)
+    if (!name) return { reason: 'no-name' }
+    return receipt(sessions.overview.rename(item.entry.environment, item.snapshot.sessionId, name))
+  }
   return {
     async read(): Promise<RemoteView | undefined> {
       const { idea, cwd } = item.entry
@@ -84,7 +97,7 @@ export function nativeAccess(
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: status(),
-        history: treePage(sessions, item, promptText),
+        history: arrivals.on(item, treePage(sessions, item, promptText)),
         ...(ending && { ending }),
         ...(runMs !== undefined && { runMs }),
         ...contextOf(item.snapshot),
@@ -93,17 +106,20 @@ export function nativeAccess(
         ...(resting() && { restarts: true as const }),
         ...(options && queues() && { queues: true as const }),
         ...waiting.viewOf(item),
+        ...wakes.viewOf(item),
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
-    async act(input: RemoteAction): Promise<RemoteReceipt> {
+    async act(input: RemoteSessionAction): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
       if (!current()) return { reason: 'gone' }
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
       if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
+      if (input.decision === 'rename') return rename(input.name)
       if (input.decision === 'withdraw') return waiting.withdraw(item, input.message)
       if (input.decision === 'go-on') return waiting.goOn(item)
+      if (input.decision === 'wake') return wakes.set(item, input)
       if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
@@ -128,10 +144,14 @@ export function nativeAccess(
       prompt: string,
       sequence: number,
       mayStart = () => true,
-      attached?: RemoteAttached
+      attached?: RemoteAttached,
+      /** Die Kennung des Auftrags; so steht er auch im Verlauf. */
+      request: string = crypto.randomUUID()
     ): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
+      // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
+      if (arrivals.has(item, request)) return { value: true }
       if (messageVersion(item) !== sequence) return { reason: 'changed' }
       if (queues()) {
         if (!(await optionsFor(item, sessions))) return { reason: 'unsuited' }
@@ -147,7 +167,7 @@ export function nativeAccess(
           gate,
           promptText
         })
-        return waiting.add(item, { text: prompt, attached, start })
+        return waiting.add(item, { id: request, text: prompt, attached, start })
       }
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
       if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
@@ -157,13 +177,17 @@ export function nativeAccess(
       if (!options) return { reason: 'unsuited' }
       if (!valid()) return { reason: current() ? 'changed' : 'gone' }
       if (state.phase === 'active')
-        return receipt(await item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt }))
+        return receipt(
+          await arrivals.steer(item, request, () =>
+            item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt })
+          )
+        )
       const start = async (expectedSequence: number, still: () => boolean): Promise<RemoteReceipt> => {
         const started = await startNative(
           item,
           {
             sessionId: state.sessionId,
-            commandId: crypto.randomUUID(),
+            commandId: request,
             expectedSequence,
             options,
             prompt,

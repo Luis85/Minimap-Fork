@@ -25,10 +25,11 @@ type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 const toolName = /^\w+_[\w-]+$/
 
 /** Name und Ziel eines Aufrufs, maskiert und gekürzt. Seine Ausgabe bleibt am Rechner. */
-function toolEntry({ action, exploration, target }: Tool, cwd: string): HistoryEntry {
+function toolEntry({ action, exploration, target, refusal }: Tool, cwd: string): HistoryEntry {
   const { nativeChat, nativeExecution } = messages()
   const word = exploration === 'search' ? nativeExecution.search : nativeChat.tool[action]
-  const entry = { kind: 'tool', name: word, subagent: false } as const
+  const note = refusal && { note: nativeChat.refusedBy(nativeChat.refusal[refusal]) }
+  const entry = { kind: 'tool', name: word, subagent: false, ...note } as const
   if (target === undefined) return entry
   if (action === 'other') return toolName.test(target) ? { ...entry, name: target } : entry
   if (action === 'command') {

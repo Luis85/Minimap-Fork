@@ -5,6 +5,7 @@ import {
   requestSubject,
   subject,
   type NativeProfile,
+  type NativeRefusal,
   type tool
 } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -41,6 +42,8 @@ export interface OutputHooks {
   compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
+  /** Der Grund, wenn Minimap selbst ablehnte und nicht der Nutzer (remote-control/200). */
+  refusal?(actionId: string): NativeRefusal | undefined
   consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
 }
@@ -241,7 +244,8 @@ export function activities(hooks: OutputHooks | undefined) {
     const { actionId } = entry.running
     hooks.settled?.(actionId)
     const provenance = status === 'completed' ? 'provider' : entry.running.provenance
-    hooks.activity({ ...entry.running, status, provenance, ...evidence })
+    const refusal = status === 'declined' ? hooks.refusal?.(actionId) : undefined
+    hooks.activity({ ...entry.running, status, provenance, ...evidence, ...(refusal && { refusal }) })
     return true
   }
   function isDenied(entry: Entry) {

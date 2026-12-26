@@ -3,6 +3,7 @@ import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-s
 import { allowsAll, grantFor, granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
+import { nativeAsks, type AskOutcome } from './native-asks'
 import { checkedAnswer, claimReason } from './native-recovery'
 
 type Pending = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
@@ -39,6 +40,10 @@ export function nativeAnswers({
   unasked
 }: AnswerContext) {
   const answering = new Set<string>()
+  const asks = nativeAsks(current, (snapshot) => {
+    refresh(snapshot)
+    listed()
+  })
   // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
   const forSession = new Set<string>()
   const followed = new Set<string>()
@@ -72,6 +77,7 @@ export function nativeAnswers({
   async function answer(input: NativeAnswer, stillAllowed: () => boolean = () => true): Promise<NativeReply<true>> {
     const checked = checkedAnswer(current(), input)
     if ('reason' in checked) return checked
+    if (asks.owns(input.requestId)) return answerOwn(input, stillAllowed)
     if (answering.has(input.requestId)) return { reason: 'busy' }
     answering.add(input.requestId)
     // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
@@ -92,6 +98,18 @@ export function nativeAnswers({
     if ('reason' in result) forSession.delete(input.requestId)
     return result
   }
+
+  /** Minimaps eigene Frage beantwortet kein Anbieter; das Recht dazu ist dasselbe. */
+  function answerOwn(input: NativeAnswer, stillAllowed: () => boolean): NativeReply<true> {
+    if (!stillAllowed()) return { reason: 'permission-required' }
+    if (input.decision === 'approve' && !approvalAllowed(current())) return { reason: 'permission-required' }
+    asks.answer(input)
+    return { value: true }
+  }
+
+  /** Fragt den Nutzer im laufenden Auftrag; unter „Alles erlauben“ entfällt die Frage. */
+  const ask = (kind: 'branch', subject: string): Promise<AskOutcome> =>
+    allowsAll(grants) && approvalAllowed(current()) ? Promise.resolve('approved') : asks.ask(kind, subject)
 
   /**
    * Das bestätigte Ende einer Anfrage trägt die Entscheidung, die Minimap geschickt hat; ein „approve-session“ ohne
@@ -182,11 +200,14 @@ export function nativeAnswers({
 
   return {
     /** Was der Chat nach außen gibt. */
-    actions: { answer, allowAll, grants: () => grants },
+    actions: { answer, allowAll, ask, grants: () => grants },
+    /** Vor dem Ende des Auftrags: Offene eigene Fragen hielten es auf. */
+    withdraw: asks.withdraw,
     arriving,
     settle,
     follow,
     reset() {
+      asks.withdraw()
       answering.clear()
       followed.clear()
     }

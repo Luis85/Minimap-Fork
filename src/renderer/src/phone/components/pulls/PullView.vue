@@ -14,8 +14,9 @@ import { useHandover } from '../../composables/use-handover'
 import { usePull } from '../../composables/use-pull'
 import { usePullSessions } from '../../composables/use-pull-sessions'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { ciOf, failedNames, pullNumber, pullTabWord, stateWords } from '../../pulls/pull-words'
+import { ciOf, failedNames, missingParts, pullNumber, pullTabWord, stateWords } from '../../pulls/pull-words'
 import type { Continuation, PullTab } from '../../route'
+import AgeWord from '../ui/AgeWord.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import SessionStart from '../start/SessionStart.vue'
 import PullActions from './PullActions.vue'
@@ -81,14 +82,22 @@ async function reveal(part: PullTab): Promise<void> {
   await nextTick()
   shown.value?.$el.focus()
 }
-const row = computed(() => answer.value?.row ?? props.pull)
+// Bis zum vollen Stand gilt die Zeile der Liste: Sie kann jünger sein als der gemerkte.
+const row = computed(() => (answer.value && !answer.value.pending ? answer.value.row : props.pull))
 const view = computed(() => answer.value?.view)
-const checked = computed(() => ciOf(view.value?.checks))
+/** Der Stand aus eben gelesenen Prüfungen; gemerkte gehen der Liste nicht vor. */
+const checked = computed(() => (answer.value?.agoMs === undefined ? ciOf(view.value?.checks) : undefined))
 // Die Liste zeigt danach dasselbe Wort.
 watch(answer, () => {
   if (checked.value) emit('ci', checked.value)
 })
 const failedChecks = computed(() => failedNames(view.value?.checks))
+/** Rot ist die CI schon nach der Liste: Ihr Platz steht dann fest, bevor die Namen da sind. */
+const failing = computed(() => {
+  if (failedChecks.value.length) return failedChecks.value
+  const settled = checked.value || !loading.value
+  return row.value.ci === 'failed' && !settled ? [] : undefined
+})
 /** Wer von den Prüfungen aus beginnt, will meist, dass sie bestehen. */
 const suggested = computed(() =>
   tab.value === 'checks' && failedChecks.value.length
@@ -123,7 +132,11 @@ const states = computed(() => {
 })
 const unread = computed(() => {
   if (failed.value) return t.value.pulls.oneUnread
-  return view.value?.problem && t.value.pulls.problem[view.value.problem]
+  const problem = view.value?.problem
+  if (!view.value || !problem || !overview.value) return undefined
+  const words = messages.value.pullRequests
+  const parts = missingParts(view.value).map((part) => pullTabWord(part, words))
+  return t.value.pulls.without(parts, t.value.pulls.problem[problem])
 })
 </script>
 
@@ -134,6 +147,7 @@ const unread = computed(() => {
         <p class="state">
           <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
           <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
+          <AgeWord v-if="answer?.agoMs !== undefined" :ms="answer.agoMs" />
         </p>
       </ScreenHeader>
       <PullTabs v-model="tab" :panel="panel" />
@@ -145,6 +159,7 @@ const unread = computed(() => {
     <ScreenContent
       :id="panel"
       ref="shown"
+      :steady="answer"
       :key="tab"
       role="tabpanel"
       tabindex="0"
@@ -157,13 +172,21 @@ const unread = computed(() => {
         :allowed="mayHand"
         :locked="locked"
         :question="question"
-        :failed="failedChecks"
+        :failed="failing"
         :sessions="sessions"
         @hand="hand(row.id, $event)"
         @checks="reveal('checks')"
         @open="$emit('open', $event)"
       />
-      <PullPanel v-if="view" :tab="tab" :view="view" :row="row" :no-worktree="noWorktree" />
+      <PullPanel
+        v-if="answer"
+        :tab="tab"
+        :answer="answer"
+        :row="row"
+        :no-worktree="noWorktree"
+        :loading="loading"
+        @retry="load"
+      />
       <LoadingState v-else-if="loading" />
     </ScreenContent>
     <template #footer>

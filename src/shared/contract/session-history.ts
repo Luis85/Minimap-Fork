@@ -22,6 +22,7 @@ export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
         name: v.string(),
         subagent: v.boolean(),
         target: v.optional(v.string()),
+        note: v.optional(v.string()),
         questions: v.optional(
           v.array(
             v.object({

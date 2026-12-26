@@ -47,6 +47,13 @@ export const config = v.strictObject({
 })
 export { nativeReason, type NativeReason } from './native-reason'
 
+/**
+ * Warum Minimap einen Aufruf ablehnt, ohne dass der Nutzer es tat (remote-control/200): `protected` Git-Daten und
+ * Einstellungen von Claude, `outside` außerhalb des Arbeitsordners, `linked` Verweis oder mehrfach verlinkt,
+ * `missing-folder` der Ordner der Datei fehlt, `unsupported` lässt sich nicht zur Freigabe vorlegen.
+ */
+export const nativeRefusals = ['protected', 'outside', 'linked', 'missing-folder', 'unsupported'] as const
+export type NativeRefusal = (typeof nativeRefusals)[number]
 export const tool = v.strictObject({
   actionId,
   observedAt: v.optional(sequence),
@@ -59,6 +66,8 @@ export const tool = v.strictObject({
   cwd: v.optional(cwd),
   change: v.optional(v.picklist(['renamed', 'deleted'])),
   status: v.picklist(['running', 'declined', 'completed', 'failed', 'unknown', 'skipped', 'interrupted']),
+  /** Nur bei `declined`, und nur, wenn Minimap selbst ablehnte. */
+  refusal: v.optional(v.picklist(nativeRefusals)),
   output: v.optional(v.strictObject({ text: v.pipe(v.string(), v.maxLength(65536)), truncated: v.boolean() })),
   exitCode: v.optional(v.pipe(v.number(), v.safeInteger())),
   provenance: v.picklist(['proposal', 'provider', 'observed', 'unknown']),

@@ -102,7 +102,7 @@ it('zeigt die offene Frage mit ihren Antworten am Ende, ohne Knöpfe, und unten 
   expect(card.findAll('li').map((item) => item.text())).toEqual(['Relativ', 'Absolut'])
   expect(page.find('details, .tools').exists()).toBe(false)
   expect(page.get('footer').text()).toBe('Nur lesenIm Terminal')
-  expect(page.findAll('.history button, footer button, textarea, input')).toEqual([])
+  expect(page.findAll('.history > :last-child button, footer button, textarea, input')).toEqual([])
   await update(() => {
     computer.views.get(ID)!.status = 'running'
     computer.histories.set(ID, [say('Ich frage.'), { ...ask, questions: undefined }])

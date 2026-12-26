@@ -120,6 +120,7 @@ import { agentApiHostParts } from './agent-api-host-parts'
 import { codexTurnPlace } from './codex-turn-place'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
+import { updateRequestIn } from '../adapters/app-update-request'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -139,6 +140,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
   // Der Startdienst je Konto (mehrere-konten/04); das Register verbindet `composeAccounts`.
   const accounts = claudeAccounts()
+  const env = readEnv(process.env)
+  const updateFolder = env.values.MINIMAP_UPDATE_FOLDER
   return {
     platform,
     claudeCalls: (stored, programs) => createCliCalls(claudeAgentCli(platform), stored, branches, programs, platform),
@@ -146,7 +149,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     handedPulls: handedPullsOf(platform, github),
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
-    env: readEnv(process.env),
+    env,
+    updateRequest: updateFolder === undefined ? undefined : updateRequestIn(updateFolder, process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),

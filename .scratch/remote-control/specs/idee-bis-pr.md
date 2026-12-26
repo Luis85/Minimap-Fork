@@ -101,7 +101,7 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 33. **Session und Pull Request kennen sich gegenseitig:** Jede Session nennt ihren Pull Request, in der Liste und als Knopf im Kopf.
 34. **Der Pull Request beginnt mit der Arbeit:** Frage, fehlgeschlagene Prüfungen, Sessions, Tickets, dann die gekürzte Beschreibung und die Details. Von roten Prüfungen aus steht in der Session schon ein Vorschlag für die Nachricht. Die übrigen Reiter gehören dem Lesen.
 35. **Ein Projekt für beide Listen:** Die Wahl gilt für Sessions und Backlog und ist in „Neue Session“ vorgewählt. Im Hauptchat ist der Name des Projekts zugleich die Auswahl.
-36. **Zurück führt zum Chat:** Ein anderer Reiter liegt über dem Chat; erst von dort verlässt „Zurück“ die Seite. Ein Reiter öffnet immer seine Liste, nie das zuletzt Geöffnete: Dort steht oben, was dich braucht.
+36. **Zurück führt zu den Chats und von dort zur Projektauswahl:** Ein anderer Reiter liegt über den Chats, die Chats über der Auswahl; erst von ihr verlässt „Zurück“ die Seite (geändert am 26.12.2026, Ticket 208). Ein Reiter öffnet immer seine Liste, nie das zuletzt Geöffnete: Dort steht oben, was dich braucht.
 37. **Meldung führt ans Ziel:** Ein Tipp öffnet die Session oder den Pull Request, der sie auslöste. Die Meldung trägt nur die Kennung.
 38. **Vorhandener Branch:** Gibt es den Branch schon, checkt der neue Worktree ihn aus. Er rückt vorher nur vorwärts; eigene Commits bleiben. Ergänzt 23.
 39. **Rote CI braucht dich:** solange keine Session und kein Autopilot daran arbeitet. Sie zählt am Reiter mit, meldet sich aber nicht. „In Arbeit“ heißt „Offen“. Ändert 7.
@@ -115,7 +115,7 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top left, page title, action buttons. Main Content, Composer, bottom navigation bar.“ Vorbilder: die Apps von Claude und GitHub für iOS.
 
 44. **Vier Teile je Ansicht:** Titelleiste, Inhalt, Eingabefeld, Navigation. In der Titelleiste stehen links „Zurück“, daneben Name und Stand, rechts die Aktionen in einer Kapsel. Ein Reiter selbst hat kein „Zurück“.
-45. **Navigation unten:** Chat, Sessions, Backlog, Einstellungen (63) in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
+45. **Navigation unten:** Projekte mit dem Haus, Chats, Inbox, Backlog, Einstellungen (geändert am 26.12.2026, Ticket 208) in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
 46. **Filter und Sortierung im Backlog:** in einer Zeile unter dem Titel, die seitlich rollt: Sortierung, Projekt, Status, Stufe, CI. Vorgabe bleibt die Gruppierung nach Status (19); jede andere Sortierung ist eine Liste, in der die Zeile den Status selbst nennt.
 47. **Plus heißt neue Idee:** oben rechts in Sessions und Backlog, seit 58 nicht mehr im Chat. „Idee mit Draft-PR“ ist vorgewählt und bleibt änderbar.
 48. **Neue Session ohne Umweg:** Unter der Liste der Sessions steht ein Eingabefeld; die erste Nachricht beginnt sie. Den Knopf „Neue Session“ gibt es nicht mehr. Das Projekt der Liste wechselt man am Titel, wie im Chat.
@@ -148,8 +148,8 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 
 ### Gesprächsbaum statt Hauptchat (Nutzer am 26.12.2026)
 
-70. **Kein Hauptchat als Sonderfall:** Jede Idee beginnt mit der ersten Nachricht im Eingabefeld und hat ihren eigenen Gesprächsbaum. Chat und Sessions sind eine Ansicht; ohne offenen Chat stehen dort die Sessions. Der bisherige Hauptchat bleibt als normaler Chat in der Liste. Ersetzt 20 und die vier Reiter.
-71. **Abzweigen neben Senden:** Die Nachricht beginnt einen eigenen Chat, der das Gespräch bis dahin kennt; der alte bleibt, wie er ist.
+70. **Kein Hauptchat als Sonderfall:** Jede Idee beginnt mit der ersten Nachricht im Eingabefeld und hat ihren eigenen Gesprächsbaum. Chat und Sessions sind eine Ansicht; ohne offenen Chat stehen dort die Sessions. Der bisherige Hauptchat bleibt als normaler Chat in der Liste. Ersetzt 20 und die vier Reiter. **Ergänzt mit Ticket 203:** In der Übersicht steht jeder Chat eines Gesprächs mit eigener Zeile, die Zweige eingerückt unter ihrem Ursprung; ab dem vierten klappt man sie auf. Damit gilt „Ein Baum ist eine Zeile“ (69) nicht mehr.
+71. **Abzweigen neben Senden:** Die Nachricht beginnt einen eigenen Chat, der das Gespräch bis dahin kennt; der alte bleibt, wie er ist. Geändert durch 92: Abgezweigt wird an den Antworten.
 72. **Mindmap aus den Abzweigungen:** Jeder Knoten ist ein Chat, die Linien zeigen, was woraus entstand. Kein Agentenlauf.
 73. **Zweige werden zum Pull Request:** Aus ausgewählten Zweigen entsteht ein Konzept, daraus der Draft-PR. Ein Baum kann mehrere ergeben.
 74. **„Alles erlauben“ hält**, bis man es zurücknimmt, auch über einen Neustart. Ändert 16.
@@ -186,14 +186,25 @@ Das Aussehen ändert sich dabei nicht.
 
 90. **Vierter Reiter „Inbox“** zwischen Chats und Backlog, nur solange die Erweiterung läuft. Zuerst steht, was dich braucht. Das Eingabefeld darunter beginnt eine Unterhaltung mit einem Agenten, keinen Chat: Es gehört wie überall zur Ansicht darüber.
 91. **Eine offene Frage hat Vorrang.** Das Eingabefeld beantwortet die älteste; eine Entscheidung braucht eine der Möglichkeiten. Was mehrere Agenten gemeinsam bearbeiten, entscheidet man am Rechner.
+92. **„PR erstellen“ neben Senden** (FB-015, remote-control/212): Aus den Änderungen eines Chats wird nach einer Bestätigung ein Draft-PR. Nur in seinem eigenen Worktree; im Hauptordner ist der Knopf gesperrt und nennt den Grund. Ändert 71.
 92. **Rechte:** Inbox und Agenten lesen darf jedes gekoppelte Gerät, wie Sessions und Pull Requests. In der Inbox handeln braucht „Sessions starten“, denn danach arbeiten Agenten. Agenten ändern braucht beide Rechte, denn das bestimmt, was künftige Läufe dürfen.
 93. **Agenten unter „Einstellungen“**, je Projekt: anlegen, ändern, freigeben. Gespeichert wird gegen die gelesene Fassung; weitere Rechte brauchen ein Ja. Freigeben gilt genau der gezeigten Fassung. Zeichen, Farbe und Löschen bleiben am Rechner.
 
 ### Freigabe auf der Startseite und Projektumschalter (Nutzer am 26.12.2026)
 
 94. **Remote Control gibt es auch auf der Startseite**, mit demselben Symbol und Dialog wie im Projekt. Die Freigabe gilt für den Rechner, nicht für ein Projekt.
-95. **Projektumschalter in den Einstellungen des Handys**, für den Anfang nur dort. Er setzt dieselbe Wahl wie die Filter über den Listen; sie gilt für Chats, Inbox, Backlog, Agenten und neue Chats und bleibt auf dem Gerät. Ein offenes Projekt ohne Einträge zeigt eine leere Liste, nicht alle.
+95. **Projektauswahl als Startseite** (ersetzt am 26.12.2026 den Umschalter in den Einstellungen, Ticket 208): Neu geöffnet beginnt die Handyseite dort. Die Wahl gilt für Chats, Inbox, Backlog, Agenten und neue Chats und bleibt auf dem Gerät. Einen Projektfilter über den Listen gibt es nur unter „Alle Projekte“; er ist keine Wahl und endet mit der nächsten. Ein offenes Projekt ohne Einträge zeigt eine leere Liste, nicht alle.
 96. **Ein geschlossenes Projekt öffnet der Rechner, wenn man es wählt.** Sonst nützte die Freigabe auf der Startseite nichts, denn bedienen lässt sich nur, was ein Fenster hat. Zur Wahl stehen nur zuletzt geöffnete, ohne Pfade. Es braucht das Recht „Sessions starten“; ein eigenes Recht gibt es dafür nicht.
+
+### Übersicht der Chats (Nutzer am 26.12.2026)
+
+97. **Gruppieren und sortieren über der Liste**, mit denselben Knöpfen wie im Backlog: ohne Gruppen (Vorgabe), nach Projekt oder Pull Request; in eigener Reihenfolge (Vorgabe), zuletzt aktiv, am längsten ruhig oder nach Titel. In der eigenen Reihenfolge bewegt nur der Nutzer ein Gespräch, nie sein Status oder eine neue Antwort; „Ordnen“ zeigt je Zeile Griff und Knöpfe zum Umstellen, innerhalb der Favoriten und jeder Gruppe (geändert am 26.12.2026, Ticket 210; die Gruppierung nach Status entfällt). Die Reihenfolge liegt am Rechner und braucht dasselbe Recht wie Favoriten. Die Projektwahl zieht vom Titel dorthin. Die Wahl bleibt auf dem Gerät. Dazu kommen eigene, selbst benannte Gruppen (geändert am 26.12.2026, Ticket 120): Ein Gespräch liegt mit seinen Zweigen in höchstens einer, der Rest steht unter „Ohne Gruppe“. Sie liegen am Rechner und brauchen zum Ändern dasselbe Recht wie Favoriten.
+98. **Favoriten stehen oben in einer eigenen Gruppe**, nur dort, mit ihrem Status als Wort. Der Stern an der Zeile gilt für das ganze Gespräch mit seinen Zweigen.
+99. **Favoriten liegen am Rechner**, damit alle Geräte dieselben zeigen. Setzen braucht das Recht „Freigaben und Terminaleingaben erlauben“, wie Archivieren; es geht auch an Sessions, die das Handy nur liest.
+
+### Zweige durch einen Agenten (Nutzer am 26.12.2026, Ticket 211)
+
+100. **Ein Agent zweigt aus seinem eigenen Chat ab** und gibt dort eine größere Aufgabe in Auftrag, immer in einem eigenen Worktree; lässt sich keiner anlegen, startet nichts. Vorher fragt der Chat mit der ganzen Aufgabe, außer unter „Alles erlauben“; der Zweig erbt das nicht (77). Dieselbe Aufgabe beginnt aus einem Chat nur einmal. Ein nur lesender Chat lagert nichts aus. Annahmen, vom Nutzer nicht bestätigt: die Frage vor dem Start, höchstens drei Zweige zugleich je Chat, keine Zweige von Zweigen eines Agenten. Das Ergebnis geht nicht von selbst an den Ursprung zurück.
 
 ## Beim Bau zu klären
 

@@ -47,6 +47,8 @@ interface ReadyParts {
   /** Sandboxes aus einem früheren Lauf (sandbox-projekt/06). */
   orphans: Pick<SandboxOrphans, 'start'>
   quitting: { isQuitting(): boolean }
+  /** Nur mit dem Dienst beim Entwickeln (remote-control/121). */
+  followUpdate?: (() => Disposable) | undefined
 }
 
 /** Startet nach „bereit“; das App-Menü geht an `menuReady`, sobald es steht. */
@@ -89,6 +91,7 @@ export function startWhenReady(
       ready.startReport.window(registry.startPage()?.pageId)
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       ready.startupStatus.start()
+      if (ready.followUpdate) own(ready.followUpdate())
       // Nicht abgewartet. Zuletzt angemeldet, beim Beenden also zuerst zu Ende: Danach löscht das Beenden selbst.
       own(ready.orphans.start())
       // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite

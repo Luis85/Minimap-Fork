@@ -47,6 +47,13 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'too-many-proposals': 'zu viele Vorschläge',
   'proposal-too-large': 'Vorschlag zu groß',
   'not-own': 'fremder Vorschlag',
+  'no-own-chat': 'kein eigener Chat',
+  pending: 'noch offen',
+  declined: 'abgelehnt',
+  'read-only': 'Chat liest nur',
+  'is-branch': 'Zweig eines Agenten',
+  'too-many-branches': 'zu viele Zweige',
+  'no-worktree': 'kein Worktree',
   unavailable: 'nicht verfügbar',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'

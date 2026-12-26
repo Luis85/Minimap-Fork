@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { listen, serveRemote } from '@src/main/adapters/remote-control'
 import { identity, pairing } from '@src/main/adapters/remote-control/identity'
-import { pageFiles } from '@src/main/adapters/remote-control/page-files'
+import { pageFiles, pageVersion } from '@src/main/adapters/remote-control/page-files'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 
 type Share = Exclude<Awaited<ReturnType<typeof listen>>, { reason: string }>
@@ -62,7 +62,34 @@ describe('Handyseite vom lokalen Server', () => {
     const page = await get('/')
     expect(page.status).toBe(200)
     expect(page.headers['content-type']).toBe('text/html; charset=utf-8')
-    expect(page.data).toMatch(/<html lang="de" data-scope="[0-9a-f]{64}">/)
+    expect(page.data).toMatch(/<html lang="de" data-scope="[0-9a-f]{64}" data-version="[0-9a-f]{16}">/)
+  })
+
+  it('nennt dieselbe Fassung, bis sich eine Datei der Seite ändert', () => {
+    const page = { data: '<html>', kind: 'text/html' }
+    const script = { data: 'export {}', kind: 'text/javascript' }
+    const before = pageVersion(
+      new Map([
+        ['/', page],
+        ['/assets/a.js', script]
+      ])
+    )
+    expect(
+      pageVersion(
+        new Map([
+          ['/assets/a.js', script],
+          ['/', page]
+        ])
+      )
+    ).toBe(before)
+    expect(
+      pageVersion(
+        new Map([
+          ['/', page],
+          ['/assets/a.js', { ...script, data: 'neu' }]
+        ])
+      )
+    ).not.toBe(before)
   })
 
   it('liefert Skript, Stil und Schrift des Baus mit ihrer Art', async () => {

@@ -16,6 +16,7 @@ import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { agentId } from '@tests/support/agent-api-example'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -45,6 +46,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
     ...noShow,
     views: view.views,
     autopilots: noProposals,
+    chats: noChats,
     capture: shots.capture,
     ecsModel: noEcsModel,
     words: () => words,

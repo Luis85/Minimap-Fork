@@ -22,7 +22,7 @@ export function remoteShares(
   gate?: ContextGate
 ) {
   /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
-  type Slot = { share?: RemoteShare; watching?: Disposable | undefined }
+  type Slot = { chat?: Disposable; share?: RemoteShare; watching?: Disposable | undefined }
   let slot: Slot | undefined
   /** Der Beginn der App schaltet die Freigabe noch ein; endet, sobald jemand sie selbst ein- oder ausschaltet. */
   let launching = false
@@ -36,6 +36,7 @@ export function remoteShares(
     const previous = slot
     slot = undefined
     previous?.watching?.dispose()
+    previous?.chat?.dispose()
     previous?.share?.dispose()
   }
   function inspect() {
@@ -102,7 +103,11 @@ export function remoteShares(
     const owner: Slot = { watching: sources.list.keepWatching() }
     slot = owner
     const current = () => slot === owner
-    const result = await host(directory(sessions, sources, publisher, current, gate), sources.log, invites)
+    const chat = directory(sessions, sources, publisher, current, gate)
+    owner.chat = chat
+    // Ein Handy, das vor dem Neustart einen Chat offen hatte, fragt sofort nach ihm: Er muss dann bekannt sein.
+    if (!invites) await chat.list().catch((error: unknown) => sources.log.error('remote-control.launch.list', error))
+    const result = await host(chat, sources.log, invites)
     if ('reason' in result) {
       if (current()) stop()
       return result
@@ -121,6 +126,7 @@ export function remoteShares(
   async function launch() {
     launching = true
     launchState = 'waiting'
+    await sources?.projectsOpened
     for (let left = LAUNCH_ATTEMPTS; left && launching; left--) {
       const reply = await start(false)
       if (!('reason' in reply)) launchState = undefined

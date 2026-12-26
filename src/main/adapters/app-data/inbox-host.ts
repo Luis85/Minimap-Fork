@@ -1,6 +1,7 @@
 import { platform } from '../platform'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { link, lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import type { BigIntStats } from 'node:fs'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
@@ -40,6 +41,7 @@ const bindingSchema = v.pipe(
     git: v.boolean()
   })
 )
+const markerSchema = v.pipe(v.string(), v.parseJson(), v.object({ identity: v.string() }))
 const unavailable = { reason: 'unavailable' } as const
 const conflict = { reason: 'conflict' } as const
 const hash = (path: string) => createHash('sha256').update(path).digest('hex')
@@ -74,12 +76,25 @@ async function binding(path: string) {
   const text = await readFile(path, 'utf8').catch(() => undefined)
   if (text === undefined) return
   const parsed = v.safeParse(bindingSchema, text)
-  if (parsed.success) return parsed.output
+  if (parsed.success) return { ...parsed.output, writtenNs: (await stat(path, { bigint: true })).mtimeNs }
+}
+
+const identityOf = ({ dev, ino }: Pick<BigIntStats, 'dev' | 'ino'>) => String(dev) + ':' + String(ino)
+const inodeOf = (identity: string) => identity.slice(identity.indexOf(':') + 1)
+
+/**
+ * Ob `now` noch der Ordner ist, den die Bindung meint. Die Gerätenummer allein beweist keinen Wechsel: Linux und macOS
+ * vergeben sie beim Start neu (remote-control/95). Dann zählt, dass der Ordner schon da war, als die Bindung entstand.
+ */
+function isBound({ identity, writtenNs }: { identity: string; writtenNs: bigint }, now: BigIntStats) {
+  if (identity === identityOf(now)) return true
+  return inodeOf(identity) === String(now.ino) && now.birthtimeNs > 0n && now.birthtimeNs <= writtenNs
 }
 
 async function confirmedBinding(
   path: string,
   expected: v.InferOutput<typeof bindingSchema>,
+  folder: BigIntStats,
   confirmed: boolean,
   primary?: string
 ): Promise<InboxResult<string>> {
@@ -94,7 +109,7 @@ async function confirmedBinding(
     stored.root !== expected.root ||
     stored.context !== expected.context ||
     stored.git !== expected.git ||
-    stored.identity !== expected.identity
+    !isBound(stored, folder)
   )
     return conflict
   if (primary && stored.id !== primary) return conflict
@@ -113,13 +128,13 @@ async function bind(
     if (!(await ensurePrivate(directory))) return unavailable
     const path = join(directory, hash(context))
     const info = await stat(git ? join(root, '.git') : root, { bigint: true })
-    const identity = String(info.dev) + ':' + String(info.ino)
     const primary = await binding(join(directory, hash(root)))
-    if (context !== root && (!primary || primary.root !== root || primary.identity !== identity || !primary.git))
+    if (context !== root && (!primary || primary.root !== root || !isBound(primary, info) || !primary.git))
       return conflict
     return await confirmedBinding(
       path,
-      { root, context, git, identity, id: primary?.id ?? randomUUID() },
+      { root, context, git, identity: identityOf(info), id: primary?.id ?? randomUUID() },
+      info,
       confirmed,
       primary?.id
     )
@@ -292,6 +307,17 @@ function guardedAppend(
   }
 }
 
+/**
+ * Die Kennung, mit der sich ein Journal gegen sein Kennzeichen prüft: die gemerkte, solange nur die Gerätenummer eine
+ * andere ist (siehe `isBound`). Inhalt und Länge prüft die Prüfsumme daneben.
+ */
+function markedIdentity(marker: string | undefined, now: BigIntStats) {
+  const marked = v.safeParse(markerSchema, marker)
+  return marked.success && inodeOf(marked.output.identity) === String(now.ino)
+    ? marked.output.identity
+    : identityOf(now)
+}
+
 function protectedJournal(file: InboxFile, kind: 'claims' | 'publication'): OpenInboxJournal {
   const open = inboxJournal((...names) => file('inbox-' + kind, ...names))
   return async (root) => {
@@ -304,10 +330,9 @@ function protectedJournal(file: InboxFile, kind: 'claims' | 'publication'): Open
     try {
       if (await ensurePrivate(folder)) {
         const current = await lstat(path, { bigint: true })
-        const identity = String(current.dev) + ':' + String(current.ino)
         const previous = await readFile(marker, 'utf8').catch(() => undefined)
         const bytes = Buffer.from(Array.from(journal.lines, (line) => line + '\n').join(''))
-        const state = watermark(identity, bytes)
+        const state = watermark(markedIdentity(previous, current), bytes)
         const same =
           previous === undefined ? !bytes.length && (await install(marker, state)) : previous === JSON.stringify(state)
         if (current.isFile() && current.nlink === 1n && same && current.size === BigInt(bytes.length))
@@ -341,8 +366,7 @@ async function inspectJournal(file: InboxFile, kind: JournalKind, root: Absolute
     if (!info) return marker === undefined ? { value: [] } : damaged
     if (!info.isFile() || info.nlink !== 1n) return damaged
     const bytes = await readFile(path)
-    if (guarded && marker !== JSON.stringify(watermark(String(info.dev) + ':' + String(info.ino), bytes)))
-      return damaged
+    if (guarded && marker !== JSON.stringify(watermark(markedIdentity(marker, info), bytes))) return damaged
     if (!bytes.length) return { value: [] }
     if (bytes.at(-1) !== 10) return damaged
     return { value: bytes.subarray(0, -1).toString('utf8').split('\n') }

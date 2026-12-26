@@ -13,8 +13,8 @@ import type { WorktreeUnavailable } from './git/new-worktree'
  */
 export const modelAliases = {
   fable: { name: 'Fable', model: 'claude-fable-5-2' },
-  opus: { name: 'Opus', model: 'claude-opus-5-5' },
-  sonnet: { name: 'Sonnet', model: 'claude-sonnet-5-5' },
+  opus: { name: 'Opus', model: 'claude-opus-5-6' },
+  sonnet: { name: 'Sonnet', model: 'claude-sonnet-5-6' },
   haiku: { name: 'Haiku', model: 'claude-haiku-5-5' }
 } as const
 

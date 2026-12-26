@@ -4,7 +4,7 @@
  * Gesprächs. Ganz rechts steht, wie voll der Kontext ist.
  */
 import { GitPullRequest, Network } from '@lucide/vue'
-import type { RemoteContext, RemoteRow } from '../../../../../shared/remote'
+import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
 import NativeProviderMark from '../../../components/sessions/NativeProviderMark.vue'
@@ -30,6 +30,8 @@ defineProps<{
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
   allowsAll: boolean
+  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124); auch das steht immer da. */
+  wake: RemoteView['wake']
   /** Seine Zahlen stehen unten da. */
   measuring: boolean
 }>()
@@ -49,8 +51,9 @@ const messages = useMessages()
       ><span class="status-dot" /><span class="status-word">{{ word }}</span
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
     >
+    <span v-if="wake" class="truncate">{{ wake.halted ? t.wake.halted : t.wake.active }}</span>
     <span v-if="allowsAll" class="truncate">{{ messages.nativeDecision.all }}</span>
-    <span v-else class="project"
+    <span v-else-if="!wake" class="project"
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>

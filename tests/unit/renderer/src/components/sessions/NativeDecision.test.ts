@@ -256,3 +256,17 @@ it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für
   expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
   expect(reading.wrapper.find('button[aria-label="Weitere Freigaben"]').exists()).toBe(false)
 })
+
+it('zeigt die Aufgabe eines Zweigs, auch wo der Anbieter nie fragt; eine Erlaubnis für die Session gibt es nicht', async () => {
+  const { wrapper, api } = setup('workspace')
+  const snapshot = parse(nativeSnapshot, {
+    ...wrapper.props('snapshot'),
+    pending: [{ requestId: 'zweig', actionId: 'zweig', kind: 'branch', subject: 'Schreibe die Tests' }]
+  })
+  await wrapper.setProps({ snapshot })
+  expect(wrapper.text()).toContain('Zweig beginnen?')
+  expect(wrapper.get('pre').text()).toBe('Schreibe die Tests')
+  expect(wrapper.text()).not.toContain('C:/code')
+  await wrapper.get('button.primary').trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(expect.objectContaining({ requestId: 'zweig', decision: 'approve' }))
+})

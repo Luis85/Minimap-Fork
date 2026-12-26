@@ -48,6 +48,36 @@ interface Remembering {
   before: Memo
   after: Memo
   worktree: string | undefined
+  /** Die Gedächtnisse aller Ordner dieses Lesers, auch derer, die gerade gelesen werden. */
+  all: () => Iterable<Memo>
+}
+
+/**
+ * Dieselbe Fassung aus einem anderen Ordner (remote-control/128): Fast alle Tickets eines Worktrees gleichen denen im
+ * Hauptordner Wort für Wort. Ihre Texte liegen nur einmal im Speicher, nicht je Worktree noch einmal.
+ */
+function sharedTicket(path: EntryPath, version: string, all: Iterable<Memo>): Ticket | undefined {
+  for (const { tickets } of all) {
+    const known = tickets.get(path)?.ticket
+    if (known?.hash === version) return known
+  }
+  return undefined
+}
+
+/** Ebenso für `spec.md`. */
+function sharedSpec(path: EntryPath, read: TextVersion, all: Iterable<Memo>): TextVersion {
+  for (const { specs } of all) {
+    const known = specs.get(path)?.spec
+    if (known?.version === read.version) return known
+  }
+  return read
+}
+
+/** Das Ticket, wie es in diesem Ordner gilt: im Hauptordner ohne `worktree`. */
+function ticketIn(worktree: string | undefined, ticket: Ticket): Ticket {
+  if (ticket.worktree === worktree) return ticket
+  const { worktree: _, ...rest } = ticket
+  return worktree === undefined ? rest : { ...rest, worktree }
 }
 
 /** Der Text eines Eintrags und seine Version, wenn er eine normale Datei aus UTF-8 bis `MAX_TICKET_BYTES` ist. */
@@ -169,16 +199,20 @@ async function readSpec(
   folder: EntryPath,
   stamps: ReadonlyMap<string, string>,
   snapshot: WorkflowSnapshot,
-  { before, after }: Remembering
+  { before, after, all }: Remembering
 ): Promise<TextVersion | undefined> {
   const path = childEntry(folder, 'spec.md')
   const stamp = stamps.get('spec.md')
   const known = before.specs.get(path)
   const spec =
     stamp !== undefined && known?.stamp === stamp ? known.spec : await readEntryText(files, environmentPath, path)
-  if (spec === undefined) snapshot.unreadable.push(path)
-  else if (stamp !== undefined) after.specs.set(path, { stamp, spec })
-  return spec
+  if (spec === undefined) {
+    snapshot.unreadable.push(path)
+    return undefined
+  }
+  const shared = spec === known?.spec ? spec : sharedSpec(path, spec, all())
+  if (stamp !== undefined) after.specs.set(path, { stamp, spec: shared })
+  return shared
 }
 
 /** Liest die Tickets in `issues/`, je `PARALLEL_READS` zugleich, in `snapshot`; unlesbare stehen mit Pfad in `unreadable`. */
@@ -188,7 +222,7 @@ async function readTickets(
   folder: EntryPath,
   issueEntries: Entries | undefined,
   snapshot: WorkflowSnapshot,
-  { before, after, worktree }: Remembering
+  { before, after, worktree, all }: Remembering
 ): Promise<void> {
   const issueFiles = ticketFiles(issueEntries)
     .slice(0, MAX_TICKETS)
@@ -209,9 +243,9 @@ async function readTickets(
             return known.ticket
           }
           const read = await readEntryText(files, environmentPath, path)
-          const parsed = read && readTicket(path, read.text, read.version)
+          const parsed = read && (sharedTicket(path, read.version, all()) ?? readTicket(path, read.text, read.version))
           if (!parsed) return path
-          const ticket = worktree === undefined ? parsed : { ...parsed, worktree }
+          const ticket = ticketIn(worktree, parsed)
           if (stamp !== undefined) after.tickets.set(path, { stamp, ticket })
           return ticket
         })
@@ -241,6 +275,8 @@ export type ReadWorkflow = (
  */
 export function createWorkflowReader(): ReadWorkflow {
   const remembered = new Map<string, Memo>()
+  /** Was gerade entsteht: Das Board liest alle Worktrees zugleich. */
+  const reading = new Set<Memo>()
   return async function readWorkflow(files, environmentPath, root, options = {}) {
     const snapshot: WorkflowSnapshot = { root, features: [], tickets: [], unreadable: [] }
     const checked = await checkRoot(files, environmentPath, root)
@@ -249,9 +285,15 @@ export function createWorkflowReader(): ReadWorkflow {
     if (!entries) return { ...snapshot, problem: 'unreadable' }
     const worktree = options.worktree ? environmentPath : undefined
     const key = `${environmentPath}\0${checked.root}${worktree === undefined ? '' : '\0worktree'}`
-    const memo: Remembering = { before: remembered.get(key) ?? newMemo(), after: newMemo(), worktree }
-    for (const id of areaFolders(entries).slice(0, MAX_FEATURES)) {
-      await readFeature(files, environmentPath, checked.root, id, snapshot, memo)
+    const all = () => [...remembered.values(), ...reading]
+    const memo: Remembering = { before: remembered.get(key) ?? newMemo(), after: newMemo(), worktree, all }
+    reading.add(memo.after)
+    try {
+      for (const id of areaFolders(entries).slice(0, MAX_FEATURES)) {
+        await readFeature(files, environmentPath, checked.root, id, snapshot, memo)
+      }
+    } finally {
+      reading.delete(memo.after)
     }
     // Das jüngste Lesen gilt; der Schlüssel rückt ans Ende der Reihenfolge.
     remembered.delete(key)

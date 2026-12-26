@@ -26,6 +26,7 @@ import PublishBar from './PublishBar.vue'
 import SessionDock from './SessionDock.vue'
 import type { StartProblem } from '../../api/starts'
 import type { Continuation } from '../../route'
+import { takesVerdict } from '../../sessions/session-dock'
 import { startProblemText } from '../../start/start-choice'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
@@ -86,7 +87,7 @@ const {
   busy,
   refused,
   sending,
-  carried,
+  handing,
   decided,
   ...orders
 } = useSession(
@@ -165,6 +166,7 @@ watch(showsDraft, async (shown) => {
         @back="$emit('back')"
         @map="$emit('map')"
         :allows-all="!!view?.allowsAll"
+        :wake="view?.wake"
         :context="view?.context"
         :measuring="measuring"
         @measure="measuring = !measuring"
@@ -194,9 +196,10 @@ watch(showsDraft, async (shown) => {
           :sending="sending"
           :failed="failed"
           @retry="refresh"
-          :carried="carried"
           :tree="tree"
           :locked="locked"
+          :judges="fresh && !request && !!view && takesVerdict(session.kind, view)"
+          @judge="orders.judge"
           @withdraw="withdraw"
           @go-on="orders.goOn"
           @earlier="loadEarlier"
@@ -256,6 +259,12 @@ watch(showsDraft, async (shown) => {
         v-if="measuring"
         :context="view?.context"
         :branches="archives"
+        :managed="!!view?.control && !view.closed && session.kind === 'native'"
+        :name="session.title"
+        :rename="orders.rename"
+        :wake="view?.wake"
+        :set-wake="orders.wake"
+        :offline="locked"
         :locked="locked || occupied"
         @close="measuring = false"
         @archive="archiveChat"
@@ -271,7 +280,7 @@ watch(showsDraft, async (shown) => {
         :request="request"
         :request-key="requestKey"
         :choice="choice"
-        :sending="sending !== undefined"
+        :sending="handing"
         :locked="locked"
         :fresh="fresh"
         :settled="answered"
@@ -280,6 +289,8 @@ watch(showsDraft, async (shown) => {
         :orders="orders"
         :delivered="delivered"
         :tree="tree"
+        :linked="linked"
+        @pull="(number, known) => $emit('pull', number, known)"
         :begin="begin"
         @spot="tree.spot = $event"
         @device="$emit('device')"

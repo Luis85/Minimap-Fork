@@ -236,5 +236,15 @@ Write only below \`.scratch/{{area}}/\`. Do not commit or publish anything; Mini
   'ollama.result.stopped': '(stopped after {{count}} matches; narrow the pattern or path)',
   'ollama.result.edited': 'Edited {{path}}.',
   'ollama.result.created': 'Created {{path}}.',
-  'claude.result.denied': 'Permission denied'
+  'claude.result.denied': 'Permission denied',
+  'claude.result.refused.protected':
+    'Refused by Minimap, not the user: Git data and settings under .claude are protected.',
+  'claude.result.refused.outside':
+    'Refused by Minimap, not the user: the path is outside the working folder or contains "..".',
+  'claude.result.refused.linked':
+    'Refused by Minimap, not the user: the target is not a regular file, passes through a link or has several hard links.',
+  'claude.result.refused.missing-folder':
+    'Refused by Minimap, not the user: the folder of this file does not exist. Create it first.',
+  'claude.result.refused.unsupported':
+    'Refused by Minimap, not the user: this call is not allowed in this chat or cannot be shown for approval.'
 }

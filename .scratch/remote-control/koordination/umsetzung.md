@@ -1,0 +1,64 @@
+# Umsetzung
+
+Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
+
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-019)
+
+**In Arbeit:** 131. 211 bis 216 warten auf die CI. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
+
+## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
+
+Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete die App. Seit 16:15 Uhr läuft sie mit Zusage des Nutzers wieder, auf demselben Stand (`861968f205`), als Dienst `minimap-dev-neustart-3`. Schwere Läufe der Umsetzung haben jetzt eine feste Speichergrenze, die nur sie selbst trifft.
+
+## Zweiter Ausfall am 26.12.2026, ab 17:01 Uhr
+
+Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllten: Die Grenze je Befehl hielt, aber vorher hatte niemand geprüft, wie viel frei war. Seit 17:32 Uhr läuft sie mit Zusage des Nutzers wieder, jetzt auf `5fe98d415e` mit allen Tickets bis 203, als Dienst `minimap-dev-neustart-4`. Die App-Daten von davor liegen in `~/.config/Minimap-sicherung-2026-12-26`. Schwere Läufe starten jetzt nur, wenn danach 1,5 GB frei bleiben, laufen einzeln und werden bei Speichernot vor der App beendet. Auffällig: Der Hauptprozess der App belegte nach 45 Minuten 1,7 GB, die Ursache ist nicht untersucht.
+
+## Speicher der App, beobachtet am 26.12.2026, 18:02 Uhr
+
+Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren es noch 242 MB). **Belegt:** Solange ein Chat arbeitet, schreibt die App alle zwei bis vier Sekunden die ganze Chatablage neu, `native-sessions.json` mit 5,4 MB für alle Chats zusammen (`write()` in `src/main/sessions/native-sessions.ts`). Das ist nach Messung **nicht** die Hauptursache; die steht mit Zahlen in Ticket 128: Ticketkopien je Worktree (über 600 MB) und ein Beobachter, der alle fünf Sekunden grundlos alles neu lesen ließ. Das erklärt auch die 5037-mal `ticket.review-changed` aus 130. Weiter in Ticket 128.
+
+## Speichernot am 26.12.2026, 20:05 Uhr
+
+`npm run check:push` der Umsetzung füllte den Speicher, und der Kernel beendete dessen ESLint-Prozess. Die App lief weiter. Der Befehl prüft hier über 2.300 geänderte Dateien und passt nicht neben die App; die Umsetzung lässt ihn örtlich weg, die CI prüft dasselbe.
+
+## Fertig
+
+| Ticket | Stand | Neustart nötig |
+| --- | --- | --- |
+| 216 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 211 | gebaut, wartet auf die CI; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
+| 212 | gebaut, wartet auf die CI; der Typfehler ist behoben | ja, und die Handyseite einmal neu laden |
+| 215 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
+| 213 | gebaut, wartet auf die CI; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
+| 214 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
+| 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
+| 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |
+| 128 | in der Prüfspalte, `Entwurf grün`; die Messung über 30 Minuten läuft | nein, läuft |
+| 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 127 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 204 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 120 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 203 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 206 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 202 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 207 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 205 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 123 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 124 | in der Prüfspalte, `Entwurf grün`; Bedienung im Kommentar des Tickets | nein, läuft |
+| 122 | in der Prüfspalte, `Entwurf grün`; eine Frage offen, siehe unten | erst mit dem Dienst (126) |
+| 121 | in der Prüfspalte, `Entwurf grün`; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | nein, läuft |
+| 200 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 95, 96, 97 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+
+## Fragen an den Nutzer
+
+Keine offen. 122 ist beantwortet und mit 129 gebaut.
+
+## An die Projektleitung
+
+- **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
+- **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.

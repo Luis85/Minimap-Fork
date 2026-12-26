@@ -1,24 +1,24 @@
-import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { link, mkdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { tryFileSymlink } from '@tests/file-symlink'
-import { decisions } from '@src/main/adapters/claude-native/decisions'
-import { pathPlatformFor } from '@src/shared/path-containment'
-import { providerAnswer, nativeStart } from '@src/shared/sessions/native-provider'
+import { providerAnswer } from '@src/shared/sessions/native-provider'
+import {
+  requestId,
+  actionId,
+  writeFileInput,
+  single,
+  cancel,
+  root,
+  cwd,
+  request,
+  answer,
+  setup,
+  allowed,
+  denied
+} from './decisions.testutil'
 
-type Update = Parameters<Parameters<typeof decisions>[1]>[0]
-type Card = Extract<Update, { kind: 'requested' }>['request']
-const run = { sessionId: 'a502d1e5-f2ec-4d09-9f67-ee0db2f8f028', runId: 'run' }
-const requestId = 'request'
-const actionId = 'action'
-const writeFileInput = { file_path: 'bericht.md', content: 'Erste Zeile\nZweite Zeile' }
-const single = {
-  question: 'Welches Format?',
-  options: [{ label: 'Text', description: 'Ohne Formatierung' }, { label: 'Markdown' }]
-}
-const cancel = { type: 'control_cancel_request', request_id: requestId }
 it('bestätigt eine vor der Ordnerprüfung erledigte Anfrage nicht als freigegeben', async () => {
   const channel = setup()
   const { card, updates, write } = channel
@@ -29,75 +29,6 @@ it('bestätigt eine vor der Ordnerprüfung erledigte Anfrage nicht als freigegeb
   expect(updates.at(-1)).toMatchObject({ kind: 'resolved', decision: 'unknown' })
   expect(write).not.toHaveBeenCalled()
 })
-let root: string
-let cwd: string
-
-beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-entscheidungen-')))
-  cwd = join(root, 'Projekt mit Umlaut ä')
-  await mkdir(cwd)
-})
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true })
-})
-
-function request(name: string, input: unknown, id = requestId, action = actionId) {
-  return {
-    type: 'control_request',
-    request_id: id,
-    request: { subtype: 'can_use_tool', tool_use_id: action, tool_name: name, input }
-  }
-}
-
-function answer(card: Card, decision: 'approve' | 'deny' | 'reply', text?: string) {
-  const { requestId, actionId, subject } = card
-  return parse(providerAnswer, {
-    ...run,
-    requestId,
-    actionId,
-    subject,
-    decision,
-    ...(text === undefined ? {} : { text })
-  })
-}
-
-function setup(profile = 'approval', shell = false) {
-  const input = parse(nativeStart, {
-    ...run,
-    config: { cwd, model: 'sonnet', effort: null, profile, ...(shell ? { shell: true } : {}) },
-    references: [],
-    prompt: 'Prüfen'
-  })
-  const updates: Update[] = []
-  const stop = vi.fn()
-  const write = vi.fn((_line: string | null) => true)
-  const channel = decisions(input, (change) => updates.push(change), stop, pathPlatformFor(process.platform))
-  channel.onInput(write)
-  function card() {
-    const change = updates.at(-1)
-    if (change?.kind !== 'requested') throw Error('Anfrage fehlt')
-    return change.request
-  }
-  function response() {
-    const line = write.mock.calls.at(-1)?.[0]
-    if (!line) throw Error('Antwort fehlt')
-    expect(line.split('\n')).toEqual([line.trimEnd(), ''])
-    const value: unknown = JSON.parse(line)
-    return value
-  }
-  return { ...channel, stop, write, updates, card, response }
-}
-
-function allowed(updatedInput: object) {
-  return {
-    type: 'control_response',
-    response: { subtype: 'success', request_id: requestId, response: { behavior: 'allow', updatedInput } }
-  }
-}
-const denied = {
-  type: 'control_response',
-  response: { subtype: 'success', request_id: requestId, response: { behavior: 'deny', message: expect.any(String) } }
-}
 
 describe('Einmalige Dateifreigaben', () => {
   it('fragt bei identischen Befehlen erneut und übergibt nur den einmalig freigegebenen Aufruf', async () => {

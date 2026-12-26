@@ -41,6 +41,8 @@ interface AgentApiWiring {
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
   autopilots: AgentApiHandlerParts['autopilots']
+  /** Die nativen Chats, damit einer sich selbst benennen kann (remote-control/127). */
+  chats: AgentApiHandlerParts['chats']
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -97,6 +99,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       capture: parts.capture,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
+      chats: parts.chats,
       ...parts.show
     }),
     access: parts.access,

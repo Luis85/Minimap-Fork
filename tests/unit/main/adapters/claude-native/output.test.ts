@@ -378,6 +378,14 @@ it('erkennt eine Ablehnung aus der eigenen Entscheidung und meldet auch Fehler a
   expect(result).toHaveBeenCalledOnce()
   expect(output.end({ ...exit, exitCode: 1 })).toMatchObject({ kind: 'failed', reusable: true })
 })
+it('nennt am abgelehnten Werkzeug, warum Minimap selbst ablehnte', () => {
+  const { write, calls, denied, refusal } = setup('approval')
+  denied.mockImplementation((id) => id === 'e')
+  refusal.mockImplementation((id) => (id === 'e' ? 'protected' : undefined))
+  write(editInit, assistant(edit), toolResult('e', true), assistant(read), toolResult('r'))
+  expect(calls[1]).toMatchObject({ status: 'declined', refusal: 'protected' })
+  expect(calls[3]).not.toHaveProperty('refusal')
+})
 it('schließt eine offene Aktion bei einem bestätigten Fehler oder einer Ablehnung aus dem Endergebnis', () => {
   for (const denied of [true, false]) {
     const { write, output, calls } = setup('approval')

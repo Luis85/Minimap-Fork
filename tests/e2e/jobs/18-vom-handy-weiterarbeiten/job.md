@@ -71,15 +71,39 @@ Was darunter liegt: erneute Versuche ohne Netzwerk, die Gründe und das Ausschal
 
 Datei: `projekt-vom-handy-oeffnen.e2e.mjs`
 
-- **Auslöser:** „Remote Control aktivieren“ auf der Startseite, dann das Projekt unter „Einstellungen“ auf dem Handy.
+- **Auslöser:** „Remote Control aktivieren“ auf der Startseite, dann das Projekt unter „Projekte“ auf dem Handy.
 - **Ergebnis:** Am Rechner geht das Fenster des Projekts auf, und eine Session vom Handy beginnt darin.
 - **Grenzen:** HTTPS, IPC, ein echtes Fenster, das kein anderes Fenster verlangt.
 
-Was darunter liegt: Rechte (`tests/unit/main/adapters/remote-control/projects.test.ts`), fehlende Ordner und Kennungen (`tests/unit/main/remote-control/projects.test.ts`), Merken und Anzeige (`tests/unit/renderer/src/phone/ProjectSwitch.test.ts`).
+Was darunter liegt: Rechte (`tests/unit/main/adapters/remote-control/projects.test.ts`), fehlende Ordner und Kennungen (`tests/unit/main/remote-control/projects.test.ts`), Merken und Anzeige (`tests/unit/renderer/src/phone/Projects.test.ts`).
 
 ### Journey: Von der Startseite aus freigegeben: Das Handy öffnet das Projekt und beginnt darin eine Session
 
 1. App neu starten → nur die Startseite; dort freigeben → Adresse und Zugangscode.
-2. Handy koppeln, „Sessions starten erlauben“ → „Einstellungen“ auf dem Handy nennen Nordlicht unter „Nicht geöffnet“.
-3. Nordlicht wählen → sein Fenster geht am Rechner auf, die Startseite bleibt.
+2. Handy koppeln, „Sessions starten erlauben“ → „Projekte“ auf dem Handy nennt Nordlicht unter „Nicht geöffnet“.
+3. Nordlicht wählen → sein Fenster geht am Rechner auf, die Startseite bleibt; das Handy zeigt seine Chats.
 4. Auftrag auf dem Handy, „Senden“ → die Antwort; die Session steht im neuen Fenster.
+
+## 5. Nach einem Update weiterarbeiten
+
+Datei: `nach-einem-update-weiterarbeiten.e2e.mjs`
+
+- **Auslöser:** Der Dienst beim Entwickeln merkt ein Update vor (`docs/howto/app-dienst.md`), hier eine Datei; dann ein Neustart.
+- **Ergebnis:** Die App endet von selbst ohne Rückfrage; danach sind Projekt und Freigabe wieder da, und das Handy schreibt im selben Chat weiter.
+- **Grenzen:** die Vormerkung auf der Platte, das Ende des Prozesses, gemerkte Projekte, Kennungen und Kopplung über den Neustart.
+
+Was darunter liegt: jeder Grund, der gegen Ruhe spricht (`tests/unit/main/quit/calm.test.ts`), das stille Beenden (`tests/unit/main/app/`), der Dienst selbst (`tests/unit/scripts/app-dienst.test.ts`).
+
+### Journey: Die App endet für das Update von selbst; danach schreibt das Handy im selben Chat weiter
+
+1. Umgebung Nordlicht öffnen, freigeben, „Beim Start von Minimap aktivieren“, Handy koppeln → „Gekoppelte Geräte“.
+2. „Sessions starten erlauben“, Auftrag vom Handy → die Antwort.
+3. Update vormerken → die App nimmt es an und endet ohne Rückfrage.
+4. App startet → das Fenster von Nordlicht geht ohne Klick auf.
+5. Zweiter Auftrag auf dem Handy, ohne dort etwas anderes zu tun → beide Aufträge und die neue Antwort im selben Chat.
+
+### Journey: Eine ältere Seite lädt auf Antippen die neue; Chat und angefangener Text bleiben
+
+1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln; seine Seite nennt eine ältere Fassung → „Neue Fassung der Seite“.
+2. „Sessions starten erlauben“, Auftrag vom Handy → die Antwort; die Seite lud nicht von selbst neu.
+3. Text eintippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.

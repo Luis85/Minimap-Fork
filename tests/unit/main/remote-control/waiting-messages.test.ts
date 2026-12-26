@@ -1,17 +1,18 @@
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64): genau einmal, und nur nach einem Abschluss. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import type { RemoteSources } from '@src/main/remote-control/sources'
 import { root, shared, startable } from './computer'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
 afterEach(() => void vi.useRealTimers())
 
 /** Ein Chat, dessen Auftrag läuft, bei einem Anbieter, der im Lauf nichts annimmt. */
-async function running() {
+async function running(sources: Partial<RemoteSources> = {}) {
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const start = vi.spyOn(provider, 'start')
-  const parts = await shared({ provider })
+  const parts = await shared({ provider, sources })
   const opened = await parts.open()
   await opened.start()
   const { chat, sessions } = parts
@@ -20,8 +21,8 @@ async function running() {
   if ('reason' in found) throw Error(found.reason)
   const item = found.value
   const read = async () => (await chat.read(id))!
-  const send = async (text: string, authorized = () => true) =>
-    chat.send(id, text, (await read()).sequence, authorized, undefined)
+  const send = async (text: string, authorized = () => true, request?: string) =>
+    chat.send(id, text, (await read()).sequence, authorized, undefined, undefined, request)
   /** Der laufende Auftrag meldet etwas. */
   const report = (fields: object) => {
     const state = item.snapshot
@@ -167,4 +168,51 @@ it('meldet dem offenen Chat, wenn etwas wartet, und nimmt höchstens zehn', asyn
   for (let n = 1; n < 10; n++) expect(await send(String(n))).toEqual({ value: true })
   expect(await send('10')).toEqual({ reason: 'unsuited' })
   watching.dispose()
+})
+
+it('sagt der App, ob noch eine Nachricht wartet, auch eine pausierte (remote-control/121)', async () => {
+  let share: () => { messageWaits(): boolean } | undefined = () => undefined
+  const waits = () => share()?.messageWaits()
+  const { send, report, settle, act, read } = await running({ shared: (current) => void (share = current) })
+  expect(waits()).toBe(false)
+  await send('Danach')
+  expect(waits()).toBe(true)
+  report({ kind: 'interrupted' })
+  await settle()
+  expect(waits()).toBe(true)
+  await act('withdraw', (await read()).waiting!.messages[0]!.id)
+  expect(waits()).toBe(false)
+})
+
+it('nennt eine Nachricht mit der Kennung ihres Auftrags, wartend wie im Verlauf, und nimmt sie nur einmal an', async () => {
+  const { send, read, report, prompts, settle } = await running()
+  const request = '00000000-0000-4000-8000-000000000207'
+  expect(await send('Eins', undefined, request)).toEqual({ value: true })
+  expect(await send('Eins', undefined, request)).toEqual({ value: true })
+  expect((await read()).waiting?.messages.map(({ id }) => id)).toEqual([request])
+  expect((await read()).history?.arrived).not.toContain(request)
+  report({ kind: 'completed' })
+  await settle()
+  expect((await read()).waiting).toBeUndefined()
+  expect((await read()).history?.arrived).toContain(request)
+  expect(await send('Eins', undefined, request)).toEqual({ value: true })
+  report({ kind: 'completed' })
+  await settle()
+  expect(prompts().slice(1)).toEqual(['Eins'])
+  expect(await send('Zwei', undefined, '00000000-0000-4000-8000-000000000208')).toEqual({ value: true })
+  expect((await read()).history?.arrived?.at(-1)).toBe('00000000-0000-4000-8000-000000000208')
+})
+
+it('erkennt auch eine nachgereichte Nachricht im Verlauf', async () => {
+  const { provider, send, read, report } = await running()
+  const request = '00000000-0000-4000-8000-000000000207'
+  let answer = (_: { value: true }): void => {}
+  provider.steer = () => new Promise((resolve) => (answer = resolve))
+  const sent = send('Und das', undefined, request)
+  await vi.advanceTimersByTimeAsync(0)
+  expect((await read()).history?.arrived).not.toContain(request)
+  report({ kind: 'steered', text: 'Und das' })
+  expect((await read()).history?.arrived).toContain(request)
+  answer({ value: true })
+  expect(await sent).toEqual({ value: true })
 })

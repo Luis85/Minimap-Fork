@@ -12,10 +12,12 @@ import {
   type RemoteReceipt
 } from '../../../shared/remote'
 import { remoteAgentOrder } from '../../../shared/remote/agents'
+import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
 import { remoteInboxOrder } from '../../../shared/remote/inbox'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
+import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteHandover } from '../../../shared/remote/pulls'
 import { withoutRequest } from './device-rights'
 import type { Outcome } from './outcomes'
@@ -107,6 +109,15 @@ async function act(input: unknown, scope: RequestScope) {
   received(scope, await chat.act(action.output, authorized))
 }
 
+/** Eigene Gruppen; wie bei einem Favoriten ändert sich an den Sessions nichts. */
+function orderGroups(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remoteGroupOrder, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, scope.chat.groups.order(order.output, authorized))
+}
+
 export async function post(request: IncomingMessage, scope: RequestScope) {
   const { chat, allowed, finish } = scope
   if (request.headers['content-type'] !== 'application/json') return finish(403)
@@ -118,6 +129,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
+  if (request.url === remotePaths.groups) return orderGroups(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
@@ -131,6 +143,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
     })
   if (request.url === remotePaths.switcher) return begin(remoteProjectOpen, input, scope, chat.projects.open)
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
+  if (request.url === remotePaths.publishWork) return begin(remoteWorkOrder, input, scope, chat.works.publish)
   if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
   if (request.url === remotePaths.inbox) return begin(remoteInboxOrder, input, scope, chat.inbox.act)
   // Bestimmt, was künftige Läufe dürfen: Das braucht beide Rechte.
@@ -150,7 +163,7 @@ async function sendPrompt(input: unknown, scope: RequestScope) {
   const mayStart = () => scope.devices.starts(scope.token)
   const attached = images || files ? { images, files } : undefined
   const deliver = async (): Promise<Outcome> => {
-    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached)
+    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached, request)
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
   }
   await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))

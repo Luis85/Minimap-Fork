@@ -1,11 +1,19 @@
 import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
+import { remoteChats } from './remote-chats'
+import { remoteGroups } from './remote-groups'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
+import { remoteUpdateText } from './remote-update'
+import { remoteTree } from './remote-tree'
+import { remoteWork } from './remote-work'
+import { remoteVerdict } from './remote-verdict'
+import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Werkzeug',
+  branch: 'Zweig beginnen',
   notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
@@ -106,16 +114,25 @@ export const remote = {
     closed: 'Projekt nicht geöffnet.',
     unsuited: 'Das nimmt die Session gerade nicht an.',
     command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.',
-    handed: 'Der Autopilot arbeitet daran.'
+    handed: 'Der Autopilot arbeitet daran.',
+    'no-file': 'Keine Textdatei im Projekt.',
+    'no-name': 'Der Name fehlt.'
   },
   working: 'Arbeitet',
   sending: 'Wird gesendet',
   images: remoteImages,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
+  save: 'Speichern',
+  rename: 'Umbenennen',
+  /** Vor dem Feld mit dem Namen eines Chats. */
+  chatName: 'Name des Chats',
+  chats: remoteChats,
+  groups: remoteGroups,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',
+  copyText: 'Text kopieren',
   /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
   ending: {
     failed: 'Auftrag fehlgeschlagen',
@@ -164,7 +181,7 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Einstellungen' },
+  tabs: { home: 'Projekte', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Einstellungen' },
   /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
   inbox: remoteInbox,
   agents: remoteAgents,
@@ -176,6 +193,9 @@ export const remote = {
   state: 'Zustand',
   app: 'App',
   version: 'Version',
+  update: remoteUpdateText,
+  verdict: remoteVerdict,
+  wake: remoteWake,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
   marker: 'Kennung',
@@ -190,38 +210,9 @@ export const remote = {
   },
   /** Das Gespräch und seine Zweige (remote-control/70, 71). */
   branchOff: 'Abzweigen',
-  /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
-  branchSend: 'Senden und abzweigen',
   branchHere: 'Ab dieser Antwort abzweigen',
-  tree: {
-    map: 'Mindmap',
-    open: (count: number): string =>
-      count === 0 ? 'Mindmap' : `Mindmap, ${count === 1 ? '1 Zweig' : `${count} Zweige`}`,
-    branches: (count: number): string => (count === 1 ? '1 Zweig' : `${count} Zweige`),
-    chats: (count: number): string => (count === 1 ? '1 Chat' : `${count} Chats`),
-    /** Die Zeile, mit der ein Zweig beginnt. */
-    from: (title: string): string => `aus „${title}“`,
-    merged: (count: number): string => `Aus ${count} Zweigen`,
-    /** Die Antwort, ab der die Nachricht abzweigt. */
-    at: (text: string): string => `ab „${text}“`,
-    atEnd: 'Am Ende weiter',
-    thought: 'Gedanke',
-    /** Das Eingabefeld der Mindmap: ab welchem Chat. */
-    after: (title: string): string => `Ab „${title}“`,
-    merge: 'Zusammenführen',
-    pick: 'Zweige antippen',
-    most: (count: number): string => `Höchstens ${count} Zweige`,
-    task: 'Was soll daraus entstehen?',
-    concept: (count: number): string => (count < 2 ? 'Konzept' : `Konzept aus ${count}`),
-    /** Die erste Nachricht, wenn niemand etwas dazu schrieb. */
-    conceptOf: (title: string): string => `Konzept: ${title}`,
-    archive: (branches: number): string =>
-      branches === 0
-        ? 'Archivieren'
-        : branches === 1
-          ? 'Mit 1 Zweig archivieren'
-          : `Mit ${branches} Zweigen archivieren`
-  },
+  tree: remoteTree,
+  work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',
   interruptRun: 'Unterbrechen',
@@ -411,6 +402,8 @@ export const remote = {
     noComments: 'Keine Kommentare',
     noDiff: 'Kein Diff verfügbar',
     notRead: 'Kein Stand der Plattform',
+    without: (parts: string[], reason: string): string =>
+      parts.length ? `Ohne ${new Intl.ListFormat('de').format(parts)}: ${reason}` : reason,
     /** Warum Angaben fehlen (`PrView.problem`). */
     problem: {
       limited: 'GitHub-Limit erreicht',

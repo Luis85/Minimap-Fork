@@ -6,13 +6,14 @@ import type { RemotePull } from '../../../../../shared/remote/pulls'
 import AppIcon from '../../../components/ui/AppIcon.vue'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { laneOf, noFilter, pullGroups, pullSorts, type PullFilter } from '../../pulls/pull-list'
-import FilterChip from './FilterChip.vue'
-import ProjectFilter from './ProjectFilter.vue'
+import { isFiltered, laneOf, pullGroups, pullSorts, unfiltered, type PullFilter } from '../../pulls/pull-list'
+import FilterChip from '../ui/FilterChip.vue'
+import ProjectFilter from '../ui/ProjectFilter.vue'
 
 const props = defineProps<{
   /** Die Pull Requests des gewählten Projekts, ungefiltert. */
   rows: RemotePull[]
+  /** Leer, wenn das Projekt schon auf der Startseite gewählt ist. */
   projects: string[]
 }>()
 const project = defineModel<string>('project', { required: true })
@@ -46,11 +47,11 @@ const checks = computed(() =>
   ).map((value) => ({ value, name: t.value.pulls.ci[value] }))
 )
 const sorts = computed(() => pullSorts.map((value) => ({ value, name: t.value.pulls.sorts[value] })))
-const narrowed = computed(() => !!(project.value || filter.value.lane || filter.value.stage || filter.value.ci))
+const narrowed = computed(() => !!(props.projects.length && project.value) || isFiltered(filter.value))
 const change = (part: Partial<PullFilter>): void => void (filter.value = { ...filter.value, ...part })
 function clear(): void {
   project.value = ''
-  filter.value = { ...noFilter(), sort: filter.value.sort }
+  filter.value = unfiltered(filter.value)
 }
 </script>
 

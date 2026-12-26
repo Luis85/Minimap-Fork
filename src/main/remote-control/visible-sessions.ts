@@ -66,7 +66,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     const shown: Session = resting ? { ...session, status: 'free', location: 'app' } : session
     const gist = gistOf(found.value, sources.promptText)
     const chat = { environment, open, origins: originsOf(entry), ...(gist && { gist }), ...asks }
-    if (!entry.idea) return { ...chat, session: goesOn(found.value) ? shown : session }
+    if (!entry.idea) return { ...chat, session: goesOn(found.value, sources.wakes) ? shown : session }
     return { ...chat, session: shown, idea: asked ? { question: lineOf(asked.subject) } : {} }
   }
 

@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RemoteOffer } from '@src/shared/remote'
-import { fakeComputer } from './fake-computer'
+import { fakeComputer, holdOrders } from './fake-computer'
 import { button, click, open, openTab, pairedPage, settle } from './phone-page'
 
 // happy-dom zeichnet nicht: Jedes Bild wird zu einer Adresse mit seinem Inhalt, „kaputt“ zu keiner.
@@ -224,4 +224,42 @@ it('setzt den Fokus nach dem Entfernen auf das nächste Bild, nach dem letzten i
     if (left) expect(activeElement?.getAttribute('aria-label')).toBe(left)
     else expect(activeElement?.tagName).toBe('TEXTAREA')
   }
+})
+
+it('zeigt eine Nachricht mit Bild und Datei auch dann einmal, wenn der Verlauf vor der Antwort kommt', async () => {
+  const page = await chat()
+  await paste(page, [image('EINS'), new File(['a,b'], 'daten.csv', { type: 'text/csv' })])
+  await page.get('textarea').setValue('Was ist das?')
+  const answers = holdOrders(computer)
+  const request = '00000000-0000-4000-8000-000000000207'
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue(request)
+  await page.get('form').trigger('submit')
+  await settle()
+  const own = () => page.findAll('.message.own')
+  expect(own()).toHaveLength(1)
+  expect(page.get('.pending').text()).toContain('daten.csv')
+  computer.histories.set(ID, [{ kind: 'message', role: 'user', text: 'Was ist das?', images: 1, files: ['daten.csv'] }])
+  computer.arrived.set(ID, [request])
+  computer.changed()
+  await settle()
+  expect(own()).toHaveLength(1)
+  expect(page.find('.pending').exists()).toBe(false)
+  answers.release()
+  await settle()
+  expect(own()).toHaveLength(1)
+  expect(shown(page)).toEqual([])
+})
+
+it('schickt mit einem Daumen keine Anhänge des Entwurfs mit und lässt sie stehen', async () => {
+  computer.histories.set(ID, [
+    { kind: 'message', role: 'user', text: 'Los' },
+    { kind: 'message', role: 'assistant', text: 'Passt das?' }
+  ])
+  const page = await chat()
+  await paste(page, [image('EINS')])
+  await click(page, '„accepted“ senden')
+  const order = computer.sent.at(-1)?.body
+  expect(order).toMatchObject({ prompt: 'accepted' })
+  expect(order).not.toHaveProperty('images')
+  expect(shown(page)).toEqual([url('EINS')])
 })

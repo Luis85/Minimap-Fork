@@ -15,10 +15,12 @@ import AgeWord from '../ui/AgeWord.vue'
 const props = defineProps<{
   row: RemoteRow
   selected?: boolean
-  /** Am Pull Request: Die Zeile nennt den Status selbst, weil ihn keine Überschrift nennt, und den Pull Request nicht. */
+  /** Die Zeile nennt den Status selbst, weil ihn keine Überschrift nennt. */
   stated?: boolean
-  /** Der Anfang des Gesprächs, das die Zeile vertritt; sie trägt seinen Titel. */
-  root?: RemoteRow
+  /** Das nennt schon die Überschrift oder die Ansicht. */
+  without?: readonly ('project' | 'pull')[]
+  /** Der Titel des Chats, aus dem dieser abzweigte, wenn sie unter ihm steht. */
+  origin?: string
 }>()
 defineEmits<{ open: [] }>()
 const t = useRemoteText()
@@ -32,23 +34,26 @@ const place = computed(() => {
   return where && where !== 'chat' ? t.value.place[where] : undefined
 })
 const waiting = computed(() => waitingText(props.row, t.value))
-/** Der Zweig, den die Zeile öffnet, wenn es nicht der Anfang des Gesprächs ist. */
-const branch = computed(() => (props.root && props.root.id !== props.row.id ? props.row.title : undefined))
 </script>
 
 <template>
   <button ref="button" type="button" class="row-button" :aria-current="selected || undefined" @click="$emit('open')">
-    <span class="row-title">{{ (root ?? row).title }}</span>
+    <span class="row-title"
+      ><Split v-if="origin !== undefined" class="split" :size="14" role="img" :aria-label="t.tree.of(origin)" />{{
+        row.title
+      }}</span
+    >
     <span v-if="waiting" class="waiting">{{ waiting }}</span>
     <span class="row-meta">
       <span v-if="stated" class="status-label" :class="statusClass(row.status)"
         ><span class="status-dot" /><span class="status-word">{{ word }}</span></span
       >
-      <span v-if="branch" class="word branch"
-        ><Split :size="13" aria-hidden="true" /><span class="truncate">{{ branch }}</span></span
+      <span class="word"
+        ><NativeProviderMark :provider="row.provider" /><template v-if="!without?.includes('project')">{{
+          row.project
+        }}</template></span
       >
-      <span class="word"><NativeProviderMark :provider="row.provider" />{{ row.project }}</span>
-      <span v-if="!stated && row.pull?.number !== undefined">{{ pullNumber(row.pull) }}</span>
+      <span v-if="!without?.includes('pull') && row.pull?.number !== undefined">{{ pullNumber(row.pull) }}</span>
       <span v-if="place || locked" class="word"
         ><Lock v-if="locked" :size="13" role="img" :aria-label="t.readOnly" />{{ place }}</span
       >
@@ -58,8 +63,10 @@ const branch = computed(() => (props.root && props.root.id !== props.row.id ? pr
 </template>
 
 <style scoped>
-.branch {
-  min-width: 0;
+.split {
+  margin-right: 6px;
+  color: var(--muted);
+  vertical-align: -1px;
 }
 
 .waiting {

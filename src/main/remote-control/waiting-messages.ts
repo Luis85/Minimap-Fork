@@ -120,13 +120,17 @@ export function waitingMessages() {
       listeners.add(listener)
       return { dispose: () => void listeners.delete(listener) }
     },
-    /** Reiht sie hinter den laufenden Auftrag; das setzt auch fort, was vor ihr pausierte. */
-    add(item: NativeItem, message: Message): RemoteReceipt {
+    has: (item: NativeItem): boolean => queues.has(item),
+    /** Ob irgendwo eine wartet, auch eine pausierte. */
+    any: () => queues.size > 0,
+    /** Reiht sie hinter den laufenden Auftrag; das setzt auch fort, was vor ihr pausierte. `id`: die Kennung ihres Auftrags. */
+    add(item: NativeItem, message: Queue['messages'][number]): RemoteReceipt {
       const state = item.snapshot
       if (state.phase !== 'active') return { reason: 'changed' }
       const queue = open(item)
+      if (queue.messages.some(({ id }) => id === message.id)) return { value: true }
       if (queue.messages.length >= MOST) return { reason: 'unsuited' }
-      queue.messages.push({ ...message, id: randomUUID() })
+      queue.messages.push(message)
       if (!queue.unclear) queue.after = state.runId
       changed()
       return { value: true }

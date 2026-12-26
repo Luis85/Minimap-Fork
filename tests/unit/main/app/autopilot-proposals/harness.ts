@@ -27,6 +27,7 @@ import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { done, workflow } from '@tests/support/autopilot-world'
+import { noChats } from '@tests/fakes/own-chat'
 import { routeHarness } from '@tests/support/route-harness'
 import * as v from 'valibot'
 
@@ -97,6 +98,7 @@ export function proposalHarness({
       views: fakeViewWindows().views,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
+      chats: noChats,
       autopilots: { proposals: () => service, nameOf },
       words: () => ({ page: de.sidebar.pageContext, status: de.status })
     }),

@@ -153,9 +153,12 @@ Ohne `--json` zeigt die CLI die Textfassung, die auch das MCP-Werkzeug neben `st
 | `autopilots.list` | `minimap autopilots list` | `autopilots_list` | see | read | ja |
 | `autopilots.propose` | `minimap autopilots propose --name <text> (--template <id> \| --workflow <id>) [--trigger <json>] [--parallel <n>] [--proposal <id>]` | `autopilots_propose` | control | write | ja |
 | `autopilots.withdraw` | `minimap autopilots withdraw --proposal <id>` | `autopilots_withdraw` | control | write | ja |
+| `chat.rename` | `minimap chat rename --name <text>` | `chat_rename` | view, nur eigene Läufe | write | ja |
 | `view.watch` (später) | `minimap view watch` (Zeilen, bis Abbruch) | Benachrichtigung `notifications/resources/updated` an einer Ressource `minimap://view` | view | read | ja |
 
 `autopilots.*` gehört zum Anwendungsfall „Einen Autopiloten vorschlagen“ (workflows/78, [docs/workflows.md](../../../docs/workflows.md#vorschläge-von-agenten)): Ein Vorschlag wirkt nicht, einschalten kann nur ein Mensch.
+
+`chat.rename` gehört zum Anwendungsfall „Den eigenen Chat benennen“ (remote-control/127): Es nimmt keine Session, sondern gilt dem nativen Chat des Aufrufers. Der Nutzer hat am 26.12.2026 entschieden, dass das ohne Rückfrage geht; fremde Sessions bleiben bei `sessions.rename` (sessions/73) mit Erlaubnis.
 
 `ecs.*` (das Produktmodell der Umgebung lesen und ändern, die Markierungsregel auswerten; studio-ecs/33 und 35) steht mit Befehlen, Werkzeugen, Stufen und Gründen in [ecs-cli-mcp.md](../../../docs/howto/ecs-cli-mcp.md#im-katalog-der-agenten-api). `interactions.*` (Interaktionsseiten, nur eigene Läufe) beschreibt [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md). Alle Operationen nennt der Katalog selbst (`src/shared/agent-api/catalog.ts`).
 

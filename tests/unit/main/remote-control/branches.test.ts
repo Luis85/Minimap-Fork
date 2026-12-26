@@ -183,6 +183,23 @@ it('führt Zweige zu einer Idee zusammen und nennt Gemeinsames nur einmal', asyn
   expect(sessions.overview.list(root).sessions.filter(({ archived }) => archived)).toHaveLength(3)
 })
 
+it('benennt nur diesen einen Chat des Gesprächs um, auch während er arbeitet, nie auf einen leeren Namen', async () => {
+  const { begin, chat, from, sessions, talk } = await share()
+  const idea = await talk('Export bauen', 'Gut.')
+  const branch = await begin(from(idea, 'Und DATEV?'))
+  expect(branch.status).toBe('running')
+  const rename = (name: string, allowed = true) =>
+    chat.act({ id: branch.id, sequence: 0, decision: 'rename', name }, () => allowed)
+  const titles = async () => Object.fromEntries((await chat.list()).map(({ id, title }) => [id, title]))
+  const before = await titles()
+  expect(await rename('  ')).toEqual({ reason: 'no-name' })
+  expect(await rename('DATEV', false)).toEqual({ reason: 'gone' })
+  expect(await titles()).toEqual(before)
+  expect(await rename('  DATEV  Export ')).toEqual({ value: true })
+  expect(await titles()).toEqual({ ...before, [branch.id]: 'DATEV Export' })
+  expect(sessions.overview.list(root).sessions.map(({ title }) => title)).toContain('DATEV Export')
+})
+
 it('nimmt keine Zweige aus einem anderen Projekt, ohne Stelle oder mit einem falschen Ort', async () => {
   const { attempt, chat, talk } = await share()
   const idea = await talk('Export bauen', 'Gut.')
@@ -294,4 +311,21 @@ it('trennt die Worte des Nutzers in beiden Sprachen vom Rahmen', () => {
     const texts = catalogueTexts(language)
     expect(ideaTask(`Hallo\n\n${texts('main.frame')}`, texts)).toBe('Hallo')
   }
+})
+
+it('nennt Herkunft und Folge auch ohne Fenster: Beim Öffnen ändert sich keine Zeile, nur bedienbar wird sie', async () => {
+  const { chat, talk, begin, from, windows } = await share()
+  const idea = await talk('Idee', 'Gut.')
+  await begin(from(idea, 'Zweig'))
+  await begin(from(idea, 'Noch einer'))
+  const order = (rows: RemoteRow[]) => rows.map(({ id, nth, origins }) => ({ id, nth, origins }))
+  // So auch nach einem Start der App, bei dem das Fenster später kommt.
+  const pages = windows.splice(0)
+  const shut = await chat.list()
+  expect(shut.every(({ closed, projectId }) => closed && projectId === undefined)).toBe(true)
+  expect(shut.filter(({ origins }) => origins?.[0]?.session === idea.id)).toHaveLength(2)
+  windows.push(...pages)
+  const open = await chat.list()
+  expect(order(open)).toEqual(order(shut))
+  expect(open.some(({ closed }) => closed)).toBe(false)
 })

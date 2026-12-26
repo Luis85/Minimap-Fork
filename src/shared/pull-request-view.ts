@@ -93,6 +93,8 @@ export const prView = v.object({
     total: count
   }),
   problem: v.exactOptional(v.picklist(problems)),
+  /** Der Commit, den Änderungen und Prüfungen zeigen; fehlt, wenn sich beides nicht lesen ließ. */
+  head: v.exactOptional(v.string()),
   /** `more`: Es sind mindestens so viele. */
   commits: v.exactOptional(v.object({ count, more: v.boolean() })),
   /** Fehlt, wenn sich kein Diff lesen ließ. `total`, `added` und `removed` zählen auch, was in `items` fehlt. */

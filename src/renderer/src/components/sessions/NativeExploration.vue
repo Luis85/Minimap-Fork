@@ -18,10 +18,12 @@ const summary = computed(() => groupSummary(props.items))
 // Ein Fehler nennt Stand und Datei schon in der eingeklappten Zeile.
 const label = computed(() => {
   const t = messages.value.nativeExecution
-  const { total, done, state, issues } = summary.value
+  const { nativeChat } = messages.value
+  const { total, done, state, issues, refusals } = summary.value
+  const refused = refusals.map((reason) => nativeChat.refusedBy(nativeChat.refusal[reason]))
   const count = props.kind === 'changes' ? t.changes(total) : t.exploration(total)
   const work = done < total ? t.progress(done, total) : undefined
-  return [count, work, messages.value.nativeChat.activity[state], ...issues].filter(Boolean).join(' · ')
+  return [count, work, nativeChat.activity[state], ...refused, ...issues].filter(Boolean).join(' · ')
 })
 </script>
 <template>

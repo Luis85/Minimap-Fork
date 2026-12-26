@@ -71,19 +71,61 @@ function talk(part: Partial<RemoteRow> = {}): void {
     ]
   })
 }
-const branch = (page: VueWrapper) => page.get('.dock button[aria-label="Senden und abzweigen"]')
+/** Tippt „Abzweigen“ an der letzten fertigen Antwort und schickt die Nachricht ab. */
+async function branch(page: VueWrapper, text: string): Promise<void> {
+  await page
+    .findAll('.message button')
+    .filter((item) => item.text() === 'Abzweigen')
+    .at(-1)!
+    .trigger('click')
+  await page.get('textarea').setValue(text)
+  await page.get('form').trigger('submit')
+  await settle()
+}
 
 describe('Liste', () => {
-  it('beginnt mit den Chats; ein Gespräch ist eine Zeile und öffnet den Zweig, der dich braucht', async () => {
+  it('zeigt nach dem Abzweigen Ursprung und Zweig, jeden mit eigenem Status, und öffnet genau den angetippten', async () => {
     talk()
     computer.add(chat('b', 2, { title: 'Format', status: 'needs-you', origins: [{ session: 'a' }] }))
     computer.add(chat('c', 3, { title: 'Tests' }))
     const page = await pairedPage()
-    expect(titles(page)).toEqual(['Export', 'Tests'])
-    expect(page.get('.row-button').text()).toContain('Format')
-    expect(page.findAll('nav.tabs button').map((tab) => tab.text())).toEqual(['Chats1 braucht dich', 'Einstellungen'])
+    expect(titles(page)).toEqual(['Export', 'Format', 'Tests'])
+    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich', 'frei'])
+    const branches = page.get('ul[aria-label="Zweige unter „Export“"]')
+    expect(branches.get('[role=img]').attributes('aria-label')).toBe('Zweig von „Export“')
+    expect(page.findAll('nav.tabs button').map((tab) => tab.text())).toEqual([
+      'Projekte',
+      'Chats1 braucht dich',
+      'Einstellungen'
+    ])
     await open(page)
+    expect(page.get('.view h1').text()).toBe('Export')
+    vi.spyOn(history, 'go').mockImplementation(() => {})
+    await click(page, 'Zurück')
+    await page.get('.branches .row-button').trigger('click')
+    await settle()
     expect(page.get('.view h1').text()).toBe('Format')
+  })
+
+  it('zeigt von mehr als drei Zweigen die dringendsten, klappt den Rest auf und ordnet dabei nichts um', async () => {
+    talk()
+    const from = { origins: [{ session: 'a' }] }
+    for (const [id, status] of Object.entries({ b: 'free', c: 'free', d: 'running', e: 'free', f: 'needs-you' }))
+      computer.add(chat(id, id.charCodeAt(0), { status: status as RemoteRow['status'], ...from }))
+    const page = await pairedPage()
+    expect(titles(page)).toEqual(['Export', 'Chat b', 'Chat d', 'Chat f'])
+    await click(page, '2 weitere Zweige')
+    expect(titles(page)).toEqual(['Export', 'Chat b', 'Chat c', 'Chat d', 'Chat e', 'Chat f'])
+    await click(page, 'Weniger Zweige')
+    expect(titles(page)).toHaveLength(4)
+  })
+
+  it('zeigt einen Chat ohne Zweige allein, mit seinem Status', async () => {
+    talk()
+    const page = await pairedPage()
+    expect(page.get('.row-title').text()).toBe('Export')
+    expect(page.get('.row-meta .status-word').text()).toBe('frei')
+    expect(page.find('.branches, .row-title svg').exists()).toBe(false)
   })
 
   it('führt daneben in die Mindmap; ein einzelner Chat hat dort keinen Knopf', async () => {
@@ -110,16 +152,13 @@ describe('Abzweigen', () => {
     computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await pairedPage()
     await open(page)
-    expect(branch(page).attributes('disabled')).toBeDefined()
-    await page.get('textarea').setValue(' Lieber JSON ')
-    await branch(page).trigger('click')
-    await settle()
+    await branch(page, ' Lieber JSON ')
     expect(order()).toMatchObject({
       project: A,
       folder: 'branch',
       prompt: 'Lieber JSON',
       profile: 'ask-first',
-      branches: [{ session: 'a' }]
+      branches: [{ session: 'a', turn: 't1' }]
     })
     expect(computer.actions()).toEqual([])
     expect(page.get('.view h1').text()).toBe('Lieber JSON')
@@ -151,9 +190,7 @@ describe('Abzweigen', () => {
     computer.starts.push({ reason: 'busy' })
     const page = await pairedPage()
     await open(page)
-    await page.get('textarea').setValue('JSON')
-    await branch(page).trigger('click')
-    await settle()
+    await branch(page, 'JSON')
     expect(page.get('.view [role="alert"]').text()).toBe('Arbeitsordner belegt.')
     expect(page.get('textarea').element.value).toBe('JSON')
     await click(page, 'Schließen')
@@ -166,9 +203,7 @@ describe('Abzweigen', () => {
     computer.offers.set(A, { worktree: true, providers: [{ ...claude!, id: 'codex' }] })
     const page = await pairedPage()
     await open(page)
-    await page.get('textarea').setValue('JSON')
-    await branch(page).trigger('click')
-    await settle()
+    await branch(page, 'JSON')
     expect(page.get('.view [role="alert"]').text()).toBe('Anbieter nicht verfügbar.')
     expect(computer.sent.some(({ body }) => (body as Partial<RemoteStart>).folder === 'branch')).toBe(false)
   })
@@ -185,7 +220,7 @@ describe('Abzweigen', () => {
     delete computer.rows[0]!.projectId
     const other = await pairedPage()
     await open(other)
-    expect(other.find('.dock [aria-label="Senden und abzweigen"]').exists()).toBe(false)
+    expect(other.text()).not.toContain('Abzweigen')
     expect(other.find('.view .map').exists()).toBe(false)
   })
 })

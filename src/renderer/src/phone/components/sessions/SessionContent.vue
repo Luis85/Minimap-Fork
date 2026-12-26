@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /** Was es in einer Session zu lesen gibt: den Bildschirm ihres Terminals oder den Verlauf. */
 import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
-import type { Attached } from '../../api/sessions'
+import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
+import type { Verdict } from '../../composables/use-session'
 import ChatHistory from '../chat/ChatHistory.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -18,12 +19,12 @@ defineProps<{
   provider: RemoteRow['provider']
   /** Eine Anfrage steht darunter. */
   asked: boolean
-  /** Der eigene Text, solange er unterwegs ist. */
-  sending: string | undefined
-  /** Was mit ihm geht. */
-  carried: Attached
+  /** Die eigene Nachricht, solange sie unterwegs ist. */
+  sending: Message | undefined
   tree: ChatPlace
   locked: boolean
+  /** Die letzte Antwort lässt sich mit einem Daumen beantworten. */
+  judges: boolean
 }>()
 defineEmits<{
   earlier: []
@@ -32,6 +33,7 @@ defineEmits<{
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
   'go-on': []
+  judge: [verdict: Verdict]
 }>()
 </script>
 
@@ -46,9 +48,10 @@ defineEmits<{
     :provider="provider"
     :asked="asked"
     :sending="sending"
-    :carried="carried"
     :tree="tree"
     :locked="locked"
+    :judges="judges"
+    @judge="$emit('judge', $event)"
     @withdraw="$emit('withdraw', $event)"
     @go-on="$emit('go-on')"
     @earlier="$emit('earlier')"

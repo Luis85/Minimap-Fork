@@ -9,14 +9,12 @@ import type { HandoverRefusal } from '../../shared/pull-request-handover'
 import type { IdeaPlace, PublishReason, RemotePublication } from '../../shared/remote/publish'
 import { draftSection } from '../../shared/remote/pull-body'
 import { nativeStatus } from '../../shared/sessions/native-session'
-import { nativeName } from '../../shared/sessions/native-name'
-import { startOf } from '../../shared/util/cut-text'
 import type { PublishReply } from '../ports/idea-publish'
 import type { NativeSessions } from '../sessions'
 import { ideaFiles } from './idea-draft'
+import { publishTitle } from './publish-title'
 import type { NativeItem, RemoteSources } from './sources'
 
-const TITLE_CHARS = 200
 /** Danach steht im Worktree vielleicht ein neuer Stand des Entwurfs. */
 const settled: readonly string[] = ['completed', 'failed', 'interrupted']
 
@@ -43,14 +41,11 @@ export function ideaPublisher(
     allowed: () => boolean
   ): Promise<PublishReply<number>> {
     const { files, publish: port } = sources
-    const { idea, cwd, environment, title, conversation } = item.entry
+    const { idea, cwd, environment } = item.entry
     if (!idea || !port || cwd === environment) return { reason: 'gone' }
     const { draft, title: planned, paths } = await ideaFiles(files, cwd, idea)
     const t = remoteText(processLanguage()).idea
-    const name = startOf(
-      (planned ?? nativeName(title, conversation.history[0]?.prompt) ?? idea.area).replace(/\s+/g, ' ').trim(),
-      TITLE_CHARS
-    )
+    const name = publishTitle(item, planned, idea.area)
     const { repository, isPublic } = place
     const done = await port.publish(cwd, {
       repository,
@@ -109,7 +104,7 @@ export function ideaPublisher(
 
   return {
     async place({ entry }: NativeItem): Promise<PublishReply<IdeaPlace>> {
-      return entry.idea && sources.publish ? sources.publish.place(entry.cwd) : { reason: 'no-remote' }
+      return sources.publish?.place(entry.cwd) ?? { reason: 'no-remote' }
     },
     /** `place`: was der Nutzer sah, als er zustimmte. */
     publish: (item: NativeItem, place: IdeaPlace, allowed: () => boolean) =>

@@ -16,7 +16,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { PlatformId } from '../../ports/host-platform'
 import type { RemoteChat, RemoteControl } from '../../ports/remote-control'
-import { pageFiles, personalized, type PageFiles } from './page-files'
+import { pageFiles, pageVersion, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
 
@@ -61,8 +61,13 @@ interface Serving {
   /** Ohne Angabe `PATIENCE_MS`. */
   patienceMs?: number | undefined
 }
+/** Dazu, was für die ganze Freigabe gleich bleibt. */
+interface Served extends Serving {
+  outcomes: Outcomes
+  version: string
+}
 
-function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Serving) {
+function assets(url: string, devices: Devices, finish: Finish, { page, icons, version }: Served) {
   switch (url) {
     case '/manifest.webmanifest':
       return finish(200, manifest, 'application/manifest+json')
@@ -74,7 +79,7 @@ function assets(url: string, devices: Devices, finish: Finish, { page, icons }: 
   }
   const file = page.get(url)
   if (!file) return false
-  finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope) : file.data, file.kind)
+  finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope, version) : file.data, file.kind)
   return true
 }
 
@@ -97,7 +102,7 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  serving: Serving & { outcomes: Outcomes }
+  serving: Served
 ) {
   const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
@@ -106,7 +111,7 @@ async function respond(
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
-  const { patienceMs = PATIENCE_MS, outcomes: kept } = serving
+  const { patienceMs = PATIENCE_MS, outcomes: kept, version } = serving
   const scope = {
     token,
     chat,
@@ -114,6 +119,7 @@ async function respond(
     finish,
     patienceMs,
     outcomes: kept,
+    version,
     allowed: () => chat.current() && devices.allows(token)
   }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
@@ -167,7 +173,7 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
-  const serves = { ...serving, outcomes: outcomes() }
+  const serves = { ...serving, outcomes: outcomes(), version: pageVersion(serving.page) }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {

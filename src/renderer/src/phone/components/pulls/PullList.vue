@@ -8,7 +8,7 @@ import { usePhone } from '../../composables/use-phone'
 import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
-import { looseBranches, pullGroups, pullsIn } from '../../pulls/pull-list'
+import { isFiltered, looseBranches, pullGroups, pullsIn, unfiltered } from '../../pulls/pull-list'
 import BranchList from './BranchList.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import NoProject from '../ui/NoProject.vue'
@@ -33,7 +33,7 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const { online } = useConnection()
 useRowFocus(useTemplateRef('create'), () => createRow)
-const { project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
+const { chosen, project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
 const rows = computed(() => pullsIn(all.value, '', filter.value))
 /** Nach Status in Gruppen, sonst eine Liste ohne Überschrift. */
@@ -42,10 +42,9 @@ const groups = computed(() => {
   return rows.value.length ? [{ lane: undefined, rows: rows.value }] : []
 })
 /** Branches haben weder Stufe noch CI: Wer danach filtert, sucht keine. */
-const branches = computed(() => {
-  const { lane, stage, ci } = filter.value
-  return lane || stage || ci ? [] : looseBranches(list.value?.branches ?? [], project.value)
-})
+const loose = computed(() => looseBranches(list.value?.branches ?? [], project.value))
+const filtered = computed(() => isFiltered(filter.value))
+const branches = computed(() => (filtered.value ? [] : loose.value))
 const states = computed(() => list.value?.projects.filter(({ name }) => !project.value || name === project.value) ?? [])
 /** Ohne jeden Abgleich ist offen, ob es welche gibt: Dann steht nur da, was im Weg ist. */
 const known = computed(() =>
@@ -53,13 +52,15 @@ const known = computed(() =>
     ({ syncedMs, fetchedMs, problem }) => (syncedMs ?? fetchedMs) !== undefined || problem === 'unsupported'
   )
 )
-const nothing = computed(() => (all.value.length ? messages.value.pullRequests.noResults : t.value.pulls.empty))
+/** Der Filter lässt nichts übrig, obwohl es etwas gibt. */
+const hidden = computed(() => filtered.value && all.value.length + loose.value.length > 0)
 </script>
 
 <template>
   <ScreenView>
     <template #header>
       <ScreenHeader :title="t.tabs.pulls" root>
+        <span v-if="chosen" class="truncate">{{ chosen }}</span>
         <PullSync v-if="list" :projects="states" />
         <template #end>
           <SyncButton v-if="list" :syncing="syncing" @click="backlog.sync" />
@@ -76,18 +77,22 @@ const nothing = computed(() => (all.value.length ? messages.value.pullRequests.n
         </template>
       </ScreenHeader>
       <PullFilters
-        v-if="list?.rows.length"
+        v-if="list && (list.rows.length || filtered)"
         v-model:project="project"
         v-model:filter="filter"
         :rows="all"
         :projects="names"
       />
     </template>
-    <ScreenContent>
+    <ScreenContent :steady="list">
       <template v-if="list">
         <SyncProblems :projects="states" :named="names.length > 1" />
         <NoProject v-if="!list.projects.length" />
-        <p v-else-if="!groups.length && known" class="empty">{{ nothing }}</p>
+        <div v-else-if="!groups.length && hidden" class="empty">
+          <p>{{ messages.pullRequests.noResults }}</p>
+          <button type="button" class="button" @click="filter = unfiltered(filter)">{{ t.pulls.filter.clear }}</button>
+        </div>
+        <p v-else-if="!groups.length && known" class="empty">{{ t.pulls.empty }}</p>
         <PullGroup
           v-for="group in groups"
           :key="group.lane ?? ''"

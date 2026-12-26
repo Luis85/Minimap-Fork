@@ -10,6 +10,7 @@ import { messageFailedNotice } from '../../page/window-notice'
 import { hostOf } from '../extension-host-parts'
 import { nativeHistoryGuard, nativePreview } from '../native-lifecycle'
 import { ownQuitDrain } from '../quit-drain'
+import { quietUpdateOf } from '../quiet-update-parts'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
@@ -79,6 +80,16 @@ export function composeSurface(
   })
 
   const appMenu = () => late.get('menu')
+  let share: () => { messageWaits(): boolean } | undefined = () => undefined
+  const request = parts.updateRequest
+  let opened = () => {}
+  const projectsOpened = new Promise<void>((done) => (opened = done))
+  // Ohne den Dienst öffnet der Nutzer seine Projekte, und niemand fragt nach der Freigabe.
+  const aroundUpdate = request && {
+    projectsOpened,
+    shared: (current: typeof share) => void (share = current),
+    updateNews: request.news
+  }
   startWhenReady(
     shell,
     {
@@ -86,7 +97,13 @@ export function composeSurface(
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
-      routeRequests: () => routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu }),
+      routeRequests: () =>
+        routeRequests({
+          ...{ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate },
+          agentBranches: (chatBranches) => late.bind({ chatBranches })
+        }),
+      followUpdate:
+        request && quietUpdateOf({ request, base, core, window, work, quitting, share: () => share(), opened }),
       menuParts: {
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },
         ...{ windows, registry, language, claudeReady, log, claudeCalls: core.claudeCalls, events: localEvents }

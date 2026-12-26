@@ -51,6 +51,43 @@ export function treesOf(rows: readonly RemoteRow[]): ChatTree[] {
   })
 }
 
+/** Ein Zweig in der Übersicht: woraus er entstand und wie tief er eingerückt steht. */
+interface BranchRow {
+  row: RemoteRow
+  origin: RemoteRow
+  depth: number
+}
+
+/** So viele Zweige stehen in der Übersicht, bevor man sie aufklappt. */
+export const SHOWN_BRANCHES = 3
+
+/**
+ * Die Zweige unter ihrem Ursprung, Geschwister in der Folge ihrer Entstehung: Ihr Status verschiebt sie nicht. `most`: nur
+ * so viele, die dringendsten. Fehlt dann ein Ursprung dazwischen, rückt der Zweig entsprechend weniger ein.
+ */
+export function branchRows({ root, members }: ChatTree, most = Infinity): BranchRow[] {
+  const known = isIn(members)
+  const originOf = (row: RemoteRow): string | undefined => originsIn(row, known)[0]
+  const rank = ({ status }: RemoteRow): number => order.indexOf(status)
+  const walked: (BranchRow & { above: string[] })[] = []
+  function walk(origin: RemoteRow, above: string[]): void {
+    for (const row of members.filter((child) => child.id !== root.id && originOf(child) === origin.id)) {
+      walked.push({ row, origin, depth: 0, above })
+      walk(row, [...above, row.id])
+    }
+  }
+  walk(root, [])
+  const chosen = new Set(
+    walked
+      .toSorted((a, b) => rank(a.row) - rank(b.row))
+      .slice(0, most)
+      .map(({ row }) => row.id)
+  )
+  return walked.flatMap(({ row, origin, above }) =>
+    chosen.has(row.id) ? [{ row, origin, depth: 1 + above.filter((id) => chosen.has(id)).length }] : []
+  )
+}
+
 export const treeOf = (rows: readonly RemoteRow[], id: string): ChatTree | undefined =>
   treesOf(rows).find(({ members }) => members.some((row) => row.id === id))
 

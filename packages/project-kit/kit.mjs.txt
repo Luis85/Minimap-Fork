@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: fd9de9801acf83b17efd1772c8a637f1101a044e0b8ba4127bad9279c8aa780c
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: f161a7355c4eb50b07de06cc912b07552f169d1f4fdad1bb4fe568edd38995c7
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10703,7 +10703,13 @@ const PROMPT_TEXT_SPECS = {
 	"ollama.result.edited": { placeholders: ["path"] },
 	"ollama.result.created": { placeholders: ["path"] },
 	/** Claude Code: `message` einer abgelehnten Anfrage im `control_response` (`claude-native/decisions.ts`). */
-	"claude.result.denied": { placeholders: [] }
+	"claude.result.denied": { placeholders: [] },
+	/** Minimap lehnte ohne den Nutzer ab; je Grund (`NativeRefusal`) ein Satz (remote-control/200). */
+	"claude.result.refused.protected": { placeholders: [] },
+	"claude.result.refused.outside": { placeholders: [] },
+	"claude.result.refused.linked": { placeholders: [] },
+	"claude.result.refused.missing-folder": { placeholders: [] },
+	"claude.result.refused.unsupported": { placeholders: [] }
 };
 const PROMPT_TEXT_IDS = Object.keys(PROMPT_TEXT_SPECS);
 

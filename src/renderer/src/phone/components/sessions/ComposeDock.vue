@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** Das Eingabefeld eines Chats, mit „Abzweigen“ neben „Senden“. Lässt sich im Lauf nichts abschicken, bleibt der Text für danach stehen. */
+/** Das Eingabefeld eines Chats, mit „PR erstellen“ neben „Senden“. Lässt sich im Lauf nichts abschicken, bleibt der Text für danach stehen. */
 import { computed } from 'vue'
 import { ShieldCheck } from '@lucide/vue'
 import { useMessages } from '../../../composables/use-i18n'
 import type { ImageInput } from '../../composables/use-images'
 import { useRemoteText } from '../../composables/use-remote-text'
-import BranchButton from './BranchButton.vue'
 import BranchSpot from './BranchSpot.vue'
+import PullButton from './PullButton.vue'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import PhoneComposer from '../composer/PhoneComposer.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
@@ -21,19 +21,18 @@ const props = defineProps<{
   /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
   allowsAll: boolean | undefined
   images?: ImageInput | undefined
-  /** Die Nachricht darf einen eigenen Chat beginnen. */
-  splits?: boolean
-  /** Die Antwort, ab der sie es tut; dann geht hier nur das. */
+  /** Aus dem Chat lässt sich ein Pull Request anlegen, oder es gibt ihn schon. */
+  pull?: { exists: boolean; number: number | undefined; blocked: boolean } | undefined
+  /** Die Antwort, ab der die Nachricht einen eigenen Chat beginnt; dann geht hier nur das. */
   spot?: string | undefined
 }>()
-defineEmits<{ send: []; branch: []; end: []; interrupt: []; 'allow-all': [on: boolean] }>()
+defineEmits<{ send: []; pull: []; end: []; interrupt: []; 'allow-all': [on: boolean] }>()
 const draft = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const written = computed(() => !!draft.value.trim())
 const branching = computed(() => props.spot !== undefined)
 const ready = computed(() => (props.writable || branching.value) && written.value)
-const splittable = computed(() => written.value && !props.locked && !props.images?.blocked)
 /** Im Lauf geht hier gar nichts ab, etwa bei einem unbeaufsichtigten Profil: Das steht da, solange jemand schreibt, sonst wirkte das gesperrte „Senden“ kaputt. */
 const drafting = computed(() => props.running && !props.writable && !branching.value)
 const hint = computed(() => {
@@ -63,7 +62,7 @@ const hint = computed(() => {
         ><BranchSpot :text="t.tree.at(spot)" ends @end="$emit('end')"
       /></template>
       <template v-else-if="drafting" #place><span class="drafting">{{ t.afterwards }}</span></template>
-      <template v-if="allowsAll !== undefined || splits" #options>
+      <template v-if="allowsAll !== undefined || pull" #options>
         <ComposerChoice
           v-if="allowsAll !== undefined"
           :label="messages.nativeOptions.access"
@@ -77,7 +76,7 @@ const hint = computed(() => {
           <option value="ask">{{ messages.nativeOptions.askFirst }}</option>
           <option value="all">{{ messages.nativeDecision.all }}</option>
         </ComposerChoice>
-        <BranchButton v-if="splits && !branching" :disabled="!splittable" @branch="$emit('branch')" />
+        <PullButton v-if="pull && !branching" v-bind="pull" @pull="$emit('pull')" />
       </template>
     </PhoneComposer>
   </ScreenDock>
@@ -94,7 +93,7 @@ const hint = computed(() => {
   margin-right: auto;
 }
 
-/* „Abzweigen“ steht vor „Senden“ und „Unterbrechen“ (`BranchButton.vue`). */
+/* „PR erstellen“ steht vor „Senden“ und „Unterbrechen“ (`PullButton.vue`). */
 .dock :deep(:is(.send, .interrupt)) {
   order: 2;
 }

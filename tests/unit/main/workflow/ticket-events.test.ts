@@ -94,6 +94,30 @@ describe('Ereignisse der Tickets aus dem Stand des Boards', () => {
     expect(events.names()).toEqual([])
   })
 
+  it('nach jedem Start gelten die Tickets eines Worktrees, der erst dazukommt, nicht als neu (remote-control/130)', async () => {
+    const worktree = '/env.worktrees/eins'
+    const old = one({ path: '.scratch/alpha/issues/02-alt.md', worktree })
+    const own = one({ hash: 'h2', stage: 'build', worktree })
+    const { tickets, events } = source()
+    for (let start = 0; start < 2; start++) {
+      await tickets.observe(environment, snapshotOf(one()))
+      await tickets.observe(environment, { ...snapshotOf(own, old), worktrees: [worktree] })
+      expect(events.names()).toEqual([])
+      tickets.forget(environment)
+    }
+  })
+
+  it('ein Ticket, das in einem schon bekannten Worktree dazukommt, wird einmal gemeldet', async () => {
+    const worktree = '/env.worktrees/eins'
+    const neu = one({ path: '.scratch/alpha/issues/02-neu.md', worktree })
+    const { tickets, events } = source()
+    await tickets.observe(environment, { ...snapshotOf(one()), worktrees: [worktree] })
+    for (let look = 0; look < 2; look++)
+      await tickets.observe(environment, { ...snapshotOf(one(), neu), worktrees: [worktree] })
+    expect(events.names()).toEqual(['ticket.created'])
+    expectEvent(events, 'ticket.created', { environment, ticket: neu.path })
+  })
+
   it('Umgebungen zählen getrennt; vergessen beginnt neu', async () => {
     const { tickets, events } = source()
     await tickets.observe(environment, snapshotOf())

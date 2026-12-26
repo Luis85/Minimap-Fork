@@ -9,8 +9,8 @@ import { inboxGroups } from '../../inbox/inbox-list'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
-import FilterChip from '../pulls/FilterChip.vue'
-import ProjectFilter from '../pulls/ProjectFilter.vue'
+import FilterChip from '../ui/FilterChip.vue'
+import ProjectFilter from '../ui/ProjectFilter.vue'
 import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import InboxRow from './InboxRow.vue'
@@ -19,7 +19,7 @@ const { navigation, opened, inbox } = usePhone()
 const { list, failed } = inbox
 const { selected } = opened
 const t = useRemoteText()
-const { project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
+const { chosen, project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
 const own = computed(() => (list.value?.rows ?? []).filter((row) => !project.value || row.project === project.value))
 const hasArchive = computed(() => own.value.some(({ archived }) => archived))
 const shelf = ref<'open' | 'archive'>('open')
@@ -45,7 +45,7 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="t.tabs.inbox" root />
+      <ScreenHeader :title="t.tabs.inbox" root><span v-if="chosen" class="truncate">{{ chosen }}</span></ScreenHeader>
       <div v-if="names.length > 1 || hasArchive" class="chips" role="group" :aria-label="t.pulls.filter.name">
         <FilterChip
           v-if="hasArchive"

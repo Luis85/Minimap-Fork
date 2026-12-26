@@ -2,7 +2,7 @@
 /**
  * Das Eingabefeld der Handyseite: der Composer der App (`native-composer.css`) mit fingerbreiten Knöpfen. Steht immer am
  * unteren Rand, der Knopf zum Anhängen immer ganz links. Enter beginnt eine neue Zeile, gesendet wird mit dem Knopf ganz
- * rechts; im Lauf steht dort „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
+ * rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { ArrowUp, Plus, Square } from '@lucide/vue'
@@ -12,6 +12,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useImageNote } from '../../composables/use-image-note'
 import type { ImageInput } from '../../composables/use-images'
 import { usePressed } from '../../composables/use-asked'
+import { useReading } from '../../composables/use-reading'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import ComposerImages from './ComposerImages.vue'
 
@@ -23,7 +24,7 @@ const props = defineProps<{
   placeholder: string
   /** Ob sich absenden lässt, was gerade dasteht. */
   ready: boolean
-  /** Ein Auftrag ist unterwegs: Text und Auswahl stehen fest, der Fokus bleibt. */
+  /** Ein Auftrag ist unterwegs: Text und Auswahl stehen fest. */
   locked?: boolean
   /** Was der Knopf tut, wenn er nicht „Senden“ heißt. */
   action?: string | undefined
@@ -46,6 +47,7 @@ const slots = defineSlots<{ place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const field = useTemplateRef('field')
+const read = useReading()
 /** Die Wege zu einem weiteren Anhang stehen da. */
 const adding = ref(false)
 /** Der Fokus steht im Feld oder auf einem seiner Knöpfe. */
@@ -89,6 +91,7 @@ function submit(): void {
   if (document.activeElement?.classList.contains('send')) field.value?.focus()
   adding.value = false
   emit('send')
+  read()
 }
 /** Geht hier nichts dranzuhängen, sagt der Knopf es, statt zu fehlen. */
 function attach(): void {

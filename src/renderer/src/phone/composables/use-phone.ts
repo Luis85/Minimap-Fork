@@ -5,11 +5,15 @@
  */
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
-import type { Route } from '../route'
+import { forgetBacklog } from '../pulls-store'
+import { home, type Route } from '../route'
+import type { Beside } from '../sessions/reorder'
+import type { ChatTree } from '../sessions/tree'
 import { startProblemText } from '../start/start-choice'
 import { agentKey, useAgents } from './use-agents'
 import { useConnection } from './use-connection'
 import { useDrafts } from './use-drafts'
+import { useGroups } from './use-groups'
 import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
@@ -34,13 +38,19 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { forget, defaults } = providePage()
   const { paired, pairing, unsaved, device } = useConnection()
   // Ohne Zugang gibt es nichts, wohin es zurückginge.
-  if (!paired.value && !pairing.value) forgetPlace()
+  if (!paired.value && !pairing.value) {
+    forgetPlace()
+    forgetBacklog()
+  }
   const kept = storedPlace()
   const {
     route,
     trail,
     go: move,
-    reset: startOver
+    reset: startOver,
+    wayBack,
+    wayForward,
+    reading
   } = useRoute(kept.routes, (before) => {
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
     const over = before.session?.id ?? before.pull?.id ?? before.inbox?.id ?? (before.agent && agentKey(before.agent))
@@ -50,7 +60,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
   const { installed, needsHelp, install } = useInstall()
-  const { rows, failed, refresh, count, nextAfter, archived } = useSessions()
+  const listed = useSessions()
+  const { rows, failed, refresh, count, nextAfter, archived, groups: list } = listed
   const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
@@ -61,11 +72,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const locked = computed(() => !paired.value || pairing.value)
   /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
   const news = ref<string>()
-  const projects = provideProjects(() => {
-    void refresh()
-    void pulls.refresh()
-    void inbox.refresh()
-    void agents.refresh()
+  const projects = provideProjects({
+    outdated: (name) => !!rows.value?.some(({ project, closed }) => closed && project === name),
+    renew() {
+      for (const other of [pulls, inbox, agents]) void other.refresh()
+      return listed.renew()
+    }
   })
   const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
   const start = useNewSession((row, linked) => {
@@ -105,7 +117,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { composing, named, problemHere, startingHere, written } = useSheet({
     rows,
     opened,
-    filter: projects.name,
+    filter: projects.shown,
     start
   })
   /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
@@ -128,6 +140,13 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     withdraw()
     void settleFocus(from)
   }
+  async function favor(tree: ChatTree): Promise<void> {
+    if (!(await listed.favor(tree))) news.value = t.value.chats.unsaved
+  }
+  async function arrange(id: string, place: Beside): Promise<void> {
+    if (!(await listed.move(id, place))) news.value = t.value.chats.unmoved
+  }
+  const groups = useGroups({ list, refresh, refused: (reason) => (news.value = t.value.groups.reason[reason]) })
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
   /** Das Geöffnete gibt es nicht mehr. */
@@ -169,7 +188,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     settle()
     forgetPlace()
     rows.value = undefined
-    pulls.reset()
+    pulls.forget()
     inbox.reset()
     agents.reset()
     projects.reset()
@@ -179,7 +198,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   })
   return {
     /** Für den Rahmen: was offen steht und was darüber zu sagen ist. */
-    frame: { wide, detail, locked, banner, notice, waiting },
+    frame: { wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading },
     /** Für die Ansichten. */
     phone: {
       navigation: {
@@ -200,13 +219,15 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openInbox,
         openAgents,
         openAgent,
+        toProjects: () => go(home()),
         toSettings: () => go({ tab: 'device' })
       },
       opened,
       /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
-      project: projects.name,
+      project: projects.shown,
       projects,
-      sessions: { rows, failed, refresh, nextAfter, archived, drafts, draftOf, clearDraft },
+      sessions: { rows, failed, refresh, nextAfter, archived, favor, move: arrange, drafts, draftOf, clearDraft },
+      groups,
       backlog: { ...pulls, handed },
       inbox,
       agents,

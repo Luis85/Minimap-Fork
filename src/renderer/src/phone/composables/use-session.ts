@@ -1,13 +1,16 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
 import { readSession, sendAction, sendPrompt, type Attached, type Delivery, type Message } from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
+import { useOpenProjects } from './use-projects'
 import { useSeen } from './use-seen'
 
+/** Womit ein Tipper die letzte Antwort beantwortet; so steht es auch im Verlauf. */
+export type Verdict = 'accepted' | 'denied'
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
 /** `following`: Der Leser steht am Ende des Verlaufs. */
@@ -27,14 +30,20 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const refused = ref<Exclude<Delivery, 'done'>>()
   /** Hier wurde gerade eine Anfrage beantwortet; mit der nächsten Nachricht ist das vorbei. */
   const decided = ref(false)
-  /** Der Auftrag, der gerade unterwegs ist: Er steht sofort im Verlauf. */
-  const sending = ref<string>()
-  /** So viele Bilder gehen mit ihm. */
-  const carried = shallowRef<Attached>({ images: [], files: [] })
+  /** Die eigene Nachricht: Sie steht sofort im Verlauf, bis der Rechner sie dort oder als wartend zeigt. */
+  const underway = shallowRef<Message>()
+  /** Das Senden läuft noch; so lange ist das Eingabefeld leer. */
+  const handing = ref(false)
+  /** Der Rechner hat sie angenommen; sein nächster Stand gilt. */
+  let handed = false
+  const arrived = (request: string): boolean =>
+    !!history.value?.arrived?.includes(request) || !!view.value?.waiting?.messages.some(({ id: of }) => of === request)
+  const sending = computed(() => (underway.value && !arrived(underway.value.request) ? underway.value : undefined))
   /** Er liegt im Archiv; dass es ihn hier dann nicht mehr gibt, ist kein Verlust. */
   let archived = false
 
   const { refresh } = useLive(id, async () => {
+    const settles = handed
     const read = await readSession(send, id)
     failed.value = 'reason' in read && read.reason === 'failed'
     if ('reason' in read) {
@@ -43,10 +52,20 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     }
     if (read.history) await receive(read.history)
     view.value = read
+    if (settles) underway.value = undefined
     fresh.value = true
     keep({ view: read, history: history.value })
     report([id], read.status === 'needs-you' ? [id] : [])
   })
+
+  // Geht sein Projekt gerade auf, ist er danach ohne Zutun bedienbar.
+  useOpenProjects()?.follow(refresh)
+
+  /** Auch das Ältere steht beim Wiederkommen noch da, sonst passte die Leseposition nicht mehr. */
+  async function earlier(): Promise<void> {
+    await loadEarlier()
+    if (view.value) keep({ view: view.value, history: history.value })
+  }
 
   /** `shown`: der Stand, auf den sich der Auftrag bezieht, wenn er schon vor dem Absenden feststand. */
   async function deliver(
@@ -73,16 +92,40 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     return { request: crypto.randomUUID(), text, images: [...images], files: [...files] }
   }
 
+  async function hand(message: Message): Promise<boolean> {
+    decided.value = false
+    handed = false
+    underway.value = message
+    const sent = await deliver(async (target) => {
+      const result = await sendPrompt(send, target, message)
+      handed = result === 'done'
+      return result
+    })
+    if (!sent) underway.value = undefined
+    return sent
+  }
+  /** Was davon noch einmal mit derselben Kennung gehen muss. */
+  const unconfirmed = (sent: boolean, message: Message): Message | undefined =>
+    !sent && refused.value === 'unconfirmed' ? message : undefined
+
   async function prompt(text: string, attached: Attached = { images: [], files: [] }): Promise<boolean> {
     if (busy.value) return false
-    decided.value = false
-    sending.value = text
-    carried.value = attached
     const message = messageOf(text, attached)
-    const sent = await deliver((target) => sendPrompt(send, target, message))
-    open = !sent && refused.value === 'unconfirmed' ? message : undefined
-    sending.value = undefined
+    handing.value = true
+    const sent = await hand(message)
+    open = unconfirmed(sent, message)
+    handing.value = false
     return sent
+  }
+
+  let judged: Message | undefined
+  /** Beantwortet die letzte Antwort; was im Eingabefeld steht, bleibt davon unberührt. */
+  async function judge(text: Verdict): Promise<void> {
+    if (busy.value) return
+    // Steht die offene schon im Verlauf, gilt der Tipper einer neueren Antwort.
+    const again = judged?.text === text && !arrived(judged.request) ? judged : undefined
+    const message = again ?? { request: crypto.randomUUID(), text, images: [], files: [] }
+    judged = unconfirmed(await hand(message), message)
   }
 
   async function answer(order: (target: { id: string; sequence: number }) => Promise<Delivery>): Promise<boolean> {
@@ -115,18 +158,22 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     archive,
     history,
     loading,
-    loadEarlier,
+    loadEarlier: earlier,
     busy,
     refused,
     sending,
-    carried,
+    handing,
     decided,
     prompt,
+    judge,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>
       answer((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>
       answer((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),
     allowAll: (on: boolean) => answer((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
+    wake: (on: { file: string; text: string } | undefined) =>
+      deliver((target) => sendAction(send, { ...target, decision: 'wake', ...(on && { on }) })),
+    rename: (name: string) => deliver((target) => sendAction(send, { ...target, decision: 'rename', name })),
     withdraw: (message: string) => deliver((target) => sendAction(send, { ...target, decision: 'withdraw', message })),
     goOn: () => deliver((target) => sendAction(send, { ...target, decision: 'go-on' })),
     interrupt: (runId: string) => deliver((target) => sendAction(send, { ...target, decision: 'interrupt', runId })),

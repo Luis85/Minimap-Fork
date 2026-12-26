@@ -2,20 +2,20 @@ import { computed } from 'vue'
 import { usePhone } from './use-phone'
 
 /**
- * Das gewählte Projekt in einer Liste. Es gilt, solange die Liste es nennt oder es am Rechner offen ist; sonst gelten
- * alle statt einer leeren Liste. `names`: was zur Wahl steht, mit ihm.
+ * Welches Projekt eine Liste zeigt. `chosen`: das der Startseite, solange die Liste es nennt oder es am Rechner offen
+ * ist; sonst gelten alle statt einer leeren Liste. Nur dann steht über der Liste ein Filter mit `names`.
  */
 export function useProjectFilter(listed: () => string[]) {
-  const { project: chosen, projects } = usePhone()
-  const names = computed(() => {
-    const all = listed()
-    const { value } = chosen
-    const added = !all.includes(value) && projects.open.value.some(({ name }) => name === value)
-    return added ? [...all, value].sort((a, b) => a.localeCompare(b)) : all
+  const { projects } = usePhone()
+  const { name, filter, open } = projects
+  const chosen = computed(() => {
+    const { value } = name
+    return listed().includes(value) || open.value.some((project) => project.name === value) ? value : ''
   })
+  const names = computed(() => (chosen.value ? [] : listed()))
   const project = computed({
-    get: () => (names.value.includes(chosen.value) ? chosen.value : ''),
-    set: (name) => (chosen.value = name)
+    get: () => chosen.value || (names.value.includes(filter.value) ? filter.value : ''),
+    set: (value) => (filter.value = value)
   })
-  return { project, names }
+  return { chosen, project, names }
 }

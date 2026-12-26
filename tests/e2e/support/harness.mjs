@@ -19,11 +19,12 @@ import { caseErrorOutcome } from '../../../scripts/lib/e2e-log-errors.mjs'
 import { resetProfile } from '../../../scripts/lib/e2e-profile.mjs'
 import { freeProfile, launchWithin, startWithRetry, withExtraTime } from '../../../scripts/lib/e2e-start.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
+import { Key } from './key-names.mjs'
 import { selector } from './selector.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
 
-export { expect }
+export { expect, Key }
 
 const root = process.env.MINIMAP_E2E_ROOT
 if (!root) throw new Error('Starte die Suite mit npm run test:e2e.')
@@ -156,7 +157,11 @@ async function startOnce(env, args) {
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (performance/06).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
   session.current = first
-  if (!background) await first.bringToFront()
+  if (!background)
+    await first.bringToFront().catch((error) => {
+      // Öffnet die App ihre Projekte selbst wieder, weicht die Startseite sofort (remote-control/121).
+      if (!first.isClosed()) throw error
+    })
   return app
 }
 
@@ -281,8 +286,12 @@ export const launchedAt = () => session.launchedAt
 export async function restartApp({ afterCrash = false, afterExit = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) await withTime(crashTime, endCrashedApp)
   if (afterExit) {
-    const process = electronApp().process()
-    await waitUntil(() => hasEnded(process), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
+    // Nicht über `electronApp()`: Ist die App schon zu Ende, kennt Playwright ihren Prozess nicht mehr.
+    const { child } = session
+    await waitUntil(() => !child || hasEnded(child), {
+      timeout: 20_000,
+      timeoutMsg: 'Die App endete nicht von selbst.'
+    })
   }
   await shutdown().then(whileClosed)
   await withTime(startTime, (keepTime) => launch(keepTime, env, args))
@@ -390,28 +399,6 @@ export async function waitUntil(
 
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 
-/** Tastennamen für `keys` (Playwright-Namen). */
-export const Key = Object.freeze({
-  Alt: 'Alt',
-  ArrowDown: 'ArrowDown',
-  ArrowLeft: 'ArrowLeft',
-  ArrowRight: 'ArrowRight',
-  ArrowUp: 'ArrowUp',
-  Backspace: 'Backspace',
-  Ctrl: 'Control',
-  Control: 'Control',
-  Delete: 'Delete',
-  End: 'End',
-  Enter: 'Enter',
-  Escape: 'Escape',
-  Home: 'Home',
-  Meta: 'Meta',
-  PageDown: 'PageDown',
-  PageUp: 'PageUp',
-  Shift: 'Shift',
-  Space: 'Space',
-  Tab: 'Tab'
-})
 const namedKeys = new Set(Object.values(Key))
 const modifiers = new Set(['Alt', 'Control', 'Meta', 'Shift'])
 

@@ -17,8 +17,8 @@ interface Shown {
   history: Readonly<Ref<RemoteHistory | undefined>>
   /** Welche Anfrage offen ist; leer ohne. */
   requestKey: Readonly<Ref<string>>
-  /** Der eigene Text, solange er unterwegs ist. */
-  sending: Readonly<Ref<string | undefined>>
+  /** Die eigene Nachricht, solange sie unterwegs ist. */
+  sending: Readonly<Ref<object | undefined>>
 }
 
 /** Ändert sich, sobald unten etwas dazukommt, auch wenn nur die letzte Antwort wächst. */
@@ -105,9 +105,10 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     await nextTick()
     box.scrollTop = box.scrollHeight - below
   })
-  watch(sending, async (text) => {
-    if (text === undefined) return
-    atEnd.value = true
+  watch(sending, async (message) => {
+    if (!message) return
+    // Wer weiter oben liest, behält seine Stelle (remote-control/202); der Weg nach unten steht dann da.
+    if (!atEnd.value) return void (unseen.value = true)
     await nextTick()
     toEnd()
   })

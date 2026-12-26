@@ -1,11 +1,19 @@
 import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
+import { remoteChats } from './remote-chats'
+import { remoteGroups } from './remote-groups'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
+import { remoteUpdateText } from './remote-update'
+import { remoteTree } from './remote-tree'
+import { remoteWork } from './remote-work'
+import { remoteVerdict } from './remote-verdict'
+import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Tool',
+  branch: 'Start a branch',
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',
@@ -102,16 +110,24 @@ export const remote = {
     closed: 'Project not open.',
     unsuited: 'The session does not accept this right now.',
     command: 'This session reads the first character as a command. Start the prompt with a word.',
-    handed: 'Autopilot is working on it.'
+    handed: 'Autopilot is working on it.',
+    'no-file': 'Not a text file in the project.',
+    'no-name': 'The name is missing.'
   },
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
+  save: 'Save',
+  rename: 'Rename',
+  chatName: 'Chat name',
+  chats: remoteChats,
+  groups: remoteGroups,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'New message',
   copyAnswer: 'Copy answer',
+  copyText: 'Copy text',
   /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
   ending: {
     failed: 'Task failed',
@@ -157,7 +173,7 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
+  tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
   inbox: remoteInbox,
   agents: remoteAgents,
   context: { used: (used: string, limit: string): string => `Context: ${used} of ${limit} tokens` },
@@ -167,6 +183,9 @@ export const remote = {
   state: 'State',
   app: 'App',
   version: 'Version',
+  update: remoteUpdateText,
+  verdict: remoteVerdict,
+  wake: remoteWake,
   signOut: 'Sign out',
   confirmSignOut: 'Sign this device out?',
   marker: 'ID',
@@ -181,29 +200,9 @@ export const remote = {
   },
   branchOff: 'Branch off',
   /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
-  branchSend: 'Send and branch off',
   branchHere: 'Branch off from this answer',
-  tree: {
-    map: 'Mind map',
-    open: (count: number): string =>
-      count === 0 ? 'Mind map' : `Mind map, ${count === 1 ? '1 branch' : `${count} branches`}`,
-    branches: (count: number): string => (count === 1 ? '1 branch' : `${count} branches`),
-    chats: (count: number): string => (count === 1 ? '1 chat' : `${count} chats`),
-    from: (title: string): string => `from “${title}”`,
-    merged: (count: number): string => `From ${count} branches`,
-    at: (text: string): string => `after “${text}”`,
-    atEnd: 'Continue at the end',
-    thought: 'Thought',
-    after: (title: string): string => `After “${title}”`,
-    merge: 'Merge',
-    pick: 'Tap branches',
-    most: (count: number): string => `At most ${count} branches`,
-    task: 'What should come of it?',
-    concept: (count: number): string => (count < 2 ? 'Concept' : `Concept from ${count}`),
-    conceptOf: (title: string): string => `Concept: ${title}`,
-    archive: (branches: number): string =>
-      branches === 0 ? 'Archive' : branches === 1 ? 'Archive with 1 branch' : `Archive with ${branches} branches`
-  },
+  tree: remoteTree,
+  work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',
   interruptRun: 'Interrupt',
@@ -376,6 +375,8 @@ export const remote = {
     noComments: 'No comments',
     noDiff: 'No diff available',
     notRead: 'Nothing read from the platform',
+    without: (parts: string[], reason: string): string =>
+      parts.length ? `Without ${new Intl.ListFormat('en').format(parts)}: ${reason}` : reason,
     problem: {
       limited: 'GitHub limit reached',
       offline: 'Platform not reachable',

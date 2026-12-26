@@ -124,7 +124,7 @@ export const inboxProfile = {
   targets: 'Darf schreiben an',
   /** Der Nutzer als Ziel in „Darf schreiben an“. */
   you: 'dich',
-  models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
+  models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.6', sonnet: 'Sonnet 5.6', haiku: 'Haiku 5.5' },
   efforts: { default: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' },
   capabilities: { 'read-only': 'nur lesen', workspace: 'bearbeiten', full: 'eigene Einstellungen' },
   edit: 'Bearbeiten',

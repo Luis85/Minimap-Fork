@@ -3,7 +3,17 @@ import type { Profile } from '../ports/profile'
 
 export interface ProfileRoutes extends Pick<
   Profile,
-  'automations' | 'sessionChoices' | 'boardConfig' | 'workflows' | 'research' | 'editor'
+  | 'automations'
+  | 'sessionChoices'
+  | 'sessionFavorites'
+  | 'chatGroups'
+  | 'chatOrder'
+  | 'phoneKey'
+  | 'chatWakes'
+  | 'boardConfig'
+  | 'workflows'
+  | 'research'
+  | 'editor'
 > {
   prProfile: Profile['pullRequests']
   layouts: LayoutStore

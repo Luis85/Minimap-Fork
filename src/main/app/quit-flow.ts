@@ -95,6 +95,11 @@ interface QuitFlow {
    * ein vorgemerkter Neustart gilt dann nicht mehr).
    */
   readonly request: (cancelled?: () => void) => void
+  /**
+   * Beendet die App ohne Rückfrage, wenn `calm` zustimmt (remote-control/121). Sonst bleibt alles, wie es war. Verlangt
+   * inzwischen jemand das Beenden, kommt danach dessen Rückfrage.
+   */
+  readonly quitWhen: (calm: () => Promise<boolean>) => Promise<void>
   /** Die Rückfrage ist durch: Ein Fenster, das jetzt zugeht, fragt nicht mehr selbst. */
   readonly isQuitting: () => boolean
 }
@@ -179,10 +184,15 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   }
 
   function question(): void {
+    void decide(() => ask(() => (decided = true)), cancel)
+  }
+
+  /** Beendet, wenn `answer` zustimmt; sonst `declined`. Fertig, sobald eines davon feststeht. */
+  function decide(answer: () => Promise<boolean>, declined: () => void): Promise<void> {
     phase = 'asking'
     again = false
     decided = false
-    void ask(() => (decided = true))
+    return answer()
       .catch((error: unknown) => {
         log.error('App beenden', error)
         return false
@@ -198,7 +208,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
         }
         phase = 'idle'
         if (again) question()
-        else cancel()
+        else declined()
       })
   }
 
@@ -264,6 +274,9 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     request(cancelled) {
       if (cancelled) requesters.push(cancelled)
       quit()
+    },
+    quitWhen: async (calm) => {
+      if (phase === 'idle') await decide(calm, () => {})
     },
     isQuitting: () => phase !== 'idle' && phase !== 'asking'
   }

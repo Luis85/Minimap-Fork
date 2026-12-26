@@ -47,6 +47,8 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     earlier: async () => undefined,
     act: async () => ({ reason: 'unsuited' }),
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
+    groups: { list: () => [], order: () => ({ reason: 'gone' }) },
+    update: () => ({}),
     starts: { projects: () => [], offer: async () => undefined, start: async () => ({ reason: 'closed' }) },
     pulls: {
       available: () => false,
@@ -54,6 +56,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
       waiting: async () => ({ pulls: [], red: [] }),
       sync: async () => ({}),
       read: async () => undefined,
+      readAtOnce: async () => undefined,
       sessions: async () => undefined,
       hand: async () => ({ reason: 'missing' })
     },
@@ -70,6 +73,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
       order: async () => ({ reason: 'missing' })
     },
     ideas: { place: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
+    works: { look: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
     watch: () => ({ dispose: () => {} })
   })
   const stop = () => {

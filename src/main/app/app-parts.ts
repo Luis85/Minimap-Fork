@@ -195,6 +195,7 @@ export interface AppParts {
     remote?: import('../ports/remote-control').RemoteControl
     /** Der Draft-PR einer Idee vom Handy (remote-control/22). */
     ideaPublish?: import('../ports/idea-publish').IdeaPublish | undefined
+    workPublish?: import('../ports/work-publish').WorkPublish | undefined
     index?: NativeIndex
     inventory?: InventoryReader
     /** Repository und Gedächtnis des Arbeitsordners einer Session (native-agent-sessions/57). */
@@ -279,6 +280,8 @@ export interface AppParts {
   exposeClientTokens?: (tokens: Pick<ClientTokens, 'create' | 'revoke'>) => void
   /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
   env?: EnvReading
+  /** Das Update, das der Dienst beim Entwickeln vormerkt (remote-control/121); ohne ihn fehlt es. */
+  updateRequest?: import('../ports/app-update').UpdateRequest | undefined
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }

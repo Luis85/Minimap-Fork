@@ -12,7 +12,7 @@ const repository = v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9-]*\/[\w-][\w.-]*
  * Hauptbranch fehlt. `foreign`: Der Branch ändert mehr als den Entwurf. `changed`: Repository oder Sichtbarkeit sind
  * andere als gezeigt. `handed`: Der Autopilot hat ihn. `closed`: Der Pull Request ist geschlossen oder gemergt.
  */
-const publishReasons = [
+export const publishReasons = [
   'gone',
   'busy',
   'no-remote',
@@ -39,16 +39,17 @@ export const remoteTarget = v.union([v.object(place), refused])
 export type RemoteTarget = v.InferOutput<typeof remoteTarget>
 
 /** Der Auftrag nennt, was das Handy zeigte. `request`: Derselbe Aufruf legt nie zweimal an, auch nach einer Netzstörung. */
-export const remotePublish = v.strictObject({ request: uuid, id: uuid, ...place })
+export const publishTarget = v.strictObject({ request: uuid, id: uuid, ...place })
+export const remotePublish = publishTarget
 export type RemotePublish = v.InferOutput<typeof remotePublish>
 
-const number = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-export const remotePublished = v.union([v.object({ number }), refused])
+export const pullNumber = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+export const remotePublished = v.union([v.object({ number: pullNumber }), refused])
 export type RemotePublished = v.InferOutput<typeof remotePublished>
 
 /** Wie es um den Pull Request einer Idee steht; `problem`: warum der letzte Versuch scheiterte. */
 export const remotePublication = v.object({
-  number: v.optional(number),
+  number: v.optional(pullNumber),
   running: v.optional(v.literal(true)),
   problem: v.optional(v.picklist(publishReasons))
 })

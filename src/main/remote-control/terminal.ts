@@ -2,7 +2,7 @@
  * Eine Session der CLI im Terminal eines offenen Fensters, vom Handy: ihr Bildschirm und die Eingaben dahin. Jede
  * Eingabe ist an einen gezeigten Stand gebunden; was sich inzwischen änderte, nimmt der Rechner nicht an.
  */
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteReceipt, RemoteSessionAction, RemoteView } from '../../shared/remote'
 import type { RemoteAttached } from '../../shared/remote/images'
 import type { TerminalScreen } from '../../shared/terminal'
 import type { Session } from '../../shared/session'
@@ -169,7 +169,7 @@ export function terminalAccess(
         return written(delivered)
       })
     }
-    async function act(input: RemoteAction): Promise<RemoteReceipt> {
+    async function act(input: RemoteSessionAction): Promise<RemoteReceipt> {
       if (input.decision === 'key' && input.key === 'interrupt') return interrupt(input.sequence)
       if (input.decision === 'key') return apply(input.sequence, { keys: keys[input.key] })
       if (input.decision === 'type') return apply(input.sequence, { keys: bracketedPaste(input.text) })

@@ -120,7 +120,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     const guards = useLeaveGuardsStore()
     guards.registerLeaveGuard(pane, confirmLeave, needsSave)
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else onScopeDispose(editing.addLeaveCheck(confirmLeave))
+  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave))
 
   function schedule() {
     discarded = undefined

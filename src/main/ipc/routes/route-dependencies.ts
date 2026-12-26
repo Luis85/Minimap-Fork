@@ -106,7 +106,14 @@ export interface RouteDependencies
   coreApi?: CoreApiClient | undefined
   remote?: import('../../ports/remote-control').RemoteControl | undefined
   ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
+  workPublish?: import('../../ports/work-publish').WorkPublish | undefined
   handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
+  /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
+  aroundUpdate?:
+    | Pick<import('../../remote-control').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
+    | undefined
+  /** Reicht den Weg, auf dem ein Agent aus seinem Chat abzweigt, an die Agenten-API (remote-control/211). */
+  agentBranches?: import('../../remote-control').RemoteSources['agentBranches']
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

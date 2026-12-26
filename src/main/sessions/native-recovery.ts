@@ -112,6 +112,8 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
 }
 // Ein Werkzeug der eigenen Schleife (`tool`, ollama-integration/10, /11) fragt wie eine Dateiänderung.
 function canGrant(config: Active['config'], kind: Active['pending'][number]['kind']) {
+  // Minimaps eigene Frage hängt nicht daran, wovor der Anbieter fragt; nur ein lesender Chat lagert nichts aus.
+  if (kind === 'branch') return config.profile !== 'read-only'
   if (config.profile !== 'approval') return false
   return kind === 'file' || kind === 'tool' || (kind === 'command' && config.shell === true)
 }

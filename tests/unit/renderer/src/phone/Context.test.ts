@@ -87,7 +87,7 @@ it('zeigt beim Zurückkehren sofort den letzten Stand, ohne darauf etwas anzuneh
 it('lädt eine Ansicht beim Öffnen einmal und sieht erst später nach, ob dabei etwas entging', async () => {
   const page = await pairedPage()
   await open(page)
-  const reads = () => computer.reads.filter((path) => path.endsWith('/chat') && !path.includes('events')).length
+  const reads = () => computer.reads.filter((path) => path === '/chat/chat').length
   expect(reads()).toBe(1)
   expect(page.get('.view h1').text()).toBe('Export')
   await settle(1_000)

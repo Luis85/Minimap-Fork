@@ -141,8 +141,6 @@ async function readWorktrees(
     for (const path of known.keys()) if (!paths.includes(path)) known.delete(path)
   const since = memory.seenSince(environmentPath, paths, (sources.now ?? Date.now)())
   const inputs: StateInputs = { environmentPath, main: list.main, cli, memory, cache }
-  const changed: Record<string, readonly string[]> = {}
-  const committed: Record<string, readonly string[]> = {}
   // Der Basisordner nur, wenn ein Worktree eines Features ihn braucht, und je Blick einmal.
   let root: Promise<string | undefined> | undefined
   const commits = {
@@ -151,7 +149,7 @@ async function readWorktrees(
     cache: committedCache,
     root: () => (root ??= boardRoot(environmentPath, sources))
   }
-  const views = await mapLimited(list.linked, PARALLEL, async (entry, at): Promise<WorktreeView> => {
+  const looked = await mapLimited(list.linked, PARALLEL, async (entry, at) => {
     const known = memory.recall(environmentPath, entry.path, entry.branch)
     // Was Minimap beim Anlegen merkte, gilt vor dem Branch: Ein Zusatz wie in `minimap/board-2`
     // (worktree-management/04) liest sich sonst als Feature `board-2`.
@@ -159,12 +157,10 @@ async function readWorktrees(
     const folder = (await files.kind(entry.path)) === 'directory'
     const base = known.base ?? list.main?.branch ?? null
     const { state, changed: listed } = await stateOf(entry, folder, base, inputs)
-    changed[entry.path] = listed ?? last[entry.path] ?? []
-    const feature = await featureCommits(entry, { owner, folder, base }, commits)
-    if (feature) committed[entry.path] = feature
+    const committed = await featureCommits(entry, { owner, folder, base }, commits)
     const { path, branch } = entry
     const view: WorktreeView = { path, branch, base, owner, state, since: since[at]! }
-    return withExtras(view, {
+    const shown = withExtras(view, {
       automaticBranch: known.automaticBranch,
       behind: await behindOf(entry, base, state, inputs),
       main: list.main,
@@ -174,8 +170,14 @@ async function readWorktrees(
       own: memory.isOwn(environmentPath, entry.path),
       prepared: memory.isPrepared(environmentPath, entry.path)
     })
+    return { view: shown, changed: listed ?? last[path] ?? [], committed }
   })
-  return { views, changed, committed }
+  // In der Reihenfolge der Liste, nicht in der, in der die Blicke fertig wurden: `sameLooks` vergleicht auch sie.
+  return {
+    views: looked.map(({ view }) => view),
+    changed: Object.fromEntries(looked.map(({ view, changed }) => [view.path, changed])),
+    committed: Object.fromEntries(looked.flatMap(({ view, committed }) => (committed ? [[view.path, committed]] : [])))
+  }
 }
 
 /**
