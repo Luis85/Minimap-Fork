@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T08:36:56Z",
+      "updated": "2026-12-26T09:05:44Z",
       "state": "arbeitet",
-      "doing": "trägt die zwölf Antworten ein und begleitet den Übertrag"
+      "doing": "schneidet Pakete, die auf einem anderen Rechner gebaut werden können"
     },
     {
       "id": "umbau",
@@ -1278,16 +1278,15 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T08:36:56Z",
-    "headline": "Der Umbau darf weitergehen: Der Hypothesentest ist angenommen, alle Fragen sind beantwortet.",
+    "updated": "2026-12-26T09:05:44Z",
+    "headline": "Die Entwicklung ruht auf Wunsch des Nutzers; Pakete für einen zweiten Rechner werden geschnitten.",
     "where": [
       "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf den Übertrag.",
-      "Am zweiten Meilenstein sind die letzten Board-Funktionen im Bau, danach folgen Sessions und Einstellungen.",
-      "Der App-Rahmen stellt zwei Teile fertig, dazu kommt das Journal der Freigaben."
+      "Der Hypothesentest ist angenommen, die nächsten Schritte des Umbaus sind frei.",
+      "Das Schaubild zeigt Soll und Ist der Zielarchitektur, gerechnet aus den Tickets."
     ],
     "stuck": [
-      "Der Übertrag wartet auf grünes Licht im Chat der lokalen Sitzung. Bis dahin sollte main ruhen.",
-      "Läufe unter Windows und macOS brauchen die Bestätigung im Chat des Merge-Koordinators."
+      "Der Übertrag wartet auf grünes Licht im Chat der lokalen Sitzung. Bis dahin sollte main ruhen."
     ]
   },
   "strands": [
@@ -1326,7 +1325,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 41,
-          "built": 22,
+          "built": 24,
           "proven": 11,
           "delivered": 0,
           "tickets": [
@@ -1599,7 +1598,7 @@
       "metrics": {
         "next": "mit dem Hypothesentest sind Sessions und Einstellungen frei, sobald der zweite Meilenstein steht",
         "yours": 0,
-        "ready": 0,
+        "ready": 1,
         "criteria": {
           "done": 146,
           "total": 1544
@@ -1633,7 +1632,7 @@
             "id": "workflow-board",
             "title": "Board",
             "total": 24,
-            "built": 2
+            "built": 4
           },
           {
             "id": "git",
@@ -1855,12 +1854,12 @@
     }
   ],
   "recent": [
+    "Der Leitstand zeigt die Zielarchitektur im Soll und Ist.",
     "Der Hypothesentest ist angenommen, der Umbau geht in die nächsten Schritte.",
     "Der Prüfbefehl vor einer Freigabe ist vom Review abgenommen und zählt ab jetzt als Beleg.",
     "Beim zweiten Meilenstein sind die ersten elf Tickets mit Beleg abgehakt.",
     "„Minimap läuft ohne Fenster“ ist freigegeben: starten, beenden und Tickets bearbeiten über die Kommandozeile.",
-    "Lässt sich eine beschädigte Akte nicht speichern, steht der Grund jetzt neben der Bedienung.",
-    "Ticket anlegen, verschieben und Board lesen gehen ohne Fenster; Kommandozeile und MCP brauchten dafür keinen eigenen Code."
+    "Lässt sich eine beschädigte Akte nicht speichern, steht der Grund jetzt neben der Bedienung."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1914,7 +1913,8 @@
     "studio-ecs/33": "2026-12-25T11:24:59Z",
     "studio-ecs/35": "2026-12-25T11:24:59Z",
     "workflow-board/67": "2026-12-25T21:36:33Z",
-    "workflow-board/68": "2026-12-26T04:20:33Z"
+    "workflow-board/68": "2026-12-26T04:20:33Z",
+    "workflow-board/74": "2026-12-26T08:34:24Z"
   },
   "quota": {
     "version": 1,
@@ -2069,5 +2069,1885 @@
       }
     ]
   },
-  "quotaLimit": 85
+  "quotaLimit": 85,
+  "architecture": {
+    "title": "Zielarchitektur: Soll und Ist",
+    "intro": "Im Soll führt jeder Zugang durch dasselbe Tor zu demselben Katalog und einem Kern. Grün ist im Sammelstand gebaut, aber noch nicht in main.",
+    "layers": [
+      {
+        "title": "Zugänge",
+        "leadsTo": "jeder Aufruf geht durch das Tor",
+        "parts": [
+          {
+            "id": "fenster",
+            "title": "Fenster",
+            "target": "Nur noch Hülle: Bereiche melden ihre Ansichten selbst an.",
+            "actual": "Regeln und kleinere Module stehen, Ansichten haben ein Register. Umgezogen ist noch keine.",
+            "tickets": [
+              "oberflaechen-architektur/*"
+            ],
+            "counted": [
+              {
+                "id": "oberflaechen-architektur/03",
+                "title": "stores/terminals.ts: Platzieren von Sessions in Feldern abtrennen",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/04",
+                "title": "Abfragen an Inhalt und Ansicht aus frame/main-view.ts lösen",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/07",
+                "title": "Daten des Ziehens aus explorer/file-drag.ts in den Rahmen",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/16",
+                "title": "Die Liste für Rahmen und gemeinsam",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/17",
+                "title": "Die Zone des Rahmens mit Erlaubnisliste",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/18",
+                "title": "Die Liste der Importeure der Rahmen-Stores",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/19",
+                "title": "Module des Rahmens aus Fachordnern holen",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/20",
+                "title": "Fachdateien ohne Region aus dem Rahmen in ihren Bereich",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/21",
+                "title": "Ansichtsregister und views in den Daten einer Erweiterung",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/22",
+                "title": "ViewHost und der Ansichts-Vertrag",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/23",
+                "title": "Lebensdauer und Rückfrage im Ansichts-Vertrag",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/24",
+                "title": "Ausfall einer Ansicht: „nicht verfügbar“",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/25",
+                "title": "Die schmale API des Rahmens statt des Stores view",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/26",
+                "title": "Die 15 festen Kern-Erweiterungen anlegen und die Gruppe „Immer an“",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/27",
+                "title": "MainPages.vue liest nur noch das Register",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/28",
+                "title": "Linke Leiste und Ribbon aus dem Register",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/29",
+                "title": "Gemerkte Bereiche bleiben erhalten: sidebarTabs, ribbonOrder und ribbonHidden",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/30",
+                "title": "Ersetzen je Ansichtstyp: replaces",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/31",
+                "title": "Explorer zieht vollständig um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/32",
+                "title": "Kosten zieht vollständig um, die Seite ist ersetzbar",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/33",
+                "title": "Probe-Erweiterung, Teil 2: Ribbon-Bereich und Ersetzung",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/34",
+                "title": "Gespeicherte Felder bleiben erhalten: stored-layout wird offen",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/35",
+                "title": "Inhalte der Felder aus dem Register",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/36",
+                "title": "Rechte Leiste: der gewählte Inhalt aus dem Register",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/37",
+                "title": "Titel und Statuswort eines Inhalts über den Vertrag",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/38",
+                "title": "Probe-Erweiterung, Teil 1: Feld und rechte Leiste",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/40",
+                "title": "Statusleiste aus Beiträgen",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/41",
+                "title": "Titelzeile: ein Behälter für Kern-Erweiterungen",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/42",
+                "title": "Quellen der Suche als Beitrag der Bereiche",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/43",
+                "title": "Ein Wirt des Rahmens für Dialoge, Hinweise und Fehler",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/45",
+                "title": "Sessions: Raster und Übersicht als Ansichten",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/46",
+                "title": "Sessions: Stores und Composables",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/47",
+                "title": "Sessions: Dialoge",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/48",
+                "title": "Terminal: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/49",
+                "title": "Board: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/50",
+                "title": "Workflows: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/51",
+                "title": "Vorschau: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/52",
+                "title": "Arbeitsstände: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/53",
+                "title": "Einstellungen: ziehen um, mit Datei der Umgebung",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/54",
+                "title": "Autopilot: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/55",
+                "title": "Agentenzugriff: zieht um, mit MCP-Server",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/56",
+                "title": "Projektkarte: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/57",
+                "title": "Import: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/58",
+                "title": "Whiteboard: zieht um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/59",
+                "title": "Konten: ziehen um",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/60",
+                "title": "Worktrees und Git: Dialoge und Stores",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/61",
+                "title": "Die Folger der Umgebung als Beiträge",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/62",
+                "title": "Behälter nach Maß: die letzten vier und der leere Durchreicher",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/63",
+                "title": "Rezepte nachführen, die Erlaubnisliste ist leer",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/64",
+                "title": "Einrichtung und Start ohne Importe aus Bereichen",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/65",
+                "title": "Suche und ui ohne Importe aus Bereichen",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/66",
+                "title": "Importe des Rahmens ohne passende Art von Beitrag",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/72",
+                "title": "Stapel des Fensters aus Beiträgen",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/73",
+                "title": "Regel für die Ansage von Fehlern",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/74",
+                "title": "return-focus als Vorgabe in ModalDialog",
+                "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/75",
+                "title": "LoadingNotice ins Rezept und in AGENTS.md",
+                "built": true
+              }
+            ]
+          },
+          {
+            "id": "cli",
+            "title": "Kommandozeile und MCP",
+            "target": "Rufen nur Operationen des Katalogs, ohne eigenen Code je Operation.",
+            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster. Sie wachsen mit ihm.",
+            "tickets": [
+              "agenten-zugriff/41",
+              "mcp-server/18",
+              "studio-ecs/35"
+            ],
+            "counted": [
+              {
+                "id": "agenten-zugriff/41",
+                "title": "MCP zeigt eine Auswahl und zwei feste Werkzeuge",
+                "built": true
+              },
+              {
+                "id": "mcp-server/18",
+                "title": "Der Loopback-Endpunkt bindet 127.0.0.1 und ::1",
+                "built": true
+              },
+              {
+                "id": "studio-ecs/35",
+                "title": "CLI und MCP aus dem Katalog ableiten",
+                "built": true
+              }
+            ]
+          },
+          {
+            "id": "http",
+            "title": "HTTP für Skripte",
+            "target": "Dieselben Operationen über HTTP, nur auf diesem Rechner.",
+            "actual": "Noch nicht begonnen.",
+            "tickets": [
+              "agenten-zugriff/52",
+              "agenten-zugriff/55..57"
+            ],
+            "counted": [
+              {
+                "id": "agenten-zugriff/52",
+                "title": "HTTP-Gesicht als reine Funktion",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/55",
+                "title": "Loopback-Listener mit zwei Pfadfamilien und eigenem Schalter",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/56",
+                "title": "Ströme über HTTP als zeilenweises JSON",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/57",
+                "title": "Durchstich und Rezept: curl gegen minimap serve --http",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "handy",
+            "title": "Handy",
+            "target": "Geht durch dasselbe Tor, mit Rechten je Gerät.",
+            "actual": "Die Kopplung ist gehärtet. Das Handy nutzt noch eigene Wege.",
+            "tickets": [
+              "agenten-zugriff/49",
+              "agenten-zugriff/53",
+              "agenten-zugriff/58..63"
+            ],
+            "counted": [
+              {
+                "id": "agenten-zugriff/49",
+                "title": "Art device am Tor für ein gekoppeltes Gerät",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/53",
+                "title": "Remote Control liest durch das Tor",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/58",
+                "title": "Kopplung von Remote Control härten",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/59",
+                "title": "Gerätetokens als Teil des Kerns, mit Bestand im Profil",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/60",
+                "title": "remote.screen und remote.input: Terminal nur für Geräte",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/61",
+                "title": "Remote Control schreibt durch das Tor",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/62",
+                "title": "Protokoll der Handlungen eines Geräts",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/63",
+                "title": "Zertifikat von Remote Control: Ein fremder Wechsel fällt auf",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "erweiterungen",
+            "title": "Erweiterungen",
+            "target": "Nutzen eine gemeinsame Schnittstelle, ohne Sonderrechte.",
+            "actual": "Vertrauen wird je Erweiterung gefragt. Die Sonderrechte bestehen noch.",
+            "tickets": [
+              "erweiterungen/*",
+              "agenten-zugriff/48",
+              "always-on-agents/35",
+              "sessions/92..93",
+              "sessions/95"
+            ],
+            "counted": [
+              {
+                "id": "agenten-zugriff/48",
+                "title": "Erweiterungen am Tor: Art plugin, Aufrufer einer Kern-Erweiterung, Feld calls",
+                "built": false
+              },
+              {
+                "id": "always-on-agents/35",
+                "title": "Autopilot: Entscheidungen und Rückfragen der Läufe über Operationen",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/57",
+                "title": "Host-Dienste: Mechanismus mit files und log, Pilot canvas",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/58",
+                "title": "Kern-Erweiterungen rufen Git und Worktrees über den Katalog",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/59",
+                "title": "Ein Ordner je Kern-Erweiterung: erzeugte Verzeichnisse statt vier Listen",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/62",
+                "title": "Plugin-API v1 ruft Operationen des Katalogs",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/63",
+                "title": "Erlaubnisliste berichtigen: zwei tote Einträge von Git fallen, die Ports der Interaktionen erscheinen, neu gezählt gegen main",
+                "built": true
+              },
+              {
+                "id": "erweiterungen/64",
+                "title": "Regel: Der Haupt-Teil einer Kern-Erweiterung importiert nichts aus dem Kern, mit Ausnahmeliste",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/65",
+                "title": "Host-Dienste windows, settings und system für harness-details und worktrees",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/66",
+                "title": "Host-Dienste platform und appFiles, Grund des Endes: Git und extension-development ohne technische Einträge",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/67",
+                "title": "files in Worktrees: studio-assistants und pull-requests ohne technische Einträge",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/68",
+                "title": "Host-Dienst profile: eigene Dokumente der Erweiterung im Profil",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/69",
+                "title": "Interzeptoren als Dienst des Hosts: Der Plugin-Host importiert workflows nicht mehr",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/70",
+                "title": "design-studio ohne technische Einträge, Host-Dienst guests",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/71",
+                "title": "inbox ohne technische Einträge, Host-Dienst attention",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/72",
+                "title": "interactions ohne technische Einträge; seine eigenen Ports sind unter ports angemeldet",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/73",
+                "title": "Host-Dienst pty für Git; bindGit und openMonitor werden eigene Ports",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/74",
+                "title": "Host-Dienste für Nutzer-Erweiterungen: services im Manifest, gedeckt vom Vertrauen",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/75",
+                "title": "API v1: eigene Daten, Protokoll und eigene Ereignisse laufen über Dienste des Hosts",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/76",
+                "title": "Kern-Erweiterungen lesen Sessions und reservieren den Schreiber über den Katalog",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/77",
+                "title": "inbox startet und weckt Turns über den Harness",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/78",
+                "title": "Terminal-Zugriffe von design-studio und inbox: Auftrag zustellen, Session leihen",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/79",
+                "title": "studio-assistants: das Bündel assistants aus zehn Teilen auflösen",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/80",
+                "title": "Kern-Erweiterungen lesen Anbieter, Konten und Prompts über den Katalog",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/81",
+                "title": "pull-requests und inbox rufen Board, Workflows, Arbeitsstände und Autopilot über den Katalog",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/82",
+                "title": "extension-development: Werkzeuge als eigene Operationen, Entwicklungsordner als Einstellung",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/83",
+                "title": "design-studio: report_result als Operation, Werkzeug im Prozess über session-tools",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/84",
+                "title": "Inbox und Interaktionen: Operationen und ein Ereignis statt des Behälters contributions",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/85",
+                "title": "Kern-Erweiterungen rufen App und Dateien über den Katalog: Inventar, Läufe, Vorschau",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/86",
+                "title": "Einzweck-Plätze des Fensters: studioFrame als Fähigkeit, openQuestion als Operation inbox.question.show",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/87",
+                "title": "askAutopilotQuestion wird eine Fähigkeit des Hauptprozesses",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/88",
+                "title": "Direkte Importe aus dem Kern: git und worktrees",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/89",
+                "title": "Direkte Importe aus dem Kern: inbox",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/90",
+                "title": "Direkte Importe aus dem Kern: interactions und canvas",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/91",
+                "title": "Direkte Importe aus dem Kern: design-studio und studio-assistants",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/92",
+                "title": "Direkte Importe aus dem Kern: extension-development, system-monitor, pull-requests und harness-details",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/93",
+                "title": "CoreContext.core entfernen: Die Erlaubnisliste fällt, eine Grenze hält die Haupt-Teile",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/95",
+                "title": "Zweite Probe der Host-Dienste: system-monitor ruft durchs Tor, im Auftrag einer Anfrage und im Takt",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/96",
+                "title": "Entzogenes Vertrauen wirkt sofort",
+                "built": true
+              },
+              {
+                "id": "erweiterungen/97",
+                "title": "Vertrauensfrage für jede Erweiterung aus den Nutzerdaten",
+                "built": true
+              },
+              {
+                "id": "sessions/92",
+                "title": "Schreibreservierung über den Katalog: Arbeitskopie belegen, Session leihen, Terminal übernehmen",
+                "built": false
+              },
+              {
+                "id": "sessions/93",
+                "title": "Terminals für Kern-Erweiterungen: einen Auftrag nur für den Menschen tippen",
+                "built": false
+              },
+              {
+                "id": "sessions/95",
+                "title": "sessions.processes und sessions.showTerminal: Prozessbäume lesen, ein Terminal zeigen",
+                "built": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Eine Tür für alle",
+        "note": "Bereiche im Katalog: Was hier offen ist, geht bisher vor allem im Fenster.",
+        "leadsTo": "der Katalog ruft den Kern",
+        "parts": [
+          {
+            "id": "tor",
+            "title": "Tor",
+            "target": "Prüft jeden Aufruf gleich: Wer ruft, was darf er, wer hat es erlaubt.",
+            "actual": "Auch das Fenster geht hindurch, mit Rückfrage im Terminal und Journal. Es fehlt die Sperre für das, was nur ein Mensch darf.",
+            "tickets": [
+              "agenten-zugriff/43..46",
+              "agenten-zugriff/50",
+              "agenten-zugriff/65"
+            ],
+            "counted": [
+              {
+                "id": "agenten-zugriff/43",
+                "title": "Das Fenster ruft Operationen durch das Tor (Art owner)",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/44",
+                "title": "Was nur der Mensch auslöst: Abweisung am Tor",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/45",
+                "title": "Journal der Erteilungen",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/46",
+                "title": "Rückfrage zur Stufe im Terminal von minimap serve",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/50",
+                "title": "Regel: Kein Gesicht ruft einen Handler am Tor vorbei",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/65",
+                "title": "Minimaps Datenordner bleibt für alle außer dem Besitzer zu",
+                "built": true
+              }
+            ]
+          },
+          {
+            "id": "katalog",
+            "title": "Operationskatalog",
+            "target": "Beschreibt jede Fähigkeit einmal, auffindbar für Agenten.",
+            "actual": "Erklärt sich selbst und kennt Ströme. Es fehlt das Abonnieren von Ereignissen.",
+            "tickets": [
+              "agenten-zugriff/38..40",
+              "agenten-zugriff/42"
+            ],
+            "counted": [
+              {
+                "id": "agenten-zugriff/38",
+                "title": "Ströme als Operationsart im Katalog",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/39",
+                "title": "catalog.list und catalog.describe",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/40",
+                "title": "Merkmale am Katalogeintrag: nur der Mensch, MCP-Werkzeug, Stabilität, zerstörend",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/42",
+                "title": "Ereignisse abonnieren für Aufrufer des Katalogs",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-board",
+            "title": "Board und Workflows",
+            "tickets": [
+              "workflow-board/*"
+            ],
+            "counted": [
+              {
+                "id": "workflow-board/67",
+                "title": "Drei Operationen im Katalog: Ticket anlegen, Ticket verschieben, Board lesen",
+                "built": true
+              },
+              {
+                "id": "workflow-board/68",
+                "title": "E2E: die Folge der Hypothese gegen einen Kern ohne Fenster",
+                "built": true
+              },
+              {
+                "id": "workflow-board/71",
+                "title": "Board lesen: Board, Konfiguration, Vorlagen und Projektkarte",
+                "built": false
+              },
+              {
+                "id": "workflow-board/72",
+                "title": "Board schreiben: Tickets ändern",
+                "built": false
+              },
+              {
+                "id": "workflow-board/73",
+                "title": "Workflows lesen: Bibliothek, Fassungen, Export und Zustand als Skill",
+                "built": false
+              },
+              {
+                "id": "workflow-board/74",
+                "title": "Ticketbilder liest ein Dienst der Umgebung als Bytes",
+                "built": true
+              },
+              {
+                "id": "workflow-board/75",
+                "title": "Die Rücknahme der schnellen Abnahme hängt an der Umgebung, nicht an der Verbindung",
+                "built": false
+              },
+              {
+                "id": "workflow-board/76",
+                "title": "Die Quelle eines Imports hängt an Umgebung und Pfad, nicht an einem Token des Fensters",
+                "built": true
+              },
+              {
+                "id": "workflow-board/77",
+                "title": "Der Monitor der Workflow-Läufe lebt mit der Umgebung, nicht mit einem Fenster",
+                "built": false
+              },
+              {
+                "id": "workflow-board/78",
+                "title": "Start und Steuerung der Workflow-Läufe nehmen Umgebung und Aufrufer, kein Fenster",
+                "built": false
+              },
+              {
+                "id": "workflow-board/79",
+                "title": "Board lesen: Belege, Rückgaben, Prüfablauf und Auftrag eines Tickets",
+                "built": false
+              },
+              {
+                "id": "workflow-board/80",
+                "title": "Board schreiben: Features und Epics",
+                "built": false
+              },
+              {
+                "id": "workflow-board/81",
+                "title": "Board schreiben: Konfiguration, Session-Vorlagen und Prüfverlauf",
+                "built": false
+              },
+              {
+                "id": "workflow-board/82",
+                "title": "Board schreiben: Belege, Prüfablauf, Prüfnotizen und Rücknahme",
+                "built": false
+              },
+              {
+                "id": "workflow-board/83",
+                "title": "Board und Workflows: Ticketdatei eines Worktrees zeigen, Assistent der Workflows fragen",
+                "built": false
+              },
+              {
+                "id": "workflow-board/84",
+                "title": "Board: Anforderungen importieren",
+                "built": false
+              },
+              {
+                "id": "workflow-board/85",
+                "title": "Workflows schreiben: anlegen, speichern, veröffentlichen und löschen",
+                "built": false
+              },
+              {
+                "id": "workflow-board/86",
+                "title": "Board: Abnahme, Autopilot-Marke und unabhängige Prüfung, nur der Mensch",
+                "built": false
+              },
+              {
+                "id": "workflow-board/87",
+                "title": "Workflows: Workflow als Skill schreiben, nur der Mensch",
+                "built": false
+              },
+              {
+                "id": "workflow-board/88",
+                "title": "Workflow-Läufe lesen: Läufe, Auslöser, Wirkungsplan und Belegbasis",
+                "built": false
+              },
+              {
+                "id": "workflow-board/89",
+                "title": "Workflow-Läufe: Rechte erteilen und entziehen, Geheimnis speichern, Auslöser aktivieren, nur der Mensch",
+                "built": false
+              },
+              {
+                "id": "workflow-board/90",
+                "title": "Workflow-Läufe schreiben: starten, wiederholen, Probelauf und Auslöser",
+                "built": false
+              },
+              {
+                "id": "workflow-board/91",
+                "title": "Workflow-Läufe schreiben: einen Lauf steuern",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-studio",
+            "title": "Studio und Whiteboards",
+            "tickets": [
+              "design-studio/*",
+              "app-whiteboards/*",
+              "studio-ecs/33"
+            ],
+            "counted": [
+              {
+                "id": "app-whiteboards/08",
+                "title": "Whiteboards lesen: Liste und Zeichnung",
+                "built": false
+              },
+              {
+                "id": "app-whiteboards/09",
+                "title": "Whiteboards schreiben: Zeichnung speichern",
+                "built": false
+              },
+              {
+                "id": "design-studio/30",
+                "title": "Studio lesen: Prototypen, Rückmeldungen, Aufträge und Prüftab",
+                "built": false
+              },
+              {
+                "id": "design-studio/31",
+                "title": "Studio schreiben: Prototypen, Rückmeldungen und Aufträge",
+                "built": false
+              },
+              {
+                "id": "design-studio/32",
+                "title": "Studio-Assistenten lesen: Interviews, Ideen, Personas und Forschungsnotizen",
+                "built": false
+              },
+              {
+                "id": "design-studio/33",
+                "title": "Studio: Produktmodell (ECS) lesen und ändern",
+                "built": false
+              },
+              {
+                "id": "design-studio/34",
+                "title": "Studio schreiben: Designsysteme",
+                "built": false
+              },
+              {
+                "id": "design-studio/35",
+                "title": "Studio-Assistenten: Läufe zum Modell hängen am Aufrufer statt am Fenster",
+                "built": false
+              },
+              {
+                "id": "design-studio/36",
+                "title": "Studio-Assistenten: Einwilligung erteilen als Operation nur für den Menschen",
+                "built": false
+              },
+              {
+                "id": "design-studio/37",
+                "title": "Studio-Assistenten schreiben: Interviews, Ideen, Personas und Forschungsnotizen",
+                "built": false
+              },
+              {
+                "id": "design-studio/38",
+                "title": "Studio: Canvas zeigen, beobachten und speichern",
+                "built": false
+              },
+              {
+                "id": "design-studio/39",
+                "title": "Studio, nur der Mensch: Aufträge zustellen und Prüftab freigeben",
+                "built": false
+              },
+              {
+                "id": "design-studio/40",
+                "title": "Studio lesen: Designsysteme beobachten",
+                "built": false
+              },
+              {
+                "id": "studio-ecs/33",
+                "title": "Gemeinsamer Operationskatalog für ECS",
+                "built": true
+              }
+            ]
+          },
+          {
+            "id": "b-sessions",
+            "title": "Sessions",
+            "tickets": [
+              "sessions/80..91",
+              "sessions/94"
+            ],
+            "counted": [
+              {
+                "id": "sessions/80",
+                "title": "Sessions lesen: Routen des Fensters auf dem Session-Kern und Übersicht über mehrere Ordner",
+                "built": false
+              },
+              {
+                "id": "sessions/81",
+                "title": "Sessions lesen: Anbieter und Ordner vor dem Start einer nativen Session",
+                "built": false
+              },
+              {
+                "id": "sessions/82",
+                "title": "Sessions lesen: Details einer nativen Session",
+                "built": false
+              },
+              {
+                "id": "sessions/83",
+                "title": "Sessions lesen: Startdialog und Harness-Details",
+                "built": false
+              },
+              {
+                "id": "sessions/84",
+                "title": "Sessions lesen: Import von außen",
+                "built": false
+              },
+              {
+                "id": "sessions/85",
+                "title": "Sessions schreiben: Fortsetzen, Abbruch eines Starts und die Routen des Fensters",
+                "built": false
+              },
+              {
+                "id": "sessions/86",
+                "title": "Sessions schreiben: Übergabe, Unter-Sessions und Post zwischen Sessions",
+                "built": false
+              },
+              {
+                "id": "sessions/87",
+                "title": "Sessions: Vorschau einer nativen Session und Automationen",
+                "built": false
+              },
+              {
+                "id": "sessions/88",
+                "title": "Sessions schreiben: Arbeitsordner, Entwürfe und Protokolle einer Session",
+                "built": false
+              },
+              {
+                "id": "sessions/89",
+                "title": "Sessions schreiben: Import von außen",
+                "built": false
+              },
+              {
+                "id": "sessions/90",
+                "title": "Sessions: abzweigen, archivieren, verdichten und endgültig löschen",
+                "built": false
+              },
+              {
+                "id": "sessions/91",
+                "title": "Sessions: was nur der Mensch auslöst (Anmeldung, Remote Control, Freigaben, Läufe ohne Aufsicht)",
+                "built": false
+              },
+              {
+                "id": "sessions/94",
+                "title": "Eingabezeile eines Terminals erkennen: Daten je Anbieter, mit Codex und Gemini",
+                "built": true
+              }
+            ]
+          },
+          {
+            "id": "b-git",
+            "title": "Git und Pull Requests",
+            "tickets": [
+              "git/*"
+            ],
+            "counted": [
+              {
+                "id": "git/08",
+                "title": "Git lesen: Arbeitsstand, Verlauf, Diff, Stashes und Branches",
+                "built": false
+              },
+              {
+                "id": "git/09",
+                "title": "Git schreiben: vormerken, committen, verwerfen und Stash",
+                "built": false
+              },
+              {
+                "id": "git/10",
+                "title": "Git-Läufe hängen an Umgebung und Laufkennung, nicht an Seite und requestId",
+                "built": false
+              },
+              {
+                "id": "git/11",
+                "title": "Die Vorbereitung eines Worktrees hängt an Umgebung und Worktree, nicht an Fenster und requestId",
+                "built": false
+              },
+              {
+                "id": "git/12",
+                "title": "Git lesen: Branch, Checkout und Worktrees beobachten, Prüfung lesen",
+                "built": false
+              },
+              {
+                "id": "git/13",
+                "title": "Git: Datei eines Worktrees in der Vorschau zeigen",
+                "built": false
+              },
+              {
+                "id": "git/14",
+                "title": "Pull Requests lesen: Liste, Einzelheiten und CI-Läufe",
+                "built": false
+              },
+              {
+                "id": "git/15",
+                "title": "Git schreiben: Branches, Verlauf ändern, Merge und Rebase fortsetzen",
+                "built": false
+              },
+              {
+                "id": "git/16",
+                "title": "Git schreiben: holen, ziehen und veröffentlichen",
+                "built": false
+              },
+              {
+                "id": "git/17",
+                "title": "Git: Einrichtung eines Worktrees zulassen und die Zustimmung entziehen, nur der Mensch",
+                "built": false
+              },
+              {
+                "id": "git/18",
+                "title": "Git schreiben: Worktrees vorbereiten, aufräumen und entfernen, Prüfstand speichern",
+                "built": false
+              },
+              {
+                "id": "git/19",
+                "title": "Pull Requests schreiben: anlegen und im Projekt pflegen",
+                "built": false
+              },
+              {
+                "id": "git/20",
+                "title": "Pull Requests schreiben: abgleichen, hinausschieben, veröffentlichen und CI neu starten",
+                "built": false
+              },
+              {
+                "id": "git/21",
+                "title": "Pull Requests: genehmigen und mergen, nur der Mensch",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-arbeit",
+            "title": "Arbeitsstände",
+            "tickets": [
+              "native-agent-sessions/*"
+            ],
+            "counted": [
+              {
+                "id": "native-agent-sessions/104",
+                "title": "Arbeitsstände lesen: Stände, Fassungen, Struktur und Verknüpfungen",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/105",
+                "title": "Arbeitsstände schreiben: Inhalt, Fassungen und Zustand",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/106",
+                "title": "Arbeitsstände: die sechs Werkzeuge des Agenten als Operationen, alle anderen weisen minimap-agent ab",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/107",
+                "title": "Arbeitsstände lesen: Quellen, Ableitungen, Fortsetzung, Fakten, MCP-Bindungen, Austausch und Löschumfang",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/108",
+                "title": "Arbeitsstände schreiben: Struktur, Verknüpfungen und Zuordnungen",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/109",
+                "title": "Arbeitsstände schreiben: Quellen, Ableitungen, Fortsetzung und Fakten",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/110",
+                "title": "Arbeitsstände schreiben: Austausch mit der Arbeitskopie und endgültiges Löschen",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/111",
+                "title": "Arbeitsstände: Rechte und Freigaben erteilen und widerrufen (nur der Mensch)",
+                "built": false
+              },
+              {
+                "id": "native-agent-sessions/112",
+                "title": "Arbeitsstände: über Vorschläge entscheiden, Text freigeben, Ordner an ein Projekt binden (nur der Mensch)",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-kosten",
+            "title": "Anbieter und Kosten",
+            "tickets": [
+              "kosten/*"
+            ],
+            "counted": [
+              {
+                "id": "kosten/21",
+                "title": "Anbieter lesen: Kontingente, Vorgaben, Konten und Ollama",
+                "built": false
+              },
+              {
+                "id": "kosten/22",
+                "title": "Anbieter und Kosten schreiben: gewählter Anbieter und Summen fürs Projekt",
+                "built": false
+              },
+              {
+                "id": "kosten/23",
+                "title": "ollama.prompt liefert den Systemprompt auch für Sessions fremder Umgebungen",
+                "built": true
+              },
+              {
+                "id": "kosten/24",
+                "title": "Kosten lesen: Stand, Preise und Rechnerbezeichnung",
+                "built": false
+              },
+              {
+                "id": "kosten/25",
+                "title": "Anbieter und Kosten, nur der Mensch: Konten, Vorgaben, Preise und Rechnerbezeichnung",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-dateien",
+            "title": "Dateien",
+            "tickets": [
+              "dateien/*"
+            ],
+            "counted": [
+              {
+                "id": "dateien/93",
+                "title": "Dateien lesen: Dokumente, Bilder, Prüfnotizen und Links",
+                "built": false
+              },
+              {
+                "id": "dateien/94",
+                "title": "Dateien schreiben: Speichern, Löschen, Fassungen und Prüfnotizen",
+                "built": false
+              },
+              {
+                "id": "dateien/95",
+                "title": "Dateien ohne Fenster: Ordnerwächter und Vorschau hängen an der Umgebung",
+                "built": false
+              },
+              {
+                "id": "dateien/96",
+                "title": "Dateien ohne Fenster: Dateiliste, Textsuche und Markdown-Index hängen an der Umgebung",
+                "built": false
+              },
+              {
+                "id": "dateien/97",
+                "title": "Dateien beobachten und suchen: Ordner, Dateiinhalt, Suche und Vorschau",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-inbox",
+            "title": "Inbox",
+            "tickets": [
+              "agent-inbox/*"
+            ],
+            "counted": [
+              {
+                "id": "agent-inbox/63",
+                "title": "Inbox schreiben: Chats, Fragen, Aufträge und Lesestand",
+                "built": false
+              },
+              {
+                "id": "agent-inbox/64",
+                "title": "Inbox betreiben: Zustellung, Profile, Einrichtung und Austausch",
+                "built": false
+              },
+              {
+                "id": "agent-inbox/65",
+                "title": "Inbox, nur der Mensch: Zugriffe entscheiden und Rollen freigeben",
+                "built": false
+              },
+              {
+                "id": "agent-inbox/70",
+                "title": "Inbox lesen: Chats, Zustellungen, Profile und Aufträge",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-autopilot",
+            "title": "Autopilot",
+            "tickets": [
+              "always-on-agents/*"
+            ],
+            "counted": [
+              {
+                "id": "always-on-agents/32",
+                "title": "Autopilot lesen: Konfiguration, Stand und Vorschau für Pull Requests",
+                "built": false
+              },
+              {
+                "id": "always-on-agents/33",
+                "title": "Autopilot schreiben: Auswahl übernehmen und ein Ticket erneut starten",
+                "built": false
+              },
+              {
+                "id": "always-on-agents/34",
+                "title": "Autopilot, nur der Mensch: Konfiguration, Fortsetzen und Stapel für Pull Requests",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-mcp",
+            "title": "MCP und Zugriffe",
+            "tickets": [
+              "mcp-server/*"
+            ],
+            "counted": [
+              {
+                "id": "mcp-server/15",
+                "title": "MCP und Agenten-API lesen: Endpunkt, Zugriffe und Client-Tokens",
+                "built": false
+              },
+              {
+                "id": "mcp-server/16",
+                "title": "MCP, nur der Mensch: Endpunkt, Tokens, Monitor und Projektdatei",
+                "built": false
+              },
+              {
+                "id": "mcp-server/17",
+                "title": "Agenten-API, nur der Mensch: Zugriff erteilen, ablehnen und entziehen",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-erw",
+            "title": "Erweiterungen verwalten",
+            "tickets": [
+              "erweiterungen/54..55",
+              "erweiterungen/60..61"
+            ],
+            "counted": [
+              {
+                "id": "erweiterungen/54",
+                "title": "Erweiterungen und Ereignisse lesen: Ereignisstrom abonnieren und nachlesen",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/55",
+                "title": "Erweiterungen, nur der Mensch: Vertrauen, Neustart, Entwicklungsordner und Aufruf einer MCP-Erweiterung",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/60",
+                "title": "Erweiterungen lesen: Nutzer-Erweiterungen und Entwicklungsordner",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/61",
+                "title": "Erweiterungen: MCP-Erweiterung einer nativen Session prüfen, auflisten und abbrechen",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-app",
+            "title": "App und Einrichtung",
+            "tickets": [
+              "app-rahmen/*"
+            ],
+            "counted": [
+              {
+                "id": "app-rahmen/126",
+                "title": "App lesen: Status der Anbieter, Fehler der Kern-Erweiterungen, Sprache und zuletzt geöffnete Umgebungen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/127",
+                "title": "App, nur der Mensch: Sprache wählen, Umgebungen vergessen und zurückholen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/128",
+                "title": "Einstellungen lesen: Prompts, CLI-Aufrufe und Vorlagenvariablen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/129",
+                "title": "Einrichtung und ENVIRONMENT.md: Stand lesen, Vorschau und Speichern",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/130",
+                "title": "Einstellungen, nur der Mensch: Prompts und CLI-Aufrufe ändern, Ordner einrichten",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/131",
+                "title": "App: Prüfung der Anbieter neu starten",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/132",
+                "title": "Regel: Jeder Eintrag des Fenstervertrags steht im Katalog oder in einer geschlossenen Liste",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-monitor",
+            "title": "Systemmonitor",
+            "tickets": [
+              "systemmonitor/*"
+            ],
+            "counted": [
+              {
+                "id": "systemmonitor/12",
+                "title": "Sandbox lesen: Änderungen, laufende Arbeit, Verwaiste und Umzug",
+                "built": false
+              },
+              {
+                "id": "systemmonitor/13",
+                "title": "Systemmonitor lesen: Messwerte als Strom",
+                "built": false
+              },
+              {
+                "id": "systemmonitor/14",
+                "title": "Sandbox, nur der Mensch: anlegen, behalten, entfernen und Umzug abbrechen",
+                "built": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Kern",
+        "leadsTo": "Agenten arbeiten über Harness und Session-Kern",
+        "parts": [
+          {
+            "id": "kern",
+            "title": "Kern ohne Fenster",
+            "target": "Läuft und lässt sich bedienen, ohne dass ein Fenster offen ist.",
+            "actual": "minimap serve, stop und token laufen, je Profil genau ein Kern.",
+            "tickets": [
+              "agenten-zugriff/31..37",
+              "agenten-zugriff/47",
+              "agenten-zugriff/54",
+              "agenten-zugriff/68"
+            ],
+            "counted": [
+              {
+                "id": "agenten-zugriff/31",
+                "title": "ADR „Kern ohne Fenster mit lokaler Tür“",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/32",
+                "title": "minimap serve startet den Kern ohne Fenster",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/33",
+                "title": "Ein Kern je Profil: serve und App teilen einen Prozess",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/34",
+                "title": "Operation core.status; view.* ohne Fenster",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/35",
+                "title": "Client-Tokens an der CLI erteilen, auflisten und widerrufen",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/36",
+                "title": "Läuft minimap serve unter Linux ohne Anzeige?",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/37",
+                "title": "Sicherungen für den Node-Kern: Regel für electron und Lauf kern",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/47",
+                "title": "Umgebungen ohne Fenster: serve --folder und Ordner aus Tokens",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/54",
+                "title": "Ein Auflöser vom Aufrufer zu den Diensten seiner Umgebung, mit Rezept",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/68",
+                "title": "Fehlt claude auf dem Rechner, hält das den Kern nicht",
+                "built": true
+              }
+            ]
+          },
+          {
+            "id": "sessions",
+            "title": "Session-Kern",
+            "target": "Ein Register für alle Sessions, je Session nur ein Schreiber.",
+            "actual": "Noch nicht begonnen. Sessions liegen in mehreren Ablagen.",
+            "tickets": [
+              "sessions/68..79",
+              "always-on-agents/30"
+            ],
+            "counted": [
+              {
+                "id": "always-on-agents/30",
+                "title": "Der Autopilot läuft im Kern; minimap autopilot startet ihn oder verbindet sich",
+                "built": false
+              },
+              {
+                "id": "sessions/68",
+                "title": "Session-Eintrag und Register im Kern",
+                "built": false
+              },
+              {
+                "id": "sessions/69",
+                "title": "Terminals und native Sessions melden an das Register",
+                "built": false
+              },
+              {
+                "id": "sessions/70",
+                "title": "Sessions aus den Listen der Anbieter und die Nebenablagen als Felder",
+                "built": false
+              },
+              {
+                "id": "sessions/71",
+                "title": "Ein Schreiber je Session mit Zaun",
+                "built": false
+              },
+              {
+                "id": "sessions/72",
+                "title": "sessions.list, get, watch und read im Katalog",
+                "built": false
+              },
+              {
+                "id": "sessions/73",
+                "title": "sessions.start, end und rename im Katalog",
+                "built": false
+              },
+              {
+                "id": "sessions/74",
+                "title": "Abgleich der Sessions nach einem Absturz des Kerns",
+                "built": false
+              },
+              {
+                "id": "sessions/76",
+                "title": "sessions.start startet eine direkte Terminal-Session aus dem Fenster; ohne Fenster no-window",
+                "built": false
+              },
+              {
+                "id": "sessions/77",
+                "title": "Der Kern hält die PTY einer direkten Terminal-Session",
+                "built": false
+              },
+              {
+                "id": "sessions/78",
+                "title": "Das Fenster zeigt eine vom Kern gehaltene Terminal-Session und hängt sich an",
+                "built": false
+              },
+              {
+                "id": "sessions/79",
+                "title": "sessions.start startet eine direkte Terminal-Session ohne Fenster",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "einstellungen",
+            "title": "Einstellungen",
+            "target": "Eine geprüfte Schicht mit einem Format für alle.",
+            "actual": "Noch nicht begonnen. Es gibt noch zwei Formate.",
+            "tickets": [
+              "app-rahmen/117..124",
+              "app-rahmen/133..143",
+              "erweiterungen/52",
+              "erweiterungen/94"
+            ],
+            "counted": [
+              {
+                "id": "app-rahmen/117",
+                "title": "Ein Format für Definitionen von Einstellungen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/118",
+                "title": "Die Einstellungsschicht im Kern",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/119",
+                "title": "Einstellungen, die Rechte tragen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/120",
+                "title": "Kern-Einstellungen ohne Rechte als Definitionen, mit dem Umzug der alten Schlüssel",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/121",
+                "title": "Einstellungsseite und Suche aus den Definitionen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/122",
+                "title": "settings.list, describe, get, set und watch im Katalog",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/123",
+                "title": "Schlüsselbund-Port und die Art secret",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/124",
+                "title": "Regel: Einstellungen nur über die Schicht",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/133",
+                "title": "Kern-Einstellungen, die Rechte tragen, als Definitionen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/134",
+                "title": "Zustand der Oberfläche je Ordner verlässt settings.json",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/135",
+                "title": "Zustand der Oberfläche je Profil verlässt settings.json",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/136",
+                "title": "Einstellungen, die vom Profil ins Projekt wandern",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/137",
+                "title": "Anbieter, Konten und Rechnerbezeichnung als Definitionen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/138",
+                "title": "CLI-Aufrufe als Einstellungen mit Rechten: Programmpfad, Abweichungen und Variablen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/139",
+                "title": "Läufe ohne Klick und Prüfverlauf: Werte je Ordner im Profil",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/140",
+                "title": "Vertrauen und Freigaben je Ordner als Definitionen, die Rechte tragen",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/141",
+                "title": "Fünf Einstellungen der Inbox, des Studios und der Anbieter: Geltung und Schreibregel",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/142",
+                "title": "Vier Dateien des Projekts mit eigenem Format an der Einstellungsschicht",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/143",
+                "title": "Register von Erteilungen: nur im Profil, nur der Besitzer erteilt, unlesbar heißt nichts erteilt",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/52",
+                "title": "Einstellungen der Erweiterungen im selben Format, geprüft im Kern",
+                "built": false
+              },
+              {
+                "id": "erweiterungen/94",
+                "title": "Einstellungen der Kern-Erweiterungen als Definitionen der Schicht",
+                "built": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Agenten und Modelle",
+        "leadsTo": "lesen und schreiben",
+        "parts": [
+          {
+            "id": "agenten",
+            "title": "Agenten",
+            "target": "Eigene Agenten mit Kennung, Rechten, Backlog und Autopilot.",
+            "actual": "Der mitgelieferte Agent antwortet in der Inbox und geht durch das Tor.",
+            "tickets": [
+              "agenten-zugriff/22",
+              "agents-actors-and-personas/*",
+              "agent-inbox/68",
+              "workflow-board/69",
+              "agentenwerkzeuge/*"
+            ],
+            "counted": [
+              {
+                "id": "agent-inbox/68",
+                "title": "Adressen in der Inbox: Nutzer und Agenten",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/22",
+                "title": "Mini-Brain ruft das Tor als minimap-agent",
+                "built": true
+              },
+              {
+                "id": "agentenwerkzeuge/06",
+                "title": "Aktivierung eines Werkzeugs mit Code",
+                "built": false
+              },
+              {
+                "id": "agentenwerkzeuge/07",
+                "title": "Ein Werkzeug mit Code im eigenen Prozess ausführen",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/71",
+                "title": "Der mitgelieferte Agent antwortet im Composer",
+                "built": true
+              },
+              {
+                "id": "agents-actors-and-personas/75",
+                "title": "Agenten aus .minimap/agents/ lesen",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/76",
+                "title": "Eigene Kennung je Agent am Tor",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/77",
+                "title": "Aktivierung eines Agenten auf diesem Rechner",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/78",
+                "title": "Läufe des mitgelieferten Agenten gehen durch Harness und Session-Kern",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/79",
+                "title": "Das Backlog eines Agenten als Sicht",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/81",
+                "title": "Ein Agent auf Autopilot",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/82",
+                "title": "Ein Schritt eines Workflows nennt einen Agenten",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/83",
+                "title": "Sub-Sessions eines Agenten",
+                "built": false
+              },
+              {
+                "id": "agents-actors-and-personas/84",
+                "title": "Direkte Session zwischen zwei Agenten als Faden in der Inbox",
+                "built": false
+              },
+              {
+                "id": "workflow-board/69",
+                "title": "Ein Ticket nennt seinen Agenten",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "harness",
+            "title": "Harness",
+            "target": "Jeder Lauf zu einem Modell geht durch eine Laufzeit.",
+            "actual": "Noch nicht begonnen. Es gibt mehrere Wege zum Modell.",
+            "tickets": [
+              "agent-harness/*"
+            ],
+            "counted": [
+              {
+                "id": "agent-harness/10",
+                "title": "Harness-Laufzeit als Port über den heutigen Adaptern",
+                "built": false
+              },
+              {
+                "id": "agent-harness/11",
+                "title": "sessions.send, steer, interrupt und timeline im Katalog",
+                "built": false
+              },
+              {
+                "id": "agent-harness/12",
+                "title": "sessions.answer: Freigaben als gespeicherte Unterbrechung",
+                "built": false
+              },
+              {
+                "id": "agent-harness/13",
+                "title": "Läufe mit einem Turn gehen durch den Harness",
+                "built": false
+              },
+              {
+                "id": "agent-harness/14",
+                "title": "Commit-Vorschläge als Lauf mit einem Turn über den Harness",
+                "built": false
+              },
+              {
+                "id": "agent-harness/15",
+                "title": "Auswertung je Lauf im Journal und als Ereignis",
+                "built": false
+              },
+              {
+                "id": "agent-harness/17",
+                "title": "Eingriffspunkte des Harness als Interzeptoren",
+                "built": false
+              },
+              {
+                "id": "agent-harness/18",
+                "title": "Regel: Kein Lauf zum Modell am Harness vorbei",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "modelle",
+            "title": "Modelle über API-Schlüssel",
+            "target": "Minimap führt die Schleife selbst, für jedes Modell.",
+            "actual": "Noch nicht begonnen. Eine eigene Schleife gibt es nur für Ollama.",
+            "tickets": [
+              "agent-providers/*"
+            ],
+            "counted": [
+              {
+                "id": "agent-providers/44",
+                "title": "Port ModelApi: die Schleife von Minimap für jedes Modell-Backend",
+                "built": false
+              },
+              {
+                "id": "agent-providers/45",
+                "title": "OpenAI-kompatibler Adapter über API-Schlüssel als Modell-Backend",
+                "built": false
+              },
+              {
+                "id": "agent-providers/46",
+                "title": "Messages-API von Anthropic als zweites Modell-Backend",
+                "built": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Projekt und Umgebung",
+        "parts": [
+          {
+            "id": "kit",
+            "title": "Projekt-Kit",
+            "target": "Ein geklontes Projekt lässt sich ohne Minimap abfragen.",
+            "actual": "Das Skript ist fertig. Minimap legt es noch nicht selbst ins Projekt.",
+            "tickets": [
+              "geteilte-domaene/*"
+            ],
+            "counted": [
+              {
+                "id": "geteilte-domaene/10",
+                "title": "Projekt-Kit: .minimap/kit.mjs mit Board, Tickets und Blockern",
+                "built": true
+              },
+              {
+                "id": "geteilte-domaene/11",
+                "title": "Minimap schreibt das Projekt-Kit auf Klick ins Projekt",
+                "built": false
+              },
+              {
+                "id": "geteilte-domaene/12",
+                "title": "Akten der Pull Requests rein lesen: Parser nach src/shared",
+                "built": true
+              },
+              {
+                "id": "geteilte-domaene/13",
+                "title": "Agentenprofile rein lesen und auflisten",
+                "built": true
+              },
+              {
+                "id": "geteilte-domaene/14",
+                "title": "Workflows auflisten ohne Port",
+                "built": true
+              },
+              {
+                "id": "geteilte-domaene/15",
+                "title": "Ein Ordnergang für Board und Überblick, ohne den Katalog der Texte",
+                "built": true
+              },
+              {
+                "id": "geteilte-domaene/16",
+                "title": "Spur von Anforderung zu Ticket: Regeln nach src/shared, ein Ticket-Parser",
+                "built": true
+              },
+              {
+                "id": "geteilte-domaene/17",
+                "title": "Projekt-Kit: Pull Requests, Workflows, Agenten, Spur und Umgebung",
+                "built": true
+              }
+            ]
+          },
+          {
+            "id": "umgebung",
+            "title": "Agentenprogramme, Git, Dateien, Profil",
+            "actual": "Dafür gibt es in diesem Umbau keine eigenen Tickets."
+          }
+        ]
+      }
+    ]
+  },
+  "pace": "anhalten"
 }
