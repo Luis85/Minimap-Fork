@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/remote-pr-stack"
-base: "feature/idee-bis-backlog"
+base: "feature/remote-backlog"
 worktree: ".claude/worktrees/feature-remote-pr-stack"
 created_at: "2026-12-26T11:44:20.105Z"
 updated_at: "2026-12-26T11:46:31.026Z"
@@ -80,6 +80,8 @@ flowchart TD
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
+**Basis im Umsetzungsstack:** #387 (feature/remote-backlog).
+
 ## Tickets
 
 Noch keine Umsetzungstickets. [Entwurf mit mobilem Ablauf, Vertrag und Abnahme A1–A8](https://github.com/MichaelKayos/Minimap/blob/feature/remote-pr-stack/.scratch/remote-control/specs/pr-stack.md)
@@ -90,7 +92,7 @@ Vom Chat zum Suchindex, weiter zu Filter und Zeitraum. Zurück am Suchindex eine
 
 ## Offen
 
-Auf #372 aufgebaut. Vor der Umsetzung den Einstieg für bestehende PRs ohne Minimap-Eintrag klären. Automatisches Umschreiben des Stacks bleibt außerhalb des Entwurfs.
+Vor der Umsetzung den Einstieg für bestehende PRs ohne Minimap-Eintrag klären. Automatisches Umschreiben des Stacks bleibt außerhalb des Entwurfs.
 
 ## Änderungen
 
