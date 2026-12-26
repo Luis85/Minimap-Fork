@@ -24,9 +24,11 @@ Geprüft: `e813b4d1c65e1418f6b7df95d0560be8ae730725`, Basis `pr-369/stand-m3` `8
 
 ## Zusammenführen
 
-Mit `stand-m3` `2baa9cb7c1c6448b8859846714a56b477681683e` gibt es Konflikte in `src/main/app/agent-api-parts.ts` und `agent-api-wiring.ts`. Beide Seiten müssen bleiben: das Journal und die Sperre des Datenordners. Den aufgelösten Merge prüfe ich nach.
+Mit `stand-m3` `2baa9cb7c1c6448b8859846714a56b477681683e` gibt es Konflikte in `src/main/app/agent-api-parts.ts` und `agent-api-wiring.ts`. Beide Seiten müssen bleiben: das Journal und die Sperre des Datenordners. Der aufgelöste Merge `04bc5410c6b17e62ed1d88bd445f45036b4b0424` stimmt: Beide Seiten stehen nebeneinander, sonst keine Abweichung; Typen, Regeltests, `quality:static` und `quality:change` grün, Unit-Tests der betroffenen Ordner bis auf den bekannten Fall `git-panel-native`.
 
 ## Offen
 
 - Platz, Form und Worte des Abschnitts *Journal* nimmt der Nutzer ab.
 - Nicht gemessen: die Dauer von Start und Seitenabruf bei sehr vielen gedrehten Dateien.
+
+**Nachtrag E2E:** Auf `stand-m3` `4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5` sind alle Eigenschaften (auch die ohne Fenster) und die Jobs 04, 07 und 16 grün, 148 von 148.

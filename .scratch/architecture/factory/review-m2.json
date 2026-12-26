@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T06:23:49Z",
-  "state": "arbeitet",
-  "doing": "wartet auf das Akten-Bündel 3 (M2-86), den Merge von agenten-zugriff/45 und die Antwort zu M2-83",
+  "updated": "2026-12-26T06:51:18Z",
+  "state": "wartet",
+  "doing": "wartet auf das Akten-Bündel 3 (M2-86) und die Antwort des Nutzers zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -1726,7 +1726,7 @@
     "Schnitt „Kern ohne Fenster“: stand-m2 546abeec3dc254bc64683bf88fce3a0d4ea2741c ist freigegeben. CI-Läufe 51900092161 und 51900121887 grün (nur Linux).",
     "Offen zum Schnitt, nicht belegt: Plattform-Job macOS (zsh-Fälle aus agenten-zugriff/68) und „Stirbt die CLI“ unter Windows (SERVE-2). quality:health mit voller Coverage ist auf 546abeec3 grün (Improvement).",
     "Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
-    "stand-m3: erweiterungen/97 frei; agenten-zugriff/46 frei, geht aber nur zusammen mit 45 in einen Schnitt; 45 frei (e813b4d1c; M2-81, M2-82 P2), Konflikte mit stand-m3 offen; 65 mergebar (409b33b11, in stand-m3 2baa9cb7c), hält nur noch wegen M2-83, bis der Nutzer die Grenze annimmt; 47 prüft Sitzung 4.",
+    "stand-m3 4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5 geprüft: erweiterungen/97, agenten-zugriff/45, 46 und 65 darin, E2E 148 von 148. Vor dem nächsten Schnitt fehlen das Ja des Nutzers zu M2-83 und die CI; 47 prüft Sitzung 4. Das Akten-Bündel (be1af7b84) hält wegen M2-86.",
     "workflow-board/68 ist frei: nicht widerlegt (m2-hypothesentest.md), CI-Lauf 51898209646 grün. Über die Schritte 5 bis 11 entscheidet der Nutzer.",
     "REL-138 hält erst den nächsten Schnitt des App-Rahmens. REL-146 hat das Ticket native-pull-requests/33; REL-148 bis REL-152 liegen bei Improvement.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43, root) belegen nichts; für sie zählt die CI."
