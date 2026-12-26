@@ -114,6 +114,7 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 | 21:00 | „schnell weiter“ | volles Tempo, nur am zweiten Meilenstein des Umbaus und am App-Rahmen; ab 85 % des Wochenkontingents beginnt nichts Neues, Begonnenes wird fertig |
 | 22:16 | „ja“ (auf: Soll main ruhen, bis der App-Rahmen übertragen ist?) | nach main merged niemand etwas, bis der Übertrag von #357 bestätigt ist |
 | 26.12., 00:15 | „nein, wir wollen qualität nicht für geschwindigkeit opfern. Wenn bei anderen sessions kapazitäten frei sind sollen aber alle anpacken“ | Befunde werden weiter alle behoben, auch P2; freie Kapazität hilft beim Bauen und Prüfen, in den Grenzen der eigenen Rechte |
+| 26.12., 00:23 | „stand-m3 ist erlaubt, update den leitstand“ | der Merge-Koordinator darf `pr-369/stand-m3` im Fork anlegen und dorthin pushen |
 
 **Beantwortet um 15:24 (Klicks, je Empfehlung angenommen):** Ein schwerer Fehler, der schon im Hauptprojekt steckt, hält keinen Meilenstein auf; er bekommt ein Ticket und wird in der Freigabe offen genannt (E279). Kleine Behebungen und reine Dokumente dürfen mit grünen Prüfungen vor dem Urteil in den Stand, nicht während eines Schnitts und nie bei geänderten Kriterien oder Entscheidungen (E280). Die Geschichte mit der alten `lauf.json` darf ins Hauptprojekt, die Datei selbst nicht. Ab der vereinbarten Grenze des Wochenkontingents beginnt nichts Neues ohne sein Wort (Wert in `lauf.json`, Frage `anteil-kontingent`). Minimap sperrt seinen Datenordner für alle außer dem Besitzer (E278).
 

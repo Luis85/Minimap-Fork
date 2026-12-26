@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T23:56:46Z",
+      "updated": "2026-12-26T00:22:55Z",
       "state": "arbeitet",
-      "doing": "bereitet den zweiten Schnitt des Umbaus vor und pflegt Plan, Tickets und Skill factory"
+      "doing": "bereitet den nächsten Schnitt vor und behebt den Prüfbefehl vor einer Freigabe"
     },
     {
       "id": "umbau",
@@ -166,7 +166,8 @@
       "id": "einordnung-79",
       "title": "Whiteboards und Datenordner im Plan",
       "benefit": "Persönliches bleibt für Agenten zu, bevor die Tickets gebaut werden.",
-      "started": true
+      "started": true,
+      "commit": "bf5672cf93d9d265927212cec17fd97e24547d4b"
     },
     {
       "id": "rahmen-stufe-1",
@@ -269,7 +270,8 @@
     {
       "id": "rahmen-26",
       "title": "App-Rahmen: Gruppe „Immer an“",
-      "started": true
+      "started": true,
+      "commit": "daad0694260f65ba3e7fa31fe984e39554f6aefa"
     },
     {
       "id": "befunde-agent-stand",
@@ -280,7 +282,8 @@
     {
       "id": "rahmen-21",
       "title": "App-Rahmen: Register für Ansichten der Erweiterungen",
-      "started": true
+      "started": true,
+      "commit": "d13fb11b0f94741f59916f486c7db1160f4fdb8f"
     },
     {
       "id": "befunde-akten",
@@ -327,7 +330,8 @@
     {
       "id": "rahmen-dokumente",
       "title": "App-Rahmen: Nachträge in den Dokumenten",
-      "started": true
+      "started": true,
+      "commit": "8aab11b895c60d7fa8a57558d6708bfa2abacd44"
     },
     {
       "id": "befunde-akten-gleichzeitig",
@@ -351,6 +355,38 @@
       "id": "befunde-akten-anzeige",
       "title": "Beschädigte Akten bleiben in der Liste sichtbar",
       "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d",
+      "started": true
+    },
+    {
+      "id": "factory-schnitt-nutzbar",
+      "title": "Prüfbefehl vor einer Freigabe",
+      "started": true
+    },
+    {
+      "id": "befunde-rahmen-26",
+      "title": "App-Rahmen: Nacharbeit an den Kernbereichen",
+      "started": true
+    },
+    {
+      "id": "agenten-zugriff-68",
+      "title": "Fehlt Claude auf dem Rechner, beendet sich Minimap trotzdem",
+      "commit": "189a72c198356eb1fd72cb35b27cc098d1ee5a85",
+      "started": true
+    },
+    {
+      "id": "erweiterungen-96",
+      "title": "Entzogenes Vertrauen wirkt sofort"
+    },
+    {
+      "id": "kern-ohne-fenster",
+      "title": "Der Kern läuft ohne Fenster und sagt, wie es ihm geht",
+      "commit": "5fe91f06b8ab47d67d74051ffee674c1aba613b9",
+      "started": true
+    },
+    {
+      "id": "stroeme",
+      "title": "Der Katalog erklärt sich selbst und kennt Ströme",
+      "commit": "ba35caaaddb9096eaffa85faa575723917a14cdc",
       "started": true
     }
   ],
@@ -1052,20 +1088,27 @@
       "why": "Für das Skript gilt es schon so. In der App entstünden sonst zwei Akten, die sich widersprechen.",
       "blocks": "nur diesen einen Punkt",
       "answer": "Ja, die Regel gilt auch in der App."
+    },
+    {
+      "id": "stand-m3",
+      "short": "Sammel-Branch für den dritten Meilenstein",
+      "text": "Darf der Merge-Koordinator im Fork einen Sammel-Branch für den dritten Meilenstein anlegen?",
+      "recommendation": "Ja. Während der zweite Schnitt geprüft wird, kommen fertige Tickets dort zusammen.",
+      "answer": "Ja, erlaubt."
     }
   ],
   "summary": {
-    "updated": "2026-12-26T00:15:39Z",
-    "headline": "Zwei erste Stände sind übertragen, als Nächstes kommt „Minimap läuft ohne Fenster“. Qualität geht vor Tempo.",
+    "updated": "2026-12-26T00:22:55Z",
+    "headline": "„Minimap läuft ohne Fenster“ ist als Nächstes dran, und beim App-Rahmen sind die ersten Bausteine der neuen Ansichten drin.",
     "where": [
-      "Die ersten Stände von Umbau und App-Rahmen sind geprüft und auf ihre Pull Requests im Hauptprojekt übertragen, die CI ist dort als Entwurf grün. In main sind sie noch nicht.",
-      "Als Nächstes wird „Minimap läuft ohne Fenster“ für sich eingefroren und freigegeben, statt auf den ganzen zweiten Meilenstein zu warten.",
-      "Beim App-Rahmen sind das Register für Ansichten und die Gruppe „Immer an“ geprüft und werden gerade aufgenommen."
+      "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt, die CI ist dort als Entwurf grün. In main sind sie noch nicht.",
+      "Der nächste Schnitt des Umbaus wird vorbereitet: Minimap läuft ohne Fenster und lässt sich über die Kommandozeile bedienen.",
+      "Beim App-Rahmen sind das Register für Ansichten und die festen Kernbereiche gerade dazugekommen."
     ],
     "stuck": [
-      "Nur rund ein Viertel des bisherigen Verbrauchs ging in die beiden Bau-Sitzungen. Sitzungen mit freier Kapazität packen darum jetzt beim Bauen und Prüfen mit an.",
+      "Der nächste Schnitt des Umbaus wartet auf wenige Behebungen, danach auf die CI.",
       "Das Kontingent dieser Woche schafft nur einen kleinen Teil der offenen Tickets.",
-      "Die CI am zweiten Meilenstein war zuletzt rot; die Behebung ist in Arbeit."
+      "Schwere Fehler, die schon im Hauptprojekt stecken, werden gerade im Umbau behoben. In main bleiben sie bis dahin."
     ]
   },
   "strands": [
@@ -1373,9 +1416,9 @@
         }
       ],
       "metrics": {
-        "next": "sechs sind im Bau und geben die nächsten frei",
+        "next": "der Rest wartet auf Tickets, die gerade gebaut werden",
         "yours": 0,
-        "ready": 2,
+        "ready": 1,
         "areas": [
           {
             "id": "erweiterungen",
@@ -1535,7 +1578,7 @@
         {
           "title": "2 · Ansichten melden sich selbst an",
           "total": 17,
-          "built": 0,
+          "built": 2,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1616,23 +1659,23 @@
       ],
       "metrics": {
         "yours": 2,
-        "next": "der Bau der ersten Stufe läuft",
+        "next": "alles Weitere wartet auf die Regionen, die gerade geprüft werden",
         "ready": 0,
         "criteria": {
           "done": 48,
-          "total": 298
+          "total": 300
         }
       },
       "stand": "fork/pr-357/stand"
     }
   ],
   "recent": [
+    "Der App-Rahmen führt die Kernbereiche jetzt als feste Erweiterungen und kennt ein Register für Ansichten.",
     "Fenster und Agenten benutzen jetzt dieselbe geprüfte Tür.",
     "Skripte bekommen im Terminal einen eigenen Zugang.",
     "Tickets lassen sich ohne Fenster anlegen und verschieben.",
     "Der Notstopp hält auch die Zustellung an und bleibt nach einem Neustart gemerkt.",
-    "Antworten im Quiz und Änderungen an Akten gehen nicht mehr still verloren.",
-    "Der erste Stand des App-Rahmens ist ins Hauptprojekt übertragen."
+    "Antworten im Quiz und Änderungen an Akten gehen nicht mehr still verloren."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1671,6 +1714,8 @@
     "oberflaechen-architektur/18": "2026-12-25T11:13:07Z",
     "oberflaechen-architektur/19": "2026-12-25T10:58:21Z",
     "oberflaechen-architektur/20": "2026-12-25T10:58:22Z",
+    "oberflaechen-architektur/21": "2026-12-25T23:57:07Z",
+    "oberflaechen-architektur/26": "2026-12-26T00:04:57Z",
     "oberflaechen-architektur/73": "2026-12-25T10:29:18Z",
     "oberflaechen-architektur/74": "2026-12-25T10:46:04Z",
     "oberflaechen-architektur/75": "2026-12-25T10:32:46Z",
@@ -1736,6 +1781,13 @@
         "minutes": 10080,
         "at": "2026-12-26T00:04:45Z",
         "used": 19,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T00:20:54Z",
+        "used": 20,
         "resets": "2027-01-01T18:00:00Z"
       }
     ],
