@@ -112,6 +112,7 @@ export function sessionLinks(
         backend: {
           ...row.backend,
           handles,
+          ...(conversation && handles.at(-1) === conversation && { catalogueId: id }),
           ...(typeof account === 'string' && account && account.length <= 200 && { account })
         },
         origin: {

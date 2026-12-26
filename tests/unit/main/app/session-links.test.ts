@@ -1,4 +1,6 @@
 /** Die alten Dateien sind die Sicherung. Der zweite Start schreibt keine neue Fassung. */
+import providers from '@fixtures/session-register/providers.json'
+import type { Session } from '@src/shared/session'
 import { expect, it, vi } from 'vitest'
 import legacy from '@fixtures/session-register/legacy.json'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -44,4 +46,25 @@ it('übernimmt nach der Rückkehr zur Vorversion nur die fehlenden Verweise', ()
   appData.setKey(APP_FILES.startedFrom, 'neu', 'veraltet')
   const next = jsonProfile(appData, log, 'posix')
   expect(next.origins.startedFrom.pairs()).toEqual({ local: 'parent', alt: 'alter', neu: 'neuer' })
+})
+
+it('liest die externe Anbieterliste mit lokaler Codex-Kennung und erhält alle Verweise nach dem Neustart', () => {
+  const { appData } = memoryAppData(legacy)
+  const log = { error: vi.fn() }
+  const open = () => createSessionRegister(jsonProfile(appData, log, 'posix').sessionRegister, log)
+  const book = open()
+  for (const raw of providers) book.project(absolutePath('/project'), { ...raw, id: sid(raw.id) } as Session)
+  expect(book.snapshot().records.map((row) => [row.backend.provider, row.holder, row.lifecycle, row.activity])).toEqual(
+    [
+      ['claude', 'external', 'live', 'running'],
+      ['codex', 'external', 'live', 'free'],
+      ['gemini', 'external', 'ended', 'free']
+    ]
+  )
+  book.shutdown()
+  const restored = open()
+  const local = restored.get(sid('local'))
+  expect(restored.get(sid('remote'))).toBe(local)
+  expect(local?.backend).toMatchObject({ catalogueId: 'local', account: legacy['session-accounts.json'].local })
+  expect(local?.origin).toMatchObject({ automatic: true, startedFrom: 'parent', epics: ['epic-1'] })
 })
