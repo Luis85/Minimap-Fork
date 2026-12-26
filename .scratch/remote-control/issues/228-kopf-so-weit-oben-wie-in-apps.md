@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Meldung: FB-032 · Verwandt: 39 (Rand oben), 209 (Kopf unter dem unscharfen Streifen), 219 (Kopf bleibt ruhig), 132 (neuer Kopf)
 
@@ -57,3 +57,4 @@ Der Kopf von Minimap sitzt also rund 31 Punkte tiefer.
   - **Unscharfer Streifen:** Einen Schalter dafür nennt keine gelesene Quelle. Für iOS 27.2 und 27.2.1 beschreiben ihn Nutzer in [WebKit 301994](https://bugs.webkit.org/show_bug.cgi?id=301994), wieder offen; „Transparenz reduzieren“ nehme ihn weg, schneide aber oben Inhalt ab.
   - **Risiko:** Für neu hinzugefügte Symbole melden Nutzer unter iOS 26.3 bis 27.3 eine zu niedrige Seite mit leerem Streifen ([WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800)). Mehrere Berichte sagen, dass iOS die Angabe nur beim Hinzufügen liest; von Apple bestätigt ist das nicht.
   - **Erwartung:** eher kein Gewinn, sicher erst nach der Messung am iPhone. Dafür liegt eine [Messseite](../prototype/kopf-oben/README.md) bereit, mit eigenem Port und eigenen Symbolen; in Chromium geladen, am iPhone noch nicht.
+- 26.12.2026, Projektleitung: Vom Nutzer zurückgestellt; nach der Recherche ist eher kein Gewinn zu erwarten. Die Messseite bleibt liegen und wird nicht gestartet.

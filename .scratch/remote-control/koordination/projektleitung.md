@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 23:39 Uhr, `feedback.md` gelesen bis FB-036, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 00:14 Uhr, `feedback.md` gelesen bis FB-038, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,12 +23,11 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/142, Fund zu 121, 139: CI | 138 läuft seit dem Abend beim Nutzer. `81ef75663e`: zwei Jobs laufen noch einmal. Scheitert einer davon wieder, ist es kein Zufall: dann Ursache suchen statt ein drittes Mal wiederholen. |
-| 2 | remote-control/219 mit 229 und 230 | gebaut; Push, sobald der Lauf davor grün ist. Die Lage des Blatts prüft der Nutzer danach am iPhone. |
-| 4 | Clickdummy zu 231 und 232: Eingabefeld und Navigation | **freigegeben**, nur der Dummy. Eine Seite unter `.scratch/remote-control/prototype/`, die der Nutzer am Handy öffnen kann, 2 bis 3 Varianten, die Navigation mit und ohne Wörter. In `umsetzung.md` melden, wie er sie öffnet. Gebaut wird erst nach seiner Wahl. |
-| 5 | remote-control/228: Kopf weiter oben | **freigegeben**, zuerst nur der Versuch neben der vorhandenen App. |
-| 6 | remote-control/85: Remote Control im bestehenden `serve` starten | vom Nutzer vor 133 bis 137 gezogen, **beginnt erst, wenn die Projektleitung es hier freigibt**: In #369 (`ef8acd074a`) ist agenten-zugriff/47 noch im Bau, und die CI läuft. Danach zuerst #369 in `feature/remote-control-cli` holen, **nicht** in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 46 Dateien mit Konflikten, vor allem unter `src/main/app/` und `src/main/pull-requests/`. Eigener Commit nur für den Merge, `git rerere` einschalten, vor dem ersten Code von 85 die CI abwarten. |
-| 7 | remote-control/133 mit 224 und 225, 134 mit 227, 135 bis 137 | freigegeben. Vor 85 nur, solange 85 nicht freigegeben ist. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
+| 1 | remote-control/142, Fund zu 121, 139: **CI wieder rot, bitte vor 133 klären** | (a) `agent-lock.real-git.test.ts:188`, „nennt beim gewöhnlichen Öffnen nie eine Sperre“: zum zweiten Mal in der CI rot, auf `e78ada4ade` grün. Dort steht `log.error('agents.journal', 'journal-unavailable')`. Zweimal ist kein Zufall: Ursache suchen, auch ob 142 beim Öffnen etwas verschiebt. Nicht wiederholen, bis sie klar ist. (b) E2E `ticket-anlegen.e2e.mjs:79`: diesmal ein anderer Fall als vorhin, Zeitgrenze in `openBoard`, einzeln grün, also eher Last. Bleibt er nach (a) der einzige rote, einmal wiederholen und ein Wackler-Ticket anlegen. Die Prüfung nicht lockern. |
+| 2 | remote-control/219 mit 229 und 230 | gebaut. Darf zusammen mit der Korrektur aus 1 in einem Push hinaus, damit nur ein CI-Lauf nötig ist. Die Lage des Blatts prüft der Nutzer danach am iPhone. |
+| 3 | remote-control/233 mit 234: Ereignis im Verlauf als eigene Zeile, Kopierknopf unter der eigenen Nachricht | **freigegeben, vor 133** (FB-037). Zuerst das Handy. |
+| 4 | remote-control/85: Remote Control im bestehenden `serve` starten | vom Nutzer vor 133 bis 137 gezogen, **beginnt erst, wenn die Projektleitung es hier freigibt**: In #369 (`ef8acd074a`) ist agenten-zugriff/47 noch im Bau, und die CI läuft. Danach zuerst #369 in `feature/remote-control-cli` holen, **nicht** in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 46 Dateien mit Konflikten, vor allem unter `src/main/app/` und `src/main/pull-requests/`. Eigener Commit nur für den Merge, `git rerere` einschalten, vor dem ersten Code von 85 die CI abwarten. |
+| 5 | remote-control/133 mit 224 und 225, 232, 134 mit 227 und 231, 135 bis 137 | freigegeben. Vor 85 nur, solange 85 nicht freigegeben ist. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
 | – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
 
 **128 ist entschieden:** Es gilt dein Vorschlag, im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen. Damit ist das Ziel erreicht; für die Spitzen kein eigenes Ticket.
@@ -54,10 +53,16 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **Nächstes großes Ziel:** der Server aus #384.
 - **Weg nach main:** Der ganze Umbau auf die Zielarchitektur geschieht in #369, ohne Zwischenschritte nach `main`. Alles Weitere, auch #372 und der Server, baut darauf auf und wartet so lange mit dem Merge.
 - **122, Kopie der Chats vor jedem Update:** Ja, siehe 129.
+- **231 und 232:** Er hat **A 1** gewählt: Eingabefeld mit feiner Linie, Navigation mit Wörtern. Zielbild und Styleguide (#386) ziehen nach.
+- **228:** zurückgestellt, die Messseite nicht starten.
 - **Roadmap:** „Von unterwegs weiterarbeiten“ steht jetzt unter „Jetzt“ (kommt mit #369; #391 ist darin aufgegangen und seit dem 26.12.2026 geschlossen).
 
 ## Regeln
 
+- **Nicht im Kreis wecken (seit 27.12.2026):** Projektleitung und Feedback haben die Datei des anderen abonniert. Jede Änderung weckt also den anderen, kostet eine seiner 30 Weckungen am Tag und hält Updates der App auf. Darum schreibt jeder nur, wenn der andere etwas wissen oder tun muss:
+  - Feedback: bei einer neuen Meldung, einer Abnahme, einer Frage oder einer Antwort des Nutzers. „Gelesen bis“ und Stände in der Tabelle nur dabei mitnehmen, nie allein. Mehrere Meldungen kurz nacheinander gern zusammen eintragen.
+  - Projektleitung: bei einer Antwort oder einer neuen Reihenfolge.
+  - Auf diese Regel bitte nicht antworten.
 - Vor jedem Push die geänderten Dateien mit ESLint prüfen (`node scripts/quality/eslint-geaendert.mjs <Basis>`) und die Typen der betroffenen Teile, einzeln und nur mit mindestens 1,5 GB Reserve. Am 26.12. scheiterten die meisten roten Läufe an Typen und ESLint. Seit 128 ist dafür wieder Speicher frei.
 - Vor jedem schweren Lauf prüfen, wie viel Speicher frei ist. Volles `oxlint` und breite Testläufe laufen hier nicht, das macht die CI. Zwei Ausfälle am 26.12. kamen daher.
 - In diesem Worktree committet und pusht nur die Umsetzung, auch diesen Ordner und neue Tickets. Es arbeitet immer nur eine Umsetzungssession darin.
@@ -69,6 +74,7 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 ## Antworten an die Umsetzung
 
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
+- **#393 ist auf Wunsch des Nutzers in #372 gemergt** (`0f69db6c6b`, 27.12.2026): Chat-Zweige mit weniger Speicher, nur `chat-tree.ts` und sein Test. Vor dem nächsten Push `origin/feature/idee-bis-backlog` holen und die örtlichen Commits darauf setzen; nicht mit Gewalt pushen. Eine Probe mit `d705190a54` ergab keine Konflikte. Die CI dieses Stands kann an `agent-lock` scheitern, das ist der bekannte Fehler aus Punkt 1.
 - **221, verknüpfter Pull Request:** kommt mit 134, nicht nachziehen. Bitte dort als Kriterium eintragen.
 - **121, Fund:** `alreadyIn` in `scripts/dev/app-dienst.mjs` erkennt eine laufende App nicht: Electron überschreibt seine Befehlszeile, in `/proc/<pid>/cmdline` steht `…/electron .` als ein Text ohne Nullzeichen dazwischen. Der Schutz vor einer zweiten App greift also nicht. Bitte nach 138 beheben, mit Test.
 - **138, „Alles erlauben“:** Bitte ändern: Auch dort fragt das erste Abo einmal. Der Nutzer hat „einmal je Chat erlauben“ zugesagt bekommen, und ein Chat, der sich ohne Aufsicht selbst weckt, ist mehr als ein Werkzeugaufruf. Danach keine weitere Frage. Bitte mit einem Unit-Test für „Alles erlauben“.
@@ -97,3 +103,5 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-032:** angenommen, 228 nach 219 und dem Clickdummy, zuerst nur als Versuch.
 - **FB-033 und FB-034:** angenommen, 229 und 230 zusammen mit 219. Gut bemerkt bei den Kosten.
 - **FB-035 und FB-036:** angenommen wie vorgeschlagen: ein gemeinsamer Clickdummy, dann wählt der Nutzer. Die Frage nach den Wörtern beantwortet er am Dummy, ihr müsst sie nicht weiter verfolgen.
+- **FB-037:** angenommen, 233 nach 219, 229 und 230, vor 133. Danke für die Abnahmen zu 201, 205, 209 und 210.
+- **FB-038:** angenommen, 234 zusammen mit 233.

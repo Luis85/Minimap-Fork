@@ -1,0 +1,52 @@
+# 235: Freigaben sagen in einem Satz, worum es geht, und sehen ruhig aus
+
+**What to build:** Eine Freigabe ist ein zusammenhängender Kasten: oben die Bitte des Agenten als verständlicher Satz, darunter bei Bedarf das Genaue, direkt daran die Knöpfe.
+
+**Type:** task
+
+**Status:** needs-triage
+
+Meldung: FB-039 · Verwandt: 28, 44, 56 (Freigaben ohne Springen), 27 und 57 („Alles erlauben“), 138 (Ereignisse abonnieren), 231 und 232 (Gestaltung A 1), 134 (Chat nach dem Zielbild)
+
+Plan: ändert das Zielbild (#386), Ansicht Freigabe
+
+## Anlass
+
+Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigaben sehen immer noch nicht gut aus“.
+
+**Nutzen:** Man versteht unterwegs in einem Blick, was man erlaubt, und entscheidet sicher.
+
+## Befund
+
+**Am Bild zu sehen und im Code belegt** (`RequestCard.vue`, `AskCard.vue`, `DecisionDock.vue`, `ApproveButton.vue`):
+
+1. **Technischer Text statt eines Satzes.** Bei einem Abo steht `pull-requests.checks-finished {"number":"369"}` in Festbreitenschrift da; `wake-subscribe.ts` setzt Ereignisnamen und JSON zusammen.
+2. **Die Frage und die Knöpfe gehören optisch nicht zusammen.** Der Kasten steht im Verlauf, die Knöpfe mit Abstand am unteren Rand.
+3. **Viele schwere Flächen.** Ein bräunlicher Kasten mit Rand, darunter zwei große Knöpfe, einer davon geteilt und kräftig hellblau.
+4. **Der geteilte Knopf erklärt sich nicht.** Hinter dem Pfeil liegen sehr verschiedene Dinge: für die Session erlauben, alles erlauben, den Lauf anhalten.
+5. **Dieselbe Sache steht doppelt da:** als „1 tool · chat subscribe“ und als Kasten.
+
+**Vermutet:** Welcher dieser Punkte den Nutzer am meisten stört, ist nicht gesagt; das klärt der Entwurf.
+
+## Abnahmekriterien
+
+- [ ] Vor dem Bau sieht der Nutzer am Handy mindestens zwei Entwürfe, je mit Befehl, Dateiänderung, Werkzeug, Zweig, Abo und langem Inhalt, und wählt.
+  - Prüfung: review · Clickdummy · Nutzer
+- [ ] Jede Art von Freigabe beginnt mit einem Satz in der Sprache der App, etwa „Diesen Chat wecken, wenn die Prüfungen von #369 fertig sind?“. JSON und interne Namen stehen nie an erster Stelle.
+  - Prüfung: standard · Unit-Test je Art
+- [ ] Das Genaue bleibt vollständig erreichbar: Ein Befehl und eine Dateiänderung stehen ganz da und sind vor dem Erlauben zu sehen, nicht nur hinter einem Tipp.
+  - Prüfung: critical · Komponententest
+- [ ] Texte vom Agenten oder von außen sind als solche zu erkennen und können den Satz von Minimap nicht nachahmen.
+  - Prüfung: critical · Unit- und Komponententest
+- [ ] Der Knopf nennt, wie lange die Erlaubnis gilt. Der weitergehende Weg ist nie der auffälligere, und „Lauf anhalten“ steht getrennt von dem, was mehr erlaubt.
+  - Prüfung: critical · Komponententest
+- [ ] Frage und Knöpfe sind auch bei langem Inhalt als ein Vorgang zu erkennen; die Knöpfe bleiben erreichbar, ohne zu rollen.
+  - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
+- [ ] Der wartende Werkzeugaufruf steht nicht zusätzlich als eigene Zeile über der Freigabe.
+  - Prüfung: standard · Komponententest
+- [ ] Der Schutz vor versehentlichen Tippern, der ruhige Rand bei mehreren Freigaben (56) und die Rückfrage vor „Alles erlauben“ bleiben.
+  - Prüfung: critical · vorhandene Tests
+
+## Comments
+
+- 27.12.2026, Feedback: Annahme: Gemeint sind alle Freigaben, nicht nur die für Ereignisse. Der Satz für das Abo (Punkt 1) ist klein und könnte vorab kommen. Das Bild liegt nicht im Repository.

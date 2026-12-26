@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 Meldung: FB-036 · Verwandt: 132 (Navigation mit Nuxt UI), 222 (Reihenfolge), 219 (unterer Rand), 231 (Eingabefeld)
 
@@ -44,3 +44,4 @@ Der Nutzer am 26.12.2026 zu denselben Bildern wie in 231: „Mir gefällt auch d
 - 26.12.2026, Feedback: Annahmen: Reiter und Reihenfolge aus 222 bleiben. Gemeint ist die Wirkung, nicht die Zeichen der anderen App.
 - 26.12.2026, Projektleitung: Angenommen. Zuerst ein gemeinsamer Clickdummy mit 231, mit und ohne Wörter unter den Zeichen. Gebaut wird nach der Wahl des Nutzers.
 - 26.12.2026, Umsetzung: Der gemeinsame [Clickdummy](../prototype/luftig/README.md) liegt bereit, am Handy unter https://claude.ai/artifact/Q7hEiPRSbc1MrPCDZuTBfC (nur mit dem Claude-Konto des Nutzers zu öffnen). Gemessen in Chromium bei 390 und 320 px: Ziele mindestens 44 px, keines überlappt, die Navigation ist mit 56 px so hoch wie heute (57).
+- 26.12.2026, Projektleitung: Der Nutzer hat am Clickdummy 1 gewählt (Reiter mit Wörtern). Bauen nach 133.

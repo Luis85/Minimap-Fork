@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 Meldung: FB-035 · Verwandt: 134 (Eingabefeld nach dem Zielbild), 219 (Öffnen ohne Springen), 212 („PR erstellen“), 232 (Navigation)
 
@@ -52,3 +52,4 @@ Das Mikrofon des Vorbilds gehört nicht dazu; Diktieren bietet die Tastatur.
 - 26.12.2026, Feedback: Annahmen: Es geht um Form, Flächen und Abstände. Die Farben von Minimap bleiben. Die Bilder liegen nicht im Repository, weil sie Chatinhalte einer anderen App zeigen.
 - 26.12.2026, Projektleitung: Angenommen. Zuerst ein gemeinsamer Clickdummy mit 232, aus dem der Nutzer am Handy wählt. Gebaut wird mit 134.
 - 26.12.2026, Umsetzung: Der gemeinsame [Clickdummy](../prototype/luftig/README.md) liegt bereit, am Handy unter https://claude.ai/artifact/Q7hEiPRSbc1MrPCDZuTBfC (nur mit dem Claude-Konto des Nutzers zu öffnen). Gemessen in Chromium bei 390 und 320 px: Ziele mindestens 44 px, keines überlappt, die Navigation ist mit 56 px so hoch wie heute (57).
+- 26.12.2026, Projektleitung: Der Nutzer hat am Clickdummy A gewählt (feine Linie). Bauen mit 134.

@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 22:59 Uhr (Projektleitung vom 26.12.2026, 22:46 Uhr)
+**Gelesen bis:** 27.12.2026, 00:13 Uhr (Projektleitung vom 27.12.2026, 00:14 Uhr)
 
 ## Meldungen
 
@@ -36,21 +36,22 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-026 | 26.12.2026 | Bug | „Ausgang unbekannt“, obwohl der Auftrag erledigt ist | stört | remote-control/223 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-027 | 26.12.2026 | Verbesserung | Chats durch langes Drücken ziehen; heute markiert es Text | stört | remote-control/224 | übergeben (angenommen, zusammen mit 133) |
 | FB-028 | 26.12.2026 | Verbesserung | Wischen für Vor und Zurück von überall, nicht nur vom Rand | stört | remote-control/225 | übergeben (angenommen, mit 224 und 133) |
-| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | übergeben (angenommen, vor 133) |
+| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | übergeben (219 gebaut, wartet auf CI) |
 | FB-030 | 26.12.2026 | Verbesserung | Nur eine Zeile über der Tastatur statt zwei | stört | remote-control/226 | erledigt (Nutzer: nichts weiter zu tun; 226 zurückgestellt) |
 | FB-031 | 26.12.2026 | Verbesserung | Gesendete Bilder im Verlauf wieder öffnen | stört | remote-control/227 | übergeben (angenommen, zusammen mit 134) |
-| FB-032 | 26.12.2026 | Verbesserung | Kopf so weit oben wie in installierten Apps | stört | remote-control/228 | übergeben |
-| FB-033 | 26.12.2026 | Bug | „Mehr zum Chat“ sitzt zu tief und wirkt nach rechts verschoben | stört | remote-control/230 | übergeben (Rückfrage: wann es verschoben ist) |
-| FB-034 | 26.12.2026 | Bug | Kosten in „Mehr zum Chat“ vielfach zu hoch (von Feedback bemerkt) | stört | remote-control/229 | übergeben |
-| FB-035 | 26.12.2026 | Verbesserung | Eingabefeld nach dem Vorbild einer anderen App gestalten | Idee | remote-control/231 | übergeben |
-| FB-036 | 26.12.2026 | Verbesserung | Untere Navigation luftiger, ohne Linie und Kasten | Idee | remote-control/232 | übergeben (Rückfrage: Wörter unter den Zeichen) |
+| FB-032 | 26.12.2026 | Verbesserung | Kopf so weit oben wie in installierten Apps | stört | remote-control/228 | offen (228 auf Wunsch des Nutzers zurückgestellt) |
+| FB-033 | 26.12.2026 | Bug | „Mehr zum Chat“ sitzt zu tief und wirkt nach rechts verschoben | stört | remote-control/230 | übergeben (230 gebaut, wartet auf CI; Lage danach am iPhone prüfen) |
+| FB-034 | 26.12.2026 | Bug | Kosten in „Mehr zum Chat“ vielfach zu hoch (von Feedback bemerkt) | stört | remote-control/229 | übergeben (229 gebaut, wartet auf CI) |
+| FB-035 | 26.12.2026 | Verbesserung | Eingabefeld nach dem Vorbild einer anderen App gestalten | Idee | remote-control/231 | übergeben (angenommen, Nutzer wählte Entwurf A 1, mit 134) |
+| FB-036 | 26.12.2026 | Verbesserung | Untere Navigation luftiger, ohne Linie und Kasten | Idee | remote-control/232 | übergeben (angenommen, Nutzer wählte Entwurf A 1 mit Wörtern, mit 133) |
+| FB-037 | 27.12.2026 | Verbesserung | Empfangenes Ereignis im Verlauf wie ein Werkzeugaufruf zeigen | stört | remote-control/233 | übergeben (angenommen, vor 133, zuerst am Handy) |
+| FB-038 | 27.12.2026 | Verbesserung | Kopierknopf rechts unter der eigenen Nachricht | stört | remote-control/234 | übergeben (angenommen, zusammen mit 233) |
+| FB-039 | 27.12.2026 | Verbesserung | Freigaben sind schwer verständlich und wirken unruhig | stört | remote-control/235 | übergeben (Rückfrage: was am meisten stört) |
 
 ## Fragen an die Projektleitung
 
-- **FB-035 und FB-036:** Der Nutzer möchte Eingabefeld und Navigation neu gestalten; das ändert das angenommene Zielbild (#386). Vorschlag: erst ein gemeinsamer Clickdummy zur Wahl am Handy, dann 231 mit 134 bauen, damit das Eingabefeld nur einmal umgebaut wird. 232 ist kleiner und kann vorher kommen.
-- **FB-034:** Die Anzeige addiert laufende Summen: 474,24 $ statt 22,07 $. Klein, Ursache belegt. Vorschlag: bald und vor FB-033.
-- **FB-033:** 230 betrifft das gemeinsame Blatt `BottomSheet.vue`. Der Nutzer sieht das ganze Fenster nach rechts verschoben, sein Bild zeigt es genau mittig; das ist am Gerät zu klären. Vorschlag: zusammen mit 219.
-- **FB-032:** 228 beginnt mit einem Versuch am iPhone, dessen Ausgang offen ist. Er sollte neben der vorhandenen App laufen, damit die Kopplung des Nutzers bleibt. Vorschlag: nach 219, weil beide den Kopf berühren. Bitte einordnen.
+- **FB-039:** 235 ändert die Gestaltung der Freigaben. Vorschlag: Entwürfe zur Wahl wie bei 231 und 232, dann mit 134 bauen. Der verständliche Satz statt JSON beim Abo ist klein und könnte mit 233 vorab kommen.
+- **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.
