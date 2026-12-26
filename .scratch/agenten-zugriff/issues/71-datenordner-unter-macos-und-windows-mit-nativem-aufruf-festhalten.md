@@ -1,6 +1,6 @@
 # 71: Datenordner unter macOS und Windows mit einem nativen Aufruf festhalten
 
-**What to build:** Der Datei-Port hält unter macOS und Windows den geprüften Ordner beim Auflisten, Schreiben und Löschen fest, wie heute schon unter Linux, damit ein getauschter Ordner nicht mehr in Minimaps Datenordner führt. Der Weg ist offen: erst messen, dann entscheidet der Nutzer, dann bauen.
+**What to build:** Der Datei-Port hält unter macOS und Windows den geprüften Ordner beim Auflisten, Schreiben und Löschen fest, wie heute schon unter Linux, damit ein getauschter Ordner nicht mehr in Minimaps Datenordner führt. Der Weg ist offen; vorgeschlagen ist: erst messen, dann entscheidet der Nutzer, dann bauen.
 
 **Type:** task
 
@@ -15,6 +15,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 Unter Linux bleibt der Ordner des Ziels offen, und der Zugriff läuft über `/proc/self/fd/<n>` (`heldDoor` in `src/main/adapters/node-files/door.ts`). Für macOS und Windows gibt es das nicht, und Node hat kein `openat`. `watchedDoor` vergleicht dort nur davor und danach. Tauscht ein anderer Prozess dazwischen einen Ordner gegen einen Verweis, kann eine Liste einen Namen aus dem Datenordner nennen, und ein Schreiben oder Löschen kann dort wirken. Dateiinhalte kommen beim Lesen nicht heraus.
 
 Gemessen hat das bisher nur das Review (M2-83), mit `watchedDoor` unter Linux: `writeText` änderte bei 4.000 Aufrufen mindestens zehnmal etwas im Datenordner, `createExclusive` neunmal bei 3.000, `list_dir` nannte viermal in 6.000 Aufrufen einen fremden Namen. Auf macOS und Windows ist nichts davon gelaufen. Der Nutzer nimmt die Lücke vorerst an (E302); dieses Ticket hält darum nichts auf.
+
+**Auslegung, nicht entschieden:** E302 verlangt nur ein eigenes Ticket für einen nativen Aufruf. Die Reihenfolge aus Messung, Gegenüberstellung, ADR und Entscheidung des Nutzers und der Ausgang „die Grenze bleibt“ sind ein Vorschlag des Autors; die Triage bestätigt oder ändert ihn.
 
 ## Abnahmekriterien
 

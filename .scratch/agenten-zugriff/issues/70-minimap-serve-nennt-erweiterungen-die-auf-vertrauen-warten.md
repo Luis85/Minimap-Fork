@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A1
 
-Meilenstein M3. Ohne Fenster lädt eine unvertraute Erweiterung nicht (E227), und `minimap serve` fragt nicht nach dem Vertrauen; das bleibt so. Vertrauen gibt nur der Mensch im Fenster (A23).
+Meilenstein M3 (Folgerung, E300 nennt keinen). Ohne Fenster lädt eine unvertraute Erweiterung nicht (E227), und `minimap serve` fragt nicht nach dem Vertrauen; das bleibt so. Vertrauen gibt nur der Mensch im Fenster (A23).
 
 Stellen, am Code gelesen (Stand `824affba38`): `src/main/app/minimap-serve.ts` gibt die Ereignisse des Kerns als Wörter aus (`heard`), `src/shared/agent-api/core-events.ts` hält ihre Form, `src/main/ipc/plugins/user-extensions.ts` kennt den Zustand `untrusted`, die Wörter stehen in `src/shared/i18n/de/agent-cli.ts` und `en/agent-cli.ts`.
 
@@ -32,4 +32,5 @@ Stellen, am Code gelesen (Stand `824affba38`): `src/main/app/minimap-serve.ts` g
 ## Comments
 
 - 2026-12-26: Angelegt nach E300 (`e97-serve-meldet`). Im Bereich agenten-zugriff, weil `minimap serve` hier entstanden ist (32, 46, 66); die Vertrauensfrage selbst ist erweiterungen/97. Auf `ready-for-agent`, weil die Entscheidung den Umfang festlegt, wie bei 66.
+- 2026-12-26 (Folgerung, nicht eigens gefragt): Meilenstein M3 und dass das Ticket M2 nicht aufhält. Es ist klein und eigenständig wie 66, für das E286 das ausdrücklich sagt, und der Hypothesentest, mit dem M2 endet, ist bestanden (E299).
 - 2026-12-26 (nicht entschieden, dem Bau überlassen): der genaue Wortlaut, ob die Zeile Zahl oder Namen nennt und ob sie auf stdout oder stderr steht. Folgerung: Läuft der Kern schon, startet `serve` nichts und sagt die Zeile nicht.

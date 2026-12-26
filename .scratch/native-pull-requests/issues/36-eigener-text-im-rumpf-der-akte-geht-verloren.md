@@ -54,8 +54,8 @@ Der Nutzer hat die drei Fragen am 26. Dezember 2026 beantwortet (E306 im Plan `.
   - Prüfung: standard · Dieselben Tests mit eigenen Zeilen in allen drei Abschnitten · manual
 - [ ] Eigener Text unter „Kommentare auf GitHub“ steht nach jedem Abgleich unverändert und einmal in der Akte, auch wenn auf GitHub Kommentare dazukommen, sich ändern oder wegfallen. Erneuert werden nur die gespiegelten Kommentare (E306).
   - Prüfung: review · Test über das echte Skript mit eigenem Text und je einer dieser Änderungen, zweimal abgeglichen · manual
-- [ ] Eine eigene erste Überschrift bleibt bei jedem Schritt stehen, im Skript und in Minimap, auch wenn sich der Titel ändert; es kommt keine zweite darüber (E306).
-  - Prüfung: review · Test je Schritt durch Skript und Minimap, mit gleichem und mit geändertem Titel, auch mit Text vor der Überschrift · manual
+- [ ] Eine eigene erste Überschrift bleibt bei jedem Schritt stehen, im Skript und in Minimap, auch wenn sich der Titel ändert; es kommt keine zweite darüber (E306). Gleicht sie dem bisherigen Titel, ist sie keine eigene und folgt dem neuen (Folgerung, siehe „Beantwortete Fragen“).
+  - Prüfung: review · Test je Schritt durch Skript und Minimap, mit gleichem und mit geändertem Titel, auch mit Text vor der Überschrift und mit einer Überschrift, die dem bisherigen Titel gleicht · manual
 - [ ] Ein Abschnitt aus der Beschreibung gehört zur Beschreibung, gleich wie er heißt: Minimap zeigt ihn dort und nicht unter den Kommentaren der Akte, und Skript und Minimap lesen dieselbe Beschreibung (E306).
   - Prüfung: review · Test je Überschrift des dritten Kriteriums, dieselbe Akte mit beiden gelesen · manual
 
