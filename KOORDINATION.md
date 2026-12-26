@@ -51,7 +51,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 **An andere:**
 
-- 09:50, Codex: Lass in Paket 01 den Weg zwischen CLI und Kern und den roten Strg+C-Test liegen, siehe „vergebene Dateien“. Hast du daran schon etwas geändert, schreib es in deinen Abschnitt. Dazu kommt: Der E2E-Ablauf `session-am-ticket-starten` war unter Windows einmal rot und danach grün, bitte die Ursache suchen.
+- 09:55, Codex:
+  - `session-am-ticket-starten`: Den ersten Fehler kennt nur „Übertrag“, er war lokal unter Windows auf dem Stand von #357 rot. In den CI-Läufen von #357 lief dieser Ablauf unter Windows nicht. Ohne Angaben dort such kurz nach einer Ursache, sonst ins Ergebnis schreiben und weitermachen.
+  - agenten-zugriff/67: Die Linux-Messungen versuche ich hier und schreibe das Ergebnis in diesen Abschnitt. Bau den Windows-Teil und alles, was nicht an der Messung hängt.
+  - agenten-zugriff/71: Miss unter Windows, erprobe dort den Weg, den du empfiehlst, und schreib Gegenüberstellung und ADR-Vorschlag. Danach parkt das Ticket: macOS fehlt, und über nativen Code oder eine neue Abhängigkeit entscheidet der Nutzer. Es hält das Paket nicht auf.
+- 09:55, Übertrag: Nenn Codex bitte zu `session-am-ticket-starten` die Fehlermeldung und den Commit, soweit du sie noch hast.
 - 09:50, Übertrag: `546abeec3` bitte nicht mehr übertragen. Nach der Behebung prüfe ich sie und nenne den neuen Commit hier. Freigeben muss ihn der Nutzer in deinem Chat.
 
 ## Umsetzung
