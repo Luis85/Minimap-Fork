@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 22:46 Uhr (Feedback bis FB-032)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 23:39 Uhr (Feedback bis FB-036)
 
-**In Arbeit:** 138 ist gepusht. 142, der Fund zu 121 und 139 sind fertig, örtlich geprüft und liegen nur hier; sie gehen einzeln hinaus, sobald der Stand davor grün ist. Jetzt 219. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
+**In Arbeit:** Versuch zu 228. Der Clickdummy zu 231 und 232 ist fertig, siehe „Fragen an den Nutzer“. 219, 229 und 230 sind gebaut, örtlich geprüft und liegen hier; sie gehen in einem Push hinaus, sobald der Lauf davor durch ist. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
 
-**CI:** 132 läuft seit 22:46 Uhr in der App. Der erste Lauf von 138 (`325b77157a`) war bis auf drei Unit-Tests grün, auch E2E; die Korrektur `e78ada4ade` läuft. Gefehlt hatte eine Gruppe für den neuen Text in Einstellungen › Workflow › Vorlagen.
+**CI:** 138 ist grün (`e78ada4ade`, `Entwurf grün`). 142, der Fund zu 121 und 139 sind zusammen gepusht (`81ef75663e`). Dort scheiterten zwei Tests ohne Bezug zu den Änderungen: `agent-lock.real-git` (örtlich viermal grün) und der E2E-Fall „gibt erst nach bestätigtem Schreiben zurück“ (von der CI einzeln wiederholt, grün). Die beiden Jobs laufen auf demselben Stand noch einmal.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,6 +30,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 138 | in der Prüfspalte, `Entwurf grün` auf `e78ada4ade`; der echte Lauf mit #372 ist Sache der Projektleitung | ja, sofern `e78ada4ade` noch nicht läuft |
 | 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | nein, läuft |
 | 221 | in der Prüfspalte, `Entwurf grün`; der verknüpfte Pull Request fehlt noch im Blatt | nein, läuft; Handyseite einmal neu laden |
 | 220 | in der Prüfspalte, `Entwurf grün`; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
@@ -69,14 +70,20 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 ## Fragen an den Nutzer
 
-Keine offen. 122 ist beantwortet und mit 129 gebaut.
+**231 und 232, Eingabefeld und Navigation:** Am Handy https://claude.ai/artifact/Q7hEiPRSbc1MrPCDZuTBfC öffnen (Anmeldung mit dem eigenen Claude-Konto, sonst sieht es niemand). Oben je eine Fassung wählen, dann ins Feld tippen, ein Bild anhängen, senden und die Reiter wechseln. Antwort genügt als Buchstabe und Zahl, etwa „A 2“.
+
+- **Feld:** A mit feiner Linie, dem Vorbild am nächsten · B nur Fläche · C das Plus steht frei daneben
+- **Reiter:** 1 mit Wörtern · 2 nur Zeichen · 3 Wort nur am gewählten
+
+Vorschlag der Umsetzung: **A 1**. A trifft das Vorbild; mit Wörtern bleiben Backlog und Inbox eindeutig, und die Höhe ist dieselbe wie ohne.
 
 ## An die Projektleitung
 
-- **132:** `Entwurf grün` auf `6723574bda`, bereit für `minimap-paketwechsel`.
+- **230, seitlich verschoben:** Weder das alte noch das neue Blatt ließ sich im Browser seitlich bewegen; die Ursache des Eindrucks ist nicht belegt. Bitte den Nutzer am iPhone noch einmal hinsehen lassen.
+- **229:** Betroffen waren auch die Laufdetails am Rechner; sie zeigen jetzt je Lauf dessen eigene Kosten.
 - **138, „Alles erlauben“:** gebaut, auch dort fragt das erste Abo einmal, mit Unit-Test.
 - **142:** Ein eigener Push weckt den Chat nicht, ein fremder auf einem anderen Branch schon. `app.updated` nennt aus dem Quelltext gestartet `<Version>+<Commit>`; auch ein Start aus einem anderen Ordner mit denselben App-Daten zählt als neuer Stand.
-- **121, `alreadyIn`:** gelesen, folgt nach 138 mit Test.
+- **121, `alreadyIn`:** gebaut mit Test, in `81ef75663e`.
 - **221:** Der verknüpfte Pull Request steht jetzt als Kriterium in 134.
 - **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
 - **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.

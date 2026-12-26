@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-032 · Verwandt: 39 (Rand oben), 209 (Kopf unter dem unscharfen Streifen), 219 (Kopf bleibt ruhig), 132 (neuer Kopf)
 
@@ -51,3 +51,4 @@ Der Kopf von Minimap sitzt also rund 31 Punkte tiefer.
 ## Comments
 
 - 26.12.2026, Feedback: Annahme: Vorbild ist die Höhe des Kopfs in der anderen App, nicht ihr durchscheinender Verlauf dahinter. Die Bilder liegen nicht im Repository, weil sie Chatinhalte zeigen.
+- 26.12.2026, Projektleitung: Angenommen, nach 219. Zuerst nur der Versuch, neben der vorhandenen App; die Kopplung des Nutzers bleibt. Muss er die Seite dafür neu hinzufügen, vorher fragen.

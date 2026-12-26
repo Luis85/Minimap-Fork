@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 138: Ein Agent abonniert Ereignisse und wird davon geweckt
 
 **What to build:** Ein Agent wählt für seinen eigenen Chat Ereignisse aus dem Katalog, etwa „Prüfungen von #372 fertig“. Tritt eines ein, arbeitet der Chat mit seinem Wissen weiter, ohne dass der Nutzer schreibt.
@@ -27,19 +31,19 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 ## Abnahmekriterien
 
-- [ ] Ohne Erlaubnis lehnt das Werkzeug ab und nennt den Grund. Der Agent kann sie sich nicht selbst geben; ein Entzug beendet alle Abos sofort.
+- [x] Ohne Erlaubnis lehnt das Werkzeug ab und nennt den Grund. Der Agent kann sie sich nicht selbst geben; ein Entzug beendet alle Abos sofort.
   - Prüfung: critical · Unit-Test
-- [ ] Ein passendes Ereignis weckt den Chat genau einmal, ein unpassendes nie. Arbeitet er gerade, wartet die Weckung. Mehrere Ereignisse ergeben eine Nachricht, die alle nennt.
+- [x] Ein passendes Ereignis weckt den Chat genau einmal, ein unpassendes nie. Arbeitet er gerade, wartet die Weckung. Mehrere Ereignisse ergeben eine Nachricht, die alle nennt.
   - Prüfung: critical · Unit-Test
-- [ ] Die Nachricht nennt Ereignis, Kennungen, Nummern und feste Werte. Titel, Nachrichten und Dateiinhalte stehen nie darin; ein Branchname ist als Angabe von außen gekennzeichnet.
+- [x] Die Nachricht nennt Ereignis, Kennungen, Nummern und feste Werte. Titel, Nachrichten und Dateiinhalte stehen nie darin; ein Branchname ist als Angabe von außen gekennzeichnet.
   - Prüfung: critical · Unit-Test
-- [ ] Was der Chat selbst auslöst, weckt ihn nicht, etwa das Ende seines eigenen Laufs.
+- [x] Was der Chat selbst auslöst, weckt ihn nicht, etwa das Ende seines eigenen Laufs.
   - Prüfung: critical · Unit-Test
-- [ ] Alle Grenzen gelten. Ist die Tagesgrenze erreicht, steht „Wecken angehalten“ mit Grund im Chat, bis der Mensch schreibt oder die 24 Stunden vorbei sind.
+- [x] Alle Grenzen gelten. Ist die Tagesgrenze erreicht, steht „Wecken angehalten“ mit Grund im Chat, bis der Mensch schreibt oder die 24 Stunden vorbei sind.
   - Prüfung: critical · Unit-Test mit gestellter Uhr
-- [ ] Das Wecken ändert keine Berechtigung: Was der Chat vorher fragen musste, fragt er weiter.
+- [x] Das Wecken ändert keine Berechtigung: Was der Chat vorher fragen musste, fragt er weiter.
   - Prüfung: critical · Unit-Test
-- [ ] Abos überstehen einen Neustart und halten kein Update der App auf, solange der Chat nicht arbeitet.
+- [x] Abos überstehen einen Neustart und halten kein Update der App auf, solange der Chat nicht arbeitet.
   - Prüfung: critical · Unit-Test
 - [ ] Die Projektleitung abonniert die Prüfungen von #372 und wird bei deren Ende ohne Zutun des Nutzers geweckt.
   - Prüfung: review · in der laufenden App · Projektleitung
@@ -55,3 +59,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
   - **GitHub:** Solange ein Chat ein Ereignis der Pull Requests abonniert hat, liest Minimap GitHub so regelmäßig wie für einen Autopiloten.
   - **Nach einem Neustart** holt der Chat aus dem Journal nach, was inzwischen geschah. Kennt das Journal die Stelle nicht mehr, zählt die Zeit.
   - Gemessen in Chromium bei 390, 320 und quer 844 px, deutsch und englisch: kein Ziel unter 44 px, nichts ragt hinaus. Nicht geprüft: iPhone, WebKit, ein echter Lauf in der App (macht die Projektleitung mit #372).
+- 26.12.2026, Umsetzung: `Entwurf grün` auf `e78ada4ade` (https://github.com/MichaelKayos/Minimap/actions/runs/52015322129). Offen: der echte Lauf mit den Prüfungen von #372, den macht die Projektleitung.

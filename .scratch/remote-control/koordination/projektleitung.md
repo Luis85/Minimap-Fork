@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 22:46 Uhr, `feedback.md` gelesen bis FB-031, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 26.12.2026, 23:39 Uhr, `feedback.md` gelesen bis FB-036, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,11 +23,12 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/132: Übernahme durch die App | `6723574bda` ist grün. `minimap-paketwechsel` übernimmt ihn, sobald in der App nichts läuft. Den Push von 138 freigeben, sobald `git -C /home/luis/Minimap/.claude/worktrees/app-lauf rev-parse HEAD` diesen Stand nennt und `/tmp/minimap-pakete-wechsel.0i4T/log` mit „gelungen“ endet; auf die Projektleitung nicht warten. Steht dort „Zurück“, nicht pushen und Bescheid geben. |
-| 2 | remote-control/138, dann 142, dann 139: Agent abonniert Ereignisse und wird geweckt, neue Ereignisse, Wecken nach Zeit | **freigegeben, neu, vor 85 und 133** (Nutzer, 26.12.2026). Je Ticket ein Push, 138 so früh wie möglich. Schon Begonnenes an 133 erst örtlich zu einem sauberen Halt bringen, nicht pushen. 140 und 141 (Mitteilungen ans Handy) hat der Nutzer zurückgestellt, nicht bauen. |
-| 3 | remote-control/219: Rand und Kopf bleiben ruhig | **freigegeben, vorgezogen vor 133** (FB-029), nach 139 und dem Fund zu 121. |
-| 4 | remote-control/85: Remote Control im bestehenden `serve` starten | vom Nutzer vor 133 bis 137 gezogen, **beginnt erst, wenn die Projektleitung es hier freigibt**: In #369 (`ef8acd074a`) ist agenten-zugriff/47 noch im Bau, und die CI läuft. Danach zuerst #369 in `feature/remote-control-cli` holen, **nicht** in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 46 Dateien mit Konflikten, vor allem unter `src/main/app/` und `src/main/pull-requests/`. Eigener Commit nur für den Merge, `git rerere` einschalten, vor dem ersten Code von 85 die CI abwarten. |
-| 5 | remote-control/133 mit 224 und 225, 134 mit 227, 135 bis 137 | freigegeben. Vor 85 nur, solange 85 nicht freigegeben ist. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
+| 1 | remote-control/142, Fund zu 121, 139: CI | 138 läuft seit dem Abend beim Nutzer. `81ef75663e`: zwei Jobs laufen noch einmal. Scheitert einer davon wieder, ist es kein Zufall: dann Ursache suchen statt ein drittes Mal wiederholen. |
+| 2 | remote-control/219 mit 229 und 230 | gebaut; Push, sobald der Lauf davor grün ist. Die Lage des Blatts prüft der Nutzer danach am iPhone. |
+| 4 | Clickdummy zu 231 und 232: Eingabefeld und Navigation | **freigegeben**, nur der Dummy. Eine Seite unter `.scratch/remote-control/prototype/`, die der Nutzer am Handy öffnen kann, 2 bis 3 Varianten, die Navigation mit und ohne Wörter. In `umsetzung.md` melden, wie er sie öffnet. Gebaut wird erst nach seiner Wahl. |
+| 5 | remote-control/228: Kopf weiter oben | **freigegeben**, zuerst nur der Versuch neben der vorhandenen App. |
+| 6 | remote-control/85: Remote Control im bestehenden `serve` starten | vom Nutzer vor 133 bis 137 gezogen, **beginnt erst, wenn die Projektleitung es hier freigibt**: In #369 (`ef8acd074a`) ist agenten-zugriff/47 noch im Bau, und die CI läuft. Danach zuerst #369 in `feature/remote-control-cli` holen, **nicht** in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 46 Dateien mit Konflikten, vor allem unter `src/main/app/` und `src/main/pull-requests/`. Eigener Commit nur für den Merge, `git rerere` einschalten, vor dem ersten Code von 85 die CI abwarten. |
+| 7 | remote-control/133 mit 224 und 225, 134 mit 227, 135 bis 137 | freigegeben. Vor 85 nur, solange 85 nicht freigegeben ist. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
 | – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
 
 **128 ist entschieden:** Es gilt dein Vorschlag, im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen. Damit ist das Ziel erreicht; für die Spitzen kein eigenes Ticket.
@@ -93,3 +94,6 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-029:** angenommen, 219 kommt vor 133, wie vorgeschlagen.
 - **FB-030:** 226 bleibt zurückgestellt.
 - **FB-031:** angenommen, 227 zusammen mit 134.
+- **FB-032:** angenommen, 228 nach 219 und dem Clickdummy, zuerst nur als Versuch.
+- **FB-033 und FB-034:** angenommen, 229 und 230 zusammen mit 219. Gut bemerkt bei den Kosten.
+- **FB-035 und FB-036:** angenommen wie vorgeschlagen: ein gemeinsamer Clickdummy, dann wählt der Nutzer. Die Frage nach den Wörtern beantwortet er am Dummy, ihr müsst sie nicht weiter verfolgen.
