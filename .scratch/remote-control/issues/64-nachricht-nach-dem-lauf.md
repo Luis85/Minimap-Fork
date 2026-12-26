@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 64: Eine Nachricht wartet auf das Ende des Laufs
@@ -30,3 +30,5 @@ Markt- und Produktreview vom 25.12.2026: Claude nimmt im Lauf keine Nachricht an
 ## Comments
 
 **2026-12-26:** Der Nutzer will die Warteschlange („ja zur Warteschlange“). Gebaut nach Entscheidung 89: bis zu zehn Nachrichten, auch mit Anhängen. Sie liegen im Speicher des Rechners, nicht auf der Platte: Das Ende der Freigabe oder von Minimap verwirft sie. Am Rechner selbst sind sie nicht zu sehen. Mit echtem Claude am iPhone noch nicht geprüft.
+
+**2026-12-26:** Gebaut, `Entwurf grün` für `dac7fc6196` ([Lauf 51937706664](https://github.com/MichaelKayos/Minimap/actions/runs/51937706664)).
