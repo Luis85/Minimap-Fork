@@ -331,7 +331,8 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     },
 
     /**
-     * Was dagegen spricht, dass `minimap token` die Stufe erteilt (E262, E270), oder `undefined`; ändert nichts. Eine
+     * Was dagegen spricht, dass das Terminal (`minimap token`, Rückfrage von `minimap serve`) die Stufe erteilt (E262,
+     * E270), oder `undefined`; ändert nichts. Eine
      * offene Anfrage bis zu dieser Stufe erfüllt `grant`. „Aus“ zählt nur, wenn es in der Einstellung steht: Ohne Eintrag
      * hat ein Client auch nichts, doch das hat niemand entschieden. Danach gleich `grant` rufen, ohne `await` dazwischen.
      */

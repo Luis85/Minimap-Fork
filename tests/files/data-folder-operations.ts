@@ -6,7 +6,12 @@
 import * as v from 'valibot'
 import { vi } from 'vitest'
 import { jsonExtensions } from '../../src/main/adapters/app-data/extension-profile'
-import { agentApiHandlers, createAgentApiGate, type AgentApiHandlerParts } from '../../src/main/agent-api'
+import {
+  agentApiHandlers,
+  createAgentApiGate,
+  createGrantJournal,
+  type AgentApiHandlerParts
+} from '../../src/main/agent-api'
 import { routeExtensionApi, type ExtensionApiParts } from '../../src/main/ipc/routes/extension-api'
 import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
@@ -25,6 +30,7 @@ import { CHECKOUT_STATES, UPSTREAM_STATES } from '../../src/shared/git/checkout-
 import { memoryAppData } from '../fakes/app-data'
 import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
+import { memoryGrantJournalFile } from '../fakes/grant-journal'
 import { memoryFiles } from '../fakes/memory-files'
 import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
@@ -96,11 +102,23 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       ]),
       catalog: { available: () => KERNEL_OPERATIONS },
       board: boardOver(files),
+      grants: createGrantJournal({
+        file: memoryGrantJournalFile(),
+        now: () => 1_000,
+        platform: 'posix',
+        log: { error: () => {} }
+      }),
       ...more
     }),
     access: { check: allowed, peek: allowed }
   })
+  const onlyHuman = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'human' ? [id] : [])))
   const answer = async (operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number] = 'external') => {
+    // „Nur der Mensch“ antwortet allein dem Fenster; ein Agent käme gar nicht bis zu einer Datei.
+    if (onlyHuman.has(operation)) {
+      const owner = { kind: 'owner', environment } as const
+      return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
+    }
     const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
     return { answer: await gate.answer({ operation, caller, input }), shown }
   }
@@ -235,7 +253,8 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   })),
   'core.status': none(),
   'catalog.list': none(),
-  'catalog.describe': none({ operation: 'view.show' })
+  'catalog.describe': none({ operation: 'view.show' }),
+  'access.journal': none()
 }
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
