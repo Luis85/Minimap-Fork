@@ -50,12 +50,15 @@ it('sperrt manuelle Eingaben während einer reservierten Anweisung und gibt dana
   expect(terminals.beginPrompt(sessionId)).toBe(true)
   const slot = terminals.terminalForInput(sessionId)!
   slot.write('Anweisung')
-  terminals.write({ kind: 'session', sessionId: sessionId }, 'fremd', owner)
+  terminals.write({ kind: 'session', sessionId }, 'fremd', fakePage(pageId()))
+  terminals.write({ kind: 'session', sessionId }, 'eins', owner)
+  terminals.write({ kind: 'session', sessionId }, 'zwei', owner)
+  expect(ptys.last().written).toEqual(['Anweisung'])
   slot.write('\r')
   terminals.endPrompt(sessionId)
   terminals.write({ kind: 'session', sessionId: sessionId }, 'falsches Fenster', fakePage(pageId()))
   terminals.write({ kind: 'session', sessionId: sessionId }, 'wieder frei', owner)
-  expect(ptys.last().written).toEqual(['Anweisung', '\r', 'wieder frei'])
+  expect(ptys.last().written).toEqual(['Anweisung', '\r', 'eins', 'zwei', 'wieder frei'])
   scopes.endScopeOf(owner)
 })
 it('lässt eine Trennung erst nach dem tatsächlichen Terminalende als abgeschlossen gelten', async () => {

@@ -49,6 +49,7 @@ export interface Profile {
   recents: Recents
   calls: CallFiles
   /** Die Konten der Anbieter (mehrere-konten/02). */
+  sessionRegister: StoredFile
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */
   sessionServerFiles: ProfileDocument

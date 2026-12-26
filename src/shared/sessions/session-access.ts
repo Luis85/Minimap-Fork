@@ -415,8 +415,19 @@ function windowGone(state: SessionAccess, { owner, reload }: { owner: Connection
  */
 function terminal(state: SessionAccess, event: LifecycleEvent): AccessStep {
   // Zwischen automatisiertem Einfügen und Enter darf keine manuelle Eingabe an dasselbe PTY gelangen.
-  if (event.type === 'write' && !event.automated && state.typing[event.sessionId] === 'prompt') return same(state)
   const step = nextTerminals(state.terminals, event)
+  if (event.type === 'write' && !event.automated && state.typing[event.sessionId] === 'prompt') {
+    const effect = step.effects[0]
+    if (effect?.kind !== 'write') return same(state)
+    const queued = state.queuedKeys[event.sessionId] ?? []
+    return same({
+      ...state,
+      queuedKeys: {
+        ...state.queuedKeys,
+        [event.sessionId]: [...queued, { owner: event.owner, pty: effect.pty, data: event.data }]
+      }
+    })
+  }
   const settled = step.effects.flatMap((effect) =>
     effect.kind === 'settled' && effect.pty in state.terminals.ending ? [effect.pty] : []
   )

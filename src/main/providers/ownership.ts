@@ -1,31 +1,74 @@
+/** Ein Schreiber je Session und Anbieter-Thread. Nur ein bestätigtes Prozessende gibt den Platz frei. */
 import type { SessionId } from '../../shared/brands'
+import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { SessionStorage } from '../ports/session-storage'
 
 type Alias = Parameters<SessionStorage['resolve']>[0]
 export type SessionOwnership = ReturnType<typeof createSessionOwnership>
 export interface WriterLease {
+  readonly fence: number
+  current(): boolean
   release(confirmed: boolean): void
 }
 
-/** Eine Instanz ist ein Zugang, keine eigene Schreibberechtigung. Nur der Hauptprozess liefert Bindungen. */
-export function createSessionOwnership() {
+interface Book {
+  get(id: SessionId): SessionRecord | undefined
+  change(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>): unknown
+  writable: boolean
+}
+interface Slot {
+  fence: number
+  by: string
+  waiting: ((next: WriterLease) => void)[]
+}
+
+/** Die Identität kommt aus dem Tor. Fenster und berechtigte Geräte treten dort als Besitzer auf. */
+export function createSessionOwnership(
+  book?: Book,
+  sameWriter = (holder: string, caller: string) => holder === caller
+) {
   const aliases = new Map<SessionId, SessionId>()
-  const sessions = new Map<SessionId, symbol>()
+  const sessions = new Map<SessionId, Slot>()
+  const fences = new Map<SessionId, number>()
   const threads = new Set<string>()
-  function reserve(id: SessionId, alias?: Alias): WriterLease | undefined {
-    id = aliases.get(id) ?? id
-    const key = alias && JSON.stringify([alias.provider, alias.scope, alias.account, alias.thread])
-    if (sessions.has(id) || (key && threads.has(key))) return
-    const generation = Symbol()
-    sessions.set(id, generation)
+  const localOf = (id: SessionId) => book?.get(id)?.id ?? aliases.get(id) ?? id
+  function grant(id: SessionId, by: string, waiting: Slot['waiting'], key?: string): WriterLease {
+    const fence = (fences.get(id) ?? book?.get(id)?.fence ?? 0) + 1
+    fences.set(id, fence)
+    const slot = { fence, by, waiting }
+    sessions.set(id, slot)
     if (key) threads.add(key)
+    book?.change(id, { fence, writer: { fence, by } })
+    const current = () => sessions.get(id) === slot
     return {
+      fence,
+      current,
       release(confirmed) {
-        if (!confirmed || sessions.get(id) !== generation) return
+        if (!confirmed || !current()) return
         sessions.delete(id)
         if (key) threads.delete(key)
+        const next = waiting.shift()
+        if (next) next(grant(id, by, waiting, key))
+        else book?.change(id, { fence, writer: null })
       }
     }
+  }
+  function reserve(handle: SessionId, alias?: Alias, by = 'owner'): WriterLease | undefined {
+    const id = localOf(handle)
+    const key = alias && JSON.stringify([alias.provider, alias.scope, alias.account, alias.thread])
+    const row = book?.get(id)
+    if (book?.writable === false || row?.lifecycle === 'unclear' || row?.lifecycle === 'unreconciled') return
+    if (sessions.has(id) || (key && threads.has(key))) return
+    return grant(id, by, [], key)
+  }
+  function request(handle: SessionId, by: string) {
+    const id = localOf(handle)
+    const slot = sessions.get(id)
+    if (slot && book?.get(id)?.kind === 'native' && sameWriter(slot.by, by)) {
+      return { waiting: new Promise<WriterLease>((resolve) => slot.waiting.push(resolve)) }
+    }
+    const lease = reserve(id, undefined, by)
+    return lease ? { lease } : { reason: 'session-busy' as const }
   }
   function bind(local: SessionId, conversation: SessionId) {
     if (local === conversation || sessions.has(conversation) || aliases.has(local) || aliases.has(conversation))
@@ -33,5 +76,10 @@ export function createSessionOwnership() {
     aliases.set(conversation, local)
     return true
   }
-  return { reserve, bind }
+  return {
+    reserve,
+    bind,
+    request,
+    accepts: (id: SessionId, fence: number) => sessions.get(localOf(id))?.fence === fence
+  }
 }

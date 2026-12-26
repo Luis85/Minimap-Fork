@@ -73,6 +73,7 @@ export function jsonProfile(
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
     calls: jsonCallFiles(data),
+    sessionRegister: storedFile(data, APP_FILES.sessionRegister),
     accounts: storedFile(data, APP_FILES.accounts),
     sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
   }
