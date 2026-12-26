@@ -9,6 +9,8 @@ export const agentCli: Messages['agentCli'] = {
   example: 'Example',
   level: 'Level',
   controlInWindow: 'only given in the window, under "Grant access"',
+  pendingBelowControl:
+    'access requested: run "minimap token grant --name <name>" in a terminal, or open the project in Minimap and answer there under "Grant access"',
   unnamed: 'invalid input, an option is unknown or does not fit, see --help',
   quoting:
     'As in a POSIX shell. In cmd.exe use " instead of \' outside and \\" instead of " inside, in Windows PowerShell 5.1 only \\" instead of " inside.',

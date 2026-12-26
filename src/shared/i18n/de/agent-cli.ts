@@ -13,6 +13,9 @@ export const agentCli = {
   level: 'Stufe',
   /** Hinter der Stufe „Steuern“ in der Hilfe. */
   controlInWindow: 'nur im Fenster erteilt, unter „Zugriff erteilen“',
+  /** `access-pending`, wenn dem Aufrufer mit Client-Token höchstens „Sehen“ fehlt: Das erteilt auch das Terminal. */
+  pendingBelowControl:
+    'Zugriff angefragt: im Terminal „minimap token grant --name <Name>“ rufen oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
   /** `invalid-input`, wenn sich keine Angabe nennen lässt: ein fremder Name könnte ein Geheimnis sein. */
   unnamed: 'Eingabe ungültig, eine Angabe ist unbekannt oder passt nicht, siehe --help',
   quoting:

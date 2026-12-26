@@ -293,6 +293,7 @@ interface CliWords {
   readonly example: string
   readonly level: string
   readonly controlInWindow: string
+  readonly pendingBelowControl: string
   /** Statt des Worts für `invalid-input`, wenn kein Feld genannt ist. */
   readonly unnamed: string
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */

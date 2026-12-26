@@ -166,6 +166,27 @@ describe('minimap token gegen den Kern ohne Fenster (agenten-zugriff/35)', () =>
   )
 
   it.each(['de', 'en'] as const)(
+    'fehlt nach einem Neustart nur „Sehen“, nennt access-pending den Weg im Terminal, und er führt weiter (RT2, %s)',
+    async (language) => {
+      const first = await served()
+      const token = await first.create()
+      first.app.dispose()
+      const { cli } = await served(first.clientTokenFile)
+      const grant = /minimap token grant/
+      const asked = await cli(['core', 'status'], token, language)
+      expect(asked).toMatchObject({ exitCode: 3, stderr: expect.stringContaining('(access-pending)') })
+      expect(asked.stderr).toMatch(grant)
+      expect(asked.stderr).toContain(messagesFor(language).agentAccess.request.title)
+      expect(await cli(['token', 'grant', '--name', 'Skript'], undefined, language)).toMatchObject({ exitCode: 0 })
+      expect(await cli(['core', 'status'], token, language)).toMatchObject({ exitCode: 0 })
+      // „Steuern“ gibt es dort nicht: Da führte der Befehl in die Irre.
+      const write = await cli(['ecs', 'edit', '--expected', 'null', '--gap', '32'], token, language)
+      expect(write.stderr).toContain('(access-pending)')
+      expect(write.stderr).not.toMatch(grant)
+    }
+  )
+
+  it.each(['de', 'en'] as const)(
     'ohne Token und in der Hilfe steht der Weg: Token anlegen, Variable setzen, aufrufen (REL-144, %s)',
     async (language) => {
       const { cli } = await served()

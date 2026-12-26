@@ -46,6 +46,7 @@ import {
 } from '../../shared/agent-api/door-frames'
 import { doorListRequest, offeredIn } from '../../shared/agent-api/door-list'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
+import { presentedToken } from '../../shared/agent-api/caller-tokens'
 import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
@@ -56,7 +57,7 @@ import { followStream, type StreamOutlet } from './minimap-cli-stream'
 import { runServe, type ServeParts } from './minimap-serve'
 import { runStop } from './minimap-stop'
 import { runToken } from './minimap-token'
-import { ownRefusal, terminalRefusal } from './own-command'
+import { ownRefusal, terminalRefusal, type Words } from './own-command'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
 type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
@@ -130,7 +131,7 @@ interface CliSurroundings {
   door: NonNullable<MinimapCliRun['door']>
   tokens: Parameters<typeof doorListRequest>[0]
   operations: OperationCatalog
-  words: ReturnType<typeof cliWordsOf>
+  words: Words
 }
 
 /** Die Hilfe: zu einem Befehl aus dem Katalog, sonst die Übersicht dessen, was der Aufrufer sieht. */
@@ -143,13 +144,25 @@ async function helpOutput(
   return { stdout: cliHelp(listed, words, command, ownCommands), stderr: '', exitCode: 0 }
 }
 
+/**
+ * Die Wörter zu einer Operation: Wer mit einem Client-Token höchstens „Sehen“ braucht, dem nennt `access-pending` auch
+ * `minimap token grant`. „Steuern“ gibt es dort nicht, und in einer Session von Minimap den Befehl nicht.
+ */
+function wordsOf(operation: RunRequest['command']['operation'], { tokens, words }: CliSurroundings): Words {
+  const client = presentedToken(tokens.agent) === undefined && presentedToken(tokens.client) !== undefined
+  if (!client || operation.access === 'control') return words
+  return { ...words, reasons: { ...words.reasons, 'access-pending': words.pendingBelowControl } }
+}
+
 /** Führt eine Operation aus: im Programm selbst oder über die Tür, dort als Strom, Bild oder Antwort. */
 async function operationOutput(
   run: MinimapCliRun,
   request: RunRequest,
-  { door, tokens, operations, words }: CliSurroundings
+  surroundings: CliSurroundings
 ): Promise<CliOutput> {
+  const { door, tokens, operations } = surroundings
   const { operation } = request.command
+  const words = wordsOf(operation, surroundings)
   const { input, json, out } = request
   const folder = resolve(run.cwd, request.folder ?? '.')
   const local = operation.needsApp ? undefined : run.local?.[operation.id]

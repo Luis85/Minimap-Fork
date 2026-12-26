@@ -125,6 +125,14 @@ describe('minimap', () => {
     })
   })
 
+  it('nur wer mit einem Client-Token liest, erfährt von „minimap token grant“; eine Session von Minimap nicht (RT2)', async () => {
+    const { door } = await withApp('pending')
+    const said = async (env: Record<string, string>, argv = ['demo', 'echo', '--text', 'a']) =>
+      (await run(door, argv, { env: { MINIMAP_LANGUAGE: 'de', ...env } })).stderr
+    expect(await said({ MINIMAP_CLIENT_TOKEN: 'mmc_gut' })).toMatch(/minimap token grant.*\(access-pending\)/)
+    expect(await said({ MINIMAP_AGENT_TOKEN: 'mma_gut', MINIMAP_CLIENT_TOKEN: 'mmc_gut' })).not.toContain('token grant')
+  })
+
   it('Exitcode je Klasse: Eingabe 2, Zugriff 3, nicht da 4', async () => {
     const { door, asked } = await withApp('pending')
     expect((await run(door, ['demo', 'weg'])).exitCode).toBe(2)
