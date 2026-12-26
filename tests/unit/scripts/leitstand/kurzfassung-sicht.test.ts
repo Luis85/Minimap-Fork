@@ -181,7 +181,7 @@ describe('Hinweise an den, der den Leitstand führt', () => {
   it('stehen auf der Seite gebündelt und im Bericht gar nicht', () => {
     const state = stateOf({ findings: [{ id: 'K7', state: 'behoben', severity: 'P2' }] })
     expect(state.upkeep).toHaveLength(2)
-    expect(toHtml(state)).toContain('<summary>2 Hinweise zu den Laufdateien, um die sich der Art-Director kümmert')
+    expect(toHtml(state)).toContain('<summary>2 Hinweise zu den Laufdateien, um die sich der Delivery Manager kümmert')
     expect(toHtml(state, { print: true })).not.toContain('K7')
   })
 })

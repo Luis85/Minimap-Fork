@@ -18,6 +18,7 @@ import type { Ticket } from '../../src/shared/workflow/model.ts'
 import { TEXT } from './beschriftung.ts'
 import type { Merge, Repository } from './git.ts'
 import { isoOf } from './kontingent.ts'
+import type { Planned } from './schaubild.ts'
 import type { Department, Pack, Run, Strand } from './schema.ts'
 import { grouped } from './vereinen.ts'
 import { byName, byText } from './zahlen.ts'
@@ -31,7 +32,7 @@ interface Name {
 }
 
 /** `bereich/7` und `bereich/07` sind dasselbe Ticket, `bereich/07-titel` nennt dazu die Datei; ohne Bereich ist es keines. */
-export function nameOf(text: string): Name | undefined {
+function nameOf(text: string): Name | undefined {
   const { feature, number: rest } = splitBlockerId(text.trim().replace(/\.md$/, ''))
   const number = /^(\d+)(?:-.+)?$/.exec(rest)?.[1]
   if (!feature || !number || !/^[\w.-]+$/.test(feature)) return undefined
@@ -205,8 +206,7 @@ function reportedTickets(packages: readonly Pack[], keyOf: KeyOf): Reported {
 
 const IN_REVIEW: ReadonlySet<string> = new Set(['verify', 'closed'])
 /** Ob es belegt ist: in der Prüfspalte oder geschlossen, gleich ob es das mit der Stufe oder dem Status sagt. */
-export const isProven = (ticket: Ticket | undefined): boolean =>
-  !!ticket && (isDone(ticket) || IN_REVIEW.has(ticket.stage))
+const isProven = (ticket: Ticket | undefined): boolean => !!ticket && (isDone(ticket) || IN_REVIEW.has(ticket.stage))
 
 /** Ein Ticket des Vorhabens mit dem, was der Stand-Branch darüber belegt. */
 interface Fact {
@@ -343,9 +343,16 @@ export interface StrandCount {
   own?: Counted & { outside: string[] }
   /** Nur, wenn für jeden Teil des Strangs die Tickets feststehen. */
   metrics?: StrandMetrics
+  /** Seine Tickets mit Titel und Stand. */
+  planned: Planned[]
   /** Je gebautem Ticket der erste Merge in Millisekunden, soweit Git ihn kennt. */
   builtAt: ReadonlyMap<string, number>
 }
+
+/** Jedes Ticket des Vorhabens einmal, mit Titel und ob es gebaut ist: der Stoff für das Schaubild. */
+export const plannedTickets = (counted: readonly StrandCount[]): Planned[] => [
+  ...new Map(counted.flatMap(({ planned }) => planned.map((one) => [one.id, one] as const))).values()
+]
 
 /** Alle Merge-Zeiten nach Ticket geordnet; ein Ticket in zwei Strängen zählt einmal, mit der früheren Zeit. */
 export function builtTimes(counted: readonly StrandCount[]): Record<string, string> {
@@ -468,6 +475,7 @@ export function countStrands(run: Run, departments: readonly Department[], repos
     return [
       {
         strand: at,
+        planned: all.map(({ id, ticket, built }) => ({ id, title: ticket?.title.replaceAll('`', '') ?? '', built })),
         builtAt: new Map(all.flatMap((fact) => (fact.builtAt === undefined ? [] : [[fact.id, fact.builtAt] as const]))),
         milestones: parts.flatMap((facts, milestone) => (facts.length ? [{ milestone, ...counted(facts) }] : [])),
         ...(strand.tickets?.length && { own: { ...counted(all), outside: outside.map(({ id }) => id) } }),

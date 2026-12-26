@@ -23,10 +23,11 @@ import { readability } from './pflege.ts'
 import { type Process, processOf } from './prozess.ts'
 import { viewOf } from './prozess-saetze.ts'
 import { overview } from './rechnen.ts'
+import { architectureGap, enterArchitecture } from './schaubild.ts'
 import { toText } from './text.ts'
 import { type Course, courseOf } from './verlauf.ts'
 import { historyAt } from './verlauf-git.ts'
-import { builtTimes, countStrands, repeatedTickets, standsOf } from './zaehlen.ts'
+import { builtTimes, countStrands, plannedTickets, repeatedTickets, standsOf } from './zaehlen.ts'
 
 interface Result {
   out: string
@@ -187,6 +188,7 @@ function count(context: Context): string {
     else delete file.raw['builtAt']
     return [
       ...counted.flatMap((one) => enterCounts(file, one)),
+      ...enterArchitecture(file, plannedTickets(counted)),
       ...(repeated.length ? [`${TEXT.counting.repeated}: ${repeated.join(', ')}`] : [])
     ]
   })
@@ -204,7 +206,8 @@ function requireBranches(repository: Repository, refs: readonly (string | null |
 /** Hinweise zu den Sätzen selbst, für den, der den Leitstand führt; auf der Seite stehen sie nicht. */
 const byHand = ({ file, state }: ReturnType<typeof look>): string[] => [
   ...handNumbers(file.run, { tickets: state.progress.total > 0, quota: state.quota.windows.length > 0 }),
-  ...readability(file.run, state)
+  ...readability(file.run, state),
+  ...architectureGap(state.architecture, state.progress)
 ]
 
 /** Trägt ein, was die Exporte über Kontingent und Kosten sagen. In der Cloud kennt `get_usage` keines: kein Fehler. */

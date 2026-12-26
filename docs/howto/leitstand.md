@@ -2,24 +2,25 @@
 
 Der **Leitstand** (`GLOSSARY.md`) sagt auf einer Seite, wo ein Vorhaben steht, wo es hakt und was zu entscheiden ist. `npm run leitstand` baut ihn aus Laufdateien, als Seite für ein Artefakt oder den Browser und als PDF für einen Bericht. Das Werkzeug braucht Node, Git, den Klon und einmal `npm ci`: keine laufende Minimap, kein GitHub, kein Netz. Für das PDF muss Chrome, Edge oder Chromium auf dem Rechner sein (eigener Pfad in `MINIMAP_DIAGRAM_BROWSER`); ohne ihn entsteht nur die Seite.
 
-Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
+Es ist freiwillig und eigenständig: Der Skill `factory` führt seinen Stand in den Paketdateien auf dem Koordinationsbranch und braucht den Leitstand nicht.
 
 ## Aufbau
 
 | Was | Wo |
 | --- | --- |
-| Inhalt | `lauf.json`, dazu je Fachbereich höchstens eine Datei auf seinem Branch. Felder: [run-files.md](../../.claude/skills/factory/run-files.md), Schemas: `scripts/leitstand/schema.ts` |
+| Inhalt | `lauf.json`, dazu je Fachbereich höchstens eine Datei auf seinem Branch. Felder: [Laufdateien](leitstand-felder.md), Schemas: `scripts/leitstand/schema.ts` |
 | Beschriftungen | nur `scripts/leitstand/beschriftung.ts` |
 | Lesen und Schreiben | `dateien.ts`, `git.ts`, `json.ts` |
 | Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `urteile.ts` (ein „hält“, das eine spätere Datei überschreibt), `fragen.ts` mit `fragen-worte.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`), `kurzfassung.ts` (Sätze mit Zahlen), `kurzfassung-sicht.ts` (die drei Felder oben), `pflege.ts` (Hinweise zu den Sätzen), `zahlen.ts` (Schreibweise und Reihenfolge) |
 | Kontingent | `kontingent-lesen.ts` (Exporte), `kontingent.ts` (Schema, Verdichten), `kontingent-eintragen.ts`, `prognose.ts` (Rechnung), `kontingent-text.ts` (Sätze), `kontingent-sicht.ts` und `kontingent-seite.ts` (Anzeige) |
 | Prozess | `verlauf-git.ts` und `verlauf.ts` (Schnappschüsse aus Git), `prozess.ts` mit `prozess-spuren.ts` und `prozess-zustaende.ts` (Rechnung), `prozess-schwellen.ts` (die eine Tabelle der Schwellen), `prozess-gesundheit.ts` und `prozess-engpass.ts`, `prozess-worte.ts` und `prozess-saetze.ts` (Sätze), `prozess-seite.ts` und `prozess-stil.ts` (Anzeige) |
+| Schaubild | `schaubild.ts` (Zuordnung der Tickets, Rechnung), `schaubild-seite.ts` und `schaubild-stil.ts` (Anzeige) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
 | Ausgabe | `seite.ts`, `html.ts`, `schrift.ts` mit `schrift/` (Hanken Grotesk, OFL-1.1, samt Lizenz), `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
 
 Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Ein Befund ohne lesbare Kennung bekommt eine nach seinem Platz und zählt mit seiner Schwere. Unbekannte Felder sind erlaubt; heißt eines fast wie ein bekanntes (`fragen`, `finding`, `schnitt`, `processLimit`) oder in einem Befund oder einer Frage wie die Option statt wie das Feld (`schwere` statt `severity`), melden es Seite und `pruefen`.
 
-## Eigenes Vorhaben ohne Factory
+## Eigenes Vorhaben
 
 ```sh
 npm run leitstand -- neu .scratch/kasse/factory/lauf.json --titel "Kasse" --ziel "Bestellungen laufen ohne Netz."
@@ -47,7 +48,7 @@ EOF
 
 Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugleich kommen nacheinander dran. Nummern von Meilensteinen meinen den Stand vor dem Aufruf; `--zuerst` und `--nach <id>` ordnen um.
 
-`befund` führt einen Befund, den kein Fachbereich führt. Eine Kennung gilt zusammen mit ihrem Paket, und geschlossen ist ein Befund erst, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt oder unter der Kennung etwas anderes beschreibt; Widersprüche nennt `pruefen`, auch unter welchem Titel ein schon geschlossener Befund offen bleibt. Hat ein Fachbereich einen eigenen Branch, zählen seine Befunde, Fragen, Pakete und sein Fortschritt in `lauf.json` nicht mehr; stehen dort noch welche, warnen Seite und `pruefen`. Führt `lauf.json` eine Kennung in mehreren Paketen, sagt `--paket`, welcher Befund gemeint ist. `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. `paket bon --schnitt außerhalb` oder `--schnitt "ohne Ticket"` (`cutNote`) ist die Aussage von Hand für die [Freigabe](factory-befehle.md#schnitt); dorthin gehören auch `paket bon --teilpruefung` (`cutReview`), `paket bon --nur-genannt` (`namedOnly`), `befund K1 --commit` (`commit`, womit er behoben ist), `befund K1 --schon-in-main kasse/09` (`inMain`) und `vorhaben --schon-in-main Hinweis` (`inMainFindings`). Alle diese Befehle schreiben nur `lauf.json`; ein Fachbereich mit eigener Laufdatei trägt die Felder dort ein. `inMain` zählt nur, wenn jede Datei, die den Befund offen mit einer Schwere nennt, dasselbe Ticket nennt; sonst meldet es `pruefen`. Ein so ausgenommener Befund hält sein Paket auch hier nicht auf und bleibt unter „Wo es hakt“ zu sehen. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
+`befund` führt einen Befund, den kein Fachbereich führt. Eine Kennung gilt zusammen mit ihrem Paket, und geschlossen ist ein Befund erst, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt oder unter der Kennung etwas anderes beschreibt; Widersprüche nennt `pruefen`, auch unter welchem Titel ein schon geschlossener Befund offen bleibt. Hat ein Fachbereich einen eigenen Branch, zählen seine Befunde, Fragen, Pakete und sein Fortschritt in `lauf.json` nicht mehr; stehen dort noch welche, warnen Seite und `pruefen`. Führt `lauf.json` eine Kennung in mehreren Paketen, sagt `--paket`, welcher Befund gemeint ist. `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. `paket bon --teilpruefung` (`cutReview`) hält fest, was das Review zum Teil eines Pakets in einem Schnitt sagt, `befund K1 --commit` (`commit`), womit ein Befund behoben ist. Ein Fehler, der schon in `main` steckt, hält ein Paket nicht auf, wenn `befund K1 --schon-in-main kasse/09` (`inMain`) sein Ticket nennt und `vorhaben --schon-in-main Hinweis` (`inMainFindings`) gilt. Alle diese Befehle schreiben nur `lauf.json`; ein Fachbereich mit eigener Laufdatei trägt die Felder dort ein. `inMain` zählt nur, wenn jede Datei, die den Befund offen mit einer Schwere nennt, dasselbe Ticket nennt; sonst meldet es `pruefen`. Ein so ausgenommener Befund hält sein Paket auch hier nicht auf und bleibt unter „Wo es hakt“ zu sehen. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
 
 ## Ein ganzer Durchgang
 
@@ -86,6 +87,23 @@ npm run leitstand -- zaehlen
 `zaehlen` nennt die Tickets hinter den Zahlen. Was sich nicht belegen lässt, fehlt: Gibt es ein Ticket auf dem Stand-Branch nicht, entfällt die Zahl der Kriterien; nennt nur ein Teil der Meilensteine Tickets, rechnet `zaehlen` die Zahlen neben dem Balken nicht. Gezählte Zahlen gehen denen vor, die ein Fachbereich unter `progress` meldet. Was als Nächstes frei wird, schreibst du selbst: `strang kasse --metriken '{"next":"drei, sobald der Drucker da ist"}'`.
 
 `zaehlen` trägt unter `builtAt` auch ein, wann jedes Ticket zuerst gemergt wurde. Die Zeiten stehen in `lauf.json` und nicht erst beim Bauen, damit Seite und Reichweite nur an der Datei hängen: Ein Branch läuft weiter, und in einem flachen Klon fehlen Merges.
+
+## Schaubild: Soll und Ist
+
+Führt ein Vorhaben eine Architektur ein, zeigt das Schaubild ihre Bausteine in Schichten von oben nach unten. Jeder Kasten ist so weit grün gefüllt, wie seine Tickets gebaut sind, der Rest ist grau; der Zustand steht immer auch als Wort da. Am Bildschirm klappt ein Klick die Tickets auf, im PDF fehlen sie. Ohne `architecture` in `lauf.json` fehlt der Abschnitt.
+
+```sh
+npm run leitstand -- schaubild --titel "Kasse: Soll und Ist" --schichten '[{"title":"Kern","leadsTo":"liest","parts":[
+  {"id":"tor","title":"Tor","target":"Prüft jeden Aufruf.","actual":"Prüft die Kasse, das Lager noch nicht.","tickets":["kasse/04..09","lager/02"]},
+  {"id":"lager","title":"Lager","tickets":["lager/*"]},
+  {"id":"profil","title":"Profil","actual":"Bleibt, wie es ist."}]}]'
+npm run leitstand -- zaehlen
+npm run leitstand -- baustein tor --ist "Prüft Kasse und Lager."
+```
+
+- **Tickets** eines Bausteins heißen `kasse/04`, `kasse/04..09` (alle dieser Spanne, die das Vorhaben kennt) oder `kasse/*` (was kein anderer Baustein aus dem Bereich nennt). Jedes Ticket zählt genau einmal; `zaehlen` nennt, was fehlt, doppelt oder unbekannt ist.
+- **Gebaut** heißt dasselbe wie im Abschnitt darüber. `zaehlen` trägt Titel und Stand je Ticket unter `counted` ein, die Seite rechnet nur daraus: Gleiche Datei, gleiches Bild. Zeigt das Bild andere Zahlen als der Fortschritt, warnt `pruefen`.
+- **Soll und Ist** sind deine Sätze. Das Ist prüfst du am Code, sobald sich an einem Baustein etwas ändert; `baustein <id> --ist` setzt es. Ohne beide Sätze steht der Baustein klein unter den anderen, ohne Tickets steht er ohne Farbe da.
 
 ## Kontingent und Kosten
 
