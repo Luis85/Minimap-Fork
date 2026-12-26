@@ -159,7 +159,7 @@ export interface RouteDependencies
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: EnvironmentServices
   /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
-  connectWorkflowRuns(create: EnvironmentRuns['create']): void
+  connectWorkflowRuns(runs: Pick<EnvironmentRuns, 'create' | 'jobs'>): void
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches

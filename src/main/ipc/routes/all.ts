@@ -184,7 +184,7 @@ export function routeAll(
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
   const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
-  parts.connectWorkflowRuns(runs.create)
+  parts.connectWorkflowRuns(runs)
   const reviewSources = reviewSourcesOf(parts, list)
   parts.connectReview?.(reviewSources)
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.

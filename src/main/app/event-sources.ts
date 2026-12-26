@@ -1,8 +1,7 @@
 /**
  * Die Quellen der Ereignisse, die je offener Umgebung laufen (erweiterungen/20), im Zusammenbau: der Wächter der
- * Umgebung für `files.changed`, der Vergleich der Stände des Boards für `ticket.*` und der Beginn der Abfrage des
- * Status für `session.*`. `opened` gehört zum Öffnen eines Fensters einer Umgebung (`onEnvironmentOpen`); was es
- * zurückgibt, endet mit dem Fenster. Hier statt in `compose.ts`, damit der Zusammenbau nur wenige Zeilen braucht.
+ * Umgebung für `files.changed` und der Vergleich der Stände des Boards für `ticket.*`. `opened` gehört zur offenen
+ * Umgebung, einmal, gleich ob und wie viele Fenster sie zeigen (`whileOpen` am Auflöser, workflow-board/77). Hier statt in `compose.ts`, damit der Zusammenbau nur wenige Zeilen braucht.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { createEnvironmentWatch } from '../environment'
@@ -13,7 +12,6 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { EventSink } from '../ports/event-sink'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
-import type { Sessions } from '../sessions'
 import { createTicketEventSource, workflowConfigOf, type Board } from '../workflow'
 
 interface EventSourceParts {
@@ -25,8 +23,7 @@ interface EventSourceParts {
   log: Pick<Logger, 'error'>
 }
 
-/** `sessions` entsteht im Zusammenbau erst nach den Fenstern; gefragt wird es erst beim Öffnen. */
-export function environmentEventSources(parts: EventSourceParts, sessions: () => Pick<Sessions, 'watchStatus'>) {
+export function environmentEventSources(parts: EventSourceParts) {
   const { watcher, files, boardConfig, events, board, log } = parts
   const environments = createEnvironmentWatch({ watcher, events, log })
   const tickets = createTicketEventSource({
@@ -36,11 +33,10 @@ export function environmentEventSources(parts: EventSourceParts, sessions: () =>
   })
   const snapshots = board.watch.onSnapshot((environment, snapshot) => void tickets.observe(environment, snapshot))
   return {
-    /** Ein Fenster zeigt jetzt die Umgebung `root`; `alongside` endet mit ihm (die Beiträge der Erweiterungen). */
-    opened(root: AbsolutePath, alongside: Disposable): Disposable {
+    /** Die Umgebung `root` ist offen. */
+    opened(root: AbsolutePath): Disposable {
       const watch = environments.open(root)
-      sessions().watchStatus()
-      return disposeAll([alongside, watch, { dispose: () => tickets.forget(root) }], log)
+      return disposeAll([watch, { dispose: () => tickets.forget(root) }], log)
     },
     dispose(): void {
       snapshots.dispose()

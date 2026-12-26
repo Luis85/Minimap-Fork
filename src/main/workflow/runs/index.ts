@@ -42,8 +42,9 @@ export function createEnvironmentRuns(parts: RunParts) {
   const { registry, board, feed } = parts
   const live = new Map<AbsolutePath, Running>()
   /**
-   * Monitore geschlossener Umgebungen, bei denen noch ein Auftrag unterwegs ist: Er arbeitet zu Ende, und öffnet die
-   * Umgebung vorher wieder, führt derselbe Monitor sein Ergebnis weiter. Ein neuer hielte ihn für unterbrochen.
+   * Monitore geschlossener Umgebungen, bei denen noch ein Auftrag unterwegs ist oder ein Aufruf wartet: Er arbeitet zu
+   * Ende, und öffnet die Umgebung vorher wieder, führt derselbe Monitor sein Ergebnis weiter. Ein neuer hielte ihn für
+   * unterbrochen.
    */
   const finishing = new Map<AbsolutePath, RunMonitor>()
   const fastlane = createFastlane(parts.workflows)
@@ -102,6 +103,7 @@ export function createEnvironmentRuns(parts: RunParts) {
     const kept = finishing.get(environment)
     if (!kept) return runMonitor(parts, seat, surroundings, environment)
     finishing.delete(environment)
+    kept.reopen()
     seat.attach(kept.controls)
     return kept
   }
@@ -149,8 +151,8 @@ export function createEnvironmentRuns(parts: RunParts) {
         timer.close()
         ticks?.dispose()
         seat.detach()
-        const left = () => void (finishing.get(environment) === monitor && finishing.delete(environment))
-        if (monitor.whenIdle(left)) finishing.set(environment, monitor)
+        finishing.set(environment, monitor)
+        monitor.close(() => void (finishing.get(environment) === monitor && finishing.delete(environment)))
       }
     }
   }
@@ -218,6 +220,11 @@ export function createEnvironmentRuns(parts: RunParts) {
 
   return {
     create,
+    /** Wie viele Aufträge unterwegs sind, auch in Umgebungen, die inzwischen zu sind: Sie halten den Kern (E263). */
+    jobs(): number {
+      const monitors = [...[...live.values()].map(({ monitor }) => monitor), ...finishing.values()]
+      return monitors.reduce((sum, monitor) => sum + monitor.jobs(), 0)
+    },
     /** Die Arbeit aller offenen Umgebungen für den Stapel (workflows/90); `onTick`: Er kann jetzt anders sein. */
     stack: {
       overview: () => fastlane.overview(),

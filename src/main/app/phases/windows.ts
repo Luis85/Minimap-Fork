@@ -38,6 +38,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     )
   /** Welche Kern-Erweiterung läuft; das weiß erst, wer sie startet (`connectExtensions`). */
   let extensions: RunningExtensions = { running: () => false }
+  /** Wie viele Aufträge der Workflow-Läufe unterwegs sind; vor den Routen keiner. */
+  let workflowJobs = (): number => 0
   /** Unabhängige Prüfung, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
   let review: ReviewSources | undefined
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
@@ -76,12 +78,19 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       },
       {
         openEnvironments: () => late.get('opener').openEnvironments(),
+        // Die Quellen der Ereignisse: die der Erweiterungen, dann die des Kerns.
+        whileOpen: (root) => disposeAll([core.contributions.environmentOpened(root), core.sources.opened(root)], log),
         extensionOn: (id, environment) => core.contributions.operations.callsOf(id, environment) !== undefined,
         pathPlatform: pathPlatformFor(platform.id),
         log
       }
     )
   )
+  /** Eine Umgebung ist offen, mit Fenster oder ohne: Der Status der Sessions wird gefragt, Quellen und Dienste beginnen. */
+  function environmentOpened(): void {
+    late.get('sessions').watchStatus()
+    services.environmentOpened()
+  }
   const windows = parts.windows(
     {
       // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
@@ -94,10 +103,11 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       leave,
       mayCloseShells: (page) => mayCloseShells(page, true),
       onEnvironmentOpen: (root) => {
-        const opened = core.sources.opened(root, core.environmentOpened(root))
-        services.environmentOpened()
-        // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen.
-        return disposeAll([opened, { dispose: () => services.environmentClosed() }], log)
+        environmentOpened()
+        const shown = core.windowOpened(root)
+        // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen. Zuerst enden Quellen und
+        // Dienste, wenn niemand sonst die Umgebung offen hält.
+        return disposeAll([shown, { dispose: () => services.environmentClosed() }], log)
       },
       events,
       log,
@@ -170,10 +180,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...{ mayCloseShells, own },
       recents: profile.recents.environments,
       // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
-      openedWithoutWindow() {
-        late.get('sessions').watchStatus()
-        services.environmentOpened()
-      },
+      openedWithoutWindow: environmentOpened,
       restarting: () => late.get('hosted').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },
@@ -190,12 +197,14 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
   /** Die Läufe sind mit den Routen da: Was schon offen ist, bekommt seine jetzt, alles Weitere beim Öffnen. */
-  const connectWorkflowRuns: RouteDependencies['connectWorkflowRuns'] = (create) => {
-    late.bind({ workflowRuns: create })
+  const connectWorkflowRuns: RouteDependencies['connectWorkflowRuns'] = (runs) => {
+    workflowJobs = runs.jobs
+    late.bind({ workflowRuns: runs.create })
     services.environmentOpened()
   }
   return {
     ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics },
+    workflowJobs: () => workflowJobs(),
     connectExtensions: (running: RunningExtensions) => void (extensions = running),
     connectReview: (sources: ReviewSources) => void (review = sources)
   }

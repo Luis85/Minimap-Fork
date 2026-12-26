@@ -34,8 +34,8 @@ describe('Tray nach dem Schalten einer Erweiterung (erweiterungen/07)', () => {
 describe('Ein Ordner schließt (erweiterungen/12)', () => {
   it('der Erweiterungs-Host erfährt es erst beim Schließen, mit dem Ordner', () => {
     const closed = vi.fn()
-    const { environmentOpened } = setup(closed)
-    const opened = environmentOpened(absolutePath('/projekt'))
+    const { windowOpened } = setup(closed)
+    const opened = windowOpened(absolutePath('/projekt'))
     expect(closed).not.toHaveBeenCalled()
     opened.dispose()
     expect(closed).toHaveBeenCalledWith('/projekt')

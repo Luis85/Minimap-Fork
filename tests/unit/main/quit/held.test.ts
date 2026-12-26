@@ -43,6 +43,7 @@ function setup(over: Over = {}) {
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: shells },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
+    workflowJobs: () => 0,
     environmentOpen: () => true,
     unsaved: async () => false,
     hasOpenWindow: () => false,
@@ -73,6 +74,7 @@ describe('was den Kern hält', () => {
     ['ein nativer Lauf', { nativeSessions: native({ runningCount: () => 1 }) }, 'session-running'],
     ['ein Programm in einer Shell', { shells: async () => [program(false), program(true)] }, 'program-running'],
     ['Arbeit einer Erweiterung', { contributions: { running: () => 2 } }, 'work-running'],
+    ['Aufträge eines Workflows', { workflowJobs: () => 1 }, 'work-running'],
     ['ungespeicherte Änderungen, auch im Tray', { unsaved: async () => true }, 'unsaved-changes'],
     [
       'ein Verlauf, der sich nicht sichern lässt',

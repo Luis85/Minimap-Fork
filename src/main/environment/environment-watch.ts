@@ -7,7 +7,7 @@
  *
  * Gebündelt wie beim Explorer (Q34): Die erste Meldung startet die Sammelzeit `COLLECT_MS`, danach geht je Ordner,
  * in dem sich etwas tat, ein Ereignis. Sind es mehr als `FOLDERS_PER_BATCH` Ordner oder kam ein `rescan`, geht eines
- * mit `folder: ''`: alles neu lesen. Zwei Fenster derselben Umgebung teilen sich den Wächter; er endet mit dem letzten.
+ * mit `folder: ''`: alles neu lesen. Wer eine Umgebung zweimal öffnet, teilt sich den Wächter; er endet mit dem letzten.
  */
 import { dirname, relative, sep } from 'node:path'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
@@ -46,7 +46,7 @@ function folderOf(root: string, path: string): EntryPath {
   return folder === '.' ? EVERYTHING : (childEntry(EVERYTHING, ...folder.split(sep)) ?? EVERYTHING)
 }
 
-/** Ein Wächter für eine Umgebung, solange mindestens ein Fenster sie zeigt. */
+/** Ein Wächter für eine Umgebung, solange sie offen ist, mit Fenster oder ohne. */
 function watchEnvironment(environment: AbsolutePath, { watcher, events, log }: EnvironmentWatchParts): FileWatch {
   const folders = new Set<EntryPath>()
   let everything = false
@@ -80,7 +80,7 @@ function watchEnvironment(environment: AbsolutePath, { watcher, events, log }: E
 export function createEnvironmentWatch(parts: EnvironmentWatchParts) {
   const open = new Map<AbsolutePath, { anchor: Disposable | undefined; watch: FileWatch; count: number }>()
   return {
-    /** Ein Fenster zeigt die Umgebung; das Ergebnis beendet seinen Anteil. */
+    /** Die Umgebung ist offen; das Ergebnis beendet seinen Anteil. */
     open(environment: AbsolutePath): Disposable {
       // Erst die Wurzel anmelden: Wer darunter beobachtet, hängt dann am einen Wächter dieser Umgebung (architecture/137).
       const current = open.get(environment) ?? {

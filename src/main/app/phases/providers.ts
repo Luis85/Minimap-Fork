@@ -28,7 +28,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
-  const { contributions, capabilities, tray, environmentOpened } = composeContributions(
+  const { contributions, capabilities, tray, windowOpened } = composeContributions(
     log,
     parts.appTray,
     {
@@ -114,9 +114,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     () => late.get('git')
   )
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
-  const sources = own(
-    environmentEventSources({ watcher, files, boardConfig, events, board, log }, () => late.get('sessions'))
-  )
+  const sources = own(environmentEventSources({ watcher, files, boardConfig, events, board, log }))
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
   const { previewTickets, userExtensions } = schemeParts(files, appFiles, profile.extensions, parts, {
@@ -127,7 +125,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   own({ name: 'settings', shutdown: settings.shutdown })
   late.bind({ events, runtimes })
   return {
-    ...{ contributions, capabilities, tray, environmentOpened, reviewProfile, boardConfig },
+    ...{ contributions, capabilities, tray, windowOpened, reviewProfile, boardConfig },
     ...{ preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy },
     ...{ scopes, scopeOf, eventJournal, events, ownEvents, liveEvents, localEvents, runtimes, guests, terminals },
     ...{ accounts, claudeCalls, unattendedAccount, startReport, leave, quit, board, sources },

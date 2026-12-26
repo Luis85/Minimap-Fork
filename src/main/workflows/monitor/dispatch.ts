@@ -29,6 +29,8 @@ interface Delivery extends RunPlaces {
   events?: Pick<EventSink, 'publish'> | undefined
   /** Die Eingreifer vor jeder Aufgabe (architecture/136); ohne sie läuft jede Aufgabe unverändert. */
   gates?: Pick<ReturnType<typeof createGates>, 'beforeTask'> | undefined
+  /** Ein Auftrag ist zu Ende (`./lifetime.ts`). */
+  settled?: (() => void) | undefined
 }
 
 /** Was die Eingreifer vor der Aufgabe sagten: die Felder, mit denen sie läuft, oder warum sie nicht läuft. */
@@ -81,9 +83,10 @@ export function createDispatch(parts: Delivery) {
   const paused = new Map<string, EngineCommand[]>()
   /** Je Lauf die Aufträge unterwegs, mit ihrer Nummer. */
   const controllers = new Map<string, Map<AbortController, number>>()
+  /** Aufträge, deren Ergebnis das Journal bringt, nicht mehr dieser Aufruf (`release`). */
+  const released = new WeakSet<AbortController>()
   /** Läufe vor einem Halt (workflows/84): Ergebnisse, die weitere Aufträge auslösen können, warten auf ihn. */
   const draining = new Map<string, (() => void)[]>()
-  let idle: (() => void) | undefined
   /** Ob dieser Monitor etwas hält, das kein anderer aus dem Journal übernehmen kann: Aufträge unterwegs oder zurückgestellt. */
   const busy = () => controllers.size > 0 || paused.size > 0 || draining.size > 0
 
@@ -246,15 +249,15 @@ export function createDispatch(parts: Delivery) {
           const latest = runs.get(runId)
           if (!('reason' in latest) && latest.run.checkpoints.length > length) continue
         }
-        finish(command, reply)
+        if (!released.has(controller)) finish(command, reply)
         return
       }
     } catch {
-      finish(command, { reason: 'uncertain' })
+      if (!released.has(controller)) finish(command, { reason: 'uncertain' })
     } finally {
       active.delete(controller)
       if (!active.size) controllers.delete(runId)
-      if (!busy()) idle?.()
+      parts.settled?.()
     }
   }
 
@@ -293,14 +296,22 @@ export function createDispatch(parts: Delivery) {
     const open = openCalls(run, all)
     return [...(controllers.get(run.runId)?.values() ?? [])].some((invocationId) => !open.has(invocationId))
   }
-  /** Meldet einmal, wenn nichts mehr unterwegs ist; `false`, wenn es schon so ist (workflow-board/77). */
-  function whenIdle(done: () => void): boolean {
-    if (!busy()) return false
-    idle = () => {
-      idle = undefined
-      done()
+  /** Wie viele Aufträge unterwegs sind; ein Aufruf, der nur auf seinen Lauf wartet, zählt nicht. */
+  function jobs(): number {
+    if (!controllers.size) return 0
+    const listed = runs.list()
+    const all = 'runs' in listed ? listed.runs : []
+    let count = 0
+    for (const [runId, active] of controllers) {
+      const run = all.find((item) => item.runId === runId)
+      const open = run ? openCalls(run, all) : new Set<number>()
+      for (const invocationId of active.values()) if (!open.has(invocationId)) count += 1
     }
-    return true
+    return count
+  }
+  /** Auf diesen Auftrag wartet niemand mehr im Speicher; sein Ergebnis steht später im Journal des aufgerufenen Laufs. */
+  function release({ runId, invocationId }: Pick<EngineCommand, 'runId' | 'invocationId'>): void {
+    for (const [controller, id] of controllers.get(runId) ?? []) if (id === invocationId) released.add(controller)
   }
   /** Ob ein Auftrag dieser Aufgabe jetzt beginnen könnte: Er braucht kein Fenster, oder eines ist da und geladen. */
   function hasPlace(node: WorkflowNode): boolean {
@@ -309,7 +320,7 @@ export function createDispatch(parts: Delivery) {
     const page = parts.windows.current()
     return !!page && usable(page)
   }
-  return { accept, resume, stop, interruption, drain, settle, underway, whenIdle, hasPlace }
+  return { accept, resume, stop, interruption, drain, settle, underway, busy, jobs, release, hasPlace }
 }
 
 function unresolved(run: WorkflowRun) {

@@ -64,6 +64,8 @@ describe('ohne Fenster', () => {
     const past: CoreEvent[] = []
     let deliver: (event: CoreEvent) => void = () => undefined
     const world = await runsWorld(workflow([asked], trigger), {}, () => ({
+      // Was einen Ort im Datenordner der App nennt, wird nie zur Eingabe eines Laufs (agenten-zugriff/65).
+      closedEvent: async ({ payload }) => 'geheim' in (payload as object),
       feed: {
         every(handler) {
           deliver = handler
@@ -91,6 +93,8 @@ describe('ohne Fenster', () => {
     const { plan } = ok(await world.app.ask(root, (runs) => runs.preview(world.version)))
     const keys = plan.permissions.map(({ key }) => key)
     ok(await world.app.ask(root, (runs) => runs.activate({ plan, keys, values: {} })))
+    expect(world.runs()).toEqual([])
+    await happen('ext.demo.done', { environment: root, geheim: true })
     expect(world.runs()).toEqual([])
     await happen('ext.demo.done', { environment: root })
     expect(world.runs().map(({ checkpoints }) => checkpoints.at(-1)?.state.status)).toEqual(['completed'])

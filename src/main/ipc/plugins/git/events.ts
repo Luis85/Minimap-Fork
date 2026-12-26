@@ -1,7 +1,7 @@
 /**
  * Die Ereignisse `git.*` der Erweiterung Git (architecture/131, Plan E3): die eine Stelle, an der sie entstehen. Was
- * die Wächter je Arbeitskopie sehen, kommt hierher: der Wächter des Checkouts je Fenster für den Hauptordner
- * (`createCheckoutWatch`, mit Zustand und Upstream) und der Beobachter der Worktrees für die verknüpften
+ * die Wächter je Arbeitskopie sehen, kommt hierher: der Wächter des Checkouts für den Hauptordner
+ * (`createCheckoutWatch`, je Fenster, ohne eines je offener Umgebung; mit Zustand und Upstream) und der Beobachter der Worktrees für die verknüpften
  * (`./worktree-checkouts.ts`, nur Branch und Commit). Es gibt keine zweite Abfrage.
  *
  * - Der erste Blick auf eine Arbeitskopie ist ihr Stand und meldet nichts: Start und Öffnen einer Umgebung bleiben

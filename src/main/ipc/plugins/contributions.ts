@@ -46,7 +46,7 @@ export interface MainContributions {
   keepsAlive?(): boolean
   /** Sessions der Erweiterung: Die Liste der Sessions zeigt sie nicht (Inbox: ihre Züge). */
   ownSessions?(): Promise<ReadonlySet<SessionId>>
-  /** Ein Ordner öffnet in einem Fenster; was zurückkommt, endet, wenn er schließt. */
+  /** Ein Ordner ist offen, mit Fenster oder ohne (`minimap serve`), einmal; was zurückkommt, endet, wenn er schließt. */
   environmentOpened?(root: AbsolutePath): Disposable
   /** Ihr Abschnitt im Menü des Trays, oder keiner. */
   tray?(): AppTraySection | undefined
@@ -81,7 +81,7 @@ interface Entry {
   readonly opened: Map<OpenRoot, Disposable>
 }
 
-/** Ein offener Ordner eines Fensters; zwei Fenster mit demselben Ordner sind zwei. */
+/** Ein offener Ordner; wer ihn zweimal öffnet, hat zwei. */
 interface OpenRoot {
   readonly root: AbsolutePath
 }
@@ -141,7 +141,7 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       // Eine Erweiterung: ihre Menge, wie bisher; mehrere zusammen.
       return nonEmpty.length <= 1 ? (nonEmpty[0] ?? none) : new Set(nonEmpty.flatMap((set) => [...set]))
     },
-    /** Ein Ordner öffnet in einem Fenster: je Erweiterung ihr Beitrag, bis er schließt oder sie abgeschaltet wird. */
+    /** Ein Ordner öffnet: je Erweiterung ihr Beitrag, bis er schließt oder sie abgeschaltet wird. */
     environmentOpened(root: AbsolutePath): Disposable {
       const opened: OpenRoot = { root }
       roots.add(opened)
