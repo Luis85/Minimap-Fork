@@ -35,6 +35,10 @@ export interface SessionReaders {
   history(environment: AbsolutePath, id: SessionId, kind: SessionRecord['kind']): Promise<readonly HistoryEntry[]>
 }
 
+function visible(row: SessionRecord, hidden?: ReadonlySet<SessionId>) {
+  return row.kind !== 'terminal' || !row.backend.handles.some((handle) => hidden?.has(handle))
+}
+
 function summary(row: SessionRecord) {
   const { id, kind, title, holder, lifecycle, activity, backend, origin } = row
   return {
@@ -98,7 +102,7 @@ export function sessionHandlers(parts?: SessionReaders) {
         .records.filter(
           (row) =>
             row.place.environment === caller.environment &&
-            (row.kind !== 'terminal' || !row.backend.handles.some((handle) => hidden?.has(handle))) &&
+            visible(row, hidden) &&
             (input.cursor === undefined || row.id > input.cursor) &&
             (input.kind === undefined || row.kind === input.kind) &&
             (input.provider === undefined || row.backend.provider === input.provider) &&
@@ -156,16 +160,33 @@ export function sessionHandlers(parts?: SessionReaders) {
         }
       }
       await parts.refresh(caller.environment)
-      const visible = (row: SessionRecord) => row.place.environment === caller.environment
+      const local = (row: SessionRecord) => row.place.environment === caller.environment
       return {
-        snapshot() {
+        async snapshot() {
+          const hidden = await parts.hidden?.()
           const { seq, records } = parts.register.snapshot()
-          return { seq, value: records.filter(visible).map(summary) }
+          return { seq, value: records.filter((row) => local(row) && visible(row, hidden)).map(summary) }
         },
         subscribe(listener) {
-          return parts.register.subscribe((row) => {
-            if (visible(row)) listener({ seq: row.seq, value: summary(row) })
+          let closed = false
+          let pending = Promise.resolve()
+          const subscription = parts.register.subscribe((row) => {
+            if (!local(row)) return
+            // Auch nach einer Änderung der ausgeblendeten Kennungen bleibt die Reihenfolge der Revisionen erhalten.
+            pending = pending
+              .then(async () => {
+                if (closed) return
+                const hidden = row.kind === 'terminal' ? await parts.hidden?.() : undefined
+                if (!closed && visible(row, hidden)) listener({ seq: row.seq, value: summary(row) })
+              })
+              .catch(() => undefined)
           })
+          return {
+            dispose() {
+              closed = true
+              subscription.dispose()
+            }
+          }
         }
       }
     }

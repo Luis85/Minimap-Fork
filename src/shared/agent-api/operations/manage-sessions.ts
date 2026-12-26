@@ -20,6 +20,7 @@ const write = {
 } as const
 const reasons = {
   ...write.reasons,
+  conflict: 'conflict',
   'account-missing': 'other',
   'account-duplicate': 'other',
   'account-unreachable': 'other',
@@ -51,7 +52,7 @@ export const sessionsStart = defineOperation({
   output: v.strictObject({ session: sessionIdSchema, unlinked: v.optional(v.literal(true)) }),
   reasons,
   description:
-    'Start a native chat or terminal in your environment. Reuse request only for a retry of the same start. Use a relative directory, a new worktree (base and short), or pullRequest for its existing worktree. source includes history from this environment. no-history or history-too-large: choose another source. unlinked: the session started but linking failed.'
+    'Start a native chat or terminal in your environment. Reuse request only for a retry of the same start. Different input with the same request returns conflict. Use a relative directory, a new worktree (base and short), or pullRequest for its existing worktree. source includes history from this environment. no-history or history-too-large: choose another source. unlinked: the session started but linking failed.'
 })
 export type SessionStartInput = v.InferOutput<typeof sessionsStart.input>
 const one = { session: sessionIdSchema }

@@ -14,6 +14,7 @@ import type { ImplOf } from '../../shared/capabilities'
 import { renameSession, type RenameDependencies } from '../rename'
 import { resolveFolder } from '../environment'
 import {
+  endNative,
   startNewSession,
   provisionChatWorktree,
   sessionHandover,
@@ -24,6 +25,7 @@ import {
 } from '../sessions'
 import type { Terminals } from '../terminal'
 import { reserveAutomaticFolder } from './autopilot-parts'
+import { sessionStartRequests } from './session-start-requests'
 import { localOwner } from './headless'
 
 interface Parts {
@@ -196,16 +198,13 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     return reply.ok ? { value: reply.sessionId } : failure(reply.failure.kind)
   }
   type Reply = Awaited<ReturnType<SessionCommands['start']>>
-  const requests = new Map<string, Promise<Reply>>()
-  function previous(root: AbsolutePath, request: string) {
-    const row = book
-      .snapshot()
-      .records.find((item) => item.place.environment === root && item.origin.request === request)
-    if (row) return row.id
+  function previous(root: AbsolutePath, matches: (id?: string) => boolean) {
+    const row = book.snapshot().records.find((item) => item.place.environment === root && matches(item.origin.request))
+    if (row) return { session: row.id, command: row.origin.request }
     const entries = native.relations(root)
-    if ('value' in entries)
-      return entries.value.find(({ conversation }) => conversation.history[0]?.commandId === request)?.conversation
-        .snapshot.sessionId
+    if ('reason' in entries) return
+    const saved = entries.value.find(({ conversation }) => matches(conversation.history[0]?.commandId))?.conversation
+    if (saved) return { session: saved.snapshot.sessionId, command: saved.history[0]?.commandId }
     return
   }
   function validate(root: AbsolutePath, input: SessionStartInput) {
@@ -250,12 +249,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       book.change(session, { title: name })
       return { ok: true, value: { session } } as const
     }
-    const state = found.value.snapshot
-    if (state.phase === 'active') {
-      const stopped = await found.value.interrupt({ sessionId: session, runId: state.runId })
-      if ('reason' in stopped) return busy
-    }
-    if ('reason' in (await found.value.close())) return busy
+    if (!(await endNative(found.value))) return busy
     native.overview.list(root)
     return { ok: true, value: { session } } as const
   }
@@ -268,8 +262,6 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     signal: AbortSignal,
     by?: string
   ): Promise<Reply> {
-    const known = input.request && previous(root, input.request)
-    if (known) return { ok: true, value: { session: known } }
     const refusal = validate(root, input)
     if (refusal) return refusal
     const prompt = await promptOf(root, input)
@@ -286,15 +278,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     return registered(root, input, result.value, cwd)
   }
   return {
-    async start(root, input, signal, by) {
-      if (!input.request) return launch(root, input, signal, by)
-      const key = JSON.stringify([root, input.request])
-      const running = requests.get(key)
-      if (running) return running
-      const started = launch(root, input, signal, by).finally(() => requests.delete(key))
-      requests.set(key, started)
-      return started
-    },
+    start: sessionStartRequests(launch, previous),
     async edit(root, row, name) {
       const session = row.id
       if (row.kind === 'native') return editChat(root, session, name)
@@ -303,7 +287,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
         book.change(session, { title: name })
       } else if (parts.terminals.isDirectTerminal(session)) {
         if (await parts.terminals.closeTerminal(session)) return busy
-      } else if (row.origin.catalogStart) {
+      } else if (book.get(session)?.origin.catalogStart) {
         const handle = row.backend.catalogueId ?? row.backend.handles.at(-1) ?? session
         if (!(await parts.stop(handle)).ok) return busy
         book.finish(session, 'stopped')

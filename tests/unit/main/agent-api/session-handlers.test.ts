@@ -13,13 +13,13 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
 import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
-function setup() {
+function setup(hidden = new Set<ReturnType<typeof sid>>()) {
   const { appData } = memoryAppData()
   const register = createSessionRegister(storedFile(appData, APP_FILES.sessionRegister), { error: vi.fn() })
   const history = vi.fn<SessionReaders['history']>().mockResolvedValue([])
   const gate = createAgentApiGate({
     operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
-    handlers: sessionHandlers({ register, history, refresh: async () => {} }),
+    handlers: sessionHandlers({ register, history, hidden: async () => hidden, refresh: async () => {} }),
     access: {
       check: () => ({ ok: true, level: 'see' }),
       peek: () => ({ ok: true, level: 'see' }),
@@ -173,4 +173,20 @@ it('liefert lokale Listen und ungekürzte Einträge nur an das Fenster der Umgeb
   expect(brief).toMatchObject({ value: { entries: [{ text: 'H', truncated: true }] } })
   expect(brief).not.toHaveProperty('value.history')
   expect(await gate.forWindow.answer({ ...read, caller: owner })).toHaveProperty('value.history', await history())
+})
+
+it('blendet fremd verwaltete Terminals in Liste, Stand und Änderungen gleich aus', async () => {
+  const hidden = new Set([sid('alt')])
+  const { gate, register, start, call } = setup(hidden)
+  register.background(sid('alt'), U, U)
+  expect(await call('sessions.list', {})).toMatchObject({ value: { sessions: [] } })
+  const stream = await gate.subscribe({ operation: 'sessions.watch', input: {}, caller: codex, folder: U })
+  if ('reason' in stream) throw new Error(stream.reason)
+  const reader = stream[Symbol.asyncIterator]()
+  expect(await reader.next()).toMatchObject({ value: { snapshot: [] } })
+  hidden.add(sid('neu'))
+  register.background(sid('neu'), U, U)
+  start('sichtbar')
+  expect(await reader.next()).toMatchObject({ value: { change: { id: 'sichtbar' } } })
+  await reader.return?.()
 })
