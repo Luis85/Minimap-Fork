@@ -70,7 +70,11 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.show',
       'board.create-ticket',
       'board.move-ticket',
-      'access.journal'
+      'access.journal',
+      'access.grant',
+      'access.pre-grant',
+      'client-tokens.create',
+      'client-tokens.revoke'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -79,9 +83,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     // Bewusst wörtlich: Wer still ablehnt, dem kann niemand Zugriff geben, denn der Nutzer erfährt nichts davon.
     expect(AGENT_OPERATIONS.filter(({ asksForAccess }) => asksForAccess === false).map(({ id }) => id)).toEqual([
       'catalog.list',
-      'catalog.describe',
-      // Nur der Mensch (agenten-zugriff/45): Keine Stufe hilft, eine Anfrage bewirkte nichts. Entfällt mit 44 am Tor.
-      'access.journal'
+      'catalog.describe'
     ])
   })
 
@@ -98,7 +100,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
   it('jeder allgemeine Grund hat eine Klasse; Zugriff ist 3, Eingabe 2, App 5, Sonst 1', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'invalid-input')).toBe('input')
     expect(reasonClass(AGENT_OPERATIONS, 'unknown-operation')).toBe('input')
-    for (const reason of [...ACCESS_REASONS, 'no-caller']) expect(reasonClass(AGENT_OPERATIONS, reason)).toBe('access')
+    for (const reason of [...ACCESS_REASONS, 'no-caller', 'human-only'])
+      expect(reasonClass(AGENT_OPERATIONS, reason)).toBe('access')
     expect(reasonClass(AGENT_OPERATIONS, 'no-window')).toBe('absent')
     expect(reasonClass(AGENT_OPERATIONS, 'app-not-running')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'api-version-mismatch')).toBe('app')
@@ -145,10 +148,16 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und nur das Journal der Erteilungen ist nur für den Menschen', () => {
+  it('im Katalog löscht noch keine Operation endgültig, und nur, wer Zugriff hat und bekommt, ist nur für den Menschen (agenten-zugriff/44)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
-    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual(['access.journal'])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
+      'access.journal',
+      'access.grant',
+      'access.pre-grant',
+      'client-tokens.create',
+      'client-tokens.revoke'
+    ])
   })
 })
 

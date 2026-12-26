@@ -1,25 +1,46 @@
 /**
- * Der Handler von `access.journal` (agenten-zugriff/45). Das Tor weist einen Aufrufer für eine Operation „nur der Mensch“
- * erst mit agenten-zugriff/44 ab. Bis dahin tut es dieser Handler, beim Ziel und noch einmal beim Antworten: Jeder außer
- * dem Fenster (`owner`) bekommt `no-access`, gleich mit welcher Stufe. Ist sein Zugriff abgelaufen oder beendet, setzt das
- * Tor an die Stelle seinen Grund (`access-expired`, `access-revoked`); gelesen ist auch dann nichts.
+ * Wer Zugriff hat und wer ihn bekommt: `access.journal` (agenten-zugriff/45), `access.grant`, `access.pre-grant` und
+ * `client-tokens.*` (agenten-zugriff/44). Alle löst nur der Mensch am Fenster aus; jeden anderen Aufrufer weist das Tor mit
+ * `human-only` ab, bevor es einen Handler fragt. Darum steht hier auch der Weg im Journal der Erteilungen fest: das Fenster.
+ *
+ * Die Umgebung ist immer das geprüfte Ziel, also die des Fensters. Entschieden wird im Register und in den Client-Tokens.
  */
 import { hasHolder, type Caller } from '../../../shared/agent-api/caller'
+import type {
+  accessGrant,
+  accessPreGrant,
+  clientTokensCreate,
+  clientTokensRevoke
+} from '../../../shared/agent-api/operations/decide-who-has-access'
 import type { accessJournal } from '../../../shared/agent-api/operations/see-who-has-access'
+import type { PathPlatform } from '../../../shared/path-containment'
+import type { GrantingRegister } from '../access-register'
+import type { WindowAccessService } from '../access-window'
+import type { ManagedClientTokens } from '../callers-client-tokens'
+import { clientTokenRowOf, clientTokenRowsIn } from '../client-token-rows'
 import { callerScope, type OperationHandler } from '../gate'
 import type { GrantJournal } from '../grant-journal'
 
 export interface AccessHandlerParts {
   /** Das Journal der Erteilungen; ohne antwortet `access.journal` mit `journal-unreadable`. */
   grants?: Pick<GrantJournal, 'page'> | undefined
+  /** Erteilen und Vorab-Erteilen; ohne scheitert beides (`operation-failed`). */
+  granting?: (Pick<WindowAccessService, 'grant'> & Pick<GrantingRegister, 'preGrant'>) | undefined
+  /** Die Client-Tokens und wie ihre Ordner verglichen werden; ohne antworten sie `not-loaded`. */
+  clientTokens?: { tokens: Pick<ManagedClientTokens, 'create' | 'list' | 'revoke'>; platform: PathPlatform } | undefined
 }
 
 const notYours = { reason: 'no-access' } as const
+const failed = { reason: 'operation-failed' } as const
+const notLoaded = { reason: 'not-loaded' } as const
+const writeFailed = { reason: 'write-failed' } as const
+const done = { ok: true, value: {} } as const
 
 /** Jeder Aufrufer mit Halter ist ein Agent oder ein fremder Client, nie der Mensch am Fenster. */
 const isHuman = (caller: Caller): boolean => !hasHolder(caller)
 
-export function accessHandlers({ grants }: AccessHandlerParts) {
+export function accessHandlers({ grants, granting, clientTokens }: AccessHandlerParts) {
+  // Das Journal nennt jeden Ordner und jeden Client: Es prüft den Menschen seit agenten-zugriff/45 auch selbst.
   const journal: OperationHandler<typeof accessJournal> = {
     scope: async (request) => (isHuman(request.caller) ? callerScope(request) : notYours),
     async run({ caller, input: { before, limit, everyFolder } }) {
@@ -29,5 +50,52 @@ export function accessHandlers({ grants }: AccessHandlerParts) {
       return 'reason' in page ? page : { ok: true, value: page }
     }
   }
-  return { 'access.journal': journal } as const
+
+  const grant: OperationHandler<typeof accessGrant> = {
+    scope: callerScope,
+    async run({ scope: { environment }, input }) {
+      const granted = granting?.grant(environment, input) ?? failed
+      if (!('reason' in granted)) return done
+      return granted.reason === 'no-environment' ? failed : { reason: granted.reason }
+    }
+  }
+
+  const preGrant: OperationHandler<typeof accessPreGrant> = {
+    scope: callerScope,
+    async run({ scope: { environment }, input: { holder, level } }) {
+      const written = granting?.preGrant(holder, environment, level, 'settings') ?? failed
+      return 'reason' in written ? written : done
+    }
+  }
+
+  const create: OperationHandler<typeof clientTokensCreate> = {
+    scope: callerScope,
+    async run({ scope: { environment }, input: { name } }) {
+      if (!clientTokens) return notLoaded
+      const created = await clientTokens.tokens.create(name, environment, 'window-token')
+      if ('reason' in created) return created.reason === 'unknown-client' ? writeFailed : { reason: created.reason }
+      return { ok: true, value: { token: created.token, entry: clientTokenRowOf(created.entry) } }
+    }
+  }
+
+  const revoke: OperationHandler<typeof clientTokensRevoke> = {
+    scope: callerScope,
+    async run({ scope: { environment }, input: { clientId } }) {
+      if (!clientTokens) return notLoaded
+      const { tokens, platform } = clientTokens
+      const here = clientTokenRowsIn(tokens.list(), environment, platform)
+      if (!here.some((row) => row.clientId === clientId)) return { reason: 'unknown-client' }
+      const revoked = await tokens.revoke(clientId, 'window-token')
+      if (!('reason' in revoked)) return done
+      return revoked.reason === 'invalid-name' ? writeFailed : { reason: revoked.reason }
+    }
+  }
+
+  return {
+    'access.journal': journal,
+    'access.grant': grant,
+    'access.pre-grant': preGrant,
+    'client-tokens.create': create,
+    'client-tokens.revoke': revoke
+  } as const
 }

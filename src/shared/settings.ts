@@ -359,13 +359,21 @@ export type SettingValue<K extends SettingKey> = SettingValues[K]
 export type SettingChange = { [K in SettingKey]: { key: K; value: SettingValues[K] } }[SettingKey]
 
 /**
- * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
- * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert.
+ * Was ein Fenster über den allgemeinen Kanal `settings.set` setzen darf: alles außer `agentApiAccess`. Wer dort eine Stufe
+ * einträgt, gibt einem Agenten Rechte, in jedem Ordner; das geht nur durch das Tor (`access.pre-grant`, agenten-zugriff/44).
  */
-export function settingChange(key: string, value: unknown): SettingChange | undefined {
-  if (!Object.hasOwn(SETTINGS, key)) return undefined
+export type WindowSettingChange = Exclude<SettingChange, { key: 'agentApiAccess' }>
+export type WindowSettingKey = WindowSettingChange['key']
+
+/**
+ * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
+ * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert. Den Zugriff
+ * (`agentApiAccess`) setzt auch dieser Weg nicht.
+ */
+export function settingChange(key: string, value: unknown): WindowSettingChange | undefined {
+  if (key === 'agentApiAccess' || !Object.hasOwn(SETTINGS, key)) return undefined
   const read = v.safeParse(SETTINGS[key as SettingKey], value)
-  return read.success ? ({ key, value: read.output } as SettingChange) : undefined
+  return read.success ? ({ key, value: read.output } as WindowSettingChange) : undefined
 }
 
 /** Die Vorgaben aller Einstellungen. */

@@ -19,7 +19,11 @@ import { fakeShell, parts, run, settle } from './compose-fakes'
 const PAGE = { id: 1, pageId: 1 }
 
 /** Eine laufende App mit Fenster und Tür über `file`; `stop` beendet sie wie beim Beenden der App. */
-export async function startedOver(file: GrantJournalFile, tokenFile = memoryClientTokenFile()) {
+export async function startedOver(
+  file: GrantJournalFile,
+  tokenFile = memoryClientTokenFile(),
+  more: Partial<ReturnType<typeof parts>> = {}
+) {
   const { shell, invoke, send } = fakeShell()
   const door = memoryAgentDoor()
   const app = compose(
@@ -28,7 +32,8 @@ export async function startedOver(file: GrantJournalFile, tokenFile = memoryClie
       grantJournalFile: () => file,
       clientTokenFile: () => tokenFile,
       agentDoorHost: () => door.host,
-      files: { ...memoryFiles({}), folderAt: async () => true }
+      files: { ...memoryFiles({}), folderAt: async () => true },
+      ...more
     },
     shell
   )
@@ -74,12 +79,21 @@ export async function startedOver(file: GrantJournalFile, tokenFile = memoryClie
     return client
   }
   const call = (contract: { channel: string }, input?: unknown) => invoke(contract.channel, PAGE, input)
-  return { stop, tokenFile, cli, call, setAccess, tokenOfWindow, asking }
+  /** Eine Nachricht des Fensters, etwa `settings.set`. */
+  const tell = async (contract: { channel: string }, input: unknown) => {
+    send(contract.channel, PAGE, input)
+    await settle()
+  }
+  return { stop, tokenFile, cli, call, send: tell, setAccess, tokenOfWindow, asking }
 }
 
 /** Dieselbe App über einem Journal im Speicher, das der Test liest und stört. */
-export async function started(file = memoryGrantJournalFile(), tokenFile = memoryClientTokenFile()) {
-  return { ...(await startedOver(file, tokenFile)), file }
+export async function started(
+  file = memoryGrantJournalFile(),
+  tokenFile = memoryClientTokenFile(),
+  more: Partial<ReturnType<typeof parts>> = {}
+) {
+  return { ...(await startedOver(file, tokenFile, more)), file }
 }
 export type App = Awaited<ReturnType<typeof started>>
 

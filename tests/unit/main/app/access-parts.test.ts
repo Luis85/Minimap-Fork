@@ -10,6 +10,7 @@ import { agentAccess } from '@src/shared/contract/agent-access'
 import type { SettingKey } from '@src/shared/settings'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakePage } from '@tests/fakes/connection'
+import { accessGate } from '@tests/support/access-gate'
 import { routeHarness } from '@tests/support/route-harness'
 
 const U = absolutePath('/u')
@@ -63,7 +64,9 @@ function setup(platform: 'linux' | 'win32' = 'linux') {
     registry,
     own
   })
-  const route = routeHarness<Page>((router) => routeAgentAccess(router, parts, registry))
+  const granting = { grant: parts.window.grant, preGrant: access.preGrant }
+  const operations = accessGate({ granting }, registry)
+  const route = routeHarness<Page>((router) => routeAgentAccess(router, parts, operations))
   return { access, route }
 }
 

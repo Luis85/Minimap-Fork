@@ -108,6 +108,15 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: 'posix',
         log: { error: () => {} }
       }),
+      granting: { grant: () => ({ reason: 'no-request' }), preGrant: () => ({ ok: true }) },
+      clientTokens: {
+        platform: 'posix',
+        tokens: {
+          list: () => [],
+          create: async () => ({ reason: 'not-loaded' }),
+          revoke: async () => ({ reason: 'unknown-client' })
+        }
+      },
       ...more
     }),
     access: { check: allowed, peek: allowed }
@@ -258,11 +267,15 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
-  'access.journal': none()
+  'access.journal': none(),
+  'access.grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' }),
+  'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
+  'client-tokens.create': none({ name: 'Codex' }),
+  'client-tokens.revoke': none({ clientId: 'codex-1' })
 }
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
-export const ANSWERED = ['not-found', 'no-previous-view']
+export const ANSWERED = ['not-found', 'no-previous-view', 'not-loaded', 'unknown-client', 'no-request']
 
 const window = fakePage(1)
 const host = fakeConnection('extension-host-1', 'extension-host')

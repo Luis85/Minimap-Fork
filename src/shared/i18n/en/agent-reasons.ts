@@ -10,6 +10,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'access-revoked': 'access ended',
   'outside-scope': 'other environment',
   'user-active': 'user is working',
+  'human-only': 'human only',
   'app-not-running': 'Minimap is not running',
   'server-disabled': 'server minimap off',
   'extension-off': 'extension off',
@@ -51,6 +52,12 @@ export const agentReasons: Messages['agentReasons'] = {
   'feature-sunset': 'feature sunset',
   'write-failed': 'not saved',
   'journal-unreadable': 'journal not readable',
+  'no-request': 'no open request',
+  'above-request': 'more than requested',
+  'not-recorded': 'not in the journal',
+  'not-saved': 'not saved',
+  'not-loaded': 'client tokens not read',
+  'unknown-client': 'unknown client',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

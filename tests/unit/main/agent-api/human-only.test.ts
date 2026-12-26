@@ -1,0 +1,167 @@
+/**
+ * Was nur der Mensch auslöst (agenten-zugriff/44): Das Tor gibt jedem Aufrufer außer dem Fenster denselben Grund, gleich
+ * mit welcher Stufe und welcher Eingabe, bevor es Eingabe, Umgebung oder Register ansieht. Es ist das echte Register: Nie
+ * entsteht eine Anfrage, und nichts darin ändert sich.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import {
+  callerScope,
+  createAccessRegister,
+  createAgentApiGate,
+  type AnyOperationHandler,
+  type RecognizedCaller
+} from '@src/main/agent-api'
+import { GRANT_LEVELS } from '@src/shared/agent-api/access'
+import { holderOf } from '@src/shared/agent-api/caller'
+import { REASON_EXIT_CODES, reasonClass, traitsOf } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { cliWordsOf } from '@src/shared/agent-api/cli-face'
+import { messagesFor } from '@src/shared/i18n'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
+import { codex, echo, follow, ownAgent, owner, U } from '@tests/support/agent-api-example'
+
+const HUMAN_ONLY = KERNEL_OPERATIONS.filter((operation) => traitsOf(operation).humanOnly)
+/** Ein Strom mit dem Merkmal; der Katalog hat noch keinen. */
+const watched = { ...follow, callers: 'human' } as const
+const ownRun = { ...ownAgent, run: { provider: 'claude', workdir: U, runId: 'r1' } } as const
+const refused = { reason: 'human-only' }
+
+const holder = { kind: 'client', clientId: 'codex-1' }
+/** Passende Eingaben je Operation, dazu welche, die zu keiner passen. */
+const INPUTS: readonly unknown[] = [
+  {},
+  { name: 'Neu' },
+  { clientId: 'codex-1' },
+  { holder, level: 'control' },
+  { holder, level: 'control', duration: 'app' },
+  { limit: 'viele', name: 3, environment: '/fremd' },
+  undefined,
+  null,
+  'text'
+]
+
+function setup() {
+  const events = recordingEvents()
+  const access = createAccessRegister({
+    now: () => 1_000,
+    timer: () => ({ dispose: () => {} }),
+    events,
+    platform: 'posix',
+    preGranted: () => ({})
+  })
+  const ran = vi.fn()
+  const handler = (id: string): AnyOperationHandler =>
+    id === watched.id
+      ? { scope: callerScope, open: async () => (ran(id), counterStream()) }
+      : { scope: callerScope, run: async () => (ran(id), { reason: 'operation-failed' as const }) }
+  const operations = [...HUMAN_ONLY, watched, echo]
+  const environmentOpen = vi.fn(async () => true)
+  const gate = createAgentApiGate({
+    operations,
+    handlers: Object.fromEntries(operations.map(({ id }) => [id, handler(id)])) as never,
+    access,
+    environmentOpen
+  })
+  const everything = async (caller: Parameters<typeof gate.answer>[0]['caller']) => {
+    const answers: unknown[] = []
+    for (const input of INPUTS) {
+      for (const { id } of HUMAN_ONLY) answers.push(await gate.answer({ operation: id, caller, input }))
+      answers.push(await gate.subscribe({ operation: watched.id, caller, input }))
+    }
+    return answers
+  }
+  return { access, environmentOpen, events, everything, gate, ran }
+}
+
+describe.each<[string, RecognizedCaller]>([
+  ['ein eigener Agent (minimap-agent)', ownAgent],
+  ['ein eigener Lauf (minimap-agent)', ownRun],
+  ['ein fremder Client (external)', codex]
+])('%s', (_name, caller) => {
+  it.each([undefined, ...GRANT_LEVELS])('mit der Stufe %s: immer human-only, nie eine Anfrage', async (level) => {
+    const { access, environmentOpen, everything, ran } = setup()
+    if (level) access.grant(holderOf(caller), U, level, 'app')
+    const before = access.current()
+    for (const answer of await everything(caller)) expect(answer).toEqual(refused)
+    expect(access.current()).toEqual(before)
+    expect(access.overview(U).requests).toEqual([])
+    expect(ran).not.toHaveBeenCalled()
+    expect(environmentOpen).not.toHaveBeenCalled()
+  })
+
+  it('nach „Beenden“ derselbe Grund, nicht access-revoked', async () => {
+    const { access, events, everything } = setup()
+    access.grant(holderOf(caller), U, 'control', 'app')
+    access.endAllOf(holderOf(caller))
+    for (const answer of await everything(caller)) expect(answer).toEqual(refused)
+    expect(access.overview(U)).toEqual({ grants: [], requests: [] })
+    expectNoEvent(events, 'access.requested')
+  })
+
+  it('sieht sie nicht, das Fenster schon', () => {
+    const { gate } = setup()
+    expect(gate.available(caller).map(({ id }) => id)).toEqual(['demo.echo'])
+    expect(gate.available(owner)).toEqual(gate.operations)
+  })
+})
+
+describe('ohne gültiges Token', () => {
+  it('widerrufen oder unbekannt: der Grund des Tokens, für jede Eingabe derselbe, ohne Anfrage', async () => {
+    const { access, everything, gate, ran } = setup()
+    const over = new AbortController()
+    over.abort()
+    const hold = { ended: over.signal, inside: async () => true, session: async () => undefined }
+    for (const caller of [{ reason: 'access-revoked' }, { ...ownAgent, hold }] as const)
+      for (const answer of await everything(caller)) expect(answer).toEqual({ reason: 'access-revoked' })
+    for (const answer of await everything({ reason: 'no-caller' })) expect(answer).toEqual({ reason: 'no-caller' })
+    expect(gate.available({ reason: 'no-caller' }).map(({ id }) => id)).toEqual(['demo.echo'])
+    expect(access.current()).toEqual([])
+    expect(ran).not.toHaveBeenCalled()
+  })
+})
+
+describe('das Fenster', () => {
+  it('erreicht jeden Handler, und das Register wird nicht gefragt', async () => {
+    const { access, gate, ran } = setup()
+    const check = vi.spyOn(access, 'check')
+    const inputs: Record<string, object> = {
+      'access.journal': {},
+      'access.grant': { holder, level: 'see', duration: '1h' },
+      'access.pre-grant': { holder, level: 'see' },
+      'client-tokens.create': { name: 'Neu' },
+      'client-tokens.revoke': { clientId: 'codex-1' }
+    }
+    for (const { id } of HUMAN_ONLY) await gate.forWindow.answer({ operation: id, caller: owner, input: inputs[id] })
+    await gate.forWindow.subscribe({ operation: watched.id, caller: owner, input: {} })
+    expect(ran.mock.calls.flat()).toEqual([...Object.keys(inputs), watched.id])
+    expect(check).not.toHaveBeenCalled()
+  })
+
+  it('nennt nie eine Umgebung: Ein Feld dafür ist ungültig', async () => {
+    const { gate, ran } = setup()
+    for (const [operation, input] of [
+      ['access.grant', { holder, level: 'see', duration: '1h' }],
+      ['access.pre-grant', { holder, level: 'see' }],
+      ['client-tokens.create', { name: 'Neu' }],
+      ['client-tokens.revoke', { clientId: 'codex-1' }]
+    ] as const) {
+      const answer = await gate.forWindow.answer({
+        operation,
+        caller: owner,
+        input: { ...input, environment: '/fremd' }
+      })
+      expect(answer, operation).toMatchObject({ reason: 'invalid-input', detail: { path: '/environment' } })
+    }
+    expect(ran).not.toHaveBeenCalled()
+  })
+})
+
+it('der Grund ist einer des Zugriffs (Exitcode 3) mit einem Wort in beiden Sprachen', () => {
+  expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'human-only')]).toBe(3)
+  expect(messagesFor('de').agentReasons['human-only']).toBe('nur für den Menschen')
+  expect(messagesFor('en').agentReasons['human-only']).toBe('human only')
+  expect(cliWordsOf('de').reasons['human-only']).toBe('nur für den Menschen, im Fenster von Minimap')
+  expect(cliWordsOf('en').reasons['human-only']).toBe('for the human only, in the Minimap window')
+})

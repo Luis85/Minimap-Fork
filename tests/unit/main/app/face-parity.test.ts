@@ -83,10 +83,14 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
     { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
   ],
-  'access.journal': [{ limit: 5 }]
+  'access.journal': [{ limit: 5 }],
+  'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
+  'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
+  'client-tokens.create': [{ name: 'Zweites' }],
+  'client-tokens.revoke': [{ clientId: 'codex' }]
 }
 const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
-/** Nur für den Menschen (agenten-zugriff/45): Über diese Zugänge antwortet sie nie mit einem Wert. */
+/** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean =>
   KERNEL_OPERATIONS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
 const answered = cases.filter(([id]) => !forHumans(id))
@@ -181,16 +185,16 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    const reason = findOperation(KERNEL_OPERATIONS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
-    await allRefuse((await app.client()).faces, id, input, reason)
+    const quiet = findOperation(KERNEL_OPERATIONS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    await allRefuse((await app.client()).faces, id, input, forHumans(id) ? 'human-only' : quiet)
   })
 
   it.each(cases.filter(([id]) => forHumans(id)))(
-    '%s %j: nur der Mensch, überall no-access mit jeder Stufe',
+    '%s %j: nur der Mensch, überall human-only mit jeder Stufe',
     async (id, input) => {
       const app = await setup()
       for (const level of ['view', 'see', 'control'] as const)
-        await allRefuse((await app.client(level)).faces, id, input, 'no-access')
+        await allRefuse((await app.client(level)).faces, id, input, 'human-only')
       expect(app.access.overview(U).requests).toEqual([])
     }
   )
