@@ -8,6 +8,8 @@ Der Nutzer arbeitet vom Handy aus an Minimap, während sich Minimap weiterentwic
 - **A2** · muss · Ein Update bricht keine laufende Arbeit ab. · Quelle: Nutzer am 26.12.2026
 - **A3** · muss · Ein fehlerhafter Stand sperrt das Handy nicht aus. · Quelle: Projektleitung, folgt aus A1
 - **A4** · muss · Eine freigegebene Aufgabe erreicht die Umsetzung, ohne dass der Nutzer sie anstößt. · Quelle: Nutzer am 26.12.2026
+- **A5** · muss · Ein Chat arbeitet bei CI-Ergebnissen, neuen Commits, App-Updates und nach Zeit weiter, ohne dass der Nutzer nach dem Stand fragt. · Quelle: Nutzer am 26.12.2026
+- **A6** · muss · Ein Agent ruft den Nutzer am Handy, wenn er eine Entscheidung braucht oder etwas schiefgeht. · Quelle: Nutzer am 26.12.2026
 
 ## Entscheidungen
 

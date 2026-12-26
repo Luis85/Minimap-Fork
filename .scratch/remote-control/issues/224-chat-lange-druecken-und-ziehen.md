@@ -1,0 +1,45 @@
+# 224: Ein Chat lässt sich durch langes Drücken greifen und ziehen
+
+**What to build:** Langes Drücken auf einen Chat in der Übersicht hebt ihn an; ohne den Finger zu lösen, zieht man ihn an seine neue Stelle.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Meldung: FB-027 · Verwandt: 210 (eigene Reihenfolge, Griff unter „Ordnen“), 201 (Wischgesten), 133 bis 137 (Ansichten nach dem Zielbild)
+
+## Anlass
+
+Der Nutzer am 26.12.2026 bei der Abnahme von 210 am iPhone: „chats ziehen geht noch nicht. mir ist die bedienung nicht klar, ich habe longpress versucht, das hat aber nur text markiert“.
+
+**Nutzen:** Sortieren geht mit der Geste, die man vom iPhone kennt, ohne vorher einen Modus zu suchen.
+
+## Befund
+
+**Belegt** (nur gelesen):
+
+- Ziehen gibt es nur nach einem Tipp auf „Ordnen“ (englisch „Arrange“) über der Liste, und dort nur am Griff rechts in der Zeile (`ChatFilters.vue`, `OrderRows.vue`, `use-row-drag.ts`).
+- „Ordnen“ geht nur, wenn „Eigene Reihenfolge“ gewählt ist, das Handy steuern darf und eine Gruppe mehr als einen Chat hat (`SessionList.vue`, `use-chat-moves.ts`).
+- Die gewöhnliche Zeile (`SessionRow.vue`) kennt kein langes Drücken. Das Markieren von Text ist nur am Griff abgeschaltet.
+
+Das Ziehen über „Ordnen“ klappt am iPhone; das hat der Nutzer am 26.12.2026 bestätigt. Es fehlt nur die Geste auf der gewöhnlichen Zeile.
+
+## Abnahmekriterien
+
+- [ ] Nach etwa einer halben Sekunde Drücken hebt sich die Zeile sichtbar ab und folgt dem Finger. Loslassen an neuer Stelle speichert die Reihenfolge, wie in 210.
+  - Prüfung: standard · Komponententest, dazu am iPhone · manual
+- [ ] Langes Drücken in der Chatliste markiert keinen Text und öffnet kein Menü von iOS. Im Verlauf eines Chats bleibt Markieren möglich.
+  - Prüfung: critical · am iPhone vom Homescreen · manual
+- [ ] Kurzes Tippen öffnet den Chat, Rollen rollt, Wischen vom Rand wechselt die Ansicht. Bewegt sich der Finger vor Ablauf der Zeit, beginnt kein Ziehen. Nach dem Ziehen öffnet sich der Chat nicht.
+  - Prüfung: critical · Komponententest, dazu am iPhone · manual
+- [ ] Zweige gehen mit, und am Rand der Liste rollt sie mit.
+  - Prüfung: standard · Komponententest · manual
+- [ ] Lässt sich gerade nicht ziehen, etwa bei „Zuletzt aktiv“, sagt langes Drücken das in einem Satz und bietet „Eigene Reihenfolge“ an. Es stellt nichts von selbst um.
+  - Prüfung: standard · Komponententest
+- [ ] „Ordnen“ mit „Nach oben“ und „Nach unten“ bleibt, damit es auch ohne Ziehen geht.
+  - Prüfung: standard · vorhandene Tests
+
+## Comments
+
+- 26.12.2026, Feedback: Annahme: Langes Drücken kommt zu „Ordnen“ dazu und ersetzt es nicht. Die halbe Sekunde ist ein Vorschlag, am iPhone abzustimmen.
+- 26.12.2026, Projektleitung: Angenommen, zusammen mit 133, weil dort dieselbe Liste umzieht.

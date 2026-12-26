@@ -1,0 +1,49 @@
+# 138: Ein Agent abonniert Ereignisse und wird davon geweckt
+
+**What to build:** Ein Agent wählt für seinen eigenen Chat Ereignisse aus dem Katalog, etwa „Prüfungen von #372 fertig“. Tritt eines ein, arbeitet der Chat mit seinem Wissen weiter, ohne dass der Nutzer schreibt.
+
+**Type:** task
+
+**Blocked by:** None
+
+**Status:** ready-for-agent
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+**Anforderungen:** A5
+
+## Anlass
+
+124 weckt nur bei einer Datei, und nur der Mensch kann es einrichten. Die Projektleitung erfährt von CI-Ergebnissen und fertigen Sessions erst, wenn der Nutzer „stand“ schreibt.
+
+## Vorgaben
+
+- Werkzeug des `minimap`-Servers für den eigenen Chat, nach dem Muster von `chat_rename` und `chat_branch`: abonnieren, ansehen, beenden. Ein anderer Chat ist nicht wählbar.
+- Ereignisse und Filter wie in `autopilots_events` und `where` von `autopilots_propose`; kein zweiter Katalog. Dazu eine Datei des Projekts wie in 124.
+- Der Mensch erlaubt es je Chat **einmal**, mit einer Rückfrage im Chat wie bei `chat_branch`. Danach abonniert der Agent ohne weitere Rückfrage. Am Handy sieht der Mensch alle Abos und kann jedes einzeln oder alle beenden.
+- Ein Abo gilt einmalig oder bis auf Weiteres, höchstens 7 Tage.
+- Grenzen: 10 Abos je Chat, 30 Weckungen in 24 Stunden, mindestens 2 Minuten zwischen zwei Weckungen. Die Grenze von fünf aus 124 gilt für selbst gewählte Abos nicht, sonst stünde der Chat nach kurzer Zeit wieder; für das Wecken aus 124 bleibt sie.
+- `src/main/remote-control/wakes.ts` erweitern, nicht daneben bauen. Abgrenzung zum Watcher (#383): Der beginnt eine neue Session, hier geht ein bestehender Chat weiter.
+
+## Abnahmekriterien
+
+- [ ] Ohne Erlaubnis lehnt das Werkzeug ab und nennt den Grund. Der Agent kann sie sich nicht selbst geben; ein Entzug beendet alle Abos sofort.
+  - Prüfung: critical · Unit-Test
+- [ ] Ein passendes Ereignis weckt den Chat genau einmal, ein unpassendes nie. Arbeitet er gerade, wartet die Weckung. Mehrere Ereignisse ergeben eine Nachricht, die alle nennt.
+  - Prüfung: critical · Unit-Test
+- [ ] Die Nachricht nennt Ereignis, Kennungen, Nummern und feste Werte. Titel, Nachrichten und Dateiinhalte stehen nie darin; ein Branchname ist als Angabe von außen gekennzeichnet.
+  - Prüfung: critical · Unit-Test
+- [ ] Was der Chat selbst auslöst, weckt ihn nicht, etwa das Ende seines eigenen Laufs.
+  - Prüfung: critical · Unit-Test
+- [ ] Alle Grenzen gelten. Ist die Tagesgrenze erreicht, steht „Wecken angehalten“ mit Grund im Chat, bis der Mensch schreibt oder die 24 Stunden vorbei sind.
+  - Prüfung: critical · Unit-Test mit gestellter Uhr
+- [ ] Das Wecken ändert keine Berechtigung: Was der Chat vorher fragen musste, fragt er weiter.
+  - Prüfung: critical · Unit-Test
+- [ ] Abos überstehen einen Neustart und halten kein Update der App auf, solange der Chat nicht arbeitet.
+  - Prüfung: critical · Unit-Test
+- [ ] Die Projektleitung abonniert die Prüfungen von #372 und wird bei deren Ende ohne Zutun des Nutzers geweckt.
+  - Prüfung: review · in der laufenden App · Projektleitung
+
+## Comments
+
+- 26.12.2026, Projektleitung: Vom Nutzer am selben Tag so gewünscht („von Ereignissen geweckt werden und selber abonnieren“). Die Zahlen der Grenzen sind mein Vorschlag.

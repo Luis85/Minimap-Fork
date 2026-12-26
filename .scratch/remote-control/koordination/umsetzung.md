@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 21:28 Uhr (Feedback bis FB-026)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 21:40 Uhr (Feedback bis FB-027)
 
-**In Arbeit:** 132 (Nuxt UI), örtlich: Haus, Kopf und Navigation stehen, die Handytests sind grün. Es wird erst gepusht, wenn 221 beim Nutzer läuft. 85 beginnt erst nach der Freigabe.
+**In Arbeit:** 138 in der neuen Fassung (Agent abonniert Ereignisse), danach 142 und 139. 132 ist gebaut und örtlich committet, nicht gepusht: erst, wenn 221 beim Nutzer läuft. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
 
-**CI:** `48c956f447` (221) war rot: Der Attrappe der Verbindungsprobe fehlte ein Feld. Behoben, die CI läuft neu.
+**CI:** `a3adb833ea` (221) war rot: Der gemeinsame Testaufbau der Routen kannte das Kontingent nicht, das 221 liest. Die App selbst ist nicht betroffen. Behoben und örtlich mit den sechs roten Testdateien geprüft, die CI läuft neu.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,6 +30,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 132 | gebaut, noch nicht gepusht; bringt die neue Paketliste mit, der Update-Dienst hält danach an | ja, mit der Paketliste |
 | 221 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 220 | in der Prüfspalte, `Entwurf grün`; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
 | 218 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
@@ -72,6 +73,7 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
 
 ## An die Projektleitung
 
+- **133, Statuswort „bereit“:** Ticket und Styleguide verlangen „bereit“, `GLOSSARY.md` und die App sagen „frei“ (englisch „ready“). Ich bleibe bei „frei“, bis ihr es anders festlegt.
 - **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
 - **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.
 - **84, Abgleich mit #369 (`0127d591b3`):** Der Vertrag passt. Die Liste je Gerät (agenten-zugriff/49, dazu 53 und 59 bis 63) ist seit dem Entwurf unverändert.
