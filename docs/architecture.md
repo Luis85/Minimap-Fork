@@ -166,6 +166,7 @@ flowchart LR
 - Jede Erweiterung, Kern wie Nutzer, übergibt ihre Einstellungen als Definitionen; Seite, Suche, Prüfung und Speichern entstehen daraus (Nutzer, 24.12.2026, Vorbild Obsidian ab 1.13; prüft: niemand).
 - Definitionen sind reine Daten in einem Format, `src/shared/setting-definitions/` (Nutzer, 24.12.2026; prüft: der Typ und `tests/unit/shared/setting-definitions/definition.test.ts`).
 - Der Kern prüft jeden Wert bei jedem Schreiben und Lesen und meldet jede Änderung als `setting.changed` (Plan Zielarchitektur, A14; prüft: `tests/unit/main/settings/layer.test.ts`).
+- Was Rechte trägt, schreibt nur der Besitzer, liegt immer im Profil und gilt unlesbar mit seinem strengsten Wert (Nutzer, 24.12.2026; prüft: `tests/unit/main/settings/rights.test.ts` und `tests/unit/shared/setting-definitions/rights.test.ts`).
 - Eine Einstellung hat genau eine Ablage ([ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md); prüft: niemand).
 
 **Sessions**

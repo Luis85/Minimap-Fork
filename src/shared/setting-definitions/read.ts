@@ -1,5 +1,6 @@
 /** Welcher Wert gilt, wenn man eine Definition und das Gespeicherte kennt (app-rahmen/118, A28, E133). */
 import * as v from 'valibot'
+import { sameJson } from '../interactions/canonical-json'
 import { isRecord } from '../util/as-object'
 import type { SettingDefinition, SettingSpec } from './definition'
 import { settingSchema } from './schema'
@@ -40,6 +41,16 @@ function fallback({ rights, strictest, default: preset }: Exclude<SettingDefinit
 }
 
 /**
+ * Der Wert, wie ihn die Definition annimmt, beim Schreiben und beim Lesen; sonst `undefined`. Ein unbekanntes Feld einer
+ * Gruppe fällt weg. Trägt die Einstellung Rechte, macht es den ganzen Wert ungültig: Es könnte gerade etwas verbieten.
+ */
+export function acceptedValue(definition: SettingDefinition, raw: unknown): { readonly value: unknown } | undefined {
+  const read = v.safeParse(settingSchema(definition), raw)
+  if (!read.success || (definition.rights && !sameJson(read.output, raw))) return undefined
+  return { value: read.output }
+}
+
+/**
  * Der geltende Wert. Bei einer Einstellung, die Rechte trägt, rettet nichts einzelne Einträge: Ein verworfener Eintrag
  * könnte gerade der sein, der etwas verbot.
  */
@@ -50,6 +61,6 @@ export function readSetting(
   if (stored === 'missing') return { value: definition.default, source: 'default' }
   if (stored === 'unreadable') return { ...fallback(definition), invalid: true }
   const raw = definition.rights ? stored.value : salvaged(definition, stored.value)
-  const read = v.safeParse(settingSchema(definition), raw)
-  return read.success ? { value: read.output, source: 'stored' } : { ...fallback(definition), invalid: true }
+  const accepted = acceptedValue(definition, raw)
+  return accepted ? { ...accepted, source: 'stored' } : { ...fallback(definition), invalid: true }
 }

@@ -76,6 +76,8 @@ export const settingsPage = {
   /** Ein ungültiges Zahlenfeld nennt seinen Bereich als Wort. */
   range: (min: number, max: number) => `${min} bis ${max}`,
   noLimit: 'Ohne Grenze',
+  /** Der gespeicherte Wert ließ sich nicht lesen; daneben steht, was darum gilt (`SettingRightsState.vue`). */
+  unreadable: 'Nicht lesbar',
   /** Anbieter (app-rahmen/86): Rückfrage in der Zeile beim Abschalten (Entscheidung 4). */
   pending: 'Wartet',
   disableQuestion: (name: string) => `${name} abschalten? Laufende Sessions bleiben offen.`,

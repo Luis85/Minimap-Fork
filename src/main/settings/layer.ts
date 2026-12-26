@@ -4,6 +4,10 @@
  * als Einzige und meldet jede Änderung einmal, gleich aus welcher Tür sie kam. Einen Schlüssel ohne Definition kennt sie
  * nicht: Zustand der Oberfläche, Bestände und Register von Erteilungen bleiben draußen (E131, E136).
  *
+ * Eine Einstellung, die Rechte trägt (app-rahmen/119, E88, E133), schreibt nur der Besitzer; auch der Kern selbst nicht.
+ * Sie liegt immer im Profil, ein gleichnamiger Wert im Projektordner wird nie gelesen (`storageOf`), und ist der
+ * gespeicherte unlesbar oder ungültig, gilt ihr strengster.
+ *
  * Die Schlüssel aus `src/shared/settings.ts` führt weiter `./settings.ts`; sie ziehen ab app-rahmen/120 um.
  */
 import * as v from 'valibot'
@@ -16,8 +20,12 @@ import {
   type SettingValue
 } from '../../shared/setting-definitions/definition'
 import { settingKeyParts, settingKeySchema } from '../../shared/setting-definitions/key'
-import { readSetting, type SettingReading, type StoredSetting } from '../../shared/setting-definitions/read'
-import { settingSchema } from '../../shared/setting-definitions/schema'
+import {
+  acceptedValue,
+  readSetting,
+  type SettingReading,
+  type StoredSetting
+} from '../../shared/setting-definitions/read'
 import { createSerially } from '../../shared/util/serially'
 import type { LocalEvents } from '../page/local-events'
 import type { EventSink } from '../ports/event-sink'
@@ -125,13 +133,13 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     })
   }
 
-  /** Was nach dem Schreiben gilt. */
+  /** Was nach dem Schreiben gilt. War der alte Wert unlesbar, ist auch derselbe Wert eine Änderung: Das Fenster zeigte es. */
   function settle(key: string, place: Place, before: SettingReading, value: unknown, reason: string | undefined) {
     if (reason !== undefined) {
       log.error('setting-values.write', reason)
       return { reason: 'failed' } as const
     }
-    if (!same(before.value, value)) changed(key, place)
+    if (before.invalid || !same(before.value, value)) changed(key, place)
     return { value }
   }
 
@@ -197,13 +205,13 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       const definition = definitionOf(key)
       if (!definition) return { reason: 'unknown-key' }
       if (definition.rights && !isOwner(caller)) return { reason: 'not-allowed' }
-      const read = v.safeParse(settingSchema(definition), value)
+      const accepted = acceptedValue(definition, value)
       const place = placeOf(key, definition, folder)
-      if (!read.success || !place) return { reason: 'invalid' }
+      if (!accepted || !place) return { reason: 'invalid' }
       if (definition.kind === 'secret') return { reason: 'failed' }
-      if ('profile' in place) return setInProfile(place.profile, key, definition, read.output)
+      if ('profile' in place) return setInProfile(place.profile, key, definition, accepted.value)
       const { project } = place
-      return serially(project.folder, () => setInProject(project, key, definition, read.output))
+      return serially(project.folder, () => setInProject(project, key, definition, accepted.value))
     },
 
     /** Hört jede Änderung im Hauptprozess, über das Ereignis des Katalogs. Gibt das Abmelden zurück. */

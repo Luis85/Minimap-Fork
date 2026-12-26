@@ -1,0 +1,49 @@
+/**
+ * Welche Einstellungen Rechte tragen (app-rahmen/119): E88 und E132, Fundstellen in
+ * `.scratch/architecture/research/einordnung/d-profildateien.md`. Wer eine davon als Definition bringt (`ticket`), trägt
+ * hier `name` ein, falls er noch fehlt; `rights.test.ts` prüft dann die Definition. Register von Erteilungen stehen nicht
+ * hier (E136, app-rahmen/143).
+ */
+interface RightsEntry {
+  /** Name des Schlüssels ohne Besitzer. Fehlt er, liegt der Wert noch in einer eigenen Datei und hat keinen Schlüssel. */
+  readonly name?: string
+  /** Heutige Fundstelle, solange es keinen Namen gibt. */
+  readonly file?: string
+  readonly ticket: string
+  /** Der strengste Wert, wo ihn Plan oder Ticket schon nennen (E133). */
+  readonly strictest?: unknown
+}
+
+export const RIGHTS: readonly RightsEntry[] = [
+  // E88
+  { name: 'agentApiAccess', ticket: 'app-rahmen/133', strictest: {} },
+  { name: 'mcpServerExtensions', ticket: 'app-rahmen/133', strictest: false },
+  { name: 'mcpServerInbox', ticket: 'app-rahmen/133', strictest: false },
+  { name: 'mcpServerMinimap', ticket: 'app-rahmen/133', strictest: false },
+  { name: 'ollamaMcpServers', ticket: 'app-rahmen/133', strictest: [] },
+  // Unlesbar heißt: jede Nutzer-Erweiterung aus, eine des Kerns nach `defaultSwitch`. Welcher Wert das sagt, legt 133 fest.
+  // Der Schalter des Entwicklungsmodus ist einer davon (`extension-development`).
+  { name: 'pluginSwitches', ticket: 'app-rahmen/133' },
+  { file: 'interaction-settings.json', ticket: 'app-rahmen/140' },
+  { file: 'extension-development.json', ticket: 'app-rahmen/140' },
+  // Fernzugriff: die gekoppelten Geräte (E149).
+  { file: 'remote-control/<SHA-256>.json', ticket: 'agenten-zugriff/61' },
+  // E132
+  { name: 'ollamaFolderMcpServers', ticket: 'app-rahmen/133', strictest: [] },
+  { name: 'mcpEndpointAutoStart', ticket: 'app-rahmen/133', strictest: false },
+  { name: 'markdownImageAccess', ticket: 'app-rahmen/133', strictest: {} },
+  { name: 'interactionsDefault', ticket: 'erweiterungen/94', strictest: false },
+  { file: 'autopilot.json · config', ticket: 'app-rahmen/139' },
+  { file: 'extension-data/pull-requests/settings.json', ticket: 'app-rahmen/139' },
+  { file: 'independent-reviews.json · Schalter', ticket: 'app-rahmen/139' },
+  { file: 'inbox-background.json', ticket: 'app-rahmen/139' },
+  { file: 'extension-trust.json', ticket: 'app-rahmen/140' },
+  { file: 'worktree-setup.json', ticket: 'app-rahmen/140' },
+  { file: 'inbox-roles-<id>.json', ticket: 'app-rahmen/140' },
+  { file: 'inbox-access-<id>.json · trust', ticket: 'app-rahmen/140' },
+  { file: 'provider-policy.json', ticket: 'app-rahmen/137' },
+  { file: 'provider-settings.json · accounts:<Ordner>', ticket: 'app-rahmen/137' },
+  { file: 'cli-calls.json · programs', ticket: 'app-rahmen/138' },
+  { file: 'cli-calls.json · paths.<weg>.entries, extra, profiles', ticket: 'app-rahmen/138' },
+  { file: 'cli-calls.json · paths.<weg>.env', ticket: 'app-rahmen/138' }
+]

@@ -49,7 +49,7 @@ export const coreSettings = defineSettings({
 - **Schlüssel:** `<besitzer>.<name>`; der Kern heißt `core`, eine Erweiterung wie ihre `id`.
 - **Arten:** `toggle`, `text`, `multiline`, `number`, `slider`, `choice`, `file`, `folder`, `color`, `secret`; dazu `group` und `page` (mehrere Felder als ein Wert, `page` auf einer Unterseite) und `list` (mit `keys` ein Objekt mit Namen; `constructor`, `prototype` und `__proto__` sind keine). `nullable: true` erlaubt `null` für „nichts gewählt“; `other` an einer Auswahl erlaubt Werte neben ihren Worten.
 - **Geltung:** `scope: 'app'` liegt im Profil, `scope: 'folder'` im Projektordner und ist geteilt, `scope: 'folder', local: true` im Profil je Ordner.
-- **Rechte:** `rights: true` verlangt `strictest`, den Wert, der gilt, wenn der gespeicherte unlesbar ist. Einen solchen Wert setzt nur der Besitzer, und er liegt nie im Projektordner.
+- **Rechte:** `rights: true` verlangt `strictest`, den Wert, der gilt, wenn der gespeicherte unlesbar ist. Einen solchen Wert setzt nur der Besitzer, und er liegt nie im Projektordner. Mehr unter [Einstellung, die Rechte trägt](#einstellung-die-rechte-trägt).
 - **Texte:** `title`, `keywords` und `description` sind Wege in den Katalog (`'settingsPage.closeWindow'`). Die Beschreibung zeigt das Fenster nicht.
 - **Bedingungen:** `visible: { when: { key, equals } }` und `locked: { when: { key, equals } }`; Funktionen lässt der Typ nicht zu.
 
@@ -58,5 +58,16 @@ Die Schicht `createSettingsLayer` (`src/main/settings/layer.ts`, app-rahmen/118)
 - `get(key, folder?)` gibt den geltenden Wert mit Herkunft (`stored`, `default`, `strictest`) oder einen Grund; `current(key)` gibt ihn dem Kern ohne Warten, für alles, was im Profil liegt.
 - `set(key, value, { caller, folder })` antwortet mit dem Wert oder `unknown-key`, `invalid`, `not-allowed`, `failed`.
 - Jede Änderung ist das Ereignis `setting.changed` im [Ereigniskatalog](../ereignisse.md), ohne Wert; `watch(listener)` hört es im Hauptprozess.
+
+### Einstellung, die Rechte trägt
+
+Rechte trägt, was jemandem Zugang gibt oder etwas ohne Klick startet (E88, E132 im Plan Zielarchitektur). Welche Schlüssel das sind, sagt die Liste `RIGHTS` in `tests/unit/shared/setting-definitions/rights-list.ts`. Eine neue solche Definition (app-rahmen/119):
+
+1. `rights: true` und `strictest`: der Wert, bei dem nichts ohne Klick startet und kein Agent, Client, Server und keine Nutzer-Erweiterung Zugang hat. Die Vorgabe darf eine andere sein.
+2. Je Ordner immer mit `local: true`. Ein gleichnamiger Wert unter `.minimap/` wird nie gelesen.
+3. Eintrag in `RIGHTS` mit `name` und dem strengsten Wert. Steht ein Schlüssel auf der Liste, scheitert `rights.test.ts` ohne Merkmal, ohne strengsten Wert oder mit einem anderen; trägt eine Definition Rechte und fehlt auf der Liste, scheitert er auch.
+4. In der Zeile der Einstellungsseite `SettingRightsState` neben dem Bedienelement, mit der Herkunft aus `get` und dem Wort für das, was gilt („Server aus“).
+
+`set` antwortet jedem außer dem Besitzer mit `not-allowed`, auch dem Kern selbst. Ungültig ist der ganze Wert schon, wenn ein Eintrag nicht passt oder eine Gruppe ein unbekanntes Feld hat; ohne Rechte fiele nur dieser Teil weg. Der strengste Wert gilt, bis der Nutzer neu wählt.
 
 Tests nehmen `memorySettingValues` (`tests/fakes/setting-values.ts`) und die Beispiele in `tests/support/example-settings.ts`.

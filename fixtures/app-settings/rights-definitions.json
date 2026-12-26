@@ -1,0 +1,135 @@
+{
+  "_comment": "Definitionen, die Rechte tragen (app-rahmen/119). `good` trägt je Form einen beschädigten Wert (`damaged`) und den Wert, den eine Datei im Projekt vergeblich nennt (`inProject`); jede Vorgabe ist eine andere als der strengste Wert. `bad` verletzt je die Regel `problem`; `inList` ist der strengste Wert, den die Liste nennt.",
+  "good": [
+    {
+      "form": "Schalter",
+      "key": "core.exampleServer",
+      "definition": {
+        "kind": "toggle",
+        "scope": "app",
+        "default": true,
+        "rights": true,
+        "strictest": false,
+        "title": "menu.file.autoSave"
+      },
+      "chosen": true,
+      "damaged": ["true", 1, null, { "on": true }],
+      "inProject": true
+    },
+    {
+      "form": "Liste",
+      "key": "core.exampleServers",
+      "definition": {
+        "kind": "list",
+        "scope": "app",
+        "default": ["minimap"],
+        "item": { "kind": "text", "pattern": "^[a-z]+$" },
+        "rights": true,
+        "strictest": [],
+        "title": "menu.file.autoSave"
+      },
+      "chosen": ["minimap", "extern"],
+      "damaged": [["minimap", 7], "minimap", { "0": "minimap" }],
+      "inProject": ["fremd"]
+    },
+    {
+      "form": "Wert je Ordner",
+      "key": "core.exampleAccess",
+      "definition": {
+        "kind": "list",
+        "scope": "folder",
+        "local": true,
+        "default": { "agent:werkstatt": "see" },
+        "keys": {},
+        "item": { "kind": "choice", "options": [{ "value": "off" }, { "value": "see" }, { "value": "control" }] },
+        "rights": true,
+        "strictest": {},
+        "title": "menu.file.autoSave"
+      },
+      "chosen": { "client:a": "control" },
+      "damaged": [{ "client:a": "control", "client:b": "aus" }, ["control"], "control"],
+      "inProject": { "client:fremd": "control" }
+    },
+    {
+      "form": "Gruppe je Ordner",
+      "key": "core.exampleRun",
+      "definition": {
+        "kind": "group",
+        "scope": "folder",
+        "local": true,
+        "default": { "on": false, "profile": "workspace" },
+        "fields": {
+          "on": { "kind": "toggle", "title": "menu.file.autoSave" },
+          "profile": {
+            "kind": "choice",
+            "options": [{ "value": "read-only" }, { "value": "workspace" }],
+            "title": "menu.file.autoSave"
+          }
+        },
+        "rights": true,
+        "strictest": { "on": false, "profile": "read-only" },
+        "title": "menu.file.autoSave"
+      },
+      "chosen": { "on": true, "profile": "workspace" },
+      "damaged": [
+        { "on": true, "profile": "alles" },
+        { "on": true },
+        { "on": true, "profile": "workspace", "except": ["main"] }
+      ],
+      "inProject": { "on": true, "profile": "workspace" }
+    }
+  ],
+  "bad": [
+    {
+      "problem": "rights",
+      "key": "core.exampleServer",
+      "inList": false,
+      "definition": { "kind": "toggle", "scope": "app", "default": true, "title": "menu.file.autoSave" }
+    },
+    {
+      "problem": "strictest",
+      "key": "core.exampleServer",
+      "inList": false,
+      "definition": { "kind": "toggle", "scope": "app", "default": true, "rights": true, "title": "menu.file.autoSave" }
+    },
+    {
+      "problem": "strictest",
+      "key": "core.exampleServer",
+      "inList": false,
+      "definition": {
+        "kind": "toggle",
+        "scope": "app",
+        "default": true,
+        "rights": true,
+        "strictest": "aus",
+        "title": "menu.file.autoSave"
+      }
+    },
+    {
+      "problem": "strictest",
+      "key": "core.exampleServer",
+      "inList": false,
+      "definition": {
+        "kind": "toggle",
+        "scope": "app",
+        "default": true,
+        "rights": true,
+        "strictest": true,
+        "title": "menu.file.autoSave"
+      }
+    },
+    {
+      "problem": "project",
+      "key": "core.exampleServer",
+      "inList": false,
+      "definition": {
+        "kind": "toggle",
+        "scope": "folder",
+        "default": true,
+        "rights": true,
+        "strictest": false,
+        "title": "menu.file.autoSave"
+      }
+    }
+  ]
+}
