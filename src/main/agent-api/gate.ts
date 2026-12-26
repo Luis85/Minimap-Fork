@@ -349,7 +349,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
-    return caller.kind === 'owner' && operation.id === 'sessions.send' ? call.windowTurn : undefined
+    return caller.kind === 'owner' && operation.id === 'sessions.send' && call.windowTurn
+      ? { windowTurn: call.windowTurn }
+      : {}
   }
 
   /**
@@ -380,10 +382,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
         return refusalFields({ ...refused, detail: explained(operation, call.input, refused) })
       }
       // Der Entwurf des Composers ist kein Feld der öffentlichen Eingabe.
-      const windowTurn = composer(caller, operation, call)
       const answer = await go(
         operation,
-        { caller, input: input.output, signal, ...(windowTurn && { windowTurn }) },
+        { caller, input: input.output, signal, ...composer(caller, operation, call) },
         ended
       )
       if (ended?.aborted) return revoked

@@ -102,23 +102,30 @@ export function turnHandlers(parts?: SessionReaders) {
     if ('reason' in reply) return refusal(reply.reason)
     return { ok: true as const, value: { session: row.id, sequence: item.snapshot.sequence } }
   }
+  async function readOnlyModel(caller: Caller, { item, native }: Found) {
+    const { sessionId, providerId } = item.snapshot
+    const caps = await native.providerFor(providerId)?.capabilities(sessionId)
+    if (!caps || 'reason' in caps) return unavailable
+    const options = native.permittedOptions(caller.environment, providerId, caps.value)
+    const state = item.snapshot
+    const previous = state.phase === 'active' ? state.config.model : state.lastRun?.config.model
+    const model = options.models.find(({ id }) => id === previous)?.id ?? options.models[0]?.id
+    if (!model || !options.profiles.includes('read-only')) return denied
+    return { model }
+  }
   const send: OperationHandler<typeof sessionsSend> = {
     scope: callerScope,
     async run(request) {
       const { caller, input, signal, windowTurn } = request
       const result = await find(caller, input.session)
       if ('reason' in result) return result
-      const { item, row, native } = result
-      const { sessionId, providerId } = item.snapshot
+      const { item, row } = result
+      const { sessionId } = item.snapshot
       if (windowTurn) return composer(request, windowTurn, result)
       if (!(await permitted(caller, row.place.cwd, input.references))) return denied
-      const caps = await native.providerFor(providerId)?.capabilities(sessionId)
-      if (!caps || 'reason' in caps) return unavailable
-      const options = native.permittedOptions(caller.environment, providerId, caps.value)
-      const state = item.snapshot
-      const previous = state.phase === 'active' ? state.config.model : state.lastRun?.config.model
-      const model = options.models.find(({ id }) => id === previous)?.id ?? options.models[0]?.id
-      if (!model || !options.profiles.includes('read-only')) return denied
+      const chosen = await readOnlyModel(caller, result)
+      if ('reason' in chosen) return chosen
+      const { model } = chosen
       if (signal.aborted) return unavailable
       const reply = await startNative(
         item,
