@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T08:16:24Z",
+  "updated": "2026-12-26T08:54:33Z",
   "state": "arbeitet",
-  "doing": "prüft agenten-zugriff/54 auf stand-m3 824affba3; das Akten-Bündel 3 hält wegen M2-96; wartet auf die Antwort des Nutzers zu M2-83",
+  "doing": "prüft das Akten-Bündel 3 (7c597c123), REL-148/149/152 (f853f10c1) und REL-155 (213188efa); wartet auf die Antwort des Nutzers zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -275,6 +275,13 @@
       "review": {
         "verdict": "hält",
         "commit": "3c24be736026208386d23199836d466cd02ff560"
+      }
+    },
+    {
+      "id": "agenten-zugriff-54",
+      "review": {
+        "verdict": "frei",
+        "commit": "355411a041371fe2ee7ff227e340e2ad42d62921"
       }
     }
   ],
@@ -1763,7 +1770,7 @@
     "Schnitt „Kern ohne Fenster“: stand-m2 546abeec3dc254bc64683bf88fce3a0d4ea2741c ist freigegeben. CI-Läufe 51900092161 und 51900121887 grün (nur Linux).",
     "Offen zum Schnitt, nicht belegt: Plattform-Job macOS (zsh-Fälle aus agenten-zugriff/68) und „Stirbt die CLI“ unter Windows (SERVE-2). quality:health mit voller Coverage ist auf 546abeec3 grün (Improvement).",
     "Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
-    "stand-m3 4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5 geprüft: erweiterungen/97, agenten-zugriff/45, 46 und 65 darin, E2E 148 von 148. Vor dem nächsten Schnitt fehlen das Ja des Nutzers zu M2-83 und die CI; 47 prüft Sitzung 4. Das Akten-Bündel (be1af7b84) hält wegen M2-86.",
+    "stand-m3 824affba388d833b31b3ccc0c190fa40cd3b8ce0 geprüft: erweiterungen/97, agenten-zugriff/45, 46, 54 und 65 darin, E2E 146 von 146. Vor dem nächsten Schnitt fehlen das Ja des Nutzers zu M2-83 und die CI; 47 prüft Sitzung 4. Das Akten-Bündel 3 ist in Nachprüfung.",
     "workflow-board/68 ist frei: nicht widerlegt (m2-hypothesentest.md), CI-Lauf 51898209646 grün. Über die Schritte 5 bis 11 entscheidet der Nutzer.",
     "REL-138 hält erst den nächsten Schnitt des App-Rahmens. REL-146 hat das Ticket native-pull-requests/33; REL-148 bis REL-152 liegen bei Improvement.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43, root) belegen nichts; für sie zählt die CI."
