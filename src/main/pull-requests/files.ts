@@ -3,13 +3,14 @@ import type { Refused } from '../../shared/file-problem'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
 import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
 import type { PrResult, PullRequest } from '../../shared/pull-requests'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import { writeRecord } from './records'
 import { unreadFile, unreadRecord } from './unread'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
-type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash'>
+type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash' | 'dataFolder'>
 interface Source extends RecordContent {
   root: AbsolutePath
   path: EntryPath
@@ -59,15 +60,25 @@ function addSource(catalog: Catalog, next: Source) {
   if (prior.root !== here && prior.version !== next.version) catalog.conflicts.add(id)
 }
 
-/** Der Text einer Datei des Ordners; ein Name, den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei. */
-function readFile(files: Pick<Files, 'readText'>, root: AbsolutePath, path: EntryPath | undefined, kind: string) {
+/**
+ * Der Text einer Datei des Ordners; ein Datensatz geht auch in Prompts, darum liegt Minimaps Datenordner für ihn außerhalb
+ * (agenten-zugriff/65); ein Name, den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei.
+ */
+function readFile(
+  files: Pick<Files, 'readText' | 'dataFolder'>,
+  root: AbsolutePath,
+  path: EntryPath | undefined,
+  kind: string
+) {
   if (!path) return { reason: 'failed' as const }
-  return kind === 'file' ? files.readText(root, path, { maxBytes: 1024 * 1024 }) : { reason: 'not-a-file' as const }
+  return kind === 'file'
+    ? agentView(files).readText(root, path, { maxBytes: 1024 * 1024 })
+    : { reason: 'not-a-file' as const }
 }
 
 /** Der Datensatz einer Datei oder der Eintrag, wenn sie sich nicht als einer lesen ließ; `undefined`: Sie ist keiner. */
 async function readSource(
-  files: Pick<Files, 'readText'>,
+  files: Pick<Files, 'readText' | 'dataFolder'>,
   root: AbsolutePath,
   { name, kind }: { name: string; kind: string }
 ): Promise<Source | { unread: PullRequest } | undefined> {
@@ -84,11 +95,11 @@ const asUnread = (unread: PullRequest | undefined) => unread && { unread }
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(
-  files: Pick<Files, 'list' | 'readText'>,
+  files: Pick<Files, 'list' | 'readText' | 'dataFolder'>,
   root: AbsolutePath,
   wanted: (id: string) => boolean = () => true
 ): Promise<{ items: PullRequest[]; unread: boolean }> {
-  const list = await files.list(root, directory)
+  const list = await agentView(files).list(root, directory)
   if ('reason' in list) return { items: [], unread: list.reason !== 'missing' }
   const items: PullRequest[] = []
   let unread = false
@@ -102,7 +113,7 @@ export async function recordsIn(
 }
 
 async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
-  const list = await files.list(root, directory)
+  const list = await agentView(files).list(root, directory)
   if ('reason' in list) {
     if (list.reason !== 'missing') catalog.invalid++
     return

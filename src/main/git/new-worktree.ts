@@ -28,6 +28,7 @@ import type { NewWorktreeRequest, NewWorktreeResult } from '../ports/git-worktre
 import type { WorktreeForm } from '../../shared/new-session'
 import { isRelativeInside, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
+import { RECIPIENT } from '../ports/data-folder'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { WorktreeMemory } from './worktree-memory'
@@ -202,7 +203,7 @@ async function dropFreshBranch(
 /**
  * Die Datei des Tickets in den Worktree, wenn sie im Hauptordner neu oder
  * geändert und nicht committet ist (Q15); ob sie sich kopieren ließ, sonst
- * nichts (worktree-management/25).
+ * nichts (worktree-management/25). Ein Ticket in Minimaps Datenordner kopiert sie nicht (agenten-zugriff/65).
  */
 async function copyTicket(
   environmentPath: string,
@@ -212,7 +213,13 @@ async function copyTicket(
 ): Promise<TicketCopy | undefined> {
   const status = await sources.cli.status(environmentPath)
   if ('reason' in status || status.exitCode !== 0 || !ticketNeedsCopy(status.stdout, ticket)) return undefined
-  const copied = await sources.files.copyFile(join(environmentPath, ticket), join(worktree, ticket), worktree)
+  const from = join(environmentPath, ticket)
+  if (await sources.files.dataFolder?.closed(from, RECIPIENT)) {
+    // Das Protokoll nennt keinen Pfad aus dem Datenordner.
+    sources.log.error('worktrees.copy-ticket', new Error('outside'))
+    return { path: ticket, copied: false }
+  }
+  const copied = await sources.files.copyFile(from, join(worktree, ticket), worktree)
   // Der Worktree steht trotzdem; der Agent findet das Ticket dann im Stand des letzten Commits.
   if (copied !== 'copied') sources.log.error('worktrees.copy-ticket', new Error(`${copied}: ${ticket}`))
   return { path: ticket, copied: copied === 'copied' }

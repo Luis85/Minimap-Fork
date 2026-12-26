@@ -4,7 +4,7 @@
  */
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { createBoardTickets } from '../../workflow'
+import { createAgentBoard } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { closeNativeWindow } from '../native-lifecycle'
@@ -71,6 +71,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
+      shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
         windowOpen: () => windows.hasOpenWindow(),
@@ -78,7 +79,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       },
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
-      board: createBoardTickets({
+      board: createAgentBoard({
         ...{ board: core.board, boardConfig: core.boardConfig, files, registry },
         pathPlatform: pathPlatformFor(platform.id)
       }),

@@ -41,9 +41,13 @@ import {
 } from '../../shared/agents/world'
 import { CLIP_MARK } from '../../shared/prompts/clip'
 import { parsedJson } from '../../shared/workflow/repo-config'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment-files'
 
-type JournalFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive'>
+type JournalFiles = Pick<
+  EnvironmentFiles,
+  'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'dataFolder'
+>
 
 /** Was Git im Ordner eines Agenten nicht sieht (`.gitignore`). */
 const IGNORE = { project: 'journal/\nwork/\n', shipped: '*\n' } as const
@@ -159,12 +163,14 @@ export type JournalRefusal = Refused<'journal-unavailable' | 'journal-unreadable
 const LASTING: readonly FileReason[] = ['not-a-file', 'outside', 'too-large', 'not-text']
 
 export async function openAgentJournal(
-  files: JournalFiles,
+  given: JournalFiles,
   root: AbsolutePath,
   agentId: string,
   name: string,
   origin: AgentDefinition['origin'] = 'project'
 ): Promise<AgentJournal | JournalRefusal> {
+  // Das Weltbild geht in jeden Gedanken: Minimaps Datenordner liegt auch hier außerhalb (agenten-zugriff/65).
+  const files = agentView(given)
   const unreadable = { reason: 'journal-unreadable' } as const
   const refusal = (reason: FileReason): JournalRefusal =>
     LASTING.includes(reason) ? unreadable : { reason: 'journal-unavailable' }

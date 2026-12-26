@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil des Design-Studios (erweiterungen/36): Beim Start meldet es seine Quellen und seine Ablage der
@@ -73,7 +74,8 @@ interface StudioCore {
 
 type Context = CoreContext<StudioCore, Record<never, never>, typeof designStudioWithContract>
 
-function provide({ core, own }: Context) {
+function provide({ core: given, own }: Context) {
+  const core = forAgents(given)
   const { guests, scopes } = core
   own(
     browserTabsOf({
@@ -128,7 +130,9 @@ export const designStudioMain = defineMainPlugin(designStudioWithContract, {
   provides: provide,
   routes: (router, { core }, { provided }) =>
     routeStudioAreas(router, {
-      ...core,
+      ...forAgents(core),
+      // Die Datei, die der Mensch im Dialog wählt, geht wie vorher.
+      readChosen: core.files.readTextAt,
       sessions: core.list,
       platform: pathPlatformFor(core.platform.id),
       scopeOf: core.scopes.scopeOf,

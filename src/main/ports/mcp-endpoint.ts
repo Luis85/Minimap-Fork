@@ -10,6 +10,7 @@
  * ein Aufruf. Die Naht für die Überwachung (Ticket 06): `sessionOpened`/`sessionClosed` melden jeden Client, und
  * jeder Werkzeugaufruf geht durch `McpToolServer.call`, das der Kern umhüllen kann.
  */
+import type { DataFolder } from './data-folder'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from './disposable'
 import type { ExtensionToolAnswer, GatewayRequest } from '../../shared/extension-tools/tools'
@@ -107,6 +108,8 @@ export interface ExtensionToolsHttpParts {
   readonly template: string
   environments(): readonly AbsolutePath[]
   readonly platform: PathPlatform
+  /** Minimaps Datenordner: Offen ist darin nur der Ordner der einen Erweiterung (agenten-zugriff/65). */
+  readonly dataFolder?: Pick<DataFolder, 'closed'> | undefined
   target(
     environment: AbsolutePath
   ):

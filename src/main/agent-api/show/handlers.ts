@@ -2,9 +2,10 @@
  * Die Handler von Anwendungsfall 2 „Dem Menschen etwas zeigen“ (agenten-zugriff/10): Das Fenster findet `windowFor` wie
  * bei `view.show`, das Ziel trägt denselben Schalter „Seite mitsenden“. Pfade prüft der Hauptprozess, bevor das Fenster
  * etwas erfährt: Nur eine Datei der Umgebung des Aufrufers zählt; ein absoluter Pfad, `..` und ein Verweis nach außen
- * sind `outside-scope`. Danach geht eine Nachricht an genau dieses Fenster (`Steering`), und seine Antwort wird die
- * der Operation. Kein Weg hier tippt, sendet, hängt an, setzt fort oder beantwortet etwas. Einen Aufruf aus einem
- * Fenster (`owner`) weist `needsHolder` ab, bevor er etwas davon tut (`../needs-holder.ts`).
+ * sind `outside-scope`, ebenso Minimaps Datenordner für jeden außer dem Besitzer (`agentView`, agenten-zugriff/65).
+ * Danach geht eine Nachricht an genau dieses Fenster (`Steering`), und seine Antwort wird die der Operation. Kein Weg
+ * hier tippt, sendet, hängt an, setzt fort oder beantwortet etwas. Einen Aufruf aus einem Fenster (`owner`) weist
+ * `needsHolder` ab, bevor er etwas davon tut (`../needs-holder.ts`).
  */
 import { holderOf, type AccessHolder, type HeldCaller } from '../../../shared/agent-api/caller'
 import { MAX_CALLER_NAME, type SteerAction, type SteerRefusal } from '../../../shared/agent-api/steering'
@@ -18,6 +19,7 @@ import type {
 } from '../../../shared/agent-api/operations/show-the-human-something'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { pathProblem, relativePath } from '../../../shared/workflow/paths'
+import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Steering, ViewState, Views } from '../../view'
 import { needsHolder } from '../needs-holder'
@@ -26,19 +28,21 @@ import { windowScope } from '../view/capture'
 export interface ShowHandlerParts {
   views: Pick<Views, 'snapshotOf' | 'windowFor'>
   steering: Pick<Steering, 'steer'>
-  files: Pick<EnvironmentFiles, 'resolve' | 'kind'>
+  files: Pick<EnvironmentFiles, 'resolve' | 'kind' | 'dataFolder'>
   /** Der Name, unter dem der Nutzer den Aufrufer kennt. */
   nameOf(holder: AccessHolder): string
 }
 
 type Unreachable = { reason: 'no-window' | 'outside-scope' }
 
-/** Die vorhandene Datei der Umgebung zu einem genannten Pfad, sonst warum nicht. */
+/** Die vorhandene Datei der Umgebung zu einem genannten Pfad, wie der Aufrufer sie sieht, sonst warum nicht. */
 async function fileIn(
-  files: ShowHandlerParts['files'],
-  environment: AbsolutePath,
+  given: ShowHandlerParts['files'],
+  caller: HeldCaller,
   named: string
 ): Promise<{ entry: EntryPath } | { reason: 'outside-scope' | 'not-found' }> {
+  const files = agentView(given, caller)
+  const { environment } = caller
   const entry = relativePath(named)
   if (entry === undefined) return { reason: pathProblem(named) === 'outside' ? 'outside-scope' : 'not-found' }
   const resolved = await files.resolve(environment, entry)
@@ -83,7 +87,7 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
     scope,
     async run({ caller, input: { window, ticket, ...named } }) {
       if (ticket === undefined) return show(caller, window, { kind: 'view', ...named }, ['not-found'])
-      const file = await fileIn(files, caller.environment, ticket)
+      const file = await fileIn(files, caller, ticket)
       if ('reason' in file) return file
       return show(caller, window, { kind: 'view', ...named, ticket: file.entry }, ['not-found'])
     }
@@ -91,7 +95,7 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
   const openedFile = needsHolder<typeof openFile>({
     scope,
     async run({ caller, input: { window, ...named } }) {
-      const file = await fileIn(files, caller.environment, named.file)
+      const file = await fileIn(files, caller, named.file)
       if ('reason' in file) return file
       return show(caller, window, { kind: 'file', ...named, file: file.entry }, ['not-found'])
     }
@@ -103,7 +107,7 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
   const ticket = needsHolder<typeof openTicket>({
     scope,
     async run({ caller, input }) {
-      const file = await fileIn(files, caller.environment, input.ticket)
+      const file = await fileIn(files, caller, input.ticket)
       if ('reason' in file) return file
       return show(caller, input.window, { kind: 'ticket', ticket: file.entry }, ['not-found'])
     }
@@ -117,7 +121,7 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
     async run({ caller, input: { window, ...place } }) {
       const reasons = ['not-found', 'not-visible'] as const
       if (place.session !== undefined) return show(caller, window, { kind: 'highlight', ...place }, reasons)
-      const file = await fileIn(files, caller.environment, place.ticket ?? place.file ?? '')
+      const file = await fileIn(files, caller, place.ticket ?? place.file ?? '')
       if ('reason' in file) return file
       const checked = place.ticket === undefined ? { ...place, file: file.entry } : { ticket: file.entry }
       return show(caller, window, { kind: 'highlight', ...checked }, reasons)
