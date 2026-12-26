@@ -36,3 +36,7 @@ Einträge (4): `workflowImport.choose`, `workflowImport.survey`, `workflowImport
 ## Comments
 
 - 2026-12-25 (Einordnung von #284): Kein neues Kriterium. `run` legt „Ohne Feature“ jetzt über `ensureWithoutFeature` an, denselben Weg wie ein Ticket ohne Feature; dass beide zugleich nur einen Ordner ergeben, prüft 72. Name und Text kommen in der Sprache der App, die der Handler ohne Fenster selbst kennen muss.
+- 2026-12-26, vor dem Bau am Dienst bestätigt: Wirkung und Stufe aller vier Einträge stimmen. Kennungen stehen im Nachtrag „Umzug der Gruppe B11“ der [Tabelle](../../architecture/research/einordnung/a-board-workflows.md). Abweichungen mit Grund:
+  - `workflowImport.run` ist ein Strom, der von selbst endet. Das kennt der Katalog noch nicht: Bisher endet ein Strom nur, wenn ihn jemand abbestellt oder die Umgebung schließt. Die Quelle eines Stroms bekommt darum ein Ende „fertig“.
+  - Das Ereignis `workflowImport.progress` bleibt als Übersetzung für das Fenster, das den Import startete. Folgte die Oberfläche dem Strom selbst, müsste sie den Pfad der Quelle kennen, und den bekommt sie nach der Spec des Imports nie.
+  - Die Quelle hält der Dienst je Aufrufer: je Fenster, Client, Agent oder Erweiterung eine. Woran er ihn erkennt, liest er aus dem Aufrufer, nie aus der Eingabe.

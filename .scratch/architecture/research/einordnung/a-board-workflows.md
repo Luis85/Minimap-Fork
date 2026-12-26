@@ -354,3 +354,17 @@ Stand: 26. Dezember 2026 (workflow-board/83), vor dem Bau am Dienst gelesen (`sr
 | `workflow.pendingLinks`, `workflow.rememberLink`, `workflow.forgetLink` | – | fensterprivat (E122) | – |
 
 Alle Anfragen des Fensters behalten Kennung und Form.
+
+## Nachtrag: Umzug der Gruppe B11
+
+Stand: 26. Dezember 2026 (workflow-board/84), vor dem Bau am Dienst gelesen (`src/main/ipc/routes/workflow-import.ts`, `src/main/workflow/import-service.ts`, `import-sources.ts`, `import-steps.ts`, `requirements-import.ts`). Wirkung und Stufe jeder Zeile stimmen: `survey` und `preview` schreiben nichts, `run` schreibt nur neue Dateien und die Epics der Konfiguration. Den Zustand je Fenster (Token) braucht nur noch das Fenster.
+
+| Eintrag | Operation | Wirkung und Stufe | Was abweicht |
+| --- | --- | --- | --- |
+| `workflowImport.choose` | `board.open-import-source`; der Ordnerdialog bleibt fensterprivat | lesend, `see` | Nimmt den vollen Pfad der Quelle und liest sie neu. Den Namen des Ordners und das Token bildet die Route. |
+| `workflowImport.survey` | `board.survey-import` | lesend, `see` | Pfad statt Token. |
+| `workflowImport.preview` | `board.preview-import` | lesend, `see` | Pfad statt Token. |
+| `workflowImport.run` | `board.run-import` | schreibend, `control` | Ein Strom: erst der Fortschritt, als Letztes das Ergebnis, dann endet er von selbst. `workflowImport.progress` übersetzt nur noch die Route für ihr Fenster, denn die Oberfläche bekommt nie einen Pfad. |
+| `workflowImport.release` | – | fensterprivat | – |
+
+Alle vier nehmen einen Pfad außerhalb der Umgebung und ihrer Worktrees nur vom Besitzer; jeder andere bekommt `outside-scope`, auch wenn es den Ordner nicht gibt oder ein Verweis nach außen führt. Alle Anfragen des Fensters behalten Kennung und Form.
