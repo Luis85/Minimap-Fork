@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-26T00:15:39Z",
+      "updated": "2026-12-26T00:22:15Z",
       "state": "arbeitet",
-      "doing": "behebt Befunde weiter wie bisher und baut Tickets mit, sobald ein Schreiber frei ist"
+      "doing": "behebt Befunde, zuerst die, die den nächsten Schnitt halten"
     },
     {
       "id": "merge",
