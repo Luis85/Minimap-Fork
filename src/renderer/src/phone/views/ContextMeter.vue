@@ -6,7 +6,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { fractionPercent } from '../../util/format'
 
 const props = defineProps<{
-  /** Fehlt, solange ihn niemand misst; der Weg zum Leeren bleibt. */
+  /** Fehlt, solange ihn niemand misst; der Weg ins Archiv bleibt. */
   context: RemoteContext | undefined
   open: boolean
 }>()

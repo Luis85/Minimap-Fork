@@ -59,14 +59,12 @@ export async function openTab(page: VueWrapper, name: string): Promise<void> {
     ?.trigger('click')
   await settle()
 }
-/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Sessions; `openPage` lädt neu. */
+/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Chats; `openPage` lädt neu. */
 export async function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   sessionStorage.clear()
   history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
-  const page = await openPage()
-  await openTab(page, 'Sessions')
-  return page
+  return await openPage()
 }
 /** Ein Knopf mit diesem Wort; ein Zeichen ohne Text trägt es als Namen. */
 export const button = (page: VueWrapper, text: string) => {

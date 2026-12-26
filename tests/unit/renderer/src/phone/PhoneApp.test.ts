@@ -25,7 +25,7 @@ describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
     const page = await openPage('123456')
-    await openTab(page, 'Sessions')
+    await openTab(page, 'Chats')
     expect(page.text()).toContain('Suchindex')
     expect(localStorage.getItem('minimap-profil')).toBe('zugang')
   })
@@ -42,8 +42,8 @@ describe('Koppeln', () => {
     await page.get('input').setValue('123 456')
     await settle()
     expect(page.find('form').exists()).toBe(false)
-    await openTab(page, 'Sessions')
-    expect(page.text()).toContain('Keine Sessions')
+    await openTab(page, 'Chats')
+    expect(page.text()).toContain('Gerät nicht freigeschaltet')
   })
 
   it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {

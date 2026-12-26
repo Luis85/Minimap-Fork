@@ -1,62 +1,58 @@
 <script setup lang="ts">
-/** Wie der Hauptchat und was aus ihm abzweigte zueinander führen (remote-control/38): dort die Anzahl mit Menü und das Leeren (60), hier der Weg zurück. */
-import { computed, useTemplateRef } from 'vue'
+/** Wie die Chats eines Gesprächs zueinander führen (remote-control/72): der Weg zum Ursprung und die Zweige mit Menü. */
+import { computed } from 'vue'
 import type { Session } from '../../../../shared/session'
-import { useMainChat } from '../../composables/use-main-chat'
+import { useChatFamily } from '../../composables/use-chat-family'
 import { useMessages } from '../../composables/use-i18n'
-import { useButtonMenu } from '../../composables/use-button-menu'
-import type { MenuItem } from '../../menus/menu-items'
-import { sessionStatusWord, titleOf } from '../../sessions/status'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { titleOf } from '../../sessions/status'
 import AppIcon from '../ui/AppIcon.vue'
-import ContextMenu from '../ui/ContextMenu.vue'
+import ChatMenu from './ChatMenu.vue'
 
 const props = defineProps<{ session: Session | undefined }>()
 const t = useMessages()
-const { branches, open, opening, clear, openSession } = useMainChat()
-const button = useTemplateRef('button')
-const { at, toggle, close } = useButtonMenu(button)
-/** Im Lauf und bei einer offenen Anfrage bleibt der Chat, wie er ist. */
-const working = computed(() => props.session?.status === 'running' || props.session?.status === 'needs-you')
-const label = computed(() => t.value.sidebar.mainChat.branches(branches.value.length))
-const items = computed<MenuItem[]>(() =>
-  branches.value.map((session) => ({
-    id: `branch-${session.id}`,
-    label: [titleOf(session), session.status && sessionStatusWord(session.status)].filter(Boolean).join(' · '),
-    run: () => openSession(session)
-  }))
-)
+const actions = useSidebarActions()
+const { origins, branches } = useChatFamily(() => props.session)
+/** Ein Zweig hat einen Ursprung, ein zusammengeführter Chat mehrere. */
+const origin = computed(() => (origins.value.length === 1 ? origins.value[0] : undefined))
 </script>
 
 <template>
-  <button v-if="session?.fromMain" type="button" class="button quiet small origin" @click="open">
-    <AppIcon name="chat" />{{ t.sidebar.mainChat.from }}
+  <button
+    v-if="origin"
+    type="button"
+    class="button quiet small origin"
+    :title="t.sidebar.tree.from(titleOf(origin))"
+    @click="actions.open(origin)"
+  >
+    <AppIcon name="chat" /><span>{{ t.sidebar.tree.from(titleOf(origin)) }}</span>
   </button>
-  <template v-else-if="session?.main">
-    <button type="button" class="button quiet small origin" :disabled="opening || working" @click="clear(session)">
-      {{ t.sidebar.mainChat.clear }}
-    </button>
-    <button
-      v-if="branches.length"
-      ref="button"
-      type="button"
-      class="button quiet small origin"
-      :aria-label="label"
-      :title="label"
-      aria-haspopup="menu"
-      :aria-expanded="!!at"
-      @pointerdown.stop
-      @click="toggle"
-    >
-      <AppIcon name="branch" />{{ branches.length }}
-    </button>
-    <Teleport to="body">
-      <ContextMenu v-if="at" :items="items" :x="at.x" :y="at.y" :label="label" @close="close" />
-    </Teleport>
-  </template>
+  <ChatMenu
+    v-else-if="origins.length"
+    icon="chat"
+    :label="t.sidebar.tree.origins(origins.length)"
+    :sessions="origins"
+    @open="actions.open"
+  />
+  <ChatMenu
+    v-if="branches.length"
+    icon="branch"
+    :label="t.sidebar.tree.branches(branches.length)"
+    :sessions="branches"
+    @open="actions.open"
+  />
 </template>
 
 <style scoped>
 .origin {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 28px;
+  max-width: 16em;
+}
+
+.origin span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

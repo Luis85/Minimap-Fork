@@ -126,8 +126,6 @@ describe('Auswahl', () => {
   it('zeigt ohne das Recht nur den Weg zu den Rechten', async () => {
     computer.state.start = false
     const page = await form()
-    expect(page.find('textarea').exists()).toBe(false)
-    await click(page, 'Neue Idee')
     expect(page.find('textarea, select').exists()).toBe(false)
     expect(page.text()).toContain('Gerät nicht freigeschaltet')
     await click(page, 'Rechte ansehen')
@@ -136,7 +134,9 @@ describe('Auswahl', () => {
 })
 
 it('verdeckt die Liste, statt sich auf dem Handy daneben zu stellen', async () => {
+  computer.state.pulls = true
   const page = await pairedPage()
+  await click(page, 'Backlog')
   expect(page.get('.panes').classes()).not.toContain('detail')
   await click(page, 'Neue Idee')
   expect(page.get('.panes').classes()).toContain('detail')
@@ -182,7 +182,9 @@ describe('Start', () => {
       return computer.fetch(path, init)
     })
     computer.starts.push({ reason: 'setup', worktree: 'minimap/session-a' })
+    computer.state.pulls = true
     const page = await form()
+    await click(page, 'Backlog')
     await click(page, 'Neue Idee')
     await field(page, 'Arbeitsordner').setValue('worktree')
     await submit(page)

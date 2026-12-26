@@ -79,11 +79,11 @@ describe('Die Zahl am Reiter', () => {
     computer.rows[1]!.status = 'needs-you'
     computer.changed()
     await settle()
-    expect(tab(page, 'Sessions')).toBe('Sessions1 braucht dich')
+    expect(tab(page, 'Chats')).toBe('Chats1 braucht dich')
     page.unmount()
     const again = await openPage()
     expect(again.get('.view h1').text()).toBe('Eins')
-    expect(tab(again, 'Sessions')).toBe('Sessions1 braucht dich')
+    expect(tab(again, 'Chats')).toBe('Chats1 braucht dich')
   })
 })
 
@@ -147,14 +147,14 @@ describe('„Nächste“', () => {
   }
   const asking = { status: 'needs-you' as const, runId: 'l', requests: [command] }
 
-  it('wechselt für einen Hauptchat auch das Projekt', async () => {
-    computer.add({ id: 'a', title: 'Chat A', main: 'A', status: 'needs-you' }, asking)
-    computer.add({ id: 'b', title: 'Chat B', main: 'B', project: 'shop', status: 'needs-you', quietMs: 9 })
+  it('führt auch in ein anderes Projekt', async () => {
+    computer.add({ id: 'a', title: 'Chat A', status: 'needs-you' }, asking)
+    computer.add({ id: 'b', title: 'Chat B', project: 'shop', status: 'needs-you', quietMs: 9 })
     const page = await pairedPage()
-    await openTab(page, 'Chat')
+    await open(page)
     await answered(page)
     await click(page, 'Nächste: Chat B')
-    expect(page.get<HTMLSelectElement>('.view select').element.value).toBe('B')
+    expect(page.get('.view h1').text()).toBe('Chat B')
   })
 
   it('übergeht eine Session, der man hier nicht antworten kann', async () => {
@@ -189,7 +189,7 @@ it('sagt ohne Rechner, dass nichts geladen ist, statt endlos zu laden', async ()
   localStorage.setItem('minimap-profil', 'zugang')
   computer.state.online = false
   const page = await openPage()
-  await openTab(page, 'Sessions')
+  await openTab(page, 'Chats')
   await settle(5_000)
   expect(page.get('.master').text()).toContain('Nicht geladen')
 })

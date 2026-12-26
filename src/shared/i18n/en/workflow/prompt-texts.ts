@@ -38,7 +38,7 @@ export const promptTexts: Messages['workflow']['promptTexts'] = {
     review: 'Independent review',
     delivery: 'Delivery',
     studio: 'Studio',
-    main: 'Main chat from phone',
+    main: 'Chat from phone',
     idea: 'Idea from phone',
     assistant: 'Workflow assistant',
     commit: 'Commit suggestion',

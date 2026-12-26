@@ -3,8 +3,7 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
 import { answerKey, useDrafts } from './composables/use-drafts'
-import { useHome } from './composables/use-home'
-import { useNewSession } from './composables/use-new-session'
+import { treeForm, useNewSession } from './composables/use-new-session'
 import { useOpened } from './composables/use-opened'
 import { useRoute } from './composables/use-route'
 import { usePageTitle } from './composables/use-page-title'
@@ -15,6 +14,7 @@ import { useSessions } from './composables/use-sessions'
 import { startPlace } from './composables/use-images'
 import { providePage } from './composables/use-page'
 import { useSheet } from './composables/use-sheet'
+import { useTreeStart } from './composables/use-tree-start'
 import { createRow, useViewFocus } from './composables/use-view-focus'
 import { useWaitingPulls } from './composables/use-waiting-pulls'
 import { useWays } from './composables/use-ways'
@@ -24,7 +24,7 @@ import type { Route } from './route'
 import { startProblemText } from './start-choice'
 import SessionStart from './docks/SessionStart.vue'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
-import LoadingState from './views/LoadingState.vue'
+import MindMap from './views/MindMap.vue'
 import NewSession from './views/NewSession.vue'
 import NoticeLine from './views/NoticeLine.vue'
 import PairingView from './views/PairingView.vue'
@@ -32,10 +32,9 @@ import PhoneLists from './views/PhoneLists.vue'
 import PullView from './views/PullView.vue'
 import SessionView from './views/SessionView.vue'
 import TabBar from './views/TabBar.vue'
-import ViewHeader from './views/ViewHeader.vue'
 
 const t = useRemoteText()
-const { forget } = providePage()
+const { forget, defaults } = providePage()
 const { paired, pairing, unsaved, device } = useConnection()
 // Ohne Zugang gibt es nichts, wohin es zurückginge.
 if (!paired.value && !pairing.value) forgetPlace()
@@ -54,13 +53,12 @@ const wide = useWide()
 const settleFocus = useViewFocus(useTemplateRef('panes'))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
-const { rows, failed, refresh, others, counts, nextAfter, cleared } = useSessions()
-const { projects, project, chat, choose } = useHome(rows, route)
+const { rows, failed, refresh, count, nextAfter, archived } = useSessions()
 const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
 const waitingPulls = useWaitingPulls(pulls.read)
-const waiting = computed(() => ({ ...counts.value, pulls: waitingPulls.value }))
-const opened = useOpened({ home: chat, route, rows, pulls: () => pulls.list.value?.rows })
-const { session, pull, selected, detail, writing, source, inPull } = opened
+const waiting = computed(() => ({ chats: count.value, pulls: waitingPulls.value }))
+const opened = useOpened({ route, rows, pulls: () => pulls.list.value?.rows })
+const { session, pull, selected, form, detail, writing, source, inPull } = opened
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
@@ -73,31 +71,35 @@ const start = useNewSession((row, linked) => {
   if (writing.value === start.form.value) go({ ...origin(), session: row })
   if (!linked) news.value = t.value.pulls.unlinked
 }, kept.orders)
-const { origin, show, showDraft, part, closeForm, openPull, closePull, openSession, openNext, openForm, withdraw } =
-  useWays({
-    route,
-    trail,
-    move,
-    go,
-    choose,
-    drafts,
-    orders: start.drafts,
-    rows,
-    pulls: computed(() => pulls.list.value?.rows)
-  })
-const { composing, sheet, sheetKey, home, named, problemHere, startingHere, written } = useSheet({
+const begin = useTreeStart(start.start, defaults)
+const {
+  origin,
+  show,
+  showDraft,
+  part,
+  closeForm,
+  openPull,
+  closePull,
+  openSession,
+  openNext,
+  openMap,
+  openForm,
+  withdraw
+} = useWays({
   route,
+  trail,
+  move,
+  go,
+  drafts,
+  orders: start.drafts,
   rows,
-  opened,
-  filter,
-  projects,
-  project,
-  start
+  pulls: computed(() => pulls.list.value?.rows)
 })
+const { composing, named, problemHere, startingHere, written } = useSheet({ rows, opened, filter, start })
 /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
-const banner = computed(() => (route.value.tab === 'chat' ? notice.value : detail.value ? news.value : undefined))
+const banner = computed(() => (detail.value ? news.value : undefined))
 const notice = computed(() => {
-  if (news.value) return detail.value && route.value.tab !== 'chat' ? undefined : news.value
+  if (news.value) return detail.value ? undefined : news.value
   if (start.problem.value && !problemHere.value) return startProblemText(start.problem.value, t.value)
   return unsaved.value ? t.value.unsaved : undefined
 })
@@ -129,7 +131,7 @@ watch(
     if (offered) return
     pulls.reset()
     const { tab, session: open } = route.value
-    if (tab === 'pulls') go({ tab: 'sessions', ...(open && { session: open }) })
+    if (tab === 'pulls') go({ tab: 'chats', ...(open && { session: open }) })
   }
 )
 watch(
@@ -157,13 +159,12 @@ watch(paired, (now) => {
     <template v-else>
       <DisconnectedBanner />
       <NoticeLine :text="banner" />
-      <main ref="panes" class="panes" :class="{ detail, home: route.tab === 'chat' }">
+      <main ref="panes" class="panes" :class="{ detail }">
         <PhoneLists
-          v-if="route.tab !== 'chat'"
           v-model:project="filter"
           :tab="route.tab"
           :notice="notice"
-          :sessions="others"
+          :sessions="rows"
           :unread="failed"
           @retry="refresh"
           :pulls="pulls"
@@ -178,6 +179,7 @@ watch(paired, (now) => {
             :key="filter"
             :model-value="written('')"
             :named="named"
+            :placeholder="route.tab === 'chats' ? t.newIdea : undefined"
             :starting="startingHere"
             :problem="problemHere"
             @update:model-value="start.drafts.set('', $event)"
@@ -185,35 +187,50 @@ watch(paired, (now) => {
           />
         </PhoneLists>
         <NewSession
-          v-if="sheet !== undefined"
-          :key="sheetKey"
-          :model-value="written(sheet)"
+          v-if="form !== undefined"
+          :key="form"
+          :model-value="written(form)"
           class="view"
           :source="source"
           :pull="inPull"
           :named="named"
           :idea="!!route.idea"
-          :home="home"
           :starting="start.starting.value"
           :problem="problemHere"
-          @update:model-value="start.drafts.set(sheet, $event)"
+          @update:model-value="start.drafts.set(form, $event)"
           @start="start.start"
           @back="closeForm"
-          @project="choose"
           @device="go({ tab: 'device' })"
+        />
+        <MindMap
+          v-else-if="session && route.map"
+          :key="session.id"
+          class="view"
+          :session="session"
+          :rows="rows"
+          :begin="begin"
+          :starting="startingHere"
+          :problem="problemHere"
+          :model-value="written(treeForm(session.id))"
+          @update:model-value="start.drafts.set(treeForm(session!.id), $event)"
+          @back="go({ ...origin(), session })"
+          @open="openSession"
         />
         <SessionView
           v-else-if="session"
           :key="session.id"
           class="view"
           :session="session"
-          :home="home"
           :rows="rows"
           :next="nextAfter(session.id)"
-          @cleared="(cleared(session.id), go({ tab: 'chat' }))"
+          :begin="begin"
+          :starting="startingHere"
+          :unstarted="problemHere"
+          @understood="start.problem.value = undefined"
+          @archived="(archived(session!.id), go(origin()))"
+          @map="openMap(session)"
           @open="openSession"
           @next="openNext"
-          @project="choose"
           :draft="draftOf(session.id)"
           :delivered="clearDraft"
           :shows-draft="!!route.draft"
@@ -248,10 +265,6 @@ watch(paired, (now) => {
           @back="closePull(pull.id)"
           @gone="lost({ tab: 'pulls' }, t.pulls.gone)"
         />
-        <article v-else-if="route.tab === 'chat'" class="view">
-          <ViewHeader :title="t.tabs.chat" root />
-          <div class="scroll"><LoadingState :failed="failed" @retry="refresh" /></div>
-        </article>
       </main>
       <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
     </template>

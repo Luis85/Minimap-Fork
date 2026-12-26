@@ -71,7 +71,7 @@ describe('Liste', () => {
     await settle(5_000)
     expect(page.get('nav').text()).not.toContain('Backlog')
     expect(page.text()).not.toContain('CSV-Export')
-    expect(page.get('h1').text()).toBe('Sessions')
+    expect(page.get('h1').text()).toBe('Chats')
   })
 
   it('zeigt Zustände als Wort, das Alter des Abgleichs und lädt keine Einzelheiten', async () => {
@@ -154,7 +154,7 @@ describe('Liste', () => {
     expect(titles(page)).toEqual(['Suche', 'Import'])
     expect(page.find('.master h2').exists()).toBe(false)
     expect(page.get('.row-meta').text()).toContain('Braucht dich')
-    await openTab(page, 'Sessions')
+    await openTab(page, 'Chats')
     await openTab(page, 'Backlog')
     expect(titles(page)).toEqual(['Suche', 'Import'])
     await pick('Status', 'open')
@@ -276,7 +276,7 @@ describe('Liste', () => {
     await click(page, 'Backlog')
     await settle(31_000)
     expect(reads()).toBe(3)
-    await click(page, 'Sessions')
+    await click(page, 'Chats')
     await settle(180_000)
     expect(reads()).toBe(3)
   })
@@ -420,7 +420,7 @@ describe('Navigation über alle Bereiche', () => {
     expect(page.get('.master h1').text()).toBe('Backlog')
     await click(page, 'Einstellungen')
     expect(page.get('.master h1').text()).toBe('Einstellungen')
-    await click(page, 'Sessions')
+    await click(page, 'Chats')
     expect(titles(page)).toEqual(['Suchindex'])
   })
 
@@ -431,7 +431,7 @@ describe('Navigation über alle Bereiche', () => {
     await click(page, 'Backlog')
     await open(page)
     await back(page)
-    await click(page, 'Sessions')
+    await click(page, 'Chats')
     expect(page.get('textarea').element.value).toBe('Bau den Export')
   })
 

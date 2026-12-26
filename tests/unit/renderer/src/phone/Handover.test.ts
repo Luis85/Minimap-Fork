@@ -93,7 +93,7 @@ describe('im Gespräch', () => {
     computer.addPull({ id: 'fremd', number: 12, project: 'shop', handover: 'running' })
     computer.addPull({ id: 'a', number: 12, title: 'CSV-Export', ...part })
     const page = await pairedPage()
-    await openTab(page, 'Sessions')
+    await openTab(page, 'Chats')
     await open(page)
     await click(page, 'Entwurf')
     return page

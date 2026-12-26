@@ -7,6 +7,7 @@ import { composeBranch } from '../../shared/prompts/handover'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { RemoteBranch, RemoteHistory, RemoteStartRefusal } from '../../shared/remote'
 import { chatHistory } from '../../shared/remote/chat-history'
+import { gistOfText } from '../../shared/remote/gist'
 import { historyPage } from '../../shared/remote/history-page'
 import type { HistoryEntry } from '../../shared/session'
 import type { NativeOrigin } from '../../shared/sessions/native-branch'
@@ -60,8 +61,7 @@ export function gistOf(item: NativeItem, text: PromptTextOf): string | undefined
   if (!last) return undefined
   const said = saidIn({ entry: item.entry, turns: [last] }, text)
   const answer = said.findLast((entry) => entry.kind === 'message' && entry.role === 'assistant')
-  const line = answer?.kind === 'message' && answer.text.split('\n').find((part) => part.trim())
-  return line ? line.replaceAll(/[*_`]+|^\s*(?:#+|[-+>])\s+/g, '').trim() || undefined : undefined
+  return answer?.kind === 'message' ? gistOfText(answer.text) : undefined
 }
 
 /** Die erste Nachricht eines neuen Chats aus einem oder mehreren Chats im Projekt `root`, sonst der Grund. */

@@ -2,20 +2,21 @@
 import { inject, provide, ref, type InjectionKey, type Ref } from 'vue'
 import { storedDefaults, storeDefaults, type StartDefaults } from '../defaults-store'
 
-interface Defaults {
+export interface Defaults {
   defaults: Readonly<Ref<StartDefaults>>
   change(part: StartDefaults): void
 }
 const key: InjectionKey<Defaults> = Symbol('start-defaults')
 
 /** Einmal je Seite (`PhoneApp.vue`). */
-export function provideStartDefaults(): void {
+export function provideStartDefaults(): Defaults {
   const defaults = ref(storedDefaults())
   function change(part: StartDefaults): void {
     defaults.value = { ...defaults.value, ...part }
     storeDefaults(defaults.value)
   }
   provide(key, { defaults, change })
+  return { defaults, change }
 }
 
 export function useStartDefaults(): Defaults {

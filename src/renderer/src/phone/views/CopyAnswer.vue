@@ -28,13 +28,10 @@ async function copy(): Promise<void> {
 </template>
 
 <style scoped>
-/* Fingerbreit, aber ohne die Lücke zur nächsten Nachricht zu vergrößern. */
 .copy {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  justify-self: start;
-  margin: -4px 0 -14px -8px;
   padding: 0 8px;
   font-size: var(--text-s);
 }

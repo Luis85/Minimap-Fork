@@ -2,12 +2,11 @@
 /** Die Navigation am unteren Rand, eine Kapsel über die Breite, immer sichtbar, Pull Requests nur mit der Erweiterung; an jedem steht, wie viele darin dich brauchen. */
 import { computed } from 'vue'
 import { GitPullRequest, MessageCircle, Settings } from '@lucide/vue'
-import AppIcon from '../../components/ui/AppIcon.vue'
 import { statusCountWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
 import { tabs, type Tab } from '../route'
 
-const props = defineProps<{ tab: Tab; waiting: { chat: number; sessions: number; pulls: number }; pulls: boolean }>()
+const props = defineProps<{ tab: Tab; waiting: { chats: number; pulls: number }; pulls: boolean }>()
 defineEmits<{ select: [tab: Tab] }>()
 const t = useRemoteText()
 const waitingAt = (item: Tab): number => (item === 'device' ? 0 : props.waiting[item])
@@ -25,9 +24,8 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pul
         @click="$emit('select', item)"
       >
         <Settings v-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <MessageCircle v-else-if="item === 'chat'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <GitPullRequest v-else-if="item === 'pulls'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <AppIcon v-else name="cards" />
+        <MessageCircle v-else-if="item === 'chats'" :size="20" :stroke-width="1.5" aria-hidden="true" />
+        <GitPullRequest v-else :size="20" :stroke-width="1.5" aria-hidden="true" />
         <span
           >{{ t.tabs[item]
           }}<small v-if="waitingAt(item)" class="status-needs-you status-word"

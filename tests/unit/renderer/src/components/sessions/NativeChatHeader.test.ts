@@ -54,14 +54,19 @@ function header(status: SessionStatus = 'free', pane?: PaneId, archived = false)
 const entries = (wrapper: ReturnType<typeof header>['wrapper']) =>
   wrapper.findAll('[role=menuitem]').map((item) => item.attributes('data-command'))
 
-describe('Hauptchat und Abzweigungen (remote-control/38)', () => {
-  it('zählt im Hauptchat, was aus ihm abzweigte, und öffnet es', async () => {
+describe('Gesprächsbaum (remote-control/72)', () => {
+  const other = (id: string, title: string, part: object = {}) => ({ ...agent, id, title, ...part }) as typeof agent
+  it('zählt, was aus dem Chat abzweigte, ohne Archiviertes, und öffnet es', async () => {
     const { wrapper, pinia } = header()
-    const branch = { ...agent, id: 'b' as typeof agent.id, title: 'Export bauen', status: 'needs-you', fromMain: true }
-    useSessionsStore(pinia).sessions = [{ ...agent, main: true }, branch as typeof agent]
+    const origins = [agent.id]
+    useSessionsStore(pinia).sessions = [
+      agent,
+      other('b', 'Export bauen', { status: 'needs-you', origins }),
+      other('c', 'Alt', { archived: true, origins })
+    ]
     const shown = vi.spyOn(useViewOpenStore(pinia), 'showAlone').mockResolvedValue(true)
     await flushPromises()
-    await wrapper.get('button[aria-label="1 Abzweigung"]').trigger('click')
+    await wrapper.get('button[aria-label="1 Zweig"]').trigger('click')
     await flushPromises()
     const item = document.querySelector<HTMLElement>('[data-command="branch-b"]')!
     expect(item.textContent).toMatch(/Export bauen · braucht dich/i)
@@ -70,12 +75,16 @@ describe('Hauptchat und Abzweigungen (remote-control/38)', () => {
     expect(shown.mock.calls[0]![0]).toMatchObject({ id: 'b' })
   })
 
-  it('führt aus einer Abzweigung zurück; sonst steht nichts da', async () => {
+  it('führt aus einem Zweig zum Ursprung und nennt bei Zusammengeführtem alle; sonst steht nichts da', async () => {
     const { wrapper, pinia } = header()
     expect(wrapper.find('.origin').exists()).toBe(false)
-    useSessionsStore(pinia).sessions = [{ ...agent, fromMain: true }]
+    const [one, two] = [other('b', 'Export'), other('c', 'Format')]
+    useSessionsStore(pinia).sessions = [{ ...agent, origins: [one.id] }, one, two]
     await flushPromises()
-    expect(wrapper.get('.origin').text()).toBe('aus Chat')
+    expect(wrapper.get('.origin').text()).toBe('aus „Export“')
+    useSessionsStore(pinia).sessions = [{ ...agent, origins: [one.id, two.id] }, one, two]
+    await flushPromises()
+    expect(wrapper.find('button[aria-label="Aus 2 Zweigen"]').exists()).toBe(true)
   })
 })
 

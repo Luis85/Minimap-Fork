@@ -1,13 +1,15 @@
 import type { RemoteRow } from '../../../shared/remote'
 import type { SessionStatus } from '../../../shared/session'
+import { treesOf, type ChatTree } from './tree'
 
 const order: readonly SessionStatus[] = ['needs-you', 'running', 'free']
 
-/** Die Liste nach Status: Was dich braucht, steht oben. Innerhalb einer Gruppe bleibt die Reihenfolge des Rechners. */
-export function sessionGroups(rows: readonly RemoteRow[]): { status: SessionStatus; rows: RemoteRow[] }[] {
+/** Die Gespräche nach dem Status dessen, was dich am ehesten braucht. In einer Gruppe bleibt die Reihenfolge des Rechners. */
+export function sessionGroups(rows: readonly RemoteRow[]): { status: SessionStatus; trees: ChatTree[] }[] {
+  const trees = treesOf(rows)
   return order
-    .map((status) => ({ status, rows: rows.filter((row) => row.status === status) }))
-    .filter((group) => group.rows.length > 0)
+    .map((status) => ({ status, trees: trees.filter(({ front }) => front.status === status) }))
+    .filter((group) => group.trees.length > 0)
 }
 
 /** Ein Statuswort am Anfang einer Zeile; im Satz steht es klein. */

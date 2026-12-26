@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /** Eine Session als Zeile, überall gleich: Titel, was sie gerade will, Projekt, ihr Pull Request, Ort und wie lange sie ruht. */
 import { computed, useTemplateRef } from 'vue'
-import { Lock } from '@lucide/vue'
+import { Lock, Split } from '@lucide/vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
-import { sessionStatusWord, statusClass, waitingWord } from '../../sessions/status'
+import { statusClass } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useRowFocus } from '../composables/use-view-focus'
 import { pullNumber } from '../pull-words'
-import { isReadOnly, leading } from '../session-groups'
+import { stateWord, waitingText } from '../row-words'
+import { isReadOnly } from '../session-groups'
 import AgeWord from './AgeWord.vue'
 
 const props = defineProps<{
@@ -16,36 +17,35 @@ const props = defineProps<{
   selected?: boolean
   /** Am Pull Request: Die Zeile nennt den Status selbst, weil ihn keine Überschrift nennt, und den Pull Request nicht. */
   stated?: boolean
+  /** Der Anfang des Gesprächs, das die Zeile vertritt; sie trägt seinen Titel. */
+  root?: RemoteRow
 }>()
 defineEmits<{ open: [] }>()
 const t = useRemoteText()
 useRowFocus(useTemplateRef('button'), () => props.row.id)
 const locked = computed(() => isReadOnly(props.row))
-const word = computed(() =>
-  props.row.idea?.complete && props.row.status === 'free' ? t.value.idea.complete : sessionStatusWord(props.row.status)
-)
+const word = computed(() => stateWord(props.row, t.value))
 /** Der Chat selbst ist der Normalfall und braucht kein Wort. */
 const place = computed(() => {
   const { idea, place: where } = props.row
   if (idea) return t.value.idea.one
   return where && where !== 'chat' ? t.value.place[where] : undefined
 })
-const waiting = computed(() => {
-  const { asks, idea } = props.row
-  if (asks) return asks.kind === 'question' ? asks.subject : t.value.asks(t.value[asks.kind], asks.subject)
-  if (idea?.question) return idea.question
-  const word = waitingWord(props.row)
-  return word && leading(word)
-})
+const waiting = computed(() => waitingText(props.row, t.value))
+/** Der Zweig, den die Zeile öffnet, wenn es nicht der Anfang des Gesprächs ist. */
+const branch = computed(() => (props.root && props.root.id !== props.row.id ? props.row.title : undefined))
 </script>
 
 <template>
   <button ref="button" type="button" class="row-button" :aria-current="selected || undefined" @click="$emit('open')">
-    <span class="row-title">{{ row.title }}</span>
+    <span class="row-title">{{ (root ?? row).title }}</span>
     <span v-if="waiting" class="waiting">{{ waiting }}</span>
     <span class="row-meta">
       <span v-if="stated" class="status-label" :class="statusClass(row.status)"
         ><span class="status-dot" /><span class="status-word">{{ word }}</span></span
+      >
+      <span v-if="branch" class="word branch"
+        ><Split :size="13" aria-hidden="true" /><span class="truncate">{{ branch }}</span></span
       >
       <span class="word"><NativeProviderMark :provider="row.provider" />{{ row.project }}</span>
       <span v-if="!stated && row.pull?.number !== undefined">{{ pullNumber(row.pull) }}</span>
@@ -58,6 +58,10 @@ const waiting = computed(() => {
 </template>
 
 <style scoped>
+.branch {
+  min-width: 0;
+}
+
 .waiting {
   display: -webkit-box;
   margin-top: 2px;

@@ -203,11 +203,10 @@ export const sidebar: SidebarMessages = {
   collapseAll: 'Collapse all',
   empty: 'No sessions are running in this folder.',
   newSession: 'New session',
-  mainChat: {
-    name: 'Chat',
-    from: 'from Chat',
-    clear: 'Clear chat',
-    branches: (count) => (count === 1 ? '1 branch-off' : `${count} branch-offs`)
+  tree: {
+    from: (title) => `from “${title}”`,
+    origins: (count) => `From ${count} branches`,
+    branches: (count) => (count === 1 ? '1 branch' : `${count} branches`)
   },
   loose: 'No ticket',
   hosted: 'In another app',

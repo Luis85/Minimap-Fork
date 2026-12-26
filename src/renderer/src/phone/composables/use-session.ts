@@ -31,14 +31,14 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const sending = ref<string>()
   /** So viele Bilder gehen mit ihm. */
   const carried = shallowRef<Attached>({ images: [], files: [] })
-  /** Der Hauptchat ist geleert; dass es diese Session dann nicht mehr gibt, ist kein Verlust. */
-  let cleared = false
+  /** Er liegt im Archiv; dass es ihn hier dann nicht mehr gibt, ist kein Verlust. */
+  let archived = false
 
   const { refresh } = useLive(id, async () => {
     const read = await readSession(send, id)
     failed.value = 'reason' in read && read.reason === 'failed'
     if ('reason' in read) {
-      if (read.reason === 'gone' && !cleared) gone()
+      if (read.reason === 'gone' && !archived) gone()
       return
     }
     if (read.history) await receive(read.history)
@@ -95,16 +95,16 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   }
 
   const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({ runId, requestId, actionId })
-  /** Leert den Hauptchat; `true`, sobald ein neuer beginnen kann. */
-  async function clear(): Promise<boolean> {
+  /** Legt den Chat mit seinen Zweigen ins Archiv; `true`, sobald es geschah. */
+  async function archive(): Promise<boolean> {
     if (busy.value || !view.value) return false
     busy.value = true
     refused.value = undefined
-    const result = await sendAction(send, { id, sequence: view.value.sequence, decision: 'clear' })
-    cleared = result === 'done'
+    const result = await sendAction(send, { id, sequence: view.value.sequence, decision: 'archive' })
+    archived = result === 'done'
     if (result !== 'done') refused.value = result
     busy.value = false
-    return cleared
+    return archived
   }
 
   return {
@@ -112,7 +112,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     fresh,
     failed,
     refresh,
-    clear,
+    archive,
     history,
     loading,
     loadEarlier,

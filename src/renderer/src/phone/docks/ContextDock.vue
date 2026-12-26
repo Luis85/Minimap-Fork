@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Wie voll der Kontext ist, mit Zahlen, und beim Hauptchat der Weg, ihn zu leeren (remote-control/60). */
+/** Wie voll der Kontext ist, mit Zahlen, und der Weg des Chats ins Archiv (remote-control/60, 67). */
 import { computed, onMounted, useTemplateRef } from 'vue'
 import type { RemoteContext } from '../../../../shared/remote'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
@@ -8,12 +8,12 @@ import { useRemoteText } from '../composables/use-remote-text'
 
 const props = defineProps<{
   context: RemoteContext | undefined
-  /** Ob sich dieser Chat von hier leeren lässt. */
-  clears: boolean
+  /** So viele Zweige gehen mit ihm ins Archiv; fehlt, wo er sich von hier nicht archivieren lässt. */
+  branches: number | undefined
   /** Gerade nicht, etwa solange der Agent arbeitet. */
   locked: boolean
 }>()
-defineEmits<{ close: []; clear: [] }>()
+defineEmits<{ close: []; archive: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const group = useTemplateRef('group')
@@ -37,8 +37,8 @@ onMounted(() => group.value?.focus({ preventScroll: true }))
   <div ref="group" class="dock choice" role="group" tabindex="-1" :aria-label="messages.nativeOptions.context">
     <p>{{ usage }}</p>
     <button type="button" class="button" @click="$emit('close')">{{ t.close }}</button>
-    <button v-if="clears" type="button" class="button primary" :disabled="locked" @click="$emit('clear')">
-      {{ messages.sidebar.mainChat.clear }}
+    <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="$emit('archive')">
+      {{ t.tree.archive(branches) }}
     </button>
   </div>
 </template>

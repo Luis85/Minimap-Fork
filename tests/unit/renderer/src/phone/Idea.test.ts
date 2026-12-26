@@ -53,12 +53,14 @@ async function describeIdea(page: VueWrapper, text = ' Export als CSV '): Promis
 describe('Neue Idee', () => {
   const folder = (page: VueWrapper) => page.get<HTMLSelectElement>('select[aria-label="Arbeitsordner"]')
   async function form(): Promise<VueWrapper> {
+    computer.state.pulls = true
     const page = await start()
+    await click(page, 'Backlog')
     await click(page, 'Neue Idee')
     return page
   }
 
-  it('beginnt mit dem Plus im Kopf und öffnet danach das Gespräch', async () => {
+  it('beginnt mit dem Plus im Backlog und öffnet danach das Gespräch', async () => {
     computer.starts.push({ row: begun })
     const page = await form()
     expect(page.get('.view h1').text()).toBe('Neue Idee')
@@ -95,7 +97,7 @@ describe('Neue Idee', () => {
   })
 })
 
-it('steht bei den Sessions, mit ihrer Frage', async () => {
+it('steht bei den Chats, mit ihrer Frage', async () => {
   computer.add({ id: 'b', title: 'Export', status: 'needs-you', idea: { question: 'Welches Format?' } })
   const page = await start()
   expect(page.get('.row-button').text()).toMatch(/^Export.*Welches Format\?.*minimap/)

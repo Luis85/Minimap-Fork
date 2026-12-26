@@ -93,6 +93,7 @@ it('nimmt den Fokus nicht weg, wenn man inzwischen woanders ist', async () => {
 
 it('steht nach „Neue Idee“ im Eingabefeld und zurück auf seinem Knopf', async () => {
   const page = await pairedPage()
+  await click(page, 'Backlog')
   await click(page, 'Neue Idee')
   expect(document.activeElement?.tagName).toBe('TEXTAREA')
   await back(page)
@@ -107,7 +108,7 @@ it('steht auf der Liste, wenn die geöffnete Session endet', async () => {
   computer.views.delete('a')
   computer.changed()
   await settle(16_000)
-  expect(focused()).toBe('H1 Sessions')
+  expect(focused()).toBe('H1 Chats')
 })
 
 it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', async () => {

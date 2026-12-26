@@ -195,7 +195,7 @@ it('beginnt eine Session mit Bild; beim Wechsel auf ein Modell ohne Bilder geht 
   await page.get('form').trigger('submit')
   await settle()
   expect(computer.sent.at(-1)?.body).toMatchObject({ prompt: 'Baue das nach', images: [url('EINS')] })
-  await openTab(page, 'Sessions')
+  await openTab(page, 'Chats')
   expect(shown(page)).toEqual([])
 })
 

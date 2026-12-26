@@ -9,6 +9,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useImages } from '../composables/use-images'
+import type { ChatPlace } from '../composables/use-branches'
+import type { useTreeStart } from '../composables/use-tree-start'
 import { answerKey } from '../composables/use-drafts'
 import type { useSession } from '../composables/use-session'
 import type { Continuation } from '../route'
@@ -45,8 +47,11 @@ const props = defineProps<{
   >
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
+  tree: ChatPlace
+  /** Beginnt einen Chat aus diesem. */
+  begin: ReturnType<typeof useTreeStart>
 }>()
-const emit = defineEmits<{ device: []; continue: [from: Continuation]; look: [] }>()
+const emit = defineEmits<{ device: []; continue: [from: Continuation]; look: []; spot: [spot: undefined] }>()
 /** Der nicht abgeschickte Text. */
 const draft = defineModel<string>({ required: true })
 /** Die eigene Antwort auf die offene Frage; ein angefangener Auftrag bleibt daneben stehen. */
@@ -112,6 +117,17 @@ function sendMessage(): Promise<void> {
     return sent
   })
 }
+/** Die Nachricht beginnt einen eigenen Chat, am Ende oder ab der gewählten Antwort; dieser bleibt, wie er ist. */
+async function branchOff(): Promise<void> {
+  const { id } = props.session
+  const text = draft.value
+  const { list, files, clear } = images
+  const turn = props.tree.spot?.turn
+  const branches = [{ session: id, ...(turn !== undefined && { turn }) }]
+  if (!(await props.begin(props.session, { branches, prompt: text.trim(), images: list, files }))) return
+  clear(id)
+  props.delivered(id, text)
+}
 async function sendReply(): Promise<void> {
   const text = reply.value
   if (props.request && (await props.orders.reply(props.request, answer.value))) {
@@ -173,7 +189,11 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :allows-all="composer.allowsAll"
     :images="images"
     :locked="locked"
-    @send="sendMessage"
+    :splits="tree.splits"
+    :spot="tree.spot?.text"
+    @send="tree.spot ? branchOff() : sendMessage()"
+    @branch="branchOff"
+    @end="$emit('spot', undefined)"
     @update:model-value="draft = $event"
     @interrupt="interrupt"
     @allow-all="setAllowAll"

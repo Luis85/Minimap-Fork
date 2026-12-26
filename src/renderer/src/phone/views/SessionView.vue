@@ -13,18 +13,20 @@ import { sessionStatusWord } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useAsked } from '../composables/use-asked'
+import { useArchive } from '../composables/use-archive'
 import { useBranches } from '../composables/use-branches'
 import { useChatScroll } from '../composables/use-chat-scroll'
-import type { HomeProject } from '../composables/use-home'
 import { useIdeaDraft } from '../composables/use-idea-draft'
 import { useSession } from '../composables/use-session'
 import { useSpokenAnswer } from '../composables/use-spoken-answer'
+import type { useTreeStart } from '../composables/use-tree-start'
 import ContextDock from '../docks/ContextDock.vue'
 import HandoverBar from '../docks/HandoverBar.vue'
 import PublishBar from '../docks/PublishBar.vue'
 import SessionDock from '../docks/SessionDock.vue'
+import type { StartProblem } from '../api/starts'
 import type { Continuation } from '../route'
-import BranchedSessions from './BranchedSessions.vue'
+import { startProblemText } from '../start-choice'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
 import NextSession from './NextSession.vue'
@@ -34,25 +36,30 @@ import SessionHeader from './SessionHeader.vue'
 
 const props = defineProps<{
   session: RemoteRow
-  /** Der Hauptchat: sein Projekt und die, zu denen man wechselt. */
-  home?: { project: string; projects: HomeProject[] } | undefined
-  /** Die Sessions der Liste: Hauptchat und Abzweigungen führen zueinander. */
+  /** Die Sessions der Liste: Ein Chat und seine Zweige führen zueinander. */
   rows?: readonly RemoteRow[] | undefined
   /** Die nächste Session, die wartet. */
   next?: RemoteRow | undefined
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
+  /** Beginnt einen Chat aus diesem; `true`, sobald es ihn gibt. */
+  begin: ReturnType<typeof useTreeStart>
+  /** Er beginnt gerade, oder warum es nicht ging. */
+  starting: boolean
+  unstarted: StartProblem | undefined
 }>()
 const emit = defineEmits<{
   back: []
   gone: []
   device: []
   continue: [from: Continuation]
-  project: [id: string]
   pull: [number: number | undefined, known: RemotePull | undefined]
   next: [row: RemoteRow]
   open: [row: RemoteRow]
-  cleared: []
+  archived: []
+  /** Der Grund, warum kein Chat begann, ist gelesen. */
+  understood: []
+  map: []
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
@@ -60,14 +67,14 @@ const draft = defineModel<string>('draft', { required: true })
 const reply = defineModel<string>('reply', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online, device } = useConnection()
+const { online } = useConnection()
 const atEnd = ref(true)
 const {
   view,
   fresh,
   failed,
   refresh,
-  clear,
+  archive,
   history,
   loading,
   loadEarlier,
@@ -83,16 +90,10 @@ const {
   () => atEnd.value
 )
 
-const { branches, origin, listing, listed } = useBranches(props)
-/** Der belegte Kontext steht mit Zahlen da; beim Hauptchat lässt er sich dort leeren. */
-const measuring = ref(false)
-async function clearChat(): Promise<void> {
-  if (await clear()) emit('cleared')
-  else measuring.value = false
-}
+const tree = useBranches(props, view)
+const { measuring, archives, archiveChat } = useArchive(props, archive, () => emit('archived'))
 const status = computed(() => view.value?.status ?? props.session.status)
-const blank = computed(() => !view.value?.history?.entries.length)
-const locked = computed(() => busy.value || !online.value)
+const locked = computed(() => busy.value || !online.value || props.starting)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const { request, requestKey, answered } = useAsked(view, decided)
 /** Nach der letzten Antwort hier geht es bei der nächsten Session weiter. */
@@ -120,6 +121,7 @@ const question = computed(() => {
 const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
 const problem = computed(() => {
+  if (props.unstarted) return startProblemText(props.unstarted, t.value)
   if (!refused.value || refused.value === 'offline') return undefined
   return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
 })
@@ -143,11 +145,9 @@ watch(requestKey, (_now, before) => {
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
   if (before) reply.value = ''
 })
-// Wer von hier aus schreibt, will die Antwort sehen.
-watch(sending, (text) => text !== undefined && (listing.value = false))
 const finished = useSpokenAnswer(status, history)
-watch([showsDraft, listed], async ([shown, open]) => {
-  if (shown || open) return
+watch(showsDraft, async (shown) => {
+  if (shown) return
   await nextTick()
   if (request.value) toRequest()
   else toEnd()
@@ -158,30 +158,23 @@ watch([showsDraft, listed], async ([shown, open]) => {
   <article>
     <SessionHeader
       :session="session"
-      :home="home"
       :status="status"
       :word="word"
       :question="question"
       :linked="linked"
-      :blank="blank"
-      :branches="branches.length"
-      :listed="listed"
-      :branched="!!origin"
+      :others="tree.others"
+      :archives="archives !== undefined"
       @back="$emit('back')"
-      @project="$emit('project', $event)"
+      @map="$emit('map')"
       :allows-all="!!view?.allowsAll"
       :context="view?.context"
       :measuring="measuring"
       @measure="measuring = !measuring"
-      @list="listing = !listing"
-      @origin="origin && $emit('next', origin)"
-      @branch-off="$emit('continue', $event)"
       @pull="(number, known) => $emit('pull', number, known)"
     />
     <span class="visually-hidden" role="status">{{ finished }}</span>
     <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
     <DraftView v-if="shownDraft" :draft="shownDraft" />
-    <BranchedSessions v-else-if="listed" :rows="branches" @open="$emit('open', $event)" />
     <div v-else class="body">
       <div
         ref="scroller"
@@ -203,7 +196,10 @@ watch([showsDraft, listed], async ([shown, open]) => {
           :failed="failed"
           @retry="refresh"
           :carried="carried"
+          :tree="tree"
           @earlier="loadEarlier"
+          @open="$emit('open', $event)"
+          @spot="tree.spot = $event"
         />
         <RequestCard
           v-if="request"
@@ -227,9 +223,15 @@ watch([showsDraft, listed], async ([shown, open]) => {
         <AppIcon name="down" />{{ below }}
       </button>
     </div>
+    <p v-if="starting" class="starting" role="status">{{ t.starting }}</p>
     <div v-if="problem" class="notice problem">
       <span role="alert">{{ problem }}</span>
-      <button type="button" class="icon-button" :aria-label="t.close" @click="refused = undefined">
+      <button
+        type="button"
+        class="icon-button"
+        :aria-label="t.close"
+        @click="((refused = undefined), $emit('understood'))"
+      >
         <AppIcon name="close" />
       </button>
     </div>
@@ -259,10 +261,10 @@ watch([showsDraft, listed], async ([shown, open]) => {
     <ContextDock
       v-if="measuring"
       :context="view?.context"
-      :clears="!!home && device.start"
+      :branches="archives"
       :locked="locked || occupied"
       @close="measuring = false"
-      @clear="clearChat"
+      @archive="archiveChat"
     />
     <SessionDock
       v-else
@@ -283,6 +285,9 @@ watch([showsDraft, listed], async ([shown, open]) => {
       @look="toRequest"
       :orders="orders"
       :delivered="delivered"
+      :tree="tree"
+      :begin="begin"
+      @spot="tree.spot = $event"
       @device="$emit('device')"
       @continue="$emit('continue', $event)"
     />
@@ -300,6 +305,14 @@ watch([showsDraft, listed], async ([shown, open]) => {
 
 .scroll {
   overflow-anchor: none;
+}
+
+.starting {
+  flex: none;
+  margin: 0;
+  padding: 0 16px 4px;
+  color: var(--muted);
+  font-size: var(--text-m);
 }
 
 .show {

@@ -8,11 +8,9 @@ export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'p
   folder: 'main' | 'worktree' | 'idea'
 }
 
-/** Womit das Formular beginnt: bei einer Fortsetzung mit dem Anbieter der Vorlage und, außer beim Hauptchat, getrennt von ihr. */
-export const startingWith = (
-  source: { provider: string; main?: string | undefined } | undefined
-): Partial<StartChoice> =>
-  source ? { provider: source.provider, ...(source.main === undefined && { folder: 'worktree' }) } : {}
+/** Womit das Formular beginnt: bei einer Fortsetzung mit dem Anbieter der Vorlage und getrennt von ihr. */
+export const startingWith = (source: { provider: string } | undefined): Partial<StartChoice> =>
+  source ? { provider: source.provider, folder: 'worktree' } : {}
 
 /**
  * Der gewählte Anbieter, solange er bereit ist, sonst der erste bereite. `bound`: ohne Ausweichen, damit ein Verlauf

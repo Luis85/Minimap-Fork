@@ -17,6 +17,7 @@ const place = v.object({
       idea: v.exactOptional(v.literal(true)),
       from: v.exactOptional(v.object({ projectId: v.string() })),
       draft: v.exactOptional(v.literal(true)),
+      map: v.exactOptional(v.literal(true)),
       pull: v.exactOptional(remotePull),
       part: v.exactOptional(v.picklist(pullTabs))
     })

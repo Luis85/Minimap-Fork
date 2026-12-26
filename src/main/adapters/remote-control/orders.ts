@@ -85,11 +85,7 @@ async function act(input: unknown, scope: RequestScope) {
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
-  const may = () => {
-    if (decision === 'interrupt') return mayInterrupt(scope)
-    // Nach dem Leeren beginnt ein neuer Chat: Das darf, wer Sessions starten darf.
-    return decision === 'archive' ? devices.starts(token) : devices.controls(token)
-  }
+  const may = () => (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
   const authorized = () => allowed() && may()
   if (!authorized()) return finish(403)
   received(scope, await chat.act(action.output, authorized))

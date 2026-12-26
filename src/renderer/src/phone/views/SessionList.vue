@@ -1,25 +1,24 @@
 <script setup lang="ts">
-/** Die Sessions, nach Status gruppiert: Was dich braucht, steht oben. */
-import { computed, useTemplateRef } from 'vue'
+/** Kein Chat offen: die Sessions, nach Status gruppiert. Ein Gespräch mit Zweigen ist eine Zeile, daneben seine Mindmap. */
+import { computed } from 'vue'
+import { Network } from '@lucide/vue'
 import type { RemoteRow } from '../../../../shared/remote'
-import AppIcon from '../../components/ui/AppIcon.vue'
 import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
-import { createRow, useRowFocus } from '../composables/use-view-focus'
 import { leading, projectsOf, sessionGroups } from '../session-groups'
+import { treesOf } from '../tree'
 import LoadingState from './LoadingState.vue'
 import SessionRow from './SessionRow.vue'
 import ViewHeader from './ViewHeader.vue'
 
 /** Ohne `rows` ist die erste Liste noch unterwegs. */
 const props = defineProps<{ rows: RemoteRow[] | undefined; failed: boolean; selected: string | undefined }>()
-defineEmits<{ open: [row: RemoteRow]; create: []; retry: [] }>()
+defineEmits<{ open: [row: RemoteRow]; map: [row: RemoteRow]; device: []; retry: [] }>()
 const chosen = defineModel<string>('project', { required: true })
 const t = useRemoteText()
-useRowFocus(useTemplateRef('create'), () => createRow)
-const { online } = useConnection()
+const { device } = useConnection()
 const projects = computed(() => projectsOf(props.rows ?? []))
 const project = useProjectFilter(() => projects.value, chosen)
 const groups = computed(() =>
@@ -28,12 +27,13 @@ const groups = computed(() =>
 /** Der Filter blendet aus, was in anderen Projekten wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(() => {
   if (!project.value) return 0
-  return (props.rows ?? []).filter((row) => row.status === 'needs-you' && row.project !== project.value).length
+  const others = (props.rows ?? []).filter((row) => row.project !== project.value)
+  return treesOf(others).filter(({ front }) => front.status === 'needs-you').length
 })
 </script>
 
 <template>
-  <ViewHeader :title="t.tabs.sessions" root>
+  <ViewHeader :title="t.tabs.chats" root>
     <span v-if="projects.length > 1" class="truncate">{{ project || t.allProjects }}</span>
     <span v-if="elsewhere" class="status-needs-you status-word">{{ t.elsewhere(elsewhere) }}</span>
     <template v-if="projects.length > 1" #pick>
@@ -42,31 +42,37 @@ const elsewhere = computed(() => {
         <option v-for="name in projects" :key="name">{{ name }}</option>
       </select>
     </template>
-    <template #end>
-      <button
-        ref="create"
-        type="button"
-        class="icon-button"
-        :aria-label="t.newIdea"
-        :disabled="!online"
-        @click="$emit('create')"
-      >
-        <AppIcon name="plus" />
-      </button>
-    </template>
   </ViewHeader>
   <div class="scroll">
     <LoadingState v-if="!rows" :failed="failed" @retry="$emit('retry')" />
-    <p v-else-if="!groups.length" class="empty">{{ t.noSessions }}</p>
+    <p v-else-if="!groups.length && device.start" class="empty">{{ t.idea.welcome }}</p>
+    <div v-else-if="!groups.length" class="empty">
+      <p>{{ t.noRight }}</p>
+      <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
+    </div>
     <section v-for="group in groups" :key="group.status" :class="statusClass(group.status)">
       <h2 class="status-label">
         <span class="status-dot" /><span class="status-word"
-          >{{ leading(sessionStatusWord(group.status)) }} · {{ group.rows.length }}</span
+          >{{ leading(sessionStatusWord(group.status)) }} · {{ group.trees.length }}</span
         >
       </h2>
       <ul class="rows">
-        <li v-for="row in group.rows" :key="row.id">
-          <SessionRow :row="row" :selected="selected === row.id" @open="$emit('open', row)" />
+        <li v-for="{ root, front, members } in group.trees" :key="root.id">
+          <SessionRow
+            :row="front"
+            :root="root"
+            :selected="members.some(({ id }) => id === selected)"
+            @open="$emit('open', front)"
+          />
+          <button
+            v-if="members.length > 1"
+            type="button"
+            class="button quiet map"
+            :aria-label="t.tree.open(members.length - 1)"
+            @click="$emit('map', front)"
+          >
+            <Network :size="18" aria-hidden="true" />{{ members.length - 1 }}
+          </button>
         </li>
       </ul>
     </section>
@@ -76,5 +82,25 @@ const elsewhere = computed(() => {
 <style scoped>
 h2 {
   display: flex;
+}
+
+li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.map {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  margin-right: -8px;
+  padding: 0 10px;
 }
 </style>

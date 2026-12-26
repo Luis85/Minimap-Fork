@@ -104,7 +104,7 @@ describe('Laufende Sessions', () => {
     expect(item!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
     expect(item!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
     expect(item!.get('.row-meta').text()).toMatch(/^braucht dich.*minimap.*Im Terminal.*vor 5 Min/)
-    await openTab(page, 'Sessions')
+    await openTab(page, 'Chats')
     expect(page.get('.row-button').find('.status-label').exists()).toBe(false)
   })
 

@@ -61,7 +61,6 @@ export const remote = {
     'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
   stop: 'Remote Control beenden',
-  noSessions: 'Keine Sessions',
   gone: 'Diese Session ist nicht mehr verfügbar.',
   followUp: 'Nachricht nachreichen',
   /** Der Anbieter nimmt im Lauf nichts an; der Text wartet im Feld. */
@@ -83,7 +82,7 @@ export const remote = {
   openInSafari: 'In Safari öffnen',
   connectHere: 'Hier verbinden',
   send: 'Senden',
-  placeholder: sessionStart.placeholder,
+  placeholder: 'Nachricht',
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
@@ -173,7 +172,7 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { chat: 'Chat', sessions: 'Sessions', pulls: 'Backlog', device: 'Einstellungen' },
+  tabs: { chats: 'Chats', pulls: 'Backlog', device: 'Einstellungen' },
   /** Der belegte Kontext eines Chats (remote-control/60). */
   context: { used: (used: string, limit: string): string => `Kontext: ${used} von ${limit} Token` },
   connection: 'Verbindung',
@@ -194,9 +193,36 @@ export const remote = {
     control: 'Freigaben und Terminaleingaben',
     start: 'Sessions starten'
   },
-  /** Der Hauptchat (remote-control/29). */
-  welcome: 'Was steht an?',
+  /** Das Gespräch und seine Zweige (remote-control/70, 71). */
   branchOff: 'Abzweigen',
+  tree: {
+    map: 'Mindmap',
+    open: (count: number): string =>
+      count === 0 ? 'Mindmap' : `Mindmap, ${count === 1 ? '1 Zweig' : `${count} Zweige`}`,
+    branches: (count: number): string => (count === 1 ? '1 Zweig' : `${count} Zweige`),
+    chats: (count: number): string => (count === 1 ? '1 Chat' : `${count} Chats`),
+    /** Die Zeile, mit der ein Zweig beginnt. */
+    from: (title: string): string => `aus „${title}“`,
+    merged: (count: number): string => `Aus ${count} Zweigen`,
+    /** Die Antwort, ab der die Nachricht abzweigt. */
+    at: (text: string): string => `ab „${text}“`,
+    atEnd: 'Am Ende weiter',
+    thought: 'Gedanke',
+    /** Das Eingabefeld der Mindmap: ab welchem Chat. */
+    after: (title: string): string => `Ab „${title}“`,
+    merge: 'Zusammenführen',
+    pick: 'Zweige antippen',
+    task: 'Was soll daraus entstehen?',
+    concept: (count: number): string => (count < 2 ? 'Konzept' : `Konzept aus ${count}`),
+    /** Die erste Nachricht, wenn niemand etwas dazu schrieb. */
+    conceptOf: (title: string): string => `Konzept: ${title}`,
+    archive: (branches: number): string =>
+      branches === 0
+        ? 'Archivieren'
+        : branches === 1
+          ? 'Mit 1 Zweig archivieren'
+          : `Mit ${branches} Zweigen archivieren`
+  },
   interruptRun: 'Unterbrechen',
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {

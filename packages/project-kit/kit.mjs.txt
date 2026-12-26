@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: a416aef9e8b29fc1c81aaa0e6ae60d2593ec1dbdafd40e2a0974cfb54c4e16ce
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: fd9de9801acf83b17efd1772c8a637f1101a044e0b8ba4127bad9279c8aa780c
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10493,7 +10493,19 @@ const PROMPT_TEXT_SPECS = {
 		placeholders: [],
 		limit: 200
 	},
-	/** Hinter der ersten Nachricht des Hauptchats (remote-control/29): wer der Agent ist und was hier entsteht. */
+	"branch.frame": {
+		placeholders: [],
+		limit: 2e3
+	},
+	"branch.user": {
+		placeholders: [],
+		limit: 100
+	},
+	"branch.agent": {
+		placeholders: [],
+		limit: 100
+	},
+	/** Hinter der ersten Nachricht eines Chats im Gesprächsbaum (remote-control/29, 67): wer der Agent ist und was hier entsteht. */
 	"main.frame": {
 		placeholders: [],
 		limit: 2e3

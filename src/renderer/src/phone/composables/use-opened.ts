@@ -3,20 +3,17 @@ import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { Route } from '../route'
-import { mainForm } from './use-new-session'
+import { treeForm } from './use-new-session'
 
 interface Listed {
   route: Readonly<Ref<Route>>
   rows: Readonly<Ref<RemoteRow[] | undefined>>
   pulls: () => RemotePull[] | undefined
-  /** Der Hauptchat, den der Reiter „Chat“ zeigt. */
-  home: Readonly<Ref<RemoteRow | undefined>>
 }
 
-export function useOpened({ route, rows, pulls, home }: Listed) {
+export function useOpened({ route, rows, pulls }: Listed) {
   const session = computed(() => {
-    const { tab, session: open } = route.value
-    if (tab === 'chat' && (!open || open.main !== undefined)) return home.value
+    const open = route.value.session
     return open && (rows.value?.find((row) => row.id === open.id) ?? open)
   })
   const pull = computed(() => {
@@ -31,14 +28,11 @@ export function useOpened({ route, rows, pulls, home }: Listed) {
     return open && ((from && session.value?.id) ?? pull.value?.id ?? '')
   })
   /** Ob etwas offen ist; auf dem Handy verdeckt es die Liste. */
-  const detail = computed(
-    () => route.value.tab === 'chat' || form.value !== undefined || !!(session.value ?? pull.value)
-  )
-  /** Das Formular, das gerade zu sehen ist: das des Hauptchats, solange er nicht begann, das unter jeder Liste und das am Fuß eines Pull Requests. */
+  const detail = computed(() => form.value !== undefined || !!(session.value ?? pull.value))
+  /** Das Formular, das gerade zu sehen ist: eines für sich, das am Fuß eines Chats oder Pull Requests, sonst das unter der Liste. */
   const writing = computed(() => {
-    if (form.value !== undefined || session.value) return form.value
-    const { tab } = route.value
-    return pull.value?.id ?? (tab === 'chat' ? mainForm : '')
+    if (form.value !== undefined) return form.value
+    return session.value ? treeForm(session.value.id) : (pull.value?.id ?? '')
   })
   /** Die Session, die der neue Chat fortsetzt. */
   const source = computed(() => {

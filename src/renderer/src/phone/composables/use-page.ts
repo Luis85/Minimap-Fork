@@ -6,10 +6,11 @@ import { useVisibleArea } from './use-visible-area'
 
 export function providePage() {
   useVisibleArea()
-  provideStartDefaults()
+  const defaults = provideStartDefaults()
   const images = provideImages()
   const seen = provideSeen()
   return {
+    defaults,
     /** Die Anhänge eines Eingabefelds, ohne Angabe alles. */
     forget(place?: string): void {
       images.forget(place)

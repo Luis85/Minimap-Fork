@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Der gewählte Reiter neben dem Hauptchat: Sessions, Backlog oder Einstellungen. Breit steht er links, auf dem Handy verdeckt ihn das Geöffnete. */
+/** Der gewählte Reiter: Chats, Backlog oder Einstellungen. Breit steht er links, auf dem Handy verdeckt ihn das Geöffnete. */
 import type { RemoteRow } from '../../../../shared/remote'
 import type { usePulls } from '../composables/use-pulls'
 import type { Route, Tab } from '../route'
@@ -9,10 +9,10 @@ import SessionList from './SessionList.vue'
 import SettingsView from './SettingsView.vue'
 
 defineProps<{
-  tab: Exclude<Tab, 'chat'>
+  tab: Tab
   /** Was gerade geschah oder schiefging. */
   notice: string | undefined
-  /** Die Sessions ohne die Hauptchats; fehlt, bis die erste Liste da ist. */
+  /** Fehlt, bis die erste Liste da ist. */
   sessions: RemoteRow[] | undefined
   /** Ihre Liste ließ sich nicht lesen. */
   unread: boolean
@@ -33,14 +33,15 @@ const project = defineModel<string>('project', { required: true })
   <div class="master">
     <NoticeLine :text="notice" />
     <SessionList
-      v-if="tab === 'sessions'"
+      v-if="tab === 'chats'"
       v-model:project="project"
       :rows="sessions"
       :failed="unread"
       @retry="$emit('retry')"
       :selected="selected"
-      @open="$emit('go', { tab: 'sessions', session: $event })"
-      @create="$emit('go', { tab: 'sessions', form: true, idea: true })"
+      @open="$emit('go', { tab: 'chats', session: $event })"
+      @map="$emit('go', { tab: 'chats', session: $event, map: true })"
+      @device="$emit('go', { tab: 'device' })"
     />
     <PullList
       v-else-if="tab === 'pulls'"

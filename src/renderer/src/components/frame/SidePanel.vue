@@ -38,7 +38,6 @@ import SettingsNavigation from '../settings/SettingsNavigation.vue'
 import WorkContextsPanel from '../work-contexts/WorkContextsPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
-import SidebarMainChat from './SidebarMainChat.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SidebarWorkflowList from './SidebarWorkflowList.vue'
 import SidebarWorkspaceList from './SidebarWorkspaceList.vue'
@@ -163,7 +162,6 @@ defineExpose({ reveal, focusCurrent })
         <SidebarHeading area="workspace" @add-workspace="workspaceList?.saveNew()" />
         <SidebarWorkspaceList ref="workspaceList" :folder-name="environmentName" />
       </div>
-      <SidebarMainChat :current-id="currentId" />
       <div
         id="sidebar-panel-sessions"
         class="sessions-section"

@@ -1,18 +1,15 @@
 <script setup lang="ts">
 /** Welche Teile einer Session der neue Chat bekommt (remote-control/11). Den Text dazu liest nur der Rechner. */
-import { computed } from 'vue'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import { useMessages } from '../../composables/use-i18n'
 
-const props = defineProps<{
+defineProps<{
   title: string
   disabled: boolean
-  /** Aus einem Chat, dessen Dateien hier nicht dastehen. */
-  spoken?: boolean
 }>()
 const parts = defineModel<HandoverParts>({ required: true })
 const messages = useMessages()
-const names = computed<(keyof HandoverParts)[]>(() => ['ask', 'latest', ...(props.spoken ? [] : ['files' as const])])
+const names: readonly (keyof HandoverParts)[] = ['ask', 'latest', 'files']
 </script>
 
 <template>

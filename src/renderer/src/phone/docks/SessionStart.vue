@@ -21,6 +21,8 @@ const props = defineProps<{
   named?: string | undefined
   /** Der Pull Request, zu dem sie gehört, mit der Kennung seines Projekts. */
   pull?: { id: string; project: string } | undefined
+  /** Was im leeren Feld steht, wenn hier nicht nur eine Session beginnt. */
+  placeholder?: string | undefined
 }>()
 const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>] }>()
 const prompt = defineModel<string>({ required: true })
@@ -54,7 +56,7 @@ function submit(): void {
       rests
       :ready="ready"
       :starting="starting"
-      :hint="t.newSession"
+      :hint="placeholder ?? t.newSession"
       @send="submit"
     >
       <template #place><StartPlace v-bind="where" @choose="choose" @pick="pick" /></template>

@@ -58,7 +58,7 @@ it('bleibt, wo es ist, wenn es die Session nicht mehr gibt oder die Meldung nich
   const page = await pairedPage()
   await tap('session=weg')
   await tap(undefined)
-  expect(page.get('nav [aria-current]').text()).toContain('Sessions')
+  expect(page.get('nav [aria-current]').text()).toContain('Chats')
   expect(page.find('.view').exists()).toBe(false)
   expect(['#123456', '#session=a/b', 'pull=', 7].map(noticeIn)).toEqual([undefined, undefined, undefined, undefined])
 })

@@ -60,7 +60,6 @@ export const remote = {
     'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones. Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
   stop: 'Stop Remote Control',
-  noSessions: 'No sessions',
   gone: 'This session is no longer available.',
   followUp: 'Send follow-up',
   afterwards: 'Draft for later',
@@ -80,7 +79,7 @@ export const remote = {
   openInSafari: 'Open in Safari',
   connectHere: 'Connect here',
   send: 'Send',
-  placeholder: sessionStart.placeholder,
+  placeholder: 'Message',
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
@@ -166,7 +165,7 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { chat: 'Chat', sessions: 'Sessions', pulls: 'Backlog', device: 'Settings' },
+  tabs: { chats: 'Chats', pulls: 'Backlog', device: 'Settings' },
   context: { used: (used: string, limit: string): string => `Context: ${used} of ${limit} tokens` },
   connection: 'Connection',
   computer: 'Computer',
@@ -186,9 +185,27 @@ export const remote = {
     control: 'Approvals and terminal input',
     start: 'Start sessions'
   },
-  /** Der Hauptchat (remote-control/29). */
-  welcome: 'What’s next?',
   branchOff: 'Branch off',
+  tree: {
+    map: 'Mind map',
+    open: (count: number): string =>
+      count === 0 ? 'Mind map' : `Mind map, ${count === 1 ? '1 branch' : `${count} branches`}`,
+    branches: (count: number): string => (count === 1 ? '1 branch' : `${count} branches`),
+    chats: (count: number): string => (count === 1 ? '1 chat' : `${count} chats`),
+    from: (title: string): string => `from “${title}”`,
+    merged: (count: number): string => `From ${count} branches`,
+    at: (text: string): string => `after “${text}”`,
+    atEnd: 'Continue at the end',
+    thought: 'Thought',
+    after: (title: string): string => `After “${title}”`,
+    merge: 'Merge',
+    pick: 'Tap branches',
+    task: 'What should come of it?',
+    concept: (count: number): string => (count < 2 ? 'Concept' : `Concept from ${count}`),
+    conceptOf: (title: string): string => `Concept: ${title}`,
+    archive: (branches: number): string =>
+      branches === 0 ? 'Archive' : branches === 1 ? 'Archive with 1 branch' : `Archive with ${branches} branches`
+  },
   interruptRun: 'Interrupt',
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {

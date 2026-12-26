@@ -13,7 +13,7 @@ const row = (id: string, status: RemoteRow['status']): RemoteRow => ({
 
 it('stellt oben hin, was dich braucht, und lässt leere Gruppen weg', () => {
   const groups = sessionGroups([row('a', 'free'), row('b', 'needs-you'), row('c', 'free')])
-  expect(groups.map(({ status, rows }) => [status, rows.map(({ id }) => id)])).toEqual([
+  expect(groups.map(({ status, trees }) => [status, trees.map(({ front }) => front.id)])).toEqual([
     ['needs-you', ['b']],
     ['free', ['a', 'c']]
   ])

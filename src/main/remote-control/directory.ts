@@ -2,7 +2,7 @@
  * Alles, was die Freigabe dem Handy anbietet: Liste und Verlauf der Sessions, Eingaben, Starts und Pull Requests. Hier
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
 import type { RemoteChat } from '../ports/remote-control'
@@ -61,6 +61,11 @@ export function directory(
   function writable({ open, environment }: RemoteTarget) {
     return open && current() && remote.isOpen(environment.path)
   }
+  /** Die Chats des Projekts, der wievielte jeder ist: Der Speicher behält die Folge, in der sie entstanden. */
+  function bornIn(root: AbsolutePath): Map<string, number> {
+    const all = sessions.relations(root)
+    return new Map('reason' in all ? [] : all.value.map((entry, at) => [entry.conversation.snapshot.sessionId, at]))
+  }
   async function list() {
     const forgetMissing = keepOnly()
     const found = await remote.collect()
@@ -71,9 +76,11 @@ export function directory(
     if (!current()) return []
     // Erst jede kennen: Eine Zeile nennt andere.
     targets.forEach(idOf)
+    const places = new Map(remote.openProjects().map(({ path }) => [path, bornIn(path)]))
     return targets.map((target) => {
       const pull = linked.get(target)
-      return { ...ownRow(target), ...(pull && { pull }) }
+      const nth = target.origins && places.get(target.environment.path)?.get(target.session.id)
+      return { ...ownRow(target), ...(nth !== undefined && { nth }), ...(pull && { pull }) }
     })
   }
   /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */

@@ -35,27 +35,27 @@ it('schließt mit der Zurück-Geste die Session und setzt den Fokus auf ihre Zei
   await open(page)
   expect(push).toHaveBeenCalledOnce()
   expect(page.find('.view h1').text()).toBe('Suchindex')
-  await gesture(1)
+  await gesture(0)
   expect(page.find('.view').exists()).toBe(false)
   expect(document.activeElement?.textContent).toContain('Suchindex')
 })
 
-it('führt aus einem Reiter erst zum Chat zurück, bevor die Seite endet', async () => {
+it('führt aus einem Reiter erst zur Liste zurück, bevor die Seite endet', async () => {
   const page = await pairedPage()
   await openTab(page, 'Einstellungen')
   await gesture(0)
-  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chat')
-  expect(document.title).toBe('Chat · Minimap')
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chats')
+  expect(document.title).toBe('Chats · Minimap')
 })
 
-it('führt auch aus einer Session über einen anderen Reiter gleich zum Chat zurück', async () => {
+it('führt auch aus einer Session über einen anderen Reiter gleich zur Liste zurück', async () => {
   const page = await pairedPage()
   await open(page)
-  const back = vi.spyOn(history, 'go').mockImplementation(() => {})
+  const push = vi.spyOn(history, 'pushState')
   await openTab(page, 'Einstellungen')
-  expect(back).toHaveBeenCalledWith(-1)
+  expect(push).not.toHaveBeenCalled()
   await gesture(0)
-  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chat')
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chats')
 })
 
 it('geht mit „Zurück“ im Verlauf zurück und legt beim Wechsel der Reiter nichts an', async () => {
@@ -65,8 +65,9 @@ it('geht mit „Zurück“ im Verlauf zurück und legt beim Wechsel der Reiter n
   await click(page, 'Zurück')
   expect(back).toHaveBeenCalledWith(-1)
   expect(page.find('.view').exists()).toBe(false)
-  const push = vi.spyOn(history, 'pushState')
   await click(page, 'Einstellungen')
+  const push = vi.spyOn(history, 'pushState')
+  await click(page, 'Backlog')
   expect(push).not.toHaveBeenCalled()
 })
 
@@ -78,11 +79,11 @@ it('steht nach dem Neuladen in derselben Session mit dem angefangenen Text', asy
   const again = await openPage()
   expect(again.get('.view h1').text()).toBe('Suchindex')
   expect(again.get('textarea').element.value).toBe('Angefangen')
-  await gesture(1)
+  await gesture(0)
   expect(again.find('.view').exists()).toBe(false)
 })
 
-it('steht nach dem Neuladen bei den Sessions mit dem angefangenen Auftrag', async () => {
+it('steht nach dem Neuladen bei den Chats mit dem angefangenen Auftrag', async () => {
   const page = await pairedPage()
   await page.get('textarea').setValue('Prüfe die Tests')
   page.unmount()
@@ -100,7 +101,7 @@ it('vergisst alles, sobald der Zugang nicht mehr gilt, und liest nichts Fremdes'
   locked.unmount()
   sessionStorage.setItem('minimap-place', '{"routes":[{"tab":"fremd"}]}')
   localStorage.setItem('minimap-profil', 'zugang')
-  expect((await openPage()).find('nav.tabs [aria-current]').text()).toBe('Chat')
+  expect((await openPage()).find('nav.tabs [aria-current]').text()).toBe('Chats')
 })
 
 const view = {
@@ -135,7 +136,7 @@ it('steht nach dem Neuladen im Entwurf und kommt aus dem Pull Request der Idee d
   computer.pullViews.set('p', { row, view })
   const page = await pairedPage()
   await openTab(page, 'Backlog')
-  await openTab(page, 'Sessions')
+  await openTab(page, 'Chats')
   await page.findAll('.row-button').at(-1)!.trigger('click')
   await settle()
   await click(page, 'Entwurf')

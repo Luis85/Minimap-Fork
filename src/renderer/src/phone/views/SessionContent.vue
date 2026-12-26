@@ -2,6 +2,7 @@
 /** Was es in einer Session zu lesen gibt: den Bildschirm ihres Terminals oder den Verlauf. */
 import type { RemoteHistory, RemoteRow, RemoteView } from '../../../../shared/remote'
 import type { Attached } from '../api/sessions'
+import type { ChatPlace, Spot } from '../composables/use-branches'
 import ChatHistory from './ChatHistory.vue'
 import LoadingState from './LoadingState.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -21,8 +22,9 @@ defineProps<{
   sending: string | undefined
   /** Was mit ihm geht. */
   carried: Attached
+  tree: ChatPlace
 }>()
-defineEmits<{ earlier: []; retry: [] }>()
+defineEmits<{ earlier: []; retry: []; open: [row: RemoteRow]; spot: [spot: Spot] }>()
 </script>
 
 <template>
@@ -37,6 +39,9 @@ defineEmits<{ earlier: []; retry: [] }>()
     :asked="asked"
     :sending="sending"
     :carried="carried"
+    :tree="tree"
     @earlier="$emit('earlier')"
+    @open="$emit('open', $event)"
+    @spot="$emit('spot', $event)"
   />
 </template>

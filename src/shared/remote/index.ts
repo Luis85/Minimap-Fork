@@ -205,6 +205,8 @@ export const remoteRow = v.object({
   projectId: v.optional(v.string()),
   /** Woraus er entstand, soweit das Handy es sieht: beim Abzweigen eines, beim Zusammenführen mehrere. */
   origins: v.optional(v.array(remoteBranch)),
+  /** Der wievielte seines Projekts er ist: Danach ordnet die Mindmap, damit sie beim Arbeiten nicht springt. */
+  nth: v.optional(v.number()),
   /** Der erste Satz seiner letzten Antwort. */
   gist: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */

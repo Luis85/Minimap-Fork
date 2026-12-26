@@ -38,19 +38,19 @@ afterEach(() => {
 
 const field = (page: VueWrapper, name: string, inside = '') =>
   page.find<HTMLSelectElement>(`${inside} select[aria-label="${name}"]`)
-const value = (page: VueWrapper, name: string) => field(page, name, '.view').element.value
+const value = (page: VueWrapper, name: string) => field(page, name, '.master').element.value
 
 it('gilt sofort im unberührten Eingabefeld und nach dem Neuladen', async () => {
   const page = await pairedPage()
   await openTab(page, 'Einstellungen')
   await field(page, 'Aufwand', '.master').setValue('low')
   await field(page, 'Berechtigungen', '.master').setValue('allow-all')
-  await openTab(page, 'Chat')
+  await openTab(page, 'Chats')
   expect([value(page, 'Aufwand'), value(page, 'Berechtigungen')]).toEqual(['low', 'allow-all'])
   page.unmount()
 
   const again = await openPage()
-  await openTab(again, 'Chat')
+  await openTab(again, 'Chats')
   expect([value(again, 'Aufwand'), value(again, 'Berechtigungen')]).toEqual(['low', 'allow-all'])
 })
 

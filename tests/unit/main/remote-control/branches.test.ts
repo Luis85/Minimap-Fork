@@ -128,6 +128,17 @@ it('zweigt ab einer früheren Antwort ab, auch wenn sie dem Vorgänger gehört',
   expect(row?.origins).toEqual([{ session: idea.id, turn: first!.turn }])
 })
 
+it('nennt jedem Chat seinen Platz in der Folge ihrer Entstehung, auch wenn der erste zuletzt lief', async () => {
+  const { chat, end, from, send, talk } = await share()
+  const idea = await talk('Export bauen', 'Als Tabelle.')
+  const one = await talk('Und DATEV?', 'Braucht Konten.', from(idea, 'Und DATEV?'))
+  const two = await talk('Lieber als PDF', 'Geht auch.', from(idea, 'Lieber als PDF'))
+  await send(idea, 'Für wen?')
+  end('Für das Steuerbüro.')
+  const rows = (await chat.list()).toSorted((a, b) => a.nth! - b.nth!)
+  expect(rows.map(({ id }) => id)).toEqual([idea.id, one.id, two.id])
+})
+
 it('kennt im Lauf die Frage, aber nicht die halbe Antwort', async () => {
   const { begin, from, latest, provider, texts } = await share()
   const idea = await begin({ prompt: 'Export bauen' })

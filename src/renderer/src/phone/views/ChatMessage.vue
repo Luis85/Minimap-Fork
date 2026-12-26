@@ -19,6 +19,8 @@ defineProps<{
   /** Die Namen ihrer Dateien. */
   files?: readonly string[] | undefined
 }>()
+/** Was mit einer fertigen Antwort noch geht. */
+defineSlots<{ default?(): unknown }>()
 const t = useRemoteText()
 </script>
 
@@ -34,7 +36,7 @@ const t = useRemoteText()
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
     <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
-    <CopyAnswer v-if="author && copyable" :text="text" />
+    <div v-if="author && copyable" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
 
@@ -71,6 +73,14 @@ const t = useRemoteText()
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
   white-space: pre-wrap;
+}
+
+/* Fingerbreit, aber ohne die Lücke zur nächsten Nachricht zu vergrößern. */
+.more {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: -4px 0 -14px -8px;
 }
 
 .images {

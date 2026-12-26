@@ -1,9 +1,9 @@
-/** Der belegte Kontext im Kopf und das Leeren des Hauptchats auf dem Handy (remote-control/58, 60). */
+/** Der belegte Kontext im Kopf und der Weg ins Archiv auf dem Handy (remote-control/58, 67). */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RemoteAction } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, openPage, openTab, settle } from './phone-page'
+import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
 const A = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const context = { used: 45_000, limit: 200_000, fraction: 0.225, level: 0, current: true } as const
@@ -17,8 +17,8 @@ beforeEach(() => {
   computer.state.control = true
   computer.projects.push({ id: A, name: 'minimap' })
   computer.offers.set(A, { worktree: true, providers: [] })
-  computer.add({ id: 'haupt', title: 'Minimap', main: A }, { writable: true, context })
-  computer.histories.set('haupt', [{ kind: 'message', role: 'assistant', text: 'Der Export fehlt.' }])
+  computer.add({ id: 'chat', title: 'Export', projectId: A, nth: 1 }, { writable: true, context })
+  computer.histories.set('chat', [{ kind: 'message', role: 'assistant', text: 'Der Export fehlt.' }])
   vi.stubGlobal('fetch', computer.fetch)
   localStorage.setItem('minimap-profil', 'zugang')
   history.replaceState(null, '')
@@ -31,49 +31,60 @@ afterEach(() => {
 })
 const meter = (page: VueWrapper) => page.get('.meter')
 
-it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und leert den Hauptchat', async () => {
-  const page = await openPage()
+it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den Chat mit seinen Zweigen', async () => {
+  computer.add({ id: 'b', title: 'Format', projectId: A, nth: 2, origins: [{ session: 'chat' }] })
+  computer.add({ id: 'c', title: 'Anderes', projectId: A, nth: 3 })
+  const page = await pairedPage()
+  await open(page)
   expect(meter(page).text()).toMatch(/^23\s?%$/)
   await meter(page).trigger('click')
   expect(page.get('.dock').text()).toContain('Kontext: 45.000 von 200.000 Token')
-  // Der Rechner kennt danach keinen Hauptchat mehr.
-  computer.rows.splice(0)
-  computer.views.clear()
-  await click(page, 'Chat leeren')
-  expect(computer.sent.at(-1)?.body as RemoteAction).toMatchObject({ id: 'haupt', decision: 'clear' })
-  expect(page.text()).toContain('Was steht an?')
+  await click(page, 'Mit 1 Zweig archivieren')
+  expect(computer.sent.at(-1)?.body as RemoteAction).toMatchObject({ id: 'chat', decision: 'archive' })
+  // Noch bevor die nächste Liste es sagt.
+  expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Anderes'])
   expect(page.text()).not.toContain('nicht mehr verfügbar')
-  expect(page.find('.meter').exists()).toBe(false)
 })
 
-it('leert nicht, solange der Agent arbeitet, und bietet es an anderen Chats nicht an', async () => {
-  Object.assign(computer.views.get('haupt')!, { status: 'running' })
-  computer.add({ id: 'b', title: 'Suchindex' }, { writable: true, context })
-  const page = await openPage()
-  await meter(page).trigger('click')
-  expect(button(page, 'Chat leeren').attributes('disabled')).toBeDefined()
-  await openTab(page, 'Sessions')
+it('archiviert nicht, solange der Agent arbeitet, und bietet es ohne das Recht und bei fremden Sessions nicht an', async () => {
+  Object.assign(computer.views.get('chat')!, { status: 'running' })
+  const page = await pairedPage()
   await open(page)
   await meter(page).trigger('click')
-  expect(page.get('.dock').text()).toContain('Kontext:')
-  expect(page.text()).not.toContain('Chat leeren')
+  expect(button(page, 'Archivieren').attributes('disabled')).toBeDefined()
+  page.unmount()
+  delete computer.rows[0]!.projectId
+  const other = await pairedPage()
+  await open(other)
+  await meter(other).trigger('click')
+  expect(other.get('.dock').text()).toContain('Kontext:')
+  expect(other.text()).not.toContain('Archivieren')
+  other.unmount()
+  computer.rows[0]!.projectId = A
+  computer.state.control = false
+  const reading = await pairedPage()
+  await open(reading)
+  await meter(reading).trigger('click')
+  expect(reading.text()).not.toContain('Archivieren')
 })
 
 it('zeigt beim Zurückkehren sofort den letzten Stand, ohne darauf etwas anzunehmen', async () => {
-  const page = await openPage()
-  await openTab(page, 'Sessions')
+  const page = await pairedPage()
+  await open(page)
+  await openTab(page, 'Chats')
   computer.state.online = false
-  await page.findAll('nav.tabs button')[0]!.trigger('click')
+  await page.get('.row-button').trigger('click')
   expect(page.text()).toContain('Der Export fehlt.')
   await page.get('textarea').setValue('Weiter')
   expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
 })
 
 it('lädt eine Ansicht beim Öffnen einmal und sieht erst später nach, ob dabei etwas entging', async () => {
-  const page = await openPage()
-  const reads = () => computer.reads.filter((path) => path.includes('haupt') && !path.includes('events')).length
+  const page = await pairedPage()
+  await open(page)
+  const reads = () => computer.reads.filter((path) => path.endsWith('/chat') && !path.includes('events')).length
   expect(reads()).toBe(1)
-  expect(page.get('.view h1').text()).toBe('minimap')
+  expect(page.get('.view h1').text()).toBe('Export')
   await settle(1_000)
   expect(reads()).toBe(2)
   await settle(10_000)

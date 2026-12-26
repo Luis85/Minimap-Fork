@@ -37,6 +37,8 @@ export function fakeComputer() {
   const views = new Map<string, RemoteView>()
   /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
   const histories = new Map<string, RemoteHistory['entries']>()
+  /** Fertige Aufträge und das Eigene eines Zweigs je Session, mit Stellen im ganzen Verlauf. */
+  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own'>>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -154,7 +156,13 @@ export function fakeComputer() {
     if (!all) return undefined
     const end = before ?? all.length
     const from = Math.max(0, end - PAGE)
-    return { from, entries: all.slice(from, end) }
+    const { turns, own } = marks.get(id) ?? {}
+    return {
+      from,
+      entries: all.slice(from, end),
+      ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
+      ...(own !== undefined && own >= from && own < end && { own })
+    }
   }
   /** Was das Handy nur mit dem passenden Recht erfährt. */
   function withRights({ requests, runId, continueIn }: RemoteView) {
@@ -213,6 +221,7 @@ export function fakeComputer() {
     rows,
     views,
     histories,
+    marks,
     sent,
     state,
     projects,

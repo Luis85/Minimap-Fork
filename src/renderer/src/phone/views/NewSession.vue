@@ -1,15 +1,13 @@
 <script setup lang="ts">
 /**
- * Ein neuer Chat, noch leer: der Hauptchat eines Projekts, eine freie Session, eine zu einem Pull Request oder eine, die
- * eine andere fortsetzt. Mit der ersten Nachricht beginnt sie. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
+ * Ein neuer Chat, noch leer: eine Idee, eine Session zu einem Pull Request oder eine, die eine andere fortsetzt. Mit der ersten Nachricht beginnt sie. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
  */
 import { computed, ref } from 'vue'
-import type { RemoteProject, RemoteRow, RemoteStart } from '../../../../shared/remote'
+import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import { useMessages } from '../../composables/use-i18n'
 import type { StartProblem } from '../api/starts'
-import { mainForm } from '../composables/use-new-session'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useStartForm } from '../composables/use-start-form'
 import StartDock from '../docks/StartDock.vue'
@@ -33,21 +31,18 @@ const props = defineProps<{
   named?: string | undefined
   /** Er beginnt als Idee, wo eine entstehen kann. */
   idea?: boolean | undefined
-  /** Der Hauptchat: sein Projekt und die zur Wahl. */
-  home?: { project: string; projects: RemoteProject[] } | undefined
 }>()
 const emit = defineEmits<{
   start: [order: Omit<RemoteStart, 'request'>]
   back: []
   device: []
-  project: [id: string]
 }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order, images } = useStartForm({
-  form: props.source?.id ?? props.pull?.id ?? (props.home ? mainForm : ''),
-  fixed: props.source?.projectId ?? props.pull?.projectId ?? props.home?.project,
+  form: props.source?.id ?? props.pull?.id ?? '',
+  fixed: props.source?.projectId ?? props.pull?.projectId,
   named: props.named,
   source: props.source,
   idea: props.idea,
@@ -55,51 +50,32 @@ const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, 
   prompt
 })
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
-const ideal = computed(() => !props.home && !props.pull && !props.source && choice.value?.folder === 'idea')
-/** Der Name des Projekts, dessen Hauptchat hier beginnt. */
-const chatOf = computed(
-  () => props.home && (props.home.projects.find(({ id }) => id === props.home?.project)?.name ?? t.value.tabs.chat)
-)
-const greeting = computed(() => {
-  if (props.starting) return undefined
-  return props.home ? t.value.welcome : ideal.value ? t.value.idea.welcome : undefined
-})
+const ideal = computed(() => !props.pull && !props.source && choice.value?.folder === 'idea')
+const greeting = computed(() => (ideal.value && !props.starting ? t.value.idea.welcome : undefined))
 const title = computed(() => {
   if (props.pull) return props.pull.title
-  if (chatOf.value) return chatOf.value
-  if (!props.source) return ideal.value ? t.value.newIdea : t.value.newSession
-  // Aus dem Hauptchat zweigt etwas Neues ab; er selbst geht weiter.
-  return props.source.main === undefined ? messages.value.nativeContinuation.title : t.value.branchOff
+  if (props.source) return messages.value.nativeContinuation.title
+  return ideal.value ? t.value.newIdea : t.value.newSession
 })
-/** Beim Hauptchat stehen seine Projekte zur Wahl; der Ordner steht dort und in einem Pull Request fest. */
-const where = computed(() => ({
-  ...place.value,
-  ...(props.home && { projects: props.home.projects }),
-  ...((props.home || props.pull) && { folder: undefined })
-}))
+/** In einem Pull Request steht der Ordner fest. */
+const where = computed(() => ({ ...place.value, ...(props.pull && { folder: undefined }) }))
 
 function submit(): void {
   const wanted = order()
   if (!wanted) return
   const source = props.source && { source: { session: props.source.id, parts: parts.value } }
-  const folder = props.pull ? { pull: props.pull.id } : props.home ? ('chat' as const) : wanted.folder
+  const folder = props.pull ? { pull: props.pull.id } : wanted.folder
   emit('start', { ...wanted, folder, ...source })
 }
 </script>
 
 <template>
   <article>
-    <ViewHeader :title="title" :root="!!home" @back="$emit('back')" />
+    <ViewHeader :title="title" @back="$emit('back')" />
     <div class="scroll" :class="{ chat: greeting }">
       <p v-if="greeting" class="welcome">{{ greeting }}</p>
       <template v-if="allowed">
-        <HandoverFields
-          v-if="source"
-          v-model="parts"
-          :title="source.title"
-          :spoken="source.main !== undefined"
-          :disabled="starting"
-        />
+        <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
         <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
         <template v-if="starting">
           <ChatMessage
@@ -118,19 +94,12 @@ function submit(): void {
       :ready="ready"
       :starting="starting"
       :images="images"
-      :focused="!source && !home"
-      :rests="!!home"
+      :focused="!source"
       @device="$emit('device')"
       @send="submit"
     >
       <template #place>
-        <StartPlace
-          v-bind="where"
-          :fixed="!!source || !!pull"
-          :in-pull="!!pull"
-          @choose="home ? $emit('project', $event) : choose($event)"
-          @pick="pick"
-        />
+        <StartPlace v-bind="where" :fixed="!!source || !!pull" :in-pull="!!pull" @choose="choose" @pick="pick" />
       </template>
       <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
     </StartDock>
