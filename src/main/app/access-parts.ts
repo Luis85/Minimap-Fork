@@ -31,7 +31,7 @@ interface AccessSources {
   own: <R extends Disposable>(resource: R) => R
   /** Der Name eines Halters; Ticket 15 setzt für Clients den Namen des Client-Tokens ein. Vorgabe: die Kennung. */
   nameOf?: ((holder: AccessHolder) => string) | undefined
-  /** Die Clients mit Client-Token für eine Umgebung (Ticket 15): Sie stehen unter „Vorab erteilt“. */
+  /** Die Clients mit gültigem Client-Token für eine Umgebung (Ticket 15): Nur sie bekommen Zugriff. Ohne Angabe jeder. */
   clientsIn?: ((environment: AbsolutePath) => readonly ClientId[]) | undefined
 }
 
@@ -97,7 +97,9 @@ export function composeAccess(sources: AccessSources): {
     events: sources.events,
     platform,
     preGranted: () => settings.get('agentApiAccess'),
-    writePreGrant: preGrantWriter(settings, platform)
+    writePreGrant: preGrantWriter(settings, platform),
+    knows: (holder, environment) =>
+      holder.kind === 'agent' || (sources.clientsIn?.(environment).includes(holder.clientId) ?? true)
   })
   own(access)
   const window = createWindowAccess({

@@ -55,3 +55,24 @@ it('ohne Agenten und Clients ein ruhiges Wort', async () => {
   expect(wrapper.text()).toContain('Kein Zugriff')
   wrapper.unmount()
 })
+
+it('widerruft ein anderes Fenster den Client bei offener Auswahl: kein Zugriff, der Grund steht da, die Zeile geht (REL-148)', async () => {
+  const api = createFakeApi()
+  let known = true
+  api.answer(agentAccess.preGrants, () => [
+    { holder: reviewer, name: 'reviewer', level: 'view' as const },
+    ...(known ? [{ holder: codex, name: 'codex', level: 'off' as const }] : [])
+  ])
+  api.answer(agentAccess.setPreGrant, () => ({ reason: 'unknown-client' as const }))
+  const { wrapper } = mountWithApp(AccessSettings, { api, attach: true })
+  await flushPromises()
+  const select = wrapper.findAll('select')[1]!
+  ;(select.element as HTMLSelectElement).focus()
+  known = false
+  await select.setValue('control')
+  await flushPromises()
+  expect(wrapper.get('.failure').text()).toBe('Unbekannter Client')
+  expect(wrapper.findAll('select')).toHaveLength(1)
+  expect(document.activeElement).toBe(wrapper.get('select').element)
+  wrapper.unmount()
+})

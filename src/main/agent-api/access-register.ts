@@ -11,6 +11,8 @@
  *   Ende der App und nimmt sie aus der Einstellung. Erst ein neues Erteilen in den Einstellungen gilt wieder.
  * - „Ablehnen“ (agenten-zugriff/17) beendet die offene Anfrage; danach fragt das Register nicht von selbst neu an.
  *   Erteilt der Nutzer weniger als erbeten, gilt der Rest als abgelehnt.
+ * - Wen es nicht mehr gibt (`knows`: ein Client ohne gültiges Client-Token), dem erteilt das Register nichts, es fragt
+ *   für ihn nicht an und nennt ihn der Oberfläche nicht, auch nicht aus einem alten Eintrag der Einstellung (REL-148).
  * - Fristen laufen über die eingespeiste Uhr; der Zeitgeber beendet einen Zugriff zur Zeit, und jeder Aufruf prüft
  *   die Frist noch einmal selbst.
  *
@@ -53,7 +55,12 @@ interface AccessRegisterParts {
   writePreGrant?:
     | ((environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined) => void)
     | undefined
+  /** Gibt es den Halter in der Umgebung noch? Ohne Angabe jeden. */
+  knows?: ((holder: AccessHolder, environment: AbsolutePath) => boolean) | undefined
 }
+
+/** Ob erteilt ist; `unknown-client`: Das Client-Token ist widerrufen oder gilt für eine andere Umgebung. */
+export type GrantOutcome = { ok: true } | { reason: 'unknown-client' }
 
 /** Was das Tor fragt: Aufrufer, Stufe der Operation und das Fenster, auf das sie zielt. */
 type AccessCheck = Omit<AccessQuestion, 'records' | 'now' | 'platform'>
@@ -82,6 +89,7 @@ const folderSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.bran
 
 export function createAccessRegister(parts: AccessRegisterParts) {
   const { now, events, platform } = parts
+  const knows = parts.knows ?? (() => true)
   const slots: Slot[] = []
   const listeners = new Set<() => void>()
   const changed = (): void => {
@@ -108,8 +116,12 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     return slot
   }
 
-  /** Die vorab erteilten Zugriffe als laufende Einträge, ohne die in diesem Lauf widerrufenen. */
-  function preGrantedRecords(): AccessRecord[] {
+  /** Die Slots der Umgebung, deren Halter es noch gibt. */
+  const slotsIn = (environment: AbsolutePath): Slot[] =>
+    slots.filter((slot) => sameFolder(slot.environment, environment, platform) && knows(slot.holder, environment))
+
+  /** Die vorab erteilten Zugriffe der Einstellung, ohne die in diesem Lauf widerrufenen; auch die eines Unbekannten. */
+  function storedRecords(): AccessRecord[] {
     return Object.entries(parts.preGranted()).flatMap(([folder, byHolder]) =>
       Object.entries(byHolder).flatMap(([key, level]): AccessRecord[] => {
         const holder = holderFromKey(key)
@@ -120,6 +132,10 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       })
     )
   }
+
+  /** Die vorab erteilten Zugriffe als laufende Einträge, nur für Halter, die es noch gibt. */
+  const preGrantedRecords = (): AccessRecord[] =>
+    storedRecords().filter(({ holder, environment }) => knows(holder, environment))
 
   /** Alle Einträge: vorab erteilt, dann je Halter das letzte Ende, der laufende Zugriff und die offene Anfrage. */
   function records(): AccessRecord[] {
@@ -158,9 +174,9 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     changed()
   }
 
-  /** Der vorab erteilte Zugriff des Halters in der Umgebung, solange er gilt. */
+  /** Der vorab erteilte Zugriff des Halters in der Umgebung; auch der eines Unbekannten, damit `revoke` ihn beendet. */
   const preGrantOf = (holder: AccessHolder, environment: string): AccessRecord | undefined =>
-    preGrantedRecords().find(
+    storedRecords().find(
       (record) => sameHolder(record.holder, holder) && sameFolder(record.environment, environment, platform)
     )
 
@@ -195,7 +211,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
    */
   function overview(environment: AbsolutePath): AccessOverview {
     for (const slot of slots) expireIfDue(slot)
-    const here = slots.filter((slot) => sameFolder(slot.environment, environment, platform))
+    const here = slotsIn(environment)
     const preGrants = preGrantedRecords().filter((record) => sameFolder(record.environment, environment, platform))
     const live = here.flatMap(({ holder, grant }) =>
       grant ? [{ holder, level: grant.level, until: grant.until }] : []
@@ -224,6 +240,8 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       for (const slot of slots) if (sameHolder(slot.holder, holder)) expireIfDue(slot)
       const verdict = accessFor({ ...question, records: records(), now: now(), platform })
       if ('ok' in verdict || !verdict.askable) return verdict
+      // Das Token endete, während der Aufruf lief: keine Anfrage, die niemand mehr nutzen könnte.
+      if (!knows(holder, question.environment)) return { reason: 'access-revoked', askable: false }
       request(slotOf(holder, question.environment), question.required)
       return verdict.reason === 'no-access' ? { reason: 'access-pending', askable: false } : verdict
     },
@@ -238,13 +256,14 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       return accessFor({ ...question, records: settled, now: now(), platform })
     },
 
-    /** „Erteilen“: die Stufe für die Frist; eine offene Anfrage, die sie deckt, ist damit erledigt. */
+    /** „Erteilen“: die Stufe für die Frist; eine offene Anfrage, die sie deckt, ist damit erledigt. Nie für Unbekannte. */
     grant(
       holder: AccessHolder,
       environment: AbsolutePath,
       level: GrantLevel,
       duration = DEFAULT_ACCESS_DURATION
-    ): void {
+    ): GrantOutcome {
+      if (!knows(holder, environment)) return { reason: 'unknown-client' }
       const slot = slotOf(holder, environment)
       slot.grant?.expiry?.dispose()
       const until = untilOf(duration, now())
@@ -257,6 +276,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       slot.pending = undefined
       events.publish('access.granted', { environment, holder, level, duration })
       changed()
+      return { ok: true }
     },
 
     /**
@@ -291,9 +311,11 @@ export function createAccessRegister(parts: AccessRegisterParts) {
 
     /**
      * Vorab erteilen aus den Einstellungen: schreibt die Stufe in die Einstellung; ein Widerruf oder eine Ablehnung
-     * in diesem Lauf gilt damit nicht mehr. Kein Ereignis, wie für alles Vorab-Erteilte.
+     * in diesem Lauf gilt damit nicht mehr. Kein Ereignis, wie für alles Vorab-Erteilte. Nie für Unbekannte: Die Liste
+     * eines Fensters kann noch offen sein, wenn der Client widerrufen wird.
      */
-    preGrant(holder: AccessHolder, environment: AbsolutePath, level: AccessLevel): void {
+    preGrant(holder: AccessHolder, environment: AbsolutePath, level: AccessLevel): GrantOutcome {
+      if (!knows(holder, environment)) return { reason: 'unknown-client' }
       const slot = slotOf(holder, environment)
       slot.preGrantRevoked = false
       if (slot.ended && slot.ended.ending !== 'expired') slot.ended = undefined
@@ -303,6 +325,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       // „Aus“ heißt auch: Was gerade läuft, endet (wie „Beenden“, nur ohne die Einstellung zu sperren).
       if (level === 'off' && slot.grant) end(slot, 'revoked', slot.grant.level)
       else changed()
+      return { ok: true }
     },
 
     /** „Beenden“: Der Zugriff des Halters in der Umgebung endet sofort, auch ein vorab erteilter. */
@@ -312,7 +335,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     endAllOf(holder: AccessHolder): void {
       const environments = new Set([
         ...slots.filter((slot) => sameHolder(slot.holder, holder)).map((slot) => slot.environment),
-        ...preGrantedRecords()
+        ...storedRecords()
           .filter((record) => sameHolder(record.holder, holder))
           .map((record) => record.environment)
       ])
@@ -328,9 +351,9 @@ export function createAccessRegister(parts: AccessRegisterParts) {
 
     overview,
 
-    /** Wen das Register in der Umgebung kennt, auch nach Ablehnen oder Beenden: für „Vorab erteilt“. */
+    /** Wen das Register in der Umgebung kennt und wen es noch gibt, auch nach Ablehnen oder Beenden: für „Vorab erteilt“. */
     holdersIn(environment: AbsolutePath): AccessHolder[] {
-      return slots.filter((slot) => sameFolder(slot.environment, environment, platform)).map((slot) => slot.holder)
+      return slotsIn(environment).map((slot) => slot.holder)
     },
 
     /** Hört jede Änderung: Anfrage, Erteilen, Ablehnen, Ende, vorab erteilter Zugriff. Gibt das Abmelden zurück. */

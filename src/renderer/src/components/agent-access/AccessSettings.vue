@@ -5,11 +5,11 @@
  * bekanntem Client. Eigene Agenten haben kein „Aus“: Sie lesen die Ansicht immer (Q2), abschalten geht nur mit
  * „Seite mitsenden“ je Fenster. Ein vorab erteilter Zugriff gilt, bis der Nutzer ihn ändert oder beendet.
  */
-import { computed, onBeforeUnmount, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, useId } from 'vue'
 import { ACCESS_LEVELS, type AccessLevel } from '../../../../shared/agent-api/access'
 import { holderKey } from '../../../../shared/agent-api/caller'
 import type { PreGrantRow } from '../../../../shared/agent-api/access-overview'
-import { useEndAccess } from '../../composables/access-focus'
+import { focusAfterAccess, useEndAccess } from '../../composables/access-focus'
 import { preGrantOptions } from '../../agent-access/access-view'
 import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'
@@ -46,11 +46,17 @@ const groups = computed(() =>
 const shownLevel = (row: PreGrantRow): AccessLevel =>
   row.holder.kind === 'agent' && row.level === 'off' ? 'view' : row.level
 
-/** Schlägt das Speichern fehl, zeigt die Auswahl wieder, was gilt; darunter steht der Grund. */
+/**
+ * Schlägt das Speichern fehl, zeigt die Auswahl wieder, was gilt; darunter steht der Grund. Ging die Zeile dabei weg
+ * (Client widerrufen), geht der Fokus zur ersten Auswahl des Abschnitts.
+ */
 async function change(row: PreGrantRow, event: Event): Promise<void> {
   const select = event.target as HTMLSelectElement
   const level = ACCESS_LEVELS.find((one) => one === select.value)
-  if (level && !(await store.setPreGrant(row.holder, level))) select.value = shownLevel(row)
+  if (!level || (await store.setPreGrant(row.holder, level))) return
+  select.value = shownLevel(row)
+  await nextTick()
+  if (!select.isConnected) focusAfterAccess(document.querySelector<HTMLElement>('[data-section="access"] select'))
 }
 
 const { end } = useEndAccess(

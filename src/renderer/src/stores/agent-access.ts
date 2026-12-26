@@ -4,6 +4,7 @@ import type { AccessDuration, AccessLevel, GrantLevel } from '../../../shared/ag
 import type { PreGrantRow, WindowAccess } from '../../../shared/agent-api/access-overview'
 import { holderKey, type AccessHolder } from '../../../shared/agent-api/caller'
 import { api } from '../app/api'
+import { m } from '../composables/use-i18n'
 import { followOnce } from '../composables/use-followers'
 import { errorText } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
@@ -72,6 +73,17 @@ export const useAgentAccessStore = defineStore('agent-access', () => {
       }
     )
 
+  /** Ist der Client inzwischen widerrufen, steht der Grund da, und die Liste kommt neu: Seine Zeile geht. */
+  async function setPreGrant(holder: AccessHolder, level: AccessLevel): Promise<boolean> {
+    const asked = api.agentAccess.setPreGrant({ holder, level })
+    if (!(await run('Vorab erteilen', 'pregrant', asked))) return false
+    const refused = await asked
+    if (!refused) return true
+    failure.value = { where: 'pregrant', text: m().clientTokens.reasons[refused.reason] }
+    await loadPreGrants()
+    return false
+  }
+
   return {
     access,
     preGrants,
@@ -83,7 +95,6 @@ export const useAgentAccessStore = defineStore('agent-access', () => {
     decline: (holder: AccessHolder) => run('Zugriff ablehnen', 'request', api.agentAccess.decline({ holder }), holder),
     revoke: (holder: AccessHolder) => run('Zugriff beenden', 'list', api.agentAccess.revoke({ holder })),
     revokeAll: () => run('Alle Zugriffe beenden', 'list', api.agentAccess.revokeAll()),
-    setPreGrant: (holder: AccessHolder, level: AccessLevel) =>
-      run('Vorab erteilen', 'pregrant', api.agentAccess.setPreGrant({ holder, level }))
+    setPreGrant
   }
 })

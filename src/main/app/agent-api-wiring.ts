@@ -144,6 +144,8 @@ export function composeAgentApiWiring(
   })
   const loaded = clients.load().then((read) => {
     if ('reason' in read) api.log.error('agent-api.client-tokens', read.reason)
+    // Bis hierher kannte das Register keinen Client; ein Fenster kann schon gefragt haben.
+    composed.refresh()
     return !('reason' in read)
   })
   const clientTokens = announced(clients, composed, sources.registry, platform)

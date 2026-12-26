@@ -51,7 +51,8 @@ export function routeAgentAccess(
     },
     setPreGrant: ({ holder, level }, sender) => {
       const environment = environmentOf(sender)
-      if (environment) parts.register.preGrant(holder, environment, level)
+      const outcome = environment && parts.register.preGrant(holder, environment, level)
+      return outcome && 'reason' in outcome ? outcome : undefined
     }
   })
 }

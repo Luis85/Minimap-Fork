@@ -49,8 +49,9 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
   function grant({ clientId, environment }: ClientTokenEntry, level: TokenLevel): TokenRefusal | undefined {
     if (level === 'control') return 'level-too-high'
     const blocked = register.grantBlockedBy(holderOfClient(clientId), environment, level)
-    if (!blocked) register.grant(holderOfClient(clientId), environment, level, 'app')
-    return blocked
+    if (blocked) return blocked
+    const granted = register.grant(holderOfClient(clientId), environment, level, 'app')
+    return 'reason' in granted ? 'not-found' : undefined
   }
 
   async function create(

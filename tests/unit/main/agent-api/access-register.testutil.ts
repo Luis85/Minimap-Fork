@@ -7,7 +7,7 @@ import * as v from 'valibot'
 import { beforeEach } from 'vitest'
 import { createAccessRegister, type AccessRegister, type PreGrantedAccess } from '@src/main/agent-api'
 import { agentIdSchema, clientIdSchema, type AccessHolder, type HeldCaller } from '@src/shared/agent-api/caller'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { recordingEvents, type RecordingEvents } from '@tests/fakes/event-sink'
 
 export const U = absolutePath('/u')
@@ -42,7 +42,8 @@ export function advance(ms: number): void {
   }
 }
 
-export function register(): AccessRegister {
+/** `knows`: wen es noch gibt; ohne Angabe jeden. */
+export function register(knows?: (holder: AccessHolder, environment: AbsolutePath) => boolean): AccessRegister {
   return createAccessRegister({
     now: () => now,
     timer: (ms, done) => {
@@ -52,6 +53,7 @@ export function register(): AccessRegister {
     },
     events,
     platform: 'posix',
+    knows,
     preGranted: () => preGranted,
     writePreGrant: (environment, holder, level) => {
       written.push([environment, holder.kind === 'client' ? holder.clientId : holder.agentId, level])

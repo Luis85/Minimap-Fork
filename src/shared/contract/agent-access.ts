@@ -34,9 +34,12 @@ export const agentAccess = {
   revokeAll: request('agent-access.revoke-all', { in: none, out: nothing }),
   /** Die Zeilen „Vorab erteilt“: Agenten der Umgebung und bekannte Clients mit gespeicherter Stufe. */
   preGrants: request('agent-access.pre-grants', { in: none, out: preGrantRowsSchema, reads: true }),
-  /** Vorab erteilen: gilt ohne Frist, bis der Nutzer sie ändert oder beendet. */
+  /**
+   * Vorab erteilen: gilt ohne Frist, bis der Nutzer sie ändert oder beendet. Ein Grund kommt, wenn der Client widerrufen
+   * wurde, während die Liste offen war.
+   */
   setPreGrant: request('agent-access.set-pre-grant', {
     in: v.object({ holder: accessHolderSchema, level: v.picklist(ACCESS_LEVELS) }),
-    out: nothing
+    out: v.union([nothing, v.object({ reason: v.picklist(['unknown-client']) })])
   })
 }

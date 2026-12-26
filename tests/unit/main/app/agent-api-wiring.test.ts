@@ -2,9 +2,12 @@
  * Die Agenten-API im Zusammenbau (agenten-zugriff/08): Client-Tokens mit Namen im Fenster des Zugriffs, unter
  * „Vorab erteilt“ je Umgebung, und ein Widerruf, der Zugriffe beendet und den vorab erteilten Zugriff aus der Einstellung nimmt.
  */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApiWiring } from '@src/main/app/agent-api-wiring'
+import { clientIdSchema } from '@src/shared/agent-api/caller'
 import { absolutePath } from '@src/shared/brands'
+import { agentAccess } from '@src/shared/contract/agent-access'
 import { clientTokens as clientTokensContract } from '@src/shared/contract/client-tokens'
 import { agentDoor as agentDoorContract } from '@src/shared/contract/agent-door'
 import { fakePage } from '@tests/fakes/connection'
@@ -24,8 +27,14 @@ const U = absolutePath('/u')
 const V = absolutePath('/v')
 const page = fakePage(1)
 
-async function setup(headless = false) {
-  const values: SettingValues = { ...settingDefaults() }
+/** `create: false`: ein Neustart ohne neues Token; dann nennt `clientId` keinen Client. */
+async function setup(
+  headless = false,
+  clientTokenFile = memoryClientTokenFile(),
+  agentApiAccess: SettingValues['agentApiAccess'] = {},
+  create = true
+) {
+  const values: SettingValues = { ...settingDefaults(), agentApiAccess }
   const listeners: ((key: SettingKey) => void)[] = []
   const settings = {
     get: <K extends SettingKey>(key: K) => values[key],
@@ -44,14 +53,14 @@ async function setup(headless = false) {
       events: recordingEvents(),
       settings,
       files: memoryFiles({}),
-      registry: { pages: () => [page], environmentOf: () => null },
+      registry: { pages: () => [page], environmentOf: () => (create ? null : ({ path: U } as never)) },
       own: (resource) => resource,
       platform: 'linux'
     },
     {
       endpoint: { mount: () => ({ dispose: () => {} }) },
       sessionTokens: { recognize: () => undefined, ended: () => false },
-      clientTokenFile: memoryClientTokenFile(),
+      clientTokenFile,
       canonicalPath: async (path) => path,
       views: noViews,
       steering: noShow.steering,
@@ -64,12 +73,13 @@ async function setup(headless = false) {
     }
   )
   let token = ''
-  await vi.waitFor(async () => {
-    const created = await api.clientTokens.create('Codex im Terminal', U)
-    expect(created).toHaveProperty('token')
-    if ('token' in created) token = created.token
-  })
-  const clientId = api.clientTokens.list()[0]!.clientId
+  if (create)
+    await vi.waitFor(async () => {
+      const created = await api.clientTokens.create('Codex im Terminal', U)
+      expect(created).toHaveProperty('token')
+      if ('token' in created) token = created.token
+    })
+  const clientId = api.clientTokens.list()[0]?.clientId ?? v.parse(clientIdSchema, 'keiner')
   return { api, values, clientId, door, token }
 }
 
@@ -147,5 +157,52 @@ describe('composeAgentApiWiring', () => {
     await expect(api.gate.forWindow.answer(own)).resolves.toEqual({ ok: true, value: { windows: [] } })
     values.mcpServerMinimap = true
     expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'access-pending' } })
+  })
+
+  describe('ein widerrufener Client (REL-148)', () => {
+    const offered = async (api: Awaited<ReturnType<typeof setup>>['api']) =>
+      (await api.agentAccess.window.preGrants(U)).map(({ holder }) => holder)
+
+    it('steht nicht mehr unter „Vorab erteilt“, auch nach Zugriff und Anfrage nicht', async () => {
+      const { api, clientId } = await setup()
+      const holder = { kind: 'client', clientId } as const
+      const caller = { kind: 'external', client: clientId, connection: 'mcp', environment: U } as const
+      api.access.preGrant(holder, U, 'see')
+      api.access.check({ caller, required: 'control', environment: U, pageIncluded: true })
+      expect(await offered(api)).toContainEqual(holder)
+      await api.clientTokens.revoke(clientId)
+      expect(await offered(api)).toEqual([])
+    })
+
+    it('bekommt aus einer noch offenen Liste keinen Zugriff; Einstellung und Statusleiste bleiben leer', async () => {
+      const { api, values, clientId } = await setup()
+      const holder = { kind: 'client', clientId } as const
+      await api.clientTokens.revoke(clientId)
+      expect(api.agentAccess.register.preGrant(holder, U, 'control')).toEqual({ reason: 'unknown-client' })
+      expect(api.access.grant(holder, U, 'control')).toEqual({ reason: 'unknown-client' })
+      expect(values.agentApiAccess).toEqual({})
+      expect(api.agentAccess.window.list(U)).toEqual({ grants: [], requests: [] })
+    })
+
+    it('steuert auch mit einem alten Eintrag der Einstellung nicht, ebenso ein Client einer anderen Umgebung', async () => {
+      const { api, values, clientId } = await setup()
+      values.agentApiAccess = {
+        [U]: { 'client:laengst-widerrufen': 'control' },
+        [V]: { [`client:${clientId}`]: 'control' }
+      }
+      expect(api.agentAccess.window.list(U).grants).toEqual([])
+      expect(api.agentAccess.window.list(V).grants).toEqual([])
+      expect(await api.agentAccess.window.preGrants(V)).toEqual([])
+    })
+  })
+
+  it('nach dem Lesen der Client-Tokens bekommen die Fenster die Clients aus dem letzten Lauf (REL-148)', async () => {
+    const file = memoryClientTokenFile()
+    const { clientId } = await setup(false, file)
+    page.send.mockClear()
+    const restarted = await setup(false, file, { [U]: { [`client:${clientId}`]: 'see' } }, false)
+    const states = () => page.send.mock.calls.filter(([channel]) => channel === agentAccess.changed.channel)
+    await vi.waitFor(() => expect(states().at(-1)?.[1]).toMatchObject({ grants: [{ name: 'Codex im Terminal' }] }))
+    expect(restarted.api.agentAccess.window.list(U).grants).toHaveLength(1)
   })
 })

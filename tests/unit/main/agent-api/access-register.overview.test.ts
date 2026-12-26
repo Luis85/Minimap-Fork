@@ -1,4 +1,5 @@
 /** Das Register der Zugriffe für die Oberfläche (agenten-zugriff/17): Ablehnen, Übersicht, vorab erteilen, alle beenden. */
+import * as fc from 'fast-check'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   advance,
@@ -161,5 +162,47 @@ describe('Register der Zugriffe: Oberfläche (agenten-zugriff/17)', () => {
     stop.dispose()
     access.revoke(agent, U)
     expect(changes).toBe(7)
+  })
+})
+
+describe('widerrufene Clients (REL-148)', () => {
+  it('ein Aufruf, der beim Widerruf noch lief, legt keine Anfrage an', () => {
+    let known = true
+    const access = register(() => known)
+    known = false
+    expect(ask(access, codex(), 'control')).toEqual({ reason: 'access-revoked', askable: false })
+    expect(access.overview(U)).toEqual({ grants: [], requests: [] })
+    expect(events.names()).toEqual([])
+  })
+
+  it('nach jeder Folge von Schritten nennt die Übersicht nur, wer die Stufe wirklich hat', () => {
+    const step = fc.constantFrom('ask', 'grant', 'preGrant', 'stored', 'revoke', 'token-revoked', 'token-created')
+    const level = fc.constantFrom('view' as const, 'see' as const, 'control' as const)
+    fc.assert(
+      fc.property(fc.array(fc.tuple(step, level), { maxLength: 12 }), (steps) => {
+        setPreGranted({})
+        let known = true
+        const access = register(() => known)
+        for (const [what, wanted] of steps) {
+          if (what === 'ask') ask(access, codex(), wanted)
+          if (what === 'grant') access.grant(client, U, wanted)
+          if (what === 'preGrant' && !('reason' in access.preGrant(client, U, wanted)))
+            setPreGranted({ '/u': { 'client:codex-1': wanted } })
+          if (what === 'stored') setPreGranted({ '/u': { 'client:codex-1': wanted } })
+          if (what === 'revoke') access.revoke(client, U)
+          if (what === 'token-created') known = true
+          if (what === 'token-revoked') {
+            known = false
+            access.endAllOf(client)
+          }
+          const { grants, requests } = access.overview(U)
+          if (!known) expect([grants, requests, access.holdersIn(U), access.current()]).toEqual([[], [], [], []])
+          for (const grant of grants)
+            expect(
+              access.peek({ caller: codex(), required: grant.level, environment: U, pageIncluded: true })
+            ).toMatchObject({ ok: true })
+        }
+      })
+    )
   })
 })

@@ -29,7 +29,7 @@ interface WindowAccessParts {
   preGranted: () => PreGrantedAccess
   /** Die Minimap-Agenten der Umgebung (Agentenprofile unter `.minimap/agents/`). */
   agentsIn: (environment: AbsolutePath) => Promise<AgentId[]>
-  /** Die Clients mit Client-Token für die Umgebung (agenten-zugriff/15); ohne Angabe keine. */
+  /** Die Clients mit gültigem Client-Token für die Umgebung (agenten-zugriff/15): Nur sie stehen zur Wahl. */
   clientsIn?: ((environment: AbsolutePath) => readonly ClientId[]) | undefined
   platform: PathPlatform
 }
@@ -75,18 +75,24 @@ export function createWindowAccess(parts: WindowAccessParts) {
     return stored
   }
 
-  /** Je Agent der Umgebung und je bekanntem Client eine Zeile; Agenten zuerst, dann nach Name. */
+  /**
+   * Je Agent der Umgebung und je bekanntem Client eine Zeile; Agenten zuerst, dann nach Name. Ein Client ohne gültiges
+   * Client-Token bekommt keine, auch wenn die Einstellung oder das Register ihn noch nennt (REL-148).
+   */
   async function preGrants(environment: AbsolutePath): Promise<PreGrantRow[]> {
+    const agents = await parts.agentsIn(environment)
     const stored = storedIn(environment)
+    const clients = parts.clientsIn?.(environment)
     const { grants, requests } = register.overview(environment)
     const holders = [
-      ...(await parts.agentsIn(environment)).map((agentId): AccessHolder => ({ kind: 'agent', agentId })),
-      ...(parts.clientsIn?.(environment) ?? []).map((clientId): AccessHolder => ({ kind: 'client', clientId })),
+      ...agents.map((agentId): AccessHolder => ({ kind: 'agent', agentId })),
+      ...(clients ?? []).map((clientId): AccessHolder => ({ kind: 'client', clientId })),
       ...[...stored.keys()].flatMap((key) => holderFromKey(key) ?? []),
       ...[...grants, ...requests].map((one) => one.holder),
       ...register.holdersIn(environment)
     ]
-    const unique = holders.filter((one, index) => holders.findIndex((other) => sameHolder(one, other)) === index)
+    const offered = holders.filter((one) => one.kind === 'agent' || (clients?.includes(one.clientId) ?? true))
+    const unique = offered.filter((one, index) => offered.findIndex((other) => sameHolder(one, other)) === index)
     return unique
       .map((holder) => ({ holder, name: nameOf(holder), level: stored.get(holderKey(holder)) ?? defaultLevel(holder) }))
       .sort((a, b) => a.holder.kind.localeCompare(b.holder.kind) || a.name.localeCompare(b.name))
