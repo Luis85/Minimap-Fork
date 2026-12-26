@@ -73,4 +73,10 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+**Zwischenstand, 26. Dezember 2026 (Commit `e4353d99`):**
+
+- In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75.
+- Nutzbar, ein Kriterium offen: agenten-zugriff/42 (`events.subscribe`). Der Platzhalter `local` in `headless.ts` fällt erst nach workflow-board/71 und 77.
+- Anzusehen: welche Arten von Ereignissen `forCallers` freigibt, steht unter `## Comments` in agenten-zugriff/42. Das ist eine Auslegung; voreingestellt ist zu.
+- Noch nicht gelaufen: E2E, `npm run check`, `npm run quality:change` und die unabhängige Gegenprüfung.
+- Im Container rot: `git-panel-native.test.ts` (`ssh-keygen` fehlt), `git/events.real-git.test.ts` (auch ohne 48 und 42 rot) und `package-sources.test.ts` (Ursache noch offen).
