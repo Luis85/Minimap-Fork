@@ -49,3 +49,16 @@ Am 26. Dezember 2026: zwei neue Prüfer und ein Gegenprüfer auf `eb4069828`; de
 - **RAHMEN26-6:** *Regel (Entscheidung 136): Der Clickdummy wird nachgezogen.* `#eingeklappt` zeigt weiter kein Dreieck (`Erweiterungen.vue`, `.always-on summary`), nur `#heute`. Ein Satz in der README genügt.
 
 **Lokal:** auf `eb4069828` alle 1481 Regeltests, Typen (node, web), Format, oxlint, `quality:static`, `quality:change`, Importe 357 von 357, 30.781 betroffene Tests; rot nur acht, die auf dieser Maschine auch sonst scheitern. Auf `daad06942` die Regeltests, Typen (web, E2E), 37 Tests der Gruppe, E2E. **Nicht geprüft:** macOS, Windows, CI, ein echtes Vorleseprogramm, Budget des Einstiegs.
+
+## Behebung `8a19a945db5b43015101b62b1bc48ae828593284` (`pr-357/befunde-rahmen26-4-6`): mergebar
+
+Am 26. Dezember 2026 selbst geprüft auf einem Probe-Merge mit `pr-357/stand` `97cc94796` (konfliktfrei). Kein neuer Befund.
+
+- **RAHMEN26-4: erledigt.** `lackedBy` zählt für die 15 Kennungen jeden Ausfall. Die Rücknahme macht drei neue Fälle rot (Rechnung, Host, Fenster). `breaking-changes.md` sagt jetzt, dass ohne eine Erweiterung dieses Namens die abhängige startet.
+- **RAHMEN26-5: erledigt.** Mit `costs` aus `HULLS` bleibt der Test grün.
+- **RAHMEN26-6: erledigt.** Die README nennt `#gruppe` und `#eingeklappt` als Entwurf ohne Dreieck.
+- **Lokal grün:** 1467 betroffene Tests, 1485 Regeltests, Typen (node, web), ESLint, Format, `quality:static`, `quality:change`. Aus dem Bestand vor Ticket 26 ist keine Erwartung geändert.
+
+## Stand `97cc94796747f17c80ca80544c04f40eb4fd6bbf` (21, 26, REL-126 bis 133 in `pr-357/stand`)
+
+Drei Merges ohne Auflösung von Hand. Auf genau diesem Commit grün: 1485 Regeltests, Typen (node, web, scripts, E2E), Format, oxlint, `quality:static`, `quality:change` gegen `bee4e796d`, Importe 357 von 357. „Frei“ folgt mit dem CI-Lauf 51869344142.
