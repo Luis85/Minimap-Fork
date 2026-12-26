@@ -10,10 +10,10 @@ it('behält Verweise nach dem Neustart und sperrt beide IDs für weitere Schreib
   const ownership = createSessionOwnership()
   const local = sid('minimap')
   const remote = sid('conversation')
-  const lease = ownership.reserve(local)!
+  const lease = ownership.reserve(local, 'test')!
   const aliases = directAliases(jsonDirectBindings(appData), ownership)
   expect(aliases.forInstance('gemini').bind(local, remote)).toBe(true)
-  expect(ownership.reserve(remote)).toBeUndefined()
+  expect(ownership.reserve(remote, 'test')).toBeUndefined()
   expect(aliases.forInstance('gemini').bind(local, sid('other'))).toBe(false)
   expect(aliases.forInstance('gemini').bind(sid('other'), remote)).toBe(false)
   expect(aliases.forInstance('other').local(remote)).toBe(remote)
@@ -24,15 +24,15 @@ it('behält Verweise nach dem Neustart und sperrt beide IDs für weitere Schreib
   expect(restored.providerOf(local)).toBe('gemini')
   expect(restored.forInstance('gemini').local(remote)).toBe(local)
   expect(restored.forInstance('gemini').remote(local)).toBe(remote)
-  expect(next.reserve(remote)).toBeDefined()
-  expect(next.reserve(local)).toBeUndefined()
+  expect(next.reserve(remote, 'test')).toBeDefined()
+  expect(next.reserve(local, 'test')).toBeUndefined()
 })
 
 it('übernimmt kein anderweitig reserviertes Gespräch', () => {
   const { appData } = memoryAppData()
   const ownership = createSessionOwnership()
   const id = sid('busy')
-  ownership.reserve(id)
+  ownership.reserve(id, 'test')
   const aliases = directAliases(jsonDirectBindings(appData), ownership)
   expect(aliases.forInstance('gemini').bind(sid('new'), id)).toBe(false)
   expect(aliases.isAlias(id)).toBe(false)

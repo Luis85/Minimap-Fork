@@ -48,6 +48,8 @@ export function capabilities(
       stream: 'confirmed',
       history: 'confirmed',
       resume: 'confirmed',
+      'system-prompt': 'unsupported',
+      'before-model-call': 'unsupported',
       interrupt: 'confirmed',
       references: 'confirmed',
       attachments: 'confirmed',

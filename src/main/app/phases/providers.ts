@@ -6,6 +6,7 @@ import { createStartReport, processStartClock } from '../../diagnostics'
 import { createConnectionScopes } from '../../page/connection-scope'
 import { createEvents } from '../../page/event-sink'
 import { createQuit } from '../../quit'
+import { createSessionRegister } from '../../sessions'
 import { createTerminals } from '../../terminal'
 import { createLeave } from '../../windows'
 import { composeAccounts } from '../account-parts'
@@ -43,6 +44,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     { parts, appFiles, endpoint: endpointParts, profile, log, sessions: () => late.get('sessions') },
     () => settings.get('mcpServerMinimap')
   )
+  const sessionRegister = own(createSessionRegister(profile.sessionRegister, log))
   const { session: ofProvider, ...provided } = composeProviders(
     parts,
     loggedParts,
@@ -53,6 +55,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     () => settings,
     () => late.get('claudeStatus').status(),
     {
+      sessionRegister,
       environment: endpointParts.mcpEndpoint.environment,
       endpoint,
       claudeCalls: plainCalls,
@@ -78,6 +81,8 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
+    trackSession: sessionRegister.terminal,
+    sessionStarted: sessionRegister.background,
     runtime: runtimes.terminal,
     runtimeEnvironment: (owner) => late.get('windows').registry.environmentOf(owner)?.path,
     ownership,
@@ -123,7 +128,17 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   late.bind({ events, runtimes })
   return {
     ...{ contributions, capabilities, tray, environmentOpened, reviewProfile, boardConfig },
-    ...{ preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy },
+    ...{
+      sessionRegister,
+      preferences,
+      providers,
+      agentProvider,
+      nativeProvider,
+      previousWriter,
+      ownership,
+      session,
+      policy
+    },
     ...{ scopes, scopeOf, eventJournal, events, ownEvents, liveEvents, localEvents, runtimes, guests, terminals },
     ...{ accounts, claudeCalls, unattendedAccount, startReport, leave, quit, board, sources },
     ...{ previewTickets, userExtensions, sessionServerFiles }

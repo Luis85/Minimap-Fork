@@ -44,6 +44,7 @@ export const status: StatusMessages = {
     finished: 'done',
     unknown: 'unknown'
   },
+  unclearSession: 'Unclear',
   unnamedSubagent: 'Subagent',
   origin: {
     app: 'App',

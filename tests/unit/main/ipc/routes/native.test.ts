@@ -94,18 +94,20 @@ describe('Native Sessions am Router', () => {
     })
     expect(start).not.toHaveBeenCalled()
   })
-  it('reserviert vor dem ersten Warten, auch über Fenster hinweg', async () => {
+  it('reserviert vor dem ersten Warten und stellt das zweite Fenster nach dem Turn zu', async () => {
     const { a, b, provider, open, call } = setup('complete')
     const draft = await open()
     const start = vi.spyOn(provider, 'start')
     const first = call(native.start, draft, a)
-    expect(await call(native.start, { ...draft, commandId: 'two' }, b)).toEqual({ reason: 'busy' })
+    const second = call(native.start, { ...draft, commandId: 'two' }, b)
     const done = await first
     expect(done).toMatchObject({
       value: { snapshot: { phase: 'free', sequence: 3, lastRun: { result: { kind: 'completed' } } } }
     })
-    expect(await call(native.start, draft, b)).toEqual(done)
-    expect(start).toHaveBeenCalledTimes(1)
+    const next = await second
+    expect(next).toMatchObject({ value: { snapshot: { phase: 'free', sequence: 6 } } })
+    expect(await call(native.start, draft, b)).toEqual(next)
+    expect(start).toHaveBeenCalledTimes(2)
   })
   it('bewahrt den bestätigten Verlauf auch ohne erreichbaren Anbieter', async () => {
     const { a, data, open, call } = setup('complete')

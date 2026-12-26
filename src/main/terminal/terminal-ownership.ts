@@ -1,14 +1,21 @@
 import type { SessionId } from '../../shared/brands'
 import type { SessionAccess, AccessEffect, AccessEvent } from '../../shared/sessions/session-access'
 import { isChanging, writersOf } from '../../shared/sessions/session-access-queries'
-import { createSessionOwnership, type WriterLease } from '../providers'
+import type { SessionOwnership, WriterLease } from '../providers'
 
 /** Innerhalb des Terminalwegs entscheidet weiter nextAccess über Fenster, Mitwarten und das letzte Prozessende. */
-export function terminalOwnership(state: () => SessionAccess, ownership = createSessionOwnership()) {
+export function terminalOwnership(state: () => SessionAccess, ownership: SessionOwnership) {
   const held = new Map<SessionId, WriterLease>()
   function enter(id: SessionId) {
     if (held.has(id)) return true
-    const lease = ownership.reserve(id)
+    // Nach /clear wartet nextAccess auf das Ende des alten PTY. Beide Kennungen teilen bis dahin den Zaun.
+    for (const [previous, active] of held) {
+      if (ownership.sameSession(previous, id) && active.current()) {
+        held.set(id, active)
+        return true
+      }
+    }
+    const lease = ownership.reserve(id, 'terminal')
     if (!lease) return false
     held.set(id, lease)
     return true
@@ -21,12 +28,12 @@ export function terminalOwnership(state: () => SessionAccess, ownership = create
       if (waiting.has(id) || id in current.reserved || id in current.typing) continue
       if (isChanging(current, id) || writersOf(current, id)) continue
       held.delete(id)
-      lease.release(true)
+      if (![...held.values()].includes(lease)) lease.release(true)
     }
   }
   async function withBackgroundLease<T>(id: SessionId, work: () => Promise<T>): Promise<T | undefined> {
     if (writersOf(state(), id)) return
-    const lease = ownership.reserve(id)
+    const lease = ownership.reserve(id, 'terminal')
     if (!lease) return
     try {
       return await work()

@@ -61,11 +61,30 @@ export function display(event: NativeEvent): NativeEvent {
   return { ...event, tool: { ...tool, output: { text, truncated: output.truncated || text !== output.text } } }
 }
 
+export function expiredRequests(snapshot: NativeSnapshot): NativeEvent[] {
+  if (snapshot.phase !== 'active') return []
+  return snapshot.pending.map((request, index) => ({
+    kind: 'resolved',
+    sessionId: snapshot.sessionId,
+    runId: snapshot.runId,
+    sequence: snapshot.sequence + index + 1,
+    requestId: request.requestId,
+    actionId: request.actionId,
+    decision: 'unknown'
+  }))
+}
+
 // Ein gespeicherter Lauf beweist nach einem Neustart weder Erfolg noch eine aktuelle Freigabe.
 export function restored(entry: NativeEntry) {
-  const { snapshot } = entry.conversation
+  let { snapshot } = entry.conversation
   const last = entry.conversation.history.at(-1)
   if (snapshot.phase !== 'active' && last?.events.length !== 0) return entry
+  for (const expired of expiredRequests(snapshot)) {
+    const result = applyNativeEvent(snapshot, expired)
+    if ('reason' in result) break
+    last?.events.push(expired)
+    snapshot = result
+  }
   const event = {
     kind: 'connection-lost' as const,
     sessionId: snapshot.sessionId,

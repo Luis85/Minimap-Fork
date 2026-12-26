@@ -1,0 +1,184 @@
+import type { HarnessRuntime } from '../ports/harness-runtime'
+import { randomUUID } from 'node:crypto'
+import { parse } from 'valibot'
+import type { NativeDraft } from '../../shared/contract/native'
+import { runId } from '../../shared/sessions/native-values'
+import type { NativeInterrupt } from '../../shared/sessions/native-provider'
+import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import type { Disposable } from '../ports/disposable'
+import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
+import { acceptsPlan, recordPrompt, checkCommand, refusedStart } from './native-commands'
+import type { createReview } from './native-review'
+import type { NativeEntry } from './native-store'
+import type { nativeWriter } from './native-writer'
+import type { nativeFirstMessage } from './native-first-message'
+import type { conversationAccess } from './native-access'
+import { startAllowed } from './native-recovery'
+
+type Conversation = NativeEntry['conversation']
+interface Parts extends ReturnType<typeof conversationAccess> {
+  entry: NativeEntry
+  harness: HarnessRuntime
+  provider: NativeAgentProvider
+  writer: ReturnType<typeof nativeWriter>
+  first: ReturnType<typeof nativeFirstMessage>
+  inspection: ReturnType<typeof createReview>
+  contextFiles: ContextFiles | undefined
+  running(): boolean
+  idling(): boolean
+  resume(): Promise<NativeReply<Conversation>>
+  claim(write: boolean, attended: boolean): Promise<NativeReply<Disposable>>
+  release(): void
+  save(): NativeReply<true>
+  lost(): void
+  persist(): NativeReply<Conversation>
+  blocked(): boolean
+  attached(): boolean
+  starting(value: boolean): void
+  expectRun(id: NativeInterrupt['runId']): void
+  hold(folder: Disposable): void
+}
+
+/** Vor und nach dem Warten prüfen: Ein anderer Turn kann den Auftrag bereits erledigt haben. */
+export function nativeTurns({
+  entry,
+  harness,
+  provider,
+  writer,
+  first,
+  inspection,
+  contextFiles,
+  allowed,
+  denied,
+  running,
+  idling,
+  resume,
+  claim,
+  release,
+  save,
+  lost,
+  persist,
+  blocked,
+  attached,
+  starting,
+  expectRun,
+  hold
+}: Parts) {
+  const current = () => entry.conversation.snapshot
+  async function start(
+    draft: NativeDraft,
+    guard?: () => Promise<boolean>,
+    attended = false,
+    currentPermission?: () => boolean,
+    handover?: () => void,
+    glance?: GlanceSource,
+    by?: string
+  ): Promise<NativeReply<Conversation>> {
+    const previous = checkCommand(entry, draft)
+    if (previous) return previous
+    if (blocked() || (!by && running())) return { reason: 'busy' }
+    if (!attached()) {
+      if (current().phase !== 'free' && !first.reconnects()) return { reason: 'connection-lost' }
+      const result = await resume()
+      if ('reason' in result) return result
+    }
+    const requested = writer.begin(by ?? 'automation')
+    if ('reason' in requested && requested.reason) return { reason: requested.reason }
+    const turn = 'waiting' in requested ? await requested.waiting : requested.lease
+    if (!turn || !writer.accepts(turn.fence)) return { reason: 'session-busy' }
+    try {
+      const repeated = checkCommand(entry, draft)
+      if (repeated) return repeated
+      if (!idling() || !attached() || current().phase !== 'free') return { reason: 'busy' }
+      return await dispatch(draft, turn.fence, guard, attended, currentPermission, handover, glance)
+    } finally {
+      if (!running() && writer.accepts(turn.fence)) writer.finish()
+    }
+  }
+
+  async function dispatch(
+    draft: NativeDraft,
+    fence: number,
+    guard: (() => Promise<boolean>) | undefined,
+    attended: boolean,
+    currentPermission?: () => boolean,
+    handover?: () => void,
+    glance?: GlanceSource
+  ): Promise<NativeReply<Conversation>> {
+    starting(true)
+    try {
+      if (!allowed(draft.options)) return denied()
+      const result = await startAllowed(harness, current(), draft.options)
+      if ('reason' in result) return result
+      const checked = await claim(draft.options.profile !== 'read-only', attended)
+      if ('reason' in checked) return checked
+      hold(checked.value)
+      if (guard && !(await guard().catch(() => false))) {
+        release()
+        return allowed(draft.options) ? { reason: 'permission-required' } : denied()
+      }
+      return await send(draft, fence, currentPermission, handover, glance)
+    } finally {
+      starting(false)
+    }
+  }
+  async function send(
+    draft: NativeDraft,
+    fence: number,
+    currentPermission?: () => boolean,
+    handover?: () => void,
+    glance?: GlanceSource
+  ): Promise<NativeReply<Conversation>> {
+    const { sessionId, options, references } = draft
+    const { history } = entry.conversation
+    const prepared = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid, glance)
+    const context = await first.prepare(prepared)
+    if ('reason' in context) {
+      release()
+      return context
+    }
+    if (!attached()) {
+      release()
+      return { reason: 'connection-lost' } as const
+    }
+    if (!writer.accepts(fence)) {
+      release()
+      return { reason: 'session-busy' }
+    }
+    const permitted = !currentPermission || currentPermission()
+    if (!permitted || !acceptsPlan(entry, draft) || !allowed(options)) {
+      release()
+      return allowed(options) ? { reason: 'permission-required' } : denied()
+    }
+    const expected = parse(runId, randomUUID())
+    expectRun(expected)
+    const sent = recordPrompt(history, draft)
+    const saved = save()
+    if ('reason' in saved) {
+      history.pop()
+      release()
+      return saved
+    }
+    // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
+    handover?.()
+    const result = await harness.start({
+      sessionId,
+      runId: expected,
+      config: { ...options, cwd: entry.cwd },
+      prompt: sent,
+      references,
+      ...(context.value.length ? { contents: context.value } : {})
+    })
+    if ('reason' in result) {
+      const refusal = refusedStart(entry, result.reason)
+      if (refusal.reason === 'unclear') lost()
+      else {
+        release()
+        save()
+      }
+      return refusal
+    }
+    return persist()
+  }
+  return start
+}

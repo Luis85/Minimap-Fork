@@ -1,7 +1,7 @@
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { it, expect, vi } from 'vitest'
 import { open, config, bound, setup } from '../adapters/codex/test-server'
-import { createNativeSessions } from '@src/main/sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 

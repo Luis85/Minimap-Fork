@@ -624,6 +624,12 @@ _English_: windowless core
 Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
 _English_: Agent run
 
+**Agenten-Laufzeit** (intern, _English_: agent runtime)
+Führt den Agenten über einzelne Aufträge hinweg. Sie verwaltet seine Identität, sein Profil, seinen Posteingang und seine Arbeit.
+
+**Harness-Laufzeit** (intern, _English_: harness runtime)
+Führt einen einzelnen Lauf zum Modell. Sie bindet den Adapter der Session ein, überwacht die Zeitgrenze und verarbeitet die gemeldeten Zustandswechsel. Beide Begriffe bleiben intern. Die Oberfläche spricht von Agenten und Sessions.
+
 **Harness** (intern, _English_: harness):
 Alles, was ein Agent außer dem Modell bekommt: Beschreibung der Umgebung, Kontext, Werkzeuge, Rechte, Grenzen, Zähler, Ereignisse und die Steuerung durch den Menschen. Minimap trägt den Harness rund um die Schleife des Anbieters und baut keine eigene (Bereich `agent-harness`, agent-harness/01). Nur ein interner Begriff, nie in der Oberfläche. Nicht gemeint: die Testumgebung der Tests (dort weiter „Testumgebung“) und die Schleife eines Anbieters. Ein **Agentenauftrag** ist eine Aufgabe innerhalb des Harness, die Laufzeit einer Session ihre konkrete Ausführung.
 _Avoid_: Framework, Agent-Runtime (für das Ganze)

@@ -29,6 +29,7 @@ import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { sessionReaders } from '@tests/fakes/session-readers'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -83,9 +84,25 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
     { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
   ],
+  'sessions.send': [{ session: 's1', prompt: 'Hallo' }],
+  'sessions.steer': [{ session: 's1', prompt: 'Hallo' }],
+  'sessions.interrupt': [{ session: 's1' }],
+  'sessions.timeline': [{ session: 's1' }],
+  'sessions.answer': [
+    { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' }
+  ],
+  'sessions.list': [{}, { kind: 'terminal' }],
+  'sessions.get': [{ session: 's1' }],
+  'sessions.read': [{ session: 's1' }],
+  'sessions.start': [{ kind: 'native', provider: 'codex', prompt: 'Hallo' }],
+  'sessions.end': [{ session: 's1' }],
+  'sessions.rename': [{ session: 's1', name: 'Plan' }],
+  'sessions.watch': [{}],
   'access.journal': [{ limit: 5 }]
 }
-const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+const cases = KERNEL_OPERATIONS.flatMap(({ id, kind }) =>
+  kind === 'stream' ? [] : examples[id].map((input) => [id, input] as const)
+)
 /** Nur für den Menschen (agenten-zugriff/45): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean =>
   KERNEL_OPERATIONS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
@@ -115,9 +132,11 @@ async function setup() {
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
   const files = memoryFiles({ 'README.md': 'a', [TICKET]: '# A' })
+  const readers = sessionReaders(U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      sessionReaders: readers,
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
@@ -138,6 +157,7 @@ async function setup() {
     const created = await clients.create('Codex', U)
     if ('reason' in created) throw new Error(created.reason)
     const { clientId } = created.entry
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: 'client:' + clientId } })
     if (level) access.grant({ kind: 'client', clientId }, U, level)
     return { clientId, token: created.token, faces: await facesOf({ clientToken: created.token }) }
   }

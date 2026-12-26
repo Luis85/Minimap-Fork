@@ -169,10 +169,10 @@ export function serveCore(
     if (asking || ending) return
     asking = true
     try {
-      const held = await heldBy(running)
+      const reason = running.logoutReason ? (running.logoutReason() ?? 'not-checked') : (await heldBy(running))?.reason
       if (ending) return
-      if (!held) return end(running)
-      if (await running.confirmLogout?.(held.reason)) end(running)
+      if (!reason) return end(running)
+      if (await running.confirmLogout?.(reason)) end(running)
     } finally {
       asking = false
     }

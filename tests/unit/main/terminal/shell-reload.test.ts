@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import { TERMINAL_REPLAY } from '@src/main/terminal/terminal-replay'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'

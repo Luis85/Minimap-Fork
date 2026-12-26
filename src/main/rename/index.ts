@@ -148,7 +148,8 @@ export async function renameSession(
   deps: RenameDependencies,
   environmentPath: AbsolutePath,
   requestedId: SessionId,
-  rawName: string
+  rawName: string,
+  allowTyping = true
 ): Promise<RenameSessionResult> {
   try {
     const name = cleanSessionName(rawName)
@@ -161,7 +162,7 @@ export async function renameSession(
     try {
       const terminal = deps.terminalOf(session.id)
       if (!terminal) failure = await renameEnded(deps, session.id, session.cwd, name)
-      else if (deps.isChanging(session.id)) failure = busy(text().changing)
+      else if (!allowTyping || deps.isChanging(session.id)) failure = busy(text().changing)
       else failure = await typeRename(deps, terminal, session.id, name)
     } finally {
       deps.endRename(session.id)

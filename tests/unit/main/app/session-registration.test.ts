@@ -1,0 +1,69 @@
+import { expect, it, vi } from 'vitest'
+import { createSessionOwnership } from '@src/main/providers'
+import { createSessionRegister } from '@src/main/sessions'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { createTerminals } from '@src/main/terminal'
+import { absolutePath } from '@src/shared/brands'
+import { fakePage } from '@tests/fakes/connection'
+import { fakePtyPort } from '@tests/fakes/pty'
+import { sid } from '@tests/fakes/session-id'
+
+it('meldet Shell und direktes Terminal an dasselbe Register, ohne Eingabe oder Größenänderung', async () => {
+  const root = absolutePath('/repo')
+  const book = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
+  const ownership = createSessionOwnership(book)
+  const ptys = fakePtyPort()
+  const scopes = createConnectionScopes(vi.fn())
+  const page = fakePage(1)
+  const command = { file: 'demo', args: [], env: {}, startMarker: null }
+  const terminals = createTerminals({
+    ownership,
+    trackSession: book.terminal,
+    sessionStarted: book.background,
+    runtimeEnvironment: () => root,
+    scopeOf: scopes.scopeOf,
+    pty: ptys.port,
+    log: { info: vi.fn() },
+    attachSession: () => command
+  })
+  const size = { cols: 100, rows: 30 }
+  try {
+    terminals.openShell(page, 'shell', size, { command: { ...command, name: 'demo' }, cwd: root })
+    const shell = ptys.last()
+    shell.start()
+    const id = sid('gemini')
+    terminals.beginStart(page, root, 'posix')({ id, direct: true, directCommand: { command, cwd: root } })
+    expect(
+      await terminals.attachSession(id, size, page, {
+        environment: root,
+        lookUp: async () => undefined,
+        check: async () => ({ id, command, cwd: root })
+      })
+    ).toEqual({ ok: true, attached: true })
+    const direct = ptys.last()
+    direct.start()
+    await Promise.resolve()
+    expect(ownership.reserve(id, 'agent')).toBeUndefined()
+    expect(book.get(id)).toMatchObject({
+      kind: 'terminal',
+      holder: 'core',
+      lifecycle: 'live',
+      writer: { by: 'terminal' }
+    })
+    expect(book.snapshot().records.map((row) => row.kind)).toEqual(['shell', 'terminal'])
+    book.shutdown()
+    for (const pty of [shell, direct]) {
+      expect(pty.written).toEqual([])
+      expect(pty.resized).toEqual([])
+      expect(pty.kills).toEqual([])
+      pty.exit()
+    }
+    expect(book.snapshot().records.map((row) => row.reason)).toEqual(['exited', 'exited'])
+  } finally {
+    scopes.dispose()
+    ptys.port.shutdown()
+  }
+})

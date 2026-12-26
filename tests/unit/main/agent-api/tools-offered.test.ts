@@ -61,7 +61,17 @@ const WITHOUT_TOOL = [
   'board.show',
   'board.create-ticket',
   'board.move-ticket',
-  'access.journal'
+  'access.journal',
+  'sessions.list',
+  'sessions.get',
+  'sessions.read',
+  'sessions.start',
+  'sessions.end',
+  'sessions.send',
+  'sessions.steer',
+  'sessions.interrupt',
+  'sessions.answer',
+  'sessions.rename'
 ]
 
 const ownRun: Caller = {

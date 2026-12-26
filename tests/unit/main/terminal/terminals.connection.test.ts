@@ -3,7 +3,7 @@
 // nach dem Schließen an keine Verbindung derselben Kennung mehr.
 import { describe, expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import type { WindowConnection } from '@src/main/ports/connection'
 import { fakePage, wid, type FakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
