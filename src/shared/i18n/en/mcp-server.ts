@@ -109,7 +109,6 @@ export const mcpServer: McpServerMessages = {
       'call-failed': 'failed',
       blocked: 'folder blocked',
       outside: 'outside the folder',
-      exists: 'already exists',
       'no-template': 'template missing',
       'not-json': 'not JSON',
       'invalid-manifest': 'manifest invalid',
@@ -125,6 +124,8 @@ export const mcpServer: McpServerMessages = {
       unsupported_version: 'version not supported',
       unauthorized: 'connection not approved',
       conflict: 'conflict',
+      revoked: 'approval revoked',
+      busy: 'busy',
       limit_reached: 'limit reached',
       uncertain: 'uncertain'
     }

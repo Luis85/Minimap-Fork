@@ -153,9 +153,8 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       })
       const answer = told(ran, IMPORT_RUN_REASONS)
       if ('reason' in answer) return answer
-      // Ein eben angelegter Basisordner braucht einen Wächter.
-      parts.board.watch.showWorkflow(opened.environment, answer.root, sender)
-      parts.board.watch.refreshWorkflow(sender)
+      // Liest neu und zieht die Wächter um, wenn der Import den Basisordner wechselte.
+      parts.board.watch.refresh(opened.environment)
       return answer.result
     }
   })

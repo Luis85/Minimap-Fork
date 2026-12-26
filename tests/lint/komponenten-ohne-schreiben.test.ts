@@ -79,7 +79,7 @@ describe('Komponenten ändern nichts am Backend (architecture/77)', { timeout: 6
       expect([call, await flagged(component, call)]).toEqual([call, false])
     }
     for (const call of [
-      'api.workflow.onSnapshot(() => {})',
+      'api.explorer.onListing(() => {})',
       'api.sessions.onChanged(() => {})',
       'api.host.id',
       'api.language'

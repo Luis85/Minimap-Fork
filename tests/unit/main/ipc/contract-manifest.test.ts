@@ -101,10 +101,11 @@ describe('Manifest des Vertrags in JSON Schema (architecture/66)', () => {
       })
     })
   })
-  it('führt den Zähler revision in den Ständen von Sessions, Board und Explorer (architecture/82)', () => {
+  // Das Board kommt als Strom mit eigener Folge (`seq` in `operation-streams.element`, workflow-board/71).
+  it('führt den Zähler revision in den Ständen von Sessions und Explorer (architecture/82)', () => {
     const manifest = contractManifest()
 
-    for (const channel of ['sessions.changed', 'workflow.snapshot', 'explorer.listing']) {
+    for (const channel of ['sessions.changed', 'explorer.listing']) {
       expect.soft(manifest[channel]?.output?.required, channel).toContain('revision')
     }
     expect(manifest['sessions.list']?.output?.required).toEqual(['revision', 'sessions'])

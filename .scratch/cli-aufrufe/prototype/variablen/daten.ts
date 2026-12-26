@@ -6,12 +6,12 @@
  */
 import type { ClickdummyData } from '@clickdummy/kit'
 import { entryPath } from '@src/shared/brands'
-import { contract } from '@src/shared/contract'
 import { messagesFor, type Language } from '@src/shared/i18n'
 import type { PromptEpic, TemplateContext } from '@src/shared/template-variables/types'
 import { defaultConfig } from '@src/shared/workflow/config'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from '@src/shared/workflow/prompt'
 import type { SessionTemplate } from '@src/shared/workflow/templates'
+import { fakeStreams } from '@tests/support/fake-streams'
 
 export interface ContextScenario {
   /** Ein Ticket ist gewählt (mit Feature und Epic). */
@@ -115,5 +115,7 @@ const draftTemplate = (language: Language): SessionTemplate => ({
 export const installTemplates =
   (language: Language): ClickdummyData =>
   (sample) => {
-    sample.answer(contract.workflow.templates, () => ({ repo: [draftTemplate(language)], local: [], invalid: [] }))
+    fakeStreams(sample).stream('board.watch-templates', () => ({
+      ...{ repo: [draftTemplate(language)], local: [], invalid: [] }
+    }))
   }

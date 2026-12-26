@@ -84,6 +84,7 @@ export const agentCli: Messages['agentCli'] = {
       'access requested: answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"',
     'access-expired':
       'access expired: answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"; if nothing is there, call again',
+    'human-only': 'for the human only, in the Minimap window',
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',
@@ -96,7 +97,7 @@ export const agentCli: Messages['agentCli'] = {
     'file-failed': 'local door file not written',
     'session-running': 'a session is running',
     'program-running': 'a program is running in a terminal',
-    'work-running': 'an extension is still working',
+    'work-running': 'an extension or a workflow is still working',
     'unsaved-changes': 'unsaved changes',
     'not-checked': 'cannot tell whether something is still running',
     'window-open': 'a window is open',

@@ -147,7 +147,6 @@ export const mcpServer = {
       'call-failed': 'fehlgeschlagen',
       blocked: 'Ordner gesperrt',
       outside: 'außerhalb des Ordners',
-      exists: 'schon vorhanden',
       'no-template': 'Vorlage fehlt',
       'not-json': 'kein JSON',
       'invalid-manifest': 'Manifest ungültig',
@@ -163,6 +162,8 @@ export const mcpServer = {
       unsupported_version: 'Version nicht unterstützt',
       unauthorized: 'Verbindung nicht freigegeben',
       conflict: 'Konflikt',
+      revoked: 'Freigabe zurückgenommen',
+      busy: 'beschäftigt',
       limit_reached: 'Grenze erreicht',
       uncertain: 'unsicher'
     } satisfies Record<Exclude<McpServerOutcome, keyof typeof agentReasons>, string>

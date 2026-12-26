@@ -8,7 +8,6 @@ import type { WorkflowExecution, WorkflowOutcome } from '../executor'
 import type { createWorkflowLibrary } from '../library'
 import type { createWorkflowPolicy } from '../policy'
 import type { createWorkflowRuns } from '../runs'
-import type { WindowConnection } from '../../ports/connection'
 import type { createDispatch } from './dispatch'
 import type { inputs } from './inputs'
 import type { RunSubject, RunVerdict } from '../intercept/gate'
@@ -19,6 +18,8 @@ interface Parts {
   policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
+  /** Der Aufrufer wartet nicht mehr im Speicher auf diesen Auftrag (`dispatch.ts`). */
+  detach: ReturnType<typeof createDispatch>['release']
   fields: typeof inputs
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
   beforeRun: (subject: RunSubject) => Promise<RunVerdict>
@@ -65,11 +66,13 @@ function inheritedFrom({ pull, runId, unattended }: WorkflowRun) {
 
 export function createChildCalls(parts: Parts) {
   const waiting = new Map<string, (result: WorkflowOutcome) => void>()
-  function observe(id: string, page?: WindowConnection) {
+  /** Je wartendem Aufruf, wie er das Warten dem Journal überlässt. */
+  const handover = new Map<string, () => void>()
+  function observe(id: string) {
     const finish = waiting.get(id)
     const read = parts.runs.get(id)
     if (!finish) {
-      if (!('reason' in read)) adopt(read.run, page)
+      if (!('reason' in read)) adopt(read.run)
       return
     }
     const result = 'reason' in read ? ({ kind: 'unknown' } as const) : finalOutcome(read.run)
@@ -99,7 +102,7 @@ export function createChildCalls(parts: Parts) {
    * Nach einem Neustart der App wartet kein Aufruf mehr im Speicher. Das Journal belegt, zu welchem Auftrag der Lauf
    * gehört; der Aufrufer übernimmt sein Ergebnis samt Rückgabewerten (workflows/66).
    */
-  function adopt(child: WorkflowRun, page?: WindowConnection) {
+  function adopt(child: WorkflowRun) {
     const result = finalOutcome(child)
     const call = result && awaited(child)
     if (!call) return
@@ -111,47 +114,58 @@ export function createChildCalls(parts: Parts) {
           ? ({ ...address, kind: 'reconcile', outcome: 'completed', outputs } as const)
           : ({ ...address, kind: 'complete', outputs } as const)
       const next = parts.runs.apply(done, sequence)
-      if (!('reason' in next)) return void parts.accept(next, page)
+      if (!('reason' in next)) return void parts.accept(next)
     }
-    if (status === 'running') parts.accept(parts.runs.apply({ ...address, kind: 'unknown' }, sequence), page)
+    if (status === 'running') parts.accept(parts.runs.apply({ ...address, kind: 'unknown' }, sequence))
   }
 
-  function cancel(runId: string, page?: WindowConnection) {
+  function cancel(runId: string) {
     const current = parts.runs.get(runId)
     const point = 'reason' in current ? undefined : current.run.checkpoints.at(-1)
     if (!point || ['cancelled', 'stopped', 'completed'].includes(point.state.status)) return
-    parts.accept(parts.runs.apply({ kind: 'cancel', runId, revision: point.state.revision }, point.sequence), page)
+    parts.accept(parts.runs.apply({ kind: 'cancel', runId, revision: point.state.revision }, point.sequence))
   }
 
-  const deadlines = new Set<string>()
+  /** Je aufgerufenem Lauf die Frist, auf die nach einem Neustart niemand sonst achtet, mit ihrer Aufhebung. */
+  const deadlines = new Map<string, () => void>()
   /** Eine gesetzte Frist zählt ab dem Aufruf, auch über den Neustart der App hinweg. */
-  function rearm(child: WorkflowRun, page?: WindowConnection) {
+  function rearm(child: WorkflowRun) {
     const call = deadlines.has(child.runId) || finalOutcome(child) ? undefined : awaited(child)
     const action = call?.status === 'running' ? serviceAction(call.node) : undefined
     const limit = call && action && serviceTiming(call, action.timeoutMs)?.timeoutMs
     const issued = call?.run.checkpoints.find((point) => point.issued.includes(call.address.invocationId))
     if (!limit || !issued) return
-    deadlines.add(child.runId)
     const parent = call.run
     const halted = (since: number) => {
       const read = parts.runs.get(parent.runId)
       return haltedFor('run' in read ? read.run : parent, since, Date.now())
     }
-    startDeadline({ since: issued.at, ms: limit, haltedFor: halted }, () => cancel(child.runId, page))
+    const disarm = startDeadline({ since: issued.at, ms: limit, haltedFor: halted }, () => cancel(child.runId))
+    deadlines.set(child.runId, disarm)
   }
 
-  /** Beim Öffnen eines Fensters: Ergebnisse und Fristen der Aufrufe, auf die nach einem Neustart niemand wartet. */
-  function reattach(page?: WindowConnection) {
+  /** Beim Öffnen der Umgebung: Ergebnisse und Fristen der Aufrufe, auf die nach einem Neustart niemand wartet. */
+  function reattach() {
     const listed = parts.runs.list()
     if ('reason' in listed) return
     for (const run of listed.runs) {
       if (!caller(run) || waiting.has(run.runId)) continue
-      adopt(run, page)
-      rearm(run, page)
+      adopt(run)
+      rearm(run)
     }
   }
+  /**
+   * Die Umgebung schließt: Keine Frist läuft weiter, und kein Aufruf wartet mehr im Speicher. Öffnet sie wieder, bringt
+   * `reattach` beides aus dem Journal zurück, wie nach einem Neustart der App.
+   */
+  function release() {
+    for (const disarm of deadlines.values()) disarm()
+    deadlines.clear()
+    for (const leave of [...handover.values()]) leave()
+  }
+
   async function invoke(input: WorkflowExecution): Promise<WorkflowOutcome> {
-    const { run, node, signal, page } = input
+    const { run, node, signal } = input
     const target = workflowCall(node)
     const values = serviceInputs(node, run.checkpoints.at(-1)?.state.values ?? {})
     if (!target || !values || recursive(parts.runs, run, target.id)) return { kind: 'reject' }
@@ -188,17 +202,22 @@ export function createChildCalls(parts: Parts) {
     return new Promise((resolve) => {
       const abort = () => {
         finish({ kind: 'unknown' })
-        cancel(runId, page)
+        cancel(runId)
       }
       function finish(result: WorkflowOutcome) {
         signal?.removeEventListener('abort', abort)
         waiting.delete(runId)
+        handover.delete(runId)
         resolve(result)
       }
       waiting.set(runId, finish)
+      handover.set(runId, () => {
+        parts.detach(input.command)
+        finish({ kind: 'unknown' })
+      })
       signal?.addEventListener('abort', abort, { once: true })
-      parts.accept(start, page)
+      parts.accept(start)
     })
   }
-  return { invoke, observe, reattach }
+  return { invoke, observe, reattach, release }
 }
