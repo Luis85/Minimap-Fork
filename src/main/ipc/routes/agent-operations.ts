@@ -11,7 +11,8 @@
 import * as v from 'valibot'
 import type { AgentApiReason, AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
-import type { AbsolutePath } from '../../../shared/brands'
+import { type AbsolutePath, sessionIdFrom } from '../../../shared/brands'
+import type { shell } from '../../../shared/contract/shell'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
 import { operationStreams } from '../../../shared/contract/operation-streams'
@@ -393,5 +394,38 @@ export function routeOperationStreams(router: AppRouter, parts: AgentOperationPa
       area.dispose()
       windows.dispose()
     }
+  }
+}
+
+/** Der Start eines Shell-Tabs geht durch dasselbe Tor. Nur die Route kennt die Seite und den Rückgabewert des Tabs. */
+export async function askForTerminal(
+  parts: AgentOperationParts,
+  sender: WindowConnection,
+  input: v.InferOutput<typeof shell.startAgent.input>,
+  launch: () => Promise<v.InferOutput<typeof shell.startAgent.output>>
+): Promise<v.InferOutput<typeof shell.startAgent.output>> {
+  const caller = windowCaller(parts, sender)
+  if (!caller.environment) return noEnvironment
+  const open = whileOpen(parts.scopeOf(sender))
+  let result: v.InferOutput<typeof shell.startAgent.output> | undefined
+  try {
+    const answer = await parts.gate.answer({
+      operation: 'sessions.start',
+      caller,
+      input: { kind: 'terminal', provider: input.instanceId, prompt: input.prompt, directory: input.folder ?? '' },
+      signal: open.signal,
+      windowStart: async () => {
+        if (open.signal.aborted || parts.registry.environmentOf(sender)?.path !== caller.environment)
+          return { reason: 'unavailable' }
+        result = await launch()
+        if ('reason' in result) return { reason: 'unavailable' }
+        const session = sessionIdFrom(result.value.shellId.slice('agent-'.length))
+        return session ? { ok: true, value: { session } } : { reason: 'unavailable' }
+      }
+    })
+    if (result && ('reason' in result || !('reason' in answer))) return result
+    return { reason: 'unavailable' }
+  } finally {
+    open.dispose()
   }
 }

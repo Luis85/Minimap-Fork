@@ -1,3 +1,4 @@
+import { terminalGate } from './terminal-gate'
 /**
  * Codex im Terminal auf jedem System gleich (mehrere-konten/15): angeboten, gestartet, nach dem Neuladen wieder angebunden
  * und geschlossen, mit dem echten Baustein `codexTerminal`, den Pfadregeln des Systems und einer nachgebauten PTY. Wie
@@ -49,6 +50,7 @@ function setup({ id, path, file }: (typeof systems)[number]) {
   })
   const route = routeHarness<Page>((router) =>
     routeShell(router, {
+      gate: terminalGate(),
       platform: { shellTerminal: () => command },
       terminals,
       registry: { environmentOf: () => environment },

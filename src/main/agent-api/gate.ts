@@ -131,6 +131,7 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
 interface GateCall<By = RecognizedCaller | NoCaller> {
   operation: string
   windowTurn?: import('../ports/session-turns').WindowTurn
+  windowStart?: NonNullable<OperationRequest['windowStart']>
   caller: By
   input: unknown
   /** Der Ordner des Aufrufs (Arbeitsordner von CLI oder MCP-Prozess), roh; nur ein Token mit Lauf fragt ihn. */
@@ -391,9 +392,11 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
-  function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
-    if (caller.kind !== 'owner' || operation.id !== 'sessions.send' || !call.windowTurn) return {}
-    return { windowTurn: call.windowTurn }
+  function windowContext(caller: Caller, operation: AgentOperation, call: AnyCall) {
+    if (caller.kind !== 'owner') return {}
+    if (operation.id === 'sessions.send' && call.windowTurn) return { windowTurn: call.windowTurn }
+    if (operation.id === 'sessions.start' && call.windowStart) return { windowStart: call.windowStart }
+    return {}
   }
 
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
@@ -402,7 +405,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     { caller, input: given, signal }: Omit<OnwardCall, 'operation' | 'calls'>,
     passage: Passage,
     go: Go<Op, Answer>,
-    extra: Pick<OperationRequest, 'windowTurn'> = {}
+    extra: Pick<OperationRequest, 'windowTurn' | 'windowStart'> = {}
   ): Promise<Answer | Refused> {
     const barred = await barredFor(operation, caller)
     if (barred) return barred
@@ -445,7 +448,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      const extra = composer(caller, operation, call)
+      const extra = windowContext(caller, operation, call)
       return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
     } catch {
       return failed

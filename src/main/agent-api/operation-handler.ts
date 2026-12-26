@@ -21,6 +21,10 @@ type CallerFor<Op extends AgentOperation> = Op extends { wholeProfile: true } ? 
 export interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema, By extends Caller = Caller> {
   device?: import('./device-entrance').DevicePass | undefined
   windowTurn?: import('../ports/session-turns').WindowTurn
+  /** Nur die Fensterroute kennt die lokale PTY. Die Funktion gehört zu genau diesem Aufruf. */
+  windowStart?: () => Promise<
+    { ok: true; value: { session: import('../../shared/brands').SessionId } } | { reason: 'unavailable' }
+  >
   caller: By
   input: v.InferOutput<Input>
   /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */

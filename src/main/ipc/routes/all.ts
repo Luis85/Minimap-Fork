@@ -114,6 +114,7 @@ export function routeAll(
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts = sessionRouteParts(parts, setupAllowed)
   const shellParts = {
+    gate: parts.agentGate,
     platform,
     terminals,
     registry,

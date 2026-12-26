@@ -1,3 +1,4 @@
+import { askForTerminal, type AgentOperationParts } from './agent-operations'
 /** Anfragen des Bereichs Shell: „Neues Terminal“ (terminal/42) und „Terminal hier öffnen“ (terminal/46). */
 import { shell } from '../../../shared/contract/shell'
 import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
@@ -16,6 +17,7 @@ import type { Disposable } from '../../ports/disposable'
 import { startDirect, type DirectParts } from './start-direct'
 
 export interface ShellDependencies {
+  gate?: AgentOperationParts['gate']
   direct?: DirectParts
   platform: Pick<HostPlatform, 'shellTerminal'>
   terminals: Pick<Terminals, 'openShell' | 'close' | 'shellPrograms' | 'shellsOf' | 'numberShell' | 'renameShell'>
@@ -146,7 +148,12 @@ export function routeShell(router: AppRouter, parts: ShellDependencies): Disposa
   const direct = directConnections()
   const pending = new WindowPart<ReturnType<typeof shellOpenings>>()
   return router.area(shell, {
-    startAgent: (input, sender) => startDirect(parts, sender, input),
+    startAgent: (input, sender) => {
+      const launch = () => startDirect(parts, sender, input)
+      return parts.gate
+        ? askForTerminal({ ...parts, gate: parts.gate }, sender, input, launch)
+        : { reason: 'unavailable' as const }
+    },
     /**
      * Im Wurzelordner der Umgebung des Fensters, in einem ihrer Ordner oder im
      * Ordner eines ihrer Worktrees (`worktree`, absolut); ohne Umgebung keine Shell.

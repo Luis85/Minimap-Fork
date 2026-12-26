@@ -34,7 +34,9 @@ export function sessionCommands(parts?: SessionReaders) {
   }
   const start: Start = {
     scope: callerScope,
-    async run({ caller, input, signal }) {
+    async run({ caller, input, signal, windowStart }) {
+      if (windowStart && isOwner(caller) && input.kind === 'terminal')
+        return signal.aborted ? unavailable : windowStart()
       if (!parts?.commands) return unavailable
       const root = caller.environment
       if (input.source && !(await find(root, input.source))) return missing
