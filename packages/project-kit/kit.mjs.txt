@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 56bae73c434d88879dfc1a0ff875afefd6b6600ed6abd61a24c283752a298011
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 0d3c3a68044f0fe68dd692640392d342e0adc9f6b9177a23e56172ccc8b252d6
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10945,15 +10945,36 @@ function isSentence({ value }) {
 	return word ? /^\s*["'`*_„“”«»‚‘’]*\p{L}/u.test(rest) : value !== "";
 }
 const STATUS_LINE = /^((?:\*\*)?Status:(?:\*\*)?[ \t]*)[^\n]*/gim;
+const REASON_LINE = /^((?:\*\*)?Sunset reason:(?:\*\*)?[ \t]*)[^\n]*/gim;
 /** Alle Zeilen `Status:` in `part`, dem Text nach `ticketPart`; was dort steht, kommt aus `body`. */
-function* linesOf(part, body) {
-	for (const found of part.matchAll(STATUS_LINE)) {
+function* linesOf(part, body, label = STATUS_LINE) {
+	for (const found of part.matchAll(label)) {
 		const at = found.index + found[1].length;
 		yield {
 			at,
 			value: body.slice(at, found.index + found[0].length).trimEnd()
 		};
 	}
+}
+/**
+* Ob eine Stelle zum Anfang gehört, wo die Statuszeile steht: vor jeder Überschrift oder zwischen dem Titel (`# …`) und
+* der nächsten. Alles andere liegt in einem Abschnitt.
+*/
+function startOf(part) {
+	const next = (from) => {
+		const found = /^#{1,6}[ \t]/m.exec(part.slice(from));
+		return found ? from + found.index : part.length;
+	};
+	const first = next(0);
+	const title = /^#[ \t]/m.exec(part)?.index ?? part.length;
+	const end = next(title + 1);
+	return (at) => at < first || at > title && at < end;
+}
+/** Die Zeilen `Status:` am Anfang. */
+function* startLines(body, label = STATUS_LINE) {
+	const part = ticketPart(body);
+	const isInStart = startOf(part);
+	for (const line of linesOf(part, body, label)) if (isInStart(line.at)) yield line;
 }
 /**
 * Die Zeilen, aus denen der Status kommt, wenn der Kopf keinen nennt: mit einem Wort, das Minimap schreibt, oder einem
@@ -10966,6 +10987,11 @@ function* sourcesOf(body) {
 /** Der Status aus dem Text; eine leere Zeile nennt keinen. */
 function statusInText(body) {
 	for (const { value } of sourcesOf(body)) if (value) return value;
+	return "";
+}
+/** Der Grund des Einstellens aus dem Text; in einem Abschnitt ist die Zeile Text des Nutzers. */
+function sunsetReasonInText(body) {
+	for (const { value } of startLines(body, REASON_LINE)) if (value) return value;
 	return "";
 }
 
@@ -11217,7 +11243,7 @@ function featureInfo(id, spec) {
 	const head = fieldReader(frontmatter);
 	const field = (key) => textOf$1(head.field(key));
 	const sunset = statusLineWord(field("status") || statusInText(body)) === "sunset";
-	const sunsetReason = sunset ? field("sunset_reason") || legacyField(body, "Sunset reason") || "" : "";
+	const sunsetReason = sunset ? field("sunset_reason") || sunsetReasonInText(body) : "";
 	const title = oneLine(shownText(frontmatter, head, "title")) || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim();
 	const fallback = id.replace(/[-_]+/g, " ").replace(/^./u, (letter) => letter.toUpperCase());
 	const description = shownText(frontmatter, head, "description");

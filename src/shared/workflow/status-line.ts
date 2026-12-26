@@ -27,10 +27,11 @@ function isSentence({ value }: StatusLine): boolean {
 }
 
 const STATUS_LINE = /^((?:\*\*)?Status:(?:\*\*)?[ \t]*)[^\n]*/gim
+const REASON_LINE = /^((?:\*\*)?Sunset reason:(?:\*\*)?[ \t]*)[^\n]*/gim
 
 /** Alle Zeilen `Status:` in `part`, dem Text nach `ticketPart`; was dort steht, kommt aus `body`. */
-function* linesOf(part: string, body: string): Generator<StatusLine> {
-  for (const found of part.matchAll(STATUS_LINE)) {
+function* linesOf(part: string, body: string, label = STATUS_LINE): Generator<StatusLine> {
+  for (const found of part.matchAll(label)) {
     const at = found.index + found[1]!.length
     yield { at, value: body.slice(at, found.index + found[0].length).trimEnd() }
   }
@@ -53,10 +54,10 @@ function startOf(part: string): (at: number) => boolean {
 }
 
 /** Die Zeilen `Status:` am Anfang. */
-function* startLines(body: string): Generator<StatusLine> {
+function* startLines(body: string, label = STATUS_LINE): Generator<StatusLine> {
   const part = ticketPart(body)
   const isInStart = startOf(part)
-  for (const line of linesOf(part, body)) if (isInStart(line.at)) yield line
+  for (const line of linesOf(part, body, label)) if (isInStart(line.at)) yield line
 }
 
 /**
@@ -132,4 +133,20 @@ export function withStatusWord(body: string, status: string): string {
   if (!line || !word) return body
   const { before, word: old } = statusParts(line.value)
   return withStatusValue(body, { at: line.at + before.length, value: old }, word)
+}
+
+/** Der Grund des Einstellens aus dem Text; in einem Abschnitt ist die Zeile Text des Nutzers. */
+export function sunsetReasonInText(body: string): string {
+  for (const { value } of startLines(body, REASON_LINE)) if (value) return value
+  return ''
+}
+
+/** Der Text mit diesem Grund in der Zeile direkt unter der Statuszeile, der einen, die Minimap schreibt; leer ohne sie. */
+export function withSunsetReason(body: string, reason = ''): string {
+  const status = statusSource(body)
+  if (!status) return body
+  const next = body.indexOf('\n', status.at)
+  const end = next < 0 ? body.length : next
+  const rest = body.slice(end).replace(/^\n(?:\*\*)?Sunset reason:[^\n]*/i, '')
+  return body.slice(0, end) + (reason && `\n**Sunset reason:** ${reason}`) + rest
 }

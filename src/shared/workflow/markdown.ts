@@ -26,10 +26,12 @@ import {
   statusInText,
   statusNote,
   statusSource,
+  sunsetReasonInText,
   withNewStatusLine,
   withoutNewStatusLine,
   withStatusValue,
-  withStatusWord
+  withStatusWord,
+  withSunsetReason
 } from './status-line'
 import { pad, statusLineWord, ticketLocation, UNREAD_BLOCKER } from './ticket-names'
 import {
@@ -212,7 +214,7 @@ export function featureInfo(
   const head = fieldReader(frontmatter)
   const field = (key: string): string => textOf(head.field(key))
   const sunset = statusLineWord(field('status') || statusInText(body)) === 'sunset'
-  const sunsetReason = sunset ? field('sunset_reason') || legacyField(body, 'Sunset reason') || '' : ''
+  const sunsetReason = sunset ? field('sunset_reason') || sunsetReasonInText(body) : ''
   const title = oneLine(shownText(frontmatter, head, 'title')) || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim()
   const fallback = id.replace(/[-_]+/g, ' ').replace(/^./u, (letter) => letter.toUpperCase())
   // Die Beschreibung steht nur im Frontmatter, nie im Text.
@@ -390,8 +392,6 @@ export function reviveTicket(markdown: HeadEdit, previous: string, note: string)
   return appendComment(withOneStatus(markdown, next), note)
 }
 
-const LEGACY_SUNSET_REASON = /^(?:\*\*)?Sunset reason:(?:\*\*)?[^\n]*\n?/im
-
 /**
  * Stellt ein Feature ein (`reason` gesetzt, auch leer) oder belebt es wieder
  * (`undefined`): Status `sunset` oder `active` in `spec.md`, der Grund daneben.
@@ -410,19 +410,7 @@ function withSunset(markdown: HeadEdit, reason: string | undefined): HeadEdit {
   if (hasField(next, 'status')) {
     return text ? setField(next, 'sunset_reason', text) : removeField(next, 'sunset_reason')
   }
-  return edit(next, (whole) => {
-    const parts = splitMarkdown(whole)
-    const head = whole.slice(0, whole.length - parts.body.length)
-    let body = parts.body
-    const old = LEGACY_SUNSET_REASON.exec(ticketPart(body))
-    if (old) body = body.slice(0, old.index) + body.slice(old.index + old[0].length)
-    const status = text ? statusSource(body) : undefined
-    if (status) {
-      const end = status.at + status.value.length
-      body = body.slice(0, end) + `\n**Sunset reason:** ${text}` + body.slice(end)
-    }
-    return head + body
-  })
+  return editBody(next, (body, head) => head + withSunsetReason(body, text))
 }
 
 /**

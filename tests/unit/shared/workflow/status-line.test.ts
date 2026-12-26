@@ -4,6 +4,7 @@ import { entryPath } from '@src/shared/brands'
 import {
   archiveTicket,
   changeStatus,
+  featureInfo,
   readTicket,
   reopenTicket,
   resolveTicket,
@@ -114,5 +115,33 @@ describe('ein fremdes Statuswort mit Notiz ist eine Statuszeile, ein Satz ist Te
     expect(restoreTicket('# A\n\n**Status:** archived\n\nText\n', '')).toBe('# A\n\n**Status:** needs-triage\n\nText\n')
     const noted = (status: string) => `# A\n\n**Status:** ${status} — doppelt\n\nStatus: In progress\n`
     expect(restoreTicket(noted('archived'), '')).toBe(noted('needs-triage'))
+  })
+})
+
+describe('der Grund des Einstellens gehört Minimap nur direkt unter der Statuszeile (TK7)', () => {
+  const spec = (status: string, reason = '') => `# A\n\n**Status:** ${status}\n${reason}\nText\n`
+  const own = '**Sunset reason:** Zu teuer\n'
+  const others = '\n## Rückblick\n\nSunset reason: Der Anbieter hat aufgegeben.\n\nMehr\n'
+
+  it('eine Zeile in einem anderen Abschnitt bleibt beim Einstellen und Wiederbeleben', () => {
+    const sunset = setSunset(spec('active') + others, 'Zu teuer')
+    expect(sunset).toBe(spec('sunset', own) + others)
+    expect(setSunset(sunset, undefined)).toBe(spec('active') + others)
+    expect(setSunset(spec('active') + others, '')).toBe(spec('sunset') + others)
+    expect(featureInfo('a', spec('sunset') + others).sunsetReason).toBe('')
+    expect(featureInfo('a', spec('sunset', own) + others).sunsetReason).toBe('Zu teuer')
+  })
+
+  it('die eigene Zeile ersetzt und entfernt Minimap weiter', () => {
+    expect(setSunset(spec('sunset', own), 'Doppelt')).toBe(spec('sunset', '**Sunset reason:** Doppelt\n'))
+    expect(setSunset(spec('sunset', own), '')).toBe(spec('sunset'))
+    expect(setSunset('# A\n\n**Status:** sunset\n**Sunset reason:** alt', undefined)).toBe('# A\n\n**Status:** active')
+  })
+
+  it('lässt gemischte Zeilenenden dazwischen, wie sie sind', () => {
+    const text = (head: string) => `# A\n\n${head}\n\nText 1\r\nText 2\nText 3\r\n\nSunset reason: alt\n`
+    expect(setSunset(text('**Status:** active'), '')).toBe(text('**Status:** sunset'))
+    const sunset = String(setSunset(text('**Status:** active'), 'neu'))
+    expect(sunset.replace(/\*\*Sunset reason:\*\* neu\r?\n/, '')).toBe(text('**Status:** sunset'))
   })
 })
