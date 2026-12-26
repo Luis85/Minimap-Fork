@@ -51,7 +51,7 @@ export function folderAudience<Folder extends Followed>({ watched, close, touch,
     },
     /** Folgt dem Ordner ohne Fenster, bis `dispose`. */
     follow(environmentPath: AbsolutePath, changed: Tell): Disposable {
-      const leave = join(environmentPath, Symbol('ohne Fenster'), changed)
+      const leave = join(environmentPath, Symbol('follower'), changed)
       touch(environmentPath)
       return { dispose: () => leave?.() }
     }
