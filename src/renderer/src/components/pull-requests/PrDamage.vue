@@ -6,18 +6,14 @@
 import { computed } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { damageReason } from '../../pull-requests/damage'
 
 const props = defineProps<{ damage: NonNullable<PullRequest['damage']> }>()
 const t = usePrMessages()
 const words = computed(() => t.value.pullRequests.damage)
 /** Eine zu neue Fassung ist kein Schaden: Zu reparieren gibt es nichts. */
 const note = computed(() => (props.damage.kind === 'newer-version' ? words.value.newer : words.value))
-const reason = computed(() => {
-  const { kind, line, field } = props.damage
-  return [words.value.reasons[kind] + (field ? ` (${field})` : ''), line !== undefined && words.value.line(line)]
-    .filter(Boolean)
-    .join(', ')
-})
+const reason = computed(() => damageReason(props.damage, words.value))
 </script>
 <template>
   <div class="pr-panel" role="note" :aria-label="note.title">

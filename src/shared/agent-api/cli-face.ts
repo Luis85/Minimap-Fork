@@ -40,6 +40,7 @@ import {
 } from './define-operation'
 import { envelopeOfReply, type DoorReply } from './door-frames'
 import { operationOfTool } from './mcp-face'
+import type { NotCheckedCause } from './own-commands'
 import { reasonWords } from './reason-words'
 import type { RefusalDetail } from './refusal-detail'
 
@@ -300,6 +301,7 @@ interface CliWords {
     readonly busy: (reason: string) => string
   }
   readonly stop: { readonly help: string; readonly done: string }
+  readonly causes: Readonly<Record<NotCheckedCause, string>>
   readonly token: Readonly<Record<'help' | 'note' | 'created' | 'revoked' | 'granted', string>> & {
     readonly levels: Readonly<Record<AccessLevel, string>>
     /** Mit der Kennung: wie man das Token widerruft, das niemand sah, und wie man einen Widerruf wiederholt. */

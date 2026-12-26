@@ -6,13 +6,13 @@
 import * as fc from 'fast-check'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { callerScope, createAgentApiGate, createContributedOperations, minimapMcpServer } from '@src/main/agent-api'
-import type { Caller } from '@src/shared/agent-api/caller'
+import type { HeldCaller } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isCall, isMcpTool, toolNameOf } from '@src/shared/agent-api/define-operation'
 import { agentApiReply } from '@src/shared/agent-api/mcp-face'
 import { agentId, U } from '@tests/support/agent-api-example'
 
-const ownRun: Caller = {
+const ownRun: HeldCaller = {
   kind: 'minimap-agent',
   agentId,
   environment: U,

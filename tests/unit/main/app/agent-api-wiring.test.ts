@@ -142,6 +142,9 @@ describe('composeAgentApiWiring', () => {
     const ask = () => door.client.ask(doorRequest({ operation: 'view.windows', input: {}, tokens: { client: token } }))
     values.mcpServerMinimap = false
     expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'server-disabled' } })
+    // Das Fenster (owner) fragt das nackte Tor: Der Schalter gilt Tür und Server (agenten-zugriff/43).
+    const own = { operation: 'view.windows', caller: { kind: 'owner', environment: U }, input: {} } as const
+    await expect(api.gate.forWindow.answer(own)).resolves.toEqual({ ok: true, value: { windows: [] } })
     values.mcpServerMinimap = true
     expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'access-pending' } })
   })

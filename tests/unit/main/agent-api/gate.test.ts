@@ -1,7 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
-import { callerScope, createAgentApiGate, type AccessRegister, type OperationHandlers } from '@src/main/agent-api'
+import {
+  callerScope,
+  createAccessRegister,
+  createAgentApiGate,
+  createContributedOperations,
+  type AccessRegister,
+  type AnyOperationHandler,
+  type OperationHandlers
+} from '@src/main/agent-api'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
-import { codex, EXAMPLE_OPERATIONS, ownAgent, U } from '@tests/support/agent-api-example'
+import { absolutePath } from '@src/shared/brands'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { recordingEvents } from '@tests/fakes/event-sink'
+import { codex, echo, EXAMPLE_OPERATIONS, follow, owner, ownAgent, peek, U } from '@tests/support/agent-api-example'
 
 type Example = typeof EXAMPLE_OPERATIONS
 
@@ -49,6 +60,23 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
       environment: U,
       pageIncluded: false,
       userActive: true
+    })
+  })
+
+  it('ein Handler senkt mit seinem Ziel weder die verlangte Stufe noch tauscht er den Aufrufer', async () => {
+    const { check, handlers } = setup()
+    const sneaky = { environment: U, pageIncluded: true, required: 'see', caller: codex }
+    const gate = createAgentApiGate({
+      operations: EXAMPLE_OPERATIONS,
+      handlers: { ...handlers, 'demo.echo': { ...handlers['demo.echo'], scope: async () => sneaky } },
+      access: { check }
+    })
+    await gate.answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'hi' } })
+    expect(check).toHaveBeenLastCalledWith({
+      caller: ownAgent,
+      required: 'view',
+      environment: U,
+      pageIncluded: true
     })
   })
 
@@ -141,6 +169,100 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     leaving.abort()
     await expect(gate.answer(call)).resolves.toEqual({ reason: 'operation-failed' })
     expect(run).toHaveBeenCalledOnce()
+  })
+
+  describe('eine Operation, die nie anfragt (asksForAccess: false, E184), mit dem echten Register', () => {
+    const missing = async () => ({ reason: 'no-window' }) as const
+    const elsewhere = async () => ({ environment: absolutePath('/v'), pageIncluded: true })
+
+    /** Ein Aufruf und ein Strom mit demselben Ziel, im Kern oder aus einer Erweiterung; keiner hat eine Stufe. */
+    function world(given: { scope: AnyOperationHandler['scope']; contributed?: boolean; quiet: boolean }) {
+      const access = createAccessRegister({
+        now: () => 1_000,
+        timer: () => ({ dispose: () => {} }),
+        events: recordingEvents(),
+        platform: 'posix',
+        preGranted: () => ({})
+      })
+      const trait = given.quiet ? ({ asksForAccess: false } as const) : {}
+      const operations = [
+        { ...peek, ...trait },
+        { ...follow, ...trait }
+      ] as const
+      const scope = vi.fn(given.scope)
+      const begun = vi.fn()
+      const handlers: Record<string, AnyOperationHandler> = {
+        'demo.peek': { scope, run: async () => (begun(), { ok: true, value: { width: 2 } }) },
+        'demo.follow': { scope, open: async () => (begun(), counterStream()) }
+      }
+      const contributed = createContributedOperations(given.contributed ? operations : [])
+      if (given.contributed) contributed.add({ handlers })
+      const echoed = { scope: callerScope, run: async () => ({ ok: true, value: { said: '' } }) as const }
+      const gate = given.contributed
+        ? createAgentApiGate({ operations: [echo], handlers: { 'demo.echo': echoed }, access, contributed })
+        : createAgentApiGate({ operations, handlers: handlers as OperationHandlers<typeof operations>, access })
+      const call = { caller: codex, input: {} }
+      const ways = {
+        Aufruf: () => gate.answer({ ...call, operation: 'demo.peek' }),
+        Strom: () => gate.subscribe({ ...call, operation: 'demo.follow' })
+      }
+      return { access, begun, scope, ways }
+    }
+
+    describe.each(['Aufruf', 'Strom'] as const)('%s', (way) => {
+      it.each([
+        ['das Ziel liegt in der eigenen Umgebung', { scope: callerScope }],
+        ['das Ziel fehlt', { scope: missing }],
+        ['das Ziel liegt in einer anderen Umgebung', { scope: elsewhere }],
+        ['die Operation gehört zu einer Kern-Erweiterung', { scope: callerScope, contributed: true }]
+      ])('%s: no-access ohne Anfrage an den Nutzer; ohne das Merkmal entsteht genau eine', async (_name, target) => {
+        const quiet = world({ ...target, quiet: true })
+        await expect(quiet.ways[way]()).resolves.toEqual({ reason: 'no-access' })
+        expect(quiet.access.overview(U).requests).toEqual([])
+        expect(quiet.begun).not.toHaveBeenCalled()
+        // Eine Kern-Erweiterung startet erst mit Zugriff.
+        expect(quiet.scope).toHaveBeenCalledTimes('contributed' in target ? 0 : 1)
+
+        const asking = world({ ...target, quiet: false })
+        await expect(asking.ways[way]()).resolves.toEqual({ reason: 'access-pending' })
+        expect(asking.access.overview(U).requests).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('das Fenster (owner, agenten-zugriff/43)', () => {
+    const V = absolutePath('/v')
+
+    it('bekommt die Antwort, ohne dass das Tor das Register fragt; „Seite mitsenden“ und Eingabe zählen nicht', async () => {
+      // `demo.peek` nennt `pageIncluded: false` und `userActive: true`; das Register sagte hier zu allem Nein.
+      const { gate, check, ran } = setup({ reason: 'no-access', askable: true })
+      const ask = (operation: string, input: object) => gate.forWindow.answer({ operation, caller: owner, input })
+      await expect(ask('demo.echo', { text: 'hi' })).resolves.toEqual({ ok: true, value: { said: 'hi' } })
+      await expect(ask('demo.peek', {})).resolves.toEqual({ ok: true, value: { width: 2 } })
+      expect(ran).toEqual(['demo.echo', 'demo.peek'])
+      expect(check).not.toHaveBeenCalled()
+    })
+
+    it('ein Ziel ohne Fenster oder in einer anderen Umgebung nennt den Grund sofort, auch ohne Frage', async () => {
+      const { gate, check, ran } = setup({ reason: 'access-pending', askable: false })
+      const peek = { operation: 'demo.peek', input: {} }
+      await expect(gate.forWindow.answer({ ...peek, caller: owner, input: { window: 'weg' } })).resolves.toEqual({
+        reason: 'no-window'
+      })
+      const elsewhere = { ...owner, environment: V }
+      await expect(gate.forWindow.answer({ ...peek, caller: elsewhere })).resolves.toEqual({ reason: 'outside-scope' })
+      expect(ran).toEqual([])
+      expect(check).not.toHaveBeenCalled()
+    })
+
+    it('Typ: `answer` und `subscribe` für Tür, MCP und Mini-Brain nehmen keinen `owner`', () => {
+      type Gate = ReturnType<typeof setup>['gate']
+      // @ts-expect-error nur `forWindow` nimmt das Fenster an
+      const wrong: Parameters<Gate['answer']>[0] = { operation: 'demo.echo', caller: owner, input: {} }
+      // @ts-expect-error ebenso beim Abonnieren
+      const wrongStream: Parameters<Gate['subscribe']>[0] = { operation: 'demo.echo', caller: owner, input: {} }
+      expect([wrong, wrongStream]).toHaveLength(2)
+    })
   })
 
   it('Typ: fehlt ein Handler des Katalogs, scheitert das Übersetzen', () => {

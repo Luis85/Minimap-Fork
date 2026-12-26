@@ -181,7 +181,7 @@ describe.each(cases)('$kind, Kopf $size, gemerkter Stand $age', ({ kind, size, m
     expect(item.assignees).toEqual(kind === 'github' ? ['Gemerkt'] : size === 'full' ? ['Datei'] : [])
   })
 
-  it('löst die Kopplung mit den Zuweisungen aus der Akte, ohne einen gemerkten Merge einzutragen', async () => {
+  it('löst die Kopplung mit den Zuweisungen aus der Akte und trägt den gemerkten Merge ein', async () => {
     const { text, now, change, interact } = await mirrored(lines, listed(kind, { ...more, merged: true, closed: true }))
     interact.mockImplementation(async (_root, pr) => ({ value: { ...pr, platform: null, approval: null } }))
     const { repository, number } = platforms[kind]
@@ -193,6 +193,7 @@ describe.each(cases)('$kind, Kopf $size, gemerkter Stand $age', ({ kind, size, m
       ...before,
       ...(kind === 'github' && { github: null, assignees: size === 'full' ? ['Datei'] : [] }),
       ...(kind === 'azure-devops' && { schema_version: 3 }),
+      local_merged_at: expect.any(String),
       updated_at: expect.any(String)
     })
   })

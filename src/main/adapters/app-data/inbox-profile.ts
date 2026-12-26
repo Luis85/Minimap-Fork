@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { AbsolutePath } from '../../../shared/brands'
 import { chatDraftSchema } from '../../../shared/agent-inbox/chat-writes'
 import { roleBaseline } from '../../../shared/agent-inbox/role-review'
 import { globalTemplate } from '../../../shared/agent-inbox/exchange'
@@ -7,11 +8,16 @@ import { deferralsSchema } from '../../../shared/agent-inbox/inbox-search'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import { contentOf } from '../../ports/stored-content'
 import { manifest, storeSchema, type InboxProfile } from '../../ports/inbox-profile'
+import { sha256OfText } from '../node-hash'
 
 const draftKey = (root: string, id: string) => JSON.stringify([root, id])
 const roles = (id: string): AppFile => `inbox-roles-${id}.json`
 const setup = (id: string): AppFile => `inbox-setup-${id}.json`
 const access = (id: string): AppFile => `inbox-access-${id}.json`
+/** Der Notstopp eines Stamms, dessen Journal ihn noch nicht trägt; `hash` ist der des Pfads, wie beim Journal. */
+export const inboxStopFile = (hash: string): AppFile => `inbox-stop-${hash}.json`
+const stop = (root: AbsolutePath): AppFile => inboxStopFile(sha256OfText(root))
+const stopSchema = v.object({ stopped: v.boolean() })
 /** Alle Dateien, die nur die Kennung der Inbox nennt. */
 export const inboxProfileFiles = (id: string): AppFile[] => [roles(id), setup(id), access(id)]
 
@@ -64,6 +70,13 @@ export function jsonInbox(data: AppData): InboxProfile {
       return read.ok ? read.value?.[id] === true : undefined
     },
     setBackground: (id, enabled) => put(APP_FILES.inboxBackground, id, enabled),
+    stopped(root) {
+      const read = data.read(stop(root))
+      if (read.ok && read.value === undefined) return false
+      const parsed = v.safeParse(stopSchema, contentOf(read))
+      return !parsed.success || parsed.output.stopped
+    },
+    setStopped: (root, stopped) => put(stop(root), 'stopped', stopped),
     view(root) {
       const parsed = v.safeParse(inboxMemory, lookup(APP_FILES.inboxView, root))
       return parsed.success ? parsed.output : initialMemory()

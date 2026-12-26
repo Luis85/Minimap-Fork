@@ -123,6 +123,8 @@ export type AppFile =
   | `inbox-roles-${string}.json`
   | `inbox-access-${string}.json`
   | `inbox-setup-${string}.json`
+  /** Ein Notstopp je Stamm, nach dem Hash seines Pfads: Eine kaputte Datei hält nur ihren Ordner an (agent-inbox/67). */
+  | `inbox-stop-${string}.json`
   | `inbox-history-${string}.json`
   /** Das Kostenbuch einer Umgebung (kosten/05): eine Datei je Umgebung, damit ein großer Ordner nicht alle anderen neu schreibt. */
   | `cost-book-${string}.json`
