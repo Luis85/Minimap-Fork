@@ -13,17 +13,20 @@ import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { errorText } from '../errors/readable-error'
 import { oneLine } from '../workflow/epic-field'
+import { headRefusals } from '../workflow/head-refusal'
 
 type ConfigOutcome = { kind: 'saved' } | { kind: 'invalid' } | { kind: 'changed' | 'failed'; message: string }
 
 /** `ok`: geschrieben; sonst der Text für den Dialog. */
 type EpicWrite = { ok: true; id: string } | { ok: false; message: string }
 
-/** Ergebnis von „Epic löschen“: `failed` nennt die Features, bei denen `epic:` stehen blieb. */
-type EpicRemoval = { ok: true; failed: string[]; members: number } | { ok: false; message: string }
+/** Ergebnis von „Epic löschen“: `failed` nennt die Features, bei denen `epic:` stehen blieb, `refusals` siehe `headRefusals`. */
+type EpicRemoval = { ok: true; failed: string[]; members: number; refusals?: string } | { ok: false; message: string }
 
 /** Ergebnis des Zuordnens: `failed` nennt die Features, deren `spec.md` unverändert blieb. */
-type EpicAssigned = { ok: true; saved: number; failed: string[]; failedIds: string[] } | { ok: false; message: string }
+type EpicAssigned =
+  | { ok: true; saved: number; failed: string[]; failedIds: string[]; refusals?: string }
+  | { ok: false; message: string }
 
 /** Warum die Liste `epics` nicht geschrieben wird: noch keine Konfiguration, das Epic ist weg, zu viele. */
 type EpicRefusal = 'not-ready' | 'gone' | 'too-many'
@@ -124,7 +127,8 @@ export function epicActions({ config, features, update }: Deps) {
       })
       const failedIds = results.filter(({ result }) => result.kind !== 'saved').map(({ feature }) => feature)
       const failed = failedIds.map((id) => known.find((one) => one.id === id)?.title ?? id)
-      return { ok: true, saved: results.length - failed.length, failed, failedIds }
+      const refusals = headRefusals(results.map(({ result }) => result))
+      return { ok: true, saved: results.length - failed.length, failed, failedIds, ...(refusals && { refusals }) }
     } catch (error) {
       return { ok: false, message: m().workflow.ticket.writeFailed(errorText(error)) }
     }
@@ -145,7 +149,8 @@ export function epicActions({ config, features, update }: Deps) {
       ''
     )
     if (!result.ok) return { ok: true, failed: members.map(({ title }) => title), members: members.length }
-    return { ok: true, failed: result.failed, members: members.length }
+    const { failed, refusals } = result
+    return { ok: true, failed, members: members.length, ...(refusals && { refusals }) }
   }
 
   return { idFor, addEpic, changeEpic, assign, removeEpic, discardEmptyEpic }

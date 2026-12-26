@@ -25,6 +25,7 @@ import AssignFeatureGroup from './AssignFeatureGroup.vue'
 import './choice-list.css'
 import DialogCancelButton from './DialogCancelButton.vue'
 import { visibleFeatures } from '../../workflow/feature-list'
+import { withHeadRefusals } from '../../workflow/head-refusal'
 import WorkflowDialog from './WorkflowDialog.vue'
 
 const props = defineProps<{ epicId: string }>()
@@ -109,7 +110,7 @@ async function save(): Promise<void> {
     if (result.failed.length) {
       // Was geschrieben ist, steht nach dem Neulesen im Epic: Gewählt bleibt nur, was noch fehlt.
       checked.value = new Set(result.failedIds)
-      problem.value = t.value.workflow.epic.notSaved(result.failed)
+      problem.value = withHeadRefusals(t.value.workflow.epic.notSaved(result.failed), result.refusals)
       return
     }
     emit('close')

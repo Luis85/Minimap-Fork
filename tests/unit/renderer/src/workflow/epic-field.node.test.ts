@@ -113,4 +113,11 @@ describe('Meldungen von „Epic …“ und „Epic löschen?“', () => {
       words.delete.partial('Welt', ['Acker'])
     )
   })
+
+  it('sagt beim Löschen, welche spec.md sich so nicht ändern lässt und was hilft (workflow-board/92)', () => {
+    const result = { failed: ['Acker'], members: 2, refusals: 'a/spec.md: Der Kopf …' }
+    expect(epicDeleteNotice('Welt', result, words.delete)).toBe(
+      `${words.delete.partial('Welt', ['Acker'])} a/spec.md: Der Kopf …`
+    )
+  })
 })

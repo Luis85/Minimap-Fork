@@ -5,10 +5,11 @@
  * und wie der Hinweis ihn nennt; was der Schalter am Epic zeigt. Den Zustand hält
  * `stores/workflow-marks.ts`.
  */
-import type { FileProblem } from '../../../shared/file-problem'
+import type { HeadProblem } from '../../../shared/file-problem'
 import type { FeatureEditResult } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
 import { fileProblemMessage } from '../errors/readable-error'
+import { headRefusals, withHeadRefusals } from './head-refusal'
 
 /** Der gewollte Wert eines Features, bis das Board ihn zeigt. */
 export interface PendingMark {
@@ -21,9 +22,9 @@ export type MarkOutcome = FeatureEditResult | { kind: 'unreachable' }
 /** Warum der Schalter nicht schaltete, als Daten; der Hinweis nennt ihn mit `markRefusalText`. */
 export type MarkRefusal =
   | { reason: 'gone' | 'outside' | 'unreachable' }
-  | { reason: 'file'; problem: FileProblem }
+  | { reason: 'file'; problem: HeadProblem }
   /** Mehrere scheiterten, oder eines, dessen `spec.md` sich inzwischen geändert hatte. */
-  | { reason: 'notSaved'; features: string[] }
+  | { reason: 'notSaved'; features: string[]; refusals?: string }
 
 /** Der Wert, den der Schalter zeigt: der gewollte, sonst der gespeicherte. */
 export const shownMark = (pending: PendingMark | undefined, stored: boolean): boolean => pending?.on ?? stored
@@ -69,7 +70,8 @@ export function markRefusal(outcomes: readonly { feature: string; outcome: MarkO
   if (failed.length === 1 && first.kind === 'failed')
     return { reason: 'file', problem: { reason: first.reason, entry: first.entry } }
   if (failed.length === 1 && first.kind === 'refused') return { reason: first.reason }
-  return { reason: 'notSaved', features: failed.map(({ feature }) => feature) }
+  const refusals = headRefusals(failed.map(({ outcome }) => outcome))
+  return { reason: 'notSaved', features: failed.map(({ feature }) => feature), ...(refusals && { refusals }) }
 }
 
 /** Der Text des Hinweises; `titleOf` nennt ein Feature mit seinem Namen. */
@@ -84,7 +86,7 @@ export function markRefusalText(refusal: MarkRefusal, titleOf: (id: string) => s
     case 'unreachable':
       return text.ticket.writeFailed(m().failures.common.unexpected)
     case 'notSaved':
-      return text.epic.notSaved(refusal.features.map(titleOf))
+      return withHeadRefusals(text.epic.notSaved(refusal.features.map(titleOf)), refusal.refusals)
   }
 }
 

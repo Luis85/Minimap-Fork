@@ -189,6 +189,20 @@ describe('Features zuordnen und Epic löschen (workflow-board/50)', () => {
     expect(workflow.config?.epics.map(({ id }) => id)).not.toContain('steuerung')
   })
 
+  it('nennt die spec.md, deren Kopf sich nicht ändern lässt, beim Zuordnen und beim Löschen (workflow-board/92)', async () => {
+    fakeApi().workflow.assignEpic.mockResolvedValue([
+      { feature: 'gamepad', result: { kind: 'saved' } },
+      { feature: 'tastatur', result: { kind: 'failed', reason: 'head', entry: 'tastatur/spec.md' } }
+    ])
+    const refusals = expect.stringMatching(/^tastatur\/spec\.md: Der Kopf der Datei .* eigene Zeile/)
+    expect(await workflow.epicWork.assign(['gamepad', 'tastatur'], 'darstellung')).toMatchObject({
+      saved: 1,
+      failedIds: ['tastatur'],
+      refusals
+    })
+    expect(await workflow.epicWork.removeEpic('steuerung')).toMatchObject({ ok: true, failed: ['Tastatur'], refusals })
+  })
+
   it('nennt alle Features, wenn das Schreiben der spec.md ganz fehlschlägt', async () => {
     fakeApi().workflow.assignEpic.mockRejectedValue(new Error('weg'))
     expect(await workflow.epicWork.removeEpic('darstellung')).toEqual({

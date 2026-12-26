@@ -14,6 +14,7 @@ import { m } from '../composables/use-i18n'
 import { errorText, fileProblemMessage } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 import { isFeatureLink, type BoardLink, type TicketLink } from '../sessions/dialog-preset'
+import { headRefusal, withHeadRefusals } from '../workflow/head-refusal'
 import { describeChange, statusLabel } from '../workflow/ticket-words'
 import type { PendingChange } from '../workflow/ticket-view'
 import { samePlace, sessionOwners } from '../workflow/link-ticket'
@@ -207,32 +208,36 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
     return done
   }
 
-  /** Session-ID ans Ticket, auf Wunsch neue Spalte; ändert sich die Datei gleichzeitig, einmal mit dem neuen Stand. */
-  async function ticketLinkWritten(link: TicketLink & { sessionId: SessionId }): Promise<boolean> {
+  /**
+   * Session-ID ans Ticket, auf Wunsch neue Spalte; ändert sich die Datei gleichzeitig, einmal mit dem neuen Stand.
+   * Wie `featureLinkFailure`: `undefined`, wenn sie geschrieben ist, sonst der Satz zum abgelehnten Kopf oder `''`.
+   */
+  async function ticketLinkFailure(link: TicketLink & { sessionId: SessionId }): Promise<string | undefined> {
     const change: BoardTicketChange = { kind: 'linkSession', sessionId: link.sessionId, stage: link.stage }
     const first = await ticketLinkAttempt(link.path, change)
-    return first === 'again' ? (await ticketLinkAttempt(link.path, change)) === 'saved' : first === 'saved'
+    const last = first === 'again' ? await ticketLinkAttempt(link.path, change) : first
+    return last === 'again' ? '' : last
   }
 
-  /** Ein Versuch: `again`, wenn sich das Ticket inzwischen geändert hat und der neue Stand da ist. */
-  async function ticketLinkAttempt(path: string, change: BoardTicketChange): Promise<'saved' | 'again' | 'failed'> {
+  /** Ein Versuch; `again`, wenn sich das Ticket inzwischen geändert hat und der neue Stand da ist. */
+  async function ticketLinkAttempt(path: string, change: BoardTicketChange): Promise<'again' | string | undefined> {
     const current = findTicket(path)
-    if (!current) return 'failed'
+    if (!current) return ''
     const result = await api.workflow.update({ path, hash: current.hash, change }).catch(() => undefined)
     const next = result?.kind === 'saved' || result?.kind === 'changed' ? result.ticket : undefined
     if (next) replaceTicket(next)
-    if (result?.kind === 'saved') return 'saved'
-    return next ? 'again' : 'failed'
+    if (result?.kind === 'saved') return undefined
+    return next ? 'again' : headRefusal(result)
   }
 
   /** Session-ID ans Feature selbst (sessions/54); der Hauptprozess ergänzt auf dem Stand der Datei. */
-  async function featureLinkWritten(id: string, sessionId: SessionId): Promise<boolean> {
+  async function featureLinkFailure(id: string, sessionId: SessionId): Promise<string | undefined> {
     const result = await api.workflow.linkFeatureSession({ feature: id, sessionId }).catch(() => undefined)
-    if (result?.kind !== 'saved') return false
+    if (result?.kind !== 'saved') return headRefusal(result)
     patchFeature(id, (one) =>
       one.sessions.includes(sessionId) ? one : { ...one, sessions: [...one.sessions, sessionId] }
     )
-    return true
+    return undefined
   }
 
   /** Sofort im Baum, bis der Wächter `spec.md` neu gelesen hat: das Feature `id` mit `change` im Stand des Boards. */
@@ -263,10 +268,10 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
    * alte Verknüpfung stehen und ein späteres Wiederholen hinge sie doppelt an.
    */
   async function writeLink(link: BoardLink & { sessionId: SessionId }, remember = true): Promise<boolean> {
-    const done = isFeatureLink(link)
-      ? await featureLinkWritten(link.feature, link.sessionId)
-      : await ticketLinkWritten(link)
-    if (done) {
+    const failure = isFeatureLink(link)
+      ? await featureLinkFailure(link.feature, link.sessionId)
+      : await ticketLinkFailure(link)
+    if (failure === undefined) {
       if (failedLinks.value.some(({ sessionId }) => sessionId === link.sessionId)) {
         failedLinks.value = failedLinks.value.filter(({ sessionId }) => sessionId !== link.sessionId)
         api.workflow.forgetLink({ sessionId: link.sessionId })
@@ -277,12 +282,13 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
     }
     const remembered = remember ? pendingOf(link) : undefined
     if (!remembered) {
-      if (!remember) notices.showNotice(m().workflow.links.relinkFailed)
+      if (!remember) notices.showNotice(withHeadRefusals(m().workflow.links.relinkFailed, failure))
       return false
     }
     failedLinks.value = [...failedLinks.value.filter(({ sessionId }) => sessionId !== link.sessionId), remembered]
     api.workflow.rememberLink(remembered)
-    notices.show({ kind: 'link-failed', tone: 'error', text: m().workflow.ticket.linkFailed, ttl: NOTICE_TTL.window })
+    const text = withHeadRefusals(m().workflow.ticket.linkFailed, failure)
+    notices.show({ kind: 'link-failed', tone: 'error', text, ttl: NOTICE_TTL.window })
     return false
   }
 
@@ -302,15 +308,19 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
     return found && { path: found.path, label: found.title }
   }
 
-  /** Löst die Session von einem Ort; ein Ticket über `update` (meldet selbst), ein Feature über den Hauptprozess. */
-  async function unlinkFrom(owner: BoardLink, ids: SessionId[]): Promise<boolean> {
-    if (!isFeatureLink(owner)) return update(owner.path, { kind: 'unlinkSession', sessionIds: ids })
+  /**
+   * Löst die Session von einem Ort; ein Ticket über `update` (meldet selbst), ein Feature über den Hauptprozess.
+   * `undefined`, wenn sie gelöst ist, sonst wie `ticketLinkFailure`.
+   */
+  async function unlinkFailure(owner: BoardLink, ids: SessionId[]): Promise<string | undefined> {
+    if (!isFeatureLink(owner))
+      return (await update(owner.path, { kind: 'unlinkSession', sessionIds: ids })) ? undefined : ''
     const result = await api.workflow
       .unlinkFeatureSession({ feature: owner.feature, sessionIds: ids })
       .catch(() => undefined)
-    if (result?.kind !== 'saved') return false
+    if (result?.kind !== 'saved') return headRefusal(result)
     patchFeature(owner.feature, (one) => ({ ...one, sessions: one.sessions.filter((id) => !ids.includes(id)) }))
-    return true
+    return undefined
   }
 
   /**
@@ -330,11 +340,12 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
     if (already && owners.length === 1) return true
     if (target && !already && !(await writeLink({ ...target, sessionId }, !owners.length))) return false
     const results = await Promise.all(
-      owners.filter((owner) => !target || !samePlace(owner, target)).map((owner) => unlinkFrom(owner, ids))
+      owners.filter((owner) => !target || !samePlace(owner, target)).map((owner) => unlinkFailure(owner, ids))
     )
-    const done = results.every(Boolean)
+    const failures = results.filter((failure) => failure !== undefined)
+    const done = !failures.length
     const links = m().workflow.links
-    if (!done) notices.showNotice(links.unlinkFailed)
+    if (!done) notices.showNotice(withHeadRefusals(links.unlinkFailed, failures.filter(Boolean).join(' ')))
     else if (place) boardNotices.reportFor(place.path, links.linked(place.label), false)
     else if (owners.length) notices.showNotice(links.unlinked)
     return done

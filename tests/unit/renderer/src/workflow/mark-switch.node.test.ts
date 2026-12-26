@@ -83,6 +83,15 @@ describe('markRefusal', () => {
     ).toEqual({ reason: 'notSaved', features: ['a', 'c'] })
   })
 
+  it('nennt bei einem Kopf, der sich nicht ändern lässt, Datei und Ausweg, auch wenn mehrere scheitern', () => {
+    const head = (id: string): MarkOutcome => ({ kind: 'failed', reason: 'head', entry: `${id}/spec.md` })
+    const text = (...outcomes: [string, MarkOutcome][]) => markRefusalText(markRefusal(of(...outcomes))!, (id) => id)
+    expect(text(['a', saved], ['b', head('b')])).toMatch(/^Speichern gescheitert: b\/spec\.md: Der Kopf der Datei/)
+    const several = text(['a', head('a')], ['b', { kind: 'changed' }], ['c', head('c')])
+    expect(several).toContain('Bei a, b, c blieb die spec.md unverändert')
+    expect(several).toMatch(/a\/spec\.md, c\/spec\.md: Der Kopf der Datei .* jedes Feld in eine eigene Zeile/)
+  })
+
   it('kam die Anfrage nicht an, sagt es das', () => {
     expect(markRefusal(of(['a', { kind: 'unreachable' }], ['b', { kind: 'unreachable' }]))).toEqual({
       reason: 'unreachable'

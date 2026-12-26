@@ -39,6 +39,23 @@ describe('Session ans Feature (sessions/54)', () => {
     expect(fakeApi().workflow.forgetLink).toHaveBeenCalledWith({ sessionId: 's-2' })
   })
 
+  it('nennt beim Verknüpfen und Lösen die Datei, deren Kopf sich nicht ändern lässt (workflow-board/92)', async () => {
+    const writes = useWorkflowWritesStore()
+    const texts = () => useNoticesStore().items.map(({ text }) => text)
+    const refused = { kind: 'failed', reason: 'head', entry: '.scratch/alpha/spec.md' } as const
+    fakeApi().workflow.linkFeatureSession.mockResolvedValue(refused)
+    expect(await writes.writeLink({ feature: 'alpha', sessionId: sid('s-4') })).toBe(false)
+    expect(texts().at(-1)).toMatch(/^Die Session läuft.* \.scratch\/alpha\/spec\.md: Der Kopf der Datei/)
+
+    workflow.snapshot = snapshot({
+      features: [feature({ id: 'alpha', title: 'Alpha', path: '.scratch/alpha', sessions: [sid('s-5')] })]
+    })
+    fakeApi().workflow.unlinkFeatureSession.mockResolvedValue(refused)
+    expect(await writes.relinkSession(sid('s-5'))).toBe(false)
+    expect(texts().at(-1)).toMatch(/^Die bisherige Verknüpfung.* \.scratch\/alpha\/spec\.md: Der Kopf der Datei/)
+    expect(workflow.features[0]!.sessions).toEqual(['s-5'])
+  })
+
   it('ein unbekanntes Feature: nichts geschrieben, nichts gemerkt', async () => {
     const writes = useWorkflowWritesStore()
     expect(await writes.relinkSession(sid('s-3'), { feature: 'fehlt' })).toBe(false)

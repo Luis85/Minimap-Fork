@@ -27,6 +27,7 @@ import SwitchButton from '../ui/SwitchButton.vue'
 import './row-more.css'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { NO_STATS, type FeatureStats } from '../../workflow/feature-list'
+import { withHeadRefusals } from '../../workflow/head-refusal'
 import FeatureRow from './FeatureRow.vue'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { useRowDeparture } from '../../composables/use-row-departure'
@@ -123,9 +124,10 @@ async function removeFromEpic(feature: Feature): Promise<void> {
   const text = t.value.workflow.epic
   departure.plan(feature.id)
   const result = await board.epicWork.assign([feature.id], '')
-  boardNotices.notifyPage(
-    !result.ok ? result.message : result.failed.length ? text.notSaved(result.failed) : text.pick.removed(feature.title)
-  )
+  if (!result.ok) boardNotices.notifyPage(result.message)
+  else if (result.failed.length)
+    boardNotices.notifyPage(withHeadRefusals(text.notSaved(result.failed), result.refusals))
+  else boardNotices.notifyPage(text.pick.removed(feature.title))
 }
 
 function showMenu(feature: Feature, x: number, y: number, opener: EventTarget | null): void {

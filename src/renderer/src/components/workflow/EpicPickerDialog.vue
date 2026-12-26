@@ -12,6 +12,7 @@ import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNoticesStore } from '../../stores/workflow-notices'
 import './choice-list.css'
 import { epicChoiceReady, epicOptions, epicPickNotice, featureCountOf, NEW_EPIC } from '../../workflow/epic-field'
+import { withHeadRefusals } from '../../workflow/head-refusal'
 import NewEpicFields from './NewEpicFields.vue'
 import DialogCancelButton from './DialogCancelButton.vue'
 import WorkflowDialog from './WorkflowDialog.vue'
@@ -85,7 +86,7 @@ async function save(): Promise<void> {
       return
     }
     if (result.failed.length) {
-      problem.value = words.value.notSaved(result.failed)
+      problem.value = withHeadRefusals(words.value.notSaved(result.failed), result.refusals)
       return
     }
     madeEpic.settle(epic)

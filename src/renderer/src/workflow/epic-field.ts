@@ -9,6 +9,7 @@ import { isEpicId } from '../../../shared/workflow/config'
 import { unlistedEpicIds } from '../../../shared/workflow/epics'
 import type { Feature, WorkflowEpic } from '../../../shared/workflow/model'
 import type { Messages } from '../../../shared/i18n'
+import { withHeadRefusals } from './head-refusal'
 
 type EpicWords = Messages['workflow']['epic']
 
@@ -163,8 +164,9 @@ export function epicPickNotice(
 /** Die Meldung nach „Epic löschen?“: nennt die Features, bei denen `epic:` stehen blieb. */
 export function epicDeleteNotice(
   title: string,
-  result: { failed: readonly string[]; members: number },
+  result: { failed: readonly string[]; members: number; refusals?: string },
   words: EpicWords['delete']
 ): string {
-  return result.failed.length ? words.partial(title, result.failed) : words.deleted(title, result.members)
+  if (!result.failed.length) return words.deleted(title, result.members)
+  return withHeadRefusals(words.partial(title, result.failed), result.refusals)
 }
