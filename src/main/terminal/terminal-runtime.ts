@@ -20,10 +20,9 @@ import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
 import type { PreparedCall } from '../ports/agent-cli'
 import type { AttachId, TerminalCommand } from '../ports/claude-cli'
-import type { ShellCommand } from '../ports/host-platform'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
-import type { PtyHandle, PtyPort, TerminalRun } from '../ports/pty'
+import type { PtyHandle, PtyPort } from '../ports/pty'
 import { namedTimers, ptyEnvironment } from './terminal-pty'
 import { terminalTimings, type TerminalTimings } from './terminal-timings'
 import { terminalReplay, type TerminalReplay } from './terminal-replay'
@@ -435,80 +434,6 @@ export function openAttachPty(
       filter: startFilter(command.startMarker, (data) => cursor.push(data)),
       cursor,
       log
-    },
-    dispatch,
-    observer
-  )
-  announceTerminal(tracked)
-  return tracked
-}
-
-/** Der bestätigte Startkontext. Die Belegung geht nur beim Spawn an die PTY über. */
-export interface ShellOpening {
-  agent?: string
-  command: ShellCommand
-  cwd: string
-  connection?: string
-  takeFolderUse?: () => Disposable | undefined
-  /** Der Lauf des Agenten in diesem Terminal (Codex); sein Token je Session endet mit der PTY. */
-  agentRun?: TerminalRun | undefined
-}
-
-export function shellOpeningEvent(
-  owner: WindowConnection,
-  shellId: string,
-  size: TerminalSize,
-  opening: ShellOpening
-): LifecycleEvent {
-  const { agent, connection } = opening
-  return {
-    type: 'shell-open',
-    owner: owner.id,
-    shellId,
-    size,
-    ...(agent && { awaitView: true as const }),
-    ...(connection !== undefined && { connection })
-  }
-}
-
-export function openShellPty(
-  { pty: port, log, ...observer }: PtyParts,
-  { owner, shellId, opening }: { owner: WindowConnection; shellId: string; opening: ShellOpening },
-  { pty: id, size }: { pty: number; size: TerminalSize },
-  current: () => Runtime | undefined,
-  dispatch: (event: LifecycleEvent) => void
-): Runtime {
-  const { command, cwd, connection, takeFolderUse } = opening
-  const folderUse = takeFolderUse?.()
-  const pty = port.spawn({
-    file: command.file,
-    args: command.args,
-    cwd,
-    env: ptyEnvironment(command.env),
-    cols: size.cols,
-    rows: size.rows,
-    tree: 'session',
-    ...(opening.agentRun && { agentRun: opening.agentRun })
-  })
-  const replay = terminalReplay(size.rows)
-  const send = (data: string): void => {
-    replay.push(data)
-    publishTerminalData(current(), 'live', data)
-  }
-  const tracked = trackPty(
-    id,
-    {
-      pty,
-      kind: 'shell',
-      owner,
-      connection,
-      log,
-      filter: startFilter(null, send),
-      cursor: { push: send, end() {} },
-      shellId,
-      folderUse,
-      replay,
-      shellInfo: { shell: command.name, folder: cwd, ...(opening.agent && { agent: opening.agent }) }
     },
     dispatch,
     observer
