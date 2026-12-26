@@ -210,6 +210,18 @@ describe('Konfiguration (workflow-board/41)', () => {
     expect(changes).toMatchObject([{ source: 'repo' }])
   })
 
+  it('holt nach, was sich zwischen dem ersten Lesen und der Bereitschaft des Wächters änderte, auch den Basisordner', async () => {
+    const { feedsOf, parts, watcher, put } = setup({ watcher: fakeFileWatcher({ ready: false }) })
+    const moved = vi.fn()
+    parts.board.watch.onRoot(ENV, moved)
+    const { changes } = await reading(feedsOf(ENV).for(owner).config())
+    await put(CONFIG, configOf('plan'))
+    watcher.at(`/env/${CONFIG}`)!.emit({ kind: 'ready' })
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(changes).toMatchObject([{ source: 'repo', config: { root: 'plan' } }])
+    expect(moved.mock.calls).toEqual([['plan']])
+  })
+
   it('nach eigenem Schreiben erfährt es nur die eigene Umgebung, auch bei der lokalen Konfiguration', async () => {
     const { feedsOf, parts } = setup()
     const here = await reading(feedsOf(ENV).for(owner).config())
@@ -270,6 +282,15 @@ describe('Session-Vorlagen (session-templates/03)', () => {
     here.stop()
     there.stop()
     expect(watcher.at(LOCAL)).toBeDefined()
+  })
+
+  it('holt eine Datei nach, die vor der Bereitschaft des Wächters entstand', async () => {
+    const { feedsOf, watcher, put } = setup({ watcher: fakeFileWatcher({ ready: false }) })
+    const { changes } = await reading(feedsOf(ENV).for(owner).templates())
+    await put('.minimap/templates/b.md', template('B'))
+    watcher.at('/env/.minimap/templates')!.emit({ kind: 'ready' })
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(changes).toMatchObject([{ repo: [{ name: 'B' }] }])
   })
 
   it('meldet eine neue Datei', async () => {
