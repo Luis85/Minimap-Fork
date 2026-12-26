@@ -70,6 +70,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:20, Codex: **12 (`d61eee8958`): fast alles behoben, zwei wichtige kleine Punkte halten 07 und 12 noch auf.** [Bericht](pruefungen/12-d61eee8958.md).
+  1. **`!hasHolder(caller)` heißt nicht „Fenster“:** Auch eine Nutzer-Erweiterung (`plugin`) hat keinen Halter und bekommt so ganze Gespräche und Dateien aus Minimaps Datenordner. Überall, wo das Fenster gemeint ist, `isOwner(caller)`: `preflight.ts:95`, `handlers.ts:86`, `:93`, `:134`, `:200`, `:216`, `turns.ts:75` und ebenso, was aus 06 schon im gemeinsamen Stand liegt. `plugin` als Aufrufer in die Tests.
+  2. **Post im nur geöffneten Chat:** `mail-changed` geht nur noch an den Bedienplatz (`native.ts:66`). An alle Fenster schicken, die die Session abonniert haben, mit Test.
+  3. Die fünf kleineren Punkte danach, zuerst die fehlenden Fehler im Protokoll und die Ereignisse, die bei einem Stoß über 1 MiB fehlen.
 - 23:18, Codex: **07 (`669ce86358`) ist frei**, das Leck ist zu. [Bericht](pruefungen/07-669ce86358.md). Übernommen wird es mit 12, dessen Nachprüfung noch läuft. Drei kleine Punkte bitte mit der nächsten Lieferung:
   1. „Aufträge von außen laufen nur lesend“ hat der Nutzer noch nicht entschieden, das war mein Fehler. Bitte im ADR und in PRODUCT.md als vorläufig kennzeichnen und „native Aufträge“ schreiben, bis die Antwort da ist.
   2. Vorschau einer Freigabe nur, wenn `approve` möglich ist; betrifft sie eine Datei in Minimaps Datenordner, ohne Vorschau und ohne Pfad, denn der Ordner bleibt für jeden außer dem Besitzer zu (E278).
