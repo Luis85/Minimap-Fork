@@ -16,24 +16,35 @@ Einträge (13): `gitActions.discardPreview`, `gitActions.requirement`, `gitActio
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · `git-parity.test.ts`: je Operation Fenster und CLI gleich; `serve-core.git.test.ts`: dieselben über die CLI gegen den Kern ohne Fenster · 563fa50a
+  - Beleg: test · `routes/git-bar*.test.ts` und `routes/git-actions.test.ts`: Die Einträge des Fensters antworten durch das Tor wie vorher · 563fa50a
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Bestätigung je Eintrag im Ticket und in der Tabelle, vor dem Bau; eine Abweichung (`requirement` ohne Umgebung) · 35ab95af
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
+  - Beleg: test · `serve-core.git.test.ts`: zwei Ordner, je Token nur das eigene Repository, kein Fenster; `repository-view.test.ts`: Unterordner und Worktree · 563fa50a
+- [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
-- [ ] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
+  - Beleg: test · `git-parity.test.ts`: ohne Stufe und mit „Ansicht“ `access-pending` je Operation; das Reflog ohne Anmeldedaten · 563fa50a
+- [x] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
-- [ ] `gitActions.requirement` wird ein Strom: Momentaufnahme und Änderungen ersetzen `gitActions.installationChanged`; `refresh` prüft die Installation neu.
+  - Beleg: test · `operations.test.ts`: `git.watch-requirement` mit Momentaufnahme und Änderung, danach kein Abonnent; ein Paar aus Beobachten und Abbestellen gibt es in dieser Gruppe nicht · 563fa50a
+- [x] `gitActions.requirement` wird ein Strom: Momentaufnahme und Änderungen ersetzen `gitActions.installationChanged`; `refresh` prüft die Installation neu.
   - Prüfung: standard · Test: Momentaufnahme und Änderung nach einem Wechsel der Installation · manual
-- [ ] Die Operationen trägt die Kern-Erweiterung `git` bei: Ist sie abgeschaltet, fehlen sie in `catalog.list`, und ein Aufruf antwortet mit einem geschlossenen Grund.
+  - Beleg: test · `operations.test.ts`: Wechsel der Installation, `refresh` prüft einmal neu; `GitRequirement.test.ts` und `git-checkout.installation.test.ts`: Das Fenster folgt dem Strom · 563fa50a
+- [x] Die Operationen trägt die Kern-Erweiterung `git` bei: Ist sie abgeschaltet, fehlen sie in `catalog.list`, und ein Aufruf antwortet mit einem geschlossenen Grund.
   - Prüfung: standard · Test mit dem Schalter der Erweiterung · manual
-- [ ] `gitActions.sessionsInFolder` liest die Sessions frisch und antwortet mit `null` oder `preview-unavailable`, wenn sich die Belegung nicht klären lässt, nie mit einer leeren Liste.
+  - Beleg: test · `operations.test.ts`: abgeschaltet nicht genannt und `extension-off`, auch dem Fenster; ausgeliefert ist die Erweiterung fest (Kommentar vom 26. Dezember) · 563fa50a
+- [x] `gitActions.sessionsInFolder` liest die Sessions frisch und antwortet mit `null` oder `preview-unavailable`, wenn sich die Belegung nicht klären lässt, nie mit einer leeren Liste.
   - Prüfung: standard · Test mit einer Belegung, die sich nicht klären lässt · manual
-- [ ] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278). Dateien daraus fehlen in jeder Liste und in jedem Patch (Arbeitsstand, Vergleich, Commit, Stash, Vorschau des Verwerfens), auch in einem früheren Stand; `gitBar.diff` und `gitBar.inspect` antworten auf einen Pfad dorthin mit einem geschlossenen Grund. Für `owner` bleibt es wie vorher.
+  - Beleg: test · `git-parity.test.ts`: `null` bei unbekanntem Ort, `preview-unavailable` bei einem Lesefehler, erst nach dem ersten Blick auf die Worktrees · 563fa50a
+- [x] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278). Dateien daraus fehlen in jeder Liste und in jedem Patch (Arbeitsstand, Vergleich, Commit, Stash, Vorschau des Verwerfens), auch in einem früheren Stand; `gitBar.diff` und `gitBar.inspect` antworten auf einen Pfad dorthin mit einem geschlossenen Grund. Für `owner` bleibt es wie vorher.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe, mit einem Repository über dem Datenordner und einem darin; Test: Datei nicht verfolgt, geändert, vorgemerkt, in einem Commit und in einem Stash · manual
+  - Beleg: test · `ipc/plugins/git/data-folder.platform.test.ts`: je Operation Zeilen mit Probe, Repository über dem Datenordner, darin und mit Verweis; Gegenprobe ohne Regel undicht · 563fa50a
+  - Beleg: test · `git-reading.real-git.test.ts`: nicht verfolgt, geändert, vorgemerkt, umbenannt, in Commit und Stash; hier mit Git 2.43 und einer Hülle ohne `--no-lazy-fetch` · 563fa50a
 
 ## Comments
 
