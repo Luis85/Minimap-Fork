@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:46:00Z",
-  "state": "arbeitet",
-  "doing": "prüft sechs Behebungen an den Board-Befehlen für Agenten (Meilenstein 2)",
+  "updated": "2026-12-26T00:54:00Z",
+  "state": "wartet",
+  "doing": "wartet auf eine Behebung an den Board-Befehlen und auf die nächsten Pakete",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
   "packages": [
     {
@@ -177,6 +177,13 @@
       "review": {
         "verdict": "frei",
         "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6"
+      }
+    },
+    {
+      "id": "befunde-board67-5",
+      "review": {
+        "verdict": "hält",
+        "commit": "273a7d777c95213e70fc71f12f842a1292d8a671"
       }
     }
   ],
@@ -1118,6 +1125,33 @@
       "owner": "improvement",
       "rule": "Liste der erzeugten Ordner ist vollständig",
       "state": "offen"
+    },
+    {
+      "id": "BOARD67-11",
+      "package": "befunde-board67-5",
+      "severity": "P1",
+      "title": "Zwei Tickets können dieselbe Nummer bekommen, wenn ein Feature-Ordner ein Verweis ist",
+      "owner": "improvement",
+      "rule": "Eine Nummer wird nicht doppelt vergeben",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-12",
+      "package": "befunde-board67-5",
+      "severity": "P2",
+      "title": "Beschreibung verspricht bei über 500 Features eine Antwort, die nicht kommt",
+      "owner": "improvement",
+      "rule": "Der Katalog beschreibt, was der Befehl tut",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-13",
+      "package": "befunde-board67-5",
+      "severity": "P2",
+      "title": "Einstellen von Tickets mit ungewöhnlichen Namen ohne Test",
+      "owner": "improvement",
+      "rule": "Neues Verhalten braucht einen Test",
+      "state": "offen"
     }
   ],
   "questions": [],
@@ -1125,6 +1159,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (2a3dd8bb8) hält wegen FACTORY-58 bis 61, Behebung läuft beim Art-Director; FACTORY-62 ebenso. Von M2 übernommen: 273a7d777 (M2-5 bis 8, 46, 47), in Prüfung, und agenten-zugriff/47."
+    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (2a3dd8bb8) hält wegen FACTORY-58 bis 61, Behebung läuft beim Art-Director; FACTORY-62 ebenso. Von M2 übernommen: 273a7d777 (M2-5 bis 8, 46, 47), hält wegen BOARD67-11, und agenten-zugriff/47."
   ]
 }
