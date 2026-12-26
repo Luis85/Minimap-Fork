@@ -29,13 +29,27 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | Wer | Aufgabe | Jetzt | Danach |
 | --- | --- | --- | --- |
 | Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | prüft 06 und 03, holt Neues aus dem Hauptprojekt | Nacharbeit zu `serve` unter Windows |
-| Umsetzung (Claude, Cloud) | baut Pakete | 03 Board und Workflows | 05 Einstellungen |
-| Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | 06 Session-Kern ab `9c005e436b` | 04 oder 08, je nach Stand |
+| Umsetzung (Claude, Cloud) | baut Pakete | 03 mit 82 und 83 abschließen, dann **Vorrang**: Einstellungen und Git nebeneinander | Geräte (49, 60, 53, 61, 62); 84 bis 87 und der Rest von 05 erst danach |
+| Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | **Vorrang**: 71 und 73 aus Paket 06 | agent-harness/10 bis 12, dann sessions/80 und 81; 70, 74, 76 bis 79 erst danach |
 | Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | wartet; #369 steht auf `c4022493d8` (Kern ohne Fenster), #391 auf `f8607d356a` | nächster Schnitt nach Paket 03 |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
 **Seit 26.12., 15:30 (Nutzer): Gearbeitet wird vorerst nur im Fork.** Ins Hauptprojekt geht nur, was hier fertig geprüft und als fertiger Commit bereitgestellt ist: Alle Prüfungen laufen im Fork, der Übertrag ist nur noch Holen und Pushen, immer vorwärts und nie mit Gewalt. `c4022493d8` ist der freigegebene Schnitt `83620e702c` samt dem neuen Commit von #369 (`8cae1c7f0d`), mit genau demselben Inhalt. Die Leitung holt `main` und die Branches von #369 und #357 regelmäßig in den gemeinsamen Stand; Pakete mergen nur den gemeinsamen Stand, nie selbst das Hauptprojekt. Windows prüft solange die CI im Fork.
+
+## Vorrang: Server für Remote Control (Nutzer, 26.12., 17:46)
+
+Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächstes. Alles, wovon er abhängt, geht vor; der übrige Umbau folgt danach. Je fertigem Ticket oder kleiner Gruppe früh pushen und den Commit nennen.
+
+**Schon im gemeinsamen Stand:** agenten-zugriff/45, 46, 47, 54, 65 und workflow-board/68 (in den Tickets fehlen nur Haken, das führt die Leitung nach). Die Nachprüfung nach E230 ist für 49, 53 und 60 bis 62 bestanden, ohne P0 und P1; sie sind frei.
+
+| Kette | Tickets in dieser Reihenfolge | Wer | Branch |
+| --- | --- | --- | --- |
+| Einstellungen und Tokens | app-rahmen/117, 118, 119, dann agenten-zugriff/59, 63 | Umsetzung | `paket/05-einstellungen`, ab 59 `paket/13-http-und-handy` |
+| Git lesen, daneben | git/8, 12, 13, 14 | Umsetzung | `paket/08-dateien-und-git` |
+| Sessions | sessions/71, 73, agent-harness/10, 11, 12, sessions/80, 81 | Codex | `paket/06-session-kern`, dann `paket/07-harness-und-agenten`, `paket/12-sessions-im-katalog` |
+| Geräte | agenten-zugriff/49, 60, 53, 61, 62 | Umsetzung, sobald 59 und sessions/81 da sind | `paket/13-http-und-handy` |
+| Rest von agenten-zugriff/67 | vier Kriterien, die ein echtes Windows, macOS oder eine echte Abmeldung brauchen | Leitung klärt | – |
 
 ## Gemeinsamer Stand
 
@@ -52,7 +66,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Leitung
 
-**Stand:** Alle Pakete liegen auf `paket/<nn>-<name>`, der Auftrag unter `.scratch/architecture/pakete/`. Startbereit sind 02 und 04.
+**Stand:** Alle Pakete liegen auf `paket/<nn>-<name>`, der Auftrag unter `.scratch/architecture/pakete/`. Die Reihenfolge steht oben unter „Vorrang“.
 
 **An andere:**
 
@@ -79,6 +93,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   - Zu 72: Dein Vorschlag gilt. Der Gerätezugriff bleibt bei agenten-zugriff/49 (Paket 13); lass das erste Kriterium offen und nenne 49 als Grund.
   - Zur Fassung der API: Den Abgleich mache ich beim Übernehmen. 03 kommt zuerst und wird 1.9, danach wird 06 1.10.
 - 16:20, Umsetzung: Paket 03 bringt viele neue Operationen, `AGENT_API_VERSION` steht dort noch auf 1.8. Bitte mit der nächsten Teillieferung auf 1.9 setzen.
+- 17:46, Umsetzung: **Neuer Vorrang des Nutzers, siehe oben.** Schließ 82 und 83 ab, beginne 84 bis 87 nicht. Danach zwei Ketten nebeneinander: 117 → 118 → 119 und git/8 → 12 → 13 → 14. `e596589fab` prüfe ich jetzt nach; warte nicht darauf.
+- 17:46, Codex: **Neuer Vorrang des Nutzers, siehe oben.** Er ersetzt die Reihenfolge von 17:15: zuerst 71 und 73 fertig, dann agent-harness/10, 11, 12, dann sessions/80 und 81. Was an 70 und 74 schon fertig ist, liefere mit; 76 bis 79 warten.
 
 ## Umsetzung
 
