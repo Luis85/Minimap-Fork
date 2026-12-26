@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { listedTicket } from '../../shared/workflow/board-folders'
+import type { Ticket } from '../../shared/workflow/model'
 import type { ReviewNoteChange } from '../../shared/workflow/review-notes'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer } from '../ports/environment-services'
@@ -23,6 +24,7 @@ import type { ReviewReadingParts } from './review-reading'
 import { reviewQueue } from './review-queue'
 import { notesRootOf } from './review-threads'
 import { runbookFor } from './runbook'
+import { workBegun } from './work-begun'
 
 /** Was zum Lesen der Prüfung nötig ist, dazu der Weg zum Board, auf dem ein Bug entsteht. */
 export type ReviewWritingParts = ReviewReadingParts & BoardTicketsParts
@@ -100,7 +102,11 @@ export const createReviewWriting =
           const { assignments } = state
           if (!assignments) return { reason: 'failed' }
           const config = await workflowConfigOf(own, folder)
-          if (await assignments.begin(state, folder, config, ticket, revision))
+          // Hat die Arbeit schon begonnen, sagt nur der Mensch, was beauftragt war (E318).
+          const begun = isOwner(viewer)
+            ? undefined
+            : (found: Ticket) => workBegun(parts.reviewSources()?.returnSources, state, folder, found)
+          if (await assignments.begin(state, folder, config, ticket, revision, begun))
             return { recorded: assignments.read(folder, ticket) !== null }
           const { current } = await assignments.view(state, folder, config, ticket)
           if (!current) return { reason: 'not-found' }

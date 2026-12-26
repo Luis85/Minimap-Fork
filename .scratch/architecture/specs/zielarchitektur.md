@@ -434,6 +434,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E316 | Agenten dürfen einen Workflow lesen, auch wenn in seinem Text ein Geheimnis steht: `workflows.open`, `workflows.version` und die Diffs in `workflows.skill-state` geben die Definition unverändert. Export und Prüfung weisen weiter mit `sensitive` ab (workflow-board/73). | Nutzer, 26.12. (über die Leitung, `koordination`, `4da644b8`) | – |
 | E317 | Freigaben, um die ein Workflow-Lauf einen Menschen bittet, gibt nur der Mensch am Fenster, kein Agent und kein Client, auch nicht mit „Steuern“. Jede Frage, die ein Lauf nicht selbst beantwortet, ist eine solche; `workflows.answer` hat darum `callers: 'human'`, und einen ungeklärten Schritt mit Freigabe meldet nur er als erledigt (workflow-board/91). | Nutzer, 26.12. (im Chat, „ja“) | präzisiert E116 |
 | E318 | Ob eine geänderte Datei außerhalb des Auftrags eines Tickets angenommen oder beanstandet ist, entscheidet nur der Mensch am Fenster; `board.choose-extra` hat `callers: 'human'` (workflow-board/82). | Nutzer, 26.12. (im Chat) | wie E317 |
+| E319 | Hinter einer erteilten Freigabe eines Workflow-Laufs zweigt nur der Mensch am Fenster ab: `workflows.fork` lehnt für jeden anderen einen Prüfpunkt dahinter mit `denied` ab, auch in einem Lauf, der selbst dahinter abzweigte. Vor der Freigabe bleibt es, wie es ist (workflow-board/91). | Nutzer, 26.12. (im Chat der Leitung, „ok“) | ergänzt E317 |
 
 ## Schichten
 

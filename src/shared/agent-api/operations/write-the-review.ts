@@ -167,8 +167,10 @@ export const boardBeginAssignment = defineOperation({
   description:
     'Records what a ticket asks for now, before work on it begins, so that the review can compare it later ' +
     '(board.assignment). "revision" is its revision from board.show. The first record stays. "recorded" is false if ' +
-    'none is needed: the ticket is not ready to be built, or work on it began before. not-found: no such ticket. ' +
-    'revision-changed: someone changed it; read the board again. write-failed: it could not be saved.',
+    'nothing was recorded: the ticket is not ready to be built, or work on it began before. Once a worktree of the ticket ' +
+    'or of its feature has changes, only the human, in the Minimap window, can still record it. not-found: no such ticket. ' +
+    'revision-changed: someone changed it; read the board again. write-failed: it could not be saved, or Git could not ' +
+    'say whether work has begun.',
   example: { ticket: EXAMPLE, revision: '9f86d081884c7d65' }
 })
 

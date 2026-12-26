@@ -6,7 +6,7 @@ import { createTriggers } from '../triggers'
 import { assigned } from '../triggers/verify'
 import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
-import { grantsApproval } from '../../../shared/workflows/human-approval'
+import { onlyTheHuman } from '../../../shared/workflows/human-approval'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { createFactsWait } from '../triggers/facts-wait'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
@@ -223,7 +223,7 @@ export function createRunMonitor(given: MonitorParts) {
     return { items: items.reverse() }
   }
 
-  /** `approves`: Darf der Aufrufer Freigaben geben? Nur der Mensch (E317). */
+  /** `approves`: Darf der Aufrufer Freigaben geben und erteilte mitnehmen? Nur der Mensch (E317, E319). */
   async function control(input: RunControl, approves = true): Promise<Changed> {
     // In einer Umgebung, die nicht offen ist, entsteht der Monitor für diesen Aufruf: Geheimnisse entschlüsseln noch.
     await ready
@@ -237,8 +237,12 @@ export function createRunMonitor(given: MonitorParts) {
     if (manualRelease(input, runs)) return { reason: 'denied' }
     const current = runs.get(input.runId)
     if (!approves && 'reason' in current) return current
+    const runOf = (runId: string) => {
+      const found = runs.get(runId)
+      return 'run' in found ? found.run : undefined
+    }
     const run = 'run' in current ? current.run : undefined
-    if (!approves && run && grantsApproval(input, run)) return { reason: 'denied' }
+    if (!approves && run && onlyTheHuman(input, run, runOf)) return { reason: 'denied' }
     return claimedControl(parts.claimTicket, input.kind, run, () => applyControl(input))
   }
 

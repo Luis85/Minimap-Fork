@@ -39,7 +39,7 @@ async function project(name: string) {
     scopeOf: createConnectionScopes(log.error).scopeOf,
     host: 'win32',
     imageNetwork: async () => ({ reason: 'blocked' as const }),
-    previews: { showPreview: vi.fn(), begin: vi.fn(), shownIn: vi.fn() },
+    previews: { showPreview: vi.fn(), showAgain: vi.fn(), begin: vi.fn(), shownIn: vi.fn() },
     system: {
       dialog: {
         message: vi.fn(),

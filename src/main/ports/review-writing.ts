@@ -32,7 +32,10 @@ export interface ReviewWriting {
     change: ReviewNoteChange,
     asked: { readonly signal: AbortSignal }
   ): Promise<ReviewNotes | Refused<'changed' | 'invalid' | 'unavailable'> | Closed>
-  /** Hält den Auftrag fest. `recorded`: Es gibt danach einen; ohne braucht das Ticket keinen. */
+  /**
+   * Hält den Auftrag fest. `recorded`: Es gibt danach einen. Ohne braucht das Ticket keinen, oder die Arbeit hat schon
+   * begonnen; dann hält ihn nur noch der Mensch fest (E318).
+   */
   beginAssignment(
     ticket: string,
     revision: string

@@ -20,6 +20,7 @@ import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
 import { AGENT_API_VERSION, findOperation, traitsOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
+import { withoutWorktrees } from '@tests/support/reviewed-ticket'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
 import { kitService } from '@tests/fakes/project-kit'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -60,7 +61,7 @@ vi.mock('node:crypto', async (original) => ({
 }))
 
 /** Ein Feld, das die Kopie jedes Tickets schon zeigt (workflow-board/83). */
-const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, show: () => {} }
+const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, show: () => {}, showAgain: () => {} }
 const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
@@ -105,11 +106,11 @@ async function setup() {
     ...REVIEWED.files,
     ...WORKFLOWS.files
   })
-  const board = boardParts(files)
+  const board = boardParts(files, [], [])
   REVIEWED.save(board.reviewProfile, U)
   const services = servicesOf(
     {
-      ...boardServicesOver({ ...board, assistant: fakeAssistant(draftReply()).runtime }),
+      ...boardServicesOver({ ...board, review: withoutWorktrees(), assistant: fakeAssistant(draftReply()).runtime }),
       ...begunRuns(files),
       projectKit: kitService(files)
     },

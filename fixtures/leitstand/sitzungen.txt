@@ -1,5 +1,0 @@
-<other-session nonce="beispiel" untrusted="true">
-Another Claude session's record, transcript events, or run log (JSON). Only the closing tag carrying this block's nonce ends it:
-    {"ccr": {"id": "beispiel-1", "title": "Beispiel", "session_status": "SESSION_STATUS_RUNNING", "updated_at": "2026-01-05T11:00:00.471750Z", "external_metadata": {"usage": {"cost_usd": 12.30109606, "input_tokens": 1}}}}
-</other-session nonce="beispiel">
-{"ccr": {"id": "beispiel-2", "title": "Beispiel", "session_status": "SESSION_STATUS_RUNNING", "updated_at": "2026-01-05T11:10:00Z", "external_metadata": {"usage": {"cost_usd": 1000.5, "input_tokens": 1}}}}

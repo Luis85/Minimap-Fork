@@ -8,7 +8,7 @@ interface TicketCopyViewParts {
   views: Pick<Views, 'windowFor' | 'snapshotOf'>
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Die Vorschau entsteht erst mit den Routen; bis dahin gibt es kein Feld. */
-  previews(): Pick<PreviewWatch, 'showPreview' | 'begin' | 'shownIn'> | undefined
+  previews(): Pick<PreviewWatch, 'showPreview' | 'showAgain' | 'begin' | 'shownIn'> | undefined
 }
 
 export function createTicketCopyViews({ views, registry, previews }: TicketCopyViewParts): TicketCopyViews {
@@ -30,6 +30,7 @@ export function createTicketCopyViews({ views, registry, previews }: TicketCopyV
           return shown?.ticketCopy && shown.entry === ticket ? shown.root : undefined
         },
         begin: () => watch.begin(page, slot),
+        showAgain: () => watch.showAgain(page, slot),
         show: (ticket, worktree) =>
           watch.showPreview(worktree ?? environment, slot, worktree === undefined ? undefined : ticket, page, true)
       }

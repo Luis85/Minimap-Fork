@@ -10,9 +10,13 @@ After implementing a ticket (also via `/implement`), tick the met acceptance cri
 
 `docs/wertstrom.md` describes the way from an idea to its evaluated outcome: phases, gates G1 to G11, profiles and the skill for each step. `intake-work` classifies new work, `start-pr` opens its branch, `run-value-stream` goes on across phases, `continue-pr` picks up a known pull request; every skill also runs alone. A plan carries requirements with IDs (`A1`…) and its `## Gates`; tickets name them in `**Anforderungen:**`. `npm run wertstrom:spur -- <plan>` lists requirements, evidence and gaps.
 
+### Roles
+
+Four agents work together, each with a skill and a profile in `.minimap/agents/`: Product Manager (`manage-product`: goals, order, decisions, and normal features with an own team of factory workers), Support Manager (`support-users`: helps users, feedback, FAQ), Delivery Manager (`deliver-pr`: called in for large or critical pull requests, up to the merge into `main`) and Factory Worker (`factory-worker`: builds an increment; as subagent `.claude/agents/factory-worker.md`). They coordinate through the channel files (`.claude/skills/manage-product/references/kanal.md`), one writer per file. The user decides goals, merge and release.
+
 ### Handoff to the Autopilot
 
-A grilling or clickdummy session works on a PR in the stage `design` (`start-pr` opens one, `stage-pr` moves it there from any stage). When it ends, ask the user how to go on: `implement-feature` builds all of the area's tickets now, as orchestrator with subagents (`factory` runs a large undertaking on a PR as Delivery Manager, `factory-worker` takes one of its packages in another session or on another machine; never for a single ticket); `ready-for-orchestrator` records the session, checks the tickets for unattended work and hands the ready ones to the Autopilot.
+A grilling or clickdummy session works on a PR in the stage `design` (`start-pr` opens one, `stage-pr` moves it there from any stage). When it ends, ask the user how to go on: `implement-feature` builds all of the area's tickets now, as orchestrator with subagents (`deliver-pr` takes a large or critical PR over as Delivery Manager and leads it to the merge into `main`; `factory` cuts a large undertaking on a PR into packages, `factory-worker` takes one of its packages in another session or on another machine; never for a single ticket); `ready-for-orchestrator` records the session, checks the tickets for unattended work and hands the ready ones to the Autopilot.
 
 ### Triage labels
 

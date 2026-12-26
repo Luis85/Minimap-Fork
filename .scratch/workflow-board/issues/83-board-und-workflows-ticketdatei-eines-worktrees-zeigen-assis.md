@@ -57,3 +57,6 @@ Einträge (2): `workflow.showTicketCopy`, `workflowAssistant.ask`. Einordnung je
 - 2026-12-26, unabhängige Prüfung, zwei Befunde behoben:
   - Galt inzwischen der Hauptordner, beendete ein fremder Aufruf von `board.show-ticket-copy` still die Aktualisierung des Feldes. Jetzt nennt er nur das Ergebnis, und das Feld bleibt, wie es ist.
   - Ein fremder Aufrufer konnte den Text eines anderen Worktrees in ein Feld stellen, dessen Hinweis noch den alten nannte, auch in eine Datei, die der Nutzer selbst geöffnet hatte. Beides ist jetzt `not-visible`.
+- 2026-12-26, Prüfung der Leitung (`b3f96214`), zwei Befunde behoben:
+  - Ein fremder Aufruf von `board.show-ticket-copy` konnte die Anfrage des Fensters überholen; das Feld blieb dann auf dem alten Worktree. Er zählt jetzt nicht mehr als Anfrage und liest nur neu, was das Feld zeigt. Test: `ticket-copy.test.ts`, in beiden Reihenfolgen.
+  - `board.ticket-copy` nannte auch den Pfad einer Datei, die kein Ticket ist, etwa `src/a.txt`. Jetzt kommt `not-found`, auch für ein Ticket außerhalb des Boards.

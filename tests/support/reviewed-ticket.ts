@@ -112,3 +112,9 @@ export const reviewSources = (): ReviewSources => ({
   },
   automaticReview: { read: async () => ({ enabled: true, state: 'running', head: HEAD, report: null }) }
 })
+
+/** Eine Umgebung ohne Worktrees: Git liest sie, und an keinem Ticket hat die Arbeit begonnen. */
+export function withoutWorktrees(): ReviewSources {
+  const returnSources = reviewSources().returnSources!
+  return { returnSources: { ...returnSources, trees: { ...returnSources.trees, viewsOf: () => [] } } }
+}

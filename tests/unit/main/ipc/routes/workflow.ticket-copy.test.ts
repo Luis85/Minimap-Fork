@@ -42,6 +42,7 @@ beforeEach(() => {
       included: false,
       copyOf: () => undefined,
       begin: () => mocks.current,
+      showAgain: () => {},
       show: (ticket, worktree) =>
         mocks.showPreview(worktree ?? folder, field, worktree && ticket, windowId === sender.id && sender)
     })
