@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T06:13:04Z",
+  "updated": "2026-12-26T06:23:49Z",
   "state": "arbeitet",
-  "doing": "prüft das Akten-Bündel mit REL-146 und REL-153; wartet auf die Antwort zu M2-83",
+  "doing": "wartet auf das Akten-Bündel 3 (M2-86), den Merge von agenten-zugriff/45 und die Antwort zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -317,7 +317,8 @@
         "scripts/lib/pr-record.mjs"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
     },
     {
       "id": "M2-32",
@@ -329,7 +330,8 @@
         "src/main/studio/design-system-text.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
     },
     {
       "id": "M2-36",
@@ -340,13 +342,14 @@
         "scripts/lib/pr-record.mjs"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
     },
     {
       "id": "M2-37",
       "package": "befunde-akten",
-      "severity": "P2",
-      "title": "Eigener Text im Rumpf einer Akte geht verloren oder verdoppelt sich",
+      "severity": "P1",
+      "title": "Eigener Text im Rumpf einer Akte geht verloren oder verdoppelt sich (schon in main, braucht ein Ticket)",
       "files": [
         "scripts/lib/pr-record.mjs",
         "src/main/pull-requests/records.ts"
@@ -357,8 +360,8 @@
     {
       "id": "M2-38",
       "package": "befunde-akten",
-      "severity": "P2",
-      "title": "Zahlen im Kopf einer Akte ändern ihre Schreibweise",
+      "severity": "P1",
+      "title": "Zahlen im Kopf einer Akte ändern ihre Schreibweise (schon in main, braucht ein Ticket)",
       "files": [
         "src/shared/yaml-head.ts"
       ],
@@ -369,7 +372,7 @@
       "id": "M2-39",
       "package": "befunde-akten",
       "severity": "P2",
-      "title": "App, Skript und Kit sperren nicht dieselben Akten",
+      "title": "App und Skript stufen einige Akten noch verschieden ein (__proto__, BOM, großer Kopf)",
       "files": [
         "scripts/lib/pr-record.mjs",
         ".claude/skills/idea/idea.mjs"
@@ -1011,7 +1014,8 @@
         "src/shared/releases/write.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
     },
     {
       "id": "M2-43",
@@ -1022,7 +1026,8 @@
         "src/shared/releases/edit.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
     },
     {
       "id": "M2-44",
@@ -1033,7 +1038,8 @@
         "tests/unit/main/azure-devops/backlog-file.limits.test.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
     },
     {
       "id": "M2-45",
@@ -1231,7 +1237,8 @@
         ".gitignore"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
     },
     {
       "id": "M2-60",
@@ -1644,6 +1651,54 @@
       "rule": "Minimap speichert nicht, wenn es die geltende Kopie nicht kennt (native-pull-requests/33)",
       "files": [
         "src/main/pull-requests/files.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-92",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Umbenennen einer DESIGN.md mit seltener Schreibweise des Namens erzeugt eine unlesbare Kopie",
+      "rule": "Geht es nicht, kommt der Grund zurück (design-systems/06)",
+      "files": [
+        "src/main/studio/design-system-text.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-93",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Ändern einer Liste in ENVIRONMENT.md löscht die Kommentare darin",
+      "rule": "Fremdes bleibt zeichengleich",
+      "files": [
+        "src/shared/yaml-write.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-94",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "--triage hinterlässt in einer Akte mit Windows-Umbrüchen gemischte Zeilenenden",
+      "rule": "Fremdes bleibt zeichengleich",
+      "files": [
+        "scripts/lib/pr-record.mjs"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-95",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Hilfsdateien neben Ideen übergeht Git nicht",
+      "rule": "Hilfsdateien tauchen nicht in git status auf (M2-59)",
+      "files": [
+        ".gitignore"
       ],
       "owner": "improvement",
       "state": "offen"
