@@ -2,6 +2,8 @@
 
 Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Geräte lesen jede laufende Session, die Minimap kennt, auch aus Projekten, die in keinem Fenster offen sind, und sehen Titel, Projektname und Verlauf. Bedienen lassen sich nur Sessions der offenen Projekte. Später geöffnete Projekte und neu gestartete Sessions kommen von selbst dazu. Solange die Freigabe läuft, fragt Minimap den Status der Claude-Sessions auch ab, wenn weder ein Projekt noch die Startseite offen ist; ohne Freigabe ruht die Abfrage dann. Der Rechner muss wach bleiben und Minimap muss laufen. Das Schließen einer Chatansicht beendet die Freigabe nicht.
 
+Mit **Beim Start von Minimap aktivieren** im selben Dialog beginnt die Freigabe künftig mit der App; der Haken ist anfangs aus. Gekoppelte Geräte verbinden sich dann ohne einen Klick am Rechner. Ein Zugangscode entsteht dabei nicht; ein neues Gerät koppelt weiter nur, wer ihn im Dialog anfordert. Steht das WLAN beim Start noch nicht, versucht Minimap es fünf Minuten lang erneut. **Remote Control beenden** gilt bis zum nächsten Start der App.
+
 ## Handy koppeln
 
 1. Handy und Rechner ins gleiche vertrauenswürdige WLAN bringen. In der Titelleiste von Minimap das Smartphone-Symbol neben der Suche öffnen und **Remote Control aktivieren** wählen.
@@ -38,7 +40,7 @@ Unter **Sessions**, **Backlog** und **Einstellungen** steht unten ein Eingabefel
 - Ein neuer Worktree entsteht vom ausgecheckten Branch. Brauchen seine Einrichtungsbefehle eine Zustimmung, führt Minimap sie nicht aus und startet keine Session. Zustimmen geht nur am Rechner. Steht das schon vorher fest, legt Minimap keinen Worktree an. Sonst nennt das Handy den Branch des Worktrees, der dabei entstand und bleibt; der nächste Versuch nimmt ihn weiter, solange Minimap läuft und er unberührt ist: kein neuer Commit, keine offene Änderung, und nichts anderes benutzt ihn. Sonst entsteht ein neuer.
 - Bei unbestätigtem Start erneut **Senden** wählen: Mit unveränderter Eingabe fragt das Handy nach demselben Start und beginnt keinen zweiten. Nach einem Verbindungsabriss geht es von selbst weiter; Auftrag und Auswahl bleiben stehen.
 
-Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs steht neben **Senden** auch **Unterbrechen**.
+Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs steht an der Stelle von **Senden** der Knopf **Unterbrechen**; sobald du ins Feld tippst und etwas darin steht, ist es wieder **Senden**.
 
 ## Bilder und Dateien in Nachrichten
 

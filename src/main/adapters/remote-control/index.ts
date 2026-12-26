@@ -138,7 +138,8 @@ export async function serveRemote(
   icons: Icons,
   platform: PlatformId,
   place: Partial<RemotePlace> = {},
-  log?: RemoteLog
+  log?: RemoteLog,
+  invites = true
 ): ReturnType<RemoteControl> {
   const { pageRoot = PAGE_ROOT, folder = join(homedir(), '.minimap-remote'), port = PORT } = place
   let devices: Devices | undefined
@@ -149,7 +150,7 @@ export async function serveRemote(
     if (!ips.length) return { reason: 'network' }
     const credentials = await identity(folder, ips)
     if (!credentials) return { reason: 'certificate' }
-    devices = await pairing(folder, chat.id, log)
+    devices = await pairing(folder, chat.id, log, invites)
     return await listen(chat, credentials, devices, { icons, page }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.

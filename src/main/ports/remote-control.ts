@@ -104,9 +104,11 @@ export interface RemoteShare {
 
 /**
  * Beginnt die Freigabe. `log` nennt Fehlversuche beim Koppeln und das Ende jeder Einladung, nie den Code.
+ * `invites`: Ohne gekoppeltes Gerät steht sofort eine Einladung offen; `false`, wenn niemand vor dem Rechner sitzen muss.
  * `unbuilt`: Die Handyseite fehlt in dieser Installation.
  */
 export type RemoteControl = (
   chat: RemoteChat,
-  log: Pick<Logger, 'info' | 'warn' | 'error'>
+  log: Pick<Logger, 'info' | 'warn' | 'error'>,
+  invites?: boolean
 ) => Promise<RemoteShare | { reason: 'certificate' | 'network' | 'unbuilt' }>

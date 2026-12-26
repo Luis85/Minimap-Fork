@@ -142,7 +142,7 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 64. **Letzter Stand sofort:** Wer zurückkehrt, sieht, was zuletzt dastand; senden und antworten geht erst mit dem Stand vom Rechner. Es liegt nur im Speicher der Seite und verschwindet mit dem Zugang.
 65. **Erst lesen, dann entscheiden:** Steht die offene Anfrage unterhalb des Bildes, führt der untere Rand zu ihr und zeigt noch keine Knöpfe zum Entscheiden. Am Pfeil neben „Einmal erlauben“ steht auch „Unterbrechen“: Es hält den Lauf an, statt nur diese Anfrage abzulehnen.
 66. **„Alles erlauben“ fragt überall nach** und steht danach im Kopf des Chats, bis es endet.
-67. **Senden und Unterbrechen** stehen im Lauf nebeneinander und tauschen nie den Platz.
+67. **Senden und Unterbrechen** stehen im Lauf nebeneinander und tauschen nie den Platz. Ersetzt durch 86.
 68. **Kurze Funklöcher:** Beim Lesen meldet die Seite den Abriss erst nach drei Sekunden, bei einem eigenen Auftrag sofort. Lesefehler nennen sich so und lassen sich wiederholen.
 69. **Antwort und Auftrag getrennt:** Eine angefangene Antwort auf eine Frage steht neben dem angefangenen Auftrag, nicht an seiner Stelle.
 
@@ -174,6 +174,11 @@ Auftrag des Nutzers vom 26.12.2026: erst der Rahmen, dann Kopf, Inhalt und Fuß,
 85. **Geprüft statt verabredet:** fallow hält Rahmen und Aufbau frei von Bereichen.
 
 Das Aussehen ändert sich dabei nicht.
+
+### Senden, Unterbrechen und Einschalten (Nutzer am 26.12.2026)
+
+86. **Ein Platz für Senden und Unterbrechen**, nie beide zugleich. Arbeitet der Agent, steht dort „Unterbrechen“; sobald jemand im Feld ist und Text darin steht, „Senden“. Ein Tipper im Augenblick des Wechsels gilt nicht. Ersetzt 67.
+87. **Remote Control beginnt auf Wunsch mit der App:** ein Haken im Dialog am Rechner, anfangs aus. Dabei öffnet sich keine Einladung. Fehlt das WLAN noch, versucht Minimap es fünf Minuten lang erneut. „Remote Control beenden“ gilt bis zum nächsten Start der App.
 
 ## Beim Bau zu klären
 

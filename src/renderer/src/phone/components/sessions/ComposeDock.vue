@@ -82,8 +82,8 @@ const hint = computed(() => {
   margin-right: auto;
 }
 
-/* „Abzweigen“ steht vor „Senden“ (`BranchButton.vue`). */
-.dock :deep(.send) {
+/* „Abzweigen“ steht vor „Senden“ und „Unterbrechen“ (`BranchButton.vue`). */
+.dock :deep(:is(.send, .interrupt)) {
   order: 2;
 }
 </style>

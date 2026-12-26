@@ -9,11 +9,18 @@ import { useDomEvent } from '../../composables/use-dom-event'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage } from '../../composables/use-i18n'
 import { useNativeChatStore } from '../../stores/native-chat'
+import { useSettingsStore } from '../../stores/settings'
 import NativePopover from './NativePopover.vue'
 
 defineProps<{ inert?: boolean }>()
 const store = useNativeChatStore()
+const settings = useSettingsStore()
 const t = computed(() => remoteText(currentLanguage()))
+/** Gilt ab dem nächsten Start der App; die Freigabe von jetzt bleibt, wie sie ist. */
+const autoStart = computed({
+  get: () => settings.values.remoteControlAutoStart,
+  set: (value: boolean) => settings.set('remoteControlAutoStart', value)
+})
 const button = useTemplateRef('button')
 const panel = useTemplateRef('panel')
 const open = ref(false)
@@ -108,6 +115,7 @@ async function keepFocus() {
     <p v-if="pending && !share" role="status">{{ t.pairing }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="unsaved" role="alert">{{ t[unsaved] }}</p>
+    <label class="auto-start"><input v-model="autoStart" type="checkbox" />{{ t.autoStart }}</label>
     <RemoteChoices :shared="!!share" :pending="pending" :unsaved="!!unsaved" @change="change" @close="close" />
   </NativePopover>
 </template>
@@ -133,6 +141,10 @@ async function keepFocus() {
 .remote details,
 .remote code {
   margin-block: 8px;
+}
+.auto-start {
+  display: block;
+  margin-block: 12px;
 }
 .remote [role='alert'] {
   font-weight: 600;

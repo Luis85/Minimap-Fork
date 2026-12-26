@@ -45,6 +45,7 @@ export const remote = {
   remove: 'Entfernen',
   devices: 'Gekoppelte Geräte',
   add: 'Weiteres Gerät koppeln',
+  addFirst: 'Gerät koppeln',
   title: 'Remote Control',
   trust: 'Benachrichtigungen nicht verfügbar. Für die Installation kann ein vertrauenswürdiges Zertifikat nötig sein.',
   test: 'Verbindungstest',
@@ -55,12 +56,12 @@ export const remote = {
   on: 'Freigegeben',
   paired: 'Gerät gekoppelt',
   forget: 'Alle Geräte entfernen und beenden',
-  expired: 'Für einen neuen QR-Code die Freigabe neu starten.',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
     'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
   stop: 'Remote Control beenden',
+  autoStart: 'Beim Start von Minimap aktivieren',
   gone: 'Diese Session ist nicht mehr verfügbar.',
   followUp: 'Nachricht nachreichen',
   /** Der Anbieter nimmt im Lauf nichts an; der Text wartet im Feld. */

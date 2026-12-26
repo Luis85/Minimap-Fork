@@ -23,7 +23,7 @@ const t = useRemoteText()
 </template>
 
 <style scoped>
-/* Neben „Senden“, auch wenn davor „Unterbrechen“ steht. */
+/* Vor dem Platz von „Senden“ und „Unterbrechen“. */
 .branch {
   flex: none;
   order: 1;

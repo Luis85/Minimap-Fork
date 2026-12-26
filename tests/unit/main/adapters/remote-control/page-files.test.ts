@@ -119,6 +119,18 @@ describe('Handyseite vom lokalen Server', () => {
     expect(result.url).toMatch(/^https:\/\/127\.0\.0\.1:\d+$/)
     expect(result.url).not.toMatch(/:47831$/)
     expect(await readdir(own)).toEqual(['local.pem'])
+    expect(result.code).toMatch(/^\d{6}$/)
+    result.dispose()
+  })
+
+  it('öffnet beim Start mit der App keine Einladung, erst auf Wunsch', async () => {
+    const own = join(folder, 'mit-der-app')
+    const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
+    const result = await serveRemote(fakeRemoteChat(), () => Buffer.alloc(0), 'linux', place, undefined, false)
+    if ('reason' in result) throw Error(result.reason)
+    expect(result.code).toBe('')
+    result.invite()
+    expect(result.code).toMatch(/^\d{6}$/)
     result.dispose()
   })
 

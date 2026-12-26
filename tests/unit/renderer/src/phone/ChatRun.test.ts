@@ -79,7 +79,7 @@ describe('Lauf', () => {
     expect(page.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it('unterbricht nicht mit dem zweiten Tipper auf „Senden“, erst danach; beide behalten ihren Platz', async () => {
+  it('unterbricht nicht mit dem zweiten Tipper auf „Senden“, erst danach; beide teilen sich den Platz', async () => {
     computer.state.control = true
     computer.add({ id: ID, status: 'running' }, { status: 'running', writable: true, runId: 'r' })
     const page = await pairedPage()
@@ -87,10 +87,13 @@ describe('Lauf', () => {
     await click(page, 'Unterbrechen')
     expect(computer.actions()).toEqual([])
     await settle(GUARD_MS)
+    page.get('textarea').element.focus()
     await page.get('textarea').setValue('Noch etwas')
     expect(button(page, 'Senden').attributes('disabled')).toBeUndefined()
+    expect(() => button(page, 'Unterbrechen')).toThrow()
     await page.get('textarea').setValue('')
-    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
+    expect(() => button(page, 'Senden')).toThrow()
+    await settle(GUARD_MS)
     await click(page, 'Unterbrechen')
     expect(computer.actions()).toMatchObject([{ decision: 'interrupt', runId: 'r' }])
   })

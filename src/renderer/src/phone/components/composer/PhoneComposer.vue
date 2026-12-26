@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Das Eingabefeld der Handyseite: der Composer der App (`native-composer.css`) mit fingerbreiten Knöpfen. Steht immer am
- * unteren Rand, der Knopf zum Anhängen immer ganz links. Enter beginnt eine neue Zeile, gesendet wird mit dem Knopf. Ohne
- * Auswahl (`options`) bleibt es einzeilig.
+ * unteren Rand, der Knopf zum Anhängen immer ganz links. Enter beginnt eine neue Zeile, gesendet wird mit dem Knopf ganz
+ * rechts; im Lauf steht dort „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { ArrowUp, Plus, Square } from '@lucide/vue'
@@ -32,6 +32,7 @@ const props = defineProps<{
   rests?: boolean
   /** Ohne Sendeknopf, wo der Text einen anderen Weg nimmt. */
   silent?: boolean
+  /** Ein Lauf lässt sich anhalten. */
   interruptible?: boolean
   focused?: boolean
   /** Bilder und Dateien an dieser Nachricht; ohne nimmt das Feld nur Text. */
@@ -46,6 +47,8 @@ const t = useRemoteText()
 const field = useTemplateRef('field')
 /** Die Wege zu einem weiteren Anhang stehen da. */
 const adding = ref(false)
+/** Der Fokus steht im Feld oder auf einem seiner Knöpfe. */
+const active = ref(false)
 /** Jemand wollte etwas an ein Feld hängen, das nur Text nimmt. */
 const refused = ref(false)
 const { problem, note, spoken } = useImageNote(
@@ -54,9 +57,16 @@ const { problem, note, spoken } = useImageNote(
   () => refused.value
 )
 const attached = computed(() => !!props.images?.count)
-const ready = computed(
-  () => props.ready && !props.locked && !props.images?.blocked && !(props.imagesWait && attached.value)
-)
+/** „Unterbrechen“ und „Senden“ teilen sich einen Platz: Im Lauf geht Senden vor, solange jemand hier schreibt. */
+const stops = computed(() => !!props.interruptible && !(active.value && text.value.trim()))
+/** Was am gemeinsamen Platz eben erst erschien, nimmt noch nichts an. „Senden“ nach dem Tippen gilt sofort. */
+const fresh = useTapGuard(() => stops.value)
+const ended = ref(false)
+watch(stops, (now) => (ended.value = !now && !props.interruptible), { flush: 'sync' })
+const ready = computed(() => {
+  if (!props.ready || props.locked || (ended.value && fresh.value)) return false
+  return !props.images?.blocked && !(props.imagesWait && attached.value)
+})
 const showsWays = computed(() => adding.value && !!props.images && !props.images.full)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
 const name = computed(() => props.action ?? t.value.send)
@@ -64,8 +74,9 @@ const length = computed(() => {
   if (text.value.length < NEAR_LIMIT) return undefined
   return `${text.value.length.toLocaleString(currentLocale())} / ${MESSAGE_LIMIT.toLocaleString(currentLocale())}`
 })
-/** „Unterbrechen“ erscheint von selbst, sobald ein Lauf beginnt. „Senden“ behält daneben seinen Platz. */
-const waiting = useTapGuard(() => props.interruptible)
+function left({ currentTarget, relatedTarget }: FocusEvent): void {
+  active.value = currentTarget instanceof Node && relatedTarget instanceof Node && currentTarget.contains(relatedTarget)
+}
 function submit(): void {
   if (!ready.value) return
   // Der gesperrte Knopf verlöre den Fokus an die Seite.
@@ -102,6 +113,8 @@ onMounted(() => {
     class="phone-composer"
     :class="{ single: !slots.options && !slots.place, rests: rests && !attached && !showsWays }"
     @submit.prevent="submit"
+    @focusin="active = true"
+    @focusout="left"
     @paste="receive"
     @dragover.prevent
     @drop="receive"
@@ -146,19 +159,19 @@ onMounted(() => {
       <slot name="options" />
       <small v-if="length" class="length">{{ length }}</small>
       <button
-        v-if="interruptible"
+        v-if="stops"
         type="button"
         class="button quiet interrupt"
         :aria-label="t.interruptRun"
         :title="t.interruptRun"
-        :disabled="locked || waiting"
+        :disabled="locked || fresh"
         @mousedown.prevent
         @click="$emit('interrupt')"
       >
         <Square aria-hidden="true" />
       </button>
       <button
-        v-if="!silent"
+        v-else-if="!silent"
         class="button send primary"
         :class="{ preview: labelled }"
         :aria-label="labelled ? undefined : name"

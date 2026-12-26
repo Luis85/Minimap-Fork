@@ -71,6 +71,8 @@ export interface RemoteSources {
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string
+  /** Ob die Freigabe mit der App beginnt (Einstellung `remoteControlAutoStart`). */
+  autoStart?: boolean
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */

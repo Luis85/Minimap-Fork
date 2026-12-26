@@ -8,6 +8,7 @@ const composer = (props: Partial<InstanceType<typeof PhoneComposer>['$props']> =
     props: { label: 'Nachricht', placeholder: 'Nachricht', ready: true, modelValue: 'Weiter', ...props }
   })
 const send = 'button[aria-label="Senden"]'
+const stop = 'button[aria-label="Unterbrechen"]'
 
 it('sendet mit dem Knopf, nicht solange nichts bereit oder etwas unterwegs ist', async () => {
   const view = composer()
@@ -22,14 +23,40 @@ it('sendet mit dem Knopf, nicht solange nichts bereit oder etwas unterwegs ist',
   expect(view.get(send).attributes('disabled')).toBeDefined()
 })
 
-it('unterbricht einen Lauf neben „Senden“, das auch ohne Text seinen Platz behält', async () => {
+it('zeigt im Lauf an einem Platz „Unterbrechen“ oder, sobald jemand im Feld schreibt, „Senden“', async () => {
   vi.useFakeTimers()
   const view = composer({ interruptible: true, modelValue: 'Weiter' })
+  const shown = () => [view.find(stop).exists(), view.find(send).exists()]
+  expect(shown()).toEqual([true, false])
   await vi.advanceTimersByTimeAsync(GUARD_MS)
-  await view.get('[aria-label="Unterbrechen"]').trigger('click')
+  await view.get('textarea').trigger('focusin')
+  expect(shown()).toEqual([false, true])
+  expect(view.get(send).attributes('disabled')).toBeUndefined()
+  // Der Weg mit der Tastatur zum Knopf verlässt das Eingabefeld nicht.
+  await view.get('textarea').trigger('focusout', { relatedTarget: view.get(send).element })
+  expect(shown()).toEqual([false, true])
+  await view.setProps({ modelValue: ' ' })
+  expect(shown()).toEqual([true, false])
+  await view.setProps({ modelValue: 'Weiter' })
+  await view.get('textarea').trigger('focusout')
+  expect(shown()).toEqual([true, false])
+  await view.get(stop).trigger('click')
+  expect(view.emitted('interrupt')).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(GUARD_MS)
+  await view.get(stop).trigger('click')
   expect(view.emitted('interrupt')).toHaveLength(1)
-  await view.setProps({ modelValue: '' })
-  expect(view.find(send).exists()).toBe(true)
+  vi.useRealTimers()
+})
+
+it('sendet den Entwurf nicht, wenn der Lauf endet, während jemand „Unterbrechen“ antippt', async () => {
+  vi.useFakeTimers()
+  const view = composer({ interruptible: true, modelValue: 'Entwurf' })
+  await view.setProps({ interruptible: false })
+  await view.get('form').trigger('submit')
+  expect(view.emitted('send')).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(GUARD_MS)
+  await view.get('form').trigger('submit')
+  expect(view.emitted('send')).toHaveLength(1)
   vi.useRealTimers()
 })
 

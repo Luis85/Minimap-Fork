@@ -217,6 +217,7 @@ export function routeAll(
         {
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           profile: appFiles.file('remote-control'),
+          autoStart: settings.get('remoteControlAutoStart'),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,
