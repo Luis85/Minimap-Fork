@@ -1,5 +1,6 @@
 /** Eine Session der Umgebung für die gemeinsamen Proben des Katalogs, ohne Fenster. */
 import { createSessionRegister, type NativeSessions } from '@src/main/sessions'
+import { fileContent } from '@src/main/sessions/native-context'
 import type { AbsolutePath } from '@src/shared/brands'
 import { sid } from './session-id'
 
@@ -34,6 +35,7 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     features: { interrupt: 'confirmed', steer: 'confirmed' }
   }
   const native = {
+    fileContent,
     sendTurn: accept,
     availableDecisions: () => ['deny'],
     overview: { list: () => ({ revision: 1, sessions: [{ id: snapshot.sessionId, kind: 'native' }] }) },
