@@ -1,0 +1,112 @@
+<script setup lang="ts">
+/** Ein Pull Request (B2) mit vier Reitern; die Übersicht beginnt mit dem, was zu tun ist. */
+import { computed, ref } from 'vue'
+import BottomSheet from '../parts/BottomSheet.vue'
+import RowButton from '../parts/RowButton.vue'
+import ScreenBody from '../parts/ScreenBody.vue'
+import ScreenTop from '../parts/ScreenTop.vue'
+import StateWord from '../parts/StateWord.vue'
+import { checkWords, phaseWords, ticketWords } from '../parts/words'
+import { chatOfPull, go, here, newId, pullName, pullOf, s, say } from '../store'
+
+const pull = computed(() => pullOf(here.value.id))
+const chat = computed(() => pull.value && chatOfPull(pull.value.id))
+const part = ref('overview')
+const parts = [
+  { label: 'Übersicht', value: 'overview' },
+  { label: 'Änderungen', value: 'changes' },
+  { label: 'Prüfungen', value: 'checks' },
+  { label: 'Diskussion', value: 'talk' }
+]
+const tickets = computed(() => s.tickets.filter(({ id }) => pull.value?.tickets.includes(id)))
+const feature = computed(() => s.features.find((one) => one.tickets.some((id) => pull.value?.tickets.includes(id))))
+const confirming = ref(false)
+const blockedBy = computed(() => (chat.value?.request ? 'Im Chat ist noch eine Frage offen.' : chat.value?.status === 'running' ? 'Hier arbeitet noch ein Chat.' : !tickets.value.length ? 'Der Autopilot braucht mindestens ein Ticket.' : undefined))
+
+function give() {
+  const one = pull.value!
+  one.phase = 'autopilot'
+  confirming.value = false
+  say('An den Autopiloten gegeben')
+  setTimeout(() => {
+    one.phase = 'needs-you'
+    one.question = 'Sollen Treffer mit Tippfehler unter den genauen stehen?'
+  }, 2500)
+}
+function answer(text: string) {
+  const one = pull.value!
+  one.question = undefined
+  one.phase = 'autopilot'
+  say(`Antwort „${text}“ steht im Ticket`)
+  setTimeout(() => {
+    one.phase = 'review'
+    one.checks = 'green'
+    for (const ticket of tickets.value) ticket.state = 'done'
+  }, 2500)
+}
+function begin(draft?: string) {
+  const one = pull.value!
+  let id = chat.value?.id
+  if (!id) {
+    id = newId('chat')
+    s.chats.unshift({ id, project: one.project, title: one.title, gist: one.gist, status: 'ready', provider: 'Claude', age: 'gerade eben', parent: one.id, pull: one.id, model: 'Opus', context: 3, messages: [{ from: 'agent', text: `Ich arbeite im Worktree von ${one.branch}. Womit fange ich an?` }] })
+  }
+  if (draft) s.drafts[id] = draft
+  go('C3', id)
+}
+function close() {
+  const one = pull.value!
+  one.phase = one.phase === 'done' ? 'open' : 'done'
+  say(one.phase === 'done' ? 'Lokal abgeschlossen' : 'Wieder geöffnet')
+}
+</script>
+
+<template>
+  <template v-if="pull">
+    <ScreenTop :title="pull.title"><StateWord :word="phaseWords[pull.phase]" quiet /><span class="truncate">{{ pullName(pull) }} · {{ pull.branch }}</span></ScreenTop>
+    <div class="shrink-0 overflow-x-auto px-1 pt-1"><UTabs v-model="part" :items="parts" :content="false" variant="link" :ui="{ root: 'w-max min-w-full', list: 'min-w-max', trigger: 'px-2 text-sm', label: 'overflow-visible' }" /></div>
+    <ScreenBody>
+      <div v-if="part === 'overview'" class="grid gap-5 p-4">
+        <section v-if="pull.question" class="grid gap-2 rounded-xl border border-warning bg-warning/10 p-4">
+          <h2 class="font-semibold text-highlighted">Der Autopilot fragt</h2><p>{{ pull.question }}</p>
+          <div class="grid grid-cols-2 gap-2"><UButton color="neutral" variant="outline" @click="answer('Ja')">Ja</UButton><UButton color="neutral" variant="outline" @click="answer('Nein, gemischt')">Nein, gemischt</UButton></div>
+        </section>
+        <UAlert v-if="pull.checks === 'red'" color="error" variant="subtle" icon="i-lucide-x" title="Eine Prüfung ist rot" description="Unit-Tests: „Kurze Wörter liefern keinen Unsinn“" :actions="[{ label: 'Im Chat beheben', color: 'error', variant: 'soft', onClick: () => begin('Behebe den roten Test „Kurze Wörter liefern keinen Unsinn“.') }]" />
+        <UAlert v-if="pull.blocker" color="neutral" variant="subtle" icon="i-lucide-lock" title="Blockiert" :description="pull.blocker" />
+        <p class="leading-relaxed">{{ pull.body }}</p>
+        <section>
+          <h2 class="mb-1 font-semibold text-highlighted">Tickets</h2>
+          <p v-if="!tickets.length" class="text-muted">Keine Tickets</p>
+          <RowButton v-for="ticket in tickets" :key="ticket.id" class="-mx-3" :title="ticket.title" @click="go('B6', ticket.id)"><StateWord :word="ticketWords[ticket.state]" quiet /></RowButton>
+        </section>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-default bg-elevated p-3">
+          <dt class="text-muted">Baut auf</dt><dd>{{ pull.base }}</dd>
+          <template v-if="feature"><dt class="text-muted">Feature</dt><dd><button type="button" class="-my-2.5 min-h-11 text-left text-primary underline underline-offset-4" @click="go('B4', feature.id)">{{ feature.title }}</button></dd></template>
+          <dt class="text-muted">Mergen</dt><dd>am Rechner oder auf GitHub</dd>
+        </dl>
+        <div class="grid grid-cols-2 gap-2">
+          <UButton v-if="s.is.canStart && pull.number" color="neutral" variant="outline" icon="i-lucide-git-branch" @click="go('C7', pull.id)">PR abzweigen</UButton>
+          <UButton color="neutral" variant="outline" @click="close">{{ pull.phase === 'done' ? 'Wieder öffnen' : 'Abschließen' }}</UButton>
+        </div>
+      </div>
+      <div v-else-if="part === 'changes'" class="grid gap-3 p-4">
+        <p class="text-sm text-muted">Gegen {{ pull.base }}: 2 Dateien, +96 −14</p>
+        <pre class="overflow-x-auto rounded-lg border border-default bg-muted p-3 font-mono text-sm leading-6"><b>src/suche/index.ts</b>
+<span class="text-error">- return wort === eingabe</span>
+<span class="text-success">+ return abstand(wort, eingabe) &lt;= 1</span></pre>
+      </div>
+      <div v-else-if="part === 'checks'" class="grid gap-1 p-2">
+        <RowButton title="Unit-Tests" plain @click="pull.checks === 'red' && begin('Behebe den roten Test „Kurze Wörter liefern keinen Unsinn“.')"><StateWord :word="checkWords[pull.checks]" quiet /><span>1 Min. 12 s</span><span v-if="pull.checks === 'red'" class="basis-full text-primary">Im Chat beheben</span></RowButton>
+        <RowButton title="Format und Typen" plain><StateWord :word="checkWords.green" quiet /><span>38 s</span></RowButton>
+      </div>
+      <div v-else class="grid gap-3 p-4"><article class="rounded-xl border border-default bg-elevated px-4 py-3"><p class="text-sm text-muted"><b>Mara</b> · gestern</p><p class="mt-1">Gefällt mir. Können wir „Meintest du“ dazuschreiben?</p></article><p class="text-sm text-muted">Kommentieren geht am Rechner oder auf GitHub.</p></div>
+    </ScreenBody>
+    <div class="flex gap-2 border-t border-default p-3">
+      <UButton v-if="s.is.canStart && (pull.phase === 'open' || (pull.phase === 'needs-you' && !pull.question)) && pull.number" class="flex-1" color="neutral" variant="outline" @click="confirming = true">An Autopilot</UButton>
+      <UButton class="flex-1" :disabled="!chat && !s.is.canStart" @click="begin()">{{ chat ? 'Zur Session' : 'Session starten' }}</UButton>
+    </div>
+    <BottomSheet v-model:open="confirming" title="An den Autopiloten geben?" :description="blockedBy ?? 'Ein Rechner mit Autopilot baut die Tickets nacheinander. Du kannst zurücknehmen, bis er anfängt.'">
+      <div class="grid grid-cols-2 gap-2"><UButton v-if="!blockedBy" @click="give">Übergeben</UButton><UButton v-else-if="chat" @click="begin()">Zum Chat</UButton><UButton color="neutral" variant="outline" @click="confirming = false">Abbrechen</UButton></div>
+    </BottomSheet>
+  </template>
+</template>

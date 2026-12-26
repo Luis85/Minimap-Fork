@@ -1,0 +1,397 @@
+/** Die Beispieldaten des Clickdummys und ihre Formen. Alles erfunden; die Projekte folgen den Beispielen der Entwürfe. */
+
+/** Die vier Status einer Session, wie GLOSSARY.md sie nennt. */
+export type Status = 'needs-you' | 'running' | 'ready' | 'ended'
+
+export interface Message {
+  from: 'me' | 'agent' | 'tool'
+  text: string
+  /** Bei „tool“: was darunter aufklappt. */
+  detail?: string
+  /** Noch nicht bestätigt, weil die Verbindung fehlt. */
+  pending?: boolean | undefined
+}
+
+export interface Request {
+  kind: 'question' | 'approval'
+  text: string
+  options?: string[]
+  command?: string
+}
+
+export interface Chat {
+  id: string
+  project: string
+  title: string
+  /** Der Kerngedanke auf dem Zettel. */
+  gist: string
+  status: Status
+  provider: string
+  age: string
+  favorite?: boolean | undefined
+  group?: string | undefined
+  /** Woraus er entstand: Kennung eines Chats oder Pull Requests. */
+  parent?: string | undefined
+  /** Der Pull Request, an dem er arbeitet. */
+  pull?: string | undefined
+  messages: Message[]
+  request?: Request | undefined
+  /** Liest das Handy nur: Er läuft in einem anderen Programm. */
+  readOnly?: boolean
+  /** Ein Terminal statt eines Gesprächs. */
+  terminal?: string[]
+  idea?: boolean | undefined
+  model: string
+  context: number
+  queued?: string[] | undefined
+}
+
+export type PullPhase = 'needs-you' | 'autopilot' | 'review' | 'open' | 'done'
+
+export interface Pull {
+  id: string
+  number?: number
+  project: string
+  title: string
+  gist: string
+  phase: PullPhase
+  branch: string
+  base: string
+  parent?: string | undefined
+  tickets: string[]
+  checks: 'green' | 'red' | 'running' | 'none'
+  blocker?: string | undefined
+  body: string
+  question?: string | undefined
+  /** Steht noch in der Planung. */
+  planned?: boolean
+}
+
+export interface Ticket {
+  id: string
+  title: string
+  state: 'open' | 'building' | 'done'
+  criteria: { text: string; met: boolean }[]
+  blocker?: string | undefined
+}
+
+export interface Feature {
+  id: string
+  title: string
+  epic?: string
+  goal: string
+  tickets: string[]
+}
+
+export interface Letter {
+  from: string
+  text: string
+  /** Wie weit die Nachricht reicht (#388). */
+  reach?: 'local' | 'pending' | 'published'
+  fromGit?: boolean
+}
+
+export interface Thread {
+  id: string
+  title: string
+  agent: string
+  needsYou: boolean
+  options?: string[]
+  order?: { text: string; state: 'waiting' | 'running' | 'stopped' } | undefined
+  letters: Letter[]
+}
+
+export interface Agent {
+  id: string
+  name: string
+  task: string
+  approved: boolean
+  abilities: string[]
+}
+
+export interface Watcher {
+  id: string
+  event: string
+  agent: string
+  prompt: string
+  state: 'active' | 'paused' | 'blocked'
+  last?: { at: string; chat?: string; reason?: string } | undefined
+}
+
+export const events = [
+  { id: 'ticket.created', title: 'Ticket erstellt', detail: 'Ein neues Ticket steht im Projekt.' },
+  { id: 'ticket.moved', title: 'Ticket verschoben', detail: 'Ein Ticket wechselt die Spalte.' },
+  { id: 'pull.checks-failed', title: 'Prüfungen fehlgeschlagen', detail: 'Die CI eines Pull Requests ist rot.' },
+  { id: 'pull.opened', title: 'Pull Request geöffnet', detail: 'Ein Entwurf oder fertiger Pull Request entsteht.' },
+  { id: 'file.changed', title: 'Datei geändert', detail: 'Eine Datei des Projekts ändert sich.', locked: 'Quelle ohne sicheren Schutz vor Schleifen' }
+]
+
+export function sample() {
+  return {
+    projects: [
+      { id: 'shop', name: 'Shop', open: true },
+      { id: 'website', name: 'Website', open: true },
+      { id: 'archiv', name: 'Archiv', open: false },
+      { id: 'alt', name: 'Kasse 2024', open: false }
+    ],
+    chats: [
+      {
+        id: 'suche',
+        project: 'shop',
+        title: 'Suche verbessern',
+        gist: 'Kunden finden Artikel nicht, wenn sie sich vertippen',
+        status: 'ready',
+        provider: 'Claude',
+        age: '12 Min.',
+        favorite: true,
+        model: 'Opus',
+        context: 38,
+        messages: [
+          { from: 'me', text: 'Viele Suchen enden ohne Treffer. Woran liegt das?' },
+          { from: 'tool', text: 'Protokoll der Suche gelesen', detail: 'logs/suche.log, 214 Zeilen' },
+          {
+            from: 'agent',
+            text: 'Knapp die Hälfte enthält einen Tippfehler, zum Beispiel „Trinkflache“. Die Suche vergleicht nur ganze Wörter. Ein Index mit unscharfem Vergleich löst das, ohne die Seite umzubauen.'
+          },
+          { from: 'me', text: 'Dann mach daraus einen Pull Request.' },
+          { from: 'agent', text: 'Der Entwurf liegt als #41 bereit. Filter und Tastatur würde ich darauf aufbauen, statt sie hineinzupacken.' }
+        ]
+      },
+      {
+        id: 'index',
+        project: 'shop',
+        title: 'Suchindex bauen',
+        gist: 'Unscharfer Vergleich in einem eigenen Index',
+        status: 'needs-you',
+        provider: 'Claude',
+        age: 'gerade eben',
+        parent: 'suche',
+        pull: 'p41',
+        model: 'Opus',
+        context: 61,
+        messages: [
+          { from: 'me', text: 'Bau den Index aus #41. Halte dich an die Tickets.' },
+          { from: 'tool', text: 'src/suche/index.ts geändert', detail: '+84 −12' },
+          { from: 'agent', text: 'Der Index steht. Bevor ich weitermache, möchte ich die Tests laufen lassen.' }
+        ],
+        request: { kind: 'approval', text: 'Befehl ausführen', command: 'npm test -- suche' }
+      },
+      {
+        id: 'filter',
+        project: 'shop',
+        title: 'Filter nach Preis',
+        gist: 'Preisgrenzen über dem neuen Index',
+        status: 'running',
+        provider: 'Codex',
+        age: '2 Min.',
+        parent: 'p41',
+        pull: 'p42',
+        model: 'GPT',
+        context: 22,
+        messages: [
+          { from: 'me', text: 'Ergänze Filter für den Preis.' },
+          { from: 'agent', text: 'Ich lese zuerst, wie der Index die Felder ablegt.' },
+          { from: 'tool', text: 'src/suche/felder.ts gelesen', detail: '61 Zeilen' }
+        ]
+      },
+      {
+        id: 'adresse',
+        project: 'shop',
+        title: 'Lieferadresse prüfen',
+        gist: 'Falsche Hausnummern vor dem Kauf erkennen',
+        status: 'needs-you',
+        provider: 'Claude',
+        age: '6 Min.',
+        group: 'Kaufabschluss',
+        model: 'Sonnet',
+        context: 17,
+        messages: [
+          { from: 'me', text: 'Wie verhindern wir Pakete an falsche Hausnummern?' },
+          { from: 'agent', text: 'Wir können beim Eintippen prüfen oder erst vor dem Bezahlen.' }
+        ],
+        request: {
+          kind: 'question',
+          text: 'Wann soll der Shop die Adresse prüfen?',
+          options: ['Beim Eintippen', 'Vor dem Bezahlen', 'Beides']
+        }
+      },
+      {
+        id: 'ton',
+        project: 'shop',
+        title: 'Ton der Fehlermeldungen',
+        gist: 'Freundlich, kurz, mit nächstem Schritt',
+        status: 'ready',
+        provider: 'Claude',
+        age: '1 Std.',
+        parent: 'adresse',
+        model: 'Sonnet',
+        context: 9,
+        messages: [
+          { from: 'me', text: 'Wie soll die Meldung klingen?' },
+          { from: 'agent', text: '„Diese Hausnummer kennen wir nicht. Stimmt die Straße?“ nennt den Grund und den nächsten Schritt.' }
+        ]
+      },
+      {
+        id: 'fremd',
+        project: 'shop',
+        title: 'Lager abgleichen',
+        gist: 'Läuft im Terminal am Rechner',
+        status: 'running',
+        provider: 'Claude',
+        age: '20 Min.',
+        readOnly: true,
+        model: 'Opus',
+        context: 44,
+        messages: [
+          { from: 'me', text: 'Gleiche die Lagerbestände mit der Datei ab.' },
+          { from: 'agent', text: 'Von 312 Artikeln weichen 9 ab. Ich schreibe die Liste nach lager/abweichungen.md.' }
+        ]
+      },
+      {
+        id: 'terminal',
+        project: 'shop',
+        title: 'Deployment-Skript',
+        gist: 'Terminal mit Rückfrage',
+        status: 'needs-you',
+        provider: 'Gemini',
+        age: '31 Min.',
+        model: 'Gemini',
+        context: 0,
+        messages: [],
+        terminal: ['$ ./deploy.sh staging', 'Baue Paket … fertig', 'Ziel: staging.shop.example', '', 'Fortfahren? [j/N] █']
+      },
+      {
+        id: 'startseite',
+        project: 'website',
+        title: 'Startseite kürzen',
+        gist: 'Drei statt neun Abschnitte',
+        status: 'ready',
+        provider: 'Claude',
+        age: '3 Std.',
+        model: 'Opus',
+        context: 28,
+        messages: [
+          { from: 'me', text: 'Was kann von der Startseite weg?' },
+          { from: 'agent', text: 'Sechs Abschnitte wiederholen sich. Übrig bleiben Angebot, Ablauf und Kontakt.' }
+        ]
+      }
+    ] as Chat[],
+    pulls: [
+      {
+        id: 'p41',
+        number: 41,
+        project: 'shop',
+        title: 'Suchindex',
+        gist: 'Tippfehler finden trotzdem Treffer',
+        phase: 'needs-you',
+        branch: 'feature/index',
+        base: 'main',
+        parent: 'suche',
+        tickets: ['t1', 't2', 't3'],
+        checks: 'red',
+        body: 'Die Suche vergleicht unscharf und findet Artikel auch mit Tippfehlern.'
+      },
+      {
+        id: 'p42',
+        number: 42,
+        project: 'shop',
+        title: 'Filter',
+        gist: 'Preisgrenzen in der Suche',
+        phase: 'autopilot',
+        branch: 'feature/filter',
+        base: '#41 · feature/index',
+        parent: 'p41',
+        tickets: ['t4'],
+        checks: 'running',
+        body: 'Kunden grenzen die Treffer nach dem Preis ein.'
+      },
+      {
+        id: 'p43',
+        number: 43,
+        project: 'shop',
+        title: 'Tastaturbedienung',
+        gist: 'Treffer mit den Pfeiltasten wählen',
+        phase: 'review',
+        branch: 'feature/tasten',
+        base: '#41 · feature/index',
+        parent: 'p41',
+        tickets: [],
+        checks: 'green',
+        body: 'Die Trefferliste lässt sich ohne Maus bedienen.'
+      },
+      {
+        id: 'p44',
+        number: 44,
+        project: 'shop',
+        title: 'Zeitraum',
+        gist: 'Nur Artikel der letzten Wochen',
+        phase: 'open',
+        branch: 'feature/zeitraum',
+        base: '#42 · feature/filter',
+        parent: 'p42',
+        tickets: ['t5'],
+        checks: 'green',
+        blocker: 'wartet auf #42',
+        body: 'Ein Filter für neu aufgenommene Artikel.'
+      },
+      {
+        id: 'p7',
+        number: 7,
+        project: 'website',
+        title: 'Startseite',
+        gist: 'Drei Abschnitte statt neun',
+        phase: 'open',
+        branch: 'feature/startseite',
+        base: 'main',
+        tickets: [],
+        checks: 'green',
+        body: 'Die Startseite wird kürzer.'
+      }
+    ] as Pull[],
+    epics: [{ id: 'e1', title: 'Finden', goal: 'Kunden finden in zwei Schritten, was sie suchen.' }],
+    features: [
+      { id: 'f1', title: 'Suche mit Tippfehlern', epic: 'e1', goal: 'Eine Suche ohne Treffer wird selten.', tickets: ['t1', 't2', 't3'] },
+      { id: 'f2', title: 'Treffer eingrenzen', epic: 'e1', goal: 'Aus vielen Treffern werden wenige.', tickets: ['t4', 't5'] },
+      { id: 'f3', title: 'Newsletter', goal: 'Neuigkeiten einmal im Monat.', tickets: ['t6'] }
+    ] as Feature[],
+    tickets: [
+      { id: 't1', title: 'Index anlegen', state: 'done', criteria: [{ text: 'Der Index entsteht beim Start', met: true }, { text: 'Neue Artikel stehen nach einer Minute darin', met: true }] },
+      { id: 't2', title: 'Unscharf vergleichen', state: 'building', criteria: [{ text: '„Trinkflache“ findet die Trinkflasche', met: true }, { text: 'Kurze Wörter liefern keinen Unsinn', met: false }] },
+      { id: 't3', title: 'Keine Treffer erklären', state: 'open', criteria: [{ text: 'Die Seite nennt eine ähnliche Suche', met: false }] },
+      { id: 't4', title: 'Preisgrenzen', state: 'building', criteria: [{ text: 'Von und bis lassen sich setzen', met: false }] },
+      { id: 't5', title: 'Zeitraum wählen', state: 'open', blocker: 'Preisgrenzen', criteria: [{ text: 'Vorgabe sind vier Wochen', met: false }] },
+      { id: 't6', title: 'Anmeldung zum Newsletter', state: 'open', criteria: [{ text: 'Bestätigung per E-Mail', met: false }] }
+    ] as Ticket[],
+    threads: [
+      {
+        id: 'i1',
+        title: 'Rabatt an der Kasse',
+        agent: 'Planer',
+        needsYou: true,
+        options: ['Rabatt einzeln zeigen', 'Nur die Endsumme zeigen'],
+        letters: [
+          { from: 'Planer', text: 'Zwei Kunden fragten, wo ihr Rabatt steht. Soll die Kasse ihn einzeln zeigen?', reach: 'local' }
+        ]
+      },
+      {
+        id: 'i2',
+        title: 'Testlauf am Abend',
+        agent: 'Prüfer',
+        needsYou: false,
+        order: { text: 'Alle Tests einmal am Abend laufen lassen', state: 'waiting' },
+        letters: [
+          { from: 'Du', text: 'Bitte heute Abend alles einmal durchlaufen lassen.', reach: 'local' },
+          { from: 'Prüfer', text: 'Mache ich um 20 Uhr.', reach: 'local' }
+        ]
+      }
+    ] as Thread[],
+    agents: [
+      { id: 'planer', name: 'Planer', task: 'Schneidet Ideen in Tickets und fragt nach, was fehlt.', approved: true, abilities: ['Tickets schreiben'] },
+      { id: 'pruefer', name: 'Prüfer', task: 'Lässt Tests laufen und fasst zusammen, was rot ist.', approved: true, abilities: ['Befehle ausführen'] },
+      { id: 'triage', name: 'Triage', task: 'Liest neue Tickets und nennt offene Fragen.', approved: false, abilities: ['Tickets schreiben'] }
+    ] as Agent[],
+    watchers: [
+      { id: 'w1', event: 'pull.checks-failed', agent: 'pruefer', prompt: 'Nenne die Ursache der roten Prüfung.', state: 'active', last: { at: 'heute, 9:12', chat: 'index' } }
+    ] as Watcher[]
+  }
+}

@@ -1,21 +1,25 @@
 # Zielbild für Remote Control
 
-Entwurf vom 26.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386), wartet auf die Zustimmung des Nutzers. Es führt [#372](https://github.com/MichaelKayos/Minimap/pull/372) mit den Entwürfen zu Watcher, Server, Chatbaum, Backlog, Inbox über Git und Feedback zusammen: 30 Ansichten, davon 13 heute gebaut, 1 beschlossen und 16 geplant.
+Entwurf vom 26.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386). Sitemap, Informationsarchitektur und Abläufe hat der Nutzer am selben Tag angenommen („das Zielbild passt so“); Clickdummy, Styleguide und Design-System warten auf seine Durchsicht. Es führt [#372](https://github.com/MichaelKayos/Minimap/pull/372) mit den Entwürfen zu Watcher, Server, Chatbaum, Backlog, Inbox über Git und Feedback zusammen: 30 Ansichten, davon 13 heute gebaut, 1 beschlossen und 16 geplant.
 
 | Ergebnis | Kriterium |
 | --- | --- |
 | [User Flows mit Use-Cases](user-flows.md) | A1 |
 | [Sitemap](sitemap.md) | A3 |
 | [Informationsarchitektur](informationsarchitektur.md) | A4 |
-| Clickdummy, Styleguide, Design-System | A2, A5, A6 · nach der Zustimmung |
+| [Clickdummy](../../prototype/zielbild/README.md) | A2 |
+| [Styleguide](styleguide.md) | A5 |
+| [Design-System](design-system.md) | A6 |
 
 ## Der Aufbau in drei Sätzen
 
 Man beginnt im **Haus** und wählt ein Projekt. Darin gibt es vier Reiter: **Chats** für die Gespräche, **Inbox** für die Agenten, **Backlog** für das, was entstehen soll und entsteht, **Einstellungen** für Projekt und Gerät. Chat und Pull Request sind mit einem Tipp verbunden, und „Zurück“ führt dorthin, woher man kam.
 
-## Zu entscheiden
+## Entschieden am 26.12.2026
 
-| Frage | Vorschlag | Warum |
+Der Nutzer hat die fünf Vorschläge angenommen.
+
+| Frage | Entscheidung | Warum |
 | --- | --- | --- |
 | 1. Womit öffnet das Backlog? | Mit „Arbeitsstände“, danach „Planung“ und „Feature-Backlog“. | Dort steht, was dich braucht, und die Zahl am Reiter meint genau diese Liste. [#387](https://github.com/MichaelKayos/Minimap/pull/387) nennt den Feature-Backlog zuerst. |
 | 2. Ersetzt die Karte die heutige Mindmap? | Ja: ein Baum mit zwei Ansichten, Liste und Karte, für Chats und Pull Requests. | Zwei Bilder desselben Gesprächs mit verschiedenen Regeln verwirren. „Zusammenführen“ zieht in die Karte um. |
@@ -23,9 +27,9 @@ Man beginnt im **Haus** und wählt ein Projekt. Darin gibt es vier Reiter: **Cha
 | 4. Wo beginnt Feedback? | Im Chat unter „Mehr“ und in den Einstellungen. | Im Chatkopf stehen schon Status, Pull Request und Karte. [#390](https://github.com/MichaelKayos/Minimap/pull/390) schlägt einen eigenen Knopf dort vor. |
 | 5. Gibt es am Haus „Weiter, wo du warst“? | Ja, eine Zeile über den Projekten. | 208 lässt jeden Start bei den Projekten beginnen. Mit der Zeile bleibt der Weg zurück zur letzten Arbeit ein Tipp. |
 
-Der Entwurf ist nach den Vorschlägen gezeichnet.
+Damit gilt für 212 und [#385](https://github.com/MichaelKayos/Minimap/pull/385): Neben „Senden“ steht nur „PR erstellen“.
 
-## Schon entschieden
+## Vorher entschieden
 
 - Projektauswahl als Startseite, Haus ganz links, kein Projektschalter in den Einstellungen (remote-control/208).
 - Chats behalten ihren Platz und werden per Ziehen sortiert (remote-control/210).

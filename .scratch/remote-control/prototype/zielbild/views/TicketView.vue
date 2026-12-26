@@ -1,0 +1,34 @@
+<script setup lang="ts">
+/** Ein Ticket (B6): Status, Kriterien, Blocker und der Weg zu Feature und Pull Request. */
+import { computed } from 'vue'
+import RowButton from '../parts/RowButton.vue'
+import ScreenBody from '../parts/ScreenBody.vue'
+import ScreenTop from '../parts/ScreenTop.vue'
+import StateWord from '../parts/StateWord.vue'
+import { ticketWords } from '../parts/words'
+import { go, here, pullName, s } from '../store'
+
+const ticket = computed(() => s.tickets.find(({ id }) => id === here.value.id))
+const feature = computed(() => s.features.find((one) => one.tickets.includes(ticket.value?.id ?? '')))
+const pull = computed(() => s.pulls.find((one) => !one.planned && one.tickets.includes(ticket.value?.id ?? '')))
+const states = [{ label: 'offen', value: 'open' }, { label: 'in Arbeit', value: 'building' }, { label: 'erledigt', value: 'done' }]
+</script>
+
+<template>
+  <template v-if="ticket">
+    <ScreenTop :title="ticket.title"><StateWord :word="ticketWords[ticket.state]" quiet />Ticket</ScreenTop>
+    <ScreenBody>
+      <div class="grid gap-5 p-4">
+        <UFormField label="Status"><USelect v-model="ticket.state" portal="#phone" :items="states" /></UFormField>
+        <section><h2 class="font-semibold text-highlighted">Fertig, wenn</h2><p v-if="!ticket.criteria.length" class="py-2 text-muted">Noch keine Kriterien.</p><UCheckbox v-for="one in ticket.criteria" :key="one.text" v-model="one.met" :label="one.text" /></section>
+        <UFormField label="Wartet auf"><UInput v-model="ticket.blocker" placeholder="nichts" /></UFormField>
+        <section>
+          <h2 class="font-semibold text-highlighted">Gehört zu</h2>
+          <RowButton v-if="feature" class="-mx-3" icon="i-lucide-shapes" :title="feature.title" @click="go('B4', feature.id)">Feature</RowButton>
+          <RowButton v-if="pull" class="-mx-3" icon="i-lucide-git-pull-request" :title="pull.title" @click="go('B2', pull.id)">Pull Request {{ pullName(pull) }}</RowButton>
+          <p v-else class="py-2 text-muted">Noch kein Pull Request.</p>
+        </section>
+      </div>
+    </ScreenBody>
+  </template>
+</template>

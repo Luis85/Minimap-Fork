@@ -1,0 +1,28 @@
+/** Die elf Abläufe aus `../../specs/zielbild/user-flows.md`: womit jeder beginnt und was man antippt. */
+import { chatOf, jump, reset, s } from './store'
+
+export const flows: { id: string; title: string; steps: string[]; start: () => void }[] = [
+  { id: 'UC1', title: 'Koppeln und erstes Projekt', steps: ['Falschen Code versuchen, dann 426813', 'Kennung vergleichen, bestätigen', '„Shop“ antippen'], start: () => { s.project = undefined; jump('Z1') } },
+  { id: 'UC2', title: 'Zurückkommen, Projekt wechseln', steps: ['„Weiter, wo du warst“ antippen', 'Unten links zum Haus', '„Archiv“ öffnen: Der Rechner öffnet es'], start: () => { s.drafts['suche'] = 'Und wie lange dauert der Aufbau des Index?'; jump('H1') } },
+  { id: 'UC3', title: 'Beantworten und freigeben', steps: ['Befehl lesen, einmal erlauben', '„Nächste“ führt zur nächsten Frage', 'Eine Antwort wählen'], start: () => jump('C3', 'index') },
+  { id: 'UC4', title: 'Chat beginnen und führen', steps: ['Unten einen Auftrag schreiben, senden', 'Der Ordner ist belegt: Worktree wählen', 'Senden, Frage beantworten, an einer Antwort abzweigen'], start: () => jump('C1') },
+  { id: 'UC5', title: 'Von der Idee zum Autopiloten', steps: ['Zusammenführen antippen, zwei Chats wählen', 'Frage beantworten, „Entwurf ansehen“', 'Draft-PR anlegen, an den Autopiloten geben, seine Frage beantworten'], start: () => { s.mapFocus = 'adresse'; s.mapPick = ['adresse', 'ton']; jump('C2') } },
+  { id: 'UC6', title: 'Folge-PR abzweigen', steps: ['Unten in der Übersicht „PR abzweigen“', 'Titel nennen, Basis prüfen, anlegen', '„Zur Session“, dort „Mehr“ und „Pfad“'], start: () => jump('B2', 'p42') },
+  { id: 'UC7', title: 'Vom Feature zum Arbeitsstand', steps: ['„Newsletter“ öffnen, Ticket anlegen', 'Tickets anhaken, „PR planen“', 'Titel nennen, in Arbeitsstände übernehmen, Ticket erledigen'], start: () => { s.is.noGit = true; jump('B3') } },
+  { id: 'UC8', title: 'Watcher und Treffer', steps: ['„Watcher“ anlegen, „Ticket erstellt“ wählen', 'Agent „Triage“ ist nicht freigegeben: freigeben, zurück', 'Prompt schreiben, aktivieren; nach vier Sekunden kommt ein Treffer'], start: () => jump('E4') },
+  { id: 'UC9', title: 'Entscheiden und teilen', steps: ['Möglichkeit wählen', '„Lokal“ antippen: Teilen einschalten', 'Noch einmal auf „Öffentlich“ stellen, Notiz senden, prüfen'], start: () => jump('I2', 'i1') },
+  { id: 'UC10', title: 'Feedback geben', steps: ['„Mehr“, dann „Feedback zu Minimap“', 'Beschreiben, prüfen, veröffentlichen', 'Zurück: Dein Text im Chat steht noch da'], start: () => { s.drafts['suche'] = 'Bitte noch die Umlaute prüfen.'; jump('C3', 'suche') } },
+  { id: 'UC11', title: 'Abriss, Update, Entzug', steps: ['Getrennt eine Nachricht senden: „Unbestätigt“', 'Im Menü „Getrennt“ ausschalten: Sie geht ab', '„Neu laden“ in der Meldung antippen'], start: () => { s.is.offline = true; s.is.newVersion = true; s.drafts['suche'] = 'Bitte noch die Umlaute prüfen.'; jump('C3', 'suche') } }
+]
+
+export function begin(id: string): void {
+  reset()
+  flows.find((flow) => flow.id === id)?.start()
+}
+
+/** Kommt die Verbindung zurück, geht Unbestätigtes ab. */
+export function reconnect(): void {
+  for (const chat of s.chats) for (const message of chat.messages) message.pending = undefined
+  const last = chatOf(s.lastChat)
+  if (last?.messages.at(-1)?.from === 'me') last.messages.push({ from: 'agent', text: 'Angekommen. Ich kümmere mich darum.' })
+}

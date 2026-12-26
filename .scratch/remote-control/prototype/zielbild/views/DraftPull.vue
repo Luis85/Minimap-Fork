@@ -1,0 +1,68 @@
+<script setup lang="ts">
+/** Die Prüfansicht vor einem Draft-PR (C7): Ziel, Leserkreis, Basis und Inhalt. Erst die Bestätigung legt etwas an. */
+import { computed, ref } from 'vue'
+import type { Pull } from '../data'
+import ScreenBody from '../parts/ScreenBody.vue'
+import ScreenTop from '../parts/ScreenTop.vue'
+import { back, chatOf, go, here, newId, pullName, pullOf, s, say, swap } from '../store'
+
+const source = computed(() => chatOf(here.value.id))
+const parent = computed(() => pullOf(here.value.id))
+const place = `pull:${here.value.id}`
+s.drafts[`${place}:title`] ??= parent.value ? '' : (source.value?.title ?? '')
+s.drafts[`${place}:body`] ??= parent.value ? '' : (source.value?.gist ?? '')
+const title = computed({ get: () => s.drafts[`${place}:title`] ?? '', set: (value) => (s.drafts[`${place}:title`] = value) })
+const body = computed({ get: () => s.drafts[`${place}:body`] ?? '', set: (value) => (s.drafts[`${place}:body`] = value) })
+const base = computed(() => (parent.value ? `${pullName(parent.value)} · ${parent.value.branch}` : 'main'))
+const branch = computed(() => `feature/${title.value.toLowerCase().replace(/[^a-zäöüß0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'neu'}`)
+const failed = ref(false)
+const sending = ref(false)
+const blocked = computed(() => (s.is.noGit ? 'Dieser Ordner hat kein Git. Unter „Planung“ geht es ohne.' : s.is.offline ? 'Getrennt. Der Entwurf bleibt stehen.' : undefined))
+
+function create() {
+  if (blocked.value) return
+  sending.value = true
+  setTimeout(() => {
+    sending.value = false
+    if (s.is.unclearSend && !failed.value) return void (failed.value = true)
+    const pull: Pull = {
+      id: newId('pr'), number: 45 + s.pulls.length - 5, project: source.value?.project ?? parent.value!.project, title: title.value, gist: body.value.split('\n')[0] || title.value,
+      phase: 'open', branch: branch.value, base: base.value, parent: here.value.id!, tickets: source.value?.idea ? ['t6'] : [], checks: 'running', body: body.value
+    }
+    s.pulls.push(pull)
+    delete s.drafts[`${place}:title`]
+    delete s.drafts[`${place}:body`]
+    s.mapFocus = pull.id
+    if (source.value) source.value.pull = pull.id
+    else {
+      s.chats.unshift({ id: newId('chat'), project: pull.project, title: pull.title, gist: pull.gist, status: 'ready', provider: 'Claude', age: 'gerade eben', parent: pull.id, pull: pull.id, model: 'Opus', context: 3, messages: [{ from: 'agent', text: `Der Arbeitsstand beginnt bei ${base.value}. Womit fange ich an?` }] })
+    }
+    say(`${pullName(pull)} angelegt`)
+    swap('B2', pull.id)
+  }, 900)
+}
+</script>
+
+<template>
+  <ScreenTop :title="parent ? 'PR abzweigen' : 'Draft-PR anlegen'">{{ parent ? `aus ${pullName(parent)} ${parent.title}` : source?.title }}</ScreenTop>
+  <ScreenBody>
+    <div class="grid gap-4 p-4">
+      <UAlert v-if="failed" color="warning" variant="subtle" icon="i-lucide-circle-help" title="Unklar, ob es ankam" description="GitHub hat nicht geantwortet. Minimap sucht zuerst nach dem Pull Request, bevor es noch einmal anlegt." />
+      <UAlert v-if="blocked" color="warning" variant="subtle" icon="i-lucide-lock" :title="blocked" />
+      <UFormField label="Titel" required><UInput v-model="title" placeholder="Was ist danach anders?" /></UFormField>
+      <UFormField label="Beschreibung" help="Nur dieser Text wird veröffentlicht, nicht das Gespräch."><UTextarea v-model="body" :rows="4" autoresize /></UFormField>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-default bg-elevated p-3">
+        <dt class="text-muted">Ziel</dt><dd>beispiel/shop</dd>
+        <dt class="text-muted">Lesbar für</dt><dd class="font-semibold text-warning">alle, das Repository ist öffentlich</dd>
+        <dt class="text-muted">Baut auf</dt><dd>{{ base }}</dd>
+        <dt class="text-muted">Neuer Branch</dt><dd class="break-all">{{ branch }}</dd>
+        <dt class="text-muted">Dateien</dt><dd>{{ parent ? 'nur der Entwurf' : '2 geändert, 1 neu' }}</dd>
+      </dl>
+    </div>
+  </ScreenBody>
+  <div class="grid grid-cols-2 gap-2 border-t border-default p-3">
+    <UButton color="neutral" variant="outline" @click="back">Abbrechen</UButton>
+    <UButton :loading="sending" :disabled="!title.trim() || !!blocked" @click="create">{{ failed ? 'Prüfen und weiter' : 'Draft-PR anlegen' }}</UButton>
+    <UButton v-if="s.is.noGit" class="col-span-2" variant="soft" @click="go('B7')">Lokal planen</UButton>
+  </div>
+</template>
