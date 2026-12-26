@@ -65,7 +65,7 @@ describe('der Abgleich mit agentApiAccess', () => {
   /** Erteilt und auf „Aus“ gestellt in den Einstellungen; danach endet der Lauf. */
   function granted(): number {
     const journal = started({})
-    expect(journal.storing(own, 'settings')).toEqual({ ok: true, gives: true })
+    expect(journal.storing(own, 'settings', {})).toEqual({ ok: true, gives: true })
     return file.entries.length
   }
 
@@ -83,14 +83,6 @@ describe('der Abgleich mit agentApiAccess', () => {
       { kind: 'granted', holder: 'client:c', level: 'control' }
     ],
     ['gehoben', { '/u': { ...own['/u'], 'client:a': 'control' } }, { kind: 'raised', level: 'control', before: 'see' }],
-    ['gesenkt', { '/u': { ...own['/u'], 'client:a': 'view' } }, { kind: 'lowered', level: 'view', before: 'see' }],
-    ['entfernt', { '/u': { 'client:b': 'off' } }, { kind: 'ended', holder: 'client:a', level: 'see' }],
-    [
-      '„Aus“ gesetzt',
-      { '/u': { 'client:a': 'off', 'client:b': 'off' } },
-      { kind: 'blocked', holder: 'client:a', before: 'see' }
-    ],
-    ['„Aus“ entfernt', { '/u': { 'client:a': 'see' } }, { kind: 'unblocked', holder: 'client:b' }],
     [
       '„Aus“ gehoben',
       { '/u': { 'client:a': 'see', 'client:b': 'see' } },
@@ -106,10 +98,32 @@ describe('der Abgleich mit agentApiAccess', () => {
     expect(file.entries).toHaveLength(from + 1)
   })
 
+  it.each<[string, PreGrantedAccess, object]>([
+    ['gesenkt', { '/u': { ...own['/u'], 'client:a': 'view' } }, { kind: 'lowered', level: 'view', before: 'see' }],
+    ['entfernt', { '/u': { 'client:b': 'off' } }, { kind: 'ended', holder: 'client:a', level: 'see' }],
+    [
+      '„Aus“ gesetzt',
+      { '/u': { 'client:a': 'off', 'client:b': 'off' } },
+      { kind: 'blocked', holder: 'client:a', before: 'see' }
+    ],
+    ['„Aus“ entfernt', { '/u': { 'client:a': 'see' } }, { kind: 'unblocked', holder: 'client:b' }]
+  ])(
+    'beim Start %s: eine Zeile, die niemanden nennt, denn so sieht auch ein eigenes Ende ohne Zeile aus',
+    (_case, access, line) => {
+      const from = granted()
+      started(access)
+      expect(added(from)).toEqual([
+        expect.objectContaining({ ...line, environment: '/u', term: 'stored', way: 'unexplained' })
+      ])
+      started(access)
+      expect(file.entries).toHaveLength(from + 1)
+    }
+  )
+
   it('widerrufen und von Hand wieder eingetragen, fällt es auf', () => {
     const journal = started({})
-    journal.storing({ '/u': { 'client:a': 'see' } }, 'settings')
-    journal.storing({}, 'window-list')
+    journal.storing({ '/u': { 'client:a': 'see' } }, 'settings', {})
+    journal.storing({}, 'window-list', { '/u': { 'client:a': 'see' } })
     const from = file.entries.length
     started({ '/u': { 'client:a': 'see' } })
     expect(added(from)).toMatchObject([{ kind: 'granted', way: 'outside' }])
@@ -149,7 +163,7 @@ describe('der Abgleich mit agentApiAccess', () => {
 
   it('schrieb Minimap die unlesbare Einstellung neu, gilt danach nichts Unbekanntes mehr als alt', () => {
     const journal = started(undefined)
-    journal.storing(own, 'settings')
+    journal.storing(own, 'settings', {})
     journal.stored(own)
     const from = file.entries.length
     started({ '/u': { ...own['/u'], 'client:z': 'control' } })
@@ -158,7 +172,7 @@ describe('der Abgleich mit agentApiAccess', () => {
 
   it('fehlt nur der Anfang des Journals, gilt das Unbekannte als fremd, nicht als alt', () => {
     const journal = started({})
-    journal.storing({ '/u': { 'client:a': 'see' } }, 'settings')
+    journal.storing({ '/u': { 'client:a': 'see' } }, 'settings', {})
     // Die älteste Datei ist gelöscht.
     file.entries.shift()
     started({ '/u': { 'client:a': 'see', 'client:evil': 'control' } })
@@ -172,7 +186,7 @@ describe('der Abgleich mit agentApiAccess', () => {
       const byHand: PreGrantedAccess = { ...own, [folder]: { 'client:a': 'see' } }
       for (let at = 0; at < 3; at++) started(byHand)
       expect(added(from)).toMatchObject([{ kind: 'granted', environment: folder, way: 'outside' }])
-      started(byHand).storing({ ...byHand, '/neu': { 'client:a': 'see' } }, 'settings')
+      started(byHand).storing({ ...byHand, '/neu': { 'client:a': 'see' } }, 'settings', byHand)
       expect(added(from + 1)).toMatchObject([{ kind: 'granted', environment: '/neu', way: 'settings' }])
     }
   )
@@ -210,7 +224,7 @@ describe('der Abgleich mit agentApiAccess', () => {
     expect(file.entries).toHaveLength(from)
     expect(log.error).toHaveBeenCalledExactlyOnceWith('agent-api.grant-journal', 'unreadable')
     file.unreadable = false
-    journal.storing({ '/u': { ...fremd['/u'], 'client:y': 'see' } }, 'settings')
+    journal.storing({ '/u': { ...fremd['/u'], 'client:y': 'see' } }, 'settings', fremd)
     expect(added(from)).toMatchObject([{ kind: 'granted', holder: 'client:y', way: 'settings' }])
   })
 
@@ -226,7 +240,7 @@ describe('lässt sich settings.json nicht speichern', () => {
 
   it('führt das Journal die Änderung zurück, und der nächste Start findet nichts Fremdes', () => {
     const journal = started({})
-    expect(journal.storing(see, 'settings')).toEqual({ ok: true, gives: true })
+    expect(journal.storing(see, 'settings', {})).toEqual({ ok: true, gives: true })
     journal.unsaved()
     // Noch einmal gemeldet, ändert es nichts mehr.
     journal.unsaved()
@@ -239,15 +253,15 @@ describe('lässt sich settings.json nicht speichern', () => {
 
   it('steht nach einem Ende wieder die Stufe der Datei da, bis ein Speichern gelingt', () => {
     const journal = started({})
-    journal.storing(see, 'settings')
+    journal.storing(see, 'settings', {})
     journal.stored(see)
-    expect(journal.storing({}, 'window-list')).toEqual({ ok: true, gives: false })
+    expect(journal.storing({}, 'window-list', see)).toEqual({ ok: true, gives: false })
     journal.unsaved()
     expect(added(2)).toEqual([
       { kind: 'ended', ...stored, way: 'window-list' },
       { kind: 'granted', ...stored, way: 'not-saved' }
     ])
-    journal.storing({ '/v': { 'client:b': 'see' } }, 'settings')
+    journal.storing({ '/v': { 'client:b': 'see' } }, 'settings', {})
     journal.stored({ '/v': { 'client:b': 'see' } })
     expect(added(4)).toMatchObject([
       { kind: 'ended', holder: 'client:a' },
@@ -257,18 +271,56 @@ describe('lässt sich settings.json nicht speichern', () => {
 
   it('nach unlesbaren Einstellungen nennt die nächste Änderung für alles Alte deren Verlust, nicht den Nutzer', () => {
     const before = started({})
-    before.storing(see, 'settings')
+    before.storing(see, 'settings', {})
     const from = file.entries.length
     const journal = started(undefined)
     const next = { '/v': { 'client:b': 'control' } } as const
-    journal.storing(next, 'settings')
+    journal.storing(next, 'settings', {})
     journal.stored(next)
     expect(added(from)).toMatchObject([
       { kind: 'ended', holder: 'client:a', way: 'settings-lost' },
       { kind: 'granted', holder: 'client:b', way: 'settings' }
     ])
-    journal.storing({}, 'settings')
+    journal.storing({}, 'settings', next)
     expect(added(from + 2)).toMatchObject([{ kind: 'ended', holder: 'client:b', way: 'settings' }])
+  })
+})
+
+describe('was gibt, sagt der Vergleich mit dem, was gerade gilt', () => {
+  const see = { '/u': { 'client:a': 'see' } } as const
+  const control = { '/u': { 'client:a': 'control' } } as const
+
+  it.each([
+    ['dieselbe', see],
+    ['eine niedrigere', control]
+  ])('nach unlesbaren Einstellungen bekommt %s Stufe wieder ihre Zeile', (_case, known) => {
+    started({}).storing(known, 'settings', {})
+    const from = file.entries.length
+    const journal = started(undefined)
+    expect(journal.storing(see, 'settings', {})).toEqual({ ok: true, gives: true })
+    expect(added(from)).toEqual([
+      { kind: 'granted', holder: 'client:a', environment: '/u', level: 'see', term: 'stored', way: 'settings' }
+    ])
+  })
+
+  it('nach einem nicht gespeicherten Ende ebenso; ohne Zeile gilt sie nicht', () => {
+    const journal = started({})
+    journal.storing(control, 'settings', {})
+    journal.stored(control)
+    journal.storing({}, 'window-list', control)
+    journal.unsaved()
+    const from = file.entries.length
+    file.failWrites = true
+    for (const again of [see, control])
+      expect(journal.storing(again, 'settings', {})).toEqual({ reason: 'not-recorded' })
+    file.failWrites = false
+    expect(journal.storing(control, 'settings', {})).toEqual({ ok: true, gives: true })
+    expect(added(from)).toMatchObject([{ kind: 'granted', level: 'control', way: 'settings' }])
+    // Kommt auch das nicht an, steht als Letztes da, was die Datei sagt.
+    journal.unsaved()
+    expect(added(from + 1)).toMatchObject([{ kind: 'granted', level: 'control', way: 'not-saved' }])
+    started(control)
+    expect(file.entries).toHaveLength(from + 2)
   })
 })
 
@@ -278,9 +330,11 @@ describe('scheitert das Schreiben', () => {
     const from = file.entries.length
     file.failWrites = true
     expect(journal.give(running('granted', 'window-card'))).toEqual({ reason: 'not-recorded' })
-    expect(journal.storing({ '/u': { 'client:a': 'control' } }, 'settings')).toEqual({ reason: 'not-recorded' })
+    expect(journal.storing({ '/u': { 'client:a': 'control' } }, 'settings', { '/u': { 'client:a': 'see' } })).toEqual({
+      reason: 'not-recorded'
+    })
     now = 2_000
-    expect(journal.storing({}, 'window-list')).toEqual({ ok: true, gives: false })
+    expect(journal.storing({}, 'window-list', { '/u': { 'client:a': 'see' } })).toEqual({ ok: true, gives: false })
     // Der Zuhörer der Einstellung sieht dasselbe noch einmal: keine zweite Zeile.
     journal.stored({})
     now = 3_000
@@ -301,6 +355,18 @@ describe('scheitert das Schreiben', () => {
 })
 
 describe('eine Seite', () => {
+  it('sagt, wie viele Einträge des Ordners noch ausstehen, bis sie geschrieben sind', () => {
+    const journal = started({})
+    const ended = running('ended', 'window-list')
+    file.failWrites = true
+    journal.take(ended, { ...ended, environment: absolutePath('/v') } as GrantFact)
+    expect(journal.page({ limit: 1, environment: U })).toMatchObject({ pending: 1 })
+    expect(journal.page({ limit: 1 })).toMatchObject({ pending: 2 })
+    file.failWrites = false
+    journal.take(ended)
+    expect(journal.page({ limit: 1 })).toMatchObject({ pending: 0 })
+  })
+
   it('neueste zuerst, nur der Ordner oder jeder, und die nächste ab der Nummer', () => {
     const journal = started({})
     for (const environment of ['/u', '/v', '/u/', '/u'])

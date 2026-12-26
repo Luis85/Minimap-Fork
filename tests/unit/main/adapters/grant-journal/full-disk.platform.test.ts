@@ -9,7 +9,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fileGrantJournal } from '@src/main/adapters/grant-journal'
 import { granted } from '@tests/grant-journal/conformance'
 
-const disk = vi.hoisted(() => ({ free: Number.POSITIVE_INFINITY, order: [] as string[] }))
+const disk = vi.hoisted(() => ({
+  free: Number.POSITIVE_INFINITY,
+  order: [] as string[],
+  /** Läuft, sobald nichts mehr frei ist, wie ein zweiter Schreiber. */
+  onFull: undefined as (() => void) | undefined
+}))
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>()
   return {
@@ -17,6 +22,7 @@ vi.mock('node:fs', async (original) => {
     writeSync(file: number, bytes: Buffer, from: number) {
       disk.order.push('write')
       const size = Math.min(bytes.length - from, disk.free)
+      if (size === 0) disk.onFull?.()
       if (size === 0) throw Object.assign(new Error('voll'), { code: 'ENOSPC' })
       disk.free -= size
       return fs.writeSync(file, bytes, from, size)
@@ -32,7 +38,7 @@ let root = ''
 const path = () => join(root, 'grants-0001.jsonl')
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'grant-journal-'))
-  Object.assign(disk, { free: Number.POSITIVE_INFINITY, order: [] })
+  Object.assign(disk, { free: Number.POSITIVE_INFINITY, order: [], onFull: undefined })
 })
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
@@ -54,6 +60,18 @@ it('auf voller Platte bleibt die Datei, wie sie war, und danach steht jede Zeile
     ],
     unreadable: 0
   })
+})
+
+it('hängte inzwischen ein anderer an, bleibt dessen Zeile stehen, und das Bruchstück zählt als unlesbar', () => {
+  const journal = fileGrantJournal(root)
+  journal.append([granted('a')])
+  disk.free = 20
+  disk.onFull = () => {
+    Object.assign(disk, { free: Number.POSITIVE_INFINITY, onFull: undefined })
+    expect(fileGrantJournal(root).append([granted('fremd')])).toEqual({ ok: true })
+  }
+  expect(journal.append([granted('b')])).toEqual({ reason: 'write-failed' })
+  expect(journal.read()).toMatchObject({ entries: [{ holder: 'client:a' }, { holder: 'client:fremd' }], unreadable: 1 })
 })
 
 it('meldet ok erst, wenn die Zeile auf der Platte liegt', () => {

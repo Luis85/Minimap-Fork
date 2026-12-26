@@ -18,9 +18,10 @@ import {
   type AgentId,
   type ClientId
 } from '../../shared/agent-api/caller'
+import { storedLevels, type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
-import type { AccessRegister, GrantingRegister, PreGrantedAccess } from './access-register'
+import type { AccessRegister, GrantingRegister } from './access-register'
 
 interface WindowAccessParts {
   register: Pick<AccessRegister, 'overview' | 'holdersIn'> & Pick<GrantingRegister, 'grant'>
@@ -72,13 +73,10 @@ export function createWindowAccess(parts: WindowAccessParts) {
 
   /** Die gespeicherten Stufen der Umgebung je Halter; bei zwei Schreibweisen des Ordners die höhere, denn sie gilt. */
   function storedIn(environment: AbsolutePath): Map<string, AccessLevel> {
-    const stored = new Map<string, AccessLevel>()
-    for (const [folder, byHolder] of Object.entries(parts.preGranted())) {
-      if (!sameFolder(folder, environment, platform)) continue
-      for (const [key, level] of Object.entries(byHolder))
-        if (!stored.has(key) || !covers(stored.get(key)!, level)) stored.set(key, level)
-    }
-    return stored
+    const here = [...storedLevels(parts.preGranted(), platform).values()].filter((one) =>
+      sameFolder(one.environment, environment, platform)
+    )
+    return new Map(here.map(({ holder, level }) => [holder, level]))
   }
 
   /** Je Agent der Umgebung und je bekanntem Client eine Zeile; Agenten zuerst, dann nach Name. */

@@ -57,18 +57,27 @@ export const agentAccess: Messages['agentAccess'] = {
     unreadable: 'The journal of access grants cannot be read.',
     damaged: (count) => (count === 1 ? '1 line cannot be read.' : `${count} lines cannot be read.`),
     newer: 'A newer version of Minimap wrote here; its entries are missing.',
+    pending: (count) =>
+      count === 1
+        ? '1 entry cannot be written to the journal yet.'
+        : `${count} entries cannot be written to the journal yet.`,
+    loaded: (count) => (count === 1 ? '1 older entry loaded' : `${count} older entries loaded`),
     did: {
       began: 'Journal started',
       resumed: 'Compared again after a newer version of Minimap',
-      granted: (name, level) => `${name}: “${level}” granted`,
-      raised: (name, level, before) => `${name}: raised from “${before}” to “${level}”`,
-      lowered: (name, level, before) => `${name}: lowered from “${before}” to “${level}”`,
-      ended: (name, level) => `${name}: “${level}” ended`,
-      blocked: (name) => `${name}: set to “Off”`,
-      unblocked: (name) => `${name}: “Off” removed`,
-      declined: (name, level) => `${name}: request for “${level}” declined`,
-      'token-created': (name) => `${name}: client token created`,
-      'token-revoked': (name) => `${name}: client token revoked`
+      granted: (level) => `“${level}” granted`,
+      raised: (level, before) => `raised from “${before}” to “${level}”`,
+      lowered: (level, before) => `lowered from “${before}” to “${level}”`,
+      ended: (level) => `“${level}” ended`,
+      blocked: 'set to “Off”',
+      unblocked: '“Off” removed',
+      declined: (level) => `request for “${level}” declined`,
+      'token-created': 'client token created',
+      'token-revoked': 'client token revoked'
+    },
+    inFile: {
+      still: (level) => `“${level}” is still in the settings`,
+      not: (level) => `“${level}” is not in the settings`
     },
     ways: {
       'window-card': 'request in the window',
@@ -83,6 +92,7 @@ export const agentAccess: Messages['agentAccess'] = {
       'core-ended': 'Minimap ended',
       'token-revoked': 'client token revoked',
       outside: 'changed outside Minimap',
+      unexplained: 'found like this at start, cause unknown',
       'before-journal': 'in place before the journal',
       'not-saved': 'change not saved',
       'settings-lost': 'settings could not be read',

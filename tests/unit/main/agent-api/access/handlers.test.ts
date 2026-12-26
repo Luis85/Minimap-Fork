@@ -31,7 +31,7 @@ describe('access.journal', () => {
   it('das Fenster liest seinen Ordner, neueste zuerst, und Seite für Seite', async () => {
     const { ask } = setup()
     const entry = (seq: number) => ({ seq, at: 7, kind: 'granted', environment: U, ...at })
-    const page = { began: 7, unreadable: 0, newer: false }
+    const page = { began: 7, unreadable: 0, newer: false, pending: 0 }
     expect(await ask({ limit: 2 })).toEqual({ ok: true, value: { entries: [entry(4), entry(2)], more: true, ...page } })
     expect(await ask({ limit: 2, before: 2 })).toEqual({
       ok: true,

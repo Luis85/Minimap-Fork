@@ -6,8 +6,11 @@
  * - **Was gibt oder hebt** (`give`, `storing`): erst die Zeile, dann die Wirkung. Lässt sie sich nicht schreiben, ist die
  *   Antwort `not-recorded`, und der Aufrufer ändert nichts.
  * - **Was nimmt** (`take`): wirkt immer sofort. Eine Zeile, die sich nicht schreiben ließ, kommt vor der nächsten nach.
- * - **Abgleich** (`start`): Beim Start vergleicht er `agentApiAccess` mit dem, was nach dem Journal gilt. Ein Unterschied
- *   kam von außerhalb (`outside`) und bekommt einmal seine Zeile; die Stufe bleibt in Kraft.
+ * - **Abgleich** (`start`): Beim Start vergleicht er `agentApiAccess` mit dem, was nach dem Journal gilt. Eine neue oder
+ *   höhere Stufe kam von außerhalb (`outside`), denn Minimap schreibt dafür zuerst die Zeile. Fehlt etwas oder ist es
+ *   niedriger, kann auch Minimaps eigene Zeile fehlen (`unexplained`). Beides bekommt einmal seine Zeile und bleibt in Kraft.
+ * - **Was gibt oder hebt**, sagt der Vergleich mit dem, was gerade gilt, nicht mit dem, was in der Datei steht: Nach
+ *   unlesbaren Einstellungen oder einem „Beenden“, das sich nicht speichern ließ, gibt auch dieselbe Stufe wieder etwas.
  * - **Was in der Datei steht:** Die gespeicherten Stufen des Journals folgen `settings.json`, nicht dem Speicher der App.
  *   Ließ sie sich nicht schreiben, führt `unsaved` sie darum mit eigenem Weg (`not-saved`) zurück; sonst sähe die Änderung
  *   nach dem nächsten Start aus, als käme sie von außerhalb.
@@ -15,7 +18,6 @@
  * Das Protokoll nennt nur, dass etwas misslang, nie einen Eintrag.
  */
 import { covers, type AccessLevel } from '../../shared/agent-api/access'
-import { holderFromKey } from '../../shared/agent-api/caller'
 import {
   grantStandOf,
   holdingKey,
@@ -28,6 +30,7 @@ import {
   type HeldLevel,
   type StoredLevels
 } from '../../shared/agent-api/grant-journal'
+import { isGain, storedLevels, type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameFolderKey, type PathPlatform } from '../../shared/path-containment'
 import type { GrantJournalContent, GrantJournalFile } from '../ports/grant-journal'
@@ -45,8 +48,6 @@ export type Recorded = { ok: true } | { reason: 'not-recorded' }
 /** Ob eine Stufe im Journal und in `settings.json` steht; ohne beides gilt sie nicht. */
 export type Stored = Recorded | { reason: 'not-saved' }
 
-/** Die gespeicherten Stufen, wie `agentApiAccess` sie hält: Ordner → Halter → Stufe. */
-type StoredAccess = Readonly<Record<string, Readonly<Record<string, AccessLevel>>>>
 type StoredLevel = HeldLevel<AccessLevel>
 
 /** Eine Seite des Journals, neueste Einträge zuerst. */
@@ -65,6 +66,8 @@ interface GrantPage {
   unreadable: number
   /** Eine neuere Fassung hat im Journal geschrieben; ihre Zeilen fehlen in `entries`. */
   newer: boolean
+  /** So viele Einträge gelten schon, ließen sich aber noch nicht ins Journal schreiben. */
+  pending: number
 }
 
 /** Wie der Abgleich beim Start nennt, was er findet, und womit er beginnt. */
@@ -100,6 +103,8 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
   let failing = false
   /** Die gespeicherten Stufen, wie sie zuletzt in `settings.json` ankamen. */
   let onFile: StoredLevels = NO_GRANTS.stored
+  /** Was sich an den gespeicherten Stufen seit dem letzten Speichern änderte (`holdingKey`). */
+  const touched = new Set<string>()
   /** Die Einstellungen waren beim Start nicht lesbar und sind seitdem nicht neu geschrieben. */
   let lost = false
   /** Das Journal begann mit unlesbaren Einstellungen; erst danach steht fest, was schon vor ihm galt. */
@@ -137,44 +142,55 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
     return written
   }
 
-  /** Je Halter und Ordner eine Stufe; zwei Schreibweisen desselben Ordners gelten wie im Register mit der höheren. */
-  function levelsOf(access: StoredAccess): StoredLevels {
-    const levels = new Map<string, StoredLevel>()
-    for (const [folder, byHolder] of Object.entries(access)) {
-      for (const [holder, level] of Object.entries(byHolder)) {
-        if (!holderFromKey(holder)) continue
-        const one = { holder, environment: folder as AbsolutePath, level }
-        const key = holdingKey(one, platform)
-        const same = levels.get(key)
-        if (!same || !covers(same.level, level)) levels.set(key, one)
-      }
-    }
-    return levels
-  }
+  const levelsOf = (access: PreGrantedAccess): StoredLevels => storedLevels(access, platform)
 
   /**
-   * Was `next` gegenüber dem Stand des Journals ändert, je Halter und Ordner höchstens ein Eintrag; `gone` nennt den Weg
-   * für das, was darin fehlt.
+   * Was `next` ändert, je Halter und Ordner höchstens ein Eintrag; `gone` nennt den Weg für das, was darin fehlt. Was
+   * gegenüber `held` (was gerade gilt) gibt oder hebt, bekommt immer einen, auch wenn das Journal die Stufe für
+   * gespeichert hält; für alles andere zählt dessen Stand.
    */
-  function changesTo(next: StoredLevels, way: GrantWay, goneBy = way): GrantFact[] {
-    const gone = [...stand.stored].filter(([key]) => !next.has(key))
+  function changesTo(
+    next: StoredLevels,
+    way: GrantWay,
+    { gone = way, held = stand.stored }: { gone?: GrantWay; held?: StoredLevels } = {}
+  ): GrantFact[] {
     return [
-      ...gone.map(([, one]) => goneFact(one, goneBy)),
+      ...[...stand.stored].filter(([key]) => !next.has(key)).map(([, one]) => goneFact(one, gone)),
       ...[...next].flatMap(([key, one]) => {
-        const before = stand.stored.get(key)?.level
-        return before === one.level ? [] : [changedFact(one, before, way)]
+        const now = held.get(key)?.level
+        if (isGain(one.level, now)) return [changedFact(one, now, way)]
+        const known = stand.stored.get(key)?.level
+        return known === one.level ? [] : [changedFact(one, known, way)]
       })
     ]
   }
 
-  /** Was Minimap ändert. Nach unlesbaren Einstellungen fehlt darin alles Alte, ohne dass jemand es anfasste. */
-  const changesBy = (access: StoredAccess, way: GrantWay): GrantFact[] =>
-    changesTo(levelsOf(access), way, lost ? 'settings-lost' : way)
+  /** Nach unlesbaren Einstellungen fehlt in dem, was Minimap schreibt, alles Alte, ohne dass jemand es anfasste. */
+  const goneBy = (way: GrantWay): GrantWay => (lost ? 'settings-lost' : way)
+
+  /** Was der Abgleich beim Start findet. Von außerhalb kommt sicher nur, was gibt oder hebt. */
+  const foundAtStart = (access: PreGrantedAccess, way: GrantWay): GrantFact[] =>
+    changesTo(levelsOf(access), way).map((fact) =>
+      way === 'outside' && !gives(fact) && 'way' in fact ? { ...fact, way: 'unexplained' } : fact
+    )
 
   /** `settings.json` hält jetzt, was nach dem Journal gespeichert ist. */
   function arrived(): void {
     onFile = stand.stored
+    touched.clear()
     lost = false
+  }
+
+  /** Was statt der letzten Änderung in `settings.json` steht, je geändertem Halter und Ordner ein Eintrag. */
+  function backToFile(): GrantFact[] {
+    const facts = [...touched].flatMap((key) => {
+      const file = onFile.get(key)
+      const known = stand.stored.get(key)
+      if (file) return [changedFact(file, known?.level, 'not-saved')]
+      return known ? [goneFact(known, 'not-saved')] : []
+    })
+    touched.clear()
+    return facts
   }
 
   return {
@@ -185,30 +201,37 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
     take: (...facts: readonly GrantFact[]): void => take(facts),
 
     /**
-     * Bevor Minimap `agentApiAccess` auf `access` setzt; mit `not-recorded` setzt es sie nicht. `gives`: Es erteilt oder
-     * hebt etwas und darf darum nicht gelten, wenn es sich dann nicht speichern lässt.
+     * Bevor Minimap `agentApiAccess` von `held`, was gerade gilt, auf `access` setzt; mit `not-recorded` setzt es sie
+     * nicht. `gives`: Es erteilt oder hebt etwas und darf darum nicht gelten, wenn es sich dann nicht speichern lässt.
      */
-    storing(access: StoredAccess, way: GrantWay): { ok: true; gives: boolean } | { reason: 'not-recorded' } {
-      const changes = changesBy(access, way)
+    storing(
+      access: PreGrantedAccess,
+      way: GrantWay,
+      held: PreGrantedAccess
+    ): { ok: true; gives: boolean } | { reason: 'not-recorded' } {
+      const changes = changesTo(levelsOf(access), way, { gone: goneBy(way), held: levelsOf(held) })
       const written = give(changes)
-      return 'reason' in written ? written : { ok: true, gives: changes.some(gives) }
+      if ('reason' in written) return written
+      for (const fact of changes) if ('holder' in fact && 'environment' in fact) touched.add(holdingKey(fact, platform))
+      return { ok: true, gives: changes.some(gives) }
     },
 
     /** `access` steht jetzt in `settings.json`: Was `storing` nicht schon eintrug, kam auf einem anderen Weg der App. */
-    stored(access: StoredAccess): void {
-      take([...(waiting ? [{ kind: 'began' } as const] : []), ...changesBy(access, 'settings')])
+    stored(access: PreGrantedAccess): void {
+      const changes = changesTo(levelsOf(access), 'settings', { gone: goneBy('settings') })
+      take([...(waiting ? [{ kind: 'began' } as const] : []), ...changes])
       waiting = false
       arrived()
     },
 
     /** Die letzte Änderung kam nicht in `settings.json` an: Dort steht weiter, was vorher galt. */
-    unsaved: (): void => take(changesTo(onFile, 'not-saved')),
+    unsaved: (): void => take(backToFile()),
 
     /**
      * Der Abgleich beim Start, bevor jemand etwas ändert. `access` ist `undefined`, wenn die Einstellung sich nicht
      * verlässlich lesen ließ: Dann hielte er jede ehrliche Erteilung für entfernt und beim nächsten Start für fremd.
      */
-    start(access: StoredAccess | undefined): void {
+    start(access: PreGrantedAccess | undefined): void {
       const read = file.read()
       if ('reason' in read) {
         log.error(OPERATION, read.reason)
@@ -225,7 +248,7 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
         ...one,
         way: 'core-ended'
       }))
-      take([...marks, ...crashed, ...(access ? changesTo(levelsOf(access), way) : [])])
+      take([...marks, ...crashed, ...(access ? foundAtStart(access, way) : [])])
       arrived()
       lost = access === undefined
       waiting = lost && marks.length > 0
@@ -237,16 +260,16 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
       if ('reason' in read) return { reason: 'journal-unreadable' }
       const began = read.entries.find(({ kind }) => kind === 'began')?.at
       const folder = environment && sameFolderKey(environment, platform)
-      const asked = read.entries
-        .filter(({ seq }) => before === undefined || seq < before)
-        .filter((one) => !folder || !('environment' in one) || sameFolderKey(one.environment, platform) === folder)
-        .toReversed()
+      const isHere = (one: GrantNote): boolean =>
+        !folder || !('environment' in one) || sameFolderKey(one.environment, platform) === folder
+      const asked = read.entries.filter((one) => (before === undefined || one.seq < before) && isHere(one)).toReversed()
       return {
         entries: asked.slice(0, limit),
         more: asked.length > limit,
         ...(began !== undefined && { began }),
         unreadable: read.unreadable,
-        newer: read.newerAfter !== undefined
+        newer: read.newerAfter !== undefined,
+        pending: missing.filter(isHere).length
       }
     }
   }

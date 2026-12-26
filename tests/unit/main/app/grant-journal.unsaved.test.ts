@@ -79,6 +79,110 @@ describe('settings.json lässt sich nicht speichern', () => {
   })
 })
 
+describe('gibt dieselbe Stufe wieder etwas, steht ihre Zeile da', () => {
+  /** Erteilt `level`; danach startet die App über einer `settings.json` mit `text`. */
+  async function afterUnreadable(level: string, text: string) {
+    const app = await started()
+    const { holder, key } = await app.tokenOfWindow()
+    await app.call(agentAccess.setPreGrant, { holder, level })
+    app.stop()
+    writeFileSync(settingsPath(), text)
+    const next = await started(app.file, app.tokenFile)
+    expect(await grantsOf(next)).toEqual([])
+    const stored = { holder: key, environment: run.folder, level: 'see', term: 'stored' }
+    return { app: next, holder, stored, preGrant: () => next.call(agentAccess.setPreGrant, { holder, level: 'see' }) }
+  }
+
+  it.each(['see', 'control'])(
+    'nach unlesbaren Einstellungen, in denen „%s“ stand; ohne schreibbares Journal gilt sie nicht',
+    async (level) => {
+      const { app, stored, preGrant } = await afterUnreadable(level, '{"agentApi')
+      app.file.failWrites = true
+      await expect(preGrant()).rejects.toThrow('Journal')
+      expect(await grantsOf(app)).toEqual([])
+      app.file.failWrites = false
+      expect(await linesOf(app, preGrant)).toEqual([{ kind: 'granted', ...stored, way: 'settings' }])
+      expect(await grantsOf(app)).toMatchObject([{ level: 'see', preGranted: true }])
+    }
+  )
+
+  it('schreibt Minimap eine neuere settings.json nicht, gilt sie nicht, und der nächste Start hält nichts für fremd', async () => {
+    const { app, stored, preGrant } = await afterUnreadable('see', JSON.stringify({ version: 99 }))
+    const lines = await linesOf(app, () => expect(preGrant()).rejects.toThrow('nicht speichern'))
+    expect(lines).toEqual([
+      { kind: 'granted', ...stored, way: 'settings' },
+      { kind: 'granted', ...stored, way: 'not-saved' }
+    ])
+    expect(await grantsOf(app)).toEqual([])
+  })
+
+  it('nach einem „Beenden“, das sich nicht speichern ließ', async () => {
+    const app = await started()
+    const { holder, key } = await app.tokenOfWindow()
+    await app.call(agentAccess.setPreGrant, { holder, level: 'control' })
+    const free = blockSettings()
+    await app.call(agentAccess.revoke, { holder })
+    const preGrant = () => app.call(agentAccess.setPreGrant, { holder, level: 'control' })
+    app.file.failWrites = true
+    await expect(preGrant()).rejects.toThrow('Journal')
+    expect(await grantsOf(app)).toEqual([])
+    app.file.failWrites = false
+    free()
+    expect(await linesOf(app, preGrant)).toEqual([
+      { kind: 'granted', holder: key, environment: run.folder, level: 'control', term: 'stored', way: 'settings' }
+    ])
+    expect(await grantsOf(app)).toMatchObject([{ level: 'control' }])
+  })
+})
+
+it('ein Ende ohne schreibbares Journal heißt nach dem Neustart nicht „außerhalb von Minimap geändert“', async () => {
+  const app = await started()
+  const { holder } = await app.tokenOfWindow()
+  await app.call(agentAccess.setPreGrant, { holder, level: 'see' })
+  app.file.failWrites = true
+  await app.call(agentAccess.revoke, { holder })
+  expect(await app.call(grantJournal.page, { limit: 20, everyFolder: false })).toMatchObject({ value: { pending: 1 } })
+  app.stop()
+  app.file.failWrites = false
+  expect(await linesOf(app, () => started(app.file, app.tokenFile))).toMatchObject([
+    { kind: 'ended', level: 'see', way: 'unexplained' }
+  ])
+})
+
+describe('hebt eine Änderung und beendet zugleich, und die Hebung scheitert', () => {
+  const at = () => run.folder
+  async function twoClients() {
+    writeAccess({ [at()]: { 'client:a': 'see', 'client:b': 'see', 'client:c': 'control' } })
+    const app = await started()
+    return { app, act: () => app.setAccess({ [at()]: { 'client:a': 'control', 'client:c': 'view' } }) }
+  }
+  const left = [
+    { holder: { clientId: 'a' }, level: 'see' },
+    { holder: { clientId: 'c' }, level: 'view' }
+  ]
+
+  it('an settings.json: Das Ende und die Senkung wirken trotzdem', async () => {
+    const { app, act } = await twoClients()
+    blockSettings()
+    act()
+    expect(await grantsOf(app)).toMatchObject(left)
+  })
+
+  it('am Journal: ebenso, und die Zeilen dafür kommen nach', async () => {
+    const { app, act } = await twoClients()
+    app.file.failWrites = true
+    act()
+    expect(await grantsOf(app)).toMatchObject(left)
+    expect(storedAccess()).toEqual({ [at()]: { 'client:a': 'see', 'client:c': 'view' } })
+    app.file.failWrites = false
+    expect(await linesOf(app, () => app.tokenOfWindow())).toMatchObject([
+      { kind: 'ended', holder: 'client:b', way: 'settings' },
+      { kind: 'lowered', holder: 'client:c', level: 'view', way: 'settings' },
+      { kind: 'token-created' }
+    ])
+  })
+})
+
 it('settings.json war beim Start nicht lesbar: nichts gilt als entfernt, und danach nichts als fremd', async () => {
   const app = await started()
   const { holder } = await app.tokenOfWindow()
@@ -187,7 +291,8 @@ it('das Fenster liest, was außerhalb von Minimap geändert wurde, und nur seine
       entries: [{ kind: 'granted', holder: 'client:evil', level: 'control', way: 'outside' }, { kind: 'began' }],
       more: false,
       unreadable: 0,
-      newer: false
+      newer: false,
+      pending: 0
     }
   })
 })

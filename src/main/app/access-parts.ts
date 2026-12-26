@@ -9,12 +9,13 @@
  */
 import { agentProfileDir } from '../../shared/agent-profiles/files'
 import { profileIdOf } from '../../shared/agent-profiles/read'
-import { covers, type AccessLevel } from '../../shared/agent-api/access'
+import type { AccessLevel } from '../../shared/agent-api/access'
 import { agentIdSchema, holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
 import type { GrantWay } from '../../shared/agent-api/grant-journal'
+import { storedLevels, withoutGains } from '../../shared/agent-api/stored-access'
 import type { AbsolutePath } from '../../shared/brands'
 import { agentAccess as contract } from '../../shared/contract/agent-access'
-import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
+import { pathPlatformFor, sameFolderKey, type PathPlatform } from '../../shared/path-containment'
 import type { HostPlatform } from '../ports/host-platform'
 import * as v from 'valibot'
 import {
@@ -62,17 +63,24 @@ const KEY = 'agentApiAccess'
 const arrived = (settings: AccessSources['settings']): boolean => settings.isSaved?.(KEY) ?? true
 
 /**
- * Setzt `agentApiAccess`, sobald jede neue Stufe darin im Journal steht; mit `not-recorded` bleibt es, wie es ist. Lässt es
- * sich nicht speichern, gilt auch keine neue Stufe (`not-saved`); ein Ende wirkt trotzdem, bis zum nächsten Start.
+ * Setzt `agentApiAccess`, sobald jede neue Stufe darin im Journal steht. Steht sie dort nicht (`not-recorded`) oder lässt es
+ * sich nicht speichern (`not-saved`), gilt keine neue oder höhere Stufe daraus; was es nimmt, wirkt trotzdem, ohne
+ * Speichern bis zum nächsten Start.
  */
-function accessWriter({ settings, journal }: Pick<AccessSources, 'settings' | 'journal'>) {
+function accessWriter({ settings, journal }: Pick<AccessSources, 'settings' | 'journal'>, platform: PathPlatform) {
   return (access: PreGrantedAccess, way: GrantWay = 'settings'): Stored => {
     const before = settings.get(KEY)
-    const recorded = journal?.storing(access, way) ?? { ok: true, gives: false }
-    if ('reason' in recorded) return recorded
+    const recorded = journal?.storing(access, way, before) ?? { ok: true, gives: false }
+    if ('reason' in recorded) {
+      const rest = withoutGains(access, before, platform)
+      if (rest === before) return recorded
+      journal?.storing(rest, way, before)
+      settings.set(KEY, rest)
+      return recorded
+    }
     settings.set(KEY, access)
     if (!recorded.gives || arrived(settings)) return { ok: true }
-    settings.set(KEY, before)
+    settings.set(KEY, withoutGains(access, before, platform))
     return { reason: 'not-saved' }
   }
 }
@@ -86,16 +94,17 @@ type AccessWriter = ReturnType<typeof accessWriter>
 function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter, platform: PathPlatform) {
   return (environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined, way?: GrantWay) => {
     const all = Object.entries(settings.get(KEY))
-    const isHere = (folder: string): boolean => sameFolder(folder, environment, platform)
+    // Über den Schlüssel, wie das Journal: Er kennt auch einen Ordner wieder, für den es keine Pfadregel gibt.
+    const here = sameFolderKey(environment, platform)
+    const isHere = (folder: string): boolean => sameFolderKey(folder, platform) === here
     const spellings = all.filter(([folder]) => isHere(folder))
-    const byHolder = new Map<string, AccessLevel>()
-    for (const [one, held] of spellings.flatMap(([, held]) => Object.entries(held)))
-      if (!byHolder.has(one) || !covers(byHolder.get(one)!, held)) byHolder.set(one, held)
+    const held = storedLevels(Object.fromEntries(spellings), platform).values()
+    const byHolder = new Map([...held].map((one) => [one.holder, one.level]))
     byHolder.delete(holderKey(holder))
     if (level !== undefined) byHolder.set(holderKey(holder), level)
     const folder = spellings[0]?.[0] ?? environment
-    const here = byHolder.size ? [[folder, Object.fromEntries(byHolder)] as const] : []
-    return write(Object.fromEntries([...all.filter(([one]) => !isHere(one)), ...here]), way)
+    const merged = byHolder.size ? [[folder, Object.fromEntries(byHolder)] as const] : []
+    return write(Object.fromEntries([...all.filter(([one]) => !isHere(one)), ...merged]), way)
   }
 }
 
@@ -132,7 +141,7 @@ export function composeAccess(sources: AccessSources): {
 } {
   const { settings, registry, own, journal } = sources
   const platform = pathPlatformFor(sources.platform)
-  const write = accessWriter(sources)
+  const write = accessWriter(sources, platform)
   const trusted = settings.readAsStored?.(KEY) ?? true
   journal?.start(trusted ? settings.get(KEY) : undefined)
   const access = createAccessRegister({

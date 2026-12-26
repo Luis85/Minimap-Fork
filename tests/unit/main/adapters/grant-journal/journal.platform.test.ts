@@ -116,6 +116,13 @@ describe('Dateien des Journals der Erteilungen', () => {
     expect(journal.read()).toMatchObject({ entries: [{ seq: 1 }, { seq: 2 }], unreadable: 1 })
   })
 
+  it('eine Zeit, die sich nicht zeigen lässt, zählt als unlesbar; der Rest gilt', () => {
+    const journal = fileGrantJournal(folder())
+    journal.append([granted('a', 8.64e15)])
+    appendFileSync(path(), `${JSON.stringify({ v: 1, seq: 2, ...granted('b', 9e15) })}\n`)
+    expect(journal.read()).toMatchObject({ entries: [{ seq: 1 }], unreadable: 1 })
+  })
+
   it('einen Eintrag, den es nicht wieder läse, schreibt es nicht', () => {
     const journal = fileGrantJournal(folder())
     journal.append([granted('a')])

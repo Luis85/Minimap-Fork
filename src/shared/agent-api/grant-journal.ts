@@ -27,8 +27,12 @@ export const GRANT_JOURNAL_VERSION = 1
  * - `terminal`: die Rückfrage im Terminal von `minimap serve` (agenten-zugriff/46).
  * - `expired`: Die Frist war um; `core-ended`: Der Kern endete, auch durch einen Absturz.
  * - `token-revoked`: Das Client-Token des Halters ist widerrufen.
- * - `outside`: außerhalb von Minimap geändert; `before-journal`: Es galt schon, bevor es das Journal gab.
- * - `not-saved`: Minimap konnte die Einstellungen nicht speichern, in der Datei steht weiter diese Stufe.
+ * - `outside`: außerhalb von Minimap erteilt oder gehoben, denn dafür schreibt Minimap immer zuerst die Zeile.
+ * - `unexplained`: Beim Start fehlte die Stufe, war niedriger oder „Aus“. Das kann von außerhalb kommen oder von Minimap:
+ *   Was nimmt, wirkt auch, wenn sich seine Zeile nicht schreiben lässt.
+ * - `before-journal`: Es galt schon, bevor es das Journal gab.
+ * - `not-saved`: Minimap konnte die Einstellungen nicht speichern; der Eintrag sagt, was in der Datei steht: weiter diese
+ *   Stufe oder, bei `ended` und `unblocked`, keine. Ob sie gerade gilt, sagt er nicht.
  * - `settings-lost`: Die Einstellungen waren beim Start nicht lesbar und sind seitdem neu geschrieben.
  * - `after-newer`: vorgefunden, nachdem eine neuere Fassung im Journal geschrieben hatte.
  */
@@ -45,6 +49,7 @@ const GRANT_WAYS = [
   'core-ended',
   'token-revoked',
   'outside',
+  'unexplained',
   'before-journal',
   'not-saved',
   'settings-lost',
@@ -56,7 +61,8 @@ export type GrantWay = (typeof GRANT_WAYS)[number]
 const GRANT_TERMS = [...ACCESS_DURATIONS, 'stored'] as const
 type GrantTerm = (typeof GRANT_TERMS)[number]
 
-const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+/** Bis zum letzten Zeitpunkt, den `Date` kennt: Eine spätere Zahl ließe sich nicht zeigen, die Zeile gilt als unlesbar. */
+const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8.64e15))
 /**
  * Fortlaufend über alle Dateien des Journals, ab 1. Die Grenze liegt weit unter der letzten sicheren ganzen Zahl: Eine
  * beschädigte Nummer am Ende des Zahlenraums ließe sonst keine nächste zu.
@@ -64,10 +70,13 @@ const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 export const grantSeqSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(2 ** 52))
 const level = v.picklist(GRANT_LEVELS)
 
+/** Der Ordner einer Stufe, wie er in `agentApiAccess` steht. */
+export const grantFolderSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.brand('AbsolutePath'))
+
 /** Wer und wo: der Schlüssel des Halters wie in `agentApiAccess` und der Ordner. */
 const about = {
   holder: holderKeySchema,
-  environment: v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.brand('AbsolutePath')),
+  environment: grantFolderSchema,
   /** Fehlt nur, wenn ein Aufrufer des Registers keinen nennt; die Wege der App nennen ihn alle. */
   way: v.optional(v.picklist(GRANT_WAYS))
 }

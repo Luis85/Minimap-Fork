@@ -4,7 +4,7 @@
  *
  * - **Anhängen:** Alle Zeilen eines Aufrufs gehen in einem Schreiben im Anhängemodus hinaus, danach `fsync`: Ohne ihn
  *   sähe eine Erteilung nach einem Absturz des Systems aus, als käme sie von außerhalb. Bricht das Schreiben ab (volle
- *   Platte), nimmt er seine eigenen Zeilen zurück: Sonst stünde da, was nie galt, und beim Nachholen manches doppelt.
+ *   Platte), nimmt er seine eigenen Zeilen zurück, solange niemand dahinter schrieb: Sonst stünde da, was nie galt, und beim Nachholen manches doppelt.
  * - **Drehen:** Passen die Zeilen nicht mehr unter die Grenze, beginnt die nächste Datei. Ältere bleiben für immer, wie
  *   sie sind (A28); der Abgleich beim Start braucht sie.
  * - **Abgerissenes Ende:** Es bleibt stehen. Vor die nächste Zeile kommt ein Umbruch, so ist nur das Stück verloren.
@@ -101,13 +101,16 @@ function lastSeqIn(folder: string, files: readonly number[], newest: readonly Gr
   return last
 }
 
-/** Schreibt alles oder nichts: Nach einem Abbruch ist die Datei so lang wie zuvor. */
+/**
+ * Schreibt alles oder nichts: Nach einem Abbruch ist die Datei so lang wie zuvor. Hängte inzwischen ein anderer an, bleibt
+ * das Bruchstück stehen und zählt als unlesbar: Zurücknehmen darf er nur eigene Bytes.
+ */
 function writeWhole(path: string, text: string): void {
   const file = openSync(path, 'a', 0o600)
   const before = fstatSync(file).size
+  let written = 0
   try {
     const bytes = Buffer.from(text, 'utf8')
-    let written = 0
     while (written < bytes.length) written += writeSync(file, bytes, written)
     try {
       fsyncSync(file)
@@ -116,7 +119,7 @@ function writeWhole(path: string, text: string): void {
     }
   } catch (error) {
     // Über den Pfad: Unter Windows darf eine Datei im Anhängemodus nicht kürzer werden.
-    truncateSync(path, before)
+    if (fstatSync(file).size === before + written) truncateSync(path, before)
     throw error
   } finally {
     closeSync(file)

@@ -35,17 +35,14 @@ import {
   type GrantLevel
 } from '../../shared/agent-api/access'
 import { holderFromKey, holderKey, holderOf, sameHolder, type AccessHolder } from '../../shared/agent-api/caller'
-import * as v from 'valibot'
 import type { AccessOverview } from '../../shared/agent-api/access-overview'
 import type { AbsolutePath } from '../../shared/brands'
 import { holdingKey, type GrantFact, type GrantWay } from '../../shared/agent-api/grant-journal'
+import { storedLevels, type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import { levelFact, type GrantJournal, type Recorded, type Stored } from './grant-journal'
-
-/** Vorab erteilte Zugriffe, wie die Einstellung `agentApiAccess` sie hält: Umgebung → Halter → Stufe. */
-export type PreGrantedAccess = Readonly<Record<string, Readonly<Record<string, AccessLevel>>>>
 
 interface AccessRegisterParts {
   now: () => number
@@ -112,9 +109,6 @@ interface Slot {
   preGrantRevoked: boolean
 }
 
-/** Ein Ordner der Einstellung `agentApiAccess`, markiert über das Schema. */
-const folderSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.brand('AbsolutePath'))
-
 export function createAccessRegister(parts: AccessRegisterParts) {
   const { now, events, platform, journal } = parts
   const slots: Slot[] = []
@@ -148,20 +142,11 @@ export function createAccessRegister(parts: AccessRegisterParts) {
    * Schreibweisen in der Einstellung (von Hand), gilt je Halter einmal die höhere Stufe, auch in Liste und „Beenden“.
    */
   function preGrantedRecords(): AccessRecord[] {
-    const highest = new Map<string, AccessRecord>()
-    for (const [folder, byHolder] of Object.entries(parts.preGranted())) {
-      const environment = v.safeParse(folderSchema, folder)
-      if (!environment.success) continue
-      for (const [key, level] of Object.entries(byHolder)) {
-        const holder = holderFromKey(key)
-        if (!holder || level === 'off' || findSlot(holder, environment.output)?.preGrantRevoked) continue
-        const at = holdingKey({ holder: key, environment: environment.output }, platform)
-        const other = highest.get(at)
-        if (other && covers(other.level, level)) continue
-        highest.set(at, { state: 'granted', holder, environment: environment.output, level, until: 'app' })
-      }
-    }
-    return [...highest.values()]
+    return [...storedLevels(parts.preGranted(), platform).values()].flatMap(({ holder: key, environment, level }) => {
+      const holder = holderFromKey(key)
+      if (!holder || level === 'off' || findSlot(holder, environment)?.preGrantRevoked) return []
+      return [{ state: 'granted' as const, holder, environment, level, until: 'app' as const }]
+    })
   }
 
   /** Alle Einträge: vorab erteilt, dann je Halter das letzte Ende, der laufende Zugriff und die offene Anfrage. */
@@ -345,10 +330,8 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       if (slot) expireIfDue(slot)
       const held = [slot?.grant, preGrantOf(holder, environment)]
       if (held.some((one) => one && !covers(level, one.level))) return 'access-higher'
-      const off = Object.entries(parts.preGranted()).some(
-        ([folder, byHolder]) => sameFolder(folder, environment, platform) && byHolder[holderKey(holder)] === 'off'
-      )
-      if (off) return 'access-off'
+      const at = holdingKey({ holder: holderKey(holder), environment }, platform)
+      if (storedLevels(parts.preGranted(), platform).get(at)?.level === 'off') return 'access-off'
       return slot?.pending && !covers(level, slot.pending) ? 'request-higher' : undefined
     },
 

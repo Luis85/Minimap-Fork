@@ -68,19 +68,30 @@ export const agentAccess = {
     unreadable: 'Das Journal der Erteilungen lässt sich nicht lesen.',
     damaged: (count: number) => (count === 1 ? '1 Zeile ist nicht lesbar.' : `${count} Zeilen sind nicht lesbar.`),
     newer: 'Eine neuere Fassung von Minimap hat hier geschrieben; ihre Einträge fehlen.',
-    /** Was geschah, je Art eines Eintrags. */
+    pending: (count: number) =>
+      count === 1
+        ? '1 Eintrag lässt sich noch nicht in das Journal schreiben.'
+        : `${count} Einträge lassen sich noch nicht in das Journal schreiben.`,
+    /** Nach „Ältere anzeigen“, für den Vorleser. */
+    loaded: (count: number) => (count === 1 ? '1 älterer Eintrag geladen' : `${count} ältere Einträge geladen`),
+    /** Was geschah, je Art eines Eintrags; betrifft er jemanden, steht dessen Name davor. */
     did: {
       began: 'Journal begonnen',
       resumed: 'Abgleich nach einer neueren Fassung von Minimap',
-      granted: (name: string, level: string) => `${name}: „${level}“ erteilt`,
-      raised: (name: string, level: string, before: string) => `${name}: von „${before}“ auf „${level}“ gehoben`,
-      lowered: (name: string, level: string, before: string) => `${name}: von „${before}“ auf „${level}“ gesenkt`,
-      ended: (name: string, level: string) => `${name}: „${level}“ beendet`,
-      blocked: (name: string) => `${name}: auf „Aus“ gestellt`,
-      unblocked: (name: string) => `${name}: „Aus“ aufgehoben`,
-      declined: (name: string, level: string) => `${name}: Anfrage nach „${level}“ abgelehnt`,
-      'token-created': (name: string) => `${name}: Client-Token angelegt`,
-      'token-revoked': (name: string) => `${name}: Client-Token widerrufen`
+      granted: (level: string) => `„${level}“ erteilt`,
+      raised: (level: string, before: string) => `von „${before}“ auf „${level}“ gehoben`,
+      lowered: (level: string, before: string) => `von „${before}“ auf „${level}“ gesenkt`,
+      ended: (level: string) => `„${level}“ beendet`,
+      blocked: 'auf „Aus“ gestellt',
+      unblocked: '„Aus“ aufgehoben',
+      declined: (level: string) => `Anfrage nach „${level}“ abgelehnt`,
+      'token-created': 'Client-Token angelegt',
+      'token-revoked': 'Client-Token widerrufen'
+    },
+    /** Der Weg `not-saved`: was in der Datei der Einstellungen steht, gleich was gerade gilt. */
+    inFile: {
+      still: (level: string) => `„${level}“ steht noch in den Einstellungen`,
+      not: (level: string) => `„${level}“ steht nicht in den Einstellungen`
     },
     /** Auf welchem Weg (`GRANT_WAYS`). */
     ways: {
@@ -96,6 +107,7 @@ export const agentAccess = {
       'core-ended': 'Minimap beendet',
       'token-revoked': 'Client-Token widerrufen',
       outside: 'außerhalb von Minimap geändert',
+      unexplained: 'beim Start so vorgefunden, Weg unbekannt',
       'before-journal': 'galt schon vor dem Journal',
       'not-saved': 'Änderung nicht gespeichert',
       'settings-lost': 'Einstellungen waren nicht lesbar',

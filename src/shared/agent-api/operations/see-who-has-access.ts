@@ -33,16 +33,20 @@ export const accessJournal = defineOperation({
     began: v.optional(v.number()),
     unreadable: v.number(),
     /** Eine neuere Fassung der App hat darin geschrieben; ihre Zeilen fehlen hier. */
-    newer: v.boolean()
+    newer: v.boolean(),
+    /** So viele Einträge gelten schon, stehen aber noch nicht darin. */
+    pending: v.number()
   }),
   reasons: { 'journal-unreadable': 'other' },
   description:
     'For the human only: the journal of access grants, newest first. Each entry says what happened to an access level ' +
     'or a client token ("kind"), when ("at", milliseconds), to whom ("holder"), in which folder ("environment") and ' +
-    'how it came about ("way"; "outside" means the settings file was changed outside Minimap). Only your environment, ' +
-    'or every folder with "everyFolder". "more" is true when older entries exist: ask again with "before" set to the ' +
-    'last "seq". "began" is when the journal started, "unreadable" counts lines that could not be read, ' +
-    '"newer" is true when a newer version of Minimap wrote entries this version does not know. ' +
+    'how it came about ("way"; "outside" means access was granted in the settings file outside Minimap, "unexplained" ' +
+    'that a level was gone or lower at start without an entry, "not-saved" what the settings file still says). Only ' +
+    'your environment, or every folder with "everyFolder". "more" is true when older entries exist: ask again with ' +
+    '"before" set to the last "seq". "began" is when the journal started, "unreadable" counts lines that could not be read, ' +
+    '"newer" is true when a newer version of Minimap wrote entries this version does not know, "pending" counts ' +
+    'entries that already apply but could not be written yet. ' +
     'journal-unreadable: the journal cannot be read.',
   example: { limit: 20 }
 })

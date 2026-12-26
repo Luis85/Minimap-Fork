@@ -1,10 +1,6 @@
 /** Einstieg von src/main/agent-api (agenten-zugriff/07, 14, architecture/108): nur, was andere Ordner brauchen. */
-export {
-  createAccessRegister,
-  type AccessRegister,
-  type GrantingRegister,
-  type PreGrantedAccess
-} from './access-register'
+export { createAccessRegister, type AccessRegister, type GrantingRegister } from './access-register'
+export { type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 export { callerOfTokens, createCallerOf, minimapAgentCaller, operationsOfRun, tokensFromEnvironment } from './callers'
 export {
   createClientTokens,

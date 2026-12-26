@@ -297,7 +297,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   fake.answer(contract.agentAccess.preGrants, () => [])
   fake.answer(contract.grantJournal.page, () => ({
     ok: true,
-    value: { entries: [], more: false, unreadable: 0, newer: false }
+    value: { entries: [], more: false, unreadable: 0, newer: false, pending: 0 }
   }))
   fake.answer(contract.clientTokens.list, () => [])
   sampleProviders(fake, environment.path)

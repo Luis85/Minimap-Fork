@@ -178,7 +178,7 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.agentAccess.preGrants, () => [])
   fake.answer(contract.grantJournal.page, () => ({
     ok: true,
-    value: { entries: [], more: false, unreadable: 0, newer: false }
+    value: { entries: [], more: false, unreadable: 0, newer: false, pending: 0 }
   }))
   // Keine benannten Client-Tokens (agenten-zugriff/15): die Liste in den Einstellungen bleibt leer.
   fake.answer(contract.clientTokens.list, () => [])
