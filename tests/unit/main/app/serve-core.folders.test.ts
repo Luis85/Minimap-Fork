@@ -10,6 +10,7 @@ import { createClientTokens } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
 import { doorRequest, doorTokenRequest } from '@src/shared/agent-api/door-frames'
+import { doorFoldersRequest, doorListRequest } from '@src/shared/agent-api/door-list'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
@@ -106,12 +107,36 @@ describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
     expect(await ask('a', 'board', 'show')).toMatchObject({ reason: 'board-unavailable' })
   })
 
+  it.each([[['a']], [[]]])(
+    'gelöscht nach dem Öffnen (--folder: %j): core.status nennt ihn nicht mehr, der Rest nennt den Grund (P2-1)',
+    async (folders) => {
+      const { ask, pathOf } = await served({ clients: ['a'], folders })
+      expect(await ask('a', 'core', 'status')).toMatchObject({ open: [pathOf('a')] })
+      rmSync(pathOf('a'), { recursive: true })
+      const closed = { ok: false, reason: 'environment-not-open', exitCode: 4 }
+      expect(await ask('a', 'view', 'windows')).toEqual(closed)
+      expect(await ask('a', 'board', 'show')).toEqual(closed)
+      expect(await ask('a', 'core', 'status')).toMatchObject({ ok: true, open: [] })
+      mkdirSync(pathOf('a'))
+      expect(await ask('a', 'core', 'status')).toMatchObject({ ok: true, open: [pathOf('a')] })
+    }
+  )
+
   it('--folder und Eingabe eines Aufrufs öffnen nichts; es zählt der Ordner aus dem Token', async () => {
     const { ask, pathOf } = await served({ clients: ['a', 'b'] })
     expect(await ask('a', 'core', 'status', '--folder', pathOf('b'))).toMatchObject({ open: [pathOf('a')] })
     rmSync(pathOf('b'), { recursive: true })
     // Wäre „b“ schon offen, gälte es hier weiter als offen.
     expect(await ask('b', 'core', 'status')).toMatchObject({ ok: true, open: [] })
+  })
+
+  it('ein zweites serve --folder hört, welche der genannten Ordner offen sind, sonst keinen (P2-2)', async () => {
+    const { door, pathOf, said } = await served({ folders: ['a', 'b'] })
+    await vi.waitFor(() => expect(said).toHaveLength(1))
+    const asked = await door.client.ask(doorFoldersRequest([pathOf('a'), pathOf('c')]))
+    expect(asked).toMatchObject({ reply: { ok: true, result: { open: [pathOf('a')] } } })
+    const plain = await door.client.ask(doorListRequest({}))
+    expect(JSON.stringify(plain)).not.toContain(run.folder)
   })
 
   it('ein widerrufenes Token öffnet nichts, und kein Ordner steht danach unter den zuletzt geöffneten', async () => {

@@ -1,4 +1,5 @@
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
+import type { RunLineage } from '../../../shared/workflows/human-approval'
 import { advanceWorkflow } from '../../../shared/workflows/engine'
 
 type End = 'stop' | 'cancel'
@@ -29,6 +30,39 @@ export function rootOf(runId: string, all: readonly WorkflowRun[]): string {
 /** Der Lauf, der den Auftrag `invocationId` von `parent` ausführt. Ältere Läufe ohne diese Angabe zählen nicht. */
 function called(parent: string, invocationId: number, all: WorkflowRun[]) {
   return all.find((run) => caller(run) === parent && run.source?.invocationId === invocationId)
+}
+
+/** Die Läufe, wie die Frage nach einer erteilten Freigabe sie braucht (E319); frisch aus dem Journal. */
+export function lineageOf(runs: {
+  get(runId: string): { run: WorkflowRun } | { reason: string }
+  list(): { runs: WorkflowRun[] } | { reason: string }
+}): RunLineage {
+  return {
+    get(runId) {
+      const found = runs.get(runId)
+      return 'run' in found ? found.run : undefined
+    },
+    calledBy(runId, invocationId) {
+      const all = runs.list()
+      return 'runs' in all ? called(runId, invocationId, all.runs) : undefined
+    }
+  }
+}
+
+/** Zweigte dieser Lauf ab oder begann er neu, er selbst oder ein Aufrufer? Ein unlesbarer Aufrufer zählt als ja. */
+export function repeats(run: WorkflowRun, lineage: Pick<RunLineage, 'get'>): boolean {
+  const seen = new Set<string>()
+  for (let at: WorkflowRun | undefined = run; at;) {
+    const first = at.checkpoints[0]?.kind
+    if (at.source?.kind === 'fork' || at.source?.kind === 'restart' || first === 'fork' || first === 'restart')
+      return true
+    const parent = caller(at)
+    if (!parent) return false
+    if (seen.has(at.runId)) return true
+    seen.add(at.runId)
+    at = lineage.get(parent)
+  }
+  return true
 }
 
 /** Die laufenden Aufträge, deren aufgerufener Lauf noch weitergehen kann: Sie warten auch nach einem Neustart. */

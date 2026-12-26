@@ -73,7 +73,11 @@ export function accessHandlers({ grants, granting, clientTokens }: AccessHandler
     async run({ scope: { environment }, input: { name } }) {
       if (!clientTokens) return notLoaded
       const created = await clientTokens.tokens.create(name, environment, 'window-token')
-      if ('reason' in created) return created.reason === 'unknown-client' ? writeFailed : { reason: created.reason }
+      if ('reason' in created) {
+        const { reason } = created
+        // Ohne Zeile im Journal der Erteilungen entsteht kein Token; das Fenster sagt dazu „Nicht gespeichert“.
+        return reason === 'unknown-client' || reason === 'not-recorded' ? writeFailed : { reason }
+      }
       return { ok: true, value: { token: created.token, entry: clientTokenRowOf(created.entry) } }
     }
   }

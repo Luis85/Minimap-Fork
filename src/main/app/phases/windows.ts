@@ -5,6 +5,7 @@
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
+import { worksInFolder } from '../../quit'
 import { workflowConfigOf, type ReviewSources } from '../../workflow'
 import type { RouteDependencies } from '../../ipc/routes/all'
 import type { WindowConnection } from '../../ports/connection'
@@ -191,8 +192,21 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
       recents: profile.recents.environments,
-      // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
-      openedWithoutWindow: environmentOpened,
+      unseen: {
+        // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
+        openedWithoutWindow: environmentOpened,
+        closedWithoutWindow: () => services.environmentClosed(),
+        worksIn: (folder) =>
+          worksInFolder(
+            {
+              ...{ terminals, log, contributions: core.contributions, claudeOn: core.preferences.active },
+              ...{ sessions: late.get('sessions'), nativeSessions: late.get('nativeSessions') },
+              workflowJobs: () => workflowJobs(),
+              pathPlatform: pathPlatformFor(platform.id)
+            },
+            folder
+          )
+      },
       restarting: () => late.get('hosted').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },

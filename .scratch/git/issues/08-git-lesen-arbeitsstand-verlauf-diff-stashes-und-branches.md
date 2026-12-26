@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 08: Git lesen: Arbeitsstand, Verlauf, Diff, Stashes und Branches
 
 **What to build:** Ein Aufrufer liest im Hauptordner einer Umgebung Arbeitsstand, Verlauf, Commits, Diffs, Stashes, Branches und den Vergleich zweier Stände und prüft Git-Installation und Repository, ohne Fenster.

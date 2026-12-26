@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 12: Git lesen: Branch, Checkout und Worktrees beobachten, Prüfung lesen
 
 **What to build:** Ein Aufrufer beobachtet Branch, Checkout und Worktrees einer Umgebung als Strom und liest Einzelheiten, Diffs und Commits eines Worktrees, den Prüfstand der Dateien eines Tickets, die zugelassenen Befehle der Einrichtung und die Vorschau auf Aufräumen und verwaiste Einträge, ohne Fenster.

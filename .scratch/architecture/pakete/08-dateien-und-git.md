@@ -63,4 +63,12 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Teillieferung, Stand 26. Dezember 2026: die Tickets zum Lesen von Git, auf die der Server für Remote Control wartet (Nutzer, 26.12.). Der Rest des Pakets folgt danach.
+
+**Gebaut, unabhängig geprüft, in der Prüfspalte:** git/8 (Arbeitsstand, Verlauf, Diffs, Stashes, Branches), git/12 (Ströme für Branch, Checkout und Worktrees, Einzelheiten), git/13 (Datei eines Worktrees in der Vorschau).
+
+**Zu entscheiden, vor der Übernahme:** Die Liste `tests/lint/core-glieder-erlaubt.ts` ist um drei Einträge länger: `agentGate` für die Erweiterungen `git` und `worktrees`, `scopes` für `worktrees`. Dieser Auftrag erlaubt das nicht von sich aus. Ohne die Einträge können die Fenster dieser Erweiterungen nicht durch das Tor fragen, wie das erste Kriterium jedes Tickets es verlangt. Empfehlung: annehmen.
+
+**Fragen, je mit Empfehlung im Ticket:** Umgebung als Unterordner und Worktree eines nackten Repositorys (8), lesende Operationen bei abgeschalteter Erweiterung `worktrees` (12), Datei in einem neuen Feld öffnen (13).
+
+**Nicht geprüft:** Tests mit echtem Git ab 2.45 (hier 2.43), Windows, macOS, E2E, die laufende App, `npm run check` als Ganzes.

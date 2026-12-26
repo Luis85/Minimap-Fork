@@ -114,7 +114,13 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   parts.returnSources = {
     sessions: async () => [],
     review: acceptedReview(parts.reviewProfile.files),
-    trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
+    trees: {
+      linkedFolders: async () => [],
+      viewsOf: () => [],
+      details: vi.fn(),
+      reviewDiff: vi.fn(),
+      reviewText: vi.fn()
+    }
   }
   await route.call(workflow.returnHistory, path, sender)
   await files.update(root, path, (text) => text.replace('stage: build', 'stage: verify'))

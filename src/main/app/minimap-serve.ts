@@ -9,8 +9,8 @@
  * endet, sobald ihn nichts mehr hält.
  *
  * `--folder` öffnet Umgebungen ohne Fenster (agenten-zugriff/47). Geprüft werden die Ordner hier, bevor etwas startet:
- * Lässt sich einer nicht öffnen, ist es `folder-not-found`. Einem Kern, der schon läuft, gibt der Befehl keinen Ordner,
- * denn dort öffnet nur ein Client-Token einen; das steht dann auf stderr.
+ * Lässt sich einer nicht öffnen, ist es `folder-not-found`, mit dem Pfad. Einem Kern, der schon läuft, gibt der Befehl
+ * keinen Ordner, denn dort öffnet nur ein Client-Token einen; auf stderr steht dann je Ordner, ob er schon offen ist.
  *
  * Bittet ein Aufrufer um eine Stufe, fragt der Befehl den Menschen im Terminal (`serve-questions.ts`, agenten-zugriff/46),
  * aber nur an einem interaktiven; sonst bleibt die Anfrage offen.
@@ -25,14 +25,15 @@ import {
   readCoreEvent,
   type CoreEvent
 } from '../../shared/agent-api/core-events'
-import type { CliOutput } from '../../shared/agent-api/cli-face'
+import { cliOutput, type CliOutput } from '../../shared/agent-api/cli-face'
+import { refusedReply } from '../../shared/agent-api/door-frames'
 import { doorListRequest } from '../../shared/agent-api/door-list'
 import type { AgentDoorClosedReason } from '../../shared/agent-api/door-state'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
 import type { TerminalInput } from '../ports/terminal-input'
-import { ownRefusal, type Words } from './own-command'
-import { folderArguments, openableFolders } from './serve-folders'
+import { ownRefusal, shown, type Words } from './own-command'
+import { folderArguments, openableFolders, openFolders } from './serve-folders'
 import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
@@ -164,6 +165,23 @@ async function serveOnce(parts: ServeParts, words: Words, folders: readonly stri
   return ownRefusal('start-failed', words, errors)
 }
 
+/** `folder-not-found` je Ordner, der sich nicht öffnen lässt. */
+function missingFolders(missing: readonly string[], words: Words): CliOutput {
+  const lines = missing.map(
+    (folder) => cliOutput(refusedReply('folder-not-found'), false, words, [shown(folder)]).stderr
+  )
+  return { ...ownRefusal('folder-not-found', words), stderr: lines.join('') }
+}
+
+/** Der Kern lief schon: je Ordner, ob er dort offen ist. */
+async function alreadyRuns(door: AgentDoorClient, folders: readonly string[], words: Words): Promise<CliOutput> {
+  const open = await openFolders(door, folders, ASK_WITHIN_MS)
+  const lines = folders.map(
+    (folder) => `${open.includes(folder) ? words.serve.folderOpen : words.serve.folderClosed}: ${shown(folder)}\n`
+  )
+  return { stdout: `${words.serve.running}\n`, stderr: lines.join(''), exitCode: 0 }
+}
+
 /**
  * Der Befehl von der Frage nach einem laufenden Kern bis zu dessen Ende. Hält ein anderer die Instanz, startet er gerade
  * erst (dann läuft der Kern schon, SERVE-3) oder endet gerade (dann beginnt der Befehl noch einmal).
@@ -174,8 +192,9 @@ export async function runServe(
   given: { folders: readonly string[]; cwd: string }
 ): Promise<CliOutput> {
   if (parts.linuxRoot) return ownRefusal('linux-root', words)
-  const folders = await openableFolders(given.folders, given.cwd)
-  if (!folders) return ownRefusal('folder-not-found', words)
+  const checked = await openableFolders(given.folders, given.cwd)
+  if ('missing' in checked) return missingFolders(checked.missing, words)
+  const { folders } = checked
   const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)
   let comes = await coreRuns(parts.door)
   while (!comes) {
@@ -184,6 +203,5 @@ export async function runServe(
     comes = await coreComes(parts.door)
     if (!comes && performance.now() > until) return ownRefusal('start-failed', words)
   }
-  const stderr = folders.length > 0 ? `${words.serve.foldersClosed}\n` : ''
-  return { stdout: `${words.serve.running}\n`, stderr, exitCode: 0 }
+  return alreadyRuns(parts.door, folders, words)
 }
