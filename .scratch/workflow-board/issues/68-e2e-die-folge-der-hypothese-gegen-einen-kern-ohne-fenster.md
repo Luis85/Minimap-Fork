@@ -22,3 +22,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Kommentar und Zeile im Plan · manual
 
 ## Comments
+
+2026-12-26, Ergebnis: Die Hypothese ist nicht widerlegt (Journey im Commit `dcd16be9f`, `tests/e2e/eigenschaften/board-ohne-fenster.e2e.mjs`). Die Folge läuft über die CLI ohne Fenster, mit und ohne Anzeige; ohne Zustimmung im Terminal scheitert sie am Anlegen (`no-access`). CLI und MCP brauchten keinen Code neben den Katalogeinträgen; Fundstellen, Unterschiede und was der Lauf nicht zeigt, stehen im Plan unter „Ziel“. Das Urteil über Phase 2 trifft der Nutzer (E110).
+
+- Eine Eigenschaft, kein Job: Den Auslöser setzt ein Terminal, wie bei den übrigen Fällen „ohne Fenster“.
+- Gelaufen nur lokal unter Linux; die CI steht aus.
