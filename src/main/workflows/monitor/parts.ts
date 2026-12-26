@@ -12,13 +12,13 @@ import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
 import type { WorkflowAuthority } from '../policy/plan'
 import type { Interceptors } from '../intercept/registry'
+import type { RunPlaces } from './job-window'
 import type { FactSources } from '../triggers/facts-wait'
 import type { DecisionSource } from '../triggers/decision-wait'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import type { WindowConnection } from '../../ports/connection'
 
 type Library = ReturnType<typeof createWorkflowLibrary>
-export interface MonitorParts extends FactSources, ClaimSource {
+export interface MonitorParts extends FactSources, ClaimSource, RunPlaces {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
   claimTicket: ClaimTicket
@@ -26,8 +26,6 @@ export interface MonitorParts extends FactSources, ClaimSource {
   decisions?: DecisionSource | undefined
   data: WorkflowProfile
   environment: AbsolutePath
-  /** Ob die Umgebung offen ist, mit Fenster oder ohne (workflow-board/77). */
-  owns?: (page: WindowConnection | undefined) => boolean
   library: Pick<Library, 'version' | 'list'>
   cipher?: WorkflowCipher | undefined
   authority: WorkflowAuthority

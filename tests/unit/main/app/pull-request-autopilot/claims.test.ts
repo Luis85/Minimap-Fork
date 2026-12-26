@@ -160,8 +160,8 @@ describe('Anspruch vor dem Start', () => {
   it('startet von Hand auch ohne Anspruch', async () => {
     const github = fakeGitHubClaims()
     github.claim(2, home)
-    const { app, page, input, runs } = await setUp({ github })
-    await app.monitor.start({ ...input, values: { ...input.values, 'start.pr': '2' } }, page)
+    const { app, input, runs } = await setUp({ github })
+    await app.monitor.start({ ...input, values: { ...input.values, 'start.pr': '2' } })
     expect(runs()).toHaveLength(1)
     expect(github.writes()).toEqual([])
   })

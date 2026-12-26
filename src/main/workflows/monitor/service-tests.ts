@@ -4,7 +4,6 @@ import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { serviceInputs } from '../../../shared/workflows/service'
 import { taskSettingsSchema } from '../../../shared/workflows/settings'
-import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
 import type { createWorkflowPolicy } from '../policy'
 import type { createWorkflowRuns } from '../runs'
@@ -40,10 +39,7 @@ function testPlan(plan: EffectPlan, nodeId: string, keys: string[]) {
 }
 
 export function createServiceTests(parts: Parts) {
-  return async function testService(
-    input: ServiceTest,
-    page?: WindowConnection
-  ): Promise<{ runId: string } | { reason: RunReason }> {
+  return async function testService(input: ServiceTest): Promise<{ runId: string } | { reason: RunReason }> {
     if (!input.confirmed) return { reason: 'denied' }
     const { nodeId, run } = input
     const { id, version, file } = run.plan
@@ -61,6 +57,6 @@ export function createServiceTests(parts: Parts) {
     const grant = await parts.policy.approve(plan, run.keys, runId)
     if ('reason' in grant) return grant
     const change = parts.runs.test(doc.definition, runId, nodeId, run.values, plan)
-    return parts.delivery.accept(change, page)
+    return parts.delivery.accept(change)
   }
 }

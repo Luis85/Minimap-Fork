@@ -28,7 +28,7 @@ vi.mock('@src/main/workflows', async (original) => {
       ...fastlane,
       overview: () => ({ ...fastlane.overview(), ...seen.overview }),
       seat(place) {
-        seen.places.push({ environment: place.environment, open: () => !!place.page() })
+        seen.places.push({ environment: place.environment, open: () => place.open() })
         return fastlane.seat(place)
       }
     }

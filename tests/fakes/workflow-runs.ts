@@ -2,6 +2,7 @@ import { createEnvironmentServices } from '@src/main/environment'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { routeWorkflowRuns } from '@src/main/ipc/routes/workflow-runs'
 import { disposeAll } from '@src/main/lifecycle'
+import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentServices, KernelServices, ServiceDefinitions } from '@src/main/ports/environment-services'
 import type { WindowRegistry } from '@src/main/ports/window-registry'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
@@ -53,3 +54,9 @@ export function boundWorkflowRuns(router: AppRouter, given: RunsGiven) {
   const routes = disposeAll([{ dispose }, routeWorkflowRuns(router, parts, runs.stack)], log)
   return { reviewBusy: runs.reviewBusy, dispose: () => routes.dispose() }
 }
+
+/** Die Fenster einer Umgebung für den Laufmonitor: höchstens eines, das der Test bei jeder Frage nennt. */
+export const windowsOf = (page: () => WindowConnection | undefined) => ({
+  current: page,
+  shows: ({ id }: WindowConnection) => page()?.id === id && !page()?.isClosed()
+})

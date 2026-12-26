@@ -14,7 +14,6 @@ import { asObject } from '../../../shared/util/as-object'
 import type { WorkflowSnapshot } from '../../../shared/workflow/model'
 import type { RepeatInput } from '../../../shared/workflow/repeat-check'
 import { publish } from '../../page/publish'
-import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { SharedService } from '../../ports/environment-services'
 import type { RunsChange, WorkflowRuns } from '../../ports/workflow-runs'
@@ -55,7 +54,12 @@ export function createEnvironmentRuns(parts: RunParts) {
 
   const surroundings: RunSurroundings = {
     isOpen: (environment) => !closed && parts.opener.openEnvironments().includes(environment),
-    windowOf: (environment) => registry.environmentPages().find((item) => item.environment.path === environment)?.page,
+    windowOf(environment) {
+      const pages = registry
+        .environmentPages()
+        .flatMap((item) => (item.environment.path === environment && !item.page.isClosed() ? [item.page] : []))
+      return pages.find((page) => !page.isLoading()) ?? pages[0]
+    },
     latest: () => latest,
     changed: (environment, part) => live.get(environment)?.announce(part)
   }
@@ -64,15 +68,15 @@ export function createEnvironmentRuns(parts: RunParts) {
   const checks = createBackgroundChecks({
     original: (root, ticket) => board?.state.assignments?.read(root, ticket),
     head: (root, item) => reviewedHead(parts, root, item),
-    start: (root, input) => repeat(root, input, windowOf(root), true),
+    start: (root, input) => repeat(root, input, true),
     // Die Prüfläufe stehen in derselben Liste wie die Läufe.
     changed: (root) => surroundings.changed(root, 'runs')
   })
 
-  async function repeat(root: AbsolutePath, input: RepeatInput, page: WindowConnection | undefined, automatic = false) {
+  async function repeat(root: AbsolutePath, input: RepeatInput, automatic = false) {
     const monitor = live.get(root)?.monitor
     if (!monitor || !isOpen(root)) return { reason: 'changed' as const }
-    return monitor.repeat(input, async () => (await currentReview(parts, root, input)) && isOpen(root), page, automatic)
+    return monitor.repeat(input, async () => (await currentReview(parts, root, input)) && isOpen(root), automatic)
   }
 
   /** Ein Stand des Boards: Was neu in der Prüfspalte steht, bekommt seinen Prüflauf. */
@@ -133,11 +137,10 @@ export function createEnvironmentRuns(parts: RunParts) {
 
     function begin(): boolean {
       if (begun || !isOpen(environment)) return begun
-      const page = windowOf(environment)
       // An einem ladenden Fenster hielte jeder Auftrag gleich wieder an; seine erste Frage oder der Takt holt nach.
-      if (page?.isLoading()) return false
+      if (windowOf(environment)?.isLoading()) return false
       begun = true
-      void monitor.open(page).catch(() => undefined)
+      void monitor.open().catch(() => undefined)
       return true
     }
     const timer = poll({
@@ -148,7 +151,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         if (!alive()) return true
         watching.look()
         ticks?.notify()
-        await monitor.tick(windowOf(environment))
+        await monitor.tick()
         for (const tell of ticked) tell()
         return true
       },
@@ -194,7 +197,7 @@ export function createEnvironmentRuns(parts: RunParts) {
       preview: monitor.preview,
       start: monitor.start,
       control: monitor.control,
-      repeat: (input, page) => repeat(environment, input, page),
+      repeat: (input) => repeat(environment, input),
       testService: monitor.testService,
       revoke: async (file) => monitor.revoke(file),
       saveSecret: monitor.saveSecret,
@@ -227,14 +230,13 @@ export function createEnvironmentRuns(parts: RunParts) {
       // Wer noch nicht nachgelesen hat, findet das Ereignis dabei im Journal.
       if (!isOpen(environment) || !running.begin()) continue
       const { monitor } = running
-      const page = windowOf(environment)
       const opened = event.name === 'environment.opened' && asObject(event.payload)['environment'] === environment
-      void (opened ? monitor.open(page) : monitor.wake(event, page)).catch(() => undefined)
+      void (opened ? monitor.open() : monitor.wake(event)).catch(() => undefined)
     }
   })
   const relisted = parts.list?.onListed((environment) => {
     const monitor = isOpen(environment) ? live.get(environment)?.monitor : undefined
-    void monitor?.listed(windowOf(environment)).catch(() => undefined)
+    void monitor?.listed().catch(() => undefined)
   })
   const boards = board?.watch?.onSnapshot?.((root, _connection, snapshot) => boardSeen(root, snapshot))
   const trees = parts.worktrees?.onViewsChanged?.((root) => {

@@ -127,6 +127,7 @@ async function reserveStep(input: WorkflowExecution, parts: RouteDependencies, a
 function guarded(executor: WorkflowExecutor, parts: RouteDependencies, agents: WorkflowAgents): WorkflowExecutor {
   return {
     available: executor.available,
+    needsWindow: executor.needsWindow,
     async execute(input) {
       const hold = await reserveStep(input, parts, agents)
       if (hold === 'free') return executor.execute(input)

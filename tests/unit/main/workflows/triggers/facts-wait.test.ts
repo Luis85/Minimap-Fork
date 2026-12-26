@@ -25,6 +25,7 @@ import { sid } from '@tests/fakes/session-id'
 import { pull } from '@tests/fakes/watched-pulls'
 import { environment, ok, shape } from './trigger-harness'
 import { emptyListing } from '@tests/fakes/workflow-library'
+import { windowsOf } from '@tests/fakes/workflow-runs'
 
 let directory = ''
 beforeEach(() => {
@@ -95,6 +96,7 @@ function setup(completion: unknown = green) {
           now: () => world.now
         })
       ],
+      windows: windowsOf(() => page),
       events,
       authority: () => ({ allowed: world.allowed, level: 'full', connected: true }),
       changed: () => {},
@@ -112,7 +114,7 @@ function setup(completion: unknown = green) {
   const question = () => state()?.pending[0]?.questionId
   async function start(pr = '7') {
     const { plan } = ok(await monitor.preview({ id: 'def', version: '1' }))
-    return monitor.start({ plan, keys: plan.permissions.map(({ key }) => key), values: { 'start.pr': pr } }, page)
+    return monitor.start({ plan, keys: plan.permissions.map(({ key }) => key), values: { 'start.pr': pr } })
   }
   async function started() {
     ok(await start())
@@ -122,7 +124,7 @@ function setup(completion: unknown = green) {
   async function tick(minutes = 0) {
     world.now += minutes * MINUTE
     for (let round = 0; round < 3; round++) {
-      await monitor.tick(page)
+      await monitor.tick()
       await vi.waitFor(() => expect(state()?.pending.some(({ status }) => status === 'running')).toBe(false))
     }
   }
@@ -138,17 +140,14 @@ function setup(completion: unknown = green) {
     const pending = last?.state.pending[0]
     if (!last || !pending?.questionId) throw new Error('Frage fehlt')
     const { questionId, invocationId } = pending
-    return monitor.control(
-      {
-        kind: 'answer',
-        runId: run().runId,
-        sequence: last.sequence,
-        questionId,
-        invocationId,
-        answer: JSON.stringify({ questionId, choice, evidence: 'geprüft', values: {} })
-      },
-      page
-    )
+    return monitor.control({
+      kind: 'answer',
+      runId: run().runId,
+      sequence: last.sequence,
+      questionId,
+      invocationId,
+      answer: JSON.stringify({ questionId, choice, evidence: 'geprüft', values: {} })
+    })
   }
   return {
     world,
@@ -244,9 +243,7 @@ describe('Abschluss durch Fakten', () => {
     await vi.waitFor(() => expect(context.state()?.pending[0]?.status).toBe('rejected'))
     const { runId, checkpoints } = context.run()
     const invocationId = context.state()?.pending[0]?.invocationId ?? 0
-    ok(
-      await context.monitor().control({ kind: 'retry', runId, sequence: checkpoints.length, invocationId }, fakePage(1))
-    )
+    ok(await context.monitor().control({ kind: 'retry', runId, sequence: checkpoints.length, invocationId }))
     await vi.waitFor(() => expect(readFactsMarker(context.question())?.since).toBe(context.world.now))
     expect(context.send).toHaveBeenCalledTimes(2)
   })

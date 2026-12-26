@@ -59,7 +59,7 @@ describe('Anhalten', () => {
     const { app, settles, stands } = await halted()
     const run = app.runs().find((one) => one.pull?.number === '2')
     if (!run) throw new Error('Lauf fehlt')
-    await app.app.monitor.control({ kind: 'resume', runId: run.runId, sequence: run.checkpoints.length }, app.page)
+    await app.app.monitor.control({ kind: 'resume', runId: run.runId, sequence: run.checkpoints.length })
     await settles()
     await stands(app, { 2: WORKS, 3: WORKS })
   })

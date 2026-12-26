@@ -16,9 +16,9 @@ import { absolutePath } from '@src/shared/brands'
 import { targets } from '@src/shared/provider-settings'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/connection'
+import { windowsOf } from '@tests/fakes/workflow-runs'
 import { sid } from '@tests/fakes/session-id'
 import type { SetupShell } from '@src/main/ports/setup-shell'
-import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 import { emptyListing } from '@tests/fakes/workflow-library'
 
@@ -68,6 +68,7 @@ function setup(
     text: catalogueTexts('de'),
     agentFor: () => targets.background
   })
+  const page = fakePage(1)
   const files = memoryFiles({})
   const shell = vi.fn<SetupShell['run']>(async () => ({ reason: 'failed' as const }))
   const service = createServiceExecutor({
@@ -102,6 +103,7 @@ function setup(
     },
     authority: () => ({ allowed: true, level: 'full', connected: true }),
     executors: [interactive, service],
+    windows: windowsOf(() => page),
     prepareWorkspace,
     changed: () => {}
   })
@@ -113,9 +115,9 @@ function setup(
     if (!point) throw new Error('Fehlender Prüfpunkt')
     return point
   }
-  async function start(id: string, page?: Page) {
+  async function start(id: string) {
     const { plan } = ok(await monitor.preview({ id, version: 'v1' }))
-    return ok(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }, page)).runId
+    return ok(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} })).runId
   }
   async function answer(runId: string) {
     await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
@@ -142,16 +144,17 @@ it.each([
   })
   const { monitor, send, start, last } = setup(undefined, false, job)
   send.mockResolvedValueOnce({ reason }).mockResolvedValueOnce({ sessionId: sid('abc') })
-  const page = fakePage(1)
-  const runId = await start('child', page)
+  const runId = await start('child')
   await vi.waitFor(() => expect(last(runId).state.status).toBe('blocked'), { timeout: 5000 })
   const point = last(runId)
   expect([point.blockedBy, send.mock.calls.length]).toEqual([reason, 1])
   ok(
-    await monitor.control(
-      { kind: 'retry', runId, sequence: point.sequence, invocationId: point.state.pending[0]!.invocationId },
-      page
-    )
+    await monitor.control({
+      kind: 'retry',
+      runId,
+      sequence: point.sequence,
+      invocationId: point.state.pending[0]!.invocationId
+    })
   )
   await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
   expect(send).toHaveBeenCalledTimes(2)
@@ -184,7 +187,7 @@ it.each([
   ['stop', true],
   ['cancel', true]
 ] as const)(
-  'wartet nach %s in beiden Fenstern auf das Prozessende und den Abgleich (Teilprozess: %s)',
+  'wartet nach %s auf das Prozessende und den Abgleich (Teilprozess: %s)',
   async (kind, nested) => {
     const { start, all, last, monitor, shell, delay, release } = delayedCommand()
     if (nested) {
@@ -192,8 +195,6 @@ it.each([
       await vi.waitFor(() => expect(last(granted).state.status).toBe('completed'))
       shell.mockClear()
     }
-    const first = fakePage(1)
-    const second = fakePage(2)
     shell.mockImplementationOnce(delay)
     const root = await start(nested ? 'parent' : 'child')
     await vi.waitFor(() => expect(shell).toHaveBeenCalledOnce())
@@ -203,20 +204,18 @@ it.each([
     const reconcile = async (id: string) => {
       const pending = last(id).state.pending[0]
       if (!pending) throw new Error('Auftrag fehlt')
-      return await monitor.control(
-        { ...ref(id), kind: 'reconcile', invocationId: pending.invocationId, outcome: 'failed' },
-        second
-      )
+      const { invocationId } = pending
+      return await monitor.control({ ...ref(id), kind: 'reconcile', invocationId, outcome: 'failed' })
     }
-    const restart = () => monitor.control({ ...ref(root), kind: 'restart' }, second)
-    ok(await monitor.control({ ...ref(root), kind }, first))
+    const restart = () => monitor.control({ ...ref(root), kind: 'restart' })
+    ok(await monitor.control({ ...ref(root), kind }))
     expect(shell.mock.calls[0]?.[1].signal?.aborted).toBe(true)
     try {
       expect.soft(await reconcile(command)).toEqual({ reason: 'effectPending' })
       if (nested) expect.soft(await reconcile(root)).toEqual({ reason: 'effectPending' })
       expect.soft(await restart()).toEqual({ reason: 'effectPending' })
       expect
-        .soft(await monitor.control({ ...ref(root), kind: 'compensate', targetId: 'undo' }, second))
+        .soft(await monitor.control({ ...ref(root), kind: 'compensate', targetId: 'undo' }))
         .toEqual({ reason: 'effectPending' })
       await new Promise<void>((resolve) => setImmediate(resolve))
       expect(await restart()).toEqual({ reason: 'effectPending' })
@@ -229,10 +228,10 @@ it.each([
     ok(await reconcile(command))
     if (nested) ok(await reconcile(root))
     const next = ok(await restart()).runId
-    expect(await monitor.control({ ...ref(root), kind: 'restart' }, first)).toEqual({ reason: 'duplicate' })
+    expect(await monitor.control({ ...ref(root), kind: 'restart' })).toEqual({ reason: 'duplicate' })
     expect(next).not.toBe(root)
     await vi.waitFor(() => expect(last(next).state.status).toBe('completed'))
-    expect(await monitor.control({ ...ref(root), kind: 'restart' }, first)).toEqual({ reason: 'duplicate' })
+    expect(await monitor.control({ ...ref(root), kind: 'restart' })).toEqual({ reason: 'duplicate' })
     expect(shell).toHaveBeenCalledTimes(2)
     expect(last(root).kind).toBe('reconcile')
   },

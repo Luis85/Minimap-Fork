@@ -103,7 +103,7 @@ describe('Die Session lässt sich nicht wecken', () => {
     context.world.now += MINUTE
     await context.resume()
     const { runId, checkpoints } = context.run()
-    await context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length }, context.page)
+    await context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length })
     expect(context.sessions.wake).toHaveBeenCalledTimes(3)
     expect(context.state()?.status).toBe('waiting')
   })

@@ -1,6 +1,7 @@
 /**
  * Die Workflow-Läufe für ein Fenster: Jede Anfrage geht an den Dienst seiner Umgebung (`ports/workflow-runs.ts`,
- * workflow-board/77). Er lebt mit der Umgebung; hier hängt nichts an einem Fenster außer dem Stapel, den es zeigt.
+ * workflow-board/77), mit dem Besitzer als Aufrufer. Kein Fenster geht mit (workflow-board/78); an ihm hängt nur der Stapel,
+ * den es zeigt.
  */
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import { Failed } from '../../../shared/failure'
@@ -42,18 +43,18 @@ export function routeWorkflowRuns(
 
   const routes = router.area(workflowRuns, {
     basis: ({ runId, head }, sender) => ask(sender, (runs) => runs.basis(runId, head)),
-    repeat: (input, sender) => ask(sender, (runs) => runs.repeat(input, sender)),
+    repeat: (input, sender) => ask(sender, (runs) => runs.repeat(input)),
     stack: (_, sender) => stack.view(sender, path(sender)),
     triggers: (_, sender) => ask(sender, (runs) => runs.triggers()),
     activate: (input, sender) => ask(sender, (runs) => runs.activate(input)),
     deactivate: (input, sender) => ask(sender, (runs) => runs.deactivate(input.file)),
-    catchUp: (input, sender) => ask(sender, (runs) => runs.catchUp(input, sender)),
+    catchUp: (input, sender) => ask(sender, (runs) => runs.catchUp(input)),
     list: (_, sender) => ask(sender, (runs) => runs.list()),
     agents: (_, sender) => ask(sender, (runs) => [...runs.agents()]),
     preview: (input, sender) => ask(sender, (runs) => runs.preview(input)),
-    testService: (input, sender) => ask(sender, (runs) => runs.testService(input, sender)),
-    start: (input, sender) => ask(sender, (runs) => runs.start(input, sender)),
-    control: (input, sender) => ask(sender, (runs) => runs.control(input, sender)),
+    testService: (input, sender) => ask(sender, (runs) => runs.testService(input)),
+    start: (input, sender) => ask(sender, (runs) => runs.start(input)),
+    control: (input, sender) => ask(sender, (runs) => runs.control(input)),
     revoke: (input, sender) => ask(sender, (runs) => runs.revoke(input.file)),
     saveSecret: (input, sender) => ask(sender, (runs) => runs.saveSecret(input.name, input.value))
   })

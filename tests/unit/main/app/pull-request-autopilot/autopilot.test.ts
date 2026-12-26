@@ -34,8 +34,8 @@ describe('Start durch ein Label', () => {
   })
 
   it('lässt einen von Hand gestarteten Lauf vor dem Schreiben fragen und schränkt ihn nicht ein', async () => {
-    const { app, page, input, start } = await setUp()
-    expect(await app.monitor.start({ ...input, values: { 'start.pr': '2' } }, page)).not.toHaveProperty('reason')
+    const { app, input, start } = await setUp()
+    expect(await app.monitor.start({ ...input, values: { 'start.pr': '2' } })).not.toHaveProperty('reason')
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
     const args = start.mock.calls[0]?.[0].join(' ')
     expect(args).not.toMatch(/--permission-mode[ =]auto/)
@@ -174,7 +174,7 @@ describe('Anhalten vor dem Senden', () => {
   it.each(['branch-behind', 'branch-diverged', 'fetch-failed', 'checkout-busy'] as const)(
     'sendet nichts, wenn der Worktree nicht zu haben ist (%s), und wiederholt es auf Wunsch',
     async (reason) => {
-      const { app, page, label, tick, runs, start, prepareWorkspace } = await setUp()
+      const { app, label, tick, runs, start, prepareWorkspace } = await setUp()
       prepareWorkspace.mockResolvedValueOnce({ reason })
       await label(2)
       await vi.waitFor(() => expect(last(runs()[0])).toMatchObject({ blockedBy: reason, state: { status: 'blocked' } }))
@@ -184,7 +184,7 @@ describe('Anhalten vor dem Senden', () => {
       const point = last(run)
       if (!run || !point?.invocationId) throw new Error('Lauf fehlt')
       const { sequence, invocationId } = point
-      await app.monitor.control({ kind: 'retry', runId: run.runId, sequence, invocationId }, page)
+      await app.monitor.control({ kind: 'retry', runId: run.runId, sequence, invocationId })
       await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
     }
   )
@@ -210,7 +210,7 @@ describe('Anhalten vor dem Senden', () => {
   })
 
   it('nennt einen Ordner ohne Vertrauen als Grund und startet nach der Bestätigung mit „Wiederholen“', async () => {
-    const { app, page, label, runs, start } = await setUp()
+    const { app, label, runs, start } = await setUp()
     start.mockResolvedValueOnce({ stdout: '', stderr: 'Workspace not trusted. Run `claude` once.', exitCode: 1 })
     await label(2)
     await vi.waitFor(() =>
@@ -220,7 +220,7 @@ describe('Anhalten vor dem Senden', () => {
     const point = last(run)
     if (!run || !point?.invocationId) throw new Error('Lauf fehlt')
     const { sequence, invocationId } = point
-    await app.monitor.control({ kind: 'retry', runId: run.runId, sequence, invocationId }, page)
+    await app.monitor.control({ kind: 'retry', runId: run.runId, sequence, invocationId })
     await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2))
     await vi.waitFor(() => expect(last(runs()[0])?.blockedBy).toBeUndefined())
   })
