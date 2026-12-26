@@ -105,6 +105,20 @@ describe.each(HOW)('„Automatisch speichern“, %s', (how) => {
     expect(disk.text).toBe('erster Satz, zweiter Satz')
   })
 
+  it('auch wer zum schon gesicherten Text zurückkehrt, während ein neuerer sichert, bekommt ihn noch einmal gesichert', async () => {
+    const { session, disk, done } = await editor()
+    const closing = closeFront()
+    await settle()
+    session.input('erster Satz, zweiter Satz')
+    await done()
+    session.input('erster Satz')
+    await done()
+    expect([disk.text, paths()]).toEqual(['erster Satz, zweiter Satz', ['a.ts']])
+    await done()
+    expect(await closing).toBe(true)
+    expect(disk.text).toBe('erster Satz')
+  })
+
   /** Zwei Dateien, die sich selbst sichern: `a.md` ist schon gesichert, `c.md` sichert noch. */
   async function two(leave: () => unknown) {
     const [a, c] = [slowFile('a.md', 'eins', true), slowFile('c.md', 'zwei', true)]
@@ -227,6 +241,39 @@ describe.each(HOW)('Der Weg nach dem Sichern einer Datei, %s', (how) => {
     expect(second.disk).toBe('zwei und mehr')
     expect(await closed).toBe(false)
   })
+
+  it.each([
+    ['save', true, false],
+    ['save', false, true],
+    ['discard', true, false],
+    ['discard', false, true]
+  ] as const)(
+    'beim Wechsel des Workspace gilt „%s“ dem Text, zu dem gefragt wurde (weitergeschrieben: %s)',
+    async (choice, goesOn, goes) => {
+      useSettingsStore().set('autoSave', true)
+      const [slow, typed] = [slowFile('a.md', 'eins', true), typedFile('b.md', 'zwei')]
+      await w.view.navigate({ type: 'workspace-tab', layout: single('p1', file('a.md')) })
+      await w.view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
+      w.view.panes.forEach(({ id }, at) => w.editing.register(id, [slow, typed][at]!.guard))
+      const switching = w.view.switchWorkspace(single('neu', file('z.md')))
+      await w.answer(choice)
+      await settle()
+      // Mit „Speichern“ sichert `b.md` nach `a.md`; getippt wird darum erst, wenn sie gesichert ist.
+      const late = slowSave(() => undefined)
+      if (choice === 'save') {
+        const { autoSave } = typed.guard
+        typed.guard.autoSave = async () => (await autoSave()) && late.decision.save()
+        await slow.done()
+      }
+      if (goesOn) typed.text = 'zwei und neu'
+      if (choice === 'save') late.done()
+      else await slow.done()
+      expect(await switching).toBe(goes)
+      expect(typed.text).toBe(goesOn ? 'zwei und neu' : 'zwei')
+      expect(typed.discarded).toEqual(choice === 'discard' && goes ? ['zwei'] : [])
+      expect(paths()).toEqual(goes ? ['z.md'] : ['a.md', 'b.md'])
+    }
+  )
 
   it('zieht die Datei währenddessen in einen anderen Tab um, bleibt ihre Sicherung', async () => {
     await w.view.navigate({ type: 'workspace-tab', layout: single('p1', file('a.md')) })

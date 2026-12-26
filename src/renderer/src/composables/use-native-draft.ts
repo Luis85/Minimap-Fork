@@ -126,13 +126,16 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     }
     return true
   }
-  /** Eine Session nimmt wartende Aufträge auch von selbst an: Dann sichert der Weg den neuen Stand still nach. */
-  const protects = () => needsSave() && { state: content(), save: commit }
+  /**
+   * Eine Session nimmt wartende Aufträge auch von selbst an: Dann sichert der Weg den neuen Stand still nach. Der Entwurf
+   * liegt im Store, eine neue Ansicht derselben Session hält ihn weiter.
+   */
+  const protects = () => needsSave() && { source: draft, state: content(), save: commit }
   if (pane) {
     const guards = useLeaveGuardsStore()
     guards.registerLeaveGuard(pane, confirmLeave, protects)
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, () => new Map(unsavedOf(draft, protects))))
+  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, () => unsavedOf(draft, protects)))
 
   function schedule() {
     discarded = undefined

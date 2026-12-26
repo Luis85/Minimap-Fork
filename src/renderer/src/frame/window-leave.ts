@@ -27,7 +27,7 @@ type LeaveCheck = (
  */
 type LaterInput = 'revokes' | (() => UnsavedState)
 
-const unsavedAt = (later: LaterInput | undefined): UnsavedState => (typeof later === 'function' ? later() : new Map())
+const unsavedAt = (later: LaterInput | undefined): UnsavedState => (typeof later === 'function' ? later() : [])
 
 interface WindowLeaveParts {
   answer(answer: { requestId: number; allowed: boolean; drafts?: LeaveDraft[] }): void
@@ -88,8 +88,7 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
         for (const [check, later] of checks) if (!later && !(await ask(check))) return false
         return true
       },
-      unsaved: () =>
-        new Map([...[...checks.values()].flatMap((later) => [...unsavedAt(later)]), ...unsavedFiles(answered())]),
+      unsaved: () => [...[...checks.values()].flatMap(unsavedAt), ...unsavedFiles(answered())],
       // Ohne Ansicht aus dem Register wird auch nach einem Widerruf noch gespeichert, was der Nutzer speichern wollte.
       current: () => !(asked && round.revoked),
       act(decisions) {

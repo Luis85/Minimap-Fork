@@ -80,7 +80,7 @@ export function useAnswerPluginLeaving(): void {
         pageAsked = true
         if (!(await answer)) return undefined
       }
-      return [...decisions, { of: new Map(pageUnsaved()) }]
+      return [...decisions, { of: pageUnsaved() }]
     }
 
     const allowed = await leave({
@@ -88,7 +88,7 @@ export function useAnswerPluginLeaving(): void {
       hold: { asking, revoke: () => void (revoked = true) },
       older,
       current,
-      unsaved: () => new Map([...guards.unsaved(leavingPanes()), ...pageUnsaved()]),
+      unsaved: () => [...guards.unsaved(leavingPanes()), ...pageUnsaved()],
       act(answers) {
         // Bis die Erweiterung ausgeht, kann der Nutzer weiterarbeiten; dann schließen ihre Felder nicht (`closePaneKindPanes`).
         guards.agreeOff(plugin, answers)

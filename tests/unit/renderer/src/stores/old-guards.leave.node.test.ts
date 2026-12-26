@@ -282,6 +282,26 @@ describe('Beim Fenster', () => {
     expect(answers()).toEqual([{ requestId: 1, allowed: false }])
   })
 
+  it.each([true, false])(
+    'gilt „Verwerfen“ in den Workflows nur dem Stand der Frage (weitergeschrieben: %s)',
+    async (goesOn) => {
+      const { done } = await besideFile('b.md')
+      scope.run(() => useWorkflowLibrary(() => '/projekt'))
+      await settle()
+      const store = useWorkflowsStore()
+      const definition = (name: string) => ({ id: 'w', name }) as never
+      store.base = { file: 'w.md', definition: definition('alt') } as never
+      store.draft = definition('neu')
+      api.emit('app.leaveRequested', 1)
+      await vi.waitFor(() => expect(useDialogsStore().question).toBeDefined())
+      useDialogsStore().answer(true)
+      await choose('save')
+      if (goesOn) store.draft = definition('noch neuer')
+      await done()
+      expect(answers()).toEqual([{ requestId: 1, allowed: !goesOn }])
+    }
+  )
+
   it('bricht es nach „Verwerfen“ zu einem Arbeitsstand ab, löscht das Ende der Seite dessen Entwurf nicht', async () => {
     await besideFile('b.md')
     const drafts = useWorkContextDraftsStore()

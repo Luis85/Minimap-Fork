@@ -103,15 +103,18 @@ function planNow({ frameNow, guards }: PlanHost, plan: Plan) {
     const held = heldLayoutsOf(frameNow()).some((layout) => panesIn(layout).some(({ id }) => id === pane))
     return held && !leaving().includes(pane)
   }
-  /** Niemand musste fragen, und die Seite bleibt vorn, etwa beim Schließen eines Tabs dahinter: Dort schreibt man weiter. */
-  const pageStaysFront = ({ frame }: PageAnswer): boolean => !frame && viewOf(frameNow()) === viewOf(planned())
+  /**
+   * Was vorn steht, bleibt vorn, etwa beim Schließen eines Tabs dahinter: Dort schreibt man weiter, auch wenn die Seite
+   * vorher gefragt wurde oder still gesichert hat, wie ein Whiteboard.
+   */
+  const frontStays = (): boolean => viewOf(frameNow()) === viewOf(planned())
   return {
     planned,
     leaving,
     wanted,
     /** Gilt der Weg noch, samt der Antwort der Seite, und verlässt er, wonach gefragt wurde (`asked`)? */
     stands: (page: PageAnswer | undefined, asked: readonly PaneId[]): boolean =>
-      wanted() && (!page || pageStaysFront(page) || pageStands(page, frameNow(), guards)) && !asked.some(paneStays),
+      wanted() && (!page || frontStays() || pageStands(page, frameNow(), guards)) && !asked.some(paneStays),
     /** Das Fenster hält den Inhalt, und der Weg ließe ihn stehen, etwa nach einem Umzug in einen anderen Tab. */
     stays: (held: HeldContent): boolean => holds(frameNow(), held) && holds(planned(), held)
   }

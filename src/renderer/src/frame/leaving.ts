@@ -243,7 +243,7 @@ function finishAll(answers: readonly Answer[], fail: Fail): void {
 
 /** Ein ganzer Ablauf: fragen, dann wirken. `false`: Es blieb alles offen, und nichts ist verworfen. */
 export async function leave(parts: LeaveParts): Promise<boolean> {
-  const { questions, hold, older, current, act, fail, unsaved = () => new Map() } = parts
+  const { questions, hold, older, current, act, fail, unsaved = () => [] } = parts
   const asked = questions()
   /** Was während der Fragen dazukam oder erst jetzt ungespeichert ist, hat niemand beantwortet. */
   const covered = (): boolean =>

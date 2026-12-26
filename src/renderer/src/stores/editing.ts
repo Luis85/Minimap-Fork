@@ -45,16 +45,20 @@ interface OpenFile {
 
 const textOf = (guard: EditGuard): string | undefined => guard.snapshot()?.draft
 
-/** Eine Antwort zu dieser Datei gilt dem Text, der jetzt da steht (`leave-answers.ts`). */
-const about = (guard: EditGuard): GuardDecision => ({ of: new Map([[guard, { state: textOf(guard) }]]) })
+/**
+ * Eine Antwort zu dieser Datei gilt dem Text, der jetzt da steht (`leave-answers.ts`). Genannt ist die Datei, nicht ihr
+ * Wächter: Kommt ihr Tab unterwegs nach vorn, hält ein neuer denselben Entwurf (`takeParked`). Pfade sind relativ zur
+ * Umgebung, und ein Fenster hat eine.
+ */
+const about = (guard: EditGuard): GuardDecision => ({ of: [[guard.path, { state: textOf(guard) }]] })
 
 /** „Speichern“: Die Antwort gilt dem Text, der gesichert wird. */
 function saving(guard: EditGuard, save: () => Promise<boolean>) {
-  const of = new Map([[guard, { state: textOf(guard) }]])
+  const entry = { state: textOf(guard) }
   return {
-    of,
+    of: [[guard.path, entry]],
     save() {
-      of.set(guard, { state: textOf(guard) })
+      entry.state = textOf(guard)
       return save()
     }
   } satisfies GuardDecision
@@ -166,21 +170,19 @@ export const useEditingStore = defineStore('editing', () => {
   }
 
   /** Ob in einem der Felder ungespeicherte Änderungen stehen. */
-  const hasUnsaved = (panes: PaneScope = 'all'): boolean => unsaved(panes).size > 0
+  const hasUnsaved = (panes: PaneScope = 'all'): boolean => unsaved(panes).length > 0
 
   /** Speichert sich diese Datei von selbst? */
   const savesItself = (guard: EditGuard): boolean => autoSave.value && guard.canAutoSave()
 
-  /** Die ungespeicherten Dateien der Felder, je Wächter mit ihrem Text; ohne die Felder in `except`. */
+  /** Die ungespeicherten Dateien der Felder, je Pfad mit ihrem Text; ohne die Felder in `except`. */
   function unsaved(panes: PaneScope, except?: ReadonlySet<PaneId>): UnsavedState {
     const open = inScope(guards.keys(), panes).flatMap((pane) => (except?.has(pane) ? [] : (guards.get(pane) ?? [])))
     const dirty = open.filter((guard) => guard.isDirty() && !parked.stale(guard))
-    return new Map(
-      dirty.map((guard) => [
-        guard,
-        { state: textOf(guard), ...(savesItself(guard) && { save: () => guard.autoSave() }) }
-      ])
-    )
+    return dirty.map((guard) => [
+      guard.path,
+      { state: textOf(guard), ...(savesItself(guard) && { save: () => guard.autoSave() }) }
+    ])
   }
 
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */

@@ -145,6 +145,37 @@ describe('Wer das Fenster offen hält', () => {
   })
 })
 
+describe('Ohne Ansicht mit `leave`, wie heute', () => {
+  beforeEach(() => usePluginRegisterStore().connectViews(() => []))
+
+  it('nimmt eine alte Anmeldung ihre Zustimmung zurück, solange eine Datei sichert, bleibt es offen', async () => {
+    const guard = await openFile()
+    const slow = slowSave(() => undefined)
+    guard.save.mockImplementation(slow.decision.save)
+    let revoke = (): void => undefined
+    editing.addLeaveCheck(async (take) => ((revoke = take), true), 'revokes')
+    await request()
+    await choose('save')
+    revoke()
+    expect(answers()).toEqual([])
+    slow.done()
+    await settle()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+  })
+
+  it.each(['werfen', 'zurückweisen'])('ein Fehler in einer alten Anmeldung (%s) zählt als Nein', async (how) => {
+    await openFile()
+    const failing = (): Promise<boolean> => {
+      if (how === 'werfen') throw new Error('kaputt')
+      return Promise.reject(new Error('kaputt'))
+    }
+    editing.addLeaveCheck(failing, 'revokes')
+    await request()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+    expect(editing.asking).toBeUndefined()
+  })
+})
+
 describe('Was an den Hauptprozess geht', () => {
   it('die Sicherungen der Ansichten und der verworfenen Dateien zusammen, höchstens so viele wie der Vertrag nimmt', async () => {
     const guard = await openFile()
@@ -345,7 +376,7 @@ describe('Wer nach der Antwort weiterarbeitet', () => {
     let text = 'verworfen'
     const old = vi.fn(async () => true)
     const revoking = vi.fn(async () => true)
-    editing.addLeaveCheck(old, () => new Map(text ? [['entwurf', { state: text }]] : []))
+    editing.addLeaveCheck(old, () => (text ? [['entwurf', { state: text }]] : []))
     editing.addLeaveCheck(revoking, 'revokes')
     await request(1)
     await done()

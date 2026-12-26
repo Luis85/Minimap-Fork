@@ -96,3 +96,35 @@ describe('Wächter der Felder (user-interface/02)', () => {
     await vi.waitFor(() => expect(api.app.answerLeave).toHaveBeenCalledWith({ requestId: 1, allowed: false }))
   })
 })
+
+describe('Mehrere Seitenwächter', () => {
+  it('das erste Nein gilt: Der nächste wird nicht mehr gefragt und kann es nicht aufheben', async () => {
+    const second = vi.fn(() => Promise.resolve(true))
+    guards.guardPage(
+      () => Promise.resolve(false),
+      () => true
+    )
+    guards.guardPage(second, () => true)
+    expect(await guards.confirmPage({ kind: 'grid' })).toBe(false)
+    expect(second).not.toHaveBeenCalled()
+  })
+
+  it('nach einem Ja wird jeder gefragt; ein einziges Nein genügt', async () => {
+    let last = true
+    guards.guardPage(
+      () => Promise.resolve(true),
+      () => true
+    )
+    guards.guardPage(
+      () => undefined,
+      () => false
+    )
+    guards.guardPage(
+      () => Promise.resolve(last),
+      () => true
+    )
+    expect(await guards.confirmPage({ kind: 'grid' })).toBe(true)
+    last = false
+    expect(await guards.confirmPage({ kind: 'grid' })).toBe(false)
+  })
+})

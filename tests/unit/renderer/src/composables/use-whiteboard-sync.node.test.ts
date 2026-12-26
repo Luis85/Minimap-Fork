@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, shallowRef } from 'vue'
 import { useFakeApi } from '@tests/unit/api-module'
 import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
+import type { UnsavedState } from '@src/renderer/src/frame/leave-answers'
 import { useWhiteboardSync } from '@src/renderer/src/composables/use-whiteboard-sync'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
@@ -98,7 +99,7 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     for (const unsaved of [false, true]) {
       const { sync } = setup('personal', unsaved)
       sync.start()
-      expect((add.mock.calls.at(-1)![1] as () => ReadonlyMap<unknown, unknown>)().size).toBe(unsaved ? 1 : 0)
+      expect((add.mock.calls.at(-1)![1] as () => UnsavedState)().length).toBe(unsaved ? 1 : 0)
     }
   })
 

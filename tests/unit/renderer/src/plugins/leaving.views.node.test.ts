@@ -202,6 +202,22 @@ describe('Was das Abschalten nicht mitnimmt', () => {
     expect(useViewStore().view.kind).toBe('grid')
   })
 
+  it('steht nach der Antwort ihrer Seite schon eine andere vorn, bleibt die stehen', async () => {
+    await openPage('tafel')
+    let answer = (_allowed: boolean): void => undefined
+    const unguard = useLeaveGuardsStore().guardPage(
+      () => new Promise((resolve) => (answer = resolve)),
+      () => true
+    )
+    const going = off(1)
+    await settle()
+    unguard()
+    await openPage('andere.a')
+    answer(true)
+    expect(await going).toBe(true)
+    expect(useViewStore().page).toBe('andere.a')
+  })
+
   it('läuft die Erweiterung in diesem Fenster nicht, etwa mit einem anderen Ordner, steht nichts entgegen', async () => {
     api.emit('app.pluginLeaving', { requestId: 7, plugin: 'ordner-erweiterung' })
     await settle()

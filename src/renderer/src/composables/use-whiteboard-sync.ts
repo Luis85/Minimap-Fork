@@ -44,7 +44,7 @@ export function useWhiteboardSync({ scope, path, canvas, files, sendWatched, lea
       // Auch Fenster schließen und App beenden fragen das Board.
       editing.addLeaveCheck(
         () => leave.confirmLeave(),
-        () => new Map(unsavedOf(leave, leave.hasUnsaved))
+        () => unsavedOf(leave, leave.hasUnsaved)
       ),
       api.whiteboardLibrary.onUpdate((update) => {
         if (update.scope !== scope || update.path !== path) return

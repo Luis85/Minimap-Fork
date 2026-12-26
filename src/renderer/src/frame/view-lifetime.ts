@@ -26,7 +26,11 @@ function keeps(view: RegisteredView, key: string): boolean {
   }
 }
 
-/** Was von der Ansicht mit diesen Angaben lebt, bei diesem Stand des Hauptbereichs. */
+/**
+ * Was von der Ansicht mit diesen Angaben lebt, bei diesem Stand des Hauptbereichs. Nur ihn sieht sie: Was in der rechten
+ * Leiste oder in einer anderen Ansicht (`region="nested"`) gezeichnet ist, nennt sie `parked` oder `gone`. Wer dort
+ * zeigt, fragt zuerst seinen eigenen Platz und baut nichts allein nach dieser Antwort ab (Tickets 35 und 36).
+ */
 export function lifeOf(register: ViewRegister, frame: Frame, view: RegisteredView, params: unknown): Life {
   const key = identityOf(view, params)
   const shows = (tab: Tab | undefined, panesOnly: boolean): boolean =>

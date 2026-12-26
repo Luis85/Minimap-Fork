@@ -8,12 +8,22 @@ import type { GuardDecision } from './leaving'
 /** Etwas Ungespeichertes: sein Stand, der sich mit `===` vergleichen lässt, etwa der Text. */
 interface UnsavedEntry {
   readonly state: unknown
+  /**
+   * Wem der Stand gehört, wenn nicht dem Wächter, der ihn meldet, etwa der Entwurf im Store: Baut sich die Ansicht
+   * unterwegs neu auf, meldet ihn ein neuer Wächter, und die Antwort gilt weiter.
+   */
+  readonly source?: unknown
   /** Speichert es sich von selbst: der Weg dorthin, ohne Frage. */
   readonly save?: () => Promise<boolean>
 }
 
-/** Was gerade ungespeichert ist, je Quelle. Gespeichertes fehlt. */
-export type UnsavedState = ReadonlyMap<unknown, UnsavedEntry>
+/**
+ * Was gerade ungespeichert ist, je Quelle. Gespeichertes fehlt. Die Quelle ist, was der Nutzer sichert oder verwirft,
+ * etwa die Datei mit ihrem Pfad, nicht die Ansicht, die es gerade hält: Die kann unterwegs neu aufgebaut werden, und
+ * seine Antwort gilt weiter. Halten zwei Ansichten dieselbe Quelle, steht sie zweimal da, und beide Stände zählen; darum
+ * keine `Map`.
+ */
+export type UnsavedState = readonly (readonly [source: unknown, entry: UnsavedEntry])[]
 
 /**
  * Ob ein alter Wächter gerade etwas zu schützen hat; am besten mit dem Stand, zu dem er fragt. Ein bloßes `true` lässt
@@ -22,14 +32,17 @@ export type UnsavedState = ReadonlyMap<unknown, UnsavedEntry>
 export type UnsavedHere = () => boolean | UnsavedEntry
 
 /** Der Eintrag eines Wächters in `UnsavedState`; leer, wenn er nichts zu schützen hat. */
-export function unsavedOf(source: unknown, here: UnsavedHere | undefined): [unknown, UnsavedEntry][] {
+export function unsavedOf(source: unknown, here: UnsavedHere | undefined): UnsavedState {
   const unsaved = here ? here() : true
-  return unsaved ? [[source, typeof unsaved === 'object' ? unsaved : { state: true }]] : []
+  if (!unsaved) return []
+  return typeof unsaved === 'object' ? [[unsaved.source ?? source, unsaved]] : [[source, { state: true }]]
 }
 
 /** Gibt es zu dieser Quelle eine Antwort, die ihrem Stand von jetzt gilt? */
 const answered = (answers: readonly GuardDecision[], source: unknown, { state }: UnsavedEntry): boolean =>
-  answers.some(({ of, holds }) => of?.has(source) && of.get(source)?.state === state && holds?.() !== false)
+  answers.some(
+    ({ of = [], holds }) => of.some(([to, at]) => to === source && at.state === state) && holds?.() !== false
+  )
 
 /**
  * `true`: Zu allem, was in `now` ungespeichert ist, gibt es eine Antwort, und seit ihr hat sich nichts geändert. Jede
@@ -37,24 +50,26 @@ const answered = (answers: readonly GuardDecision[], source: unknown, { state }:
  * auch fest, was der Nutzer inzwischen ungefragt schrieb.
  */
 export function answersTo(answers: readonly GuardDecision[], now: UnsavedState): boolean {
-  return [...now].every(([source, entry]) => answered(answers, source, entry))
+  return now.every(([source, entry]) => answered(answers, source, entry))
 }
 
 /**
  * Der letzte Schritt vor dem Wirken: Was sich von selbst speichert und seit seiner Antwort einen neuen Stand hat, etwa
  * weil der Nutzer weitertippt oder eine Session einen wartenden Auftrag annimmt, wird noch einmal still gesichert und
- * kommt als Antwort zu `answers` dazu. `false`: Etwas anderes ist ohne Antwort, das Sichern scheitert, oder der Weg gilt
+ * kommt als Antwort zu `answers` dazu. Frühere Antworten zu derselben Quelle gelten dann nicht mehr: Wer zum alten Text
+ * zurückkehrt, hat wieder Ungespeichertes. `false`: Etwas anderes ist ohne Antwort, das Sichern scheitert, oder der Weg gilt
  * nicht mehr (`now` ergibt `undefined`).
  */
 export async function saveLate(answers: GuardDecision[], now: () => UnsavedState | undefined): Promise<boolean> {
   for (;;) {
     const unsaved = now()
     if (!unsaved) return false
-    const open = [...unsaved].find(([source, entry]) => !answered(answers, source, entry))
+    const open = unsaved.find(([source, entry]) => !answered(answers, source, entry))
     if (!open) return true
-    const [, { save }] = open
+    const [late, { save }] = open
     if (!save || !(await save())) return false
-    answers.push({ of: new Map([open]) })
+    const before = answers.map(({ of = [], ...answer }) => ({ ...answer, of: of.filter(([to]) => to !== late) }))
+    answers.splice(0, answers.length, ...before, { of: [open] })
   }
 }
 

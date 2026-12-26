@@ -46,6 +46,10 @@ export interface ViewPart<P = unknown> {
    * hier still und fragt nur, wenn das scheitert (Entscheidung 119). Was der Nutzer wählt, wirkt hier noch nicht: Es
    * steht in der Antwort und läuft erst, wenn alle Antworten feststehen (Entscheidung 113).
    *
+   * Ob ein Inhalt geht, rechnet der Rahmen je Ansicht nach allen Angaben (Sessions in Feldern nach ihrer ID), nicht nach
+   * `identity`: Zeigt eine andere Ansicht denselben Inhalt weiter, wird trotzdem gefragt. Das fragt zu viel, nie zu wenig;
+   * lebt der Entwurf dort weiter, antwortet sie ohne Frage mit einem leeren `finish`.
+   *
    * Die Antwort nennt je Inhalt genau eine Entscheidung, in derselben Folge; bei `window` dürfen weitere folgen, für
    * Entwürfe ohne offenen Inhalt. `'stay'`, ein Wurf und eine andere Zahl halten alles an.
    *
