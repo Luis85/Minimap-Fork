@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T08:15:38Z",
-  "state": "wartet",
-  "doing": "wartet auf den Übertrag des Schnitts M2 auf #369",
+  "updated": "2026-12-26T09:41:48Z",
+  "state": "angehalten",
+  "doing": "Pause auf Wunsch des Nutzers; der Schnitt M2 wartet auf den Übertrag auf #369",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -418,6 +418,22 @@
             "8a920244bab1430f310d73145651e2c0a70dd9b0"
           ],
           "branch": "pr-369/stand-m3"
+        },
+        {
+          "id": "workflow-board/74",
+          "file": ".scratch/workflow-board/issues/74-ticketbilder-liest-ein-dienst-der-umgebung-als-bytes.md",
+          "merges": [
+            "4b937cdc75537a0d60c1b7a24fd6666cfb6d17c3"
+          ],
+          "branch": "pr-369/stand-m3"
+        },
+        {
+          "id": "workflow-board/76",
+          "file": ".scratch/workflow-board/issues/76-die-quelle-eines-imports-haengt-an-umgebung-und-pfad-nicht-a.md",
+          "merges": [
+            "4b937cdc75537a0d60c1b7a24fd6666cfb6d17c3"
+          ],
+          "branch": "pr-369/stand-m3"
         }
       ]
     },
@@ -481,7 +497,7 @@
       "id": "rahmen-stufe-1",
       "started": true,
       "branch": "pr-357/stand",
-      "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6",
+      "commit": "ed74aaf8d736e05b456a99c15a6c460bd4449222",
       "tickets": [
         {
           "id": "oberflaechen-architektur/21",
@@ -497,6 +513,14 @@
           "merges": [
             "97cc94796747f17c80ca80544c04f40eb4fd6bbf",
             "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6"
+          ],
+          "branch": "pr-357/stand"
+        },
+        {
+          "id": "oberflaechen-architektur/22",
+          "file": ".scratch/oberflaechen-architektur/issues/22-viewhost-und-ansichts-vertrag.md",
+          "merges": [
+            "ed74aaf8d736e05b456a99c15a6c460bd4449222"
           ],
           "branch": "pr-357/stand"
         }
@@ -580,9 +604,9 @@
       "result": "Entwurf grün; electron-e2e.yml von Hand, Lauf 51900121887, grün"
     },
     "#3": {
-      "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6",
-      "run": 51871323692,
-      "result": "Entwurf grün"
+      "commit": "689464e46e096bd2ef5b50b9caaa8385d243c27e",
+      "run": 51925855898,
+      "result": "Entwurf grün, nur Linux"
     }
   },
   "main": {
@@ -591,14 +615,15 @@
     "missing": []
   },
   "handover": [
+    "PAUSE (Nutzer über den Art-Director, 26.12.): nichts mergen, keine CI starten, bis der Art-Director sich meldet. Umgesetzt wird jetzt auf paket/<nn>-<name>; diese Branches nicht anfassen.",
     "Umbau: M1 ist im Hauptprojekt; Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692) und frei. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
+    "App-Rahmen: pr-357/stand und #3 auf 689464e46e096bd2ef5b50b9caaa8385d243c27e, mit oberflaechen-architektur/22 (frei); lokal ganz grün, Lauf 51925855898 grün, nur Linux. page-widgets.md:71 soll noch ADR 0060 nennen.",
     "Schnitt M2: 546abeec3dc254bc64683bf88fce3a0d4ea2741c auf pr-369/stand, pr-369/stand-m2 und #2, freigegeben von Review und Release; alle drei eingefroren bis zum bestätigten Übertrag. Danach stand-m2 in stand-m3 holen und Haken zu M2 setzen (kein Haken an native-pull-requests/29, REL-146).",
-    "stand-m3 824affba388d833b31b3ccc0c190fa40cd3b8ce0 enthält den Schnitt M2 (546abeec3), dazu 47 (prüft Sitzung 4), 65 (mergebar mit M2-68 bis 76, M2-74, M2-84, M2-85), 46 und 45 (beide frei, nur zusammen in einen Schnitt; Merge-Commit 04bc5410c von Sitzung 8 bestätigt), erweiterungen/97 (frei), workflow-board/68 (frei, Lauf 51898209646), agenten-zugriff/54 (Urteil fehlt), M2-81 und M2-82 zu 45, UHR-1 und M2-61 (mergebar), Fehlertickets native-pull-requests/34 bis 37 und agent-driven-interactions/84. Volle Prüfung lokal auf 86e15f8f151deb1b2e0e416373ec0244538e48a2, rot nur Maschinenfälle; electron-e2e.yml (Linux) grün auf 4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5, Lauf 51910237206; danach kamen 54, M2-81, M2-82, UHR-1 und M2-61, ein neuer Lauf fehlt. Vor dem nächsten Schnitt: Antwort des Nutzers zu M2-83 (P1, liegt beim Art-Director) und zu journal-anzeige (Laufdatei App-Rahmen). Neue Lieferungen aller Sitzungen gegen stand-m3. AGENT_API_VERSION bleibt 1.8, solange sie in keiner Fassung der App erschienen ist.",
-    "Kommt gegen stand-m3: von Improvement akten-gesamt, zugriff-fenster-2, REL-154; vom Bau Umbau workflow-board/74 und 76 als ein Branch.",
-    "factory -- schnitt ist geparkt (Ansage Art-Director): Es gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. Nicht mergen: pr-369/factory-schnitt-nutzbar, pr-369/factory-schnitt-2; pr-369/leitstand-worte erst mit mergebar.",
+    "stand-m3 c0b767455b1acab1537c354ffff782e6c7a93088: Basis für Pakete. Volle Prüfung lokal auf diesem Commit, rot nur Maschinenfälle; keine CI darauf. Darin zuletzt 54 (frei), workflow-board/74 und 76 (Urteil fehlt), Akten-Bündel 3 (mergebar), E299 bis E307, factory-schnitt-2, Baubericht M2 zweiter Teil. 47 prüft Sitzung 4; 46 und 45 nur zusammen in einen Schnitt.",
+    "Lauf 51924653359 auf 91b2c11fb0dc7e60aa877e7ca256dd5a80d9ba5a, alle Systeme: Linux grün. Windows rot: 41 Plattformtests und ein E2E-Fall (erweiterungen-der-nutzerdaten-vertrauen), ein E2E-Teil abgebrochen. macOS ohne Runner. Proben design-studio und interactions rot. Alles bei Paket 01.",
+    "Im Schnitt M2 steckt unverändert die Testdatei minimap-cli-process.platform.test.ts, unter Windows rot (Strg+C bei voller Pipe, agenten-zugriff/38). Auf dem Schnitt selbst lief Windows nie.",
+    "factory -- schnitt gilt ab c58134be3e57df16d7de4b3a6adf6bfe80b8d124 als Beleg, die drei Freigaben weiter von Hand. Mit --ci Luis85/Minimap-Fork.",
     "Haken: M1 57 von 69 Kriterien in 17 Tickets, M2 116 von 129 in 22 Tickets, je mit Beleg; offene mit Grund im Kommentar des Tickets.",
-    "Wackelt unter Last: agent-lock.real-git.test.ts; bei Rot dreimal einzeln nachfahren. ReleaseRisks.test.ts ist mit UHR-1 behoben.",
-    "Push nur, wenn tor.sh jeden unbekannten roten Test ausschließt (ae8be9a65 und 324d2d231 gingen rot hinaus). pruef.sh und tor.sh liegen in stand-m3 unter artifacts/tmp/, Protokolle unter artifacts/logs/."
+    "Push nur, wenn tor.sh jeden unbekannten roten Test ausschließt; pruef.sh und tor.sh liegen in stand-m3 unter artifacts/tmp/. agent-lock.real-git.test.ts wackelt unter Last."
   ]
 }
