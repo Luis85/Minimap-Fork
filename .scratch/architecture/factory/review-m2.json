@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T01:22:01Z",
+  "updated": "2026-12-26T01:25:49Z",
   "state": "wartet",
   "doing": "wartet auf REL-147, danach auf die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -1260,6 +1260,19 @@
         ".scratch/architecture/specs/baubericht.md"
       ],
       "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-67",
+      "package": "befunde-rel-142",
+      "severity": "P2",
+      "title": "Fehlt nur „Sehen“, nennt die Meldung zur Freigabe nur das Fenster und nicht minimap token grant",
+      "rule": "Ein Grund nennt den nächsten Schritt (REL-142)",
+      "files": [
+        "src/shared/i18n/de/agent-cli.ts",
+        "src/shared/i18n/en/agent-cli.ts"
+      ],
+      "owner": "improvement",
       "state": "offen"
     }
   ],
