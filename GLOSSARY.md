@@ -582,6 +582,11 @@ Die Handlung des Nutzers, die einem **Aufrufer** einen **Zugriff** gibt, und ihr
 _Avoid_: Freigabe
 _English_: grant
 
+**Journal der Erteilungen** (Agenten-API):
+Was der Kern über **Erteilungen** und **Client-Tokens** festhält: jede Erteilung, Hebung, Senkung und jedes Ende, jedes Anlegen und Widerrufen, mit Zeit, Halter, Ordner, Stufe und Weg. Eine Stufe, die ohne Eintrag in der Datei der Einstellungen steht, trägt er beim Start als „außerhalb von Minimap geändert“ ein. Es macht eine erschlichene Stufe sichtbar und verhindert sie nicht. Nur der Mensch liest es, je Ordner in Einstellungen › MCP-Server unter *Journal*.
+_Avoid_: Protokoll, Audit-Log
+_English_: journal of access grants
+
 **Client-Token** (Agenten-API):
 Der benannte Ausweis eines fremden **Aufrufers** für einen Ordner, angelegt und widerrufen im Fenster oder am Terminal mit `minimap token`. Es sagt, wer ruft, und trägt selbst keine Stufe. Minimap speichert nur den Hash.
 _Avoid_: Token (allein; das ist auch der Token des Rechners und das Token je Session), API-Schlüssel

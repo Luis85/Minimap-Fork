@@ -10,9 +10,10 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import type { ClosedAt } from '../../ports/data-folder'
 import type { FileCopy, PlainCopy, PreparationFiles, WorktreeFiles } from '../../ports/git-files'
 import type { Refused } from '../../ports/environment-files'
-import { guardedDoor, type Door, type Opened } from './door'
+import { guardedDoor, outside, type Door, type Opened } from './door'
 import { makeFolders } from './make-folders'
 import { openNoFollow } from './no-follow'
+import { inside } from './resolve'
 import { textSeenAt } from './seen-places'
 import { codeOf } from './write'
 
@@ -58,7 +59,10 @@ async function copy(door: Door, from: string, to: string, root: string, replace:
       if (!found.isFile()) return 'no-file'
       const made = entry === '' ? 'exists' : await makeFolders(door, tree, entry)
       if (typeof made === 'object' && made.reason !== 'exists') return made
-      const target = join(await realpath(dirname(to)), basename(to))
+      // Neu aufgelöst: Seit `makeFolders` kann dort ein Verweis liegen, der aus dem Baum hinausführt (M2-84).
+      const folder = await realpath(dirname(to))
+      if (!inside(tree, folder)) return outside
+      const target = join(folder, basename(to))
       return await door.near(target, (place) => put(place, file, found.mode & 0o777, replace), { writes: true })
     } finally {
       await file.close().catch(() => undefined)

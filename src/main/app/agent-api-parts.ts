@@ -55,6 +55,8 @@ interface AgentApiWiring {
   services: AgentApiHandlerParts['services']
   /** Der Ordner des Boards einer Umgebung, für `view.show` und `view.capture` (agenten-zugriff/65). */
   boardRoot: NonNullable<AgentApiHandlerParts['boardRoot']>
+  /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
+  grants?: AgentApiHandlerParts['grants']
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -174,6 +176,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       core: parts.core,
       services: parts.services,
       boardRoot: parts.boardRoot,
+      grants: parts.grants,
       catalog: { available: (caller) => gate.available(caller) },
       ...parts.show
     }),

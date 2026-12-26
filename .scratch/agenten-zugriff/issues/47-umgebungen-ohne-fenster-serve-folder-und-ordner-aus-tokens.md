@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 47: Umgebungen ohne Fenster: `serve --folder` und Ordner aus Tokens
 
 **What to build:** Ein Kern ohne Fenster bedient die Ordner, die `minimap serve --folder` nennt, und die, für die ein gültiges Client-Token vorliegt, sobald ein Aufruf sie nennt.

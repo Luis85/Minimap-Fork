@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 65: Minimaps Datenordner bleibt für alle außer dem Besitzer zu
 
 **What to build:** Eine Funktion im Kern entscheidet, ob ein Pfad in Minimaps Datenordner liegt. Jeder Dateibefehl und jedes Lesewerkzeug, das Minimap einem anderen Aufrufer als dem Besitzer gibt, geht durch sie, ebenso jeder Weg, auf dem Minimap einem Agenten ohne Werkzeugaufruf Dateien gibt; ein Regeltest lässt jeden scheitern, der es nicht tut.
@@ -155,3 +159,6 @@ Die Server `studio`, `work-contexts` und die Inbox reichen Aufrufe an Dienste de
   - M2-74: Beim Start im Dialog, am Board und bei der Nacharbeit gehen Titel, Verweise und Phase eines gesperrten Tickets weder in den Namen noch in den Auftrag; der Name ist dann `#<Nummer>`. Ist nur `spec.md` gesperrt, zählt sie als nicht vorhanden.
   - M2-75: Die unabhängige Review fragt am Hauptordner, den Git nennt. Der Weg ist aus einem Unterordner heute nicht erreichbar: `listOf` nimmt nur den Hauptordner selbst als Umgebung, die Lesung endet dort vorher ohne Material. Die Regel stimmt jetzt auch, falls sich das ändert.
   - M2-76: `docs/breaking-changes.md` nennt, was in einer Umgebung im Datenordner auch für den Nutzer leer ist, und den Weg.
+- 2026-12-26 (Reste aus dem Review, M2-74 und M2-84):
+  - M2-74: Auch der Start am Feature und am Epic und die Vorschau im Vorlagendialog fragen vorher. Ein Feature mit gesperrter `spec.md` heißt dort wie sein Ordner, ein Epic aus einer gesperrten `.minimap/workflow.json` wie seine Kennung. „Neues Feature“ bleibt, wie es ist: Titel und Beschreibung hat der Nutzer gerade selbst eingegeben. Grenze: `{{epic-titel}}` an einem offenen Ticket oder Feature nennt den Titel auch dann, wenn nur die Konfiguration hinter einem Verweis im Datenordner liegt.
+  - M2-84: Eine Kopie in einen Worktree prüft ihren Zielordner nach dem Anlegen noch einmal; führt er inzwischen aus dem Baum, entsteht nichts.

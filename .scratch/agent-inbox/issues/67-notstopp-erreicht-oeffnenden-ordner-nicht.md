@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 67: Der Notstopp meldet Erfolg und lässt einen Ordner aus, der gerade öffnet
 
 **What to build:** Kommt der Notstopp, bevor Minimap einen Ordner fertig geöffnet hat, meldet er Erfolg, hält diesen Ordner aber nicht an: Dort beginnt danach ein Agent, auch nach einem Neustart.
@@ -32,16 +36,21 @@ Meldet Minimap den Notstopp als erfolgt, beginnt in keinem geöffneten oder gera
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
+- [x] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Test über `createInboxDelivery` und `createInboxCoordinator` mit echtem Git · manual
-- [ ] Meldet Minimap den Notstopp als erfolgt, beginnt danach in keinem Ordner, der offen ist oder gerade öffnet, ein Agent, bis der Nutzer dort fortsetzt: im selben Lauf und nach einem Neustart, auch wenn Minimap endet, bevor der Ordner offen ist.
+  - Beleg: test · tests/unit/main/app/delivery-emergency.test.ts, tests/unit/main/app/delivery-stop-kept.real-git.test.ts, tests/unit/main/ipc/routes/inbox-emergency.real-git.test.ts; je Kriterium beurteilt im Review `m2-notstopp.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Meldet Minimap den Notstopp als erfolgt, beginnt danach in keinem Ordner, der offen ist oder gerade öffnet, ein Agent, bis der Nutzer dort fortsetzt: im selben Lauf und nach einem Neustart, auch wenn Minimap endet, bevor der Ordner offen ist.
   - Prüfung: review · Test je Zeitpunkt (vor, während und nach dem Öffnen, während einer Sperre von Git), je mit und ohne Neustart · manual
-- [ ] Lässt sich der Notstopp für einen Ordner nicht speichern, meldet Minimap ihn nicht als erfolgt, sondern sagt es dort, wo er ausgelöst wurde: im Fenster und im Tray.
+  - Beleg: test · tests/unit/main/app/delivery-emergency.test.ts, tests/unit/main/app/delivery-stop-kept.real-git.test.ts, tests/unit/main/ipc/routes/inbox-emergency.real-git.test.ts; je Kriterium beurteilt im Review `m2-notstopp.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Lässt sich der Notstopp für einen Ordner nicht speichern, meldet Minimap ihn nicht als erfolgt, sondern sagt es dort, wo er ausgelöst wurde: im Fenster und im Tray.
   - Prüfung: standard · Test mit scheiterndem Schreiben, je für Fenster und Tray: ein Ordner bekannt, ein anderer öffnet noch oder ist gesperrt; am Dienst auch ohne jeden bekannten Ordner · manual
-- [ ] Setzt der Nutzer einen Ordner fort, gilt das auch nach einem Neustart; ein alter Notstopp hält ihn nicht erneut an.
+  - Beleg: test · tests/unit/main/app/delivery-emergency.test.ts, tests/unit/main/app/delivery-stop-kept.real-git.test.ts, tests/unit/main/ipc/routes/inbox-emergency.real-git.test.ts; je Kriterium beurteilt im Review `m2-notstopp.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Setzt der Nutzer einen Ordner fort, gilt das auch nach einem Neustart; ein alter Notstopp hält ihn nicht erneut an.
   - Prüfung: standard · Test: Notstopp, öffnen, fortsetzen, neu starten · manual
-- [ ] Der Notstopp hält aus jedem Fenster und aus dem Tray alle erreichbaren Ordner an, auch wenn im Ordner des Fensters gerade ein Commit läuft, und nennt den Rest als Fehler.
+  - Beleg: test · tests/unit/main/app/delivery-emergency.test.ts, tests/unit/main/app/delivery-stop-kept.real-git.test.ts, tests/unit/main/ipc/routes/inbox-emergency.real-git.test.ts; je Kriterium beurteilt im Review `m2-notstopp.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Der Notstopp hält aus jedem Fenster und aus dem Tray alle erreichbaren Ordner an, auch wenn im Ordner des Fensters gerade ein Commit läuft, und nennt den Rest als Fehler.
   - Prüfung: standard · Test an der Route mit zwei vorher offenen Ordnern und einer Sperre in einem: ausgelöst im gesperrten Ordner, im anderen und aus dem Tray, je mit und ohne Neustart · manual
+  - Beleg: test · tests/unit/main/app/delivery-emergency.test.ts, tests/unit/main/app/delivery-stop-kept.real-git.test.ts, tests/unit/main/ipc/routes/inbox-emergency.real-git.test.ts; je Kriterium beurteilt im Review `m2-notstopp.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
@@ -52,3 +61,5 @@ Meldet Minimap den Notstopp als erfolgt, beginnt in keinem geöffneten oder gera
 25.12.2026 · Unterschied zum Befund: Im Umbau merkt sich Minimap den Notstopp für einen solchen Ordner im Speicher, er geht dort erst beim Neustart verloren. In `main` fehlt auch diese Vormerkung, darum beginnt der Agent schon im selben Lauf. Vorschlag aus dem Review: den Notstopp in den Daten der App ablegen, bis jeder betroffene Ordner ihn übernommen hat; mindestens `unavailable` melden, solange ein Ordner noch öffnet.
 
 25.12.2026 · Gegenprobe an der echten Route: Aus dem Fenster des Ordners mit laufendem Commit kommt `unavailable`, und auch der andere Ordner ist nicht angehalten; aus dem Tray sind beide angehalten.
+
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.

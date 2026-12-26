@@ -17,6 +17,9 @@ import { CORE_HELD_REASONS, NOT_CHECKED_CAUSES } from './own-commands'
 /** Die Kennung einer offenen Anfrage; der Kern vergibt jede nur einmal. */
 const request = v.pipe(v.number(), v.integer(), v.minValue(1))
 
+/** Warum eine Antwort der CLI nichts erteilte. Die Anfrage ist dann weiter offen, unter derselben Kennung. */
+const NOT_GRANTED = ['not-recorded', 'access-higher', 'access-off'] as const
+
 const coreEventSchema = v.variant('event', [
   /** Die Tür ist offen und der Start durch. `server`: der Schalter `mcpServerMinimap`; aus antwortet sie `server-disabled`. */
   v.object({ event: v.literal('ready'), server: v.picklist(['on', 'off']) }),
@@ -42,11 +45,15 @@ const coreEventSchema = v.variant('event', [
   }),
   /** Die Anfrage ist nicht mehr offen, ohne Antwort dieser CLI: im Fenster beantwortet, erhöht oder widerrufen. */
   v.object({ event: v.literal('access-closed'), request }),
-  /** Was aus der Antwort der CLI wurde; `gone`: Die Anfrage war nicht mehr offen, geändert ist nichts. */
+  /**
+   * Was aus der Antwort der CLI wurde; `gone`: Die Anfrage war nicht mehr offen, geändert ist nichts. Jeder Grund aus
+   * `NOT_GRANTED` ändert auch nichts, doch sie bleibt offen; `not-recorded`: Das Journal der Erteilungen lässt sich nicht
+   * schreiben (agenten-zugriff/45).
+   */
   v.object({
     event: v.literal('access-answered'),
     request,
-    outcome: v.picklist(['granted', 'declined', 'gone'])
+    outcome: v.picklist(['granted', 'declined', 'gone', ...NOT_GRANTED])
   })
 ])
 export type CoreEvent = v.InferOutput<typeof coreEventSchema>
@@ -54,6 +61,10 @@ export type CoreEvent = v.InferOutput<typeof coreEventSchema>
 /** Eine offene Anfrage, wie der Kern sie der CLI nennt. */
 export type AskedAccess = Omit<Extract<CoreEvent, { event: 'access-asked' }>, 'event'>
 export type AccessOutcome = Extract<CoreEvent, { event: 'access-answered' }>['outcome']
+
+/** Ist die Anfrage nach diesem Ausgang noch offen, mit dem Grund, warum nichts erteilt ist? */
+export const stillOpen = (outcome: AccessOutcome): boolean =>
+  (NOT_GRANTED as readonly AccessOutcome[]).includes(outcome)
 
 /** Die Bitte der CLI an den Kern, sich zu beenden, je Strg+C eine; die zweite kurz darauf setzt es durch. */
 export const CORE_STOP_LINE = 'stop'

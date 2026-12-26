@@ -50,6 +50,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'ticket-closed': 'ticket closed',
   'feature-sunset': 'feature sunset',
   'write-failed': 'not saved',
+  'journal-unreadable': 'journal not readable',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }
