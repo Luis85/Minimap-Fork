@@ -4,12 +4,12 @@
  */
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
+import { disposeAll } from '../../lifecycle'
 import { workflowConfigOf } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { composeEnvironmentServices } from '../environment-service-parts'
 import { closeNativeWindow } from '../native-lifecycle'
-import { disposeAll } from '../../lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -141,7 +141,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
-  return { windows, registry, images, agentApi, sandboxes, opener, diagnostics }
+  return { windows, registry, services, images, agentApi, sandboxes, opener, diagnostics }
 }
 
 export type WindowPhase = ReturnType<typeof composeWindowPhase>

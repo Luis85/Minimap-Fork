@@ -45,7 +45,7 @@ export interface SharedService<T> extends Partial<Disposable> {
 }
 
 /** Wie ein Dienst entsteht: beim ersten Aufruf, einmal je Umgebung oder einmal für das ganze Profil. */
-export type ServiceDefinition<T> =
+type ServiceDefinition<T> =
   | { readonly wholeProfile?: false; create(environment: AbsolutePath): SharedService<T> }
   | { readonly wholeProfile: true; create(): SharedService<T> }
 

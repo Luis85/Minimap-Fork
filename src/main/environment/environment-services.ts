@@ -40,7 +40,7 @@ interface Held<Services> {
 }
 
 /** Der Auflöser, wie ihn der Zusammenbau hält; `dispose` beendet jeden Dienst. */
-export interface OwnedEnvironmentServices<Services> extends EnvironmentServices<Services>, Disposable {
+interface OwnedEnvironmentServices<Services> extends EnvironmentServices<Services>, Disposable {
   /** Eine Umgebung ist nicht mehr offen: Ihre Dienste enden. */
   environmentClosed(): void
 }
