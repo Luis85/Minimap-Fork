@@ -11,32 +11,31 @@
       "id": "leitung",
       "title": "Leitung",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T15:34:33Z",
+      "updated": "2026-12-26T17:04:16Z",
       "state": "arbeitet",
-      "doing": "prüft Paket 06 und Paket 03, holt Neues aus dem Hauptprojekt in den Fork"
+      "doing": "prüft den Session-Kern nach und beobachtet die CI im Hauptprojekt"
     },
     {
       "id": "umsetzung",
       "title": "Umsetzung (Claude)",
       "session": "https://claude.ai/code/session_012v81oXv8r57UcjMcqmqFvP",
-      "updated": "2026-12-26T15:34:33Z",
+      "updated": "2026-12-26T17:04:16Z",
       "state": "arbeitet",
-      "doing": "baut Paket 03: Board und Workflows"
+      "doing": "behebt zwei schwere Befunde in Paket 03: Board und Workflows"
     },
     {
       "id": "codex",
       "title": "Codex",
-      "updated": "2026-12-26T15:34:33Z",
+      "updated": "2026-12-26T17:04:16Z",
       "state": "arbeitet",
-      "doing": "liest sich in einer neuen Sitzung in der Cloud in Paket 06 ein: Session-Kern"
+      "doing": "baut Paket 06 weiter: Session-Kern, in der Cloud"
     },
     {
       "id": "uebertrag",
       "title": "Übertrag ins Hauptprojekt",
-      "session": "https://claude.ai/code/session_012v81oZLKvGwE6poGjt7o76",
-      "updated": "2026-12-26T15:34:33Z",
-      "state": "angehalten",
-      "doing": "vorerst nicht erreichbar; ins Hauptprojekt geht so lange nichts"
+      "updated": "2026-12-26T17:04:16Z",
+      "state": "wartet",
+      "doing": "überträgt fertige Commits auf Zuruf; beide Überträge von heute sind angekommen"
     }
   ],
   "packages": [
@@ -56,7 +55,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "83620e702cab90e5befe1739cd21a6a74080a7ff"
     },
     {
       "id": "paket-01",
@@ -1787,17 +1787,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T15:34:33Z",
-    "headline": "Gearbeitet wird vorerst nur im Fork; ins Hauptprojekt geht nichts, bis die lokale Sitzung zurück ist.",
+    "updated": "2026-12-26T17:04:16Z",
+    "headline": "„Minimap läuft ohne Fenster“ ist im Hauptprojekt angekommen; dort läuft jetzt die CI.",
     "where": [
-      "Paket 01 „Alle Systeme“ ist übernommen: Minimap läuft auch unter Windows ohne Fenster.",
-      "Aus Paket 03 „Board und Workflows“ liegt eine große Teillieferung vor, die Prüfung läuft.",
-      "Paket 06 „Session-Kern“: Der erste Teil wird geprüft, Codex baut in einer neuen Sitzung in der Cloud weiter.",
-      "Gezählt wird erst, was im gemeinsamen Stand liegt. Die Teillieferungen stehen darum noch auf offen."
+      "Der Umbau-Pull-Request im Hauptprojekt trägt den freigegebenen Stand, nach main geht damit noch nichts.",
+      "Paket 03 „Board und Workflows“ ist geprüft und kommt, sobald zwei schwere Fehler behoben sind.",
+      "Paket 06 „Session-Kern“: Codex hat die Befunde bearbeitet, die Nachprüfung läuft.",
+      "Vier Agenten für Produkt, Support, Lieferung und Umsetzung liegen als eigener Pull Request im Hauptprojekt."
     ],
     "stuck": [
-      "Der Übertrag ins Hauptprojekt ruht. „Minimap läuft ohne Fenster“ ist freigegeben und wartet dort auf die lokale Sitzung.",
-      "macOS hat noch niemand geprüft, dafür fehlt ein Rechner. Windows prüft solange die CI im Fork."
+      "macOS hat noch niemand geprüft, dafür fehlt ein Rechner. Windows prüft die CI im Fork."
     ]
   },
   "strands": [
@@ -2509,12 +2508,12 @@
     }
   ],
   "recent": [
+    "„Minimap läuft ohne Fenster“ ist ins Hauptprojekt übertragen.",
+    "Vier Agenten für die tägliche Arbeit sind gebaut und übertragen.",
+    "Paket 03 ist unabhängig geprüft, die früheren Befunde sind behoben.",
     "Minimap läuft unter Windows ohne Fenster, die Tests dazu sind grün.",
     "Paket 01 „Alle Systeme“ ist geprüft und übernommen.",
-    "Der neue Schnitt für das Hauptprojekt ist freigegeben: Produkt, UX und Architektur sagen ja.",
-    "Die Arbeitsweise steht als Skill bereit und lässt sich in anderen Projekten nutzen.",
-    "Die Umsetzung hat Teile von Board, Zugriff und Projekt-Kit gebaut und geliefert.",
-    "Codex hat den ersten Teil des Session-Kerns geliefert."
+    "Der neue Schnitt für das Hauptprojekt ist freigegeben: Produkt, UX und Architektur sagen ja."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
