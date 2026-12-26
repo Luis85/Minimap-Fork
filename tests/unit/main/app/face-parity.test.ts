@@ -39,6 +39,7 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
+import { FINISHED_FILES, prepareReviewWrites, reviewWriteExamples } from '@tests/support/review-write-examples'
 import { workflowProject } from '@tests/support/workflow-project'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
@@ -56,6 +57,12 @@ import {
 /** Nur Aufrufe; die Ströme prüft `board-streams.test.ts`. */
 type Id = Extract<KernelOperations[number], AgentCall>['id']
 const CALLS = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : []))
+
+// Die Kennung eines Belegs und das Token einer Abnahme sind zufällig; für zwei gleiche Antworten sind sie hier fest.
+vi.mock('node:crypto', async (original) => ({
+  ...(await original<object>()),
+  randomUUID: () => '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
+}))
 
 const U = absolutePath('/u')
 const TICKET = '.scratch/alpha/issues/01-a.md'
@@ -166,6 +173,7 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.save-local-template': [{ id: 'neu', template: TEMPLATE }],
   'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
   'board.seed-local-templates': [{}],
+  ...reviewWriteExamples(REVIEWED, U, CHANGED),
   'workflows.list': [{}],
   'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
   'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
@@ -217,6 +225,7 @@ async function setup() {
       [TICKET]: '# A',
       [CRITERIA.ticket]: OPEN,
       [CLOSABLE.ticket]: DONE,
+      ...FINISHED_FILES,
       '.scratch/alpha/issues/assets/01-a-1.png': PNG,
       '.minimap/templates/eigen.md': OWN_TEMPLATE
     },
@@ -225,6 +234,9 @@ async function setup() {
   })
   const board = boardParts(files)
   REVIEWED.save(board.reviewProfile, U)
+  const services = servicesOf(boardServicesOver(board), () => [U])
+  ending.push(() => services.dispose())
+  await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -236,7 +248,7 @@ async function setup() {
       catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files,
-      services: servicesOf(boardServicesOver(board)),
+      services,
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),

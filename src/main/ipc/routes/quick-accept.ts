@@ -8,14 +8,13 @@ import { reviewReaderIn } from './review-reader'
 import type { WorkflowParts } from './workflow'
 
 const confirm = { reason: 'confirm' } as const
-const expired = { reason: 'expired' } as const
 
 const noService = (answer: object): answer is NoService =>
   'reason' in answer && (answer.reason === 'environment-not-open' || answer.reason === 'extension-off')
 
 /**
- * Schnelle Abnahme und ihre Rücknahme für ein Fenster. Beides tut der Dienst der Umgebung (`ports/quick-acceptance.ts`,
- * workflow-board/75); hier stehen die Prüfung davor (`verifiedQuick`) und die Warteschlange, die sich die Abnahme mit
+ * Schnelle Abnahme für ein Fenster. Sie tut der Dienst der Umgebung (`ports/quick-acceptance.ts`, workflow-board/75), auch
+ * die Rücknahme (`review-writes.ts`); hier stehen die Prüfung davor (`verifiedQuick`) und die Warteschlange, die sich die Abnahme mit
  * Notizen und Entscheidungen desselben Tickets teilt.
  */
 export function quickRoutes(
@@ -43,13 +42,6 @@ export function quickRoutes(
       )
       if ('ticket' in reply) parts.board.watch.refreshWorkflow(sender)
       return noService(reply) ? confirm : reply
-    },
-    async undoQuick(token: string, sender: WindowConnection) {
-      const shown = servicesOf(sender)
-      if ('reason' in shown) return expired
-      const reply = await shown.use('quickAcceptance', (quick) => quick.undo(token))
-      if ('ticket' in reply) parts.board.watch.refreshWorkflow(sender)
-      return noService(reply) ? expired : reply
     }
   }
 }

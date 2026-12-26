@@ -92,16 +92,20 @@ function notCreated(reason: string, detail: RefusalDetail | undefined): CreateRe
   return { kind: 'invalid', reason: reason === 'write-failed' ? 'name' : 'root' }
 }
 
-export function boardChangeRoutes(operations: AgentOperationParts) {
-  const changes = changesOf(operations)
-  const create = askExplained(operations, boardCreateTicket)
+/** Das Ticket, wie die Karte des Fensters es jetzt zeigt; `undefined`, wenn es fort ist. */
+export function ticketInWindow(operations: AgentOperationParts) {
   const boardNow = windowSnapshot(operations, boardWatch)
-  /** Das Ticket, wie die Karte es jetzt zeigt; `undefined`, wenn es fort ist. */
-  async function ticketNow(path: string, sender: WindowConnection): Promise<Ticket | undefined> {
+  return async (path: string, sender: WindowConnection): Promise<Ticket | undefined> => {
     const feature = ticketLocation(path)?.feature
     const board = feature === undefined ? undefined : await boardNow({ feature }, sender)
     return board?.tickets.find((one) => one.path === path)
   }
+}
+
+export function boardChangeRoutes(operations: AgentOperationParts) {
+  const changes = changesOf(operations)
+  const create = askExplained(operations, boardCreateTicket)
+  const ticketNow = ticketInWindow(operations)
   return {
     async update({ path, hash, change: one }: Update, sender: WindowConnection): Promise<TicketWriteResult> {
       const ask = changes[one.kind] as (at: At, change: BoardTicketChange, from: WindowConnection) => Promise<Asked>

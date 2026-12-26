@@ -15,6 +15,7 @@ import {
   createQuickAcceptances,
   createRequirementsImports,
   createReviewReadings,
+  createReviewWriting,
   createTicketImages,
   type BoardFeaturesParts,
   type BoardSettingsParts,
@@ -59,6 +60,11 @@ function kernelServices({
     projectMap: { create: createProjectMaps(projectMap) },
     // Hält nichts; was gespeichert ist, steht im Profil.
     reviewReading: { create: createReviewReadings(reviewReading) },
+    // Hält wieder nur die Worktrees; geschrieben wird in der Warteschlange der Prüfung.
+    reviewWriting: {
+      create: (environment) =>
+        withWorktrees(environment, createReviewWriting({ ...board, ...reviewReading, board: board.board }, environment))
+    },
     // Hält auch nur die Worktrees: Jeder Aufruf liest das Bild neu.
     images: { create: (environment) => withWorktrees(environment, createTicketImages(board, environment)) },
     // Hält die gelesenen Quellen, bis ihr Import fertig ist.

@@ -8,6 +8,7 @@ import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
+import { boardReviewWriteHandlers } from '@src/main/agent-api/board/review-write-handlers'
 import { boardSettingsHandlers } from '@src/main/agent-api/board/settings-handlers'
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
@@ -21,6 +22,7 @@ import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
 import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
+import * as write from '@src/shared/agent-api/operations/write-the-review'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 
@@ -42,6 +44,11 @@ const operations = [
   ...[review.boardPointEvidence, review.boardPointAsset, review.boardExtraChoices, review.boardReturnHistory],
   ...[review.boardRecheckFiles, review.boardIndependentReview, review.boardRunbook, review.boardReviewNotes],
   ...[review.boardReviewDesign, review.boardAssignment],
+  ...[write.boardUndoQuickAcceptance, write.boardReportBug, write.boardWritePointText, write.boardAddPointAsset],
+  ...[write.boardRemovePointAsset, write.boardChooseExtra, write.boardSaveRunbook, write.boardBeginAssignment],
+  ...[write.boardBeginReviewNotes, write.boardCorrectReviewNotes, write.boardAddReviewNote, write.boardEditReviewNote],
+  ...[write.boardPublishReviewNote, write.boardWithdrawObjection, write.boardRemoveReviewNote],
+  ...[write.boardHandOffReviewNotes, write.boardConfirmReviewNotes, write.boardReopenConfirmedNotes],
   ...[workflows.workflowsList, workflows.workflowsOpen, workflows.workflowsVersion],
   ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState]
 ] as const
@@ -65,6 +72,7 @@ export function gateOfBoard(
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
       ...boardReviewHandlers({ services }),
+      ...boardReviewWriteHandlers({ services }),
       ...workflowReadingHandlers({ services })
     },
     access

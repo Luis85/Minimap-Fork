@@ -120,6 +120,24 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.save-local-template',
       'board.delete-local-template',
       'board.seed-local-templates',
+      'board.undo-quick-acceptance',
+      'board.report-bug',
+      'board.write-point-text',
+      'board.add-point-asset',
+      'board.remove-point-asset',
+      'board.choose-extra',
+      'board.save-runbook',
+      'board.begin-assignment',
+      'board.begin-review-notes',
+      'board.correct-review-notes',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes',
       'workflows.list',
       'workflows.open',
       'workflows.version',
@@ -205,18 +223,27 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löschen nur Vorlagen und Prüfverlauf endgültig, und nur, wer Zugriff hat und bekommt, was wontfix ist und Vorlagen im Profil sind nur für den Menschen (agenten-zugriff/44, workflow-board/72, 81)', () => {
+  it('im Katalog löschen nur Vorlagen, Prüfverlauf und Entwürfe von Notizen endgültig, und nur, wer Zugriff hat und bekommt, was wontfix ist, Vorlagen im Profil und die Prüfnotizen des Menschen sind nur für ihn (agenten-zugriff/44, workflow-board/72, 81, 82)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
       'board.set-review-history',
       'board.delete-template',
-      'board.delete-local-template'
+      'board.delete-local-template',
+      'board.remove-review-note'
     ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',
       'board.save-local-template',
       'board.delete-local-template',
       'board.seed-local-templates',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes',
       'access.journal',
       'access.grant',
       'access.pre-grant',

@@ -52,12 +52,23 @@ async function storeAsset(
   const id = randomUUID()
   const leaf = number + '-proof-' + id + '-1.' + ext
   const target = childEntry(dir, leaf)
-  if (!target || typeof (await files.makeFolder(base, dir)) === 'object') return failed
+  if (!target) return failed
+  const made = await files.makeFolder(base, dir)
+  if (typeof made === 'object') return failed
+  /** Räumt wieder weg, was dieser Aufruf anlegte; der Ordner geht nur, wenn nichts anderes darin liegt. */
+  async function tidy(written: boolean) {
+    if (written) await files.remove(base, target!)
+    if (made === 'created') await files.removeEmptyFolder(base, dir)
+  }
   const allowed = () => plainFolder(files, base, dir)
   if (!(await allowed())) return invalid
   const write = await files.createExclusive(base, target, data, allowed)
-  if ('reason' in write) return failed
-  return { id, name, mime, src: TICKET_ASSETS + '/' + leaf, hash: write.version, size: data.byteLength }
+  if ('reason' in write) {
+    await tidy(false)
+    return failed
+  }
+  const asset = { id, name, mime, src: TICKET_ASSETS + '/' + leaf, hash: write.version, size: data.byteLength }
+  return { asset, undo: () => tidy(true) }
 }
 
 function patch(entries: PointEvidence[], input: EvidenceChange, asset?: PointAsset): EvidenceReply {
@@ -126,8 +137,16 @@ export function createPointEvidence(
           .filter((asset) => asset.mime).length >= MAX_TICKET_IMAGES
       )
         return { reason: 'count' }
-      const asset = await storeAsset(files, found, input.change)
-      return 'reason' in asset ? asset : update(input, asset)
+      const stored = await storeAsset(files, found, input.change)
+      if ('reason' in stored) return stored
+      let reply: EvidenceReply = failed
+      try {
+        reply = update(input, stored.asset)
+      } finally {
+        // Ohne Eintrag im Profil gehört die Datei zu nichts.
+        if ('reason' in reply) await stored.undo()
+      }
+      return reply
     } catch {
       return failed
     }

@@ -128,7 +128,6 @@ export const mcpServer: McpServerMessages = {
       revoked: 'approval revoked',
       conflict: 'conflict',
       busy: 'busy',
-      expired: 'expired',
       limit_reached: 'limit reached',
       uncertain: 'uncertain'
     }

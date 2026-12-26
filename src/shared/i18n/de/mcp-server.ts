@@ -166,7 +166,6 @@ export const mcpServer = {
       revoked: 'Freigabe zurückgenommen',
       conflict: 'Konflikt',
       busy: 'beschäftigt',
-      expired: 'abgelaufen',
       limit_reached: 'Grenze erreicht',
       uncertain: 'unsicher'
     } satisfies Record<Exclude<McpServerOutcome, keyof typeof agentReasons>, string>

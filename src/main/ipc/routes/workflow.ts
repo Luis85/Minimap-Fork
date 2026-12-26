@@ -18,7 +18,6 @@ import {
   type Board,
   boardWriteOf,
   publishLinks,
-  workflowConfigOf,
   closedTicketPart,
   copyOfTicket,
   notesRootOf,
@@ -41,7 +40,8 @@ import { boardFeatureRoutes } from './board-features'
 import { boardLookUpRoutes } from './board-look-ups'
 import { boardSettingsRoutes } from './board-settings'
 import { quickRoutes } from './quick-accept'
-import { reviewAssetRoutes } from './review-assets'
+import { reviewAdoptionRoute } from './review-adoption'
+import { reviewWriteRoutes } from './review-writes'
 import { featureMarkRoutes } from './feature-marks'
 import type { Connection } from '../../ports/connection'
 
@@ -82,7 +82,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   /** Unter welchem Ordner die Notizen des Fensters liegen; ein Dienst der Umgebung fragt dasselbe (`notesRootOf`). */
   const notesRoot = (sender: Connection) =>
     notesRootOf(reviewReaderIn(registry, sender, environmentPathOf(sender)), parts.reviewThreads?.())
-  const extras = reviewProfile.extras
   const history = parts.board?.state?.reviewHistory
   const marks = featureMarkRoutes(parts, environmentPathOf, boardWriteOf)
   return router.area(workflow, {
@@ -91,15 +90,10 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     ...boardLookUpRoutes(parts.operations, parts.images),
     ...reviewLookUpRoutes(parts.operations),
     ...quickRoutes(parts, notes, queued, notesRoot),
-    ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
+    ...reviewWriteRoutes(parts.operations),
+    ...reviewAdoptionRoute(parts, environmentPathOf, boardWriteOf),
     ...marks,
     ...boardFeatureRoutes(parts.operations, marks),
-    chooseExtra: (input, sender) => {
-      const root = environmentPathOf(sender)
-      const saved = extras.choose(root, input, input.choice)
-      if (saved && input.choice.decision === 'object') history?.record(root, input.ticket, 'objection')
-      return saved
-    },
     decide: async (input, sender) => {
       const board = await boardWriteOf(parts, environmentPathOf(sender))
       const root = await notesRoot(sender)
@@ -121,22 +115,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     },
     setIndependentReview: (on, sender) =>
       parts.automaticReview?.set(environmentPathOf(sender), on) ?? { reason: 'unsaved' as const },
-    changeReviewNotes: async ({ path, change }, sender) => {
-      const root = await notesRoot(sender)
-      if (!root) return { reason: 'unavailable' as const }
-      const environment = environmentPathOf(sender)
-      const result = await queued(root, path, async () => notes.change(root, path, change, 'human'))
-      const objection =
-        (change.kind === 'create' && change.note.kind === 'objection') ||
-        (change.kind === 'publish' && change.as === 'objection')
-      if (objection && !('reason' in result)) history?.record(environment, path, 'objection')
-      return result
-    },
-    beginAssignment: async ({ path, hash }, sender) => {
-      const root = environmentPathOf(sender)
-      const state = parts.board.state
-      return state.assignments?.begin(state, root, await workflowConfigOf(parts, root), path, hash) ?? false
-    },
     releaseTicketImage: (url, sender) => parts.images.forPage(sender).revoke(url),
     // Nur die Datei der geltenden Fassung, aus dem Ordner, den der Hauptprozess bestimmt.
     openTicketFile: async ({ path }, sender) => {

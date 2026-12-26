@@ -11,6 +11,8 @@ import { copyOfTicket } from './worktree-board'
 const unavailable = { reason: 'unavailable' } as const
 const invalid = { reason: 'invalid' } as const
 const changed = { reason: 'changed' } as const
+/** Gelesen ist er, geschrieben nicht. */
+const failed = { reason: 'failed' } as const
 const limit = 1_000_000
 
 /** Auch ein Wechsel zwischen Hauptordner und Worktree macht die Fassung ungültig. */
@@ -30,7 +32,7 @@ function bookAt(files: EnvironmentFiles, base: AbsolutePath, folder: EntryPath, 
     const before = await snapshot()
     return 'reason' in before ? before : { steps: before.steps, version: version(before.hash) }
   }
-  async function save(expected: string, steps: RunbookStep[]): Promise<RunbookReply> {
+  async function save(expected: string, steps: RunbookStep[]): Promise<RunbookReply | typeof failed> {
     const before = await snapshot()
     if ('reason' in before) return before
     const { hash } = before
@@ -38,9 +40,13 @@ function bookAt(files: EnvironmentFiles, base: AbsolutePath, folder: EntryPath, 
     const doc = { version: 1, steps }
     const text = JSON.stringify(doc, null, 2) + '\n'
     if (!v.is(runbookDocument, doc) || Buffer.byteLength(text) > limit) return invalid
-    if (!hash && typeof (await files.makeFolder(base, folder)) === 'object') return unavailable
+    const made = hash ? 'exists' : await files.makeFolder(base, folder)
+    if (typeof made === 'object') return failed
     const result = await files.update(base, entry, () => text, { expect: hash ? { version: hash } : 'absent' })
-    if ('reason' in result) return result.reason === 'changed' || result.reason === 'exists' ? changed : unavailable
+    if ('reason' in result) {
+      if (made === 'created') await files.removeEmptyFolder(base, folder)
+      return result.reason === 'changed' || result.reason === 'exists' ? changed : failed
+    }
     return { steps, version: version(result.version) }
   }
   return { read, save }

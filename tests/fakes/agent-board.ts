@@ -17,6 +17,7 @@ import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import type { ReviewReading } from '@src/main/ports/review-reading'
+import type { ReviewWriting } from '@src/main/ports/review-writing'
 import type { WorkflowReading } from '@src/main/ports/workflow-reading'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
@@ -28,7 +29,9 @@ import {
   createBoardFeeds,
   createBoardLookups,
   createBoardSettings,
+  createQuickAcceptances,
   createReviewReadings,
+  createReviewWriting,
   createTicketImages,
   workflowDefaults,
   type ReviewSources
@@ -136,6 +139,11 @@ const noReview: ReviewReading = {
   ...{ evidence: unasked, asset: unasked, extraChoices: unasked, returns: unasked, changedSince: unasked },
   ...{ independent: unasked, runbook: unasked, notes: unasked, design: unasked, assignment: unasked }
 }
+/** Kein Test über diesem Auflöser schreibt zur Prüfung eines Tickets. */
+const noReviewWriting: ReviewWriting = {
+  ...{ reportBug: unasked, changeEvidence: unasked, chooseExtra: unasked, saveRunbook: unasked },
+  ...{ changeNotes: unasked, beginAssignment: unasked }
+}
 /** Kein Test über diesem Auflöser liest Workflows. */
 const noWorkflows: WorkflowReading = {
   ...{ list: unasked, open: unasked, version: unasked, inspect: refuse, exportFile: unasked, skillState: unasked }
@@ -170,6 +178,7 @@ export const servicesOf = (
       boardSettings: { create: () => ({ for: () => noSettings }) },
       projectMap: { create: () => ({ for: () => noMap }) },
       reviewReading: { create: () => ({ for: () => noReview }) },
+      reviewWriting: { create: () => ({ for: () => noReviewWriting }) },
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
@@ -189,7 +198,12 @@ export const servicesWith = (board: AgentBoard): EnvironmentServices =>
 
 /** Die Dienste des Boards und die Workflows über diesen Teilen; die Projektkarte kennt darin nur Board, Ideen und Pläne. */
 export const boardServicesOver = (
-  parts: ReturnType<typeof boardParts> & Partial<Pick<ProjectMapParts, 'sources'>> & { review?: ReviewSources }
+  parts: ReturnType<typeof boardParts> &
+    Partial<Pick<ProjectMapParts, 'sources'>> & {
+      review?: ReviewSources
+      /** Die Uhr der Rücknahmen, sonst die des Systems. */
+      clock?: Parameters<typeof createQuickAcceptances>[1]
+    }
 ): ServicesOfTest => ({
   board: { create: () => ({ for: createAgentBoard(parts) }) },
   boardFeatures: { create: (environment) => ({ for: createBoardFeatures(parts, environment) }) },
@@ -198,6 +212,12 @@ export const boardServicesOver = (
   boardSettings: { create: createBoardSettings(parts) },
   projectMap: { create: createProjectMaps(mapParts(parts)) },
   reviewReading: { create: createReviewReadings({ ...parts, reviewSources: () => parts.review }) },
+  reviewWriting: {
+    create: (environment) => ({
+      for: createReviewWriting({ ...parts, reviewSources: () => parts.review }, environment)
+    })
+  },
+  quickAcceptance: { create: createQuickAcceptances(parts, parts.clock) },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },
   workflowReading: { create: createWorkflowReadings(parts) }
 })

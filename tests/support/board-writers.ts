@@ -8,6 +8,7 @@ import { fakePage } from '../fakes/connection'
 import { memoryImportPlanner } from '../fakes/import-planner'
 import { memoryMarkdownSource } from '../fakes/markdown-source'
 import { memoryFiles } from '../fakes/memory-files'
+import type { takeBackClock } from '../fakes/quick-acceptance'
 import { sha256OfBytes } from '@src/main/adapters/node-hash'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import type { WindowConnection } from '@src/main/ports/connection'
@@ -32,17 +33,19 @@ interface WriterOptions {
   worktrees?: readonly ViewWithChanges[]
   /** Was der Import liest. */
   source?: Record<string, string>
+  /** Die Uhr der Rücknahmen einer schnellen Abnahme (workflow-board/82). */
+  clock?: ReturnType<typeof takeBackClock>
 }
 
 export async function boardWriters(
   content: Record<string, string | Uint8Array>,
-  { level = 'control', wrap = (files) => files, worktrees, source = {} }: WriterOptions = {}
+  { level = 'control', wrap = (files) => files, worktrees, source = {}, clock }: WriterOptions = {}
 ) {
   const memory = memoryFiles(content)
   const page = fakePage(1) as WindowConnection
   const parts = boardParts(wrap(memory), [{ page, environment: { path: U, name: 'U' } }], worktrees)
   const given: ServicesOfTest = {
-    ...boardServicesOver(parts),
+    ...boardServicesOver({ ...parts, ...(clock && { clock }) }),
     requirementsImport: {
       create: createRequirementsImports({
         ...parts,

@@ -7,10 +7,15 @@ import { agentView } from '../../src/main/ports/data-folder'
 import type { EnvironmentServices } from '../../src/main/ports/environment-services'
 import { workflowDefaults } from '../../src/main/workflow/config-store'
 import { configRevision, workflowState } from '../../src/main/workflow/follow'
+import { createReviewNotes } from '../../src/main/workflow'
 import { boardParts, boardPartsAt, boardServicesOver, servicesOf } from '../fakes/agent-board'
 import { HEAD, LOG_ID, RETURN_ID, reviewedTicket, reviewSources } from '../support/reviewed-ticket'
 import type { OperationRow } from './data-folder-operations'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
+
+type Reviewed = ReturnType<typeof reviewedTicket>
+/** Eine Notiz, die der Nutzer schon übergeben hat; damit darf ein Agent weiterarbeiten. */
+const HANDED = { id: '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77', version: 2 }
 
 const GATE_CALLERS = ['minimap-agent', 'external'] as const
 /** Liegt der Ordner an einem festen Ort der Umgebung, kann der Datenordner nicht darunter liegen. */
@@ -92,7 +97,7 @@ const askedOnBoard = (
 const onReview = (
   gateOver: GateOver,
   operation: string,
-  inputOf: (ticket: ReturnType<typeof reviewedTicket>) => object = ({ path }) => ({ ticket: path }),
+  inputOf: (ticket: Reviewed, environment: string) => object = ({ path }) => ({ ticket: path }),
   found?: (value: Record<string, unknown>) => boolean,
   situations?: typeof NO_LINKS
 ): OperationRow => ({
@@ -111,11 +116,65 @@ const onReview = (
       const ticket = reviewedTicket(world.entry(TICKET), SECRET_TEXT)
       const parts = boardPartsAt(files, { environment, root: ticket.path.slice(0, ticket.path.indexOf('/bereich/')) })
       ticket.save(parts.reviewProfile, environment)
+      const notes = createReviewNotes(parts.reviewProfile)
+      const note = { kind: 'note', revision: 'r1', anchor: { kind: 'ticket' }, text: SECRET_TEXT } as const
+      notes.change(environment, ticket.path, { kind: 'create', id: HANDED.id, note }, 'human')
+      notes.change(environment, ticket.path, { kind: 'handoff', targets: [{ ...HANDED, version: 1 }] }, 'human')
       const services = servicesOf(boardServicesOver({ ...parts, review: reviewSources() }))
       const kind = caller as (typeof GATE_CALLERS)[number]
-      const { answer } = await gateOver(world, { services }).answer(operation, inputOf(ticket), kind)
+      const { answer } = await gateOver(world, { services }).answer(operation, inputOf(ticket, environment), kind)
       if (!found || !('value' in answer)) return answer
       return found(answer.value as Record<string, unknown>) ? SECRET_NAME : answer
+    }
+  })
+})
+
+/** Schreiben zur Prüfung (workflow-board/82): Die Antwort nennt keinen Namen; dass es einen Wert gibt, genügt. */
+const written = () => true
+const onNote = ({ path }: Reviewed) => ({ ticket: path, targets: [HANDED] })
+const onPoint =
+  (more: object) =>
+  ({ path }: Reviewed) => ({
+    ...{ ticket: path, pointId: 'criterion:0', revision: 'r1', anchorKey: 'Eins', target: 'point', ...more }
+  })
+/** Der Stand des Prüfablaufs, wie `board.runbook` ihn nennt. */
+const runbookVersion = ({ files }: Reviewed, environment: string) => {
+  const [entry, content] = Object.entries(files).find(([path]) => path.endsWith('.json'))!
+  return sha256OfText(JSON.stringify([environment, entry, sha256OfText(String(content))]))
+}
+
+/** Die Rücknahme einer Abnahme, die der Besitzer am abgelegten Ticket machte (workflow-board/82). */
+const undoing = (gateOver: GateOver): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    ...{ stored: { [TICKET]: `---\nstage: verify\n---\n\n${TICKET_TEXT}` }, callers: GATE_CALLERS },
+    async call(world, caller) {
+      const { environment, files } = world
+      const path = world.entry(TICKET)
+      const parts = boardPartsAt(files, { environment, root: path.slice(0, path.indexOf('/bereich/')) })
+      const services = servicesOf(boardServicesOver(parts), () => [environment])
+      try {
+        const target = { caller: { kind: 'owner' } as const, environment }
+        const read = await files.readText(environment, path)
+        const accepted = await services.use('quickAcceptance', target, (quick) =>
+          quick.accept(path, 'version' in read ? read.version : '', async () => true)
+        )
+        if (!('token' in accepted)) throw new Error(`Nicht abgenommen: ${accepted.reason}`)
+        const kind = caller as (typeof GATE_CALLERS)[number]
+        const { answer } = await gateOver(world, { services }).answer(
+          'board.undo-quick-acceptance',
+          { token: accepted.token },
+          kind
+        )
+        // Der Besitzer nimmt seine eigene Änderung zurück: Das Token gilt noch, und übrig bleibt nur, was der andere tat.
+        if ('reason' in answer) {
+          const undone = await services.use('quickAcceptance', target, (quick) => quick.undo(accepted.token))
+          if (!('ticket' in undone)) throw new Error(`Token verbraucht: ${undone.reason}`)
+        }
+        return answer
+      } finally {
+        services.dispose()
+      }
     }
   })
 })
@@ -228,6 +287,56 @@ export const boardRows = (gateOver: GateOver) =>
     'board.save-local-template': { files: 'human' },
     'board.delete-local-template': { files: 'human' },
     'board.seed-local-templates': { files: 'human' },
+    'board.undo-quick-acceptance': undoing(gateOver),
+    'board.report-bug': onReview(
+      gateOver,
+      'board.report-bug',
+      ({ path, files }) => ({
+        ...{ ticket: path, ticketRevision: sha256OfText(String(files[path])), requestId: LOG_ID, title: 'Neu' },
+        ...{ pointId: 'p', pointTitle: 'Punkt', revision: 'r', anchorKey: 'a', actual: 'A', expected: '', steps: '' }
+      }),
+      ({ ticket }) => typeof ticket === 'string'
+    ),
+    'board.write-point-text': onReview(gateOver, 'board.write-point-text', onPoint({ text: 'Neu' }), written, NO_LINKS),
+    // Durch einen Verweis führt kein Weg zum Ordner der Belege, gleich wohin er zeigt.
+    'board.add-point-asset': onReview(
+      ...([gateOver, 'board.add-point-asset', onPoint({ name: 'a.log', data: 'T0s=' }), written, NO_LINKS] as const)
+    ),
+    'board.remove-point-asset': onReview(
+      gateOver,
+      'board.remove-point-asset',
+      onPoint({ id: LOG_ID }),
+      written,
+      NO_LINKS
+    ),
+    'board.choose-extra': onReview(
+      gateOver,
+      'board.choose-extra',
+      ({ scope }) => ({ ...scope, path: 'a.ts', source: 'open', stamp: 'd'.repeat(64), decision: 'object' }),
+      written
+    ),
+    'board.save-runbook': onReview(
+      gateOver,
+      'board.save-runbook',
+      (ticket, environment) => ({ ticket: ticket.path, version: runbookVersion(ticket, environment), steps: [] }),
+      written
+    ),
+    'board.begin-assignment': onReview(
+      gateOver,
+      'board.begin-assignment',
+      ({ path, files }) => ({ ticket: path, revision: sha256OfText(String(files[path])) }),
+      ({ recorded }) => recorded === true
+    ),
+    'board.begin-review-notes': onReview(...([gateOver, 'board.begin-review-notes', onNote, written] as const)),
+    'board.correct-review-notes': onReview(...([gateOver, 'board.correct-review-notes', onNote, written] as const)),
+    'board.add-review-note': { files: 'human' },
+    'board.edit-review-note': { files: 'human' },
+    'board.publish-review-note': { files: 'human' },
+    'board.withdraw-objection': { files: 'human' },
+    'board.remove-review-note': { files: 'human' },
+    'board.hand-off-review-notes': { files: 'human' },
+    'board.confirm-review-notes': { files: 'human' },
+    'board.reopen-confirmed-notes': { files: 'human' },
     'board.link-epic-session': { files: 'none', input: { epic: 'welt', session: 's1' } },
     'board.watch': onBoard(gateOver, 'board.watch', () => ({})),
     'board.watch-map': onBoard(gateOver, 'board.watch-map', () => ({ days: 30 })),

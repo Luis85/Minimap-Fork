@@ -9,7 +9,6 @@ import { workflow } from '@src/shared/contract/workflow'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeReviewThreads, uid } from '@tests/fakes/review-threads'
-import { quickServices } from '@tests/fakes/quick-acceptance'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { withReviewReading } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
@@ -91,8 +90,12 @@ function setup(depth = 'standard') {
       }
     }
   } as unknown as WorkflowParts
-  parts.services = quickServices({ board: parts.board, files, boardConfig: stores.boardConfig }, () => [root, other])
-  const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
+  const route = routeHarness<Page>((router) =>
+    routeWorkflow(
+      router,
+      withReviewReading(parts, () => [root, other])
+    )
+  )
   const request = { path, hash, head, worktree, runs: ['run'] }
   function finish() {
     const box = { x: 0, y: 0, width: 20, height: 30 }

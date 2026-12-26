@@ -14,7 +14,7 @@ import type { ReturnSnapshot } from '../../shared/workflow/return-history'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { ReviewReading } from '../ports/review-reading'
-import { closedTicketPart } from './closed-ticket'
+import { ticketClosedFor } from './closed-ticket'
 import { workflowConfigOf, type ConfigParts } from './follow'
 import { createPointEvidence } from './point-evidence'
 import { changedSinceReturn, readReturns } from './return-sources'
@@ -52,13 +52,7 @@ export const createReviewReadings =
       const files = agentView(parts.files, viewer)
       const own = { ...parts, files }
 
-      /** Liegt das Ticket für diesen Aufrufer in Minimaps Datenordner? Der Besitzer sieht jedes. */
-      async function closed(ticket: string): Promise<boolean> {
-        if (isOwner(viewer)) return false
-        const entry = listedPath(ticket)
-        // Was kein Eintrag der Umgebung ist, hat auch nichts gespeichert; die Frage selbst nennt dann den Grund.
-        return entry !== undefined && (await closedTicketPart(state, parts.files, environment, entry)) === 'ticket'
-      }
+      const closed = (ticket: string) => ticketClosedFor(viewer, state, parts.files, environment, ticket)
 
       /** Nur die Zeilen, deren Datei in `folder` für diesen Aufrufer offen ist. */
       async function open<T extends { path: string }>(folder: string, rows: readonly T[]): Promise<T[]> {

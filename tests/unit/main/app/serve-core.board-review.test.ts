@@ -5,14 +5,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, expect, it } from 'vitest'
-import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { createAppData } from '@src/main/adapters/app-data'
-import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { absolutePath } from '@src/shared/brands'
 import { ASSET_ID, HEAD, LOG_ID, RETURN_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
-import type { AppParts } from '@src/main/app/app-parts'
-import { parts, run, started, useComposeFolder } from './compose-fakes'
+import { run, started, useComposeFolder } from './compose-fakes'
+import { withReviewInbox } from './serve-core.board-review.testutil'
 import { project, serveFolders } from './serve-core.board.testutil'
 
 useComposeFolder()
@@ -32,23 +30,6 @@ function reviewed(name: string) {
   return { folder, name, ...ticket }
 }
 
-/** Unter welchem Ordner die Notizen liegen, sagt die Inbox: ihre echte Zuordnung, ohne die Wahl eines Besitzers. */
-function withInbox(): Partial<AppParts> {
-  const { pluginPorts } = parts()
-  return {
-    gitFiles: nodeGitFiles as never,
-    pluginPorts: {
-      ...pluginPorts,
-      inboxHost: (file) => ({
-        ...inboxHost(file),
-        elect: async () => ({
-          value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} }
-        })
-      })
-    }
-  }
-}
-
 let projects: [ReturnType<typeof reviewed>, ReturnType<typeof reviewed>]
 beforeEach(() => {
   projects = [reviewed('Eins'), reviewed('Zweites')]
@@ -57,7 +38,7 @@ beforeEach(() => {
 it('jede Antwort gehört zum Ordner des Tokens, ohne ein Fenster', async () => {
   const { ask } = await serveFolders(
     projects.map(({ folder }) => folder),
-    { over: withInbox() }
+    { over: withReviewInbox() }
   )
   for (const { folder, name, image, log, design, scope } of projects) {
     const said = async (verb: string, input: object = {}) => {
@@ -88,7 +69,7 @@ it('jede Antwort gehört zum Ordner des Tokens, ohne ein Fenster', async () => {
 
 it('ein Pfad, der kein Ticket dieses Boards ist, nennt einen Grund oder nichts', async () => {
   const [{ folder }, other] = projects
-  const { ask } = await serveFolders([folder], { over: withInbox() })
+  const { ask } = await serveFolders([folder], { over: withReviewInbox() })
   const outside = join(other.folder, TICKET)
   const reasonOf = async (verb: string, input: object = {}) =>
     (await ask(folder, ['board', verb, JSON.stringify({ ticket: outside, ...input })])).reason

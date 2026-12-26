@@ -135,7 +135,15 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
       'board.set-status',
       'board.save-local-template',
       'board.delete-local-template',
-      'board.seed-local-templates'
+      'board.seed-local-templates',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes'
     ])
     for (const id of rows) {
       expect(KERNEL_OPERATIONS.find((one) => one.id === id)).toMatchObject({ callers: 'human' })

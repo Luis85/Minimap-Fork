@@ -39,6 +39,12 @@ const CHANGED = { ticket: TICKET, revision: 'a'.repeat(64) }
 
 const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Text' }
 
+/** Ein Prüfpunkt und eine Notiz (workflow-board/82). */
+const NOTE_ID = '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
+const POINT = { pointId: 'criterion:0', revision: 'r1', anchorKey: 'Eins', target: 'point' }
+const ONE_NOTE = { ticket: TICKET, id: NOTE_ID, version: 1 }
+const NOTES = { ticket: TICKET, targets: [{ id: NOTE_ID, version: 1 }] }
+
 /** Je Operation des Kerns eine gültige Eingabe. */
 const INPUTS: Readonly<Record<string, object>> = {
   'view.windows': {},
@@ -109,6 +115,32 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.save-local-template': { id: 'neu', template: TEMPLATE },
   'board.delete-local-template': { id: 'eigen', revision: 'a' },
   'board.seed-local-templates': {},
+  'board.undo-quick-acceptance': { token: NOTE_ID },
+  'board.report-bug': {
+    ...{ ticket: TICKET, ticketRevision: 'a', requestId: NOTE_ID, title: 'Leer', actual: 'A', expected: '', steps: '' },
+    ...{ pointId: 'p', pointTitle: 'P', revision: 'r1', anchorKey: 'a' }
+  },
+  'board.write-point-text': { ticket: TICKET, ...POINT, text: 'Neu' },
+  'board.add-point-asset': { ticket: TICKET, ...POINT, name: 'a.log', data: 'T0s=' },
+  'board.remove-point-asset': { ticket: TICKET, ...POINT, id: NOTE_ID },
+  'board.choose-extra': {
+    ...{ ticket: TICKET, worktree: '/tree', head: 'b', assignment: 'h1', path: 'a.ts', source: 'open' },
+    ...{ stamp: 'd'.repeat(64), decision: 'accept' }
+  },
+  'board.save-runbook': { ticket: TICKET, version: 'a', steps: [] },
+  'board.begin-assignment': { ticket: TICKET, revision: 'a' },
+  'board.begin-review-notes': NOTES,
+  'board.correct-review-notes': NOTES,
+  'board.add-review-note': {
+    ...{ ticket: TICKET, note: { kind: 'note', revision: 'r1', anchor: { kind: 'ticket' }, text: 'Neu' } }
+  },
+  'board.edit-review-note': { ...ONE_NOTE, text: 'Neu' },
+  'board.publish-review-note': { ...ONE_NOTE, as: 'note' },
+  'board.withdraw-objection': ONE_NOTE,
+  'board.remove-review-note': ONE_NOTE,
+  'board.hand-off-review-notes': NOTES,
+  'board.confirm-review-notes': NOTES,
+  'board.reopen-confirmed-notes': NOTES,
   'workflows.list': {},
   'workflows.open': { file: 'Review.bpmn' },
   'workflows.version': { id: 'review', version: '1' },

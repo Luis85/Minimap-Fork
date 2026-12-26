@@ -132,8 +132,8 @@ it.each(orders)(
       const stranger = one === 'owner' ? kind : ('owner' as const)
       const open = await quick(one).accept(OPEN)
       if ('reason' in open) throw new Error(open.reason)
-      expect(await quick(stranger).undo(open.token)).toEqual({ reason: 'expired' })
-      expect(await quick(one).undo(open.token)).toMatchObject({ ticket: { path: OPEN } })
+      // Wer das Token kennt, darf zurücknehmen, gleich wer abnahm (workflow-board/82).
+      expect(await quick(stranger).undo(open.token)).toMatchObject({ ticket: { path: OPEN } })
       const hidden = await quick(one).accept(HIDDEN)
       if (one !== 'owner') {
         expect(hidden).toEqual({ reason: 'confirm' })
