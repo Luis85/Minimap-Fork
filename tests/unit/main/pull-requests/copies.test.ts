@@ -248,7 +248,8 @@ it('Zufall: Es gilt der Ordner des Branches, sonst der geöffnete, sonst Gleichh
     }
   })
   await fc.assert(check, { numRuns: 80, seed: 146 })
-})
+  // 80-mal echte Ordner: unter Last mehr als die üblichen 5 s.
+}, 30_000)
 
 /** Ein echtes Repo mit eingecheckter Akte und dem Arbeitsordner, den Minimap selbst anlegt. */
 async function checkedIn(text: string, branches = ['minimap/root']) {
