@@ -6,9 +6,9 @@
  *
  * Es laufen nur bereite, die nicht abgeschaltet sind und deren `uses` laufen: Als `Plugin` aus dem Manifest
  * (`manifestToPlugin`) stehen sie im Register des Fensters (Store `plugin-register`, erweiterungen/25) neben dem
- * Kern, mit demselben Schalter; Namen `<id>.<name>` bildet nur `nameIn`, zurück führt `ownerOf`. Aus dem Ordner sind nur
- * die bereit, denen vertraut wird (erweiterungen/11, Store `extension-trust`); ihr Bündel lädt mit der Umgebung in der
- * Adresse (`scope`). Ein Bündel, das nicht lädt, steht danach als
+ * Kern, mit demselben Schalter; Namen `<id>.<name>` bildet nur `nameIn`, zurück führt `ownerOf`. Bereit sind nur
+ * die, denen vertraut wird (erweiterungen/11, 97, Store `extension-trust`); aus dem Ordner lädt ihr Bündel mit der Umgebung in
+ * der Adresse (`scope`). Ein Bündel, das nicht lädt, steht danach als
  * fehlgeschlagen mit Grund `load-failed`; der Rest der App läuft weiter. Geht eine aus, endet, was sie anmeldete.
  *
  * Mit dem Erweiterungs-Host-Prozess (erweiterungen/12): Der Renderer-Teil ruft seinen Haupt-Teil über `ext.<id>.*`
@@ -35,7 +35,7 @@
  * das Bündel bringen (`requires`), sonst steht sie als `load-failed`.
  *
  * Code bleibt bis zum Neuladen (erweiterungen/96): Ein geladenes Modul lässt sich nicht entladen; `loadedCode` merkt
- * sich, wessen Bündel dieses Fenster lud. Läuft so eine nicht mehr, sagt es die Liste; der Store `window-reload` beendet ihn.
+ * sich, wessen Bündel dieses Fenster bekam, auch wenn es danach nicht lädt. Läuft so eine nicht mehr, sagt es die Liste; der Store `window-reload` beendet ihn.
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -136,7 +136,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const safeMode = shallowRef(false)
   /** Die Erweiterungen, deren Bündel geladen ist und `activate` lief (erweiterungen/29): Zähler gelten erst dann. */
   const loaded = shallowRef<ReadonlySet<string>>(new Set())
-  /** Wessen Bündel dieses Fenster je lud; wächst nur, denn der Code bleibt bis zum Neuladen (erweiterungen/96). */
+  /** Wessen Bündel dieses Fenster je bekam; wächst nur, denn der Code bleibt bis zum Neuladen (erweiterungen/96). */
   const loadedCode = shallowRef<ReadonlySet<string>>(new Set())
   const unload = (id: string) => (loaded.value = new Set([...loaded.value].filter((one) => one !== id)))
   let latest = 0
@@ -290,8 +290,9 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
       const load = async () => {
         provideSharedModules()
-        const bundle = await loadBundle(url)
-        loadedCode.value = new Set([...loadedCode.value, id])
+        const keep = () => void (loadedCode.value = new Set([...loadedCode.value, id]))
+        const bundle = await loadBundle(url, keep)
+        keep()
         return bundle
       }
       const contributes = manifest.contributes

@@ -250,6 +250,11 @@ export const app = {
    * nicht angemeldet ist, hat nichts zu verlieren.
    */
   leaveRequested: event('app.leave-requested', v.number(), { role: 'command' }),
+  /**
+   * Kommt vor `leaveRequested` mit derselben Nummer, wenn das Fenster danach neu lädt (erweiterungen/96, 97): Dann
+   * fragt es auch nach Zeichnungen auf Seiten, die das Schließen ohne Frage gehen lässt.
+   */
+  reloadAnnounced: event('app.reload-announced', v.number(), { role: 'command' }),
   /** Das Studio wartet auf die Entscheidung. Keine parallele native Rückfrage. */
   checkingLeave: message('app.checking-leave', { in: v.object({ requestId }) }),
   /** Bei neuer Eingabe darf das Fenster seine vorherige Zustimmung widerrufen. */

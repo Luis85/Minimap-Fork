@@ -220,6 +220,8 @@ export function extensionHostParts(options: Options): Disposable &
   const exemption = capabilities?.onChange('trust-exemption', () => {
     userExtensions.exemptionChanged()
     void host.refresh()
+    // Was auch ohne die Ausnahme vertraut ist oder jetzt unter sie fällt, auch ohne Fenster (erweiterungen/97).
+    if (initial) void userExtensions.list().then(() => host.refresh())
   })
   const offered =
     options.capabilities &&

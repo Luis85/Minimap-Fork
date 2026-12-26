@@ -71,6 +71,7 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
         scopeOf,
         (requestId) => {
           approval.requestId = requestId
+          if (leaving === 'reload') publish(contents, app.reloadAnnounced, requestId)
           publish(contents, app.leaveRequested, requestId)
         },
         () => askNatively(contents, dialog, leaving)
