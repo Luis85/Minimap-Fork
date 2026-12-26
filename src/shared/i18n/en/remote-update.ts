@@ -15,6 +15,7 @@ export const remoteUpdateText: typeof german = {
     commits: 'Own commits in the worktree',
     rewritten: 'Branch was rewritten',
     dependencies: 'Install new dependencies',
-    paused: 'Turned off on the computer'
+    paused: 'Turned off on the computer',
+    backup: 'Chats could not be backed up'
   }
 }

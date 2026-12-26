@@ -7,7 +7,7 @@ export interface Check {
   conclusion: string | null
   started: string | null
 }
-export type Held = 'branch' | 'changes' | 'commits' | 'rewritten' | 'dependencies' | 'paused'
+export type Held = 'branch' | 'changes' | 'commits' | 'rewritten' | 'dependencies' | 'paused' | 'backup'
 export type Next = { target?: string; held?: Held; reason?: string }
 export interface Known {
   failed?: { target: string; running: string } | undefined
@@ -32,6 +32,7 @@ export declare function keepRunning(parts: {
   next: (failed: string | undefined) => Promise<Next>
   apply: (target: string) => string | Promise<string>
   back: (commit: string) => void | Promise<void>
+  chats: { save(target: string): string; restore(target: string, saved: string): void }
   start: () => App | Promise<App>
   expected: () => boolean
   probe: () => Promise<'yes' | 'no' | 'offline'>

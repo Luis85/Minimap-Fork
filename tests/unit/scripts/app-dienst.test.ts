@@ -193,6 +193,10 @@ describe('Die App am Laufen halten', () => {
         return 'alt'
       }),
       back: (commit: string) => void events.push(`zurück auf ${commit}`),
+      chats: {
+        save: vi.fn((target: string) => `kopie-${target}`),
+        restore: vi.fn((target: string, saved: string) => void events.push(`setzt ${saved} für ${target} ein`))
+      },
       expected: () => state.expected,
       probe: async () => (state.over ? ('no' as const) : state.phone),
       state: { read: () => state.known, write: (known: Known) => void (state.known = known) },
@@ -300,7 +304,10 @@ describe('Die App am Laufen halten', () => {
     endsWith(parts, end, [1])
     script.push(() => end(0))
     await keepRunning(parts)
-    expect(events).toEqual(['übernimmt neu', 'startet', 'beendet', 'zurück auf alt', 'startet'])
+    expect(events).toEqual([
+      ...['übernimmt neu', 'startet', 'beendet', 'zurück auf alt'],
+      ...['setzt kopie-neu für neu ein', 'startet']
+    ])
     expect(state.known.failed).toEqual({ target: 'neu', running: 'alt' })
   })
 
@@ -318,7 +325,10 @@ describe('Die App am Laufen halten', () => {
     script.push(() => end(0))
     await keepRunning(parts)
     expect(waited).toBe(TRIAL_MS)
-    expect(events).toEqual(['übernimmt neu', 'startet', 'beendet', 'zurück auf alt', 'startet'])
+    expect(events).toEqual([
+      ...['übernimmt neu', 'startet', 'beendet', 'zurück auf alt'],
+      ...['setzt kopie-neu für neu ein', 'startet']
+    ])
   })
 
   it('nennt dem Nachsehen den gescheiterten Stand, auch nach einem Neustart des Dienstes', async () => {
@@ -340,6 +350,43 @@ describe('Die App am Laufen halten', () => {
     script.push(() => end(0))
     await keepRunning(parts)
     expect(state.known.failed).toBeUndefined()
+    expect(parts.chats.restore).not.toHaveBeenCalled()
+  })
+
+  it('übernimmt ohne Kopie der Chats nichts und bittet die App erst wieder, wenn sie gelingt', async () => {
+    const { parts, state, events, script, end } = computer()
+    state.next = { target: 'neu' }
+    parts.chats.save.mockImplementation(() => {
+      throw Error('kein Platz')
+    })
+    script.push(
+      () => expect(state.known.held).toBe('backup'),
+      () => {
+        expect(state.pending).toBeUndefined()
+        parts.chats.save.mockImplementation(() => 'kopie')
+      },
+      () => {
+        expect(state.pending).toBe('neu')
+        expect(state.known.held).toBeUndefined()
+        end(0)
+      }
+    )
+    await keepRunning(parts)
+    expect(events).toEqual(['startet'])
+    expect(parts.say.mock.calls.flat().join()).toContain('kein Platz')
+  })
+
+  it('startet den vorigen Stand auch, wenn sich die Chats nicht einsetzen lassen', async () => {
+    const { parts, state, events, script, end } = computer()
+    state.next = { target: 'neu' }
+    parts.chats.restore.mockImplementation(() => {
+      throw Error('gesperrt')
+    })
+    endsWith(parts, end, [1])
+    script.push(() => end(0))
+    await keepRunning(parts)
+    expect(events.slice(-2)).toEqual(['zurück auf alt', 'startet'])
+    expect(parts.say.mock.calls.flat().join()).toContain('gesperrt')
   })
 
   it('gibt auf, wenn auch der vorige Stand dreimal nicht läuft, und nennt den Grund', async () => {

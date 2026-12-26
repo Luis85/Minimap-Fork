@@ -25,9 +25,9 @@ Vorher die App beenden, die von Hand läuft. `git` und `gh` müssen angemeldet s
 
 Auf dem Handy steht unter „Einstellungen“, ob das letzte Update scheiterte, welcher Stand läuft und was ein neues anhält.
 
-Beim Rückfall liest der vorige Stand die Dateien, die der neue geschrieben hat. Hat der neue das Format der Chats erweitert, zeigt der vorige sie nicht an, bis ein neuerer Stand läuft. Er überschreibt die Datei nicht, es geht nichts verloren.
+Vor jedem Update kopiert er die Chats nach `~/.local/state/minimap-app/chats/` (`vor-…`); gelingt das nicht, bleibt der alte Stand. Beim Rückfall setzt er die Kopie wieder ein, weil der vorige Stand ein erweitertes Format nicht lesen kann. Was seit dem Update in den Chats dazukam, liegt dann daneben (`gescheitert-…`). Von beiden bleiben die letzten drei.
 
-Er hält das Update an und nennt den Grund im Protokoll und auf dem Handy, wenn der Worktree auf einem anderen Branch steht, eigene Commits oder Änderungen hat, der Verlauf umgeschrieben wurde oder sich `package-lock.json` geändert hat. Alle Worktrees teilen sich `node_modules`: Bei neuen Abhängigkeiten die App beenden, im Hauptcheckout `npm install` ausführen, im Worktree `git merge --ff-only origin/<Branch>` und den Dienst wieder starten.
+Er hält das Update an und nennt den Grund im Protokoll und auf dem Handy, wenn der Worktree auf einem anderen Branch steht, eigene Commits oder Änderungen hat, der Verlauf umgeschrieben wurde sich `package-lock.json` geändert hat oder die Chats sich nicht kopieren ließen. Alle Worktrees teilen sich `node_modules`: Bei neuen Abhängigkeiten die App beenden, im Hauptcheckout `npm install` ausführen, im Worktree `git merge --ff-only origin/<Branch>` und den Dienst wieder starten.
 
 ## Nachsehen und anhalten
 
@@ -50,4 +50,4 @@ Die App beenden, dann:
 npm run app:dienst -- entfernen
 ```
 
-Der Worktree bleibt; er geht mit `npm run worktree:remove`.
+Der Worktree bleibt; er geht mit `npm run worktree:remove`. Auch die Kopien der Chats bleiben liegen.

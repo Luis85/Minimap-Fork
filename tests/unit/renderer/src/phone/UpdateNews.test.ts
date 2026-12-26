@@ -34,6 +34,9 @@ it('nennt den Grund, solange ein Update anhält, und sonst nichts', async () => 
   await openTab(page, 'Einstellungen')
   await settle()
   expect(rows()).toContain('Updates angehaltenNeue Abhängigkeiten installieren')
+  computer.state.update = { held: 'backup' }
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(rows()).toContain('Updates angehaltenChats nicht gesichert')
   computer.state.update = {}
   await vi.advanceTimersByTimeAsync(30_000)
   expect(page.text()).not.toMatch(/Update/)

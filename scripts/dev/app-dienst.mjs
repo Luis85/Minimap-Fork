@@ -13,6 +13,7 @@ import { homedir, networkInterfaces } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
+import { chatCopies } from '../lib/app-dienst-chats.mjs'
 import { keepRunning, nextVersion, sessionEnvironment, unitOf, verdictOf } from '../lib/app-dienst.mjs'
 
 const UNIT = 'minimap-app.service'
@@ -26,6 +27,8 @@ const requested = join(state, 'vorgemerkt')
 const answering = join(state, 'handy')
 /** Schreibt der Dienst: was die App dem Handy zum Update sagt. */
 const told = join(state, 'zustand.json')
+/** Die Kopien der Chats vor einem Update (remote-control/129). */
+const copies = join(state, 'chats')
 /** Wie `PORT` in `src/main/adapters/remote-control/index.ts`. */
 const PHONE_PORT = 47831
 /** So lange darf die App nach der Bitte, sich zu beenden, noch brauchen. */
@@ -75,8 +78,9 @@ function remove() {
     rmSync(unitFile)
     control('daemon-reload')
   }
-  rmSync(state, { recursive: true, force: true })
-  say('Entfernt.')
+  // Die Kopien der Chats löscht nur der Nutzer.
+  for (const path of [paused, requested, answering, told]) rmSync(path, { force: true })
+  say(existsSync(copies) ? `Entfernt. Die Kopien der Chats bleiben unter ${copies}` : 'Entfernt.')
 }
 
 /** Das Fenster der App im Prozessbaum unter `pid`: Nur sie selbst kann sich ordentlich beenden. */
@@ -217,6 +221,8 @@ async function run() {
       // `--keep` verwirft nichts, was jemand inzwischen geändert hat, sondern bricht ab.
       await command('git', ['reset', '--keep', '--quiet', commit], options)
     },
+    // Wie `app.getPath('userData')`: Electron nennt den Ordner nach `productName`.
+    chats: chatCopies({ data: join(xdg('XDG_CONFIG_HOME', '.config'), 'Minimap'), folder: copies, now: Date.now }),
     expected: () => existsSync(answering),
     probe,
     state: { read: readState, write: (known) => writeFileSync(told, JSON.stringify(known)) },

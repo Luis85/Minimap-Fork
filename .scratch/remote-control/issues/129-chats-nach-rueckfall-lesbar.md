@@ -24,3 +24,7 @@ Vom Nutzer entschieden am 26.12.2026 („alles ja“ zur Empfehlung der Umsetzun
   - Prüfung: standard · Test
 
 ## Comments
+
+- Gebaut am 26.12.2026: `scripts/lib/app-dienst-chats.mjs` kopiert `native-sessions.json` und den Kontext von Ollama vor dem Update und setzt beides beim Rückfall ein. Die Chats der gescheiterten Fassung liegen danach unter `~/.local/state/minimap-app/chats/gescheitert-…`. Von Kopien und gescheiterten Fassungen bleiben je die letzten drei.
+- Gelingt die Kopie nicht, startet der alte Stand wieder. Die App wird erst erneut zum Beenden gebeten, wenn eine Probe der Kopie gelingt; sonst beendete sie sich alle zwei Minuten umsonst.
+- „Entfernen“ des Dienstes löscht die Kopien nicht mehr mit.

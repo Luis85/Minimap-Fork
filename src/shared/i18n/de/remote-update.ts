@@ -14,6 +14,7 @@ export const remoteUpdateText = {
     commits: 'Eigene Commits im Worktree',
     rewritten: 'Branch umgeschrieben',
     dependencies: 'Neue Abhängigkeiten installieren',
-    paused: 'Am Rechner ausgeschaltet'
+    paused: 'Am Rechner ausgeschaltet',
+    backup: 'Chats nicht gesichert'
   }
 }

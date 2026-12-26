@@ -29,7 +29,8 @@ const HELD = {
   commits: 'Der Worktree hat eigene Commits',
   rewritten: 'Der Verlauf des Branches wurde umgeschrieben',
   dependencies: 'package-lock.json hat sich geändert; erst installieren',
-  paused: 'Updates sind angehalten'
+  paused: 'Updates sind angehalten',
+  backup: 'Die Chats ließen sich nicht sichern'
 }
 
 /**
@@ -83,13 +84,14 @@ const messageOf = (error) => (error instanceof Error ? error.message : String(er
  * der vorige (remote-control/122).
  *
  * - `next(failed)`: das Ergebnis von `nextVersion` · `apply(target)`: übernimmt ihn und nennt den vorigen · `back(commit)`
+ * - `chats`: `save(target)` kopiert die Chats und nennt die Kopie, `restore(target, saved)` setzt sie wieder ein
  * - `start()`: startet die App; `ended` ergibt ihren Endcode, `end()` beendet sie, zur Not hart
  * - `expected()`: ob nach dem Start die Handyseite antworten soll · `probe()`: `yes`, `no` oder `offline` ohne Netzwerk
  * - `request`: die Vormerkung, die die App liest und zum Beenden löscht (`put`, `drop`, `pending`)
  * - `state`: was die App dem Handy zum Update sagt (`read`, `write`); übersteht den Dienst
  */
 export async function keepRunning(parts) {
-  const { next, apply, back, start, expected, probe, request, state, wait, now, say, stop } = parts
+  const { next, apply, back, chats, start, expected, probe, request, state, wait, now, say, stop } = parts
   let known = state.read()
   function note(change) {
     known = { ...known, ...change }
@@ -101,12 +103,24 @@ export async function keepRunning(parts) {
     if (text && text !== told) say(text)
     told = text
   }
-  async function look() {
+  /** Ohne Kopie der Chats kein Update (remote-control/129). Nichts, wenn sie nicht gelingt. */
+  function saved(target) {
+    try {
+      return { chats: chats.save(target) }
+    } catch (error) {
+      return { problem: `${HELD.backup}: ${messageOf(error)}` }
+    }
+  }
+  /** Der nächste Stand, der sich übernehmen lässt; `running`: Die App läuft noch. */
+  async function look(running) {
     try {
       const { target, held, reason } = await next(known.failed?.target)
-      if (held !== known.held) note({ held })
-      tell(held ? HELD[held] : reason)
-      return target
+      // Neben der App nur zur Probe, solange es zuletzt scheiterte: Sie soll nicht umsonst enden.
+      const copy = target && (!running || known.held === 'backup') ? saved(target) : {}
+      const hold = copy.problem ? 'backup' : held
+      if (hold !== known.held) note({ held: hold })
+      tell(copy.problem ?? (held ? HELD[held] : reason))
+      return target && !copy.problem ? { target, chats: copy.chats } : undefined
     } catch (error) {
       tell(`Nachsehen nicht möglich: ${messageOf(error)}`)
       return undefined
@@ -114,12 +128,13 @@ export async function keepRunning(parts) {
   }
   /** Der neue und der vorige Stand, wenn es einen neuen gab. */
   async function update() {
-    const target = await look()
-    if (!target) return undefined
+    const found = await look(false)
+    if (!found) return undefined
+    const { target } = found
     try {
       const previous = await apply(target)
       say(`Neuer Stand ${target.slice(0, 10)}`)
-      return { target, previous }
+      return { ...found, previous }
     } catch (error) {
       say(`${target.slice(0, 10)} ließ sich nicht übernehmen: ${messageOf(error)}`)
       return undefined
@@ -156,18 +171,24 @@ export async function keepRunning(parts) {
       const end = await Promise.race([ended, wait(LOOK_MS)])
       if (end || stop.aborted) return { ...(end ?? (await ended)), accepted: leaving() }
       if (leaving()) continue
-      const target = await look()
+      const found = await look(true)
       // Während des Nachsehens kann sie zugesagt haben; eine zweite Vormerkung sähe aus wie keine Zusage.
       if (leaving()) continue
-      if (target) request.put(target)
+      if (found) request.put(found.target)
       else request.drop()
-      offered = !!target
+      offered = !!found
     }
   }
 
   /** Zurück zum vorigen Stand; der gescheiterte kommt nicht noch einmal. */
-  async function rollBack({ target, previous }) {
+  async function rollBack({ target, previous, chats: saved }) {
     await back(previous)
+    try {
+      chats.restore(target, saved)
+    } catch (error) {
+      // Der vorige Stand überschreibt nichts, was er nicht lesen kann: Kopie und Datei bleiben für einen Menschen.
+      say(`Die Chats von vor dem Update ließen sich nicht einsetzen: ${messageOf(error)}`)
+    }
     note({ failed: { target, running: previous } })
     say(`Zurück auf ${previous.slice(0, 10)}; ${target.slice(0, 10)} wird nicht noch einmal versucht`)
   }
