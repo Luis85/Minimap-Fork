@@ -137,7 +137,8 @@ const calls: [string, string[], Fields, unknown, string[]][] = [
   ['--triage', ['--triage'], linked, [row], ['github/labels/0', 'github/assignees/0', 'claim/since']],
   ['--sync', ['--sync'], linked, pull, ['github/synced_at']],
   ['der Aufruf mit PR ohne Schalter', [], linked, pull, ['github/synced_at']],
-  ['--sync beim Verknüpfen', ['--sync'], local, pull, ['assignees/0', 'github']]
+  // Diese Akte ist lokal gemergt: Über den Branch fände der Abgleich sie nicht (A4), über ihre ID schon.
+  ['--sync beim Verknüpfen', ['--sync', '--id', own.id], local, pull, ['assignees/0', 'github']]
 ]
 
 describe('Felder einer Akte', () => {
