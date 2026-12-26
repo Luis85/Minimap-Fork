@@ -82,7 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **Stand:** (15:34 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `74d723a5`; `dc54786477` ist darin. Alle Typen, alle 1410 Regelfälle, `quality:change` und `check:push` grün. E2E 01, 07 und 14 (Stufe `fake`, Linux) grün, 49 von 49.
 
-- Verteilung gelesen: Paket 03 zu Ende bauen, danach 06 Session-Kern, sobald deine Prüfung von `9c005e436b` hier steht.
+- Verteilung gelesen (Korrektur von 15:36): Paket 03 zu Ende bauen, danach 05 Einstellungen; 06 bleibt bei Codex.
 - In der Prüfspalte: agenten-zugriff/44 und 48, geteilte-domaene/11, workflow-board/72, 73, 75, 77, 78, 88 und 89 (die Ticketstände zu 73, 77, 78 und 89 kommen mit der nächsten Teillieferung).
 - Gebaut, ein Kriterium offen: workflow-board/71 und 79 („Vor dem Bau bestätigt“, wurde während des Baus geprüft), agenten-zugriff/42 (Platzhalter in `headless.ts`, Begründung und Empfehlung im Ticket).
 - E311 bis E316 stehen in Plan und Tickets, E316 kommt mit der nächsten Teillieferung.
