@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T06:07:36Z",
+  "updated": "2026-12-26T06:10:01Z",
   "state": "arbeitet",
   "doing": "prüft das Akten-Bündel mit REL-146 und REL-153; wartet auf die Antwort zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -247,6 +247,13 @@
       "review": {
         "verdict": "frei",
         "commit": "e813b4d1c65e1418f6b7df95d0560be8ae730725"
+      }
+    },
+    {
+      "id": "befunde-akten-gesamt-2",
+      "review": {
+        "verdict": "hält",
+        "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
       }
     }
   ],
@@ -1564,6 +1571,80 @@
         "tests/unit/main/agent-inbox/data-folder.platform.test.ts"
       ],
       "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-86",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P1",
+      "title": "Eine unlesbare Kopie in einem anderen Ordner sperrt die geltende PR-Akte, auch nach der Reparatur",
+      "rule": "Es gilt die Kopie im Ordner des Branchs, sonst im geöffneten (native-pull-requests/33, Kriterien 2 und 5)",
+      "files": [
+        "src/main/pull-requests/files.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-87",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Der neue Grund „zwei Fassungen“ kommt an zwei Stellen als „nicht verfügbar“ an",
+      "rule": "Eine Ablehnung nennt ihren Grund",
+      "files": [
+        "src/main/ipc/plugins/pull-requests/sessions.ts",
+        "src/main/pull-requests/view.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-88",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Scheitert der persönliche Pull Request an einer vorhandenen Akte, bleiben Branch und Worktree zurück",
+      "rule": "Ein gescheiterter Schritt lässt nichts halb liegen",
+      "files": [
+        "src/main/pull-requests/personal.ts",
+        "src/main/pull-requests/create.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-89",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Ist die Akte des persönlichen Pull Requests beschädigt, nennt Minimap einen falschen Grund",
+      "rule": "Datei und Grund stehen da (E290)",
+      "files": [
+        "src/main/pull-requests/personal.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-90",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Bei zwei Fassungen mit verschiedenem Branch entsteht für den zweiten eine weitere Akte",
+      "rule": "Je Branch eine Akte",
+      "files": [
+        "src/main/pull-requests/create.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-91",
+      "package": "befunde-akten-gesamt-2",
+      "severity": "P2",
+      "title": "Ein nicht lesbarer Ordner des Branchs schützt nur, wenn mehrere Fassungen zu sehen sind",
+      "rule": "Minimap speichert nicht, wenn es die geltende Kopie nicht kennt (native-pull-requests/33)",
+      "files": [
+        "src/main/pull-requests/files.ts"
+      ],
+      "owner": "improvement",
       "state": "offen"
     }
   ],
