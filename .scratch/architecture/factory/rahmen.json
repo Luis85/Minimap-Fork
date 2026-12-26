@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T03:16:18Z",
+  "updated": "2026-12-26T03:34:18Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -311,9 +311,9 @@
   "handover": [
     "22: ad3f04894 „hält“ (RAHMEN22-1 bis 12); Nachbesserung im Lauf rahmen-22-nach-review, danach auf pr-357/oberflaechen-architektur-22 pushen. Danach 24, 25, dann 34 bis 38, 27, 28. Halt vor 39 (Urteil des Nutzers).",
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
-    "23: Lauf wf_f1fe8c8e-149, Basis ad3f04894, Branch pr-357/oberflaechen-architektur-23.",
+    "23: 5f45dfe52 auf pr-357/oberflaechen-architektur-23-nach (Befunde aus zwei Angriffen behoben), nicht gepusht. Nächster Schritt: 22-Nachbesserung einmischen (Konflikt in docs/howto/neue-kern-erweiterung.md), die Behebung gegenprüfen, liefern.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
-    "45: Lauf wf_79862521-f1f, Branch pr-369/agenten-zugriff-45, Nachbesserung in -45-nach. Vor Lieferung pr-369/stand-m3 mergen (47, 65 liegen dort, nicht in stand-m2). Naht mit 46 (1471fe627): answer() in access-requests.ts gibt den Weg 'terminal' an grant/decline und fragt vor grant grantBlockedBy; wer zuletzt gemergt wird, zieht nach (mit dem Umbau so abgesprochen).",
+    "45: 58d9c3df1 auf -45-nach; Lauf wf_7683690c-7f8 hebt auf pr-369/stand-m3, prüft gegen, macht Bilder vom Journal (Branch -45-fertig). Naht mit 46 (1471fe627): answer() gibt 'terminal' an grant/decline und fragt vor grant grantBlockedBy; wer zuletzt gemergt wird, zieht nach. AGENT_API_VERSION bleibt 1.8, der Merge-Koordinator hebt sie je Welle.",
     "Offen: app-rahmen/146 und 144 an main in der echten App nachstellen, wenn der Rechner frei ist.",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
     "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
