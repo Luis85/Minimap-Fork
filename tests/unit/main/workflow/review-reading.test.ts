@@ -1,0 +1,108 @@
+/**
+ * Die Prüfung eines Tickets lesen (workflow-board/79): Jede Frage wartet den ersten Blick auf die Worktrees ab, eine
+ * liegengebliebene Rückgabe verfällt nie auf Verdacht, und ein anderer als der Besitzer erfährt nichts aus dem Datenordner.
+ */
+import { expect, it } from 'vitest'
+import type { DataFolder } from '@src/main/ports/data-folder'
+import type { ServiceViewer } from '@src/main/ports/environment-services'
+import { createReviewReadings } from '@src/main/workflow'
+import type { ReturnSnapshot } from '@src/shared/workflow/return-history'
+import { boardParts } from '@tests/fakes/agent-board'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { U } from '@tests/support/agent-api-example'
+import { HEAD, RETURN_ID, reviewedTicket, reviewSources, WORKTREE } from '@tests/support/reviewed-ticket'
+
+const PATH = '.scratch/beta/issues/07-geprueft.md'
+const reviewed = reviewedTicket(PATH, 'Geprüft')
+const PENDING = '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f20'
+const asked = { signal: new AbortController().signal }
+const [owner, external]: ServiceViewer[] = [{ kind: 'owner' }, { kind: 'external' }]
+
+type Code = NonNullable<ReturnSnapshot['code']>
+
+function setup({ closed = () => false, code }: { closed?: (path: string) => boolean; code?: Partial<Code> } = {}) {
+  const parts = boardParts(memoryFiles(reviewed.files))
+  reviewed.save(parts.reviewProfile, U)
+  const documents = parts.reviewProfile.documents
+  documents.changeHistory(U, PATH, (history) => {
+    const [first] = history.entries
+    if (code && first?.code) Object.assign(first.code, code)
+    return true
+  })
+  const dataFolder = {
+    closed: async (path: string) => closed(path),
+    closedInRepository: async (main: string, path: string) => closed(`${main}/${path}`)
+  } as unknown as DataFolder
+  const files = { ...parts.files, dataFolder: { ...dataFolder, view: (given: object) => given } } as typeof parts.files
+  const readings = createReviewReadings({ ...parts, files, reviewSources })(U)
+  return { parts, documents, of: (viewer: ServiceViewer) => readings.for(viewer) }
+}
+const row = (path: string, from: string | null = null) => ({ path, from, change: 'modified', added: 1, deleted: 0 })
+const opened = (path: string, from: string | null = null) => ({
+  ...row(path, from),
+  staging: 'unstaged',
+  patch: null,
+  text: 'INHALT'
+})
+
+it('wartet den ersten Blick auf die Worktrees ab, bevor es antwortet', async () => {
+  const { parts, of } = setup()
+  let look = (): void => undefined
+  parts.board.state.worktreesLooked = () => new Promise((done) => (look = done))
+  let answered = false
+  const answer = of(external!)
+    .runbook(PATH)
+    .then((value) => ((answered = true), value))
+  await new Promise((done) => setTimeout(done, 20))
+  expect(answered).toBe(false)
+  look()
+  expect(await answer).toMatchObject({ steps: [{ name: 'Geprüft' }] })
+})
+
+it('verwirft eine liegengebliebene Rückgabe nicht, solange die Worktrees unbekannt sind', async () => {
+  const { parts, documents, of } = setup()
+  documents.changeHistory(U, PATH, (history) => {
+    history.pending = { ...history.entries[0]!, id: PENDING, returnedHash: 'nur im Worktree' }
+    history.marker = [{ line: '- zurück', count: 1 }]
+    return true
+  })
+  const pending = () => documents.history(U, PATH)?.pending?.id
+  expect(await of(owner!).returns(PATH, asked)).toEqual({ reason: 'unavailable' })
+  expect(pending()).toBe(PENDING)
+  // Sind sie gelesen und steht sie nirgends, verfällt sie wie bisher.
+  parts.board.state.worktreesKnown = () => true
+  expect(await of(owner!).returns(PATH, asked)).toMatchObject({ entries: [{ id: RETURN_ID }] })
+  expect(pending()).toBeUndefined()
+})
+
+it('lässt aus einer Rückgabe weg, was am Ort im Hauptordner, unter dem alten Namen oder als angenommen im Datenordner liegt', async () => {
+  const accepted = (path: string) => ({ path, source: 'committed' as const, stamp: 'c'.repeat(64) })
+  const { of } = setup({
+    closed: (path) => path.startsWith(`${U}/daten/`),
+    code: {
+      files: [row('a.ts'), row('daten/geheim.ts')],
+      open: [opened('b.ts'), opened('daten/geheim.ts'), opened('offen.ts', 'daten/geheim.ts')],
+      accepted: [accepted('a.ts'), accepted('daten/geheim.ts')]
+    } as unknown as Partial<Code>
+  })
+  const seen = await of(external!).returns(PATH, asked)
+  expect(JSON.stringify(seen)).not.toContain('geheim')
+  expect(seen).toMatchObject({
+    entries: [{ code: { files: [{ path: 'a.ts' }], open: [{ path: 'b.ts' }], accepted: [{ path: 'a.ts' }] } }]
+  })
+  expect(JSON.stringify(await of(owner!).returns(PATH, asked))).toContain('daten/geheim.ts')
+})
+
+it('liegt der ganze Worktree im Datenordner, nennt eine Rückgabe keinen Code', async () => {
+  const { of } = setup({ closed: (path) => path.startsWith(WORKTREE) })
+  const seen = await of(external!).returns(PATH, asked)
+  expect(seen).toMatchObject({ entries: [{ id: RETURN_ID, code: null }] })
+  expect(JSON.stringify(seen)).not.toContain(WORKTREE)
+})
+
+it('nennt auch unter den seither geänderten Dateien keine aus dem Datenordner', async () => {
+  const { of } = setup({ closed: (path) => path === `${U}/b.ts` })
+  const question = { ticket: PATH, id: RETURN_ID, head: HEAD }
+  expect(await of(external!).changedSince(question, asked)).toEqual([])
+  expect(await of(owner!).changedSince(question, asked)).toEqual(['b.ts'])
+})

@@ -1,14 +1,20 @@
 import { expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
+import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { accountOf, cliVersionOf, wireReviews } from '@src/main/app/wire-reviews'
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
 
 // Die Verdrahtung der automatischen Review (verified-delivery/09): Material, Meldungen, CLI-Version, Aufräumen.
 
 const root = absolutePath('/demo')
-type Captured = { material: (...args: never[]) => Promise<unknown>; notify: (...args: never[]) => void }
+type Captured = {
+  material: (...args: never[]) => Promise<unknown>
+  notify: (...args: never[]) => void
+  ticket: (...args: never[]) => Promise<unknown>
+}
 const parts = vi.hoisted(() => ({ captured: undefined as undefined | Captured }))
 vi.mock('@src/main/independent-review/automatic-review', () => ({
   createAutomaticReview: (input: Captured) => {
@@ -28,10 +34,12 @@ function setup(files: object = {}) {
     reviewRead: vi.fn(async () => ({ details: { ok: false }, diff: vi.fn() })),
     onViewsChanged: () => ({ dispose: released.trees })
   }
+  const read = vi.fn(async () => ({ tickets: [ticket({ path: 'a.md' })] }))
   const service = wireReviews({
-    board: { state: { assignments }, watch: { onSnapshot: () => ({ dispose: released.board }) } },
+    board: { read, state: { assignments }, watch: { onSnapshot: () => ({ dispose: released.board }) } },
     appData: memoryAppData().appData,
     files,
+    boardConfig: workflowStores().boardConfig,
     registry: {
       environmentPages: () => [
         { page, environment: { path: root } },
@@ -44,8 +52,16 @@ function setup(files: object = {}) {
     events,
     log: { error: vi.fn() }
   } as never)
-  return { service, page, other, assignments, worktrees, released, events, own: parts.captured! }
+  return { read, service, page, other, assignments, worktrees, released, events, own: parts.captured! }
 }
+
+it('liest das Ticket nur dann selbst vom Board, wenn kein Fenster die Umgebung zeigt (workflow-board/79)', async () => {
+  const { own, read } = setup(memoryFiles({}))
+  expect(await own.ticket(root as never, 'a.md' as never)).toBeUndefined()
+  expect(read).not.toHaveBeenCalled()
+  expect(await own.ticket('/ohne-fenster' as never, 'a.md' as never)).toMatchObject({ path: 'a.md' })
+  expect(await own.ticket('/ohne-fenster' as never, 'fehlt.md' as never)).toBeUndefined()
+})
 
 it('liest Material nur mit vereinbartem Auftrag und aus dem Worktree des Tickets', async () => {
   const { own, assignments, worktrees } = setup()

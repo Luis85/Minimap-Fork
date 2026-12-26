@@ -50,17 +50,25 @@ function handOver(notes: ReviewNotes | undefined, entry: ReturnSnapshot) {
   return true
 }
 
+interface CurrentTicket {
+  text: string
+  hash: string
+  /** Falsch, solange die Worktrees nicht gelesen sind: Dann ist es vielleicht nur die ältere Fassung im Hauptordner. */
+  certain: boolean
+}
+
 /** Der Text des Tickets dort, wohin die Rückgabe schreibt (Ticketkopie im Worktree oder Umgebung). */
 export function currentTicket(
-  state: Pick<BoardState, 'worktreesOf'>,
+  state: Pick<BoardState, 'worktreesOf' | 'worktreesKnown'>,
   files: EnvironmentFiles,
   environment: AbsolutePath,
   path: EntryPath
 ) {
-  return async () => {
+  return async (): Promise<CurrentTicket | undefined> => {
     const base = await copyOfTicket(state, files, environment, path)
     const read = await files.readText(base ?? environment, path)
-    return 'text' in read ? { text: read.text, hash: files.hash.sha256OfText(read.text) } : undefined
+    const certain = base !== undefined || state.worktreesKnown?.(environment) !== false
+    return 'text' in read ? { text: read.text, hash: files.hash.sha256OfText(read.text), certain } : undefined
   }
 }
 
@@ -101,19 +109,22 @@ export function returnArchive(data: ReviewProfile, root: AbsolutePath, path: str
   /**
    * Löst eine liegengebliebene Vormerkung auf (Abbruch oder Fehler zwischen
    * Dateiaustausch und Bestätigung): Steht die Rückgabe im Ticket, kommt sie in
-   * den Verlauf, sonst verfällt sie. `false`, wenn das Ticket nicht lesbar ist.
+   * den Verlauf, sonst verfällt sie. `false`, wenn das Ticket nicht lesbar ist oder nicht sicher ist, dass es die
+   * geltende Fassung ist: Verworfen wäre sie für immer.
    */
-  async function settle(current: () => Promise<{ text: string; hash: string } | undefined>) {
+  async function settle(current: () => Promise<CurrentTicket | undefined>) {
     const saved = read()
     if (!saved) return false
     const pending = saved.pending
     if (!pending) return true
     const text = await current()
     if (!text) return false
-    finish(pending.id, written(pending, saved.marker, text))
+    const found = written(pending, saved.marker, text)
+    if (!found && !text.certain) return false
+    finish(pending.id, found)
     return !read()?.pending
   }
-  async function history(current: () => Promise<{ text: string; hash: string } | undefined>) {
+  async function history(current: () => Promise<CurrentTicket | undefined>) {
     if (!(await settle(current))) return unavailable
     const recovered = read()
     return recovered && !recovered.pending ? { entries: recovered.entries } : unavailable

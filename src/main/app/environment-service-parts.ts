@@ -46,6 +46,7 @@ function kernelServices({
     return { for: seen, dispose: () => worktrees?.dispose() }
   }
   const feeds = createBoardFeeds(board)
+  const readings = createReviewReadings(reviewReading)
   const followed: ReturnType<typeof createBoardFeeds> = (environment) => {
     const service = feeds(environment)
     const following = followUnattended(board, environment)
@@ -67,8 +68,8 @@ function kernelServices({
     // Hält nur die Warteschlange der Klicks: Jeder Aufruf liest neu.
     projectKit: { create: createProjectKits(projectKit) },
     projectMap: { create: createProjectMaps(projectMap) },
-    // Hält nichts; was gespeichert ist, steht im Profil.
-    reviewReading: { create: createReviewReadings(reviewReading) },
+    // Hält auch nur die Worktrees; was gespeichert ist, steht im Profil.
+    reviewReading: { create: (environment) => withWorktrees(environment, readings(environment).for) },
     // Hält auch nur die Worktrees: Jeder Aufruf liest das Bild neu.
     images: { create: (environment) => withWorktrees(environment, createTicketImages(board, environment)) },
     // Hält die gelesenen Quellen, bis ihr Import fertig ist.

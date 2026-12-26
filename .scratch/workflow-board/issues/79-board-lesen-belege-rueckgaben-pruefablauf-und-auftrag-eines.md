@@ -43,3 +43,8 @@ Einträge (10): `workflow.pointEvidence`, `workflow.pointAsset`, `workflow.extra
 - 2026-12-26, **Frage an den Nutzer:** `board.point-asset` antwortet mit den Bytes in base64 im Wert. Ab etwa 3 MB passt das nicht in eine Antwort, dann kommt `reply-too-large`. **Empfehlung:** vorerst so lassen und später ein eigenes Merkmal für Dateien bauen, wie `image` für Bilder.
 - 2026-12-26: Das Kriterium „Vor dem Bau …“ bleibt offen. Geprüft ist jeder Eintrag, aber während des Baus, nicht davor. E2E lief für 79 noch nicht.
 - 2026-12-26, **Entscheidung des Nutzers** zur Frage oben: Die Bytes bleiben vorerst als base64 im Wert. Ein eigener Weg für große Dateien folgt später ([agenten-zugriff/72](../../agenten-zugriff/issues/72-grosse-dateien-als-antwort-einer-operation.md), E311).
+- 2026-12-26, unabhängige Prüfung, vier Befunde behoben:
+  - **Rückgabe ging verloren:** Fragte jemand ohne Fenster, bevor die Worktrees gelesen waren, verfiel eine nach einem Absturz liegengebliebene Rückgabe. Jetzt wartet jede Frage den ersten Blick ab. Sind die Worktrees unbekannt, kommt `unavailable`, und die Rückgabe bleibt stehen.
+  - **Datenordner:** Aus dem Code einer Rückgabe fehlen für andere als den Besitzer jetzt auch Dateien, deren Ort im Hauptordner oder deren alter Name dort liegt, dazu die angenommenen Dateien. Liegt der ganze Worktree dort, fehlen Code und Worktree.
+  - **`board.independent-review` ohne Fenster:** Ein gültiger Bericht hieß immer `stale`. Zeigt kein Fenster die Umgebung, liest der Dienst das Ticket jetzt selbst vom Board.
+  - Tests: `tests/unit/main/workflow/review-reading.test.ts`, `automatic-review.test.ts`, `wire-reviews.test.ts`.
