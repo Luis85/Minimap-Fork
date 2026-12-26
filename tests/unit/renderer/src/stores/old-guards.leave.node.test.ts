@@ -9,12 +9,17 @@ import { fakeApi } from '@tests/unit/api-module'
 import type { FakeApi } from '@tests/unit/fake-api'
 import { useCanvasLeave } from '@src/renderer/src/composables/use-canvas-leave'
 import { useNativeDraft } from '@src/renderer/src/composables/use-native-draft'
+import { createDraftPersistence } from '@src/renderer/src/composables/use-studio-draft'
 import { useWhiteboardSync } from '@src/renderer/src/composables/use-whiteboard-sync'
+import { useWorkflowLibrary } from '@src/renderer/src/composables/use-workflow-library'
 import { single } from '@src/renderer/src/frame/layout'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useWhiteboardStore } from '@src/renderer/src/stores/whiteboard'
 import { useWhiteboardSavesStore } from '@src/renderer/src/stores/whiteboard-saves'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
+import { useWorkflowsStore } from '@src/renderer/src/stores/workflows'
+import type { CommentDraft } from '@src/shared/browser'
 import { contract } from '@src/shared/contract'
 import type { PaneId } from '@src/shared/pane'
 import { draftView, settle, slowSave, typedFile } from '../frame/leave-probe.testutil'
@@ -215,6 +220,50 @@ describe('Eine Canvas, die sich nicht schreiben lässt', () => {
     dirty.value = true
     await done()
     expect(await switching).toBe(false)
+  })
+})
+
+describe('Eine Seite, die ihren Entwurf nach der Antwort behält, gilt nur in seinem Stand', () => {
+  /** Die Seite hat geantwortet, die Datei im Workspace dahinter sichert noch. */
+  async function switching(goOn: () => void, writeFirst?: () => void): Promise<boolean> {
+    const { done } = await besideFile('b.md')
+    await w.view.navigate(page('whiteboards'))
+    writeFirst?.()
+    const went = w.view.switchWorkspace(single('neu', file('z.md')))
+    if (writeFirst) {
+      await vi.waitFor(() => expect(useDialogsStore().question).toBeDefined())
+      useDialogsStore().answer(true)
+    }
+    await choose('save')
+    goOn()
+    await done()
+    return went
+  }
+
+  it.each([true, false])('im Design-Studio (weitergeschrieben: %s)', async (goesOn) => {
+    const draft = shallowRef<CommentDraft | null>({ text: 'alt' } as unknown as CommentDraft)
+    createDraftPersistence(draft, async () => true).followDraft(() => true)
+    const went = await switching(() => {
+      if (goesOn) draft.value = { text: 'neu' } as unknown as CommentDraft
+    })
+    expect(went).toBe(!goesOn)
+  })
+
+  it.each([true, false])('in den Workflows (weitergeschrieben: %s)', async (goesOn) => {
+    scope.run(() => useWorkflowLibrary(() => '/projekt'))
+    await settle()
+    const store = useWorkflowsStore()
+    const definition = (name: string) => ({ id: 'w', name }) as never
+    const went = await switching(
+      () => {
+        if (goesOn) store.draft = definition('noch neuer')
+      },
+      () => {
+        store.base = { file: 'w.md', definition: definition('alt') } as never
+        store.draft = definition('neu')
+      }
+    )
+    expect(went).toBe(!goesOn)
   })
 })
 
