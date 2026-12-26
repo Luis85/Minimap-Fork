@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T02:06:03Z",
+  "updated": "2026-12-26T02:23:54Z",
   "state": "arbeitet",
-  "doing": "baut die Rückfrage im Terminal, mit der du „Steuern“ ohne Fenster freigibst",
+  "doing": "behebt Lücken an Minimaps Datenordner und baut die Rückfrage im Terminal für „Steuern“ ohne Fenster",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -622,6 +622,51 @@
       "id": "M2-17",
       "state": "offen",
       "branch": "pr-369/agenten-zugriff-68"
+    },
+    {
+      "id": "M2-68",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-69",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-70",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-71",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-72",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-73",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-74",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-75",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
+    },
+    {
+      "id": "M2-76",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-65"
     }
   ],
   "questions": [
@@ -718,8 +763,8 @@
   ],
   "handover": [
     "Läuft: agenten-zugriff/46 (wf_ade4478e-cb9, auftrag-46.md im Scratchpad), Basis pr-369/agenten-zugriff-65. Die Rückfrage geht über die Pipes zwischen serve und Kern statt über einen Rahmen der Tür. Journaleintrag und access-register.ts erst, wenn 45 (App-Rahmen) da ist. Danach workflow-board/68; sein Ergebnis melden, bevor M3 beginnt.",
-    "Geliefert an Merge, zweiter Teil von M2: 47 (ee94086ea, ersetzt d4bcce1cd), 65 (92be300e8, ersetzt 77d7e63ee, enthält 47). M2-62 und E297 sind in stand-m2 (2a7c21ed5).",
-    "Geliefert an Merge: erweiterungen/97 (727c1f7e1), mit M2-63. E2E 56 von 56 grün.",
+    "Zweiter Teil von M2 liegt in pr-369/stand-m3 (47, 65, erweiterungen/97 gemergt). Neue Schreiber zweigen dort ab.",
+    "65 hält beim Review wegen M2-68 bis 73 (P1), dazu 74 bis 76 (P2). Läuft: wf_d5ca5a62-919, M2-68 auf pr-369/agenten-zugriff-65 (auftrag-65c.md), der Rest lokal auf 65b (auftrag-65d.md); danach 65b in 65 mergen, prüfen, an das Review.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
     "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
     "Für 46 und 68: opener.openEnvironments() und openWithoutWindow() (47); Kennzeichen wholeProfile, Grund environment-not-open; board(caller) statt board (65).",
