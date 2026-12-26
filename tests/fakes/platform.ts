@@ -75,6 +75,17 @@ async function sandboxAnswer(args: readonly string[], cwd: string | undefined): 
   return { args: [...args], stdout: args.includes('rev-parse') ? `${'5'.repeat(40)}\n` : '' }
 }
 
+/** Ob Git nach neuen Dateien gefragt ist und ein Fall eine hineingelegt hat. */
+const isNewFileListed = (args: readonly string[], cwd: string): boolean =>
+  args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, 'notiz.md'))
+
+/** Was Git zum eigenen Repository einer fertigen Sandbox ausgibt. */
+function sandboxOutput(args: readonly string[], cwd: string): string {
+  if (args.includes('rev-list')) return '0\n'
+  if (isNewFileListed(args, cwd)) return 'notiz.md\0'
+  return args.includes('worktree') ? `worktree ${cwd}\0\0` : ''
+}
+
 /**
  * Der Stand einer fertigen Sandbox: Neu ist nur, was ein Fall als `notiz.md` hineinlegt. Auch die Inbox fragt dort nach
  * den Worktrees; ohne Antwort gälte der Ordner für immer als gesperrt.
@@ -84,10 +95,7 @@ function sandboxState(args: readonly string[], cwd: string | undefined): Recorde
   if (JSON.stringify(args) === LIST_WORKTREES)
     return { args: [...args], stdout: `worktree ${cwd}\nHEAD ${'5'.repeat(40)}\nbranch refs/heads/main\n\n` }
   if (!args.includes('--git-dir=.git')) return undefined
-  if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
-  if (args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, 'notiz.md')))
-    return { args: [...args], stdout: 'notiz.md\0' }
-  return { args: [...args], stdout: args.includes('worktree') ? `worktree ${cwd}\0\0` : '' }
+  return { args: [...args], stdout: sandboxOutput(args, cwd) }
 }
 
 async function copyCheckedIn(repo: string, worktree: string): Promise<void> {
