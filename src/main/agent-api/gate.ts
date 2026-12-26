@@ -348,6 +348,10 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
+  function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
+    return caller.kind === 'owner' && operation.id === 'sessions.send' ? call.windowTurn : undefined
+  }
+
   /**
    * Der gemeinsame Weg beider Arten: Operation, Aufrufer und Eingabe prüfen, dann `go`. Jeder Grund geht nur hinaus,
    * wenn die Operation ihn kennt, und ein Wurf ist `operation-failed`. Eine Operation der anderen Art gibt es hier nicht.
@@ -376,7 +380,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
         return refusalFields({ ...refused, detail: explained(operation, call.input, refused) })
       }
       // Der Entwurf des Composers ist kein Feld der öffentlichen Eingabe.
-      const windowTurn = caller.kind === 'owner' && operation.id === 'sessions.send' && call.windowTurn
+      const windowTurn = composer(caller, operation, call)
       const answer = await go(
         operation,
         { caller, input: input.output, signal, ...(windowTurn && { windowTurn }) },
