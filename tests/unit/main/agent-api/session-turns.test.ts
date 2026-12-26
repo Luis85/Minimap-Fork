@@ -149,7 +149,10 @@ it('bindet die Optionen des Composers an das Fenster und übernimmt sie nie von 
     references: [],
     options: { model: 'm', profile: 'read-only' as const, effort: 'low' }
   }
-  const windowTurn: import('@src/main/sessions').WindowTurn = { draft, options: { current: () => true } }
+  const windowTurn: import('@src/main/ports/session-turns').WindowTurn = {
+    draft,
+    run: (signal) => native.sendTurn(U, draft, { current: () => !signal.aborted })
+  }
   const input = { session, commandId: draft.commandId, prompt: draft.prompt }
   const start = vi.spyOn(provider, 'start')
   try {

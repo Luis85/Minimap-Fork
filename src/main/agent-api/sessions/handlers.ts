@@ -21,7 +21,7 @@ export interface SessionReaders {
   list?(root: AbsolutePath): Promise<import('../../../shared/session').SessionList>
   overviews?(): Promise<SessionOverviews>
   sees?(caller: HeldCaller, environment: AbsolutePath): boolean
-  native?(): import('../../sessions').NativeSessions
+  native?(): import('../../ports/session-turns').SessionTurns
   files?: Pick<import('../../ports/environment-files').EnvironmentFiles, 'dataFolder' | 'readText'>
   lookup?(root: AbsolutePath, id: SessionId): Promise<SessionRecord | undefined>
   hidden?(): Promise<ReadonlySet<SessionId>>

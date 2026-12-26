@@ -83,7 +83,7 @@ interface AccessScope {
 }
 
 interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema> {
-  windowTurn?: import('../sessions').WindowTurn
+  windowTurn?: import('../ports/session-turns').WindowTurn
   caller: Caller
   input: v.InferOutput<Input>
   /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */
@@ -160,7 +160,7 @@ interface GateParts<C extends OperationCatalog> {
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
 interface GateCall<By = RecognizedCaller | NoCaller> {
   operation: string
-  windowTurn?: import('../sessions').WindowTurn
+  windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: unknown
   /** Der Ordner des Aufrufs (Arbeitsordner von CLI oder MCP-Prozess), roh; nur ein Token mit Lauf fragt ihn. */

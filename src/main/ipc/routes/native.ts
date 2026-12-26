@@ -295,7 +295,11 @@ export function routeNative(
           glanceOf: (draft) => glanceFor(page, draft)
         }
         return remote?.operations
-          ? sendWindowTurn(remote.operations, page, { draft: input, options })
+          ? sendWindowTurn(remote.operations, page, {
+              draft: input,
+              run: (signal) =>
+                startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
+            })
           : startNative(item, input, options)
       }),
     interrupt: (input, page) =>

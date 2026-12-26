@@ -12,7 +12,6 @@ import type {
 import type { SessionId, EntryPath, AbsolutePath } from '../../../shared/brands'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { MAX_PROMPT } from '../../../shared/contract/values'
-import { availableDecisions, nativeFileContent, startNative } from '../../sessions'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 import type { SessionReaders } from './handlers'
 
@@ -86,7 +85,7 @@ export function turnHandlers(parts?: SessionReaders) {
     { item, row }: Found
   ) {
     const { sessionId } = item.snapshot
-    const { draft, options } = windowTurn
+    const { draft } = windowTurn
     if (
       hasHolder(caller) ||
       draft.sessionId !== sessionId ||
@@ -94,10 +93,7 @@ export function turnHandlers(parts?: SessionReaders) {
       draft.prompt !== input.prompt
     )
       return denied
-    const reply = await startNative(item, draft, {
-      ...options,
-      current: () => !signal.aborted && options.current()
-    })
+    const reply = await windowTurn.run(signal)
     windowTurn.reply = reply
     if ('reason' in reply) return refusal(reply.reason)
     return { ok: true as const, value: { session: row.id, sequence: item.snapshot.sequence } }
@@ -127,8 +123,8 @@ export function turnHandlers(parts?: SessionReaders) {
       if ('reason' in chosen) return chosen
       const { model } = chosen
       if (signal.aborted) return unavailable
-      const reply = await startNative(
-        item,
+      const reply = await result.native.sendTurn(
+        caller.environment,
         {
           sessionId,
           commandId: input.commandId ?? randomUUID(),
@@ -173,7 +169,7 @@ export function turnHandlers(parts?: SessionReaders) {
     if (!(await permitted(caller, row.place.cwd, message.references))) return denied
     text = message.prompt
     for (const ref of message.references) {
-      const file = await nativeFileContent(row.place.cwd, parts?.files, { kind: 'file', entry: ref.path })
+      const file = await native.fileContent(row.place.cwd, parts?.files, { kind: 'file', entry: ref.path })
       if ('reason' in file) return denied
       text += '\n\n' + ref.path + '\n' + file.value
       if (text.length > MAX_PROMPT) return unsupported
@@ -226,7 +222,7 @@ export function turnHandlers(parts?: SessionReaders) {
     async open({ caller, input }) {
       const result = await find(caller, input.session)
       if ('reason' in result) return result
-      const { item } = result
+      const { item, native } = result
       const details = input.details && !hasHolder(caller)
       let serial = item.snapshot.sequence
       if (!details && input.after > item.snapshot.sequence) return stale
@@ -243,7 +239,7 @@ export function turnHandlers(parts?: SessionReaders) {
           change: request.change,
           deadline: request.deadline,
           tool: request.tool,
-          availableDecisions: availableDecisions(state, request)
+          availableDecisions: native.availableDecisions(state, request)
         }))
       }
       function describe(event: NativeEvent) {

@@ -73,7 +73,7 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
 export async function sendWindowTurn(
   parts: AgentOperationParts,
   sender: WindowConnection,
-  windowTurn: import('../../sessions').WindowTurn
+  windowTurn: import('../../ports/session-turns').WindowTurn
 ) {
   const caller = windowCaller(parts, sender)
   if ('reason' in caller) return { reason: 'missing' as const }
