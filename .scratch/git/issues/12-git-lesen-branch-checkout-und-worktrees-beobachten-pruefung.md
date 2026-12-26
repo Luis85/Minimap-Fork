@@ -16,27 +16,49 @@ Einträge (13): `git.fileReview`, `git.worktreeText`, `git.reviewDiff`, `git.wor
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · `git-worktree-parity.test.ts`: je Operation Fenster und CLI gleich; `serve-core.git-worktrees.test.ts`: dieselben über die CLI gegen den Kern ohne Fenster · 63f89a36
+  - Beleg: test · `routes/git-look-ups.test.ts`, `routes/git.test.ts`: Die Einträge des Fensters antworten durch das Tor wie vorher · 63f89a36
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Bestätigung je Eintrag im Ticket und in der Tabelle, vor dem Bau; eine Abweichung (`fileReview` ohne `position`) · e83e09a5
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
+  - Beleg: test · `serve-core.git-worktrees.test.ts`: zwei Ordner, je Token nur das eigene Repository, der Worktree des anderen `unknown-worktree`, kein Fenster · 63f89a36
+- [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
-- [ ] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
+  - Beleg: test · `git-worktree-parity.test.ts`: ohne Stufe und mit „Ansicht“ `access-pending` je Operation; Schlüssel und Tokens liegen im Datenordner, den `data-folder.platform.test.ts` zu hält · 63f89a36
+- [x] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
-- [ ] `git.watchBranch`, `git.watchCheckout` und `git.watchWorktrees` werden Ströme mit Momentaufnahme (heute `git.branch`, `git.checkout`, `git.worktrees` und `git.worktreeSupport`). Die Wächter gehören zur Umgebung, nicht zu einem Fenster.
+  - Beleg: test · `git-streams.test.ts` und `renderer/src/stores/git-streams.test.ts`: Momentaufnahme und Änderung statt der vier Ereignisse; das Fenster bestellt mit dem letzten Nutzer ab · 63f89a36
+- [x] `git.watchBranch`, `git.watchCheckout` und `git.watchWorktrees` werden Ströme mit Momentaufnahme (heute `git.branch`, `git.checkout`, `git.worktrees` und `git.worktreeSupport`). Die Wächter gehören zur Umgebung, nicht zu einem Fenster.
   - Prüfung: critical · Test je Strom mit zwei Abonnenten; nach dem Ende der Umgebung bleibt kein Wächter · manual
-- [ ] `git.worktreeDiff` und `worktrees.worktreeCommit` nehmen Pfade und Hashes, die der Kern für diese Umgebung kennt, nicht nur solche, die er einem Fenster nannte; alles andere antwortet mit einem geschlossenen Grund. Die Meldung `git.looked` bleibt beim Fenster.
+  - Beleg: test · `git-streams.test.ts`: je Strom zwei Abonnenten, ein Zeitgeber; nach dem Ende der Umgebung keiner, auch wenn sie während des Öffnens schließt · 63f89a36
+  - Beleg: test · `ipc/plugins/git.test.ts`: Am Haupt-Teil beendet das Schließen der Umgebung Ströme und Wächter; `checkout-follow.test.ts`: ein Wächter für Umgebung und Abonnenten · 63f89a36
+- [x] `git.worktreeDiff` und `worktrees.worktreeCommit` nehmen Pfade und Hashes, die der Kern für diese Umgebung kennt, nicht nur solche, die er einem Fenster nannte; alles andere antwortet mit einem geschlossenen Grund. Die Meldung `git.looked` bleibt beim Fenster.
   - Prüfung: critical · Test ohne Fenster: Ein bekannter Worktree liest, ein fremder Pfad wird abgewiesen · manual
-- [ ] `git.fileReview` liefert die angenommenen Dateien; die Leseposition der Ansicht (`position`) bleibt beim Fenster (E122).
+  - Beleg: test · `git-worktree-parity.test.ts`: ohne vorherige Einzelheiten liest ein bekannter Worktree, ein fremder Pfad ist `unknown-worktree`, ein fremder Hash `unlisted`; `next-look.test.ts`, `git.worktree-diff.test.ts`: `git.looked` geht nur an das Fenster · 63f89a36
+- [x] `git.fileReview` liefert die angenommenen Dateien; die Leseposition der Ansicht (`position`) bleibt beim Fenster (E122).
   - Prüfung: standard · Test: Antwort der Operation ohne `position` · manual
-- [ ] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278), bezogen auf den Hauptordner. Dateien daraus fehlen in `git.worktreeDetails` und `worktrees.worktreeCommit`; `git.worktreeText`, `git.reviewDiff`, `git.markdownHead` und `git.worktreeDiff` antworten auf einen Pfad dorthin mit einem geschlossenen Grund.
+  - Beleg: test · `git-worktree-parity.test.ts`: Antwort ohne `position`; `git-look-ups.test.ts`: Das Fenster bekommt sie dazu · 63f89a36
+- [x] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278), bezogen auf den Hauptordner. Dateien daraus fehlen in `git.worktreeDetails` und `worktrees.worktreeCommit`; `git.worktreeText`, `git.reviewDiff`, `git.markdownHead` und `git.worktreeDiff` antworten auf einen Pfad dorthin mit einem geschlossenen Grund.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe · manual
+  - Beleg: test · `ipc/plugins/git/data-folder.platform.test.ts` mit `git-worktree-rows.ts`: je Operation Zeilen mit Probe, über dem Datenordner, darin und mit Verweis · 63f89a36
+  - Beleg: test · `worktree-reading.real-git.test.ts`: im Worktree committet, geändert, neu und umbenannt; hier mit Git 2.43 und einer Hülle ohne `--no-lazy-fetch` · 63f89a36
 
 ## Comments
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu; es folgt derselben Regel wie das letzte in 08.
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
 - 2026-12-26 (vor dem Bau, am Dienst bestätigt): Alle dreizehn Einträge sind lesend mit Stufe `see`, wie die Tabelle sagt. Eine Abweichung: `git.fileReview` antwortet als Operation ohne `position`; Grund ist E122, die Leseposition gehört der Ansicht. `git.watchWorktrees` fasst zwei Ereignisse (`git.worktrees`, `git.worktreeSupport`) in einem Strom zusammen. Die Kennungen der Operationen und was je Eintrag Dateien oder Ordner nennt, stehen in der [Tabelle](../../architecture/research/einordnung/a-git.md) unter „am Dienst bestätigt für git/12“.
+- 2026-12-26 (Bau): Alle dreizehn Operationen stehen; wie sie zusammenhängen, sagt `docs/architecture.md` unter „Branch, Checkout und Worktrees beobachten, Prüfung lesen“. Abweichungen und Grenzen:
+  - **Ereignisse:** Im Fenstervertrag entfallen `git.watch-branch`, `git.watch-checkout` und `git.watch-worktrees` als Nachrichten und `git.branch`, `git.checkout`, `git.worktrees` und `git.worktree-support` als Ereignisse, wie es das Rezept verlangt; das Fenster abonniert die Ströme. Alle übrigen Einträge behalten Kennung und Antwortform. Der Test „zwei Zusammenbauten teilen keinen `WindowPart`“ zählt darum vier statt sechs Teile: Branch und Checkout haben keinen mehr je Fenster.
+  - **Installation von Git:** Wechselt sie, liest der Wächter des Checkouts selbst neu; das Fenster meldet sich dafür nicht mehr neu an. Der alte Test dazu (`git-checkout.installation.test.ts`) ist durch einen am Wächter ersetzt (`checkout-follow.test.ts`).
+  - **Besitzer und andere:** Das Fenster liest `git.review-diff` und `git.worktree-text` weiter aus dem Stand seiner Ansicht, jeder andere frisch. Ändert sich der Worktree dazwischen, können beide verschieden antworten.
+  - **Zustand eines Worktrees:** `git.watch-checkout` zählt für andere als den Besitzer keine gesperrte Datei mit. Das Wort „offene Änderungen“ in `git.watch-worktrees` tut es noch: Es sagt, dass dort etwas offen ist, nicht was.
+  - **Erster Blick:** Sagt Git beim ersten Blick nichts Lesbares, beginnt `git.watch-worktrees` nicht (`git-failed`). Das Fenster versucht es nach einer Sekunde wieder, dann immer seltener, höchstens alle 30 Sekunden.
+  - **Umgebung im Unterordner:** Die Fragen zu Worktrees gelten nur im Hauptordner eines Repositorys, wie vorher; sonst ist jeder Pfad `unknown-worktree`.
+  - **Nicht geprüft:** Die Tests mit echtem Git brauchen Git 2.45; hier liegt 2.43. Sie liefen grün mit einer Hülle um `git`, die `--no-lazy-fetch` weglässt (für `events.real-git` und `checkout-state.real-git` nennt sie dazu 2.45 als Fassung). E2E, Build samt Einstiegsbudget, macOS, Windows und die laufende App sind nicht geprüft.
+- 2026-12-26 (Frage 1, zu bestätigen): Die Erweiterung `worktrees` bekommt die Glieder `agentGate` und `scopes`, eingetragen mit Grund in `tests/lint/core-glieder-erlaubt.ts`. Ohne sie können ihre drei lesenden Einträge nicht durch das Tor fragen, wie das erste Kriterium es verlangt. **Empfehlung:** so lassen, wie bei der Erweiterung `git` (git/08, Frage 1).
+- 2026-12-26 (Frage 2, zu bestätigen): Ist die Erweiterung `worktrees` abgeschaltet, bleiben `git.worktree-commit`, `git.clean-up-preview` und `git.remove-entries-preview` für CLI und Agenten rufbar, denn die feste Erweiterung `git` trägt sie bei (E146). **Empfehlung:** so lassen, sie lesen nur. Für die schreibenden aus git/18 sollte es vor dem Bau entschieden sein.
