@@ -3,6 +3,7 @@
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request und zur Mindmap ihres
  * Gesprächs. Ganz rechts steht, wie voll der Kontext ist; dahinter liegt mehr zum Chat.
  */
+import { computed } from 'vue'
 import { GitPullRequest, Network } from '@lucide/vue'
 import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
@@ -13,7 +14,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import ContextMeter from './ContextMeter.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 
-defineProps<{
+const props = defineProps<{
   session: RemoteRow
   status: RemoteRow['status']
   /** Der Status als Wort, bei einer Idee auch, dass sie vollständig ist. */
@@ -28,8 +29,8 @@ defineProps<{
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
   allowsAll: boolean
-  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124); auch das steht immer da. */
-  wake: RemoteView['wake']
+  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124) oder bei Ereignissen (138); auch das steht immer da. */
+  wakes: [RemoteView['wake'], RemoteView['events']]
   /** Mehr zum Chat steht darüber. */
   about: boolean
 }>()
@@ -41,6 +42,12 @@ defineEmits<{
 }>()
 const t = useRemoteText()
 const messages = useMessages()
+/** Eines von beiden angehalten zählt mehr als das andere, das noch weckt. */
+const waking = computed(() => {
+  const [file, events] = props.wakes
+  if (file?.halted || events?.halted) return t.value.wake.halted
+  return file || events?.items.length ? t.value.wake.active : undefined
+})
 </script>
 
 <template>
@@ -49,9 +56,9 @@ const messages = useMessages()
       ><span class="status-dot" /><span class="status-word">{{ word }}</span
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
     >
-    <span v-if="wake" class="truncate">{{ wake.halted ? t.wake.halted : t.wake.active }}</span>
+    <span v-if="waking" class="truncate">{{ waking }}</span>
     <span v-if="allowsAll" class="truncate">{{ messages.nativeDecision.all }}</span>
-    <span v-else-if="!wake" class="project"
+    <span v-else-if="!waking" class="project"
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>

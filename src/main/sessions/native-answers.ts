@@ -3,7 +3,7 @@ import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-s
 import { allowsAll, grantFor, granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
-import { nativeAsks, type AskOutcome } from './native-asks'
+import { nativeAsks, type AskOutcome, type OwnAsk } from './native-asks'
 import { checkedAnswer, claimReason } from './native-recovery'
 
 type Pending = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
@@ -107,9 +107,11 @@ export function nativeAnswers({
     return { value: true }
   }
 
-  /** Fragt den Nutzer im laufenden Auftrag; unter „Alles erlauben“ entfällt die Frage. */
-  const ask = (kind: 'branch', subject: string): Promise<AskOutcome> =>
-    allowsAll(grants) && approvalAllowed(current()) ? Promise.resolve('approved') : asks.ask(kind, subject)
+  /** Fragt den Nutzer im laufenden Auftrag; unter „Alles erlauben“ entfällt die Frage, außer der nach Ereignissen. */
+  const ask = (kind: OwnAsk, subject: string): Promise<AskOutcome> =>
+    granted(grants, { kind, subject }) && approvalAllowed(current())
+      ? Promise.resolve('approved')
+      : asks.ask(kind, subject)
 
   /**
    * Das bestätigte Ende einer Anfrage trägt die Entscheidung, die Minimap geschickt hat; ein „approve-session“ ohne

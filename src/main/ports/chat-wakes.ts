@@ -1,5 +1,12 @@
-/** Welche Chats Minimap weckt, sobald sich eine Datei ihres Projekts ändert (remote-control/124), über Neustarts hinweg. */
-export interface ChatWake {
+/**
+ * Welche Chats Minimap weckt, über Neustarts hinweg: sobald sich eine Datei ändert, die ein Mensch wählte
+ * (remote-control/124), oder bei Ereignissen, die der Agent des Chats selbst abonniert hat (138).
+ */
+import type { AbsolutePath, EventId } from '../../shared/brands'
+import type { WhereData } from '../../shared/contract/events/where'
+import type { Disposable } from './disposable'
+
+export interface FileWake {
   /** Relativ zum Projekt, mit `/`. */
   file: string
   /** Der feste Text, der in den Chat geht; der Inhalt der Datei gelangt nie hinein. */
@@ -11,10 +18,51 @@ export interface ChatWake {
   /** Die Aufträge der letzten Weckungen; daran erkennt Minimap, ob dazwischen ein Mensch schrieb. */
   ids: string[]
 }
+
+/** Worauf ein Abo hört: ein Ereignis des Katalogs mit seinem Filter oder eine Datei des Projekts. */
+export type SubscribedTo = { event: string; where?: WhereData | undefined } | { file: string; seen: string }
+
+export interface Subscription {
+  id: string
+  to: SubscribedTo
+  /** Endet mit der ersten Weckung. */
+  once: boolean
+  /** In Millisekunden seit 1970, wie jede Zeit hier. */
+  since: number
+  until: number
+}
+
+/** Was eintrat und noch nicht gemeldet ist; `line` ist die fertige Zeile der Nachricht. */
+export interface WakeNews {
+  id: string
+  subscription: string
+  line: string
+}
+
+export interface EventWakes {
+  environment: AbsolutePath
+  /** Der Mensch hat zugestimmt; `false`, seit er es entzog. */
+  allowed: boolean
+  items: Subscription[]
+  news: WakeNews[]
+  /** Bis hierhin sind die Ereignisse gelesen. */
+  cursor?: { id: EventId; at: number } | undefined
+  sent?: { id: string; news: string[] } | undefined
+  /** Die letzten Weckungen als Auftrag und Zeit, für die Grenzen. */
+  woken: { id: string; at: number }[]
+}
+
+export interface ChatWake {
+  file?: FileWake | undefined
+  events?: EventWakes | undefined
+}
+
 export interface ChatWakes {
   /** `session`: die Kennung des nativen Chats. */
   of(session: string): ChatWake | undefined
   sessions(): string[]
-  /** Ohne `wake` ist es aus. `false`: Es ließ sich nicht speichern; dann bleibt es, wie es war. */
+  /** Ohne `wake` oder ohne einen Teil darin ist es aus. `false`: Es ließ sich nicht speichern; dann bleibt es, wie es war. */
   save(session: string, wake: ChatWake | undefined): boolean
+  /** Nach jedem Speichern. */
+  onSaved(listener: () => void): Disposable
 }

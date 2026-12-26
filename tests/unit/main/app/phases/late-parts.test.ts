@@ -20,7 +20,8 @@ const names: Record<keyof LateParts, true> = {
   hosted: true,
   quitting: true,
   menu: true,
-  chatBranches: true
+  chatBranches: true,
+  chatWakes: true
 }
 
 it.each(Object.keys(names) as (keyof LateParts)[])('ein früher Aufruf von %s scheitert mit dem Namen', (name) => {

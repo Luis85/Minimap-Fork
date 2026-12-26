@@ -1,6 +1,6 @@
 /** Einen Chat bei Änderungen an einer Datei wecken lassen, auf dem Handy (remote-control/124). */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteAction } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { button, click, narrow, open, pairedPage, settle } from './phone-page'
@@ -76,4 +76,58 @@ it('bietet es ohne das Recht für Freigaben nicht an und nennt eine Datei, die e
   page.unmount()
   computer.state.control = false
   expect((await dock()).text()).not.toContain('Bei Änderung wecken')
+})
+
+describe('Abonnierte Ereignisse (138)', () => {
+  const until = Date.UTC(2027, 0, 2, 12)
+  const items = [
+    { id: 'a', event: 'pull-requests.checks-finished', where: { number: '372', result: 'failed' }, once: false, until },
+    { id: 'b', file: 'plan.md', once: true, until }
+  ]
+  const show = (events: object) => Object.assign(computer.views.get('chat')!, { events })
+
+  it('zeigt jedes Abo mit Namen und beendet eines oder alle; die Liste bleibt offen', async () => {
+    show({ allowed: true, items })
+    const page = await dock()
+    expect(page.text()).toContain('Wird geweckt')
+    await click(page, 'Abonnierte Ereignisse')
+    const [first, second] = page.findAll('.wakes li')
+    expect(first!.text()).toContain('372')
+    expect(first!.text()).not.toContain('checks-finished')
+    expect(second!.text()).toContain('Datei geändert · plan.md')
+    expect(second!.text()).toContain('Einmal')
+    await first!.get('button').trigger('click')
+    await settle()
+    expect(last()).toMatchObject({ id: 'chat', decision: 'events', change: 'end', subscription: 'a' })
+    await click(page, 'Alle beenden')
+    await settle()
+    expect(last()).toMatchObject({ decision: 'events', change: 'end' })
+    expect(last()).not.toHaveProperty('subscription')
+    expect(page.find('.wakes').exists()).toBe(true)
+  })
+
+  it('nimmt die Erlaubnis und gibt sie zurück', async () => {
+    show({ allowed: true, items: [] })
+    const page = await dock()
+    expect(page.text()).not.toContain('Wird geweckt')
+    await click(page, 'Abonnierte Ereignisse')
+    await click(page, 'Nicht mehr erlauben')
+    await settle()
+    expect(last()).toMatchObject({ decision: 'events', change: 'forbid' })
+    page.unmount()
+    show({ allowed: false, items: [] })
+    const again = await dock()
+    await click(again, 'Abonnierte Ereignisse')
+    await click(again, 'Erlauben')
+    await settle()
+    expect(last()).toMatchObject({ decision: 'events', change: 'allow' })
+  })
+
+  it('sagt im Kopf und in der Liste, dass die Tagesgrenze erreicht ist', async () => {
+    show({ allowed: true, items, halted: 'day' })
+    const page = await dock()
+    expect(page.text()).toContain('Wecken angehalten')
+    await click(page, 'Abonnierte Ereignisse')
+    expect(page.get('.wakes').text()).toContain('30-mal in 24 Stunden geweckt')
+  })
 })

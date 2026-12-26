@@ -26,6 +26,8 @@ const locked = computed(() => sent.value || expired.value)
 const question = computed(() => request.value?.kind === 'question')
 // Der Zweig arbeitet in einem eigenen Ordner; seine Aufgabe ist Text, kein Code (remote-control/211).
 const branch = computed(() => request.value?.kind === 'branch')
+// Das Abonnieren gilt für den ganzen Chat, nicht einmal (remote-control/138).
+const events = computed(() => request.value?.kind === 'events')
 const command = computed(() => request.value?.kind === 'command')
 // Ein Werkzeug der Schleife (ollama-integration/10): `subject` ist „Name\n{JSON}“; Name als Überschrift, Eingabe als Code.
 const toolCall = computed(() => {
@@ -41,7 +43,7 @@ const folder = computed(() => active.value?.config.cwd)
 const primary = computed(() => {
   if (question.value) return { decision: 'reply' as const, disabled: locked.value || !text.value.trim() }
   if (command.value && !active.value?.config.shell) return undefined
-  if (active.value?.config.profile === 'approval' || branch.value)
+  if (active.value?.config.profile === 'approval' || branch.value || events.value)
     return { decision: 'approve' as const, disabled: locked.value }
   return undefined
 })
@@ -52,13 +54,14 @@ const grant = computed(() =>
 )
 /** Was mehr erlaubt als diese eine Aktion, im Menü am Pfeil. */
 const wider = computed<MenuItem[]>(() => {
-  if (primary.value?.decision !== 'approve') return []
+  if (primary.value?.decision !== 'approve' || events.value) return []
   const { session, all } = t.value.nativeDecision
   const once = { id: 'approve-session', label: session, run: () => void decide('approve-session') }
   return [...(grant.value ? [once] : []), { id: 'allow-all', label: all, run: () => void allowAll() }]
 })
 const warning = computed(() => {
   const labels = t.value.nativeOptions
+  if (events.value) return ''
   if (command.value) return grant.value ? `${labels.shellWarning} ${labels.commandScope}` : labels.shellWarning
   if (grant.value?.kind === 'tool') return labels.toolScope(grant.value.name)
   return grant.value ? labels.sessionScope : labels.single
@@ -149,7 +152,7 @@ function rejected(decision: string, reason: NativeReason) {
     :aria-label="t.nativeDecision[request.kind]"
   >
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
-    <div v-if="!branch" class="folder">{{ folder }}</div>
+    <div v-if="!branch && !events" class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
     <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
     <pre :class="{ task: branch }" tabindex="0">{{ subject }}</pre>
@@ -173,7 +176,7 @@ function rejected(decision: string, reason: NativeReason) {
           :disabled="primary.disabled"
           @click="decide(primary.decision)"
         >
-          {{ t.nativeDecision[primary.decision] }}
+          {{ events ? t.nativeDecision.session : t.nativeDecision[primary.decision] }}
         </button>
         <MenuArrow
           v-if="wider.length"

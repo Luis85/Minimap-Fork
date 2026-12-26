@@ -118,6 +118,12 @@ export const PROMPT_TEXT_SPECS = {
   'idea.frame': { placeholders: ['area'], limit: 6000 },
   /** Hinter der Antwort auf eine Frage des Autopiloten am Pull Request (remote-control/25). */
   'idea.answer': { placeholders: ['number', 'branch'], limit: 2000 },
+  /** Vor den Zeilen, die nennen, was von den Abos eines Chats eintrat (remote-control/138). */
+  'wake.events': { placeholders: [], limit: 2000 },
+  /** Hinter dem Namen eines Felds, dessen Text irgendwer schrieb, etwa ein Branch. */
+  'wake.foreign': { placeholders: [], limit: 200 },
+  /** Vor dem Pfad einer abonnierten Datei. */
+  'wake.file': { placeholders: [], limit: 200 },
   /** Zusammenfassung der Antworten eines Rats (Mail). */
   'mail.summary': { placeholders: [] },
   // Studio (cli-aufrufe/22): Zeilen der Prompts für Clickdummy, Recherche und Interview; Kopfzeile und Daten setzt der Code.

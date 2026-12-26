@@ -11,7 +11,9 @@ import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
+import type { CoreEvent } from '../../shared/contract/events'
 import type { ChatWakes } from '../ports/chat-wakes'
+import type { EventJournal } from '../ports/event-journal'
 import type { WindowConnection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
@@ -27,6 +29,7 @@ import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { WorkPublish } from '../ports/work-publish'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
+import type { AgentWakes } from './wake-subscribe'
 
 /** Ein nativer Chat, wie der Session-Manager ihn führt. */
 export type NativeItem = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -101,6 +104,14 @@ interface Clock {
   wait(ms: number): Promise<void>
 }
 
+/** Der Strom der Ereignisse und sein Journal, wie ihn die Auslöser der Workflows lesen (138). */
+export interface WakeFeed {
+  every(handler: (event: CoreEvent) => void): () => void
+  since: EventJournal['since']
+  /** Ob das Ereignis zum Katalog gehört, also seine Erweiterung läuft. */
+  accepts(name: string): boolean
+}
+
 export interface RemoteSources {
   clock: Clock
   favorites: SessionFavorites
@@ -110,6 +121,8 @@ export interface RemoteSources {
   /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
   wakes: ChatWakes
   watcher: Pick<FileWatcher, 'watch'>
+  /** Die Ereignisse, die ein Agent für seinen Chat abonniert (138); ohne sie gibt es nur Dateien. */
+  events?: WakeFeed | undefined
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string
@@ -117,6 +130,8 @@ export interface RemoteSources {
   shared?: ((current: () => { messageWaits(): boolean } | undefined) => void) | undefined
   /** Nimmt entgegen, womit ein Agent aus seinem eigenen Chat abzweigt (211); unabhängig von der Freigabe. */
   agentBranches?: ((branch: AgentBranches) => void) | undefined
+  /** Nimmt entgegen, womit ein Agent seinen eigenen Chat wecken lässt (138). */
+  agentWakes?: ((wakes: AgentWakes) => void) | undefined
   /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
   updateNews?: (() => RemoteUpdate) | undefined
   /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */

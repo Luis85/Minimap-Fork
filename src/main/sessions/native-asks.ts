@@ -1,13 +1,17 @@
 /**
  * Fragen, die Minimap selbst in einem laufenden Auftrag stellt, unabhängig vom Anbieter: ob sein Agent einen Zweig
- * beginnen darf (remote-control/211). Sie stehen neben denen des Anbieters in `pending` und sehen am Rechner und auf dem
- * Handy gleich aus. Sie leben nur im Speicher und enden mit dem Auftrag.
+ * beginnen (remote-control/211) oder den Chat von Ereignissen wecken lassen darf (138). Sie stehen neben denen des
+ * Anbieters in `pending` und sehen am Rechner und auf dem Handy gleich aus. Sie leben nur im Speicher und enden mit dem
+ * Auftrag.
  */
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { actionId, nativeRequestId } from '../../shared/sessions/native-values'
+
+/** Worum es geht: `branch` ein Zweig, `events` das Abonnieren von Ereignissen. */
+export type OwnAsk = 'branch' | 'events'
 
 type Request = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 /** `gone`: Der Auftrag endete ohne Antwort. */
@@ -28,7 +32,7 @@ export function nativeAsks(current: () => NativeSnapshot, refresh: (snapshot: Na
 
   return {
     owns: (id: string): boolean => open.has(id),
-    ask(kind: 'branch', subject: string): Promise<AskOutcome> {
+    ask(kind: OwnAsk, subject: string): Promise<AskOutcome> {
       const state = current()
       if (state.phase !== 'active' || state.control) return Promise.resolve('gone')
       const requestId = parse(nativeRequestId, randomUUID())

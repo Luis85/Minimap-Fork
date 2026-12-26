@@ -4,8 +4,7 @@
  * Grund sagt dem Agenten, was er ändern muss.
  */
 import * as v from 'valibot'
-import { fitsWhere } from '../../../shared/contract/events/fits-where'
-import { whereSchema } from '../../../shared/contract/events/where'
+import { filterFits } from '../../../shared/contract/events/fits-where'
 import type { StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { Refused } from '../../../shared/file-problem'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
@@ -70,13 +69,6 @@ async function nameProblem(name: string, library: Library): Promise<ProposalReas
   const free = freeFile(name, listing)
   if ('file' in free) return undefined
   return free.reason === 'taken' ? 'name-taken' : 'invalid-name'
-}
-
-/** Die Umgebung setzt der Auslöser selbst; ein Filter darauf passt nie zu etwas anderem. */
-function filterFits(event: EventTrigger['event'], where: unknown): boolean {
-  if (where === undefined) return true
-  const parsed = v.safeParse(whereSchema, where)
-  return parsed.success && !('environment' in parsed.output) && fitsWhere(event, parsed.output)
 }
 
 type RawTrigger = Pick<NonNullable<ProposalInput['trigger']>, 'event' | 'where' | 'inputs'>

@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: f161a7355c4eb50b07de06cc912b07552f169d1f4fdad1bb4fe568edd38995c7
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 945dd691dfb0d1398751a1f47e830b0f1feb8d3f0ae44a64f780dfb59ed2a439
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10518,6 +10518,21 @@ const PROMPT_TEXT_SPECS = {
 	"idea.answer": {
 		placeholders: ["number", "branch"],
 		limit: 2e3
+	},
+	/** Vor den Zeilen, die nennen, was von den Abos eines Chats eintrat (remote-control/138). */
+	"wake.events": {
+		placeholders: [],
+		limit: 2e3
+	},
+	/** Hinter dem Namen eines Felds, dessen Text irgendwer schrieb, etwa ein Branch. */
+	"wake.foreign": {
+		placeholders: [],
+		limit: 200
+	},
+	/** Vor dem Pfad einer abonnierten Datei. */
+	"wake.file": {
+		placeholders: [],
+		limit: 200
 	},
 	/** Zusammenfassung der Antworten eines Rats (Mail). */
 	"mail.summary": { placeholders: [] },

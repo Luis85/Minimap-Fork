@@ -38,6 +38,7 @@ interface Built {
   appMenu: () => AppCommands
   aroundUpdate: RouteDependencies['aroundUpdate']
   agentBranches: RouteDependencies['agentBranches']
+  agentWakes: RouteDependencies['agentWakes']
 }
 
 /** Was eine Route unter demselben Namen bekommt, wie der Zusammenbau es hält. */
@@ -121,6 +122,7 @@ export function routeRequests(built: Built): void {
     ...nativeTools(parts),
     aroundUpdate: built.aroundUpdate,
     agentBranches: built.agentBranches,
+    agentWakes: built.agentWakes,
     windows: {
       showStartPage: window.windows.showStartWindow,
       showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

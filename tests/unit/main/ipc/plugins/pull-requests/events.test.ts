@@ -76,6 +76,23 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     expect(await facts?.read(absolutePath('/projects/other'))).toBe(false)
   })
 
+  it('liest GitHub, solange ein Chat der Umgebung ein Ereignis der Pull Requests abonniert hat (remote-control/138)', async () => {
+    const { contributions, chatWakes, watched } = setUp()
+    contributions.environmentOpened(root)
+    await settled()
+    const subscribe = (event: string, environment = root, until = Date.now() + 60_000) => {
+      const one = { id: 'x', to: { event }, once: false, since: 0, until }
+      chatWakes.save('chat', { events: { environment, allowed: true, items: [one], news: [], woken: [] } })
+      return settled()
+    }
+    await subscribe('ticket.moved')
+    await subscribe('pull-requests.merged', absolutePath('/projects/other'))
+    await subscribe('pull-requests.merged', root, 1)
+    expect(watched).not.toHaveBeenCalled()
+    await subscribe('pull-requests.checks-finished')
+    expect(watched).toHaveBeenCalledOnce()
+  })
+
   it('sagt den Fenstern der Umgebung jeden neuen Stand des Lesens, anderen nicht (workflows/76)', async () => {
     const { contributions, world, activate, route, page, other } = setUp()
     contributions.environmentOpened(root)

@@ -37,7 +37,7 @@ import { terminalAccess } from './terminal'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 import { waitingMessages } from './waiting-messages'
 import { startWaiting } from './waiting-start'
-import { chatWakes } from './wakes'
+import { chatWakes, type Wakes } from './wakes'
 
 export function directory(
   sessions: NativeSessions,
@@ -45,7 +45,7 @@ export function directory(
   publisher: IdeaPublisher,
   current: () => boolean,
   gate?: ContextGate
-): RemoteChat & Disposable {
+): RemoteChat & Disposable & { wakes: Wakes } {
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
@@ -262,6 +262,7 @@ export function directory(
     return current() ? readNow(id) : undefined
   }
   return {
+    wakes,
     id: 'minimap-app:' + sources.profile,
     current,
     list,

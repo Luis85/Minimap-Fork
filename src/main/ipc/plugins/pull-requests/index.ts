@@ -9,6 +9,7 @@ import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/aut
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { WindowRegistry } from '../../../ports/window-registry'
+import type { ChatWakes } from '../../../ports/chat-wakes'
 import type { Connection } from '../../../ports/connection'
 import type { Settings } from '../../../settings'
 import type { Autopilot } from '../../../autopilot'
@@ -48,6 +49,8 @@ interface PullRequestsCore {
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   /** „Pull Requests zugleich“ und der Abstand der Abfragen (workflows/86). */
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Was Chats abonniert haben (remote-control/138). */
+  chatWakes: Pick<ChatWakes, 'of' | 'sessions' | 'onSaved'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   capabilities?: Pick<Capabilities, 'get'>
 }
@@ -77,7 +80,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     capabilities: { get: true },
     machine: { identity: true },
     registry: { environmentOf: true, environmentPages: true },
-    settings: { get: true, onSet: true }
+    settings: { get: true, onSet: true },
+    chatWakes: { of: true, sessions: true, onSaved: true }
   } satisfies CoreFields<PullRequestsCore>,
   provides(context: Context) {
     const { core } = context

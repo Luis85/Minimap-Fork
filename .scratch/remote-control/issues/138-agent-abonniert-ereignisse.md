@@ -47,3 +47,11 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 ## Comments
 
 - 26.12.2026, Projektleitung: Vom Nutzer am selben Tag so gewünscht („von Ereignissen geweckt werden und selber abonnieren“). Die Zahlen der Grenzen sind mein Vorschlag.
+- 26.12.2026, Umsetzung: gebaut, wartet auf die CI.
+  - **Für den Agenten:** `chat.subscribe`, `chat.subscriptions` und `chat.unsubscribe`, nur für den eigenen Chat, Fassung 1.9 der Agenten-API. Abonnieren lässt sich jedes Ereignis des Katalogs mit denselben Filtern wie beim Auslöser eines Autopiloten oder eine Textdatei des Projekts.
+  - **Erlaubnis:** Das erste Abo fragt im Chat, am Rechner und am Handy; danach fragt keines mehr. Auch unter „Alles erlauben“ fragt es einmal, und der Schalter beantwortet eine offene Frage nicht. Nach einem Nein fragt der Agent im selben Auftrag nicht noch einmal. Nach einem Entzug erlaubt es nur der Mensch wieder.
+  - **Am Handy:** „Mehr zum Chat → Abonnierte Ereignisse“: jedes einzeln oder alle beenden, Erlaubnis geben und nehmen. Der Kopf sagt „Wird geweckt“ oder „Wecken angehalten“. Am Rechner gibt es nur die Rückfrage, keine Liste.
+  - **Eigenes:** Erkannt werden der eigene Lauf und, solange der Chat arbeitet, Dateien, Tickets, Commits und Pull Requests, die er selbst angefasst hat. Die Prüfungen nach dem eigenen Push wecken, denn darauf wartet er.
+  - **GitHub:** Solange ein Chat ein Ereignis der Pull Requests abonniert hat, liest Minimap GitHub so regelmäßig wie für einen Autopiloten.
+  - **Nach einem Neustart** holt der Chat aus dem Journal nach, was inzwischen geschah. Kennt das Journal die Stelle nicht mehr, zählt die Zeit.
+  - Gemessen in Chromium bei 390, 320 und quer 844 px, deutsch und englisch: kein Ziel unter 44 px, nichts ragt hinaus. Nicht geprüft: iPhone, WebKit, ein echter Lauf in der App (macht die Projektleitung mit #372).

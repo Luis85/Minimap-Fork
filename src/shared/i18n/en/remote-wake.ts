@@ -8,5 +8,14 @@ export const remoteWake: typeof german = {
   off: 'Stop waking',
   active: 'Wakes on change',
   halted: 'Waking on hold',
-  reason: { limit: 'Woken five times in a row', run: 'Last prompt did not finish' }
+  reason: { limit: 'Woken five times in a row', run: 'Last prompt did not finish', day: 'Woken 30 times in 24 hours' },
+  events: 'Subscribed events',
+  none: 'None',
+  fileChanged: 'File changed',
+  once: 'Once',
+  until: (time) => `Until ${time}`,
+  end: (what) => `End: ${what}`,
+  endAll: 'End all',
+  forbid: 'No longer allow',
+  allow: 'Allow'
 }

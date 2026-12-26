@@ -1,12 +1,40 @@
 /**
- * Die Handler von „Den eigenen Chat benennen“ (remote-control/127) und „Aus dem eigenen Chat abzweigen“ (211). Welcher Chat gemeint ist, sagt allein das Token des
- * Aufrufers (Umgebung und Session), nie die Eingabe.
+ * Die Handler von „Den eigenen Chat benennen“ (remote-control/127) und „Aus dem eigenen Chat abzweigen“ (211) und
+ * „Den eigenen Chat wecken lassen“ (138). Welcher Chat gemeint ist, sagt allein das Token des Aufrufers (Umgebung und
+ * Session), nie die Eingabe.
  */
+import type * as v from 'valibot'
+import type { Caller } from '../../../shared/agent-api/caller'
+import type { AgentOperation } from '../../../shared/agent-api/define-operation'
 import type { BranchRefusal, chatBranch } from '../../../shared/agent-api/operations/branch-your-own-chat'
 import type { chatRename } from '../../../shared/agent-api/operations/name-your-own-chat'
+import type {
+  chatSubscribe,
+  chatSubscriptions,
+  chatUnsubscribe,
+  SubscribeRefusal
+} from '../../../shared/agent-api/operations/wake-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { chatName } from '../../../shared/sessions/native-name'
 import { callerScope, type OperationHandler } from '../gate'
+
+interface OwnChat {
+  environment: AbsolutePath
+  session: SessionId
+}
+type Answer<O extends AgentOperation, R = 'no-own-chat' | 'unavailable'> =
+  | { value: v.InferOutput<O['output']> }
+  | { reason: R }
+
+/** Was den eigenen Chat weckt. */
+interface OwnChatWakes {
+  /** Abonniert, sobald der Mensch es für diesen Chat erlaubt hat. */
+  subscribe(
+    order: OwnChat & v.InferOutput<(typeof chatSubscribe)['input']>
+  ): Promise<Answer<typeof chatSubscribe, SubscribeRefusal>>
+  list(chat: OwnChat): Answer<typeof chatSubscriptions>
+  unsubscribe(chat: OwnChat & { subscription?: string | undefined }): Answer<typeof chatUnsubscribe>
+}
 
 export interface OwnChatHandlerParts {
   /** Benennt einen nativen Chat; `missing`, wenn die Session in dieser Umgebung keiner ist. */
@@ -18,6 +46,8 @@ export interface OwnChatHandlerParts {
     task: string
     name?: string | undefined
   }): Promise<{ value: { chat: string; name?: string } } | { reason: BranchRefusal }>
+  /** Ohne Fenster gibt es keine. */
+  wakes(): OwnChatWakes | undefined
 }
 
 export function ownChatHandlers(chats: OwnChatHandlerParts) {
@@ -39,5 +69,43 @@ export function ownChatHandlers(chats: OwnChatHandlerParts) {
       return 'value' in done ? { ok: true, value: done.value } : done
     }
   }
-  return { 'chat.rename': rename, 'chat.branch': branch } as const
+  /** Fragt das Wecken für den Chat des Tokens. */
+  async function asWoken<T>(
+    caller: Caller,
+    ask: (wakes: OwnChatWakes, chat: OwnChat) => T | Promise<T>
+  ): Promise<T | { reason: 'no-own-chat' | 'unavailable' }> {
+    if (caller.kind !== 'minimap-agent' || !caller.sessionId) return { reason: 'no-own-chat' }
+    const wakes = chats.wakes()
+    return wakes
+      ? ask(wakes, { environment: caller.environment, session: caller.sessionId })
+      : { reason: 'unavailable' }
+  }
+  const subscribe: OperationHandler<typeof chatSubscribe> = {
+    scope: callerScope,
+    async run({ caller, input }) {
+      const done = await asWoken(caller, (wakes, chat) => wakes.subscribe({ ...input, ...chat }))
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
+  const subscriptions: OperationHandler<typeof chatSubscriptions> = {
+    scope: callerScope,
+    async run({ caller }) {
+      const done = await asWoken(caller, (wakes, chat) => wakes.list(chat))
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
+  const unsubscribe: OperationHandler<typeof chatUnsubscribe> = {
+    scope: callerScope,
+    async run({ caller, input }) {
+      const done = await asWoken(caller, (wakes, chat) => wakes.unsubscribe({ ...input, ...chat }))
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
+  return {
+    'chat.rename': rename,
+    'chat.branch': branch,
+    'chat.subscribe': subscribe,
+    'chat.subscriptions': subscriptions,
+    'chat.unsubscribe': unsubscribe
+  } as const
 }

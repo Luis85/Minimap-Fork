@@ -100,7 +100,8 @@ export function composeSurface(
       routeRequests: () =>
         routeRequests({
           ...{ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate },
-          agentBranches: (chatBranches) => late.bind({ chatBranches })
+          agentBranches: (chatBranches) => late.bind({ chatBranches }),
+          agentWakes: (chatWakes) => late.bind({ chatWakes })
         }),
       followUpdate:
         request && quietUpdateOf({ request, base, core, window, work, quitting, share: () => share(), opened }),

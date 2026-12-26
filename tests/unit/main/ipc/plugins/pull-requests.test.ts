@@ -17,6 +17,7 @@ function setUp(environment: { sandbox?: true } | null) {
     files: {},
     prProfile: {},
     workflows: {},
+    chatWakes: { onSaved: () => ({ dispose: () => {} }) },
     workContexts: { projectId: async () => ({ value: 'projekt' }) },
     board: {},
     boardConfig: {},

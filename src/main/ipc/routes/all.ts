@@ -221,6 +221,7 @@ export function routeAll(
           autoStart: settings.get('remoteControlAutoStart'),
           ...parts.aroundUpdate,
           agentBranches: parts.agentBranches,
+          agentWakes: parts.agentWakes,
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,
@@ -233,6 +234,7 @@ export function routeAll(
           order: parts.chatOrder,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
+          events: feed && { ...feed, accepts: (name) => pluginEvents.refusal(name) === undefined },
           watcher,
           start: {
             account: parts.unattendedAccount.of,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * „Mehr zum Chat“ (remote-control/221): Kontingent, Kontext, Verbrauch und Umgebung, darunter, was mit ihm selbst geht:
- * umbenennen, wecken (124), archivieren (67). Jeder dieser Schritte nimmt den Platz der Angaben ein.
+ * umbenennen, wecken (124), abonnierte Ereignisse (138), archivieren (67). Jeder dieser Schritte nimmt den Platz der Angaben ein.
  */
 import { computed, ref } from 'vue'
 import { MAX_NAME } from '../../../../../shared/contract/values'
@@ -11,6 +11,7 @@ import BottomSheet from '../frame/BottomSheet.vue'
 import ChatFacts from './ChatFacts.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import NameDock from './NameDock.vue'
+import EventWakes from './EventWakes.vue'
 import WakeDock from './WakeDock.vue'
 
 const props = defineProps<{
@@ -27,6 +28,8 @@ const props = defineProps<{
   rename: (name: string) => Promise<boolean>
   /** Setzt das Wecken; `false`, wenn der Rechner es nicht annahm. */
   setWake: (on: { file: string; text: string } | undefined) => Promise<boolean>
+  /** Ändert, was seinen Agenten wecken darf (138). */
+  setEvents: (change: 'allow' | 'forbid' | 'end', subscription?: string) => Promise<boolean>
   /** Eine Eingabe ist unterwegs oder die Verbindung fehlt. */
   offline: boolean
   /** Gerade nicht, etwa solange der Agent arbeitet. */
@@ -35,9 +38,14 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; archive: [] }>()
 const t = useRemoteText()
 /** Vom Handy führt aus dem Archiv kein Weg zurück; darum fragt es nach und nennt die Zweige. */
-const step = ref<'name' | 'wake' | 'archive'>()
+const step = ref<'name' | 'wake' | 'events' | 'archive'>()
 const title = computed(() => {
-  const titles = { name: t.value.rename, wake: t.value.wake.title, archive: t.value.tree.archive(0) }
+  const titles = {
+    name: t.value.rename,
+    wake: t.value.wake.title,
+    events: t.value.wake.events,
+    archive: t.value.tree.archive(0)
+  }
   return step.value ? titles[step.value] : t.value.about.title
 })
 /** Nahm der Rechner es nicht an, bleibt die Eingabe stehen; der Grund steht darüber. */
@@ -74,6 +82,13 @@ async function save(work: Promise<boolean>): Promise<void> {
       @close="step = undefined"
       @set="save(props.setWake($event))"
     />
+    <EventWakes
+      v-else-if="step === 'events' && view?.events"
+      :events="view.events"
+      :locked="offline"
+      @close="step = undefined"
+      @change="(change, subscription) => void props.setEvents(change, subscription)"
+    />
     <div v-else class="overview">
       <ChatFacts
         :session="session"
@@ -87,6 +102,7 @@ async function save(work: Promise<boolean>): Promise<void> {
         <template v-if="view?.control && !view.closed && session.kind === 'native'">
           <button type="button" class="button" @click="step = 'name'">{{ t.rename }}</button>
           <button type="button" class="button" @click="step = 'wake'">{{ t.wake.title }}</button>
+          <button v-if="view.events" type="button" class="button" @click="step = 'events'">{{ t.wake.events }}</button>
         </template>
         <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="step = 'archive'">
           {{ t.tree.archive(branches) }}

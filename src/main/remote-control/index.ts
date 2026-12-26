@@ -5,4 +5,5 @@
 export { agentBranches } from './agent-branches'
 export { remoteShares } from './shares'
 export type { AgentBranches, RemoteSources } from './sources'
+export type { AgentWakes } from './wake-subscribe'
 export { chatWorktrees } from './worktrees'

@@ -3,7 +3,7 @@
  * Autopilot oder ein wartender Lauf auf sie hört oder ein Schritt seine Bedingungen prüft (`createPullRequestWatch`), und
  * meldet, was der Vergleich findet. Ob etwas zuhört, prüft sie nach jeder Änderung an Aktivierungen und Läufen. Im selben
  * Durchgang liest sie die Ansprüche der Rechner (workflows/85) und die Features der Pull Requests (workflows/88), bevor ein
- * Ereignis einen Autopiloten weckt.
+ * Ereignis einen Autopiloten weckt. Ebenso liest sie, solange ein Chat ein solches Ereignis abonniert hat (remote-control/138).
  */
 import type { AbsolutePath } from '../../../../shared/brands'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
@@ -12,7 +12,9 @@ import type { Settings } from '../../../settings'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { PullRequestGit } from '../../../ports/pull-request-git'
 import type { PullRequestProfile } from '../../../ports/pull-request-profile'
+import type { ChatWakes } from '../../../ports/chat-wakes'
 import type { WorkflowProfile } from '../../../ports/workflow-profile'
+import { carriesPull } from '../../../../shared/workflows/trigger-events'
 import { publish as publishTo } from '../../../page/publish'
 import {
   createPullRequestWatch,
@@ -29,6 +31,16 @@ interface EventParts {
   ports: { pullRequestGit: Pick<PullRequestGit, 'watched'> }
   registry: Pick<WindowRegistry, 'environmentPages'>
   settings: Pick<Settings, 'get'>
+  chatWakes: Pick<ChatWakes, 'of' | 'sessions' | 'onSaved'>
+}
+
+/** Ob ein Chat der Umgebung ein Ereignis abonniert hat, das vom Lesen von GitHub kommt. */
+function chatOnPulls({ of, sessions }: EventParts['chatWakes'], root: AbsolutePath): boolean {
+  return sessions().some((session) => {
+    const events = of(session)?.events
+    if (events?.environment !== root) return false
+    return events.items.some(({ to, until }) => 'event' in to && carriesPull(to.event) && until > Date.now())
+  })
 }
 
 /** Was die Aktivierungen und Läufe der Umgebung ändert. */
@@ -77,7 +89,7 @@ export function createPullRequestEvents(
     },
     tidy: (root, wanted) => claims.tidy(root, () => wanted() && autopilotOnPulls(core.workflows, root)),
     store: core.prProfile.watch,
-    needed: (root) => awaitsPulls(core.workflows, root),
+    needed: (root) => chatOnPulls(core.chatWakes, root) || awaitsPulls(core.workflows, root),
     publish,
     changed: (root, state) => {
       claims.told()
@@ -89,5 +101,11 @@ export function createPullRequestEvents(
     scope.events.on(name, ({ payload }) => {
       if (payload.environment) watch.wake(payload.environment)
     })
+  scope.own(
+    core.chatWakes.onSaved(() => {
+      for (const root of new Set(core.registry.environmentPages().map(({ environment }) => environment.path)))
+        watch.wake(root)
+    })
+  )
   return watch
 }

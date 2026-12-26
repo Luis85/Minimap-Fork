@@ -10,6 +10,7 @@ import { remoteFiles, remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
+import { whereSchema } from '../contract/events/where'
 import { MAX_NAME } from '../contract/values'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -175,6 +176,16 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('go-on') }),
   /** Weckt einen nativen Chat, sobald sich die Datei seines Projekts ändert, mit diesem festen Text; ohne `on` nicht mehr. */
   v.strictObject({ ...target, decision: v.literal('wake'), on: v.optional(v.strictObject({ file: wakeFile, text })) }),
+  /**
+   * Was sein Agent abonniert hat (remote-control/138): `end` beendet eines oder ohne `subscription` alle, `forbid` alle und
+   * nimmt ihm die Erlaubnis, `allow` gibt sie zurück.
+   */
+  v.strictObject({
+    ...target,
+    decision: v.literal('events'),
+    change: v.picklist(['allow', 'forbid', 'end']),
+    subscription: v.optional(v.pipe(v.string(), v.maxLength(100)))
+  }),
   /** Gibt genau diesem nativen Chat einen anderen Namen, auch während er arbeitet (remote-control/204). */
   v.strictObject({ ...target, decision: v.literal('rename'), name: v.pipe(v.string(), v.maxLength(MAX_NAME)) }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
@@ -243,7 +254,7 @@ const sessionState = {
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
 const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
-const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch'])
+const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),
@@ -366,6 +377,26 @@ export const remoteView = v.object({
    * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
    */
   wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
+  /**
+   * Was der Agent dieses Chats abonniert hat (remote-control/138); fehlt, solange er nie durfte. `day`: Die Tagesgrenze ist
+   * erreicht, bis ein Mensch schreibt oder sie abläuft. `run`: wie bei `wake`.
+   */
+  events: v.optional(
+    v.object({
+      allowed: v.boolean(),
+      halted: v.optional(v.picklist(['day', 'run'])),
+      items: v.array(
+        v.object({
+          id: v.string(),
+          event: v.optional(v.string()),
+          where: v.optional(whereSchema),
+          file: v.optional(v.string()),
+          once: v.boolean(),
+          until: v.number()
+        })
+      )
+    })
+  ),
   /** Die nächste Nachricht beginnt einen neuen Lauf; dafür braucht ein Gerät das Recht zu starten. */
   restarts: v.optional(v.literal(true)),
   // Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest.

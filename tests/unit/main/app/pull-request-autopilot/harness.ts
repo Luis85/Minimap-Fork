@@ -172,6 +172,7 @@ export async function setUp(options: Setup = {}) {
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },
     ports: { pullRequestGit: { watched, claims: async () => ({ value: remote }) } },
+    chatWakes: { sessions: () => [], onSaved: () => ({ dispose: () => {} }) },
     machine: { identity: () => known.identity },
     autopilot: { touch: vi.fn() },
     registry: { environmentOf: () => shown, environmentPages: pages }

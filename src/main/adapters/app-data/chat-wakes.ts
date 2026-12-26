@@ -1,19 +1,49 @@
-/** Die geweckten Chats (remote-control/124): `userData/chat-wakes.json`, je nativem Chat ein Schlüssel. */
+/** Die geweckten Chats (remote-control/124, 138): `userData/chat-wakes.json`, je nativem Chat ein Schlüssel. */
 import * as v from 'valibot'
+import { absolutePathSchema, eventIdSchema } from '../../../shared/brands'
+import { whereSchema } from '../../../shared/contract/events/where'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { ChatWake, ChatWakes } from '../../ports/chat-wakes'
 import { contentOf, writeFailure } from '../../ports/stored-content'
 
-const stored = v.object({
+const fileWake = v.object({
   file: v.string(),
   text: v.string(),
   seen: v.string(),
   sent: v.optional(v.object({ id: v.string(), content: v.string() })),
   ids: v.array(v.string())
 })
+const subscription = v.object({
+  id: v.string(),
+  to: v.union([
+    v.object({ event: v.string(), where: v.optional(whereSchema) }),
+    v.object({ file: v.string(), seen: v.string() })
+  ]),
+  once: v.boolean(),
+  since: v.number(),
+  until: v.number()
+})
+const eventWakes = v.object({
+  environment: absolutePathSchema,
+  allowed: v.boolean(),
+  items: v.array(subscription),
+  news: v.array(v.object({ id: v.string(), subscription: v.string(), line: v.string() })),
+  cursor: v.optional(v.object({ id: eventIdSchema, at: v.number() })),
+  sent: v.optional(v.object({ id: v.string(), news: v.array(v.string()) })),
+  woken: v.array(v.object({ id: v.string(), at: v.number() }))
+})
+const stored = v.union([
+  // Bis 138 stand die Datei ohne Hülle da.
+  v.pipe(
+    fileWake,
+    v.transform((file): ChatWake => ({ file }))
+  ),
+  v.object({ file: v.optional(fileWake), events: v.optional(eventWakes) })
+])
 
 export function jsonChatWakes(data: Pick<AppData, 'read' | 'setKey'>): ChatWakes {
   const file = APP_FILES.chatWakes
+  const listeners = new Set<() => void>()
   /** Nur dieser Prozess schreibt die Datei; gelesen wird sie einmal. */
   let kept: Map<string, ChatWake> | undefined
   function known(): Map<string, ChatWake> {
@@ -31,10 +61,16 @@ export function jsonChatWakes(data: Pick<AppData, 'read' | 'setKey'>): ChatWakes
     of: (session) => known().get(session),
     sessions: () => [...known().keys()],
     save(session, wake) {
-      if (writeFailure(data.setKey(file, session, wake))) return false
-      if (wake) known().set(session, wake)
+      const kept = wake?.file || wake?.events ? wake : undefined
+      if (writeFailure(data.setKey(file, session, kept))) return false
+      if (kept) known().set(session, kept)
       else known().delete(session)
+      listeners.forEach((listener) => listener())
       return true
+    },
+    onSaved(listener) {
+      listeners.add(listener)
+      return { dispose: () => void listeners.delete(listener) }
     }
   }
 }
