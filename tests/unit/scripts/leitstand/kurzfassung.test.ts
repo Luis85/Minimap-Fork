@@ -28,10 +28,7 @@ describe('Fortschritt und Übertragenes', () => {
     [{ total: 40 }, ['Noch ist keines von 40 Tickets gebaut.']],
     [
       { total: 1, built: 1 },
-      [
-        '1 von 1 Ticket ist gebaut, das sind 100\u00A0%, belegt ist noch keines.',
-        'In main ist noch nichts angekommen.'
-      ]
+      ['1 von 1 Ticket ist gebaut, das sind 100\u00A0%, belegt ist noch keines.', 'In main ist noch nichts angekommen.']
     ],
     [
       { total: 4, delivered: 1 },
