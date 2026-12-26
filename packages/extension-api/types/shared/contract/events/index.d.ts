@@ -75,7 +75,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     trigger: "event" | "manual" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }>, CoreEventEntry<"workflow.run-waiting", {
-    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
+    for: "human" | "event" | "agent" | "timer" | "limit" | "interceptor";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
@@ -98,7 +98,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
     task: string & v.Brand<"WorkflowTaskId">;
-    outcome: "failed" | "unknown" | "completed" | "rejected" | "skipped";
+    outcome: "failed" | "unknown" | "skipped" | "completed" | "rejected";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.activation-changed", {
@@ -199,7 +199,7 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     trigger: "event" | "manual" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }> | CoreEventEntry<"workflow.run-waiting", {
-    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
+    for: "human" | "event" | "agent" | "timer" | "limit" | "interceptor";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
@@ -222,7 +222,7 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
     task: string & v.Brand<"WorkflowTaskId">;
-    outcome: "failed" | "unknown" | "completed" | "rejected" | "skipped";
+    outcome: "failed" | "unknown" | "skipped" | "completed" | "rejected";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.activation-changed", {
