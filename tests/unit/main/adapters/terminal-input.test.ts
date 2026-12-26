@@ -100,8 +100,31 @@ it.each([
   const { discard, input } = setup(system)
   input.lines({ line: () => {}, end: () => {} }).dispose()
   expect(await discard(typed)).toBe(found)
-  // Das gilt nur für die nächste Frage.
-  expect(await discard()).toBe('nothing')
+  // Es bleibt dabei, bis die Zeile zu Ende ist.
+  expect(await discard()).toBe(found)
+  expect(await discard('\r')).toBe('nothing')
+})
+
+it.each([
+  ['linux', '\x04', 'nothing'],
+  ['linux', 'x\x04', 'half-line'],
+  ['darwin', 'x\x04', 'half-line'],
+  ['win32', '\x04', 'half-line'],
+  ['win32', 'x\x04', 'half-line'],
+  ['win32', 'x\x04\r', 'nothing']
+] as const)('Strg+D beendet keine angefangene Zeile: %s, %j', async (system, typed, found) => {
+  expect(await setup(system).discard(typed)).toBe(found)
+})
+
+it('gibt Strg+D den Anfang einer Zeile heraus, läuft sie weiter', async () => {
+  const { discard, input, stream, tick } = setup()
+  const line = vi.fn()
+  const reading = input.lines({ line, end: () => {} })
+  stream.write('x')
+  await tick()
+  reading.dispose()
+  expect(line).not.toHaveBeenCalled()
+  expect(await discard()).toBe('half-line')
 })
 
 it('nach einer ganzen Zeile ist auch unter Windows keine angefangen', async () => {

@@ -71,22 +71,31 @@ for (const display of displays)
         expect(await profile.pages()).toBe(0)
       })
 
-      await test.step('Geht eine Frage zu, während jemand tippt, erteilt der Rest der Zeile die nächste nicht', async () => {
-        await client('Drittes')
-        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
-        await expect.poll(terminal.text).toContain('Client: Drittes')
+      await test.step('Gehen zwei Fragen zu, während jemand tippt, erteilt der Rest der Zeile die dritte nicht; danach geht es', async () => {
+        /** Ein neuer Client fragt an, und seine Frage steht da. @param {string} name */
+        const asks = async (name) => {
+          await client(name)
+          expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+          await expect.poll(terminal.text).toContain(`Client: ${name}`)
+        }
+        await asks('Drittes')
         terminal.type('xy')
         await expect.poll(terminal.text).toContain('xy')
-        await profile.runInTerminal('token', 'revoke', '--name', 'Drittes')
-        await expect.poll(terminal.text).toContain('Anfrage nicht mehr offen')
-        await client('Viertes')
-        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
-        await expect.poll(terminal.text).toContain('Client: Viertes')
+        for (const [closed, following] of [
+          ['Drittes', 'Viertes'],
+          ['Viertes', 'Fünftes']
+        ]) {
+          const before = terminal.text().split('Anfrage nicht mehr offen').length
+          await profile.runInTerminal('token', 'revoke', '--name', closed)
+          await expect.poll(() => terminal.text().split('Anfrage nicht mehr offen').length).toBe(before + 1)
+          await asks(following)
+        }
         terminal.type('15m\r')
         await expect.poll(() => terminal.text().split('Zeile begann vor der Frage').length).toBe(3)
         expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
-        terminal.type('nein\r')
-        await expect.poll(terminal.text).toContain('Zugriff abgelehnt')
+        terminal.type('15m\r')
+        await expect.poll(() => terminal.text().split('Zugriff erteilt\r\n').length).toBe(3)
+        expect(await write()).toMatchObject({ ok: true })
       })
 
       await test.step('Das Ende der Eingabe an der Frage eines anderen lässt sie offen; Strg+C beendet den Kern wie immer', async () => {
