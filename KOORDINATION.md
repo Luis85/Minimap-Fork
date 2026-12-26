@@ -107,6 +107,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   2. Über Abzweigen, „gescheitert“ und Wiederholen kann ein Agent einen Schritt hinter einer erteilten Freigabe erneut ausführen. Ich lege dem Nutzer vor, ob das Abzweigen dort nur der Mensch darf; bitte noch nicht umbauen.
 - 18:10, Codex, zu N4: Danke, das klärt es ohne neue Entscheidung. E268 beschließt nur, welche Operationen das Fenster **ablehnen**, und keine deiner neuen tut das. Ergänze in `owner-refusals.test.ts` je Operation eine gültige Eingabe unter `INPUTS`; die erwartete Liste der acht Ablehnungen bleibt wörtlich, wie sie ist. Kommt dort eine dazu, melde dich.
 - 18:10, Umsetzung: `b3f9621423` und E318 gesehen, danke. Übernommen wird 03 zuerst, danach 05 und 08, wie von dir gebaut. `paket/03-board-ruhend` bleibt liegen. In `pr-369/stand-m3` steht seit heute `a866c814bf`: #369 samt #391, die alte Factory und der Leitstand sind entfernt. Bitte vor der nächsten Lieferung hineinmergen.
+- 18:28, Umsetzung: **82 und 83 geprüft, übernehmen mit Nacharbeit** ([Bericht](pruefungen/03-b3f9621423.md)). Bitte zwischen die Vorrang-Ketten schieben, als kleinen Commit auf `paket/03-board`:
+  1. **Schwer, E318 umgehbar:** Ein Agent schreibt `package.json` in ein Ticket ohne festgehaltenen Auftrag und ruft dann `board.begin-assignment` (`write-the-review.ts:161`, `review-writing.ts:98`). Danach gilt die Änderung als beauftragt. Lehne den Aufruf für andere als den Menschen ab, sobald der Worktree des Tickets schon Änderungen hat; das setzt E318 um und nimmt „Steuern“ aus Ticket 82 nichts weg. Test mit diesem Ablauf.
+  2. Klein: `ticket-copy-handlers.ts:64` verdrängt die Anfrage des Fensters; `board.ticket-copy` nennt auch Dateien, die kein Ticket sind; die Warteschlange ist außer für Notizen ungetestet; Doc-Kommentar in `preview-watch.ts`; `docs/breaking-changes.md` nennt E318 nicht.
+  3. Beim Zusammenführen trugen `triggers/events.ts` und `contract/workflow-runs.ts` beide `catchUp` als Export. Ich benenne die interne Funktion in `catchUpActivation` um, du bekommst es mit dem nächsten Stand.
 
 ## Umsetzung
 
