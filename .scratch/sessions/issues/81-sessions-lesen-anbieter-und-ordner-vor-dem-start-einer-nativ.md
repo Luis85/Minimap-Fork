@@ -18,20 +18,24 @@ Ein gekoppeltes Gerät mit „Sessions starten“ ruft von den Operationen diese
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
+  - Beleg: test · tests/unit/main/app/face-parity.test.ts und tests/unit/main/ipc/routes/native-catalog.test.ts · Tor, CLI, MCP und Fenster · 31710ede36
 - [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
 - [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
 - [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
-- [ ] `native.discover` prüft die Richtlinie des Ordners und antwortet ohne Erlaubnis mit `permission-required`; Titel und Auszüge anderer Threads des Kontos gehen nur an einen Aufrufer mit der Stufe der Tabelle in diesem Ordner.
+- [x] `native.discover` prüft die Richtlinie des Ordners und antwortet ohne Erlaubnis mit `permission-required`; Titel und Auszüge anderer Threads des Kontos gehen nur an einen Aufrufer mit der Stufe der Tabelle in diesem Ordner.
   - Prüfung: critical · Test mit und ohne Erlaubnis der Richtlinie · manual
-- [ ] `native.capabilities` liefert nur die Optionen, die die Richtlinie des Ordners erlaubt (`permittedOptions`); `native.connection` nennt die Kontokennung und nie ein Token.
+  - Beleg: test · tests/unit/main/agent-api/session-preflight.test.ts · verweigert ohne Erlaubnis · 183df38fab
+- [x] `native.capabilities` liefert nur die Optionen, die die Richtlinie des Ordners erlaubt (`permittedOptions`); `native.connection` nennt die Kontokennung und nie ein Token.
   - Prüfung: critical · Test mit eingeschränkter Richtlinie; Test sucht Tokens in den Antworten · manual
-- [ ] `native.folderFiles` geht für jeden anderen Aufrufer als `owner` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Name und Pfad einer Datei daraus fehlen in der Liste.
+  - Beleg: test · tests/unit/main/agent-api/session-preflight.test.ts · Profile, Konto ohne Token, Entzug während des Aufrufs · 183df38fab
+- [x] `native.folderFiles` geht für jeden anderen Aufrufer als `owner` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Name und Pfad einer Datei daraus fehlen in der Liste.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: Zeile mit Probe · manual
+  - Beleg: test · tests/unit/main/app/data-folder/entries.platform.test.ts · native.folder-files mit normaler Datei, Verweis und Datenordner · 183df38fab
 
 ## Comments
 
@@ -39,3 +43,5 @@ Ein gekoppeltes Gerät mit „Sessions starten“ ruft von den Operationen diese
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
 
 Vor dem Bau an den sieben Routen und discover im Session-Dienst geprüft. Alle lesen mit see. connection, runtime und capabilities prüfen die Richtlinie des Ordners. Dateinamen brauchen für andere Aufrufer zusätzlich die Datenordnerprüfung.
+
+183df38fab und 31710ede36. Die drei Anbieterabfragen heißen nach E146 providers.connection, providers.capabilities und providers.runtime. Die vier übrigen heißen native.discover, native.folder-files, native.folder-skills und native.folders. Für die eingeschränkte Liste gekoppelter Geräte bleibt agenten-zugriff/49 zuständig. Der Nachweis mit dem Gerät fehlt.

@@ -56,4 +56,4 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Teillieferung 80 und 81 nach Vorrang 17:46. Unter Linux geprüft mit Ersatzanbietern, Katalogvergleich und Datenordnerproben. Startseite ohne Umgebung und offene Abnahmen siehe Tickets. Andere Betriebssysteme und gekoppelte Geräte nicht geprüft. Weitere Tickets warten.

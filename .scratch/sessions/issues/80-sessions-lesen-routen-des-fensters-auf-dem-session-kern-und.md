@@ -26,15 +26,20 @@ Einträge (8): `sessions.list`, `sessions.history`, `sessions.overviews`, `nativ
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
 - [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
-- [ ] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
+- [x] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
-- [ ] `sessions.overviews` wird `sessions.list` über mehrere Ordner: Der Besitzer bekommt alle zuletzt geöffneten Ordner, jeder andere Aufrufer nur die Ordner, in denen er die Stufe der Tabelle hat. Kein Zähler verrät einen Ordner ohne diese Stufe.
+  - Beleg: test · tests/unit/main/ipc/routes/native-catalog.test.ts · Anmelden, abmelden und Wiedergabe · 31710ede36
+- [x] `sessions.overviews` wird `sessions.list` über mehrere Ordner: Der Besitzer bekommt alle zuletzt geöffneten Ordner, jeder andere Aufrufer nur die Ordner, in denen er die Stufe der Tabelle hat. Kein Zähler verrät einen Ordner ohne diese Stufe.
   - Prüfung: critical · Test mit zwei Ordnern und einem Aufrufer mit Stufe in nur einem · manual
+  - Beleg: test · tests/unit/main/agent-api/session-handlers.test.ts · zwei Ordner, kein fremder Zähler · 161cb8a01e
 - [ ] `sessions.list`, `native.overview` und `native.list` zeigen im Katalog auf einen Eintrag; ihre Ereignisse `sessions.changed`, `sessions.overviews-changed` und `native.overview-changed` ersetzt der Strom `sessions.watch`.
   - Prüfung: standard · Test: Start und Ende einer Session kommen im Fenster über den Strom an · manual
-- [ ] Lesen braucht keine Schreibreservierung: `native.snapshot` macht kein Fenster zum Bediener, und ein zweiter Leser bekommt kein `busy`. Bediener wird, wer schreibt (71).
+- [x] Lesen braucht keine Schreibreservierung: `native.snapshot` macht kein Fenster zum Bediener, und ein zweiter Leser bekommt kein `busy`. Bediener wird, wer schreibt (71).
   - Prüfung: standard · Test: zwei Leser und ein Schreiber an einer nativen Session · manual
+  - Beleg: test · tests/unit/main/ipc/routes/native-ownership.test.ts · zwei Leser, erst resume gibt die Bedienung · 161cb8a01e
 
 ## Comments
 
 Vor dem Bau an den acht Routen geprüft. Lesen erfordert see. Die Spalte zu overviews nannte abweichend view, die Stufe see aus der Tabelle und dem Ticket gilt auch je Ordner. snapshot und replay belegten den Bedienplatz schon beim Lesen. Die Zuteilung gehört zum Schreiben.
+
+161cb8a01e, 0d2a7a0e68, 977b97b575 und cf0e08ddec. Über sessions.list gehen Listen und Ordnerübersichten, über sessions.read der vollständige Verlauf und die Momentaufnahme des Fensters. sessions.timeline liefert die Ereignisse. sessions.watch liefert Listen an Fenster mit Umgebung. Die Startseite hat keine Umgebung und erhält die Übersicht und deren Änderungen weiter direkt. Ungeprüft sind der vollständige Vergleich aller Fensterformen mit der CLI und die Freigabe auf gekoppelten Geräten.
