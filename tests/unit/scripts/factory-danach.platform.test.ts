@@ -131,6 +131,12 @@ describe.skipIf(process.platform === 'win32')('Commits nach dem geprüften Stand
     })
   })
 
+  it('halten auf, wenn das Markdown ein Skill ist: Der wird ausgeliefert', () => {
+    const at = three('Grillen neu, siehe kasse/05', { '.claude/skills/grillen/SKILL.md': '# Grillen\n' })
+    const pack = { commit: at.first, review: free(at.first), tickets: ['kasse/05'] }
+    expect(at.judge(pack).pack?.state).toBe('nicht geprüft')
+  })
+
   it('zählen nicht, wenn der Name zu einem anderen Paket gehört oder nichts vom Paket dasteht', () => {
     const others = { findings: [{ id: 'K3', package: 'offline', severity: 'P2', title: 'x', state: 'erledigt' }] }
     for (const message of ["Merge branch 'pr-12/offline'", 'Befund K3 behoben', 'Kasse aufgeräumt']) {

@@ -93,12 +93,14 @@ interface Change {
   subject: string
   body: string
   parents: string[]
-  /** Er ändert nur Dokumente. */
+  /** Er ändert nur Markdown. */
   isText: boolean
+  /** Er ändert nur Dokumente. */
+  isPlan: boolean
   /** Er ändert höchstens Dokumente und Tests. */
   isHarmless: boolean
 }
-interface Mention extends Named, Pick<Change, 'hash' | 'isText' | 'isHarmless'> {
+interface Mention extends Named, Pick<Change, 'hash' | 'isText' | 'isPlan' | 'isHarmless'> {
   /** Laut Eintrag nennt er das Paket nur. */
   isNoted?: boolean
 }
@@ -108,7 +110,10 @@ const [COMMIT, PART] = ['\u0001', '\u0002']
 
 /** Git setzt Namen mit besonderen Zeichen in Anführungszeichen. */
 const isMarkdown = (file: string): boolean => /\.md"?$/iu.test(file)
-/** Pläne und Dokumente: Markdown an der Wurzel, unter `docs/`, `.scratch/` und `.minimap/`. Anderes Markdown wird ausgeliefert, etwa ein Skill, und zählt darum wie Code. */
+/**
+ * Pläne und Dokumente: Markdown an der Wurzel, unter `docs/`, `.scratch/` und `.minimap/`. Anderes wird ausgeliefert, etwa ein Skill:
+ * Wer es ändert, plant nicht nur.
+ */
 const isDocument = (file: string): boolean =>
   isMarkdown(file) && /^"?(?:(?:docs|\.scratch|\.minimap)\/|[^/]+$)/u.test(file)
 const isDocumentOrTest = (file: string): boolean => isDocument(file) || /^"?tests\//u.test(file)
@@ -139,7 +144,8 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
       const only = (which: (file: string) => boolean): boolean => changed.length > 0 && changed.every(which)
       return {
         ...{ hash, subject, body, parents: parents.split(' ').filter(Boolean) },
-        ...{ isText: only(isDocument), isUpkeep: only(isUpkeep), isHarmless: changed.every(isDocumentOrTest) }
+        ...{ isText: only(isMarkdown), isPlan: only(isDocument), isUpkeep: only(isUpkeep) },
+        isHarmless: changed.every(isDocumentOrTest)
       }
     })
   return { changes: all.filter((one) => !one.isUpkeep), upkeep: all.filter((one) => one.isUpkeep) }
@@ -152,10 +158,10 @@ const lowered = (one: Named): Named => ({
 })
 
 const mentionsIn = (changes: readonly Change[], isArea: (area: string) => boolean): Mention[] =>
-  changes.flatMap(({ hash, subject, body, isText, isHarmless }) =>
+  changes.flatMap(({ hash, subject, body, isText, isPlan, isHarmless }) =>
     [...namedTickets(subject, body), ...looselyNamed(subject, body, isArea)].map((one) => ({
       ...lowered(one),
-      ...{ hash, isText, isHarmless }
+      ...{ hash, isText, isPlan, isHarmless }
     }))
   )
 
@@ -253,8 +259,8 @@ interface Found extends Pick<Change, 'hash' | 'isHarmless'> {
 }
 
 /** Was eine Nennung nebenbei sagt; `isDocument`: Das Ticket bringt selbst nur Text. */
-const asideIn = ({ isText, brings }: Mention, isDocument: boolean): Trace =>
-  isText && !brings && !isDocument ? 'nur im Text' : 'genannt'
+const asideIn = ({ isPlan, brings }: Mention, isDocument: boolean): Trace =>
+  isPlan && !brings && !isDocument ? 'nur im Text' : 'genannt'
 
 /** Was die Commits über ein Ticket sagen, je Nennung, und was seine Stufe sagt; `undefined`, wenn der Name keines ist. */
 function tracesOf(text: string, { mentions, upkeep }: Mentions, board: Board) {
@@ -381,8 +387,8 @@ function laterThan(read: Read, ignored: ReadonlySet<string>, since: string, pack
   return {
     entered: pack.merges.filter((hash) => isLater({ hash })),
     brought: [...brought.map(({ hash }) => hash), ...upkeep],
-    named: named.flatMap(({ hash, isText }) => (isText ? [] : hash)),
-    text: named.flatMap(({ hash, isText }) => (isText ? hash : []))
+    named: named.flatMap(({ hash, isPlan }) => (isPlan ? [] : hash)),
+    text: named.flatMap(({ hash, isPlan }) => (isPlan ? hash : []))
   }
 }
 
