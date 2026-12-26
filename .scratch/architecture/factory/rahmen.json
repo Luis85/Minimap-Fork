@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T00:47:31Z",
+  "updated": "2026-12-26T01:07:49Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -277,7 +277,7 @@
     }
   ],
   "handover": [
-    "Nächster Schritt: 22 (ad3f04894, Branch pr-357/oberflaechen-architektur-22) fertig prüfen, pushen, erstes Review. Dann 24, 25, danach 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
+    "22: ad3f04894 geliefert auf pr-357/oberflaechen-architektur-22, wartet auf das erste Review. Danach 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
     "23: Lauf wf_f1fe8c8e-149, Basis ad3f04894, Branch pr-357/oberflaechen-architektur-23.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
