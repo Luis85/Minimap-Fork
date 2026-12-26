@@ -55,7 +55,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `93c8922822` (Paket 06 und 73, E323 bis E326; Electron unter Linux und Windows grün auf `1adc8080da`) |
+| Umbau (#369) | `pr-369/stand-m3` | `7df1cc91b6` (Paket 06 mit 73 und Paket 08, E323 bis E327; CI läuft, Prüfung zu 08 läuft) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
