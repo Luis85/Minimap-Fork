@@ -216,7 +216,7 @@
     {
       "id": "fehler-aus-main",
       "title": "Fehler aus dem Hauptprojekt als Tickets",
-      "commit": "eb8ce6b47603278f128f744eff6c5290b4a4f788",
+      "commit": "dc03dd51419bad3651a42f7dafe534e51f4f4c90",
       "started": true
     },
     {
@@ -365,7 +365,8 @@
     {
       "id": "befunde-rahmen-26",
       "title": "App-Rahmen: Nacharbeit an den Kernbereichen",
-      "started": true
+      "started": true,
+      "commit": "8a19a945db5b43015101b62b1bc48ae828593284"
     },
     {
       "id": "agenten-zugriff-68",
@@ -375,7 +376,9 @@
     },
     {
       "id": "erweiterungen-96",
-      "title": "Entzogenes Vertrauen wirkt sofort"
+      "title": "Entzogenes Vertrauen wirkt sofort",
+      "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c",
+      "started": true
     },
     {
       "id": "kern-ohne-fenster",
@@ -388,6 +391,35 @@
       "title": "Der Katalog erklärt sich selbst und kennt Ströme",
       "commit": "ba35caaaddb9096eaffa85faa575723917a14cdc",
       "started": true
+    },
+    {
+      "id": "befunde-board67-5",
+      "title": "Nacharbeit: Tickets ohne Fenster",
+      "started": true
+    },
+    {
+      "id": "befunde-e2e-paket",
+      "title": "Tests der App in der CI wieder grün",
+      "started": true,
+      "commit": "d2d657204ac48e571b8a29fc79a3c61e2345db1c"
+    },
+    {
+      "id": "befunde-antworten-kennungen",
+      "title": "Keine Antwort geht wegen ihres Namens verloren",
+      "started": true,
+      "commit": "eef9401081cfc82f0db4cd98efe08ef90172411e"
+    },
+    {
+      "id": "entscheidungen-298",
+      "title": "Zwei Entscheidungen im Plan",
+      "started": true,
+      "commit": "0a9a00bf0a29a73c50fe420e81d7eb2365f91498"
+    },
+    {
+      "id": "befunde-akten-pairing",
+      "title": "Akten und ihre Verbindung zu GitHub",
+      "started": true,
+      "commit": "4d73e003db8ed9585757c51087c4e0d2e4a71476"
     }
   ],
   "findings": [
@@ -1098,15 +1130,15 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T00:22:55Z",
-    "headline": "„Minimap läuft ohne Fenster“ ist als Nächstes dran, und beim App-Rahmen sind die ersten Bausteine der neuen Ansichten drin.",
+    "updated": "2026-12-26T01:08:35Z",
+    "headline": "„Minimap läuft ohne Fenster“ steht kurz vor dem Schnitt, die CI läuft.",
     "where": [
-      "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt, die CI ist dort als Entwurf grün. In main sind sie noch nicht.",
-      "Der nächste Schnitt des Umbaus wird vorbereitet: Minimap läuft ohne Fenster und lässt sich über die Kommandozeile bedienen.",
-      "Beim App-Rahmen sind das Register für Ansichten und die festen Kernbereiche gerade dazugekommen."
+      "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
+      "Vom nächsten Schnitt des Umbaus ist fast alles zusammengeführt: Antworten gehen nicht mehr verloren, entzogenes Vertrauen wirkt sofort, der Notstopp hält auch die Zustellung an.",
+      "Beim App-Rahmen ist der Platz gebaut, an dem sich Ansichten selbst zeigen; er wird gerade geprüft."
     ],
     "stuck": [
-      "Der nächste Schnitt des Umbaus wartet auf wenige Behebungen, danach auf die CI.",
+      "Der Schnitt wartet auf ehrliche Texte zur Freigabe ohne Fenster und auf eine sichtbare Meldung beim Speichern beschädigter Akten.",
       "Das Kontingent dieser Woche schafft nur einen kleinen Teil der offenen Tickets.",
       "Schwere Fehler, die schon im Hauptprojekt stecken, werden gerade im Umbau behoben. In main bleiben sie bis dahin."
     ]
@@ -1418,7 +1450,7 @@
       "metrics": {
         "next": "der Rest wartet auf Tickets, die gerade gebaut werden",
         "yours": 0,
-        "ready": 1,
+        "ready": 0,
         "areas": [
           {
             "id": "erweiterungen",
@@ -1579,7 +1611,7 @@
           "title": "2 · Ansichten melden sich selbst an",
           "total": 17,
           "built": 2,
-          "proven": 0,
+          "proven": 1,
           "delivered": 0,
           "tickets": [
             "oberflaechen-architektur/21",
@@ -1662,7 +1694,7 @@
         "next": "alles Weitere wartet auf die Regionen, die gerade geprüft werden",
         "ready": 0,
         "criteria": {
-          "done": 48,
+          "done": 61,
           "total": 300
         }
       },
@@ -1670,12 +1702,12 @@
     }
   ],
   "recent": [
+    "Beim ersten Stand des Umbaus sind die meisten Kriterien mit Beleg abgehakt.",
+    "Antworten in Fragerunden, Formularen und eigenen Seiten gehen nicht mehr verloren.",
+    "Entzogenes Vertrauen für eine Erweiterung wirkt sofort.",
     "Der App-Rahmen führt die Kernbereiche jetzt als feste Erweiterungen und kennt ein Register für Ansichten.",
     "Fenster und Agenten benutzen jetzt dieselbe geprüfte Tür.",
-    "Skripte bekommen im Terminal einen eigenen Zugang.",
-    "Tickets lassen sich ohne Fenster anlegen und verschieben.",
-    "Der Notstopp hält auch die Zustellung an und bleibt nach einem Neustart gemerkt.",
-    "Antworten im Quiz und Änderungen an Akten gehen nicht mehr still verloren."
+    "Skripte bekommen im Terminal einen eigenen Zugang."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
