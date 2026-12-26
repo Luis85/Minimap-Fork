@@ -66,6 +66,18 @@ Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` 
 
 ### Eigene Skripte
 
+Die CLI `minimap` kommt mit der App und liegt in deren Ressourcen unter `bin/` ([`electron-builder.yml`](../../electron-builder.yml)). Kein Installer trägt sie in den `PATH` ein: diesen Ordner selbst eintragen oder den ganzen Pfad rufen.
+
+| System | Ort der CLI |
+| --- | --- |
+| Windows, Installer | `%LOCALAPPDATA%\Programs\minimap\resources\bin\minimap.exe` (ohne eigene Wahl des Ordners) |
+| Windows, `npm run build:win` | `dist\win-unpacked\resources\bin\minimap.exe` |
+| macOS | `/Applications/Minimap.app/Contents/Resources/bin/minimap` |
+| Linux, `npm run build:linux` | `dist/linux-unpacked/resources/bin/minimap` |
+| Linux, AppImage | nur im AppImage selbst; nach `./Minimap-<Version>.AppImage --appimage-extract` unter `squashfs-root/resources/bin/minimap`. `minimap serve` von dort ist nicht geprüft |
+
+Das Programm der App ist ein anderes, auch wo es fast gleich heißt: `Minimap.exe` unter Windows, `dist/linux-unpacked/minimap` unter Linux. Unter macOS und Linux geht im `PATH` auch ein Verweis auf die CLI; `minimap serve` findet die App über dessen Ziel.
+
 `minimap serve` startet den Kern ohne Fenster, `minimap stop` beendet ihn. Läuft die App schon, braucht es beides nicht. Dann in einem zweiten Terminal:
 
 ```sh
