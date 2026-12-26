@@ -52,7 +52,10 @@ const revoked = v.union([
 export const userExtensions = {
   /** Liest die Nutzerdaten und den Ordner dieses Fensters neu (Q16); Code der Erweiterungen läuft dafür nicht. */
   list: request('user-extensions.list', { in: none, out: v.array(userExtension), reads: true }),
-  /** Vertraut dem Ordner des Fensters mit den Hashes der Frage (Q7, erweiterungen/11). */
+  /**
+   * Vertraut dem Ordner des Fensters mit den Hashes der Frage (Q7, erweiterungen/11). Während dessen Seiten nach einem
+   * Entzug neu laden, `failed`.
+   */
   trust: request('user-extensions.trust', {
     in: v.object({ hashes: v.record(v.pipe(v.string(), v.regex(CLI_NAME), v.maxLength(200)), hash) }),
     out: saved
@@ -63,6 +66,11 @@ export const userExtensions = {
    * und das Vertrauen gilt weiter.
    */
   revokeTrust: request('user-extensions.revoke-trust', { in: none, out: revoked }),
+  /**
+   * Lud dieses Fenster gerade neu, weil sein Ordner das Vertrauen verlor (E297)? Dann fragt es nicht gleich wieder. Gilt
+   * einmal; beim nächsten Öffnen des Ordners kommt die Vertrauensfrage wie sonst.
+   */
+  justRevoked: request('user-extensions.just-revoked', { in: none, out: v.boolean() }),
   /**
    * Lädt das fragende Fenster neu, damit geladener Code abgeschalteter Erweiterungen endet (E273); fragt vorher nach
    * Ungespeichertem.

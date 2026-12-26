@@ -215,9 +215,9 @@ describe('Ein Name, der schon im Register steht (erweiterungen/19, Kriterium 8)'
       routeUserExtensions(
         router,
         extensions,
-        { environmentOf: () => null },
+        { environmentOf: () => null, environmentPages: () => [] },
         { ...supervisor, restart: vi.fn() },
-        { one: vi.fn(), ofEnvironment: vi.fn() }
+        { one: vi.fn(), ofEnvironment: vi.fn(), leaving: () => false }
       )
     )
     const listed = await harness.call(userExtensions.list, undefined, window)

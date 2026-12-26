@@ -10,9 +10,9 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../../util/as-object'
-import { filledText, localIdSchema } from '../ids'
+import { filledText, isPlainKey, localIdSchema } from '../ids'
 import { resolveActive } from '../question-model'
-import { breach, inputBreach } from '../reasons'
+import { breach, inputBreach, type Refusal } from '../reasons'
 import { firstRepeat } from './choice'
 import type { ComposeValues } from './compose-tree'
 import { grillingDraftSchema, roundOf, type GrillingAnswer } from './grilling-round'
@@ -63,6 +63,15 @@ function stepsProblem(content: GrillingContent) {
     if (step.when && !offersOption(earlier, step.when.equals)) return breach(`${at}/when/equals`, 'known_option')
   }
   return groupProblem(content)
+}
+
+/**
+ * Die Regel nur für eine neue Fassung (83): Eine Schritt-ID taugt als Schlüssel der Zweige und Werte. Eine schon
+ * gespeicherte Runde bleibt ohne sie lesbar und beantwortbar.
+ */
+function stepKeyProblem({ steps }: GrillingContent): Refusal<'invalid_input'> | undefined {
+  const unfit = steps.findIndex((step) => !isPlainKey(step.id))
+  return unfit < 0 ? undefined : breach(`/content/steps/${unfit}/id`, 'invalid_value')
 }
 
 /** Eine Gruppe steht zusammen: Ihre Schritte folgen ohne fremden Schritt dazwischen aufeinander. */
@@ -137,6 +146,7 @@ export const grillingType: QuickType<'grilling', GrillingContent> = {
   type: 'grilling',
   content: grillingContent,
   rules: stepsProblem,
+  newRules: stepKeyProblem,
   title: (content) => (content.title ?? content.steps[0]?.question)?.trim().slice(0, TITLE_MAX),
   checkAnswer: (content, payload, base) => answerProblem(content, payload, base),
   fitsSchema: () => false,
