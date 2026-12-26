@@ -10,37 +10,32 @@
  * Hand nimmt `monitor.control` nicht an (`manualRelease`). Vor dem Abschluss liest der Ausführer die Freigabe erneut;
  * ohne Port gibt nichts frei. Endete die App zwischen Antwort und Fortsetzung, ist die Fortsetzung ungewiss
  * (`unknown`); der Abgleich hier liest dann die Entscheidung erneut, statt den Schritt zu wiederholen.
+ *
+ * Eine Freigabe gilt nur für einen Lauf (E322): Welche Antwort er nutzte, steht im Laufjournal, bevor der Schritt dahinter
+ * läuft (`../runs/used-answers.ts`).
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
-import { unspent } from '../../../shared/interactions/decision-release'
+import { DECISION_ID, readDecisionQuestion, type DecisionQuestion } from '../../../shared/workflows/decision-question'
+import { unspent, type DecisionVerdict } from '../../../shared/interactions/decision-release'
 import { templateReferences } from '../../../shared/workflows/bindings'
 import type { RunControl } from '../../../shared/contract/workflow-runs'
-import type { WorkflowRun } from '../../../shared/workflows/journal'
+import type { UsedAnswer, WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { waitSchema, type DecisionWait } from '../../../shared/workflows/triggers'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
-import type { WorkflowExecutor } from '../executor'
+import type { WorkflowExecution, WorkflowExecutor } from '../executor'
 import type { createDispatch } from '../monitor/dispatch'
 import type { createWorkflowRuns } from '../runs'
+import type { Change } from '../runs/storage'
+import { usedElsewhere } from '../runs/used-answers'
 import { openPoint } from './open-point'
 
-const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/
-const marker = v.pipe(
-  v.string(),
-  v.parseJson(),
-  v.strictObject({
-    decision: v.literal(true),
-    interactionId: v.pipe(v.string(), v.regex(ID_PATTERN)),
-    // Die Freigabe, die schon galt, als der Schritt zu warten begann: Sie gibt ihn nicht frei (Schleife, neuer Lauf).
-    spent: v.optional(v.pipe(v.string(), v.regex(ID_PATTERN)))
-  })
-)
-type Marker = v.InferOutput<typeof marker>
 const RELEASED = 'released'
 const REFUSED = 'refused'
 
 export type DecisionSource = () => WorkflowDecisions | undefined
+type Runs = ReturnType<typeof createWorkflowRuns>
 
 function decisionWaitOf(node: WorkflowNode | undefined): DecisionWait | undefined {
   if (node?.kind !== 'human') return undefined
@@ -65,46 +60,39 @@ function interactionIdOf(wait: DecisionWait, run: WorkflowRun): string | undefin
   return asId(run.checkpoints.at(-1)?.state.values[names[0] ?? ''])
 }
 
-const asId = (value: unknown) => (typeof value === 'string' && ID_PATTERN.test(value) ? value : undefined)
+const asId = (value: unknown) => (typeof value === 'string' && DECISION_ID.test(value) ? value : undefined)
 
-/** Das Urteil für diesen Aufruf: Eine beim Fragen schon geltende Freigabe zählt nicht. */
-async function verdictFor(port: WorkflowDecisions, environment: AbsolutePath, asked: Marker, wait: DecisionWait) {
+/** Das Urteil für diesen Aufruf: Die verbrauchte Antwort, die seine Frage nennt, zählt nicht. */
+async function verdictFor(
+  port: WorkflowDecisions,
+  environment: AbsolutePath,
+  asked: DecisionQuestion,
+  wait: DecisionWait
+) {
   const verdict = await port.verdict(environment, asked.interactionId, releaseOf(wait))
   return unspent(verdict, asked.spent ? [asked.spent] : [])
 }
 
-function markerOf(questionId: string | undefined): Marker | undefined {
-  const parsed = v.safeParse(marker, questionId)
-  return parsed.success ? parsed.output : undefined
-}
-
 /**
- * Gehört die Interaktion diesem Lauf? Nur mit einer ID, die er selbst ermittelte. Eine feste kann ein früherer Lauf
- * verbraucht haben; ein abgezweigter oder neu gestarteter (`repeated`) bringt die seines Ursprungs mit (E319), außer der
- * Schritt, der sie ermittelt, lief in ihm noch einmal.
+ * Die Frage des Schritts: welche Interaktion, und welche schon gegebene Antwort nicht für ihn zählt. Bei fester ID ist das
+ * jede, die beim Fragen galt (auch in einer Schleife), sonst die, die ein anderer Lauf schon genutzt hat (E322). Ist das
+ * Journal nicht zu lesen, gilt sie als genutzt.
  */
-function ownDecision(wait: DecisionWait, run: WorkflowRun, repeated: (run: WorkflowRun) => boolean): boolean {
-  const [name] = templateReferences(wait.interactionId) ?? []
-  if (name === undefined) return false
-  const from = name.split('.')[0]
-  const ran = run.checkpoints.some(
-    ({ kind, invocationId }, index) =>
-      kind === 'complete' &&
-      run.checkpoints[index - 1]?.state.pending.some((p) => p.invocationId === invocationId && p.nodeId === from)
-  )
-  return ran || !repeated(run)
-}
-
-/** Die Frage des Schritts: welche Interaktion, und die Freigabe, die beim Fragen schon galt, wenn sie nicht ihm gehört. */
 async function askFor(
   port: WorkflowDecisions,
-  environment: AbsolutePath,
+  { environment, run }: Pick<WorkflowExecution, 'environment' | 'run'>,
   wait: DecisionWait,
-  { interactionId, own }: { interactionId: string; own: boolean }
+  interactionId: string,
+  journal: Runs['list']
 ) {
-  const before = !own ? await port.verdict(environment, interactionId, releaseOf(wait)) : undefined
-  const spent = before?.kind === 'released' ? { spent: before.eventId } : {}
-  return JSON.stringify({ decision: true, interactionId, ...spent })
+  const question = { decision: true, interactionId }
+  const verdict = await port.verdict(environment, interactionId, releaseOf(wait))
+  if (verdict.kind !== 'released') return JSON.stringify(question)
+  const { eventId } = verdict
+  const all = journal()
+  const fixed = !templateReferences(wait.interactionId)?.length
+  const spent = fixed || 'reason' in all || usedElsewhere(run.runId, { interactionId, eventId }, all.runs)
+  return JSON.stringify({ ...question, ...(spent && { spent: eventId }) })
 }
 
 /** Die Fortsetzung: nur mit Freigabe, die beim erneuten Lesen noch gilt. */
@@ -112,17 +100,15 @@ async function resumed(
   port: WorkflowDecisions,
   environment: AbsolutePath,
   wait: DecisionWait,
-  asked: Marker | undefined
+  asked: DecisionQuestion | undefined
 ) {
   if (!asked) return false
   // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur oder ein Ablauf liegen.
   return (await verdictFor(port, environment, asked, wait)).kind === 'released'
 }
 
-export function decisionExecutor(
-  decisions: DecisionSource,
-  repeated: (run: WorkflowRun) => boolean = () => false
-): WorkflowExecutor {
+/** `journal` liest die Läufe der Umgebung: Aus ihnen folgt, welche Antwort schon genutzt ist. */
+export function decisionExecutor(decisions: DecisionSource, journal: Runs['list']): WorkflowExecutor {
   return {
     available: waitsForDecision,
     async execute({ node, run, command, questionId, environment }) {
@@ -130,17 +116,14 @@ export function decisionExecutor(
       const port = decisions()
       if (!wait || !port) return { value: { kind: 'reject' } }
       if (command.kind === 'resume') {
-        const released = command.answer === RELEASED && (await resumed(port, environment, wait, markerOf(questionId)))
+        const released =
+          command.answer === RELEASED && (await resumed(port, environment, wait, readDecisionQuestion(questionId)))
         return { value: { kind: released ? 'complete' : 'reject' } }
       }
       const interactionId = interactionIdOf(wait, run)
       if (!interactionId) return { value: { kind: 'fail' } }
-      return {
-        value: {
-          kind: 'ask',
-          questionId: await askFor(port, environment, wait, { interactionId, own: ownDecision(wait, run, repeated) })
-        }
-      }
+      const asked = await askFor(port, { environment, run }, wait, interactionId, journal)
+      return { value: { kind: 'ask', questionId: asked } }
     }
   }
 }
@@ -149,8 +132,8 @@ export function decisionExecutor(
  * Eine Hand-Antwort auf einen Entscheidungsschritt oder ein Abgleich „erledigt“ seiner Fortsetzung gäbe den Zweig
  * ohne Entscheidung frei; ein Abgleich „fehlgeschlagen“ bleibt erlaubt.
  */
-export function manualRelease(input: RunControl, runs: Pick<ReturnType<typeof createWorkflowRuns>, 'get'>) {
-  if (input.kind === 'answer') return markerOf(input.questionId) !== undefined
+export function manualRelease(input: RunControl, runs: Pick<Runs, 'get'>) {
+  if (input.kind === 'answer') return readDecisionQuestion(input.questionId) !== undefined
   if (input.kind !== 'reconcile' || input.outcome !== 'completed') return false
   const read = runs.get(input.runId)
   if ('reason' in read) return false
@@ -162,15 +145,24 @@ type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]
 
 /**
  * Was ein Aufruf des Laufs als Entscheidungsschritt fragt: wartend seine eigene Frage, ungewiss (nach einem Absturz
- * zwischen Antwort und Fortsetzung) die Frage aus dem Prüfpunkt, der die Fortsetzung erteilte.
+ * zwischen Antwort und Fortsetzung) die Frage aus dem Prüfpunkt, der die Fortsetzung erteilte, samt der Antwort, die der
+ * Lauf damit schon genutzt hat.
  */
 function gateOf(run: WorkflowRun, pending: Pending) {
   const wait = decisionWaitOf(run.definition.nodes.find((n) => n.id === pending.nodeId))
-  const issuing = run.checkpoints.find((point) => point.issued.includes(pending.invocationId))
-  const uncertain = pending.status === 'unknown' ? issuing?.questionId : undefined
-  const asked = markerOf(pending.status === 'waiting' ? pending.questionId : uncertain)
-  return wait && asked ? { wait, asked } : undefined
+  const waiting = pending.status === 'waiting'
+  const issuing =
+    pending.status === 'unknown'
+      ? run.checkpoints.find((point) => point.issued.includes(pending.invocationId))
+      : undefined
+  const asked = readDecisionQuestion(waiting ? pending.questionId : issuing?.questionId)
+  if (!wait || !asked) return undefined
+  const invocationId = waiting ? pending.invocationId : issuing?.invocationId
+  const point = run.checkpoints.findLast((one) => one.kind === 'ask' && one.invocationId === invocationId)
+  // Nennt die Frage eine verbrauchte Antwort, ist jede andere jünger als sie.
+  return { wait, asked, since: asked.spent ? point?.at : undefined, used: issuing?.usedAnswer }
 }
+type Gate = NonNullable<ReturnType<typeof gateOf>>
 
 /** Wartend die Antwort, ungewiss der Abgleich; beides nur mit dem Urteil der Entscheidung. */
 function stepFor(pending: Pending, released: boolean) {
@@ -181,12 +173,37 @@ function stepFor(pending: Pending, released: boolean) {
     : ({ ...address, kind: 'reconcile', outcome: released ? 'completed' : 'failed' } as const)
 }
 
+/**
+ * Gibt den Schritt mit dieser Antwort frei und hält sie im selben Prüfpunkt als genutzt fest; die Ablage nimmt sie nur von
+ * einem Lauf an. Hat ein anderer sie schon genutzt, fragt der Schritt neu und wartet auf die nächste (E322); eine
+ * ungewisse Fortsetzung bleibt dann ungewiss. Was dieser Lauf schon genutzt hat, bleibt seines, auch nach einem Neustart.
+ */
+function release(run: WorkflowRun, pending: Pending, gate: Gate, eventId: string, runs: Runs): Change | undefined {
+  const sequence = run.checkpoints.length
+  const usedAnswer: UsedAnswer = gate.used ?? { interactionId: gate.asked.interactionId, eventId }
+  if (!gate.used) {
+    const all = runs.list()
+    if ('reason' in all) return undefined
+    if (usedElsewhere(run.runId, usedAnswer, all.runs, gate.since)) {
+      const question = JSON.stringify({ ...gate.asked, spent: eventId })
+      return pending.questionId ? runs.askAgain(run.runId, sequence, pending.invocationId, question) : undefined
+    }
+  }
+  return runs.apply({ ...stepFor(pending, true), usedAnswer }, sequence)
+}
+
+function decide(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
+  if (verdict.kind === 'open') return undefined
+  if (verdict.kind === 'released') return release(run, pending, gate, verdict.eventId, runs)
+  return runs.apply(stepFor(pending, false), run.checkpoints.length)
+}
+
 /** Antwortet einem wartenden Entscheidungsschritt, sobald die Entscheidung freigibt oder ablehnt; einer je Takt. */
 export async function resumeDecisions(
   decisions: DecisionSource,
   environment: AbsolutePath,
   run: WorkflowRun,
-  runs: ReturnType<typeof createWorkflowRuns>,
+  runs: Runs,
   accept: ReturnType<typeof createDispatch>['accept'],
   owns: () => boolean
 ) {
@@ -198,8 +215,9 @@ export async function resumeDecisions(
     if (!gate) continue
     const verdict = await verdictFor(port, environment, gate.asked, gate.wait)
     if (!owns()) return
-    if (verdict.kind === 'open') continue
-    accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence))
+    const change = decide(run, pending, gate, verdict, runs)
+    if (!change) continue
+    accept(change)
     // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.
     return
   }

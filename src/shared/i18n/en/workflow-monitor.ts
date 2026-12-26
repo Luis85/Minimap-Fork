@@ -103,6 +103,9 @@ export const workflowMonitor = {
   approval: 'Approvals',
   close: 'Close',
   retry: 'Retry',
+  awaitsAnswer: (decision: string) => `Waiting for the answer to the decision “${decision}”.`,
+  awaitsNewAnswer: (decision: string) =>
+    `Waiting for a new or corrected answer to the decision “${decision}”. The previous one does not apply to this run.`,
   unknown: 'Unknown',
   kinds: {
     intercepted: 'Intervention',

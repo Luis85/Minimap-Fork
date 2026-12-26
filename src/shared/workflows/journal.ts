@@ -62,6 +62,10 @@ export const holdReasonSchema = v.picklist([
 ])
 export type HoldReason = v.InferOutput<typeof holdReasonSchema>
 
+/** Die Antwort (`eventId`) auf eine benannte Entscheidung, die ein Lauf genutzt hat. */
+const usedAnswer = v.object({ interactionId: id, eventId: id })
+export type UsedAnswer = v.InferOutput<typeof usedAnswer>
+
 const checkpoint = v.object({
   sequence,
   at: count,
@@ -96,6 +100,11 @@ const checkpoint = v.object({
   decision: v.optional(v.picklist(['accept', 'reject', 'revise'])),
   /** Der Grund, den der Mensch zu seiner Entscheidung schrieb (workflows/65). */
   evidence: v.optional(v.string()),
+  /**
+   * Die Antwort, mit der dieser Prüfpunkt einen Entscheidungsschritt freigibt: Sie gilt nur für diesen Lauf (E322). Älteren
+   * Journalen fehlt sie; dann gilt die Antwort als genutzt (`main/workflows/runs/used-answers.ts`).
+   */
+  usedAnswer: v.optional(usedAnswer),
   blockedBy: v.optional(holdReasonSchema),
   /** Minimap hält den Lauf an, nicht ein Mensch (workflows/84); nur mit `pause`. */
   halt: v.optional(haltSchema),
