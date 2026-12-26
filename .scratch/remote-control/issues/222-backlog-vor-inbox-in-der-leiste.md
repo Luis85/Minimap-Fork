@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-025 · Verwandt: 80 (Inbox), 208 (Haus in der Leiste), 135 und 136 (Backlog und Inbox nach dem Zielbild)
 

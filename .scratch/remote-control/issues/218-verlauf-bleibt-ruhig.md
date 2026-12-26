@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-021 · Verwandt: 58 (ohne Flackern), 205 (kopieren), 206 (Daumen), 214 (`use-steady-scroll.ts`), 217, 219, 134
 

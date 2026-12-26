@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-023 (erwarteter Inhalt fehlt), FB-024 (Fenster) · Verwandt: 60 (Kontextanzeige), 124 (wecken), mehrere-konten/09 (Kontingent je Konto), 134 (Chat nach dem Zielbild, Ansicht C8 „Mehr zum Chat“), 204 (umbenennen)
 
@@ -68,3 +68,4 @@ Der Nutzer am 26.12.2026: „der context button ist ein no-op, ausserdem soll er
 - 26.12.2026, Feedback: Annahmen: Mit „Umgebungsinformationen“ sind Projekt, Branch, Ordnerart und Modell gemeint, nicht der Zustand des Rechners. Das Fenster ist das Blatt „Mehr zum Chat“ aus dem Zielbild, damit nicht zwei ähnliche entstehen.
 - 26.12.2026, Feedback: Der Nutzer hat klargestellt, dass der Knopf funktioniert; die Prüfung am Gerät auf einen verschluckten Tipp entfällt. Annahme: Beide Meldungen meinen dasselbe Fenster, Kontingent und Kontext stehen vorn.
 - 26.12.2026, Feedback: Bei fremden Sessions und Terminals fehlen viele Angaben; dort genügt, was bekannt ist.
+- 26.12.2026, Projektleitung: angenommen. Ein Blatt für 221 und „Mehr zum Chat“ aus 134; 221 baut es, 134 übernimmt es.

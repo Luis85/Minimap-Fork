@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-021 · Verwandt: 56 (Freigaben ohne Springen), 74 (Rahmen), 79, 202 (Tastatur einklappen), 212, 217, 218, 134
 

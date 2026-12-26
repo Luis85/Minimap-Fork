@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-025)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:35 Uhr (Feedback bis FB-026)
 
-**In Arbeit:** 84, 131 und 211 bis 216 warten auf die CI, danach 132, sobald die Pakete installiert sind (siehe unten); die zwei Läufe davor waren wegen Typfehlern in Tests und fünf ESLint-Befunden rot, beides ist behoben. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
+**In Arbeit:** 217. 223 ist örtlich fertig und wird erst gepusht, wenn die App den Stand mit 131 und 210 bis 216 geholt hat. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -26,7 +26,8 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 84 | gebaut in #384, wartet auf die CI; nur Vertragsfälle und ihr Test | nein |
+| 223 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
+| 84 | in der Prüfspalte (#384), `Entwurf grün`; nur Vertragsfälle und ihr Test | nein |
 | 131 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
 | 216 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 211 | gebaut, wartet auf die CI; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
@@ -73,4 +74,3 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
   - Installationsskripte haben nur `fsevents` (nur macOS) und `vue-demi`; meine Probe lief ohne beide.
   - `package-lock.json` ändert sich, der Update-Dienst hält dann an. Am besten installieren, wenn 131 und 211 bis 216 schon laufen.
   - Vorab geprüft: Die Richtlinie der Seite muss nicht gelockert werden, Zahlen in 132.
-- Ohne die Pakete sind 133 bis 137 gesperrt. Frei einzuordnen wären 217 bis 222.

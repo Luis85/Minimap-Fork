@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-020 · Verwandt: 28, 64 (Nachricht nach dem Lauf), 207 (Nachricht kurz doppelt), 218, 219, 134 (Chat nach dem Zielbild)
 
@@ -12,13 +12,13 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 19
 
 ## Was passiert
 
-Der Nutzer am 26.12.2026: „Wenn ich im Chat auf absenden drücke kommt die zeile „sending“ wenn dann der status zu working wechselt springt die zeile“.
+Der Nutzer am 26.12.2026: „Wenn ich im Chat auf absenden drücke kommt die zeile „sending“ wenn dann der status zu working wechselt springt die zeile“. Später am selben Tag, zu einem Bildschirmfoto: „Vielleicht sollte es in der gleichen reihe und ausrichtung wie working stehen ubd auch einen zustands indikator haben“.
 
 **Nutzen:** Man sieht ruhig, dass die Nachricht angekommen ist und der Agent beginnt.
 
 ## Was passieren sollte
 
-„Wird gesendet“ wird an derselben Stelle zu „Arbeitet“. Die eigene Nachricht darüber bewegt sich nicht.
+„Wird gesendet“ steht links in derselben Reihe wie „Arbeitet“, ebenfalls mit einem Zeichen für den Zustand davor, und wird an dieser Stelle zu „Arbeitet“. Die eigene Nachricht darüber bewegt sich nicht.
 
 ## Schritte zum Nachstellen
 
@@ -35,12 +35,16 @@ Der Nutzer am 26.12.2026: „Wenn ich im Chat auf absenden drücke kommt die zei
 - Die Nachricht selbst wird beim Ankommen ein neues Element und bekommt ihren Kopierknopf (44 px); eine einzeilige wächst dadurch um etwa 2 px.
 - Schreibt man **während** eines Laufs, verschwindet „Arbeitet“, solange gesendet wird (`running && sending === undefined`), und kommt danach wieder. Eine wartende Nachricht springt dabei von über der Zeile nach darunter (`WaitingMessages.vue`).
 
+- Das Bildschirmfoto des Nutzers zeigt es: „Sending“ steht rechts unter der Nachricht, ohne Zeichen. Der Kopf des Chats meldet dabei noch „ready“.
+
 Tests in 207 prüfen, dass die Nachricht genau einmal dasteht. Höhen und Plätze messen sie nicht.
 
 ## Abnahmekriterien
 
 - [ ] Senden, Ankommen und Beginn zeigen eine einzige Statuszeile mit gleicher Höhe und gleicher Kante. Zwischen „Wird gesendet“ und „Arbeitet“ gibt es keinen Augenblick ohne Zeile.
   - Prüfung: critical · Test im Browser, der in jedem Zustand misst · manual
+- [ ] „Wird gesendet“ hat an der Stelle des Punktes von „Arbeitet“ ein eigenes Zeichen in gleicher Größe. Beide Zustände sind auch ohne Farbe zu unterscheiden, und bei reduzierter Bewegung steht das Zeichen still.
+  - Prüfung: review · Komponententest und Bilder · manual
 - [ ] Die eigene Nachricht steht in allen Zuständen an derselben Stelle: Ihre Oberkante bewegt sich um höchstens 1 px, sobald Tastatur und Eingabefeld eingeklappt sind.
   - Prüfung: critical · Test im Browser · manual
 - [ ] Dasselbe gilt mit Bildern, Dateien, mehreren Zeilen Text und den Daumen.
@@ -56,4 +60,4 @@ Tests in 207 prüfen, dass die Nachricht genau einmal dasteht. Höhen und Plätz
 
 ## Comments
 
-- 26.12.2026, Feedback: Annahme: Die gemeinsame Zeile steht links unter der Nachricht, wie „Arbeitet“ heute. Zwischen Ankommen und Beginn darf sie schon „Arbeitet“ sagen.
+- 26.12.2026, Feedback: Die gemeinsame Zeile steht links wie „Arbeitet“ heute; das hat der Nutzer bestätigt. Annahme: Zwischen Ankommen und Beginn darf sie schon „Arbeitet“ sagen.

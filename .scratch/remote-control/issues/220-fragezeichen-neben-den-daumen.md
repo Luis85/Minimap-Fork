@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-022 · Verwandt: 206 (Daumen), 205 (Kopieren in derselben Zeile), 218 (fester Platz der Knopfzeile), 134 (Chat nach dem Zielbild)
 

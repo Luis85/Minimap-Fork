@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 20:22 Uhr
+**Gelesen bis:** 26.12.2026, 20:26 Uhr
 
 ## Meldungen
 
@@ -33,14 +33,16 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-023 | 26.12.2026 | Verbesserung | Kontextknopf soll Kontingent und Kontextfenster zeigen (Knopf selbst geht) | stört | remote-control/221 | übergeben |
 | FB-024 | 26.12.2026 | Verbesserung | Kontextknopf öffnet ein Fenster mit Statistik der Session und Umgebung | Idee | remote-control/221 | übergeben |
 | FB-025 | 26.12.2026 | Verbesserung | Backlog vor Inbox in der unteren Leiste | Idee | remote-control/222 | übergeben |
+| FB-026 | 26.12.2026 | Bug | „Ausgang unbekannt“, obwohl der Auftrag erledigt ist | stört | remote-control/223 | übergeben |
 
 ## Fragen an die Projektleitung
 
+- **FB-026:** Vom Nutzer bestätigt: Die Antwort stand schon da, nur die Meldung darunter war falsch. 223 lässt erledigte Aufträge wie gescheitert aussehen und verleitet zum doppelten Senden. Vorschlag: vor den Verbesserungen 217 bis 222 einordnen.
 - **FB-025:** 222 ändert eine Zeile und dazu Tests. Das angenommene Zielbild (#386, `sitemap.md`) nennt die alte Folge und müsste mitziehen. Vorschlag: bei nächster Gelegenheit mitnehmen, spätestens mit 135.
 - **FB-023:** Geklärt: Der Knopf geht, es fehlt der erwartete Inhalt. Das Kontingent je Konto liegt am Rechner schon vor (mehrere-konten/09), ans Handy geht es noch nicht. 221 ist angepasst; einordnen zusammen mit FB-024.
 - **FB-024:** 221 deckt sich mit dem Blatt „Mehr zum Chat“ (C8) aus 134. Vorschlag: beides ein Blatt, geöffnet über den Kontextknopf, gebaut mit 134 oder direkt davor. Bitte entscheiden.
 - **FB-022:** Der Nutzer hat den Wortlaut entschieden, er steht in 220. 220 ist eine kleine Ergänzung zu 206 in derselben Knopfzeile, die 218 festlegt. Vorschlag: zusammen mit 218.
-- **FB-020:** 217 ist klein und die Ursache belegt. Vorschlag: gleich nach 216.
+- **FB-020:** Ergänzt nach einem Bildschirmfoto des Nutzers: „Wird gesendet“ links in der Reihe von „Arbeitet“ und mit eigenem Zeichen. 217 ist klein und die Ursache belegt. Vorschlag: gleich nach 216.
 - **FB-021:** 134 baut Chat und Eingabefeld neu. Vorschlag: 218 davor, damit sein Test im Browser den Umbau absichert; 219 zusammen mit 134 oder kurz davor. Bitte einordnen.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.
