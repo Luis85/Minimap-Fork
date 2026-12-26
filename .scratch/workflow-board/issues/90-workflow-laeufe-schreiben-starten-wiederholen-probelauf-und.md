@@ -36,3 +36,11 @@ Einträge (5): `workflowRuns.start`, `workflowRuns.repeat`, `workflowRuns.testSe
   - Prüfung: standard · Test: Lauf mit einem Schritt in einer Terminal-Session, ohne Fenster gestartet · manual
 
 ## Comments
+
+- 2026-12-26 (vor dem Bau, je Eintrag am Dienst `workflowRuns` bestätigt): schreibend mit `control` stimmt für alle fünf Einträge. Antwortform Ergebnis; den Lauf danach zeigt der Strom `workflows.watch-runs`, die Aktivierung `workflows.watch-triggers` (88).
+  - `workflowRuns.start` wird `workflows.start`. Der Dienst liest vom Wirkungsplan nur Kennung, Fassung und Datei und rechnet ihn selbst neu; die Operation nimmt darum genau diese drei und `values`. Sie startet nur, was erteilt ist, sonst `denied`.
+  - `workflowRuns.repeat` wird `workflows.repeat`. Läuft genau diese Prüfung schon, antwortet sie mit deren Lauf.
+  - `workflowRuns.testService` wird `workflows.test-service`, schreibend statt „nur Mensch“ (E123): Die Rechte erteilt vorher `workflows.grant`, das die Kennung des Probelaufs nennt. `confirmed: true` bleibt Pflicht.
+  - `workflowRuns.deactivate` wird `workflows.deactivate`: entfernt die Aktivierung samt dem, was wartet; die Rechte bleiben.
+  - `workflowRuns.catchUp` wird `workflows.catch-up`: startet nur, was der Auslöser schon darf; fehlt ein Recht, setzt der Auslöser aus (`changed`).
+  - Geschrieben wird das Laufjournal im Profil, je Prüfpunkt in einem Zug (`WorkflowProfile.change`), und die Aktivierungen in der Warteschlange der Auslöser (`triggers/queue.ts`). `board.state.serially` ist nicht betroffen: Keine der fünf schreibt Dateien des Boards.

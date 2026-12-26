@@ -290,3 +290,16 @@ Stand: 26. Dezember 2026 (workflow-board/89). Einordnung und Stufe jeder Zeile s
 | `workflowRuns.saveSecret` | `workflows.save-secret` | – |
 | `workflowRuns.activate` | `workflows.activate` | Erteilt nichts mehr und antwortet ohne Erteilung `denied`. |
 | `keys` in `start`, `activate`, `testService`; `authorize` in `control` | `workflows.grant` (neu) | Drei Arten: `version` mit `calls`, `service-test`, `interceptor`. Bei `service-test` nennt die Antwort die Kennung, unter der der Probelauf startet. |
+
+## Nachtrag: Umzug der Gruppe B10, starten und steuern
+
+Stand: 26. Dezember 2026 (workflow-board/90 und 91). Am Dienst bestätigt: Jede Zeile ist schreibend mit `control`, Antwortform Ergebnis. Den Stand danach zeigen die Ströme `workflows.watch-runs` und `workflows.watch-triggers`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflowRuns.start` | `workflows.start` | War „offen“. Nimmt nur Kennung, Fassung, Datei und Eingaben; ohne Erteilung `denied`. |
+| `workflowRuns.repeat` | `workflows.repeat` | – |
+| `workflowRuns.testService` | `workflows.test-service` | War „nur Mensch“. Das Erteilen ist abgetrennt (E123); `confirmed: true` bleibt Pflicht, und den Lauf gibt es nur unter der Kennung aus `workflows.grant`. |
+| `workflowRuns.deactivate` | `workflows.deactivate` | – |
+| `workflowRuns.catchUp` | `workflows.catch-up` | – |
+| `workflowRuns.control` | `workflows.pause`, `workflows.resume`, `workflows.stop`, `workflows.cancel`, `workflows.restart`, `workflows.fork`, `workflows.compensate`, `workflows.answer`, `workflows.retry`, `workflows.reconcile`, `workflows.intercept` | War „offen“. Je Art eine (E116); `authorize` liegt bei `workflows.grant`. |

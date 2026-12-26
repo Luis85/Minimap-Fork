@@ -34,3 +34,8 @@ Einträge (1): `workflowRuns.control`. Einordnung je Eintrag: [Tabelle](../../ar
   - Prüfung: critical · Test je Grund gegen das Laufjournal · manual
 
 ## Comments
+
+- 2026-12-26 (vor dem Bau, am Dienst `workflowRuns` bestätigt): schreibend mit `control` stimmt für `workflowRuns.control`; `intercept` mit `authorize` ist seit 89 weg. Der Eintrag wird elf Operationen: `workflows.pause`, `resume`, `stop`, `cancel`, `restart`, `fork`, `compensate`, `answer`, `retry`, `reconcile` und `intercept` (mit oder ohne `skip`). Antwortform Ergebnis mit der Kennung des Laufs, bei `restart` und `fork` der neue; den Lauf danach zeigt `workflows.watch-runs`.
+  - Jede nennt den Lauf (`runId`) und den Prüfpunkt, den der Aufrufer sah (`sequence`). Ist der Lauf weiter, antwortet sie `conflict`; nur `fork` nimmt einen früheren.
+  - `intercept` ohne `skip` prüft nur noch einmal. Es gehört dazu, weil das Fenster es anbietet.
+  - Geschrieben wird allein das Laufjournal, je Prüfpunkt in einem Zug.
