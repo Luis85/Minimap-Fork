@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/remote-sitemap"
-base: "feature/idee-bis-backlog"
+base: "feature/inbox-git"
 worktree: ".claude/worktrees/feature-remote-sitemap"
 created_at: "2026-12-26T11:49:57.083Z"
 updated_at: "2026-12-26T11:50:54.809Z"
@@ -81,6 +81,8 @@ Für die Abnahme müssen alle sechs Ergebnisse im PR verlinkt und gemeinsam am m
 - [ ] **A4 · Informationsarchitektur.** Die Dokumentation erklärt, wie Inhalte und Aktionen gruppiert, benannt und einander zugeordnet sind. Sie beschreibt insbesondere den Wechsel zwischen Projekten sowie die Beziehungen zwischen Chats, PRs, Epics, Features und Tickets. Für jede Ansicht ist klar, welche Informationen dort zu finden sind.
 - [ ] **A5 · Styleguide.** Farben, Typografie, Abstände, Symbole, Sprache und Statusdarstellung sind mit Anwendungsbeispielen dokumentiert. Die Beispiele zeigen lesbare Kontraste, bedienbare Touch-Ziele und Statusangaben, die auch ohne Farbe verständlich sind.
 - [ ] **A6 · Design-System.** Wiederverwendbare Gestaltungswerte und Komponenten sind mit Varianten, Zuständen, Verhalten und Einsatzregeln beschrieben. Beispiele aus dem Clickdummy zeigen, wie Navigation, Listen, Eingaben, Aktionen und Hinweise diese Bausteine verwenden.
+
+**Basis im Umsetzungsstack:** #388 (feature/inbox-git).
 
 ## Tickets
 
