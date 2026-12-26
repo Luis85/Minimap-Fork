@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T00:18:30Z",
+  "updated": "2026-12-26T00:29:21Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -218,6 +218,10 @@
       "state": "geliefert",
       "branch": "pr-357/befunde-rahmen26-4-6",
       "commit": "8a19a945db5b43015101b62b1bc48ae828593284"
+    },
+    {
+      "id": "REL-138",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -243,12 +247,12 @@
   "handover": [
     "Nächster Schritt: 26 fertig prüfen, auf pr-357/stand 4881e884f heben und liefern; dann 22; danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
     "M1 ist übertragen (bee4e796d auf #357), pr-357/stand taut auf. Reihenfolge laut Art-Director: 21, REL-Nachträge, 26, dann 22 und 23. Neue Tickets vom aktuellen pr-357/stand.",
-    "26 und 21: gemergt in pr-357/stand (97cc94796). P2 RAHMEN26-4 bis 6: 8a19a945d auf pr-357/befunde-rahmen26-4-6, beim ersten Review.",
+    "26 und 21: gemergt in pr-357/stand. RAHMEN26-4 bis 6: 8a19a945d mergebar, beim Merge. An 26 ist nichts mehr zu bauen.",
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
     "45 (Journal der Erteilungen): übernommen vom Umbau, Basis pr-369/stand-m2 33c30a311; Lauf wf_79862521-f1f, Branch pr-369/agenten-zugriff-45. Fehlt die Gestaltung im Fenster, fragt der Art-Director.",
     "REL-126 bis 133: pr-357/befunde-rel-126-133 8aab11b89, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
-    "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen auch files lesen; steht im Ticketkommentar von 21.",
-    "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler."
+    "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
+    "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
   ]
 }
