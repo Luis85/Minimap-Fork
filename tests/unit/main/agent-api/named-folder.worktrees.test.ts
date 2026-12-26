@@ -123,26 +123,24 @@ it('Zufallsfälle: Verschieben, Löschen, Ersetzen und Reparieren; es zählt gen
   let seed = 41
   const next = (below: number) => (seed = (seed * 48_271) % 2_147_483_647) % below
   const places = [a, `${repo}.worktrees/b`, `${repo}.worktrees/c`]
+  const steps = [
+    (from: string, to: string) => gitMay('worktree', 'move', '-f', from, to),
+    async (from: string) => rmSync(from, { recursive: true, force: true }),
+    (from: string) => gitMay('init', from),
+    (_: string, to: string) => gitMay('worktree', 'add', '-f', '--detach', to),
+    (_: string, to: string) => gitMay('worktree', 'repair', to)
+  ]
+  /** Sieht Git an diesem Ort heute einen Worktree dieses Repositorys? */
+  async function inGit(place: string): Promise<boolean> {
+    const run = await gitMay('-C', place, 'rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel')
+    return 'stdout' in run && run.stdout.trim() === `${repo}/.git\n${place}`
+  }
   const seen = { true: 0, false: 0 }
   for (let round = 0; round < 40; round++) {
     const [from, to] = [places[next(3)]!, places[next(3)]!]
-    const step = next(5)
-    if (step === 0) await gitMay('worktree', 'move', '-f', from, to)
-    if (step === 1) rmSync(from, { recursive: true, force: true })
-    if (step === 2) await gitMay('init', from)
-    if (step === 3) await gitMay('worktree', 'add', '-f', '--detach', to)
-    if (step === 4) await gitMay('worktree', 'repair', to)
+    await steps[next(5)]!(from, to)
     for (const place of places) {
-      const run = await gitMay(
-        '-C',
-        place,
-        'rev-parse',
-        '--path-format=absolute',
-        '--git-common-dir',
-        '--show-toplevel'
-      )
-      const said = 'stdout' in run && run.exitCode === 0 ? run.stdout.trim().split('\n') : []
-      const expected = said[0] === `${repo}/.git` && said[1] === place
+      const expected = await inGit(place)
       expect(await belongs(place, places), `Runde ${round}: ${place}`).toBe(expected)
       seen[`${expected}`]++
     }
