@@ -54,3 +54,7 @@ macOS und Windows, laufende App samt Bild von `view.capture`, `mcp-server-mode.p
 **Läufe** (mit `stand-m3` `8a920244ba` zusammengeführt): Typen, Regeltests, `quality:static` und `quality:change` grün. Unit-Tests: rot sind die auf dieser Maschine bekannten Fälle, dazu vier in `conformance-guarded` und einer in `MarkdownEditor.suggestions`. Ohne die Sonderrechte von root sind beide Konformitäten grün, und `MarkdownEditor.suggestions` ist allein grün. Echtes macOS und Windows sind nicht gefahren.
 
 **E2E:** 66 von 67 grün. Rot ist `erweiterungen-vertrauen` nach dem Neustart, der bekannte wackelige Fall M2-61: fünfmal wiederholt, viermal grün. Der Merge in `stand-m3` (`db337efd718164c42ee61228cc94dc8b7497d855`) ist inhaltsgleich mit dem geprüften Stand.
+
+## Nachtrag zu M2-74 und M2-84 (409b33b115ea9ad91cca6f6ee134d19da83fdfd6)
+
+**Mergebar, beide erledigt.** Start am Feature, am Epic und der Text im Vorlagendialog fragen vorher und nennen sonst Ordnername oder Kennung. Die Kopie prüft ihren Zielordner nach `makeFolders` erneut; ohne diese Zeile scheitert der neue Test. Gefahren auf `stand-m3` `2baa9cb7c1c6448b8859846714a56b477681683e` (Merge nachgerechnet, gleich): Typen, Regeltests, `quality:static` und `quality:change` grün. Unit-Tests der betroffenen Ordner auf `409b33b11`: 3389 grün, 6 rot, nur die Fälle, die an root liegen. Benannte Grenze: `{{epic-titel}}` an einem offenen Ticket, wenn nur die Konfiguration des Boards gesperrt ist.
