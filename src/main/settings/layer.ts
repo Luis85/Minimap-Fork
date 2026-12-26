@@ -17,7 +17,7 @@ import {
   storageOf,
   type SettingDefinition,
   type SettingDefinitions,
-  type SettingValue
+  type DefinedValue
 } from '../../shared/setting-definitions/definition'
 import { settingKeyParts, settingKeySchema } from '../../shared/setting-definitions/key'
 import {
@@ -216,10 +216,10 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     current<K extends (AppKey<D> | LocalKey<D>) & string>(
       key: K,
       ...[folder]: K extends LocalKey<D> ? [folder: AbsolutePath] : []
-    ): SettingValue<D[K]> {
+    ): DefinedValue<D[K]> {
       const definition = definitions[key as keyof D] as unknown as Plain
       const place: ProfilePlace = folder === undefined ? { storage: 'app' } : { storage: 'local', folder }
-      return delivered.note(key, { profile: place }, readAt(place, key, definition)).value as SettingValue<D[K]>
+      return delivered.note(key, { profile: place }, readAt(place, key, definition)).value as DefinedValue<D[K]>
     },
 
     /**

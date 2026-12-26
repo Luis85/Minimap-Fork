@@ -4,14 +4,20 @@ import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 import { isRecord } from '@src/shared/util/as-object'
 import { coreSettings, defineSettings } from '@src/shared/setting-definitions/core'
-import { storageOf, type SettingDefinitions, type SettingValue } from '@src/shared/setting-definitions/definition'
+import {
+  storageOf,
+  type DefinedValue,
+  type SettingDefinition,
+  type SettingDefinitions
+} from '@src/shared/setting-definitions/definition'
 import { settingKeySchema } from '@src/shared/setting-definitions/key'
 import { settingSchema } from '@src/shared/setting-definitions/schema'
 import { catalogText } from '@src/shared/setting-definitions/texts'
 import { exampleSettings } from '@tests/support/example-settings'
+import { strayFields } from '@tests/support/setting-fields'
 
 type Examples = typeof exampleSettings
-type ExampleValue<K extends keyof Examples> = SettingValue<Examples[K]>
+type ExampleValue<K extends keyof Examples> = DefinedValue<Examples[K]>
 
 const title = 'menu.file.autoSave'
 
@@ -105,6 +111,44 @@ describe('Die Definition ist Daten', () => {
   })
 })
 
+describe('Merkmale, die nicht zur Art passen', () => {
+  it('lässt der Typ nirgends zu, auch nicht in Feldern, Einträgen und Auswahlen', () => {
+    const group = { kind: 'group', scope: 'folder', title } as const
+    const list = { kind: 'list', scope: 'app', title, default: [] } as const
+    const on = { kind: 'toggle', title } as const
+    defineSettings({ 'core.richtig': { ...group, default: { on: true }, fields: { on: { ...on, nullable: true } } } })
+    // @ts-expect-error Rechte trägt nur die ganze Einstellung, nie ein Feld
+    defineSettings({ 'core.a': { ...group, default: { on: true }, fields: { on: { ...on, rights: true } } } })
+    // @ts-expect-error ein strengster Wert an einem Feld ebenso
+    defineSettings({ 'core.b': { ...group, default: { on: true }, fields: { on: { ...on, strictest: false } } } })
+    // @ts-expect-error ein Schalter hat kein `max`
+    defineSettings({ 'core.c': { ...on, scope: 'app', default: true, max: 5 } })
+    // @ts-expect-error eine Zahl in einer Liste heißt ihre Grenze `max`, nicht `maximum`
+    defineSettings({ 'core.d': { ...list, item: { kind: 'number', maximum: 5 } } })
+    // @ts-expect-error Rechte in der weiteren Form einer Auswahl
+    defineSettings({ 'core.e': { ...list, item: { kind: 'choice', options: [{ value: 'a' }], other: { ...on, rights: true } } } }) // prettier-ignore
+    // @ts-expect-error eine Auswahl kennt je Wert nur `value` und `title`
+    defineSettings({ 'core.f': { ...on, kind: 'choice', scope: 'app', default: 'a', options: [{ value: 'a', rights: true }] } }) // prettier-ignore
+    // @ts-expect-error eine Bedingung kennt nur `key` und `equals`
+    defineSettings({ 'core.g': { ...on, scope: 'app', default: true, visible: { when: { key: 'core.a', equals: 1, not: 2 } } } }) // prettier-ignore
+    expect(true).toBe(true)
+  })
+
+  it.each([
+    [{ kind: 'group', fields: { on: { kind: 'toggle', title, rights: true, strictest: false } } }, ['fields.on.rights', 'fields.on.strictest']], // prettier-ignore
+    [{ kind: 'page', fields: { in: { kind: 'list', title, item: { kind: 'toggle', rights: true } } } }, ['fields.in.item.rights']], // prettier-ignore
+    [{ kind: 'toggle', max: 5 }, ['max']],
+    [{ kind: 'toggle', strictest: false }, ['strictest']],
+    [{ kind: 'toggle', local: true }, ['local']],
+    [{ kind: 'secret', rights: true }, ['rights']],
+    [{ kind: 'list', keys: { minLength: 1 }, item: { kind: 'number', maximum: 5 } }, ['keys.minLength', 'item.maximum']], // prettier-ignore
+    [{ kind: 'choice', options: [{ value: 'a', rights: true }], other: { kind: 'text', max: 1 } }, ['options.0.rights', 'other.max']], // prettier-ignore
+    [{ kind: 'toggle', visible: { when: { key: 'core.a', equals: 1, not: 2 }, or: 1 } }, ['visible.or', 'visible.when.not']] // prettier-ignore
+  ])('findet die Prüfung zur Laufzeit an Daten am Typ vorbei: %j', (part, stray) => {
+    expect(strayFields({ scope: 'app', title, ...part } as unknown as SettingDefinition)).toEqual(stray)
+  })
+})
+
 describe('Geltung und Rechte', () => {
   it('nennt je Definition genau eine Ablage', () => {
     expect(storageOf(exampleSettings['core.exampleToggle'])).toBe('app')
@@ -154,6 +198,7 @@ function problems(definitions: SettingDefinitions): string[] {
       ...(v.is(settingKeySchema, key) ? [] : [`${key}: Schlüssel`]),
       ...(definition.kind === 'secret' || fits(definition.default) ? [] : [`${key}: default`]),
       ...(definition.rights && !fits(definition.strictest) ? [`${key}: strictest`] : []),
+      ...strayFields(definition).map((name) => `${key}: fremd ${name}`),
       ...textsOf(definition)
         .filter((text) => !catalogText(de, text) || !catalogText(en, text))
         .map((text) => `${key}: ${text}`)
@@ -170,13 +215,15 @@ describe('Jede Definition des Kerns', () => {
   it('die Prüfung erkennt fehlende Texte, Vorgaben außerhalb der Grenzen und falsche Schlüssel', () => {
     const wrong = {
       'Kern.x': { kind: 'toggle', scope: 'app', default: true, title: 'settingsPage.fehlt' },
-      'core.y': { kind: 'number', scope: 'app', max: 1, default: 2, rights: true, strictest: 3, title }
+      'core.y': { kind: 'number', scope: 'app', max: 1, default: 2, rights: true, strictest: 3, title },
+      'core.z': { kind: 'toggle', scope: 'app', default: true, max: 5, title }
     } as const
     expect(problems(wrong)).toEqual([
       'Kern.x: Schlüssel',
       'Kern.x: settingsPage.fehlt',
       'core.y: default',
-      'core.y: strictest'
+      'core.y: strictest',
+      'core.z: fremd max'
     ])
   })
 })
