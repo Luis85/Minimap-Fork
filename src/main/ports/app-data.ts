@@ -25,6 +25,7 @@ export const APP_FILES = {
   workflowPolicy: 'workflow-policy.json',
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
+  sessionRegister: 'session-register.json',
   nativeSessions: 'native-sessions.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',

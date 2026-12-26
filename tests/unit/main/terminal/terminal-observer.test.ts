@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import { absolutePath } from '@src/shared/brands'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { log, platform, settle, window } from './terminals.testutil'

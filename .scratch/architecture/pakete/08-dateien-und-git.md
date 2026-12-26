@@ -67,7 +67,7 @@ Teillieferung, Stand 26. Dezember 2026: die Tickets zum Lesen von Git, auf die d
 
 **Gebaut, unabhängig geprüft, in der Prüfspalte:** git/8 (Arbeitsstand, Verlauf, Diffs, Stashes, Branches), git/12 (Ströme für Branch, Checkout und Worktrees, Einzelheiten), git/13 (Datei eines Worktrees in der Vorschau).
 
-**Zu entscheiden, vor der Übernahme:** Die Liste `tests/lint/core-glieder-erlaubt.ts` ist um drei Einträge länger: `agentGate` für die Erweiterungen `git` und `worktrees`, `scopes` für `worktrees`. Dieser Auftrag erlaubt das nicht von sich aus. Ohne die Einträge können die Fenster dieser Erweiterungen nicht durch das Tor fragen, wie das erste Kriterium jedes Tickets es verlangt. Empfehlung: annehmen.
+**Vom Nutzer entschieden (E323):** `tests/lint/core-glieder-erlaubt.ts` ist um drei Einträge länger, `agentGate` für `git` und `worktrees`, `scopes` für `worktrees`: So fragen die Fenster dieser Erweiterungen durch das Tor. Dazu ersetzt bei `git` das engere Glied `previewFields` das bisherige `previews`.
 
 **Fragen, je mit Empfehlung im Ticket:** Umgebung als Unterordner und Worktree eines nackten Repositorys (8), lesende Operationen bei abgeschalteter Erweiterung `worktrees` (12), Datei in einem neuen Feld öffnen (13).
 

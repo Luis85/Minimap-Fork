@@ -1,3 +1,4 @@
+import { catalogSessionCommands } from '../catalog-session-commands'
 /**
  * Phase 4 des Zusammenbaus: die Arbeit in den Umgebungen. Git mit den Worktrees, Kosten, Sessions und Chats, der
  * Autopilot und die Prüfung der Anbieter. Mehr braucht der Autopilot ohne Fenster nicht.
@@ -7,6 +8,7 @@ import { targets } from '../../../shared/provider-settings'
 import { assembleGit } from '../../ipc/plugins/git-assembly'
 import { autopilotWiring, incrementsOf } from '../autopilot-parts'
 import { nativeOccupancy, nativeRegistry } from '../native-lifecycle'
+import { stopRunning } from '../../quit'
 import { createRemovalProtection } from '../pr-removal'
 import { automaticTurns, composeStartupStatus, registeredChat } from '../provider-registry'
 import { endWithSessions } from '../session-servers'
@@ -65,6 +67,7 @@ export function composeWorkPhase(
         providers
           .agents()
           .some(({ id }) => id !== CODEX_ACCOUNT.id && id !== targets.ollama.instanceId && preferences.active(id)),
+      sessionRegister: core.sessionRegister,
       origins: profile.origins,
       registry,
       events,
@@ -90,7 +93,7 @@ export function composeWorkPhase(
   )
   late.bind({ sessions, actions, nativeSessions })
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
-  const { autopilot, ticketClaims } = own(
+  const { autopilot, ticketClaims, sessionStart } = own(
     autopilotWiring(
       {
         automation: gitService.automation,
@@ -135,7 +138,24 @@ export function composeWorkPhase(
     checked: runtimes.checked
   })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
-  late.bind({ autopilot, claudeStatus })
+  late.bind({
+    autopilot,
+    claudeStatus,
+    sessionCommands: catalogSessionCommands({
+      dependencies: sessionStart,
+      needsApproval: (root) => git.worktrees.needsApproval(root),
+      stop: (id) => stopRunning(actions.stop, id),
+      native: nativeSessions,
+      sessions,
+      book: core.sessionRegister,
+      rename: actions.rename,
+      terminals,
+      providers,
+      folders: git.nativeFolders,
+      pulls: () => core.capabilities.get('pull-request-sessions'),
+      promptText: (id) => prompts.filled(id)
+    })
+  })
   return {
     ...{ workContexts, gitService, git, costs, sessions, actions, nativeSessions, autopilot, ticketClaims },
     ...{ startupStatus, claudeReady, claudeStatus, providersStatus }

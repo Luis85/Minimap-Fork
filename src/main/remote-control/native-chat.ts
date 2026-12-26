@@ -81,7 +81,7 @@ export function nativeAccess(
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
       if (input.decision === 'interrupt')
-        return receipt(await item.interrupt({ sessionId: state.sessionId, runId: state.runId }))
+        return receipt(await item.interrupt({ sessionId: state.sessionId, runId: state.runId }, 'interactive'))
       if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
       const request = state.pending.find(
         (value) => value.requestId === input.requestId && value.actionId === input.actionId
