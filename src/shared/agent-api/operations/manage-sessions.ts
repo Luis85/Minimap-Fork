@@ -20,8 +20,8 @@ const write = {
 } as const
 const reasons = {
   ...write.reasons,
-  'account-missing': 'absent',
-  'account-duplicate': 'conflict',
+  'account-missing': 'other',
+  'account-duplicate': 'other',
   'account-unreachable': 'other',
   'account-off': 'other',
   'project-unknown': 'other',
