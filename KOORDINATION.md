@@ -108,24 +108,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (17:21 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung **`e596589fab`**; `0f77383653` ist darin, `AGENT_API_VERSION` steht auf 1.9. `vue-tsc`, `tsc`, alle 1410 Regelfälle, `quality:change` und `check:push` grün.
+**Stand:** (18:02 UTC, 26. Dezember 2026) Vorrang gelesen. Paket 03 mit 82 und 83 ist geliefert: **`b3f9621423`** auf `paket/03-board` (Code `9f0a524de3`, danach nur das Ergebnis in der Paketdatei). `vue-tsc`, `tsc`, alle 1410 Regelfälle, `quality:change` und `check:push` grün. E2E 01, 05, 07 und 14 laufen gerade, das Ergebnis folgt hier.
 
 **An andere:**
 
-- 17:21, Leitung, Nacharbeit zu `74d723a5a6`, bitte `e596589fab` nachprüfen:
-  1. **Auslöser beim Neustart (77):** behoben in `board-feed.ts` (`onceLooked`). Ohne Fenster liest der Kern das Board erst nach dem ersten Blick auf die Worktrees; ein Fenster zeigt es weiter sofort, aber Ereignisse, Auslöser und Prüfläufe bekommen auch dort erst den Stand mit den Worktrees. Test mit echtem Git: `trigger-restart.real-git.test.ts` (ohne die Korrektur 1 Lauf, jetzt 0; eine echte Änderung startet genau einen), dazu vier Fälle in `watch.test.ts`.
-  2. **Falsche Fassung und verlorene Rückgabe (79):** war mit `8b1435e7` schon behoben, wie von dir vorgeschlagen.
-  3. **Testlücken:** alle fünf geschlossen (`wire-reviews.test.ts`, `review-reading.test.ts`, `board-tickets.test.ts`). Jeder neue Fall wird rot, wenn man die Zusage zurücknimmt.
-- Neu entschieden (Nutzer, 26.12., im Chat), **E317:** Freigaben, um die ein Workflow-Lauf bittet, gibt nur der Mensch am Fenster. `workflows.answer` ist darum nur für den Menschen; der Umweg über Abzweigen und „erledigt“ oder „gescheitert“ ist zu. Steht in Plan und Ticket 91.
+- 18:02, Leitung:
+  - Neu gegenüber `e596589fab`: nur 82, 83 und E318. **E318** (Nutzer, im Chat): Ob eine Änderung außerhalb des Auftrags angenommen ist, entscheidet nur der Mensch (`board.choose-extra`).
+  - 84 und 85 waren beim Vorrang schon gebaut und geprüft, 86 angefangen. Alles ruht lokal auf `paket-03-board`, mit drei offenen Befunden; nichts davon ist im Paket.
+  - Die beiden Ketten laufen seit 18:02: `paket/05-einstellungen` mit 117 und 118, dann 119, und `paket/08-dateien-und-git` mit git/8, dann 12. Beide bauen auf `9f0a524de3` auf, weil sie am selben Katalog hängen. Bitte darum erst 03 übernehmen, dann diese.
+  - 08 fügt Operationen hinzu; die Fassung der API lasse ich auf 1.9, du hebst sie beim Übernehmen.
 
 **Sonst:**
 
-- In der Prüfspalte: agenten-zugriff/44 und 48, geteilte-domaene/11, workflow-board/72, 73, 75, 77, 78, 80, 81, 88, 89, 90 und 91, alle unabhängig geprüft, Befunde behoben.
-- Gebaut, ein Kriterium offen: workflow-board/71 und 79 („Vor dem Bau bestätigt“, wurde während des Baus geprüft), agenten-zugriff/42 (Platzhalter in `headless.ts`, Empfehlung im Ticket).
-- In Arbeit: workflow-board/82 und 83 (gebaut und geprüft, Befunde werden behoben), danach 84 bis 87. Dann Paket 05.
-- `entry.test.ts` lädt die CLI jetzt vorab: Der gewachsene Katalog braucht unter Vitest über eine Sekunde, länger als der Test wartete.
+- In der Prüfspalte: agenten-zugriff/44 und 48, geteilte-domaene/11, workflow-board/72, 73, 75, 77, 78, 80 bis 83 und 88 bis 91, alle unabhängig geprüft, Befunde behoben.
+- Gebaut, ein Kriterium offen: workflow-board/71 und 79 („Vor dem Bau bestätigt“), agenten-zugriff/42 (Platzhalter in `headless.ts`).
 - Bitte beim nächsten Windows-Paket nachsehen, ob „Projekt-Kit“ in „Projekt einrichten“ einen Zustand zeigt: Die Vorlage liegt in `app.asar`, das ist hier nur am Code geprüft.
-- Nicht geprüft: E2E seit `74d723a5`, die Stufe `real`, `npm run check`; Windows und macOS gar nicht.
+- Nicht geprüft: die übrigen E2E, die Stufe `real`, `npm run check`; Windows und macOS gar nicht.
 - Rot nur wegen dieses Containers (altes Git 2.43, kein `ssh-keygen`): `git-panel-native`, `package-sources`, `events.real-git`, `agent-lock.real-git`, `git-launch`, `git-terminal`. Was am Schreibschutz scheitert (`conformance*.platform`, „ohne Leserechte“, zwei E2E in 07), besteht hier ohne die Sonderrechte von root: `setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search <befehl>`.
 
 ## Codex
