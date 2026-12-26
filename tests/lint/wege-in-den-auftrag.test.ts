@@ -61,6 +61,7 @@ const COPY_WAYS: Readonly<Record<string, Way>> = {
 
 /** Dateitext, der von einem Ordner in einen anderen geht. */
 const TRANSFER_WAYS: Readonly<Record<string, Way>> = {
+  'src/main/adapters/extension-tools/offline.ts': rule('src/main/adapters/extension-tools/folder.ts'),
   'src/main/autopilot/start-files.ts': rule('src/main/autopilot/start-files.ts'),
   'src/main/interaction-frame/document-adoption.ts': rule('src/main/interaction-frame/document-adoption.ts'),
   'src/main/interaction-frame/studio-exchange.ts': rule(plugin('interactions')),
@@ -157,6 +158,7 @@ const INJECTED: Readonly<Record<string, Way>> = {
 /** Wie oft ein Modul nach dem Datenordner fragt, wenn es mehr als einmal ist. */
 const QUESTIONS: Readonly<Record<string, number>> = {
   'src/main/autopilot/start-files.ts': 4,
+  'src/main/git/new-worktree.ts': 2,
   'src/main/git/prepare-worktree.ts': 3,
   'src/main/ipc/plugins/design-studio/index.ts': 2,
   'src/main/ipc/plugins/inbox/index.ts': 2,

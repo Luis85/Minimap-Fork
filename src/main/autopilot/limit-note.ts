@@ -12,7 +12,7 @@ import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
  * liegt außerhalb (agenten-zugriff/65).
  */
 export async function noteLimit(
-  files: Pick<EnvironmentFiles, 'update' | 'dataFolder'>,
+  files: Pick<EnvironmentFiles, 'update' | 'dataFolder' | 'guarded'>,
   worktree: string,
   ticket: string,
   minutes: number
