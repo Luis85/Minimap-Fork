@@ -2,6 +2,7 @@
  * Ein Dienst, den sich Aufrufer teilen, und Minimaps Datenordner (agenten-zugriff/54, 65): Fenster und Agenten fragen
  * nacheinander denselben Auflöser über dem echten Board, in beiden Reihenfolgen. Keiner bekommt die Sicht des anderen.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -40,11 +41,11 @@ const orders = kinds.flatMap((kind) => [
 /** Der echte Auflöser über dem echten Board dieser Welt. */
 const resolver = () =>
   composeEnvironmentServices(
-    { board: boardParts(world.files), requirementsImport: importParts(world.files) },
+    { board: { ...boardParts(world.files), pathPlatform }, requirementsImport: importParts(world.files) },
     {
       openEnvironments: () => [world.environment],
       extensionOn: () => true,
-      pathPlatform: 'posix',
+      pathPlatform,
       log: { error: () => {} }
     }
   )
