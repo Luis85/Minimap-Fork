@@ -1,0 +1,49 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, it, onTestFinished, vi } from 'vitest'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { platform } from '@src/main/adapters/platform'
+import { serveCore } from '@src/main/app/serve-core'
+import type * as EnvironmentModule from '@src/main/environment'
+import { createWorkflowLibrary } from '@src/main/workflows'
+import { absolutePath } from '@src/shared/brands'
+import { activateGranted } from '@tests/support/granted-runs'
+import { realGitRepo } from '../git/real-git'
+import { ok, service, workflow } from '../workflow/runs/runs-harness'
+import { fakeShell, parts, useComposeFolder } from './compose-fakes'
+const seen = vi.hoisted(() => ({ services: undefined as any }))
+vi.mock('@src/main/environment', async (original) => {
+  const real = await original<typeof EnvironmentModule>()
+  return { ...real, createEnvironmentServices: (g: never) => (seen.services = real.createEnvironmentServices(g)) }
+})
+useComposeFolder()
+const T = '.scratch/bau/issues/01-a.md'
+const text = (x: string) => `# 01: A\n\n**Type:** task\n\n**Status:** ready-for-agent\n\n${x}\n`
+for (const differs of [false, true]) it('Neustart, Worktree abweichend=' + differs, async () => {
+  const { repo, cli, git } = await realGitRepo()
+  mkdirSync(join(repo, T, '..'), { recursive: true }); writeFileSync(join(repo, T), text('haupt'))
+  const folder = absolutePath(repo)
+  const library = createWorkflowLibrary(environmentFiles, folder)
+  const asked = { ...service('eins'), kind: 'human', settings: { completion: 'confirmation' } } as never
+  const draft = ok(await library.create({ file: 'Bauen.bpmn', definition: workflow([asked], { kind: 'event', event: 'ticket.changed' }) }))
+  const { file } = ok(await library.publish({ file: draft.file, revision: draft.revision, version: 'v1' }))
+  await git('add', '.'); await git('-c','user.name=a','-c','user.email=a@b.c','commit','-m','S')
+  await git('worktree','add','-b','minimap/bau/feature', `${repo}.worktrees/bau`)
+  if (differs) writeFileSync(join(`${repo}.worktrees/bau`, T), text('worktree'))
+  const gitCli = { ...cli, version: async () => ({ exitCode: 0, stdout: 'git version 2.55.0', stderr: '' }) }
+  const start = () => serveCore({ ...parts(platform.id), files: environmentFiles, gitCli, gitFiles: nodeGitFiles } as never, fakeShell().shell, { onLine() {}, onEnd() {}, onSignal() {}, say() {} } as never, [folder])
+  const ask = (call: any) => seen.services.use('workflowRuns', { caller: { kind: 'owner' }, environment: folder }, call)
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const counts: number[] = []
+  let app = start(); onTestFinished(() => app.dispose())
+  await wait(2500)
+  const { plan } = ok(await ask((r: any) => r.preview({ id: 'bauen', version: 'v1', file }))) as any
+  ok(await ask((r: any) => activateGranted({ grant: r.grant, triggers: r }, { plan, keys: plan.permissions.map((p: any) => p.key), values: {} })))
+  await wait(1500)
+  const count = async () => (ok(await ask((r: any) => r.list())) as any).items.length
+  counts.push(await count())
+  for (let i = 0; i < 2; i++) { await app.dispose(); await wait(300); app = start(); await wait(4000); counts.push(await count()) }
+  console.log('LAEUFE abweichend=' + differs, counts)
+  expect(counts.length).toBe(3)
+}, 40000)

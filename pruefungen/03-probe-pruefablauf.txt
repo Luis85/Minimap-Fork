@@ -1,0 +1,63 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, it } from 'vitest'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { createAppData } from '@src/main/adapters/app-data'
+import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { absolutePath } from '@src/shared/brands'
+import { reviewedTicket, RETURN_ID } from '@tests/support/reviewed-ticket'
+import { realGitRepo } from '../git/real-git'
+import { parts, run, useComposeFolder } from './compose-fakes'
+import { serveFolders } from './serve-core.board.testutil'
+useComposeFolder()
+const TICKET = '.scratch/terminal/issues/20-pruefen.md'
+async function world() {
+  const { repo, cli, git } = await realGitRepo()
+  const t = reviewedTicket(TICKET, 'Haupt')
+  for (const [p, c] of Object.entries(t.files)) { mkdirSync(join(repo, p, '..'), { recursive: true }); writeFileSync(join(repo, p), c) }
+  await git('add', '.'); await git('-c','user.name=a','-c','user.email=a@b.c','commit','-m','Start')
+  const wt = `${repo}.worktrees/terminal`
+  await git('worktree','add','-b','minimap/terminal/feature', wt)
+  writeFileSync(join(wt, TICKET), String(t.files[TICKET]).replace('Haupt','Worktree') + '\n## Comments\n\n- 2026-12-26: zurueck an die Umsetzung\n')
+  writeFileSync(join(wt, '.scratch/terminal/issues/runbooks/20.json'), String(t.files['.scratch/terminal/issues/runbooks/20.json']).replace('Haupt','Worktree'))
+  const profile = jsonReviews(createAppData((f) => join(run.folder, f)))
+  t.save(profile, absolutePath(repo))
+  const { pluginPorts } = parts()
+  const slow = Object.fromEntries(Object.entries(cli).map(([k, f]) => [k, typeof f === 'function' ? async (...a: any[]) => { await new Promise((r) => setTimeout(r, 150)); return (f as any)(...a) } : f]))
+  const gitCli = { ...slow, version: async () => ({ exitCode: 0, stdout: 'git version 2.55.0', stderr: '' }) }
+  const over = { gitCli, gitFiles: nodeGitFiles as never, pluginPorts: { ...pluginPorts, inboxHost: (file: never) => ({ ...inboxHost(file), elect: async () => ({ value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} } }) }) } }
+  return { repo, wt, profile, start: () => serveFolders([repo], { over: over as never, level: 'see' }) }
+}
+const T = JSON.stringify({ ticket: TICKET })
+it('A assignment zuerst', async () => {
+  const w = await world(); const { ask } = await w.start()
+  const first = await ask(w.repo, ['board','assignment',T])
+  await ask(w.repo, ['board','show'])
+  const later = await ask(w.repo, ['board','assignment',T])
+  console.log('ASSIGN', (first.result as any).current?.title, '->', (later.result as any).current?.title)
+}, 30000)
+it('B runbook zuerst', async () => {
+  const w = await world(); const { ask } = await w.start()
+  const first = await ask(w.repo, ['board','runbook',T])
+  await ask(w.repo, ['board','show'])
+  const later = await ask(w.repo, ['board','runbook',T])
+  console.log('RUNBOOK', (first.result as any).steps[0].name, '->', (later.result as any).steps[0].name)
+}, 30000)
+for (const warm of [false, true]) it('C return-history pending, warm=' + warm, async () => {
+  const w = await world()
+  const id = '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f99'
+  w.profile.documents.changeHistory(absolutePath(w.repo), TICKET as never, (h) => {
+    h.pending = { ...structuredClone(h.entries[0]!), id, returnedHash: 'zz' }
+    h.marker = [{ line: '- 2026-12-26: zurueck an die Umsetzung', count: 1 }]
+    return true
+  })
+  const { ask } = await w.start()
+  if (warm) await ask(w.repo, ['board','show'])
+  const first = await ask(w.repo, ['board','return-history',T])
+  await ask(w.repo, ['board','show'])
+  const later = await ask(w.repo, ['board','return-history',T])
+  const ids = (a: any) => a.ok ? a.result.entries.map((e: any) => e.id.slice(-2)) : a.reason
+  console.log('RETURNS warm=' + warm, ids(first), '->', ids(later))
+  expect(RETURN_ID).toBeTruthy()
+}, 30000)

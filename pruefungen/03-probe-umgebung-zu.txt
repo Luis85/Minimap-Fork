@@ -1,0 +1,51 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { it, vi } from 'vitest'
+import type * as EM from '@src/main/environment'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { createAppData } from '@src/main/adapters/app-data'
+import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { absolutePath } from '@src/shared/brands'
+import { reviewedTicket } from '@tests/support/reviewed-ticket'
+import { realGitRepo } from '../git/real-git'
+import { parts, run, useComposeFolder } from './compose-fakes'
+import { serveFolders } from './serve-core.board.testutil'
+const seen = vi.hoisted(() => ({ s: undefined as any }))
+vi.mock('@src/main/environment', async (o) => { const r = await o<typeof EM>(); return { ...r, createEnvironmentServices: (g: never) => (seen.s = r.createEnvironmentServices(g)) } })
+useComposeFolder()
+const TICKET = '.scratch/terminal/issues/20-pruefen.md'
+async function world() {
+  const { repo, cli, git } = await realGitRepo()
+  const t = reviewedTicket(TICKET, 'Haupt')
+  for (const [p, c] of Object.entries(t.files)) { mkdirSync(join(repo, p, '..'), { recursive: true }); writeFileSync(join(repo, p), c) }
+  await git('add', '.'); await git('-c','user.name=a','-c','user.email=a@b.c','commit','-m','Start')
+  const wt = `${repo}.worktrees/terminal`
+  await git('worktree','add','-b','minimap/terminal/feature', wt)
+  writeFileSync(join(wt, TICKET), String(t.files[TICKET]).replace('Haupt','Worktree') + '\n## Comments\n\n- 2026-12-26: zurueck an die Umsetzung\n')
+  writeFileSync(join(wt, '.scratch/terminal/issues/runbooks/20.json'), String(t.files['.scratch/terminal/issues/runbooks/20.json']).replace('Haupt','Worktree'))
+  const profile = jsonReviews(createAppData((f) => join(run.folder, f)))
+  t.save(profile, absolutePath(repo))
+  const { pluginPorts } = parts()
+  const slow = Object.fromEntries(Object.entries(cli).map(([k, f]) => [k, typeof f === 'function' ? async (...a: any[]) => { await new Promise((r) => setTimeout(r, 0)); return (f as any)(...a) } : f]))
+  const gitCli = { ...slow, version: async () => ({ exitCode: 0, stdout: 'git version 2.55.0', stderr: '' }) }
+  const over = { gitCli, gitFiles: nodeGitFiles as never, pluginPorts: { ...pluginPorts, inboxHost: (file: never) => ({ ...inboxHost(file), elect: async () => ({ value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} } }) }) } }
+  return { repo, wt, profile, start: () => serveFolders([], { over: over as never, level: 'see' }) }
+}
+
+it('nicht offene Umgebung', async () => {
+  const w = await world()
+  w.profile.documents.changeHistory(absolutePath(w.repo), TICKET as never, (h) => {
+    h.pending = { ...structuredClone(h.entries[0]!), id: '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f99', returnedHash: 'zz' }
+    h.marker = [{ line: '- 2026-12-26: zurueck an die Umsetzung', count: 1 }]
+    return true
+  })
+  await w.start()
+  const target = { caller: { kind: 'owner' }, environment: absolutePath(w.repo) }
+  const board = await seen.s.use('board', target, (b: any) => b.read(absolutePath(w.repo)))
+  const signal = new AbortController().signal
+  const out: any[] = [board.snapshot.tickets.find((t: any) => t.path === TICKET)?.title]
+  for (let i = 0; i < 2; i++) { out.push((await seen.s.use('reviewReading', target, (r: any) => r.assignment(TICKET))).current.title); await new Promise((r) => setTimeout(r, 800)) }
+  const ret = await seen.s.use('reviewReading', target, (r: any) => r.returns(TICKET, { signal }))
+  console.log('NICHT OFFEN board=' + out[0], 'assignment=' + out.slice(1), 'returns=', JSON.stringify(ret.entries?.map((e: any) => e.id.slice(-2)) ?? ret), 'pending danach', JSON.stringify(w.profile.documents.history(absolutePath(w.repo), TICKET as never)?.pending?.id ?? null))
+}, 30000)

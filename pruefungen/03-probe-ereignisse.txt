@@ -1,0 +1,40 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, it } from 'vitest'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { createAppData } from '@src/main/adapters/app-data'
+import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { absolutePath } from '@src/shared/brands'
+import { reviewedTicket, RETURN_ID } from '@tests/support/reviewed-ticket'
+import { realGitRepo } from '../git/real-git'
+import { parts, run, useComposeFolder } from './compose-fakes'
+import { serveFolders } from './serve-core.board.testutil'
+useComposeFolder()
+const TICKET = '.scratch/terminal/issues/20-pruefen.md'
+async function world(ms: number) {
+  const { repo, cli, git } = await realGitRepo()
+  const t = reviewedTicket(TICKET, 'Haupt')
+  for (const [p, c] of Object.entries(t.files)) { mkdirSync(join(repo, p, '..'), { recursive: true }); writeFileSync(join(repo, p), c) }
+  await git('add', '.'); await git('-c','user.name=a','-c','user.email=a@b.c','commit','-m','Start')
+  const wt = `${repo}.worktrees/terminal`
+  await git('worktree','add','-b','minimap/terminal/feature', wt)
+  writeFileSync(join(wt, TICKET), String(t.files[TICKET]).replace('Haupt','Worktree') + '\n## Comments\n\n- 2026-12-26: zurueck an die Umsetzung\n')
+  writeFileSync(join(wt, '.scratch/terminal/issues/runbooks/20.json'), String(t.files['.scratch/terminal/issues/runbooks/20.json']).replace('Haupt','Worktree'))
+  const profile = jsonReviews(createAppData((f) => join(run.folder, f)))
+  t.save(profile, absolutePath(repo))
+  const { pluginPorts } = parts()
+  const slow = Object.fromEntries(Object.entries(cli).map(([k, f]) => [k, typeof f === 'function' ? async (...a: any[]) => { await new Promise((r) => setTimeout(r, ms)); return (f as any)(...a) } : f]))
+  const gitCli = { ...slow, version: async () => ({ exitCode: 0, stdout: 'git version 2.55.0', stderr: '' }) }
+  const over = { gitCli, gitFiles: nodeGitFiles as never, pluginPorts: { ...pluginPorts, inboxHost: (file: never) => ({ ...inboxHost(file), elect: async () => ({ value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} } }) }) } }
+  return { repo, wt, profile, start: () => serveFolders([repo], { over: over as never, level: 'see' }) }
+}
+
+for (const ms of [0, 150]) it('E Ereignisse beim Oeffnen, git ' + ms, async () => {
+  const w = await world(ms); const { follow, ask } = await w.start()
+  const f = follow(w.repo, ['events','subscribe'])
+  await new Promise((r) => setTimeout(r, 4000))
+  await f.stop()
+  const names = f.lines.map((l: any) => JSON.stringify(l).slice(0, 260))
+  console.log('EVENTS git=' + ms + '\n' + names.join('\n'))
+}, 30000)
