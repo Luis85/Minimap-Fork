@@ -342,3 +342,12 @@ Festlegung 1, 2 und 4 sind in Ordnung. 3 (90 % gleich) auch: Unter 87205 Paaren 
 - **FACTORY-82:** *Dokumente passen zum Code.* Drei Sätze: „hält er nicht auf“ gilt nur für Merges ohne Code; „nur einen neuen Namen“ heißt mindestens 90 % gleicher Inhalt; kennt der Stand nur ein Ticket mit der Nummer, zählt der Name dahinter nicht.
 
 **Nicht gefahren:** Regeltests, Typen, static, change; das folgt mit der Behebung.
+
+## `factory schnitt`, Nachprüfung, `26231143d65bc0d2f6dae3bceac11c9bb0cb2442`: frei
+
+Geprüft am 26. Dezember 2026, nur der Unterschied zu `e54c8d500`. FACTORY-75, 81 und 82 sind erledigt. **BESTANDEN zählt ab diesem Commit als Beleg.** Die drei Freigaben (Produkt, UX, Architektur) meldet der Befehl nicht, wenn sie fehlen; sie bleiben von Hand zu prüfen.
+
+- **Behebung:** wie vorgeschlagen, der Code wird kürzer. Die drei Fälle zur Ablösung sind am Code von `e54c8d500` rot, jetzt grün.
+- **Schutzregeln:** `-M90%`, der wieder vergebene alte Name und `read.upkeep` je einzeln zurückgenommen, je ein Test rot. Ohne Test bleibt nur, dass Merges bei Umbenennungen nicht zählen; dafür müssten zwei verschiedene Tickets zu 90 % gleich sein. Kein Befund.
+- **Echte Stände:** An `546abeec3d` 134 statt 130 Commits ohne Paket, an `824affba38` 135 statt 131. Beide Male kommen genau `923ab6c366`, `c831562c4c`, `cc94c9a151` und `8817b14c49` dazu, keiner fällt weg.
+- **Lokal grün:** 1400 Regeltests, 2657 Tests zu Skripten, Skills und Doku, Typen (node, scripts), `quality:static`, `quality:change` gegen `298c28780`, oxlint, ESLint, Format. **Nicht gefahren:** CI, Windows, macOS.
