@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 95: Inbox nach einem Neustart des Rechners lesbar
@@ -15,13 +15,15 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Mit anderer Gerätenummer und gleicher Inode behält das Projekt seine Inbox.
+- [x] Mit anderer Gerätenummer und gleicher Inode behält das Projekt seine Inbox.
   - Prüfung: critical · tests/unit/main/adapters/app-data/inbox-host.test.ts
-- [ ] Ein ausgetauschter Ordner bleibt gesperrt: andere Inode, oder jünger als die gemerkte Zuordnung.
+- [x] Ein ausgetauschter Ordner bleibt gesperrt: andere Inode, oder jünger als die gemerkte Zuordnung.
   - Prüfung: critical · tests/unit/main/adapters/app-data/inbox-host.test.ts
-- [ ] Die Journale der Inbox gehen nach dem Neustart weiter; ein verändertes bleibt gesperrt.
+- [x] Die Journale der Inbox gehen nach dem Neustart weiter; ein verändertes bleibt gesperrt.
   - Prüfung: critical · tests/unit/main/adapters/app-data/inbox-host.test.ts
 - [ ] Die Inbox erscheint in der echten App wieder.
   - Prüfung: review · von Hand · nach dem nächsten Start der App
 
 ## Comments
+
+**2026-12-26:** Gebaut. `Entwurf grün` für `ad2d501b77` ([Lauf 51952768157](https://github.com/MichaelKayos/Minimap/actions/runs/51952768157)). An einer Kopie der echten Zuordnung geprüft: Der neue Code bindet die richtige Inbox, der alte scheitert. Offen: in der laufenden App, nach ihrem nächsten Start.
