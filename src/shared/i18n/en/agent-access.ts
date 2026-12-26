@@ -31,6 +31,7 @@ export const agentAccess: Messages['agentAccess'] = {
   left: (minutes) => (minutes >= 60 ? `${Math.round(minutes / 60)} h left` : `${minutes} min left`),
   untilQuit: 'until quit',
   preGranted: 'granted in advance',
+  notRecorded: 'Not granted: the journal of access grants cannot be written.',
   list: {
     title: 'Access',
     end: 'End',

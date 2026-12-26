@@ -48,6 +48,8 @@ interface AgentApiWiring {
   core: AgentApiHandlerParts['core']
   /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
   board: AgentApiHandlerParts['board']
+  /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
+  grants?: AgentApiHandlerParts['grants']
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -165,6 +167,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       autopilots: parts.autopilots,
       core: parts.core,
       board: parts.board,
+      grants: parts.grants,
       catalog: { available: (caller) => gate.available(caller) },
       ...parts.show
     }),

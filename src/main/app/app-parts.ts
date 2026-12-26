@@ -65,6 +65,7 @@ import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { GrantJournalFile } from '../ports/grant-journal'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
@@ -181,6 +182,8 @@ export interface AppParts {
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
+  /** Die Dateien des Journals der Erteilungen unter den Nutzerdaten (agenten-zugriff/45). */
+  grantJournalFile(appFiles: AppFiles): GrantJournalFile
   /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
   agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */

@@ -58,7 +58,8 @@ const INPUTS: Readonly<Record<string, object>> = {
   'autopilots.withdraw': { proposal: 'p-1' },
   'core.status': {},
   'catalog.list': {},
-  'catalog.describe': { operation: 'view.show' }
+  'catalog.describe': { operation: 'view.show' },
+  'access.journal': {}
 }
 
 function kernelGate(): AgentApiGate {

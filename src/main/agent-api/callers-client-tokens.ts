@@ -8,18 +8,23 @@
  * der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher
  * und beendet jeden Zugriff des Clients (`endAllOf` des Registers), auch seine offenen Ströme (agenten-zugriff/38);
  * erst danach schreibt er die Liste.
+ *
+ * Beides steht im Journal der Erteilungen (`journal`, agenten-zugriff/45), mit Name und Ordner, nie mit Token, Hash oder
+ * gekürzter Form. Ohne Zeile entsteht kein Token; ein Widerruf wirkt immer.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import * as v from 'valibot'
-import { clientIdSchema, type AccessHolder, type ClientId } from '../../shared/agent-api/caller'
+import { clientIdSchema, holderKey, type AccessHolder, type ClientId } from '../../shared/agent-api/caller'
 import {
   CLIENT_TOKEN_PATTERN,
   clientTokenNameSchema,
   clientTokenOf,
   shortToken
 } from '../../shared/agent-api/caller-tokens'
+import type { GrantWay } from '../../shared/agent-api/grant-journal'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ClientTokenFile, StoredClientToken } from '../ports/client-tokens'
+import type { GrantJournal } from './grant-journal'
 
 /** Ein Client-Token, wie die Oberfläche es zeigt: ohne Hash, ohne Token, nur gekürzt. */
 export type ClientTokenEntry = Omit<StoredClientToken, 'hash'>
@@ -31,6 +36,8 @@ interface ClientTokenParts {
   file: ClientTokenFile
   /** Beendet alles eines Halters in jeder Umgebung (`AccessRegister.endAllOf`). */
   endAllOf: (holder: AccessHolder) => void
+  /** Das Journal der Erteilungen; ohne wird nichts eingetragen. */
+  journal?: Pick<GrantJournal, 'give' | 'take'> | undefined
   now: () => number
   /** 32 Zufallsbytes base64url für das Token; im Test fest. */
   random?: () => string
@@ -39,6 +46,13 @@ interface ClientTokenParts {
 }
 
 const hashOf = (token: string): string => createHash('sha256').update(token, 'utf8').digest('hex')
+
+/** Um welches Token es geht, für das Journal. */
+const about = ({ clientId, environment }: StoredClientToken, way: GrantWay | undefined) => ({
+  holder: holderKey({ kind: 'client', clientId }),
+  environment,
+  way
+})
 
 const withoutHash = ({ hash: _hash, ...entry }: StoredClientToken): ClientTokenEntry => entry
 
@@ -78,7 +92,8 @@ export function createClientTokens(parts: ClientTokenParts) {
     /** Legt ein Token an; der Klartext kommt nur hier, einmal. */
     async create(
       name: string,
-      environment: AbsolutePath
+      environment: AbsolutePath,
+      way?: GrantWay
     ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: ClientTokenReason }> {
       if (!entries) return { reason: 'not-loaded' }
       const checkedName = v.safeParse(clientTokenNameSchema, name)
@@ -94,8 +109,13 @@ export function createClientTokens(parts: ClientTokenParts) {
         hint: shortToken(token),
         createdAt: parts.now()
       }
+      const recorded = parts.journal?.give({ kind: 'token-created', ...about(stored, way), name: stored.name })
+      if (recorded && 'reason' in recorded) return { reason: 'write-failed' }
       const written = await persist(stored)
-      if ('reason' in written) return written
+      if ('reason' in written) {
+        parts.journal?.take({ kind: 'token-revoked', ...about(stored, way) })
+        return written
+      }
       return { token, entry: withoutHash(stored) }
     },
 
@@ -109,13 +129,14 @@ export function createClientTokens(parts: ClientTokenParts) {
      * Schreiben (`write-failed`), bleibt es in diesem Lauf widerrufen; das nächste Schreiben nimmt es mit, auch ein
      * zweiter Widerruf derselben Kennung (M2-12).
      */
-    async revoke(clientId: ClientId): Promise<{ ok: true } | { reason: ClientTokenReason }> {
+    async revoke(clientId: ClientId, way?: GrantWay): Promise<{ ok: true } | { reason: ClientTokenReason }> {
       if (!entries) return { reason: 'not-loaded' }
       const entry = entries.find((one) => one.clientId === clientId)
       if (!entry) return unsaved.has(clientId) ? persist() : { reason: 'unknown-client' }
       entries = entries.filter((one) => one !== entry)
       unsaved.set(clientId, entry)
       parts.endAllOf({ kind: 'client', clientId })
+      parts.journal?.take({ kind: 'token-revoked', ...about(entry, way) })
       return persist()
     },
 
@@ -136,6 +157,16 @@ export function createClientTokens(parts: ClientTokenParts) {
 }
 
 export type ClientTokens = ReturnType<typeof createClientTokens>
+
+type NamingWay<Change extends (...given: never[]) => unknown> = (
+  ...given: Required<Parameters<Change>>
+) => ReturnType<Change>
+
+/** Die Client-Tokens für die, die sie verwalten: Jeder nennt den Weg, wie bei `GrantingRegister` (agenten-zugriff/45). */
+export interface ManagedClientTokens extends Pick<ClientTokens, 'list' | 'unsavedRevocation'> {
+  create: NamingWay<ClientTokens['create']>
+  revoke: NamingWay<ClientTokens['revoke']>
+}
 
 /** Vergleicht Hashes in fester Zeit, damit die Dauer des Vergleichs nichts über den gespeicherten Hash verrät. */
 function sameHash(stored: string, hash: Buffer): boolean {

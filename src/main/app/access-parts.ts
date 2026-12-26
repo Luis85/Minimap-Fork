@@ -3,17 +3,28 @@
  * Ereignisse und den vorab erteilten Zugriffen aus der Einstellung `agentApiAccess`. Jede Änderung geht mit dem neuen Stand an
  * die Fenster der betroffenen Umgebung (`agent-access.changed`). Das Tor der Agenten-API (Ticket 14) bekommt
  * dieselbe Instanz (`access`).
+ *
+ * Gibt es ein Journal der Erteilungen (`journal`, agenten-zugriff/45), steht jede Änderung an `agentApiAccess` darin, bevor
+ * sie gilt; was am Register vorbei gesetzt wird, trägt der Zuhörer der Einstellung nach. Beim Start gleicht er beide ab.
  */
 import { agentProfileDir } from '../../shared/agent-profiles/files'
 import { profileIdOf } from '../../shared/agent-profiles/read'
 import type { AccessLevel } from '../../shared/agent-api/access'
 import { agentIdSchema, holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
+import type { GrantWay } from '../../shared/agent-api/grant-journal'
 import type { AbsolutePath } from '../../shared/brands'
 import { agentAccess as contract } from '../../shared/contract/agent-access'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { HostPlatform } from '../ports/host-platform'
 import * as v from 'valibot'
-import { createAccessRegister, createWindowAccess, holderId, type AccessRegister } from '../agent-api'
+import {
+  createAccessRegister,
+  createWindowAccess,
+  holderId,
+  type AccessRegister,
+  type GrantJournal,
+  type PreGrantedAccess
+} from '../agent-api'
 import type { AgentAccessRouteParts } from '../ipc/routes/agent-access'
 import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
@@ -25,7 +36,7 @@ import type { Settings } from '../settings'
 interface AccessSources {
   events: EventSink
   platform: HostPlatform['id']
-  settings: Pick<Settings, 'get' | 'set' | 'onSet'>
+  settings: Pick<Settings, 'get' | 'set' | 'onSet'> & Partial<Pick<Settings, 'readAsStored'>>
   files: Pick<EnvironmentFiles, 'list'>
   registry: Pick<WindowRegistry, 'pages' | 'environmentOf'>
   own: <R extends Disposable>(resource: R) => R
@@ -33,6 +44,8 @@ interface AccessSources {
   nameOf?: ((holder: AccessHolder) => string) | undefined
   /** Die Clients mit Client-Token für eine Umgebung (Ticket 15): Sie stehen unter „Vorab erteilt“. */
   clientsIn?: ((environment: AbsolutePath) => readonly ClientId[]) | undefined
+  /** Das Journal der Erteilungen (agenten-zugriff/45); ohne wird nichts eingetragen. */
+  journal?: GrantJournal | undefined
 }
 
 /** Zeitgeber, der das Beenden der App nicht aufhält. */
@@ -42,19 +55,26 @@ function timer(ms: number, done: () => void): Disposable {
   return { dispose: () => clearTimeout(handle) }
 }
 
+/** Setzt `agentApiAccess`, sobald jede neue Stufe darin im Journal steht; mit `not-recorded` bleibt es, wie es ist. */
+function accessWriter({ settings, journal }: Pick<AccessSources, 'settings' | 'journal'>) {
+  return (access: PreGrantedAccess, way: GrantWay = 'settings') => {
+    const recorded = journal?.storing(access, way) ?? ({ ok: true } as const)
+    if ('ok' in recorded) settings.set('agentApiAccess', access)
+    return recorded
+  }
+}
+type AccessWriter = ReturnType<typeof accessWriter>
+
 /** Schreibt einen vorab erteilten Zugriff; der Ordner der Einstellung zählt nach denselben Regeln wie im Register. */
-function preGrantWriter(settings: AccessSources['settings'], platform: PathPlatform) {
-  return (environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined): void => {
+function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter, platform: PathPlatform) {
+  return (environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined, way?: GrantWay) => {
     const all = settings.get('agentApiAccess')
     const folder = Object.keys(all).find((key) => sameFolder(key, environment, platform)) ?? environment
     const key = holderKey(holder)
     const others = Object.entries(all[folder] ?? {}).filter(([one]) => one !== key)
     const byHolder = Object.fromEntries(level === undefined ? others : [...others, [key, level]])
     const rest = Object.entries(all).filter(([one]) => one !== folder)
-    settings.set(
-      'agentApiAccess',
-      Object.fromEntries(Object.keys(byHolder).length ? [...rest, [folder, byHolder]] : rest)
-    )
+    return write(Object.fromEntries(Object.keys(byHolder).length ? [...rest, [folder, byHolder]] : rest), way)
   }
 }
 
@@ -70,7 +90,7 @@ async function agentsIn(files: AccessSources['files'], environment: AbsolutePath
 }
 
 /** Nimmt jeden vorab erteilten Zugriff eines Clients aus der Einstellung, in jedem Ordner (sein Client-Token ist widerrufen). */
-function forgetClientIn(settings: AccessSources['settings'], clientId: ClientId): void {
+function forgetClientIn(settings: AccessSources['settings'], write: AccessWriter, clientId: ClientId): void {
   const key = holderKey({ kind: 'client', clientId })
   const all = settings.get('agentApiAccess')
   if (!Object.values(all).some((byHolder) => key in byHolder)) return
@@ -78,26 +98,30 @@ function forgetClientIn(settings: AccessSources['settings'], clientId: ClientId)
     const rest = Object.entries(byHolder).filter(([one]) => one !== key)
     return rest.length ? [[folder, Object.fromEntries(rest)] as const] : []
   })
-  settings.set('agentApiAccess', Object.fromEntries(kept))
+  write(Object.fromEntries(kept), 'token-revoked')
 }
 
 export function composeAccess(sources: AccessSources): {
   access: AccessRegister
-  agentAccess: AgentAccessRouteParts
+  agentAccess: AgentAccessRouteParts & { register: AccessRegister }
   /** Schickt jedem Fenster den Stand seiner Umgebung neu, etwa nach einem neuen Client-Token. */
   refresh(): void
   /** Ein Client-Token ist widerrufen: Seine vorab erteilten Zugriffe fallen aus der Einstellung. */
   forgetClient(clientId: ClientId): void
 } {
-  const { settings, registry, own } = sources
+  const { settings, registry, own, journal } = sources
   const platform = pathPlatformFor(sources.platform)
+  const write = accessWriter(sources)
+  const trusted = settings.readAsStored?.('agentApiAccess') ?? true
+  journal?.start(trusted ? settings.get('agentApiAccess') : undefined)
   const access = createAccessRegister({
     now: () => Date.now(),
     timer,
     events: sources.events,
     platform,
     preGranted: () => settings.get('agentApiAccess'),
-    writePreGrant: preGrantWriter(settings, platform)
+    writePreGrant: preGrantWriter(settings, write, platform),
+    journal
   })
   own(access)
   const window = createWindowAccess({
@@ -116,13 +140,15 @@ export function composeAccess(sources: AccessSources): {
   }
   own(access.onChange(refresh))
   const stop = settings.onSet((key) => {
-    if (key === 'agentApiAccess') access.preGrantsChanged()
+    if (key !== 'agentApiAccess') return
+    journal?.stored(settings.get('agentApiAccess'))
+    access.preGrantsChanged()
   })
   own({ dispose: stop })
   return {
     access,
     agentAccess: { register: access, window },
     refresh,
-    forgetClient: (clientId) => forgetClientIn(settings, clientId)
+    forgetClient: (clientId) => forgetClientIn(settings, write, clientId)
   }
 }

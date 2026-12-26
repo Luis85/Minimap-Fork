@@ -20,10 +20,10 @@ import {
 } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
-import type { AccessRegister, PreGrantedAccess } from './access-register'
+import type { AccessRegister, GrantingRegister, PreGrantedAccess } from './access-register'
 
 interface WindowAccessParts {
-  register: Pick<AccessRegister, 'overview' | 'grant' | 'holdersIn'>
+  register: Pick<AccessRegister, 'overview' | 'holdersIn'> & Pick<GrantingRegister, 'grant'>
   /** Der Name eines Halters für die Oberfläche: bis Ticket 15 die Kennung. */
   nameOf: (holder: AccessHolder) => string
   preGranted: () => PreGrantedAccess
@@ -61,8 +61,13 @@ export function createWindowAccess(parts: WindowAccessParts) {
     const request = register.overview(environment).requests.find((one) => sameHolder(one.holder, input.holder))
     if (!request) return { reason: 'no-request' }
     if (!covers(request.level, input.level)) return { reason: 'above-request' }
-    register.grant(input.holder, environment, input.level, durationFor(input.level, input.duration))
-    return { ok: true }
+    return register.grant(
+      input.holder,
+      environment,
+      input.level,
+      durationFor(input.level, input.duration),
+      'window-card'
+    )
   }
 
   /** Die gespeicherten Stufen der Umgebung je Halter. */

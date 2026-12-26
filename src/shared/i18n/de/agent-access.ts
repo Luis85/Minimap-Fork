@@ -39,6 +39,8 @@ export const agentAccess = {
   left: (minutes: number) => (minutes >= 60 ? `noch ${Math.round(minutes / 60)} Std.` : `noch ${minutes} Min.`),
   untilQuit: 'bis zum Beenden',
   preGranted: 'vorab erteilt',
+  /** Das Journal der Erteilungen lässt sich nicht schreiben (agenten-zugriff/45); dann gilt keine neue Stufe. */
+  notRecorded: 'Nicht erteilt: Das Journal der Erteilungen lässt sich nicht schreiben.',
   list: {
     title: 'Zugriff',
     end: 'Beenden',

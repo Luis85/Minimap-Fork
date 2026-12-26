@@ -15,6 +15,7 @@ import {
 import { accountPlatform } from '../adapters/claude-account'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
+import { fileGrantJournal } from '../adapters/grant-journal'
 import { serverStart, toolConfigFiles } from '../adapters/studio-tool/host'
 import { seesDisplay, socketListens } from '../adapters/platform/unix-sockets'
 import { coreWindows } from '../adapters/agent-api-door/client'
@@ -50,6 +51,7 @@ export function agentApiHostParts(
   | 'canonicalPath'
   | 'canonicalPathNow'
   | 'clientTokenFile'
+  | 'grantJournalFile'
   | 'agentDoorHost'
   | 'runningCore'
   | 'windowCapture'
@@ -61,6 +63,7 @@ export function agentApiHostParts(
     canonicalPathNow,
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles: AppFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
+    grantJournalFile: (appFiles: AppFiles) => fileGrantJournal(appFiles.file('agent-api')),
     agentDoorHost: (appFiles, id, windowless = false) =>
       agentDoorHost({ ...agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id), windowless }),
     ...(system === 'linux' && {
