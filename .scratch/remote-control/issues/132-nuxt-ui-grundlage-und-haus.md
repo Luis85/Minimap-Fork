@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 132: Nuxt UI als Grundlage, zuerst am Haus
 
 **What to build:** Die Handyseite baut mit Nuxt UI und dem Theme aus dem Styleguide; Projektauswahl, Kopf und Navigation benutzen es schon.
@@ -22,21 +26,21 @@ Plan: [Zielbild](https://github.com/MichaelKayos/Minimap/blob/feature/remote-sit
 
 ## Abnahmekriterien
 
-- [ ] Projektauswahl, Kopf und Navigation sehen aus wie im Clickdummy und nutzen die Bausteine `ScreenTop`, `TabBar`, `RowButton` und `GroupTitle` aus dem Design-System. Noch nicht umgestellte Ansichten bleiben unverändert benutzbar.
+- [x] Projektauswahl, Kopf und Navigation sehen aus wie im Clickdummy und nutzen die Bausteine `ScreenTop`, `TabBar`, `RowButton` und `GroupTitle` aus dem Design-System. Noch nicht umgestellte Ansichten bleiben unverändert benutzbar.
   - Prüfung: review · Bilder vorher und nachher · manual
-- [ ] Die Richtlinie der Seite ist nicht gelockert. Ohne Internet, nur im WLAN, stehen alle Symbole, Schriften und Stile da, und der Browser meldet keinen Verstoß.
+- [x] Die Richtlinie der Seite ist nicht gelockert. Ohne Internet, nur im WLAN, stehen alle Symbole, Schriften und Stile da, und der Browser meldet keinen Verstoß.
   - Prüfung: critical · E2E mit gesperrtem Netz nach außen
-- [ ] Das Bündel der Desktop-App enthält weder Nuxt UI noch Tailwind.
+- [x] Das Bündel der Desktop-App enthält weder Nuxt UI noch Tailwind.
   - Prüfung: standard · Bericht über den Einstieg der App
-- [ ] Die gepackte Handyseite wächst um höchstens 200 kB; ist das nicht zu halten, steht der gemessene Wert mit Grund in den Comments.
+- [x] Die gepackte Handyseite wächst um höchstens 200 kB; ist das nicht zu halten, steht der gemessene Wert mit Grund in den Comments.
   - Prüfung: standard · Messung vorher und nachher
 - [ ] Was die Seite am iPhone gelernt hat, gilt weiter: Platz unter der Statusleiste (209), Balken unten, Tastatur und Wischgesten (201).
   - Prüfung: standard · vorhandene Tests, dazu am iPhone · manual
-- [ ] Was vorher ging, geht weiter: Die vorhandenen Komponenten- und E2E-Tests dieser Ansichten bestehen, geändert nur, wo das Zielbild es verlangt; jede geänderte Erwartung steht in den Comments.
+- [x] Was vorher ging, geht weiter: Die vorhandenen Komponenten- und E2E-Tests dieser Ansichten bestehen, geändert nur, wo das Zielbild es verlangt; jede geänderte Erwartung steht in den Comments.
   - Prüfung: critical · vorhandene Tests · manual
-- [ ] Bei 390 und 320 px ist nichts Bedienbares abgeschnitten, auch auf Englisch; Ziele messen mindestens 44 px, Text hat mindestens 4,5 zu 1 Kontrast.
+- [x] Bei 390 und 320 px ist nichts Bedienbares abgeschnitten, auch auf Englisch; Ziele messen mindestens 44 px, Text hat mindestens 4,5 zu 1 Kontrast.
   - Prüfung: review · Bilder der Handyseite · manual
-- [ ] Die ersetzten eigenen Stile und Bausteine dieser Ansichten sind gelöscht.
+- [x] Die ersetzten eigenen Stile und Bausteine dieser Ansichten sind gelöscht.
   - Prüfung: review · Durchsicht
 
 ## Comments
@@ -60,3 +64,4 @@ Plan: [Zielbild](https://github.com/MichaelKayos/Minimap/blob/feature/remote-sit
 - 26.12.2026, Umsetzung: Zwei Fehler nach dem Push, beide von der CI gefunden.
   - Zwei alte Prototypen banden den ersetzten Kopf und die Leiste ein; sie haben jetzt ihre eigene frühere Fassung.
   - Der Server ersetzt beim Ausliefern den Kopf der Seite und strich dabei `class="dark"`: Nuxt UI hätte helle Farben gezeigt. Meine Messung lief ohne diesen Server und sah es nicht. Er behält jetzt, was dort steht; ein Test prüft es am echten Bau.
+- 26.12.2026, Umsetzung: `Entwurf grün` auf `6723574bda` ([Lauf 52011449162](https://github.com/MichaelKayos/Minimap/actions/runs/52011449162)), auch E2E ohne Netz nach außen. Nuxt UI und Tailwind kommen nur über `vite.config.phone.ts` und `src/renderer/src/phone/` herein, der Bau der App kennt sie nicht. Offen: das iPhone (Kriterium 5).

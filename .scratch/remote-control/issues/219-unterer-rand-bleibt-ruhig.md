@@ -1,18 +1,18 @@
 # 219: Der untere Rand des Chats bewegt den Verlauf nur einmal
 
-**What to build:** Senden, Tastatur und Hinweise ändern den Platz des Verlaufs in einer Bewegung statt in mehreren Sprüngen.
+**What to build:** Antippen des Eingabefelds, Senden, Tastatur und Hinweise ändern den Platz des Verlaufs in einer Bewegung statt in mehreren Sprüngen.
 
 **Type:** task
 
 **Status:** ready-for-agent
 
-Meldung: FB-021 · Verwandt: 56 (Freigaben ohne Springen), 74 (Rahmen), 79, 202 (Tastatur einklappen), 212, 217, 218, 134
+Meldung: FB-021, FB-029 · Verwandt: 56 (Freigaben ohne Springen), 74 (Rahmen), 79, 202 (Tastatur einklappen), 212, 217, 218, 134
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 45
 
 ## Anlass
 
-Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
+Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218). Später am selben Tag, mit 217 und 218 in der App: „wenn ich den composer öffne, verschiebt sich/springt noch immer das ganze layout“, und dazu: „wenn ich den composer öffne soll die topbar nicht springen“. Als Vorbild schickte er das Bild einer anderen App: Kopf an seinem Platz, Eingabefeld direkt über der Tastatur.
 
 **Nutzen:** Nach dem Tippen landet der Blick sofort dort, wo die Antwort beginnt.
 
@@ -25,13 +25,24 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
 3. **Hinweise schieben den Verlauf hoch.** „Chat beginnt“, Fehlerhinweise, die Leisten für Entwurf, Übergabe und Pull Request und „Nächste Session“ kommen einzeln über dem Eingabefeld dazu und verschwinden wieder (`SessionView.vue`, `SessionDock.vue`).
 4. **Das Eingabefeld wächst beim Antippen** um die Zeile mit Auswahl und Knöpfen, im Lauf manchmal zusätzlich um „Entwurf für danach“ (`ComposeDock.vue`).
 5. **Scheitert das Senden,** kehrt der Text zurück: Das Feld wächst wieder, die Nachricht verschwindet, und ein Hinweis kommt dazu, alles auf einmal.
+6. **Öffnen springt sofort um.** Beim Antippen wird der Rahmen schlagartig auf die erwartete Höhe verkleinert, die Navigation verschwindet, und das Eingabefeld wächst (4). Die Tastatur fährt erst danach ein. Einen Übergang gibt es nicht (`makeRoom` in `use-visible-area.ts`, `PhoneFrame.vue`).
+7. **Danach kommt oft eine zweite Stufe.** Beim ersten Öffnen ist die Höhe der Tastatur nur geschätzt, absichtlich eher zu hoch: 46 % der Höhe, bei 844 px also 388 px. Meldet Safari die echte Höhe, rückt alles nach. Der gemessene Wert gilt nur, bis die Seite neu lädt (`frame/keyboard.ts`).
+8. **Der Kopf wird beim Öffnen niedriger.** Mit offener Tastatur gilt die Seite als niedrig (`data-low`). Dann schrumpft der Kopf von mindestens 54 auf 48 px und sein Innenabstand auf 1 px; ein zweizeiliger Titel wird einzeilig. Titel und Knöpfe rücken dabei nach oben. Der neue Kopf aus 132 macht dasselbe, von 56 auf 48 px (`ScreenTop.vue`, `low:`).
 
-**Vermutet:** Auf dem iPhone fällt 2 am stärksten auf, weil Safari die neue Höhe erst spät meldet. Das zeigt nur ein Film am Gerät.
+**Vermutet:** Beim Öffnen fallen 6 und 7 zusammen als Springen auf. Auf dem iPhone fällt beim Schließen 2 am stärksten auf, weil Safari die neue Höhe erst spät meldet. Das zeigt nur ein Film am Gerät.
 
 ## Abnahmekriterien
 
 - [ ] Ein Film vom iPhone zeigt Senden mit offener Tastatur vorher und nachher. Die Stufen der Bewegung stehen in den Comments.
   - Prüfung: review · Film am Gerät · Nutzer
+- [ ] Beim Antippen des Eingabefelds gehen Feld, Navigation und Verlauf in einer Bewegung an ihren Platz, zusammen mit der Tastatur. Danach rückt nichts nach.
+  - Prüfung: critical · Komponententest, dazu Film vom iPhone · Nutzer
+- [ ] Der Kopf bleibt beim Öffnen und Schließen der Tastatur unverändert: gleiche Höhe, gleiche Zeilen, Titel und Knöpfe an derselben Stelle. Nur im Querformat darf er niedriger sein.
+  - Prüfung: critical · Test im Browser, der seine Lage misst, dazu am iPhone · Nutzer
+- [ ] Das gilt auch beim ersten Öffnen nach dem Neuladen; eine einmal gemessene Tastaturhöhe bleibt am Gerät gemerkt. Ändert sich die Höhe, etwa durch eine andere Tastatur, stimmt der Platz danach wieder.
+  - Prüfung: standard · Unit-Test · manual
+- [ ] Das Feld bleibt beim Öffnen immer sichtbar, und Safari verschiebt die Seite nicht (74).
+  - Prüfung: critical · vorhandene Tests, dazu am iPhone · manual
 - [ ] Nach „Senden“ bewegt sich der Verlauf in einem Zug zu seiner endgültigen Lage; danach steht er still, bis neuer Inhalt kommt.
   - Prüfung: standard · Film · manual
 - [ ] Bewegungen folgen „Bewegung reduzieren“: Dann wechselt die Lage einmal, ohne Übergang.
@@ -48,3 +59,5 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
 ## Comments
 
 - 26.12.2026, Feedback: Vorschlag: nach 217 und 218, zusammen mit 134 oder kurz davor, weil 134 das Eingabefeld neu baut. Umfang nach dem Film noch einmal prüfen.
+- 26.12.2026, Feedback: Um das Öffnen ergänzt (FB-029), Befund 6 und 7 und drei Kriterien. Das Ticket war da schon freigegeben, aber noch nicht begonnen.
+- 26.12.2026, Feedback: Befund 8 und das Kriterium zum Kopf nach einer Klarstellung des Nutzers ergänzt.

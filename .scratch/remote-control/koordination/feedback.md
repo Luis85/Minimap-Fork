@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 21:52 Uhr (Projektleitung vom 26.12.2026, 21:46 Uhr)
+**Gelesen bis:** 26.12.2026, 22:42 Uhr (Projektleitung vom 26.12.2026, 22:16 Uhr)
 
 ## Meldungen
 
@@ -35,11 +35,16 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-025 | 26.12.2026 | Verbesserung | Backlog vor Inbox in der unteren Leiste | Idee | remote-control/222 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-026 | 26.12.2026 | Bug | „Ausgang unbekannt“, obwohl der Auftrag erledigt ist | stört | remote-control/223 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-027 | 26.12.2026 | Verbesserung | Chats durch langes Drücken ziehen; heute markiert es Text | stört | remote-control/224 | übergeben (angenommen, zusammen mit 133) |
-| FB-028 | 26.12.2026 | Verbesserung | Wischen für Vor und Zurück von überall, nicht nur vom Rand | stört | remote-control/225 | übergeben |
+| FB-028 | 26.12.2026 | Verbesserung | Wischen für Vor und Zurück von überall, nicht nur vom Rand | stört | remote-control/225 | übergeben (angenommen, mit 224 und 133) |
+| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | übergeben |
+| FB-030 | 26.12.2026 | Verbesserung | Nur eine Zeile über der Tastatur statt zwei | stört | remote-control/226 | erledigt (Nutzer: nichts weiter zu tun) |
+| FB-031 | 26.12.2026 | Verbesserung | Gesendete Bilder im Verlauf wieder öffnen | stört | remote-control/227 | übergeben |
 
 ## Fragen an die Projektleitung
 
-- **FB-028:** Der Beginn am Rand in 201 war meine Annahme; dem Nutzer ist das zu eng. 225 und 224 teilen sich die Berührung auf den Zeilen. Vorschlag: zusammen bauen und gemeinsam am iPhone abstimmen.
+- **FB-029:** 219 ist um das Öffnen des Eingabefelds ergänzt; bisher prüfte es nur das Senden und Schließen. Das Springen stört den Nutzer weiterhin. Vorschlag: 219 vor 133 ziehen, statt auf 134 zu warten. Der Rahmen (`use-visible-area.ts`, `PhoneFrame.vue`) hängt nicht am neuen Eingabefeld. Ein Teil ist klein und belegt: Der Kopf schrumpft mit offener Tastatur (`data-low`), auch der neue aus 132.
+- **FB-030:** Der Nutzer ist mit dem Eingabefeld zufrieden, hier ist nichts weiter zu tun. 226 bitte zurückstellen. FB-029 (springender Kopf, 219) gilt nach meinem Verständnis weiter.
+- **FB-031:** 227 bitte einordnen. Nebenbei belegt: Bildschirmfotos vom iPhone kommen im Chat an, das offene Kriterium aus 51 (`review`, am Gerät) lässt sich damit prüfen.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.

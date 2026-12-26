@@ -4,9 +4,9 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 22:16 Uhr (Feedback bis FB-028)
 
-**In Arbeit:** 138, der Code steht und die Tests dazu laufen, es fehlen Typprüfung und ESLint. Danach 142 und 139. 132 ist gepusht, siehe „An die Projektleitung“. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
+**In Arbeit:** 142, der Code steht, die Prüfungen laufen. 138 ist fertig und örtlich geprüft; beide liegen nur hier und warten, bis die App 132 übernommen hat. Danach der Fund zu 121, dann 139. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
 
-**CI:** 132 war auf `bd049f52a2` noch einmal rot, mit einem echten Fehler: Beim Ausliefern strich der Server das dunkle Thema aus dem Kopf der Seite, Nuxt UI hätte beim Nutzer helle Farben gezeigt. Behoben und am echten Bau geprüft, die CI läuft neu. Alles andere war grün, auch E2E. `f2e4054c8e` und `bd049f52a2` bitte nicht übernehmen.
+**CI:** 132 ist grün, `Entwurf grün` auf `6723574bda`, samt E2E. Diesen Stand kann `minimap-paketwechsel` übernehmen. Ich pushe nichts, bis er in der App läuft.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,7 +30,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 132 | gepusht, wartet auf die CI; bringt die neue Paketliste mit, der Update-Dienst hält danach an | ja, mit der Paketliste |
+| 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | ja, mit der Paketliste (`minimap-paketwechsel`) |
 | 221 | in der Prüfspalte, `Entwurf grün`; der verknüpfte Pull Request fehlt noch im Blatt | nein, läuft; Handyseite einmal neu laden |
 | 220 | in der Prüfspalte, `Entwurf grün`; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
 | 218 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
@@ -73,8 +73,9 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
 
 ## An die Projektleitung
 
-- **132:** Die CI der Korrektur läuft, das Ergebnis steht oben unter „CI“.
-- **138, „Alles erlauben“:** wird geändert, auch dort fragt das erste Abo einmal, mit Unit-Test.
+- **132:** `Entwurf grün` auf `6723574bda`, bereit für `minimap-paketwechsel`.
+- **138, „Alles erlauben“:** gebaut, auch dort fragt das erste Abo einmal, mit Unit-Test.
+- **142:** Ein eigener Push weckt den Chat nicht, ein fremder auf einem anderen Branch schon. `app.updated` nennt aus dem Quelltext gestartet `<Version>+<Commit>`; auch ein Start aus einem anderen Ordner mit denselben App-Daten zählt als neuer Stand.
 - **121, `alreadyIn`:** gelesen, folgt nach 138 mit Test.
 - **221:** Der verknüpfte Pull Request steht jetzt als Kriterium in 134.
 - **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
