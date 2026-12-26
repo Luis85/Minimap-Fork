@@ -28,7 +28,8 @@ async function asked(
     canonical: over.canonical ?? canonical,
     platform,
     rootsOf: () => roots,
-    linkedFolders: async () => over.linked ?? []
+    linkedFolders: async () => over.linked ?? [],
+    isProject: async (path: string) => over.projects?.includes(path) ?? false
   }
   const answer = vi.fn(async () => ({ ok: true as const, value: {} }))
   const gate = {
@@ -133,4 +134,38 @@ it('ein Worktree gilt gleich, ob ein Fenster ihn beobachtet oder nur Git ihn nen
     seen[withWindow as keyof typeof seen]++
   }
   expect(Math.min(seen.ok, seen['outside-scope'])).toBeGreaterThan(20)
+})
+
+it.each([
+  ['posix', '/p/app', '/p/app/innen', '/p/app/innen/src/tief', 'outside-scope'],
+  ['posix', '/p/app', '/p/app/innen', '/p/app/innen', 'outside-scope'],
+  ['posix', '/p/app', '/p/app/innen', '/p/app/innen2', 'ok'],
+  ['posix', '/p/app', '/p/app', '/p/app/src', 'ok'],
+  ['posix', '/p/app', '/p', '/p/app/src', 'ok'],
+  ['win32', 'C:\\P\\App', 'C:\\P\\App\\innen', 'C:\\P\\App\\innen\\src', 'outside-scope'],
+  ['win32', 'C:\\P\\App', 'C:\\P\\App', 'c:\\p\\app\\src', 'ok']
+] as const)(
+  '%s: Token für %s, eigenes Projekt %s, genannt %s → %s (REL-143)',
+  async (platform, root, own, folder, expected) => {
+    expect(await asked(named(folder), { caller: at(root), platform, projects: [own] })).toBe(expected)
+  }
+)
+
+it('Zufallsfälle: Zwischen dem Ordner und dem nächsten Ordner des Aufrufers liegt nie ein eigenes Projekt (REL-143)', async () => {
+  let seed = 99
+  const next = (below: number) => (seed = (seed * 48_271) % 2_147_483_647) % below
+  const path = (most: number) => ['/u', ...Array.from({ length: next(most) }, () => 'ab'[next(2)]!)].join('/')
+  const under = (folder: string, root: string) => folder === root || folder.startsWith(`${root}/`)
+  const seen = { ok: 0, 'outside-scope': 0 }
+  for (let round = 0; round < 500; round++) {
+    const [folder, projects, linked] = [path(6), [path(5), path(5)], [path(4)]]
+    // Erst die bekannten Ordner, dann die aus Git: Es reicht einer, von dem aus kein Projekt dazwischen liegt.
+    const free = ['/u', ...linked].some(
+      (root) => under(folder, root) && !projects.some((own) => own !== root && under(own, root) && under(folder, own))
+    )
+    const got = await asked(named(folder), { caller: at('/u'), linked, projects })
+    expect(got, JSON.stringify({ folder, projects, linked })).toBe(free ? 'ok' : 'outside-scope')
+    seen[got as keyof typeof seen]++
+  }
+  expect(Math.min(seen.ok, seen['outside-scope'])).toBeGreaterThan(50)
 })

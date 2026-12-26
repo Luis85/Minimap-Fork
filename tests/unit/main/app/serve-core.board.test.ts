@@ -5,6 +5,7 @@
  */
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -47,12 +48,13 @@ const contentsOf = (folder: string) =>
     .map((file) => [file, readFileSync(file, 'utf8')])
 
 /** `minimap serve` mit einem Client-Token für `folder`, vorab erteilt bis „Steuern“. */
-async function served(folder: string, more: Partial<ReturnType<typeof parts>> = {}) {
+async function served(folder: string, more: Partial<ReturnType<typeof parts>> = {}, others: string[] = []) {
   const clientTokenFile = memoryClientTokenFile()
   const clients = createClientTokens({ file: clientTokenFile, endAllOf: () => {}, now: () => 1_000 })
   await clients.load()
   const created = await clients.create('Skript', absolutePath(folder))
   if ('reason' in created) throw new Error(created.reason)
+  for (const other of others) await clients.create('Anderes', absolutePath(other))
   const agentApiAccess = { [folder]: { [`client:${created.entry.clientId}`]: 'control' } }
   writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ agentApiAccess }))
   const door = memoryAgentDoor()
@@ -161,4 +163,38 @@ it('--folder nennt einen Worktree des Projekts, neben ihm oder darin: Es geht we
     expect(await ask(folder, 'board', 'show', '--folder', worktree), worktree).toMatchObject({ ok: true })
   for (const other of [`${folder}.worktrees`, `${folder}.worktrees/fehlt`])
     expect(await ask(folder, 'board', 'show', '--folder', other), other).toMatchObject({ reason: 'outside-scope' })
+}, 30_000)
+
+it('--folder nennt ein eigenes Projekt im Ordner des Tokens: outside-scope, und nichts ändert sich (REL-143)', async () => {
+  const folder = project()
+  const marked = ['.scratch', '.git', '.minimap', 'ENVIRONMENT.md'].map((mark, at) => {
+    const inner = join(folder, 'pakete', `p${at}`)
+    mkdirSync(join(inner, 'src'), { recursive: true })
+    if (mark.endsWith('.md')) writeFileSync(join(inner, mark), '')
+    else mkdirSync(join(inner, mark))
+    return inner
+  })
+  const withToken = join(folder, 'pakete/mit-token')
+  mkdirSync(join(withToken, 'src'), { recursive: true })
+  const ask = await served(folder, {}, [withToken])
+  const before = contentsOf(folder)
+  for (const inner of [...marked, withToken])
+    for (const named of [inner, join(inner, 'src')])
+      for (const call of [['show'], ['create-ticket', ...NEW]])
+        expect(await ask(folder, 'board', ...call, '--folder', named), named).toMatchObject({ reason: 'outside-scope' })
+  expect(contentsOf(folder)).toEqual(before)
+  // Ohne `--folder` und mit dem Ordner darüber geht es weiter wie bisher.
+  expect(await ask(withToken, 'board', 'show')).toMatchObject({ ok: true })
+  expect(await ask(folder, 'board', 'show', '--folder', join(folder, 'pakete'))).toMatchObject({ ok: true })
+})
+
+it('--folder nennt ein eigenes Projekt in einem Worktree: outside-scope (REL-143)', async () => {
+  const { folder, beside, inside, more } = await projectInGit()
+  const ask = await served(folder, more)
+  for (const worktree of [beside, inside]) {
+    mkdirSync(join(worktree, 'paket/.scratch'), { recursive: true })
+    expect(await ask(folder, 'board', 'show', '--folder', join(worktree, 'paket'))).toMatchObject({
+      reason: 'outside-scope'
+    })
+  }
 }, 30_000)

@@ -50,11 +50,7 @@ export const canonicalOf = ({ canonical }: FolderForm, path: string): Promise<st
   canonical(path).catch(() => undefined)
 
 /** Liegt der Ordner in einem dieser Ordner? Sie sind schon kanonisch, er wird es hier. */
-export async function insideOf(
-  roots: readonly (string | undefined)[],
-  folder: string,
-  folders: FolderForm
-): Promise<boolean> {
+async function insideOf(roots: readonly (string | undefined)[], folder: string, folders: FolderForm): Promise<boolean> {
   const asked = await canonicalOf(folders, folder)
   return asked !== undefined && roots.some((root) => root !== undefined && containsPath(root, asked, folders.platform))
 }

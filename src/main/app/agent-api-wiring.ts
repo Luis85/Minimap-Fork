@@ -19,6 +19,7 @@ import {
   belongsToCaller,
   createCallerOf,
   operationsOfRun,
+  projectCheck,
   createClientTokens,
   createTokenDesk,
   holderId,
@@ -163,6 +164,7 @@ export function composeAgentApiWiring(
     rootsOf: (environment: AbsolutePath) => api.rootsOf?.(environment) ?? [],
     linkedFolders: async (environment: AbsolutePath) => (await api.linkedFolders?.(environment)) ?? []
   }
+  const isProject = projectCheck(folders, () => clients.list().map(({ environment }) => environment))
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
   const { gate } = sources.own(
     composeAgentApi({
@@ -190,7 +192,7 @@ export function composeAgentApiWiring(
         gate: gateWhileOn(gate, minimapServer),
         sessions: api.sessionTokens,
         clients,
-        belongs: (folder, caller) => belongsToCaller(folder, caller, folders),
+        belongs: (folder, caller) => belongsToCaller(folder, caller, { ...folders, isProject }),
         userData: doorAt.userData,
         system: sources.platform,
         host: doorAt.host,
