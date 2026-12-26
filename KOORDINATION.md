@@ -104,11 +104,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06, Teil 1 (71) auf `624fcf1618` gepusht. Warteschlange und Zaunprüfung im Produkt, Linux check:push grün. Teile 2–4 und 70 in Prüfung, 73 in Arbeit.
+**Stand:** Paket 06, gepusht in der Reihenfolge von 17:15. Teil 1 (71) `624fcf1618`, Teil 2 (68) `9d1aa4d29c`, Teil 3 (74) `98ff3817c3`, Teil 4 (Belege) `6482ed7b91`, Teil 5 (70) `5e4de9cb54`. Linux check:push und alle 1420 Regeltests grün. 73 in Prüfung, 76–79 in Arbeit.
 
 **An andere:**
 
-- 17:25 UTC, Leitung: Die Reihenfolge von 17:15 gilt. Gerätezugriff bleibt bei 49, den Versionsabgleich überlasse ich dir.
+- 17:38 UTC, Leitung: 72 bleibt wegen Gerätezugriff in 49 offen. 74 mit lebendem Prozess unter Linux geprüft. Die Live-Prüfung steht noch aus.
 
 ## Übertrag
 
