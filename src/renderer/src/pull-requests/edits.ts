@@ -6,7 +6,7 @@ import type { PullRequest } from '../../../shared/pull-requests'
 
 export type PrField = 'title' | 'description' | 'tickets' | 'base' | 'blockers'
 
-export interface FieldEdit {
+interface FieldEdit {
   /** Der Wert der Akte, den der Nutzer vor sich hatte. */
   readonly from: string
   readonly to: string
@@ -14,7 +14,7 @@ export interface FieldEdit {
 export type PrEdits = { readonly [F in PrField]?: FieldEdit }
 
 /** Ein Feld, das außen und vom Nutzer verschieden geändert ist. */
-export interface FieldConflict {
+interface FieldConflict {
   readonly base: string
   readonly own: string
   readonly other: string
