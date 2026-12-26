@@ -31,11 +31,29 @@ describe('Tray nach dem Schalten einer Erweiterung (erweiterungen/07)', () => {
   })
 })
 
+describe('Ein Ordner ohne Fenster (`minimap serve`, workflow-board/77)', () => {
+  it('was ein Fenster braucht, beginnt erst mit ihm und endet mit ihm; der Rest läuft mit der Umgebung', () => {
+    const { contributions, windowOpened } = setup()
+    const seen: string[] = []
+    const held = (name: string) => () => {
+      seen.push(`${name} beginnt`)
+      return { dispose: () => void seen.push(`${name} endet`) }
+    }
+    contributions.add('probe', { environmentOpened: held('Beobachten'), windowOpened: held('Antworten') })
+    const root = absolutePath('/projekt')
+    const environment = contributions.environmentOpened(root)
+    expect(seen).toEqual(['Beobachten beginnt'])
+    windowOpened(root).dispose()
+    environment.dispose()
+    expect(seen.slice(1)).toEqual(['Antworten beginnt', 'Antworten endet', 'Beobachten endet'])
+  })
+})
+
 describe('Ein Ordner schließt (erweiterungen/12)', () => {
   it('der Erweiterungs-Host erfährt es erst beim Schließen, mit dem Ordner', () => {
     const closed = vi.fn()
-    const { environmentOpened } = setup(closed)
-    const opened = environmentOpened(absolutePath('/projekt'))
+    const { windowOpened } = setup(closed)
+    const opened = windowOpened(absolutePath('/projekt'))
     expect(closed).not.toHaveBeenCalled()
     opened.dispose()
     expect(closed).toHaveBeenCalledWith('/projekt')

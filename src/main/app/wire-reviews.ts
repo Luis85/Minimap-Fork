@@ -132,12 +132,14 @@ export function wireReviews(parts: Parts) {
       })
     }
   })
-  const boardWatch = board.watch.onSnapshot((root, page, snapshot) => {
-    if (snapshot.problem) return
+  const boardWatch = board.watch.onSnapshot((root, snapshot) => {
+    // Ein Review startet einen Agenten: nur, solange ein Fenster die Umgebung zeigt.
+    const shown = () => registry.environmentPages().some(({ environment }) => environment.path === root)
+    if (snapshot.problem || !shown()) return
     void board.state
       .serially('review:' + root, async () => {
         const config = await workflowConfigOf(parts, root)
-        if (config.root !== snapshot.root || registry.environmentOf(page)?.path !== root) return
+        if (config.root !== snapshot.root || !shown()) return
         // Das Warten auf ein Urteil darf neuere Ticketfassungen nicht zurückhalten.
         void service.observe(root, snapshot.tickets, config).catch((error) => log.error('Review beobachten', error))
       })

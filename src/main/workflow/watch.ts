@@ -5,7 +5,8 @@
  *
  * Gemeldet wird nur, dass sich etwas getan haben kann, nie ein Name oder Inhalt: Lesen tut jeder Zuhörer selbst, mit den
  * Dateien, wie sein Aufrufer sie sieht (`board-feed.ts`). Beobachtet wird der Ordner aus der Konfiguration, wie der
- * Besitzer sie liest. Den Stand, den ein Fenster bekommt, erfahren andere Teile des Hauptprozesses über `onSnapshot`.
+ * Besitzer sie liest. Den Stand jeder offenen Umgebung, mit Fenster oder ohne, erfahren andere Teile des Hauptprozesses
+ * über `onSnapshot`.
  */
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
@@ -164,7 +165,13 @@ interface SnapshotSpeaker {
   connections(): readonly Connection[]
 }
 
-type SnapshotListener = (environment: AbsolutePath, connection: Connection, snapshot: WorkflowSnapshot) => void
+/** Der Leser einer Umgebung ohne Fenster; `running`, solange er liest. */
+interface Unattended {
+  readonly read: () => Disposable
+  running: Disposable | undefined
+}
+
+type SnapshotListener = (environment: AbsolutePath, snapshot: WorkflowSnapshot) => void
 
 /** Die Wächter der Boards aller Umgebungen; der Zusammenbau baut sie einmal (architecture/94). */
 export function createBoardWatch(parts: BoardWatchParts) {
@@ -173,6 +180,8 @@ export function createBoardWatch(parts: BoardWatchParts) {
   /** Je Umgebung die Leser für Fenster; nur der erste meldet eine Änderung weiter, sonst käme sie je Leser einmal. */
   const speakers = new Map<AbsolutePath, SnapshotSpeaker[]>()
   const spoken = new WeakSet<SnapshotSpeaker>()
+  /** Je Umgebung, wer liest, solange es niemand für ein Fenster tut. */
+  const unattended = new Map<AbsolutePath, Unattended>()
 
   const localTemplates: Topic<[]> = createTopic<[]>(() => {
     const { localTemplates: folder, log, watcher } = parts
@@ -189,6 +198,16 @@ export function createBoardWatch(parts: BoardWatchParts) {
     })
     environments.set(environment, made)
     return made
+  }
+
+  /** Lässt den Leser ohne Fenster lesen oder ruhen, je nachdem, ob es jemand für ein Fenster tut. */
+  function attend(environment: AbsolutePath): void {
+    const reader = unattended.get(environment)
+    if (!reader) return
+    if (speakers.has(environment)) {
+      reader.running?.dispose()
+      reader.running = undefined
+    } else reader.running ??= reader.read()
   }
 
   return {
@@ -220,14 +239,16 @@ export function createBoardWatch(parts: BoardWatchParts) {
       else environments.get(environment)?.templates.emit()
     },
 
-    /** Dieser Leser liest ab jetzt für die Fenster der Umgebung. */
+    /** Dieser Leser liest ab jetzt für die Fenster der Umgebung; so lange ruht der ohne Fenster (`unattended`). */
     speaks(environment: AbsolutePath, speaker: SnapshotSpeaker): Disposable {
       speakers.set(environment, [...(speakers.get(environment) ?? []), speaker])
+      attend(environment)
       return {
         dispose() {
           const rest = (speakers.get(environment) ?? []).filter((one) => one !== speaker)
           if (rest.length > 0) speakers.set(environment, rest)
           else speakers.delete(environment)
+          attend(environment)
         }
       }
     },
@@ -236,10 +257,29 @@ export function createBoardWatch(parts: BoardWatchParts) {
       const all = speakers.get(environment) ?? []
       if (!all.includes(speaker) || (spoken.has(speaker) && all[0] !== speaker)) return
       spoken.add(speaker)
-      for (const connection of speaker.connections())
-        if (!connection.isClosed()) snapshots.emit(environment, connection, snapshot)
+      snapshots.emit(environment, snapshot)
     },
-    /** Meldet jeden neuen Stand, den die Fenster einer Umgebung bekommen, je Fenster einmal; mehrere Zuhörer zugleich. */
+    /**
+     * Liest für die Umgebung, solange es niemand für ein Fenster tut (workflow-board/77): `read` beginnt und gibt zurück,
+     * wie es endet. So melden nie zwei Leser nebeneinander, und kein älterer Stand kommt nach einem neueren. `waits`:
+     * Ein Fenster ist schon da und liest gleich selbst.
+     */
+    unattended(environment: AbsolutePath, read: () => Disposable, waits = false): Disposable {
+      const reader: Unattended = { read, running: undefined }
+      unattended.set(environment, reader)
+      if (!waits) attend(environment)
+      return {
+        dispose() {
+          reader.running?.dispose()
+          if (unattended.get(environment) === reader) unattended.delete(environment)
+        }
+      }
+    },
+    /** Der Leser ohne Fenster hat einen neuen Stand. */
+    observed(environment: AbsolutePath, snapshot: WorkflowSnapshot): void {
+      if (!speakers.has(environment)) snapshots.emit(environment, snapshot)
+    },
+    /** Meldet jeden neuen Stand des Boards einer offenen Umgebung, mit Fenster oder ohne; mehrere Zuhörer zugleich. */
     onSnapshot: (listener: SnapshotListener): Disposable => snapshots.on(listener)
   }
 }

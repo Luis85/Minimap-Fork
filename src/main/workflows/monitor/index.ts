@@ -1,3 +1,4 @@
+import { createLifetime } from './lifetime'
 import { createServiceTests } from './service-tests'
 import type { MonitorParts } from './parts'
 import type { RepeatInput } from '../../../shared/workflow/repeat-check'
@@ -21,7 +22,7 @@ import { createConsent, type Refusal as Problem } from './consent'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { createWorkflowPolicy } from '../policy'
 import { createSecretGuard } from '../policy/secret-guard'
-import { sensitive } from '../runs/storage'
+import { sensitive, type Change } from '../runs/storage'
 import { createWorkflowRuns, runTrigger } from '../runs'
 import { rootOf } from '../runs/family'
 import { createDispatch } from './dispatch'
@@ -33,7 +34,9 @@ type Changed = { runId: string } | Problem
 /** Eine Fassung eines Workflows, auf Wunsch mit der Datei, in der sie stehen muss. */
 type VersionRef = { id: string; version: string; file?: string }
 
-export function createRunMonitor(parts: MonitorParts) {
+export function createRunMonitor(given: MonitorParts) {
+  const lifetime = createLifetime(() => delivery.busy())
+  const parts = { ...given, owns: () => !lifetime.ended() && given.owns?.() !== false }
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
   const decisions: DecisionSource = () => parts.decisions?.()
@@ -72,7 +75,8 @@ export function createRunMonitor(parts: MonitorParts) {
     runs,
     fields: inputs,
     beforeRun,
-    accept: (result) => delivery.accept(result)
+    accept: (result) => delivery.accept(result),
+    detach: (command) => delivery.release(command)
   })
   const delivery: ReturnType<typeof createDispatch> = createDispatch({
     ...parts,
@@ -81,11 +85,15 @@ export function createRunMonitor(parts: MonitorParts) {
     executors,
     callChild: children.invoke,
     gates,
+    settled: lifetime.settled,
     changed: (id) => {
       children.observe(id)
       parts.changed(id)
     }
   })
+  /** Legt einen Lauf an und beginnt ihn, wenn die Umgebung nach allem Warten davor noch offen ist (workflow-board/77). */
+  const begin = (create: () => Change): Changed => (parts.owns() ? delivery.accept(create()) : { reason: 'changed' })
+  const { counted } = lifetime
   function recover() {
     if (!secrets.available()) return
     const existing = runs.list()
@@ -143,7 +151,7 @@ export function createRunMonitor(parts: MonitorParts) {
     const runId = crypto.randomUUID()
     const subject = { definition: doc.definition, runId, origin: 'start', trigger: 'manual', values: fields } as const
     const { values, gate } = await beforeRun(subject)
-    return delivery.accept(runs.start(doc.definition, runId, { values, approved: ready.plan, gate }))
+    return begin(() => runs.start(doc.definition, runId, { values, approved: ready.plan, gate }))
   }
 
   /** Eine Wiederholung darf nie selbst Freigaben erteilen. Nach der letzten
@@ -169,7 +177,7 @@ export function createRunMonitor(parts: MonitorParts) {
     // Lesen und Reservieren im selben synchronen Abschnitt, auch über Fenster hinweg.
     const known = knownCheck(runs, input, automatic)
     if (known) return known
-    const started = delivery.accept(runs.start(doc.definition, runId, { values, approved: plan, review: input, gate }))
+    const started = begin(() => runs.start(doc.definition, runId, { values, approved: plan, review: input, gate }))
     if ('runId' in started) rules.remember(started.runId, doc.definition)
     if (!automatic && 'runId' in started) parts.manualRepeat?.(input.path)
     return started
@@ -189,6 +197,8 @@ export function createRunMonitor(parts: MonitorParts) {
   }
 
   async function control(input: RunControl): Promise<Changed> {
+    // Ein neuer Monitor hält die Läufe inzwischen; hier erreichte ein Stoppen ihre Aufträge nicht.
+    if (lifetime.ended()) return { reason: 'changed' }
     if (!secrets.available()) return { reason: 'unavailable' }
     if (input.kind === 'answer') {
       if (secrets.contains(input.answer)) return { reason: 'sensitive' }
@@ -223,7 +233,7 @@ export function createRunMonitor(parts: MonitorParts) {
       limits: point.state.limits,
       test: !!parent.run.testNodeId
     })
-    return delivery.accept(runs.fork(runId, sequence, newRunId, gate))
+    return begin(() => runs.fork(runId, sequence, newRunId, gate))
   }
 
   /** Neu starten, nach dem Urteil der Eingreifer; danach dieselben Prüfungen wie ohne sie (architecture/136). */
@@ -246,7 +256,7 @@ export function createRunMonitor(parts: MonitorParts) {
     if (current.run.checkpoints.at(-1)?.sequence !== sequence) return { reason: 'conflict' }
     const blocked = interruption('restart', current.run)
     if (blocked) return blocked
-    return delivery.accept(runs.restart(run.runId, sequence, newRunId, gate))
+    return begin(() => runs.restart(run.runId, sequence, newRunId, gate))
   }
 
   function prepareRecheck(last: WorkflowRun['checkpoints'][number], input: Extract<RunControl, { kind: 'intercept' }>) {
@@ -286,7 +296,7 @@ export function createRunMonitor(parts: MonitorParts) {
       })
       const entries = input.skip ? [skipped(input.skip), ...verdict.gate.interventions] : verdict.gate.interventions
       const gate = { ...verdict.gate, interventions: entries }
-      return delivery.accept(runs.release(run.runId, input.sequence, gate, verdict.values))
+      return begin(() => runs.release(run.runId, input.sequence, gate, verdict.values))
     }
     const invocationId = last.kind === 'blocked' && last.blockedBy === 'interceptor' ? last.invocationId : undefined
     const node = last.state.pending.find((p) => p.invocationId === invocationId)?.nodeId
@@ -348,7 +358,7 @@ export function createRunMonitor(parts: MonitorParts) {
     secret
   })
   /** Ob sich über die Sessions der Umgebung etwas sagen lässt: Sie ist offen, und die Anbieter sind geprüft. */
-  const settled = () => parts.owns?.() !== false && !parts.checking?.()
+  const settled = () => parts.owns() && !parts.checking?.()
   const halts = createHalts({
     environment,
     runs,
@@ -362,46 +372,60 @@ export function createRunMonitor(parts: MonitorParts) {
     catchUp: triggers.open
   })
   /** Was die Fastlane von diesem Monitor braucht. */
-  const controls = { drain: triggers.drain, halts }
+  const controls = { drain: counted(triggers.drain), halts }
   const attach = () => parts.lane?.attach(controls)
   if (ready) void ready.then(attach)
   else attach()
   return {
-    triggers,
+    triggers: {
+      ...triggers,
+      activate: counted(triggers.activate),
+      deactivate: counted(triggers.deactivate),
+      catchUp: counted(triggers.catchUp)
+    },
     /** Läufe der Autopiloten anhalten und fortsetzen (workflows/84); der Halt steht im Laufjournal. */
-    halts: { halt: halts.halt, resume: halts.resume, list: halts.list },
+    halts: { halt: counted(halts.halt), resume: counted(halts.resume), list: halts.list },
     ready,
-    tick: async () => {
+    tick: counted(async () => {
       await ready
       if (!secrets.available()) return
       await halts.tick()
       await triggers.tick()
       await parts.lane?.settle()
-    },
+    }),
     /** Ein Ereignis des Katalogs weckt Auslöser und Warteknoten (architecture/129). */
-    wake: async (event: CoreEvent) => {
+    wake: counted(async (event: CoreEvent) => {
       await ready
       if (secrets.available()) await triggers.wake(event)
-    },
+    }),
     /** Die Umgebung öffnet, oder ein Fenster zeigt sie wieder: einmal nachlesen und vergleichen. */
-    open: async () => {
+    open: counted(async () => {
       await ready
       if (!secrets.available()) return
-      if (parts.owns?.() !== false) children.reattach()
+      if (parts.owns()) children.reattach()
       await triggers.open()
-    },
+    }),
     /** Die Sessions sind neu gelesen: Auslöser, die auf ihren Status warten, versuchen es noch einmal (workflows/28). */
-    listed: triggers.listed,
+    listed: counted(triggers.listed),
     list,
     preview,
-    start,
-    repeat,
+    start: counted(start),
+    repeat: counted(repeat),
     basis: rules.basis,
-    control,
-    testService: createServiceTests({ preview, library, runs, policy, delivery, containsSecret: secrets.contains }),
+    control: counted(control),
+    testService: counted(
+      createServiceTests({ preview, library, runs, policy, begin, containsSecret: secrets.contains })
+    ),
     saveSecret,
     revoke: policy.revoke,
-    whenIdle: delivery.whenIdle,
+    /** Wie viele Aufträge unterwegs sind, mit und ohne Agent. */
+    jobs: delivery.jobs,
+    /** Die Umgebung schließt; `done` meldet, dass nichts mehr unterwegs ist und dieser Monitor nichts mehr beginnt. */
+    close(done: () => void) {
+      children.release()
+      lifetime.close(done)
+    },
+    reopen: lifetime.reopen,
     controls
   }
 }

@@ -96,7 +96,7 @@ export const agentCli: Messages['agentCli'] = {
     'file-failed': 'local door file not written',
     'session-running': 'a session is running',
     'program-running': 'a program is running in a terminal',
-    'work-running': 'an extension is still working',
+    'work-running': 'an extension or a workflow is still working',
     'unsaved-changes': 'unsaved changes',
     'not-checked': 'cannot tell whether something is still running',
     'window-open': 'a window is open',

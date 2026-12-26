@@ -203,6 +203,35 @@ it.each([false, true])('beendet den Aufruf nach der gesetzten Frist (nach einem 
   expect(app.last('eltern')?.state.pending[0]?.status).toBe('unknown')
 })
 
+it.each([false, true])(
+  'schließt die Umgebung, bleibt keine Frist zurück; öffnet sie wieder, zählt sie ab dem Aufruf (nach einem Neustart: %s)',
+  async (restarted) => {
+    const { open } = setup(2)
+    vi.useFakeTimers()
+    let app = open()
+    const begin = started(app)
+    await vi.advanceTimersByTimeAsync(100)
+    await begin
+    if (restarted) {
+      app.monitor.close(() => undefined)
+      app = open()
+      await app.monitor.open()
+    }
+    expect(vi.getTimerCount()).toBe(1)
+    const ended = vi.fn()
+    app.monitor.close(ended)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(ended).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect([app.status('eltern'), app.status('kind')]).toEqual(['running', 'waiting'])
+    const next = open()
+    await next.monitor.open()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(next.status('kind')).toBe('cancelled')
+  }
+)
+
 it('zeigt die Rechte über zwei Ebenen, gibt sie mit dem Start frei und verlangt sie für eine neue Fassung neu', async () => {
   const { open, docs } = setup()
   docs.set('grosseltern', model('grosseltern', call({ outputs: [] }, 'eltern')))

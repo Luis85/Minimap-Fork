@@ -3,7 +3,8 @@
  * beenden: `minimap stop`, das erste Strg+C, ein Signal und das geschlossene Terminal. Hält etwas, endet nichts, und
  * niemand wird gefragt: Ohne Fenster sähe die Rückfrage aus `quit.ts` keiner.
  *
- * Gezählt wird, was auch die Rückfrage beim Beenden zählt, mit zwei Unterschieden. Was sich nicht feststellen lässt,
+ * Gezählt wird, was auch die Rückfrage beim Beenden zählt, mit drei Unterschieden. Aufträge der Workflow-Läufe zählen
+ * (Befehl, Skript, HTTP, Git, auch ein Agent, workflow-board/77): Sie laufen hier unbeaufsichtigt. Was sich nicht feststellen lässt,
  * hält (`not-checked`), statt als „nichts“ zu gelten. Und Sessions zählen, solange ihr Ordner offen ist, in einem
  * Fenster, auch im Tray, oder ohne (`minimap serve --folder`, Client-Token); `claude --bg` in anderen Ordnern beendet
  * der Kern nicht. Eine Ausnahme: Fehlt `claude` sicher auf dem Rechner, gilt das als keine laufende Session von Claude
@@ -20,6 +21,8 @@ interface HeldParts extends SessionParts {
   nativeSessions: { runningCount(): number; outstanding(): boolean; flushHistory(): boolean }
   /** Die laufende Arbeit der Erweiterungen. */
   contributions: { running(): number }
+  /** Die Aufträge der Workflow-Läufe unterwegs, auch in Umgebungen, die inzwischen zu sind. */
+  workflowJobs(): number
   claude: ClaudeOnHost
   /** Hat eine Seite Ungespeichertes, auch hinter einem verborgenen Fenster? `unknown`: Eine antwortete nicht. */
   unsaved(): Promise<boolean | 'unknown'>
@@ -63,7 +66,7 @@ export function coreHeld(parts: HeldParts): CoreHeld {
 
   function now(): CoreHeldReason | undefined {
     if (sessionRuns()) return 'session-running'
-    if (contributions.running() > 0) return 'work-running'
+    if (contributions.running() > 0 || parts.workflowJobs() > 0) return 'work-running'
     if (nativeSessions.outstanding() && !nativeSessions.flushHistory()) return 'unsaved-changes'
     return parts.hasOpenWindow() ? 'window-open' : undefined
   }

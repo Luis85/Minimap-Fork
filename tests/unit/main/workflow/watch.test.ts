@@ -3,11 +3,10 @@
  * (`board-feed.ts`), mit echtem Lesen über Dateien im Speicher und einem Wächter von Hand.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Connection } from '@src/main/ports/connection'
 import type { BoardFeed } from '@src/main/ports/board-feed'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { Feed } from '@src/main/ports/feed'
-import { createBoardFeeds, followBoard } from '@src/main/workflow'
+import { createBoardFeeds, followBoard, followUnattended } from '@src/main/workflow'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { applyBoardChange } from '@src/shared/workflow/board-change'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
@@ -329,46 +328,65 @@ describe('Worktrees (worktree-management/12)', () => {
   })
 })
 
-describe('onSnapshot: der Stand der Fenster für andere Teile', () => {
+describe('onSnapshot: der Stand einer offenen Umgebung für andere Teile', () => {
   const windowOn = (id: number, path: AbsolutePath) => ({ page: fakePage(id), environment: { path, name: '' } })
 
-  it('nennt je Fenster der Umgebung den Stand einmal, auch wenn zwei Fenster lesen; ein Agent zählt nicht', async () => {
-    const windows = [windowOn(1, ENV), windowOn(2, ENV), windowOn(3, OTHER)]
-    const { feedsOf, parts, put } = setup({ windows })
-    const heard: [string, Connection][] = []
-    parts.board.watch.onSnapshot((environment, connection) => heard.push([environment, connection]))
+  function listening(windows: ReturnType<typeof windowOn>[]) {
+    const world = setup({ windows })
+    const heard: [AbsolutePath, string[]][] = []
+    world.parts.board.watch.onSnapshot((environment, snapshot) => heard.push([environment, titles(snapshot)]))
+    const change = async (number: string, title: string) => {
+      heard.length = 0
+      await world.put(ticketOf(number), titled(`${number}: ${title}`))
+      world.parts.board.watch.refresh(ENV)
+      await vi.advanceTimersByTimeAsync(COLLECT)
+    }
+    return { ...world, heard, change }
+  }
+
+  it('nennt mit Fenstern jeden neuen Stand einmal, auch wenn zwei lesen; ein Agent zählt nicht', async () => {
+    const { feedsOf, heard, change } = listening([windowOn(1, ENV), windowOn(2, ENV), windowOn(3, OTHER)])
     const service = feedsOf(ENV)
     const agent = await board(service.for({ kind: 'external' }))
     expect(heard).toEqual([])
     const first = await board(service.for(owner))
     await board(service.for(owner))
-    heard.length = 0
-    await put(ticketOf('02'), titled('02: zwei'))
-    parts.board.watch.refresh(ENV)
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    const both = [
-      [ENV, windows[0]!.page],
-      [ENV, windows[1]!.page]
-    ]
-    expect(heard).toEqual(both)
+    await change('02', 'zwei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei']]])
     // Geht der erste Leser, meldet der zweite weiter.
     first.stop()
-    heard.length = 0
-    await put(ticketOf('03'), titled('03: drei'))
-    parts.board.watch.refresh(ENV)
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(heard).toEqual(both)
+    await change('03', 'drei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei', 'drei']]])
     agent.stop()
   })
 
-  it('folgt ohne Fenster für eine lokale Verbindung, bis sie endet (`minimap autopilot`)', async () => {
-    const { parts, live } = setup()
-    const connection = fakePage(9)
-    const heard: unknown[] = []
-    parts.board.watch.onSnapshot((_environment, page, snapshot) => heard.push([page, titles(snapshot)]))
-    const following = followBoard(parts, ENV, connection)
+  it('ohne Fenster liest es selbst; es ruht, solange eines liest, und endet mit der Umgebung', async () => {
+    const windows: ReturnType<typeof windowOn>[] = []
+    const { feedsOf, heard, change, live, parts } = listening(windows)
+    const service = feedsOf(ENV)
+    const following = followUnattended(parts, ENV)
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(heard).toEqual([[connection, ['eins']]])
+    expect(heard).toEqual([[ENV, ['eins']]])
+    await change('02', 'zwei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei']]])
+    windows.push(windowOn(1, ENV))
+    const window = await board(service.for(owner))
+    await change('03', 'drei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei', 'drei']]])
+    windows.length = 0
+    window.stop()
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    await change('04', 'vier')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei', 'drei', 'vier']]])
+    following.dispose()
+    expect(live()).toEqual([])
+  })
+
+  it('folgt der Umgebung auch ohne ihren Dienst, bis es endet (`minimap autopilot`)', async () => {
+    const { parts, live, heard } = listening([])
+    const following = followBoard(parts, ENV)
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(heard).toEqual([[ENV, ['eins']]])
     following.dispose()
     expect(live()).toEqual([])
   })

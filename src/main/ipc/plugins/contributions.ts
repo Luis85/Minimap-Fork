@@ -46,8 +46,13 @@ export interface MainContributions {
   keepsAlive?(): boolean
   /** Sessions der Erweiterung: Die Liste der Sessions zeigt sie nicht (Inbox: ihre Züge). */
   ownSessions?(): Promise<ReadonlySet<SessionId>>
-  /** Ein Ordner öffnet in einem Fenster; was zurückkommt, endet, wenn er schließt. */
+  /** Ein Ordner ist offen, mit Fenster oder ohne (`minimap serve`), einmal; was zurückkommt, endet, wenn er schließt. */
   environmentOpened?(root: AbsolutePath): Disposable
+  /**
+   * Ein Fenster zeigt den Ordner; was zurückkommt, endet mit ihm. Für Arbeit, die von selbst ein Modell startet (Inbox,
+   * Minimap-Agenten): Ohne Fenster beginnt sie nicht, bis der Nutzer es anders entscheidet (workflow-board/77, A25).
+   */
+  windowOpened?(root: AbsolutePath): Disposable
   /** Ihr Abschnitt im Menü des Trays, oder keiner. */
   tray?(): AppTraySection | undefined
   /** Das Symbol des Trays kam nach dem Start (Linux, app-rahmen/81). */
@@ -74,16 +79,18 @@ export interface MainContributions {
   isGuest?(page: Pick<WindowConnection, 'pageId'>): boolean
 }
 
-/** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` hält. */
+/** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` oder `windowOpened` hält. */
 interface Entry {
   readonly id: string
   readonly contributions: MainContributions
   readonly opened: Map<OpenRoot, Disposable>
 }
 
-/** Ein offener Ordner eines Fensters; zwei Fenster mit demselben Ordner sind zwei. */
+/** Ein offener Ordner; wer ihn zweimal öffnet, hat zwei. */
 interface OpenRoot {
   readonly root: AbsolutePath
+  /** Welcher Beitrag dazu gehört: der der Umgebung oder der ihres Fensters. */
+  readonly by: 'environmentOpened' | 'windowOpened'
 }
 
 export function createPluginContributions(log: Pick<Logger, 'error'>) {
@@ -94,8 +101,21 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
   const each = () => [...all].map(({ contributions }) => contributions)
   /** Was `entry` für den offenen Ordner hält; einmal je Ordner. */
   function open(entry: Entry, root: OpenRoot): void {
-    const opened = entry.contributions.environmentOpened?.(root.root)
+    const opened = entry.contributions[root.by]?.(root.root)
     if (opened) entry.opened.set(root, opened)
+  }
+  /** Je Erweiterung ihr Beitrag `by`, bis der Ordner schließt oder sie abgeschaltet wird. */
+  function hold(root: AbsolutePath, by: OpenRoot['by']): Disposable {
+    const opened: OpenRoot = { root, by }
+    roots.add(opened)
+    for (const entry of all) open(entry, opened)
+    return {
+      dispose: () => {
+        if (!roots.delete(opened)) return
+        // Die Jüngste zuerst, wie jeder Abbau.
+        for (const entry of [...all].reverse()) close(entry, opened)
+      }
+    }
   }
   function close(entry: Entry, root: OpenRoot): void {
     const opened = entry.opened.get(root)
@@ -141,19 +161,10 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       // Eine Erweiterung: ihre Menge, wie bisher; mehrere zusammen.
       return nonEmpty.length <= 1 ? (nonEmpty[0] ?? none) : new Set(nonEmpty.flatMap((set) => [...set]))
     },
-    /** Ein Ordner öffnet in einem Fenster: je Erweiterung ihr Beitrag, bis er schließt oder sie abgeschaltet wird. */
-    environmentOpened(root: AbsolutePath): Disposable {
-      const opened: OpenRoot = { root }
-      roots.add(opened)
-      for (const entry of all) open(entry, opened)
-      return {
-        dispose: () => {
-          if (!roots.delete(opened)) return
-          // Die Jüngste zuerst, wie jeder Abbau.
-          for (const entry of [...all].reverse()) close(entry, opened)
-        }
-      }
-    },
+    /** Ein Ordner öffnet, mit Fenster oder ohne. */
+    environmentOpened: (root: AbsolutePath): Disposable => hold(root, 'environmentOpened'),
+    /** Ein Fenster zeigt den Ordner. */
+    windowOpened: (root: AbsolutePath): Disposable => hold(root, 'windowOpened'),
     tray: (): readonly AppTraySection[] => each().flatMap((one) => one.tray?.() ?? []),
     trayArrived: (): void => each().forEach((one) => one.trayArrived?.()),
     /** Die Übergabe über die Inbox der ersten Erweiterung, die sie bietet; ohne eine `undefined`. */

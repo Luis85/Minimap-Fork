@@ -18,19 +18,41 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
 
 ## Abnahmekriterien
 
-- [ ] Der Monitor entsteht über den Auflöser aus agenten-zugriff/54 beim Öffnen der Umgebung und endet mit ihr. In einer Umgebung ohne Fenster liest er das Laufjournal, stellt unterbrochene Läufe wieder her und liefert die Liste der Läufe.
+- [x] Der Monitor entsteht über den Auflöser aus agenten-zugriff/54 beim Öffnen der Umgebung und endet mit ihr. In einer Umgebung ohne Fenster liest er das Laufjournal, stellt unterbrochene Läufe wieder her und liefert die Liste der Läufe.
   - Prüfung: critical · Test im Zusammenbau: Umgebung ohne Fenster öffnen, Läufe lesen, Umgebung schließen; kein Monitor und kein Zeitgeber bleibt · manual
-- [ ] Der Takt von 5 Sekunden und das Wecken der Auslöser durch Ereignisse laufen, solange die Umgebung offen ist, auch ohne Fenster. Die Prüfung `owns` fragt, ob die Umgebung offen ist, nicht ob ein Fenster sie zeigt.
+  - Beleg: test · `tests/unit/main/app/workflow-runs.test.ts` (Zusammenbau mit `minimap serve` und mit Fenster), `tests/unit/main/workflow/runs/environment-runs.test.ts` „stellt beim Öffnen unterbrochene Läufe wieder her …“, `tests/unit/main/environment/environment-services.test.ts` „mit dem Öffnen“ bestanden · e7cbb000
+- [x] Der Takt von 5 Sekunden und das Wecken der Auslöser durch Ereignisse laufen, solange die Umgebung offen ist, auch ohne Fenster. Die Prüfung `owns` fragt, ob die Umgebung offen ist, nicht ob ein Fenster sie zeigt.
   - Prüfung: critical · Test mit gestellter Zeit: Ein Auslöser legt ohne Fenster einen Lauf an; nach dem Schließen der Umgebung tickt nichts · manual
-- [ ] Schließt das letzte Fenster und der Kern hält die Umgebung weiter (`minimap serve`), läuft ein Lauf weiter. Endet die Umgebung, hält er an seinem letzten dauerhaften Prüfpunkt wie heute.
+  - Beleg: test · `tests/unit/main/workflow/runs/environment-runs.test.ts` „ein Zeitplan legt Läufe an, bis die Umgebung schließt“ (gestellte Zeit, danach 0 Zeitgeber) und „ein Ereignis weckt den Auslöser, solange die Umgebung offen ist“ bestanden · 99dd93a3
+- [x] Schließt das letzte Fenster und der Kern hält die Umgebung weiter (`minimap serve`), läuft ein Lauf weiter. Endet die Umgebung, hält er an seinem letzten dauerhaften Prüfpunkt wie heute.
   - Prüfung: critical · Test beider Fälle gegen das Laufjournal · manual
-- [ ] Die Prüfläufe im Hintergrund (`createBackgroundChecks`) beobachten das Board je Umgebung und starten ohne die Verbindung eines Fensters.
+  - Beleg: test · `tests/unit/main/workflow/runs/environment-runs.test.ts` „hält der Kern die Umgebung weiter …“ und „endet die Umgebung, hält er am letzten Prüfpunkt …“ bestanden · e7cbb000
+- [x] Die Prüfläufe im Hintergrund (`createBackgroundChecks`) beobachten das Board je Umgebung und starten ohne die Verbindung eines Fensters.
   - Prüfung: standard · Test: Prüflauf startet in einer Umgebung ohne Fenster · manual
-- [ ] Die Revisionen der Teile `runs` und `triggers` führt der Monitor je Umgebung; jedes Fenster der Umgebung bekommt `workflowRuns.changed` wie heute.
+  - Beleg: test · `tests/unit/main/workflow/runs/environment-runs.test.ts` „ein Ticket kommt ohne Fenster in die Prüfspalte …“ und `tests/unit/main/workflow/background-checks.test.ts` bestanden · e7cbb000
+- [x] Die Revisionen der Teile `runs` und `triggers` führt der Monitor je Umgebung; jedes Fenster der Umgebung bekommt `workflowRuns.changed` wie heute.
   - Prüfung: standard · Bestehende Tests der Route laufen; Test: Die Revision steigt ohne Fenster · manual
-- [ ] `reviewBusy` sperrt die Abnahme über den Monitor der Umgebung, ohne ein Fenster zu suchen.
+  - Beleg: test · `tests/unit/main/workflow/runs/environment-runs.test.ts` „zählt die Revision seiner Teile …“ und `tests/unit/main/ipc/routes/workflow-runs.test.ts` bestanden · e7cbb000
+- [x] `reviewBusy` sperrt die Abnahme über den Monitor der Umgebung, ohne ein Fenster zu suchen.
   - Prüfung: standard · Test nach einem Neustart ohne Fenster · manual
+  - Beleg: test · `tests/unit/main/ipc/routes/review-busy.test.ts` „gibt auch ohne Fenster frei …“ bestanden · e7cbb000
 - [ ] Im Fenster ändert sich nichts.
   - Prüfung: standard · Bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments
+
+- 2026-12-26 (Umsetzung): Der Dienst heißt `workflowRuns` (Port `src/main/ports/workflow-runs.ts`), gebaut in `src/main/workflow/runs/`. Allgemeiner Weg für „mit dem Öffnen“: `fromOpening` an der Definition und `environmentOpened()` am Auflöser; was offen ist, sagt weiter nur `openEnvironments`.
+- 2026-12-26: Geänderte Erwartungen in `workflow-runs.test.ts`: Ein Auftrag ohne Fensterbedarf hielt bisher mit `denied`, wenn die anfragende Seite zu war, obwohl ein zweites Fenster die Umgebung zeigte. Jetzt zählt die offene Umgebung (Kriterium 2 und 3); hält sie niemand mehr offen, bleibt `denied`.
+- 2026-12-26: Schließt die Umgebung, während ein Auftrag läuft, arbeitet er zu Ende, und sein Monitor bleibt so lange im Speicher, ohne Takt. Öffnet sie vorher wieder, übernimmt derselbe Monitor; ein neuer hielte den Auftrag für unterbrochen. Dasselbe gilt für einen pausierten Lauf mit zurückgestellten Aufträgen.
+- 2026-12-26, Grenze: Nach dem Schließen und Öffnen eines Fensters beginnt die Messung für `workflow-runs.basis` neu, bisher erst nach einem Neustart der App.
+- 2026-12-26 (Nacharbeit nach 71, a10f0a6e): Das Board liest je offener Umgebung genau einer, das Fenster oder, solange keines liest, die Umgebung selbst (`followUnattended`). `runs/board-source.ts` ist entfallen, und `ticket.*` kommt auch ohne Fenster.
+- 2026-12-26, E2E auf dem Stand 8dfd857c unter Linux (Stufe `fake`): `node tests/e2e/run.mjs` mit Job 14, `ticket-pruefen`, `tickets-ohne-klick-starten` und `abnahme-im-worktree`: 21 von 22 bestanden. `abnahme-im-worktree` scheitert hier: Er macht einen Ordner schreibgeschützt, und diese Umgebung läuft als root. In der CI zu prüfen. Die übrigen Journeys, die Stufe `real`, macOS und Windows liefen nicht. Darum bleibt das letzte Kriterium offen, bis die CI grün ist.
+- 2026-12-26 (Nacharbeit nach der Gegenprüfung, 042c22df):
+  - **RUNS-1, Quellen der Ereignisse:** `files.changed`, `ticket.*`, `session.*` und die Beiträge der Erweiterungen (`environmentOpened`) hängen an der offenen Umgebung, einmal, mit Fenster oder ohne (`whileOpen` am Auflöser). `git.*` des Hauptordners sah nur der Wächter eines Fensters; ohne eines sieht jetzt die Umgebung nach (`followEnvironment` in `src/main/git/checkout-watch.ts`), nie beide zugleich. Test im Zusammenbau: `tests/unit/main/app/serve-core.runs.test.ts` (Datei, Ticket und Branchwechsel wecken je einen Lauf). Das löst die Frage nach den Quellen ohne Fenster.
+  - **Folge davon:** In einer Umgebung aus `minimap serve` melden jetzt auch Git, Worktrees und Pull Requests, und Pull Requests werden dafür abgefragt. Die Zustellung der Inbox und die Antworten der Minimap-Agenten brauchen weiter ein Fenster (`windowOpened`), siehe die Frage unten. `environment.opened` und `environment.closed` melden weiter nur Fenster.
+  - **RUNS-2, was den Kern hält:** Aufträge unterwegs halten `minimap stop`, Strg+C und das Ende des Terminals mit `work-running`, auch wenn ihre Umgebung schon zu ist (`jobs()` in `src/main/workflow/runs/`, gefragt in `src/main/quit/held.ts`). Ein Lauf, der nur auf einen Menschen oder einen aufgerufenen Lauf wartet, hält nicht. Das Wort zum Grund nennt jetzt auch den Workflow.
+  - **RUNS-3, offene Aufrufe:** Ein Aufruf, der noch wartet (Vorschau, Freigabe, Eingreifer, Anspruch), zählt wie ein Auftrag unterwegs: Öffnet die Umgebung wieder, bleibt es ein Monitor. Bleibt sie zu, beginnt er keinen Lauf (`changed`). Test: `tests/unit/main/workflow/runs/run-closing.test.ts`.
+  - **RUNS-4, Fristen:** Mit der Umgebung enden die Fristen aufgerufener Läufe, und kein Aufruf wartet mehr im Speicher; öffnet sie wieder, kommt beides aus dem Journal und zählt ab dem Aufruf. Test: `tests/unit/main/workflows/monitor/calls.test.ts` „schließt die Umgebung, bleibt keine Frist zurück …“.
+  - **Geänderte Tests:** `compose.test.ts` trägt das geöffnete Fenster jetzt wie die App ins Register ein, `event-sources.test.ts` und `contribution-parts.test.ts` folgen der neuen Aufteilung (Beiträge an der Umgebung, Tray am Fenster).
+- 2026-12-26, E2E auf dem Stand 15e959d6 unter Linux (Stufe `fake`; Job 14, Tickets im Backlog, Kern ohne Fenster): 21 von 23 bestanden. Die beiden übrigen (`ticket-anlegen`, `ticket-weiterschieben`) prüfen ein schreibgeschütztes Ticket, und diese Umgebung läuft als root. In der CI zu prüfen; das letzte Kriterium bleibt bis dahin offen.
+- 2026-12-26, **Frage an den Nutzer:** Sollen unter `minimap serve` ohne Fenster auch die Minimap-Agenten offene Nachrichten beantworten und die Inbox genehmigte Hintergrundarbeit zustellen? Beides startet von selbst ein Modell und kostet, ohne dass jemand zusieht. Der Plan sagt dazu nichts, A25 verlangt „nichts geschieht von selbst“. Gebaut ist die **Empfehlung:** nein, beides beginnt wie bisher erst mit einem Fenster. Wer es will, bekommt später einen eigenen Schalter an `minimap serve`.

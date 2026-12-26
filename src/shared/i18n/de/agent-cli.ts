@@ -108,7 +108,7 @@ export const agentCli = {
     'file-failed': 'Datei der lokalen Tür nicht geschrieben',
     'session-running': 'eine Session läuft',
     'program-running': 'in einem Terminal läuft ein Programm',
-    'work-running': 'eine Erweiterung arbeitet noch',
+    'work-running': 'eine Erweiterung oder ein Workflow arbeitet noch',
     'unsaved-changes': 'ungespeicherte Änderungen',
     'not-checked': 'nicht feststellbar, ob noch etwas läuft',
     'window-open': 'ein Fenster ist offen',

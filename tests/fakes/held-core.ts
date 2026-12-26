@@ -128,6 +128,7 @@ export function heldCore({ first, work, gemini = [], over = {} }: HeldCoreOption
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: async () => [] },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
+    workflowJobs: () => 0,
     claude: { chosen: () => state.chosen, missing },
     claudeOn: (account: string) => !state.off.has(account),
     environmentOpen: () => state.open,

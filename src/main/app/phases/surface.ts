@@ -84,6 +84,7 @@ export function composeSurface(
   // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
   const held = coreHeld({
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
+    workflowJobs: window.workflowJobs,
     claude: { chosen: () => base.programs.chosen('claude') !== undefined, missing: platform.claudeMissing },
     claudeOn: core.preferences.active,
     environmentOpen: () => opener.openEnvironments().length > 0,

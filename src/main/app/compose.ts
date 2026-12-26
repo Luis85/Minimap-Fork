@@ -49,12 +49,12 @@ function build(
   const core = composeProviderPhase(start, base)
   const window = composeWindowPhase(start, base, core)
   const work = composeWorkPhase(start, base, core, window)
-  if (headless && base.local) {
-    const { language, log } = base
-    const { boardConfig, scopeOf, board } = core
-    const { claudeStatus, sessions, gitService, autopilot } = work
-    const context = { shell, language, claudeStatus, boardConfig, files: parts.files, log, scopeOf }
-    startHeadless(headless, base.local, context, { sessions, worktrees: gitService.headless, board, autopilot })
+  if (headless) {
+    const { language, log, lifecycle } = base
+    const { boardConfig, board } = core
+    const { claudeStatus, sessions, git, autopilot } = work
+    const context = { shell, language, claudeStatus, boardConfig, files: parts.files, log, lifecycle }
+    startHeadless(headless, context, { sessions, worktrees: git.worktrees, board, autopilot })
     return setup.lifecycle
   }
   composeSurface(start, base, core, window, work)

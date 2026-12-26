@@ -27,50 +27,41 @@ function setup() {
       }
     }
   } as unknown as Board
-  const watchStatus = vi.fn()
-  const sources = environmentEventSources(
-    {
-      watcher,
-      files: memoryFiles({}),
-      boardConfig: jsonBoardConfig(fakeAppData()),
-      events,
-      board,
-      log: { error: vi.fn() }
-    },
-    () => ({ watchStatus })
-  )
+  const sources = environmentEventSources({
+    watcher,
+    files: memoryFiles({}),
+    boardConfig: jsonBoardConfig(fakeAppData()),
+    events,
+    board,
+    log: { error: vi.fn() }
+  })
   const snapshot = (...paths: string[]): WorkflowSnapshot => ({
     root: '.scratch',
     features: [],
     tickets: paths.map((path) => ticket({ path, hash: path })),
     unreadable: []
   })
-  return { watcher, events, sources, watchStatus, unsubscribe, snapshot, listener: () => listener! }
+  return { watcher, events, sources, unsubscribe, snapshot, listener: () => listener! }
 }
 
-it('ein Fenster einer Umgebung beginnt Wächter und Abfrage des Status; mit ihm enden Wächter und Beiträge', () => {
-  const { watcher, sources, watchStatus } = setup()
-  const alongside = { dispose: vi.fn() }
-
-  const opened = sources.opened(environment, alongside)
+it('mit der offenen Umgebung beginnt der Wächter, mit ihr endet er', () => {
+  const { watcher, sources } = setup()
+  const opened = sources.opened(environment)
   expect(watcher.at(environment)).toBeDefined()
-  expect(watchStatus).toHaveBeenCalledOnce()
   opened.dispose()
 
   expect(watcher.watches[0]!.closed).toBe(true)
-  expect(alongside.dispose).toHaveBeenCalledOnce()
 })
 
 it('jeder Stand des Boards geht in den Vergleich: ein neues Ticket meldet ticket.created, nach dem Schließen nicht', async () => {
   const { events, sources, snapshot, listener } = setup()
-  const page = {} as never
-  const opened = sources.opened(environment, { dispose: vi.fn() })
+  const opened = sources.opened(environment)
 
-  listener()(environment, page, snapshot())
-  listener()(environment, page, snapshot('.scratch/a/issues/01-a.md'))
+  listener()(environment, snapshot())
+  listener()(environment, snapshot('.scratch/a/issues/01-a.md'))
   await vi.waitFor(() => expect(events.names()).toEqual(['ticket.created']))
   opened.dispose()
-  listener()(environment, page, snapshot('.scratch/a/issues/01-a.md', '.scratch/a/issues/02-b.md'))
+  listener()(environment, snapshot('.scratch/a/issues/01-a.md', '.scratch/a/issues/02-b.md'))
   await new Promise((done) => setTimeout(done, 20))
 
   expect(events.names()).toEqual(['ticket.created'])
@@ -78,7 +69,7 @@ it('jeder Stand des Boards geht in den Vergleich: ein neues Ticket meldet ticket
 
 it('der Abbau meldet den Board-Wächter ab und schließt alle Wächter', () => {
   const { watcher, sources, unsubscribe } = setup()
-  sources.opened(environment, { dispose: vi.fn() })
+  sources.opened(environment)
   sources.dispose()
   expect(unsubscribe).toHaveBeenCalledOnce()
   expect(watcher.watches[0]!.closed).toBe(true)

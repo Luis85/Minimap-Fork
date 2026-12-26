@@ -94,6 +94,7 @@ interface AutopilotParts {
   actions: { stop: StopDependencies }
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
+  registry: UnattendedStartParts['registry']
   log: Pick<Logger, 'error'>
   /** Ein Stand ging an die Fenster; der Tray der App liest den Autopilot neu (app-rahmen/78). */
   changed?(): void
@@ -124,6 +125,7 @@ function autopilotOf({
   actions,
   activity,
   scopeOf,
+  registry,
   log,
   changed
 }: AutopilotParts) {
@@ -219,7 +221,6 @@ function autopilotOf({
         { features }
       ),
     publish: (page, state) => {
-      if (headless) return headless.changed(state)
       publish(page, contract.changed, state)
       changed?.()
     },
@@ -229,7 +230,13 @@ function autopilotOf({
     log
   })
   const listeners: Disposable[] = [
-    board.watch.onSnapshot((environmentPath, page) => autopilot.attach(environmentPath, page)),
+    // Mit Fenster beginnt der Wächter; ohne (`minimap autopilot`) folgt er schon (`headless.ts`) und liest nur neu. In
+    // `minimap serve` ohne Fenster gibt es keinen, denn dort startet noch kein Autopilot.
+    board.watch.onSnapshot((environmentPath) => {
+      autopilot.touch(environmentPath)
+      for (const { environment, page } of registry.environmentPages())
+        if (environment.path === environmentPath) autopilot.attach(environmentPath, page)
+    }),
     worktrees.onViewsChanged((environmentPath) => autopilot.touch(environmentPath)),
     accountLimits.onRead(autopilot.limitsChanged),
     accountsChanged(autopilot.accountsChanged),

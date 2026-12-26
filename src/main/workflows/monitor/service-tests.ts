@@ -7,9 +7,8 @@ import { taskSettingsSchema } from '../../../shared/workflows/settings'
 import type { createWorkflowLibrary } from '../library'
 import type { createWorkflowPolicy } from '../policy'
 import type { createWorkflowRuns } from '../runs'
-import { sensitive, type ContainsSecret } from '../runs/storage'
+import { sensitive, type Change, type ContainsSecret } from '../runs/storage'
 import { testGraph } from '../runs/service-test'
-import type { createDispatch } from './dispatch'
 
 interface Parts {
   preview: (version: {
@@ -20,7 +19,8 @@ interface Parts {
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
   policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
-  delivery: Pick<ReturnType<typeof createDispatch>, 'accept'>
+  /** Legt den Lauf an, wenn der Monitor nach allem Warten noch gilt (`begin` in `./index.ts`). */
+  begin: (create: () => Change) => { runId: string } | { reason: RunReason }
   containsSecret: ContainsSecret
 }
 function checkedInputs(node: WorkflowNode, values: ServiceTest['run']['values']) {
@@ -56,7 +56,6 @@ export function createServiceTests(parts: Parts) {
     const runId = crypto.randomUUID()
     const grant = await parts.policy.approve(plan, run.keys, runId)
     if ('reason' in grant) return grant
-    const change = parts.runs.test(doc.definition, runId, nodeId, run.values, plan)
-    return parts.delivery.accept(change)
+    return parts.begin(() => parts.runs.test(doc.definition, runId, nodeId, run.values, plan))
   }
 }

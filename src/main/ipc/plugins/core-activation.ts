@@ -7,7 +7,7 @@
  *
  * Beiträge (`lazyContributions`) stehen nur mit den Schlüsseln, die der Teil in `contributes` nennt. Was nur fragt, ob
  * etwas läuft (`running`, `keepsAlive`, `tray`, `trayArrived`), bleibt vor dem Start neutral; ohne Start läuft nichts.
- * Was Arbeit braucht (`environmentOpened`, `ownSessions`), startet sie.
+ * Was Arbeit braucht (`environmentOpened`, `windowOpened`, `ownSessions`), startet sie.
  *
  * Fähigkeiten (erweiterungen/26) bekommen je Name einen Stellvertreter (`capabilityStandIn`): Sein erster Aufruf
  * startet die Erweiterung und gibt an ihre Umsetzung weiter; startet sie nicht, antwortet er `unavailable`.
@@ -180,7 +180,7 @@ export function lazyContributions<O>(
   idle: IdleContributions = {}
 ): MainContributions {
   const { running, closing, keepsAlive, tray, trayArrived } = contributes
-  const { ownSessions, environmentOpened } = contributes
+  const { ownSessions, environmentOpened, windowOpened } = contributes
   const none: ReadonlySet<SessionId> = new Set()
   const facade: MainContributions = {}
   /** Mit `own` der laufenden Erweiterung, sonst die neutrale Antwort. */
@@ -206,6 +206,9 @@ export function lazyContributions<O>(
   if (environmentOpened)
     facade.environmentOpened = (root) =>
       ifStarted(activate(), (own) => environmentOpened(own, root), { dispose: () => undefined })
+  if (windowOpened)
+    facade.windowOpened = (root) =>
+      ifStarted(activate(), (own) => windowOpened(own, root), { dispose: () => undefined })
   serviceContributions(contributes, started, activate, facade)
   return facade
 }

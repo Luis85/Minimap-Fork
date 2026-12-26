@@ -70,8 +70,7 @@ describe('Haupt-Teil von Git (architecture/130)', () => {
     const cli = fakeGitCli({ trackedInbox: () => gitOutput('A\0') })
     const assembly = gitAssembly(cli)
     try {
-      expect(Object.keys(assembly).sort()).toEqual(['automation', 'dispose', 'git', 'headless', 'main'])
-      expect(Object.keys(assembly.headless)).toEqual(['show'])
+      expect(Object.keys(assembly).sort()).toEqual(['automation', 'dispose', 'git', 'main'])
       const inbox = standaloneGitInbox(cli)
       expect(Object.keys(inbox).sort()).toEqual(['listWorktrees', 'trackedInbox'])
       expect(await inbox.trackedInbox('/repo')).toEqual({ value: 'A\0' })

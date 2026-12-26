@@ -14,6 +14,7 @@ import { messages } from '@src/shared/i18n/current'
 import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { fakePage } from '@tests/fakes/connection'
 import { fakeAppTray } from '@tests/fakes/app-tray'
 import { compose } from '@src/main/app/compose'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
@@ -394,9 +395,16 @@ describe('compose', () => {
     const { shell, spy, emit } = fakeShell()
     const tray = fakeAppTray()
     const given = parts('win32')
+    // Wie in der App steht das Fenster im Register, solange es offen ist: Daran hängen die Beiträge der Erweiterungen.
+    const environment = { path: absolutePath(run.folder), name: 'Projekt' }
+    let shown: { page: ReturnType<typeof fakePage>; environment: typeof environment }[] = []
     const composed = compose(
       {
         ...given,
+        windows(windowParts: Parameters<typeof given.windows>[0]) {
+          const windows = given.windows(windowParts)
+          return { ...windows, registry: { ...windows.registry, environmentPages: () => shown } }
+        },
         appTray: tray.port,
         gitFiles: nodeGitFiles,
         pluginPorts: {
@@ -418,8 +426,10 @@ describe('compose', () => {
       shell
     )
     await settle()
-    const window = host.windowParts.at(-1)?.onEnvironmentOpen?.(absolutePath(run.folder))
+    shown = [{ page: fakePage(1), environment }]
+    const window = host.windowParts.at(-1)?.onEnvironmentOpen?.(environment.path)
     await vi.waitFor(() => expect(tray.last()?.sections[0]?.status).toBe(messages().inboxBackground.status(1, 0, 0)))
+    shown = []
     window?.dispose()
     emit('window-all-closed')
     await settle()
