@@ -2,7 +2,7 @@
  * Phase 3 des Zusammenbaus: die Fenster mit ihrem Verzeichnis, die Agenten-API dahinter und das Öffnen von Ordnern
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
-import { historyInEnvironment } from '../../sessions'
+import { historyInEnvironment, lookupSession } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
@@ -105,6 +105,9 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           edit: (...args) => late.get('sessionCommands').edit(...args)
         },
         register: core.sessionRegister,
+        lookup: (root, id) =>
+          lookupSession(core.sessionRegister, late.get('nativeSessions').overview, late.get('sessions'), root, id),
+        hidden: () => late.get('sessions').hiddenSessionIds(),
         async refresh(root) {
           late.get('nativeSessions').overview.list(root)
           await late.get('sessions').environmentSessions(root)

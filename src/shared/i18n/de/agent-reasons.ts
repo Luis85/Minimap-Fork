@@ -33,6 +33,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'permission-required': 'Erlaubnis nötig',
   'no-folder': 'Ordner fehlt',
   'history-too-large': 'Verlauf zu groß',
+  'setup-approval': 'Einrichtung braucht Zustimmung',
   'no-worktree': 'Worktree fehlt',
   'session-busy': 'Session belegt',
   'not-owner': 'Kein Schreibzugriff',

@@ -8,6 +8,7 @@ import { targets } from '../../../shared/provider-settings'
 import { assembleGit } from '../../ipc/plugins/git-assembly'
 import { autopilotWiring, incrementsOf } from '../autopilot-parts'
 import { nativeOccupancy, nativeRegistry } from '../native-lifecycle'
+import { stopRunning } from '../../quit'
 import { createRemovalProtection } from '../pr-removal'
 import { automaticTurns, composeStartupStatus, registeredChat } from '../provider-registry'
 import { endWithSessions } from '../session-servers'
@@ -142,6 +143,8 @@ export function composeWorkPhase(
     claudeStatus,
     sessionCommands: catalogSessionCommands({
       dependencies: sessionStart,
+      needsApproval: (root) => git.worktrees.needsApproval(root),
+      stop: (id) => stopRunning(actions.stop, id),
       native: nativeSessions,
       sessions,
       book: core.sessionRegister,

@@ -502,6 +502,7 @@ export function createSessions({
     holdStarting,
     forgetLocation,
     sessionHistory,
+    hiddenSessionIds,
     isHiddenSession,
     environmentSessions,
     environmentList,
