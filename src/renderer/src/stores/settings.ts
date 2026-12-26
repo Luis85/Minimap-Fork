@@ -4,6 +4,7 @@ import {
   settingDefaults,
   type SettingChange,
   type WindowSettingChange,
+  type WindowSettingKey,
   type SettingKey,
   type SettingValue,
   type SettingValues
@@ -89,7 +90,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   /** Setzt eine Einstellung sofort hier und merkt sie im Hauptprozess, für alle Fenster. */
-  function set<K extends WindowSettingChange['key']>(key: K, value: SettingValue<K>): void {
+  function set<K extends WindowSettingKey>(key: K, value: SettingValue<K>): void {
     const change = { key, value } as WindowSettingChange
     take(change)
     api.settings.set(change)

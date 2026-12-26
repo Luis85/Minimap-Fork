@@ -57,11 +57,19 @@ it.each(['view', 'control'] as const)(
     const file = memoryGrantJournalFile()
     const journal = createGrantJournal({ file, now: () => 7, platform: 'posix', log: { error: vi.fn() } })
     let stored: PreGrantedAccess = {}
-    const settings = { get: () => stored, set: (_key: string, value: PreGrantedAccess) => void (stored = value) }
+    const listeners: ((key: string) => void)[] = []
+    const settings = {
+      get: () => stored,
+      set(key: string, value: PreGrantedAccess) {
+        stored = value
+        for (const listener of listeners) listener(key)
+      },
+      onSet: (listener: (key: string) => void) => (listeners.push(listener), () => {})
+    }
     const { access } = composeAccess({
       events: recordingEvents(),
       platform: 'linux',
-      settings: { ...settings, onSet: () => () => {} } as never,
+      settings: settings as never,
       files: { list: async () => [] },
       registry: { pages: () => [], environmentOf: () => null },
       own: (resource) => (onTestFinished(() => resource.dispose()), resource),
@@ -70,7 +78,7 @@ it.each(['view', 'control'] as const)(
     const holder = { kind: 'client', clientId } as const
     access.preGrant(holder, U, 'see', 'settings')
     access.revoke(holder, U, 'window-list')
-    stored = { [U]: { [`client:${clientId}`]: 'control' } }
+    settings.set('agentApiAccess', { [U]: { [`client:${clientId}`]: 'control' } })
     expect(access.overview(U).grants).toEqual([])
     file.failWrites = true
     expect(access.preGrant(holder, U, level, 'settings')).toEqual({ reason: 'not-recorded' })

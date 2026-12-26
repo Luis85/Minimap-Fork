@@ -6,7 +6,7 @@
  * Zeilen der Seite Einstellungen, Haken rechts (app-rahmen/85); der Dialog bleibt, wie er ist.
  */
 import { computed } from 'vue'
-import type { ReaderSettings, SettingKey, SettingValue } from '../../../../shared/settings'
+import type { ReaderSettings, SettingValue, WindowSettingKey } from '../../../../shared/settings'
 import { useMessages } from '../../composables/use-i18n'
 import { useSettingsStore } from '../../stores/settings'
 
@@ -27,7 +27,7 @@ function choice<K extends keyof ReaderSettings>(key: K) {
 }
 
 /** Eine eigene Einstellung. */
-function setting<K extends SettingKey>(key: K) {
+function setting<K extends WindowSettingKey>(key: K) {
   return computed({
     get: () => settings.values[key],
     set: (value: SettingValue<K>) => settings.set(key, value)
