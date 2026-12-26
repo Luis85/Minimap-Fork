@@ -321,7 +321,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'sessions.start#native': none({ kind: 'native', provider: 'codex', prompt: 'Hallo' }),
   'sessions.end': none({ session: 's1' }),
   'sessions.rename': none({ session: 's1', name: 'Plan' }),
-  'sessions.watch': followed(),
+  'sessions.watch': none(),
   'access.journal': none(),
   'access.grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' }),
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
