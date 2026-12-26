@@ -9,6 +9,7 @@ import type { PrGlance } from '@src/shared/pull-request-view'
 import type { RemoteStart } from '@src/shared/remote'
 import type { RemoteSources } from '@src/main/remote-control/sources'
 import type { Session } from '@src/shared/session'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { inTerminal, root, shared, startable } from './computer'
 
@@ -44,7 +45,9 @@ async function computer() {
   const advance = vi.fn<Branches['advance']>(async () => (order.push('holen'), true))
   const pushed = vi.fn<Branches['pushed']>(async () => true)
   const link = vi.fn<ImplOf<'pull-request-sessions', 'main'>['link']>(async () => ({ value: true }))
+  const provider = fakeNativeProvider('wait')
   const parts = await shared({
+    provider,
     folders,
     sources: {
       pulls: () => ({
@@ -61,7 +64,7 @@ async function computer() {
       branches: { advance, pushed, start: async () => undefined }
     }
   })
-  const { sources, sessions, provider, chat } = parts
+  const { sources, sessions, chat } = parts
   provider.capabilities = async () => ({ value: startable })
   const start = provider.start
   provider.start = async (input) => (order.push('beginnen'), start(input))
@@ -92,6 +95,7 @@ async function computer() {
   const branch = (session: string) => begin({ folder: 'branch', branches: [{ session }] })
   return {
     ...parts,
+    provider,
     state,
     branch,
     glance,
