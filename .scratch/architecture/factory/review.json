@@ -161,9 +161,8 @@
     {
       "id": "factory-schnitt-nutzbar",
       "review": {
-        "verdict": "hält",
-        "commit": "26231143d65bc0d2f6dae3bceac11c9bb0cb2442",
-        "state": "frei"
+        "verdict": "frei",
+        "commit": "26231143d65bc0d2f6dae3bceac11c9bb0cb2442"
       }
     },
     {
