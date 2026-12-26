@@ -108,7 +108,7 @@ export const agentAccess = {
       'token-revoked': 'Client-Token widerrufen',
       outside: 'außerhalb von Minimap geändert',
       unexplained: 'beim Start so vorgefunden, Weg unbekannt',
-      'before-journal': 'galt schon vor dem Journal',
+      'before-journal': 'vor dem Journal erteilt',
       'not-saved': 'Änderung nicht gespeichert',
       'settings-lost': 'Einstellungen waren nicht lesbar',
       'after-newer': 'vorgefunden, eine neuere Fassung schrieb das Journal'

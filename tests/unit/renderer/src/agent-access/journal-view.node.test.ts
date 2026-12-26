@@ -41,7 +41,15 @@ it('was nicht aus Minimap kam, steht als Wort da und ist hervorgehoben', () => {
   expect(journalRows([entry('granted', { ...see, way: 'outside' })], clients)).toMatchObject([
     { how: 'außerhalb von Minimap geändert · vorab erteilt', foreign: true }
   ])
-  expect(journalRows([entry('ended', { ...see, way: 'after-newer' })], clients)).toMatchObject([{ foreign: true }])
+})
+
+it('was vor dem Journal galt oder eine neuere Fassung hinterließ, steht als Wort da, nicht hervorgehoben (E303, E304)', () => {
+  expect(journalRows([entry('granted', { ...see, way: 'before-journal' })], clients)).toMatchObject([
+    { how: 'vor dem Journal erteilt · vorab erteilt', foreign: false }
+  ])
+  expect(journalRows([entry('ended', { ...see, way: 'after-newer' })], clients)).toMatchObject([
+    { how: 'vorgefunden, eine neuere Fassung schrieb das Journal', foreign: false }
+  ])
 })
 
 it('nennt einen widerrufenen Client beim Namen, solange sein Anlegen zu sehen ist, sonst die Kennung', () => {
