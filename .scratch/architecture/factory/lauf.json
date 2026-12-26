@@ -1778,6 +1778,11 @@
       "id": "weitertippen-nach-antwort",
       "text": "Du schließt einen Tab, wählst „Speichern“ oder „Verwerfen“ und schreibst weiter, während noch gespeichert wird. Heute schließt der Tab und das Neue ist weg. Neu bleibt er offen, ohne Hinweis. Soll das so sein?",
       "answer": "Empfehlung angenommen: Ja, ohne zusätzlichen Hinweis."
+    },
+    {
+      "id": "workflow-mit-geheimnis",
+      "text": "Schreibt jemand ein Passwort direkt in den Text eines Workflows, dürfen Agenten diesen Workflow trotzdem lesen? Der Export lehnt ihn ab.",
+      "recommendation": "Ja, weiter lesbar lassen. Die Datei liegt ohnehin offen im Projekt, und die Erkennung schlägt auch bei harmlosen Feldnamen an."
     }
   ],
   "summary": {
@@ -3069,7 +3074,7 @@
             "id": "cli",
             "title": "Kommandozeile und MCP",
             "target": "Rufen nur Operationen des Katalogs, ohne eigenen Code je Operation.",
-            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster: 39 Operationen. Mit Paket 03 werden es 68.",
+            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster: 39 Operationen. Mit Paket 03 werden es mindestens 87.",
             "tickets": [
               "agenten-zugriff/41",
               "mcp-server/18",
