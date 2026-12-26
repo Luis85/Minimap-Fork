@@ -1,0 +1,28 @@
+# 130: Alte Tickets gelten immer wieder als neu angelegt
+
+**What to build:** `ticket.created` kommt nur, wenn wirklich ein Ticket angelegt wurde.
+
+**Type:** bug
+
+**Status:** ready-for-agent
+
+Verwandt: 124 (Freigegebene Aufgabe weckt die Umsetzung), 128 (Speicher)
+
+## Was passiert
+
+Gemessen am 26.12.2026 am Ereignisprotokoll der App (`events/2026-12-26.jsonl`): 5346-mal `ticket.created`, aber nur 764 verschiedene Tickets; 4582 Einträge melden ein Ticket erneut als neu. Sie kommen in Schüben: 09:28 Uhr 725, 12:14 734, 13:41 736, 15:12 753, 16:16 754, 17:58 760, 18:17 762. Mehrere Schübe folgen kurz auf einen Start der App, zuletzt 18:17 Uhr auf den Start um 18:16 Uhr. Dazu kommen 5037-mal `ticket.review-changed`; ob auch sie sich wiederholen, ist nicht geprüft.
+
+Die Ursache ist offen. Ob der Schub zum Speicherbedarf nach dem Start beiträgt (128), ebenso.
+
+**Nutzen:** Ein Autopilot auf „Ticket angelegt“ könnte sonst nach einem Neustart für Hunderte alte Tickets anlaufen. Heute ist keiner eingerichtet.
+
+## Abnahmekriterien
+
+- [ ] Ein Neustart der App meldet kein vorhandenes Ticket als neu.
+  - Prüfung: critical · Test mit zwei Starts auf demselben Ordner
+- [ ] Ein Ticket, das bei beendeter App dazukam, wird höchstens einmal gemeldet.
+  - Prüfung: critical · Test
+- [ ] Für `ticket.review-changed` ist geprüft, ob derselbe Fehler besteht; wenn ja, ist er mit behoben.
+  - Prüfung: standard · Test
+
+## Comments

@@ -38,3 +38,5 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
   - Prüfung: standard · Unit-Test an der Ablage · unit
 
 ## Comments
+
+- 26.12.2026, Projektleitung, nach dem Neustart auf `47454cfa7e`: Der Hauptprozess belegte schon 2 Minuten nach dem Start 1,7 GB, danach 1,8 bis 2,1 GB (Höchstwert 2,16 GB) und fiel dann auf 1,4 GB. In dieser Zeit arbeitete ein Chat. Langsames Anwachsen über 30 Minuten ist also nicht nötig; die Messung kann direkt nach dem Start beginnen.
