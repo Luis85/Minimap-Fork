@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, letzte Änderung zu #391 (Feedback bis FB-026)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 21:28 Uhr (Feedback bis FB-026)
 
-**In Arbeit:** 132 (Nuxt UI), örtlich. Es wird erst gepusht, wenn 221 beim Nutzer läuft. Die App läuft auf `5bb0b050ff`, darin 217, 218, 220, 222 und 223.
+**In Arbeit:** 132 (Nuxt UI), örtlich: Haus, Kopf und Navigation stehen, die Handytests sind grün. Es wird erst gepusht, wenn 221 beim Nutzer läuft. 85 beginnt erst nach der Freigabe.
 
-**CI:** `5bb0b050ff` ist grün (`Entwurf grün`). 221 ist gepusht, die CI läuft.
+**CI:** `48c956f447` (221) war rot: Der Attrappe der Verbindungsprobe fehlte ein Feld. Behoben, die CI läuft neu.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 

@@ -45,6 +45,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     },
     // Die Probe hat weder Verlauf noch Projekte, Ideen, Pull Requests oder Inbox; hier nimmt sie nichts an und liefert nichts.
     earlier: async () => undefined,
+    abouts: { read: async () => undefined, readAtOnce: async () => undefined },
     act: async () => ({ reason: 'unsuited' }),
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
     groups: { list: () => [], order: () => ({ reason: 'gone' }) },
