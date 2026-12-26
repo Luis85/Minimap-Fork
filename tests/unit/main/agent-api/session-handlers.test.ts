@@ -11,7 +11,7 @@ import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from '@src/sha
 import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
-import { codex, U } from '@tests/support/agent-api-example'
+import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 
 function setup() {
   const { appData } = memoryAppData()
@@ -88,24 +88,40 @@ it.each(['native', 'terminal'] as const)(
   }
 )
 
-it('verlangt control, verbietet fremde Quellen, externe Enden und Eingabe in laufende Terminals', async () => {
-  const { register, start, history } = setup()
-  const commands = { start: vi.fn(), edit: vi.fn() }
-  const operations = [sessionsStart, sessionsEnd, sessionsRename] as const
-  expect(operations.map((op) => op.access)).toEqual(['control', 'control', 'control'])
-  const gate = createAgentApiGate({
-    operations,
-    handlers: sessionCommands({ register, history, commands, refresh: async () => {} }),
-    access: { check: () => ({ ok: true, level: 'control' }) }
-  })
-  const call = (operation: string, input: unknown) => gate.answer({ operation, input, caller: codex, folder: U })
-  start('foreign', absolutePath('/v'))
-  register.background(sid('cli'), U, U)
-  expect(await call('sessions.start', { kind: 'native', provider: 'codex', source: 'foreign' })).toEqual({
-    reason: 'not-found'
-  })
-  expect(await call('sessions.end', { session: 'cli' })).toEqual({ reason: 'not-owner' })
-  expect(await call('sessions.rename', { session: 'cli', name: 'Plan' })).toEqual({ reason: 'not-owner' })
-  expect(commands.edit).not.toHaveBeenCalled()
-  expect(commands.start).not.toHaveBeenCalled()
-})
+it.each([codex, ownAgent])(
+  'verlangt control und sperrt fremde Quellen, externe Enden und Eingabe für $kind',
+  async (caller) => {
+    const { register, start, history } = setup()
+    const commands = { start: vi.fn(), edit: vi.fn() }
+    const operations = [sessionsStart, sessionsEnd, sessionsRename] as const
+    expect(operations.map((op) => op.access)).toEqual(['control', 'control', 'control'])
+    const gate = createAgentApiGate({
+      operations,
+      handlers: sessionCommands({ register, history, commands, refresh: async () => {} }),
+      access: { check: () => ({ ok: true, level: 'control' }) }
+    })
+    const call = (operation: string, input: unknown) => gate.answer({ operation, input, caller, folder: U })
+    const denied = createAgentApiGate({
+      operations,
+      handlers: sessionCommands({ register, history, commands, refresh: async () => {} }),
+      access: { check: () => ({ reason: 'access-pending', askable: false }) }
+    })
+    expect(
+      await denied.answer({
+        operation: 'sessions.start',
+        caller,
+        input: { kind: 'terminal', provider: 'codex', prompt: 'hi' },
+        folder: U
+      })
+    ).toEqual({ reason: 'access-pending' })
+    start('foreign', absolutePath('/v'))
+    register.background(sid('cli'), U, U)
+    expect(await call('sessions.start', { kind: 'native', provider: 'codex', source: 'foreign' })).toEqual({
+      reason: 'not-found'
+    })
+    expect(await call('sessions.end', { session: 'cli' })).toEqual({ reason: 'not-owner' })
+    expect(await call('sessions.rename', { session: 'cli', name: 'Plan' })).toEqual({ reason: 'not-owner' })
+    expect(commands.edit).not.toHaveBeenCalled()
+    expect(commands.start).not.toHaveBeenCalled()
+  }
+)
