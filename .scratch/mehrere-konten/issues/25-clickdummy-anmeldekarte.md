@@ -18,9 +18,12 @@
   - Prüfung: review · Ablauf ab `#chat-abgelaufen` · studio
 - [ ] Bei 390 und 320 px ist nichts abgeschnitten, und jedes Ziel ist mindestens 44 px hoch.
   - Prüfung: standard · Szenen `#handy…` · studio
-- [ ] Der Nutzer hat D34 bis D36 bestätigt oder geändert.
+- [x] Der Nutzer hat D34 bis D36 bestätigt oder geändert.
   - Prüfung: critical · Entscheidung im Entwurf · manual
+  - Beleg: manuell · Der Nutzer hat alle drei am 26. Dezember 2026 im Chat bestätigt
 
 ## Comments
 
 2026-12-26: Erste Runde gebaut: [Clickdummy](../prototype/anmeldekarte/README.md). Alle zwölf Zustände und beide Randfälle geladen und fotografiert, sechs Klickwege durchlaufen, keine Fehler, keine Breite über dem Rand, Ziele am Handy ab 44 px. Browser, Terminal und Anmeldung sind nachgestellt.
+
+2026-12-26: D34 bis D36 sind bestätigt. Offen ist die Sichtung des Clickdummys durch den Nutzer.

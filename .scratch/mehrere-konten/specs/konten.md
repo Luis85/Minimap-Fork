@@ -187,7 +187,7 @@ Im Grilling vom 24. Dezember 2026 nach dem Merge von Pull Request #356 entschied
 
 ## Anmeldekarte
 
-Beratung vom 26. Dezember 2026. Der Nutzer hat dem Vorschlag zugestimmt (D31 bis D33) und den Clickdummy beauftragt. D34 bis D36 sind Vorschläge, bis er ihn abnimmt (Ticket 25).
+Beratung vom 26. Dezember 2026. Der Nutzer hat D31 bis D33 zugestimmt, den Clickdummy beauftragt und danach auch D34 bis D36 bestätigt. Die Sichtung des Clickdummys steht noch aus (Ticket 25).
 
 **D31 · Eine Karte, der Weg des Anbieters:** Jeder Zugang bekommt dieselbe Anmeldekarte: Name, Zustand als Wort, nächster Schritt. Dahinter läuft unverändert der Weg des Anbieters, bei Claude `claude auth login`. Das Terminal aus Q17 erscheint erst auf Klick, etwa für einen Code oder nach einem Fehler. Eine eigene Claude-Anmeldung baut Minimap nicht, Anthropic erlaubt sie Dritten nicht. Alle Anmeldearten, die die CLI anbietet, bleiben wählbar (D14).
 
@@ -195,11 +195,11 @@ Beratung vom 26. Dezember 2026. Der Nutzer hat dem Vorschlag zugestimmt (D31 bis
 
 **D33 · Zwei ChatGPT-Anmeldungen bleiben** (ersetzt D28 und den Umzug aus D17): Der Chat behält „Sign in with ChatGPT“, das Codex-Terminal die Anmeldung der CLI. Die Karten stehen untereinander und heißen „ChatGPT · Chat“ und „ChatGPT · Codex-Terminal“. OpenAI beschreibt den Weg des Chats inzwischen für quelloffene und lokale Apps und empfiehlt ihn statt der Anmeldung über den App-Server ([Recherche](../research/konten/anbieter-und-bedingungen.md), Nachtrag). Ticket 16 entfällt. Ein kostenpflichtiges oder gehostetes Angebot ist davon nicht gedeckt und braucht eine eigene Klärung.
 
-**D34 · Abgelaufen im Chat** (Vorschlag): Die Karte steht im Gespräch. Die Nachricht bleibt als „nicht gesendet“ stehen, und nach der Anmeldung sendet sie erst ein Klick auf „Erneut senden“. Meldet sich ein anderes Konto an, gilt D22.
+**D34 · Abgelaufen im Chat:** Die Karte steht im Gespräch. Die Nachricht bleibt als „nicht gesendet“ stehen, und nach der Anmeldung sendet sie erst ein Klick auf „Erneut senden“. Meldet sich ein anderes Konto an, gilt D22.
 
-**D35 · Vom Handy** (Vorschlag): Statt des Browsers am Rechner zeigt die Karte Link und Code. Claude nennt einen Link und nimmt danach einen Code an, Codex nennt Link und Code (`codex login --device-auth`, Beta). Offen ist, ob Minimap dafür die Ausgabe lesen und den Code weiterreichen darf, denn das berührt D32 und die Bedingungen von Anthropic. Ticket 28 klärt das vor jedem Bau.
+**D35 · Vom Handy:** Statt des Browsers am Rechner zeigt die Karte Link und Code. Claude nennt einen Link und nimmt danach einen Code an, Codex nennt Link und Code (`codex login --device-auth`, Beta). Offen ist, ob Minimap dafür die Ausgabe lesen und den Code weiterreichen darf, denn das berührt D32 und die Bedingungen von Anthropic. Ticket 28 klärt das vor jedem Bau.
 
-**D36 · Reihenfolge** (Vorschlag): zuerst Claude und der ChatGPT-Chat am Rechner, dann der abgelaufene Chat und das Codex-Terminal. Gemini und Ollama-Cloud folgen, sobald ihr Ablauf belegt ist (Ticket 30).
+**D36 · Reihenfolge:** zuerst Claude und der ChatGPT-Chat am Rechner, dann der abgelaufene Chat und das Codex-Terminal. Gemini und Ollama-Cloud folgen, sobald ihr Ablauf belegt ist (Ticket 30).
 
 ## Kontozustände
 

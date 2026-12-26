@@ -87,7 +87,6 @@ github:
 ## Von Hand prüfen
 
 - Clickdummy ansehen: `npm run clickdummy -- mehrere-konten/anmeldekarte`, dann `#einstellungen`, `#chat-abgelaufen` und `#handy`.
-- Die Vorschläge D34 bis D36 im Entwurf bestätigen oder ändern.
 
 ## Offen
 
@@ -101,7 +100,7 @@ github:
 <details>
 <summary>Für Reviewer</summary>
 
-- Entwurf `specs/konten.md`: D31 bis D33 beschlossen, D34 bis D36 Vorschläge. D33 ersetzt D28.
+- Entwurf `specs/konten.md`: D31 bis D36 beschlossen. D33 ersetzt D28.
 - ADR 0037: Die eigene Anmeldung des Codex-Chats ist eine dauerhafte Ausnahme.
 - Recherche: Nachtrag mit den aktuellen Regeln von OpenAI und Anthropic.
 - Clickdummy `prototype/anmeldekarte/`: zwölf Zustände, zwei Randfälle. Nichts unter `src/` ist geändert.
