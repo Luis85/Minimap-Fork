@@ -18,20 +18,27 @@ Einträge (1): `workflowRuns.control`. Einordnung je Eintrag: [Tabelle](../../ar
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · tests/unit/main/app/workflow-steering.test.ts je Art über die Route des Fensters und die CLI; tests/unit/main/app/serve-core.workflow-steering.test.ts (CLI ohne Fenster) · 99818a56
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Kommentar „vor dem Bau“ und Nachtrag B10 „starten und steuern“ der Tabelle, ein eigener Commit vor dem Bau · 99dd3714
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Jede Operation verlangt `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
+  - Beleg: test · tests/unit/main/app/serve-core.workflow-steering.test.ts: zwei Ordner im selben Profil, kein Fenster; jede Art kennt den fremden Lauf nicht · 99818a56
+- [x] Jede Operation verlangt `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
   - Prüfung: critical · Test je Art von Aufrufer; Test mit einem Abbruch mitten im Schreiben · manual
-- [ ] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
+  - Beleg: test · tests/unit/main/app/workflow-steering.test.ts: Stufen, Agent und Client, Journal nicht zu schreiben (auch mit Wurf), zwei Schreiber zugleich · 99818a56
+- [x] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
-- [ ] `workflowRuns.control` wird je Art eine Operation (E116): `pause`, `resume`, `stop`, `cancel`, `restart`, `fork`, `compensate`, `answer`, `retry`, `reconcile` und `intercept` mit `skip`. `intercept` mit `authorize` gibt es hier nicht; die Zustimmung erteilt 89.
+  - Beleg: test · tests/unit/main/app/workflow-steering.test.ts „das Steuern erscheint im Strom der Läufe“ · 99818a56
+- [x] `workflowRuns.control` wird je Art eine Operation (E116): `pause`, `resume`, `stop`, `cancel`, `restart`, `fork`, `compensate`, `answer`, `retry`, `reconcile` und `intercept` mit `skip`. `intercept` mit `authorize` gibt es hier nicht; die Zustimmung erteilt 89.
   - Prüfung: standard · Test je Art über Fenster und CLI · manual
-- [ ] Ein unzulässiger Übergang antwortet mit einem Grund der bestehenden Liste (etwa `invalidTransition`, `unsafeRestart`, `effectPending`, `held`); Lauf und Journal bleiben unverändert.
+  - Beleg: test · tests/unit/main/app/workflow-steering.test.ts: elf Arten über Fenster und CLI; „intercept nimmt kein authorize“ · 99818a56
+- [x] Ein unzulässiger Übergang antwortet mit einem Grund der bestehenden Liste (etwa `invalidTransition`, `unsafeRestart`, `effectPending`, `held`); Lauf und Journal bleiben unverändert.
   - Prüfung: critical · Test je Grund gegen das Laufjournal · manual
+  - Beleg: test · tests/unit/main/app/workflow-steering.test.ts „Ein unzulässiger Übergang“: zehn Gründe, dazu conflict, missing, unavailable und corrupt je Art, jeweils mit unverändertem Journal · 99818a56
 
 ## Comments
 
@@ -39,3 +46,9 @@ Einträge (1): `workflowRuns.control`. Einordnung je Eintrag: [Tabelle](../../ar
   - Jede nennt den Lauf (`runId`) und den Prüfpunkt, den der Aufrufer sah (`sequence`). Ist der Lauf weiter, antwortet sie `conflict`; nur `fork` nimmt einen früheren.
   - `intercept` ohne `skip` prüft nur noch einmal. Es gehört dazu, weil das Fenster es anbietet.
   - Geschrieben wird allein das Laufjournal, je Prüfpunkt in einem Zug.
+- 2026-12-26 (gebaut, Abweichungen und Grenzen):
+  - In einer Umgebung, die nicht offen ist, gehen nur `pause`, `stop` und `cancel`; die übrigen antworten `environment-not-open`, weil dort niemand den nächsten Auftrag ausführte.
+  - `invalid-definition` und `invalid-state` stehen in den Gründen, haben aber keinen eigenen Test: Sie entstehen nur aus einem Journal, dessen Stand nicht zu seiner Definition passt.
+  - `tests/unit/main/agent-api/door.test.ts` verlangte, dass keine Operation „stop“ in der Kennung trägt; gemeint ist das Beenden des Kerns. Er nennt jetzt wörtlich `workflows.stop` als einzige.
+  - Nicht geprüft: E2E und das echte Fenster.
+- 2026-12-26 (offene Frage, hält den Bau nicht auf): `workflows.answer` lässt einen Agenten mit „Steuern“ auch die Bestätigung geben, um die ein Lauf einen Menschen bittet: einen Freigabeschritt (`human`) oder das `confirm` vor einem Dienst, der nach außen wirkt, auch vor einer Rücknahme. So steht es in E116 und im sechsten Kriterium, und so ist es gebaut. Ein Agent, der selbst in dem Lauf arbeitet, könnte damit seine eigene Arbeit freigeben. Empfehlung: Solche Freigaben wie das Erteilen dem Menschen vorbehalten (`denied` für jeden anderen) und `workflows.answer` nur für die übrigen Fragen öffnen. Das braucht eine Entscheidung im Plan.
