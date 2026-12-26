@@ -101,6 +101,14 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
       'board.save-local-template',
       'board.delete-local-template',
       'board.seed-local-templates',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes',
       'workflows.grant',
       'workflows.activate'
     ])

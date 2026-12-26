@@ -28,9 +28,15 @@ export function takeBackClock() {
   }
 }
 
+/** Die Teile ohne Fenster. */
+const whole = (parts: BoardWriteParts) => ({
+  ...{ ...parts, board: { ...parts.board, watch: { refresh: () => {} } } },
+  ...{ registry: { environmentPages: () => [] }, pathPlatform: 'posix' as const }
+})
+
 /** Der Dienst einer Umgebung für einen Aufrufer, ohne Auflöser. */
 export const quickAcceptanceOf = (parts: BoardWriteParts, environment: AbsolutePath, viewer: ServiceViewer) =>
-  createQuickAcceptances(parts)(environment).for(viewer)
+  createQuickAcceptances(whole(parts))(environment).for(viewer)
 
 /** Der echte Auflöser mit der schnellen Abnahme allein; `open` nennt die offenen Umgebungen. */
 export function quickServices(
@@ -38,7 +44,7 @@ export function quickServices(
   open: () => readonly AbsolutePath[],
   clock?: Parameters<typeof createQuickAcceptances>[1]
 ): EnvironmentServices & { environmentClosed(): void } {
-  const quickAcceptance = { create: createQuickAcceptances(parts, clock) }
+  const quickAcceptance = { create: createQuickAcceptances(whole(parts), clock) }
   return createEnvironmentServices({
     services: { quickAcceptance },
     openEnvironments: open,

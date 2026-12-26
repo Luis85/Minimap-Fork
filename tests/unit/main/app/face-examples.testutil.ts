@@ -10,6 +10,8 @@ import { isCall, type AgentCall } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
+import { DRAFT_QUESTION } from '@tests/fakes/assistant-runtime'
+import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { runServiceOver } from '@tests/support/run-services'
 import { workflowProject } from '@tests/support/workflow-project'
@@ -128,6 +130,9 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.save-local-template': [{ id: 'neu', template: TEMPLATE }],
   'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
   'board.seed-local-templates': [{}],
+  ...reviewWriteExamples(REVIEWED, U, CHANGED),
+  'board.ticket-copy': [{ ticket: TICKET }],
+  'board.show-ticket-copy': [{ ticket: TICKET, slot: 'p1' }],
   'workflows.list': [{}],
   'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
   'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
@@ -136,6 +141,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { file: WORKFLOWS.draft, revision: WORKFLOWS.revision, personal: false, format: 'markdown' }
   ],
   'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
+  'workflows.ask-assistant': [DRAFT_QUESTION],
   'workflows.startable-agents': [{}],
   'workflows.effect-plan': [{ id: WORKFLOWS.id, version: '1', file: WORKFLOWS.published }],
   'workflows.run-basis': [{ runId: 'lauf', head: 'a'.repeat(40) }],

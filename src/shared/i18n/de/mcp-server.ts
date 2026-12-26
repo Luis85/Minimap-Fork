@@ -164,7 +164,6 @@ export const mcpServer = {
       unauthorized: 'Verbindung nicht freigegeben',
       revoked: 'Freigabe zurückgenommen',
       busy: 'beschäftigt',
-      expired: 'abgelaufen',
       limit_reached: 'Grenze erreicht',
       uncertain: 'unsicher'
     } satisfies Record<Exclude<McpServerOutcome, keyof typeof agentReasons>, string>

@@ -96,15 +96,14 @@ function notCreated(reason: string, detail: RefusalDetail | undefined): CreateRe
 const READ_ATTEMPTS = 5
 const READ_PAUSE_MS = 100
 
-export function boardChangeRoutes(operations: AgentOperationParts) {
-  const changes = changesOf(operations)
-  const create = askExplained(operations, boardCreateTicket)
+/**
+ * Das Ticket, wie die Karte des Fensters es jetzt zeigt; `undefined`, wenn es fort ist. Ist die Datei nur gerade nicht
+ * lesbar (ein Virenscanner unter Windows), fragt es ein paar Mal nach: Sonst hieße eine gespeicherte Änderung nicht
+ * gespeichert.
+ */
+export function ticketInWindow(operations: AgentOperationParts) {
   const boardNow = windowSnapshot(operations, boardWatch)
-  /**
-   * Das Ticket, wie die Karte es jetzt zeigt; `undefined`, wenn es fort ist. Ist die Datei nur gerade nicht lesbar (ein
-   * Virenscanner unter Windows), fragt es ein paar Mal nach: Sonst hieße eine gespeicherte Änderung nicht gespeichert.
-   */
-  async function ticketNow(path: string, sender: WindowConnection): Promise<Ticket | undefined> {
+  return async (path: string, sender: WindowConnection): Promise<Ticket | undefined> => {
     const feature = ticketLocation(path)?.feature
     if (feature === undefined) return undefined
     for (let attempt = 1; ; attempt++) {
@@ -115,6 +114,12 @@ export function boardChangeRoutes(operations: AgentOperationParts) {
       await new Promise((done) => setTimeout(done, READ_PAUSE_MS))
     }
   }
+}
+
+export function boardChangeRoutes(operations: AgentOperationParts) {
+  const changes = changesOf(operations)
+  const create = askExplained(operations, boardCreateTicket)
+  const ticketNow = ticketInWindow(operations)
   return {
     async update({ path, hash, change: one }: Update, sender: WindowConnection): Promise<TicketWriteResult> {
       const ask = changes[one.kind] as (at: At, change: BoardTicketChange, from: WindowConnection) => Promise<Asked>

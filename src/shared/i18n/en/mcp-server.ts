@@ -126,7 +126,6 @@ export const mcpServer: McpServerMessages = {
       unauthorized: 'connection not approved',
       revoked: 'approval revoked',
       busy: 'busy',
-      expired: 'expired',
       limit_reached: 'limit reached',
       uncertain: 'uncertain'
     }

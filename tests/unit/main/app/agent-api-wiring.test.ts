@@ -57,6 +57,7 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
       canonicalPath: async (path) => path,
       views: noViews,
       steering: noShow.steering,
+      ticketCopies: { field: () => ({ reason: 'no-window' }) },
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
       services: noServices,

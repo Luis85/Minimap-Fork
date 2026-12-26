@@ -120,6 +120,26 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.save-local-template',
       'board.delete-local-template',
       'board.seed-local-templates',
+      'board.undo-quick-acceptance',
+      'board.report-bug',
+      'board.write-point-text',
+      'board.add-point-asset',
+      'board.remove-point-asset',
+      'board.choose-extra',
+      'board.save-runbook',
+      'board.begin-assignment',
+      'board.begin-review-notes',
+      'board.correct-review-notes',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes',
+      'board.ticket-copy',
+      'board.show-ticket-copy',
       'workflows.list',
       'workflows.open',
       'workflows.version',
@@ -152,6 +172,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'workflows.retry',
       'workflows.reconcile',
       'workflows.intercept',
+      'workflows.ask-assistant',
       'access.journal',
       'access.grant',
       'access.pre-grant',
@@ -235,18 +256,27 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löschen nur Vorlagen und Prüfverlauf endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löschen nur Vorlagen, Prüfverlauf und Entwürfe von Notizen endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
       'board.set-review-history',
       'board.delete-template',
-      'board.delete-local-template'
+      'board.delete-local-template',
+      'board.remove-review-note'
     ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',
       'board.save-local-template',
       'board.delete-local-template',
       'board.seed-local-templates',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes',
       'workflows.grant',
       'workflows.revoke',
       'workflows.save-secret',

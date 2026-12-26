@@ -140,6 +140,7 @@ export function routeAll(
   }
   // Der Dienst der Assistenten (erweiterungen/31): für den Workflow-Assistenten und die Assistenten des Studios.
   const assistants = assistantsOf(parts)
+  parts.connectAssistant?.(assistants)
   // Umbenennen in den Kosten gilt so gleich für die Ansprüche auf Pull Requests (workflows/85).
   const machine = machineLabelsOf(parts)
   const pluginParts = {
@@ -292,7 +293,7 @@ export function routeAll(
         previews: parts.previews,
         log
       }),
-      routeWorkflowAssistant(router, assistants),
+      routeWorkflowAssistant(router, { ...assistants, operations }),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runs,
       routeWorkflowRuns(router, operations),
@@ -315,7 +316,6 @@ export function routeAll(
         appFiles,
         registry,
         shell: system.shell,
-        previews: parts.previews,
         scopeOf,
         pathPlatform: pathPlatformFor(platform.id),
         log

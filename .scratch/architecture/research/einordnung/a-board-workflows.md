@@ -382,3 +382,33 @@ Stand: 26. Dezember 2026 (workflow-board/90 und 91). Am Dienst bestätigt: Jede 
 | `workflowRuns.deactivate` | `workflows.deactivate` | – |
 | `workflowRuns.catchUp` | `workflows.catch-up` | – |
 | `workflowRuns.control` | `workflows.pause`, `workflows.resume`, `workflows.stop`, `workflows.cancel`, `workflows.restart`, `workflows.fork`, `workflows.compensate`, `workflows.answer`, `workflows.retry`, `workflows.reconcile`, `workflows.intercept` | War „offen“. Je Art eine (E116); `authorize` liegt bei `workflows.grant`. `workflows.answer` ruft nur der Mensch, und einen Schritt mit Freigabe meldet `workflows.reconcile` nur für ihn als erledigt (E317). |
+
+## Nachtrag: Umzug der Gruppe B5 ohne Abnahme
+
+Stand: 26. Dezember 2026 (workflow-board/82), vor dem Bau am Dienst gelesen (`src/main/workflow/quick-accept.ts`, `review-bug.ts`, `point-evidence.ts`, `runbook.ts`, `review-notes.ts`, `assignment.ts`, `src/main/adapters/app-data/extra-choices.ts`). Schreibend mit `control`, Antwortform Ergebnis, stimmt für jede Zeile; kein Eintrag braucht ein Fenster. Eine Ausnahme: Von den Arten von `workflow.changeReviewNotes` lässt der Dienst einem Agenten schon immer nur `begin` und `correct`; alle anderen sind Sache des Menschen und bekommen `callers: 'human'`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.undoQuick` | `board.undo-quick-acceptance` | Das Token gilt für jeden Aufrufer, der es kennt, nicht mehr nur für den, der abnahm. |
+| `workflow.reportBug` | `board.report-bug` | Der Stand des Tickets heißt `ticketRevision`, weil `revision` hier den Stand des Prüfpunkts nennt. |
+| `workflow.changePointEvidence` | `board.write-point-text`, `board.add-point-asset`, `board.remove-point-asset` | Je Art eine Operation (E116). Eine Datei kommt als base64. |
+| `workflow.chooseExtra` | `board.choose-extra` | – |
+| `workflow.saveRunbook` | `board.save-runbook` | – |
+| `workflow.changeReviewNotes` | `board.begin-review-notes`, `board.correct-review-notes`; nur der Mensch: `board.add-review-note`, `board.edit-review-note`, `board.publish-review-note`, `board.withdraw-objection`, `board.remove-review-note`, `board.hand-off-review-notes`, `board.confirm-review-notes`, `board.reopen-confirmed-notes` | Je Art eine Operation (E116). Den Autor setzt der Dienst aus dem Aufrufer. Einen Entwurf zu entfernen löscht ihn endgültig, darum `destructive`. |
+| `workflow.beginAssignment` | `board.begin-assignment` | Die Antwort sagt, ob ein Auftrag festgehalten ist. |
+
+`workflow.decide`, `workflow.quickAccept` und `workflow.adoptReview` bleiben bei workflow-board/86 (E124). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor. Eine Operation nennt nach dem Schreiben nur das Geänderte; den ganzen Stand liest das Fenster danach mit `board.review-notes` und `board.point-evidence`.
+
+## Nachtrag: Umzug der Gruppe B12
+
+Stand: 26. Dezember 2026 (workflow-board/83), vor dem Bau am Dienst gelesen (`src/main/ipc/routes/workflow.ts`, `src/main/ipc/routes/workflow-assistant.ts`, `src/main/workflow/worktree-board.ts`, `src/main/explorer/preview-watch.ts`, `src/main/workflows/assistant/index.ts`).
+
+| Eintrag | Operation | Wirkung und Stufe | Was abweicht |
+| --- | --- | --- | --- |
+| `workflow.showTicketCopy` | `board.show-ticket-copy` | navigate, `view` | Die Stufe ist `view`, nicht `control` (E121). Neu ist `window`, wie bei `view.show`. Für jeden außer dem Fenster selbst muss das Feld schon die Kopie dieses Tickets zeigen, sonst `not-visible`: Der Dienst tauscht nur den Inhalt eines Feldes, er öffnet keins, und in der Vorschau einer anderen Datei stünde sonst fremder Text. |
+| – (neu) | `board.ticket-copy` | lesend, `see` | Worktree und Pfad der geltenden Fassung; `worktree: null` ist der Hauptordner (O1). |
+| `workflow.openTicketFile`, `workflow.openTicketImage` | – | fensterprivat (E116) | Beide bestimmen den Ordner über `board.ticket-copy`. |
+| `workflowAssistant.ask` | `workflows.ask-assistant` | schreibend, `control` | Sie öffnet keinen Dialog; das Fenster fragt vorher (E123). Was schon ohne Lauf scheitert (kein Anbieter, zu groß, Geheimnis im Text), prüft das Fenster wie bisher vor dem Dialog. |
+| `workflow.pendingLinks`, `workflow.rememberLink`, `workflow.forgetLink` | – | fensterprivat (E122) | – |
+
+Alle Anfragen des Fensters behalten Kennung und Form.

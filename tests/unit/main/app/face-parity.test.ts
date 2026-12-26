@@ -19,6 +19,7 @@ import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
 import { AGENT_API_VERSION, findOperation, traitsOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
 import { kitService } from '@tests/fakes/project-kit'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -27,6 +28,7 @@ import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -51,6 +53,14 @@ import {
   begunRuns
 } from './face-examples.testutil'
 
+// Die Kennung eines Belegs und das Token einer Abnahme sind zufällig; für zwei gleiche Antworten sind sie hier fest.
+vi.mock('node:crypto', async (original) => ({
+  ...(await original<object>()),
+  randomUUID: () => '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
+}))
+
+/** Ein Feld, das die Kopie jedes Tickets schon zeigt (workflow-board/83). */
+const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, show: () => {} }
 const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
@@ -88,6 +98,7 @@ async function setup() {
       [TICKET]: '# A',
       [CRITERIA.ticket]: OPEN,
       [CLOSABLE.ticket]: DONE,
+      ...FINISHED_FILES,
       '.scratch/alpha/issues/assets/01-a-1.png': PNG,
       '.minimap/templates/eigen.md': OWN_TEMPLATE
     },
@@ -96,6 +107,16 @@ async function setup() {
   })
   const board = boardParts(files)
   REVIEWED.save(board.reviewProfile, U)
+  const services = servicesOf(
+    {
+      ...boardServicesOver({ ...board, assistant: fakeAssistant(draftReply()).runtime }),
+      ...begunRuns(files),
+      projectKit: kitService(files)
+    },
+    () => [U]
+  )
+  ending.push(() => services.dispose())
+  await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -107,11 +128,8 @@ async function setup() {
       catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files,
-      services: servicesOf({
-        ...boardServicesOver(board),
-        ...begunRuns(files),
-        projectKit: kitService(files)
-      }),
+      services,
+      ticketCopies: { field: () => shownCopy },
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),

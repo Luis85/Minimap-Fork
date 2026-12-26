@@ -19,6 +19,7 @@ import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import type { PathPlatform } from '@src/shared/path-containment'
 import type { ReviewReading } from '@src/main/ports/review-reading'
+import type { ReviewWriting } from '@src/main/ports/review-writing'
 import type { WorkflowReading } from '@src/main/ports/workflow-reading'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
@@ -30,12 +31,14 @@ import {
   createBoardFeeds,
   createBoardLookups,
   createBoardSettings,
+  createQuickAcceptances,
   createReviewReadings,
+  createReviewWriting,
   createTicketImages,
   workflowDefaults,
   type ReviewSources
 } from '@src/main/workflow'
-import { createWorkflowReadings } from '@src/main/workflows'
+import { createWorkflowAssistants, createWorkflowReadings, type AssistantRuntime } from '@src/main/workflows'
 import type { BoardState } from '@src/main/workflow/board'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
@@ -127,6 +130,7 @@ const noLookup: BoardLookup = {
   rootProblem: unasked,
   existing: unasked,
   templatePlan: unasked,
+  ticketCopy: unasked,
   reviewHistory: refuse
 }
 /** Kein Test über diesem Auflöser richtet das Board ein. */
@@ -138,6 +142,11 @@ const noSettings: BoardSettings = {
 const noReview: ReviewReading = {
   ...{ evidence: unasked, asset: unasked, extraChoices: unasked, returns: unasked, changedSince: unasked },
   ...{ independent: unasked, runbook: unasked, notes: unasked, design: unasked, assignment: unasked }
+}
+/** Kein Test über diesem Auflöser schreibt zur Prüfung eines Tickets. */
+const noReviewWriting: ReviewWriting = {
+  ...{ reportBug: unasked, changeEvidence: unasked, chooseExtra: unasked, saveRunbook: unasked },
+  ...{ changeNotes: unasked, beginAssignment: unasked }
 }
 /** Kein Test über diesem Auflöser liest Workflows. */
 const noWorkflows: WorkflowReading = {
@@ -190,9 +199,11 @@ export const servicesOf = (
       projectKit: { create: () => ({ for: () => noKit }) },
       projectMap: { create: () => ({ for: () => noMap }) },
       reviewReading: { create: () => ({ for: () => noReview }) },
+      reviewWriting: { create: () => ({ for: () => noReviewWriting }) },
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
+      workflowAssistant: { create: () => ({ for: () => ({ ask: unasked }) }) },
       workflowReading: { create: () => ({ for: () => noWorkflows }) },
       workflowRuns: { create: noWorkflowRuns },
       ...given
@@ -209,7 +220,14 @@ export const servicesWith = (board: AgentBoard, pathPlatform?: PathPlatform): En
 
 /** Die Dienste des Boards und die Workflows über diesen Teilen; die Projektkarte kennt darin nur Board, Ideen und Pläne. */
 export const boardServicesOver = (
-  parts: ReturnType<typeof boardParts> & Partial<Pick<ProjectMapParts, 'sources'>> & { review?: ReviewSources }
+  parts: ReturnType<typeof boardParts> &
+    Partial<Pick<ProjectMapParts, 'sources'>> & {
+      review?: ReviewSources
+      /** Womit der Assistent der Workflows ein Modell fragt; ohne ist er `unavailable`. */
+      assistant?: AssistantRuntime
+      /** Die Uhr der Rücknahmen, sonst die des Systems. */
+      clock?: Parameters<typeof createQuickAcceptances>[1]
+    }
 ): ServicesOfTest => ({
   board: { create: () => ({ for: createAgentBoard(parts) }) },
   boardFeatures: { create: (environment) => ({ for: createBoardFeatures(parts, environment) }) },
@@ -218,7 +236,20 @@ export const boardServicesOver = (
   boardSettings: { create: createBoardSettings(parts) },
   projectMap: { create: createProjectMaps(mapParts(parts)) },
   reviewReading: { create: createReviewReadings({ ...parts, reviewSources: () => parts.review }) },
+  reviewWriting: {
+    create: (environment) => ({
+      for: createReviewWriting({ ...parts, reviewSources: () => parts.review }, environment)
+    })
+  },
+  quickAcceptance: { create: createQuickAcceptances(parts, parts.clock) },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },
+  workflowAssistant: {
+    create: createWorkflowAssistants({
+      files: parts.files,
+      runtime: () => parts.assistant,
+      hasAgent: async () => false
+    })
+  },
   workflowReading: { create: createWorkflowReadings(parts) }
 })
 

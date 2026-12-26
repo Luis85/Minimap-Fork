@@ -12,8 +12,10 @@ import { boardHandlers, type BoardHandlerParts } from './board/handlers'
 import { boardFeatureHandlers, type BoardFeatureHandlerParts } from './board/feature-handlers'
 import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
 import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
+import { boardReviewWriteHandlers, type BoardReviewWriteHandlerParts } from './board/review-write-handlers'
 import { boardSettingsHandlers, type BoardSettingsHandlerParts } from './board/settings-handlers'
 import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
+import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
@@ -23,6 +25,7 @@ import type { OperationHandlers } from './gate'
 import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
+import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
@@ -54,8 +57,11 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
   BoardReviewHandlerParts &
+  BoardReviewWriteHandlerParts &
+  TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
+  WorkflowAssistantHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -74,11 +80,14 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...boardWatchHandlers(parts),
     ...boardLookUpHandlers(parts),
     ...boardReviewHandlers(parts),
+    ...boardReviewWriteHandlers(parts),
+    ...ticketCopyHandlers(parts),
     ...workflowReadingHandlers(parts),
     ...workflowRunHandlers(parts),
     ...workflowRightsHandlers(parts),
     ...workflowStartHandlers(parts),
     ...workflowSteerHandlers(parts),
+    ...workflowAssistantHandlers(parts),
     ...accessHandlers(parts),
     ...eventHandlers(parts),
     ...projectKitHandlers(parts)

@@ -4,8 +4,9 @@ import { relativePath } from './paths'
 
 const id = v.pipe(v.string(), v.uuid())
 const key = v.pipe(v.string(), v.nonEmpty(), v.maxLength(8192))
-const text = v.pipe(v.string(), v.maxLength(50000))
-const name = v.pipe(
+export const evidenceText = v.pipe(v.string(), v.maxLength(50000))
+/** Wie eine Datei der Belege heißt: ein Name, kein Pfad. */
+export const assetName = v.pipe(
   v.string(),
   v.nonEmpty(),
   v.maxLength(255),
@@ -13,15 +14,16 @@ const name = v.pipe(
 )
 export const pointAsset = v.object({
   id,
-  name,
+  name: assetName,
   src: v.pipe(v.string(), v.regex(/^assets\/\d+-proof-[a-f0-9-]{36}-1\.(?:png|jpg|webp|gif|bin)$/)),
   size: v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MAX_TICKET_IMAGE_BYTES)),
   mime: v.nullable(v.picklist(ticketImageTypes)),
   hash: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
 })
-const point = { pointId: key, revision: key, anchorKey: key, target: v.picklist(['point', 'objection']) }
-export const pointProof = v.object({ ...point, text })
-const evidence = v.object({ ...point, text, files: v.array(pointAsset) })
+/** Zu welchem Punkt einer Prüfung ein Beleg gehört. */
+export const evidencePoint = { pointId: key, revision: key, anchorKey: key, target: v.picklist(['point', 'objection']) }
+export const pointProof = v.object({ ...evidencePoint, text: evidenceText })
+const evidence = v.object({ ...evidencePoint, text: evidenceText, files: v.array(pointAsset) })
 export const evidenceState = v.object({ entries: v.array(evidence) })
 const refusal = v.object({ reason: v.picklist(['size', 'count', 'invalid', 'failed', 'changed', 'missing']) })
 export const evidenceReply = v.union([evidenceState, refusal])
@@ -34,11 +36,11 @@ export const assetReply = v.union([v.object({ data: bytes }), refusal])
 export const evidenceTicket = key
 export const assetRequest = v.object({ path: evidenceTicket, id })
 export const changeEvidence = v.object({
-  ...point,
+  ...evidencePoint,
   path: key,
   change: v.variant('kind', [
-    v.object({ kind: v.literal('text'), text }),
-    v.object({ kind: v.literal('add'), name, data: bytes }),
+    v.object({ kind: v.literal('text'), text: evidenceText }),
+    v.object({ kind: v.literal('add'), name: assetName, data: bytes }),
     v.object({ kind: v.literal('remove'), id })
   ])
 })

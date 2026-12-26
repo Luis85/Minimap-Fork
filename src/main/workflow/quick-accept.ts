@@ -11,13 +11,18 @@ import type { Ticket } from '../../shared/workflow/model'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { QuickAcceptance } from '../ports/quick-acceptance'
-import { boardWriteOf, type BoardWriteParts } from './board-tickets'
-import { createTakeBacks, systemClock, takeBackHolder } from './take-backs'
+import { boardWriteOf, knownFolder, type BoardTicketsParts, type BoardWriteParts } from './board-tickets'
+import { ticketClosedFor } from './closed-ticket'
+import { createTakeBacks, systemClock } from './take-backs'
 import { copyOfTicket } from './worktree-board'
 import { updateTicket } from './write-ticket'
 
 /** So lange lässt sich eine schnelle Abnahme zurücknehmen. */
 const UNDO_MS = 15_000
+
+/** Die Teile zum Schreiben, dazu der Wächter: Nach einer Rücknahme liest jeder neu, der dem Board folgt. */
+type QuickAcceptanceParts = BoardWriteParts &
+  Pick<BoardTicketsParts, 'registry' | 'pathPlatform'> & { board: Pick<BoardTicketsParts['board'], 'watch'> }
 
 /** Was eine Rücknahme braucht: das Ticket nach der Abnahme und sein Text davor. */
 interface Previous {
@@ -35,13 +40,12 @@ function failure(reason: FileReason) {
 
 /** Ergibt den Dienst je Umgebung. */
 export const createQuickAcceptances =
-  (parts: BoardWriteParts, clock = systemClock) =>
+  (parts: QuickAcceptanceParts, clock = systemClock) =>
   (environment: AbsolutePath): SharedService<QuickAcceptance> => {
     const takeBacks = createTakeBacks<Previous>(clock, UNDO_MS)
 
     function seenBy(viewer: ServiceViewer): QuickAcceptance {
       const files = agentView(parts.files, viewer)
-      const holder = takeBackHolder(viewer)
       return {
         async accept(path, hash, allowed) {
           const board = await boardWriteOf({ ...parts, files }, environment)
@@ -56,10 +60,14 @@ export const createQuickAcceptances =
           if (write.kind === 'changed') return changed
           if (write.kind === 'refused') return confirm
           if (write.kind !== 'saved' || text === undefined) return failed
-          return { ticket: write.ticket, ...takeBacks.put({ ticket: write.ticket, text }, holder) }
+          return { ticket: write.ticket, ...takeBacks.put({ ticket: write.ticket, text }) }
         },
         async undo(token) {
-          const taken = takeBacks.take(token, holder)
+          const held = takeBacks.peek(token)
+          // Liegt das Ticket für den Aufrufer in Minimaps Datenordner, erfährt er nichts und verbraucht nichts.
+          if (!held || (await ticketClosedFor(viewer, parts.board.state, parts.files, environment, held.ticket.path)))
+            return expired
+          const taken = takeBacks.take(token)
           if (!taken) return expired
           const { ticket, text } = taken.item
           const copy = await copyOfTicket(parts.board.state, files, environment, ticket.path)
@@ -71,6 +79,7 @@ export const createQuickAcceptances =
           })
           if ('reason' in result) return failure(result.reason)
           if (!result.written) return expired
+          parts.board.watch.refresh(knownFolder(parts, environment))
           const restored = readTicket(ticket.path, result.text, result.version)
           if (!restored) return failed
           return { ticket: copy ? { ...restored, worktree: copy } : restored }

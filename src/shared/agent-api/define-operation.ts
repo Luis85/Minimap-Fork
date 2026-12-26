@@ -64,7 +64,7 @@ type ReasonClass = keyof typeof REASON_EXIT_CODES
  * Die Klasse eines eigenen Grundes: `absent` (nicht da), `conflict` (der Stand hat sich seit dem Lesen geändert) oder
  * `other`. Eingabe, Zugriff und App sind Sache des Tors.
  */
-type OwnReasonClass = Extract<ReasonClass, 'absent' | 'conflict' | 'other'>
+export type OwnReasonClass = Extract<ReasonClass, 'absent' | 'conflict' | 'other'>
 
 const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
   'unknown-operation': 'input',

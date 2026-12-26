@@ -11,7 +11,7 @@ import { seedEntries, templateOrigin } from '../../contract/workflow-templates'
 import { featurePlansSchema } from '../../project-map'
 import { ticketImageTypes, type TicketImageType } from '../../workflow/model'
 import { reviewHistory } from '../../workflow/review-history'
-import { defineOperation } from '../define-operation'
+import { COMMON_REASONS, defineOperation } from '../define-operation'
 
 const useCase = 'look-something-up-on-the-board'
 const read = { useCase, access: 'see', effect: 'read', needsApp: true } as const
@@ -100,4 +100,21 @@ export const boardReviewHistory = defineOperation({
     'What the review of tickets found over time: objections, findings, repeated checks and reopened tickets, each ' +
     'with its time in milliseconds and a hash instead of the ticket. "enabled" says whether Minimap records it. ' +
     'unavailable: it could not be read. not-deleted: recording is off, but the old entries could not be deleted yet.'
+})
+
+export const boardTicketCopy = defineOperation({
+  ...read,
+  id: 'board.ticket-copy',
+  input: v.strictObject({ ticket: v.pipe(path, v.nonEmpty()) }),
+  output: v.strictObject({
+    /** Der Ordner des Worktrees, dessen Fassung gilt; `null`: Es gilt die im Hauptordner (main). */
+    worktree: v.nullable(absolutePathSchema),
+    file: absolutePathSchema
+  }),
+  reasons: { 'not-found': COMMON_REASONS['not-found'] },
+  description:
+    'Which file of a ticket counts: an active worktree can hold a newer version of it than the main folder. "ticket" is ' +
+    'its path from board.show, "file" the full path of the file that the board shows and changes, "worktree" the folder ' +
+    'of the worktree it is in, or null if it is the one of the main folder. not-found: no such ticket.',
+  example: { ticket: '.scratch/checkout/issues/04-pay-by-invoice.md' }
 })

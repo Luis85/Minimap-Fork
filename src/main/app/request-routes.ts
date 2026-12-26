@@ -101,6 +101,16 @@ export function routeRequests(built: Built): void {
   const { files, nativeSessions, registry, board, git, events, agentProvider, policy, capabilities } = direct
   const { reviewProfile, boardConfig } = core
   const reviewer = direct.unattendedAccount.of
+  const explorer = explorerParts({
+    files,
+    watcher: direct.watcher,
+    scopeOf: core.scopeOf,
+    log,
+    images: direct.images,
+    previewTickets: core.previewTickets,
+    textSearch: parts.textSearch
+  })
+  window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
     preview: built.preview,
@@ -121,6 +131,7 @@ export function routeRequests(built: Built): void {
     connectProposals: window.agentApi.connectProposals,
     connectExtensions: window.connectExtensions,
     connectReview: window.connectReview,
+    connectAssistant: window.connectAssistant,
     agentDoor: window.agentApi.agentDoor,
     minimapAgents: minimapAgentsOf(built),
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
@@ -144,15 +155,7 @@ export function routeRequests(built: Built): void {
     worktrees: git.worktrees,
     ...hosted.routes,
     // Dateien, Vorschau, Suche und Checkout je Fenster.
-    ...explorerParts({
-      files,
-      watcher: direct.watcher,
-      scopeOf: core.scopeOf,
-      log,
-      images: direct.images,
-      previewTickets: core.previewTickets,
-      textSearch: parts.textSearch
-    }),
+    ...explorer,
     // Der Basisordner kommt vom Board: bei jedem Lesen neu, und einen Wechsel meldet die Umgebung, auch ohne Fenster.
     releases: own(
       createReleases({

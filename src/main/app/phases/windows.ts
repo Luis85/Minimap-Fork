@@ -11,8 +11,11 @@ import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { eventFeed } from '../event-feed'
 import { composeEnvironmentServices } from '../environment-service-parts'
+import type { PreviewWatch } from '../../explorer'
+import type { AssistantRuntime } from '../../workflows'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
+import { createTicketCopyViews } from '../ticket-copy-views'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
@@ -42,6 +45,9 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   let workflowJobs = (): number => 0
   /** Unabhängige Prüfung, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
   let review: ReviewSources | undefined
+  /** Der Anbieter der Assistenten und die Vorschau je Fenster; ebenso erst mit den Routen. */
+  let assistant: AssistantRuntime | undefined
+  let previews: PreviewWatch | undefined
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
   const services = own(
     composeEnvironmentServices(
@@ -76,6 +82,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           importPlanner: parts.workflowPorts.importPlanner,
           pathPlatform: pathPlatformFor(platform.id)
         },
+        assistant: () => assistant,
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
       {
@@ -144,6 +151,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
+      ticketCopies: createTicketCopyViews({ views: windows.views, registry, previews: () => previews }),
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
@@ -208,7 +216,9 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics },
     workflowJobs: () => workflowJobs(),
     connectExtensions: (running: RunningExtensions) => void (extensions = running),
-    connectReview: (sources: ReviewSources) => void (review = sources)
+    connectReview: (sources: ReviewSources) => void (review = sources),
+    connectAssistant: (runtime: AssistantRuntime) => void (assistant = runtime),
+    connectPreviews: (watch: PreviewWatch) => void (previews = watch)
   }
 }
 

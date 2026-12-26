@@ -73,6 +73,8 @@ interface AgentApiSources {
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
+  /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
+  ticketCopies: NonNullable<Parameters<typeof composeAgentApi>[0]['ticketCopies']>
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
@@ -208,6 +210,7 @@ export function composeAgentApiWiring(
       shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
       services: api.services,
+      ticketCopies: api.ticketCopies,
       boardRoot: api.boardRoot,
       grants: journal,
       deciding: {

@@ -46,7 +46,6 @@ const SILENT = [
   'src/shared/contract/providers.ts',
   'src/shared/contract/pull-requests.ts',
   'src/shared/contract/research-pool.ts',
-  'src/shared/contract/workflow-assistant.ts',
   'src/shared/contract/workflow-review.ts'
 ]
 

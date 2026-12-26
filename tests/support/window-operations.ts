@@ -8,8 +8,11 @@ import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
+import { boardReviewWriteHandlers } from '@src/main/agent-api/board/review-write-handlers'
 import { boardSettingsHandlers } from '@src/main/agent-api/board/settings-handlers'
+import { ticketCopyHandlers } from '@src/main/agent-api/board/ticket-copy-handlers'
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
+import { workflowAssistantHandlers } from '@src/main/agent-api/workflows/assistant-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
 import { workflowRightsHandlers } from '@src/main/agent-api/workflows/rights-handlers'
 import { workflowRunHandlers } from '@src/main/agent-api/workflows/run-handlers'
@@ -18,6 +21,9 @@ import { workflowSteerHandlers } from '@src/main/agent-api/workflows/steer-handl
 import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import { workflowsAskAssistant } from '@src/shared/agent-api/operations/ask-the-workflow-assistant'
+import { boardShowTicketCopy } from '@src/shared/agent-api/operations/show-a-ticket-of-a-worktree'
+import type { TicketCopyViews } from '@src/main/ports/ticket-copy-views'
 import * as change from '@src/shared/agent-api/operations/change-a-ticket'
 import * as features from '@src/shared/agent-api/operations/change-a-feature'
 import * as rights from '@src/shared/agent-api/operations/decide-what-workflows-may-do'
@@ -29,6 +35,7 @@ import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
 import * as starts from '@src/shared/agent-api/operations/start-a-workflow'
 import * as steer from '@src/shared/agent-api/operations/steer-a-workflow-run'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
+import * as write from '@src/shared/agent-api/operations/write-the-review'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 
@@ -46,10 +53,16 @@ const operations = [
   ...[setUp.boardSaveLocalTemplate, setUp.boardDeleteLocalTemplate, setUp.boardSeedLocalTemplates],
   ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
   ...[lookUp.boardCheckRoot, lookUp.boardTicketImage, lookUp.boardPlanTemplates],
-  ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory],
+  ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory, lookUp.boardTicketCopy],
+  ...[boardShowTicketCopy, workflowsAskAssistant],
   ...[review.boardPointEvidence, review.boardPointAsset, review.boardExtraChoices, review.boardReturnHistory],
   ...[review.boardRecheckFiles, review.boardIndependentReview, review.boardRunbook, review.boardReviewNotes],
   ...[review.boardReviewDesign, review.boardAssignment],
+  ...[write.boardUndoQuickAcceptance, write.boardReportBug, write.boardWritePointText, write.boardAddPointAsset],
+  ...[write.boardRemovePointAsset, write.boardChooseExtra, write.boardSaveRunbook, write.boardBeginAssignment],
+  ...[write.boardBeginReviewNotes, write.boardCorrectReviewNotes, write.boardAddReviewNote, write.boardEditReviewNote],
+  ...[write.boardPublishReviewNote, write.boardWithdrawObjection, write.boardRemoveReviewNote],
+  ...[write.boardHandOffReviewNotes, write.boardConfirmReviewNotes, write.boardReopenConfirmedNotes],
   ...[workflows.workflowsList, workflows.workflowsOpen, workflows.workflowsVersion],
   ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState],
   ...[runs.workflowsWatchRuns, runs.workflowsWatchTriggers, runs.workflowsWatchStack],
@@ -69,7 +82,8 @@ export function gateOfBoard(
     check: () => ({ ok: true, level: 'control' }),
     peek: () => ({ ok: true, level: 'control' }),
     onChange: () => ({ dispose: () => {} })
-  }
+  },
+  ticketCopies?: TicketCopyViews
 ) {
   return createAgentApiGate({
     operations,
@@ -81,7 +95,10 @@ export function gateOfBoard(
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
       ...boardReviewHandlers({ services }),
+      ...boardReviewWriteHandlers({ services }),
+      ...ticketCopyHandlers({ services, ticketCopies }),
       ...workflowReadingHandlers({ services }),
+      ...workflowAssistantHandlers({ services }),
       ...workflowRunHandlers({ services }),
       ...workflowRightsHandlers({ services }),
       ...workflowStartHandlers({ services }),
@@ -95,5 +112,6 @@ export function gateOfBoard(
 export const windowOperations = (
   services: EnvironmentServices,
   registry: AgentOperationParts['registry'],
-  scopeOf: AgentOperationParts['scopeOf'] = createConnectionScopes(() => {}).scopeOf
-): AgentOperationParts => ({ gate: gateOfBoard(services).forWindow, registry, scopeOf })
+  scopeOf: AgentOperationParts['scopeOf'] = createConnectionScopes(() => {}).scopeOf,
+  ticketCopies?: TicketCopyViews
+): AgentOperationParts => ({ gate: gateOfBoard(services, undefined, ticketCopies).forWindow, registry, scopeOf })

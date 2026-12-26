@@ -1,3 +1,4 @@
+import type { AssistantRuntime } from '../../workflows'
 import type { InventoryRoutes } from '../../page/runtime-inventory'
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`), aus `all.ts` gezogen, damit beide unter der Grenze der
@@ -245,6 +246,8 @@ export interface RouteDependencies
   connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
   /** Gibt den Diensten der Umgebung, was für die Prüfung eines Tickets erst mit den Routen entsteht (workflow-board/79). */
   connectReview?: ((sources: ReviewSources) => void) | undefined
+  /** Ebenso dem Assistenten der Workflows seinen Anbieter (workflow-board/83). */
+  connectAssistant?: ((runtime: AssistantRuntime) => void) | undefined
   /** Die Läufe mit gültigem Token der Agenten-API (`SessionTokens.runs`). */
   agentRuns?: () => readonly LiveRun[]
 }

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 82: Board schreiben: Belege, Prüfablauf, Prüfnotizen und Rücknahme
 
 **What to build:** Ein Aufrufer mit `control` schreibt, was zur Prüfung eines Tickets gehört: Belege, Prüfablauf, Prüfnotizen, den Auftrag zum Beginn, Entscheidungen zu Änderungen außerhalb des Auftrags, ein Bug-Ticket aus der Prüfung und die Rücknahme einer schnellen Abnahme. Die Abnahme selbst gehört nicht dazu.
@@ -16,19 +20,43 @@ Einträge (7): `workflow.undoQuick`, `workflow.reportBug`, `workflow.changePoint
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · `board-review-write-parity.test.ts`, `board-review-files-parity.test.ts` (Fenster und CLI, gleiche Dateien) und `face-parity.test.ts` grün; ohne Fenster `serve-core.board-review-writing.test.ts` · 983d2258
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Einordnung in Commit e8d255a1 vor dem Bau: Kommentar im Ticket und Nachtrag in der Tabelle · e8d255a1
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Jede Operation verlangt `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
+  - Beleg: test · `serve-core.board-review-writing.test.ts` grün: zwei Ordner mit gleichnamigem Ticket, der fremde bleibt bytegleich; `board-handlers.test.ts` je Aufrufer · 983d2258
+- [x] Jede Operation verlangt `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
   - Prüfung: critical · Test je Art von Aufrufer; Test mit einem Abbruch mitten im Schreiben · manual
-- [ ] `workflow.undoQuick` nimmt das Token aus 75 von jedem Aufrufer mit `control` und antwortet nach der Frist oder mit unbekanntem Token mit `expired`.
+  - Beleg: test · `board-review-write-parity.test.ts` („Zugriff“, je Operation), `board-review-files-parity.test.ts` (Abbruch: keine Belegdatei, kein Ordner, kein Bug) und `entries.platform.test.ts` grün · 983d2258
+- [x] `workflow.undoQuick` nimmt das Token aus 75 von jedem Aufrufer mit `control` und antwortet nach der Frist oder mit unbekanntem Token mit `expired`.
   - Prüfung: critical · Test: Abnahme im Fenster, Rücknahme über die CLI innerhalb der Frist und danach · manual
-- [ ] Den Autor einer Prüfnotiz (`workflow.changeReviewNotes`) setzt die Operation aus dem Aufrufer, nie aus einem Argument; für das Fenster bleibt er `human`.
+  - Beleg: test · `board-review-files-parity.test.ts` „Rücknahme einer schnellen Abnahme“ grün: Abnahme als Besitzer, über die CLI nach 14,999 s zurück, nach 15 s `expired`; `quick-acceptance.test.ts` je Aufrufer · 983d2258
+- [x] Den Autor einer Prüfnotiz (`workflow.changeReviewNotes`) setzt die Operation aus dem Aufrufer, nie aus einem Argument; für das Fenster bleibt er `human`.
   - Prüfung: critical · Test je Art von Aufrufer · manual
-- [ ] Keine Operation der Gruppe nimmt ein Ticket ab oder gibt es zurück: `workflow.decide`, `workflow.quickAccept` und `workflow.adoptReview` stehen in 86 (E124).
+  - Beleg: test · `board-review-write-parity.test.ts` grün: Fenster schreibt als Mensch, Client, Minimap-Agent und ein Feld `author` nicht; am Dienst selbst ebenso · 983d2258
+- [x] Keine Operation der Gruppe nimmt ein Ticket ab oder gibt es zurück: `workflow.decide`, `workflow.quickAccept` und `workflow.adoptReview` stehen in 86 (E124).
   - Prüfung: review · Liste der Operationen im Diff · manual
+  - Beleg: test · `board-review-write-catalog.test.ts` grün: wörtliche Liste der 18 Operationen, keine nimmt ab oder gibt zurück · 983d2258
 
 ## Comments
+
+- 2026-12-26, vor dem Bau am Dienst bestätigt: Alle sieben Einträge sind schreibend mit `control`, Antwortform Ergebnis, und brauchen kein Fenster. Die Kennungen stehen im Nachtrag „Umzug der Gruppe B5 ohne Abnahme“ der [Tabelle](../../architecture/research/einordnung/a-board-workflows.md). Abweichungen mit Grund:
+  - `workflow.changeReviewNotes` hat zehn Arten, `workflow.changePointEvidence` drei; nach E116 wird je Art eine Operation daraus.
+  - Eine Prüfnotiz speichert keinen Autor. Der „Autor“ ist heute das Argument `actor` von `src/main/workflow/review-notes.ts`: Ein Agent darf Notizen nur beginnen und als behoben melden, alles andere ist dem Menschen vorbehalten. Diese Regel bleibt. Darum tragen die acht übrigen Arten `callers: 'human'`, und der Dienst setzt den Autor zusätzlich selbst aus dem Aufrufer.
+  - Ein Token der Rücknahme galt nur für den Aufrufer, der abnahm; das fünfte Kriterium verlangt jeden mit `control`.
+- 2026-12-26, gebaut (`983d2258`):
+  - Alles zu einem Ticket wartet jetzt in der Warteschlange der Prüfung (`reviewQueue`); ein Bug wartet mit den anderen neuen Tickets.
+  - Scheitert das Profil, nachdem die Datei eines Belegs schon geschrieben war, blieb sie bisher liegen. Sie geht jetzt wieder weg, ebenso ein eben angelegter Ordner `assets` oder `runbooks`.
+  - Eine Operation nennt nach dem Schreiben nur das Geänderte. Den ganzen Stand liest das Fenster gleich danach; schrieb dazwischen jemand anderes, zeigt es dessen Stand mit.
+  - Das Token der Rücknahme gilt für jeden Aufrufer, der es kennt. Liegt das Ticket für ihn in Minimaps Datenordner, ist die Antwort `expired`, und das Token bleibt gültig. Heute verlässt das Token das Fenster nicht, das abnahm; eine CLI bekommt es erst mit workflow-board/86 oder vom Nutzer.
+  - `board.remove-review-note` trägt `destructive`, weil ein entfernter Entwurf in keinem Verlauf steht.
+  - `board.write-point-text` überschreibt den Text ohne gelesenen Stand, wie das Fenster bisher. Belege haben keine Fassung.
+- Frage: Dürfen Agenten eigene Prüfnotizen anlegen? Die Regel im Dienst ließ es schon vor diesem Ticket nicht zu, und eine Notiz speichert nicht, wer sie schrieb. Empfehlung: so lassen, bis eine Notiz ihren Autor trägt und die Oberfläche ihn zeigt; dann ein eigenes Ticket, das `board.add-review-note` für `control` öffnet.
+- Frage: Soll `board.choose-extra` dem Menschen vorbehalten sein? Nach Tabelle und Ticket genügt `control`. Damit könnte ein Agent seine eigene Änderung außerhalb des Auftrags annehmen, und genau diese Annahme prüft die schnelle Abnahme. Abnehmen kann weiter nur der Mensch. Empfehlung: `callers: 'human'`, wie bei den Prüfnotizen.
+- Nicht geprüft: E2E, die laufende App, `npm run budget`, `npm run quality:change`, Windows und macOS. Rot blieben `git-panel-native`, `package-sources` und `git/events.real-git` (Git dieses Containers) sowie `tests/lint/wege-in-den-auftrag.test.ts`: Seine Liste nennt noch `workflow-runs.ts` für Ereignisse, die seit dem Umzug des Monitors in `all.ts` geprüft werden. Dieses Ticket berührt beide Dateien nicht.
+- 2026-12-26, unabhängige Prüfung, ein Befund: Einen Beleg bis 10 MB nimmt `board.add-point-asset` nur vom Fenster. **Grenze:** Auf der Befehlszeile passen etwa 90 KB (ein Argument ist unter Linux auf 128 KiB begrenzt, unter Windows ist noch weniger Platz), über die Tür etwa 5 MB. Die Beschreibung nennt das jetzt. Dieselbe Grenze gilt für Bilder in 72; die Empfehlung dort (eigenes Ticket für große Eingaben) bleibt.
+- 2026-12-26, beim Zusammenführen: `board.choose-extra` weist wie das Lesen (79) auch eine Datei ab, deren Ort im Hauptordner in Minimaps Datenordner liegt.

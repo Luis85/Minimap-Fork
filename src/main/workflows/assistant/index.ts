@@ -1,15 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import { readOnlyReply, type ReplyPorts } from '../../providers'
+import { readOnlyReply, replyRefusal, type ReplyPorts } from '../../providers'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { AssistantRequest, AssistantResult } from '../../../shared/contract/workflow-assistant'
 import { fillPlaceholders, type PromptTextOf } from '../../../shared/prompts/text-of'
 import { assistantChange, applySuggestion, type Suggestion } from '../../../shared/workflows/assistant'
 import { readWorkflow } from '../../../shared/workflows/model'
-interface Ports extends ReplyPorts {
+/** Womit der Assistent ein Modell fragt; der Kern verbindet es mit den Routen. */
+export interface AssistantRuntime extends ReplyPorts {
   /** Die Texte des Katalogs der Prompts (cli-aufrufe/22). */
   promptText: PromptTextOf
-  allow(): Promise<boolean>
+}
+interface Ports extends AssistantRuntime {
   known(kind: 'agent' | 'skill', name: string): Promise<boolean>
 }
 const invalid = { reason: 'invalid' } as const
@@ -78,6 +80,16 @@ async function decode(raw: string, request: AssistantRequest, known: Ports['know
   return { changes: result }
 }
 
+/**
+ * Woran die Frage schon ohne Lauf scheitert; `undefined`: Sie kann laufen. Das Fenster fragt es vor seinem Dialog, damit
+ * niemand einem Lauf zustimmt, den es nicht gibt.
+ */
+export function assistantRefusal(ports: AssistantRuntime, request: AssistantRequest) {
+  if ('reason' in readWorkflow(request.definition)) return invalid
+  return replyRefusal(ports, instruction(ports.promptText, request))
+}
+
+/** Ein Lauf zum Modell, der nur liest. Er fragt niemanden und endet mit `signal`. */
 export async function askWorkflowAssistant(
   ports: Ports,
   environment: AbsolutePath,
@@ -92,8 +104,7 @@ export async function askWorkflowAssistant(
       environment,
       'workflow-assistant',
       instruction(ports.promptText, request),
-      signal,
-      () => ports.allow()
+      signal
     )
     if ('reason' in response) return response
     return await decode(response.body, request, ports.known)

@@ -85,23 +85,26 @@ it.each([14_999, 15_000])('die Frist zählt ab der Abnahme: nach %i ms', async (
   expect((await text(FIRST)) === VERIFY).toBe(ms < 15_000)
 })
 
-it('unbekanntes Token, andere Umgebung und anderer Aufrufer: `expired`, und das Token bleibt gültig', async () => {
+it('unbekanntes Token und andere Umgebung: `expired`, und das Token bleibt gültig', async () => {
   const { accept, undo, open } = await setup()
   const other = absolutePath(join(environment, '..', 'andere'))
   open.push(other)
   const { token } = await accept()
   expect(await undo('unbekannt')).toEqual({ reason: 'expired' })
   expect(await undo(token, owner, other)).toEqual({ reason: 'expired' })
+  expect(await undo(token)).toHaveProperty('ticket')
+})
+
+it('das Token gilt für jeden Aufrufer, der es kennt, gleich wer abnahm (workflow-board/82)', async () => {
+  const { accept, undo } = await setup()
   const external = (name: string): ServiceCaller =>
     ({ kind: 'external', client: name as ClientId, connection: '1', environment }) as ServiceCaller
-  for (const caller of [external('a'), { kind: 'minimap-agent' }, { kind: 'plugin', id: 'uhr' }] as ServiceCaller[])
-    expect(await undo(token, caller)).toEqual({ reason: 'expired' })
-  expect(await undo(token)).toHaveProperty('ticket')
-  // Auch zwischen zwei Clients; der, der abnahm, darf.
-  const theirs = await accept(FIRST, external('a'))
-  expect(await undo(theirs.token, external('b'))).toEqual({ reason: 'expired' })
-  expect(await undo(theirs.token)).toEqual({ reason: 'expired' })
-  expect(await undo(theirs.token, external('a'))).toHaveProperty('ticket')
+  const callers = [owner, external('a'), external('b'), { kind: 'minimap-agent' }, { kind: 'plugin', id: 'uhr' }]
+  for (const caller of callers as ServiceCaller[]) {
+    const { token } = await accept()
+    expect(await undo(token, caller), caller.kind).toHaveProperty('ticket')
+    expect(await text(FIRST)).toBe(VERIFY)
+  }
 })
 
 it('hat sich das Ticket geändert, bleibt die Änderung', async () => {

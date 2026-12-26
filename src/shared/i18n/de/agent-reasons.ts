@@ -6,8 +6,11 @@
  */
 import type { COMMON_REASONS } from '../../agent-api/define-operation'
 import type { KernelReason } from '../../agent-api/kernel-operations'
+import { callRefusals } from './call-refusals'
 
 export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_REASONS, string>> = {
+  // Warum ein Lauf zum Modell gar nicht erst begann; „zu groß“ steht unten für jede Operation gleich.
+  ...callRefusals,
   'unknown-operation': 'Operation unbekannt',
   'invalid-input': 'Eingabe ungültig',
   'no-caller': 'Aufrufer unbekannt',
@@ -65,6 +68,11 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'criterion-not-found': 'Kriterium nicht gefunden',
   'too-many-references': 'zu viele Referenzen',
   'image-invalid': 'Bild nicht gültig',
+  expired: 'abgelaufen',
+  'too-many-images': 'zu viele Bilder',
+  'evidence-unreadable': 'Beleg nicht lesbar',
+  auth: 'Anbieter nicht angemeldet',
+  cancelled: 'abgebrochen',
   missing: 'fehlt',
   changed: 'inzwischen geändert',
   invalid: 'nicht gültig',

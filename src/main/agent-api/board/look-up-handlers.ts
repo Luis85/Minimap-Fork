@@ -8,6 +8,7 @@ import type {
   boardFeaturePlans,
   boardPlanTemplates,
   boardReviewHistory,
+  boardTicketCopy,
   boardTicketImage
 } from '../../../shared/agent-api/operations/look-something-up-on-the-board'
 import type { EnvironmentServices, KernelServices } from '../../ports/environment-services'
@@ -76,12 +77,21 @@ export function boardLookUpHandlers({ services }: BoardLookUpHandlerParts) {
         return 'reason' in history ? history : { ok: true, value: history }
       })
   }
+  const ticketCopy: OperationHandler<typeof boardTicketCopy> = {
+    scope: callerScope,
+    run: ({ caller, scope: { environment }, input: { ticket } }) =>
+      services.use('boardLookup', { caller, environment }, async (lookup) => {
+        const copy = await lookup.ticketCopy(ticket)
+        return 'reason' in copy ? copy : { ok: true, value: { worktree: copy.worktree ?? null, file: copy.file } }
+      })
+  }
   return {
     'board.check-root': checkRoot,
     'board.ticket-image': ticketImage,
     'board.plan-templates': planTemplates,
     'board.check-files': checkFiles,
     'board.feature-plans': featurePlans,
-    'board.review-history': reviewHistory
+    'board.review-history': reviewHistory,
+    'board.ticket-copy': ticketCopy
   } as const
 }
