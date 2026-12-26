@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:32:13Z",
+  "updated": "2026-12-26T00:46:34Z",
   "state": "wartet",
-  "doing": "wartet auf die Urteile zu den Behebungen für den Schnitt M2 und auf den Lauf des App-Rahmens",
+  "doing": "prüft stand-m2 mit den Behebungen; danach fehlt für den Schnitt M2 nur noch die zu erweiterungen/96",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -503,7 +503,7 @@
     "#3": {
       "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6",
       "run": 51871323692,
-      "result": "läuft; davor 97cc94796 grün (Lauf 51869344142)"
+      "result": "Entwurf grün"
     }
   },
   "main": {
@@ -513,12 +513,13 @@
   },
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "App-Rahmen: bee4e796d ist auf #357 übertragen (selbst nachgesehen). pr-357/stand und #3 stehen auf 630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6 (REL-126 bis 133, 21, 26, RAHMEN26-4 bis 6), Lauf 51871323692. 97cc94796 davor war grün (51869344142). page-widgets.md:71 soll noch ADR 0060 nennen.",
-    "Schnitt M2: stand-m2 692dfe717a5fe7138ea610fd4a0a1d94d791d14d. Es fehlen, je mit „mergebar“ des Reviews m2: M2-60 (pr-369/befunde-e2e-paket d2d657204ac48e571b8a29fc79a3c61e2345db1c), der Azure-Test (pr-369/befunde-akten-pairing 4d73e003db8ed9585757c51087c4e0d2e4a71476, beide schon gelesen, vor allem anderen) und M2-62 (erweiterungen/96). Danach #2, CI, electron-e2e.yml von Hand, cut.",
+    "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692), „frei“ ist erbeten. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
+    "Schnitt M2: lokal in stand-m2 gemergt und in Prüfung (b1df192eea8fa7c414450b9e9b74cc724cfaa701): Azure-Test, M2-60, agent-driven-interactions/83, E297 und E298, Fehlertickets; danach auf #2. Es fehlt M2-62 (pr-369/erweiterungen-96 ce446ad4e, beim Review m2, gelesen, konfliktfrei). Danach CI, electron-e2e.yml von Hand, cut.",
     "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
     "stand-m3 legt der Merge-Koordinator mit dem Schnitt M2 an (vom Nutzer erlaubt, auch weitere Branches im Fork).",
-    "Haken: M1 57 von 69 Kriterien in 17 Tickets mit Beleg, offene mit Grund im Kommentar des Tickets. M2 nach „frei“ und grüner CI, M1 des App-Rahmens in pr-357/stand noch nicht begonnen."
+    "Haken: M1 57 von 69 Kriterien in 17 Tickets mit Beleg, offene mit Grund im Kommentar des Tickets. M2 nach „frei“ und grüner CI, M1 des App-Rahmens in pr-357/stand noch nicht begonnen.",
+    "agenten-zugriff/47 (pr-369/agenten-zugriff-47 d4bcce1cdf7e339401bc00c8b922556bf04e0f4a) ist geliefert und gehört nicht in den Schnitt: erst nach dem cut in stand-m3."
   ]
 }
