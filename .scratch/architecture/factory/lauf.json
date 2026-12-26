@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T04:17:07Z",
+      "updated": "2026-12-26T05:01:51Z",
       "state": "arbeitet",
-      "doing": "lässt den Prüfbefehl vor einer Freigabe fertig beheben und begleitet den Schnitt"
+      "doing": "begleitet den Schnitt bis zu den Freigaben"
     },
     {
       "id": "umbau",
@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-26T04:17:07Z",
+      "updated": "2026-12-26T05:01:51Z",
       "state": "arbeitet",
-      "doing": "behebt die rote Qualitätsprüfung für den Schnitt, dazu beschädigte Akten und Tickets"
+      "doing": "behebt beschädigte Akten und Tickets im Board"
     },
     {
       "id": "merge",
@@ -441,15 +441,20 @@
     {
       "id": "befunde-rel-147",
       "title": "Sichtbarer Grund beim Speichern beschädigter Akten",
-      "started": true
+      "started": true,
+      "commit": "382596f083459cfe843022427c14f94ee3f42334"
     },
     {
       "id": "erweiterungen-97",
-      "title": "Erweiterungen brauchen einmal dein Vertrauen"
+      "title": "Erweiterungen brauchen einmal dein Vertrauen",
+      "commit": "727c1f7e120299d51aab1dbf8bb30120d2a52067",
+      "started": true
     },
     {
       "id": "agenten-zugriff-46",
-      "title": "Rückfrage zur Freigabe im Terminal"
+      "title": "Rückfrage zur Freigabe im Terminal",
+      "commit": "1471fe62768ed737065417634441c299d7199c31",
+      "started": true
     },
     {
       "id": "workflow-board-68",
@@ -1165,17 +1170,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T04:23:09Z",
-    "headline": "Der Hypothesentest ist lokal bestanden: Tickets und Board gehen ohne Fenster. Der nächste Schnitt wartet auf zwei Behebungen.",
+    "updated": "2026-12-26T05:01:51Z",
+    "headline": "Der nächste Schnitt „Minimap läuft ohne Fenster“ ist fertig zusammengeführt und läuft durch die CI.",
     "where": [
       "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
-      "„Minimap läuft ohne Fenster“ ist bis auf zwei kleine Nacharbeiten zusammengeführt.",
-      "Der Hypothesentest ist unter Linux gelungen; CI und Review bestätigen ihn noch.",
-      "Vom zweiten Teil ist die Rückfrage im Terminal dazugekommen und vom Review freigegeben."
+      "Für den nächsten Schnitt sind alle Behebungen drin. Es folgen CI, Review und die drei Freigaben.",
+      "Der Hypothesentest ist unter Linux auch in der CI bestanden, und das Review konnte ihn nicht widerlegen."
     ],
     "stuck": [
-      "Der Schnitt wartet auf das Urteil zur Meldung beim Speichern beschädigter Akten und auf eine rote Qualitätsprüfung, deren Behebung in Prüfung ist.",
       "Die Schritte nach dem zweiten Meilenstein beginnen erst nach dem Urteil des Nutzers zum Hypothesentest.",
+      "Läufe unter Windows und macOS brauchen eine Erlaubnis im Chat des Merge-Koordinators.",
       "Am gesperrten Datenordner werden die Lücken geschlossen, die das Review fand.",
       "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt."
     ]
@@ -1216,7 +1220,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 41,
-          "built": 19,
+          "built": 20,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1489,7 +1493,7 @@
       "metrics": {
         "next": "der Rest wartet auf Tickets, die gerade gebaut werden",
         "yours": 0,
-        "ready": 1,
+        "ready": 0,
         "criteria": {
           "done": 57,
           "total": 1542
@@ -1523,7 +1527,7 @@
             "id": "workflow-board",
             "title": "Board",
             "total": 24,
-            "built": 1
+            "built": 2
           },
           {
             "id": "git",
@@ -1745,12 +1749,12 @@
     }
   ],
   "recent": [
+    "Lässt sich eine beschädigte Akte nicht speichern, steht der Grund jetzt neben der Bedienung.",
     "Ticket anlegen, verschieben und Board lesen gehen ohne Fenster; Kommandozeile und MCP brauchten dafür keinen eigenen Code.",
     "Eine Freigabe lässt sich jetzt auch im Terminal beantworten.",
     "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner.",
     "Minimap öffnet Ordner auch ohne Fenster.",
-    "Beim ersten Stand des Umbaus sind die meisten Kriterien mit Beleg abgehakt.",
-    "Antworten in Fragerunden, Formularen und eigenen Seiten gehen nicht mehr verloren."
+    "Beim ersten Stand des Umbaus sind die meisten Kriterien mit Beleg abgehakt."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1801,7 +1805,8 @@
     "sessions/94": "2026-12-25T11:05:10Z",
     "studio-ecs/33": "2026-12-25T11:24:59Z",
     "studio-ecs/35": "2026-12-25T11:24:59Z",
-    "workflow-board/67": "2026-12-25T21:36:33Z"
+    "workflow-board/67": "2026-12-25T21:36:33Z",
+    "workflow-board/68": "2026-12-26T04:20:33Z"
   },
   "quota": {
     "version": 1,
@@ -1888,6 +1893,13 @@
         "minutes": 10080,
         "at": "2026-12-26T04:15:05Z",
         "used": 30,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T05:01:29Z",
+        "used": 31,
         "resets": "2027-01-01T18:00:00Z"
       }
     ],
