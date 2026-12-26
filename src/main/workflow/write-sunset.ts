@@ -3,7 +3,7 @@
  * auf `wontfix` und zurück, dazu der Status in `spec.md`.
  */
 import { childEntry } from '../../shared/brands'
-import { fileProblem, type FileProblem } from '../../shared/file-problem'
+import { fileProblem, type HeadProblem } from '../../shared/file-problem'
 import type { Change } from '../../shared/workflow/apply-change'
 import { isOpenWork, restorableTickets } from '../../shared/workflow/board'
 import { setSunset } from '../../shared/workflow/markdown'
@@ -13,6 +13,7 @@ import { fileHeadings } from '../../shared/workflow/prompt'
 import { isFolderName, ticketTarget } from '../../shared/workflow/board-folders'
 import { sunsetNote } from '../../shared/workflow/write-plan'
 import type { BoardWrite } from './board'
+import { updateHead } from './entries'
 import { readBoard, ticketCopy } from './worktree-board'
 import { findFeature } from './write-spec'
 import { writeTicket } from './write-ticket'
@@ -86,7 +87,8 @@ async function writeSunsetSpec(
   done: number
 ): Promise<SunsetResult> {
   const spec = childEntry(feature.path, 'spec.md')
-  const result = await files.update(
+  const result = await updateHead(
+    files,
     environmentPath,
     spec,
     (current) =>
@@ -115,7 +117,7 @@ function wontfix(
   write: BoardWrite,
   path: string,
   note: string
-): Promise<{ kind: 'saved' | 'skipped' } | ({ kind: 'failed' } & FileProblem)> {
+): Promise<{ kind: 'saved' | 'skipped' } | ({ kind: 'failed' } & HeadProblem)> {
   return rewrite(write, path, { kind: 'wontfix', note }, (saved) => saved.status === 'wontfix')
 }
 
@@ -132,7 +134,7 @@ async function rewrite(
   path: string,
   change: Change,
   changed: (ticket: Ticket) => boolean
-): Promise<{ kind: 'saved' | 'skipped' } | ({ kind: 'failed' } & FileProblem)> {
+): Promise<{ kind: 'saved' | 'skipped' } | ({ kind: 'failed' } & HeadProblem)> {
   const entry = ticketTarget(write.config.root, path)
   if (!entry) return { kind: 'skipped' }
   const { state, files, environmentPath } = write

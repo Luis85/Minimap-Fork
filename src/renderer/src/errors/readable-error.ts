@@ -6,7 +6,7 @@
  * unter „Details“.
  */
 import { failureFrom, remoteFailure, type Failure, type FailureKind } from '../../../shared/failure'
-import { fileProblemText, type FileProblem } from '../../../shared/file-problem'
+import { fileProblemText, type HeadProblem } from '../../../shared/file-problem'
 import { startText } from '../composables/use-start-i18n'
 
 export interface ReadableError {
@@ -43,7 +43,7 @@ export function errorText(error: unknown): string {
 }
 
 /** Der Satz zu einem Dateifehler aus dem Hauptprozess (reliability/09), in der Sprache der Oberfläche. */
-export const fileProblemMessage = (problem: FileProblem): string => fileProblemText(problem, startText().failures.file)
+export const fileProblemMessage = (problem: HeadProblem): string => fileProblemText(problem, startText().failures.file)
 
 /** Ein Fehler als Ergebnis mit seiner Art; ohne Art mit dem allgemeinen Satz statt des rohen Texts (reliability/09). */
 export const readableFailure = (error: unknown): Failure => failureFrom(error, startText().failures.common.unexpected)

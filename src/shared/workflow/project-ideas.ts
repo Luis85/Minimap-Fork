@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { frontmatterField, normalize, scalar, splitMarkdown } from './markdown'
+import { frontmatterField, normalize, scalar, splitMarkdown } from './head'
 
 const idea = v.object({
   id: v.string(),

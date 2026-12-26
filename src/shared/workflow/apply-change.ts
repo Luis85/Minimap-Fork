@@ -9,24 +9,24 @@ import { reviewWrite, type ReviewChange } from './review-write'
 import type { Language } from '../i18n'
 import { canMove, closeRefusal, columnOf, isArchived, isClosed, isOpenWork, moveRefusal } from './board'
 import { TICKET_ASSETS } from './images'
+import { editList, setField, type HeadEdit } from './head'
 import {
   addCriterion,
   archiveTicket,
   changeStatus,
   removeCriterion,
-  removeField,
   reopenTicket,
   resolveTicket,
   restoreTicket,
   reviveTicket,
   setCriterion,
   setCriterionPlan,
-  setField,
   sunsetTicket
 } from './markdown'
 import { ticketMarkdown, type NewCriterion } from './new-markdown'
 import type { Ticket, BoardTicketChange, TicketImage, TicketWriteResult, WorkflowConfig } from './model'
 import { pathProblem, relativePath } from './paths'
+import { withoutSessions, withSession } from './session-links'
 import { bugCriteria, fileHeadings, reviveNotes, screenshotAlts } from './prompt'
 
 /** So viele Dateireferenzen trägt ein Ticket höchstens. */
@@ -45,7 +45,11 @@ export type Change =
 
 type RefusalReason = Extract<TicketWriteResult, { kind: 'refused' }>['reason']
 
-type Applied = { text: string } | { refused: RefusalReason }
+/** `head`: Der Kopf lässt sich in dieser Form nicht sicher ändern (`HeadRefused`); nichts davon steht im Text. */
+type Applied = { text: string } | { refused: RefusalReason | 'head' }
+
+const applied = (edited: HeadEdit): Applied =>
+  typeof edited === 'string' ? { text: edited } : { refused: edited.reason }
 
 /**
  * Was eine Änderung über die Umgebung wissen muss. `reference`: der geprüfte
@@ -138,19 +142,13 @@ function addReference({ ticket, text, facts }: ChangeContext, path: string): App
   if (checked === undefined || checked === null) return { refused: 'outside' }
   if (ticket.references.includes(checked)) return { text }
   if (ticket.references.length >= MAX_REFERENCES) return { refused: 'limit' }
-  return { text: setField(text, 'references', [...ticket.references, checked]) }
+  return applied(editList(text, 'references', (paths) => [...new Set([...paths, checked])]))
 }
 
 function removeReference({ ticket, text }: ChangeContext, raw: string): Applied {
   const path = relativePath(raw) ?? raw
   if (!ticket.references.includes(path)) return { text }
-  return {
-    text: setField(
-      text,
-      'references',
-      ticket.references.filter((one) => one !== path)
-    )
-  }
+  return applied(editList(text, 'references', (paths) => [...new Set(paths)].filter((one) => one !== path)))
 }
 
 function resolveIfAllowed({ ticket, text, facts }: ChangeContext): Applied {
@@ -161,7 +159,7 @@ function resolveIfAllowed({ ticket, text, facts }: ChangeContext): Applied {
     facts.boardDoneInMain ?? []
   )
   if (refusal) return { refused: refusal }
-  return { text: resolveTicket(text, statusOf(ticket)) }
+  return applied(resolveTicket(text, statusOf(ticket)))
 }
 
 function setManualStatus({ ticket, text, facts }: ChangeContext, status: ChangeOf<'status'>['status']): Applied {
@@ -169,23 +167,20 @@ function setManualStatus({ ticket, text, facts }: ChangeContext, status: ChangeO
   if (isClosed(ticket) || isArchived(ticket)) return { refused: 'closed' }
   if (facts.featureSunset) return { refused: 'sunset' }
   if (ticket.status === status) return { text }
-  return { text: changeStatus(text, ticket.statusText, status) }
+  return applied(changeStatus(text, ticket.statusText, status))
 }
 
 function linkSession(
   { config, ticket, text, facts }: ChangeContext,
   { sessionId, stage }: ChangeOf<'linkSession'>
 ): Applied {
-  const next = setField(text, 'sessions', [...new Set([...ticket.sessions, sessionId])])
+  const next = withSession(text, sessionId)
   const move = stage && stage !== ticket.stage && !facts.featureSunset && canMove(ticket, stage, config)
-  return { text: move ? setField(next, 'stage', stage) : next }
+  return applied(move ? setField(next, 'stage', stage) : next)
 }
 
-function unlinkSession({ ticket, text }: ChangeContext, { sessionIds }: ChangeOf<'unlinkSession'>): Applied {
-  const rest = ticket.sessions.filter((id) => !sessionIds.includes(id))
-  if (rest.length === ticket.sessions.length) return { text }
-  return { text: rest.length ? setField(text, 'sessions', rest) : removeField(text, 'sessions') }
-}
+const unlinkSession = ({ text }: ChangeContext, { sessionIds }: ChangeOf<'unlinkSession'>): Applied =>
+  applied(withoutSessions(text, sessionIds))
 
 function moveToStage({ config, ticket, text, facts }: ChangeContext, stage: string): Applied {
   const refusal = moveRefusal(ticket, stage, config)
@@ -195,22 +190,21 @@ function moveToStage({ config, ticket, text, facts }: ChangeContext, stage: stri
   if (refusal) return { refused: refusal === 'triage' ? 'triage' : 'column' }
   // Wie beim Ziehen: Die eigene Spalte ist kein Wechsel. Mit `stage` folgte das Ticket seinem Status nicht mehr.
   if (columnOf(ticket, config) === stage) return { text }
-  return { text: setField(text, 'stage', stage) }
+  return applied(setField(text, 'stage', stage))
 }
 
 /** Je Art der Änderung, was sie mit dem Text des Tickets macht, oder warum sie nicht geht. */
 const changeHandlers: ChangeHandlers = {
-  archive: ({ ticket, text }) => ({ text: isArchived(ticket) ? text : archiveTicket(text, statusOf(ticket)) }),
-  restore: ({ ticket, text }) => ({ text: isArchived(ticket) ? restoreTicket(text, ticket.archivedFrom) : text }),
-  wontfix: ({ ticket, text }, { note }) => ({
-    text: isOpenWork(ticket) ? sunsetTicket(text, statusOf(ticket), note) : text
-  }),
-  revive: ({ ticket, text, language }, { date }) => ({
-    text:
+  archive: ({ ticket, text }) => applied(isArchived(ticket) ? text : archiveTicket(text, statusOf(ticket))),
+  restore: ({ ticket, text }) => applied(isArchived(ticket) ? restoreTicket(text, ticket.archivedFrom) : text),
+  wontfix: ({ ticket, text }, { note }) =>
+    applied(isOpenWork(ticket) ? sunsetTicket(text, statusOf(ticket), note) : text),
+  revive: ({ ticket, text, language }, { date }) =>
+    applied(
       ticket.status === 'wontfix' && ticket.sunsetFrom
         ? reviveTicket(text, ticket.sunsetFrom, reviveNotes[language](date, ticket.sunsetFrom))
         : text
-  }),
+    ),
   stage: (context, { stage }) => moveToStage(context, stage),
   criterion: ({ ticket, text }, change) =>
     withCriterion(ticket, change, (index) => setCriterion(text, index, change.checked)),
@@ -222,7 +216,7 @@ const changeHandlers: ChangeHandlers = {
   removeCriterion: ({ ticket, text }, change) => withCriterion(ticket, change, (index) => removeCriterion(text, index)),
   review: reviewWrite,
   resolve: resolveIfAllowed,
-  reopen: ({ ticket, text }) => ({ text: isClosed(ticket) ? reopenTicket(text, ticket.resolvedFrom) : text }),
+  reopen: ({ ticket, text }) => applied(isClosed(ticket) ? reopenTicket(text, ticket.resolvedFrom) : text),
   addReference: (context, { path }) => addReference(context, path),
   removeReference: (context, { path }) => removeReference(context, path),
   status: (context, { status }) => setManualStatus(context, status),

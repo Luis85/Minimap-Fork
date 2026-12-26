@@ -188,6 +188,7 @@ export const failures = {
     noSpace: 'Es ist kein Speicherplatz mehr frei.',
     readOnly: 'Das Laufwerk ist nur lesbar.',
     failed: 'Das ging nicht.',
+    head: 'Der Kopf der Datei lässt sich in dieser Form nicht sicher ändern. Schreib dort jedes Feld in eine eigene Zeile, etwa „epic: farm“, und versuch es noch einmal.',
     /** `entry`: relativ zur Umgebung; `problem`: einer der Sätze oben. */
     at: (entry: string, problem: string) => `${entry}: ${problem}`,
     /** Beim Löschen: Das Zurückbenennen nach der Probe ging schief. */

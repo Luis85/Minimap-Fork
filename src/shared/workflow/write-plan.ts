@@ -12,9 +12,11 @@ import { nextNumber } from './board'
 import { featureSpecMarkdown, setSpecEpic } from './epics'
 import { markedSpec } from './feature-marks'
 import { sniffImageType, TICKET_ASSETS, ticketImageName } from './images'
-import { editFeatureSpec, featureInfo, ISSUE_FILE, removeField, setField } from './markdown'
+import { setField, type HeadEdit } from './head'
+import { editFeatureSpec, featureInfo, ISSUE_FILE } from './markdown'
 import { FEATURE_MARKS, MAX_TICKET_IMAGE_BYTES, MAX_TICKET_IMAGES, type FeatureMark, type TicketImage } from './model'
 import { fileHeadings, firstTickets, sunsetNotes } from './prompt'
+import { withoutSessions, withSession } from './session-links'
 
 /** Die Markierungen, die ein Schreiben ändert; was fehlt, bleibt, wie es ist. */
 export type FeatureMarkChanges = { [mark in FeatureMark]?: boolean | undefined }
@@ -104,11 +106,11 @@ export function editedFeatureSpec(
   feature: { title: string },
   input: { title: string; description: string; epic?: string | undefined } & FeatureMarkChanges,
   language: Language
-): string {
-  const marked = (text: string): string =>
-    FEATURE_MARKS.reduce((spec, mark) => {
+): HeadEdit {
+  const marked = (text: HeadEdit): HeadEdit =>
+    FEATURE_MARKS.reduce<HeadEdit>((spec, mark) => {
       const on = input[mark]
-      return on === undefined ? spec : (markedSpec(spec, input, mark, on, language) ?? spec)
+      return on === undefined || typeof spec !== 'string' ? spec : (markedSpec(spec, input, mark, on, language) ?? spec)
     }, text)
   if (current === undefined) {
     return marked(
@@ -138,7 +140,7 @@ export function assignedEpicSpec(
   feature: { title: string; description: string },
   epic: string,
   language: Language
-): string | undefined {
+): HeadEdit | undefined {
   if (current !== undefined) return setSpecEpic(current, epic || undefined)
   return epic
     ? featureSpecMarkdown({
@@ -160,7 +162,7 @@ export function linkedSessionSpec(
   feature: { title: string; description: string },
   sessionId: SessionId,
   language: Language
-): string | undefined {
+): HeadEdit | undefined {
   if (current === undefined) {
     const created = featureSpecMarkdown({
       title: feature.title,
@@ -170,7 +172,7 @@ export function linkedSessionSpec(
     return setField(created, 'sessions', [sessionId])
   }
   const { sessions } = featureInfo('', current)
-  return sessions.includes(sessionId) ? undefined : setField(current, 'sessions', [...sessions, sessionId])
+  return sessions.includes(sessionId) ? undefined : withSession(current, sessionId)
 }
 
 /**
@@ -178,10 +180,11 @@ export function linkedSessionSpec(
  * (sessions/55): ohne ihre IDs in `sessions:`; wird die Liste leer, fällt die
  * Zeile weg. `undefined`, wenn keine der IDs dort steht oder es keine Datei gibt.
  */
-export function unlinkedSessionSpec(current: string | undefined, sessionIds: readonly SessionId[]): string | undefined {
+export function unlinkedSessionSpec(
+  current: string | undefined,
+  sessionIds: readonly SessionId[]
+): HeadEdit | undefined {
   if (current === undefined) return undefined
-  const { sessions } = featureInfo('', current)
-  const rest = sessions.filter((id) => !sessionIds.includes(id))
-  if (rest.length === sessions.length) return undefined
-  return rest.length ? setField(current, 'sessions', rest) : removeField(current, 'sessions')
+  const next = withoutSessions(current, sessionIds)
+  return next === current ? undefined : next
 }

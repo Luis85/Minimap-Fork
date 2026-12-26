@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { markedSpec, epicAutopilot, epicFeatureIds, setSpecMark } from '@src/shared/workflow/feature-marks'
-import { featureInfo, setSunset } from '@src/shared/workflow/markdown'
+import { epicAutopilot, epicFeatureIds } from '@src/shared/workflow/feature-marks'
+import { featureInfo } from '@src/shared/workflow/markdown'
 import { feature } from '../../builders'
+import { markedSpec, setSpecMark, setSunset } from './head.testutil'
 
 /** Die Markierung „Autopilot“ in der `spec.md` eines Features (always-on-agents/20, Q86, Q93). */
 

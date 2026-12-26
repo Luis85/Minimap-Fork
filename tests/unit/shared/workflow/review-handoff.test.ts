@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { handoffItems, chooseItem, prepareHandoff } from '@src/shared/workflow/review-handoff'
 import { ticket } from '@tests/unit/builders'
+import { written } from './head.testutil'
 import { uid } from '@tests/fakes/review-threads'
 import { bugMarkdown, reviewBugs } from '@src/shared/workflow/review-bug'
 const source = ticket()
@@ -34,7 +35,7 @@ const bug = ticket({
   number: '02',
   type: 'bug',
   title: 'Dialog zu breit',
-  markdown: bugMarkdown('# 02: Fehler', {
+  markdown: written(bugMarkdown)('# 02: Fehler', {
     ...point,
     requestId: uid(3),
     path: source.path,

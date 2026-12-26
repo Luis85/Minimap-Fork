@@ -3,7 +3,7 @@
  * und das erste Ticket.
  */
 import { type AbsolutePath, childEntry, type EntryPath } from '../../shared/brands'
-import { fileProblem, type FileProblem } from '../../shared/file-problem'
+import { fileProblem, type FileProblem, type HeadProblem } from '../../shared/file-problem'
 import type { Language } from '../../shared/i18n'
 import { featureSpecMarkdown, setSpecEpic } from '../../shared/workflow/epics'
 import { type CreateResult } from '../../shared/workflow/model'
@@ -12,7 +12,7 @@ import { fileHeadings } from '../../shared/workflow/prompt'
 import { featureFolderTaken, firstTicketInput } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { checkRoot } from './read'
-import { namesIn } from './entries'
+import { namesIn, updateHead } from './entries'
 import { createTicket } from './write-ticket'
 import type { BoardWrite } from './board'
 
@@ -73,6 +73,9 @@ interface NewFeature {
   epic?: string | undefined
 }
 
+/** Warum es keinen Basisordner gibt; einen Kopf ändert das Anlegen eines Ordners nie. */
+type RootRefusal = { kind: 'invalid'; reason: 'root' } | ({ kind: 'failed'; created: string[] } & FileProblem)
+
 /**
  * Der Basisordner. Fehlt er, entsteht er, aber nur, wenn der vorhandene Teil
  * des Pfads nicht nach draußen zeigt. `undefined`, wenn es ihn danach gibt.
@@ -82,7 +85,7 @@ export async function ensureRoot(
   environmentPath: AbsolutePath,
   rootPath: EntryPath,
   created: string[]
-): Promise<CreateResult | undefined> {
+): Promise<RootRefusal | undefined> {
   const root = await checkRoot(files, environmentPath, rootPath)
   if (!('problem' in root)) return undefined
   if (root.problem !== 'missing') return { kind: 'invalid', reason: 'root' }
@@ -134,7 +137,7 @@ async function writeFeatureFiles(
   input: NewFeature,
   created: string[],
   language: Language
-): Promise<FileProblem | undefined> {
+): Promise<HeadProblem | undefined> {
   const spec = childEntry(folder, 'spec.md')
   const text = featureSpecMarkdown({
     title: input.title.trim(),
@@ -142,6 +145,7 @@ async function writeFeatureFiles(
     epic: input.epic,
     ticketsHeading: fileHeadings[language].tickets
   })
+  if (typeof text !== 'string') return fileProblem(text.reason, spec)
   const made = await files.createExclusive(environmentPath, spec, text)
   if ('version' in made) created.push(spec)
   else if (made.reason !== 'exists' || !input.complete) return fileProblem(made.reason, spec)
@@ -167,7 +171,9 @@ async function setExistingSpecEpic(
   environmentPath: AbsolutePath,
   spec: EntryPath,
   epic: string
-): Promise<FileProblem | undefined> {
-  const result = await files.update(environmentPath, spec, (text) => setSpecEpic(text, epic))
+): Promise<HeadProblem | undefined> {
+  const result = await updateHead(files, environmentPath, spec, (text) =>
+    text === undefined ? undefined : setSpecEpic(text, epic)
+  )
   return 'reason' in result && result.reason !== 'missing' ? fileProblem(result.reason, spec) : undefined
 }

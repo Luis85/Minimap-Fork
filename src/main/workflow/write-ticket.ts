@@ -3,7 +3,7 @@
  * Warteschlange der Nummern steht in `board.ts`, das Lesen eines Eintrags in `entries.ts`.
  */
 import { type AbsolutePath, childEntry, type EntryPath } from '../../shared/brands'
-import { fileProblem, type FileProblem } from '../../shared/file-problem'
+import { fileProblem, type HeadProblem } from '../../shared/file-problem'
 import type { Language } from '../../shared/i18n'
 import {
   applyTicketChange,
@@ -12,6 +12,7 @@ import {
   type ChangeFacts,
   type NewTicket
 } from '../../shared/workflow/apply-change'
+import type { HeadEdit } from '../../shared/workflow/head'
 import { featureInfo, readTicket } from '../../shared/workflow/markdown'
 import { bugMarkdown, type BugOrigin } from '../../shared/workflow/review-bug'
 import { folderSlug } from '../../shared/workflow/new-markdown'
@@ -148,7 +149,7 @@ export async function writeTicket(
   prepare?: (ticket: Ticket, next: string, previous: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
   const { files, environmentPath, config, language } = write
-  let refused: TicketRefusal | undefined
+  let refused: TicketRefusal | 'head' | undefined
   const base = copy ?? environmentPath
   const marked = (ticket: Ticket | undefined): Ticket | undefined =>
     ticket && copy !== undefined ? { ...ticket, worktree: copy } : ticket
@@ -172,6 +173,8 @@ export async function writeTicket(
     },
     hash === undefined ? {} : { expect: { version: hash } }
   )
+  // Ein Kopf in dieser Form ist ein Fehler an der Datei, keine Regel des Boards: Die Meldung nennt Ticket und Grund.
+  if (refused === 'head') return { kind: 'failed', ...fileProblem(refused, path) }
   if (refused) return { kind: 'refused', reason: refused }
   const outcome = writeOutcome(result, path)
   switch (outcome.kind) {
@@ -248,7 +251,7 @@ async function prepareAssets(
   environmentPath: AbsolutePath,
   assets: EntryPath,
   created: string[]
-): Promise<FileProblem | undefined> {
+): Promise<HeadProblem | undefined> {
   const made = await files.makeFolder(environmentPath, assets)
   if (typeof made === 'object') return fileProblem(made.reason, assets)
   if (made === 'created') created.push(assets)
@@ -315,7 +318,7 @@ async function writeTicketFiles(
   text: string,
   images: readonly { file: EntryPath; data: TicketImage['data'] }[],
   current?: () => Promise<boolean>
-): Promise<'written' | 'taken' | { problem: FileProblem }> {
+): Promise<'written' | 'taken' | { problem: HeadProblem }> {
   const written: EntryPath[] = []
   const rollBack = (): Promise<unknown> => Promise.all(written.map((file) => files.remove(environmentPath, file)))
   for (const { file, data } of [...images, { file: ticket, data: text }]) {
@@ -331,6 +334,10 @@ async function writeTicketFiles(
   return 'written'
 }
 
+/** Der Text eines neuen Tickets; ein Fehler aus einem Review nennt im Kopf, woher er kommt. */
+const newText = ({ review }: NewTicketPlace, text: string): HeadEdit =>
+  review ? bugMarkdown(text, review.origin) : text
+
 /** `issues`: der Ordner des Features, relativ zur Umgebung. */
 async function writeNewTicket(
   files: EnvironmentFiles,
@@ -343,7 +350,7 @@ async function writeNewTicket(
   const { environmentPath } = place
   const slug = folderSlug(input.title) || 'ticket'
   const assets = assetsFolder(issues, input)
-  const failed = (problem: FileProblem): CreateResult => ({ kind: 'failed', ...problem, created })
+  const failed = (problem: HeadProblem): CreateResult => ({ kind: 'failed', ...problem, created })
   const assetsProblem = assets && (await prepareAssets(files, environmentPath, assets, created))
   if (assetsProblem) return failed(assetsProblem)
   for (let attempt = 0; attempt < CREATE_TRIES; attempt++) {
@@ -351,7 +358,8 @@ async function writeNewTicket(
     if (!('issues' in names)) return failed(fileProblem(names.reason, issues))
     const ticket = newTicketFiles(input, slug, issues, assets, names, language)
     if (ticket === undefined) return { kind: 'invalid', reason: 'name' }
-    const text = place.review ? bugMarkdown(ticket.text, place.review.origin) : ticket.text
+    const text = newText(place, ticket.text)
+    if (typeof text !== 'string') return failed(fileProblem(text.reason, ticket.path))
     const result = await writeTicketFiles(
       files,
       environmentPath,

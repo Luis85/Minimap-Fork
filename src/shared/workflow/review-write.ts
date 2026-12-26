@@ -5,7 +5,8 @@ import type { Language } from '../i18n'
 import { messagesFor } from '../i18n'
 import { canMove, columnOf, isArchived, isClosed, isReviewColumn, openBlockers } from './board'
 import { handoff, type Handoff } from './review-handoff'
-import { appendComment, resolveTicket, setField } from './markdown'
+import { setField, type HeadEdit } from './head'
+import { appendComment, resolveTicket } from './markdown'
 import type { Ticket, WorkflowConfig } from './model'
 import type { ReviewNote } from './review-notes'
 
@@ -63,9 +64,14 @@ function addRecommendation(text: string, { date, verdict, reason }: ReviewVerdic
   return limited(result)
 }
 
-function limited(result: string) {
-  return new TextEncoder().encode(result).length > 1000000 ? ({ refused: 'limit' } as const) : { text: result }
+function limited(result: HeadEdit) {
+  if (typeof result === 'string' && new TextEncoder().encode(result).length > 1000000)
+    return { refused: 'limit' } as const
+  return reviewed(result)
 }
+
+const reviewed = (result: HeadEdit) => (typeof result === 'string' ? { text: result } : { refused: result.reason })
+
 export function reviewWrite(
   { ticket, text, config, language, facts }: Context,
   { action, date, notes, snapshotId }: ReviewChange
@@ -77,7 +83,7 @@ export function reviewWrite(
   if (action.kind === 'accept') {
     if (openBlockers(ticket, facts.boardTickets ?? [], facts.boardDoneInMain ?? []).length)
       return { refused: 'blocked' } as const
-    return { text: resolveTicket(text, ticket.statusText || ticket.status) }
+    return reviewed(resolveTicket(text, ticket.statusText || ticket.status))
   }
   const stage = config.sessionTarget || config.mapping.claimed
   if (!canMove(ticket, stage, config) || isReviewColumn(stage, config)) return { refused: 'column' } as const

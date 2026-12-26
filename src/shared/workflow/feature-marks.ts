@@ -7,12 +7,13 @@
  */
 import type { Language } from '../i18n'
 import { featureSpecMarkdown } from './epics'
-import { featureInfo, removeField, setField } from './markdown'
+import { removeField, setField, type HeadEdit } from './head'
+import { featureInfo } from './markdown'
 import type { Feature, FeatureMark } from './model'
 import { fileHeadings } from './prompt'
 
 /** Setzt etwa `autopilot: true` oder entfernt die Zeile; die übrigen Schlüssel und der Text bleiben, wie sie sind. */
-export function setSpecMark(markdown: string, mark: FeatureMark, on: boolean): string {
+export function setSpecMark(markdown: HeadEdit, mark: FeatureMark, on: boolean): HeadEdit {
   return on ? setField(markdown, mark, true) : removeField(markdown, mark)
 }
 
@@ -28,7 +29,7 @@ export function markedSpec(
   mark: FeatureMark,
   on: boolean,
   language: Language
-): string | undefined {
+): HeadEdit | undefined {
   if (current === undefined) {
     if (!on) return undefined
     const created = featureSpecMarkdown({

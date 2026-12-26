@@ -16,7 +16,7 @@ Beispiele: `sunsetFrom` aus dem Frontmatter `sunset_from` (vorhandene Stelle: Ty
 ## Auch ändern
 
 7. Änderung als Fall in `TicketChange` in `src/shared/workflow/model.ts` und im Schema `change` in `src/shared/contract/workflow.ts`.
-8. Anwenden: in `src/shared/workflow/apply-change.ts` ein Eintrag in der Tabelle der Änderungen (reine Funktion auf dem Text) und ein Fall in `factsNeeded`.
+8. Anwenden: in `src/shared/workflow/apply-change.ts` ein Eintrag in der Tabelle der Änderungen (reine Funktion auf dem Text) und ein Fall in `factsNeeded`. Den Kopf ändern nur `setField`, `removeField` und `editList` aus `src/shared/workflow/head.ts`; sie geben den neuen Text oder `{ reason: 'head' }` zurück, wenn sich das Feld in dieser Form nicht sicher ändern lässt. Die Ablehnung reichst du durch, ohne vorher etwas zu schreiben.
 9. Fälle als JSON: neue Datei unter `fixtures/workflow-changes/` (Vorbild `fixtures/workflow-changes/stage.json`); `tests/unit/shared/workflow/apply-change.test.ts` liest alle Dateien dort.
 10. Store: Aufruf `update(path, { kind: …, … })` in `src/renderer/src/stores/workflow-writes.ts`; die Komponente ruft den Store.
 

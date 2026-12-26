@@ -5,7 +5,7 @@
  * Hier: das Epic eines Features auflösen, neue IDs und die Zeile `epic:` schreiben.
  */
 import { compareText } from '../util/compare'
-import { removeField, setField } from './markdown'
+import { removeField, setField, type HeadEdit } from './head'
 import { featureMarkdown, folderSlug } from './new-markdown'
 import type { Feature, WorkflowEpic } from './model'
 
@@ -58,7 +58,7 @@ export function newEpicId(title: string, taken: Iterable<string>): string {
  * Nur diese Zeile ändert sich; der Rest der Datei bleibt. Die ID kommt aus
  * `newEpicId` oder aus `epics` und ist damit schon geprüft.
  */
-export function setSpecEpic(markdown: string, id: string | undefined): string {
+export function setSpecEpic(markdown: HeadEdit, id: string | undefined): HeadEdit {
   if (!id) return removeField(markdown, 'epic')
   return setField(markdown, 'epic', id, { quoted: true })
 }
@@ -69,7 +69,7 @@ export function featureSpecMarkdown(input: {
   description: string
   epic?: string | undefined
   ticketsHeading: string
-}): string {
+}): HeadEdit {
   const text = featureMarkdown(input.title, input.description, input.ticketsHeading)
   return input.epic ? setSpecEpic(text, input.epic) : text
 }

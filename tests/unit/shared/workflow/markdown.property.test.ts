@@ -8,22 +8,26 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import {
-  changeStatus,
   frontmatterField,
   normalize,
-  readTicket,
   removeField,
   scalar,
-  setCriterion,
   setField,
-  setStatus,
-  splitMarkdown
-} from '@src/shared/workflow/markdown'
+  splitMarkdown,
+  type HeadEdit
+} from '@src/shared/workflow/head'
+import { changeStatus, readTicket, setCriterion, setStatus } from '@src/shared/workflow/markdown'
 import { entryPath } from '@src/shared/brands'
+
+/** Der geschriebene Text; eine Ablehnung bräche die Eigenschaft. */
+function written(result: HeadEdit): string {
+  if (typeof result !== 'string') throw new Error(`abgelehnt: ${result.reason}`)
+  return result
+}
 
 const params = { seed: 115, numRuns: 300 }
 const path = entryPath('feature/issues/07-ticket.md')
-const read = (markdown: string) => readTicket(path, markdown, 'hash')
+const read = (markdown: HeadEdit) => readTicket(path, written(markdown), 'hash')
 
 /** Text innerhalb einer Zeile, auch mit fremden Zeichen (ohne Zeilenende). */
 const inline = fc.string({ unit: 'binary', maxLength: 12 }).map((text) => text.replace(/[\r\n\u2028\u2029]/g, ' '))
@@ -93,7 +97,7 @@ interface Doc {
 /** Jeder Schlüssel einmal: Doppelte Schlüssel sind kein gültiges YAML; `removeField` entfernt dort nur den ersten. */
 const keyOf = (line: string) => /^[^:]*/.exec(line)?.[0] ?? line
 
-const docs = fc.record({
+const anyDocs = fc.record({
   frontmatter: fc.option(fc.uniqueArray(frontmatterLine, { maxLength: 6, selector: keyOf })),
   body: fc.array(bodyLine, { maxLength: 20 }),
   crlf: fc.boolean(),
@@ -107,13 +111,16 @@ function render({ frontmatter, body, crlf, bom }: Doc): string {
   return (bom ? '﻿' : '') + (crlf ? text.replace(/\n/g, '\r\n') : text)
 }
 
+/** Einen Kopf, den YAML nicht liest, lehnt der Schreiber ab (workflow-board/92); die Eigenschaften gelten für die übrigen. */
+const isWritable = (text: string) => typeof setField(text, 'pruefung', 'x') === 'string'
+const docs = anyDocs.filter((doc) => isWritable(render(doc)))
 const tickets = docs.map(render)
 /** Beliebiger Text, auch mit einzelnem CR, BOM mitten im Text und Steuerzeichen. */
-const anyText = fc.oneof(fc.string({ unit: 'binary', maxLength: 200 }), tickets)
+const anyText = fc.oneof(fc.string({ unit: 'binary', maxLength: 200 }), anyDocs.map(render))
 
 /** Wert eines Felds so, wie die Leser ihn sehen. */
-const fieldOf = (markdown: string, key: string) => {
-  const value = frontmatterField(splitMarkdown(normalize(markdown)).frontmatter, key)
+const fieldOf = (markdown: HeadEdit, key: string) => {
+  const value = frontmatterField(splitMarkdown(normalize(written(markdown))).frontmatter, key)
   return Array.isArray(value) ? value : scalar(value)
 }
 
@@ -131,12 +138,26 @@ describe('Ticket-Dateien: nie eine Ausnahme', async () => {
 
   it('schreibt Status, Felder und Kriterien in beliebigen Text, ohne zu werfen', async () => {
     await fc.assert(
-      fc.property(anyText, statusLine, inline, fc.nat(5), (text, status, value, index) => {
+      fc.property(anyText.filter(isWritable), statusLine, inline, fc.nat(5), (text, status, value, index) => {
         expect(typeof setStatus(text, status)).toBe('string')
         expect(typeof changeStatus(text, read(text)?.statusText ?? '', status)).toBe('string')
         expect(typeof setField(text, 'stage', value)).toBe('string')
         expect(typeof removeField(text, 'stage')).toBe('string')
         expect(typeof setCriterion(text, index, true)).toBe('string')
+      }),
+      params
+    )
+  })
+})
+
+describe('Köpfe, die YAML nicht liest (workflow-board/92)', async () => {
+  it('ändert den Kopf oder lehnt mit Grund ab, in beliebigem Text und ohne zu werfen', async () => {
+    const isResult = (result: HeadEdit) => typeof result === 'string' || result.reason === 'head'
+    await fc.assert(
+      fc.property(anyText, statusLine, (text, status) => {
+        expect(isResult(setStatus(text, status))).toBe(true)
+        expect(isResult(setField(text, 'stage', status))).toBe(true)
+        expect(isResult(removeField(text, 'stage'))).toBe(true)
       }),
       params
     )
@@ -168,7 +189,7 @@ describe('Status: Schreiben, dann Lesen', async () => {
     await fc.assert(
       fc.property(tickets, statusLine, (text, line) => {
         const before = normalize(text).split('\n')
-        const after = normalize(setStatus(text, line)).split('\n')
+        const after = normalize(written(setStatus(text, line))).split('\n')
         const changed = after.filter((row, at) => row !== before[at])
         if (after.length === before.length) {
           expect(changed.length).toBeLessThanOrEqual(1)
@@ -187,7 +208,7 @@ describe('Status: Schreiben, dann Lesen', async () => {
   it('behält Zeilenende und BOM der Datei', async () => {
     await fc.assert(
       fc.property(docs, statusLine, (doc, line) => {
-        const written = setStatus(render(doc), line)
+        const written = String(setStatus(render(doc), line))
         expect(written.startsWith('﻿')).toBe(doc.bom)
         expect(/(?<!\r)\n/.test(written)).toBe(!doc.crlf)
       }),

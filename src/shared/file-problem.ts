@@ -30,15 +30,24 @@ export interface Refused<R extends string = FileReason> {
 }
 
 /** Ein Dateifehler über den Vertrag: der Grund und der Eintrag, relativ zur Umgebung (bei Vorlagen der App: zu ihrem Ordner). */
-export interface FileProblem extends Refused {
+export interface FileProblem<R extends string = FileReason> extends Refused<R> {
   entry: string
 }
 
-export const fileProblem = (reason: FileReason, entry: string): FileProblem => ({ reason, entry })
+/**
+ * Warum eine Änderung an einem Ticket oder einer `spec.md` nicht gespeichert ist: ein Dateifehler oder `head`, ihr Kopf
+ * lässt sich in dieser Form nicht sicher ändern (workflow-board/92).
+ */
+export type HeadProblem = FileProblem<FileReason | 'head'>
+
+export const fileProblem = <R extends FileReason | 'head'>(reason: R, entry: string): FileProblem<R> => ({
+  reason,
+  entry
+})
 
 type FileTexts = Messages['failures']['file']
 
-const reasonTexts: Readonly<Record<FileReason, (text: FileTexts) => string>> = {
+const reasonTexts: Readonly<Record<HeadProblem['reason'], (text: FileTexts) => string>> = {
   missing: (text) => text.missing,
   'not-a-file': (text) => text.notAFile,
   outside: (text) => text.outside,
@@ -50,12 +59,13 @@ const reasonTexts: Readonly<Record<FileReason, (text: FileTexts) => string>> = {
   denied: (text) => text.denied,
   'no-space': (text) => text.noSpace,
   'read-only': (text) => text.readOnly,
-  failed: (text) => text.failed
+  failed: (text) => text.failed,
+  head: (text) => text.head
 }
 
 /** Der Satz zu einem Grund, ohne Eintrag. */
-export const fileReasonText = (reason: FileReason, text: FileTexts): string => reasonTexts[reason](text)
+export const fileReasonText = (reason: HeadProblem['reason'], text: FileTexts): string => reasonTexts[reason](text)
 
 /** Der Satz zu einem Dateifehler, mit dem Eintrag; ohne Eintrag (`''`) nur der Satz. */
-export const fileProblemText = ({ reason, entry }: FileProblem, text: FileTexts): string =>
+export const fileProblemText = ({ reason, entry }: HeadProblem, text: FileTexts): string =>
   entry ? text.at(entry, fileReasonText(reason, text)) : fileReasonText(reason, text)

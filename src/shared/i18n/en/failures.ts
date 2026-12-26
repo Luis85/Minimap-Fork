@@ -169,6 +169,7 @@ export const failures: FailuresMessages = {
     noSpace: 'There is no free space left.',
     readOnly: 'The drive is read-only.',
     failed: 'That did not work.',
+    head: 'The header of the file cannot be changed safely in this form. Put each field there on its own line, such as "epic: farm", and try again.',
     at: (entry, problem) => `${entry}: ${problem}`,
     leftAs: (problem, name) => `${problem} It is now named "${name}".`
   },

@@ -11,7 +11,7 @@ import { epicFeatureIds, markedSpec } from '../../shared/workflow/feature-marks'
 import type { Feature, FeatureEditResult, FeatureMark, FeatureMarkWrite } from '../../shared/workflow/model'
 import { isFolderName } from '../../shared/workflow/board-folders'
 import type { BoardWrite } from './board'
-import { writeOutcome } from './entries'
+import { updateHead, writeOutcome } from './entries'
 import { featureOutcome } from './write-spec'
 
 /** Welche Features: die genannten, oder alle eines Epics (ohne eingestellte, `epicFeatureIds`). */
@@ -54,7 +54,8 @@ async function markFeature(
   if (typeof (await files.kind(environmentPath, feature.path)) === 'object')
     return { kind: 'refused', reason: 'outside' }
   const spec = childEntry(feature.path, 'spec.md')
-  const result = await files.update(
+  const result = await updateHead(
+    files,
     environmentPath,
     spec,
     (current) => markedSpec(current, feature, mark, on, language),

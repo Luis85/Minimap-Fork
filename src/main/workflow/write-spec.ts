@@ -12,8 +12,10 @@ import {
   unlinkedSessionSpec,
   type FeatureMarkChanges
 } from '../../shared/workflow/write-plan'
+import type { HeadProblem } from '../../shared/file-problem'
+import type { HeadEdit } from '../../shared/workflow/head'
 import type { BoardWrite } from './board'
-import { writeOutcome, type WriteOutcome } from './entries'
+import { updateHead, writeOutcome, type WriteOutcome } from './entries'
 
 /** Das Feature samt allen Tickets, oder warum es nicht geht. */
 export async function findFeature(
@@ -63,10 +65,11 @@ async function writeFeatureSpec(
   { files, environmentPath }: Pick<BoardWrite, 'files' | 'environmentPath'>,
   spec: EntryPath,
   hash: string,
-  next: (current: string | undefined) => string | undefined
+  next: (current: string | undefined) => HeadEdit | undefined
 ): Promise<FeatureEditResult> {
-  let wanted: string | undefined
-  const result = await files.update(
+  let wanted: HeadEdit | undefined
+  const result = await updateHead(
+    files,
     environmentPath,
     spec,
     (current) => {
@@ -81,7 +84,7 @@ async function writeFeatureSpec(
 }
 
 /** Das Ergebnis im Vertrag; entstand die Datei inzwischen, ist das eine Änderung. */
-export function featureOutcome(outcome: WriteOutcome): FeatureEditResult {
+export function featureOutcome(outcome: WriteOutcome<HeadProblem>): FeatureEditResult {
   if (outcome.kind === 'saved') return { kind: 'saved' }
   if (outcome.kind === 'refused') return { kind: 'refused', reason: 'outside' }
   return outcome.kind === 'failed' ? outcome : { kind: 'changed' }
@@ -147,7 +150,8 @@ export async function linkFeatureSession(
   if ('kind' in found) return found
   const { feature } = found
   const spec = childEntry(feature.path, 'spec.md')
-  const result = await write.files.update(
+  const result = await updateHead(
+    write.files,
     write.environmentPath,
     spec,
     (current) => linkedSessionSpec(current, feature, input.sessionId, write.language),
@@ -169,7 +173,7 @@ export async function unlinkFeatureSession(
   const found = await findFeature(write, input.feature)
   if ('kind' in found) return found
   const spec = childEntry(found.feature.path, 'spec.md')
-  const result = await write.files.update(write.environmentPath, spec, (current) =>
+  const result = await updateHead(write.files, write.environmentPath, spec, (current) =>
     unlinkedSessionSpec(current, input.sessionIds)
   )
   if ('reason' in result && result.reason === 'missing') return { kind: 'saved' }

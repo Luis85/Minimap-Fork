@@ -150,6 +150,41 @@ class MapPatch {
     return added.length ? [...edits, this.flow ? this.insertion(added, true) : this.appended(added)] : edits
   }
 
+  /** Der Eintrag `key` als `text`, ohne `text` fällt er weg. `undefined`, wenn schon keiner da ist. */
+  written(key: string, text: string | undefined): Edit | undefined {
+    const at = this.places.findIndex((place) => place.key === key)
+    if (at < 0) {
+      if (text === undefined) return undefined
+      return this.flow ? this.insertion([text], true) : this.appended([text])
+    }
+    const { from, to } = this.places[at]!
+    if (text !== undefined) return { from, to: this.flow ? to : this.lastLineEnd(from, to), text }
+    if (this.flow) return this.flowRemoval(at)
+    return { from: this.lineStart(from), to: this.lineAfter(this.lastLineEnd(from, to)), text: '' }
+  }
+
+  /** Das Ende der letzten Zeile eines Eintrags; Leer- und Kommentarzeilen danach gehören nicht zu ihm. */
+  private lastLineEnd(from: number, to: number): number {
+    const last = from + this.text.slice(from, to).trimEnd().length
+    const end = this.text.indexOf('\n', last)
+    if (end < 0) return this.text.length
+    return this.text[end - 1] === '\r' ? end - 1 : end
+  }
+
+  /** Ein Eintrag in `{…}` mit seinem Komma, dem dahinter oder sonst dem davor; allein in seinen Zeilen mit ihnen. */
+  private flowRemoval(at: number): Edit {
+    const { from, to } = this.places[at]!
+    const comma = /^(?:\s|#[^\n]*)*,/.exec(this.text.slice(to))
+    const before = this.places[at - 1]?.to ?? from
+    if (!comma && /^[ \t]*,[ \t]*$/.test(this.text.slice(before, from))) return { from: before, to, text: '' }
+    const until = to + (comma?.[0].length ?? 0)
+    const rest = /^[ \t]*(?:(?:#[^\n]*)?\r?\n)?/.exec(this.text.slice(until))![0]
+    const start = this.lineStart(from)
+    const alone = rest.endsWith('\n') && !this.text.slice(start, from).trim()
+    if (alone) return { from: start, to: until + rest.length, text: '' }
+    return { from, to: until + /^[ \t]*/.exec(rest)![0].length, text: '' }
+  }
+
   private appended(added: string[]): Edit {
     const end = this.text.length
     return { from: end, to: end, text: added.map((entry) => `${this.indent}${entry}\n`).join('') }
@@ -325,6 +360,27 @@ export function rewriteYamlEntries(
   const edits =
     found && new MapPatch(found.text, found.map, { lineWidth: 0, restyle: false, blockQuote: true }).rewritten(writers)
   return edits && withEdits(source, head, found.start, found.text, edits)
+}
+
+/**
+ * Der Text der Datei, in deren Kopf der Eintrag `key` jetzt `text` ist (`schlüssel: wert` in einer Zeile), ohne `text`
+ * fehlt er. Anders als bei `patchYamlHead` steht der Wert genau so da, und Kommentare in den Zeilen danach bleiben auch
+ * beim Entfernen. `head` ist mit dem Umbruch vor der Schlusslinie gelesen. `undefined` wie bei `rewriteYamlEntries`;
+ * ob sich das Ergebnis wie gewollt liest, prüft der Aufrufer.
+ */
+export function writeYamlEntry(
+  source: string,
+  head: YamlHead,
+  key: string,
+  text: string | undefined
+): string | undefined {
+  const found = headIn(source, head)
+  if (!found) return undefined
+  const edit = new MapPatch(found.text, found.map, { lineWidth: 0, restyle: false, blockQuote: true }).written(
+    key,
+    text
+  )
+  return edit ? withEdits(source, head, found.start, found.text, [edit]) : source
 }
 
 /**

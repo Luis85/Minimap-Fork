@@ -6,11 +6,12 @@
  * Eintrag nacheinander. Die Vergabe von Nummern (`serially`) steht in `board.ts`.
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
-import { fileProblem, type FileProblem } from '../../shared/file-problem'
+import { fileProblem, type FileProblem, type HeadProblem } from '../../shared/file-problem'
+import type { HeadEdit, HeadRefused } from '../../shared/workflow/head'
 import type { EnvironmentFiles, FileReason, Refused, TextVersion, UpdateResult } from '../ports/environment-files'
 
 /** Welche Gründe des Datei-Ports beim Schreiben ein eigenes Ergebnis haben; die übrigen sind `failed`. */
-const WRITE_OUTCOMES: Partial<Record<FileReason, 'refused' | 'exists' | 'changed'>> = {
+const WRITE_OUTCOMES: Partial<Record<FileReason | HeadRefused['reason'], 'refused' | 'exists' | 'changed'>> = {
   outside: 'refused',
   exists: 'exists',
   changed: 'changed'
@@ -22,16 +23,43 @@ const WRITE_OUTCOMES: Partial<Record<FileReason, 'refused' | 'exists' | 'changed
  * Anlegen gab es sie schon; `refused`: außerhalb der Umgebung; sonst `failed`
  * mit Grund und Eintrag. Jeder Schreiber macht daraus sein Ergebnis im Vertrag.
  */
-export type WriteOutcome =
+export type WriteOutcome<P extends HeadProblem = FileProblem> =
   | ({ kind: 'saved' } & TextVersion)
   | { kind: 'refused' | 'exists' | 'changed' }
-  | ({ kind: 'failed' } & FileProblem)
+  | ({ kind: 'failed' } & P)
 
 /** Der eine Übersetzer aus `FileReason` für die Schreiber im Board (Ticket, Spezifikation, Konfiguration, Vorlagen, Canvas). */
-export function writeOutcome(result: UpdateResult | Refused, entry: string): WriteOutcome {
+export function writeOutcome(result: UpdateResult | Refused, entry: string): WriteOutcome
+export function writeOutcome(result: UpdateResult | Refused | HeadRefused, entry: string): WriteOutcome<HeadProblem>
+export function writeOutcome(result: UpdateResult | Refused | HeadRefused, entry: string): WriteOutcome<HeadProblem> {
   if (!('reason' in result)) return { kind: 'saved', text: result.text, version: result.version }
   const kind = WRITE_OUTCOMES[result.reason]
   return kind ? { kind } : { kind: 'failed', ...fileProblem(result.reason, entry) }
+}
+
+/**
+ * Wie `update` des Datei-Ports, aber `change` kann ablehnen, weil sich der Kopf nicht sicher ändern lässt
+ * (workflow-board/92). Dann bleibt die Datei, wie sie ist, und das Ergebnis nennt `head`.
+ */
+export async function updateHead(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  entry: EntryPath,
+  change: (current: string | undefined) => HeadEdit | undefined,
+  options: Parameters<EnvironmentFiles['update']>[3] = {}
+): Promise<UpdateResult | Refused | HeadRefused> {
+  let refused: HeadRefused | undefined
+  const result = await files.update(
+    environmentPath,
+    entry,
+    (current) => {
+      const next = change(current)
+      refused = typeof next === 'object' ? next : undefined
+      return typeof next === 'object' ? undefined : next
+    },
+    options
+  )
+  return refused ?? result
 }
 
 /** Der Text eines Eintrags mit seiner Version; `undefined`, wenn er sich nicht als Text lesen lässt. */

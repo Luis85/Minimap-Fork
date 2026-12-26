@@ -3,6 +3,7 @@
  * Grenze, das gelesene Ticket und was die Schreiber über Tickets und Features melden.
  */
 import * as v from 'valibot'
+import { FILE_REASONS } from '../file-problem'
 import { checkPlan } from '../workflow/check-plan'
 import { reportedEvidence } from '../workflow/evidence'
 import {
@@ -53,6 +54,10 @@ export const ticket = v.object({
 
 export const failed = v.object({ kind: v.literal('failed'), ...fileProblemFields })
 
+/** Dazu `head`: Der Kopf des Tickets oder der `spec.md` lässt sich nicht sicher ändern (`HeadProblem`). */
+const headProblemFields = { ...fileProblemFields, reason: v.picklist([...FILE_REASONS, 'head']) }
+const headFailed = v.object({ kind: v.literal('failed'), ...headProblemFields })
+
 export const ticketWriteResult = schemaOf<TicketWriteResult>()(
   v.variant('kind', [
     v.object({ kind: v.literal('saved'), ticket }),
@@ -72,7 +77,7 @@ export const ticketWriteResult = schemaOf<TicketWriteResult>()(
         'sunset'
       ])
     }),
-    failed
+    headFailed
   ])
 )
 
@@ -81,7 +86,7 @@ export const createResult = schemaOf<CreateResult>()(
     v.object({ kind: v.literal('created'), path: v.string(), ticket: v.optional(v.string()) }),
     v.object({ kind: v.literal('exists'), path: v.string() }),
     v.object({ kind: v.literal('invalid'), reason: v.picklist(['name', 'reserved', 'root', 'sunset', 'image']) }),
-    v.object({ kind: v.literal('failed'), ...fileProblemFields, created: v.array(v.string()) })
+    v.object({ kind: v.literal('failed'), ...headProblemFields, created: v.array(v.string()) })
   ])
 )
 
@@ -97,7 +102,7 @@ export const featureEditResult = schemaOf<FeatureEditResult>()(
     v.object({ kind: v.literal('saved') }),
     v.object({ kind: v.literal('changed') }),
     v.object({ kind: v.literal('refused'), reason: v.picklist(['outside', 'gone']) }),
-    failed
+    headFailed
   ])
 )
 
@@ -105,6 +110,6 @@ export const sunsetResult = schemaOf<SunsetResult>()(
   v.variant('kind', [
     v.object({ kind: v.literal('saved'), tickets: v.number() }),
     v.object({ kind: v.literal('refused'), reason: v.picklist(['outside', 'gone']) }),
-    v.object({ kind: v.literal('failed'), ...fileProblemFields, tickets: v.number() })
+    v.object({ kind: v.literal('failed'), ...headProblemFields, tickets: v.number() })
   ])
 )

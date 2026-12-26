@@ -6,14 +6,17 @@ import {
   featureFolderTaken,
   firstTicketInput,
   imagesValid,
-  linkedSessionSpec,
   unlinkedSessionSpec,
   newTicketFiles,
   sunsetNote,
   usedNumbers
 } from '@src/shared/workflow/write-plan'
+import * as plan from '@src/shared/workflow/write-plan'
 import { entryPath } from '@src/shared/brands'
 import { sid, sids } from '@tests/fakes/session-id'
+import { written } from './head.testutil'
+
+const linkedSessionSpec = written(plan.linkedSessionSpec)
 
 /** Fixtures für das Anlegen eines Tickets: Namen, die es in `issues/` und `issues/assets` schon gibt, und was daraus folgt. */
 const numbering: Array<{ name: string; issues: string[]; assets: string[]; path: string }> = [

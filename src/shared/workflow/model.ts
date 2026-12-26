@@ -3,7 +3,7 @@
  * (.scratch/workflow-board/specs/ai-workflow.md). Pfade sind relativ zur Umgebung, mit `/`.
  */
 import { childEntry, ROOT_ENTRY, sessionIdFrom, type EntryPath, type SessionId } from '../brands'
-import type { FileProblem } from '../file-problem'
+import type { HeadProblem } from '../file-problem'
 import type { InferOutput } from 'valibot'
 import type { CheckPlan } from './check-plan'
 import type { reportedEvidence } from './evidence'
@@ -333,7 +333,7 @@ export type TicketWriteResult =
         | 'limit'
         | 'sunset'
     }
-  | ({ kind: 'failed' } & FileProblem)
+  | ({ kind: 'failed' } & HeadProblem)
 
 /**
  * Ergebnis von Einstellen und Wiederbeleben eines Features. `tickets`: beim
@@ -348,7 +348,7 @@ export type SunsetResult =
    * unverändert. Wiederbeleben: `spec.md` ist wieder aktiv, `tickets` sind
    * schon zurückgesetzt.
    */
-  | ({ kind: 'failed'; tickets: number } & FileProblem)
+  | ({ kind: 'failed'; tickets: number } & HeadProblem)
 
 /** Ergebnis von „Feature bearbeiten“. */
 export type FeatureEditResult =
@@ -356,7 +356,7 @@ export type FeatureEditResult =
   /** `spec.md` hat sich seit dem gelesenen Stand geändert. Sie bleibt, wie sie ist. */
   | { kind: 'changed' }
   | { kind: 'refused'; reason: 'outside' | 'gone' }
-  | ({ kind: 'failed' } & FileProblem)
+  | ({ kind: 'failed' } & HeadProblem)
 
 /** Ergebnis von „Features zuordnen“: je Feature, was mit seiner `spec.md` geschah. */
 export interface EpicAssignment {
@@ -377,7 +377,7 @@ export type CreateResult =
   /** `image`: Ein Bild hat einen Typ, den der Inhalt nicht trägt, oder hängt an keinem Bug (workflow-board/42). */
   | { kind: 'invalid'; reason: 'name' | 'reserved' | 'root' | 'sunset' | 'image' }
   /** Teilzustand: Was schon angelegt ist, steht in `created`. */
-  | ({ kind: 'failed'; created: string[] } & FileProblem)
+  | ({ kind: 'failed'; created: string[] } & HeadProblem)
 
 /**
  * Ein Bild für ein neues Bug-Ticket, etwa ein Screenshot aus der

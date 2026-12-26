@@ -1,27 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import {
   addCriterion,
-  appendComment,
-  archiveTicket,
-  changeStatus,
-  editFeatureSpec,
   featureInfo,
   legacyBlockers,
   readTicket,
   removeCriterion,
+  setCriterion
+} from '@src/shared/workflow/markdown'
+import { featureMarkdown, ticketMarkdown } from '@src/shared/workflow/new-markdown'
+import { entryPath } from '@src/shared/brands'
+import {
+  appendComment,
+  archiveTicket,
+  changeStatus,
+  editFeatureSpec,
   removeField,
   reopenTicket,
   resolveTicket,
   restoreTicket,
   reviveTicket,
-  setCriterion,
   setField,
   setStatus,
   setSunset,
   sunsetTicket
-} from '@src/shared/workflow/markdown'
-import { featureMarkdown, ticketMarkdown } from '@src/shared/workflow/new-markdown'
-import { entryPath } from '@src/shared/brands'
+} from './head.testutil'
 
 const legacy = `# 03: Feature-Übersicht anzeigen
 

@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 6e5452284073d009ec0d55bb1e1f57bfda042ab13d291478f7f54636d1e90504
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 46260083451bcaf75e3bb458801f9a58c6ffcf1dd1fe8893c618f22cc5468050
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -154,22 +154,6 @@ function containsPath(root, candidate, platform) {
 	if (!outer || !inner || outer.root !== inner.root) return false;
 	if (inner.segments.length < outer.segments.length) return false;
 	return outer.segments.every((segment, index) => inner.segments[index] === segment);
-}
-
-/**
-* Der Kopf einer Markdown-Datei (Frontmatter: YAML zwischen zwei `---`), an
-* einer Stelle: Tickets und Vorlagen (`workflow/markdown`) und die Vorschau
-* (`renderer/preview/frontmatter`) trennen ihn hier ab.
-*/
-const HEAD$1 = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
-/** Der YAML-Text zwischen den Linien und der Rest der Datei. Ohne geschlossenen Kopf: `undefined`. */
-function splitHead(source) {
-	const match = HEAD$1.exec(source);
-	if (!match) return void 0;
-	return {
-		yaml: match[1] ?? "",
-		body: source.slice(match[0].length)
-	};
 }
 
 const stripBom = (text) => text.replace(/^\uFEFF/, "");
@@ -1580,982 +1564,6 @@ function readCheckPlan(value) {
 const IMPORTED_BUCKET = "imported_bucket";
 /** Der Wert von `imported_bucket` am Feature „Ohne Feature“. */
 const WITHOUT_FEATURE_BUCKET = "without-feature";
-
-/**
-* Bilder an Bug-Tickets (workflow-board/42): was erlaubt ist, wo sie liegen und
-* woran man ihren Typ erkennt. Die Oberfläche prüft damit vor dem Anlegen,
-* der Hauptprozess noch einmal an den Bytes.
-*/
-/** Der Typ nach der Endung einer Datei, für das Lesen in den Details. */
-function imageTypeOfPath(path) {
-	const extension = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase();
-	if (extension === "jpeg") return "image/jpeg";
-	return ticketImageTypes.find((type) => ticketImageExtensions[type] === extension);
-}
-/** Der Ordner der Bilder, neben den Tickets. */
-const TICKET_ASSETS = "assets";
-
-/** Wie bei Bug-Tickets liegt das Bild direkt im Bilderordner neben dem Ticket. */
-function isScreenshot(text) {
-	const path = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(text)?.[1] ?? text;
-	const [folder, name, ...rest] = path.split("/");
-	return folder === "assets" && !rest.length && /^\d{2,}-[\w-]+-\d+\.\w+$/.test(name ?? "") && imageTypeOfPath(path) !== void 0;
-}
-/** Auch manuelle Angaben aus Markdown sind nur Berichte der umsetzenden Session. */
-const reportedEvidence = pipe(object({
-	source: literal("implementer"),
-	kind: picklist([
-		"test",
-		"befehl",
-		"screenshot",
-		"commit",
-		"manuell"
-	]),
-	text: pipe(string(), nonEmpty()),
-	commit: optional(pipe(string(), regex(/^[0-9a-fA-F]{4,64}$/)))
-}), check(({ kind, commit }) => kind === "manuell" || commit !== void 0), check(({ kind, text }) => kind !== "screenshot" || isScreenshot(text)));
-function readEvidence(value) {
-	const [kind, text, commit, ...extra] = value.split("·").map((field) => field.trim());
-	if (extra.length) return void 0;
-	const parsed = safeParse(reportedEvidence, {
-		source: "implementer",
-		kind,
-		text,
-		...commit !== void 0 && { commit }
-	});
-	return parsed.success ? parsed.output : void 0;
-}
-
-/** Ein Abschnitt für Kommentare: Was darin steht, gehört nicht zu den Angaben des Tickets. */
-const COMMENTS_HEADING = /^##[ \t]+(?:Comments|Kommentare)[ \t]*$/i;
-/**
-* Der Text ohne Code-Blöcke und ohne den Abschnitt „Comments“: Diese Teile
-* werden zu Leerzeichen, Zeilen und Stellen bleiben gleich. Nur im Rest
-* stehen Status, Abhängigkeiten und Kriterien; dieselben Zeilen in einem
-* Kommentar oder Beispiel sind Text.
-*/
-function ticketPart(body) {
-	let masked = "";
-	let at = 0;
-	for (const [from, to] of skippedRanges(body).sort(([a], [b]) => a - b)) {
-		if (to <= at) continue;
-		const start = Math.max(from, at);
-		masked += body.slice(at, start) + body.slice(start, to).replace(/[^\n]/g, " ");
-		at = to;
-	}
-	return masked + body.slice(at);
-}
-/** Eine Zaun-Zeile öffnet einen Code-Block oder schließt den offenen samt dieser Zeile. */
-function onFence(scan, offset, end) {
-	if (scan.fence === void 0) scan.fence = offset;
-	else {
-		scan.skipped.push([scan.fence, end]);
-		scan.fence = void 0;
-	}
-}
-/** Eine Überschrift (`#` oder `##`) schließt einen offenen Abschnitt „Comments“ und öffnet vielleicht einen neuen. */
-function onHeading(scan, line, offset) {
-	if (scan.comments !== void 0) scan.skipped.push([scan.comments, offset]);
-	scan.comments = COMMENTS_HEADING.test(line) ? offset : void 0;
-}
-/** Die Bereiche, die `ticketPart` ausblendet: Code-Blöcke und Abschnitte „Comments“, beide bis zum Ende, wenn nichts sie schließt. */
-function skippedRanges(body) {
-	const scan = { skipped: [] };
-	let offset = 0;
-	for (const line of body.split("\n")) {
-		if (/^[ \t]*(?:```|~~~)/.test(line)) onFence(scan, offset, offset + line.length);
-		else if (scan.fence === void 0 && /^#{1,2}[ \t]/.test(line)) onHeading(scan, line, offset);
-		offset += line.length + 1;
-	}
-	if (scan.fence !== void 0) scan.skipped.push([scan.fence, body.length]);
-	if (scan.comments !== void 0) scan.skipped.push([scan.comments, body.length]);
-	return scan.skipped;
-}
-/** Checklisten-Zeilen, in der Reihenfolge der Datei. */
-const CRITERION = /^([ \t]*[-*] \[)([ xX])(\] )(.*)$/gm;
-/** Die Checklisten-Zeilen, die Kriterien sind (siehe `ticketPart`), mit ihrer Stelle im Text. */
-function criterionMatches(body) {
-	return [...ticketPart(body).matchAll(CRITERION)];
-}
-/** Leser und Schreiber behandeln die unmittelbar folgenden Angaben als Teil
-* des Kriteriums. Auch ein ungültiger Beleg darf beim Löschen nicht zum
-* vorherigen Kriterium wandern. Fremde Zeilen bleiben unangetastet. */
-function criterionBlock(body, match) {
-	let end = match.index + match[0].length;
-	const indent = /^[ \t]*/.exec(match[0])[0] + "  - ";
-	const evidence = [];
-	const plans = [];
-	while (body.startsWith("\n" + indent, end)) {
-		const start = end + 1 + indent.length;
-		const newline = body.indexOf("\n", start);
-		const until = newline < 0 ? body.length : newline;
-		const line = body.slice(start, until);
-		if (line.startsWith("Beleg:")) {
-			const report = readEvidence(line.slice(6));
-			if (report) evidence.push(report);
-		} else if (line.startsWith("Prüfung:")) plans.push({
-			start: end,
-			end: until,
-			value: readCheckPlan(line.slice(8))
-		});
-		else break;
-		end = until;
-	}
-	return {
-		end,
-		evidence,
-		indent,
-		plans
-	};
-}
-function criteriaOf(body) {
-	return criterionMatches(body).map((match) => {
-		const { evidence, plans } = criterionBlock(body, match);
-		const plan = plans.length === 1 ? plans[0]?.value : void 0;
-		return {
-			checked: match[2] !== " ",
-			label: (match[4] ?? "").trim(),
-			...evidence.length && { evidence },
-			...plan && { plan }
-		};
-	});
-}
-/**
-* Ebene und Text einer Überschrift, ohne Rauten und Leerraum am Ende; mindestens ein Zeichen hinter dem Leerraum
-* zählt als Text (`## #`). In Schritten statt mit einem Ausdruck, der bei vielen Rauten quadratisch läuft.
-*/
-function headingLine(line) {
-	const [open, marks, space] = /^(#{1,6})([ \t]+)/.exec(line) ?? [];
-	if (!open || !marks || !space || /[\r\u2028\u2029]/.test(line)) return void 0;
-	const rest = line.slice(open.length);
-	if (!rest && space.length < 2) return void 0;
-	let end = rest.length;
-	while (end > 1 && " 	#".includes(rest.charAt(end - 1))) end--;
-	return {
-		level: marks.length,
-		text: rest.slice(0, end).trim()
-	};
-}
-function headingsOf(body) {
-	const found = [];
-	let fence = false;
-	let offset = 0;
-	for (const line of body.split("\n")) {
-		if (/^[ \t]*(?:```|~~~)/.test(line)) fence = !fence;
-		else if (!fence) {
-			const heading = headingLine(line);
-			if (heading) found.push({
-				...heading,
-				start: offset,
-				end: offset + line.length
-			});
-		}
-		offset += line.length + 1;
-	}
-	return found;
-}
-/**
-* Die `##`-Abschnitte vor den Kriterien und der Text unter „Comments“. Ein
-* Abschnitt endet an der nächsten Überschrift der Ebene 1 oder 2. Die Kriterien
-* beginnen mit dem ersten Abschnitt, der eine Checkliste enthält; ohne ihn
-* zählen alle Abschnitte vor „Comments“.
-*/
-function sectionsOf(body) {
-	const headings = headingsOf(body).filter(({ level }) => level <= 2);
-	const criteriaAt = criterionMatches(body)[0]?.index ?? Infinity;
-	const sections = [];
-	let comments = "";
-	let criteriaReached = false;
-	headings.forEach((heading, index) => {
-		const next = headings[index + 1]?.start ?? body.length;
-		const text = body.slice(heading.end, next).replace(/^\n+/, "").trimEnd();
-		if (COMMENTS_HEADING.test(body.slice(heading.start, heading.end))) {
-			if (!comments) comments = text;
-			criteriaReached = true;
-			return;
-		}
-		if (heading.level !== 2 || criteriaReached) return;
-		if (criteriaAt >= heading.start && criteriaAt < next) {
-			criteriaReached = true;
-			return;
-		}
-		sections.push({
-			heading: heading.text,
-			body: text
-		});
-	});
-	return {
-		sections,
-		comments
-	};
-}
-
-/**
-* Liest und ändert Ticket- und Feature-Dateien. Bestehende Tickets ohne
-* Frontmatter (`**Status:** …`, `**Blocked by:** …`) bleiben lesbar;
-* optionales Frontmatter ergänzt sie (.scratch/workflow-board/specs/ai-workflow.md, Abschnitt
-* „Markdown als Arbeitsstand“). Beim Schreiben bleiben Zeilenenden, unbekannte
-* Felder und der übrige Text erhalten.
-*/
-/** `NN-slug.md` im Ordner `issues/`. */
-const ISSUE_FILE = /^(\d+)-[^/\\]+\.md$/i;
-/** Ohne BOM und mit LF: die Form, in der der Text gelesen und bearbeitet wird. */
-function normalize(text) {
-	return toLf(stripBom(text));
-}
-function splitMarkdown(markdown) {
-	const head = splitHead(markdown);
-	return head ? {
-		frontmatter: head.yaml,
-		body: head.body
-	} : {
-		frontmatter: void 0,
-		body: markdown
-	};
-}
-/** Ein einfacher YAML-Wert: mit Anführungszeichen oder ohne. */
-function scalar(value) {
-	if (typeof value !== "string" || !value) return "";
-	if (value.startsWith("\"")) try {
-		return String(JSON.parse(value));
-	} catch {
-		return value;
-	}
-	if (value.startsWith("'") && value.endsWith("'") && value.length > 1) return value.slice(1, -1).replace(/''/g, "'");
-	return value;
-}
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** Wert eines Felds: Text, eine Liste aus `- …`-Zeilen oder `undefined`, wenn es fehlt. */
-function frontmatterField(frontmatter, key) {
-	if (frontmatter === void 0) return void 0;
-	const start = new RegExp(`^${escapeRegExp(key)}:[ \\t]*(.*)$`, "m").exec(frontmatter);
-	if (!start) return void 0;
-	const inline = (start[1] ?? "").trim();
-	if (inline) return inline;
-	const rest = frontmatter.slice(start.index + start[0].length);
-	const list = /^(?:\n[ \t]*-[ \t]+[^\n]+)+/.exec(rest)?.[0];
-	return list ? [...list.matchAll(/^[ \t]*-[ \t]+(.+)$/gm)].map((item) => scalar((item[1] ?? "").trim())) : "";
-}
-function fieldText(frontmatter, key) {
-	const value = frontmatterField(frontmatter, key);
-	return Array.isArray(value) ? "" : scalar(value);
-}
-/** Eine Liste aus dem Frontmatter: `[a, b]`, JSON oder `- …`-Zeilen. */
-function readList(value) {
-	if (Array.isArray(value)) return value.filter(Boolean);
-	if (!value) return [];
-	try {
-		const parsed = JSON.parse(value);
-		if (Array.isArray(parsed)) return parsed.filter((item) => typeof item === "string" || typeof item === "number").map(String).filter(Boolean);
-	} catch {}
-	return value.replace(/^\[|\]$/g, "").split(",").map((item) => item.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
-}
-/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
-function legacyField(body, label) {
-	return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, "mi").exec(ticketPart(body))?.[1]?.trim();
-}
-/** Höchstens so viele Nummern ergibt ein Bereich. */
-const MAX_RANGE = 200;
-const pad = (number) => String(number).padStart(2, "0");
-/** Ein Feature-Ordner vor der Nummer, wie in `sessions/28`. */
-const FEATURE_PREFIX = String.raw`[a-z0-9][a-z0-9._-]*`;
-const BLOCKER = new RegExp(String.raw`^#?(?:(${FEATURE_PREFIX})\/#?)?(\d+)$`, "i");
-/**
-* Eine Abhängigkeit als ID: `04` im selben Feature, `sessions/28` in einem anderen.
-* `undefined`, wenn der Text keine ist.
-*/
-function blockerId(raw) {
-	const match = BLOCKER.exec(raw.trim());
-	if (!match?.[2]) return void 0;
-	return match[1] ? `${match[1]}/${pad(match[2])}` : pad(match[2]);
-}
-/** Zerlegt eine ID aus `blockerId` in Feature (fehlt im selben Feature) und Nummer. */
-function splitBlockerId(id) {
-	const slash = id.lastIndexOf("/");
-	return slash < 0 ? { number: id } : {
-		feature: id.slice(0, slash),
-		number: id.slice(slash + 1)
-	};
-}
-const BLOCKER_LINK = new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, "gi");
-/**
-* Ersetzt `pattern`, dessen Treffer alle mit `)` enden. Hinter der letzten `)` kann keiner liegen; dort sucht der
-* Ausdruck nicht erst, sonst liefe er von jeder offenen Klammer bis ans Ende.
-*/
-function replaceClosed(text, pattern, replacement) {
-	const end = text.lastIndexOf(")") + 1;
-	return text.slice(0, end).replace(pattern, replacement) + text.slice(end);
-}
-/**
-* Die Abhängigkeiten aus `**Blocked by:** 02, 03` und ähnlichem: auch Links wie
-* `[02](…)`, Kommentare in Klammern oder hinter `;`, Bereiche wie `05 bis 09`
-* und Tickets anderer Features als `sessions/28` (auch verlinkt oder in Backticks).
-*/
-function legacyBlockers(line = "") {
-	const ids = /* @__PURE__ */ new Set();
-	const plain = replaceClosed(replaceClosed(line, BLOCKER_LINK, "$1"), /\([^)]*\)/g, "").split(";")[0] ?? "";
-	const range = /^\s*#?(\d+)\s*(?:bis|to|-|–)\s*#?(\d+)\s*$/i.exec(plain);
-	if (range) {
-		const first = Number(range[1]);
-		const last = Number(range[2]);
-		if (last >= first && last - first < MAX_RANGE) for (let id = first; id <= last; id++) ids.add(pad(id));
-		return [...ids];
-	}
-	for (const token of plain.split(",")) {
-		const id = blockerId(token.replace(/`/g, ""));
-		if (id) ids.add(id);
-	}
-	return [...ids];
-}
-/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
-function statusLineWord(text) {
-	return /^[`*_]*([\w-]+)/.exec(text)?.[1]?.toLowerCase() ?? "";
-}
-/** Der Teil eines Pfads nach `<root>/<feature>/issues/`. */
-function ticketLocation(path) {
-	const parts = path.split("/");
-	const file = parts.at(-1) ?? "";
-	const issues = parts.at(-2);
-	const feature = parts.at(-3);
-	const number = ISSUE_FILE.exec(file)?.[1];
-	if (!feature || issues !== "issues" || number === void 0) return void 0;
-	return {
-		feature,
-		file,
-		number: pad(number)
-	};
-}
-/** Eine Kennung, kein Link, Pfad oder Befehl. Unbekannte Ziele löst erst die Bibliothek auf. */
-function studioLink(value) {
-	const studio = value.trim();
-	return /^[\w.-]{1,100}(?::[\w.-]{1,120})?$/.test(studio) ? { studio } : {};
-}
-/** Liest ein Ticket. `path` relativ zur Umgebung, `hash` vom Leser. */
-function readTicket(path, text, hash) {
-	const location = ticketLocation(path);
-	if (!location) return void 0;
-	const markdown = normalize(text);
-	const { frontmatter, body } = splitMarkdown(markdown);
-	const field = (key) => fieldText(frontmatter, key);
-	const statusText = field("status") || legacyField(body, "Status") || "";
-	const blockedByField = frontmatterField(frontmatter, "blocked_by");
-	return {
-		path,
-		feature: location.feature,
-		number: location.number,
-		title: field("title") || /^#[ \t]+(?:#?\d+:[ \t]*)?(.+)$/m.exec(body)?.[1]?.trim() || location.file.slice(0, -3),
-		description: field("description") || legacyField(body, "What to build") || "",
-		type: (field("type") || legacyField(body, "Type") || "task").toLowerCase(),
-		status: statusLineWord(statusText),
-		statusText,
-		stage: field("stage"),
-		...studioLink(field("studio")),
-		blockedBy: blockedByField === void 0 ? legacyBlockers(legacyField(body, "Blocked by")) : readList(blockedByField).map((value) => blockerId(value) ?? pad(value.replace(/^#/, ""))),
-		criteria: criteriaOf(body),
-		references: [...new Set(readList(frontmatterField(frontmatter, "references")))],
-		sessions: sessionIdsIn(readList(frontmatterField(frontmatter, "sessions"))),
-		archivedFrom: field("archived_from"),
-		resolvedFrom: field("resolved_from"),
-		sunsetFrom: field("sunset_from"),
-		...sectionsOf(body),
-		markdown,
-		hash
-	};
-}
-/** Ist es das Feature „Ohne Feature“ (releases/09)? Der Wert von `imported_bucket` sagt es, nicht der Titel. */
-const bucketMark = (value) => value.trim() === "without-feature" ? { withoutFeature: true } : {};
-/**
-* `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
-* `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
-*/
-const MARK_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
-/** Roh gelesen, damit `"true"` als Text aus bleibt. */
-function hasMark(frontmatter, mark) {
-	const raw = frontmatterField(frontmatter, mark);
-	return typeof raw === "string" && MARK_ON.test(raw);
-}
-/**
-* Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
-* der Titel ersatzweise aus dem Ordnernamen.
-*/
-function featureInfo(id, spec) {
-	const { frontmatter, body } = splitMarkdown(normalize(spec ?? ""));
-	const sunset = statusLineWord(fieldText(frontmatter, "status") || legacyField(body, "Status") || "") === "sunset";
-	const sunsetReason = sunset ? fieldText(frontmatter, "sunset_reason") || legacyField(body, "Sunset reason") || "" : "";
-	const title = fieldText(frontmatter, "title") || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim();
-	const fallback = id.replace(/[-_]+/g, " ").replace(/^./u, (letter) => letter.toUpperCase());
-	const description = fieldText(frontmatter, "description");
-	const epic = fieldText(frontmatter, "epic").trim();
-	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
-	const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, "sessions")));
-	return {
-		title: title || fallback,
-		description,
-		sunset,
-		sunsetReason,
-		epic,
-		...ideas.length && { ideas },
-		...studioLink(fieldText(frontmatter, "studio")),
-		...bucketMark(fieldText(frontmatter, IMPORTED_BUCKET)),
-		sessions,
-		autopilot: hasMark(frontmatter, "autopilot"),
-		fastlane: hasMark(frontmatter, "fastlane")
-	};
-}
-
-/** Pfade im Workflow: relativ zur Umgebung, mit `/`, ohne Ausweg nach oben. */
-/** Zeichen, die Windows in Namen verbietet, und ein Leerzeichen oder Punkt am Ende. */
-const FORBIDDEN = /[:<>|"*?\u0000-\u001f]|[ .]$/;
-/** Namen, die Windows für Dateien reserviert. */
-const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
-function isReservedName(name) {
-	return RESERVED.test(name);
-}
-/** Ob Windows einen Namen so anlegt und öffnet, wie er dasteht. */
-const isWindowsName = (name) => !FORBIDDEN.test(name) && !isReservedName(name);
-/**
-* Ein relativer Pfad in der Umgebung in der Form `a/b/c`, sonst `undefined`.
-* `''` ist die Umgebung selbst und gilt nur mit `allowEmpty`. Abgewiesen
-* werden absolute Pfade, `..`, leere Teile und Namen, die Windows nicht kennt.
-*/
-function relativePath(value, allowEmpty = false) {
-	const path = value.trim().replace(/\\/g, "/").replace(/^(\.\/)+/, "").replace(/\/+$/, "");
-	if (!path) return allowEmpty ? "" : void 0;
-	if (path.startsWith("/") || /^[a-z]:/i.test(path)) return void 0;
-	const parts = path.split("/");
-	return parts.every(isWindowsName) ? childEntry("", ...parts) : void 0;
-}
-
-/** Der Ordner der Ideen im Basisordner (ADR 0036); er ist kein Bereich. */
-const IDEAS_FOLDER = "ideen";
-/** Unterordner und Dateien eines Ordners, ohne versteckte Einträge; Verweise zählen zu beiden (der Port prüft sie beim Lesen). */
-function visibleEntries(entries) {
-	const visible = entries.filter(({ name }) => !name.startsWith("."));
-	return {
-		folders: visible.filter(({ kind }) => kind === "folder" || kind === "link").map(({ name }) => name).sort(),
-		files: visible.filter(({ kind }) => kind === "file" || kind === "link").map(({ name }) => name).sort()
-	};
-}
-/** Die Ordner im Basisordner, die ein Bereich sein können; ob sie es sind, sagt `featureShape` nach ihrer Auflistung. */
-const areaFolders = (base) => base.folders.filter((name) => name !== IDEAS_FOLDER);
-/** Was im Feature-Ordner liegt; `undefined`, wenn er kein Feature ist (ohne `spec.md`, `map.md` und `issues/`). */
-function featureShape(entries, issueEntries) {
-	const hasSpec = entries.files.includes("spec.md");
-	const hasMap = entries.files.includes("map.md");
-	if (!hasSpec && !hasMap && !issueEntries) return void 0;
-	return {
-		hasSpec,
-		hasMap,
-		issueEntries
-	};
-}
-/** Die Ticketdateien (`NN-slug.md`) aus der Auflistung von `issues/`; leer ohne den Ordner. */
-const ticketFiles = (issueEntries) => (issueEntries?.files ?? []).filter((name) => ISSUE_FILE.test(name));
-
-/**
-* Liest Dateien des Projekts, in dem das Kit liegt, und nur dort: Ein geklontes Projekt ist fremder Inhalt, und ein
-* Verweis darin (etwa auf einen Schlüssel im Benutzerordner) darf nicht in der Ausgabe landen. Darum gilt wie auf dem
-* Board der Pfad nach dem Auflösen aller Verweise. Schreibt nichts.
-*/
-/** Größer ist keine Datei, die ein Mensch pflegt; dieselbe Grenze wie auf dem Board. */
-const MAX_BYTES = 1e6;
-/** Warum sich eine Datei nicht lesen ließ, je als Wort für Menschen. */
-const problemWords = {
-	missing: "fehlt",
-	outside: "führt aus dem Projekt hinaus",
-	"not-folder": "ist kein Ordner",
-	"not-file": "ist keine Datei",
-	"too-large": "ist zu groß",
-	"not-text": "ist kein Text in UTF-8",
-	invalid: "ist nicht gültig",
-	"invalid-frontmatter": "hat keinen gültigen Kopf",
-	"invalid-fields": "hat ungültige Felder",
-	"id-mismatch": "heißt nicht wie die Kennung darin",
-	xml: "ist kein lesbares XML",
-	unsupported: "enthält Elemente, die Minimap nicht kennt",
-	integrity: "passt nicht zur veröffentlichten Fassung im Namen",
-	version: "hat eine unbekannte Fassung",
-	"unsupported-version": "hat eine unbekannte Fassung",
-	unreadable: "lässt sich nicht öffnen"
-};
-function reasonOf(error) {
-	const code = error instanceof Error && "code" in error ? error.code : void 0;
-	return code === "ENOENT" || code === "ENOTDIR" ? "missing" : "unreadable";
-}
-const kindOf = (entry) => entry.isSymbolicLink() ? "link" : entry.isDirectory() ? "folder" : entry.isFile() ? "file" : "other";
-/** Die Dateien des Projekts unter `folder` (absolut). */
-function projectFiles(folder) {
-	const root = realpathSync(folder);
-	const platform = pathPlatformFor(process.platform);
-	/** Ruft `read` mit dem echten Pfad, wenn er im Projekt liegt; ein Fehler des Systems wird zum Grund. */
-	function inside(path, read) {
-		try {
-			const target = realpathSync(join(root, path));
-			return containsPath(root, target, platform) ? read(target) : { reason: "outside" };
-		} catch (error) {
-			return { reason: reasonOf(error) };
-		}
-	}
-	return {
-		name: basename(root),
-		text: (path) => inside(path, (target) => {
-			const { size, isFile } = statOf(target);
-			if (!isFile) return { reason: "not-file" };
-			if (size > MAX_BYTES) return { reason: "too-large" };
-			return decoded(readFileSync(target));
-		}),
-		entries: (path) => inside(path, (target) => statOf(target).isFolder ? visibleEntries(readdirSync(target, { withFileTypes: true }).map((entry) => ({
-			name: entry.name,
-			kind: kindOf(entry)
-		}))) : { reason: "not-folder" }),
-		isLink: (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() ?? false
-	};
-}
-function statOf(target) {
-	const stat = statSync(target);
-	return {
-		size: stat.size,
-		isFile: stat.isFile(),
-		isFolder: stat.isDirectory()
-	};
-}
-function decoded(bytes) {
-	try {
-		return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
-	} catch {
-		return { reason: "not-text" };
-	}
-}
-
-/** Wo das Kit im Projekt liegt. */
-const KIT_FILE = ".minimap/kit.mjs";
-const MARKER = "// Minimap Projekt-Kit";
-const HEAD = new RegExp(`^${MARKER} · Fassung (\\d+) · SHA-256 ab Zeile 2: ([0-9a-f]{64})$`);
-/**
-* Was der Kopf einer Datei nennt, und `content`, der Text ab Zeile 2, über den die Prüfsumme geht; `undefined`
-* ohne den Marker. Windows-Zeilenenden (Git mit `autocrlf`) zählen nicht als Änderung.
-*/
-function readKitHead(text) {
-	const lf = text.replace(/\r\n/g, "\n");
-	const end = lf.indexOf("\n");
-	const [, version, checksum] = HEAD.exec(lf.slice(0, end < 0 ? void 0 : end)) ?? [];
-	if (version === void 0 || checksum === void 0) return void 0;
-	return {
-		version: Number(version),
-		checksum,
-		content: end < 0 ? "" : lf.slice(end + 1)
-	};
-}
-
-/** Wie der Befehl aufgerufen wird, wie in der Hilfe. */
-const callOf = ({ name, usage }) => `${name} ${usage}`.trim();
-
-/**
-* Bausteine des Vertrags zwischen Oberfläche und Hauptprozess. Ein Eintrag
-* nennt Kanal, Eingabe und Ergebnis, jedes als Schema aus Valibot; die Typen
-* kommen aus den Schemas. Was wo geprüft wird, steht in
-* docs/adr/0014-ausgaben-und-ereignisse-als-schemas.md: die Eingabe im Router,
-* Ergebnis und Ereignis im Fake-Transport und im Entwicklungs-Build.
-*
-* - `request`: Die Oberfläche fragt und wartet auf ein Ergebnis (`invoke`).
-* - `message`: Die Oberfläche schickt, ohne zu warten (`send`).
-* - `event`: Der Hauptprozess meldet der Oberfläche etwas, in einer von drei Klassen (`role`, architecture/135):
-*   Zustand für eine Ansicht, Strom oder Befehl. Eine Tatsache „etwas ist passiert“ ist kein Kanal, sondern ein
-*   Ereignis des Katalogs (`./events`); Regeln in docs/ereignisse.md, Abschnitt „Kanäle neben dem Katalog“.
-*
-* Anfrage oder Nachricht: Eine Anfrage, wenn die Oberfläche das Ergebnis zeigt
-* oder darauf wartet. Eine Nachricht nur, wenn ein Scheitern für den Nutzer
-* folgenlos ist, etwa bei einem Menü, das er einfach noch einmal öffnet.
-*/
-/** Für Anfragen ohne Eingabe. */
-const none = undefined_();
-/** Für Anfragen ohne Ergebnis und Ereignisse ohne Wert. */
-const nothing = void_();
-/**
-* Ein Schema für einen Typ, der schon in `src/shared` steht. Der Übersetzer
-* prüft, dass es genau diesen Typ beschreibt, kein Feld mehr und keins weniger:
-* `schemaOf<Session>()(v.object({ … }))`. Weicht es ab, nennt die Meldung die
-* Felder: `Property '"Schema und Typ unterscheiden sich in"' is missing … "exit.code"`.
-*/
-function schemaOf() {
-	return (schema) => schema;
-}
-
-/** Die Gründe des Datei-Ports; was sie heißen, steht an `FileReason` in `main/ports/environment-files.ts`. */
-const FILE_REASONS = [
-	"missing",
-	"not-a-file",
-	"outside",
-	"too-large",
-	"not-text",
-	"locked",
-	"changed",
-	"exists",
-	"denied",
-	"no-space",
-	"read-only",
-	"failed"
-];
-
-/**
-* Warum ein Konto nicht starten darf (mehrere-konten/04); die Session oder der Lauf braucht dann den Nutzer. Kein Grund
-* des Zusammensetzens (`CliCallReason`): Vorschau und Abweichungen in den Einstellungen kennen ihn nicht.
-*/
-const ACCOUNT_STOPS = [
-	"account-missing",
-	"account-duplicate",
-	"account-unreachable",
-	"account-off",
-	"project-unknown"
-];
-/**
-* Warum ein Lauf ohne Nutzer auf sein Konto wartet (mehrere-konten/08): Er braucht den Nutzer oder das Ende des Limits
-* und weicht nie auf ein anderes Konto aus.
-*/
-const ACCOUNT_HOLDS = [
-	"signed-out",
-	"rate-limited",
-	...ACCOUNT_STOPS
-];
-/**
-* Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
-* Ein Tupel aus Wörtern, kein gefiltertes Feld: `turnFailureReasonSchema` breitet es aus, und so steht im Typenpaket
-* der Erweiterungs-API (`LastRunInfo.reason`) die Liste selbst, kein Verweis auf dieses Modul (erweiterungen/34).
-*/
-const CLI_CALL_STOPS = [
-	"program-incompatible",
-	"flag-locked",
-	"flag-unknown",
-	"value-invalid",
-	"path-unsupported"
-];
-/** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
-const CLI_CALL_REASONS = ["program-missing", ...CLI_CALL_STOPS];
-/**
-* Warum ein Lauf gar nicht erst begann (cli-aufrufe/53), mit eigenem Wort in der Oberfläche (`failures.refusals`): Die
-* CLI fehlt, der Prompt ist zu lang (P6), der Startdienst hält an, oder das Konto darf nicht (mehrere-konten/04). Jeder
-* andere Grund kommt vom laufenden Prozess.
-*/
-const CALL_REFUSALS = [
-	"not-installed",
-	"too-large",
-	...CLI_CALL_STOPS,
-	...ACCOUNT_STOPS
-];
-/**
-* Warum sich eine wartende Hintergrund-Session nicht fortsetzen lässt (agent-inbox/62): Ihr Datensatz mit den
-* Startoptionen ist nicht lesbar oder gehört nicht zu ihr, sie liefe ohne Nutzer mit „Alles erlauben“, sie hat keinen
-* Verlauf, oder Claude nennt sie zu lange ohne Prozess oder gar nicht.
-*/
-const SESSION_REFUSALS = [
-	"session-options-unreadable",
-	"session-bypass",
-	"session-empty",
-	"session-unreachable"
-];
-/** Warum ein wartender Lauf des Autopiloten seine Antwort sicher nicht bekam: der Aufruf oder die Session. */
-const RUN_REFUSALS = [...CALL_REFUSALS, ...SESSION_REFUSALS];
-
-/**
-* Der Befehl des Servers `minimap` als Schema und Typ aus einer Quelle (agenten-zugriff/11): Der Zusammenbau erzeugt
-* ihn, der Eingang eines Turns (`turnInputSchema`) prüft ihn. Eigenes Modul ohne die Tokens, damit `agent-provider.ts`
-* es ohne Importzyklus laden kann.
-*/
-/**
-* Wie der Client den Prozess startet: das Programm der App mit dem Startschalter (`mcpServerArguments`).
-*
-* Bewusst ohne `env`: Der Befehl landet als Argument in der Befehlszeile (`--mcp-config`, `-c`), dort hätte ein Wert
-* aus der Umgebung nichts zu suchen. Variablen der Session gehen getrennt in die Umgebung des Turns. `never` lässt die
-* Typprüfung jeden Befehl mit `env` ablehnen, auch einen aus einer Variable; sonst fiele er erst zur Laufzeit auf.
-*/
-const sessionServerCommandSchema = strictObject({
-	command: pipe(string(), trim(), nonEmpty()),
-	args: pipe(array(string()), readonly()),
-	env: exactOptional(never())
-});
-
-/**
-* Wohin eine Session startet: Instanz eines Anbieters und Art (Terminal oder nativ). Eigenes Modul ohne die Schemas
-* des Angebots (`./provider-offer.ts`): Die Einstellungen lädt die Oberfläche vor dem ersten Bild (`npm run budget`).
-*/
-const instanceId = pipe(string(), regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/), brand("InstanceId"));
-const providerTarget = strictObject({
-	instanceId,
-	kind: picklist(["terminal", "native"])
-});
-
-const quotaWindow = object({
-	group: optional(pipe(string(), nonEmpty(), maxLength(100))),
-	minutes: pipe(number$1(), integer(), minValue(1)),
-	used: pipe(number$1(), minValue(0), maxValue(100)),
-	resetsAt: nullable$1(number$1()),
-	reportedAt: number$1()
-});
-/**
-* Wie alt ein Ergebnis sein darf: `cached` nach den Regeln des Zwischenspeichers, `recent` höchstens eine Minute (ein
-* Turn endete, der Startdialog ging auf; mehrere-konten/09), `now` neu gelesen („Aktualisieren“).
-*/
-const quotaAge = picklist([
-	"cached",
-	"recent",
-	"now"
-]);
-const quotaRequest = object({
-	instanceId,
-	age: quotaAge
-});
-/** Das Konto ist am Limit; `until` in Millisekunden seit 1970, wenn der Anbieter den Zeitpunkt nennt. */
-const accountLimit = object({ until: exactOptional(number$1()) });
-/**
-* Was der Anbieter zuletzt zu einem Turn meldete (mehrere-konten/10): abgelehnt (`limited`) oder zugelassen, wann
-* (`at`) und bis wann, wenn er es nennt.
-*/
-const limitReport = object({
-	limited: boolean(),
-	until: exactOptional(number$1()),
-	at: number$1()
-});
-const providerQuota = object({
-	instanceId,
-	source: picklist([
-		"account",
-		"chat",
-		"unavailable"
-	]),
-	windows: array(quotaWindow),
-	limit: exactOptional(accountLimit)
-});
-
-const AGENT_PROVIDER_IDS = ["claude", "gemini"];
-const agentProviderIdSchema = picklist(AGENT_PROVIDER_IDS);
-const providerCheckStateSchema = picklist([
-	"checking",
-	"ready",
-	"signed-out",
-	"unavailable"
-]);
-const providerCheckEntrySchema = object({
-	id: agentProviderIdSchema,
-	state: providerCheckStateSchema,
-	detail: optional(string()),
-	version: optional(string())
-});
-const providersCheckStatusSchema = object({
-	state: picklist([
-		"checking",
-		"ok",
-		"unavailable"
-	]),
-	providers: array(providerCheckEntrySchema),
-	anyReady: boolean()
-});
-const efforts = [
-	"low",
-	"medium",
-	"high",
-	"xhigh",
-	"max"
-];
-const capabilityProfileSchema = picklist([
-	"read-only",
-	"workspace",
-	"full"
-]);
-/** Der alte Name `edit` heißt seit cli-aufrufe/28 `workspace` (Q10); Gespeichertes damit bleibt lesbar. */
-const renamedCapability = (value) => value === "edit" ? "workspace" : value;
-/** Ein Profil aus gespeicherten Daten, auch mit dem alten Namen `edit`; gelesen ist es `workspace`. */
-const storedCapabilityProfileSchema = pipe(picklist([...capabilityProfileSchema.options, "edit"]), transform((value) => value === "edit" ? "workspace" : value));
-const providerAuthStatusSchema = picklist([
-	"signed-in",
-	"signed-out",
-	"unavailable",
-	"unknown"
-]);
-const turnFailureReasonSchema = picklist([
-	"not-installed",
-	"signed-out",
-	"offline",
-	"rate-limited",
-	"session-not-found",
-	"session-busy",
-	"permission-required",
-	"invalid-result",
-	"invalid-input",
-	"model-missing",
-	"model-without-tools",
-	"too-large",
-	...CLI_CALL_STOPS,
-	...ACCOUNT_STOPS,
-	"timeout",
-	"canceled",
-	"failed",
-	"unclear"
-]);
-const nonEmptyText = pipe(string(), trim(), nonEmpty());
-const turnDecisionSchema = union([
-	object({
-		kind: literal("reply"),
-		body: nonEmptyText
-	}),
-	object({ kind: literal("no_reply") }),
-	strictObject({
-		kind: literal("delegate"),
-		target: nonEmptyText,
-		body: nonEmptyText
-	}),
-	strictObject({
-		kind: literal("delegate"),
-		targets: pipe(array(nonEmptyText), minLength(2), maxLength(99), check((rows) => new Set(rows).size === rows.length)),
-		body: nonEmptyText
-	}),
-	object({
-		kind: literal("request_human"),
-		body: nonEmptyText
-	})
-]);
-const managedMcp = strictObject({ handle: pipe(string(), regex(/^[a-f0-9]{64}$/)) });
-const turnSessionSchema = strictObject({
-	kind: picklist(["new", "resume"]),
-	id: sessionIdSchema
-});
-const turnInputSchema = strictObject({
-	managedMcp: optional(managedMcp),
-	cwd: custom((value) => typeof value === "string" && /^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(value)),
-	threadId: nonEmptyText,
-	agentId: nonEmptyText,
-	deliveryId: nonEmptyText,
-	runId: nonEmptyText,
-	session: turnSessionSchema,
-	prompt: pipe(string(), nonEmpty()),
-	capabilityProfile: capabilityProfileSchema,
-	model: optional(pipe(string(), regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/))),
-	effort: optional(picklist(efforts)),
-	studioMcpConfig: optional(custom((value) => typeof value === "string" && /^(?:[A-Za-z]:[\\/]|\/)[^\n]*\.json$/.test(value))),
-	agentApi: optional(strictObject({
-		server: sessionServerCommandSchema,
-		variables: record(string(), string())
-	})),
-	deadline: pipe(number$1(), integer(), minValue(0))
-});
-const countedTokens = pipe(number$1(), integer(), minValue(0));
-/**
-* `limit`: was der Anbieter in diesem Turn über das Limit des Kontos meldete (mehrere-konten/10). `sessionEnded`: Die
-* Session gibt es nach diesem Turn nicht mehr; der nächste beginnt eine neue (agent-inbox/61).
-*/
-const turnEventSchema = variant("kind", [
-	object({ kind: literal("started") }),
-	object({
-		kind: literal("session-bound"),
-		sessionId: sessionIdSchema
-	}),
-	object({
-		kind: literal("text-delta"),
-		text: string()
-	}),
-	object({ kind: literal("permission-required") }),
-	object({
-		kind: literal("usage"),
-		inputTokens: countedTokens,
-		outputTokens: countedTokens
-	}),
-	object({
-		kind: literal("result"),
-		decision: turnDecisionSchema,
-		limit: optional(limitReport),
-		sessionEnded: optional(literal(true))
-	}),
-	object({
-		kind: literal("failure"),
-		reason: turnFailureReasonSchema,
-		limit: optional(limitReport),
-		sessionEnded: optional(literal(true))
-	})
-]);
-
-/**
-* Agentenprofile: wer im Projekt als Agent mitarbeitet (`.minimap/agents/<id>.md`). Sie gehören zum Kern
-* (erweiterungen/08, Entscheidung des Nutzers): Workflows und Autopilot lesen sie auch ohne Inbox; die Inbox
-* schreibt und zeigt sie. Format und Felder stehen, wie sie unter der Inbox standen.
-*/
-const text$3 = (length) => pipe(string(), maxLength(length));
-const name = pipe(text$3(1e3), trim(), nonEmpty());
-const unique = (items) => items.length === new Set(items).size;
-const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const profileIdSchema = pipe(text$3(100), regex(slug));
-/** Ein Mensch oder Agent als Adresse, etwa `human:owner` oder `agent:reviewer`. */
-const participantSchema = pipe(text$3(106), regex(/^(?:human|agent):[a-z0-9]+(?:-[a-z0-9]+)*$/));
-const participantsSchema = pipe(array(participantSchema), maxLength(100), check(unique));
-const profileProviders = [
-	"claude-code",
-	"codex",
-	"gemini",
-	"ollama",
-	"mailbox"
-];
-const schemaVersion = optional(literal(2));
-const agentProfileSchema = object({
-	id: profileIdSchema,
-	name,
-	description: optional(fallback(text$3(1e3), ""), ""),
-	schemaVersion,
-	capabilities: optional(pipe(array(profileIdSchema), maxLength(100), check(unique))),
-	provider: optional(picklist(profileProviders), "claude-code"),
-	model: optional(fallback(name, "default"), "default"),
-	effort: optional(fallback(name, "default"), "default"),
-	template: optional(profileIdSchema),
-	activation: optional(fallback(picklist([
-		"addressed",
-		"manual",
-		"disabled"
-	]), "disabled"), "manual"),
-	allowedTargets: optional(fallback(participantsSchema, []), []),
-	capabilityProfile: optional(fallback(capabilityProfileSchema, "read-only"), "read-only"),
-	maxConcurrentRuns: optional(fallback(pipe(number$1(), safeInteger(), minValue(1)), 1), 1),
-	body: text$3(65536)
-});
-const profile = agentProfileSchema.entries;
-const profileDocumentSchema = looseObject({
-	schema_version: literal(2),
-	id: profileIdSchema,
-	name: profile.name,
-	description: optional(pipe(string(), maxLength(1e3))),
-	provider: picklist(profileProviders),
-	capabilities: profile.capabilities,
-	model: optional(name),
-	effort: optional(name),
-	template: profile.template,
-	activation: picklist([
-		"addressed",
-		"manual",
-		"disabled",
-		"mailbox"
-	]),
-	allowed_targets: participantsSchema,
-	capability_profile: picklist([...capabilityProfileSchema.options, "edit"]),
-	max_concurrent_runs: optional(pipe(number$1(), safeInteger(), minValue(1)))
-});
-
-/**
-* Wo Agentenprofile liegen und was das Öffnen eines Profils liefert (erweiterungen/08: zum Kern). Der Kanal
-* `inbox.open-profile` der Inbox antwortet in genau dieser Form.
-*/
-const profileMetadataDir = childEntry("", ".minimap");
-const agentProfileDir = childEntry(profileMetadataDir, "agents");
-const profileReason = picklist([...FILE_REASONS, "invalid-fields"]);
-/** Abgelehnt beim Öffnen oder Schreiben eines Profils. */
-const profileRefusalSchema = object({ reason: profileReason });
-const version$1 = pipe(string(), nonEmpty(), maxLength(160));
-const profileOpenResultSchema = schemaOf()(union([object({
-	ok: literal(true),
-	version: version$1,
-	profile: optional(agentProfileSchema)
-}), profileRefusalSchema]));
-
-/** Ist der Wert ein Objekt (kein `null`, keine Liste)? Der eine Helfer dafür. */
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
-const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 var require_identity = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const ALIAS = Symbol.for("yaml.alias");
@@ -9153,6 +8161,30 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports) => {
 }));
 
 var import_dist = require_dist();
+/**
+* Der Kopf einer Markdown-Datei (Frontmatter: YAML zwischen zwei `---`), an
+* einer Stelle: Tickets und Vorlagen (`workflow/markdown`) und die Vorschau
+* (`renderer/preview/frontmatter`) trennen ihn hier ab.
+*/
+const HEAD$1 = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
+/** Der YAML-Text zwischen den Linien und der Rest der Datei. Ohne geschlossenen Kopf: `undefined`. */
+function splitHead(source) {
+	const match = HEAD$1.exec(source);
+	if (!match) return void 0;
+	return {
+		yaml: match[1] ?? "",
+		body: source.slice(match[0].length)
+	};
+}
+
+/** Ist der Wert ein Objekt (kein `null`, keine Liste)? Der eine Helfer dafür. */
+const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+* Liest das YAML im Kopf einer fremden Datei, ohne dass sie den Leser aufhalten kann: Rund 1 KB verschachtelter
+* Sammlungen als Schlüssel hielt `toJS` von `yaml` minutenlang fest, viele Schlüssel dessen Suche nach doppelten.
+* Rein, ohne Node und ohne Texte, weil das Projekt-Kit die Leser bündelt (ADR 0055).
+*/
 /** Länger liest Minimap keinen Kopf, in Zeichen, wenn der Leser nichts anderes angibt. */
 const MAX_HEAD = 65536;
 /** So viele Schritte darf das Umwandeln der Schlüssel zu Text kosten: je Schlüssel geht `toJS` alle Anker durch. */
@@ -9373,6 +8405,1082 @@ function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = 
 		return;
 	}
 }
+
+/**
+* Ändert einzelne Werte im YAML-Kopf einer fremden Datei und lässt den übrigen Text Zeichen für Zeichen stehen. Das
+* ganze Dokument neu zu schreiben (`toString` von `yaml`) hielt den Hauptprozess auf: Je Umbruch rückt es um die ganze
+* Tiefe ein, und in gefalteten Texten sucht es je Leerzeile bis zum Ende. Hier geht nur durch `yaml`, was Minimap
+* selbst setzt. Gelesen wird mit `yaml-head.ts`. Rein, ohne Node und ohne Texte.
+*/
+
+/**
+* Der Kopf (Frontmatter) von Tickets und `spec.md`: Felder lesen, setzen und entfernen (workflow-board/92). Köpfe, wie
+* Minimap sie schreibt (`isOwnForm`: je Feld eine Zeile oder `- …`-Zeilen), gehen Zeile für Zeile. Jeden anderen liest
+* und ändert `yaml`: Geschrieben wird nur, was sich danach mit dem neuen Wert und sonst unverändert liest, sonst
+* lehnt der Schreiber mit `head` ab. Rein, ohne Dateizugriff.
+*/
+const HEAD_REFUSED = { reason: "head" };
+/** Ohne BOM und mit LF: die Form, in der der Text gelesen und bearbeitet wird. */
+function normalize(text) {
+	return toLf(stripBom(text));
+}
+function splitMarkdown(markdown) {
+	const head = splitHead(markdown);
+	return head ? {
+		frontmatter: head.yaml,
+		body: head.body
+	} : {
+		frontmatter: void 0,
+		body: markdown
+	};
+}
+/** Ein einfacher YAML-Wert: mit Anführungszeichen oder ohne. */
+function scalar(value) {
+	if (typeof value !== "string" || !value) return "";
+	if (value.startsWith("\"")) try {
+		return String(JSON.parse(value));
+	} catch {
+		return value;
+	}
+	if (value.startsWith("'") && value.endsWith("'") && value.length > 1) return value.slice(1, -1).replace(/''/g, "'");
+	return value;
+}
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Der Wert eines Felds, Zeile für Zeile gelesen; ganz stimmt er nur in einem Kopf nach `isOwnForm`. */
+function frontmatterField(frontmatter, key) {
+	if (frontmatter === void 0) return void 0;
+	const start = new RegExp(`^${escapeRegExp(key)}:[ \\t]*(.*)$`, "m").exec(frontmatter);
+	if (!start) return void 0;
+	const inline = (start[1] ?? "").trim();
+	if (inline) return inline;
+	const rest = frontmatter.slice(start.index + start[0].length);
+	const list = /^(?:\n[ \t]*-[ \t]+[^\n]+)+/.exec(rest)?.[0];
+	return list ? [...list.matchAll(/^[ \t]*-[ \t]+(.+)$/gm)].map((item) => scalar((item[1] ?? "").trim())) : "";
+}
+/** Eine Liste aus dem Frontmatter: `[a, b]`, JSON oder `- …`-Zeilen. */
+function readList(value) {
+	if (Array.isArray(value)) return value.filter(Boolean);
+	if (!value) return [];
+	try {
+		const parsed = JSON.parse(value);
+		if (Array.isArray(parsed)) return parsed.filter((item) => typeof item === "string" || typeof item === "number").map(String).filter(Boolean);
+	} catch {}
+	return value.replace(/^\[|\]$/g, "").split(",").map((item) => item.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+}
+const QUOTED = String.raw`"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"`;
+const listOf = (item) => String.raw`\[ *(?:${item}(?: *, *${item})*)? *\]`;
+/** Ein Text ohne Anführungszeichen, der nichts Mehrzeiliges, keinen Anker und keinen Kommentar beginnt. */
+const PLAIN = String.raw`(?!["'|>[{&*!#])[^ \t](?:[^ \t]|[ \t]+(?![ \t#]|$))*`;
+const VALUE = [
+	QUOTED,
+	"'(?:[^']|'')*'",
+	listOf(QUOTED),
+	listOf(String.raw`(?:"[^"\\,]*"|'[^',\\]*'|[\w./@-]+)`),
+	PLAIN
+].join("|");
+const FIELD_LINE = new RegExp(String.raw`^[\p{L}_](?:[\p{L}\p{N}_ .-]*[\p{L}\p{N}_.-])?:(?: +(${VALUE}))? *$`, "u");
+const ITEM_LINE = new RegExp(String.raw`^( *)- +(?:${QUOTED}|'(?:[^']|'')*'|(?!.*(?::(?: |$)|[ \t]#))[\p{L}\p{N}_./~].*)$`, "u");
+const FREE_LINE = /^(?: *|#.*)$/;
+function ownLine(line) {
+	const field = FIELD_LINE.exec(line);
+	if (field) return { kind: field[1] ? "field" : "open" };
+	const item = ITEM_LINE.exec(line);
+	if (item) return {
+		kind: "item",
+		indent: item[1].length
+	};
+	return FREE_LINE.test(line) ? { kind: "free" } : void 0;
+}
+/**
+* Ob jede Zeile des Kopfs für sich steht: ein nicht eingerücktes Feld mit einem Wert, der in ihr endet, ein `- …`-Eintrag
+* direkt unter einem leeren Feld, eine Leerzeile oder ein nicht eingerückter Kommentar. Dort liest und ändert der Weg
+* über Zeilen nie etwas von einem anderen Feld, auch wenn YAML an einem Wert wie `Fix: Absturz` scheitert.
+*/
+function isOwnForm(frontmatter) {
+	if (/[\r\u2028\u2029]/.test(frontmatter)) return false;
+	let above;
+	for (const text of frontmatter.split("\n")) {
+		const line = ownLine(text);
+		if (!line || line.kind === "item" && !continuesList(above, line.indent)) return false;
+		above = line;
+	}
+	return true;
+}
+/** Ob ein Eintrag mit diesem Einzug unter dieser Zeile steht: direkt unter einem leeren Feld oder einem Eintrag daneben. */
+const continuesList = (above, indent) => above?.kind === "item" ? above.indent === indent : above?.kind === "open";
+/**
+* Der Kopf mit `yaml` gelesen, wie ihn ein anderes Programm sieht: mit dem Umbruch vor der Schlusslinie, der zu einem
+* Text mit `|+` am Ende zählt. `undefined`, wenn er sich nicht ganz lesen lässt oder keine Felder hat.
+*/
+function wholeHead(yaml) {
+	const head = readYamlHead(yaml && `${yaml}\n`, { ignore: "warnings" });
+	const data = head?.data ?? {};
+	return head && isRecord(data) ? {
+		head,
+		data
+	} : void 0;
+}
+/** Ein einfacher Wert, wie `frontmatterField` ihn läse, stünde er in einer Zeile. */
+function lineOf(node) {
+	if (typeof node.value !== "string") return node.source ?? "";
+	if (node.type === import_dist.Scalar.PLAIN && !node.value.includes("\n")) return node.value;
+	const isBlock = node.type === import_dist.Scalar.BLOCK_LITERAL || node.type === import_dist.Scalar.BLOCK_FOLDED;
+	return JSON.stringify(isBlock ? node.value.trimEnd() : node.value);
+}
+/** Der Wert eines Felds im gelesenen Kopf; `unread` für einen Abschnitt und eine Liste, die nicht nur Texte enthält. */
+function nodeValue({ document }, key) {
+	const { contents } = document;
+	if (!(0, import_dist.isMap)(contents) || !contents.has(key)) return void 0;
+	const node = contents.get(key, true);
+	if (!node) return "";
+	if ((0, import_dist.isScalar)(node)) return lineOf(node);
+	if (!(0, import_dist.isSeq)(node)) return HEAD_REFUSED;
+	const items = node.items.map((item) => (0, import_dist.isScalar)(item) ? item.value : void 0);
+	return items.every((item) => typeof item === "string") ? items : HEAD_REFUSED;
+}
+/** Liest die Felder eines Kopfs: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
+function fieldsOf(frontmatter) {
+	if (frontmatter === void 0 || isOwnForm(frontmatter)) return (key) => frontmatterField(frontmatter, key);
+	const whole = wholeHead(frontmatter);
+	return whole ? (key) => nodeValue(whole.head, key) : () => HEAD_REFUSED;
+}
+/**
+* Liest für die Anzeige die Felder, die Minimap selbst schreibt: ganz, in jeder Form des Kopfs. Lässt sich ein Wert so
+* nicht lesen, gilt seine Zeile.
+*/
+function fieldReader(frontmatter) {
+	const whole = fieldsOf(frontmatter);
+	return (key) => {
+		const value = whole(key);
+		return typeof value === "object" && "reason" in value ? frontmatterField(frontmatter, key) : value;
+	};
+}
+/** Der Text in einem Feldwert; eine Liste ist keiner. */
+const textOf$1 = (value) => Array.isArray(value) ? "" : scalar(value);
+
+/**
+* Bilder an Bug-Tickets (workflow-board/42): was erlaubt ist, wo sie liegen und
+* woran man ihren Typ erkennt. Die Oberfläche prüft damit vor dem Anlegen,
+* der Hauptprozess noch einmal an den Bytes.
+*/
+/** Der Typ nach der Endung einer Datei, für das Lesen in den Details. */
+function imageTypeOfPath(path) {
+	const extension = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase();
+	if (extension === "jpeg") return "image/jpeg";
+	return ticketImageTypes.find((type) => ticketImageExtensions[type] === extension);
+}
+/** Der Ordner der Bilder, neben den Tickets. */
+const TICKET_ASSETS = "assets";
+
+/** Wie bei Bug-Tickets liegt das Bild direkt im Bilderordner neben dem Ticket. */
+function isScreenshot(text) {
+	const path = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(text)?.[1] ?? text;
+	const [folder, name, ...rest] = path.split("/");
+	return folder === "assets" && !rest.length && /^\d{2,}-[\w-]+-\d+\.\w+$/.test(name ?? "") && imageTypeOfPath(path) !== void 0;
+}
+/** Auch manuelle Angaben aus Markdown sind nur Berichte der umsetzenden Session. */
+const reportedEvidence = pipe(object({
+	source: literal("implementer"),
+	kind: picklist([
+		"test",
+		"befehl",
+		"screenshot",
+		"commit",
+		"manuell"
+	]),
+	text: pipe(string(), nonEmpty()),
+	commit: optional(pipe(string(), regex(/^[0-9a-fA-F]{4,64}$/)))
+}), check(({ kind, commit }) => kind === "manuell" || commit !== void 0), check(({ kind, text }) => kind !== "screenshot" || isScreenshot(text)));
+function readEvidence(value) {
+	const [kind, text, commit, ...extra] = value.split("·").map((field) => field.trim());
+	if (extra.length) return void 0;
+	const parsed = safeParse(reportedEvidence, {
+		source: "implementer",
+		kind,
+		text,
+		...commit !== void 0 && { commit }
+	});
+	return parsed.success ? parsed.output : void 0;
+}
+
+/** Ein Abschnitt für Kommentare: Was darin steht, gehört nicht zu den Angaben des Tickets. */
+const COMMENTS_HEADING = /^##[ \t]+(?:Comments|Kommentare)[ \t]*$/i;
+/**
+* Der Text ohne Code-Blöcke und ohne den Abschnitt „Comments“: Diese Teile
+* werden zu Leerzeichen, Zeilen und Stellen bleiben gleich. Nur im Rest
+* stehen Status, Abhängigkeiten und Kriterien; dieselben Zeilen in einem
+* Kommentar oder Beispiel sind Text.
+*/
+function ticketPart(body) {
+	let masked = "";
+	let at = 0;
+	for (const [from, to] of skippedRanges(body).sort(([a], [b]) => a - b)) {
+		if (to <= at) continue;
+		const start = Math.max(from, at);
+		masked += body.slice(at, start) + body.slice(start, to).replace(/[^\n]/g, " ");
+		at = to;
+	}
+	return masked + body.slice(at);
+}
+/** Eine Zaun-Zeile öffnet einen Code-Block oder schließt den offenen samt dieser Zeile. */
+function onFence(scan, offset, end) {
+	if (scan.fence === void 0) scan.fence = offset;
+	else {
+		scan.skipped.push([scan.fence, end]);
+		scan.fence = void 0;
+	}
+}
+/** Eine Überschrift (`#` oder `##`) schließt einen offenen Abschnitt „Comments“ und öffnet vielleicht einen neuen. */
+function onHeading(scan, line, offset) {
+	if (scan.comments !== void 0) scan.skipped.push([scan.comments, offset]);
+	scan.comments = COMMENTS_HEADING.test(line) ? offset : void 0;
+}
+/** Die Bereiche, die `ticketPart` ausblendet: Code-Blöcke und Abschnitte „Comments“, beide bis zum Ende, wenn nichts sie schließt. */
+function skippedRanges(body) {
+	const scan = { skipped: [] };
+	let offset = 0;
+	for (const line of body.split("\n")) {
+		if (/^[ \t]*(?:```|~~~)/.test(line)) onFence(scan, offset, offset + line.length);
+		else if (scan.fence === void 0 && /^#{1,2}[ \t]/.test(line)) onHeading(scan, line, offset);
+		offset += line.length + 1;
+	}
+	if (scan.fence !== void 0) scan.skipped.push([scan.fence, body.length]);
+	if (scan.comments !== void 0) scan.skipped.push([scan.comments, body.length]);
+	return scan.skipped;
+}
+/** Checklisten-Zeilen, in der Reihenfolge der Datei. */
+const CRITERION = /^([ \t]*[-*] \[)([ xX])(\] )(.*)$/gm;
+/** Die Checklisten-Zeilen, die Kriterien sind (siehe `ticketPart`), mit ihrer Stelle im Text. */
+function criterionMatches(body) {
+	return [...ticketPart(body).matchAll(CRITERION)];
+}
+/** Leser und Schreiber behandeln die unmittelbar folgenden Angaben als Teil
+* des Kriteriums. Auch ein ungültiger Beleg darf beim Löschen nicht zum
+* vorherigen Kriterium wandern. Fremde Zeilen bleiben unangetastet. */
+function criterionBlock(body, match) {
+	let end = match.index + match[0].length;
+	const indent = /^[ \t]*/.exec(match[0])[0] + "  - ";
+	const evidence = [];
+	const plans = [];
+	while (body.startsWith("\n" + indent, end)) {
+		const start = end + 1 + indent.length;
+		const newline = body.indexOf("\n", start);
+		const until = newline < 0 ? body.length : newline;
+		const line = body.slice(start, until);
+		if (line.startsWith("Beleg:")) {
+			const report = readEvidence(line.slice(6));
+			if (report) evidence.push(report);
+		} else if (line.startsWith("Prüfung:")) plans.push({
+			start: end,
+			end: until,
+			value: readCheckPlan(line.slice(8))
+		});
+		else break;
+		end = until;
+	}
+	return {
+		end,
+		evidence,
+		indent,
+		plans
+	};
+}
+function criteriaOf(body) {
+	return criterionMatches(body).map((match) => {
+		const { evidence, plans } = criterionBlock(body, match);
+		const plan = plans.length === 1 ? plans[0]?.value : void 0;
+		return {
+			checked: match[2] !== " ",
+			label: (match[4] ?? "").trim(),
+			...evidence.length && { evidence },
+			...plan && { plan }
+		};
+	});
+}
+/**
+* Ebene und Text einer Überschrift, ohne Rauten und Leerraum am Ende; mindestens ein Zeichen hinter dem Leerraum
+* zählt als Text (`## #`). In Schritten statt mit einem Ausdruck, der bei vielen Rauten quadratisch läuft.
+*/
+function headingLine(line) {
+	const [open, marks, space] = /^(#{1,6})([ \t]+)/.exec(line) ?? [];
+	if (!open || !marks || !space || /[\r\u2028\u2029]/.test(line)) return void 0;
+	const rest = line.slice(open.length);
+	if (!rest && space.length < 2) return void 0;
+	let end = rest.length;
+	while (end > 1 && " 	#".includes(rest.charAt(end - 1))) end--;
+	return {
+		level: marks.length,
+		text: rest.slice(0, end).trim()
+	};
+}
+function headingsOf(body) {
+	const found = [];
+	let fence = false;
+	let offset = 0;
+	for (const line of body.split("\n")) {
+		if (/^[ \t]*(?:```|~~~)/.test(line)) fence = !fence;
+		else if (!fence) {
+			const heading = headingLine(line);
+			if (heading) found.push({
+				...heading,
+				start: offset,
+				end: offset + line.length
+			});
+		}
+		offset += line.length + 1;
+	}
+	return found;
+}
+/**
+* Die `##`-Abschnitte vor den Kriterien und der Text unter „Comments“. Ein
+* Abschnitt endet an der nächsten Überschrift der Ebene 1 oder 2. Die Kriterien
+* beginnen mit dem ersten Abschnitt, der eine Checkliste enthält; ohne ihn
+* zählen alle Abschnitte vor „Comments“.
+*/
+function sectionsOf(body) {
+	const headings = headingsOf(body).filter(({ level }) => level <= 2);
+	const criteriaAt = criterionMatches(body)[0]?.index ?? Infinity;
+	const sections = [];
+	let comments = "";
+	let criteriaReached = false;
+	headings.forEach((heading, index) => {
+		const next = headings[index + 1]?.start ?? body.length;
+		const text = body.slice(heading.end, next).replace(/^\n+/, "").trimEnd();
+		if (COMMENTS_HEADING.test(body.slice(heading.start, heading.end))) {
+			if (!comments) comments = text;
+			criteriaReached = true;
+			return;
+		}
+		if (heading.level !== 2 || criteriaReached) return;
+		if (criteriaAt >= heading.start && criteriaAt < next) {
+			criteriaReached = true;
+			return;
+		}
+		sections.push({
+			heading: heading.text,
+			body: text
+		});
+	});
+	return {
+		sections,
+		comments
+	};
+}
+
+/** `NN-slug.md` im Ordner `issues/`. */
+const ISSUE_FILE = /^(\d+)-[^/\\]+\.md$/i;
+/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
+function legacyField(body, label) {
+	return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, "mi").exec(ticketPart(body))?.[1]?.trim();
+}
+/** Höchstens so viele Nummern ergibt ein Bereich. */
+const MAX_RANGE = 200;
+const pad = (number) => String(number).padStart(2, "0");
+/** Ein Feature-Ordner vor der Nummer, wie in `sessions/28`. */
+const FEATURE_PREFIX = String.raw`[a-z0-9][a-z0-9._-]*`;
+const BLOCKER = new RegExp(String.raw`^#?(?:(${FEATURE_PREFIX})\/#?)?(\d+)$`, "i");
+/**
+* Eine Abhängigkeit als ID: `04` im selben Feature, `sessions/28` in einem anderen.
+* `undefined`, wenn der Text keine ist.
+*/
+function blockerId(raw) {
+	const match = BLOCKER.exec(raw.trim());
+	if (!match?.[2]) return void 0;
+	return match[1] ? `${match[1]}/${pad(match[2])}` : pad(match[2]);
+}
+/** Zerlegt eine ID aus `blockerId` in Feature (fehlt im selben Feature) und Nummer. */
+function splitBlockerId(id) {
+	const slash = id.lastIndexOf("/");
+	return slash < 0 ? { number: id } : {
+		feature: id.slice(0, slash),
+		number: id.slice(slash + 1)
+	};
+}
+const BLOCKER_LINK = new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, "gi");
+/**
+* Ersetzt `pattern`, dessen Treffer alle mit `)` enden. Hinter der letzten `)` kann keiner liegen; dort sucht der
+* Ausdruck nicht erst, sonst liefe er von jeder offenen Klammer bis ans Ende.
+*/
+function replaceClosed(text, pattern, replacement) {
+	const end = text.lastIndexOf(")") + 1;
+	return text.slice(0, end).replace(pattern, replacement) + text.slice(end);
+}
+/**
+* Die Abhängigkeiten aus `**Blocked by:** 02, 03` und ähnlichem: auch Links wie
+* `[02](…)`, Kommentare in Klammern oder hinter `;`, Bereiche wie `05 bis 09`
+* und Tickets anderer Features als `sessions/28` (auch verlinkt oder in Backticks).
+*/
+function legacyBlockers(line = "") {
+	const ids = /* @__PURE__ */ new Set();
+	const plain = replaceClosed(replaceClosed(line, BLOCKER_LINK, "$1"), /\([^)]*\)/g, "").split(";")[0] ?? "";
+	const range = /^\s*#?(\d+)\s*(?:bis|to|-|–)\s*#?(\d+)\s*$/i.exec(plain);
+	if (range) {
+		const first = Number(range[1]);
+		const last = Number(range[2]);
+		if (last >= first && last - first < MAX_RANGE) for (let id = first; id <= last; id++) ids.add(pad(id));
+		return [...ids];
+	}
+	for (const token of plain.split(",")) {
+		const id = blockerId(token.replace(/`/g, ""));
+		if (id) ids.add(id);
+	}
+	return [...ids];
+}
+/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
+function statusLineWord(text) {
+	return /^[`*_]*([\w-]+)/.exec(text)?.[1]?.toLowerCase() ?? "";
+}
+/** Der Teil eines Pfads nach `<root>/<feature>/issues/`. */
+function ticketLocation(path) {
+	const parts = path.split("/");
+	const file = parts.at(-1) ?? "";
+	const issues = parts.at(-2);
+	const feature = parts.at(-3);
+	const number = ISSUE_FILE.exec(file)?.[1];
+	if (!feature || issues !== "issues" || number === void 0) return void 0;
+	return {
+		feature,
+		file,
+		number: pad(number)
+	};
+}
+/** Eine Kennung, kein Link, Pfad oder Befehl. Unbekannte Ziele löst erst die Bibliothek auf. */
+function studioLink(value) {
+	const studio = value.trim();
+	return /^[\w.-]{1,100}(?::[\w.-]{1,120})?$/.test(studio) ? { studio } : {};
+}
+/** Liest ein Ticket. `path` relativ zur Umgebung, `hash` vom Leser. */
+function readTicket(path, text, hash) {
+	const location = ticketLocation(path);
+	if (!location) return void 0;
+	const markdown = normalize(text);
+	const { frontmatter, body } = splitMarkdown(markdown);
+	const field = (key) => textOf$1(frontmatterField(frontmatter, key));
+	const own = fieldReader(frontmatter);
+	const statusText = textOf$1(own("status")) || legacyField(body, "Status") || "";
+	const blockedByField = frontmatterField(frontmatter, "blocked_by");
+	return {
+		path,
+		feature: location.feature,
+		number: location.number,
+		title: field("title") || /^#[ \t]+(?:#?\d+:[ \t]*)?(.+)$/m.exec(body)?.[1]?.trim() || location.file.slice(0, -3),
+		description: field("description") || legacyField(body, "What to build") || "",
+		type: (field("type") || legacyField(body, "Type") || "task").toLowerCase(),
+		status: statusLineWord(statusText),
+		statusText,
+		stage: textOf$1(own("stage")),
+		...studioLink(field("studio")),
+		blockedBy: blockedByField === void 0 ? legacyBlockers(legacyField(body, "Blocked by")) : readList(blockedByField).map((value) => blockerId(value) ?? pad(value.replace(/^#/, ""))),
+		criteria: criteriaOf(body),
+		references: [...new Set(readList(own("references")))],
+		sessions: sessionIdsIn(readList(own("sessions"))),
+		archivedFrom: textOf$1(own("archived_from")),
+		resolvedFrom: textOf$1(own("resolved_from")),
+		sunsetFrom: textOf$1(own("sunset_from")),
+		...sectionsOf(body),
+		markdown,
+		hash
+	};
+}
+/** Ist es das Feature „Ohne Feature“ (releases/09)? Der Wert von `imported_bucket` sagt es, nicht der Titel. */
+const bucketMark = (value) => value.trim() === "without-feature" ? { withoutFeature: true } : {};
+/**
+* `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
+* `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
+*/
+const MARK_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
+/** Roh gelesen, damit `"true"` als Text aus bleibt. */
+function hasMark(own, mark) {
+	const raw = own(mark);
+	return typeof raw === "string" && MARK_ON.test(raw);
+}
+/** Name und Beschreibung, wie das Board sie zeigt: Was hinter ` #` steht, gehört dort wie bisher zum Text. */
+function shownText(frontmatter, own, key) {
+	const value = own(key);
+	const line = frontmatterField(frontmatter, key);
+	const isNoted = typeof line === "string" && !!value && typeof value === "string" && line.startsWith(value);
+	return textOf$1(isNoted && /^[ \t]+#/.test(line.slice(value.length)) ? line : value);
+}
+/**
+* Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
+* der Titel ersatzweise aus dem Ordnernamen.
+*/
+function featureInfo(id, spec) {
+	const { frontmatter, body } = splitMarkdown(normalize(spec ?? ""));
+	const own = fieldReader(frontmatter);
+	const sunset = statusLineWord(textOf$1(own("status")) || legacyField(body, "Status") || "") === "sunset";
+	const sunsetReason = sunset ? textOf$1(own("sunset_reason")) || legacyField(body, "Sunset reason") || "" : "";
+	const title = shownText(frontmatter, own, "title").replace(/\s*\n\s*/g, " ") || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim();
+	const fallback = id.replace(/[-_]+/g, " ").replace(/^./u, (letter) => letter.toUpperCase());
+	const description = shownText(frontmatter, own, "description");
+	const epic = textOf$1(own("epic")).trim();
+	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
+	const sessions = sessionIdsIn(readList(own("sessions")));
+	return {
+		title: title || fallback,
+		description,
+		sunset,
+		sunsetReason,
+		epic,
+		...ideas.length && { ideas },
+		...studioLink(textOf$1(frontmatterField(frontmatter, "studio"))),
+		...bucketMark(textOf$1(frontmatterField(frontmatter, IMPORTED_BUCKET))),
+		sessions,
+		autopilot: hasMark(own, "autopilot"),
+		fastlane: hasMark(own, "fastlane")
+	};
+}
+
+/** Pfade im Workflow: relativ zur Umgebung, mit `/`, ohne Ausweg nach oben. */
+/** Zeichen, die Windows in Namen verbietet, und ein Leerzeichen oder Punkt am Ende. */
+const FORBIDDEN = /[:<>|"*?\u0000-\u001f]|[ .]$/;
+/** Namen, die Windows für Dateien reserviert. */
+const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
+function isReservedName(name) {
+	return RESERVED.test(name);
+}
+/** Ob Windows einen Namen so anlegt und öffnet, wie er dasteht. */
+const isWindowsName = (name) => !FORBIDDEN.test(name) && !isReservedName(name);
+/**
+* Ein relativer Pfad in der Umgebung in der Form `a/b/c`, sonst `undefined`.
+* `''` ist die Umgebung selbst und gilt nur mit `allowEmpty`. Abgewiesen
+* werden absolute Pfade, `..`, leere Teile und Namen, die Windows nicht kennt.
+*/
+function relativePath(value, allowEmpty = false) {
+	const path = value.trim().replace(/\\/g, "/").replace(/^(\.\/)+/, "").replace(/\/+$/, "");
+	if (!path) return allowEmpty ? "" : void 0;
+	if (path.startsWith("/") || /^[a-z]:/i.test(path)) return void 0;
+	const parts = path.split("/");
+	return parts.every(isWindowsName) ? childEntry("", ...parts) : void 0;
+}
+
+/** Der Ordner der Ideen im Basisordner (ADR 0036); er ist kein Bereich. */
+const IDEAS_FOLDER = "ideen";
+/** Unterordner und Dateien eines Ordners, ohne versteckte Einträge; Verweise zählen zu beiden (der Port prüft sie beim Lesen). */
+function visibleEntries(entries) {
+	const visible = entries.filter(({ name }) => !name.startsWith("."));
+	return {
+		folders: visible.filter(({ kind }) => kind === "folder" || kind === "link").map(({ name }) => name).sort(),
+		files: visible.filter(({ kind }) => kind === "file" || kind === "link").map(({ name }) => name).sort()
+	};
+}
+/** Die Ordner im Basisordner, die ein Bereich sein können; ob sie es sind, sagt `featureShape` nach ihrer Auflistung. */
+const areaFolders = (base) => base.folders.filter((name) => name !== IDEAS_FOLDER);
+/** Was im Feature-Ordner liegt; `undefined`, wenn er kein Feature ist (ohne `spec.md`, `map.md` und `issues/`). */
+function featureShape(entries, issueEntries) {
+	const hasSpec = entries.files.includes("spec.md");
+	const hasMap = entries.files.includes("map.md");
+	if (!hasSpec && !hasMap && !issueEntries) return void 0;
+	return {
+		hasSpec,
+		hasMap,
+		issueEntries
+	};
+}
+/** Die Ticketdateien (`NN-slug.md`) aus der Auflistung von `issues/`; leer ohne den Ordner. */
+const ticketFiles = (issueEntries) => (issueEntries?.files ?? []).filter((name) => ISSUE_FILE.test(name));
+
+/**
+* Liest Dateien des Projekts, in dem das Kit liegt, und nur dort: Ein geklontes Projekt ist fremder Inhalt, und ein
+* Verweis darin (etwa auf einen Schlüssel im Benutzerordner) darf nicht in der Ausgabe landen. Darum gilt wie auf dem
+* Board der Pfad nach dem Auflösen aller Verweise. Schreibt nichts.
+*/
+/** Größer ist keine Datei, die ein Mensch pflegt; dieselbe Grenze wie auf dem Board. */
+const MAX_BYTES = 1e6;
+/** Warum sich eine Datei nicht lesen ließ, je als Wort für Menschen. */
+const problemWords = {
+	missing: "fehlt",
+	outside: "führt aus dem Projekt hinaus",
+	"not-folder": "ist kein Ordner",
+	"not-file": "ist keine Datei",
+	"too-large": "ist zu groß",
+	"not-text": "ist kein Text in UTF-8",
+	invalid: "ist nicht gültig",
+	"invalid-frontmatter": "hat keinen gültigen Kopf",
+	"invalid-fields": "hat ungültige Felder",
+	"id-mismatch": "heißt nicht wie die Kennung darin",
+	xml: "ist kein lesbares XML",
+	unsupported: "enthält Elemente, die Minimap nicht kennt",
+	integrity: "passt nicht zur veröffentlichten Fassung im Namen",
+	version: "hat eine unbekannte Fassung",
+	"unsupported-version": "hat eine unbekannte Fassung",
+	unreadable: "lässt sich nicht öffnen"
+};
+function reasonOf(error) {
+	const code = error instanceof Error && "code" in error ? error.code : void 0;
+	return code === "ENOENT" || code === "ENOTDIR" ? "missing" : "unreadable";
+}
+const kindOf = (entry) => entry.isSymbolicLink() ? "link" : entry.isDirectory() ? "folder" : entry.isFile() ? "file" : "other";
+/** Die Dateien des Projekts unter `folder` (absolut). */
+function projectFiles(folder) {
+	const root = realpathSync(folder);
+	const platform = pathPlatformFor(process.platform);
+	/** Ruft `read` mit dem echten Pfad, wenn er im Projekt liegt; ein Fehler des Systems wird zum Grund. */
+	function inside(path, read) {
+		try {
+			const target = realpathSync(join(root, path));
+			return containsPath(root, target, platform) ? read(target) : { reason: "outside" };
+		} catch (error) {
+			return { reason: reasonOf(error) };
+		}
+	}
+	return {
+		name: basename(root),
+		text: (path) => inside(path, (target) => {
+			const { size, isFile } = statOf(target);
+			if (!isFile) return { reason: "not-file" };
+			if (size > MAX_BYTES) return { reason: "too-large" };
+			return decoded(readFileSync(target));
+		}),
+		entries: (path) => inside(path, (target) => statOf(target).isFolder ? visibleEntries(readdirSync(target, { withFileTypes: true }).map((entry) => ({
+			name: entry.name,
+			kind: kindOf(entry)
+		}))) : { reason: "not-folder" }),
+		isLink: (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() ?? false
+	};
+}
+function statOf(target) {
+	const stat = statSync(target);
+	return {
+		size: stat.size,
+		isFile: stat.isFile(),
+		isFolder: stat.isDirectory()
+	};
+}
+function decoded(bytes) {
+	try {
+		return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+	} catch {
+		return { reason: "not-text" };
+	}
+}
+
+/** Wo das Kit im Projekt liegt. */
+const KIT_FILE = ".minimap/kit.mjs";
+const MARKER = "// Minimap Projekt-Kit";
+const HEAD = new RegExp(`^${MARKER} · Fassung (\\d+) · SHA-256 ab Zeile 2: ([0-9a-f]{64})$`);
+/**
+* Was der Kopf einer Datei nennt, und `content`, der Text ab Zeile 2, über den die Prüfsumme geht; `undefined`
+* ohne den Marker. Windows-Zeilenenden (Git mit `autocrlf`) zählen nicht als Änderung.
+*/
+function readKitHead(text) {
+	const lf = text.replace(/\r\n/g, "\n");
+	const end = lf.indexOf("\n");
+	const [, version, checksum] = HEAD.exec(lf.slice(0, end < 0 ? void 0 : end)) ?? [];
+	if (version === void 0 || checksum === void 0) return void 0;
+	return {
+		version: Number(version),
+		checksum,
+		content: end < 0 ? "" : lf.slice(end + 1)
+	};
+}
+
+/** Wie der Befehl aufgerufen wird, wie in der Hilfe. */
+const callOf = ({ name, usage }) => `${name} ${usage}`.trim();
+
+/**
+* Bausteine des Vertrags zwischen Oberfläche und Hauptprozess. Ein Eintrag
+* nennt Kanal, Eingabe und Ergebnis, jedes als Schema aus Valibot; die Typen
+* kommen aus den Schemas. Was wo geprüft wird, steht in
+* docs/adr/0014-ausgaben-und-ereignisse-als-schemas.md: die Eingabe im Router,
+* Ergebnis und Ereignis im Fake-Transport und im Entwicklungs-Build.
+*
+* - `request`: Die Oberfläche fragt und wartet auf ein Ergebnis (`invoke`).
+* - `message`: Die Oberfläche schickt, ohne zu warten (`send`).
+* - `event`: Der Hauptprozess meldet der Oberfläche etwas, in einer von drei Klassen (`role`, architecture/135):
+*   Zustand für eine Ansicht, Strom oder Befehl. Eine Tatsache „etwas ist passiert“ ist kein Kanal, sondern ein
+*   Ereignis des Katalogs (`./events`); Regeln in docs/ereignisse.md, Abschnitt „Kanäle neben dem Katalog“.
+*
+* Anfrage oder Nachricht: Eine Anfrage, wenn die Oberfläche das Ergebnis zeigt
+* oder darauf wartet. Eine Nachricht nur, wenn ein Scheitern für den Nutzer
+* folgenlos ist, etwa bei einem Menü, das er einfach noch einmal öffnet.
+*/
+/** Für Anfragen ohne Eingabe. */
+const none = undefined_();
+/** Für Anfragen ohne Ergebnis und Ereignisse ohne Wert. */
+const nothing = void_();
+/**
+* Ein Schema für einen Typ, der schon in `src/shared` steht. Der Übersetzer
+* prüft, dass es genau diesen Typ beschreibt, kein Feld mehr und keins weniger:
+* `schemaOf<Session>()(v.object({ … }))`. Weicht es ab, nennt die Meldung die
+* Felder: `Property '"Schema und Typ unterscheiden sich in"' is missing … "exit.code"`.
+*/
+function schemaOf() {
+	return (schema) => schema;
+}
+
+/** Die Gründe des Datei-Ports; was sie heißen, steht an `FileReason` in `main/ports/environment-files.ts`. */
+const FILE_REASONS = [
+	"missing",
+	"not-a-file",
+	"outside",
+	"too-large",
+	"not-text",
+	"locked",
+	"changed",
+	"exists",
+	"denied",
+	"no-space",
+	"read-only",
+	"failed"
+];
+
+/**
+* Warum ein Konto nicht starten darf (mehrere-konten/04); die Session oder der Lauf braucht dann den Nutzer. Kein Grund
+* des Zusammensetzens (`CliCallReason`): Vorschau und Abweichungen in den Einstellungen kennen ihn nicht.
+*/
+const ACCOUNT_STOPS = [
+	"account-missing",
+	"account-duplicate",
+	"account-unreachable",
+	"account-off",
+	"project-unknown"
+];
+/**
+* Warum ein Lauf ohne Nutzer auf sein Konto wartet (mehrere-konten/08): Er braucht den Nutzer oder das Ende des Limits
+* und weicht nie auf ein anderes Konto aus.
+*/
+const ACCOUNT_HOLDS = [
+	"signed-out",
+	"rate-limited",
+	...ACCOUNT_STOPS
+];
+/**
+* Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
+* Ein Tupel aus Wörtern, kein gefiltertes Feld: `turnFailureReasonSchema` breitet es aus, und so steht im Typenpaket
+* der Erweiterungs-API (`LastRunInfo.reason`) die Liste selbst, kein Verweis auf dieses Modul (erweiterungen/34).
+*/
+const CLI_CALL_STOPS = [
+	"program-incompatible",
+	"flag-locked",
+	"flag-unknown",
+	"value-invalid",
+	"path-unsupported"
+];
+/** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
+const CLI_CALL_REASONS = ["program-missing", ...CLI_CALL_STOPS];
+/**
+* Warum ein Lauf gar nicht erst begann (cli-aufrufe/53), mit eigenem Wort in der Oberfläche (`failures.refusals`): Die
+* CLI fehlt, der Prompt ist zu lang (P6), der Startdienst hält an, oder das Konto darf nicht (mehrere-konten/04). Jeder
+* andere Grund kommt vom laufenden Prozess.
+*/
+const CALL_REFUSALS = [
+	"not-installed",
+	"too-large",
+	...CLI_CALL_STOPS,
+	...ACCOUNT_STOPS
+];
+/**
+* Warum sich eine wartende Hintergrund-Session nicht fortsetzen lässt (agent-inbox/62): Ihr Datensatz mit den
+* Startoptionen ist nicht lesbar oder gehört nicht zu ihr, sie liefe ohne Nutzer mit „Alles erlauben“, sie hat keinen
+* Verlauf, oder Claude nennt sie zu lange ohne Prozess oder gar nicht.
+*/
+const SESSION_REFUSALS = [
+	"session-options-unreadable",
+	"session-bypass",
+	"session-empty",
+	"session-unreachable"
+];
+/** Warum ein wartender Lauf des Autopiloten seine Antwort sicher nicht bekam: der Aufruf oder die Session. */
+const RUN_REFUSALS = [...CALL_REFUSALS, ...SESSION_REFUSALS];
+
+/**
+* Der Befehl des Servers `minimap` als Schema und Typ aus einer Quelle (agenten-zugriff/11): Der Zusammenbau erzeugt
+* ihn, der Eingang eines Turns (`turnInputSchema`) prüft ihn. Eigenes Modul ohne die Tokens, damit `agent-provider.ts`
+* es ohne Importzyklus laden kann.
+*/
+/**
+* Wie der Client den Prozess startet: das Programm der App mit dem Startschalter (`mcpServerArguments`).
+*
+* Bewusst ohne `env`: Der Befehl landet als Argument in der Befehlszeile (`--mcp-config`, `-c`), dort hätte ein Wert
+* aus der Umgebung nichts zu suchen. Variablen der Session gehen getrennt in die Umgebung des Turns. `never` lässt die
+* Typprüfung jeden Befehl mit `env` ablehnen, auch einen aus einer Variable; sonst fiele er erst zur Laufzeit auf.
+*/
+const sessionServerCommandSchema = strictObject({
+	command: pipe(string(), trim(), nonEmpty()),
+	args: pipe(array(string()), readonly()),
+	env: exactOptional(never())
+});
+
+/**
+* Wohin eine Session startet: Instanz eines Anbieters und Art (Terminal oder nativ). Eigenes Modul ohne die Schemas
+* des Angebots (`./provider-offer.ts`): Die Einstellungen lädt die Oberfläche vor dem ersten Bild (`npm run budget`).
+*/
+const instanceId = pipe(string(), regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/), brand("InstanceId"));
+const providerTarget = strictObject({
+	instanceId,
+	kind: picklist(["terminal", "native"])
+});
+
+const quotaWindow = object({
+	group: optional(pipe(string(), nonEmpty(), maxLength(100))),
+	minutes: pipe(number$1(), integer(), minValue(1)),
+	used: pipe(number$1(), minValue(0), maxValue(100)),
+	resetsAt: nullable$1(number$1()),
+	reportedAt: number$1()
+});
+/**
+* Wie alt ein Ergebnis sein darf: `cached` nach den Regeln des Zwischenspeichers, `recent` höchstens eine Minute (ein
+* Turn endete, der Startdialog ging auf; mehrere-konten/09), `now` neu gelesen („Aktualisieren“).
+*/
+const quotaAge = picklist([
+	"cached",
+	"recent",
+	"now"
+]);
+const quotaRequest = object({
+	instanceId,
+	age: quotaAge
+});
+/** Das Konto ist am Limit; `until` in Millisekunden seit 1970, wenn der Anbieter den Zeitpunkt nennt. */
+const accountLimit = object({ until: exactOptional(number$1()) });
+/**
+* Was der Anbieter zuletzt zu einem Turn meldete (mehrere-konten/10): abgelehnt (`limited`) oder zugelassen, wann
+* (`at`) und bis wann, wenn er es nennt.
+*/
+const limitReport = object({
+	limited: boolean(),
+	until: exactOptional(number$1()),
+	at: number$1()
+});
+const providerQuota = object({
+	instanceId,
+	source: picklist([
+		"account",
+		"chat",
+		"unavailable"
+	]),
+	windows: array(quotaWindow),
+	limit: exactOptional(accountLimit)
+});
+
+const AGENT_PROVIDER_IDS = ["claude", "gemini"];
+const agentProviderIdSchema = picklist(AGENT_PROVIDER_IDS);
+const providerCheckStateSchema = picklist([
+	"checking",
+	"ready",
+	"signed-out",
+	"unavailable"
+]);
+const providerCheckEntrySchema = object({
+	id: agentProviderIdSchema,
+	state: providerCheckStateSchema,
+	detail: optional(string()),
+	version: optional(string())
+});
+const providersCheckStatusSchema = object({
+	state: picklist([
+		"checking",
+		"ok",
+		"unavailable"
+	]),
+	providers: array(providerCheckEntrySchema),
+	anyReady: boolean()
+});
+const efforts = [
+	"low",
+	"medium",
+	"high",
+	"xhigh",
+	"max"
+];
+const capabilityProfileSchema = picklist([
+	"read-only",
+	"workspace",
+	"full"
+]);
+/** Der alte Name `edit` heißt seit cli-aufrufe/28 `workspace` (Q10); Gespeichertes damit bleibt lesbar. */
+const renamedCapability = (value) => value === "edit" ? "workspace" : value;
+/** Ein Profil aus gespeicherten Daten, auch mit dem alten Namen `edit`; gelesen ist es `workspace`. */
+const storedCapabilityProfileSchema = pipe(picklist([...capabilityProfileSchema.options, "edit"]), transform((value) => value === "edit" ? "workspace" : value));
+const providerAuthStatusSchema = picklist([
+	"signed-in",
+	"signed-out",
+	"unavailable",
+	"unknown"
+]);
+const turnFailureReasonSchema = picklist([
+	"not-installed",
+	"signed-out",
+	"offline",
+	"rate-limited",
+	"session-not-found",
+	"session-busy",
+	"permission-required",
+	"invalid-result",
+	"invalid-input",
+	"model-missing",
+	"model-without-tools",
+	"too-large",
+	...CLI_CALL_STOPS,
+	...ACCOUNT_STOPS,
+	"timeout",
+	"canceled",
+	"failed",
+	"unclear"
+]);
+const nonEmptyText = pipe(string(), trim(), nonEmpty());
+const turnDecisionSchema = union([
+	object({
+		kind: literal("reply"),
+		body: nonEmptyText
+	}),
+	object({ kind: literal("no_reply") }),
+	strictObject({
+		kind: literal("delegate"),
+		target: nonEmptyText,
+		body: nonEmptyText
+	}),
+	strictObject({
+		kind: literal("delegate"),
+		targets: pipe(array(nonEmptyText), minLength(2), maxLength(99), check((rows) => new Set(rows).size === rows.length)),
+		body: nonEmptyText
+	}),
+	object({
+		kind: literal("request_human"),
+		body: nonEmptyText
+	})
+]);
+const managedMcp = strictObject({ handle: pipe(string(), regex(/^[a-f0-9]{64}$/)) });
+const turnSessionSchema = strictObject({
+	kind: picklist(["new", "resume"]),
+	id: sessionIdSchema
+});
+const turnInputSchema = strictObject({
+	managedMcp: optional(managedMcp),
+	cwd: custom((value) => typeof value === "string" && /^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(value)),
+	threadId: nonEmptyText,
+	agentId: nonEmptyText,
+	deliveryId: nonEmptyText,
+	runId: nonEmptyText,
+	session: turnSessionSchema,
+	prompt: pipe(string(), nonEmpty()),
+	capabilityProfile: capabilityProfileSchema,
+	model: optional(pipe(string(), regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/))),
+	effort: optional(picklist(efforts)),
+	studioMcpConfig: optional(custom((value) => typeof value === "string" && /^(?:[A-Za-z]:[\\/]|\/)[^\n]*\.json$/.test(value))),
+	agentApi: optional(strictObject({
+		server: sessionServerCommandSchema,
+		variables: record(string(), string())
+	})),
+	deadline: pipe(number$1(), integer(), minValue(0))
+});
+const countedTokens = pipe(number$1(), integer(), minValue(0));
+/**
+* `limit`: was der Anbieter in diesem Turn über das Limit des Kontos meldete (mehrere-konten/10). `sessionEnded`: Die
+* Session gibt es nach diesem Turn nicht mehr; der nächste beginnt eine neue (agent-inbox/61).
+*/
+const turnEventSchema = variant("kind", [
+	object({ kind: literal("started") }),
+	object({
+		kind: literal("session-bound"),
+		sessionId: sessionIdSchema
+	}),
+	object({
+		kind: literal("text-delta"),
+		text: string()
+	}),
+	object({ kind: literal("permission-required") }),
+	object({
+		kind: literal("usage"),
+		inputTokens: countedTokens,
+		outputTokens: countedTokens
+	}),
+	object({
+		kind: literal("result"),
+		decision: turnDecisionSchema,
+		limit: optional(limitReport),
+		sessionEnded: optional(literal(true))
+	}),
+	object({
+		kind: literal("failure"),
+		reason: turnFailureReasonSchema,
+		limit: optional(limitReport),
+		sessionEnded: optional(literal(true))
+	})
+]);
+
+/**
+* Agentenprofile: wer im Projekt als Agent mitarbeitet (`.minimap/agents/<id>.md`). Sie gehören zum Kern
+* (erweiterungen/08, Entscheidung des Nutzers): Workflows und Autopilot lesen sie auch ohne Inbox; die Inbox
+* schreibt und zeigt sie. Format und Felder stehen, wie sie unter der Inbox standen.
+*/
+const text$3 = (length) => pipe(string(), maxLength(length));
+const name = pipe(text$3(1e3), trim(), nonEmpty());
+const unique = (items) => items.length === new Set(items).size;
+const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const profileIdSchema = pipe(text$3(100), regex(slug));
+/** Ein Mensch oder Agent als Adresse, etwa `human:owner` oder `agent:reviewer`. */
+const participantSchema = pipe(text$3(106), regex(/^(?:human|agent):[a-z0-9]+(?:-[a-z0-9]+)*$/));
+const participantsSchema = pipe(array(participantSchema), maxLength(100), check(unique));
+const profileProviders = [
+	"claude-code",
+	"codex",
+	"gemini",
+	"ollama",
+	"mailbox"
+];
+const schemaVersion = optional(literal(2));
+const agentProfileSchema = object({
+	id: profileIdSchema,
+	name,
+	description: optional(fallback(text$3(1e3), ""), ""),
+	schemaVersion,
+	capabilities: optional(pipe(array(profileIdSchema), maxLength(100), check(unique))),
+	provider: optional(picklist(profileProviders), "claude-code"),
+	model: optional(fallback(name, "default"), "default"),
+	effort: optional(fallback(name, "default"), "default"),
+	template: optional(profileIdSchema),
+	activation: optional(fallback(picklist([
+		"addressed",
+		"manual",
+		"disabled"
+	]), "disabled"), "manual"),
+	allowedTargets: optional(fallback(participantsSchema, []), []),
+	capabilityProfile: optional(fallback(capabilityProfileSchema, "read-only"), "read-only"),
+	maxConcurrentRuns: optional(fallback(pipe(number$1(), safeInteger(), minValue(1)), 1), 1),
+	body: text$3(65536)
+});
+const profile = agentProfileSchema.entries;
+const profileDocumentSchema = looseObject({
+	schema_version: literal(2),
+	id: profileIdSchema,
+	name: profile.name,
+	description: optional(pipe(string(), maxLength(1e3))),
+	provider: picklist(profileProviders),
+	capabilities: profile.capabilities,
+	model: optional(name),
+	effort: optional(name),
+	template: profile.template,
+	activation: picklist([
+		"addressed",
+		"manual",
+		"disabled",
+		"mailbox"
+	]),
+	allowed_targets: participantsSchema,
+	capability_profile: picklist([...capabilityProfileSchema.options, "edit"]),
+	max_concurrent_runs: optional(pipe(number$1(), safeInteger(), minValue(1)))
+});
+
+/**
+* Wo Agentenprofile liegen und was das Öffnen eines Profils liefert (erweiterungen/08: zum Kern). Der Kanal
+* `inbox.open-profile` der Inbox antwortet in genau dieser Form.
+*/
+const profileMetadataDir = childEntry("", ".minimap");
+const agentProfileDir = childEntry(profileMetadataDir, "agents");
+const profileReason = picklist([...FILE_REASONS, "invalid-fields"]);
+/** Abgelehnt beim Öffnen oder Schreiben eines Profils. */
+const profileRefusalSchema = object({ reason: profileReason });
+const version$1 = pipe(string(), nonEmpty(), maxLength(160));
+const profileOpenResultSchema = schemaOf()(union([object({
+	ok: literal(true),
+	version: version$1,
+	profile: optional(agentProfileSchema)
+}), profileRefusalSchema]));
+
+/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
+const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 /**
 * Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, als Schlüssel höchstens flache Sammlungen, Schlüssel

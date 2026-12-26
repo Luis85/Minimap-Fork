@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { featureEpic, featureSpecMarkdown, newEpicId, setSpecEpic, unlistedEpicIds } from '@src/shared/workflow/epics'
+import { featureEpic, newEpicId, unlistedEpicIds } from '@src/shared/workflow/epics'
 import { featureInfo } from '@src/shared/workflow/markdown'
 import { feature } from '../../builders'
+import { featureSpecMarkdown, setSpecEpic } from './head.testutil'
 
 const epics = [
   { id: 'farm-und-wirtschaft', title: 'Farm und Wirtschaft', description: 'Felder und Handel.', features: [] },

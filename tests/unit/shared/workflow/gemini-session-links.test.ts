@@ -3,8 +3,9 @@ import { childEntry, ROOT_ENTRY } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { linkedSessions, sessionLookup } from '@src/shared/workflow/board'
 import { sessionIdsIn } from '@src/shared/workflow/model'
-import { featureInfo, readTicket, setField } from '@src/shared/workflow/markdown'
+import { featureInfo, readTicket } from '@src/shared/workflow/markdown'
 import { sid } from '@tests/fakes/session-id'
+import { setField } from './head.testutil'
 
 describe('Verknüpfung von Gemini-Sessions mit Tickets und Features', () => {
   it('speichert und liest Gemini-Session-UUIDs in sessions: von Ticket- und Feature-Frontmatter identisch zu Claude-Sessions', () => {

@@ -5,7 +5,8 @@
  * Hauptprozess (`src/main/workflow/requirements-import.ts`).
  */
 import type { WorkflowEpic } from '../model'
-import { featureInfo, frontmatterField, normalize, scalar, splitMarkdown } from '../markdown'
+import { frontmatterField, normalize, scalar, splitMarkdown } from '../head'
+import { featureInfo } from '../markdown'
 import type { ImportExisting, ImportedPlace } from './plan-model'
 import { importPath } from './source'
 
