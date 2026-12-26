@@ -41,7 +41,7 @@ export {
   type TemplateStore
 } from './templates'
 export { createFeature } from './write-feature'
-export { openImportSource, previewImport, recountImportSource, runImport } from './import-steps'
+export { createRequirementsImports } from './import-service'
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'

@@ -3,6 +3,7 @@ import type { AgentBoard } from '@src/main/ports/board-tickets'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import { createAgentBoard, createBoard, workflowDefaults } from '@src/main/workflow'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
@@ -49,13 +50,29 @@ export function boardOver(files: EnvironmentFiles, place?: { environment: Absolu
 }
 
 const unasked = async (): Promise<never> => {
-  throw new Error('Dieser Test fragt kein Board.')
+  throw new Error('Dieser Test fragt diesen Dienst nicht.')
 }
+
+/** Kein Test über diesem Auflöser importiert Anforderungen. */
+const noImport: RequirementsImport = {
+  open: unasked,
+  survey: unasked,
+  preview: unasked,
+  run: unasked,
+  release: () => {},
+  watch: () => ({ dispose: () => {} })
+}
+
+/** Der Dienst `board` über diesen Dateien, für einen Auflöser mit weiteren Diensten. */
+export const boardService = (files: EnvironmentFiles) => ({ create: () => ({ for: boardOver(files) }) })
 
 /** Der echte Auflöser über diesem Board; keine Umgebung ist offen, der Dienst lebt so lange wie der Aufruf. */
 export const servicesWith = (board: AgentBoard): EnvironmentServices =>
   createEnvironmentServices({
-    services: { board: { create: () => ({ for: board }) } },
+    services: {
+      board: { create: () => ({ for: board }) },
+      requirementsImport: { create: () => ({ for: () => noImport }) }
+    },
     openEnvironments: () => [],
     extensionOn: () => false,
     pathPlatform: 'posix',

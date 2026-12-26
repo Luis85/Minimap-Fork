@@ -38,6 +38,13 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           ...{ board: core.board, boardConfig: core.boardConfig, files },
           registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
           pathPlatform: pathPlatformFor(platform.id)
+        },
+        requirementsImport: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
+          markdownSource: parts.workflowPorts.markdownSource,
+          importPlanner: parts.workflowPorts.importPlanner,
+          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          pathPlatform: pathPlatformFor(platform.id)
         }
       },
       {
