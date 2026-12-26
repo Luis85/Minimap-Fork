@@ -52,7 +52,7 @@ export function treesOf(rows: readonly RemoteRow[]): ChatTree[] {
 }
 
 /** Ein Zweig in der Übersicht: woraus er entstand und wie tief er eingerückt steht. */
-export interface BranchRow {
+interface BranchRow {
   row: RemoteRow
   origin: RemoteRow
   depth: number

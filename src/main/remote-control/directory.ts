@@ -14,6 +14,7 @@ import type { IdeaPublisher } from './idea-publisher'
 import { remoteAgents } from './agents'
 import { remoteIdeas } from './ideas'
 import { remoteInbox } from './inbox'
+import { remoteArrivals } from './arrivals'
 import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
 import { remoteFavorites } from './favorites'
@@ -50,6 +51,7 @@ export function directory(
   const projects = projectIds(remote, current, nameOf)
   const readsImages = imageModels(sources.clock)
   const waiting = waitingMessages()
+  const arrivals = remoteArrivals()
   sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
   const favorites = remoteFavorites(sources.favorites, (id) => targetOf(id)?.session, current)
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
@@ -124,6 +126,7 @@ export function directory(
         ...sources,
         publisher,
         readsImages,
+        arrivals,
         waiting,
         wakes,
         held: () => pullSessions.isHeld(target),

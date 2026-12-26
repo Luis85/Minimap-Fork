@@ -10,7 +10,7 @@ import { allowsAll } from '../../shared/sessions/native-grants'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
-import { hasArrived, steerAs } from './arrivals'
+import type { remoteArrivals } from './arrivals'
 import { treePage } from './branches'
 import { ideaDraft } from './idea-draft'
 import { goesOn } from './resting'
@@ -47,6 +47,7 @@ export function nativeAccess(
     files,
     publisher,
     readsImages,
+    arrivals,
     waiting,
     wakes,
     wakes: { store },
@@ -55,6 +56,7 @@ export function nativeAccess(
   }: Pick<RemoteSources, 'promptText' | 'files'> & {
     publisher: IdeaPublisher
     readsImages: ReadsImages
+    arrivals: ReturnType<typeof remoteArrivals>
     waiting: WaitingMessages
     wakes: Wakes
     /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
@@ -89,7 +91,7 @@ export function nativeAccess(
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: status(),
-        history: treePage(sessions, item, promptText),
+        history: arrivals.on(item, treePage(sessions, item, promptText)),
         ...(ending && { ending }),
         ...(runMs !== undefined && { runMs }),
         ...contextOf(item.snapshot),
@@ -142,7 +144,7 @@ export function nativeAccess(
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
       // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
-      if (hasArrived(item, request)) return { value: true }
+      if (arrivals.has(item, request)) return { value: true }
       if (messageVersion(item) !== sequence) return { reason: 'changed' }
       if (queues()) {
         if (!(await optionsFor(item, sessions))) return { reason: 'unsuited' }
@@ -169,7 +171,7 @@ export function nativeAccess(
       if (!valid()) return { reason: current() ? 'changed' : 'gone' }
       if (state.phase === 'active')
         return receipt(
-          await steerAs(item, request, () =>
+          await arrivals.steer(item, request, () =>
             item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt })
           )
         )
