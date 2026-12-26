@@ -18,7 +18,7 @@ import {
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_API_VERSION, findOperation, type OperationIdOf } from '@src/shared/agent-api/define-operation'
+import { AGENT_API_VERSION, findOperation, traitsOf, type OperationIdOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
@@ -82,9 +82,14 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.move-ticket': [
     { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
     { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
-  ]
+  ],
+  'access.journal': [{ limit: 5 }]
 }
 const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+/** Nur für den Menschen (agenten-zugriff/45): Über diese Zugänge antwortet sie nie mit einem Wert. */
+const forHumans = (id: Id): boolean =>
+  KERNEL_OPERATIONS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
+const answered = cases.filter(([id]) => !forHumans(id))
 
 const ending: (() => unknown)[] = []
 afterEach(async () => {
@@ -146,7 +151,7 @@ async function setup() {
 }
 
 describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
-  it.each(cases)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
+  it.each(answered)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
     const answers = await Promise.all(
       facesOfOperation(id).map(async (face) => {
         // Je Zugang eine frische App: Auch eine schreibende Operation trifft überall denselben Stand.
@@ -159,7 +164,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
     for (const [at, face] of facesOfOperation(id).entries()) expect(answers[at], face).toEqual(answers[0])
   })
 
-  it.each(cases)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
+  it.each(answered)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
     const image = KERNEL_OPERATIONS.some((operation) => operation.id === id && operation.image)
     const fixed = [...(image ? ['--out', 'blick.png'] : []), '--json']
     const answers = await Promise.all(
@@ -179,6 +184,16 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
     const reason = findOperation(KERNEL_OPERATIONS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
     await allRefuse((await app.client()).faces, id, input, reason)
   })
+
+  it.each(cases.filter(([id]) => forHumans(id)))(
+    '%s %j: nur der Mensch, überall no-access mit jeder Stufe',
+    async (id, input) => {
+      const app = await setup()
+      for (const level of ['view', 'see', 'control'] as const)
+        await allRefuse((await app.client(level)).faces, id, input, 'no-access')
+      expect(app.access.overview(U).requests).toEqual([])
+    }
+  )
 
   it('eine Session von Minimap bekommt mit ihrem Token überall dieselben Werte', async () => {
     const app = await setup()

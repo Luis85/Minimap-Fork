@@ -35,8 +35,16 @@ const stored = {
 }
 const RIGHTS = ['read', 'send', 'create', 'delegate', 'activate', 'claim', 'continue']
 
-/** Ruft jedes Werkzeug einmal; `answers` je Werkzeug die Antwort. */
-async function script({ root, environment, files: given }: DataFolderWorld): Promise<Map<string, unknown>> {
+const valueOf = (answer: unknown) => asObject(asObject(answer)['value'])
+const firstOf = (answer: unknown) => {
+  const { items } = valueOf(answer)
+  return asObject(Array.isArray(items) ? items[0] : undefined)
+}
+/** Eine Kennung aus einer Antwort; fehlt sie, eine, die es nicht gibt: Das Werkzeug läuft trotzdem. */
+const idOf = (value: Record<string, unknown>, key: string) => String(value[key] ?? crypto.randomUUID())
+
+/** Der Koordinator eines Agenten samt Zugängen; `answers` hält je Werkzeug die letzte Antwort. */
+function inbox({ root, environment, files: given }: DataFolderWorld) {
   const files = agentView(given)
   const file = (...parts: string[]) => absolutePath(join(root, 'anderswo', 'profil', ...parts))
   const coordinator = createInboxCoordinator({
@@ -54,68 +62,93 @@ async function script({ root, environment, files: given }: DataFolderWorld): Pro
   coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, watcher }).handle)
   const answers = new Map<string, unknown>()
   const links: { close(): void }[] = []
-  async function connected() {
-    const link = await coordinator.connect(environment, newInboxIdentity())
-    if ('reason' in link) return async (name: string) => void answers.set(name, link)
-    links.push(link.value)
-    return async (name: string, args: object = {}) => {
-      const answer = await link.value.request({ name, arguments: args })
-      answers.set(name, answer)
-      return answer
+  return {
+    coordinator,
+    answers,
+    /** Ein Zugang; ruft ein Werkzeug und merkt sich die Antwort. */
+    async connected() {
+      const link = await coordinator.connect(environment, newInboxIdentity())
+      if ('reason' in link) return async (name: string) => void answers.set(name, link)
+      links.push(link.value)
+      return async (name: string, args: object = {}) => {
+        const answer = await link.value.request({ name, arguments: args })
+        answers.set(name, answer)
+        return answer
+      }
+    },
+    /** Der Mensch erlaubt jede offene Anfrage. */
+    async allowAll(): Promise<void> {
+      for (;;) {
+        const review = await access.review(environment, () => true)
+        const open = 'reason' in review ? undefined : review.value.grants.find(({ state }) => state === 'pending')
+        if (!open) return
+        await access.review(environment, () => true, { kind: 'always', generation: open.generation })
+      }
+    },
+    async dispose(): Promise<void> {
+      for (const link of links) link.close()
+      await coordinator.dispose()
     }
   }
-  const valueOf = (answer: unknown) => asObject(asObject(answer)['value'])
-  const firstOf = (answer: unknown) => {
-    const { items } = valueOf(answer)
-    return asObject(Array.isArray(items) ? items[0] : undefined)
-  }
-  const register = (id: string, target: string) => ({
-    ...{ agent_id: id, name: id, idempotency_key: 'anmelden', rights: RIGHTS },
-    targets: [`agent:${target}`, 'human:owner']
+}
+
+type Call = Awaited<ReturnType<ReturnType<typeof inbox>['connected']>>
+
+const registration = (id: string, target: string) => ({
+  ...{ agent_id: id, name: id, idempotency_key: 'anmelden', rights: RIGHTS },
+  targets: [`agent:${target}`, 'human:owner']
+})
+
+/** Die Werkzeuge für Nachrichten, Fragen und Aufträge. */
+async function correspond(builder: Call, reviewer: Call): Promise<void> {
+  const to = ['agent:reviewer']
+  const sent = valueOf(
+    await builder('send_message', { idempotency_key: 'eins', title: 'T', body: 'B', kind: 'question', to })
+  )
+  const parent_id = idOf(sent, 'message_id')
+  await reviewer('reply', { idempotency_key: 'zwei', parent_id, body: 'Ja' })
+  await builder('wait_for_reply', { parent_id, timeout_ms: 1000 })
+  await builder('list_threads')
+  await builder('read_thread', { thread_id: idOf(sent, 'thread_id') })
+  await builder('delivery_status', { message_id: parent_id })
+  await builder('ask_human', {
+    ...{ idempotency_key: 'drei', question: 'Q', reason: 'R', impact: 'I', options: ['A', 'B'] }
   })
+  await builder('delegate', {
+    ...{ idempotency_key: 'vier', title: 'D', to, goal: 'G', source: 'S', next_step: 'N' },
+    ...{ decisions: [], artifacts: [], open_questions: [] }
+  })
+}
+
+/** Die Werkzeuge für eine Zustellung: finden, beanspruchen, bestätigen. */
+async function deliver(builder: Call): Promise<void> {
+  const item = firstOf(await builder('list_messages', { state: 'queued' }))
+  const delivery_id = idOf(item, 'delivery_id')
+  const claim = valueOf(
+    await builder('claim_delivery', {
+      ...{ idempotency_key: 'fünf', delivery_id },
+      expected_revision: Number(item['revision'] ?? 1)
+    })
+  )
+  const claim_id = idOf(claim, 'claim_id')
+  await builder('acknowledge', { idempotency_key: 'sechs', delivery_id, claim_id, phase: 'started' })
+}
+
+/** Ruft jedes Werkzeug einmal; ergibt je Werkzeug die Antwort. */
+async function script(world: DataFolderWorld): Promise<Map<string, unknown>> {
+  const { coordinator, answers, connected, allowAll, dispose } = inbox(world)
   try {
     const [builder, reviewer] = [await connected(), await connected()]
-    await builder('register_agent', register('builder', 'reviewer'))
-    await reviewer('register_agent', register('reviewer', 'builder'))
-    for (;;) {
-      const review = await access.review(environment, () => true)
-      const open = 'reason' in review ? undefined : review.value.grants.find(({ state }) => state === 'pending')
-      if (!open) break
-      await access.review(environment, () => true, { kind: 'always', generation: open.generation })
-    }
+    await builder('register_agent', registration('builder', 'reviewer'))
+    await reviewer('register_agent', registration('reviewer', 'builder'))
+    await allowAll()
     await builder('get_inbox_info')
     await builder('list_agents')
-    const to = ['agent:reviewer']
-    const sent = valueOf(
-      await builder('send_message', { idempotency_key: 'eins', title: 'T', body: 'B', kind: 'question', to })
-    )
-    const parent_id = String(sent['message_id'] ?? crypto.randomUUID())
-    await reviewer('reply', { idempotency_key: 'zwei', parent_id, body: 'Ja' })
-    await builder('wait_for_reply', { parent_id, timeout_ms: 1000 })
-    await builder('list_threads')
-    await builder('read_thread', { thread_id: String(sent['thread_id'] ?? crypto.randomUUID()) })
-    await builder('delivery_status', { message_id: parent_id })
-    await builder('ask_human', {
-      ...{ idempotency_key: 'drei', question: 'Q', reason: 'R', impact: 'I', options: ['A', 'B'] }
-    })
-    await builder('delegate', {
-      ...{ idempotency_key: 'vier', title: 'D', to, goal: 'G', source: 'S', next_step: 'N' },
-      ...{ decisions: [], artifacts: [], open_questions: [] }
-    })
-    await humanAssignment(coordinator, environment, 'agent:builder').catch(() => undefined)
-    const item = firstOf(await builder('list_messages', { state: 'queued' }))
-    const delivery_id = String(item['delivery_id'] ?? crypto.randomUUID())
-    const claim = valueOf(
-      await builder('claim_delivery', {
-        ...{ idempotency_key: 'fünf', delivery_id },
-        expected_revision: Number(item['revision'] ?? 1)
-      })
-    )
-    const claim_id = String(claim['claim_id'] ?? crypto.randomUUID())
-    await builder('acknowledge', { idempotency_key: 'sechs', delivery_id, claim_id, phase: 'started' })
+    await correspond(builder, reviewer)
+    await humanAssignment(coordinator, world.environment, 'agent:builder').catch(() => undefined)
+    await deliver(builder)
   } finally {
-    for (const link of links) link.close()
-    await coordinator.dispose()
+    await dispose()
   }
   return answers
 }

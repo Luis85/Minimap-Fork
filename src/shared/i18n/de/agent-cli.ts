@@ -47,7 +47,11 @@ export const agentCli = {
       ended: 'Eingabe beendet, Anfragen bleiben offen',
       granted: 'Zugriff erteilt',
       declined: 'Zugriff abgelehnt',
-      gone: 'Anfrage nicht mehr offen, nichts geändert'
+      gone: 'Anfrage nicht mehr offen, nichts geändert',
+      /** Nichts erteilt, die Anfrage ist noch offen und die Frage kommt noch einmal (agenten-zugriff/45). */
+      'not-recorded': 'Nichts erteilt, Journal der Erteilungen nicht beschreibbar',
+      'access-higher': 'Schon mehr erlaubt, nichts geändert',
+      'access-off': 'Zugriff steht in den Einstellungen auf „Aus“, nichts geändert'
     }
   },
   /** `minimap stop` (agenten-zugriff/33). */

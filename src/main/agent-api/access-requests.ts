@@ -4,18 +4,23 @@
  * Eine Antwort gilt nur, solange diese Anfrage offen ist: Hat das Fenster schon geantwortet, verlangt der Aufrufer
  * inzwischen mehr oder ist sein Token widerrufen, ändert sie nichts (`gone`).
  *
+ * Erteilt wird unter denselben Bedingungen wie mit `minimap token grant` (`grantBlockedBy`) und erst, wenn die Zeile im
+ * Journal der Erteilungen steht (agenten-zugriff/45). Geht es nicht, ist nichts geändert, und die Anfrage bleibt unter
+ * derselben Kennung offen. Ablehnen wirkt immer.
+ *
  * Antworten kann nur, wer dieses Objekt hat: der Kern für die Leitung zu seiner CLI (`serve-core.ts`), nie die Tür.
  */
 import type { AccessRecord } from '../../shared/agent-api/access'
 import { durationFor } from '../../shared/agent-api/access-overview'
 import { sameHolder, type AccessHolder } from '../../shared/agent-api/caller'
-import type { AccessAnswer, AccessOutcome, AskedAccess } from '../../shared/agent-api/core-events'
+import { stillOpen, type AccessAnswer, type AccessOutcome, type AskedAccess } from '../../shared/agent-api/core-events'
 import type { Disposable } from '../ports/disposable'
-import type { AccessRegister } from './access-register'
+import type { AccessRegister, GrantingRegister } from './access-register'
 import { holderId } from './access-window'
 
 interface AccessRequestsParts {
-  register: Pick<AccessRegister, 'current' | 'decline' | 'grant' | 'onChange'>
+  register: Pick<AccessRegister, 'current' | 'grantBlockedBy' | 'onChange'> &
+    Pick<GrantingRegister, 'decline' | 'grant'>
   nameOf: (holder: AccessHolder) => string
 }
 
@@ -33,6 +38,8 @@ export function createAccessRequests({ register, nameOf }: AccessRequestsParts) 
   /** Die offenen, die älteste zuerst. */
   const open = new Map<number, AccessRecord>()
   let last = 0
+  /** Diese Anfrage beantwortet gerade `answer`; ihr Ausgang sagt, was daraus wurde. */
+  let answering: number | undefined
   let watcher: RequestWatcher | undefined
 
   const askedOf = (request: number, { holder, environment, level }: AccessRecord): AskedAccess => ({
@@ -48,7 +55,7 @@ export function createAccessRequests({ register, nameOf }: AccessRequestsParts) 
     for (const [request, record] of [...open]) {
       if (pending.some((one) => sameRequest(one, record))) continue
       open.delete(request)
-      watcher?.closed(request)
+      if (request !== answering) watcher?.closed(request)
     }
     for (const record of pending) {
       if ([...open.values()].some((one) => sameRequest(one, record))) continue
@@ -56,6 +63,19 @@ export function createAccessRequests({ register, nameOf }: AccessRequestsParts) 
       open.set(request, record)
       watcher?.asked(askedOf(request, record))
     }
+  }
+
+  /** Erteilt die erbetene Stufe oder lehnt sie ab, auf dem Weg `terminal`. */
+  function settle({ holder, environment, level }: AccessRecord, answer: AccessAnswer['answer']): AccessOutcome {
+    if (answer === 'decline') {
+      register.decline(holder, environment, 'terminal')
+      return 'declined'
+    }
+    const blocked = register.grantBlockedBy(holder, environment, level)
+    // Verlangt eine offene Anfrage mehr, ist es nicht mehr diese.
+    if (blocked) return blocked === 'request-higher' ? 'gone' : blocked
+    const granted = register.grant(holder, environment, level, durationFor(level, answer), 'terminal')
+    return 'reason' in granted ? granted.reason : 'granted'
   }
 
   const watching = register.onChange(sync)
@@ -68,20 +88,15 @@ export function createAccessRequests({ register, nameOf }: AccessRequestsParts) 
       for (const [request, record] of open) by.asked(askedOf(request, record))
     },
 
-    /** Beantwortet genau diese Anfrage, mit derselben Wirkung wie die Karte im Fenster. */
+    /** Beantwortet genau diese Anfrage. Ob sie danach noch offen ist, sagt das Register, nicht der Versuch. */
     answer({ request, answer }: AccessAnswer): AccessOutcome {
       sync()
       const record = open.get(request)
       if (!record) return 'gone'
-      // Zuerst: Sonst meldete `sync` sie dem, der gerade antwortet, noch als erledigt.
-      open.delete(request)
-      const { holder, environment, level } = record
-      if (answer === 'decline') {
-        register.decline(holder, environment)
-        return 'declined'
-      }
-      register.grant(holder, environment, level, durationFor(level, answer))
-      return 'granted'
+      answering = request
+      const outcome = settle(record, answer)
+      answering = undefined
+      return stillOpen(outcome) && !open.has(request) ? 'gone' : outcome
     },
 
     dispose(): void {

@@ -8,6 +8,7 @@ import {
   isRelativeInside,
   pathPlatformFor,
   sameFolder,
+  sameFolderKey,
   samePath,
   type PathPlatform
 } from '../../../src/shared/path-containment'
@@ -49,6 +50,36 @@ describe('sameFolder', () => {
     expect(sameFolder('/Repo', '/repo', 'posix')).toBe(false)
     expect(sameFolder('/Repo', '/repo', 'darwin')).toBe(true)
     expect(sameFolder('C:\\Repo', 'c:\\repo', 'win32')).toBe(true)
+  })
+})
+
+describe('sameFolderKey', () => {
+  it('ist für zwei Schreibweisen genau dann gleich, wenn sameFolder sie für denselben Ordner hält', () => {
+    for (const platform of ['posix', 'darwin', 'win32'] as const) {
+      const paths = [
+        ...table.cwdMatches.flatMap(({ environment, cwd }) => [environment, cwd]),
+        ...table.containsPath.flatMap(({ root, candidate }) => [root, candidate])
+      ].filter((path) => sameFolder(path, path, platform))
+      expect(paths.length).toBeGreaterThan(5)
+      for (const a of paths)
+        for (const b of paths)
+          expect([a, b, sameFolderKey(a, platform) === sameFolderKey(b, platform)]).toEqual([
+            a,
+            b,
+            sameFolder(a, b, platform)
+          ])
+    }
+  })
+
+  it('was die Regeln nicht kennen, ist nur mit demselben Text gleich, auch nicht mit einem Trenner im Namen', () => {
+    for (const path of ['~/projekt', 'projekt', '']) {
+      expect(sameFolder(path, path, 'posix')).toBe(false)
+      expect(sameFolderKey(path, 'posix')).toBe(sameFolderKey(path, 'posix'))
+    }
+    const keys = ['~/projekt', 'projekt', '/projekt', '["/","projekt"]', '/a/b', '/a\0b', '/a","b'].map((path) =>
+      sameFolderKey(path, 'posix')
+    )
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })
 

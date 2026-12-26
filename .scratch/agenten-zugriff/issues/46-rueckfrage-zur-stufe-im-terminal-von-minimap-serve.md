@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 46: Rückfrage zur Stufe im Terminal von `minimap serve`
 
 **What to build:** `minimap serve` zeigt offene Anfragen auf Zugriff im Terminal und nimmt die Antwort des Menschen an; so erteilt der Nutzer `control` ohne Fenster.
