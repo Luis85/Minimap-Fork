@@ -33,7 +33,7 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const { online } = useConnection()
 useRowFocus(useTemplateRef('create'), () => createRow)
-const { project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
+const { chosen, project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
 const rows = computed(() => pullsIn(all.value, '', filter.value))
 /** Nach Status in Gruppen, sonst eine Liste ohne Überschrift. */
@@ -60,6 +60,7 @@ const nothing = computed(() => (all.value.length ? messages.value.pullRequests.n
   <ScreenView>
     <template #header>
       <ScreenHeader :title="t.tabs.pulls" root>
+        <span v-if="chosen" class="truncate">{{ chosen }}</span>
         <PullSync v-if="list" :projects="states" />
         <template #end>
           <SyncButton v-if="list" :syncing="syncing" @click="backlog.sync" />

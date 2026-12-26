@@ -83,7 +83,11 @@ describe('Liste', () => {
     expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich', 'frei'])
     const branches = page.get('ul[aria-label="Zweige unter „Export“"]')
     expect(branches.get('[role=img]').attributes('aria-label')).toBe('Zweig von „Export“')
-    expect(page.findAll('nav.tabs button').map((tab) => tab.text())).toEqual(['Chats1 braucht dich', 'Einstellungen'])
+    expect(page.findAll('nav.tabs button').map((tab) => tab.text())).toEqual([
+      'Projekte',
+      'Chats1 braucht dich',
+      'Einstellungen'
+    ])
     await open(page)
     expect(page.get('.view h1').text()).toBe('Export')
     vi.spyOn(history, 'go').mockImplementation(() => {})

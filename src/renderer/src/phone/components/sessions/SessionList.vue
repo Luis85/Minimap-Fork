@@ -24,7 +24,7 @@ const { editing } = own
 const { rows, failed } = sessions
 const t = useRemoteText()
 const { device } = useConnection()
-const { project, names: projects } = useProjectFilter(() => projectsOf(rows.value ?? []))
+const { chosen, project, names: projects } = useProjectFilter(() => projectsOf(rows.value ?? []))
 /** Am Rechner ist nichts offen, worin ein Chat beginnen könnte. */
 const nowhere = computed(() => available.known.value !== undefined && !available.open.value.length)
 const order = useChatOrder()
@@ -63,6 +63,7 @@ onUnmounted(() => own.edit(undefined))
   <ScreenView>
     <template #header>
       <ScreenHeader :title="t.tabs.chats" root>
+        <span v-if="chosen" class="truncate">{{ chosen }}</span>
         <span v-if="elsewhere" class="status-needs-you status-word">{{ t.elsewhere(elsewhere) }}</span>
       </ScreenHeader>
       <ChatFilters
@@ -91,6 +92,7 @@ onUnmounted(() => own.edit(undefined))
         :alone="groups.length === 1"
         :grouping="order.group === 'own'"
         :ordering="ordering"
+        :within="chosen"
         @favor="favor"
         @hold="hold"
         @move="(from, to) => move(group, from, to)"

@@ -7,6 +7,7 @@ import AgentList from '../components/agents/AgentList.vue'
 import OpenAgent from '../components/agents/OpenAgent.vue'
 import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
+import ProjectList from '../components/projects/ProjectList.vue'
 import OpenPull from '../components/pulls/OpenPull.vue'
 import PullList from '../components/pulls/PullList.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
@@ -18,7 +19,13 @@ import type { Tab } from '../route'
 import { agentKey } from './use-agents'
 import type { usePhone } from './use-phone'
 
-const lists: Record<Tab, Component> = { chats: SessionList, inbox: InboxList, pulls: PullList, device: SettingsView }
+const lists: Record<Tab, Component> = {
+  home: ProjectList,
+  chats: SessionList,
+  inbox: InboxList,
+  pulls: PullList,
+  device: SettingsView
+}
 
 type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened'>
 

@@ -5,7 +5,7 @@
  */
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
-import type { Route } from '../route'
+import { home, type Route } from '../route'
 import type { Beside } from '../sessions/reorder'
 import type { ChatTree } from '../sessions/tree'
 import { startProblemText } from '../start/start-choice'
@@ -44,6 +44,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     trail,
     go: move,
     reset: startOver,
+    wayBack,
     wayForward,
     reading
   } = useRoute(kept.routes, (before) => {
@@ -111,7 +112,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { composing, named, problemHere, startingHere, written } = useSheet({
     rows,
     opened,
-    filter: projects.name,
+    filter: projects.shown,
     start
   })
   /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
@@ -192,7 +193,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   })
   return {
     /** Für den Rahmen: was offen steht und was darüber zu sagen ist. */
-    frame: { wide, detail, locked, banner, notice, waiting, wayForward, reading },
+    frame: { wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading },
     /** Für die Ansichten. */
     phone: {
       navigation: {
@@ -213,11 +214,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openInbox,
         openAgents,
         openAgent,
+        toProjects: () => go(home()),
         toSettings: () => go({ tab: 'device' })
       },
       opened,
       /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
-      project: projects.name,
+      project: projects.shown,
       projects,
       sessions: { rows, failed, refresh, nextAfter, archived, favor, move: arrange, drafts, draftOf, clearDraft },
       groups,

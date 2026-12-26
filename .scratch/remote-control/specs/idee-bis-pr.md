@@ -101,7 +101,7 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 33. **Session und Pull Request kennen sich gegenseitig:** Jede Session nennt ihren Pull Request, in der Liste und als Knopf im Kopf.
 34. **Der Pull Request beginnt mit der Arbeit:** Frage, fehlgeschlagene Prüfungen, Sessions, Tickets, dann die gekürzte Beschreibung und die Details. Von roten Prüfungen aus steht in der Session schon ein Vorschlag für die Nachricht. Die übrigen Reiter gehören dem Lesen.
 35. **Ein Projekt für beide Listen:** Die Wahl gilt für Sessions und Backlog und ist in „Neue Session“ vorgewählt. Im Hauptchat ist der Name des Projekts zugleich die Auswahl.
-36. **Zurück führt zum Chat:** Ein anderer Reiter liegt über dem Chat; erst von dort verlässt „Zurück“ die Seite. Ein Reiter öffnet immer seine Liste, nie das zuletzt Geöffnete: Dort steht oben, was dich braucht.
+36. **Zurück führt zu den Chats und von dort zur Projektauswahl:** Ein anderer Reiter liegt über den Chats, die Chats über der Auswahl; erst von ihr verlässt „Zurück“ die Seite (geändert am 26.12.2026, Ticket 208). Ein Reiter öffnet immer seine Liste, nie das zuletzt Geöffnete: Dort steht oben, was dich braucht.
 37. **Meldung führt ans Ziel:** Ein Tipp öffnet die Session oder den Pull Request, der sie auslöste. Die Meldung trägt nur die Kennung.
 38. **Vorhandener Branch:** Gibt es den Branch schon, checkt der neue Worktree ihn aus. Er rückt vorher nur vorwärts; eigene Commits bleiben. Ergänzt 23.
 39. **Rote CI braucht dich:** solange keine Session und kein Autopilot daran arbeitet. Sie zählt am Reiter mit, meldet sich aber nicht. „In Arbeit“ heißt „Offen“. Ändert 7.
@@ -115,7 +115,7 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top left, page title, action buttons. Main Content, Composer, bottom navigation bar.“ Vorbilder: die Apps von Claude und GitHub für iOS.
 
 44. **Vier Teile je Ansicht:** Titelleiste, Inhalt, Eingabefeld, Navigation. In der Titelleiste stehen links „Zurück“, daneben Name und Stand, rechts die Aktionen in einer Kapsel. Ein Reiter selbst hat kein „Zurück“.
-45. **Navigation unten:** Chat, Sessions, Backlog, Einstellungen (63) in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
+45. **Navigation unten:** Projekte mit dem Haus, Chats, Inbox, Backlog, Einstellungen (geändert am 26.12.2026, Ticket 208) in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
 46. **Filter und Sortierung im Backlog:** in einer Zeile unter dem Titel, die seitlich rollt: Sortierung, Projekt, Status, Stufe, CI. Vorgabe bleibt die Gruppierung nach Status (19); jede andere Sortierung ist eine Liste, in der die Zeile den Status selbst nennt.
 47. **Plus heißt neue Idee:** oben rechts in Sessions und Backlog, seit 58 nicht mehr im Chat. „Idee mit Draft-PR“ ist vorgewählt und bleibt änderbar.
 48. **Neue Session ohne Umweg:** Unter der Liste der Sessions steht ein Eingabefeld; die erste Nachricht beginnt sie. Den Knopf „Neue Session“ gibt es nicht mehr. Das Projekt der Liste wechselt man am Titel, wie im Chat.
@@ -192,7 +192,7 @@ Das Aussehen ändert sich dabei nicht.
 ### Freigabe auf der Startseite und Projektumschalter (Nutzer am 26.12.2026)
 
 94. **Remote Control gibt es auch auf der Startseite**, mit demselben Symbol und Dialog wie im Projekt. Die Freigabe gilt für den Rechner, nicht für ein Projekt.
-95. **Projektumschalter in den Einstellungen des Handys**, für den Anfang nur dort. Er setzt dieselbe Wahl wie die Filter über den Listen; sie gilt für Chats, Inbox, Backlog, Agenten und neue Chats und bleibt auf dem Gerät. Ein offenes Projekt ohne Einträge zeigt eine leere Liste, nicht alle.
+95. **Projektauswahl als Startseite** (ersetzt am 26.12.2026 den Umschalter in den Einstellungen, Ticket 208): Neu geöffnet beginnt die Handyseite dort. Die Wahl gilt für Chats, Inbox, Backlog, Agenten und neue Chats und bleibt auf dem Gerät. Einen Projektfilter über den Listen gibt es nur unter „Alle Projekte“; er ist keine Wahl und endet mit der nächsten. Ein offenes Projekt ohne Einträge zeigt eine leere Liste, nicht alle.
 96. **Ein geschlossenes Projekt öffnet der Rechner, wenn man es wählt.** Sonst nützte die Freigabe auf der Startseite nichts, denn bedienen lässt sich nur, was ein Fenster hat. Zur Wahl stehen nur zuletzt geöffnete, ohne Pfade. Es braucht das Recht „Sessions starten“; ein eigenes Recht gibt es dafür nicht.
 
 ### Übersicht der Chats (Nutzer am 26.12.2026)

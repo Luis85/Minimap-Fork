@@ -1,20 +1,20 @@
 <script setup lang="ts">
 /** Die Navigation am unteren Rand, eine Kapsel über die Breite, immer sichtbar, Inbox und Pull Requests nur mit ihrer Erweiterung; an jedem steht, wie viele darin dich brauchen. */
 import { computed } from 'vue'
-import { GitPullRequest, Inbox, MessageCircle, Settings } from '@lucide/vue'
+import { GitPullRequest, House, Inbox, MessageCircle, Settings } from '@lucide/vue'
 import { statusCountWord } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { tabs, type Tab } from '../../route'
 
 const props = defineProps<{
   tab: Tab
-  waiting: Record<Exclude<Tab, 'device'>, number>
+  waiting: Record<Exclude<Tab, 'home' | 'device'>, number>
   /** Was der Rechner anbietet. */
   offered: { inbox: boolean; pulls: boolean }
 }>()
 defineEmits<{ select: [tab: Tab] }>()
 const t = useRemoteText()
-const waitingAt = (item: Tab): number => (item === 'device' ? 0 : props.waiting[item])
+const waitingAt = (item: Tab): number => (item === 'home' || item === 'device' ? 0 : props.waiting[item])
 const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !== 'inbox') || props.offered[item]))
 </script>
 
@@ -28,7 +28,8 @@ const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !==
         :aria-current="tab === item ? 'page' : undefined"
         @click="$emit('select', item)"
       >
-        <Settings v-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
+        <House v-if="item === 'home'" :size="20" :stroke-width="1.5" aria-hidden="true" />
+        <Settings v-else-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <MessageCircle v-else-if="item === 'chats'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <Inbox v-else-if="item === 'inbox'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <GitPullRequest v-else :size="20" :stroke-width="1.5" aria-hidden="true" />
@@ -70,7 +71,7 @@ button {
   gap: 1px;
   align-items: center;
   justify-content: center;
-  min-width: 0;
+  min-width: 44px;
   min-height: 48px;
   padding: 0 2px;
   color: var(--muted);

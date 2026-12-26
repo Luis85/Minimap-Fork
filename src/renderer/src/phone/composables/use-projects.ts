@@ -1,5 +1,5 @@
 /**
- * Das gewählte Projekt und die Projekte des Rechners (remote-control/83). Die Wahl gilt für Chats, Inbox, Backlog, Agenten
+ * Das gewählte Projekt und die Projekte des Rechners (remote-control/83, 208). Die Wahl auf der Startseite gilt für Chats, Inbox, Backlog, Agenten
  * und neue Chats und bleibt auf diesem Gerät. Ein geschlossenes Projekt öffnet der Rechner, sobald man es wählt.
  */
 import { computed, inject, provide, ref, shallowRef, watch, type ComputedRef, type InjectionKey } from 'vue'
@@ -17,6 +17,7 @@ export function provideProjects(opened: () => void) {
   const { send, paired, device } = useConnection()
   /** `undefined`, bis die erste Antwort da ist. */
   const known = shallowRef<RemoteKnownProject[]>()
+  const failed = ref(false)
   const kept = ref(storedProject())
   /** Der Name; leer sind es alle. Die Listen filtern danach, darum gilt die Wahl auch für ein anderes mit diesem Namen. */
   const name = computed({
@@ -26,20 +27,22 @@ export function provideProjects(opened: () => void) {
       storeProject(value)
     }
   })
+  /** Unter „Alle Projekte“ der Filter über den Listen, für alle derselbe; er endet mit der nächsten Wahl. */
+  const filter = ref('')
   /** Die Kennung dessen, das der Rechner gerade öffnet. */
   const opening = ref<string>()
-  const problem = ref<ProjectProblem>()
+  const problem = ref<{ id: string; reason: ProjectProblem }>()
   const open = computed(() => (known.value ?? []).filter(({ closed }) => !closed))
   const closed = computed(() => (known.value ?? []).filter((project) => project.closed))
-  /** Sind zwei gleich benannt, gilt das offene: Es steht vorn. */
-  const chosen = computed(() => (known.value ?? []).find((project) => project.name === name.value))
 
   const refresh = useRepeat(
     () => paired.value,
     () => EVERY_MS,
     async () => {
       const read = await listKnownProjects(send)
-      if (paired.value && !('reason' in read)) known.value = read
+      if (!paired.value) return
+      failed.value = 'reason' in read
+      if (!('reason' in read)) known.value = read
     }
   )
   // Die geschlossenen erfährt nur, wer Sessions starten darf.
@@ -48,35 +51,40 @@ export function provideProjects(opened: () => void) {
     () => void refresh()
   )
 
-  /** Leer: alle. Lässt sich ein Projekt nicht öffnen, bleibt die Wahl, wie sie war. */
-  async function choose(id: string): Promise<void> {
-    if (opening.value) return
+  function settle(chosen: string): true {
+    name.value = chosen
+    filter.value = ''
+    return true
+  }
+  /** Leer: alle. `false`: Das Projekt ließ sich nicht öffnen, und die Wahl bleibt, wie sie war. */
+  async function choose(id: string): Promise<boolean> {
+    if (opening.value) return false
     problem.value = undefined
     const project = known.value?.find((one) => one.id === id)
-    if (!project?.closed) {
-      name.value = project?.name ?? ''
-      return
-    }
+    if (!project?.closed) return settle(project?.name ?? '')
     opening.value = id
     const reason = await openProject(send, id)
     opening.value = undefined
-    if (!paired.value) return
-    problem.value = reason
+    if (!paired.value) return false
+    if (reason) problem.value = { id, reason }
     await refresh()
-    if (reason) return
-    name.value = project.name
+    if (reason) return false
     opened()
+    return settle(project.name)
   }
   function reset(): void {
     known.value = undefined
+    failed.value = false
     problem.value = undefined
-    name.value = ''
+    settle('')
   }
   provide(
     key,
     computed(() => open.value.map(({ id }) => id).join())
   )
-  return { known, open, closed, chosen, name, opening, problem, choose, reset }
+  /** Was die Listen zeigen: das gewählte Projekt, sonst das des Filters. */
+  const shown = computed(() => name.value || filter.value)
+  return { known, failed, open, closed, name, filter, shown, opening, problem, choose, refresh, reset }
 }
 
 /** Ändert sich, sobald ein Projekt auf- oder zugeht. Ohne `PhoneApp.vue` darüber nichts. */

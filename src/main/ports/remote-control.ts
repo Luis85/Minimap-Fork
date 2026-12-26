@@ -47,7 +47,7 @@ export interface RemoteStarts {
   offer(project: string): Promise<RemoteOffer | undefined>
   start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
 }
-/** Der Projektumschalter (remote-control/83). */
+/** Die Projektauswahl (remote-control/83). */
 export interface RemoteProjects {
   /** Die offenen Projekte, dann die zuletzt geöffneten; `closed` nimmt der Server Geräten ohne das Recht zu starten. */
   list(): RemoteKnownProject[]

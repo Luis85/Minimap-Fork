@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Das Eingabefeld unter jeder Liste: Die erste Nachricht beginnt einen neuen Chat, unter der Inbox eine Unterhaltung. */
+/** Das Eingabefeld unter jeder Liste, außer der der Projekte: Die erste Nachricht beginnt einen neuen Chat, unter der Inbox eine Unterhaltung. */
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -19,7 +19,7 @@ const { composing, named, starting, problem } = starts
 <template>
   <template v-if="route.tab === 'inbox'"><LetterStart v-if="!detail && device.start" /></template>
   <SessionStart
-    v-else-if="composing && !editing"
+    v-else-if="route.tab !== 'home' && composing && !editing"
     :key="project"
     :model-value="starts.written('')"
     :named="named"

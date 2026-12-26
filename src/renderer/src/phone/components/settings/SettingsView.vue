@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Einstellungen und Angaben zur App: Projekt, Verbindung, womit neue Chats beginnen, der Weg zu den Agenten, Mitteilungen, was dieses Gerät darf, Version
+ * Einstellungen und Angaben zur App: Verbindung, womit neue Chats beginnen, der Weg zu den Agenten, Mitteilungen, was dieses Gerät darf, Version
  * und Abmelden. Die Rechte vergibt nur der Rechner.
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
@@ -12,7 +12,6 @@ import { useNotifications } from '../../composables/use-notifications'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
-import ProjectSwitch from './ProjectSwitch.vue'
 import StartDefaults from './StartDefaults.vue'
 import UpdateNews from './UpdateNews.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
@@ -58,7 +57,6 @@ async function ask(open: boolean): Promise<void> {
       <ScreenHeader :title="t.tabs.device" root />
     </template>
     <ScreenContent>
-      <ProjectSwitch />
       <section>
         <h2>{{ t.connection }}</h2>
         <dl class="facts">

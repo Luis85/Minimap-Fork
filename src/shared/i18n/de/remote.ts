@@ -179,7 +179,7 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Einstellungen' },
+  tabs: { home: 'Projekte', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Einstellungen' },
   /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
   inbox: remoteInbox,
   agents: remoteAgents,

@@ -60,12 +60,19 @@ export async function shareComputer() {
 }
 
 /**
- * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Chats.
+ * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Projekten, von dort geht es zu
+ * den Chats.
  * @param {{ url: string, code: string }} share
  */
 export async function pairPhone({ url, code }) {
   const phone = await openPhone(url)
   await phone.page.getByLabel('Zugangscode').fill(code)
+  await expect(byRole('heading', 'Projekte', phone.page)).toBeVisible()
+  // Am Reiter kann stehen, wie viele Chats dich brauchen.
+  await phone.page
+    .getByRole('navigation')
+    .getByRole('button', { name: /^Chats/ })
+    .click()
   await expect(byRole('heading', 'Chats', phone.page)).toBeVisible()
   return phone
 }

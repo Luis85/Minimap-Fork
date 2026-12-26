@@ -2,11 +2,11 @@ import type { RemoteRow } from '../../../shared/remote'
 import type { RemoteInboxRow } from '../../../shared/remote/inbox'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
-/** Die Reiter am unteren Rand, in ihrer Reihenfolge. */
-export const tabs = ['chats', 'inbox', 'pulls', 'device'] as const
+/** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
+export const tabs = ['home', 'chats', 'inbox', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
-export const home = (): Route => ({ tab: 'chats' })
+export const home = (): Route => ({ tab: 'home' })
 
 /** Die Reiter eines Pull Requests. */
 export const pullTabs = ['overview', 'changes', 'checks', 'discussion'] as const
@@ -51,12 +51,14 @@ export interface Continuation {
 }
 
 /**
- * Wie viel übereinander offen ist. Die Chats sind der Boden: Ein anderer Reiter liegt über ihnen, darauf eine Session, ein
- * neuer Chat und die Mindmap. So führt „Zurück“ erst zur Liste, bevor es die Seite verlässt.
+ * Wie viel übereinander offen ist. Die Projektauswahl ist der Boden, über ihr liegen die Chats, über ihnen ein anderer
+ * Reiter, darauf eine Session, ein neuer Chat und die Mindmap. So führt „Zurück“ erst zur Liste und zu den Projekten,
+ * bevor es die Seite verlässt.
  */
 export const depthOf = (route: Route): number =>
   [
-    route.tab !== 'chats',
+    route.tab !== 'home',
+    route.tab !== 'home' && route.tab !== 'chats',
     route.pull,
     route.session,
     route.form,
@@ -67,7 +69,7 @@ export const depthOf = (route: Route): number =>
   ].filter(Boolean).length
 
 /** Ob über den Listen etwas offen ist. */
-export const isOpen = (route: Route): boolean => depthOf({ ...route, tab: 'chats' }) > 0
+export const isOpen = (route: Route): boolean => depthOf({ ...route, tab: 'home' }) > 0
 
 /** Ob zwei Stellen dasselbe zeigen; die Zeilen selbst können sich inzwischen geändert haben. */
 export function samePlace(one: Route, other: Route): boolean {

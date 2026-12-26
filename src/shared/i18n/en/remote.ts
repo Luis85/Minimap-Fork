@@ -171,7 +171,7 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
+  tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
   inbox: remoteInbox,
   agents: remoteAgents,
   context: { used: (used: string, limit: string): string => `Context: ${used} of ${limit} tokens` },

@@ -75,6 +75,17 @@ it('geht vom linken Rand zurück wie der Knopf und vom rechten wieder vor, mit d
   expect(heading(page)).toBeUndefined()
 })
 
+it('geht von den Chats zu den Projekten und dort nicht weiter', async () => {
+  const page = await pairedPage()
+  const fromEdge = () => swipe(content(page), [5, 300], [60, 300], [150, 300])
+  await fromEdge()
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Projekte')
+  vi.mocked(history.go).mockClear()
+  await fromEdge()
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Projekte')
+  expect(history.go).not.toHaveBeenCalled()
+})
+
 it('tut ohne Zurück oder Vor nichts, auch nicht zwischen den Reitern', async () => {
   const page = await pairedPage()
   await openTab(page, 'Einstellungen')

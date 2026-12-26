@@ -50,6 +50,7 @@ it('öffnet sie auch, wenn die Meldung die Seite erst startet, und nimmt die Ken
   history.replaceState(null, '', '/#' + noticeOf('session', 'a'))
   const page = await openPage()
   expect(page.get('.view h1').text()).toBe('Eins')
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chats')
   expect(location.hash).toBe('')
 })
 

@@ -1,8 +1,7 @@
-/** Der Projektumschalter der Handyseite (Teil von `remote.ts`). */
+/** Die Projektauswahl der Handyseite (Teil von `remote.ts`). */
 export const remoteProjects = {
   closed: 'Nicht geöffnet',
   opening: 'Wird am Rechner geöffnet …',
-  open: 'Öffnen',
   choose: 'Projekt wählen',
   problem: {
     missing: 'Ordner nicht gefunden.',

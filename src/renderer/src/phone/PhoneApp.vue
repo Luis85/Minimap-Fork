@@ -20,11 +20,12 @@ import { isAtEnd } from '../sessions/reading'
 
 const frame = useTemplateRef('frame')
 const panes = computed(() => frame.value?.panes ?? null)
-const { phone, wide, detail, locked, banner, notice, waiting, wayForward, reading } = providePhone(panes)
+const { phone, wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading } = providePhone(panes)
 const { route, go } = phone.navigation
 const { list, detail: open } = useViews(phone)
 const { device } = useConnection()
-const pull = useEdgeSwipe(panes, { left: provideWayBack(), right: wayForward })
+const back = provideWayBack()
+const pull = useEdgeSwipe(panes, { left: () => back() ?? wayBack(), right: wayForward })
 </script>
 
 <template>

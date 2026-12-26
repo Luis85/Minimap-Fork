@@ -64,7 +64,9 @@ export async function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   sessionStorage.clear()
   history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
-  return await openPage()
+  const page = await openPage()
+  await openTab(page, 'Chats')
+  return page
 }
 /** Ein Knopf mit diesem Wort; ein Zeichen ohne Text trägt es als Namen. */
 export const button = (page: VueWrapper, text: string) => {

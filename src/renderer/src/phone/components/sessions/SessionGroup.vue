@@ -21,6 +21,8 @@ const props = defineProps<{
   grouping: boolean
   /** Die Gespräche lassen sich gerade umstellen; mehr zeigt die Gruppe dann nicht. */
   ordering: boolean
+  /** Das Projekt, das schon über der Liste steht; leer: keines. */
+  within: string
 }>()
 defineEmits<{
   favor: [tree: ChatTree]
@@ -46,7 +48,9 @@ const own = computed(() => (device.value.control && props.group.by === 'own' ? p
 function without({ project, pull }: RemoteRow, branch = false): ('project' | 'pull')[] {
   const { group } = props
   return [
-    ...(branch || (group.by === 'project' && group.project === project) ? (['project'] as const) : []),
+    ...(branch || project === props.within || (group.by === 'project' && group.project === project)
+      ? (['project'] as const)
+      : []),
     ...(group.by === 'pull' && group.pull?.id === pull?.id ? (['pull'] as const) : [])
   ]
 }

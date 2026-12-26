@@ -43,9 +43,10 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     const { routes, index } = trail.value
     const passed = routes.slice(0, index)
     const same = passed.findLastIndex((one) => samePlace(one, next))
-    // Ein anderer Reiter liegt gleich über dem Chat, auch wenn im vorigen etwas offen war.
-    const besides = !over && depthOf(next) === 1 && depthOf(route.value) > 1
-    const before = same < 0 && besides ? passed.findLastIndex((one) => depthOf(one) === 0) + 1 : same
+    // Ein anderer Reiter liegt gleich über den Chats oder Projekten, auch wenn im vorigen etwas offen war.
+    const depth = depthOf(next)
+    const besides = !over && depth <= 2 && depthOf(route.value) > depth
+    const before = same < 0 && besides ? passed.findLastIndex((one) => depthOf(one) < depth) + 1 : same
     if (before >= 0 && before < index) {
       trail.value = { routes: routes.with(before, next), index: before }
       history.go(before - index)
@@ -70,6 +71,11 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     route.value = next
     moved(before)
   }
+  /** Von den Chats zurück zu den Projekten; zwischen den übrigen Reitern wechselt nur ihre Leiste. */
+  function wayBack(): (() => void) | undefined {
+    if (route.value.tab !== 'chats' || isOpen(route.value)) return undefined
+    return trail.value.index > 0 ? () => history.back() : () => go(home())
+  }
   /** Der Weg nach vorn, solange dort eine Ansicht offen war; zwischen den Reitern wechselt nur ihre Leiste. */
   function wayForward(): (() => void) | undefined {
     const next = trail.value.routes[trail.value.index + 1]
@@ -84,5 +90,5 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
   }
   addEventListener('popstate', onPop)
   onScopeDispose(() => removeEventListener('popstate', onPop))
-  return { route, trail, go, reset, wayForward, reading: () => placeOf(trail.value.index) }
+  return { route, trail, go, reset, wayBack, wayForward, reading: () => placeOf(trail.value.index) }
 }

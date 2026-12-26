@@ -138,7 +138,7 @@ describe('Gespräch', () => {
     expect(page.findAll<HTMLInputElement>('input[type="radio"]').some(({ element }) => element.checked)).toBe(false)
     expect(answer(page).attributes('disabled')).toBeDefined()
     // Vorgelesen über den Status, auch wenn der Fokus woanders steht.
-    expect(page.get('[role="status"]').text()).toContain('Welches Format?')
+    expect(page.get('.view [role="status"]').text()).toContain('Welches Format?')
   })
 
   it('holt eine neue Frage ins Bild, auch wenn man weiter oben liest', async () => {
@@ -198,7 +198,7 @@ describe('Gespräch', () => {
 
   it('sagt „Entwurf vollständig“, wenn nichts mehr offen ist, und führt dorthin', async () => {
     const page = await talk({ draft: { ...draft, open: [], tickets: ['Export schreiben'] } })
-    expect(page.get('[role="status"]').text()).toBe('Entwurf vollständig')
+    expect(page.get('.view [role="status"]').text()).toBe('Entwurf vollständig')
     await click(page, 'Entwurf ansehen')
     expect(page.get('.view').text()).toContain('Export schreiben')
   })

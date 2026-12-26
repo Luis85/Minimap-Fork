@@ -13,6 +13,7 @@ import ProjectFilter from '../ui/ProjectFilter.vue'
 const props = defineProps<{
   /** Die Pull Requests des gewählten Projekts, ungefiltert. */
   rows: RemotePull[]
+  /** Leer, wenn das Projekt schon auf der Startseite gewählt ist. */
   projects: string[]
 }>()
 const project = defineModel<string>('project', { required: true })
@@ -46,7 +47,9 @@ const checks = computed(() =>
   ).map((value) => ({ value, name: t.value.pulls.ci[value] }))
 )
 const sorts = computed(() => pullSorts.map((value) => ({ value, name: t.value.pulls.sorts[value] })))
-const narrowed = computed(() => !!(project.value || filter.value.lane || filter.value.stage || filter.value.ci))
+const narrowed = computed(
+  () => !!((props.projects.length && project.value) || filter.value.lane || filter.value.stage || filter.value.ci)
+)
 const change = (part: Partial<PullFilter>): void => void (filter.value = { ...filter.value, ...part })
 function clear(): void {
   project.value = ''

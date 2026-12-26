@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow, RemoteStart } from '@src/shared/remote'
 import type { RemotePullSessions } from '@src/shared/remote/pulls'
 import { fakeComputer } from '../../fake-computer'
-import { click, open, openTab, pairedPage, settle } from '../../phone-page'
+import { click, open, pairedPage, settle } from '../../phone-page'
 
 const PULL = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b20'
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
@@ -104,8 +104,6 @@ describe('Laufende Sessions', () => {
     expect(item!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
     expect(item!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
     expect(item!.get('.row-meta').text()).toMatch(/^braucht dich.*minimap.*Im Terminal.*vor 5 Min/)
-    await openTab(page, 'Chats')
-    expect(page.get('.row-button').find('.status-label').exists()).toBe(false)
   })
 
   it('kommen dazu, sobald die Liste sie kennt, ohne die Einzelheiten neu zu lesen', async () => {
