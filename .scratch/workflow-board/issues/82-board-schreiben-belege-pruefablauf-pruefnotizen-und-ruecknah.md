@@ -32,3 +32,8 @@ Einträge (7): `workflow.undoQuick`, `workflow.reportBug`, `workflow.changePoint
   - Prüfung: review · Liste der Operationen im Diff · manual
 
 ## Comments
+
+- 2026-12-26, vor dem Bau am Dienst bestätigt: Alle sieben Einträge sind schreibend mit `control`, Antwortform Ergebnis, und brauchen kein Fenster. Die Kennungen stehen im Nachtrag „Umzug der Gruppe B5 ohne Abnahme“ der [Tabelle](../../architecture/research/einordnung/a-board-workflows.md). Abweichungen mit Grund:
+  - `workflow.changeReviewNotes` hat zehn Arten, `workflow.changePointEvidence` drei; nach E116 wird je Art eine Operation daraus.
+  - Eine Prüfnotiz speichert keinen Autor. Der „Autor“ ist heute das Argument `actor` von `src/main/workflow/review-notes.ts`: Ein Agent darf Notizen nur beginnen und als behoben melden, alles andere ist dem Menschen vorbehalten. Diese Regel bleibt. Darum tragen die acht übrigen Arten `callers: 'human'`, und der Dienst setzt den Autor zusätzlich selbst aus dem Aufrufer.
+  - Ein Token der Rücknahme galt nur für den Aufrufer, der abnahm; das fünfte Kriterium verlangt jeden mit `control`.

@@ -324,3 +324,19 @@ Stand: 26. Dezember 2026 (workflow-board/81), vor dem Bau am Dienst gelesen (`sr
 | `workflow.seedTemplates` | `board.seed-templates`; im Profil `board.seed-local-templates`, nur der Mensch | – |
 
 `workflow.setIndependentReview` bleibt bei workflow-board/86 (E132). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
+
+## Nachtrag: Umzug der Gruppe B5 ohne Abnahme
+
+Stand: 26. Dezember 2026 (workflow-board/82), vor dem Bau am Dienst gelesen (`src/main/workflow/quick-accept.ts`, `review-bug.ts`, `point-evidence.ts`, `runbook.ts`, `review-notes.ts`, `assignment.ts`, `src/main/adapters/app-data/extra-choices.ts`). Schreibend mit `control`, Antwortform Ergebnis, stimmt für jede Zeile; kein Eintrag braucht ein Fenster. Eine Ausnahme: Von den Arten von `workflow.changeReviewNotes` lässt der Dienst einem Agenten schon immer nur `begin` und `correct`; alle anderen sind Sache des Menschen und bekommen `callers: 'human'`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.undoQuick` | `board.undo-quick-acceptance` | Das Token gilt für jeden Aufrufer, der es kennt, nicht mehr nur für den, der abnahm. |
+| `workflow.reportBug` | `board.report-bug` | Der Stand des Tickets heißt `ticketRevision`, weil `revision` hier den Stand des Prüfpunkts nennt. |
+| `workflow.changePointEvidence` | `board.write-point-text`, `board.add-point-asset`, `board.remove-point-asset` | Je Art eine Operation (E116). Eine Datei kommt als base64. |
+| `workflow.chooseExtra` | `board.choose-extra` | – |
+| `workflow.saveRunbook` | `board.save-runbook` | – |
+| `workflow.changeReviewNotes` | `board.begin-review-notes`, `board.correct-review-notes`; nur der Mensch: `board.add-review-note`, `board.edit-review-note`, `board.publish-review-note`, `board.withdraw-objection`, `board.remove-review-note`, `board.hand-off-review-notes`, `board.confirm-review-notes`, `board.reopen-confirmed-notes` | Je Art eine Operation (E116). Den Autor setzt der Dienst aus dem Aufrufer. Einen Entwurf zu entfernen löscht ihn endgültig, darum `destructive`. |
+| `workflow.beginAssignment` | `board.begin-assignment` | Die Antwort sagt, ob ein Auftrag festgehalten ist. |
+
+`workflow.decide`, `workflow.quickAccept` und `workflow.adoptReview` bleiben bei workflow-board/86 (E124). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor. Eine Operation nennt nach dem Schreiben nur das Geänderte; den ganzen Stand liest das Fenster danach mit `board.review-notes` und `board.point-evidence`.
