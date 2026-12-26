@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parse } from 'yaml'
+import { isDeepStrictEqual } from 'node:util'
+import { isMap, parse, parseDocument } from 'yaml'
 import * as v from 'valibot'
 
 const slug = v.pipe(v.string(), v.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), v.maxLength(70))
@@ -57,6 +58,42 @@ function proposal(path, content, edits) {
   else if (read(path) !== content) throw Error('Bereits belegt: ' + path)
 }
 
+// Die Felder im Kopf; eine Meldung nennt Datei und Grund, denn YAML selbst nennt nur die Zeile.
+function headData(header, file) {
+  let data
+  try {
+    data = parse(header)
+  } catch (error) {
+    throw Error(file + ': Der Kopf ist kein gültiges YAML: ' + error.message.split('\n')[0], { cause: error })
+  }
+  const read = v.safeParse(v.looseObject({ epic: v.optional(slug) }), data)
+  if (!read.success) throw Error(file + ': Der Kopf hat keine Felder oder bei epic keinen Epic-Namen')
+  return data
+}
+
+// Setzt `epic` als erstes Feld, in einem Kopf in Klammern hinter die Klammer. Der Rest bleibt Zeichen für Zeichen.
+function withEpic(header, epic, file, eol) {
+  const field = 'epic: ' + JSON.stringify(epic)
+  const map = parseDocument(header).contents
+  const first = isMap(map) ? map.items[0]?.key?.range[0] : undefined
+  let next
+  if (first === undefined) {
+    if (map?.flow) next = header.slice(0, map.range[0]) + '{ ' + field + ' }' + header.slice(map.range[1])
+  } else {
+    const before = header.slice(0, first)
+    const indent = before.slice(before.lastIndexOf('\n') + 1)
+    const ownLine = !indent.trim()
+    if (map.flow) next = before + field + (ownLine ? ',' + eol + indent : ', ') + header.slice(first)
+    else next = (ownLine ? indent : '') + field + eol + header
+  }
+  // Nur schreiben, was YAML danach als dieselben Felder mit `epic` liest.
+  if (next === undefined || !isDeepStrictEqual(headData(next, file), { ...headData(header, file), epic }))
+    throw Error(
+      file + ': Der Kopf lässt sich in dieser Form nicht sicher ändern. Schreib jedes Feld in eine eigene Zeile'
+    )
+  return next
+}
+
 export function board(root, input) {
   if (!input) return { refs: [], edits: [] }
   const p = v.parse(plan, input)
@@ -71,9 +108,10 @@ export function board(root, input) {
   )
   const area = '.scratch/' + p.feature
   const spec = inside(root, area + '/spec.md')
-  const current = existsSync(spec) ? read(spec) : ''
-  const header = current.match(/^---\n([\s\S]*?)\n---\n/)?.[1]
-  const assigned = header && v.parse(v.object({ epic: v.optional(slug) }), parse(header)).epic
+  // Ungekürzt mit Zeilenenden und BOM: Beim Zuordnen bleibt alles außer der Zeile `epic`, wie es ist.
+  const current = existsSync(spec) ? readFileSync(spec, 'utf8') : ''
+  const [, open, header, eol] = current.match(/^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n)---\r?\n/) ?? []
+  const assigned = header && headData(header, area + '/spec.md').epic
   if (p.epic && p.newEpic) throw Error('Epic doppelt angegeben')
   const epic = p.newEpic?.id ?? p.epic ?? assigned
   if (assigned && assigned !== epic) throw Error('Feature gehört bereits zu ' + assigned)
@@ -82,7 +120,9 @@ export function board(root, input) {
     workflow.epics.push(p.newEpic)
     edits.push(() => {
       if (read(config) !== original) throw Error('Workflow inzwischen geändert')
-      writeFileSync(config, JSON.stringify(workflow, null, 2) + '\n')
+      const text = JSON.stringify(workflow, null, 2) + '\n'
+      const crlf = readFileSync(config, 'utf8').includes('\r\n')
+      writeFileSync(config, crlf ? text.replaceAll('\n', '\r\n') : text)
     })
   } else if (p.newEpic && found.title !== p.newEpic.title) throw Error('Epic-ID belegt')
   else if (epic && !found) throw Error('Unbekanntes Epic')
@@ -96,11 +136,14 @@ export function board(root, input) {
     proposal(spec, [...front, '---', '', '# ' + title, ''].join('\n'), edits)
   } else {
     if (!header || /^(?:\*\*)?Status:(?:\*\*)? sunset/m.test(current)) throw Error('Aktives Feature fehlt')
-    if (epic && !assigned)
+    if (epic && !assigned) {
+      // Schon beim Planen, also bevor irgendetwas geschrieben ist: Danach darf nichts mehr abbrechen.
+      const next = open + withEpic(header, epic, area + '/spec.md', eol) + current.slice(open.length + header.length)
       edits.push(() => {
-        if (read(spec) !== current) throw Error('Feature inzwischen geändert')
-        writeFileSync(spec, '---\nepic: ' + JSON.stringify(epic) + '\n' + current.slice(4))
+        if (readFileSync(spec, 'utf8') !== current) throw Error('Feature inzwischen geändert')
+        writeFileSync(spec, next)
       })
+    }
   }
   const refs = [{ kind: 'feature', ref: area }]
   if (epic) refs.push({ kind: 'file', ref: '.minimap/workflow.json' })
