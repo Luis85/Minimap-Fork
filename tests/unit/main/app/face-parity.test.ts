@@ -63,7 +63,8 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
   ],
   'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
-  'chat.rename': [{ name: 'Projektleitung' }]
+  'chat.rename': [{ name: 'Projektleitung' }],
+  'chat.branch': [{ task: 'Export bauen' }]
 }
 /** Ohne die Operationen nur für eigene Läufe: Ein Client-Token bekommt sie nie, auch nicht mit „Steuern“. */
 const OPEN = KERNEL_OPERATIONS.filter((operation) => !('callers' in operation && operation.callers))
