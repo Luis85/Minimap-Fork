@@ -13,6 +13,8 @@ interface World extends Pick<FactSources, 'sessionActivity'> {
   environment: AbsolutePath
   now: () => number
   sessions: Pick<HaltSessions, 'look'>
+  /** Ist kein Fenster da, arbeitet auch ein Lauf nicht, dem nur das Fenster fehlt (workflow-board/77). */
+  windowless?: boolean | undefined
 }
 
 type Obstacle = { reason: 'taken-over' | 'unsupported' | 'unavailable' }
@@ -41,7 +43,8 @@ export async function restingFamily(
 ): Promise<boolean> {
   for (const run of family) {
     const own = withoutCalls(run, all)
-    if (own && !(await idle(own, world.environment, world.now(), world.sessionActivity))) return false
+    const { environment, sessionActivity, windowless } = world
+    if (own && !(await idle(own, environment, world.now(), sessionActivity, windowless))) return false
   }
   return true
 }

@@ -359,6 +359,7 @@ export function createRunMonitor(given: MonitorParts) {
   })
   /** Ob sich über die Sessions der Umgebung etwas sagen lässt: Sie ist offen, und die Anbieter sind geprüft. */
   const settled = () => parts.owns() && !parts.checking?.()
+  const windowless = () => !!parts.windows && !parts.windows.current()
   const halts = createHalts({
     environment,
     runs,
@@ -367,7 +368,8 @@ export function createRunMonitor(given: MonitorParts) {
     sessionActivity: parts.sessionActivity,
     now: () => source.now(),
     // Eine Session weckt nur, wer sie auch zeigen kann: In einer Umgebung ohne Fenster bleibt der Halt.
-    usable: () => settled() && (!parts.windows || !!parts.windows.current()),
+    usable: () => settled() && !windowless(),
+    windowless,
     settled,
     catchUp: triggers.open
   })

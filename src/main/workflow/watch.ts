@@ -261,13 +261,13 @@ export function createBoardWatch(parts: BoardWatchParts) {
     },
     /**
      * Liest für die Umgebung, solange es niemand für ein Fenster tut (workflow-board/77): `read` beginnt und gibt zurück,
-     * wie es endet. So melden nie zwei Leser nebeneinander, und kein älterer Stand kommt nach einem neueren. `waits`:
-     * Ein Fenster ist schon da und liest gleich selbst.
+     * wie es endet. So melden nie zwei Leser nebeneinander, und kein älterer Stand kommt nach einem neueren. Auch mit
+     * Fenster beginnt er gleich: Schließt es, bevor seine Seite dem Board folgt, läse sonst niemand.
      */
-    unattended(environment: AbsolutePath, read: () => Disposable, waits = false): Disposable {
+    unattended(environment: AbsolutePath, read: () => Disposable): Disposable {
       const reader: Unattended = { read, running: undefined }
       unattended.set(environment, reader)
-      if (!waits) attend(environment)
+      attend(environment)
       return {
         dispose() {
           reader.running?.dispose()

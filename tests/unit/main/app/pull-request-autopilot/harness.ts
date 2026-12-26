@@ -143,6 +143,8 @@ export async function setUp(options: Setup = {}) {
     branches: () => ['main', ...world.pulls.map(({ branch }) => branch)],
     extra: undefined as string[] | undefined,
     checking: false,
+    /** Die Umgebung ist offen, aber ohne Fenster (`minimap serve`). */
+    windowless: false,
     blind: false,
     hooks: false,
     /** Die Erweiterung, von der die Ereignisse kommen, ist an. */
@@ -258,7 +260,7 @@ export async function setUp(options: Setup = {}) {
       lane: seat(),
       haltSessions,
       owns: () => !world.gone,
-      windows: windowsOf(() => (world.gone ? undefined : page)),
+      windows: windowsOf(() => (world.gone || world.windowless ? undefined : page)),
       unattended: (asked) => (options.unattended ?? true) && actors.unattended?.(root, asked) === true,
       checking: actors.checking,
       sessionActivity: actors.sessionActivity

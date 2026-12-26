@@ -41,6 +41,8 @@ export interface StartParts extends Pick<Checks, 'owns'>, FactSources, Claiming,
   environment: AbsolutePath
   /** Lädt das Fenster der Umgebung noch, wartet jeder Start; ohne Fenster beginnt er. */
   windows?: Pick<RunWindows, 'current'> | undefined
+  /** Ob ein Auftrag dieser Aufgabe jetzt beginnen könnte (`monitor/dispatch.ts`). */
+  hasPlace: ReturnType<typeof createDispatch>['hasPlace']
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
   source: TriggerSources
@@ -139,11 +141,16 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     const current = await verifier.verify(row)
     if ('wait' in current) return current
     if ('paused' in current) return pause(row, current.paused)
-    const { definition, plan } = current
+    const { definition, plan, all } = current
     const fields = inputs(definition, item.values)
     if (!fields) return pause(row, 'event-inputs')
     if (parts.secret(fields)) return pause(row, 'sensitive')
-    const admit = () => admitted(row, item, definition, idle)
+    // Ein Anspruch auf GitHub hält andere Rechner ab: Ohne Fenster nimmt ihn nur, wer den Pull Request auch bearbeiten kann.
+    const placed = () => !item.pull || all.every(({ nodes }) => nodes.every(parts.hasPlace))
+    const admit = () => {
+      const verdict = admitted(row, item, definition, idle)
+      return verdict === 'start' && !placed() ? 'wait' : verdict
+    }
     return refused(row, item, admit()) ?? crowded(row, item) ?? { definition, plan, fields, admit }
   }
 

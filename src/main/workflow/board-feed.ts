@@ -163,11 +163,7 @@ const pagesOf = (
  * alle anderen, die über `board.watch.onSnapshot` folgen.
  */
 export const followUnattended = (parts: BoardFeedParts, environment: AbsolutePath): Disposable =>
-  parts.board.watch.unattended(
-    environment,
-    () => followBoard(parts, environment),
-    pagesOf(parts, environment).length > 0
-  )
+  parts.board.watch.unattended(environment, () => followBoard(parts, environment))
 
 /** Ergibt den Dienst je Umgebung. */
 export const createBoardFeeds =

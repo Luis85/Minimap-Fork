@@ -360,6 +360,19 @@ describe('onSnapshot: der Stand einer offenen Umgebung für andere Teile', () =>
     agent.stop()
   })
 
+  it('schließt das Fenster, bevor seine Seite dem Board folgt, liest die Umgebung trotzdem weiter', async () => {
+    const windows = [windowOn(1, ENV)]
+    const { feedsOf, heard, change, parts } = listening(windows)
+    feedsOf(ENV)
+    const following = followUnattended(parts, ENV)
+    windows.length = 0
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    heard.length = 0
+    await change('02', 'zwei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei']]])
+    following.dispose()
+  })
+
   it('ohne Fenster liest es selbst; es ruht, solange eines liest, und endet mit der Umgebung', async () => {
     const windows: ReturnType<typeof windowOn>[] = []
     const { feedsOf, heard, change, live, parts } = listening(windows)

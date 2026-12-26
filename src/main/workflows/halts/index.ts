@@ -29,6 +29,8 @@ interface Parts extends Pick<FactSources, 'sessionActivity'> {
   now: () => number
   /** Ob gerade eine Session starten kann: Das Fenster ist da, und die Anbieter sind geprüft. */
   usable: () => boolean
+  /** Ob die Umgebung gerade kein Fenster hat. */
+  windowless: () => boolean
   /** Ob sich über die Sessions etwas sagen lässt: Die Umgebung ist offen, und die Anbieter sind geprüft. */
   settled: () => boolean
   /** Holt nach, worauf der Lauf während des Halts nicht hören konnte. */
@@ -351,11 +353,14 @@ export function createHalts(parts: Parts) {
     return result
   }
 
-  /** Ob in der Familie des Laufs nichts mehr arbeitet: Sie wartet nur noch auf einen Menschen. */
+  /**
+   * Ob in der Familie des Laufs nichts mehr arbeitet: Sie wartet nur noch auf einen Menschen, auch darauf, dass er ein
+   * Fenster öffnet. Sonst hielte die Fastlane einer Umgebung ohne Fenster alle anderen für immer an.
+   */
   async function resting(runId: string): Promise<boolean> {
     const list = all()
     if (!list) return false
-    const world = { environment, now, sessionActivity: parts.sessionActivity }
+    const world = { environment, now, sessionActivity: parts.sessionActivity, windowless: parts.windowless() }
     return restingFamily(world, familyOf(runId, list).filter(goesOn), list)
   }
 
