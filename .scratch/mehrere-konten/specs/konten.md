@@ -179,11 +179,27 @@ Im Grilling vom 24. Dezember 2026 nach dem Merge von Pull Request #356 entschied
 
 **D27 · Ein Codex-Konto:** Mehrere Codex-Konten ruhen, bis der Nutzer ein zweites hat oder Ticket 16 möglich wird.
 
-**D28 · Codex-Chat:** Er behält seine Anmeldung (D18). Bei jeder stabilen Fassung von Codex wird geprüft, ob es den Schalter gibt.
+**D28 · Codex-Chat** (ersetzt durch D33): Er behält seine Anmeldung (D18). Bei jeder stabilen Fassung von Codex wird geprüft, ob es den Schalter gibt.
 
 **D29 · Abnahme:** Der Nutzer nimmt unter Linux mit seinen echten Konten ab. Windows und macOS sind Ticket 24. Ein echtes Limit gehört zu Ticket 17 und hält die Abnahme nicht auf. Was scheitert, wird ein eigenes Bug-Ticket.
 
 **D30 · Echte Zeile zum Limit:** Der Nutzer startet selbst ein Skript, das nur den Aufbau der Zeile ausgibt, und sieht die Ausgabe vor der Weitergabe durch ([limit-zeile.mjs](../research/konten/limit-zeile.mjs)).
+
+## Anmeldekarte
+
+Beratung vom 26. Dezember 2026. Der Nutzer hat dem Vorschlag zugestimmt (D31 bis D33) und den Clickdummy beauftragt. D34 bis D36 sind Vorschläge, bis er ihn abnimmt (Ticket 25).
+
+**D31 · Eine Karte, der Weg des Anbieters:** Jeder Zugang bekommt dieselbe Anmeldekarte: Name, Zustand als Wort, nächster Schritt. Dahinter läuft unverändert der Weg des Anbieters, bei Claude `claude auth login`. Das Terminal aus Q17 erscheint erst auf Klick, etwa für einen Code oder nach einem Fehler. Eine eigene Claude-Anmeldung baut Minimap nicht, Anthropic erlaubt sie Dritten nicht. Alle Anmeldearten, die die CLI anbietet, bleiben wählbar (D14).
+
+**D32 · Ausgabe bleibt ungelesen:** Am Rechner öffnet die CLI den Browser selbst. Minimap braucht nur das Ende des Befehls und danach `claude auth status`. Es liest, speichert und protokolliert keine Ausgabe des Anmeldebefehls (Ticket 07).
+
+**D33 · Zwei ChatGPT-Anmeldungen bleiben** (ersetzt D28 und den Umzug aus D17): Der Chat behält „Sign in with ChatGPT“, das Codex-Terminal die Anmeldung der CLI. Die Karten stehen untereinander und heißen „ChatGPT · Chat“ und „ChatGPT · Codex-Terminal“. OpenAI beschreibt den Weg des Chats inzwischen für quelloffene und lokale Apps und empfiehlt ihn statt der Anmeldung über den App-Server ([Recherche](../research/konten/anbieter-und-bedingungen.md), Nachtrag). Ticket 16 entfällt. Ein kostenpflichtiges oder gehostetes Angebot ist davon nicht gedeckt und braucht eine eigene Klärung.
+
+**D34 · Abgelaufen im Chat** (Vorschlag): Die Karte steht im Gespräch. Die Nachricht bleibt als „nicht gesendet“ stehen, und nach der Anmeldung sendet sie erst ein Klick auf „Erneut senden“. Meldet sich ein anderes Konto an, gilt D22.
+
+**D35 · Vom Handy** (Vorschlag): Statt des Browsers am Rechner zeigt die Karte Link und Code. Claude nennt einen Link und nimmt danach einen Code an, Codex nennt Link und Code (`codex login --device-auth`, Beta). Offen ist, ob Minimap dafür die Ausgabe lesen und den Code weiterreichen darf, denn das berührt D32 und die Bedingungen von Anthropic. Ticket 28 klärt das vor jedem Bau.
+
+**D36 · Reihenfolge** (Vorschlag): zuerst Claude und der ChatGPT-Chat am Rechner, dann der abgelaufene Chat und das Codex-Terminal. Gemini und Ollama-Cloud folgen, sobald ihr Ablauf belegt ist (Ticket 30).
 
 ## Kontozustände
 
@@ -200,12 +216,12 @@ Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Stat
 ## Abgrenzung
 
 - **Console-Profile ohne API-Schlüssel** liegen außerhalb des Konfigurationsordners. Getrennte Ordner halten sie nicht auseinander, zwei solche Konten nutzen also dieselbe Anmeldung.
-- Gemini, entfernte Ollama-Hosts und Ollama-Cloud gehören nicht dazu.
+- Gemini, entfernte Ollama-Hosts und Ollama-Cloud gehören nicht dazu. Für Gemini und Ollama-Cloud prüft Ticket 30 nur die Anmeldung.
 - Es gibt kein Gesamtkontingent, keinen Vorschlag für ein freies Konto, keine Übergabe eines Gesprächs an ein anderes Konto und kein Kopieren von Einstellungen zwischen Ordnern.
 
 ## Beim Anbieter offen
 
-Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3); sie halten nichts auf und bleiben bis zu einer Antwort ungeklärt (24. Dezember 2026). Frage 3 ist mit D18 entschieden, Frage 4 ist mit R1 entschieden.
+Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3); sie halten nichts auf und bleiben bis zu einer Antwort ungeklärt (24. Dezember 2026). Frage 3 ist mit D33 entschieden, Frage 4 ist mit R1 entschieden.
 
 1. Darf eine Person mehrere private Claude-Abos halten, nur um mehr Kontingent zu haben? Das muss der Nutzer mit Anthropic klären, Minimap bleibt neutral.
 2. Fallen die Anzeige des Abo-Kontingents je Konto und der native Claude-Chat unter die Klausel zum Agent SDK („claude.ai login or rate limits“)? Beides gibt es schon heute. Bei Bedarf fragt der Nutzer bei Anthropic nach.
@@ -227,11 +243,11 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3); sie halten nichts auf u
 | 09 | Kontingent je Konto | 02, 04 |
 | 10 | Limit erreicht: Session und Autopilot warten | 04, 09 |
 | 11 | Codex: Konto der CLI in der Kontenliste | 06, 09 |
-| 12 | Mehrere Codex-Konten (Grilling) | 11 |
+| 12 | Mehrere Codex-Konten (Grilling) | zweites Codex-Konto |
 | 13 | Abnahme mit echten Konten | 03, 06, 07, 08, 10, 11, 14, 15 |
 | 14 | Kontoname an der Session | 03 |
 | 15 | Codex-Terminal auf allen Systemen | 11 |
-| 16 | Codex-Chat mit der Anmeldung der CLI | Schalter in der Codex-CLI (D18) |
+| 16 | Codex-Chat mit der Anmeldung der CLI | entfällt (D33) |
 | 17 | Limit an Sessions im Terminal und im Hintergrund | echte Transkriptzeile |
 | 18 | Konten je Projekt wählen | – |
 | 19 | Sessions ausgeschalteter Konten | 18 |
@@ -240,3 +256,9 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3); sie halten nichts auf u
 | 22 | Laufende Sessions eines ausgeschalteten Kontos | 19 |
 | 23 | Nachrichten, Team und geplante Prüfungen bei ausgeschaltetem Konto | 19 |
 | 24 | Abnahme unter Windows und macOS | 13 |
+| 25 | Clickdummy Anmeldekarte | – |
+| 26 | Anmeldekarte am Rechner | 25 |
+| 27 | Codex-Terminal mit Link und Code anmelden | 26 |
+| 28 | Anmelden vom Handy klären | – |
+| 29 | Im Chat nach abgelaufener Anmeldung weitermachen | 26 |
+| 30 | Anmeldung von Gemini und Ollama-Cloud klären | – |
