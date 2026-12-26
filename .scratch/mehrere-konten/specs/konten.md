@@ -187,7 +187,7 @@ Im Grilling vom 24. Dezember 2026 nach dem Merge von Pull Request #356 entschied
 
 ## Anmeldekarte
 
-Beratung vom 26. Dezember 2026. Der Nutzer hat D31 bis D33 zugestimmt, den Clickdummy beauftragt und danach auch D34 bis D36 bestätigt. Die Sichtung des Clickdummys steht noch aus (Ticket 25).
+Beratung vom 26. Dezember 2026. Der Nutzer hat D31 bis D33 zugestimmt, den Clickdummy beauftragt und danach auch D34 bis D36 bestätigt und den Clickdummy abgenommen (Ticket 25).
 
 **D31 · Eine Karte, der Weg des Anbieters:** Jeder Zugang bekommt dieselbe Anmeldekarte: Name, Zustand als Wort, nächster Schritt. Dahinter läuft unverändert der Weg des Anbieters, bei Claude `claude auth login`. Das Terminal aus Q17 erscheint erst auf Klick, etwa für einen Code oder nach einem Fehler. Eine eigene Claude-Anmeldung baut Minimap nicht, Anthropic erlaubt sie Dritten nicht. Alle Anmeldearten, die die CLI anbietet, bleiben wählbar (D14).
 

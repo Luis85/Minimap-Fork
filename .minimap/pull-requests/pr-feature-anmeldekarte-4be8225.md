@@ -75,8 +75,8 @@ github:
 
 ## Tickets
 
-- `.scratch/mehrere-konten/issues/25-clickdummy-anmeldekarte.md` · gebaut, wartet auf die Sichtung
-- `.scratch/mehrere-konten/issues/26-anmeldekarte-am-rechner.md` · offen
+- `.scratch/mehrere-konten/issues/25-clickdummy-anmeldekarte.md` · abgenommen
+- `.scratch/mehrere-konten/issues/26-anmeldekarte-am-rechner.md` · frei zum Bauen
 - `.scratch/mehrere-konten/issues/27-codex-terminal-mit-code.md` · offen, Ausgabe der Codex-CLI fehlt
 - `.scratch/mehrere-konten/issues/28-anmelden-vom-handy.md` · offen, braucht eine echte Anmeldung
 - `.scratch/mehrere-konten/issues/29-chat-nach-abgelaufener-anmeldung.md` · offen

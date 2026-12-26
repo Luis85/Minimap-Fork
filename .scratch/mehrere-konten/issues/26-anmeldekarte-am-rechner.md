@@ -6,7 +6,7 @@
 
 **Blocked by:** 25
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 **Plan:** [Entwurf](../specs/konten.md) D31 bis D33 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
@@ -30,3 +30,5 @@
 ## Comments
 
 2026-12-26: Beginnt nach der Abnahme von 25. Baut auf `useAccountLogin`, `AccountLogin.vue`, `AccountSignIn.vue` und `NativeStartAccess.vue` auf.
+
+2026-12-26: Der [Clickdummy](../prototype/anmeldekarte/README.md) ist abgenommen, das Ticket ist frei zum Bauen.
