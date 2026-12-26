@@ -3,6 +3,7 @@ import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { createSerially } from '@src/shared/util/serially'
 import { accountOf, cliVersionOf, wireReviews } from '@src/main/app/wire-reviews'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
@@ -23,7 +24,7 @@ vi.mock('@src/main/independent-review/automatic-review', () => ({
   }
 }))
 
-function setup(files: object = {}) {
+function setup(files: object = {}, shown: readonly string[] = [root, '/andere']) {
   const page = { isClosed: () => false, send: vi.fn() }
   const other = { isClosed: () => false, send: vi.fn() }
   const assignments = { read: vi.fn(() => null as unknown) }
@@ -34,17 +35,23 @@ function setup(files: object = {}) {
     reviewRead: vi.fn(async () => ({ details: { ok: false }, diff: vi.fn() })),
     onViewsChanged: () => ({ dispose: released.trees })
   }
+  let heard: (environment: string, snapshot: object) => void = () => undefined
   const read = vi.fn(async () => ({ tickets: [ticket({ path: 'a.md' })] }))
   const service = wireReviews({
-    board: { read, state: { assignments }, watch: { onSnapshot: () => ({ dispose: released.board }) } },
+    board: {
+      read,
+      state: { assignments, serially: createSerially() },
+      watch: { onSnapshot: (listener: typeof heard) => ((heard = listener), { dispose: released.board }) }
+    },
     appData: memoryAppData().appData,
     files,
     boardConfig: workflowStores().boardConfig,
     registry: {
-      environmentPages: () => [
-        { page, environment: { path: root } },
-        { page: other, environment: { path: '/andere' } }
-      ]
+      environmentPages: () =>
+        [
+          { page, environment: { path: root } },
+          { page: other, environment: { path: '/andere' } }
+        ].filter(({ environment }) => shown.includes(environment.path))
     },
     // Der Port `Git` (architecture/134): Worktrees und die eigene Lesung des Worktrees.
     git: { worktrees, review: { read: worktrees.reviewRead } },
@@ -52,7 +59,11 @@ function setup(files: object = {}) {
     events,
     log: { error: vi.fn() }
   } as never)
-  return { read, service, page, other, assignments, worktrees, released, events, own: parts.captured! }
+  const tell = async (snapshot: object) => {
+    heard(root, snapshot)
+    await new Promise((done) => setTimeout(done, 20))
+  }
+  return { tell, read, service, page, other, assignments, worktrees, released, events, own: parts.captured! }
 }
 
 it('liest das Ticket nur dann selbst vom Board, wenn kein Fenster die Umgebung zeigt (workflow-board/79)', async () => {
@@ -104,6 +115,16 @@ it('meldet einen neuen Stand als Ereignis des Katalogs mit Umgebung, ohne Kanal 
   expectEvent(events, 'ticket.review-changed', { environment: root })
   expect(page.send).not.toHaveBeenCalled()
   expect(other.send).not.toHaveBeenCalled()
+})
+
+it('beobachtet einen neuen Stand des Boards nur, solange ein Fenster die Umgebung zeigt: Eine Review startet einen Agenten (E312)', async () => {
+  const snapshot = { root: '.scratch', features: [], tickets: [], unreadable: [] }
+  const shown = setup(memoryFiles({}))
+  await shown.tell(snapshot)
+  expect(shown.service.observe).toHaveBeenCalledWith(root, [], expect.objectContaining({ root: '.scratch' }))
+  const windowless = setup(memoryFiles({}), ['/andere'])
+  await windowless.tell(snapshot)
+  expect(windowless.service.observe).not.toHaveBeenCalled()
 })
 
 it('gibt beim Aufräumen beide Beobachter frei', () => {

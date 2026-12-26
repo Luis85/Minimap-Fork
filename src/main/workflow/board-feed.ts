@@ -30,7 +30,9 @@ import { COLLECT_MS } from './watch'
 const HOLD_MS = 1_000
 
 interface BoardReadParts {
-  board: Pick<Board, 'read' | 'reviewSince' | 'watch'>
+  board: Pick<Board, 'read' | 'reviewSince' | 'watch'> & {
+    state: Pick<Board['state'], 'worktreesKnown' | 'worktreesLooked'>
+  }
   boardConfig: BoardConfig
   files: EnvironmentFiles
   log: Pick<Logger, 'error'>
@@ -77,13 +79,63 @@ function onlyFeature(snapshot: WorkflowSnapshot, id: string): WorkflowSnapshot {
   }
 }
 
+/**
+ * Hält zurück, was gelesen wurde, bevor die Worktrees bekannt waren: Wer vergleicht (`ticket.*`, Auslöser, Prüfläufe), nähme
+ * sonst die Fassung im Hauptordner als Stand und die im Worktree als Änderung, bei jedem Öffnen (workflow-board/77).
+ * `ended`: Der erste Blick ist vorbei, es lohnt, neu zu lesen.
+ */
+function onceLooked(
+  { worktreesKnown, worktreesLooked }: Pick<Board['state'], 'worktreesKnown' | 'worktreesLooked'>,
+  environment: AbsolutePath,
+  tell: (snapshot: WorkflowSnapshot) => void
+) {
+  let looked = !worktreesLooked || worktreesKnown?.(environment) === true
+  const early = new WeakSet<WorkflowSnapshot>()
+  let held: WorkflowSnapshot | undefined
+  return {
+    looked: () => looked,
+    /** `known`: Waren die Worktrees schon bekannt, als dieses Lesen begann? */
+    read(snapshot: WorkflowSnapshot, known: boolean): void {
+      if (!known) early.add(snapshot)
+      // Ein gleicher Stand bleibt im Strom still; hier ist er der erste, der gilt.
+      else if (held && sameWorkflow(held, snapshot)) {
+        held = undefined
+        tell(snapshot)
+      }
+    },
+    seen(snapshot: WorkflowSnapshot): void {
+      held = early.has(snapshot) ? snapshot : undefined
+      if (!held) tell(snapshot)
+    },
+    wait(ended: () => void): void {
+      if (looked) return
+      void worktreesLooked?.(environment)
+        .catch(() => undefined)
+        .then(() => {
+          looked = true
+          ended()
+        })
+    }
+  }
+}
+
 function boardFeed(
   { board, boardConfig, log }: BoardReadParts,
   environment: AbsolutePath,
   { files, listed, connections, feature, seen, rootSeen = async (root) => root }: BoardReader
 ): OwnedFeed<WorkflowSnapshot, BoardChange> {
   const speaker = connections && feature === undefined ? { connections } : undefined
+  const { state } = board
+  const told = speaker && onceLooked(state, environment, (snapshot) => board.watch.told(environment, speaker, snapshot))
   async function read(): Promise<WorkflowSnapshot> {
+    // Ein Fenster zeigt das Board sofort und berichtigt es; alle anderen warten, bis die Worktrees gelesen sind.
+    if (!connections) await state.worktreesLooked?.(environment)
+    const known = told?.looked() ?? true
+    const snapshot = await readNow()
+    told?.read(snapshot, known)
+    return snapshot
+  }
+  async function readNow(): Promise<WorkflowSnapshot> {
     const { root } = await workflowConfigOf({ boardConfig, files }, environment)
     try {
       const snapshot = await board.read(environment, root, listed)
@@ -113,10 +165,17 @@ function boardFeed(
         }),
         ...(speaker ? [board.watch.speaks(environment, speaker)] : [])
       ]
-      return { dispose: () => listening.forEach((one) => one.dispose()) }
+      let closed = false
+      told?.wait(() => !closed && on.refresh())
+      return {
+        dispose() {
+          closed = true
+          listening.forEach((one) => one.dispose())
+        }
+      }
     },
     ...(seen && { seen }),
-    ...(speaker && { seen: (snapshot) => board.watch.told(environment, speaker, snapshot) }),
+    ...(told && { seen: (snapshot) => told.seen(snapshot) }),
     collectMs: COLLECT_MS,
     holdMs: HOLD_MS,
     failed: (error) => log.error('Workflow melden', error)

@@ -5,7 +5,7 @@
 import { expect, it } from 'vitest'
 import type { DataFolder } from '@src/main/ports/data-folder'
 import type { ServiceViewer } from '@src/main/ports/environment-services'
-import { createReviewReadings } from '@src/main/workflow'
+import { createReviewReadings, reviewQueue } from '@src/main/workflow'
 import type { ReturnSnapshot } from '@src/shared/workflow/return-history'
 import { boardParts } from '@tests/fakes/agent-board'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -105,4 +105,32 @@ it('nennt auch unter den seither geänderten Dateien keine aus dem Datenordner',
   const question = { ticket: PATH, id: RETURN_ID, head: HEAD }
   expect(await of(external!).changedSince(question, asked)).toEqual([])
   expect(await of(owner!).changedSince(question, asked)).toEqual(['b.ts'])
+})
+
+it('nennt in den Entscheidungen zu weiteren Dateien keine aus dem Datenordner', async () => {
+  const { of } = setup({ closed: (path) => path === `${U}/Geprüft.ts` })
+  expect(await of(external!).extraChoices(reviewed.scope)).toEqual([])
+  expect(await of(owner!).extraChoices(reviewed.scope)).toMatchObject([{ path: 'Geprüft.ts' }])
+})
+
+it('liest Rückgaben in derselben Warteschlange, in der Prüfung und Entscheidung schreiben', async () => {
+  const { parts, of } = setup()
+  let free = (): void => undefined
+  const busy = new Promise<void>((done) => (free = done))
+  const { state } = parts.board
+  const { serially } = state
+  const keys: string[] = []
+  state.serially = (key, run) => (keys.push(key), serially(key, run))
+  // Jemand schreibt gerade an dieser Prüfung.
+  const writing = reviewQueue(parts)(U, PATH, () => busy)
+  let answered = false
+  const answer = of(owner!)
+    .returns(PATH, asked)
+    .then((value) => ((answered = true), value))
+  await new Promise((done) => setTimeout(done, 20))
+  expect(answered).toBe(false)
+  free()
+  await writing
+  expect(await answer).toMatchObject({ entries: [{ id: RETURN_ID }] })
+  expect(new Set(keys).size).toBe(1)
 })

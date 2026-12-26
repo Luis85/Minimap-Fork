@@ -63,6 +63,7 @@ Einträge (10): `workflow.reviewHistory`, `workflow.show`, `workflow.config`, `w
   - `board.watch.onSnapshot` je Verbindung gibt es weiter für die Läufe der Workflows und die unabhängige Prüfung. Ohne Fenster und ohne `minimap autopilot` meldet es nichts.
 - 2026-12-26, beim Bau: Das Kriterium „Vor dem Bau …“ bleibt offen. Geprüft ist jeder Eintrag, aber während des Baus, nicht davor. E2E lief für 71 noch nicht.
 - 2026-12-26 (unabhängige Gegenprüfung, drei Befunde behoben):
-  - `board.feature-plans` antwortete ohne Fenster mit der Fassung im Hauptordner, weil es den ersten Blick auf die Worktrees nicht abwartete. Die Ströme warten nicht: Ihr erster Stand kann den Hauptordner zeigen, die nächste Änderung berichtigt ihn.
+  - `board.feature-plans` antwortete ohne Fenster mit der Fassung im Hauptordner, weil es den ersten Blick auf die Worktrees nicht abwartete. Die Ströme warteten nicht. Seit der Prüfung der Leitung wartet auch der Strom des Boards; nur ein Fenster bekommt seinen ersten Stand sofort und danach den berichtigten.
   - `board.watch-map` und `board.watch-config` nannten auch anderen als dem Besitzer einen Worktree und den Ort der Worktrees in Minimaps Datenordner. Der Worktree fehlt jetzt, der Ort ist leer wie `root`.
   - Was sich an Konfiguration oder Vorlagen zwischen dem ersten Lesen und der Bereitschaft des Wächters änderte, ging verloren. Jetzt liest der Strom bei `ready` nach.
+- 2026-12-26, Prüfung der Leitung (`74d723a5`), Testlücke geschlossen: `tests/unit/main/workflow/board-tickets.test.ts` hält das Warten auf die Worktrees beim Lesen, Anlegen und Ändern.

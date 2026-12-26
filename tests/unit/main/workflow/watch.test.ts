@@ -302,13 +302,13 @@ describe('Session-Vorlagen (session-templates/03)', () => {
   })
 })
 
-describe('Worktrees (worktree-management/12)', () => {
-  const view = (path: string): ViewWithChanges => ({
-    ...{ path, branch: 'minimap/alpha', base: 'main', state: { kind: 'dirty' as const }, since: 0 },
-    owner: { kind: 'feature', feature: 'alpha' },
-    ...{ changed: [ticketOf('01')], committed: [] }
-  })
+const view = (path: string): ViewWithChanges => ({
+  ...{ path, branch: 'minimap/alpha', base: 'main', state: { kind: 'dirty' as const }, since: 0 },
+  owner: { kind: 'feature', feature: 'alpha' },
+  ...{ changed: [ticketOf('01')], committed: [] }
+})
 
+describe('Worktrees (worktree-management/12)', () => {
   it('liest und beobachtet den Basisordner jedes aktiven Worktrees und folgt deren Änderung', async () => {
     const worktrees = [view('/wt/alpha')]
     const files = memoryFiles({ [ticketOf('01')]: titled('01: im Worktree') })
@@ -393,6 +393,58 @@ describe('onSnapshot: der Stand einer offenen Umgebung für andere Teile', () =>
     expect(heard).toEqual([[ENV, ['eins', 'zwei', 'drei', 'vier']]])
     following.dispose()
     expect(live()).toEqual([])
+  })
+
+  describe('bevor die Worktrees bekannt sind (workflow-board/77)', () => {
+    /** `look` beendet den ersten Blick; danach gilt der Worktree mit `title`, ohne `title` keiner. */
+    function unlooked(title?: string) {
+      const worktrees: ViewWithChanges[] = []
+      const files = memoryFiles({ [ticketOf('01')]: titled(`01: ${title}`) })
+      const windows = [windowOn(1, ENV)]
+      const world = setup({ windows, worktrees, copy: { folder: '/wt/alpha', files } })
+      const heard: string[][] = []
+      world.parts.board.watch.onSnapshot((_environment, snapshot) => heard.push(titles(snapshot)))
+      let known = false
+      let end = (): void => undefined
+      const looked = new Promise<void>((resolve) => (end = resolve))
+      Object.assign(world.parts.board.state, { worktreesKnown: () => known, worktreesLooked: () => looked })
+      async function look() {
+        if (title) worktrees.push(view('/wt/alpha'))
+        known = true
+        end()
+        await vi.advanceTimersByTimeAsync(COLLECT)
+      }
+      return { ...world, windows, heard, look }
+    }
+    const cases: [string, string | undefined, string[]][] = [
+      ['mit abweichendem Ticket im Worktree', 'im Worktree', ['im Worktree']],
+      ['ohne Unterschied', undefined, ['eins']]
+    ]
+
+    it.each(cases)(
+      '%s: Ein Fenster sieht das Board sofort, wer vergleicht, erst den richtigen Stand',
+      async (...one) => {
+        const [, title, expected] = one
+        const { feedsOf, heard, look } = unlooked(title)
+        const { value, states } = await board(feedsOf(ENV).for(owner))
+        expect(titles(value)).toEqual(['eins'])
+        expect(heard).toEqual([])
+        await look()
+        expect(titles(states().at(-1)!)).toEqual(expected)
+        expect(heard).toEqual([expected])
+      }
+    )
+
+    it.each(cases)('%s: Ohne Fenster liest die Umgebung erst danach', async (_name, title, expected) => {
+      const { parts, windows, heard, look } = unlooked(title)
+      windows.length = 0
+      const following = followUnattended(parts, ENV)
+      await vi.advanceTimersByTimeAsync(COLLECT)
+      expect(heard).toEqual([])
+      await look()
+      expect(heard).toEqual([expected])
+      following.dispose()
+    })
   })
 
   it('folgt der Umgebung auch ohne ihren Dienst, bis es endet (`minimap autopilot`)', async () => {
