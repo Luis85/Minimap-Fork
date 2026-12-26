@@ -213,7 +213,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       return missing
     const provider = parts.providers.resolve(input.provider)
     if (!provider) return unavailable
-    if (input.kind === 'terminal' && provider.terminal?.strategy === 'direct') return { reason: 'no-window' }
+    if (input.kind === 'terminal' && provider.terminal?.strategy === 'direct') return { reason: 'no-window' } as const
     if (input.kind === 'terminal' && !provider.terminal) return unavailable
     const off = native.accountStop(root, v.parse(providerId, input.provider), root)
     if (off) return { reason: off }
