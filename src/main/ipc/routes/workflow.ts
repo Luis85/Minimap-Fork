@@ -27,7 +27,6 @@ import {
   writeRepoConfig,
   type Board,
   boardWriteOf,
-  createBoardTickets,
   deleteTemplate,
   seedBuiltinTemplates,
   seedSet,
@@ -60,6 +59,7 @@ import { reviewLookUpRoutes } from './review-look-ups'
 import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import type { AgentOperationParts } from './agent-operations'
+import { boardChangeRoutes } from './board-changes'
 import { boardLookUpRoutes } from './board-look-ups'
 import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
@@ -115,7 +115,6 @@ async function rootProblem(
 export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposable {
   const { files, boardConfig, reviewProfile, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
-  const tickets = createBoardTickets(parts)
   const notes = createReviewNotes(reviewProfile)
   const queued = reviewQueue(parts)
   /** Unter welchem Ordner die Notizen des Fensters liegen; ein Dienst der Umgebung fragt dasselbe (`notesRootOf`). */
@@ -126,6 +125,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
+    ...boardChangeRoutes(parts.operations),
     ...boardLookUpRoutes(parts.operations, parts.images),
     ...reviewLookUpRoutes(parts.operations),
     ...quickRoutes(parts, notes, queued, notesRoot),
@@ -229,14 +229,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       if (target === undefined) return { kind: 'failed' as const }
       return { kind: (await parts.shell.openPath(target)) === null ? ('opened' as const) : ('failed' as const) }
     },
-    update: async ({ path, hash, change }, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await tickets.update(environmentPath, path, hash, change)
-      if (change.kind === 'reopen' && result.kind === 'saved' && result.ticket.hash !== hash)
-        history?.record(environmentPath, path, 'reopened')
-      return result
-    },
-    createTicket: (input, sender) => tickets.create(environmentPathOf(sender), input),
     createFeature: async (input, sender) => {
       const environmentPath = environmentPathOf(sender)
       const result = await createFeature(await boardWriteOf(parts, environmentPath), input)

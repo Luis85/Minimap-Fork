@@ -22,7 +22,7 @@ it('hat genau diese Operationen, Stufen, Wirkungen und Eingaben', () => {
     operations.map((one) => [one.id, one.access, one.effect, one.idempotent, Object.keys(one.input.entries)])
   ).toEqual([
     ['board.show', 'see', 'read', undefined, ['feature']],
-    ['board.create-ticket', 'control', 'write', false, ['feature', 'title', 'type', 'description']],
+    ['board.create-ticket', 'control', 'write', false, ['feature', 'title', 'type', 'description', 'bug', 'images']],
     ['board.move-ticket', 'control', 'write', undefined, ['ticket', 'revision', 'column', 'status']]
   ])
   for (const one of operations) expect(traitsOf(one)).toMatchObject({ mcpTool: false, destructive: false })
@@ -39,6 +39,7 @@ it('jeder Grund hat seine Klasse, ein Wort in beiden Sprachen und steht in der B
       'not-found': 'absent',
       'board-unavailable': 'absent',
       'feature-sunset': 'other',
+      'image-invalid': 'other',
       'write-failed': 'other'
     },
     'board.move-ticket': {

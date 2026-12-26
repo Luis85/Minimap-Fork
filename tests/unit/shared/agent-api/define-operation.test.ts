@@ -90,6 +90,25 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.review-notes',
       'board.review-design',
       'board.assignment',
+      'board.check-criterion',
+      'board.remove-criterion',
+      'board.plan-criterion',
+      'board.add-criterion',
+      'board.resolve-ticket',
+      'board.reopen-ticket',
+      'board.archive-ticket',
+      'board.restore-ticket',
+      'board.add-reference',
+      'board.remove-reference',
+      'board.link-session',
+      'board.unlink-session',
+      'board.set-status',
+      'workflows.list',
+      'workflows.open',
+      'workflows.version',
+      'workflows.inspect',
+      'workflows.export-file',
+      'workflows.skill-state',
       'access.journal',
       'access.grant',
       'access.pre-grant',
@@ -173,10 +192,11 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löscht noch keine Operation endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72) und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
+      'board.set-status',
       'access.journal',
       'access.grant',
       'access.pre-grant',

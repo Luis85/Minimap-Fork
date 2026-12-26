@@ -34,6 +34,8 @@ const ranking = { top: 95, second: null, keyed: false }
 const trace = recordMarking([95, undefined, false], 5)
 const recorded = { record: 'value' in trace ? trace.value : '' }
 
+const CHANGED = { ticket: TICKET, revision: 'a'.repeat(64) }
+
 /** Je Operation des Kerns eine gültige Eingabe. */
 const INPUTS: Readonly<Record<string, object>> = {
   'view.windows': {},
@@ -74,6 +76,25 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.review-notes': { ticket: TICKET },
   'board.review-design': { ticket: TICKET },
   'board.assignment': { ticket: TICKET },
+  'board.check-criterion': { ...CHANGED, index: 0, label: 'a', checked: true },
+  'board.remove-criterion': { ...CHANGED, index: 0, label: 'a' },
+  'board.plan-criterion': { ...CHANGED, index: 0, label: 'a', plan: null },
+  'board.add-criterion': { ...CHANGED, label: 'Neu' },
+  'board.resolve-ticket': { ...CHANGED },
+  'board.reopen-ticket': { ...CHANGED },
+  'board.archive-ticket': { ...CHANGED },
+  'board.restore-ticket': { ...CHANGED },
+  'board.add-reference': { ...CHANGED, path: 'README.md' },
+  'board.remove-reference': { ...CHANGED, path: 'README.md' },
+  'board.link-session': { ...CHANGED, session: 's1' },
+  'board.unlink-session': { ...CHANGED, sessions: ['s1'] },
+  'board.set-status': { ...CHANGED, status: 'wontfix' },
+  'workflows.list': {},
+  'workflows.open': { file: 'Review.bpmn' },
+  'workflows.version': { id: 'review', version: '1' },
+  'workflows.inspect': { text: 'a' },
+  'workflows.export-file': { file: 'Review.bpmn', revision: 'a', personal: false, format: 'xml' },
+  'workflows.skill-state': { id: 'review', version: '1' },
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },

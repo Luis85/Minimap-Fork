@@ -9,7 +9,7 @@
  * Vertrauen (`src/main/ipc/plugins/user-extensions.ts`).
  */
 import * as v from 'valibot'
-import type { AgentCall } from '../../../shared/agent-api/define-operation'
+import type { AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
@@ -57,21 +57,28 @@ function whileOpen(scope: ConnectionScope): { signal: AbortSignal } & Disposable
   return { signal: gone.signal, dispose: () => scope.disown(ending) }
 }
 
+/** Fragt eine Operation als `owner` am Tor, bis das Fenster fort ist; ein Grund kommt in den Worten des Fensters. */
+export async function askAsWindow(
+  parts: AgentOperationParts,
+  operation: string,
+  input: unknown,
+  sender: WindowConnection
+) {
+  const caller = windowCaller(parts, sender)
+  const open = whileOpen(parts.scopeOf(sender))
+  try {
+    const answer = await parts.gate.answer({ operation, caller, input, signal: open.signal })
+    return 'reason' in answer ? { ...answer, reason: inWindowWords(caller, answer.reason) } : answer
+  } finally {
+    open.dispose()
+  }
+}
+
 /** Die Route eines Eintrags aus `operationRequest`: ruft seine Operation als `owner` am Tor. */
 export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry: OperationRequestEntry<Op>) {
   return async (input: v.InferOutput<Op['input']>, sender: WindowConnection): Promise<OperationAnswer<Op>> => {
-    const caller = windowCaller(parts, sender)
-    const open = whileOpen(parts.scopeOf(sender))
-    try {
-      const answer = await parts.gate.answer({ operation: entry.operation, caller, input, signal: open.signal })
-      const read = v.safeParse(
-        entry.output,
-        'reason' in answer ? { reason: inWindowWords(caller, answer.reason) } : answer
-      )
-      return read.success ? read.output : failed
-    } finally {
-      open.dispose()
-    }
+    const read = v.safeParse(entry.output, await askAsWindow(parts, entry.operation, input, sender))
+    return read.success ? read.output : failed
   }
 }
 
@@ -108,15 +115,32 @@ type WindowImage<Op extends AgentCall> =
 /** Wie `askGate` für eine Operation mit Bild (workflow-board/71), auch für eines, das für einen Agenten zu groß wäre. */
 export function windowImage<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
   return async (input: v.InferInput<Op['input']>, sender: WindowConnection): Promise<WindowImage<Op>> => {
-    const caller = windowCaller(parts, sender)
+    const answer = await askAsWindow(parts, operation.id, input, sender)
+    if ('reason' in answer) return { reason: answer.reason }
+    const value = v.safeParse(operation.output, answer.value)
+    const [image] = answer.images ?? []
+    if (!value.success || !image) return failed
+    return { value: value.output, mimeType: image.mimeType, data: Buffer.from(image.data, 'base64') }
+  }
+}
+
+/**
+ * Der Stand eines Stroms, einmal gelesen und gleich wieder abbestellt, für eine Route, die nach ihrem Schreiben zeigt,
+ * was jetzt gilt (workflow-board/72); `undefined`, wenn es keinen gibt.
+ */
+export function windowSnapshot<Op extends AgentStream>(parts: AgentOperationParts, operation: Op) {
+  return async (
+    input: v.InferInput<Op['input']>,
+    sender: WindowConnection
+  ): Promise<v.InferOutput<Op['snapshot']> | undefined> => {
     const open = whileOpen(parts.scopeOf(sender))
     try {
-      const answer = await parts.gate.answer({ operation: operation.id, caller, input, signal: open.signal })
-      if ('reason' in answer) return { reason: inWindowWords(caller, answer.reason) }
-      const value = v.safeParse(operation.output, answer.value)
-      const [image] = answer.images ?? []
-      if (!value.success || !image) return failed
-      return { value: value.output, mimeType: image.mimeType, data: Buffer.from(image.data, 'base64') }
+      const caller = windowCaller(parts, sender)
+      const elements = await parts.gate.subscribe({ operation: operation.id, caller, input, signal: open.signal })
+      if ('reason' in elements) return undefined
+      for await (const element of elements)
+        return 'snapshot' in element ? (element.snapshot as v.InferOutput<Op['snapshot']>) : undefined
+      return undefined
     } finally {
       open.dispose()
     }

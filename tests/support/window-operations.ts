@@ -1,29 +1,39 @@
 /**
- * Das Tor, wie eine Route des Boards es für ihr Fenster fragt (workflow-board/71): die Operationen `board.*` mit ihren
+ * Das Tor, wie eine Route des Boards es für ihr Fenster fragt (workflow-board/71): die Operationen `board.*` und `workflows.*` mit ihren
  * echten Handlern über den Diensten eines Tests. Für die Routentests, deren Einträge am Tor antworten.
  */
 import { createAgentApiGate } from '@src/main/agent-api'
+import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
+import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
 import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import * as change from '@src/shared/agent-api/operations/change-a-ticket'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
+import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 
 const operations = [
   ...[work.boardShow, work.boardCreateTicket, work.boardMoveTicket],
+  ...[change.boardCheckCriterion, change.boardRemoveCriterion, change.boardPlanCriterion, change.boardAddCriterion],
+  ...[change.boardResolveTicket, change.boardReopenTicket, change.boardArchiveTicket, change.boardRestoreTicket],
+  ...[change.boardAddReference, change.boardRemoveReference, change.boardLinkSession, change.boardUnlinkSession],
+  ...[change.boardSetStatus],
   ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
   ...[lookUp.boardCheckRoot, lookUp.boardTicketImage, lookUp.boardPlanTemplates],
   ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory],
   ...[review.boardPointEvidence, review.boardPointAsset, review.boardExtraChoices, review.boardReturnHistory],
   ...[review.boardRecheckFiles, review.boardIndependentReview, review.boardRunbook, review.boardReviewNotes],
-  ...[review.boardReviewDesign, review.boardAssignment]
+  ...[review.boardReviewDesign, review.boardAssignment],
+  ...[workflows.workflowsList, workflows.workflowsOpen, workflows.workflowsVersion],
+  ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState]
 ] as const
 
 /** Das Tor über diesen Diensten; ohne Register hat jeder jede Stufe. */
@@ -39,9 +49,11 @@ export function gateOfBoard(
     operations,
     handlers: {
       ...boardHandlers({ services }),
+      ...boardChangeHandlers({ services }),
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
-      ...boardReviewHandlers({ services })
+      ...boardReviewHandlers({ services }),
+      ...workflowReadingHandlers({ services })
     },
     access
   })

@@ -37,8 +37,41 @@ export async function boardFaces(services: EnvironmentServices, level?: GrantLev
     createAgentDoor({ gate, callerOf: (tokens) => callerOfTokens(known as never, tokens, 'cli') })
   )
   onTestFinished(() => void ('dispose' in opened && opened.dispose()))
+  const { token } = created
   const streams = new Set<string>(gate.operations.filter(isStream).map(({ id }) => id))
   const images = new Set<string>(gate.operations.flatMap(({ id, image }) => (image ? [id] : [])))
+
+  interface Reply {
+    ok: boolean
+    reason?: string
+    detail?: object
+    result?: object
+  }
+  /** Die ganze Antwort der CLI mit einem Client-Token, bei einem Strom ihre erste Zeile. */
+  async function reply(operation: string, input: object): Promise<Reply> {
+    const lines: string[] = []
+    const signals = { on: () => signals, off: () => signals, once: () => signals, removeListener: () => signals }
+    const said = await runMinimapCli({
+      argv: [
+        ...operation.split('.'),
+        JSON.stringify(input),
+        ...(images.has(operation) ? ['--out', 'b'] : []),
+        '--json'
+      ],
+      ...{ env: { MINIMAP_CLIENT_TOKEN: token }, cwd: U, locale: 'de', door: door.client },
+      writeFile: async () => {},
+      outlet: {
+        signals: signals as never,
+        leave() {},
+        // Eine Zeile genügt: Danach liest niemand mehr, und der Strom endet.
+        async write(text) {
+          lines.push(text)
+          return false
+        }
+      }
+    })
+    return JSON.parse(lines[0] ?? String(said.stdout)) as Reply
+  }
 
   return {
     access,
@@ -54,30 +87,14 @@ export async function boardFaces(services: EnvironmentServices, level?: GrantLev
     },
     /** Dasselbe über die CLI mit einem Client-Token. */
     async cli(operation: string, input: object): Promise<unknown> {
-      const lines: string[] = []
-      const signals = { on: () => signals, off: () => signals, once: () => signals, removeListener: () => signals }
-      const said = await runMinimapCli({
-        argv: [
-          ...operation.split('.'),
-          JSON.stringify(input),
-          ...(images.has(operation) ? ['--out', 'b'] : []),
-          '--json'
-        ],
-        ...{ env: { MINIMAP_CLIENT_TOKEN: created.token }, cwd: U, locale: 'de', door: door.client },
-        writeFile: async () => {},
-        outlet: {
-          signals: signals as never,
-          leave() {},
-          // Eine Zeile genügt: Danach liest niemand mehr, und der Strom endet.
-          async write(text) {
-            lines.push(text)
-            return false
-          }
-        }
-      })
-      const reply = JSON.parse(lines[0] ?? String(said.stdout)) as { ok: boolean; reason?: string; result?: object }
-      if (!reply.ok) return { reason: reply.reason }
-      return streams.has(operation) ? (reply.result as { snapshot: unknown }).snapshot : reply.result
+      const { ok, reason, result } = await reply(operation, input)
+      if (!ok) return { reason }
+      return streams.has(operation) ? (result as { snapshot: unknown }).snapshot : result
+    },
+    /** Eine Ablehnung über die CLI mit ihrer Einzelheit. */
+    async cliRefusal(operation: string, input: object) {
+      const { reason, detail } = await reply(operation, input)
+      return { reason, detail }
     }
   }
 }

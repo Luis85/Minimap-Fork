@@ -3,7 +3,13 @@ import * as v from 'valibot'
 import { reviewRequests } from './workflow-review'
 import { checkPlan } from '../workflow/check-plan'
 import type { FileProblem } from '../file-problem'
-import { newTicketFields } from '../workflow/new-ticket'
+import { newTicketBug, newTicketFields } from '../workflow/new-ticket'
+import {
+  criterionIndex as index,
+  criterionLabel,
+  criterionToAdd,
+  MAX_UNLINKED_SESSIONS
+} from '../workflow/ticket-change-fields'
 import {
   manualStatuses,
   MAX_TICKET_IMAGE_BYTES,
@@ -51,13 +57,6 @@ const markWrites = schemaOf<FeatureMarkWrite[]>()(v.array(v.object({ feature: v.
 /** Die Zeile `epic:` einer `spec.md`: eine ID, oder leer für „kein Epic“. */
 const epicOrNone = v.union([v.literal(''), epicId])
 
-const index = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(10_000))
-/** Wie die Datei es nennt; kann leer sein. */
-const criterionLabel = v.pipe(v.string(), v.maxLength(5_000))
-
-/** Ein neues Kriterium, wie es in der Datei steht. */
-const criterionToAdd = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(500))
-
 /**
  * Die Arten einer Änderung, die auch Erweiterungen schreiben (`writeTicket` der API v1, erweiterungen/34): ohne
  * Prüfpläne und ohne Verknüpfung mit Sessions; `addCriterion` dort nur mit `label`.
@@ -84,7 +83,7 @@ const ticketChange = schemaOf<BoardTicketChange>()(
     v.object({ kind: v.literal('linkSession'), sessionId, stage: v.optional(columnId) }),
     v.object({
       kind: v.literal('unlinkSession'),
-      sessionIds: v.pipe(v.array(sessionId), v.minLength(1), v.maxLength(50))
+      sessionIds: v.pipe(v.array(sessionId), v.minLength(1), v.maxLength(MAX_UNLINKED_SESSIONS))
     })
   ])
 )
@@ -187,7 +186,7 @@ export const workflow = {
   storeConfigInRepo: request('workflow.store-config-in-repo', { in: none, out: storeInRepoResult }),
   /** Prüft einen Basisordner, ohne zu speichern. `null`: taugt. */
   checkRoot: request('workflow.check-root', { in: path, out: v.nullable(rootProblem), reads: true }),
-  /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat. */
+  /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat; je Art eine Operation `board.*` (workflow-board/72). */
   update: request('workflow.update', {
     in: v.object({ path: filledEntry, hash: text(128), change: ticketChange }),
     out: ticketWriteResult
@@ -198,7 +197,7 @@ export const workflow = {
       /** `null`: ohne Feature, dann im Feature „Ohne Feature“ (releases/09). */
       feature: v.nullable(newTicketFields.feature),
       /** Die Angaben eines Bugs: je ein Abschnitt im Ticket, dazu Kriterien für die Behebung. */
-      bug: v.optional(v.object({ actual: text(5_000), expected: text(5_000), steps: text(5_000) })),
+      bug: v.optional(v.object(newTicketBug)),
       /** Nur mit `bug`: Bilder für „Was passiert“, etwa Screenshots (workflow-board/42). */
       images: v.optional(v.pipe(v.array(image), v.maxLength(MAX_TICKET_IMAGES)))
     }),

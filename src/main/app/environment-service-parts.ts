@@ -19,6 +19,7 @@ import {
   type EnvironmentRuns,
   type ReviewReadingParts
 } from '../workflow'
+import { createWorkflowReadings } from '../workflows'
 
 interface ServiceSources {
   board: Parameters<typeof createAgentBoard>[0] & Parameters<typeof createBoardFeeds>[0]
@@ -74,6 +75,8 @@ function kernelServices({
     requirementsImport: { create: createRequirementsImports(requirementsImport) },
     // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.
     quickAcceptance: { create: createQuickAcceptances(board) },
+    // Hält nichts: Jede Frage liest die Bibliothek neu.
+    workflowReading: { create: createWorkflowReadings(board) },
     // Hält den Laufmonitor: Er tickt, solange die Umgebung offen ist, auch wenn niemand fragt.
     workflowRuns: { fromOpening: true, create: workflowRuns }
   }

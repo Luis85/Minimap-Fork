@@ -18,6 +18,7 @@ import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
 import type { ReviewReading } from './review-reading'
 import type { TicketImages } from './ticket-images'
+import type { WorkflowReading } from './workflow-reading'
 import type { WorkflowRuns } from './workflow-runs'
 
 /** Die Dienste des Kerns mit ihrem Namen. */
@@ -40,6 +41,8 @@ export interface KernelServices {
   reviewReading: ReviewReading
   /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */
   quickAcceptance: QuickAcceptance
+  /** Bibliothek, Fassungen und Export der Workflows und ihr Zustand als Skill (workflow-board/73). */
+  workflowReading: WorkflowReading
   /** Die Workflow-Läufe mit ihrem Monitor, der mit der offenen Umgebung entsteht (workflow-board/77). */
   workflowRuns: WorkflowRuns
 }

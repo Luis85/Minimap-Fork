@@ -18,6 +18,7 @@ import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
 import { createAutopilotProposals, createWorkflowLibrary } from '../../src/main/workflows'
 import { boardRows, TICKET, TICKET_TEXT } from './data-folder-board'
+import { workflowRows } from './data-folder-workflows'
 import { catalogue } from './data-folder-catalogue'
 import { holderOf, type Caller } from '../../src/shared/agent-api/caller'
 import type { SteerAction } from '../../src/shared/agent-api/steering'
@@ -245,6 +246,8 @@ export type OperationRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: () => Promise<ProbeEntry> | ProbeEntry }
   | { files: 'own' }
+  /** Berührt Dateien, aber nur für den Menschen (`callers: 'human'`): Dem Besitzer ist der Datenordner offen. */
+  | { files: 'human' }
 
 const none = (input: unknown = {}): OperationRow => ({ files: 'none', input })
 const byName = (operation: string, inputOf: (path: string) => object): OperationRow => ({
@@ -300,6 +303,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     }
   ),
   ...boardRows((world, more) => gateOver(world, more)),
+  ...workflowRows((world) => gateOver(world)),
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),

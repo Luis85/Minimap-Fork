@@ -19,7 +19,7 @@ type Library = ReturnType<typeof createWorkflowLibrary>
 const failure = (reason: LibraryProblem['reason'], entry = ''): LibraryProblem => ({ reason, entry })
 
 /** Nur geprüfte Fassungen aufnehmen. Beim Import müssen Teilprozesse im Zielprojekt bereits passend vorliegen. */
-async function children(library: Library, model: WorkflowDefinition) {
+async function children(library: Pick<Library, 'version'>, model: WorkflowDefinition) {
   const pending = calls(model)
   const seen = new Set<string>()
   const docs: WorkflowDefinition[] = []
@@ -51,7 +51,7 @@ function checked(text: string): TransferData | LibraryProblem {
   }
 }
 
-async function previous(library: Library, model: WorkflowDefinition) {
+async function previous(library: Pick<Library, 'list' | 'version'>, model: WorkflowDefinition) {
   const listed = await library.list()
   if ('reason' in listed) return undefined
   const candidates = listed.items.filter(
@@ -69,18 +69,20 @@ async function previous(library: Library, model: WorkflowDefinition) {
   return portable(read.definition)
 }
 
-export function createWorkflowTransfer(
+/** Was ein Text zum Import braucht, ohne eine Datei zu lesen. */
+export function inspectTransfer(text: string): ImportSummary | LibraryProblem {
+  const result = checked(text)
+  return 'reason' in result ? result : result.summary
+}
+
+/** Der Import eines Texts als Entwurf. */
+export function createWorkflowImport(
   files: EnvironmentFiles,
   root: AbsolutePath,
   profile: (id: string) => Promise<boolean>
 ) {
   const library = createWorkflowLibrary(files, root)
-  function inspect(text: string): ImportSummary | LibraryProblem {
-    const result = checked(text)
-    return 'reason' in result ? result : result.summary
-  }
-
-  async function importDraft(input: ImportRequest): Promise<WorkflowDocument | LibraryProblem> {
+  return async function importDraft(input: ImportRequest): Promise<WorkflowDocument | LibraryProblem> {
     const data = checked(input.text)
     if ('reason' in data) return data
     if (data.summary.personal && input.activateFor !== root) return failure('activation')
@@ -92,7 +94,10 @@ export function createWorkflowTransfer(
     const definition = { ...mapped, id: input.id, version: undefined }
     return library.create({ file: input.file, definition }, data.metadata)
   }
+}
 
+/** Ein Workflow der Bibliothek als Text; er schreibt keine Datei. */
+export function createWorkflowExport(library: Pick<Library, 'list' | 'open' | 'version'>) {
   async function render(input: ExportRequest, source: WorkflowDocument, model: WorkflowDefinition) {
     if (input.format === 'xml') return standardXml(model, source.metadata)
     const baseline = await previous(library, model)
@@ -103,7 +108,7 @@ export function createWorkflowTransfer(
     return undefined
   }
 
-  async function exportFile(input: ExportRequest): Promise<{ text: string } | LibraryProblem> {
+  return async function exportFile(input: ExportRequest): Promise<{ text: string } | LibraryProblem> {
     const source = await library.open({ file: input.file })
     if ('reason' in source) return source
     if (source.revision !== input.revision) return failure('changed', input.file)
@@ -115,5 +120,4 @@ export function createWorkflowTransfer(
     if (new TextEncoder().encode(text).length > maxTransferBytes) return failure('too-large')
     return { text }
   }
-  return { exportFile, importDraft, inspect }
 }

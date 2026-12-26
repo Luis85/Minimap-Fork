@@ -37,6 +37,7 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
+import { workflowProject } from '@tests/support/workflow-project'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -58,8 +59,18 @@ const U = absolutePath('/u')
 const TICKET = '.scratch/alpha/issues/01-a.md'
 /** Ein Ticket, dessen Prüfung gespeichert ist (workflow-board/79). */
 const REVIEWED = reviewedTicket('.scratch/beta/issues/07-geprueft.md', 'Geprüft')
+/** Ein Projekt mit einem Entwurf und seiner Fassung (workflow-board/73). */
+const WORKFLOWS = await workflowProject('Prüfen')
 /** Genug eines PNG, damit der Leser es als Bild erkennt. */
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
+/** Ein Ticket mit Kriterien, das zweite lässt sich schließen (workflow-board/72). */
+const OPEN = '# 02: B\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [ ] a\n'
+const DONE = OPEN.replace('[ ]', '[x]')
+const CHANGED = { ticket: TICKET, revision: sha256OfText('# A') }
+const CRITERIA = { ticket: '.scratch/alpha/issues/02-b.md', revision: sha256OfText(OPEN) }
+const CLOSABLE = { ticket: '.scratch/alpha/issues/03-c.md', revision: sha256OfText(DONE) }
+const BUG = { actual: 'Leer', expected: 'Voll', steps: '' }
+const IMAGE = { type: 'image/png', data: Buffer.from(PNG).toString('base64') }
 const probe = { top: 95, second: null, keyed: true }
 const model = { id: 'studio:model' }
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
@@ -92,7 +103,11 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'catalog.list': [{}],
   'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
   'board.show': [{}, { feature: 'alpha' }],
-  'board.create-ticket': [{ feature: 'alpha', title: 'Zwei', type: 'task', description: 'Etwas.' }],
+  // Ohne Feature (`null`) geht an der CLI nur als JSON, nicht als Flag; das prüft `board-create-parity.test.ts`.
+  'board.create-ticket': [
+    { feature: 'alpha', title: 'Zwei', type: 'task', description: 'Etwas.' },
+    { feature: 'alpha', title: 'Fehler', type: 'bug', description: 'Leer', bug: BUG, images: [IMAGE] }
+  ],
   'board.move-ticket': [
     { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
     { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
@@ -113,6 +128,27 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.review-notes': [{ ticket: TICKET }],
   'board.review-design': [{ ticket: TICKET }],
   'board.assignment': [{ ticket: REVIEWED.path }],
+  'board.check-criterion': [{ ...CRITERIA, index: 0, label: 'a', checked: true }],
+  'board.remove-criterion': [{ ...CRITERIA, index: 0, label: 'a' }],
+  'board.plan-criterion': [{ ...CRITERIA, index: 0, label: 'a', plan: null }],
+  'board.add-criterion': [{ ...CRITERIA, label: 'Neu' }],
+  'board.resolve-ticket': [CLOSABLE],
+  'board.reopen-ticket': [{ ...CHANGED }],
+  'board.archive-ticket': [{ ...CHANGED }],
+  'board.restore-ticket': [{ ...CHANGED }],
+  'board.add-reference': [{ ...CHANGED, path: 'README.md' }],
+  'board.remove-reference': [{ ...CHANGED, path: 'README.md' }],
+  'board.link-session': [{ ...CHANGED, session: 's1' }],
+  'board.unlink-session': [{ ...CHANGED, sessions: ['s1'] }],
+  'board.set-status': [{ ...CHANGED, status: 'wontfix' }],
+  'workflows.list': [{}],
+  'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
+  'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
+  'workflows.inspect': [{ text: WORKFLOWS.xml }],
+  'workflows.export-file': [
+    { file: WORKFLOWS.draft, revision: WORKFLOWS.revision, personal: false, format: 'markdown' }
+  ],
+  'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
@@ -155,8 +191,15 @@ async function setup() {
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
   const files = memoryFiles({
-    ...{ 'README.md': 'a', [TICKET]: '# A', '.scratch/alpha/issues/assets/01-a-1.png': PNG },
-    ...REVIEWED.files
+    ...{
+      'README.md': 'a',
+      [TICKET]: '# A',
+      [CRITERIA.ticket]: OPEN,
+      [CLOSABLE.ticket]: DONE,
+      '.scratch/alpha/issues/assets/01-a-1.png': PNG
+    },
+    ...REVIEWED.files,
+    ...WORKFLOWS.files
   })
   const board = boardParts(files)
   REVIEWED.save(board.reviewProfile, U)

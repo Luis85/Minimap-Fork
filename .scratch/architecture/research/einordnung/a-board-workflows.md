@@ -268,3 +268,47 @@ Stand: 26. Dezember 2026 (workflow-board/79). Einordnung und Stufe jeder Zeile s
 | `workflow.assignment` | `board.assignment` | – |
 
 Die Einträge des Fensters behalten Kennung und Form und fragen dieselbe Operation am Tor.
+
+## Nachtrag: Umzug der Gruppe B6 mit `workflows.skillState`
+
+Stand: 26. Dezember 2026 (workflow-board/73). Einordnung und Stufe jeder Zeile stimmen am Dienst: lesend mit `see`, Antwortform Ergebnis. `workflows.skillState` kommt aus B8 hierher, denn dort bleiben nur Operationen für den Menschen.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflows.inspect` | `workflows.inspect` | – |
+| `workflows.exportFile` | `workflows.export-file` | – |
+| `workflows.list` | `workflows.list` | – |
+| `workflows.open` | `workflows.open` | – |
+| `workflows.version` | `workflows.version` | – |
+| `workflows.skillState` | `workflows.skill-state` | Ohne veröffentlichte Fassung ein Wert (`name: null` mit `removable`), kein Grund. Ohne offene Umgebung antwortet das Tor mit `environment-not-open`; `folder-not-open` sagt nur noch das Fenster. |
+
+`outside` heißt für Aufrufer `outside-scope`. Meint eine Ablehnung die genannte Datei, sagt es ihre Einzelheit `path: "/file"`.
+
+## Nachtrag: Umzug von `workflow.update` und `workflow.createTicket` (Gruppe B3)
+
+Stand: 26. Dezember 2026 (workflow-board/72), vor dem Bau am Dienst gelesen. Einordnung und Stufe beider Zeilen stimmen: schreibend mit `control`, Antwortform Ergebnis. Eine Ausnahme: Den Status `wontfix` setzt und nimmt nur der Mensch zurück (workflow-board/67).
+
+| Art von `workflow.update` | Operation | Was abweicht |
+| --- | --- | --- |
+| `stage` | `board.move-ticket` mit `column` | – |
+| `status` | `board.move-ticket` mit `status` | Ohne `wontfix`: Das setzt und nimmt `board.set-status` zurück, nur der Mensch. |
+| `criterion` | `board.check-criterion` | – |
+| `removeCriterion` | `board.remove-criterion` | – |
+| `criterionPlan` | `board.plan-criterion` | – |
+| `addCriterion` | `board.add-criterion` | – |
+| `resolve` | `board.resolve-ticket` | Für alle Aufrufer (E159). |
+| `reopen` | `board.reopen-ticket` | Der Prüfverlauf hält es fest, gleich wer es tat. |
+| `archive` | `board.archive-ticket` | – |
+| `restore` | `board.restore-ticket` | – |
+| `addReference` | `board.add-reference` | Ein Pfad nach draußen ist `outside-scope`. |
+| `removeReference` | `board.remove-reference` | – |
+| `linkSession` | `board.link-session` | Mit `column` wechselt das Ticket wie im Fenster zugleich die Spalte, wenn es darf. |
+| `unlinkSession` | `board.unlink-session` | – |
+
+Jede nimmt den gelesenen Stand als `revision` (im Fenster `hash`) und antwortet wie `board.move-ticket` mit Pfad, Status, Spalte und neuem Stand, nicht mit dem ganzen Ticket.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.createTicket` | `board.create-ticket` | Neu sind `feature: null`, `bug` und `images`. Ein Bild kommt als base64, weil eine Eingabe JSON ist. |
+
+Beide Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
