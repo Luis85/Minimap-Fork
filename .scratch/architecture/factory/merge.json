@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T05:20:12Z",
+  "updated": "2026-12-26T05:30:25Z",
   "state": "wartet",
   "doing": "hat den Schnitt M2 eingetragen und wartet auf Release und den Übertrag",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -414,7 +414,8 @@
           "id": "workflow-board/68",
           "file": ".scratch/workflow-board/issues/68-e2e-die-folge-der-hypothese-gegen-einen-kern-ohne-fenster.md",
           "merges": [
-            "324d2d231d84d981dd3f64ff133476eaada794cd"
+            "324d2d231d84d981dd3f64ff133476eaada794cd",
+            "8a920244bab1430f310d73145651e2c0a70dd9b0"
           ],
           "branch": "pr-369/stand-m3"
         }
@@ -501,7 +502,8 @@
           "id": "agenten-zugriff/65",
           "file": ".scratch/agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md",
           "merges": [
-            "c2d7ec05a65b1ed0002e8dd6c52898525f5cbabc"
+            "c2d7ec05a65b1ed0002e8dd6c52898525f5cbabc",
+            "db337efd718164c42ee61228cc94dc8b7497d855"
           ],
           "branch": "pr-369/stand-m3"
         }
@@ -576,7 +578,7 @@
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
     "Haken: M1 57 von 69 Kriterien in 17 Tickets mit Beleg, offene mit Grund im Kommentar des Tickets. M2 nach „frei“ und grüner CI, M1 des App-Rahmens in pr-357/stand noch nicht begonnen.",
-    "stand-m3 8a920244bab1430f310d73145651e2c0a70dd9b0: 47, 65, 46, erweiterungen/97, workflow-board/68 (E2E grün in Lauf 51898209646, „frei“ erbeten). Lokal gemergt und in voller Prüfung: 65 mit M2-68 bis 76 (db337efd7), danach pushen und Sitzung 8 bitten. 97 frei; 46 frei, aber nur mit agenten-zugriff/45 in einen Schnitt; 47 prüft Sitzung 4. Nach dem Schnitt stand-m2 hineinholen, AGENT_API_VERSION prüfen (1.8, 47 ändert core.status) und den Satz „Noch nicht belegt“ in docs/breaking-changes.md nachziehen.",
+    "stand-m3 2c9c947eadf38ff77f06f12f3cd4c06deba5bbf6 enthält den Schnitt M2 (546abeec3), dazu 47 (prüft Sitzung 4), 65 (mergebar mit M2-68 bis 76), 46 (frei, nur mit agenten-zugriff/45 in einen Schnitt), erweiterungen/97 (frei), workflow-board/68 (frei, Lauf 51898209646). Vor dem nächsten Schnitt: Antwort des Nutzers zu M2-83 (P1, liegt beim Art-Director). AGENT_API_VERSION bleibt 1.8, solange sie in keiner Fassung der App erschienen ist.",
     "ReleaseRisks.test.ts ist in vollen Läufen manchmal rot: useNow behält die echte Uhr, wenn eine andere Datei im Worker einen Nutzer stehen lässt; auch in main, bei Improvement gemeldet.",
     "Gelernt: 324d2d231 ging mit einem roten Skripttest hinaus, weil die Kette nur check:push abfragte. Push nur noch über ein Tor, das jeden unbekannten roten Test sperrt."
   ]
