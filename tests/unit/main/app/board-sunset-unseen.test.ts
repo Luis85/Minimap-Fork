@@ -1,10 +1,11 @@
 /**
- * Ein eingestelltes Feature bleibt geschützt, auch wenn das Board es nicht zeigt (workflow-board/67, M2-4): Eine
- * Auflistung scheitert, das Feature liegt über der Grenze, in einem Ordner, der kein Feature ist, oder heißt auf der
- * Platte anders geschrieben. Zuerst entscheidet die `spec.md` im Hauptordner, auch gegen das Board; gibt es dort keine
- * lesbare, stellt jede aus einem Worktree oder dem Ordner des Tickets es ein. Echte Dateien; was sich als root nicht
- * nachstellen lässt, stellt ein Port darüber nach. Ein neues Ticket nimmt ein Feature ebenso wenig an, wenn nur ein
- * Worktree es einstellt (M2-2).
+ * Wann ein Feature eingestellt ist, wenn das Board es nicht oder anders zeigt als der Hauptordner (workflow-board/67,
+ * M2-2, M2-4, M2-46, M2-47): Eine Auflistung oder eine `spec.md` scheitert, das Feature liegt über der Grenze, in einem
+ * Ordner, der kein Feature ist, oder heißt auf der Platte anders geschrieben. Gesperrt ist, was die `spec.md` im
+ * Hauptordner einstellt oder das Board eingestellt zeigt. Sonst gilt seine aktive `spec.md`, danach die, die das Board
+ * wirklich gelesen hat. Ließ sich etwas nicht lesen, sperrt jede aus einem Worktree oder dem Ordner des Tickets, die es
+ * einstellt. Alle Lagen stehen in der Tabelle „Hauptordner mal Board“. Dasselbe gilt für neue Tickets.
+ * Echte Dateien; was sich als root nicht nachstellen lässt, stellt ein Port darüber nach.
  */
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -317,6 +318,74 @@ describe('der Schutz sperrt nicht mehr als vorher (M2-4)', () => {
     await putFeature('f', ACTIVE, OPEN, join(temp, 'w1'))
     const write = writeWith(environmentFiles, [worktreeAt('w1')])
     expect(await updateTicket(write, ticketOf('f'), hash, change)).toMatchObject({ kind: 'saved' })
+  })
+})
+
+describe('Hauptordner mal Board: wann ein Feature gesperrt ist (M2-4, M2-46, M2-47)', () => {
+  const change: Change = { kind: 'status', status: 'needs-info' }
+  const hash = environmentFiles.hash.sha256OfText(OPEN)
+  /** Was die `spec.md` im Hauptordner sagt und wie oft der Schreiber daran scheitert, bevor er sie liest. */
+  const mains = {
+    aktiv: [ACTIVE, 0],
+    eingestellt: [SUNSET, 0],
+    fehlt: [undefined, 0],
+    'einmal unlesbar, dann aktiv': [ACTIVE, 1],
+    'einmal unlesbar, dann eingestellt': [SUNSET, 1],
+    'einmal unlesbar, dann fehlt': [undefined, 1],
+    'dauerhaft unlesbar': [SUNSET, Infinity]
+  } as const
+  /** Woher das Board das Feature zeigt: aus dem Worktree `w1`, dessen `spec.md` es liest oder nicht. */
+  const boards = {
+    'aktiv gelesen': [ACTIVE, true],
+    'eingestellt gelesen': [SUNSET, true],
+    'keine spec.md gelesen': [ACTIVE, false]
+  } as const
+  const open = { 'aktiv gelesen': 'frei', 'eingestellt gelesen': 'gesperrt' } as const
+  const always = 'gesperrt' as const
+  const table: Record<keyof typeof mains, Record<keyof typeof boards, 'frei' | 'gesperrt'>> = {
+    aktiv: { ...open, 'keine spec.md gelesen': 'frei' },
+    eingestellt: { 'aktiv gelesen': always, 'eingestellt gelesen': always, 'keine spec.md gelesen': always },
+    fehlt: { ...open, 'keine spec.md gelesen': 'gesperrt' },
+    'einmal unlesbar, dann aktiv': { ...open, 'keine spec.md gelesen': 'frei' },
+    'einmal unlesbar, dann eingestellt': {
+      'aktiv gelesen': always,
+      'eingestellt gelesen': always,
+      'keine spec.md gelesen': always
+    },
+    'einmal unlesbar, dann fehlt': { ...open, 'keine spec.md gelesen': 'gesperrt' },
+    'dauerhaft unlesbar': { ...open, 'keine spec.md gelesen': 'gesperrt' }
+  }
+  const cells = Object.entries(table).flatMap(([main, row]) =>
+    Object.entries(row).map(([board, expected]) => [main, board, expected] as const)
+  ) as [keyof typeof mains, keyof typeof boards, 'frei' | 'gesperrt'][]
+
+  /** Der alte Worktree `w2` stellt das Feature in jeder Lage ein; das Board zeigt es aus `w1`. */
+  async function situation(main: keyof typeof mains, board: keyof typeof boards) {
+    const [mainSpec, failures] = mains[main]
+    const [boardSpec, readable] = boards[board]
+    await put(ticketOf('f'), OPEN)
+    if (mainSpec) await put('.scratch/f/spec.md', mainSpec)
+    await put('.scratch/f/spec.md', boardSpec, join(temp, 'w1'))
+    await put('.scratch/f/spec.md', SUNSET, join(temp, 'w2'))
+    let left: number = failures
+    const files: EnvironmentFiles = {
+      ...withoutList('.scratch/f'),
+      readText: async (base, path, options) => {
+        if (!path.endsWith('/spec.md')) return environmentFiles.readText(base, path, options)
+        const byBoard = options?.maxBytes !== undefined
+        if (byBoard ? !readable : base === environment && left-- > 0) return { reason: 'failed' }
+        return environmentFiles.readText(base, path, options)
+      }
+    }
+    return writeWith(files, [worktreeAt('w1'), worktreeAt('w2')])
+  }
+
+  it.each(cells)('Hauptordner %s, Board %s: %s', async (main, board, expected) => {
+    const changed = await updateTicket(await situation(main, board), ticketOf('f'), hash, change)
+    expect(changed).toMatchObject(expected === 'frei' ? { kind: 'saved' } : { kind: 'refused', reason: 'sunset' })
+    const input = { feature: 'f', title: 'Neu', type: 'task', description: 'Etwas.' }
+    const made = await createTicket(await situation(main, board), input)
+    expect(made).toMatchObject(expected === 'frei' ? { kind: 'created' } : { kind: 'invalid', reason: 'sunset' })
   })
 })
 

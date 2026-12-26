@@ -22,7 +22,7 @@ import {
   importedTicketMarkdown,
   type ImportFileLabels
 } from '../../shared/workflow/import/render'
-import { queueKey, type BoardWrite } from './board'
+import { numbersKey, type BoardWrite } from './board'
 import type { SavedEpics } from './import-epics'
 import { namesIn } from './entries'
 import { ensureWithoutFeature } from './without-feature'
@@ -149,7 +149,7 @@ async function writeTickets(
   tally: Tally
 ): Promise<void> {
   const { files, environmentPath, state } = write
-  await state.serially(queueKey(environmentPath, issues), async () => {
+  await state.serially(await numbersKey(write, issues), async () => {
     for (const ticket of renumberTickets(feature.tickets, await usedNumbers(write, issues))) {
       const entry = childEntry(issues, importedTicketFile(ticket))
       if (entry === undefined) {

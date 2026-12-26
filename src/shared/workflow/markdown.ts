@@ -397,7 +397,7 @@ export function setSunset(markdown: HeadEdit, reason: string | undefined): HeadE
 }
 
 function withSunset(markdown: HeadEdit, reason: string | undefined): HeadEdit {
-  const text = reason?.replace(/\s+/g, ' ').trim()
+  const text = reason === undefined ? undefined : singleLine(reason)
   const next = setStatus(markdown, reason === undefined ? 'active' : 'sunset')
   if (typeof next !== 'string') return next
   if (hasField(next, 'status')) {

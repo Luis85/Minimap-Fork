@@ -100,6 +100,43 @@ Stand vom 25. Dezember 2026, 17:30 UTC, geführt vom Merge-Koordinator. Im Umbau
 
 - **Rahmen M1 grün:** `Entwurf grün` auf Prüfstand #3 für `f7e1724df`, Lauf [51783498278](https://github.com/Luis85/Minimap-Fork/actions/runs/51783498278), nur Linux: 34 504 Unit-Tests, E2E 254 von 254. Tickets 03, 04, 07, 16 bis 20, 73 und 75 in der Prüfspalte, 74 folgt. Belege: 356 Importe des Rahmens auf den Listen (R-A1, Ratsche), Klassen (R-A13), Listen der Rahmen-Stores (R-A17, Teil von M1), keine geänderte `expect`-Zeile (R-A21). Offen: macOS, Windows, Abdeckung; `frame/studio-layout.ts` hat noch kein Ticket. Das ist noch keine Freigabe der Release-Sitzung.
 
+## M2, erster Teil: Kern ohne Fenster
+
+Stand 26. Dezember 2026, geschrieben vor dem Schnitt. Commit, Läufe und Freigaben zum Schnitt stehen in der Laufdatei des Merge-Koordinators.
+
+| Paket | Tickets | Letzter Merge | Review |
+| --- | --- | --- | --- |
+| Ströme und Katalog | agenten-zugriff/38, 40, 39, 41 | `ba35caaad` | frei |
+| Kern ohne Fenster | agenten-zugriff/32, 34 (31 kam mit M1) | `5fe91f06b` | frei |
+| Eigene Skripte | agenten-zugriff/33, 35, 36, 68 | `c3c4583b9`, mit den Texten zu REL-142 | frei, auch REL-142 |
+| Board ohne Fenster | workflow-board/67 | `a0a561d51` | frei |
+| Das Fenster am Tor | agenten-zugriff/43, 50 | `985dde259` | frei |
+| Entzogenes Vertrauen | erweiterungen/96 | `2a7c21ed5` | frei nach M2-62; M2-63 (P2) kommt mit erweiterungen/97 |
+| Fehler, die schon in `main` steckten | native-pull-requests/27 bis 29, azure-devops/20, agent-driven-interactions/82, 83, agent-inbox/67 | `3c709e641` | frei; REL-147 steht aus |
+
+- **Nicht belegt:** die Hypothese „Ticket anlegen, Ticket verschieben, Board lesen“ gegen den Kern ohne Fenster. Der Beleg kommt mit workflow-board/68, dafür fehlen agenten-zugriff/46 und 47. Bis 46 gebaut ist, erteilt nur das Fenster „Steuern“; Hilfe, Meldungen, ADR 0059 und `docs/breaking-changes.md` sagen es (REL-142).
+- **Agenten-API:** 1.8 statt 1.6, einmal je Welle gehoben; die Fassung ist noch nicht ausgeliefert.
+- **CI auf Prüfstand #2:** `55a91b315` rot (Lauf 51853755300), `c5b3a993f` rot (Lauf 51860399655). Beide Male fehlte dem nachgebauten Git in den E2E-Tests eine Antwort, die Inbox hielt den Ordner deshalb für gesperrt (M2-58, M2-60). An der App lag es nicht.
+- **Wackelt unter Last:** `agent-lock.real-git.test.ts`, zwei Fälle, auch vor dem Notstopp; liegt bei Improvement.
+- **Vor dem Urteil gemergt:** 68 und 96. 96 hielt danach wegen M2-62 und bekam die Behebung vor dem Schnitt. Auch die erste Fassung der Akten-Anzeige kam hinein, bevor das Halt dazu eintraf.
+- **Offen und schon in `main` (E279), je mit Ticket:** P1: workflow-board/92, native-pull-requests/33, workflows/92. P2: agenten-zugriff/69. Sie halten den Schnitt nicht auf.
+
+**Geänderte Erwartungen in bestehenden Tests seit M1 (Abweichung 11), alle gelesen, keine schwächer:**
+
+- agenten-zugriff/38 (`2963f4634`), `callers.test.ts`, `callers-session-tokens.test.ts`, `session-tokens.test.ts`, `http-host-tokens.test.ts`, `mcp-endpoint-parts.test.ts`: Der erkannte Aufrufer trägt zusätzlich `hold`, woran ein Strom sein Ende merkt. `callers-client-tokens.test.ts`: Ein Widerruf beendet erst die Zugriffe und schreibt dann, vorher umgekehrt.
+- agenten-zugriff/41 (`7caa19813`), `mcp-server.test.ts`, `contributed-operations.test.ts`: die zwei festen Werkzeuge stehen zusätzlich am Ende von `tools/list` (mehr unter „Pakete in M1“). `allRefuse` in `tests/support/agent-api-faces.ts` fragt je Operation die Zugänge, die sie hat; nicht jede ist mehr ein eigenes Werkzeug.
+- agenten-zugriff/32 (`1400336ca`), `minimap-cli.test.ts`: Der Text zu `app-not-running` nennt „minimap serve“. Grund und Exitcode bleiben.
+- REL-142 (`c3c4583b9`), `face-parity.test.ts`, `minimap-cli.test.ts`, `cli-face.test.ts`: Der Text zu `access-pending` nennt den Ort der Freigabe. Grund und Exitcode bleiben.
+- Agenten-API 1.8, `minimap-cli.test.ts`, `interaction-operations.test.ts` und die E2E-Datei `ansicht-an-einen-fremden-agenten-geben.e2e.mjs`: nur die Nummer.
+- agenten-zugriff/43 (`4e4fe11bd`), `native-glance.test.ts`: Der Blick bekommt das sendende Fenster statt nur seiner Kennung, weil er durch das Tor geht.
+- agenten-zugriff/68, `darwin.test.ts`: Der Fall „die Shell kennt es nicht“ hat jetzt einen `PATH` ohne `claude`. Vorher fand die Suche dort je nach Rechner eines; erwartet wird dasselbe.
+- agents-actors-and-personas/71 (AGENT-30, REL-5, `a1fa74bd7`), `runtime.test.ts`, `minimap-agents-parts.test.ts`: Kann Claude Code nicht antworten, nennt der Agent den Grund statt nur das Angebot zum Verbinden. (AGENT-28 `73513dad8`, AGENT-35 `be7d03f4f`), `agent-pause.test.ts`, `agent-lock.real-git.test.ts`: Was ruht, heißt „angehalten“ mit Grund, und die Sperre steht einmal im Protokoll; vorher fehlte der Agent in der Übersicht.
+- agents-actors-and-personas/71, `runtime-pause.test.ts`: `halted` mit Grund statt `waiting`. `agent-answered.test.ts`: Eine erst halb zugestellte Antwort heißt `unavailable` statt `answer-unconfirmed` und wird danach fertig.
+- erweiterungen/96 und E297, `extension-trust.node.test.ts`, `user-extensions.test.ts`: Nach dem Entziehen lädt das Fenster neu, „nicht vertraut“ steht erst dort, und es fragt nicht gleich wieder. `SettingsExtensionsGroup.test.ts`: Der Knopf bleibt bis zum Neuladen „Vertrauen zurücknehmen“. In `feste-texte.test.ts` fiel eine Ausnahme weg.
+- native-pull-requests/29 (`4d73e003d`), `pull-request-pairing.test.ts`: Eine Akte mit bösartigen Angaben steht als nicht lesbar in der Liste und antwortet `damaged`; vorher fehlte sie dort und antwortete `missing`. Weiter kein Aufruf und kein Merge.
+- agent-driven-interactions/83, `quick-docs.test.ts`, `docs.test.ts`: Fassung 27 der Doku statt 26.
+- Skill `factory`, `leitstand.test.ts`, `seite-skript.test.ts`: neuer Wortlaut des Leitstands.
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |

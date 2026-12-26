@@ -15,7 +15,7 @@ import { sessionModelSchema, type SessionModel } from '../new-session'
 import { templateAgent, type TemplateAgent } from './template-agent'
 import { parsedJson } from './repo-config'
 import type { FileProblem } from '../file-problem'
-import { toLf } from '../text-shape'
+import { jsonLine, toLf } from '../text-shape'
 import { MAX_PROMPT_TEMPLATE } from './config'
 import { frontmatterField, normalize, readList, scalar, splitMarkdown } from './head'
 import type { WorkflowConfig } from './model'
@@ -287,8 +287,6 @@ export function parseTemplate(id: string, origin: TemplateOrigin, markdown: stri
   }
 }
 
-const quoted = (text: string): string => JSON.stringify(text)
-
 function listLines(key: string, values: readonly string[]): string {
   return values.length ? `${key}:\n${values.map((value) => `  - ${value}`).join('\n')}` : `${key}: []`
 }
@@ -305,17 +303,17 @@ export const cleanPrompt = (prompt: string): string => toLf(prompt).replace(/^\n
 export function serializeTemplate(template: TemplateContent): string {
   const entries = entriesOf(template.entries)
   const lines = [
-    `name: ${quoted(template.name.trim())}`,
-    `description: ${quoted(template.description.trim())}`,
+    `name: ${jsonLine(template.name.trim())}`,
+    `description: ${jsonLine(template.description.trim())}`,
     listLines('entries', entries),
     listLines(
       'default',
       entriesOf(template.defaults).filter((entry) => entries.includes(entry))
     ),
-    ...(template.target === undefined ? [] : [`target: ${quoted(template.target)}`]),
-    ...(template.provider === undefined ? [] : [`provider: ${quoted(template.provider)}`]),
-    ...(template.model === undefined ? [] : [`model: ${quoted(template.model)}`]),
-    ...(template.agent ? ['agent: ' + JSON.stringify(template.agent)] : [])
+    ...(template.target === undefined ? [] : [`target: ${jsonLine(template.target)}`]),
+    ...(template.provider === undefined ? [] : [`provider: ${jsonLine(template.provider)}`]),
+    ...(template.model === undefined ? [] : [`model: ${jsonLine(template.model)}`]),
+    ...(template.agent ? ['agent: ' + jsonLine(template.agent)] : [])
   ]
   const prompt = cleanPrompt(template.prompt)
   return `---\n${lines.join('\n')}\n---\n\n${prompt ? `${prompt}\n` : ''}`

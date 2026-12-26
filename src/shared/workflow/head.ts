@@ -7,7 +7,7 @@
 import { isMap, isScalar, isSeq, Scalar } from 'yaml'
 import type { Refused } from '../file-problem'
 import { splitHead } from '../frontmatter'
-import { markdownShape, stripBom, toLf } from '../text-shape'
+import { jsonLine, markdownShape, stripBom, toLf } from '../text-shape'
 import { isRecord } from '../util/as-object'
 import { readYamlHead } from '../yaml-head'
 import { writeYamlEntry } from '../yaml-write'
@@ -223,13 +223,6 @@ export function isBraced(markdown: string): boolean {
   const contents = wholeHead(frontmatter)?.head.document.contents
   return isMap(contents) && !!contents.flow
 }
-
-/**
- * JSON in einer Zeile: Die Zeilen- und Absatztrenner U+2028 und U+2029 lässt
- * `JSON.stringify` stehen, der Leser (`frontmatterField`) endet an ihnen die Zeile.
- */
-const jsonLine = (value: string | readonly string[]): string =>
-  JSON.stringify(value).replace(/[\u2028\u2029]/g, (char) => `\\u${char.charCodeAt(0).toString(16)}`)
 
 /** Was ohne Anführungszeichen kein Text wäre: Wahrheitswerte, Zahlen und ein bloßer Strich. */
 const NOT_TEXT =

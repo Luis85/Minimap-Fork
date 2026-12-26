@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 46260083451bcaf75e3bb458801f9a58c6ffcf1dd1fe8893c618f22cc5468050
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: e33a94b73531028f509f8cc9235f6d4bd4bd0318dc1b8aab3800e05fbdef9341
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -159,6 +159,14 @@ function containsPath(root, candidate, platform) {
 const stripBom = (text) => text.replace(/^\uFEFF/, "");
 /** CRLF und einzelnes CR werden LF. */
 const toLf = (text) => text.replace(/\r\n?/g, "\n");
+/**
+* Jeder Trenner, an dem ein Leser eine Zeile enden lässt: der Leser der Tickets (`^` und `$` in JavaScript: LF, CR,
+* U+2028, U+2029) und Werkzeuge der Agenten (Python `splitlines`, YAML 1.1: dazu VT, FF, U+001C bis U+001E und U+0085).
+*/
+const BREAKS = "\n\r\v\f\u2028\u2029";
+const LINE_BREAK = new RegExp(`\\r\\n|[${BREAKS}]`, "g");
+/** Leerraum samt den Trennern, die `\s` nicht kennt. */
+const SPACES = new RegExp(`[\\s${BREAKS}]+`, "g");
 
 let store$4;
 const DEFAULT_CONFIG = {
