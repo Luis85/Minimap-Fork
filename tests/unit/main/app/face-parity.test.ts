@@ -4,7 +4,7 @@
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { sha256OfText } from '@src/main/adapters/node-hash'
 import {
@@ -28,13 +28,15 @@ import {
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
-import { servicesOver } from '@tests/fakes/agent-board'
+import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { kitService } from '@tests/fakes/project-kit'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -54,6 +56,8 @@ const CALLS = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : []))
 
 const U = absolutePath('/u')
 const TICKET = '.scratch/alpha/issues/01-a.md'
+/** Ein Ticket, dessen Prüfung gespeichert ist (workflow-board/79). */
+const REVIEWED = reviewedTicket('.scratch/beta/issues/07-geprueft.md', 'Geprüft')
 /** Genug eines PNG, damit der Leser es als Bild erkennt. */
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 const probe = { top: 95, second: null, keyed: true }
@@ -99,6 +103,16 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.check-files': [{ paths: ['README.md', 'fehlt.md'] }],
   'board.feature-plans': [{ feature: 'alpha' }],
   'board.review-history': [{}],
+  'board.point-evidence': [{ ticket: TICKET }],
+  'board.point-asset': [{ ticket: REVIEWED.path, id: ASSET_ID }],
+  'board.extra-choices': [{ ticket: TICKET, worktree: '/tree', head: 'a', assignment: 'h' }],
+  'board.return-history': [{ ticket: TICKET }],
+  'board.recheck-files': [{ ticket: TICKET, id: '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f10', head: 'a' }],
+  'board.independent-review': [{ ticket: TICKET }],
+  'board.runbook': [{ ticket: TICKET }],
+  'board.review-notes': [{ ticket: TICKET }],
+  'board.review-design': [{ ticket: TICKET }],
+  'board.assignment': [{ ticket: REVIEWED.path }],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
@@ -115,8 +129,11 @@ const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id ==
 const answered = cases.filter(([id]) => !forHumans(id))
 
 const ending: (() => unknown)[] = []
+// Der Auftrag von jetzt nennt seine Zeit; für zwei gleiche Antworten steht die Uhr.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: 1_000 }))
 afterEach(async () => {
   for (const end of ending.splice(0).reverse()) await end()
+  vi.useRealTimers()
 })
 
 /** Eine App mit dem Tor des Kerns und seinen vier Zugängen. */
@@ -137,7 +154,12 @@ async function setup() {
   })
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
-  const files = memoryFiles({ 'README.md': 'a', [TICKET]: '# A', '.scratch/alpha/issues/assets/01-a-1.png': PNG })
+  const files = memoryFiles({
+    ...{ 'README.md': 'a', [TICKET]: '# A', '.scratch/alpha/issues/assets/01-a-1.png': PNG },
+    ...REVIEWED.files
+  })
+  const board = boardParts(files)
+  REVIEWED.save(board.reviewProfile, U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -149,7 +171,7 @@ async function setup() {
       catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files,
-      services: servicesOver(files),
+      services: servicesOf({ ...boardServicesOver(board), projectKit: kitService(files) }),
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),

@@ -12,6 +12,7 @@ import {
   KERN,
   e2eFiles,
   fileFilters,
+  onlyServeSpecs,
   outputName,
   reportName,
   stageSpecs,
@@ -119,6 +120,15 @@ function affectedFilters(argv) {
 const affected = affectedFilters(process.argv)
 // `--list` mit `--affected`: nur nennen, nicht fahren.
 if (affected && process.argv.includes('--list')) process.exit(0)
+if (
+  process.platform === 'linux' &&
+  process.geteuid?.() === 0 &&
+  (!only || only === 'fake') &&
+  onlyServeSpecs(stageSpecs(import.meta.dirname), affected ? affected.filters : e2eFiles(process.argv))
+) {
+  console.log('Übersprungen: minimap serve läuft unter Linux nicht als root. Als gewöhnlicher Nutzer testen.')
+  process.exit(0)
+}
 // Ein Teil aus parallel.mjs läuft unter dessen Anteil.
 await takeTurn('test:e2e')
 

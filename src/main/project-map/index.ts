@@ -31,7 +31,7 @@ import { readFeaturePlans, readProjectIdeas, withoutClosedLinks, workflowConfigO
 const COLLECT_MS = 50
 
 /** Was erst nach den Fenstern entsteht; gefragt wird es beim Lesen. */
-export interface LateMapSources {
+interface LateMapSources {
   list: Pick<Sessions, 'environmentList' | 'onListed'>
   nativeSessions: Pick<NativeSessions, 'overview'>
   git: Git
@@ -40,7 +40,11 @@ export interface LateMapSources {
 
 export interface ProjectMapParts {
   files: EnvironmentFiles
-  board: { read: Board['read']; state: Pick<Board['state'], 'followWorktrees'>; watch: Pick<Board['watch'], 'onBoard'> }
+  board: {
+    read: Board['read']
+    state: Pick<Board['state'], 'followWorktrees' | 'worktreesLooked'>
+    watch: Pick<Board['watch'], 'onBoard'>
+  }
   boardConfig: BoardConfig
   costProfile: Pick<CostProfile, 'readBook'>
   sources(): LateMapSources
@@ -129,6 +133,13 @@ export const createProjectMaps =
     function seenBy(viewer: ServiceViewer): ProjectMap {
       const files = agentView(parts.files, viewer)
       const listed = withoutClosedLinks(files, viewer)
+      /** Nur, was an keinem Worktree hängt, der für diesen Aufrufer in Minimaps Datenordner liegt. */
+      async function open<T>(rows: readonly T[], folderOf: (row: T) => string): Promise<T[]> {
+        const rule = parts.files.dataFolder
+        if (!rule) return [...rows]
+        const shut = await Promise.all(rows.map((row) => rule.closed(folderOf(row), viewer)))
+        return rows.filter((_, index) => !shut[index])
+      }
       async function read(days: number): Promise<MapData> {
         const { list, nativeSessions, git, autopilot } = parts.sources()
         const prs = parts.pullRequestsOn()
@@ -142,15 +153,22 @@ export const createProjectMaps =
         const terminal = await list.environmentList(root)
         const native = nativeSessions.overview.list(root)
         const book = parts.costProfile.readBook(root)
+        const named = items.flatMap(({ worktree }) => (worktree ? [worktree] : []))
+        const known = new Set(await open(named, (folder) => folder))
         return projectGraph({
           ...{ board: snapshot, config, ideas, days, now: Date.now() },
           sessions: [
             ...(terminal.unavailable ? [] : terminal.sessions),
             ...(native.unavailable ? [] : native.sessions)
           ],
-          worktrees: git.worktrees.viewsOf(root),
+          worktrees: await open(git.worktrees.viewsOf(root), ({ path }) => path),
           runs: autopilot.stateOf(root).runs,
-          prs: prs ? { items, syncedAt: null } : undefined,
+          prs: prs
+            ? {
+                items: items.map((pr) => (pr.worktree && !known.has(pr.worktree) ? { ...pr, worktree: null } : pr)),
+                syncedAt: null
+              }
+            : undefined,
           unassigned: messages().costs.groups.noTicket,
           forkOf: (id) => (book.ok ? book.value.content.sessions[id]?.main?.usage.forkOf : undefined)
         })
@@ -167,6 +185,8 @@ export const createProjectMaps =
         },
         async plans(id) {
           try {
+            // Eine einmalige Antwort berichtigt sich nicht: Ohne den ersten Blick zählte nur der Hauptordner.
+            await board.state.worktreesLooked?.(root)
             const config = await workflowConfigOf({ boardConfig, files }, root)
             const snapshot = await board.read(root, config.root, listed)
             const feature = snapshot.features.find((item) => item.id === id)

@@ -2,12 +2,13 @@
  * `view.show` und `view.capture` neben Minimaps Datenordner (agenten-zugriff/65): Eine Fläche mit etwas daraus nennt nur
  * ihre Art, und ein Fenster damit gibt kein Bild, auch wenn es erst während der Aufnahme erscheint.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { afterEach, describe, expect, it } from 'vitest'
 import { accessFor, type AccessQuestion, type GrantLevel } from '@src/shared/agent-api/access'
 import { holderOf, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { ShownFiles, ViewSubject } from '@src/shared/agent-api/view'
-import { agentApiHandlers, createAgentApiGate } from '@src/main/agent-api'
+import { agentApiHandlers, createAgentApiGate, createContributedOperations } from '@src/main/agent-api'
 import { noServices } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
@@ -68,8 +69,10 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown, ro
         until: 'app'
       })),
       now: 0,
-      platform: 'posix'
+      platform: pathPlatform
     })
+  const contributed = createContributedOperations([])
+  contributed.add({ extension: { id: 'probe', calls: ['view.show', 'view.capture'] }, handlers: {} })
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -92,13 +95,17 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown, ro
       core: windowlessCore(),
       catalog: { available: () => KERNEL_OPERATIONS }
     }),
-    access: { check: allowed, peek: allowed }
+    access: { check: allowed, peek: allowed },
+    contributed,
+    isOpen: () => true
   })
   const answer = (operation: string, caller = callers[0]!) => gate.answer({ operation, caller, input: {} })
   /** Der Nutzer in seinem eigenen Fenster (agenten-zugriff/43), etwa für das Bild im Composer. */
   const inWindow = (operation: string) =>
     gate.forWindow.answer({ operation, caller: { kind: 'owner', environment }, input: {} })
-  return { answer, inWindow, callers, shots: glance.shots, asked }
+  /** Eine Erweiterung ruft für sich selbst (agenten-zugriff/48). */
+  const fromExtension = (operation: string) => gate.forExtension('probe').call(operation, {}, { environment })
+  return { answer, fromExtension, inWindow, callers, shots: glance.shots, asked }
 }
 
 /** Die Kennzeichen in Fläche, Feldern und Text; die Umgebung im Verweis auf das Fenster kennt der Aufrufer schon. */
@@ -193,6 +200,20 @@ describe('Das Board mit einem Feature aus dem Datenordner', () => {
     await world?.dispose()
     const open = await setup('above', () => ({ subject: epic }))
     expect(await open.answer('view.show')).toMatchObject({ value: { subject: epic } })
+  })
+})
+
+describe('Eine Erweiterung', () => {
+  it('sieht so wenig wie ein Agent, obwohl auch sie keinen Halter hat (agenten-zugriff/48)', async () => {
+    const { fromExtension, shots } = await setup('above', (entry) => ({ subject: { kind: 'file', entry } }))
+    const told = await fromExtension('view.show')
+    expect(told).toMatchObject({ ok: true, value: { subject: { kind: 'file' } } })
+    expect(secret(told)).toEqual([])
+    expect(await fromExtension('view.capture')).toEqual({ reason: 'private-files-shown' })
+    expect(shots).toEqual([])
+    await world?.dispose()
+    const open = await setup('above', () => ({ subject: OPEN }))
+    expect(await open.fromExtension('view.capture')).toMatchObject({ ok: true })
   })
 })
 

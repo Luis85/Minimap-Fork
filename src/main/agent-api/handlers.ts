@@ -9,6 +9,7 @@ import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
 import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
+import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
 import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
@@ -40,6 +41,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   ProjectKitHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
+  BoardReviewHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -54,6 +56,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...boardHandlers(parts),
     ...boardWatchHandlers(parts),
     ...boardLookUpHandlers(parts),
+    ...boardReviewHandlers(parts),
     ...accessHandlers(parts),
     ...eventHandlers(parts),
     ...projectKitHandlers(parts)

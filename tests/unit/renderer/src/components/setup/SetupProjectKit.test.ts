@@ -171,8 +171,8 @@ describe('Fokus (Tastatur und Screenreader)', () => {
     const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: Element) {
       opened.push(this.querySelector<HTMLButtonElement>('[autofocus]')!.disabled)
     })
-    const pending = Promise.withResolvers<never>()
-    api.preview.mockReturnValueOnce(pending.promise)
+    let arrive = (_shown: never): void => {}
+    api.preview.mockReturnValueOnce(new Promise<never>((resolve) => (arrive = resolve)))
     const button = kit().get('button')
     ;(button.element as HTMLElement).focus()
     await button.trigger('click')
@@ -181,7 +181,7 @@ describe('Fokus (Tastatur und Screenreader)', () => {
     expect(focused()).toBe('Ersetzen …')
     await button.trigger('click')
     expect(api.preview).toHaveBeenCalledOnce()
-    pending.resolve({ ok: true, value: { status: edited, token: TOKEN, diff: lineDiff('alt\n', 'neu\n') } } as never)
+    arrive({ ok: true, value: { status: edited, token: TOKEN, diff: lineDiff('alt\n', 'neu\n') } } as never)
     await flushPromises()
     expect(opened).toEqual([false])
     await answer('Abbrechen')

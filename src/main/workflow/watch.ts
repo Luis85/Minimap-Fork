@@ -75,10 +75,12 @@ function watchEnvironment(
 
   const config: Topic<[]> = createTopic<[]>(() => {
     const changes = collect(COLLECT_MS, () => config.emit(), { restart: true })
+    const changed = changedOn(`${REPO_CONFIG_PATH} in ${environment}`, () => changes.touch(), log)
     const watching = watcher.watch(
       join(environment, ...REPO_CONFIG_PATH.split('/')),
       { depth: 0 },
-      changedOn(`${REPO_CONFIG_PATH} in ${environment}`, () => changes.touch(), log),
+      // Was zwischen Lesen und Anschluss geschah, meldet der Wächter nicht einzeln: Danach einmal nachlesen.
+      (event) => (event.kind === 'ready' ? changes.touch() : changed(event)),
       { environment, owner: 'workflow.config' }
     )
     return {
@@ -158,7 +160,7 @@ function watchEnvironment(
 }
 
 /** Wer dem Board einer Umgebung für Fenster folgt, und welche Verbindungen sie gerade zeigen. */
-export interface SnapshotSpeaker {
+interface SnapshotSpeaker {
   connections(): readonly Connection[]
 }
 
@@ -241,5 +243,3 @@ export function createBoardWatch(parts: BoardWatchParts) {
     onSnapshot: (listener: SnapshotListener): Disposable => snapshots.on(listener)
   }
 }
-
-export type BoardWatch = ReturnType<typeof createBoardWatch>

@@ -132,6 +132,10 @@ async function serveOnce(cli) {
 
 const app = resolve(process.argv[2] ?? join(import.meta.dirname, '..', '..', 'dist', 'linux-unpacked'))
 const cli = join(app, 'resources', 'bin', 'minimap')
+if (process.geteuid?.() === 0) {
+  console.warn('minimap serve entfällt als root unter Linux. Bitte als gewöhnlicher Nutzer testen.')
+  process.exit(0)
+}
 const problem = existsSync(cli) ? await serveOnce(cli) : `${cli} fehlt. Erst „npm run build:linux“.`
 if (problem) {
   console.error(`Kern ohne Anzeige gescheitert: ${problem}`)

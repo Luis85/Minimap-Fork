@@ -12,15 +12,12 @@ import type { ExtensionToolName } from '../../src/shared/extension-tools/tools'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
 import type { ProbeEntry } from './data-folder-probe'
 import { succeeded } from './data-folder-operations'
-import { CHECK_TAB_ROWS, DEV_BROWSER_ROWS, type StudioRow } from './data-folder-studio'
 
 export type ToolRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: ProbeEntry }
   /** Läuft in einem eigenen Test, der jedes Werkzeug des Servers ruft. */
   | { files: 'none' | 'rule'; test: string }
-  /** Ein Werkzeug des Studios ohne Dateien, mit seiner Eingabe an die Verbindung (`studioOver`). */
-  | Extract<StudioRow, { files: 'none' }>
 
 const FILE = `ordner/${SECRET_NAME}.md`
 
@@ -155,16 +152,3 @@ export const WORK_CONTEXT_ROWS: Readonly<Record<string, ToolRow>> = Object.fromE
     'work_context_history'
   ].map((name) => [name, { files: 'rule', test: 'tests/unit/main/work-contexts/mcp-data-folder.test.ts' }])
 )
-
-/** Der Server „studio“ ohne die öffentlichen ECS-Werkzeuge, die gleich hier laufen. */
-export const STUDIO_ROWS: Readonly<Record<string, ToolRow>> = {
-  report_result: { files: 'rule', test: 'tests/unit/main/studio/tool-data-folder.platform.test.ts' },
-  ...DEV_BROWSER_ROWS,
-  ...CHECK_TAB_ROWS,
-  ecs_list: { files: 'none', input: {} },
-  ecs_inspect: { files: 'none', input: {} },
-  ecs_draft: { files: 'none', input: { expectedRevision: 0, gap: 20 } },
-  ecs_simulate: { files: 'none', input: { top: 95, second: 64, keyed: true } },
-  ecs_explain: { files: 'none', input: { top: 95, second: 64, keyed: true } },
-  ecs_replay: { files: 'none', input: undefined }
-}

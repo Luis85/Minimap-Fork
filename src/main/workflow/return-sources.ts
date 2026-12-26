@@ -133,7 +133,12 @@ export function returnSources(parts: ReviewParts, reader: ReviewReader, root: Ab
   }
 }
 
-export function readReturns(parts: ReviewParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
+export function readReturns(
+  parts: Pick<ReviewParts, 'reviewProfile' | 'files' | 'board'>,
+  root: AbsolutePath,
+  environment: AbsolutePath,
+  path: EntryPath
+) {
   const { reviewProfile, files } = parts
   return returnArchive(reviewProfile, root, path).history(currentTicket(parts.board.state, files, environment, path))
 }

@@ -3,6 +3,7 @@
  * Strom brauchen. Jede läuft ohne Fenster und nennt nur, was im Ordner des Aufrufers liegt. Rein.
  */
 import * as v from 'valibot'
+import { absolutePathSchema } from '../../brands'
 import { schemaOf } from '../../contract/define'
 import { path } from '../../contract/values'
 import { rootProblem } from '../../contract/workflow-board'
@@ -15,7 +16,7 @@ import { defineOperation } from '../define-operation'
 const useCase = 'look-something-up-on-the-board'
 const read = { useCase, access: 'see', effect: 'read', needsApp: true } as const
 /** So viele Pfade nimmt `board.check-files` höchstens auf einmal. */
-export const MAX_CHECKED_FILES = 200
+const MAX_PATHS = 200
 
 export const boardCheckRoot = defineOperation({
   ...read,
@@ -41,7 +42,7 @@ export const boardTicketImage = defineOperation({
     mimeType: schemaOf<TicketImageType>()(v.picklist(ticketImageTypes)),
     bytes: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
     /** Der Ordner des Worktrees, dessen Fassung des Tickets gilt; `null`: die Umgebung selbst. */
-    worktree: v.nullable(v.string())
+    worktree: v.nullable(absolutePathSchema)
   }),
   reasons: { missing: 'absent', refused: 'other', 'too-large': 'other' },
   description:
@@ -67,7 +68,7 @@ export const boardPlanTemplates = defineOperation({
 export const boardCheckFiles = defineOperation({
   ...read,
   id: 'board.check-files',
-  input: v.strictObject({ paths: v.pipe(v.array(path), v.maxLength(MAX_CHECKED_FILES)) }),
+  input: v.strictObject({ paths: v.pipe(v.array(path), v.maxLength(MAX_PATHS)) }),
   output: v.strictObject({ files: v.array(v.strictObject({ path: v.string(), exists: v.boolean() })) }),
   reasons: {},
   description:

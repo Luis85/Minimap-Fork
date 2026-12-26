@@ -44,14 +44,10 @@ export function reviewAssetRoutes(
       if (result.kind === 'saved') parts.board.watch.refreshWorkflow(sender)
       return result
     },
-    runbook: async (path: string, sender: Connection) => (await book(sender, path)).read(),
     saveRunbook: async (
       { path, version, steps }: { path: string; version: string; steps: RunbookStep[] },
       sender: Connection
     ) => (await book(sender, path)).save(version, steps),
-    pointEvidence: async (path: string, sender: Connection) => (await evidence(sender)).read(path),
-    pointAsset: async ({ path, id }: { path: string; id: string }, sender: Connection) =>
-      (await evidence(sender)).asset(path, id),
     changePointEvidence: async (input: EvidenceChange, sender: Connection) => (await evidence(sender)).change(input),
     reportBug: async (input: BugRequest, sender: Connection) => {
       const result = await reportReviewBug(await build(parts, environmentPathOf(sender)), reviewProfile, input)

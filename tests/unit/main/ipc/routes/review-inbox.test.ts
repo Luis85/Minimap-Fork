@@ -13,7 +13,8 @@ import { fakePage } from '@tests/fakes/connection'
 import { message, snapshot, uid } from '@tests/fakes/inbox-snapshot'
 import { ticket } from '@tests/unit/builders'
 import { routeHarness } from '@tests/support/route-harness'
-import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
+import { withReviewReading } from '@tests/support/review-route'
+import { routeWorkflow } from '@src/main/ipc/routes/workflow'
 import { routeInbox } from '@src/main/ipc/routes/inbox'
 import { inboxReviewThreads } from '@src/main/ipc/routes/inbox-review'
 import { createInboxCoordinator, createInboxThreadWriter, type InboxReadModel } from '@src/main/agent-inbox'
@@ -57,11 +58,8 @@ function setup(data = memoryAppData(), current: InboxReadModel['current'] = () =
   // Der Workflow liest die Gespräche über die Fähigkeit, die die Inbox anbietet (erweiterungen/27).
   const threads = inboxReviewThreads({ coordinator, model, data: jsonReviews(data.appData) })
   const route = routeHarness<Page>((router) => {
-    routeWorkflow(router, {
-      registry,
-      ...workflowStores(data.appData),
-      reviewThreads: () => threads
-    } as unknown as WorkflowParts)
+    const parts = { registry, ...workflowStores(data.appData), reviewThreads: () => threads }
+    routeWorkflow(router, withReviewReading(parts))
     routeInbox(
       router,
       model,

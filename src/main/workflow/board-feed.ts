@@ -3,7 +3,7 @@
  * teilen sich alle (`watch.ts`); gelesen wird je Zuhörer, mit den Dateien, wie sein Aufrufer sie sieht. Schließt die
  * Umgebung, enden alle, und mit dem letzten Zuhörer die Wächter.
  */
-import { join } from 'node:path'
+import { resolve } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { samePath, type PathPlatform } from '../../shared/path-containment'
@@ -37,7 +37,7 @@ interface BoardReadParts {
   log: Pick<Logger, 'error'>
 }
 
-export interface BoardFeedParts extends BoardReadParts {
+interface BoardFeedParts extends BoardReadParts {
   board: Pick<Board, 'read' | 'reviewSince' | 'watch' | 'state'>
   /** Wo die lokalen Vorlagen liegen. */
   appFiles: { file(...parts: string[]): AbsolutePath }
@@ -133,9 +133,13 @@ export function followBoard(parts: BoardReadParts, environment: AbsolutePath, co
 
 const sameJson = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other)
 
-/** Der Basisordner, wie `viewer` ihn sieht: `''`, wenn der Besitzer ihn in Minimaps Datenordner gelegt hat. */
-async function rootSeenBy(files: EnvironmentFiles, viewer: ServiceViewer, environment: AbsolutePath, root: string) {
-  return (await files.dataFolder?.closed(join(environment, root), viewer)) ? '' : root
+/**
+ * Ein eingestellter Ordner (Basisordner, Ort der Worktrees), absolut oder zur Umgebung, wie `viewer` ihn sieht: `''`,
+ * wenn der Besitzer ihn in Minimaps Datenordner gelegt hat.
+ */
+async function folderSeenBy(files: EnvironmentFiles, viewer: ServiceViewer, environment: AbsolutePath, folder: string) {
+  if (folder === '') return folder
+  return (await files.dataFolder?.closed(resolve(environment, folder), viewer)) ? '' : folder
 }
 
 /** Ergibt den Dienst je Umgebung. */
@@ -164,12 +168,12 @@ export const createBoardFeeds =
     function seenBy(viewer: ServiceViewer): BoardFeed {
       const files = agentView(parts.files, viewer)
       const listed = withoutClosedLinks(files, viewer)
-      const rootSeen = (root: string) => rootSeenBy(parts.files, viewer, environment, root)
+      const seen = (folder: string) => folderSeenBy(parts.files, viewer, environment, folder)
       return {
         board: (feature) =>
           feeds.own(
             boardFeed(parts, environment, {
-              ...{ files, listed, feature, rootSeen },
+              ...{ files, listed, feature, rootSeen: seen },
               ...(isOwner(viewer) && { connections })
             })
           ),
@@ -178,7 +182,9 @@ export const createBoardFeeds =
           whole(
             async () => {
               const state = await workflowState({ boardConfig, files }, environment)
-              return { ...state, config: { ...state.config, root: await rootSeen(state.config.root) } }
+              const { root, worktreeLocation } = state.config
+              const shown = { root: await seen(root), worktreeLocation: await seen(worktreeLocation) }
+              return { ...state, config: { ...state.config, ...shown } }
             },
             (on) => board.watch.onConfig(environment, on.refresh)
           ),

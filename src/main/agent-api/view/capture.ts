@@ -19,7 +19,7 @@
 import { composeGuests, fitLongEdge, GLANCE_LONG_EDGE, type Glance } from '../../../shared/agent-api/glance'
 import type { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { ViewSnapshot } from '../../../shared/agent-api/view'
-import { hasHolder, type Caller, type CallerInEnvironment } from '../../../shared/agent-api/caller'
+import { isOwner, type Caller, type CallerInEnvironment } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { WindowCapture, WindowShot } from '../../ports/window-capture'
 import type { ShownFilesQuestions, ViewState, Views } from '../../view'
@@ -86,7 +86,8 @@ export function captureHandler({ views, capture, stateFor, snapshotOf, hiddenFor
   /** Prüft das Fenster vor und nach der Aufnahme `take`; dazwischen merkt es sich selbst, was zu sehen war. */
   async function guarded<T extends object>(caller: Caller, state: ViewState, take: () => Promise<T>) {
     // Dem Nutzer im eigenen Fenster (`owner`, agenten-zugriff/43) ist nichts verborgen: Seine Seite fragt niemand.
-    const hidden = hasHolder(caller) ? hiddenFor?.(caller) : undefined
+    // Eine Erweiterung hat auch keinen Halter, für sie gilt die Regel.
+    const hidden = isOwner(caller) ? undefined : hiddenFor?.(caller)
     if (!hidden) return take()
     const { environment } = state
     if (await hidden.inView(state)) return privateShown

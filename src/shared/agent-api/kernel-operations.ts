@@ -4,7 +4,7 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
+ * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ auch (workflow-board/79), „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
  * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
@@ -38,6 +38,18 @@ import {
   boardReviewHistory,
   boardTicketImage
 } from './operations/look-something-up-on-the-board'
+import {
+  boardAssignment,
+  boardExtraChoices,
+  boardIndependentReview,
+  boardPointAsset,
+  boardPointEvidence,
+  boardRecheckFiles,
+  boardReturnHistory,
+  boardReviewDesign,
+  boardReviewNotes,
+  boardRunbook
+} from './operations/read-the-review'
 import {
   projectKitPreview,
   projectKitRemove,
@@ -84,6 +96,16 @@ export const KERNEL_OPERATIONS = [
   boardCheckFiles,
   boardFeaturePlans,
   boardReviewHistory,
+  boardPointEvidence,
+  boardPointAsset,
+  boardExtraChoices,
+  boardReturnHistory,
+  boardRecheckFiles,
+  boardIndependentReview,
+  boardRunbook,
+  boardReviewNotes,
+  boardReviewDesign,
+  boardAssignment,
   accessJournal,
   accessGrant,
   accessPreGrant,
