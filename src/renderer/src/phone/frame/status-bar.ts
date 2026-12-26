@@ -5,6 +5,11 @@
 
 /** Beginnt die Seite schon unter der Statusleiste, dunkelt iOS nur ihren ersten Streifen ab. */
 const FADE = 16
+/**
+ * Auf einem iPhone mit Kamera im Bildschirm reicht der unscharfe Streifen von iOS 27 tiefer (remote-control/209): Mit
+ * 16 lag am iPhone 14 die erste Titelzeile darin, 32 empfand der Nutzer als zu weit unten.
+ */
+const BLUR = 28
 /** Mit Home-Taste ist die Statusleiste so hoch. */
 const HOME_BUTTON = 20
 /** Um so viel niedriger als der Bildschirm ist die Seite mindestens, wenn sie erst unter der Statusleiste beginnt. */
@@ -30,7 +35,8 @@ export function leastTop({ width, height, screen }: Page): number {
   if (width > height && height < PHONE) return 0
   const covered = width < PHONE && screen >= TALL && height > screen - BELOW
   if (covered) return BARS[screen] ?? BAR
-  return width < PHONE && screen < TALL ? HOME_BUTTON : FADE
+  if (width >= PHONE) return FADE
+  return screen < TALL ? HOME_BUTTON : BLUR
 }
 
 /** Ob die Seite vom Home-Bildschirm eines iPhones oder iPads läuft; nur dort gibt es diese Angabe. */
