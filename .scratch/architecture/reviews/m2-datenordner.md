@@ -41,3 +41,14 @@ Dicht waren: Ketten von Verweisen, Verweise ins Leere, fehlende Ziele, Nachbar m
 ## Nicht geprüft
 
 macOS und Windows, laufende App samt Bild von `view.capture`, `mcp-server-mode.platform.test.ts`, Handy und Remote Control im Einzelnen, Browser-Tabs des Studios, Kostenseite.
+
+## Nachprüfung der Behebungen (76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d)
+
+**Stand:** Unter Linux sind M2-68 bis M2-73, M2-75 und M2-76 behoben. Das Urteil wartet auf E2E und auf die Antwort zu M2-83.
+
+- **M2-68, Linux:** Ein zweiter Prozess tauschte ohne Pause Ordner gegen Verweise. In 34.000 Aufrufen von `read_file` kam nichts Gesperrtes heraus (vorher 810 Treffer in 32.488), und Schreiben, Anlegen, Löschen und Kopieren änderten im Datenordner nichts.
+- **M2-83 (P1, Entscheidung nötig):** macOS und Windows nehmen `watchedDoor`, denn Node hat kein `openat`. Unter Linux gefahren, änderte `writeText` bei 4.000 Aufrufen mindestens zehnmal etwas im Datenordner, `createExclusive` neunmal bei 3.000, und `list_dir` nannte viermal in 6.000 Aufrufen einen fremden Namen. Dateiinhalte kamen nicht heraus (0 von 30.000). Zum Schreiben genügt ein einziger Tausch nach der ersten Prüfung. Voraussetzung ist ein zweiter Prozess, der im Projekt Verweise setzen kann. Ohne Sandbox kann der meist auch selbst in den Datenordner schreiben. `door.ts`, `docs/architecture.md` und ein Kommentar im Ticket nennen die Grenze, „Nicht abgedeckt“ und Kriterium 3 nicht. Empfehlung: Grenze annehmen und dort eintragen.
+- **M2-74 (P2, teilweise):** Der Start am Ticket ist behoben. `startBoardSession` in `src/renderer/src/stores/workflow-board.ts` fragt nicht nach `closedForAgents`; Name und Prompt nennen den Titel aus einer gesperrten `spec.md`. Nur gelesen: Start am Epic und der Text aus dem Vorlagendialog ebenso.
+- **M2-84 (P2, nur gelesen):** `copy` in `guarded-git-files.ts` löst das Ziel nach `makeFolders` neu auf und prüft es nicht noch einmal gegen den Worktree. Ein Tausch genau dort lenkt die Kopie an einen anderen offenen Ort, nie in den Datenordner.
+
+**Läufe** (mit `stand-m3` `8a920244ba` zusammengeführt): Typen, Regeltests, `quality:static` und `quality:change` grün. Unit-Tests: rot sind die auf dieser Maschine bekannten Fälle, dazu vier in `conformance-guarded` und einer in `MarkdownEditor.suggestions`. Ohne die Sonderrechte von root sind beide Konformitäten grün, und `MarkdownEditor.suggestions` ist allein grün. Echtes macOS und Windows sind nicht gefahren.

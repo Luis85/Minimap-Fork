@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T05:18:40Z",
+  "updated": "2026-12-26T05:19:35Z",
   "state": "arbeitet",
-  "doing": "prüft agenten-zugriff/65 nach und agenten-zugriff/45; wartet auf die CI zum Schnitt",
+  "doing": "prüft agenten-zugriff/65 nach (E2E läuft) und agenten-zugriff/45",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -196,7 +196,7 @@
     {
       "id": "stand-m2",
       "review": {
-        "verdict": "hält",
+        "verdict": "frei",
         "commit": "546abeec3dc254bc64683bf88fce3a0d4ea2741c"
       }
     },
@@ -1335,7 +1335,8 @@
         "src/main/data-folder/view.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-69",
@@ -1347,7 +1348,8 @@
         "src/main/data-folder/rule.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-70",
@@ -1360,7 +1362,8 @@
         "src/main/workflows/services/local.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-71",
@@ -1372,7 +1375,8 @@
         "src/main/ipc/routes/events.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-72",
@@ -1384,7 +1388,8 @@
         "src/main/agent-api/view/private-files.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-73",
@@ -1396,13 +1401,14 @@
         "tests/lint/wege-in-den-auftrag.test.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-74",
       "package": "agenten-zugriff-65",
       "severity": "P2",
-      "title": "Der Titel eines gesperrten Tickets geht als Name der Session mit",
+      "title": "Der Start einer Session am Feature gibt den Titel aus einer gesperrten spec.md weiter (Start am Ticket behoben)",
       "rule": "Kein Inhalt eines gesperrten Tickets im Auftrag (Kriterium 7)",
       "files": [
         "src/renderer/src/stores/workflow-board.ts"
@@ -1420,7 +1426,8 @@
         "src/main/app/wire-reviews.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-76",
@@ -1432,7 +1439,8 @@
         "docs/breaking-changes.md"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-77",
@@ -1512,6 +1520,30 @@
       ],
       "owner": "umbau",
       "state": "offen"
+    },
+    {
+      "id": "M2-83",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "Unter macOS und Windows kann ein getauschter Ordner ein Schreiben weiter in den Datenordner lenken",
+      "rule": "Ein gesperrter Pfad bleibt unverändert (agenten-zugriff/65, Kriterium 3); die Grenze braucht ein Ja des Nutzers",
+      "files": [
+        "src/main/adapters/node-files/door.ts"
+      ],
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "M2-84",
+      "package": "agenten-zugriff-65",
+      "severity": "P2",
+      "title": "Eine Kopie in einen Worktree prüft ihr Ziel nach dem Anlegen der Ordner nicht erneut gegen den Worktree",
+      "rule": "Eine Kopie bleibt in ihrem Worktree (agenten-zugriff/65)",
+      "files": [
+        "src/main/adapters/node-files/guarded-git-files.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1533,11 +1565,11 @@
     }
   ],
   "handover": [
-    "Schnitt „Kern ohne Fenster“: stand-m2 546abeec3dc254bc64683bf88fce3a0d4ea2741c, alle Befunde behoben, Merges stimmen. Frei, sobald die Läufe 51900092161 und 51900121887 grün sind.",
-    "Belege zum Schnitt: electron-e2e.yml von Hand auf dem endgültigen Stand, der Plattform-Job macOS für die zsh-Fälle aus agenten-zugriff/68, quality:health mit Coverage genau dieses Stands, E2E „Stirbt die CLI“ unter Windows (SERVE-2).",
+    "Schnitt „Kern ohne Fenster“: stand-m2 546abeec3dc254bc64683bf88fce3a0d4ea2741c ist freigegeben. CI-Läufe 51900092161 und 51900121887 grün (nur Linux).",
+    "Offen zum Schnitt, nicht belegt: Plattform-Job macOS (zsh-Fälle aus agenten-zugriff/68), „Stirbt die CLI“ unter Windows (SERVE-2), quality:health mit voller Coverage auf diesem Commit (Improvement misst).",
     "Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Improvement misst quality:health mit Git 2.56 nach (zehn Funktionen).",
-    "stand-m3: erweiterungen/97 frei; agenten-zugriff/46 frei, geht aber nur zusammen mit 45 (Journal, E84) in einen Schnitt; agenten-zugriff/65 hält (M2-68 bis M2-73, m2-datenordner.md); 47 prüft Sitzung 4.",
+    "stand-m3: erweiterungen/97 frei; agenten-zugriff/46 frei, geht aber nur zusammen mit 45 in einen Schnitt; 45 ohne haltenden Befund (M2-81, M2-82 P2), Läufe offen; 65 unter Linux behoben, M2-83 braucht ein Ja des Nutzers, E2E offen; 47 prüft Sitzung 4.",
     "workflow-board/68 ist frei: nicht widerlegt (m2-hypothesentest.md), CI-Lauf 51898209646 grün. Über die Schritte 5 bis 11 entscheidet der Nutzer.",
     "REL-138 hält erst den nächsten Schnitt des App-Rahmens. REL-146 hat das Ticket native-pull-requests/33; REL-148 bis REL-152 liegen bei Improvement."
   ],
