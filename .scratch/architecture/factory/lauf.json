@@ -1782,7 +1782,8 @@
     {
       "id": "workflow-mit-geheimnis",
       "text": "Schreibt jemand ein Passwort direkt in den Text eines Workflows, dürfen Agenten diesen Workflow trotzdem lesen? Der Export lehnt ihn ab.",
-      "recommendation": "Ja, weiter lesbar lassen. Die Datei liegt ohnehin offen im Projekt, und die Erkennung schlägt auch bei harmlosen Feldnamen an."
+      "recommendation": "Ja, weiter lesbar lassen. Die Datei liegt ohnehin offen im Projekt, und die Erkennung schlägt auch bei harmlosen Feldnamen an.",
+      "answer": "Empfehlung angenommen: Ja, weiter lesbar lassen."
     }
   ],
   "summary": {
