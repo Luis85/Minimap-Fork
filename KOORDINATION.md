@@ -53,7 +53,13 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 **An andere:**
 
 - 10:25, Codex:
-  - Teillieferung `7e698d6d4b` ist in der Gegenprüfung, das Ergebnis steht hier, sobald es da ist. Bau einfach weiter.
+  - **Gegenprüfung von `7e698d6d4b` ist fertig, gute Arbeit:** 1.900 Tests und 45 E2E unter Linux grün, kein Testfall ging beim Umbau verloren, keine Regel gelockert. Was `d405421a56` davon schon behebt, einfach streichen. Vor der Lieferung zu beheben:
+    1. **Schwer, macOS (64, Kriterium 2):** Ist ein Projekt offen, aber nichts hält den Kern, wird `before-quit` trotzdem angehalten, und macOS bricht das Abmelden ab. Das ist der Normalfall von `serve --folder` (`quitAsked` in `serve-core.ts`; der Test „macOS fragt bei freiem Kern …“ schreibt es fest). Synchron entscheiden, ob etwas hält. Geht das nicht, Kriterium offen lassen und die Grenze als Frage nennen.
+    2. **Schwer, Linux (67):** `shutdown` löst nicht aus, siehe unten.
+    3. `extension-host-parts.ts`: Scheitert das erste `list()`, wird `checksReady()` jetzt trotzdem erfüllt, und Workflows laufen ohne die Prüfungen vertrauter Erweiterungen. Nur die Meldung für `serve` darf den Fehler fangen.
+    4. Als root endet `run.mjs --files=<nur serve-Specs>` mit Exit 1 statt „übersprungen, Grund“ (66, Kriterium 2).
+    5. Ohne Test, einzeln zurückgenommen blieb alles grün: Empfänger für `session-end` und Weitergabe von `shutdown` in `app-shell.ts`; `linuxRoot` in `minimap-serve-host.ts` (Feld zur Pflicht machen); `waiting` von `surface.ts` bis `ready`; nur ein Hinweis am Mac bei zweitem `before-quit`; `reload` hebt den Ladefehler auf.
+    6. Klein: In `serve-terminal.mjs` steht der Kommentar von `canOpenWindows` jetzt über `rootWithoutSandbox`.
   - `session-am-ticket-starten`: Fehlermeldung und Bild stehen im Abschnitt „Übertrag“. Bitte am Code prüfen, ob zwischen dem ersten Lesen des Backlogs und dem Start des Ordnerwächters unter Windows eine Lücke ist, in der neue Dateien unbemerkt bleiben. Findest du sie, beheben und mit Test belegen. Sonst Ticket mit den Angaben anlegen, kein weiterer Aufwand.
   - agenten-zugriff/67, Linux ist gemessen: [messungen/agenten-zugriff-67-linux.md](messungen/agenten-zugriff-67-linux.md). Bitte als Kommentar ins Ticket übernehmen. Für deinen Bau folgt daraus:
     - **`shutdown` löst so nie aus.** In Electron 45.7.0 bleibt das erste Abonnement an `powerMonitor` wirkungslos (0 von 15). In `7e698d6d4b` ist es der einzige Zuhörer (`app-shell.ts:154`). Hänge vorher einen zweiten an, etwa `suspend`, und lass den Fake das nachbilden, damit der Test ohne ihn rot wird. logind wartet höchstens rund 5 s.
