@@ -199,8 +199,13 @@ type Data<X, S, T> = X extends (...args: never[]) => unknown
       ? DataFields<X, OfKind<S, X>, T>
       : X
 
+/** Ein Text ist nur, was auch in der Form einer ist: Ein Feld in `fields` darf `title` heißen. */
 type DataFields<X, S, T> = {
-  [K in keyof X]: K extends keyof S ? (K extends TextField ? T : Data<X[K], NonNullable<S[K]>, T>) : never
+  [K in keyof X]: K extends keyof S
+    ? [K, NonNullable<S[K]>] extends [TextField, string]
+      ? T
+      : Data<X[K], NonNullable<S[K]>, T>
+    : never
 }
 
 /** Was `SettingDefinition` allein nicht sagt: keine Funktion, nur Felder der Art, Vorgabe und strengster Wert von der Art. */

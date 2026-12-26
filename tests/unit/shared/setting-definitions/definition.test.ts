@@ -134,6 +134,24 @@ describe('Merkmale, die nicht zur Art passen', () => {
     expect(true).toBe(true)
   })
 
+  it('hält ein Feld, das wie ein Merkmal heißt, für ein Feld', () => {
+    const text = { kind: 'text', title } as const
+    const page = { kind: 'page', scope: 'app', title } as const
+    const names = { title: text, keywords: text, description: text, kind: text, default: text } as const
+    const value = { title: 'a', keywords: 'b', description: 'c', kind: 'd', default: 'e' }
+    const named = defineSettings({
+      'core.a': { ...page, default: value, fields: names },
+      'core.b': { ...page, default: { title: { title: 'a' } }, fields: { title: { kind: 'group', title, fields: { title: text } } } } // prettier-ignore
+    })
+    expectTypeOf<DefinedValue<(typeof named)['core.a']>['title']>().toEqualTypeOf<string>()
+    expect(v.is(settingSchema(named['core.a']), value)).toBe(true)
+    expect(strayFields(named['core.a'])).toEqual([])
+    // @ts-expect-error auch ein Feld namens `title` braucht einen Titel aus dem Katalog
+    defineSettings({ 'core.c': { ...page, default: { title: 'a' }, fields: { title: { kind: 'text', title: 'x.y' } } } }) // prettier-ignore
+    // @ts-expect-error und trägt keine Rechte
+    defineSettings({ 'core.d': { ...page, default: { title: 'a' }, fields: { title: { ...text, rights: true } } } })
+  })
+
   it.each([
     [{ kind: 'group', fields: { on: { kind: 'toggle', title, rights: true, strictest: false } } }, ['fields.on.rights', 'fields.on.strictest']], // prettier-ignore
     [{ kind: 'page', fields: { in: { kind: 'list', title, item: { kind: 'toggle', rights: true } } } }, ['fields.in.item.rights']], // prettier-ignore
