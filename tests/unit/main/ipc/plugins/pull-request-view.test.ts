@@ -3,6 +3,7 @@
 import { expect, it, vi } from 'vitest'
 import { createCapabilities } from '@src/main/ipc/plugins/capabilities'
 import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
+import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
@@ -53,6 +54,7 @@ function setup(platform: PullRequest['platform'] = null) {
     }),
     prProfile: jsonPullRequests(appData),
     workflows: jsonWorkflows(appData),
+    chatWakes: jsonChatWakes(appData),
     workContexts: { projectId: async () => ({ value: 'projekt' }) },
     board: {},
     boardConfig: { read: (_root: string, defaults: unknown) => ({ value: defaults }) },
