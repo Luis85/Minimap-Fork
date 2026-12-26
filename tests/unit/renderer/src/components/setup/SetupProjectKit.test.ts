@@ -161,3 +161,41 @@ describe('Schreiben nur auf Klick, nach dem Diff', () => {
     wrapper.unmount()
   })
 })
+
+describe('Fokus (Tastatur und Screenreader)', () => {
+  const focused = () => (document.activeElement as HTMLElement | null)?.textContent?.trim()
+
+  it('der Knopf behält ihn, während der Diff geholt wird; geöffnet ist „Abbrechen“ frei, danach geht er zurück', async () => {
+    const { answer, api, kit, wrapper } = await mountKit(edited)
+    const opened: boolean[] = []
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: Element) {
+      opened.push(this.querySelector<HTMLButtonElement>('[autofocus]')!.disabled)
+    })
+    const pending = Promise.withResolvers<never>()
+    api.preview.mockReturnValueOnce(pending.promise)
+    const button = kit().get('button')
+    ;(button.element as HTMLElement).focus()
+    await button.trigger('click')
+    expect(button.attributes()).toMatchObject({ 'aria-disabled': 'true' })
+    expect(button.attributes()).not.toHaveProperty('disabled')
+    expect(focused()).toBe('Ersetzen …')
+    await button.trigger('click')
+    expect(api.preview).toHaveBeenCalledOnce()
+    pending.resolve({ ok: true, value: { status: edited, token: TOKEN, diff: lineDiff('alt\n', 'neu\n') } } as never)
+    await flushPromises()
+    expect(opened).toEqual([false])
+    await answer('Abbrechen')
+    expect(focused()).toBe('Ersetzen …')
+    showModal.mockRestore()
+    wrapper.unmount()
+  })
+
+  it('gibt es den Knopf danach nicht mehr, bekommt ihn der nächste im Abschnitt', async () => {
+    const { answer, click, kit, wrapper } = await mountKit(missing)
+    ;(kit().get('button').element as HTMLElement).focus()
+    await click('Einrichten …')
+    await answer('Einrichten')
+    expect(focused()).toBe('Entfernen …')
+    wrapper.unmount()
+  })
+})

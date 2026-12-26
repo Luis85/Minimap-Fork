@@ -103,8 +103,9 @@ function kitOver(
   const { sha256OfText } = files.hash
 
   async function look(): Promise<View | undefined> {
-    // Die Vorlage gehört der App, nicht der Umgebung: Sie liest immer der Port selbst.
-    const template = await own.readTextAt(appFiles.kitTemplate(), MAX_BYTES)
+    // Die Vorlage gehört der App, nicht der Umgebung: Sie liest immer der Port selbst. Mit `follow`, denn gepackt liegt sie
+    // in `app.asar`: Dort nennt Electron bei jeder Frage eine andere Kennung, und unter Windows schlüge der Vergleich fehl.
+    const template = await own.readTextAt(appFiles.kitTemplate(), MAX_BYTES, { follow: true })
     if (template === undefined) return undefined
     const found = await onDisk(files, environment)
     return { found, template, status: kitStatus(found, template, sha256OfText) }

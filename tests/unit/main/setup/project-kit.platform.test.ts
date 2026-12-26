@@ -200,3 +200,12 @@ it('die echte Vorlage liest der Dienst aus dem Ordner der App', async () => {
   const shipped = await readFile(join(process.cwd(), 'packages/project-kit/kit.mjs.txt'), 'utf8')
   expect((await readFile(place(), 'utf8')) === shipped).toBe(true)
 })
+
+it('die Vorlage liest er ohne Vergleich der Kennung: In `app.asar` nennt Electron jedes Mal eine andere', async () => {
+  const parts = kitParts(environmentFiles)
+  /** Wie unter Windows in der gepackten App: Ohne `follow` ist die Datei nicht zu lesen. */
+  const readTextAt: typeof environmentFiles.readTextAt = async (_path, _max, options) =>
+    options?.follow ? template : undefined
+  const packed = createProjectKits({ ...parts, files: { ...parts.files, readTextAt } })(folder)
+  expect(await packed.for({ kind: 'owner' }).status()).toMatchObject({ state: 'missing' })
+})

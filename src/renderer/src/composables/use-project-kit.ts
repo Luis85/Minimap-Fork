@@ -26,25 +26,27 @@ export function useProjectKit() {
   const { busy, run } = createBusy()
   onMounted(() => void store.load())
 
-  /** Holt den Diff; geht das nicht, bleibt kein alter stehen. */
-  async function show(action: KitAction): Promise<void> {
+  /** Holt den Diff; geht das nicht, steht der Grund da und keiner ist offen. */
+  async function fetched(action: KitAction): Promise<Asking | undefined> {
     const shown = await store.preview(action)
     if ('reason' in shown) {
-      asking.value = undefined
       failure.value = shown.reason
       await store.load()
-      return
+      return undefined
     }
     const { status, token, diff } = shown.value
-    asking.value = { action, status, token, view: diff }
+    return { action, status, token, view: diff }
   }
 
-  const ask = (action: KitAction) =>
-    run(async () => {
+  async function ask(action: KitAction): Promise<void> {
+    const shown = await run(() => {
       failure.value = undefined
       changed.value = false
-      await show(action)
+      return fetched(action)
     })
+    // Erst nach dem Riegel: Der Diff setzt beim Öffnen den Fokus auf „Abbrechen“, das darf dann nicht gesperrt sein.
+    if (shown) asking.value = shown
+  }
 
   const confirm = () =>
     run(async () => {
@@ -54,7 +56,7 @@ export function useProjectKit() {
       const answer = await store.change(action, { token, replace: needsReplace(status, action) })
       if ('reason' in answer && answer.reason === 'revision-changed') {
         changed.value = true
-        await show(action)
+        asking.value = await fetched(action)
         return
       }
       asking.value = undefined

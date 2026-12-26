@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { KIT_FILE } from '../../../../shared/project-kit/head'
 import { useMessages } from '../../composables/use-i18n'
 import type { useProjectKit } from '../../composables/use-project-kit'
@@ -8,10 +8,12 @@ import { kitReason, kitWords, writeWord } from '../../setup/project-kit'
 /**
  * Das Projekt-Kit in „Projekt einrichten …“ (geteilte-domaene/11, ADR 0055): der Zustand der Datei als Wort und die
  * Knöpfe, die erst den Diff zeigen (`SetupProjectKitDiff.vue`). „Einrichten“ des Dialogs schreibt die Datei nie mit.
+ * Während der Diff geholt wird, sperrt `aria-disabled` die Knöpfe, damit der Fokus bleibt; die Sperre hält `ask` selbst.
  */
 const props = defineProps<{ kit: ReturnType<typeof useProjectKit>; disabled: boolean }>()
-const { status, failure, busy, ask } = props.kit
+const { status, asking, failure, busy, ask } = props.kit
 const t = useMessages()
+const section = useTemplateRef<HTMLElement>('section')
 
 const known = computed(() => (status.value && 'value' in status.value ? status.value.value : undefined))
 const reasonWord = (reason: string) => kitReason(reason, t.value.agentReasons)
@@ -20,13 +22,24 @@ const words = computed(() => {
   return status.value && 'reason' in status.value ? reasonWord(status.value.reason) : ''
 })
 const failed = computed(() => (failure.value ? t.value.setup.kit.failed(reasonWord(failure.value)) : ''))
-const blocked = computed(() => props.disabled || busy.value)
+
+// Nach dem Diff geht der Fokus an seinen Knopf zurück. Gibt es den nicht mehr (eben eingerichtet), an den nächsten hier.
+watch(
+  asking,
+  (now) => {
+    const here = section.value
+    if (now || !here || here.contains(document.activeElement)) return
+    const next = here.querySelector<HTMLElement>('button:not(:disabled)') ?? here.querySelector('h2')
+    next?.focus()
+  },
+  { flush: 'post' }
+)
 </script>
 
 <template>
-  <section v-if="words" class="project-kit" aria-labelledby="setup-project-kit">
+  <section v-if="words" ref="section" class="project-kit" aria-labelledby="setup-project-kit">
     <header class="heading">
-      <h2 id="setup-project-kit">{{ t.setup.kit.title }}</h2>
+      <h2 id="setup-project-kit" tabindex="-1">{{ t.setup.kit.title }}</h2>
       <span class="state" :class="{ modified: known?.state === 'modified' }" role="status">{{ words }}</span>
     </header>
     <div class="file">
@@ -37,7 +50,8 @@ const blocked = computed(() => props.disabled || busy.value)
           type="button"
           class="button"
           aria-haspopup="dialog"
-          :disabled="blocked"
+          :disabled="disabled"
+          :aria-disabled="busy || undefined"
           @click="ask('write')"
         >
           {{ t.setup.kit.actions[writeWord(known)] }}
@@ -47,7 +61,8 @@ const blocked = computed(() => props.disabled || busy.value)
           type="button"
           class="button quiet"
           aria-haspopup="dialog"
-          :disabled="blocked"
+          :disabled="disabled"
+          :aria-disabled="busy || undefined"
           @click="ask('remove')"
         >
           {{ t.setup.kit.actions.remove }}
