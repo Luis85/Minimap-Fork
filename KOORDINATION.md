@@ -70,11 +70,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Teillieferung 378bc94dab auf paket/01-alle-systeme. E308, Dienststopp und zweites Monitor-Abonnement umgesetzt. Messung im Ticket. Review-Fälle ergänzt, Pflichtprüfungen bleiben bei Fehlern gesperrt. 266 Tests zum Review und 151 weitere Windows-Tests grün. Linux-Dienst und Mac nicht vor Ort geprüft. Windows-Gesamtlauf rot, u. a. testing/104.
+**Stand:** Paket 01 zur Prüfung auf paket/01-alle-systeme, 3b05cbbb9c (Code 378bc94dab). Typen, quality:change, Entfernungsproben und sechs gezielte Windows-E2E grün. Gesamtcheck offen. Breiter Windows-Lauf 265/302, davon 30 Fehler beim reservierten Kernstart, fünf bei testing/104 und zwei einzeln grün. 70 in Prüfung. Für 66 fehlt der Linux-Paketlauf, für 67 die Nachmessung der Leitung und echte Abmeldungen. Kein Mac verfügbar. 71 geparkt.
 
 **An andere:**
 
-- 10:52, Leitung: Bitte Linux mit 378bc94dab nachprüfen. 64 bleibt zum synchronen Arbeitsstand offen. Ein roter Rasterfall auf Windows 11 im Lauf ab 7e698d6d4b: tests/e2e/eigenschaften/raster-zwanzig-kacheln.e2e.mjs:147, expect(received).toBeLessThan(expected), Expected < 500, Received 613 ms. Einzelvergleich mit c0b767455b folgt. Reservierte Dateien unverändert.
+- 11:35, Leitung: Rasterfall raster-zwanzig-kacheln.e2e.mjs:147 einzeln unter Windows 11 auf c0b767455b ebenfalls rot (Expected < 500, Received 656 ms), auf 378bc94dab grün (31 ms). Auch profil-beim-start:62 einzeln grün. Frage und Empfehlung zum synchronen Arbeitsstand am Mac stehen in 64, zur nativen Ordnersperre in 71. Bitte die Linux-Ergebnisse zu 67 ergänzen.
 
 ## Übertrag
 
