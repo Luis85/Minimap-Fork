@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T03:00:54Z",
+      "updated": "2026-12-26T04:17:07Z",
       "state": "arbeitet",
-      "doing": "behebt den Rest am Prüfbefehl vor einer Freigabe und bereitet den Schnitt vor"
+      "doing": "lässt den Prüfbefehl vor einer Freigabe fertig beheben und begleitet den Schnitt"
     },
     {
       "id": "umbau",
@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-26T03:00:54Z",
+      "updated": "2026-12-26T04:17:07Z",
       "state": "arbeitet",
-      "doing": "schließt die letzte Behebung für den Schnitt ab, danach beschädigte Tickets im Board"
+      "doing": "behebt die rote Qualitätsprüfung für den Schnitt, dazu beschädigte Akten und Tickets"
     },
     {
       "id": "merge",
@@ -437,6 +437,19 @@
       "id": "agenten-zugriff-65",
       "title": "Minimaps Datenordner bleibt für Agenten zu",
       "started": true
+    },
+    {
+      "id": "befunde-rel-147",
+      "title": "Sichtbarer Grund beim Speichern beschädigter Akten",
+      "started": true
+    },
+    {
+      "id": "erweiterungen-97",
+      "title": "Erweiterungen brauchen einmal dein Vertrauen"
+    },
+    {
+      "id": "agenten-zugriff-46",
+      "title": "Rückfrage zur Freigabe im Terminal"
     }
   ],
   "findings": [
@@ -1147,18 +1160,18 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T03:00:42Z",
-    "headline": "Der nächste Schnitt wartet auf eine letzte Behebung, dahinter entsteht schon der zweite Teil.",
+    "updated": "2026-12-26T04:18:07Z",
+    "headline": "Zwei Behebungen trennen uns vom nächsten Schnitt; eine liegt schon beim Review.",
     "where": [
       "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
-      "„Minimap läuft ohne Fenster“ ist bis auf eine Behebung zusammengeführt, die CI war zuletzt grün.",
-      "Vom zweiten Teil sind dazugekommen: Ordner ohne Fenster öffnen, Minimaps eigener Datenordner für Agenten gesperrt und eine Vertrauensfrage für jede Erweiterung."
+      "„Minimap läuft ohne Fenster“ ist bis auf zwei kleine Nacharbeiten zusammengeführt.",
+      "Vom zweiten Teil ist die Rückfrage im Terminal dazugekommen und vom Review freigegeben.",
+      "Der Hypothesentest ohne Fenster ist begonnen."
     ],
     "stuck": [
-      "Der Schnitt wartet auf eine sichtbare Meldung beim Speichern beschädigter Akten. Sie ist gebaut und wird geprüft.",
-      "Am gesperrten Datenordner fand das Review noch Lücken; sie werden gerade geschlossen.",
-      "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt.",
-      "Das Kontingent dieser Woche schafft nur einen kleinen Teil der offenen Tickets."
+      "Der Schnitt wartet auf das Urteil zur Meldung beim Speichern beschädigter Akten und auf eine rote Qualitätsprüfung, deren Behebung in Prüfung ist.",
+      "Am gesperrten Datenordner werden die Lücken geschlossen, die das Review fand.",
+      "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt."
     ]
   },
   "strands": [
@@ -1197,7 +1210,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 41,
-          "built": 18,
+          "built": 19,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1486,7 +1499,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 18
+            "built": 19
           },
           {
             "id": "sessions",
@@ -1726,12 +1739,12 @@
     }
   ],
   "recent": [
+    "Eine Freigabe lässt sich jetzt auch im Terminal beantworten.",
     "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner.",
     "Minimap öffnet Ordner auch ohne Fenster.",
     "Beim ersten Stand des Umbaus sind die meisten Kriterien mit Beleg abgehakt.",
     "Antworten in Fragerunden, Formularen und eigenen Seiten gehen nicht mehr verloren.",
-    "Entzogenes Vertrauen für eine Erweiterung wirkt sofort.",
-    "Der App-Rahmen führt die Kernbereiche jetzt als feste Erweiterungen und kennt ein Register für Ansichten."
+    "Entzogenes Vertrauen für eine Erweiterung wirkt sofort."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1747,6 +1760,7 @@
     "agenten-zugriff/40": "2026-12-25T15:07:38Z",
     "agenten-zugriff/41": "2026-12-25T18:03:38Z",
     "agenten-zugriff/43": "2026-12-25T23:36:04Z",
+    "agenten-zugriff/46": "2026-12-26T03:12:44Z",
     "agenten-zugriff/47": "2026-12-26T01:51:35Z",
     "agenten-zugriff/50": "2026-12-25T23:36:04Z",
     "agenten-zugriff/58": "2026-12-25T10:46:03Z",
@@ -1838,13 +1852,6 @@
       {
         "account": "Claude",
         "minutes": 10080,
-        "at": "2026-12-26T00:04:45Z",
-        "used": 19,
-        "resets": "2027-01-01T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
         "at": "2026-12-26T00:20:54Z",
         "used": 20,
         "resets": "2027-01-01T18:00:00Z"
@@ -1861,6 +1868,20 @@
         "minutes": 10080,
         "at": "2026-12-26T02:59:53Z",
         "used": 27,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T03:48:14Z",
+        "used": 29,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T04:15:05Z",
+        "used": 30,
         "resets": "2027-01-01T18:00:00Z"
       }
     ],
