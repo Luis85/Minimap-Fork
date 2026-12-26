@@ -70,7 +70,13 @@ export type TokenRefusal =
   | 'revoke-not-saved'
 
 /** Warum `minimap serve` keinen Kern hat. */
-type ServeReason = 'app-not-found' | 'start-failed' | 'start-timeout' | 'core-ended' | AgentDoorClosedReason
+type ServeReason =
+  | 'linux-root'
+  | 'app-not-found'
+  | 'start-failed'
+  | 'start-timeout'
+  | 'core-ended'
+  | AgentDoorClosedReason
 
 /** `ambiguous-name`: Mehrere Client-Tokens heißen so. */
 export type OwnReason = StopRefusal | TerminalRefusal | TokenRefusal | ServeReason | 'stop-timeout' | 'ambiguous-name'

@@ -423,6 +423,9 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E305 | Kann das Journal nicht schreiben, lehnt Minimap eine neue Freigabe ab; Beenden und Zurücknehmen gehen immer. | Nutzer, 26.12. (`journal-schreibfehler`; „Empfehlung angenommen“ im Leitstand) | ergänzt E84 |
 | E306 | In der Akte eines Pull Requests bleiben eigener Text unter „Kommentare auf GitHub“ und eine eigene erste Überschrift immer stehen; erneuert wird nur, was von GitHub kommt. Eine Überschrift wie „Kommentare“ aus der Beschreibung gehört zur Beschreibung. | Nutzer, 26.12. (`akte-eigener-text`; „Empfehlung angenommen“ im Leitstand) | – |
 | E307 | Ein Wert nur aus Ziffern ohne Anführungszeichen in einem bekannten Textfeld der Akte, etwa `branch: 0042`, gilt als Text; Skript und App finden die Akte. | Nutzer, 26.12. (`akte-zahl-als-text`; „Empfehlung angenommen“ im Leitstand) | – |
+| E308 | Unter Linux sagt Minimap das geordnete Ende des Dienstes bei `KillMode=mixed` zu. Mit der Vorgabe `control-group` endet der Kern ebenfalls, kann aber abbrechen und die Datei der Tür hinterlassen. Dafür ändert Minimap den Start von Electron nicht. | Nutzer, 26.12. (über die Leitung, `koordination`, `915c24ae7e`) | präzisiert E289 |
+| E309 | Der Kern führt einen laufend aktuellen, sofort lesbaren Stand, ob noch etwas arbeitet oder ungespeichert ist. Danach entscheidet er unter macOS, ob er das Abmelden, Herunterfahren und den Neustart aufhält; ist der Stand unklar, fragt er. Gebaut wird das auf dem Session-Register (Schritt der Sessions, Paket 06). | Nutzer, 26.12. (im Chat, „übernimm die empfehlungen“) | präzisiert E274 |
+| E310 | Die Lücke zum Datenordner unter macOS und Windows (E302) bleibt vorerst. Über einen nativen Adapter hinter dem Datei-Port entscheidet der Nutzer erst, wenn eine Probe auf beiden Systemen vorliegt. | Nutzer, 26.12. (im Chat, „übernimm die empfehlungen“) | bestätigt E302 |
 
 ## Schichten
 

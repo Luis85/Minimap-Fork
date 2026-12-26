@@ -71,7 +71,7 @@ const PAGE = {
   built: (share: string) => `gebaut, das sind ${share}`,
   proven: 'belegt, warten auf deine Abnahme',
   open: 'noch offen',
-  delivered: 'im Hauptprojekt',
+  delivered: 'in main',
   usd,
   costNote: 'Verbrauch zu Listenpreisen',
   /** Steht unter der Summe, sobald die Kosten gemessen sind. */
@@ -121,11 +121,25 @@ const PAGE = {
   sum: 'Zusammen',
   areas: 'Tickets nach Bereich, gebaut von allen',
   milestoneStates: {
-    delivered: 'im Hauptprojekt',
+    delivered: 'in main',
     proven: 'belegt',
     built: 'gebaut, wird geprüft',
     started: 'im Bau',
     later: 'kommt noch'
+  },
+  architecture: {
+    title: 'Architektur: Soll und Ist',
+    target: 'Soll',
+    actual: 'Ist',
+    done: 'fertig',
+    open: 'offen',
+    built: 'gebaut',
+    unchanged: 'bleibt',
+    uncounted: 'noch nicht gezählt',
+    some: (built: number, total: number) => `${count(built)} von ${count(total)}`,
+    sum: (built: number, total: number) => `${count(built)} von ${tickets(total)} gebaut.`,
+    key: 'Grün ist gebaut, grau ist offen: Jeder Kasten ist so weit grün, wie seine Tickets fertig sind. Tickets sind verschieden groß, die Fläche zeigt also nicht die Arbeit.',
+    click: 'Ein Klick auf einen Kasten zeigt seine Tickets.'
   },
   key: { proven: 'belegt', built: 'gebaut, noch in Prüfung', rest: 'kommt noch' },
   keyMore: 'Belegt heißt: Jedes Abnahmekriterium des Tickets hat einen Nachweis.',
@@ -140,14 +154,14 @@ const PAGE = {
   sendAnswer: 'Antwort speichern',
   steer: 'Steuern',
   steerNote:
-    'Gilt, sobald der Art-Director es gelesen hat. Bereit setzen, mergen und Zugriffe erteilen gehen nur im Chat oder in GitHub.',
+    'Gilt, sobald der Delivery Manager es gelesen hat. Bereit setzen, mergen und Zugriffe erteilen gehen nur im Chat oder in GitHub.',
   pace: {
     weiter: 'Weiter wie geplant',
     abschliessen: 'Begonnenes abschließen, nichts Neues',
     anhalten: 'Alles anhalten'
   },
-  message: 'Nachricht an den Art-Director',
-  messageHint: 'Nachricht an den Art-Director, etwa was zuerst kommen soll',
+  message: 'Nachricht an den Delivery Manager',
+  messageHint: 'Nachricht an den Delivery Manager, etwa was zuerst kommen soll',
   sendMessage: 'Nachricht speichern',
   recent: 'Zuletzt geschafft',
   cut: 'Stand zur Freigabe',
@@ -165,8 +179,8 @@ const PAGE = {
   warnings: 'Auffällig',
   upkeep: (n: number) =>
     n === 1
-      ? '1 Hinweis zu den Laufdateien, um den sich der Art-Director kümmert'
-      : `${n} Hinweise zu den Laufdateien, um die sich der Art-Director kümmert`
+      ? '1 Hinweis zu den Laufdateien, um den sich der Delivery Manager kümmert'
+      : `${n} Hinweise zu den Laufdateien, um die sich der Delivery Manager kümmert`
 }
 export type PageText = typeof PAGE
 
@@ -204,7 +218,7 @@ export const TEXT = {
     arrived: 'Angekommen.',
     arrivedWith: 'Angekommen: {}',
     later:
-      'Der Art-Director liest es beim nächsten Abgleich. Soll es sofort gelten, schreib im Chat „Leitstand lesen“.',
+      'Der Delivery Manager liest es beim nächsten Abgleich. Soll es sofort gelten, schreib im Chat „Leitstand lesen“.',
     notSaved: 'Hier nicht gespeichert. Schreib das im Chat: „{}“',
     accepted: 'Empfehlung angenommen',
     /** Im gelben Feld, sobald eine Antwort gespeichert ist. */
@@ -214,7 +228,7 @@ export const TEXT = {
   },
   text: {
     progress: (total: number, built: number, proven: number, delivered: number) =>
-      `${count(built)} von ${tickets(total)} gebaut, ${count(proven)} belegt, ${count(delivered)} im Hauptprojekt`,
+      `${count(built)} von ${tickets(total)} gebaut, ${count(proven)} belegt, ${count(delivered)} in main`,
     figures: (title: string, parts: readonly string[]) => `${title}: ${parts.join(', ')}`,
     ready: (n: number) => `${count(n)} jetzt baubar`,
     yours: (n: number) => `${count(n)} für dich`,
@@ -240,8 +254,8 @@ export const TEXT = {
         : `Von ${count(total)} Meilensteinen ist noch keiner fertig gebaut.`,
     delivered: (delivered: number) =>
       delivered
-        ? `Im Hauptprojekt ${delivered === 1 ? 'ist' : 'sind'} ${tickets(delivered)} angekommen.`
-        : 'Im Hauptprojekt ist noch nichts angekommen.',
+        ? `In main ${delivered === 1 ? 'ist' : 'sind'} ${tickets(delivered)} angekommen.`
+        : 'In main ist noch nichts angekommen.',
     severe: (all: number, worst: number) =>
       all === 1
         ? `1 ${worst ? 'sehr ' : ''}schwerer Befund ist offen.`
@@ -266,6 +280,18 @@ export const TEXT = {
     noShort: (id: string) => `Frage ${id} ist lang und hat keine Kurzform (short) für die Kurzfassung`,
     branchName: (milestone: string, said: string) =>
       `Stand zur Freigabe, ${milestone}: „${said}“ klingt nach einem Branch. Sag, was noch fehlt`
+  },
+  /** Was `zaehlen` und `pruefen` zum Schaubild sagen. */
+  architecture: {
+    name: 'Schaubild',
+    counting: {
+      done: (built: number, total: number) => `Schaubild: ${count(built)} von ${tickets(total)} gebaut.`,
+      missing: 'in keinem Baustein',
+      repeated: 'in mehreren Bausteinen, gezählt beim ersten',
+      unknown: 'nennt kein Ticket des Vorhabens'
+    },
+    differs: (built: number, total: number, realBuilt: number, realTotal: number) =>
+      `Das Schaubild zeigt ${count(built)} von ${count(total)} gebaut, der Fortschritt ${count(realBuilt)} von ${count(realTotal)}. Neu rechnen mit: zaehlen`
   },
   /** Was `kontingent` meldet. */
   quota: {
@@ -294,10 +320,11 @@ export const TEXT = {
       `${title} (${SEVERITY_WORDS[severity] ?? 'Schwere noch unklar'}, zuständig: ${owner})`,
     review: 'neuer Stand, Prüfung steht aus',
     refused: 'die Prüfung hält es auf',
+    refusedCut: 'die Prüfung hält den Teil auf, der übertragen werden soll',
     release: 'neuer Stand, Freigabe steht aus',
     notReleased: (who: string) => `ohne Freigabe: ${who}`
   },
-  lead: 'Art-Director',
+  lead: 'Delivery Manager',
   /** Was `zaehlen` zu einem Strang sagt. */
   counting: {
     none: 'Kein Strang und kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets kasse/04,kasse/05',
@@ -351,7 +378,13 @@ export const TEXT = {
       `In lauf.json stehen unter diesem Fachbereich noch ${what.join(', ')}. Sie zählen nicht, weil er eine eigene Laufdatei hat: dorthin übertragen, dann hier herausnehmen`,
     unclosed: (id: string) =>
       `Befund ${id} ist in einer Laufdatei erledigt, in einer anderen nicht. Er gilt als offen, bis ihn alle erledigt nennen`,
+    unfixed: (ids: readonly string[]) =>
+      `Erledigt, aber ohne den Commit der Behebung (commit): ${ids.join(', ')}. Ob ein Schnitt sie enthält, ist so nicht zu sehen; das Review trägt ihn ein`,
+    overruled: (id: string, field: string, held: string, free: string) =>
+      `Paket ${id}: Eine Laufdatei hält ${held}, eine spätere sagt „frei“ für ${free} (${field}). Es gilt „frei“; stimmt das, nimmt das Review sein „hält“ heraus`,
     unrated: (id: string) => `Befund ${id} hat keine Stufe und hält sein Paket auf, bis er eine hat`,
+    inMain: (id: string) =>
+      `Befund ${id}: „schon in main“ (inMain) zählt nicht. Jede Datei, die ihn mit einer Stufe nennt, braucht dasselbe Ticket; ohne Stufe wirkt die Angabe nicht`,
     severity: (id: string, severity: string) => `Befund ${id} hat eine unbekannte Stufe: ${severity}`,
     state: (id: string, state: string, known: string) =>
       `Befund ${id} hat einen unbekannten Zustand: ${state}. Er gilt als offen; möglich: ${known}`,

@@ -281,6 +281,7 @@ export const studio: StudioMessages = {
     gone: 'Deleted in the meantime',
     exists: 'Already exists',
     'newer-version': 'Saved by a newer version',
+    'too-large': 'File too large',
     locked: 'Locked',
     'unsupported-session': sessionDialogs.newSession.unsupportedStudio,
     'invalid-source': 'Source rejected',

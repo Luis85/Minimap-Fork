@@ -34,3 +34,5 @@ export declare function timingShift(
   next: Readonly<Record<string, number>>,
   parts: number
 ): { before: number[]; after: number[]; shift: number }
+
+export declare function onlyServeSpecs(specs: readonly string[], filters: readonly string[] | undefined): boolean

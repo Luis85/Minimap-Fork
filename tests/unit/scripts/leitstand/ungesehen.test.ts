@@ -59,7 +59,7 @@ describe('Ein Befund, der nicht ganz zu lesen ist', () => {
     const state = see({}, { befunde: [{ id: 'K1', severity: 'P0' }] })
     expect([state.summary.status, state.summary.stuckPrinted[0]]).toEqual([
       'Hakt',
-      expect.stringContaining('(Art-Director)')
+      expect.stringContaining('(Delivery Manager)')
     ])
   })
 
