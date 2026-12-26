@@ -97,7 +97,7 @@ export function mountRegion(parts: ProbeParts, start: Partial<HostProps> = {}, e
         h('button', { id: 'outside' }, 'Außerhalb'),
         h(ViewHost, {
           ...props,
-          onFailed: (reason: string) => events.push(['failed', reason]),
+          onFailed: (reason?: string) => events.push(['failed', reason]),
           onClose: () => events.push(['close'])
         })
       ]

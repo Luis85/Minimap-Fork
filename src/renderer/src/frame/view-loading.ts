@@ -21,7 +21,9 @@ export function loadView(load: ViewLoad): Promise<object> {
   if (running) return running
   const started = (async () => {
     try {
-      const component = (await load()).default
+      // Ein Modul ohne `default` ist ein Fehlschlag; sonst wartete der Platz ohne Ende.
+      const component: object | undefined = (await load()).default
+      if (!component) throw new TypeError('view-module-without-default')
       loaded.set(load, component)
       return component
     } finally {

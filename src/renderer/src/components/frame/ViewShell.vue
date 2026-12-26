@@ -21,6 +21,7 @@ import {
 } from 'vue'
 import { announce } from '../../composables/use-announcer'
 import { useViewEscape } from '../../composables/use-overlay-escape'
+import { reportError } from '../../errors/report-error'
 import type { FrameApi, ViewExposed, ViewPlace } from '../../frame/view-contract'
 import { dialogEnded, focusLost, takesFocusFrom, wantsFocus } from '../../frame/view-focus'
 import { stepOf } from '../../frame/view-showing'
@@ -29,6 +30,8 @@ import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useViewStore } from '../../stores/view'
 
 const props = defineProps<{
+  /** Die Typ-ID, für das Protokoll. */
+  type: string
   /** Typ und Angaben der Ansicht; ändern sie sich, zeigt der Platz etwas anderes. */
   viewKey: string | undefined
   /** Der Code der Ansicht ist da, und sie steht im Platz. */
@@ -74,21 +77,38 @@ function focusShell(): void {
   root.value.focus({ preventScroll: true })
 }
 
-/** Der offene Wunsch nach dem Zeigen und wer den Fokus dabei hatte; er wartet, bis der Code der Ansicht da ist. */
-const request = shallowRef<{ from: Element | null }>()
+/** Fragt die Ansicht. Wirft sie dabei, gilt das als Nein: Fokus und Esc gehen weiter wie ohne sie. */
+function askView(call: 'focus' | 'escape'): boolean {
+  try {
+    return view?.[call]?.() === true
+  } catch (error) {
+    reportError(`Ansicht ${call}: ${props.type}`, error)
+    return false
+  }
+}
+
+/**
+ * Der offene Wunsch nach dem Zeigen; er wartet, bis der Code der Ansicht da ist und kein Overlay mehr darüber liegt.
+ * `from` steht fest, sobald der Schritt gezeichnet und das Overlay zu ist, aus dem er kam: Dieses gibt den Fokus erst
+ * seinem Auslöser zurück, und das ist keine Bewegung des Nutzers.
+ */
+const request = shallowRef<{ from?: Element | null }>()
 
 async function settle(): Promise<void> {
   const current = request.value
-  if (!current || !props.shown) return
+  if (!current) return
   await nextTick()
-  if (request.value !== current || !props.shown || !root.value) return
+  if (request.value !== current || overlays.covered) return
+  const active = document.activeElement
+  if (current.from === undefined) current.from = active
+  if (!props.shown || !root.value) return
   request.value = undefined
-  const now = { active: document.activeElement, content: root.value, covered: overlays.covered }
-  if (mayFocus() && takesFocusFrom(now, current.from) && !view?.focus?.()) focusShell()
+  if (mayFocus() && takesFocusFrom({ active, content: root.value, covered: false }, current.from) && !askView('focus'))
+    focusShell()
 }
 
 function ask(): void {
-  request.value = mayFocus() && props.viewKey !== undefined ? { from: document.activeElement } : undefined
+  request.value = mayFocus() && props.viewKey !== undefined ? {} : undefined
   void settle()
 }
 onMounted(ask)
@@ -98,20 +118,23 @@ watch(() => props.shown, settle)
 // Der Dialog gibt den Fokus an seinen Auslöser zurück; will die Ansicht ihn, nimmt sie ihn dort. Ohne eigene Stelle
 // bekommt die Hülle ihn nur, wenn ihn niemand hat: Sonst bliebe er heute auch auf dem Auslöser (A6).
 watch(
-  () => overlays.top,
-  async (top, before) => {
-    if (!dialogEnded(top, before)) return
+  () => overlays.stack,
+  async (now, before) => {
+    void settle()
+    // Ein Menü im Dialog kann mit ihm zugleich schließen: Es zählt, ob ein Dialog dabei war.
+    const ended = before.find(({ kind }) => kind !== 'menu')
+    if (!dialogEnded(now.at(-1), ended)) return
     await nextTick()
     if (!props.shown || !root.value || !mayFocus()) return
     const active = document.activeElement
-    if (!wantsFocus({ active, content: root.value, covered: overlays.covered }) || view?.focus?.()) return
+    if (!wantsFocus({ active, content: root.value, covered: overlays.covered }) || askView('focus')) return
     if (focusLost(document.activeElement)) focusShell()
   }
 )
 
 const nestedEscapes = new Set<() => boolean>()
 const escape = (): boolean =>
-  props.active && !props.hidden && ([...nestedEscapes].some((inner) => inner()) || view?.escape?.() === true)
+  props.active && !props.hidden && ([...nestedEscapes].some((inner) => inner()) || askView('escape'))
 const outer = inject(outerEscapes, undefined)
 provide(outerEscapes, nestedEscapes)
 if (outer) {

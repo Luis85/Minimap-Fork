@@ -11,6 +11,19 @@ export interface WindowKeyOptions {
   owner?: OverlayHandle
   /** Auch unter einem Overlay, etwa Alt für das Menü der App. */
   always?: boolean
+  /** Im Aufsteigen vor allen anderen Zuhörern von hier, auch wenn er sich nach ihnen anmeldet. */
+  first?: boolean
+}
+
+type KeyListener = (event: KeyboardEvent) => void
+
+/** Die Zuhörer mit `first`. Gefragt werden sie vom ersten Zuhörer am Fenster, den die Taste im Aufsteigen erreicht. */
+const firsts = { keydown: new Set<KeyListener>(), keyup: new Set<KeyListener>() }
+const askedFirst = new WeakSet<Event>()
+function askFirsts(event: KeyboardEvent, type: 'keydown' | 'keyup'): void {
+  if (askedFirst.has(event)) return
+  askedFirst.add(event)
+  for (const first of [...firsts[type]]) first(event)
 }
 
 /**
@@ -21,7 +34,7 @@ export interface WindowKeyOptions {
  * eines Stores); abgemeldet mit dem Besitzer.
  */
 export function useWindowKey(handler: (event: KeyboardEvent) => void, options: WindowKeyOptions = {}): void {
-  const { capture = false, type = 'keydown', owner, always = false } = options
+  const { capture = false, type = 'keydown', owner, always = false, first = false } = options
   const overlays = useOverlaysStore()
 
   // Hält den Stand des Stapels fest, bevor ein Element die Taste sieht.
@@ -31,13 +44,21 @@ export function useWindowKey(handler: (event: KeyboardEvent) => void, options: W
     if (always || (owner ? owner.isTop(event) : !top)) handler(event)
   }
 
+  const bubbling = (event: KeyboardEvent): void => {
+    askFirsts(event, type)
+    if (!first) listener(event)
+  }
+  const heard = capture ? listener : bubbling
+
   function add(): void {
+    if (first) firsts[type].add(listener)
     window.addEventListener(type, note, true)
-    window.addEventListener(type, listener, capture)
+    window.addEventListener(type, heard, capture)
   }
   whenMounted(add)
   onScopeDispose(() => {
     window.removeEventListener(type, note, true)
-    window.removeEventListener(type, listener, capture)
+    window.removeEventListener(type, heard, capture)
+    firsts[type].delete(listener)
   })
 }

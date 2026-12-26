@@ -83,6 +83,30 @@ describe('ViewHost: Fokus nach dem Laden', () => {
     expect(document.activeElement).toBe(outside())
   })
 
+  it('bleibt nach einem leisen Wechsel, auch wenn der Platz ihn danach wieder nimmt, ehe der Code da ist', async () => {
+    const held = heldLoader(Focusing)
+    const { props } = mountRegion({ page: { load: loaderOf(Other) }, other: held })
+    await flushPromises()
+    outside().focus()
+    Object.assign(props, { type: 'canvas.other', takesFocus: false })
+    await flushPromises()
+    props.takesFocus = true
+    await nextTick()
+    held.release()
+    await flushPromises()
+    expect(document.activeElement).toBe(outside())
+  })
+
+  it('bleibt, wenn der Platz ihn beim Laden nicht mehr nimmt', async () => {
+    const held = heldLoader(Focusing)
+    const { props } = mountRegion({ page: held })
+    await nextTick()
+    props.takesFocus = false
+    held.release()
+    await flushPromises()
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('geht nicht an eine Ansicht, die der Platz nicht mehr zeigt', async () => {
     const held = heldLoader(Focusing)
     const { wrapper, props } = mountRegion({ page: held, other: { load: loaderOf(Other) } })

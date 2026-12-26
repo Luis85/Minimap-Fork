@@ -3,11 +3,11 @@
  * nennt mit `focus()` ihre Stelle. Je Fall aus den Kommentaren des Tickets, wann er bleibt, wo er ist (A6).
  */
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { unmountLeftovers } from '@tests/unit/mount'
-import { loaderOf, mountRegion, type HostProps } from './ViewHost.testutil'
+import { heldLoader, loaderOf, mountRegion, type HostProps } from './ViewHost.testutil'
 
 /** Eine Ansicht mit einem Feld; `answer` ist, was `focus()` sagt; `none`: Sie kennt es nicht. */
 const fieldView = (id: string, answer: boolean | 'none') =>
@@ -54,6 +54,32 @@ describe('ViewHost: Fokus nach dem Zeigen', () => {
     const { shell } = await region({}, answer)
     expect(document.activeElement).toBe(shell)
     expect(shell.getAttribute('aria-label')).toBe('Probe')
+  })
+
+  it('geht von der Hülle weiter an die Stelle der nächsten Ansicht, auch wenn sie erst lädt', async () => {
+    const held = heldLoader(fieldView('late', true))
+    const { props } = mountRegion({ other: { load: loaderOf(fieldView('second', true)) }, soon: held })
+    await flushPromises()
+    expect(focused()).toBe('view-shell')
+    props.type = 'canvas.other'
+    await flushPromises()
+    expect(focused()).toBe('second')
+    props.type = 'canvas.page'
+    await flushPromises()
+    expect(focused()).toBe('view-shell')
+    props.type = 'canvas.soon'
+    await flushPromises()
+    held.release()
+    await flushPromises()
+    expect(focused()).toBe('late')
+  })
+
+  it('rollt dabei nichts: Die Hülle nimmt ihn ohne Sprung', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    const { shell } = await region({}, false)
+    expect(focus.mock.contexts.at(-1)).toBe(shell)
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+    focus.mockRestore()
   })
 
   it('wieder zu sehen oder wieder aktiv zählt als gezeigt', async () => {

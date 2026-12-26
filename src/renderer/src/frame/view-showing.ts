@@ -37,6 +37,22 @@ export function readView(register: ViewRegister, type: string, params: unknown =
 }
 
 /**
+ * Der bisherige Stand, wenn der neue dieselbe Ansicht mit denselben Angaben ist: So bleibt auch das Objekt der Angaben
+ * dasselbe, und die Ansicht zeichnet nicht neu, nur weil die Region es neu gebaut hat.
+ */
+export const sameRead = (before: ReadView | NotShown | undefined, now: ReadView | NotShown): ReadView | NotShown =>
+  before && 'view' in before && 'view' in now && before.view === now.view && before.key === now.key ? before : now
+
+/** Woran ein Platz erkennt, dass ein anderer Inhalt ausfällt; Angaben, die kein JSON sind, unterscheidet er nicht. */
+export function failureKey(type: string, params: unknown): string {
+  try {
+    return JSON.stringify([type, params])
+  } catch {
+    return type
+  }
+}
+
+/**
  * Der Typ zu gemerktem Namen und Angaben, für die Regionen: wie `typeOf` des Registers, nur wird ein werfendes `takes`
  * zu `invalid-params` mit dem Fehler.
  */
@@ -74,12 +90,15 @@ export function titleOfNamed(register: ViewRegister, name: string, m: Messages):
 
 /**
  * Der Schritt, der das Ziel zeigt, unter dem gemerkten Namen der Ansicht (Entscheidung 51). `undefined`: Es gibt keinen
- * Weg dorthin. Bisher nur Seiten ohne Angaben; Angaben fielen sonst still weg.
+ * Weg dorthin. Bisher nur Seiten ohne Angaben; Angaben fielen sonst still weg. Zeigt der Name eine andere Ansicht, weil
+ * zwei ihn sich teilen, gibt es auch keinen.
  */
 export function stepOf(register: ViewRegister, target: ViewTarget): NavigationStep | undefined {
   const read = readView(register, target.view, target.params)
   if (!('view' in read) || !read.view.spec.regions.includes('main') || Object.keys(target.params ?? {}).length > 0)
     return undefined
   const kind = read.view.spec.name ?? read.view.type
+  const named = typeOfNamed(register, kind, {})
+  if (!('type' in named) || named.type !== read.view.type) return undefined
   return isSimplePage(kind) ? { type: 'page', kind } : undefined
 }

@@ -26,6 +26,12 @@ describe('view-focus', () => {
     expect(focusLost(inside)).toBe(false)
   })
 
+  it('auf der Hülle selbst steht er noch nicht in der Ansicht', () => {
+    const { a, content } = stage()
+    expect(wantsFocus({ active: content, content, covered: false })).toBe(true)
+    expect(takesFocusFrom({ active: content, content, covered: false }, a)).toBe(true)
+  })
+
   it('ein Dialog endet erst, wenn nichts mehr offen ist; ein Menü ist keiner', () => {
     expect(dialogEnded(undefined, { kind: 'dialog' })).toBe(true)
     expect(dialogEnded(undefined, { kind: 'search' })).toBe(true)

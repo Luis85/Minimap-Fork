@@ -5,14 +5,16 @@
  * über den Vertrag bekommt, dazu Fokus und Esc, steht in `ViewShell.vue`.
  *
  * Fällt die Ansicht aus, bleibt der Platz leer und meldet `failed`; der Rest des Fensters läuft weiter. Bei neuen
- * Angaben bleibt dieselbe Instanz stehen; soll sie neu entstehen, setzt der Aufrufer einen `key`.
+ * Angaben bleibt dieselbe Instanz stehen; soll sie neu entstehen, setzt der Aufrufer einen `key`. Eine andere Art ist
+ * immer eine neue Instanz, auch mit derselben Komponente. Ob die Erweiterung läuft, prüft der Platz noch nicht
+ * (`extension-off`, oberflaechen-architektur/24).
  */
-import { computed, onErrorCaptured, shallowRef, watch } from 'vue'
+import { computed, onErrorCaptured, onScopeDispose, shallowRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { reportError } from '../../errors/report-error'
 import type { ViewFailure, ViewPart, ViewPlace } from '../../frame/view-contract'
 import { breaksView, loadedView, loadEagerViews, loadView, VIEW_LOADING_DELAY_MS } from '../../frame/view-loading'
-import { readView, titleOfView } from '../../frame/view-showing'
+import { failureKey, readView, sameRead, titleOfView } from '../../frame/view-showing'
 import { usePluginRegisterStore } from '../../stores/plugin-register'
 import PageLoading from './PageLoading.vue'
 import ViewShell from './ViewShell.vue'
@@ -32,24 +34,37 @@ const props = withDefaults(
   }>(),
   { params: () => ({}), takesFocus: true, shell: undefined }
 )
-const emit = defineEmits<{ close: []; failed: [reason: ViewFailure] }>()
+const emit = defineEmits<{
+  close: []
+  /** Der Ausfall des Platzes, einmal je Art und Angaben; ohne Grund: Er gilt nicht mehr. */
+  failed: [reason: ViewFailure | undefined]
+}>()
 
 const t = useMessages()
 const plugins = usePluginRegisterStore()
 
-const read = computed(() => readView(plugins.views, props.type, props.params))
+/** Gleiche Angaben als neues Objekt stoßen die Ansicht nicht an: Es bleibt beim alten Stand. */
+const read = computed<ReturnType<typeof readView>>((before) =>
+  sameRead(before, readView(plugins.views, props.type, props.params))
+)
 const shown = computed(() => ('view' in read.value ? read.value : undefined))
 const load = computed(() => shown.value?.view.load)
-const title = computed(() => shown.value && titleOfView(shown.value.view, shown.value.params, t.value))
 
-/** Der Ausfall dieser Ansicht mit diesen Angaben. */
+/** Der Ausfall dieser Ansicht mit diesen Angaben, beim Laden oder Zeichnen. */
 const broken = shallowRef<ViewFailure>()
 const failure = computed(() => ('reason' in read.value ? read.value.reason : broken.value))
+/** Ein leerer Platz trägt keinen Namen. */
+const title = computed(() =>
+  shown.value && !failure.value ? titleOfView(shown.value.view, shown.value.params, t.value) : undefined
+)
 /** Der zuletzt geladene Code. Er gilt nur, solange der Platz noch diese Ansicht zeigt. */
 const ready = shallowRef<{ load: ViewPart['load']; component: object }>()
 const component = computed(() =>
   !failure.value && ready.value && ready.value.load === load.value ? ready.value.component : undefined
 )
+
+let gone = false
+onScopeDispose(() => (gone = true))
 
 async function open(wanted: ViewPart['load'], key: string | undefined): Promise<void> {
   try {
@@ -57,7 +72,8 @@ async function open(wanted: ViewPart['load'], key: string | undefined): Promise<
     // Zeigt der Platz inzwischen eine andere Ansicht, zählt diese Antwort nicht mehr.
     if (load.value === wanted) ready.value = { load: wanted, component }
   } catch (error) {
-    if (shown.value?.key !== key) return
+    // Auch derselbe Fehlschlag, auf den zwei Versuche warteten, zählt nur einmal.
+    if (gone || failure.value || shown.value?.key !== key) return
     reportError(`Ansicht laden: ${props.type}`, error)
     broken.value = 'load-failed'
   }
@@ -68,25 +84,20 @@ watch(
   () => shown.value?.key,
   () => (broken.value = undefined)
 )
-watch(() => plugins.views.all, loadEagerViews, { immediate: true })
+// Code einer abgeschalteten Erweiterung läuft nicht vorab.
+watch(() => plugins.views.all.filter(({ plugin }) => plugins.running.has(plugin)), loadEagerViews, { immediate: true })
 watch(
   [load, () => shown.value?.key, () => props.hidden],
   ([wanted, key, hidden]) => {
-    if (wanted && !hidden && !broken.value) void open(wanted, key)
+    if (wanted && !hidden && !failure.value) void open(wanted, key)
   },
   { immediate: true }
 )
 watch(
-  read,
-  (now) => {
-    if ('error' in now) reportError(`Angaben prüfen: ${props.type}`, now.error)
-  },
-  { immediate: true }
-)
-watch(
-  failure,
-  (reason) => {
-    if (reason) emit('failed', reason)
+  [failure, () => shown.value?.key ?? failureKey(props.type, props.params)],
+  ([reason], [before]) => {
+    if ('error' in read.value) reportError(`Angaben prüfen: ${props.type}`, read.value.error)
+    if (reason || before) emit('failed', reason)
   },
   { immediate: true }
 )
@@ -115,6 +126,7 @@ watch(
 <template>
   <ViewShell
     v-slot="given"
+    :type
     :view-key="shown?.key"
     :shown="component !== undefined"
     :title
@@ -127,6 +139,7 @@ watch(
     <component
       :is="component"
       v-if="component"
+      :key="type"
       :ref="given.hold"
       :params="shown?.params"
       :hidden

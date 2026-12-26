@@ -121,7 +121,7 @@ describe('ViewHost: laden und prüfen', () => {
 })
 
 describe('ViewHost: Ausfall', () => {
-  it('scheitert das Laden, bleibt der Platz leer; erneut gezeigt, lädt die Ansicht neu', async () => {
+  it('scheitert das Laden, bleibt der Platz leer; nach einer anderen Ansicht lädt sie neu', async () => {
     const load = vi.fn(loaderOf(Page)).mockRejectedValueOnce(new Error('weg'))
     const { wrapper, props, events } = mountRegion({ page: { load }, other: { load: loaderOf(Other) } })
     await flushPromises()

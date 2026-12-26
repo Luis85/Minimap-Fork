@@ -6,7 +6,15 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import type { ViewPart } from '@src/renderer/src/frame/view-contract'
 import { registerViews } from '@src/renderer/src/frame/view-register'
-import { readView, stepOf, titleOfView, titleOfNamed, typeOfNamed } from '@src/renderer/src/frame/view-showing'
+import {
+  failureKey,
+  readView,
+  sameRead,
+  stepOf,
+  titleOfView,
+  titleOfNamed,
+  typeOfNamed
+} from '@src/renderer/src/frame/view-showing'
 import { messagesFor } from '@src/shared/i18n'
 import type { PluginView } from '@src/shared/plugins/define'
 
@@ -59,6 +67,25 @@ describe('readView', () => {
   })
 })
 
+describe('sameRead und failureKey', () => {
+  it('behält den Stand bei gleichen Angaben, auch das Objekt', () => {
+    const views = register(view('a', { params: count }), view('b'))
+    const first = readView(views, 'probe.a', { count: 2 })
+    expect(sameRead(first, readView(views, 'probe.a', { count: 2 }))).toBe(first)
+    const third = readView(views, 'probe.a', { count: 3 })
+    expect(sameRead(first, third)).toBe(third)
+    // Neu angemeldet, etwa beim Nachladen im Entwicklungslauf, ist es eine andere Ansicht.
+    const anew = readView(register(view('a', { params: count })), 'probe.a', { count: 2 })
+    expect(sameRead(first, anew)).toBe(anew)
+  })
+
+  it('unterscheidet Ausfälle nach Art und Angaben und wirft nie', () => {
+    expect(failureKey('probe.a', { count: 'a' })).toBe(failureKey('probe.a', { count: 'a' }))
+    expect(failureKey('probe.a', { count: 'a' })).not.toBe(failureKey('probe.a', { count: 'b' }))
+    expect(failureKey('probe.a', { count: 1n })).toBe('probe.a')
+  })
+})
+
 describe('typeOfNamed', () => {
   it('wirft takes, ist das ein Grund mit Fehler und keine Ausnahme', () => {
     const takes = () => {
@@ -81,6 +108,17 @@ describe('titleOfView und titleOfNamed', () => {
     expect(titleOfView(view('c', {}, { describe: describeThrows }), {}, m)).toBe('Art')
   })
 
+  it('ein leerer Titel zählt nicht', () => {
+    expect(titleOfView(view('a', {}, { describe: () => ({ title: '' }) }), {}, m)).toBe('Art')
+  })
+
+  it('wirft takes, kennt das Register die Seite nicht, statt den Namen des Tabs scheitern zu lassen', () => {
+    const takes = () => {
+      throw boom
+    }
+    expect(titleOfNamed(register(view('a', { name: 'archive' }, { takes })), 'archive', m)).toBeUndefined()
+  })
+
   it('finden die Seite unter ihrem gemerkten Namen; eine fremde kennt das Register nicht', () => {
     const views = register(
       view('a', { name: 'archive' }, { describe: () => ({ title: 'Archiv der Probe' }) }),
@@ -98,6 +136,15 @@ describe('stepOf', () => {
     const views = register(view('a', { name: 'archive' }), view('b'))
     expect(stepOf(views, { view: 'probe.a' })).toEqual({ type: 'page', kind: 'archive' })
     expect(stepOf(views, { view: 'probe.b' })).toEqual({ type: 'page', kind: 'probe.b' })
+  })
+
+  it('führt nicht zu einer anderen Ansicht, die sich den Namen teilt', () => {
+    const views = register(
+      view('a', { name: 'archive' }, { takes: () => true }),
+      view('b', { name: 'archive' }, { takes: () => true })
+    )
+    expect(stepOf(views, { view: 'probe.a' })).toEqual({ type: 'page', kind: 'archive' })
+    expect(stepOf(views, { view: 'probe.b' })).toBeUndefined()
   })
 
   it('kennt keinen Weg zu fremden Zielen, anderen Regionen und Seiten mit Angaben', () => {

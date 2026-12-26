@@ -24,10 +24,14 @@ export function useOverlayEscape(pane: () => PaneId): void {
 
 /**
  * Esc am Fenster für `ViewHost.vue` (oberflaechen-architektur/22): `escape` fragt die Ansicht. Verbraucht sie die Taste
- * (`true`), bekommt der Rahmen sie nicht mehr; sonst entscheidet er wie ohne sie.
+ * (`true`), bekommt der Rahmen sie nicht mehr; sonst entscheidet er wie ohne sie. Auch ein Platz, der erst nach dem Rahmen
+ * entsteht, kommt vor ihm dran (`first`).
  */
 export function useViewEscape(escape: () => boolean): void {
-  useWindowKey((event) => {
-    if (handlesEscape(event, true) && escape()) event.preventDefault()
-  })
+  useWindowKey(
+    (event) => {
+      if (handlesEscape(event, true) && escape()) event.preventDefault()
+    },
+    { first: true }
+  )
 }

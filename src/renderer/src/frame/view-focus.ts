@@ -7,7 +7,7 @@
 interface FocusPlace {
   /** Das Element mit dem Fokus. */
   readonly active: Element | null
-  /** Der Inhalt der Ansicht. */
+  /** Die Hülle mit dem Inhalt der Ansicht. */
   readonly content: Pick<Element, 'contains'>
   /** Ein Dialog, Menü oder Popup liegt darüber (Stapel der Overlays). */
   readonly covered: boolean
@@ -16,15 +16,19 @@ interface FocusPlace {
 /** Niemand hat den Fokus, etwa weil sein Element verschwand: Der Browser gibt ihn dann dem `body`. */
 export const focusLost = (active: Element | null): boolean => !active || active === active.ownerDocument.body
 
-/** Ob die Ansicht den Fokus noch braucht: Nichts liegt darüber, und er steht nicht schon in ihr. */
-export const wantsFocus = ({ active, content, covered }: FocusPlace): boolean => !covered && !content.contains(active)
+/**
+ * Ob die Ansicht den Fokus noch braucht: Nichts liegt darüber, und er steht nicht schon in ihr. Auf der Hülle selbst
+ * steht er nicht in ihr: Dort landet er, wenn eine Ansicht keine Stelle nennt, und bei einem Klick auf ihren Text.
+ */
+export const wantsFocus = ({ active, content, covered }: FocusPlace): boolean =>
+  !covered && (active === content || !content.contains(active))
 
 /**
  * Ob sie ihn nach dem Zeigen bekommt. `from` hatte ihn, als sie gezeigt wurde: Ging der Nutzer inzwischen, etwa während
- * ihr Code lud, woandershin, bleibt er dort.
+ * ihr Code lud, woandershin, bleibt er dort; auf der Hülle ist er schon bei ihr.
  */
 export const takesFocusFrom = (place: FocusPlace, from: Element | null): boolean =>
-  wantsFocus(place) && (place.active === from || focusLost(place.active))
+  wantsFocus(place) && (place.active === from || place.active === place.content || focusLost(place.active))
 
 /**
  * Ob mit diesem Wechsel des obersten Overlays ein Dialog zu Ende ging und nichts mehr offen ist. Ein Menü zählt nicht:

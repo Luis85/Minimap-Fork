@@ -20,6 +20,12 @@ describe('view-loading', () => {
     expect(await loadView(load)).toBe(component)
   })
 
+  it('ein Modul ohne default ist ein Fehlschlag', async () => {
+    const load = async () => ({}) as { default: object }
+    await expect(loadView(load)).rejects.toThrow('default')
+    expect(loadedView(load)).toBeUndefined()
+  })
+
   it('lädt vorab nur, was eager ist, und ein Fehlschlag dort bleibt still', async () => {
     const [eager, late] = [vi.fn(async () => ({ default: {} })), vi.fn(async () => ({ default: {} }))]
     const broken = vi.fn(async () => Promise.reject(new Error('weg')))
