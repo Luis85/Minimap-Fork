@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T00:22:00Z",
+  "updated": "2026-12-26T00:32:00Z",
   "state": "wartet",
   "doing": "wartet auf die CI des App-Rahmens und auf das nächste Paket",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -170,6 +170,13 @@
       "review": {
         "verdict": "frei",
         "commit": "8a19a945db5b43015101b62b1bc48ae828593284"
+      }
+    },
+    {
+      "id": "rahmen-stufe-1",
+      "review": {
+        "verdict": "frei",
+        "commit": "97cc94796747f17c80ca80544c04f40eb4fd6bbf"
       }
     }
   ],
@@ -1118,6 +1125,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: M1 (bee4e796d) übertragen. Tickets 21, 26 und REL-126 bis 133 liegen in pr-357/stand (97cc94796), lokal grün, wartet auf Lauf 51869344142. Mergebar: 8a19a945d (RAHMEN26-4 bis 6). factory schnitt (2a3dd8bb8) hält wegen FACTORY-58 bis 61, Behebung läuft beim Art-Director; FACTORY-62 ebenso."
+    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 97cc94796 frei (21, 26, REL-126 bis 133, Lauf 51869344142). 630d0b1ff (RAHMEN26-4 bis 6) lokal grün, „frei“ mit Lauf 51871323692, dann rahmen-stufe-1 darauf heben. factory schnitt (2a3dd8bb8) hält wegen FACTORY-58 bis 61, Behebung läuft beim Art-Director; FACTORY-62 ebenso."
   ]
 }

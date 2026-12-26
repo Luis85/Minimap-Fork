@@ -61,4 +61,6 @@ Am 26. Dezember 2026 selbst geprüft auf einem Probe-Merge mit `pr-357/stand` `9
 
 ## Stand `97cc94796747f17c80ca80544c04f40eb4fd6bbf` (21, 26, REL-126 bis 133 in `pr-357/stand`)
 
-Drei Merges ohne Auflösung von Hand. Auf genau diesem Commit grün: 1485 Regeltests, Typen (node, web, scripts, E2E), Format, oxlint, `quality:static`, `quality:change` gegen `bee4e796d`, Importe 357 von 357. „Frei“ folgt mit dem CI-Lauf 51869344142.
+**Frei.** CI-Lauf 51869344142 „Entwurf grün“ auf diesem Commit, samt Build, betroffenen Unit-Tests und E2E; volle Coverage, ESLint und die Probe „Entfernen“ laufen erst am bereiten Pull Request. Drei Merges ohne Auflösung von Hand. Auf genau diesem Commit auch lokal grün: 1485 Regeltests, Typen (node, web, scripts, E2E), Format, oxlint, `quality:static`, `quality:change` gegen `bee4e796d`, Importe 357 von 357.
+
+**Danach `630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6` (RAHMEN26-4 bis 6):** Der Baum ist gleich meinem geprüften Probe-Merge. „Frei“ folgt mit dem CI-Lauf 51871323692.
