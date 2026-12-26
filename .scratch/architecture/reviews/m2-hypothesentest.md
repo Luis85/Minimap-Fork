@@ -2,7 +2,7 @@
 
 Geprüft: `1c836db3d9cfff7b6806060a637fa3f148aaed00` (`pr-369/workflow-board-68`, auf `stand-m3` `0576e1209531b6cbf7972f0004d4242753c9b6e4`), 26. Dezember 2026, mit dem Ziel zu widerlegen.
 
-**Ergebnis: nicht widerlegt.** Der Text im Plan behauptet nicht mehr, als gemessen ist. **Noch offen ist Kriterium 1:** Es verlangt den Lauf in der CI unter Linux, und zu diesem Commit gibt es keinen. Bis dahin ist das Ticket nicht frei; in `stand-m3` darf es.
+**Ergebnis: nicht widerlegt.** Das Ergebnis im Plan trägt nicht mehr, als gemessen ist; seine Liste der Unterschiede ist aber nicht vollständig (M2-80). **Noch offen ist Kriterium 1:** Es verlangt den Lauf in der CI unter Linux, und zu diesem Commit gibt es keinen. Bis dahin ist das Ticket nicht frei; in `stand-m3` darf es.
 
 ## 1. Ist die Journey echt? Ja
 
@@ -21,6 +21,8 @@ Geprüft: `1c836db3d9cfff7b6806060a637fa3f148aaed00` (`pr-369/workflow-board-68`
 ## 3. Stimmt „Das Fenster geht noch nicht über den Katalog“? Ja
 
 Das Fenster hat eigene Einträge im Vertrag und eigene Routen auf demselben Dienst. Die zweite Hälfte der Hypothese, „eine neue Fähigkeit wird nur einmal gebaut“, ist damit für das Fenster nicht belegt. Der Plan sagt das.
+
+**M2-80 (P2, owner umbau):** Unter „Unterschiede, die bleiben“ fehlt: Das Fenster legt Bugs mit Angaben (was passiert, was erwartet, Schritte) und Bildern an, die Operation nur Titel, Art und einen Absatz Text (`src/shared/contract/workflow.ts:316`, `work-with-the-board.ts:107`). Und ohne Fenster kennt der Kern die Worktrees nicht (`worktreesKnown: false`), eine Nummer kann doppelt werden. Ebenso, dass die CLI für das Ticket ohne Feature schon einmal eigenen Code hatte.
 
 ## Für die Entscheidung über die Schritte 5 bis 11
 
