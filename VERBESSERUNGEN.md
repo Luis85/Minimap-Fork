@@ -18,6 +18,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 | 26.12. | Teillieferungen früh pushen und hier mit Commit nennen. Die Leitung prüft sie neben der laufenden Arbeit, niemand wartet auf das Urteil. | Späte Prüfungen fanden Fehler, auf denen schon weitergebaut war. | offen |
 | 26.12. | Dateien, die gerade jemand anders behebt, stehen unter „vergebene Dateien“. | Zwei Sitzungen wären gleichzeitig an denselben Windows-Fehler gegangen. | offen |
 | 26.12. | Eine Lieferung nennt, was nicht geprüft ist, je Betriebssystem. | „Fertig“ hieß bisher oft: nur unter Linux. | offen |
+| 26.12. | Einen roten Fall aus parallelen Läufen immer allein wiederholen und beide Ergebnisse nennen, dazu Commit, System und erste Fehlermeldung. | `session-am-ticket-starten` war nicht nachstellbar. | ja: Mit den Angaben gibt es eine prüfbare Vermutung. |
+| 26.12. | Der Auftrag zum Übertrag nennt die E2E-Dateien zu allem, was neu ist, nicht nur feste Ordner. Zuständig: Leitung. | `minimap serve` lief unter Windows nicht, und keine Prüfliste nannte es. | offen |
 
 ## Offene Einträge
 
@@ -25,7 +27,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 - 26.12.: Windows lief erst sehr spät mit. Der erste Lauf auf allen Systemen fand 41 rote Tests, und dass `minimap serve` unter Windows nicht startet, fiel erst beim Übertrag auf. Vorschlag: Je Paket laufen die Plattformtests und betroffenen E2E einmal unter Windows, bevor die Leitung es übernimmt. Offen ist, wer das bei Paketen aus der Cloud tut.
 - 26.12.: macOS ist nirgends belegt, GitHub hatte keinen freien Rechner. Vorschlag: gesammelt je Meilenstein prüfen, sobald ein Mac verfügbar ist.
-- 26.12.: Ein Fehler wurde ohne Fehlermeldung und Commit weitergegeben (`session-am-ticket-starten`) und ließ sich nicht nachstellen. Vorschlag: Wer einen wackeligen Test meldet, nennt Commit, System und die erste Fehlermeldung.
+- 26.12., zu „24 Fälle warten einzeln je 30 s“ (Übertrag): gute Idee, die Leitung legt dazu nach Paket 01 ein Ticket an.
 
 ### Umsetzung
 
