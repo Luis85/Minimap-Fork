@@ -150,7 +150,7 @@ describe('Ein Halt, der nicht gelingt', () => {
     expect(left.controls.halts.resume).not.toHaveBeenCalled()
     step('eilig', 'cancelled')
     await tick(left)
-    expect(left.controls.halts.resume).toHaveBeenCalledWith('alt', expect.anything())
+    expect(left.controls.halts.resume).toHaveBeenCalledWith('alt')
   })
 
   it('ändert nichts, solange das Laufjournal nicht lesbar ist', async () => {
@@ -175,9 +175,9 @@ it('gibt eine zweite Fastlane auf, deren angehaltener Lauf sich nicht wecken lä
   right.state.pulls = []
   await tick(left)
   await tick(left, 20)
-  expect(left.controls.halts.resume).not.toHaveBeenCalledWith('übrig', expect.anything())
+  expect(left.controls.halts.resume).not.toHaveBeenCalledWith('übrig')
   await tick(left, 11)
-  expect(left.controls.halts.resume).toHaveBeenCalledWith('übrig', expect.anything())
+  expect(left.controls.halts.resume).toHaveBeenCalledWith('übrig')
 })
 
 describe('Zwei Umgebungen am selben Repository', () => {

@@ -60,7 +60,8 @@ describe('Zeile', () => {
   it.each([
     [{ kind: 'syntax' }, 'unsavable'],
     [{ kind: 'no-head', unread: true }, 'unread'],
-    [{ kind: 'newer-version', unread: true }, 'newer-version']
+    [{ kind: 'newer-version', unread: true }, 'newer-version'],
+    [{ kind: 'copies' }, 'copies']
   ] as const)('nennt, dass nichts speicherbar ist, ohne Datei und Ordner: %o', (damage, word) => {
     const glance = glanceOf(pull({ damage: { ...damage, file: 'a.md', folder: '/home/ich/csv' } }), null)
     expect(glance.damage).toBe(word)
@@ -92,6 +93,7 @@ describe('Einzelheiten', () => {
     ['offline', 'offline'],
     ['signed-out', 'signed-out'],
     ['stale', 'stale'],
+    ['copies', 'conflict'],
     ['unavailable', 'unavailable'],
     ['invalid', 'unavailable']
   ] as const)('behält bei „%s“ die lokalen Angaben und nennt den Grund', (reason, problem) => {

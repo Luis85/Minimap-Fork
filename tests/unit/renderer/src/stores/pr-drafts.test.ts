@@ -146,6 +146,17 @@ describe('Aufträge am PR', () => {
     expect(api.native.open).toHaveBeenCalledTimes(1)
     expect(api.native.start).not.toHaveBeenCalled()
   })
+  it('merkt sich die beschädigte Akte, neben der kein Pull Request entstand, bis zum nächsten Versuch (E298)', async () => {
+    const { api, store, draft } = setup()
+    const damage = { kind: 'syntax' as const, file: '.minimap/pull-requests/pr-alt.md', line: 4 }
+    api.answer(pullRequests.create, () => ({ reason: 'damaged', damage }))
+    await store.submit('new:', { fields })
+    expect(draft).toMatchObject({ error: 'create', damage })
+    expect(api.native.start).not.toHaveBeenCalled()
+    api.answer(pullRequests.create, () => ({ reason: 'conflict' }))
+    await store.submit('new:', { fields })
+    expect(draft).toMatchObject({ error: 'conflict', damage: undefined })
+  })
   it('öffnet bei verschobenem Ziel keine Session', async () => {
     const { store, api } = setup()
     await store.submit('new:', { fields, pr: { ...pr, worktree: '/alt' } })

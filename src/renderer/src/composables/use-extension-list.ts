@@ -14,7 +14,7 @@ import { corePlugins } from '../../../shared/plugins'
 import { paneKindConflicts } from '../../../shared/plugins/registry'
 import type { ExtensionPlace } from '../../../shared/extension-api/discover'
 import { nameIn } from '../../../shared/plugins/define'
-import { settingChange, type SettingKey, type SettingValue } from '../../../shared/settings'
+import { settingChange, type SettingValue, type WindowSettingKey } from '../../../shared/settings'
 import { api } from '../app/api'
 import { coreEntries } from '../extensions/core-entries'
 import {
@@ -92,7 +92,7 @@ export function useExtensionList(): ExtensionList {
       if (users.list.some((one) => one.id === id)) return void users.setSetting(id, key, value)
       const plugin = corePlugins.find((one) => one.id === id)
       const change = plugin && settingChange(nameIn(plugin, key), value)
-      if (change) settings.set(change.key as SettingKey, change.value as SettingValue<SettingKey>)
+      if (change) settings.set(change.key as WindowSettingKey, change.value as SettingValue<WindowSettingKey>)
     },
     trust: (place) => trusts.ask(place),
     revokeTrust: (place) => trusts.revoke(place),

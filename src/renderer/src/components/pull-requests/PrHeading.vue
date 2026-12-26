@@ -11,6 +11,8 @@ const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const platform = usePrPlatform()
+/** Heile Akten, von denen zwei Fassungen da sind; sie zählen nicht als nicht lesbar. */
+const copies = computed(() => store.items.filter(({ damage }) => damage?.kind === 'copies').length)
 const busy = computed(() => store.saving || store.loading)
 </script>
 <template>
@@ -34,4 +36,5 @@ const busy = computed(() => store.saving || store.loading)
   <p v-if="store.syncing" role="status">{{ m.syncing }}</p>
   <p v-if="store.problem" class="pr-warning" role="alert">{{ m.errors[store.problem] }}</p>
   <p v-if="store.snapshot?.invalid" class="pr-warning">{{ m.invalid }} · {{ store.snapshot.invalid }}</p>
+  <p v-if="copies" class="pr-warning">{{ m.copies }} · {{ copies }}</p>
 </template>

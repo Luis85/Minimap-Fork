@@ -7,7 +7,7 @@
 import { cp, mkdir, readdir, readFile } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { canLackDisplay, canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+import { canLackDisplay, canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/serve-terminal.mjs'
 
 const ready = { timeout: 30_000 }
 const displays = [...(canOpenWindows ? [true] : []), ...(canLackDisplay ? [false] : [])]
@@ -23,6 +23,7 @@ async function filesIn(folder) {
 
 for (const display of displays)
   test.describe(`Eigenschaft › Ticketfolge ohne Fenster › ${display ? 'mit' : 'ohne'} Anzeige`, () => {
+    if (rootWithoutSandbox) return
     /** @type {Awaited<ReturnType<typeof serveProfile>>} */
     let profile
     test.beforeEach(async () => {

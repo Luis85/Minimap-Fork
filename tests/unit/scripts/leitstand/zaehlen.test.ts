@@ -59,7 +59,7 @@ it('rechnet die Zahlen aus den Branches und lässt Meilensteine ohne Tickets ste
   const { out, exitCode } = await call(['zaehlen'])
   expect(exitCode).toBe(0)
   expect(out.split('\n')).toEqual([
-    'Meilenstein „bau/1“ geändert: gesamt 1 → 6, gebaut leer → 4, belegt leer → 2, im Hauptprojekt leer → 1. (Eins)',
+    'Meilenstein „bau/1“ geändert: gesamt 1 → 6, gebaut leer → 4, belegt leer → 2, in main leer → 1. (Eins)',
     '  nicht auf stand: k/09',
     '  nur ein Teil der Meilensteine nennt Tickets, darum ohne Zahlen zum ganzen Strang'
   ])

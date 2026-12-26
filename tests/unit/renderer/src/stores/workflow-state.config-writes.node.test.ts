@@ -93,6 +93,18 @@ describe('Konfiguration nacheinander schreiben (workflow-board/61)', () => {
     ])
   })
 
+  it('auch lokal geht der gelesene Stand mit; war er alt, sagt die Meldung nichts von einer Datei (workflow-board/81)', async () => {
+    workflow.useConfigState({ config: base, source: 'local', revision: 'r1' })
+    const saving = workflow.epicWork.changeEpic('welt', 'Welt 2', '')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(calls()[0]!.hash).toBe('r1')
+    answers.shift()!({ kind: 'changed', state: { config: base, source: 'local', revision: 'r2' } })
+    expect(await saving).toMatchObject({
+      ...{ ok: false, message: 'Die Konfiguration wurde inzwischen geändert. Minimap hat nichts geschrieben.' }
+    })
+    expect(workflow.configHash).toBe('r2')
+  })
+
   it('ein späterer älterer Stand von außen ändert den Schreibvorgang nicht, der schon unterwegs ist', async () => {
     setup('repo', 'h1')
     void workflow.priorityWork.move({ kind: 'features', epic: '' }, ['notizen', 'ideen'])

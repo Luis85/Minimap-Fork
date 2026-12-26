@@ -3,41 +3,33 @@ import * as v from 'valibot'
 import { reviewRequests } from './workflow-review'
 import { checkPlan } from '../workflow/check-plan'
 import type { FileProblem } from '../file-problem'
+import { featureSlug, featureText, MAX_ASSIGNED_FEATURES, sunsetReason } from '../workflow/feature-fields'
+import { newTicketBug, newTicketFields } from '../workflow/new-ticket'
 import {
-  isEpicId,
-  MAX_COLUMN_TITLE,
-  MAX_COLUMNS,
-  MAX_EPIC_DESCRIPTION,
-  MAX_EPIC_TITLE,
-  MAX_EPICS,
-  MAX_WORKTREE_LOCATION,
-  MAX_PROMPT_TEMPLATE
-} from '../workflow/config'
-import { newTicketFields } from '../workflow/new-ticket'
-import { MAX_FEATURE_ID, MAX_PRIORITY_FEATURES } from '../workflow/priority'
+  criterionIndex as index,
+  criterionLabel,
+  criterionToAdd,
+  MAX_UNLINKED_SESSIONS
+} from '../workflow/ticket-change-fields'
 import {
-  columnColors,
   manualStatuses,
   MAX_TICKET_IMAGE_BYTES,
   MAX_TICKET_IMAGES,
   ticketImageTypes,
-  triageStatuses,
   type EpicAssignment,
   type FeatureMarkWrite,
   type WorkflowConfigState,
   type RootProblem,
-  type BoardTicketChange,
-  type WorkflowConfig,
-  type PublishedWorkflowSnapshot
+  type BoardTicketChange
 } from '../workflow/model'
-import { event, message, none, nothing, request, schemaOf } from './define'
-import { entry, filledEntry, filledPath, MAX_NAME, paneId, path, revision, sessionId } from './values'
+import { event, message, none, request, schemaOf } from './define'
+import { config, configState, epicId, rootProblem } from './workflow-board'
+import { filledEntry, filledPath, paneId, path, sessionId } from './values'
 import {
   seedEntries,
   templateContent,
   templateDeleteResult,
   templateId,
-  templateLists,
   templateOrigin,
   templateWriteResult
 } from './workflow-templates'
@@ -48,15 +40,12 @@ import {
   featureEditResult,
   sunsetResult,
   text,
-  ticket,
   ticketImageFile,
   ticketWriteResult
 } from './workflow-values'
 
 /** So viele Referenzen schickt die Oberfläche höchstens auf einmal. */
 const MAX_REFERENCE_PATHS = 200
-/** So viele Features ordnet die Oberfläche höchstens auf einmal einem Epic zu. */
-const MAX_ASSIGNED_FEATURES = 1_000
 /** Die Features, an denen ein Schalter eine Markierung setzt oder entfernt. */
 const markedFeatures = v.pipe(
   v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
@@ -64,63 +53,8 @@ const markedFeatures = v.pipe(
 )
 const markWrites = schemaOf<FeatureMarkWrite[]>()(v.array(v.object({ feature: v.string(), result: featureEditResult })))
 
-/** Eine Prioritätsliste (workflow-board/60): dieselben Grenzen wie `featureIdList`. */
-const priorityList = v.pipe(
-  v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_FEATURE_ID))),
-  v.maxLength(MAX_PRIORITY_FEATURES)
-)
-
-const epicId = v.pipe(
-  v.string(),
-  v.check((id) => isEpicId(id))
-)
 /** Die Zeile `epic:` einer `spec.md`: eine ID, oder leer für „kein Epic“. */
 const epicOrNone = v.union([v.literal(''), epicId])
-
-const config = schemaOf<WorkflowConfig>()(
-  v.object({
-    root: path,
-    columns: v.pipe(
-      v.array(v.object({ id: columnId, title: text(MAX_COLUMN_TITLE), color: v.picklist(columnColors) })),
-      v.maxLength(MAX_COLUMNS)
-    ),
-    mapping: v.object(
-      Object.fromEntries(triageStatuses.map((status) => [status, columnId])) as Record<
-        (typeof triageStatuses)[number],
-        typeof columnId
-      >
-    ),
-    fallback: columnId,
-    sessionTarget: columnId,
-    prompt: text(MAX_PROMPT_TEMPLATE),
-    ticketSession: v.boolean(),
-    featureSession: v.boolean(),
-    featurePrompt: text(MAX_PROMPT_TEMPLATE),
-    boardPrompt: text(MAX_PROMPT_TEMPLATE),
-    /** Dieselben Grenzen wie `normalizeConfig`, damit jede gelesene Konfiguration auch gespeichert werden kann. */
-    epics: v.pipe(
-      v.array(
-        v.object({
-          id: epicId,
-          title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_EPIC_TITLE)),
-          description: text(MAX_EPIC_DESCRIPTION),
-          features: priorityList
-        })
-      ),
-      v.maxLength(MAX_EPICS)
-    ),
-    looseFeatures: priorityList,
-    worktreeDefault: v.boolean(),
-    worktreeLocation: text(MAX_WORKTREE_LOCATION)
-  })
-)
-
-const index = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(10_000))
-/** Wie die Datei es nennt; kann leer sein. */
-const criterionLabel = v.pipe(v.string(), v.maxLength(5_000))
-
-/** Ein neues Kriterium, wie es in der Datei steht. */
-const criterionToAdd = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(500))
 
 /**
  * Die Arten einer Änderung, die auch Erweiterungen schreiben (`writeTicket` der API v1, erweiterungen/34): ohne
@@ -148,7 +82,7 @@ const ticketChange = schemaOf<BoardTicketChange>()(
     v.object({ kind: v.literal('linkSession'), sessionId, stage: v.optional(columnId) }),
     v.object({
       kind: v.literal('unlinkSession'),
-      sessionIds: v.pipe(v.array(sessionId), v.minLength(1), v.maxLength(50))
+      sessionIds: v.pipe(v.array(sessionId), v.minLength(1), v.maxLength(MAX_UNLINKED_SESSIONS))
     })
   ])
 )
@@ -170,54 +104,6 @@ const image = v.object({
 
 /** Das Kennzeichen eines gelesenen Stands von `.minimap/workflow.json`. */
 const configHash = text(128)
-
-// Was der Hauptprozess schickt: nur der Aufbau, ohne die Grenzen der Eingaben.
-
-const rootProblem = schemaOf<RootProblem>()(v.picklist(['invalid', 'outside', 'missing', 'not-folder', 'unreadable']))
-
-const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
-  v.object({
-    revision,
-    root: v.string(),
-    problem: v.optional(rootProblem),
-    features: v.array(
-      v.object({
-        id: v.string(),
-        path: entry,
-        title: v.string(),
-        description: v.string(),
-        hasSpec: v.boolean(),
-        hasMap: v.boolean(),
-        hasIssues: v.boolean(),
-        sunset: v.boolean(),
-        sunsetReason: v.string(),
-        epic: v.string(),
-        ideas: v.exactOptional(v.array(v.string())),
-        studio: v.exactOptional(v.string()),
-        withoutFeature: v.exactOptional(v.literal(true)),
-        sessions: v.array(sessionId),
-        specHash: v.string(),
-        autopilot: v.boolean(),
-        fastlane: v.boolean()
-      })
-    ),
-    tickets: v.array(ticket),
-    unreadable: v.array(v.string()),
-    truncated: v.optional(v.object({ features: v.boolean(), ticketsOf: v.array(v.string()) })),
-    reviewSince: v.optional(v.record(v.string(), v.number())),
-    doneInMain: v.optional(v.array(v.string()))
-  })
-)
-
-/** Die Konfiguration mit den Grenzen von `config`: Was der Hauptprozess liest, ist normalisiert (`normalizeConfig`). */
-const configState = schemaOf<WorkflowConfigState>()(
-  v.object({
-    config,
-    source: v.picklist(['repo', 'local']),
-    hash: v.optional(v.string()),
-    problem: v.optional(v.picklist(['invalid', 'version']))
-  })
-)
 
 /**
  * Eine Session, die mit einem Ticket verknüpft werden soll; `stage`: die
@@ -280,24 +166,17 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
   ])
 )
 
+/**
+ * Board, Konfiguration und Vorlagen liest das Fenster als Ströme (`operationStreams` mit `board.watch`,
+ * `board.watch-config` und `board.watch-templates`, workflow-board/71); hier stehen die Anfragen dazu.
+ */
 export const workflow = {
   ...reviewRequests,
   /**
-   * Das Fenster zeigt den Workflow seiner Umgebung. Der Stand kommt über
-   * `snapshot`, danach bei jeder Änderung im Basisordner. Dort vorher anmelden.
-   * Scheitert das Lesen der Konfiguration, lehnt die Anfrage ab; kein Stand kommt.
-   */
-  show: request('workflow.show', { in: none, out: nothing, reads: true }),
-  snapshot: event('workflow.snapshot', snapshot, { role: 'state' }),
-  /**
-   * Die Einstellungen der Umgebung dieses Fensters und woher sie kommen:
-   * `.minimap/workflow.json` im Ordner (`repo`) oder die lokale (workflow-board/41).
-   */
-  config: request('workflow.config', { in: none, out: configState, reads: true }),
-  /**
-   * Speichert sie, wenn der Basisordner taugt; sonst kommt der Grund. Kommt
-   * die Konfiguration aus dem Repository, schreibt die App die Datei, aber nur,
-   * wenn sie noch den Stand `hash` hat (den aus `WorkflowConfigState`).
+   * Speichert die Konfiguration des Boards, wenn der Basisordner taugt; sonst kommt der Grund. Kommt
+   * die Konfiguration aus dem Repository, schreibt die App die Datei, sonst speichert sie lokal; beides nur, wenn sie noch
+   * den Stand `hash` hat (`revision` aus `WorkflowConfigState`). Diese und die Anfragen zu den Vorlagen fragen je ihre
+   * Operation `board.*` (workflow-board/81).
    */
   saveConfig: request('workflow.save-config', {
     in: v.object({ config, hash: v.optional(configHash) }),
@@ -305,11 +184,9 @@ export const workflow = {
   }),
   /** Legt `.minimap/workflow.json` aus der lokalen Konfiguration an. Eine vorhandene bleibt. */
   storeConfigInRepo: request('workflow.store-config-in-repo', { in: none, out: storeInRepoResult }),
-  /** Die Einstellungen haben sich geändert: aus einem anderen Fenster derselben Umgebung oder in `.minimap/workflow.json`. */
-  configChanged: event('workflow.config-changed', configState, { role: 'state' }),
   /** Prüft einen Basisordner, ohne zu speichern. `null`: taugt. */
   checkRoot: request('workflow.check-root', { in: path, out: v.nullable(rootProblem), reads: true }),
-  /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat. */
+  /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat; je Art eine Operation `board.*` (workflow-board/72). */
   update: request('workflow.update', {
     in: v.object({ path: filledEntry, hash: text(128), change: ticketChange }),
     out: ticketWriteResult
@@ -320,7 +197,7 @@ export const workflow = {
       /** `null`: ohne Feature, dann im Feature „Ohne Feature“ (releases/09). */
       feature: v.nullable(newTicketFields.feature),
       /** Die Angaben eines Bugs: je ein Abschnitt im Ticket, dazu Kriterien für die Behebung. */
-      bug: v.optional(v.object({ actual: text(5_000), expected: text(5_000), steps: text(5_000) })),
+      bug: v.optional(v.object(newTicketBug)),
       /** Nur mit `bug`: Bilder für „Was passiert“, etwa Screenshots (workflow-board/42). */
       images: v.optional(v.pipe(v.array(image), v.maxLength(MAX_TICKET_IMAGES)))
     }),
@@ -380,12 +257,14 @@ export const workflow = {
     in: v.object({ ticket: filledPath, src: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1_000)) }),
     out: v.object({ kind: v.picklist(['main', 'opened', 'failed']) })
   }),
-  /** `complete`: Einen vorhandenen Ordner nur um Fehlendes ergänzen. */
+  /**
+   * `complete`: Einen vorhandenen Ordner nur um Fehlendes ergänzen. Diese und die folgenden Anfragen zu Features und Epics
+   * fragen je ihre Operation `board.*` (workflow-board/80); die Markierungen setzt die Route daneben.
+   */
   createFeature: request('workflow.create-feature', {
     in: v.object({
-      slug: v.pipe(v.string(), v.maxLength(60)),
-      title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
-      description: text(2_000),
+      slug: featureSlug,
+      ...featureText,
       complete: v.optional(v.boolean()),
       /** Ersetzt für dieses Feature die Einstellung `featureSession`: das Ticket „Erstes Konzept“ und eine Session dazu. */
       startSession: v.optional(v.boolean()),
@@ -399,8 +278,7 @@ export const workflow = {
     in: v.object({
       feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
       hash: text(128),
-      title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
-      description: text(2_000),
+      ...featureText,
       /** Fehlt: `epic:` bleibt, wie es ist; leer entfernt die Zeile (workflow-board/50). */
       epic: v.optional(epicOrNone),
       /** Fehlt: `autopilot:` bleibt, wie es ist; sonst setzt oder entfernt es die Markierung (always-on-agents/20). */
@@ -485,7 +363,7 @@ export const workflow = {
   sunsetFeature: request('workflow.sunset-feature', {
     in: v.object({
       feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
-      reason: v.optional(text(500)),
+      reason: v.optional(sunsetReason),
       restoreTickets: v.optional(v.boolean())
     }),
     out: sunsetResult
@@ -509,31 +387,22 @@ export const workflow = {
   /** Die gescheiterten Verknüpfungen haben sich geändert, auch aus einem anderen Fenster. */
   pendingLinksChanged: event('workflow.pending-links-changed', pendingLinks, { role: 'state' }),
   /**
-   * Die Session-Vorlagen der Umgebung dieses Fensters: aus `.minimap/templates/`
-   * und aus `templates/` im Benutzerdatenordner, noch nicht zusammengeführt
-   * (`mergeTemplates`). Danach kommen Änderungen über `templatesChanged`;
-   * beobachtet wird ab `show`.
-   */
-  templates: request('workflow.templates', { in: none, out: templateLists, reads: true }),
-  /** Die Vorlagen haben sich geändert: von außen, aus einem anderen Fenster oder durch eigenes Schreiben. */
-  templatesChanged: event('workflow.templates-changed', templateLists, { role: 'state' }),
-  /**
    * Schreibt eine Vorlage nach `<id>.md` im Repository (`repo`) oder lokal.
    * `hash`: `null` legt nur an und überschreibt nie; ein Kennzeichen schreibt nur
-   * über diesen gelesenen Stand; ohne wird ersetzt.
+   * über diesen gelesenen Stand. Ohne Angabe wie `null`.
    */
   saveTemplate: request('workflow.save-template', {
     in: v.object({
       origin: templateOrigin,
       id: templateId,
       template: templateContent,
-      hash: v.optional(v.nullable(text(128)))
+      hash: v.optional(v.nullable(text(128)), null)
     }),
     out: templateWriteResult
   }),
-  /** Löscht eine Vorlage; mit `hash` nur, wenn die Datei noch diesen Stand hat. */
+  /** Löscht eine Vorlage, wenn die Datei noch den Stand `hash` hat; ohne Angabe gilt sie als geändert. */
   deleteTemplate: request('workflow.delete-template', {
-    in: v.object({ origin: templateOrigin, id: templateId, hash: v.optional(text(128)) }),
+    in: v.object({ origin: templateOrigin, id: templateId, hash: v.optional(text(128), '') }),
     out: templateDeleteResult
   }),
   /**
@@ -541,7 +410,8 @@ export const workflow = {
    * Konfiguration) als Dateien: `plan` sagt nur, was `seed` täte, und schreibt
    * nichts; `seed` legt an, was es noch nicht gibt, überschreibt nie und
    * schreibt nicht durch Verweise aus dem Ordner hinaus. Je Vorlage `create`
-   * oder `skip` mit Grund (`SeedEntry`). Danach kommt `templatesChanged`.
+   * oder `skip` mit Grund (`SeedEntry`). Danach meldet es der Strom
+   * `board.watch-templates`.
    */
   planTemplates: request('workflow.plan-templates', {
     in: v.object({ origin: templateOrigin }),

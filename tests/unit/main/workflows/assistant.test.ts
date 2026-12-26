@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { absolutePath } from '@src/shared/brands'
 import type { TurnInput, TurnEvent } from '@src/shared/agent-provider'
-import { askWorkflowAssistant } from '@src/main/workflows/assistant'
+import { askWorkflowAssistant, assistantRefusal } from '@src/main/workflows/assistant'
 import { applySuggestion, qualityFindings } from '@src/shared/workflows/assistant'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { validateWorkflow } from '@src/shared/workflows/validation'
@@ -22,7 +22,6 @@ const request = { definition: doc, instructions, mode: 'draft' as const }
 const task = { kind: 'task', type: 'human', name: 'Freigabe' }
 function setup(body: unknown = { changes: [task] }, first?: TurnEvent) {
   const started = vi.fn()
-  const allow = vi.fn(async () => true)
   const provider = {
     id: 'demo',
     turns: {
@@ -35,19 +34,22 @@ function setup(body: unknown = { changes: [task] }, first?: TurnEvent) {
   }
   const ports = {
     provider,
-    allow,
     known: async () => false,
     lease: async <T>(_: string, work: () => Promise<T>) => work(),
     promptText: catalogueTexts('en')
   }
   const ask = () => askWorkflowAssistant(ports, environment, request, new AbortController().signal)
-  return { ask, started, allow, ports }
+  return { ask, started, ports }
 }
 describe('Workflow-Assistent', () => {
-  it('benötigt ausdrückliche Freigabe und eine verfügbare Anmeldung', async () => {
-    const { ask, allow, started } = setup()
-    allow.mockResolvedValueOnce(false)
-    expect(await ask()).toEqual({ reason: 'denied' })
+  // Die Freigabe des Nutzers holt das Fenster davor (`tests/unit/main/app/workflow-assistant.test.ts`, workflow-board/83).
+  it('benötigt eine verfügbare Anmeldung und einen Anbieter, ohne Anbieter beginnt nichts', async () => {
+    const { ports, started } = setup()
+    const signal = new AbortController().signal
+    const without = { ...ports, provider: undefined }
+    expect(await askWorkflowAssistant(without, environment, request, signal)).toEqual({ reason: 'unavailable' })
+    expect(assistantRefusal(without, request)).toEqual({ reason: 'unavailable' })
+    expect(assistantRefusal(ports, request)).toBeUndefined()
     expect(started).not.toHaveBeenCalled()
     const signedOut = setup(undefined, { kind: 'failure', reason: 'signed-out' })
     expect(await signedOut.ask()).toEqual({ reason: 'auth' })

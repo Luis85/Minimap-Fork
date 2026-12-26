@@ -22,6 +22,8 @@ interface Parts {
   review: NativeSessions['review']
   material: (root: AbsolutePath, ticket: Ticket) => Promise<Material | undefined>
   notify: (root: AbsolutePath, path: string) => void
+  /** Das Ticket vom Board, wenn kein Fenster die Umgebung zeigt: Dann beobachtet hier niemand seinen Stand. */
+  ticket?: (root: AbsolutePath, path: string) => Promise<Ticket | undefined>
   /** Die Version der installierten CLI; `undefined` ohne Freigabe oder ohne erkennbare Version. */
   cliVersion?: (root: AbsolutePath) => Promise<string | undefined>
   /** Das heutige Konto des Review-Anbieters; `undefined`, wenn es nicht bekannt ist (77.3). */
@@ -56,6 +58,7 @@ export function createAutomaticReview({
   material,
   notify,
   finding,
+  ticket,
   cliVersion,
   account,
   provider,
@@ -85,7 +88,7 @@ export function createAutomaticReview({
     const { head, revision, report, reason } = saved.value
     if (reason === 'incompatible') return { ...state, head, state: 'unsupported' }
     if (!report || report.revision !== revision) return { ...state, head, state: 'incomplete' }
-    const current = last.get(root)?.get(path)
+    const current = (await ticket?.(root, path)) ?? last.get(root)?.get(path)
     const live = current && (await material(root, current))
     if (live?.revision !== revision) return { ...state, head, report, state: 'stale' }
     if (await otherAccount(root, saved.value.account)) return { ...state, head, report, state: 'stale' }

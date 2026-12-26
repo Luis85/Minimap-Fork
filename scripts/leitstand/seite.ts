@@ -13,6 +13,8 @@ import { type ProcessView, viewOf } from './prozess-saetze.ts'
 import { processAppendix, processHtml } from './prozess-seite.ts'
 import { processCss } from './prozess-stil.ts'
 import type { MilestoneView, Overview, StrandView, Tally } from './rechnen.ts'
+import { architectureHtml } from './schaubild-seite.ts'
+import { architectureCss } from './schaubild-stil.ts'
 import { script } from './seite-skript.mjs'
 import { css } from './seite-stil.ts'
 import { dayAndTime, share, wholeShare } from './zahlen.ts'
@@ -112,7 +114,7 @@ function progress({ progress: p, quota }: Overview, print: boolean, t: PageText)
   const counted = p.total
     ? figure(t.count(p.total), t.total(p.total)) +
       figure(t.count(p.built), t.built(builtShare(p, t))) +
-      // Was schon im Hauptprojekt ist, wartet auf keine Abnahme mehr.
+      // Was schon in main ist, wartet auf keine Abnahme mehr.
       figure(t.count(p.proven - p.delivered), t.proven) +
       figure(t.count(p.total - p.built), t.open) +
       figure(t.count(p.delivered), t.delivered)
@@ -256,11 +258,12 @@ export function toHtml(state: Overview, { print = false, pdf = false, fonts = ''
   return `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(t.documentTitle(state.title))}</title>
 <meta name="claude:search" content="${esc(t.search)}">
-<style>${fonts}${css(state.title, updated, process && processCss)}</style></head><body><main>
+<style>${fonts}${css(state.title, updated, (process ? processCss : '') + (state.architecture ? architectureCss : ''))}</style></head><body><main>
 ${header(state, said, updated, { pdf, print }, t)}
 ${brief(said, t)}
 ${view ? processHtml(view, { print }) : ''}
 ${decisions(said, t)}
+${state.architecture ? architectureHtml(state.architecture, print, t.architecture) : ''}
 ${progress(state, print, t)}
 ${print ? '' : steering(state.pace, t)}
 ${details(state, print, t)}

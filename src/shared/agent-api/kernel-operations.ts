@@ -4,12 +4,23 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67), „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45). Den Handler je
- * Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91),
+ * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
+ * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
+ * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ *
+ * „Das Projekt-Kit einrichten“ mit `project-kit.*` (geteilte-domaene/11): Lesen für alle, Schreiben nur der Mensch.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
 import type { AgentOperation, ReasonOf } from './define-operation'
+import {
+  workflowsActivate,
+  workflowsGrant,
+  workflowsRevoke,
+  workflowsSaveSecret
+} from './operations/decide-what-workflows-may-do'
+import { accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke } from './operations/decide-who-has-access'
 import {
   goBack,
   openFile,
@@ -22,9 +33,132 @@ import { ecsEditOperation, ecsInspectOperation, ecsListOperation, ecsSimulateOpe
 import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decision'
 import { catalogDescribe, catalogList } from './operations/find-out-what-minimap-can-do'
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
+import { eventsSubscribe } from './operations/follow-what-happens'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 import { accessJournal } from './operations/see-who-has-access'
+import {
+  boardCheckFiles,
+  boardCheckRoot,
+  boardFeaturePlans,
+  boardPlanTemplates,
+  boardReviewHistory,
+  boardTicketCopy,
+  boardTicketImage
+} from './operations/look-something-up-on-the-board'
+import {
+  boardAssignment,
+  boardExtraChoices,
+  boardIndependentReview,
+  boardPointAsset,
+  boardPointEvidence,
+  boardRecheckFiles,
+  boardReturnHistory,
+  boardReviewDesign,
+  boardReviewNotes,
+  boardRunbook
+} from './operations/read-the-review'
+import {
+  projectKitPreview,
+  projectKitRemove,
+  projectKitStatus,
+  projectKitWrite
+} from './operations/set-up-the-project-kit'
+import {
+  boardAddCriterion,
+  boardAddReference,
+  boardArchiveTicket,
+  boardCheckCriterion,
+  boardLinkSession,
+  boardPlanCriterion,
+  boardRemoveCriterion,
+  boardRemoveReference,
+  boardReopenTicket,
+  boardResolveTicket,
+  boardRestoreTicket,
+  boardSetStatus,
+  boardUnlinkSession
+} from './operations/change-a-ticket'
+import {
+  boardAssignEpic,
+  boardCreateFeature,
+  boardEditFeature,
+  boardLinkEpicSession,
+  boardLinkFeatureSession,
+  boardReviveFeature,
+  boardSunsetFeature,
+  boardUnlinkFeatureSession
+} from './operations/change-a-feature'
+import {
+  boardDeleteLocalTemplate,
+  boardDeleteTemplate,
+  boardSaveConfig,
+  boardSaveLocalTemplate,
+  boardSaveTemplate,
+  boardSeedLocalTemplates,
+  boardSeedTemplates,
+  boardSetReviewHistory,
+  boardStoreConfigInRepo
+} from './operations/set-up-the-board'
+import { workflowsAskAssistant } from './operations/ask-the-workflow-assistant'
+import { boardShowTicketCopy } from './operations/show-a-ticket-of-a-worktree'
+import { boardWatch, boardWatchConfig, boardWatchMap, boardWatchTemplates } from './operations/watch-the-board'
+import {
+  workflowsExportFile,
+  workflowsInspect,
+  workflowsList,
+  workflowsOpen,
+  workflowsSkillState,
+  workflowsVersion
+} from './operations/read-the-workflows'
+import {
+  workflowsEffectPlan,
+  workflowsRunBasis,
+  workflowsStartableAgents,
+  workflowsWatchRuns,
+  workflowsWatchStack,
+  workflowsWatchTriggers
+} from './operations/read-the-workflow-runs'
+import {
+  workflowsCatchUp,
+  workflowsDeactivate,
+  workflowsRepeat,
+  workflowsStart,
+  workflowsTestService
+} from './operations/start-a-workflow'
+import {
+  workflowsAnswer,
+  workflowsCancel,
+  workflowsCompensate,
+  workflowsFork,
+  workflowsIntercept,
+  workflowsPause,
+  workflowsReconcile,
+  workflowsRestart,
+  workflowsResume,
+  workflowsRetry,
+  workflowsStop
+} from './operations/steer-a-workflow-run'
+import {
+  boardAddPointAsset,
+  boardAddReviewNote,
+  boardBeginAssignment,
+  boardBeginReviewNotes,
+  boardChooseExtra,
+  boardConfirmReviewNotes,
+  boardCorrectReviewNotes,
+  boardEditReviewNote,
+  boardHandOffReviewNotes,
+  boardPublishReviewNote,
+  boardRemovePointAsset,
+  boardRemoveReviewNote,
+  boardReopenConfirmedNotes,
+  boardReportBug,
+  boardSaveRunbook,
+  boardUndoQuickAcceptance,
+  boardWithdrawObjection,
+  boardWritePointText
+} from './operations/write-the-review'
 import { boardCreateTicket, boardMoveTicket, boardShow } from './operations/work-with-the-board'
 
 /** Die Reihenfolge ist die von `tools/list`. */
@@ -54,7 +188,119 @@ export const KERNEL_OPERATIONS = [
   boardShow,
   boardCreateTicket,
   boardMoveTicket,
-  accessJournal
+  boardWatch,
+  boardWatchConfig,
+  boardWatchTemplates,
+  boardWatchMap,
+  boardCheckRoot,
+  boardTicketImage,
+  boardPlanTemplates,
+  boardCheckFiles,
+  boardFeaturePlans,
+  boardReviewHistory,
+  boardPointEvidence,
+  boardPointAsset,
+  boardExtraChoices,
+  boardReturnHistory,
+  boardRecheckFiles,
+  boardIndependentReview,
+  boardRunbook,
+  boardReviewNotes,
+  boardReviewDesign,
+  boardAssignment,
+  boardCheckCriterion,
+  boardRemoveCriterion,
+  boardPlanCriterion,
+  boardAddCriterion,
+  boardResolveTicket,
+  boardReopenTicket,
+  boardArchiveTicket,
+  boardRestoreTicket,
+  boardAddReference,
+  boardRemoveReference,
+  boardLinkSession,
+  boardUnlinkSession,
+  boardSetStatus,
+  boardCreateFeature,
+  boardEditFeature,
+  boardAssignEpic,
+  boardSunsetFeature,
+  boardReviveFeature,
+  boardLinkFeatureSession,
+  boardUnlinkFeatureSession,
+  boardLinkEpicSession,
+  boardSetReviewHistory,
+  boardSaveConfig,
+  boardStoreConfigInRepo,
+  boardSaveTemplate,
+  boardDeleteTemplate,
+  boardSeedTemplates,
+  boardSaveLocalTemplate,
+  boardDeleteLocalTemplate,
+  boardSeedLocalTemplates,
+  boardUndoQuickAcceptance,
+  boardReportBug,
+  boardWritePointText,
+  boardAddPointAsset,
+  boardRemovePointAsset,
+  boardChooseExtra,
+  boardSaveRunbook,
+  boardBeginAssignment,
+  boardBeginReviewNotes,
+  boardCorrectReviewNotes,
+  boardAddReviewNote,
+  boardEditReviewNote,
+  boardPublishReviewNote,
+  boardWithdrawObjection,
+  boardRemoveReviewNote,
+  boardHandOffReviewNotes,
+  boardConfirmReviewNotes,
+  boardReopenConfirmedNotes,
+  boardTicketCopy,
+  boardShowTicketCopy,
+  workflowsList,
+  workflowsOpen,
+  workflowsVersion,
+  workflowsInspect,
+  workflowsExportFile,
+  workflowsSkillState,
+  workflowsWatchRuns,
+  workflowsWatchTriggers,
+  workflowsWatchStack,
+  workflowsStartableAgents,
+  workflowsEffectPlan,
+  workflowsRunBasis,
+  workflowsGrant,
+  workflowsRevoke,
+  workflowsSaveSecret,
+  workflowsActivate,
+  workflowsStart,
+  workflowsRepeat,
+  workflowsTestService,
+  workflowsDeactivate,
+  workflowsCatchUp,
+  workflowsPause,
+  workflowsResume,
+  workflowsStop,
+  workflowsCancel,
+  workflowsRestart,
+  workflowsFork,
+  workflowsCompensate,
+  workflowsAnswer,
+  workflowsRetry,
+  workflowsReconcile,
+  workflowsIntercept,
+  workflowsAskAssistant,
+  accessJournal,
+  accessGrant,
+  accessPreGrant,
+  clientTokensCreate,
+  clientTokensRevoke,
+  eventsSubscribe,
+  projectKitStatus,
+  projectKitPreview,
+  projectKitWrite,
+  projectKitRemove
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

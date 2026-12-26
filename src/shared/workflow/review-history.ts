@@ -7,7 +7,7 @@ export const observation = v.strictObject({
   ticket: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
 })
 export type Observation = v.InferOutput<typeof observation>
-const reviewHistory = v.object({ enabled: v.boolean(), events: v.array(observation) })
+export const reviewHistory = v.object({ enabled: v.boolean(), events: v.array(observation) })
 export type ReviewHistory = v.InferOutput<typeof reviewHistory>
 /** `not-deleted`: Die Erfassung ist aus, die gespeicherten Ereignisse ließen sich aber noch nicht löschen. */
 export const reviewHistoryReply = v.union([

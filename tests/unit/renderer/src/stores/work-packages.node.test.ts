@@ -157,6 +157,16 @@ it('hängt nach einem Fehler beim Draft denselben PR an, ohne zweite Anlage oder
   expect(api.workContexts.link).toHaveBeenCalledTimes(1)
   expect(api.newSession.packageWorktree).toHaveBeenCalledTimes(1)
 })
+it('merkt sich die beschädigte Akte, neben der kein Pull Request entstand, bis zum nächsten Versuch (E298)', async () => {
+  const store = useWorkPackagesStore()
+  const damage = { kind: 'syntax' as const, file: '.minimap/pull-requests/pr-alt.md', line: 4 }
+  api.answer(pullRequests.create, () => ({ reason: 'damaged', damage }))
+  expect(await store.save(title, '', [a])).toBe(false)
+  expect(store.draftDamage).toEqual(damage)
+  api.answer(pullRequests.create, () => ({ value: draft }))
+  expect(await store.save(title, '', [a])).toBe(true)
+  expect(store.draftDamage).toBeUndefined()
+})
 it('bleibt bei fehlender Zuordnung ohne zweite Kopie und lehnt ungültige Verweise ab', async () => {
   const store = useWorkPackagesStore()
   expect(await store.save(title, '', [])).toBe(false)

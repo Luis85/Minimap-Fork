@@ -17,13 +17,13 @@ describe('Fragen mit gleicher Kennung', () => {
   const both = (own: object, theirs: object) => see([{ id: 'dauer', ...own }], asks('bau', { id: 'dauer', ...theirs }))
   const reworded = { text: 'Wie lange?', asks: 'Kriterium 8?' }
 
-  it('stehen einmal da, in der Fassung des Art-Directors, mit dem, was sie aufhalten', () => {
+  it('stehen einmal da, in der Fassung des Delivery Managers, mit dem, was sie aufhalten', () => {
     // Ein leeres `blocks` in lauf.json verdeckt das des Fachbereichs nicht.
     const { questions, warnings, summary } = both(
       { ...reworded, blocks: '' },
       { text: 'Kriterium 8?', blocks: 'alles' }
     )
-    expect(questions).toMatchObject([{ id: 'dauer', text: 'Wie lange?', blocks: 'alles', from: 'Art-Director' }])
+    expect(questions).toMatchObject([{ id: 'dauer', text: 'Wie lange?', blocks: 'alles', from: 'Delivery Manager' }])
     expect(warnings).toEqual([])
     expect(summary.status).toBe('Braucht dich')
   })

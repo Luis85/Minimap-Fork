@@ -1,4 +1,5 @@
 // Der Aufruf eines Workflows über Neustart, Blockade und lange Dauer hinweg (workflows/66).
+import { startGranted } from '@tests/support/granted-runs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -109,7 +110,7 @@ async function started(app: ReturnType<ReturnType<typeof setup>['open']>) {
   const { plan, calls } = ok(await app.monitor.preview({ id: 'eltern', version: 'v1' }))
   const granted = calls.map((item) => ({ plan: item.plan, keys: item.plan.permissions.map((p) => p.key) }))
   const keys = plan.permissions.map((p) => p.key)
-  ok(await app.monitor.start({ plan, keys, calls: granted, values: {} }))
+  ok(await startGranted(app.monitor, { plan, keys, calls: granted, values: {} }))
   await vi.waitFor(() => expect(app.status('kind')).toBe('waiting'), WAIT)
 }
 
@@ -153,7 +154,7 @@ it('wartet weiter, wenn ein Schritt des Teillaufs scheitert und wiederholt wird'
   const app = open()
   const { plan, calls } = ok(await app.monitor.preview({ id: 'eltern', version: 'v1' }))
   const granted = calls.map((item) => ({ plan: item.plan, keys: item.plan.permissions.map((p) => p.key) }))
-  ok(await app.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), calls: granted, values: {} }))
+  ok(await startGranted(app.monitor, { plan, keys: plan.permissions.map((p) => p.key), calls: granted, values: {} }))
   await vi.waitFor(() => expect(app.status('kind')).toBe('failed'), WAIT)
   expect(app.status('eltern')).toBe('running')
   ok(await app.monitor.control({ kind: 'retry', ...app.at('kind') }))
@@ -203,6 +204,35 @@ it.each([false, true])('beendet den Aufruf nach der gesetzten Frist (nach einem 
   expect(app.last('eltern')?.state.pending[0]?.status).toBe('unknown')
 })
 
+it.each([false, true])(
+  'schließt die Umgebung, bleibt keine Frist zurück; öffnet sie wieder, zählt sie ab dem Aufruf (nach einem Neustart: %s)',
+  async (restarted) => {
+    const { open } = setup(2)
+    vi.useFakeTimers()
+    let app = open()
+    const begin = started(app)
+    await vi.advanceTimersByTimeAsync(100)
+    await begin
+    if (restarted) {
+      app.monitor.close(() => undefined)
+      app = open()
+      await app.monitor.open()
+    }
+    expect(vi.getTimerCount()).toBe(1)
+    const ended = vi.fn()
+    app.monitor.close(ended)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(ended).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect([app.status('eltern'), app.status('kind')]).toEqual(['running', 'waiting'])
+    const next = open()
+    await next.monitor.open()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(next.status('kind')).toBe('cancelled')
+  }
+)
+
 it('zeigt die Rechte über zwei Ebenen, gibt sie mit dem Start frei und verlangt sie für eine neue Fassung neu', async () => {
   const { open, docs } = setup()
   docs.set('grosseltern', model('grosseltern', call({ outputs: [] }, 'eltern')))
@@ -215,12 +245,12 @@ it('zeigt die Rechte über zwei Ebenen, gibt sie mit dem Start frei und verlangt
   ])
   const keys = plan.permissions.map((p) => p.key)
   const granted = calls.map((item) => ({ plan: item.plan, keys: item.plan.permissions.map((p) => p.key) }))
-  expect(await app.monitor.start({ plan, keys, calls: granted.slice(0, 1), values: {} })).toEqual({
+  expect(await startGranted(app.monitor, { plan, keys, calls: granted.slice(0, 1), values: {} })).toEqual({
     reason: 'denied',
     workflow: 'kind'
   })
   expect(app.status('grosseltern')).toBeUndefined()
-  ok(await app.monitor.start({ plan, keys, calls: granted, values: {} }))
+  ok(await startGranted(app.monitor, { plan, keys, calls: granted, values: {} }))
   await vi.waitFor(() => expect(app.status('kind')).toBe('waiting'), WAIT)
   expect(ok(await app.monitor.preview(target)).calls.every((item) => item.granted)).toBe(true)
 

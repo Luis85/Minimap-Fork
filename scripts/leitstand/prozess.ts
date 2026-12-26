@@ -28,7 +28,7 @@ export type Voice =
   | { title: string; kind: 'unreadable' }
   /** Seine letzte Meldung liegt in der Zukunft: Ob er schweigt, ist nicht zu sehen. */
   | { title: string; kind: 'misdated' }
-  /** Hat keine eigene Datei; über ihn schreibt der Art-Director. */
+  /** Hat keine eigene Datei; über ihn schreibt der Delivery Manager. */
   | { title: string; kind: 'told' }
 
 interface Lead extends Spread {

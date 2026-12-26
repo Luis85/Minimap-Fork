@@ -47,3 +47,5 @@ Ein Schritt ändert in der Akte nur, was er setzt. Wer die Stufe wechselt, ände
 25.12.2026 · Genauer als der Befund: Ein Abgleich in Minimap allein schreibt bei GitHub nichts in die Akte (`recordMerges` trägt nur Merges auf Azure DevOps ein). Er heilt die Anzeige; die Akte erst das nächste Speichern oder das Skript.
 
 25.12.2026 · Offen für die Triage: Heute bringt ein Stufenwechsel auch neuere Werte aus dem Profil in eine ältere Akte. Die Kriterien oben schließen das aus, weil es den Spiegel nur zum Teil auffrischt und `synced_at` stehen lässt; den Abgleich der Akte macht `sync-prs`. Ebenfalls offen: Soll die Ansicht den neueren Stand der Akte zeigen, wenn Minimap länger nicht abgeglichen hat? Heute zeigt sie den gemerkten.
+
+26.12.2026 · Bekannte Grenze: Wird ein geschlossener, nicht gemergter Pull Request entkoppelt, bleibt seine Akte lokal offen.

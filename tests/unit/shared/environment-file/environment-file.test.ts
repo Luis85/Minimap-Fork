@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newEnvironmentText, withFields } from '@src/shared/environment-file/edit'
 import { EMPTY_FIELDS } from '@src/shared/environment-file/model'
 import { fieldsValid, readEnvironmentText } from '@src/shared/environment-file/read'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const FILE = `---
 # Wer liest: Minimap
@@ -126,6 +127,28 @@ Text, der bleibt.
     expect(withFields('---\n- a\n---\n', EMPTY_FIELDS)).toBeUndefined()
   })
 
+  // Das ganze Dokument neu zu schreiben kostete 5 bis 12 Sekunden und wurde danach verworfen.
+  it.each(costlyValues(30_000))(
+    'schreibt neben Fremdem, ohne es neu zu schreiben (KIT-15): %s',
+    async (_, value) => {
+      const source = `---\nversion: 1\nname: A\nx: ${value}\n---\n`
+      const wanted = source.replace('name: A', 'name: B')
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      await expectQuick(
+        () => expect(readEnvironmentText(source)).toMatchObject({ kind: 'ok' }),
+        () => expect(withFields(source, { ...EMPTY_FIELDS, name: 'B' }) === wanted).toBe(true)
+      )
+    },
+    120_000
+  )
+
+  it('schreibt keinen Kopf, der über die Grenze wächst (KIT-15)', () => {
+    const source = (length: number): string => `---\nversion: 1\nx: ${'a'.repeat(length)}\n---\n`
+    const full = 32 * 1024 - 'version: 1\nx: '.length - '\nname: B'.length
+    expect(withFields(source(full), { ...EMPTY_FIELDS, name: 'B' })).toContain('name: B')
+    expect(withFields(source(full + 1), { ...EMPTY_FIELDS, name: 'B' })).toBeUndefined()
+  })
+
   it('eine neue Datei liest sich wieder als dieselben Felder', () => {
     const wanted = {
       name: 'Nordlicht',
@@ -176,6 +199,15 @@ describe('fieldsValid', () => {
     const { whiteboards: _none, ...others } = EMPTY_FIELDS
     expect(withFields(source, others)).toBe(source)
     expect(withFields(source, EMPTY_FIELDS)).toBe('---\nversion: 1\n---\n')
+  })
+
+  // Das Dokument erhält solche Schlüssel und Zahlen; abgelehnt wird nur, was verloren ginge (M2-32).
+  it('schreibt neben Schlüsseln, die als Daten anders heißen, und lässt sie stehen', () => {
+    for (const key of ['1.10', 'null', '007', 'True', '~', '0x1F']) {
+      const source = `---\nversion: 1\nname: A\n${key}: eigen\nn: 12345678901234567890\ndocs:\n  ${key}: x\n---\n`
+      const written = withFields(source, { ...EMPTY_FIELDS, name: 'B', docs: { product: 'P.md' } })
+      expect(written).toBe(source.replace('name: A', 'name: B').replace(': x\n', ': x\n  product: P.md\n'))
+    }
   })
 
   // `yaml` übergeht `- weg` hier ohne Fehler; beim Schreiben ginge es verloren (KIT-27).

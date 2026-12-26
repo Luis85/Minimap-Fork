@@ -113,7 +113,7 @@ it('hält einen Datensatz mit bösartigen Angaben für ungültig: kein Aufruf, k
   expect(calls()).toBe(asked)
 })
 it.each(['älteren', 'unlesbaren'] as const)(
-  'hält eine ältere Kopie neben einem unlesbaren Datensatz für einen Konflikt, geöffnet mit dem %s',
+  'sperrt eine ältere Kopie neben einem unlesbaren Datensatz und nennt den Schaden, geöffnet mit dem %s',
   async (opened) => {
     const { parts, git, service, remote, record, commit, pair, file, worktree, id } = await setup()
     const old = absolutePath(join(testFolder(), 'alt'))
@@ -130,7 +130,7 @@ it.each(['älteren', 'unlesbaren'] as const)(
     const at = opened === 'älteren' ? old : absolutePath(worktree)
     for (const kind of ['approve', 'merge', 'publish'] as const) {
       const { revision } = ok(await service.list(at))
-      expect(await service.change(at, revision, { ...version, kind }), kind).toEqual({ reason: 'conflict' })
+      expect(await service.change(at, revision, { ...version, kind }), kind).toEqual({ reason: 'damaged' })
     }
     expect(await git('rev-parse', 'main')).toBe(main)
   }

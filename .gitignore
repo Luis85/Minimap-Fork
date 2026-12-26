@@ -39,3 +39,7 @@ docs/research
 # Python
 __pycache__/
 /.minimap/chats/
+
+# Sperren und Entwürfe der Skripte neben den Akten (scripts/lib/record-file.mjs); die Akten selbst enden auf .md
+/.minimap/pull-requests/.sperre-*.log
+/.minimap/pull-requests/.akte-*.log

@@ -13,6 +13,10 @@ import {
   type InboxProfileWrite,
   type InboxProfileWriteResult
 } from '../../shared/agent-inbox/profile-edit'
+import { splitHead } from '../../shared/frontmatter'
+import { isRecord } from '../../shared/util/as-object'
+import { readYamlHead } from '../../shared/yaml-head'
+import { patchYamlHead } from '../../shared/yaml-write'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { profileFolder, profileWithId as sameProfile, readAgentProfile } from '../agent-profiles'
 import { readDocument } from './markdown'
@@ -20,15 +24,15 @@ import { readDocument } from './markdown'
 type InboxProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update'>
 const limits = { maxBytes: 65_536 }
 
-function markdownFor(
+function headFor(
   fields: InboxProfileFields,
   id: string,
   concurrent: number,
   previous: Record<string, unknown> = {}
-): string {
+): Record<string, unknown> {
   const provider = fields.provider ?? previous['provider'] ?? 'claude-code'
   const mailbox = provider === 'mailbox'
-  const header = stringify({
+  return {
     ...previous,
     schema_version: previous['schema_version'] ?? (fields.provider ? 2 : 1),
     id,
@@ -43,8 +47,29 @@ function markdownFor(
     allowed_targets: fields.allowedTargets,
     capability_profile: mailbox ? 'read-only' : fields.capabilityProfile,
     max_concurrent_runs: concurrent
-  })
-  return `---\n${header}---\n${fields.body}\n`
+  }
+}
+
+const documentText = (yaml: string, body: string): string => `---\n${yaml}---\n${body}\n`
+
+const newProfile = (fields: InboxProfileFields, id: string): string =>
+  documentText(stringify(headFor(fields, id, 1)), fields.body)
+
+/** Der Text des Profils nach dem Ändern: Was das Formular nicht setzt, bleibt im Kopf, wie es steht. */
+function editedProfile(
+  fields: InboxProfileFields,
+  id: string,
+  old: string,
+  concurrent: number | undefined = 1
+): string | undefined {
+  const head = splitHead(old)
+  const read = head && readYamlHead(head.yaml)
+  if (!read || !isRecord(read.data)) return undefined
+  const after = headFor(fields, id, concurrent, read.data)
+  // Die Grenze zählt Bytes der ganzen Datei und wird danach geprüft.
+  const patched = patchYamlHead(old, read, after, { lineWidth: 80, restyle: true, maxLength: 2 * limits.maxBytes })
+  const yaml = patched === undefined ? undefined : splitHead(patched)?.yaml
+  return yaml === undefined ? undefined : documentText(`${yaml}\n`.replaceAll('\r\n', '\n'), fields.body)
 }
 
 function changedProvider(current: AgentProfile | undefined, fields: InboxProfileFields) {
@@ -76,7 +101,9 @@ function revisedProfile(command: InboxProfileWrite, root: AbsolutePath, id: stri
   if (document && 'reason' in document) return { reason: 'invalid-fields' } as const
   const current = old === undefined ? undefined : sameProfile(old, id)
   if (changedProvider(current, fields) && current?.schemaVersion !== 2) return { reason: 'invalid-fields' } as const
-  const content = markdownFor(fields, id, current?.maxConcurrentRuns ?? 1, document?.data)
+  const content =
+    old === undefined ? newProfile(fields, id) : editedProfile(fields, id, old, current?.maxConcurrentRuns)
+  if (content === undefined) return { reason: 'invalid-fields' } as const
   if (Buffer.byteLength(content) > limits.maxBytes) return { reason: 'too-large' } as const
   if (!sameProfile(content, id)) return { reason: 'invalid-fields' } as const
   const version = command.kind === 'edit' ? command.version : null
@@ -129,7 +156,7 @@ export async function saveInboxProfile(
   const id = profileAddress(command)
   const entry = agentProfileFile(id)
   if (!entry || fields.allowedTargets.includes(`agent:${id}`)) return { reason: 'invalid-fields' }
-  if (Buffer.byteLength(markdownFor(fields, id, 1)) > limits.maxBytes) return { reason: 'too-large' }
+  if (Buffer.byteLength(newProfile(fields, id)) > limits.maxBytes) return { reason: 'too-large' }
 
   const folder = await profileFolder(files, root, command.kind === 'new')
   if (folder) return folder

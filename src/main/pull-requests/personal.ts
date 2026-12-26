@@ -4,7 +4,7 @@ import type { PersonalTarget, PrResult, PullRequest } from '../../shared/pull-re
 import type { PersonalGit } from '../ports/personal-git'
 import type { PrParts, createPullRequests } from './index'
 
-type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'create'>
+type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'create' | 'permits'>
 type Result = PrResult<PersonalTarget>
 interface Scope {
   parts: PrParts
@@ -107,14 +107,21 @@ async function resolve(scope: Scope): Promise<Result> {
   return prepare(scope, saved.output)
 }
 async function prepare(scope: Scope, saved: Binding | undefined): Promise<Result> {
+  if (!saved) return prepareNew(scope)
   const { root, git } = scope
-  const username = saved?.username ?? (await git.username())
-  const found = await git.checkout(root, username)
-  if ('reason' in found) return saved && found.reason === 'unsupported' ? unavailable : found
+  const found = await git.checkout(root, saved.username)
+  if ('reason' in found) return found.reason === 'unsupported' ? unavailable : found
+  return found.value === root ? conflict : readTarget(scope, found.value, saved)
+}
+async function prepareNew(scope: Scope): Promise<Result> {
+  const { root, git, service } = scope
+  const username = await git.username()
+  // Vor jeder Wirkung: Legte erst `create` das Veto ein, blieben Branch, Worktree, Arbeitsstand und Zuordnung zurück.
+  const found = await git.checkout(root, username, () => service.permits(root, 'workspaces/' + username))
+  if ('reason' in found) return found
   if (found.value === root) return conflict
-  const result = saved ? { value: saved } : await provision(scope, found.value, username)
-  if ('reason' in result) return result
-  return readTarget(scope, found.value, result.value)
+  const result = await provision(scope, found.value, username)
+  return 'reason' in result ? result : readTarget(scope, found.value, result.value)
 }
 async function readTarget(scope: Scope, path: AbsolutePath, saved: Binding): Promise<Result> {
   const list = await scope.service.list(scope.root)

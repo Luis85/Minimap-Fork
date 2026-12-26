@@ -17,9 +17,6 @@ export const accessJournal = defineOperation({
   effect: 'read',
   needsApp: true,
   callers: 'human',
-  // Keine Stufe hilft einem Agenten hier. Bis das Tor ihn vor dem Register abweist (agenten-zugriff/44), legte der
-  // Aufruf sonst eine Anfrage an, die nichts bewirkt.
-  asksForAccess: false,
   input: v.object({
     /** Nur Einträge vor dieser Nummer, für die nächste Seite. */
     before: v.optional(grantSeqSchema),

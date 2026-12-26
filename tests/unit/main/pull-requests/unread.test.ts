@@ -215,11 +215,11 @@ describe('Zählen und Zuordnen', () => {
   it('zeigt neben einer lesbaren Kopie keine zweite Zeile, nennt an ihr den Grund und sperrt sie', async () => {
     const place = `${folder}/pr-andere.md`
     const { records, unread, conflicts, invalid } = await copies([
-      [root, { [place]: other }],
-      [second, { [place]: '' }]
+      [root, { [place]: '' }],
+      [second, { [place]: other }]
     ])
     expect([unread.size, [...conflicts], invalid]).toEqual([0, ['pr-andere'], 1])
-    expect(records.get('pr-andere')?.item.damage).toEqual({ kind: 'no-head', file: place, folder: second })
+    expect(records.get('pr-andere')?.item.damage).toEqual({ kind: 'no-head', file: place, shown: second })
   })
 
   it('verdeckt keinen Pull Request der Plattform mit derselben ID', async () => {

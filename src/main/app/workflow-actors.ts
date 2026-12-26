@@ -42,7 +42,8 @@ async function localMessage(parts: RouteDependencies, input: WorkflowExecution):
 
 function localAuthority(parts: RouteDependencies, agents: WorkflowAgents): WorkflowAuthority {
   return ({ definition, effect, environment, node }) => {
-    const active = parts.registry.environmentPages().some((item) => item.environment.path === environment)
+    // Offen heißt mit Fenster oder ohne (workflow-board/77).
+    const active = parts.opener.openEnvironments().includes(environment)
     const target = effect.right !== 'message' || effect.target === 'human:local'
     // Die Freigabe im Plan ersetzt nicht die Einzelbestätigung im Fenster.
     const reuse = permitsSessionReuse(node, effect)
@@ -126,6 +127,7 @@ async function reserveStep(input: WorkflowExecution, parts: RouteDependencies, a
 function guarded(executor: WorkflowExecutor, parts: RouteDependencies, agents: WorkflowAgents): WorkflowExecutor {
   return {
     available: executor.available,
+    needsWindow: executor.needsWindow,
     async execute(input) {
       const hold = await reserveStep(input, parts, agents)
       if (hold === 'free') return executor.execute(input)

@@ -1,6 +1,6 @@
 # Codex im Minimap-Projekt
 
-Die [Projektregeln](../../AGENTS.md) und der [Wertstrom](../wertstrom.md) gelten auch hier. Die vier Projektskills sind getrennte Einstiege. Wähle nur den passenden. Claude Code arbeitet weiter mit seinen eigenen Skills.
+Die [Projektregeln](../../AGENTS.md) und der [Wertstrom](../wertstrom.md) gelten auch hier. Die fünf Projektskills sind getrennte Einstiege. Wähle nur den passenden; `minimap-factory-worker` übernimmt ein Paket aus einem PR mit dem Label `factory`. Claude Code arbeitet weiter mit seinen eigenen Skills.
 
 ## Auftrag und Übergabe
 

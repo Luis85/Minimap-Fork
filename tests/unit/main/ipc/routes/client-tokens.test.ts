@@ -1,21 +1,24 @@
 /** Anfragen der benannten Client-Tokens (agenten-zugriff/15, Q3): je Umgebung des Fensters, Klartext nur beim Anlegen. */
 import * as v from 'valibot'
-import { describe, expect, it } from 'vitest'
-import { createClientTokens } from '@src/main/agent-api'
-import { routeClientTokens, type ClientTokenRouteParts } from '@src/main/ipc/routes/client-tokens'
+import { describe, expect, it, vi } from 'vitest'
+import { createClientTokens, type ManagedClientTokens } from '@src/main/agent-api'
+import { routeClientTokens } from '@src/main/ipc/routes/client-tokens'
 import type { Connection, WindowConnection as Page } from '@src/main/ports/connection'
 import { clientIdSchema, type AccessHolder } from '@src/shared/agent-api/caller'
-import { CLIENT_TOKEN_PATTERN } from '@src/shared/agent-api/caller-tokens'
+import { CLIENT_TOKEN_PATTERN, clientTokenOf } from '@src/shared/agent-api/caller-tokens'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { clientTokens as contract } from '@src/shared/contract/client-tokens'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
+import { accessGate } from '@tests/support/access-gate'
 import { routeHarness } from '@tests/support/route-harness'
 
 const HERE = absolutePath('/projekte/nordlicht')
 const OTHER = absolutePath('/projekte/andere')
 
-async function setup(parts: { tokens?: ClientTokenRouteParts | 'none' } = {}) {
+type Tokens = Pick<ManagedClientTokens, 'create' | 'list' | 'revoke'>
+
+async function setup(parts: { tokens?: Tokens | 'none' } = {}) {
   const ended: AccessHolder[] = []
   let ids = 0
   let clock = 1_000
@@ -27,14 +30,12 @@ async function setup(parts: { tokens?: ClientTokenRouteParts | 'none' } = {}) {
   })
   await clients.load()
   const windows = new Map<string, AbsolutePath>()
-  const route = routeHarness<Connection>((router) =>
-    routeClientTokens(
-      router,
-      parts.tokens === 'none' ? undefined : (parts.tokens ?? clients),
-      { environmentOf: (sender) => (windows.has(sender.id) ? { path: windows.get(sender.id)!, name: 'x' } : null) },
-      'linux'
-    )
+  const tokens = parts.tokens === 'none' ? undefined : (parts.tokens ?? clients)
+  const operations = accessGate(
+    { clientTokens: tokens && { tokens, platform: 'posix' } },
+    { environmentOf: (sender) => (windows.has(sender.id) ? { path: windows.get(sender.id)!, name: 'x' } : null) }
   )
+  const route = routeHarness<Connection>((router) => routeClientTokens(router, tokens, operations, 'linux'))
   const page = (id: number, environment?: AbsolutePath): Page => {
     const one = fakePage(id)
     if (environment) windows.set(one.id, environment)
@@ -102,6 +103,32 @@ describe('Route der Client-Tokens', () => {
     const here = without.page(1, HERE)
     expect(await without.route.call(contract.list, undefined, here)).toEqual([])
     expect(await without.route.call(contract.create, { name: 'Codex' }, here)).toEqual({ reason: 'not-loaded' })
+  })
+
+  it('scheitert das Anlegen mit einem Fehler, steht der Klartext weder in der Antwort noch im Protokoll (agenten-zugriff/44)', async () => {
+    const token = clientTokenOf('A'.repeat(43))
+    const broken = (create: Tokens['create']) => setup({ tokens: { create, list: () => [], revoke: vi.fn() } })
+    const entry = {
+      clientId: v.parse(clientIdSchema, 'x'),
+      name: 'Codex',
+      hint: 'mmc_…',
+      createdAt: 1,
+      environment: HERE
+    }
+    for (const { route, page } of [
+      await broken(() => Promise.reject(new Error(`kaputt bei ${token}`))),
+      // Ein Wert, den das Ausgabeschema ablehnt, nennt ihn auch nicht.
+      await broken(async () => ({ token, entry: { ...entry, createdAt: 'nie' as never } }))
+    ]) {
+      expect(await route.call(contract.create, { name: 'Codex' }, page(1, HERE))).toEqual({ reason: 'write-failed' })
+      expect(route.log).not.toHaveBeenCalled()
+    }
+  })
+
+  it('die Umgebung kommt nie aus der Eingabe: Ein Feld dafür erreicht das Anlegen nicht (agenten-zugriff/44)', async () => {
+    const { clients, route, page } = await setup()
+    await route.call(contract.create, { name: 'Codex', environment: OTHER } as { name: string }, page(1, HERE))
+    expect(clients.list().map(({ environment }) => environment)).toEqual([HERE])
   })
 
   it('nur ein Fenster legt an, nie ein lokaler Client oder der Erweiterungs-Host (Q3: nie still aus der CLI)', async () => {

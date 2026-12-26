@@ -1,12 +1,11 @@
 /**
  * Dieselbe Antwort über alle Zugänge der Agenten-API (studio-ecs/35): Tor, CLI `minimap` und der Server `minimap` über
- * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` verlangt je Operation des Kerns
+ * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` (`face-examples.testutil.ts`) verlangt je Operation des Kerns
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
-import { sha256OfText } from '@src/main/adapters/node-hash'
 import {
   agentApiHandlers,
   createAccessRegister,
@@ -18,82 +17,61 @@ import {
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_API_VERSION, findOperation, traitsOf, type OperationIdOf } from '@src/shared/agent-api/define-operation'
-import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
-import { absolutePath } from '@src/shared/brands'
-import { recordMarking } from '@src/shared/studio/marking-replay'
-import { servicesOver } from '@tests/fakes/agent-board'
+import { AGENT_API_VERSION, findOperation, traitsOf } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
+import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { kitService } from '@tests/fakes/project-kit'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { allRefuse, FACES, facesOfOperation, facesOver, flagsOf, refused } from '@tests/support/agent-api-faces'
 import {
-  allRefuse,
-  FACES,
-  facesOfOperation,
-  facesOver,
-  flagsOf,
-  refused,
-  type Input
-} from '@tests/support/agent-api-faces'
+  type Id,
+  CALLS,
+  U,
+  TICKET,
+  REVIEWED,
+  WORKFLOWS,
+  PNG,
+  OPEN,
+  DONE,
+  CRITERIA,
+  CLOSABLE,
+  OWN_TEMPLATE,
+  probe,
+  model,
+  record,
+  examples,
+  begunRuns
+} from './face-examples.testutil'
 
-type Id = OperationIdOf<KernelOperations>
+// Die Kennung eines Belegs und das Token einer Abnahme sind zufällig; für zwei gleiche Antworten sind sie hier fest.
+vi.mock('node:crypto', async (original) => ({
+  ...(await original<object>()),
+  randomUUID: () => '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
+}))
 
-const U = absolutePath('/u')
-const TICKET = '.scratch/alpha/issues/01-a.md'
-const probe = { top: 95, second: null, keyed: true }
-const model = { id: 'studio:model' }
-/** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
-const recorded = recordMarking([95, 64, true], 30)
-const record = 'value' in recorded ? recorded.value : ''
-const examples: Record<Id, readonly [Input, ...Input[]]> = {
-  'view.windows': [{}],
-  'view.show': [{}, { window: 'window-1' }],
-  'view.capture': [{}],
-  'open.view': [{ view: 'grid' }, { view: 'board', feature: 'alpha' }],
-  'open.file': [{ file: 'README.md', line: 2 }],
-  'open.session': [{ session: sid('s1') }],
-  'open.ticket': [{ ticket: TICKET }],
-  'go.back': [{}],
-  'view.highlight': [{ file: 'README.md', line: 2 }, { ticket: TICKET }],
-  'ecs.list': [{}, { version: 1 }],
-  'ecs.inspect': [{}, { id: 'studio:candidate' }, model],
-  'ecs.edit': [{ expected: null, gap: 32 }],
-  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }],
-  'ecs.explain': [{ ...probe, second: 64 }],
-  'ecs.replay': [{ record }],
-  'autopilots.events': [{}],
-  'autopilots.list': [{}],
-  'autopilots.propose': [
-    { name: 'Prüfen', template: 'pruefen' },
-    { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
-  ],
-  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
-  'core.status': [{}],
-  'catalog.list': [{}],
-  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
-  'board.show': [{}, { feature: 'alpha' }],
-  'board.create-ticket': [{ feature: 'alpha', title: 'Zwei', type: 'task', description: 'Etwas.' }],
-  'board.move-ticket': [
-    { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
-    { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
-  ],
-  'access.journal': [{ limit: 5 }]
-}
-const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
-/** Nur für den Menschen (agenten-zugriff/45): Über diese Zugänge antwortet sie nie mit einem Wert. */
-const forHumans = (id: Id): boolean =>
-  KERNEL_OPERATIONS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
+/** Ein Feld, das die Kopie jedes Tickets schon zeigt (workflow-board/83). */
+const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, show: () => {} }
+const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+/** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
+const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
 const answered = cases.filter(([id]) => !forHumans(id))
 
 const ending: (() => unknown)[] = []
+// Der Auftrag von jetzt nennt seine Zeit; für zwei gleiche Antworten steht die Uhr.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: 1_000 }))
 afterEach(async () => {
   for (const end of ending.splice(0).reverse()) await end()
+  vi.useRealTimers()
 })
 
 /** Eine App mit dem Tor des Kerns und seinen vier Zugängen. */
@@ -114,7 +92,31 @@ async function setup() {
   })
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
-  const files = memoryFiles({ 'README.md': 'a', [TICKET]: '# A' })
+  const files = memoryFiles({
+    ...{
+      'README.md': 'a',
+      [TICKET]: '# A',
+      [CRITERIA.ticket]: OPEN,
+      [CLOSABLE.ticket]: DONE,
+      ...FINISHED_FILES,
+      '.scratch/alpha/issues/assets/01-a-1.png': PNG,
+      '.minimap/templates/eigen.md': OWN_TEMPLATE
+    },
+    ...REVIEWED.files,
+    ...WORKFLOWS.files
+  })
+  const board = boardParts(files)
+  REVIEWED.save(board.reviewProfile, U)
+  const services = servicesOf(
+    {
+      ...boardServicesOver({ ...board, assistant: fakeAssistant(draftReply()).runtime }),
+      ...begunRuns(files),
+      projectKit: kitService(files)
+    },
+    () => [U]
+  )
+  ending.push(() => services.dispose())
+  await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -126,7 +128,8 @@ async function setup() {
       catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files,
-      services: servicesOver(files),
+      services,
+      ticketCopies: { field: () => shownCopy },
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),
@@ -165,7 +168,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
   })
 
   it.each(answered)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
-    const image = KERNEL_OPERATIONS.some((operation) => operation.id === id && operation.image)
+    const image = CALLS.some((operation) => operation.id === id && operation.image)
     const fixed = [...(image ? ['--out', 'blick.png'] : []), '--json']
     const answers = await Promise.all(
       [flagsOf(input), [JSON.stringify(input)]].map(async (said) => {
@@ -181,16 +184,16 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    const reason = findOperation(KERNEL_OPERATIONS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
-    await allRefuse((await app.client()).faces, id, input, reason)
+    const quiet = findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    await allRefuse((await app.client()).faces, id, input, forHumans(id) ? 'human-only' : quiet)
   })
 
   it.each(cases.filter(([id]) => forHumans(id)))(
-    '%s %j: nur der Mensch, überall no-access mit jeder Stufe',
+    '%s %j: nur der Mensch, überall human-only mit jeder Stufe',
     async (id, input) => {
       const app = await setup()
       for (const level of ['view', 'see', 'control'] as const)
-        await allRefuse((await app.client(level)).faces, id, input, 'no-access')
+        await allRefuse((await app.client(level)).faces, id, input, 'human-only')
       expect(app.access.overview(U).requests).toEqual([])
     }
   )

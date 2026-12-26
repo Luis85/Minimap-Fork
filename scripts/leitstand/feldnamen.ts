@@ -34,6 +34,7 @@ const RUN = {
   findings: DEPARTMENT.findings,
   questions: DEPARTMENT.questions,
   strands: ['stränge', 'straenge', 'strang'],
+  architecture: ['schaubild', 'architektur'],
   departments: ['fachbereiche', 'fachbereich'],
   recent: ['geschafft'],
   cut: DEPARTMENT.cut,

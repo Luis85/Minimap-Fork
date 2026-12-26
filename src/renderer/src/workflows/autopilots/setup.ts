@@ -16,6 +16,7 @@ import {
   type AutopilotForm
 } from '../../../../shared/workflows/autopilots/form'
 import type { Autopilot } from '../../../../shared/workflows/autopilots/list'
+import { grantOf } from '../called-grants'
 import { agreed, liveRights, type ShownRight } from './rights'
 
 type Library = Pick<
@@ -24,7 +25,7 @@ type Library = Pick<
 >
 interface SetupPorts {
   readonly workflows: Library
-  readonly workflowRuns: Pick<MinimapApi['workflowRuns'], 'activate' | 'deactivate' | 'preview'>
+  readonly workflowRuns: Pick<MinimapApi['workflowRuns'], 'activate' | 'deactivate' | 'grant' | 'preview'>
 }
 
 export type SetupProblem =
@@ -61,11 +62,11 @@ async function enable(
   if (plan.file !== file || plan.version !== version) return refused({ kind: 'run', reason: 'changed' }, id)
   if (!agreed(live, shown)) return refused({ kind: 'rights', rights: liveRights(live) }, id)
   const keysOf = ({ permissions }: EffectPlan) => permissions.map(({ key }) => key)
-  const open = calls.filter(({ granted }) => !granted).map((call) => ({ plan: call.plan, keys: keysOf(call.plan) }))
+  const chosen = Object.fromEntries(calls.map((call) => [call.plan.file, keysOf(call.plan)]))
+  const granted = await workflowRuns.grant(grantOf(plan, keysOf(plan), calls, chosen))
+  if ('reason' in granted) return refused({ kind: 'run', reason: granted.reason }, id)
   const done = await workflowRuns.activate({
     plan,
-    keys: keysOf(plan),
-    calls: open,
     values: {},
     ...(parallel && { parallel }),
     ...(startsPerDay && { startsPerDay }),

@@ -1,5 +1,5 @@
 // Das Steuern im Leitstand: Antworten auf Fragen, Tempo, eine Nachricht und das PDF. Im Artefakt speichert die Seite in
-// ihrer Datenbank (`capabilities: db`, nur der Besitzer), wo der Art-Director es liest und mit `gelesen` quittiert. Ohne
+// ihrer Datenbank (`capabilities: db`, nur der Besitzer), wo der Delivery Manager es liest und mit `gelesen` quittiert. Ohne
 // Datenbank, etwa als Datei im Browser, gibt die Seite denselben Satz zum Kopieren aus.
 
 /**

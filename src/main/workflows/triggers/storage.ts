@@ -45,15 +45,20 @@ export function createActivations(
   }
   function write(update: (project: Data) => boolean) {
     let changed: Array<[string, State]> = []
-    const saved = data.triggers.change((value) => {
-      const current = value === undefined ? { actor: 'human:' + crypto.randomUUID(), entries: [] } : parse(value)
-      if (!current) return undefined
-      const before = statesOf(current.entries, environment)
-      if (!update(current)) return undefined
-      changed = changes(before, statesOf(current.entries, environment))
-      return current
-    })
-    if (saved !== 'saved') return false
+    try {
+      const saved = data.triggers.change((value) => {
+        const current = value === undefined ? { actor: 'human:' + crypto.randomUUID(), entries: [] } : parse(value)
+        if (!current) return undefined
+        const before = statesOf(current.entries, environment)
+        if (!update(current)) return undefined
+        changed = changes(before, statesOf(current.entries, environment))
+        return current
+      })
+      if (saved !== 'saved') return false
+    } catch {
+      // Wie bei Laufjournal und Register: Was nicht zu schreiben war, ist ein Grund, kein Wurf.
+      return false
+    }
     for (const [workflow, state] of changed)
       events?.publish('workflow.activation-changed', { environment, workflow: workflow as Workflow, state })
     return true

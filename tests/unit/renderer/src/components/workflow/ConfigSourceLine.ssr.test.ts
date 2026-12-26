@@ -48,11 +48,14 @@ describe('ConfigSourceLine', () => {
   })
 
   it('fragt bei einem neuen Stand nach Neu laden oder Weiter bearbeiten', async () => {
-    const saved = await render({ conflict: 'save', busy: true })
+    const saved = await render({ source: 'repo', conflict: 'save', busy: true })
     expect(saved).toContain('<div class="config-notice" role="alert">')
     expect(saved).toContain('<strong>\n<code>.minimap/workflow.json</code> wurde inzwischen geändert.')
     expect(saved).toContain('<button type="button" class="button" disabled>Neu laden</button>')
     expect(saved).toContain('<button type="button" class="button quiet" disabled>Weiter bearbeiten</button>')
+    // Lokal gibt es keine Datei, die sich geändert hätte (workflow-board/81).
+    const local = await render({ conflict: 'save' })
+    expect(local).toContain('<strong>Die Konfiguration wurde inzwischen geändert.')
     const outside = await render({ conflict: 'outside' })
     expect(outside).toContain('<strong>Die Konfiguration wurde außerhalb geändert.</strong>')
     expect(outside).toContain('<button type="button" class="button">Neu laden</button>')

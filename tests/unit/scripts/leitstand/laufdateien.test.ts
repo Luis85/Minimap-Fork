@@ -1,14 +1,26 @@
 // Laufdateien lesen: streng für lauf.json, nachsichtig für die Fachbereiche, und Git nur mit erlaubten Namen.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { findRun, readDepartment } from '@scripts/leitstand/dateien.ts'
-import { misnamedInRun } from '@scripts/leitstand/feldnamen.ts'
+import { misnamedInDepartment, misnamedInRun } from '@scripts/leitstand/feldnamen.ts'
 import { repositoryAt, safePath, safeRef } from '@scripts/leitstand/git.ts'
+import { departmentSchema, readStrict, runSchema } from '@scripts/leitstand/schema.ts'
 import { gitIn, runOf, tempFolder, updated, workshop } from './leitstand.testutil.ts'
 
 const [ENTRY] = runOf({ title: 'K', departments: [{ id: 'bau', branch: 'origin/x', file: 'a/bau.json' }] }).departments
 const read = (value: object) => readDepartment(ENTRY!, () => JSON.stringify({ updated, ...value }))
+
+it('liest die Beispiele aus docs/howto/leitstand-felder.md ohne Einwand', () => {
+  const doc = readFileSync('docs/howto/leitstand-felder.md', 'utf8').replaceAll('\r\n', '\n')
+  const [run, department] = [...doc.matchAll(/```json\n([\s\S]*?)```/g)].map(([, json = '']): unknown =>
+    JSON.parse(json)
+  )
+  const lead = readStrict(runSchema, run, 'lauf.json')
+  expect('ok' in lead ? misnamedInRun(lead.ok) : lead.problems).toEqual([])
+  const own = readStrict(departmentSchema, department, 'bau.json')
+  expect('ok' in own ? misnamedInDepartment(department, 'bau.json') : own.problems).toEqual([])
+})
 
 describe('lauf.json', () => {
   it('nennt bei jedem Fehler Datei, Feld und was erwartet wird, und schreibt nichts', async () => {

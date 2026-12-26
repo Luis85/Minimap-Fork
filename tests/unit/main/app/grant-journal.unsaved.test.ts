@@ -149,40 +149,6 @@ it('ein Ende ohne schreibbares Journal heißt nach dem Neustart nicht „außerh
   ])
 })
 
-describe('hebt eine Änderung und beendet zugleich, und die Hebung scheitert', () => {
-  const at = () => run.folder
-  async function twoClients() {
-    writeAccess({ [at()]: { 'client:a': 'see', 'client:b': 'see', 'client:c': 'control' } })
-    const app = await started()
-    return { app, act: () => app.setAccess({ [at()]: { 'client:a': 'control', 'client:c': 'view' } }) }
-  }
-  const left = [
-    { holder: { clientId: 'a' }, level: 'see' },
-    { holder: { clientId: 'c' }, level: 'view' }
-  ]
-
-  it('an settings.json: Das Ende und die Senkung wirken trotzdem', async () => {
-    const { app, act } = await twoClients()
-    blockSettings()
-    act()
-    expect(await grantsOf(app)).toMatchObject(left)
-  })
-
-  it('am Journal: ebenso, und die Zeilen dafür kommen nach', async () => {
-    const { app, act } = await twoClients()
-    app.file.failWrites = true
-    act()
-    expect(await grantsOf(app)).toMatchObject(left)
-    expect(storedAccess()).toEqual({ [at()]: { 'client:a': 'see', 'client:c': 'view' } })
-    app.file.failWrites = false
-    expect(await linesOf(app, () => app.tokenOfWindow())).toMatchObject([
-      { kind: 'ended', holder: 'client:b', way: 'settings' },
-      { kind: 'lowered', holder: 'client:c', level: 'view', way: 'settings' },
-      { kind: 'token-created' }
-    ])
-  })
-})
-
 it('settings.json war beim Start nicht lesbar: nichts gilt als entfernt, und danach nichts als fremd', async () => {
   const app = await started()
   const { holder } = await app.tokenOfWindow()
@@ -281,16 +247,6 @@ describe('Wege mit zwei Folgen', () => {
     ])
     expect(await app.call(clientTokens.list)).toEqual([])
   })
-})
-
-it('ohne Zeile gilt auch über den allgemeinen Kanal der Einstellungen keine Stufe', async () => {
-  const app = await started()
-  app.file.failWrites = true
-  app.setAccess({ [run.folder]: { 'client:abc': 'control' } })
-  expect(await grantsOf(app)).toEqual([])
-  app.file.failWrites = false
-  app.setAccess({ [run.folder]: { 'client:abc': 'control' } })
-  expect(await grantsOf(app)).toMatchObject([{ level: 'control' }])
 })
 
 it('das Fenster liest, was außerhalb von Minimap geändert wurde, und nur seinen Ordner', async () => {

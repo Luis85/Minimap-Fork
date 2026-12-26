@@ -6,6 +6,7 @@
 // unbekannte Fassung als nicht lesbar, damit kein Schritt sie zurückstuft.
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
+import { keepYamlComments } from '../../src/shared/yaml-comments.ts'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
 
 const SCHEMA_VERSION = 3
@@ -296,6 +297,23 @@ const GITHUB_TAIL = [
   'merged_at',
   'merged_by'
 ]
+
+/** `owner` steht danach in einer Liste von Zuweisungen: auf GitHub, noch offen oder ohne GitHub oben. */
+const OWNER = {
+  to: [['github', 'assignees'], ['claim', 'pending_assignees'], ['assignees']],
+  asItem: true
+}
+
+/** Welche Felder `migrate` je Fassung umbenennt oder verschiebt: Ihre Kommentare ziehen mit. */
+const MOVED = {
+  1: [
+    ...[...GITHUB_HEAD, ...GITHUB_TAIL, 'synced_at'].map((name) => ({ from: [name], to: [['github', name]] })),
+    { from: ['head'], to: [['branch']] },
+    { from: ['claim', 'worktree'], to: [['worktree']] },
+    { from: ['claim', 'owner'], ...OWNER }
+  ],
+  2: [{ from: ['owner'], ...OWNER }]
+}
 
 function pick(object, keys) {
   return Object.fromEntries(keys.filter((k) => k in object).map((k) => [k, object[k]]))
@@ -604,11 +622,29 @@ function yaml(value, indent = '') {
     .join('')
 }
 
-/** Der ganze Datensatz als Text. `mirror`: der Spiegel der GitHub-Kommentare (leer ohne GitHub). */
-export function renderRecord(meta, description, sections, mirror = '') {
+const readHead = (head) => readYamlHead(head, { ignore: 'errors', maxLength: Infinity })
+
+/**
+ * Der Kopf mit seinen Linien. `previous`: der Text der Akte davor; ihre Kommentare bleiben bei ihren Feldern und
+ * Einträgen. Wirft, wenn das nicht geht.
+ */
+function headOf(meta, previous) {
+  const next = `${yaml(meta)}\n`
+  const old = previous && partsOf(previous)?.head
+  const { schema_version: version } = /** @type {any} */ (old && readHead(old)?.data) || {}
+  const head = old ? keepYamlComments({ old, next, read: readHead, moved: MOVED[version] }) : next
+  if (head === undefined) throw new Error('die Kommentare im Kopf ließen sich nicht mitnehmen')
+  return `---\n${head}---`
+}
+
+/**
+ * Der ganze Datensatz als Text. `mirror`: der Spiegel der GitHub-Kommentare (leer ohne GitHub). `previous`: der Text
+ * der Akte, die er ersetzt.
+ */
+export function renderRecord(meta, description, sections, mirror = '', previous = '') {
   const where = meta.github ? `[#${meta.github.number}](${meta.github.url})` : 'noch nicht auf GitHub'
   const parts = [
-    `---\n${yaml(meta)}\n---`,
+    headOf(meta, previous),
     `# ${meta.title}`,
     `\`${meta.id}\` · ${where} · Stufe: ${meta.stage ?? 'keine'}`,
     description || '_Keine Beschreibung._',
@@ -620,20 +656,21 @@ export function renderRecord(meta, description, sections, mirror = '') {
 
 /**
  * Der passende Datensatz unter `records` ({ file, meta }): erst die ID, dann die GitHub-Nummer, dann ein noch nicht
- * verknüpfter Datensatz desselben Branchs, dann die Markierung in der Beschreibung.
+ * verknüpfter Datensatz desselben Branchs, dann die Markierung in der Beschreibung. Ein schon lokal gemergter zählt über
+ * den Branch nicht, wie in der App: Ein neuer Pull Request desselben Branchs stünde sonst als gemergt da.
  */
 export function findRecord(records, { id, number, branch, marker }) {
   const by = (test) => records.find((r) => test(r.meta))
   return (
     (id && by((m) => m.id === id)) ||
     (number !== undefined && by((m) => m.github?.number === number)) ||
-    (branch && by((m) => !m.github && m.branch === branch)) ||
+    (branch && by((m) => !m.github && !m.local_merged_at && m.branch === branch)) ||
     (marker && by((m) => m.id === marker)) ||
     null
   )
 }
 
-/** Nur das Frontmatter ersetzen, auch bei älteren Notizen mit eigenen Abschnitten. */
+/** Nur das Frontmatter ersetzen, auch bei älteren Notizen mit eigenen Abschnitten. Seine Kommentare bleiben. */
 export function replaceFrontmatter(text, meta) {
-  return text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, () => ['---', yaml(meta), '---', ''].join('\n'))
+  return text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, () => `${headOf(meta, text)}\n`)
 }

@@ -5,7 +5,8 @@ import {
   type WorkflowFlow,
   type WorkflowProblem
 } from '../model'
-import { ns, screen, tasks, type BpmnMetadata } from './xml'
+import type { BpmnMetadata } from './metadata'
+import { ns, screen, tasks } from './xml'
 
 type Attributes = Record<string, string | number | undefined>
 /**

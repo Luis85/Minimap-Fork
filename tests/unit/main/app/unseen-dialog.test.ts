@@ -3,7 +3,8 @@
  */
 import { expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { uncaughtDialog, unseenDialogs } from '@src/main/app/unseen-dialog'
+import { processLanguage, useLanguage } from '@src/shared/i18n/current'
+import { confirmLogout, uncaughtDialog, unseenDialogs } from '@src/main/app/unseen-dialog'
 import type { DialogHost } from '@src/main/ports/host-dialog'
 import type { WindowConnection } from '@src/main/ports/connection'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
@@ -84,4 +85,37 @@ it('zeigt eine nicht abgefangene Ausnahme über dieselbe Naht statt über Electr
   expect(fatal).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('kaputt'))
   watching.dispose()
   expect(process.listeners('uncaughtException')).toEqual(before)
+})
+
+it.each([
+  ['de', 'eine Session läuft', 'Minimap beenden'],
+  ['en', 'a session is running', 'Quit Minimap']
+] as const)('Abmelden am Mac ohne Fenster nennt Grund und Wahl (%s)', async (lang, reason, quit) => {
+  const was = processLanguage()
+  try {
+    useLanguage(lang)
+    const { real } = setup()
+    real.message.mockResolvedValue(0)
+    expect(await confirmLogout(real, { error: vi.fn() })('session-running')).toBe(false)
+    expect(real.message).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({
+        message: expect.stringContaining(reason),
+        defaultId: 0,
+        cancelId: 0,
+        buttons: [expect.any(String), quit]
+      })
+    )
+  } finally {
+    useLanguage(was)
+  }
+})
+
+it('scheitert der Hinweis beim Abmelden, bleibt die Arbeit erhalten', async () => {
+  const { real } = setup()
+  const error = new Error('Dialog fehlt')
+  real.message.mockRejectedValue(error)
+  const log = { error: vi.fn() }
+  expect(await confirmLogout(real, log)('unsaved-changes')).toBe(false)
+  expect(log.error).toHaveBeenCalledWith('serve.logout', error)
 })

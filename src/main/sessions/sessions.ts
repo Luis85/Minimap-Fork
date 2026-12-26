@@ -135,8 +135,8 @@ export function createSessions({
   /** Die Umgebung mit ihren Worktrees, wie die Zuordnung der Sessions sie braucht. */
   const foldersOf = (path: AbsolutePath) => environmentFolders(path, worktreeRootsOf, removedWorktreesOf)
 
-  /** Die eine Quelle von `session.*`; die Umgebung einer Session folgt aus den offenen Fenstern (session-ereignisse/01). */
-  const openFolders = () => registry.environmentPages().map(({ environment }) => foldersOf(environment.path))
+  /** Die eine Quelle von `session.*`; die Umgebung einer Session folgt aus den offenen, auch ohne Fenster (session-ereignisse/01). */
+  const openFolders = () => openEnvironments().map(foldersOf)
   const sessionSource = createSessionEvents({ sink: events, environments: openFolders, cliIgnores: nativeClaudeIds })
 
   const hiddenSessionIds = async () => {

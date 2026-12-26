@@ -1,6 +1,6 @@
 # Skills des Wertstroms
 
-53 Skills unter `.claude/skills/`: 37 kamen nicht aus dem Wertstrom, 16 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
+54 Skills unter `.claude/skills/`: 37 kamen nicht aus dem Wertstrom, 17 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
 
 ## Vertrag
 
@@ -20,7 +20,8 @@ Jeder neue Skill trägt oben eine Tabelle „Contract“: Auslöser, Voraussetzu
 | `review-plan` | Unabhängig gegenlesen | Plan, Modus | Befunde | Gate |
 | `review-quality-attributes` | ISO 25010, Sicherheit, Leistung | Plan oder Commits | Urteil je Merkmal | Gate |
 | `trace-value` | Lücken in der Spur | Plan | Abdeckung, Lücken | Gate |
-| `factory` | Großes Vorhaben mit mehreren Cloud-Sitzungen: Der Art-Director verteilt und berichtet, je Fachbereich arbeitet ein Orchestrator, ohne dass einer auf den anderen wartet. Der Leitstand zeigt dem Nutzer Stand, Hindernisse und Entscheidungen und nimmt seine Antworten an. Nicht für einzelne Tickets | Plan, Pull Request oder Vorhaben | Commits, Belege, Leitstand, Gesamt-Review | `prepare-pr-review`, `pr-retro` |
+| `factory` | Delivery Manager eines großen Vorhabens: schneidet Pakete, gibt Startprompts für Sitzungen auf anderen Maschinen und Abos aus, prüft und übernimmt Lieferungen, spricht allein mit dem Nutzer. Gesteuert über Dateien auf dem Koordinationsbranch. Nicht für einzelne Tickets | Pull Request | Pakete, Koordination, übernommener Stand | `factory-worker`, `final-check`, `prepare-pr-review` |
+| `factory-worker` | Nimmt ein Paket einer Factory, baut es auf eigenem Branch und liefert es an den Delivery Manager | Pull Request, wahlweise Paket | Commits, Paket-PR, Ergebnis in der Paketdatei | `factory` |
 | `release-readiness` | Freigabe vorbereiten, Entwurf prüfen | Commit | Empfehlung, Notes | Mensch |
 | `monitor-release` | Signale nach dem Release | Version | Störung ja oder nein | `analyze-incident`, `evaluate-outcome` |
 | `analyze-incident` | Störung, Ursache, Nachbereitung | Meldung | Bug-Ticket | `implement-ticket` |

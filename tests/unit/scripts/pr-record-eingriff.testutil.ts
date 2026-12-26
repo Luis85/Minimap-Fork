@@ -13,8 +13,9 @@ export interface Intervention {
   /**
    * `read`: nach dem ersten Lesen der Akte. `write`: vor dem ersten Schreiben im Ordner der Akten, Sperren ausgenommen.
    * `rename`: vor dem Umbenennen Nummer `nth` (ab 1). `cut`: Das erste Schreiben bricht nach der Hälfte ab.
+   * `claim`: Keine Sperre lässt sich anlegen, sie scheitert mit `code`.
    */
-  at: 'read' | 'write' | 'rename' | 'cut'
+  at: 'read' | 'write' | 'rename' | 'cut' | 'claim'
   nth?: number
   /** Anhalten, bis die Datei `<hold>.weiter` da ist; davor entsteht `<hold>.da`. */
   hold?: string
@@ -50,6 +51,7 @@ fs.readFileSync = (path, ...rest) => {
   return read
 }
 fs.writeFileSync = (path, data, ...rest) => {
+  if (plan.at === 'claim' && String(path).includes('.sperre-')) throw broken(plan.code)
   if (mine(path) && !String(path).includes('.sperre-') && !seen && ['write', 'cut'].includes(plan.at)) {
     seen++
     if (plan.at === 'cut') {

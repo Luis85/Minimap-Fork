@@ -1,6 +1,7 @@
 /**
  * Die vier Zugänge der Agenten-API über einem Tor (studio-ecs/35): Tor, CLI `minimap` und der Server `minimap` über HTTP
- * und stdio, mit offenen MCP-Verbindungen. Jeder antwortet mit der Hülle `{ apiVersion, ok, result | reason }`.
+ * und stdio, mit offenen MCP-Verbindungen. Jeder antwortet mit der Hülle `{ apiVersion, ok, result | reason, detail? }`;
+ * `detail` nennt `path` und `rule`, wenn das Tor die Eingabe nach dem Schema ablehnt.
  */
 import { PassThrough } from 'node:stream'
 import { expect } from 'vitest'

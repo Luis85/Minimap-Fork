@@ -2,17 +2,21 @@
 import WorkPackagePr from './WorkPackagePr.vue'
 import { computed } from 'vue'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { notCreatedText } from '../../pull-requests/damage'
 import { useWorkPackagesStore } from '../../stores/work-packages'
 defineProps<{ saved: boolean; title: string; target: string }>()
 defineEmits<{ retry: [] }>()
 const actions = useSidebarActions()
 const packages = useWorkPackagesStore()
-const t = useMessages()
+const t = usePrMessages()
 const words = computed(() => t.value.workflow.features.workPackage)
-const failure = computed(() =>
-  packages.incomplete ? words.value.incomplete : packages.draftFailed ? words.value.prFailure : words.value.failure
-)
+const failure = computed(() => {
+  if (packages.incomplete) return words.value.incomplete
+  if (!packages.draftFailed) return words.value.failure
+  const { draftDamage: damage } = packages
+  return damage ? notCreatedText(damage, t.value.pullRequests.damage) : words.value.prFailure
+})
 </script>
 <template>
   <p v-if="saved" role="status">

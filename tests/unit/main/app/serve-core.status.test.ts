@@ -3,6 +3,7 @@
  * Fenstern über einem nachgebauten `BrowserWindow`, gefragt mit der CLI über die Tür. `core.status` nennt „kein
  * Fenster“, bis eins zu sehen ist; was ein Fenster braucht, antwortet `no-window`, und nur mit der Stufe.
  */
+import { platform } from '@src/main/adapters/platform'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -51,7 +52,7 @@ async function served(level?: GrantLevel) {
   let native: WindowHost | undefined
   const app = serveCore(
     {
-      ...parts(),
+      ...parts(platform.id),
       agentDoorHost: () => door.host,
       clientTokenFile: () => clientTokenFile,
       mcpEndpoint: () => ({ http, tokenFile: memoryTokenFile() }),
@@ -98,7 +99,8 @@ const NEEDS_WINDOW = [
   ['open', 'file', '--file', 'a.md'],
   ['open', 'session', '--session', '11111111-1111-4111-8111-111111111111'],
   ['open', 'ticket', '--ticket', '.scratch/a/issues/01-a.md'],
-  ['go', 'back']
+  ['go', 'back'],
+  ['board', 'show-ticket-copy', '--ticket', '.scratch/a/issues/01-a.md', '--slot', 'p1']
 ]
 
 describe('Agenten-API gegen den Kern ohne Fenster (agenten-zugriff/34)', () => {
