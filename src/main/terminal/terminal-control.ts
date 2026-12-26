@@ -66,6 +66,7 @@ export function terminalControl(
 ) {
   const resolve = (ref: TerminalRef): TerminalTarget | undefined => {
     const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
+    if (target?.kind === 'session' && attachedConnection(target.sessionId) !== target.connection) return
     return target && !refusesWithout(target) ? target : undefined
   }
   return {

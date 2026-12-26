@@ -6,9 +6,9 @@ import type { SessionOwnership, WriterLease } from '../providers'
 /** Innerhalb des Terminalwegs entscheidet weiter nextAccess über Fenster, Mitwarten und das letzte Prozessende. */
 export function terminalOwnership(state: () => SessionAccess, ownership: SessionOwnership) {
   const held = new Map<SessionId, WriterLease>()
-  function enter(id: SessionId) {
-    if (held.has(id)) return true
-    const lease = ownership.reserve(id, 'terminal')
+  function enter(id: SessionId, transfer?: WriterLease) {
+    if (held.has(id)) return !transfer
+    const lease = transfer ?? ownership.reserve(id, 'terminal')
     if (!lease) return false
     held.set(id, lease)
     return true

@@ -18,7 +18,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 
 interface ShellDependencies {
   direct?: DirectParts
-  terminals: Pick<Terminals, 'openShell' | 'shellsOf'>
+  terminals: Pick<Terminals, 'shellsOf'> & Partial<Pick<Terminals, 'startCoreDirect'>>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   files: Pick<EnvironmentFiles, 'kind' | 'resolve'>
@@ -128,32 +128,13 @@ export async function startDirect(
     const reply = await launch()
     if ('reason' in reply) return reply
     if (!allowed()) return denied
-    const { agentRun, ...command } = reply.value
-    let taken = false
-    parts.terminals.openShell(
-      page,
-      shellId,
-      { cols: 100, rows: 30 },
-      {
-        cwd,
-        agent,
-        command: { ...command, name: agent },
-        // Die Kennung steht vor dem Start fest: Das Token ist damit gleich gebunden (agenten-zugriff/29).
-        ...(agentRun && { agentRun: { sessionId: id, provider: agentRun } }),
-        takeFolderUse: () => {
-          taken = true
-          if (handoff) use = handoff.takeWriter(owner)
-          return {
-            dispose() {
-              use?.dispose()
-              lease.release(true)
-            }
-          }
-        }
-      }
+    if (handoff) use = handoff.takeWriter(owner)
+    if (!parts.terminals.startCoreDirect) return unavailable
+    started = await parts.terminals.startCoreDirect(
+      { environment: root, id, instanceId: agent, cwd, command: reply.value, folderUse: use, tab: page },
+      lease
     )
-    if (!taken) return unavailable
-    started = true
+    if (!started) return unavailable
     return { value: { shellId, agent, folder: cwd } }
   } catch {
     return unavailable

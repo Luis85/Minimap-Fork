@@ -2,14 +2,14 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { SessionStartInput, SessionStartReason } from '../../shared/agent-api/operations/manage-sessions'
-import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
+import { sessionIdFrom, absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { isAccountStop } from '../../shared/cli-calls/types'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { providerId } from '../../shared/sessions/native-values'
 import type { SessionCommands } from '../agent-api'
 import type { NativeFolders } from '../ports/native-folders'
-import type { ProviderRegistry } from '../providers'
+import type { ProviderRegistry, SessionOwnership } from '../providers'
 import type { ImplOf } from '../../shared/capabilities'
 import { renameSession, type RenameDependencies } from '../rename'
 import { resolveFolder } from '../environment'
@@ -32,7 +32,8 @@ interface Parts {
   sessions: Pick<Sessions, 'sessionHistory' | 'cwdInEnvironment'>
   book: SessionRegister
   rename: RenameDependencies
-  terminals: Pick<Terminals, 'closeTerminal' | 'isDirectTerminal'>
+  ownership: SessionOwnership
+  terminals: Pick<Terminals, 'closeTerminal' | 'isDirectTerminal' | 'startCoreDirect'>
   providers: Pick<ProviderRegistry, 'resolve'>
   folders: NativeFolders
   pulls(): ImplOf<'pull-request-sessions', 'main'> | undefined
@@ -53,7 +54,10 @@ function failure(reason: string) {
 export function catalogSessionCommands(parts: Parts): SessionCommands {
   const { native, book, dependencies, sessions } = parts
   const platform = pathPlatformFor(dependencies.platform.id)
-  async function promptOf(root: AbsolutePath, input: SessionStartInput) {
+  async function promptOf(
+    root: AbsolutePath,
+    input: SessionStartInput
+  ): Promise<{ value: string } | { reason: SessionStartReason }> {
     if (!input.source) return { value: input.prompt }
     const source = book.get(input.source)
     if (source?.place.environment !== root) return { reason: 'not-found' } as const
@@ -172,28 +176,74 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
         return missing
       const provider = parts.providers.resolve(input.provider)
       if (!provider) return unavailable
-      if (input.kind === 'terminal' && provider.terminal?.strategy === 'direct') return { reason: 'no-window' }
+
       if (input.kind === 'terminal' && !provider.terminal) return unavailable
       const off = native.accountStop(root, v.parse(providerId, input.provider), root)
       if (off) return { reason: off }
-      const prompt = await promptOf(root, input)
-      if ('reason' in prompt) return prompt
-      if (!prompt.value.trim() || signal.aborted) return unavailable
-      const cwd = await place(root, input, signal)
-      if (!cwd) return input.pullRequest || input.worktree ? { reason: 'no-worktree' } : missing
-      if (signal.aborted) return unavailable
-      const result = await (input.kind === 'native' ? chat : terminal)(root, cwd, input, prompt.value, signal)
-      if ('reason' in result) return result
-      const session = result.value
-      const linked = input.pullRequest
-        ? await parts
-            .pulls()
-            ?.link({ root, id: input.pullRequest, session })
-            .catch(() => undefined)
-        : undefined
-      return {
-        ok: true,
-        value: { session, ...(input.pullRequest && (!linked || 'reason' in linked) && { unlinked: true as const }) }
+      const direct =
+        input.kind === 'terminal' && provider.terminal?.strategy === 'direct' ? provider.terminal : undefined
+      const id = sessionIdFrom(randomUUID())!
+      const lease = direct ? parts.ownership.reserve(id, 'direct') : undefined
+      if (direct && !lease) return busy
+      let handed = false
+      try {
+        const prompt = await promptOf(root, input)
+        if ('reason' in prompt) return prompt
+        if (!prompt.value.trim() || signal.aborted) return unavailable
+        const cwd = await place(root, input, signal)
+        if (!cwd) return input.pullRequest || input.worktree ? { reason: 'no-worktree' } : missing
+        if (signal.aborted) return unavailable
+        let result: StartResult
+        if (direct && lease) {
+          const path = v.parse(absolutePathSchema, cwd)
+          const allowed = () =>
+            lease.current() &&
+            !signal.aborted &&
+            parts.providers.resolve(input.provider)?.terminal === direct &&
+            native.permits(root, { kind: 'terminal', instanceId: input.provider }, path)
+          const stop = native.accountStop(root, v.parse(providerId, input.provider), path)
+          if (stop) return { reason: stop }
+          if (!allowed()) return denied
+          const folder = await parts.folders.claimWriter(root, path, { kind: 'direct', label: id })
+          if ('reason' in folder) return failure(folder.reason)
+          try {
+            if (!allowed()) return denied
+            const built = await direct.launch(path, {}, prompt.value)
+            if ('reason' in built) return failure(built.reason)
+            if (!allowed()) return denied
+            if (!input.worktree && (await place(root, input, signal)) !== path) return missing
+            if (!allowed()) return denied
+            handed = await parts.terminals.startCoreDirect(
+              {
+                environment: root,
+                id,
+                cwd: path,
+                command: built.value,
+                instanceId: input.provider,
+                folderUse: folder.value
+              },
+              lease
+            )
+            if (!handed) return unavailable
+            result = { value: id }
+          } finally {
+            if (!handed) folder.value.dispose()
+          }
+        } else result = await (input.kind === 'native' ? chat : terminal)(root, cwd, input, prompt.value, signal)
+        if ('reason' in result) return result
+        const session = result.value
+        const linked = input.pullRequest
+          ? await parts
+              .pulls()
+              ?.link({ root, id: input.pullRequest, session })
+              .catch(() => undefined)
+          : undefined
+        return {
+          ok: true,
+          value: { session, ...(input.pullRequest && (!linked || 'reason' in linked) && { unlinked: true as const }) }
+        }
+      } finally {
+        if (!handed) lease?.release(true)
       }
     },
     async edit(root, row, name) {

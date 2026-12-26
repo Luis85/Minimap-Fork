@@ -22,7 +22,7 @@ it.each([
   'öffnet die direkte CLI genau einmal in $cwd und liefert ihre Ausgabe vor und nach dem Neuladen',
   async ({ folder, worktree, cwd }) => {
     const owner = fakePage(7)
-    const ptys = fakePtyPort()
+    const ptys = fakePtyPort({ startedAtOnce: true })
     const scopes = createConnectionScopes(vi.fn())
     const terminals = createTerminals({
       attachSession: vi.fn(),

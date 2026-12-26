@@ -10,6 +10,7 @@
  * `attach-attempt.ts`; das Bild eines Terminals: `screen-requests.ts`; der eine
  * Weg hinein (Schreiben, Größe, Schließen): `terminal-control.ts`.
  */
+import { coreDirect } from './core-direct'
 import { failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { PathPlatform } from '../../shared/path-containment'
@@ -130,7 +131,10 @@ export function createTerminals({
     for (const effect of step.effects) {
       if (effect.kind === 'replay' && viewer) {
         const own = runtimes.get(effect.pty)
-        if (own?.direct) own.owner = viewer
+        if (own?.direct) {
+          own.owner = viewer
+          if (own.tab !== viewer.id) delete own.tab
+        }
       }
       ;(perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
     }
@@ -372,9 +376,22 @@ export function createTerminals({
     return backgroundLeases.run(id, free, () => writers.withBackgroundLease(id, work))
   }
 
-  const keptShells = (owner: WindowConnection): ShellKept[] => keptShellsOf(state.terminals.shells, runtimes, owner)
+  const direct = coreDirect({
+    ptyParts,
+    lifecycle: () => state.terminals,
+    runtime: attachedRuntime,
+    dispatch: (event, spawn, viewer) => dispatch({ type: 'terminal', event }, spawn, viewer),
+    acquire: writers.enter,
+    watch: endWithWindow,
+    changed: () => changed()
+  })
+  const keptShells = (owner: WindowConnection): ShellKept[] => [
+    ...keptShellsOf(state.terminals.shells, runtimes, owner),
+    ...direct.tabs(owner)
+  ]
 
   return {
+    startCoreDirect: direct.startCoreDirect,
     attachSession,
     beginStart,
     beginResume,
@@ -527,6 +544,11 @@ export function createTerminals({
       size: TerminalSize,
       opening: ShellOpening
     ): { shell: string; folder: string } {
+      if (shellId.startsWith('agent-') && opening.connection) {
+        const shown = direct.showTab(owner, shellId, size, opening.connection)
+        if (shown) return shown
+        throw new Error('unavailable')
+      }
       const { command, cwd } = opening
       dispatchTerminal(shellOpeningEvent(owner, shellId, size, opening), (effect) =>
         openShellPty(ptyParts, { owner, shellId, opening }, effect, () => runtimes.get(effect.pty), dispatchTerminal)
@@ -538,6 +560,9 @@ export function createTerminals({
     },
     shellsOf: keptShells,
     ...work,
+    async shellPrograms(which: Parameters<typeof work.shellPrograms>[0] = {}) {
+      return [...direct.program(which), ...(await work.shellPrograms(which))]
+    },
     /** Die offenen Terminals mit den Prozessen darunter, für den Systemmonitor (systemmonitor/02). */
     processTrees: () => terminalTreesOf(state.terminals, runtimes),
     /** Wohin „Zeigen“ im Systemmonitor für dieses Terminal führt. */

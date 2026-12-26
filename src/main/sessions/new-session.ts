@@ -69,7 +69,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
    * reserviert, mit der kurzen ID aus dem Start (`claude agents` nennt eine
    * frische Session oft noch nicht).
    */
-  terminals: Pick<Terminals, 'beginStart'>
+  terminals: Pick<Terminals, 'beginStart'> & Partial<Pick<Terminals, 'startCoreDirect'>>
   /**
    * Die Worktrees der Umgebung (worktree-management/04): `create` legt einen
    * neuen an, `rootsOf` nennt die vorhandenen.
@@ -376,9 +376,11 @@ async function start(
   let reservation: ReturnType<typeof backgroundWriter> | undefined
   let bound = false
   try {
+    let directUse: import('../ports/disposable').Disposable | undefined
     if (dependencies.reserveManual) {
       const lease = await dependencies.reserveManual(cwd)
       if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
+      directUse = lease
       reservation = backgroundWriter(dependencies, cwd, lease)
       const late = refusal()
       if (late) return late
@@ -390,6 +392,16 @@ async function start(
       accepted: reservation?.accepted
     })
     if ('failure' in started) return started
+    if ('directCommand' in started && dependencies.terminals.startCoreDirect) {
+      const running = await dependencies.terminals.startCoreDirect({
+        ...started.directCommand,
+        id: started.sessionId,
+        environment: environmentPath,
+        folderUse: directUse
+      })
+      if (!running) return { failure: { kind: 'not-started', message: messages().failures.common.launchDenied } }
+      reservation = undefined
+    }
     tools.bind(started.sessionId)
     bound = true
     return started
@@ -461,7 +473,8 @@ export function startNewSession(
         }
         const launchContext = { root: environmentPath, cwd: result.cwd, model: input.model }
         if ('directCommand' in result) {
-          done({ id: result.sessionId, direct: true, directCommand: result.directCommand, launch: launchContext })
+          if (dependencies.terminals.startCoreDirect) done()
+          else done({ id: result.sessionId, direct: true, directCommand: result.directCommand, launch: launchContext })
           return { ok: true, sessionId: result.sessionId }
         }
         done({ id: result.sessionId, attachId: result.attachId, launch: launchContext })

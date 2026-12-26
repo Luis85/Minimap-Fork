@@ -68,6 +68,7 @@ export interface Runtime {
   /** Nur bei einer Shell: Ihr belegter Arbeitsordner bis zum Prozessnachweis. */
   folderUse?: Disposable | undefined
   /** Nur bei einer Shell: ihre Nummer im Fenster, für Ausgabe und Ende. */
+  tab?: string
   shellId?: string
   /** Die Flusskontrolle der Ausgabe (`output-flow.ts`), für jede Art (terminal/78); `trackPty` legt sie an. */
   flow: OutputFlow
@@ -394,7 +395,9 @@ export function openAttachPty(
     cols: size.cols,
     rows: size.rows,
     tree: session.command ? 'session' : 'descendants',
-    ...(session.command && { agentSession: session.id })
+    ...(command.agentRun
+      ? { agentRun: { sessionId: session.id, provider: command.agentRun } }
+      : session.command && { agentSession: session.id })
   })
   if (session.discoverSessionId && session.onDiscovered) {
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)

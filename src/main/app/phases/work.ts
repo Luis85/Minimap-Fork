@@ -142,6 +142,7 @@ export function composeWorkPhase(
     claudeStatus,
     sessionCommands: catalogSessionCommands({
       dependencies: sessionStart,
+      ownership,
       native: nativeSessions,
       sessions,
       book: core.sessionRegister,
