@@ -22,7 +22,7 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
 
 - [ ] `sessions.send` stellt einen Prompt (`PromptInput`) in eine native Session zu; Stufe `control`. Der Composer des Fensters sendet über dieselbe Operation.
   - Prüfung: standard · Test: ein Handler, zwei Wege, gleiche Zeitleiste · manual
-- [x] `sessions.steer` und `sessions.interrupt` wirken, soweit das Backend die Fähigkeit nennt; sonst antworten sie mit einem geschlossenen Grund.
+- [ ] `sessions.steer` und `sessions.interrupt` wirken, soweit das Backend die Fähigkeit nennt; sonst antworten sie mit einem geschlossenen Grund.
   - Prüfung: standard · Test je Backend · manual
   - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · fremder Lauf und Abbruch · 3872b7debc
 - [x] `sessions.timeline` liefert die Zeitleiste als Strom mit Wiedergabe ab einer Folgenummer; Stufe `see`.
