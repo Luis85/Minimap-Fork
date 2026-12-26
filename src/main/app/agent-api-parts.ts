@@ -28,6 +28,7 @@ import type { Settings } from '../settings'
 export const nobodyCalls: CallerOf = () => ({ reason: 'no-caller' })
 
 interface AgentApiWiring {
+  sessionReaders?: AgentApiHandlerParts['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** `peek` und `onChange` bewachen einen Strom (agenten-zugriff/38). */
@@ -168,6 +169,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      sessionReaders: parts.sessionReaders,
       views: parts.views,
       capture: parts.capture,
       shownFiles: parts.shownFiles,

@@ -53,7 +53,7 @@ export function createSessionOwnership(
       }
     }
   }
-  function reserve(handle: SessionId, alias?: Alias, by = 'owner'): WriterLease | undefined {
+  function reserve(handle: SessionId, alias?: Alias, by = 'local-session'): WriterLease | undefined {
     const id = localOf(handle)
     const key = alias && JSON.stringify([alias.provider, alias.scope, alias.account, alias.thread])
     const row = book?.get(id)

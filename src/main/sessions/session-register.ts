@@ -11,6 +11,7 @@ import { asObject } from '../../shared/util/as-object'
 import type { StoredFile } from '../ports/call-files'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
+import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
 type Start = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
@@ -64,7 +65,7 @@ export function createSessionRegister(
   const writable = read.ok && (data === undefined || data['format'] === FORMAT)
   const records = new Map<SessionId, SessionRecord>()
   const handles = new Map<SessionId, SessionId>()
-  const listeners = new Set<(row: SessionRecord) => void>()
+  let changes = createStateSource<[row: SessionRecord]>()
   let seq = 0
   let dirty = false
   let scheduled = false
@@ -116,7 +117,7 @@ export function createSessionRegister(
         queueMicrotask(flush)
       }
     }
-    for (const listener of listeners) listener(row)
+    changes.emit(row)
     return row
   }
   const get = (id: SessionId) => records.get(handles.get(id) ?? id)
@@ -275,8 +276,7 @@ export function createSessionRegister(
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
   function subscribe(listener: (row: SessionRecord) => void) {
-    listeners.add(listener)
-    return { dispose: () => void listeners.delete(listener) }
+    return changes.on(listener)
   }
   return {
     start,
@@ -294,7 +294,7 @@ export function createSessionRegister(
     name: 'sessions.register',
     shutdown: flush,
     dispose() {
-      listeners.clear()
+      changes = createStateSource<[row: SessionRecord]>()
       flush()
     }
   }

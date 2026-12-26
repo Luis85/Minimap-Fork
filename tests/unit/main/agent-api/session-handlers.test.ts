@@ -1,0 +1,87 @@
+/** Das echte Register hinter dem Tor ohne Fenster, mit zwei Umgebungen. */
+import { expect, it, vi } from 'vitest'
+import { createAgentApiGate } from '@src/main/agent-api'
+import { sessionHandlers, type SessionReaders } from '@src/main/agent-api/sessions/handlers'
+import { createSessionRegister } from '@src/main/sessions'
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from '@src/shared/agent-api/operations/read-sessions'
+import { absolutePath } from '@src/shared/brands'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { sid } from '@tests/fakes/session-id'
+import { codex, U } from '@tests/support/agent-api-example'
+
+function setup() {
+  const { appData } = memoryAppData()
+  const register = createSessionRegister(storedFile(appData, APP_FILES.sessionRegister), { error: vi.fn() })
+  const history = vi.fn<SessionReaders['history']>().mockResolvedValue([])
+  const gate = createAgentApiGate({
+    operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
+    handlers: sessionHandlers({ register, history, refresh: async () => {} }),
+    access: {
+      check: () => ({ ok: true, level: 'see' }),
+      peek: () => ({ ok: true, level: 'see' }),
+      onChange: () => ({ dispose() {} })
+    }
+  })
+  const call = (operation: string, input: unknown) => gate.answer({ operation, input, caller: codex, folder: U })
+  const start = (id: string, environment = U) =>
+    register.start({
+      handle: sid(id),
+      place: { environment, cwd: environment },
+      provider: 'claude',
+      kind: 'native',
+      holder: 'core',
+      origin: { source: 'app' }
+    })
+  return { register, history, gate, call, start }
+}
+
+it('grenzt Liste, Kennung und Verlauf auf den Ordner ein und blättert nach dem Filter', async () => {
+  const { start, call, history, register } = setup()
+  start('b')
+  start('a')
+  start('foreign', absolutePath('/v'))
+  register.background(sid('term'), U, U)
+  const filter = { origin: 'app', kind: 'native', provider: 'claude', limit: 1 }
+  expect(await call('sessions.list', filter)).toMatchObject({ value: { sessions: [{ id: 'a' }], cursor: 'a' } })
+  expect(await call('sessions.list', { ...filter, cursor: 'a' })).toMatchObject({ value: { sessions: [{ id: 'b' }] } })
+  for (const operation of ['sessions.get', 'sessions.read'])
+    expect(await call(operation, { session: 'foreign' })).toEqual({ reason: 'not-found' })
+  expect(history).not.toHaveBeenCalled()
+})
+
+it('liefert erst den Stand und dann Start und Ende nur aus dem eigenen Ordner', async () => {
+  const { gate, register, start } = setup()
+  start('a')
+  const stream = await gate.subscribe({ operation: 'sessions.watch', input: {}, caller: codex, folder: U })
+  if ('reason' in stream) throw new Error(stream.reason)
+  const reader = stream[Symbol.asyncIterator]()
+  expect(await reader.next()).toMatchObject({ value: { snapshot: [{ id: 'a' }] } })
+  start('foreign', absolutePath('/v'))
+  start('b')
+  register.finish(sid('b'), 'closed')
+  expect(await reader.next()).toMatchObject({ value: { change: { id: 'b', lifecycle: 'starting' } } })
+  expect(await reader.next()).toMatchObject({ value: { change: { id: 'b', lifecycle: 'ended' } } })
+  await reader.return?.()
+})
+
+it.each(['native', 'terminal'] as const)(
+  'liest für %s die aktuelle Kennung und begrenzt Anzahl und Länge',
+  async (kind) => {
+    const { start, register, history, call } = setup()
+    if (kind === 'native') start('a')
+    else register.background(sid('a'), U, U)
+    register.moved(sid('a'), sid('next'))
+    const input = { session: 'a', limit: 1, length: 3 }
+    expect(await call('sessions.read', input)).toEqual({ reason: 'no-history' })
+    history.mockResolvedValue([
+      { kind: 'message', role: 'user', text: 'Frage' },
+      { kind: 'message', role: 'assistant', text: 'Antwort' }
+    ])
+    expect(await call('sessions.read', input)).toMatchObject({
+      value: { more: true, entries: [{ role: 'assistant', text: 'Ant', truncated: true }] }
+    })
+    expect(history).toHaveBeenCalledWith(U, 'next', kind)
+  }
+)

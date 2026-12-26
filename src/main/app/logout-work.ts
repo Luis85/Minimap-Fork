@@ -1,6 +1,7 @@
 /** Der Mac entscheidet noch in before-quit. Die aufwendige Prüfung geschieht davor (E309). */
 import type { CoreHeldReason } from '../../shared/agent-api/own-commands'
 import type { CoreHeld } from '../quit'
+import { QUIET_POLL_MS } from '../../shared/sessions/poll-interval'
 import type { SessionRegister } from '../sessions'
 
 /** Eine fehlende oder überholte Antwort ist niemals ein Nachweis, dass die App frei ist. */
@@ -14,7 +15,7 @@ export function logoutWork(held: CoreHeld, book: Pick<SessionRegister, 'subscrib
     pending = true
     const version = generation
     const key = scope()
-    const reason = await held.by({ fresh: false }).catch(() => 'not-checked' as const)
+    const reason = await held.by().catch(() => 'not-checked' as const)
     pending = false
     if (disposed) return
     if (version !== generation) return void refresh()
@@ -25,19 +26,19 @@ export function logoutWork(held: CoreHeld, book: Pick<SessionRegister, 'subscrib
     result = undefined
     queueMicrotask(() => void refresh())
   })
-  const timer = setInterval(() => void refresh(), 1000)
+
   void refresh()
   return {
+    refresh,
     reason(): CoreHeldReason | undefined {
       const definite = held.now()
       if (definite) return definite
-      if (!result || result.key !== scope() || performance.now() - result.at > 2500) return 'not-checked'
+      if (!result || result.key !== scope() || performance.now() - result.at > QUIET_POLL_MS * 2) return 'not-checked'
       return result.reason
     },
     dispose() {
       disposed = true
       changes.dispose()
-      clearInterval(timer)
     }
   }
 }

@@ -51,6 +51,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'feature-sunset': 'feature sunset',
   'write-failed': 'not saved',
   'journal-unreadable': 'journal not readable',
+  'no-history': 'No history',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

@@ -26,3 +26,5 @@ Den Bildschirm eines Terminals liefert heute ein Fenster (`src/main/terminal/scr
   - Prüfung: standard · Test im Zusammenbau ohne Fenster · manual
 
 ## Comments
+
+26.12.2026, Codex. Die vier Leseoperationen gehen durch das Tor. Die Proben in `session-handlers.test.ts` prüfen zwei Umgebungen, Cursor, Verlauf und Änderungen, `face-parity.test.ts` vergleicht die Antworten der Aufrufe. Offene Abhängigkeit bei Kriterium 1: Erst agenten-zugriff/49 (Schritt 11) führt `device` als Aufrufer ein. Empfehlung: Den profilweiten Leseweg mit der Geräteprüfung dort anschließen. Bis dahin bleibt jeder Aufruf auf seine eigene Umgebung begrenzt.

@@ -19,7 +19,7 @@ it('ein ruhendes Projekt lässt die Abmeldung durch, eine Änderung macht den bi
   expect(work.reason()).toBeUndefined()
   scope = 'zwei'
   expect(work.reason()).toBe('not-checked')
-  await vi.advanceTimersByTimeAsync(1000)
+  await work.refresh()
   expect(work.reason()).toBeUndefined()
   by.mockResolvedValue('unsaved-changes')
   const cwd = absolutePath('/a')
