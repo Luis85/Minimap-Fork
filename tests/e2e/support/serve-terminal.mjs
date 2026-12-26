@@ -306,15 +306,21 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /**
    * Startet `minimap serve` im Terminal. `watched: false`: der Kern ohne die Ports, über die der Test in ihn sieht; zwei
-   * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz.
+   * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz. `folders`: je ein
+   * `--folder` (agenten-zugriff/47).
+   * @param {{ watched?: boolean, folders?: string[] }} [options]
    */
-  function serve({ watched = true } = {}) {
+  function serve({ watched = true, folders = [] } = {}) {
     const bare = JSON.stringify({ program: { ...program, args: program.args.slice(0, 1) }, doorFile })
-    const terminal = require('node-pty').spawn(process.execPath, [cli, 'serve'], {
-      env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
-      cols: 200,
-      rows: 30
-    })
+    const terminal = require('node-pty').spawn(
+      process.execPath,
+      [cli, 'serve', ...folders.flatMap((folder) => ['--folder', folder])],
+      {
+        env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
+        cols: 200,
+        rows: 30
+      }
+    )
     terminals.push(terminal)
     let text = ''
     terminal.onData((/** @type {string} */ chunk) => void (text += chunk))
@@ -325,6 +331,10 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
       text: () => text,
       exitCode: () => ended.exitCode,
       interrupt: () => terminal.write('\x03'),
+      /** Tasten im Terminal; `\r` ist Enter. @param {string} keys */
+      type: (keys) => terminal.write(keys),
+      /** Beendet die Eingabe: Strg+D, unter Windows Strg+Z und Enter. */
+      endInput: () => terminal.write(process.platform === 'win32' ? '\x1a\r' : '\x04'),
       /** Ein Signal an den Kern selbst, wie `kill` oder `systemctl stop`. @param {NodeJS.Signals} name */
       signalCore: async (name) => void process.kill(await inCore('return process.pid'), name),
       /** Schließt das Terminal samt der CLI darin, wie der Nutzer das Fenster des Terminals. */
@@ -334,10 +344,21 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     }
   }
 
+  /** Startet `minimap serve` ohne Terminal: Eingabe und Ausgabe sind Pipes. */
+  function servePiped() {
+    const child = spawn(process.execPath, [cli, 'serve'], { env, stdio: 'pipe' })
+    children.push(child)
+    let text = ''
+    for (const stream of [child.stdout, child.stderr])
+      stream.setEncoding('utf8').on('data', (/** @type {string} */ chunk) => void (text += chunk))
+    return { text: () => text, type: (/** @type {string} */ keys) => void child.stdin.write(keys) }
+  }
+
   return {
     run,
     runInTerminal,
     serve,
+    servePiped,
     grant,
     callWith,
     root,

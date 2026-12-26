@@ -12,8 +12,15 @@ import { viewSnapshotSchema, viewWindowSchema, windowReferenceSchema } from '../
 /** Die eigenen Gründe des Anwendungsfalls; `outside-scope` ist ein allgemeiner (Zugriff). */
 const VIEW_REASONS = { 'no-window': 'absent' } as const
 
-/** Die Gründe nur des Blicks: Fenster im Tray oder minimiert, oder die Aufnahme scheiterte. */
-const GLANCE_REASONS = { 'window-hidden': 'absent', 'capture-failed': 'other' } as const
+/**
+ * Die Gründe nur des Blicks: Fenster im Tray oder minimiert, das Fenster zeigt etwas aus Minimaps Datenordner
+ * (agenten-zugriff/65), oder die Aufnahme scheiterte.
+ */
+const GLANCE_REASONS = {
+  'window-hidden': 'absent',
+  'private-files-shown': 'absent',
+  'capture-failed': 'other'
+} as const
 
 const windowId = windowReferenceSchema.entries.windowId
 
@@ -46,7 +53,8 @@ export const viewShow = defineOperation({
   description:
     'What the human sees in Minimap right now: the open file with line and selection, the session with its status, ' +
     'the board with feature and ticket, or another page, as references, never contents. Without a window id, the ' +
-    'most recently focused window of your environment. Read files with your own tools.'
+    'most recently focused window of your environment. A page that shows private files of Minimap has only its kind. ' +
+    'Read files with your own tools.'
 })
 
 export const viewCapture = defineOperation({
@@ -65,5 +73,6 @@ export const viewCapture = defineOperation({
     'view_show, the capture time and the image size. Without a window id, the most recently focused window of your ' +
     'environment. A minimized window or one hidden in the tray is window-hidden, and so is one hidden with ' +
     'Cmd+H on macOS, although view_windows calls it unfocused. partial: ["studio"] means a studio preview is missing ' +
-    'from the image. Minimap does not keep the image.'
+    'from the image. private-files-shown means the window shows files of Minimap itself, so there is no image. ' +
+    'Minimap does not keep the image.'
 })

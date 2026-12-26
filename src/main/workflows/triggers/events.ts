@@ -36,6 +36,13 @@ export type Update = { patch: Partial<Activation>; events: Occurrence[] }
 /** Was ein Anlass ergibt: nichts, etwas, oder der Zustand ist gerade `unreadable` und wird später noch einmal gelesen. */
 export type Found = Update | 'unreadable' | undefined
 
+/** Ohne die Anlässe, deren Ereignis etwas aus Minimaps Datenordner nennt; der Cursor rückt trotzdem vor. */
+export async function openOnes(events: Occurrence[], { closed }: TriggerSources): Promise<Occurrence[]> {
+  if (!closed || !events.length) return events
+  const hidden = await Promise.all(events.map(({ signal }) => !!signal && closed(signal)))
+  return events.filter((_event, index) => !hidden[index])
+}
+
 function completions(row: Activation, workflowId: string, all: WorkflowRun[]): Update | undefined {
   const fresh = finished(all, workflowId).filter((run) => !row.completed.includes(run.runId))
   if (!fresh.length) return undefined

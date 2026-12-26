@@ -32,7 +32,7 @@ describe('Server-Modus: ein Server je Art', () => {
     ['work-contexts', { ...place, ...processIds, stdout: process.stdout }],
     ['folder', {}]
   ])('„%s“ startet nur seinen Server', async (kind, more) => {
-    await serveMcpOnProcess(kind, folderTools)
+    await serveMcpOnProcess(kind, folderTools, () => ({ closed: async () => true }))
     const started = Object.entries(runs).filter(([, run]) => run.mock.calls.length > 0)
     expect(started.map(([name]) => name)).toEqual([kind])
     const [io, tools] = runs[kind].mock.calls[0]!

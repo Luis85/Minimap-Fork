@@ -8,12 +8,12 @@ import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { createBoardTickets } from '@src/main/workflow'
+import { createAgentBoard } from '@src/main/workflow'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
-import { boardParts } from '../fakes/agent-board'
+import { boardParts, servicesWith } from '../fakes/agent-board'
 import { fakePage } from '../fakes/connection'
 import { recordingEvents } from '../fakes/event-sink'
 import { codex } from './agent-api-example'
@@ -38,8 +38,13 @@ export interface Shown {
 export function boardGate(environment: AbsolutePath, { files, level = 'control', worktrees }: GateOptions) {
   const page: WindowConnection = fakePage(1)
   const parts = boardParts(files, [{ page, environment: { path: environment, name: '' } }], worktrees)
-  const board = createBoardTickets(parts)
-  const read = vi.spyOn(board, 'read')
+  const agentBoard = createAgentBoard(parts)
+  const read = vi.fn()
+  const board: typeof agentBoard = (caller) => {
+    const tickets = agentBoard(caller)
+    read.mockImplementation(tickets.read)
+    return { ...tickets, read }
+  }
   const access = createAccessRegister({
     now: () => 1_000,
     timer: () => ({ dispose: () => {} }),
@@ -48,7 +53,7 @@ export function boardGate(environment: AbsolutePath, { files, level = 'control',
     preGranted: () => ({ [environment]: { 'client:codex-1': level } })
   })
   const operations = [boardShow, boardCreateTicket, boardMoveTicket] as const
-  const gate = createAgentApiGate({ operations, handlers: boardHandlers({ board }), access })
+  const gate = createAgentApiGate({ operations, handlers: boardHandlers({ services: servicesWith(board) }), access })
   const ask = (operation: string, input: object = {}) =>
     gate.answer({ operation, caller: { ...codex, environment }, input })
   const show = async (input: object = {}) => {

@@ -1,5 +1,6 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { isFolderName } from '../../shared/workflow/board-folders'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, Refused, TextVersion, UpdateResult } from '../ports/environment-files'
 
 const minimap = childEntry(ROOT_ENTRY, '.minimap')
@@ -21,8 +22,12 @@ function invalidText(text: string): Refused | undefined {
   return exceedsFile(text) ? { reason: 'too-large' } : undefined
 }
 
-/** Die Dateinamen beziehen sich immer auf die gewählte Umgebung. XML verarbeitet der BPMN-Import. */
-export function createWorkflowFiles(files: EnvironmentFiles, environment: AbsolutePath) {
+/**
+ * Die Dateinamen beziehen sich immer auf die gewählte Umgebung. XML verarbeitet der BPMN-Import. Aus den Schritten
+ * werden Aufträge: Was in Minimaps Datenordner liegt, ist darum für jeden außerhalb (agenten-zugriff/65).
+ */
+export function createWorkflowFiles(given: EnvironmentFiles, environment: AbsolutePath) {
+  const files = agentView(given)
   // Der Port folgt sonst auch Verweisen in andere Teile des Projekts.
   const kind = (path: EntryPath) => files.kind(environment, path, { follow: false })
 

@@ -5,7 +5,8 @@
  *
  * - **Befehl:** die Kennung, Punkt wird Leerzeichen (`view.show` → `minimap view show`).
  * - **Flags:** je Feld der Eingabe ein Flag in Kebab-Schreibweise (`windowId` → `--window-id`), Art aus dem
- *   JSON-Schema: Text, Zahl, ganze Zahl, Schalter ohne Wert; alles andere als JSON-Text. Dazu die festen Flags
+ *   JSON-Schema: Text, Zahl, ganze Zahl, Schalter ohne Wert; alles andere als JSON-Text. Ein Feld, das Text oder
+ *   `null` nimmt, bleibt Text, auch beim Wort `null`; den Wert `null` gibt nur das JSON-Argument (agenten-zugriff/54). Dazu die festen Flags
  *   `--json`, `--folder`, `--out` und `--help`; kein Feld darf so heißen.
  * - **JSON-Argument:** Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb
  *   (`minimap ecs list '{"version":1}'`): dieselben Felder, dasselbe Schema, danach derselbe Weg. Beides zugleich ist
@@ -26,11 +27,12 @@
  * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
  */
 import * as v from 'valibot'
-import { toJsonSchema } from '@valibot/to-json-schema'
 import type { AccessLevel } from './access'
+import type { AccessAnswer, AccessOutcome } from './core-events'
 import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
 import { AGENT_OPERATIONS } from './catalog'
+import { fieldsOf, flagsOf, inputFieldsOf, kebabOf, type CliFlag, type CliFlagKind } from './cli-flags'
 import {
   isStream,
   REASON_EXIT_CODES,
@@ -44,26 +46,14 @@ import type { NotCheckedCause } from './own-commands'
 import { reasonWords } from './reason-words'
 import type { RefusalDetail } from './refusal-detail'
 
+export { kebabOf } from './cli-flags'
+
 /** Die festen Flags des Programms; ein Feld einer Eingabe darf nicht so heißen. */
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
 
 /** Die Befehle neben dem Katalog, in der Reihenfolge der Hilfe. */
 export const CLI_OWN_COMMANDS = ['serve', 'stop', 'token'] as const
 export type CliOwnCommand = (typeof CLI_OWN_COMMANDS)[number]
-
-/** Wie ein Flag seinen Wert liest. */
-type CliFlagKind = 'string' | 'number' | 'integer' | 'boolean' | 'json'
-
-interface CliFlag {
-  /** Der Name ohne `--`, in Kebab-Schreibweise. */
-  readonly name: string
-  /** Das Feld der Eingabe. */
-  readonly key: string
-  readonly kind: CliFlagKind
-  readonly required: boolean
-  /** Die erlaubten Werte, wenn das Schema sie nennt. */
-  readonly choices?: readonly string[]
-}
 
 interface CliCommand {
   readonly words: readonly [string, string]
@@ -76,31 +66,6 @@ function commandWordsOf(id: string): [string, string] {
   const [area = '', verb = ''] = id.split('.')
   return [area, verb]
 }
-
-/** `windowId` → `window-id`. */
-export const kebabOf = (key: string): string => key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
-
-const KINDS: readonly CliFlagKind[] = ['string', 'number', 'integer', 'boolean']
-
-function flagOf(key: string, schema: unknown, required: boolean): CliFlag {
-  const type = isRecord(schema) ? schema['type'] : undefined
-  const kind = KINDS.find((known) => known === type) ?? 'json'
-  const choices = isRecord(schema) && Array.isArray(schema['enum']) ? schema['enum'].map(String) : undefined
-  return { name: kebabOf(key), key, kind, required, ...(choices && { choices }) }
-}
-
-/** Die Felder eines JSON-Schemas mit Name, Schema und ob sie Pflicht sind. */
-function fieldsOf(schema: unknown): { key: string; property: unknown; required: boolean }[] {
-  if (!isRecord(schema) || !isRecord(schema['properties'])) return []
-  const required = new Set<unknown>(Array.isArray(schema['required']) ? schema['required'] : [])
-  return Object.entries(schema['properties']).map(([key, property]) => ({ key, property, required: required.has(key) }))
-}
-
-const inputFieldsOf = (operation: AgentOperation) => fieldsOf(toJsonSchema(operation.input, { errorMode: 'ignore' }))
-
-/** Die Flags einer Operation aus ihrem Eingabeschema. */
-const flagsOf = (operation: AgentOperation): CliFlag[] =>
-  inputFieldsOf(operation).map(({ key, property, required }) => flagOf(key, property, required))
 
 /** Je Operation des Katalogs ein Befehl, in der Reihenfolge des Katalogs. */
 export function cliCommands(catalog: OperationCatalog): CliCommand[] {
@@ -292,12 +257,14 @@ interface CliWords {
   readonly input: string
   readonly example: string
   readonly level: string
-  readonly controlInWindow: string
+  readonly controlOnRequest: string
   readonly pendingBelowControl: string
   /** Statt des Worts für `invalid-input`, wenn kein Feld genannt ist. */
   readonly unnamed: string
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
   readonly quoting: string
+  /** Wie ein Feld mit Text oder `null` den Wert `null` bekommt. */
+  readonly nullValue: string
   readonly fixed: Readonly<Record<'body' | 'json' | 'stream' | 'folder' | 'out' | 'help', string>>
   /** Token anlegen, Variable setzen, aufrufen: in der Hilfe von `serve` und `token`. */
   readonly steps: string
@@ -306,6 +273,17 @@ interface CliWords {
     readonly ready: string
     readonly running: string
     readonly busy: (reason: string) => string
+    readonly folder: string
+    readonly foldersClosed: string
+    /** Die Rückfrage zur Stufe (agenten-zugriff/46). */
+    readonly question: Readonly<
+      Record<'title' | 'agent' | 'client' | 'id' | 'folder' | 'level' | 'untilEnd', string> &
+        Record<'unclear' | 'early' | 'closed' | 'ended' | AccessOutcome, string>
+    > & {
+      /** Was der Mensch tippt, je Antwort. */
+      readonly answers: Readonly<Record<AccessAnswer['answer'], string>>
+      readonly prompt: (terms: readonly string[], decline: string) => string
+    }
   }
   readonly stop: { readonly help: string; readonly done: string }
   readonly causes: Readonly<Record<NotCheckedCause, string>>
@@ -430,10 +408,26 @@ function inputLines(operation: AgentOperation): string[] {
 /** Ein Wert für eine POSIX-Shell: ohne Sonderzeichen wie er ist, sonst in einfachen Anführungszeichen. */
 const shellWord = (text: string): string => (/^[\w:./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`)
 
+const jsonExample = (words: CliCommand['words'], input: Readonly<Record<string, unknown>>): string =>
+  ['minimap', ...words, shellWord(JSON.stringify(input))].join(' ')
+
+/** Dasselbe Beispiel mit `null` in jedem Feld, das Text oder `null` nimmt; ohne ein solches Feld keines. */
+function nullExampleOf({ words, flags, operation }: CliCommand): string | undefined {
+  const nullable = flags.filter((flag) => flag.nullable)
+  if (nullable.length === 0) return undefined
+  const { example } = operation
+  return jsonExample(words, {
+    ...(isRecord(example) && example),
+    ...Object.fromEntries(nullable.map(({ key }) => [key, null]))
+  })
+}
+
 /** Das Beispiel der Operation als Kommandozeile, oder `undefined`. */
 function exampleOf({ words, flags, operation }: CliCommand): string | undefined {
   const { example } = operation
   if (!isRecord(example)) return undefined
+  // `null` für Text hat kein Flag: Dann ist das ganze Beispiel die Eingabe als JSON.
+  if (flags.some((flag) => flag.nullable && example[flag.key] === null)) return jsonExample(words, example)
   const given = flags.filter((flag) => example[flag.key] !== undefined)
   const parts = given.map((flag) => {
     const value = example[flag.key]
@@ -463,11 +457,13 @@ function fixedLines(words: CliWords, { body = false, image = false, stream = fal
 
 /** Die Stufe, die ein Befehl verlangt, als Wort und Kennung; „Steuern“ mit dem Ort der Freigabe. */
 const levelLine = (words: CliWords, { access }: AgentOperation): string =>
-  `${words.level}: ${words.token.levels[access]} (${access})${access === 'control' ? `, ${words.controlInWindow}` : ''}`
+  `${words.level}: ${words.token.levels[access]} (${access})${access === 'control' ? `, ${words.controlOnRequest}` : ''}`
 
 /** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
 export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
-  `${words.usage}: minimap ${name}\n\n${words[name].help}\n${name === 'serve' ? `\n${words.steps}\n` : ''}`
+  name === 'serve'
+    ? `${words.usage}: minimap serve [--folder <path>]…\n\n${words.serve.help}\n\n${words.options}:\n  --folder <path>  ${words.serve.folder}\n\n${words.steps}\n`
+    : `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
 
 /** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. `own`: die eigenen Befehle, die dieses Programm kann. */
 export function cliHelp(
@@ -480,6 +476,8 @@ export function cliHelp(
     const image = command.operation.image === true
     const fields = inputLines(command.operation)
     const example = exampleOf(command)
+    const withNull = nullExampleOf(command)
+    const examples = [...new Set([example, withNull].filter((one) => one !== undefined))]
     const usage = [
       'minimap',
       ...command.words,
@@ -493,9 +491,14 @@ export function cliHelp(
       '',
       levelLine(words, command.operation),
       '',
-      ...(fields.length > 0 ? [`${words.input}:`, ...fields, ''] : []),
-      ...(example
-        ? [`${words.example}:`, `  ${example}`, ...(example.includes("'") ? [`  ${words.quoting}`] : []), '']
+      ...(fields.length > 0 ? [`${words.input}:`, ...fields, ...(withNull ? [`  ${words.nullValue}`] : []), ''] : []),
+      ...(examples.length > 0
+        ? [
+            `${words.example}:`,
+            ...examples.map((one) => `  ${one}`),
+            ...(examples.some((one) => one.includes("'")) ? [`  ${words.quoting}`] : []),
+            ''
+          ]
         : []),
       `${words.options}:`,
       ...fixedLines(words, { body: command.flags.length > 0, image, stream: isStream(command.operation) })

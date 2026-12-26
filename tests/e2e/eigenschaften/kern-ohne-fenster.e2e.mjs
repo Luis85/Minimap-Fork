@@ -120,7 +120,13 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       expect(reply).toEqual({
         apiVersion: expect.any(String),
         ok: true,
-        result: { appVersion: expect.any(String), apiVersion: reply.apiVersion, window: 'none', access: 'see' }
+        result: {
+          appVersion: expect.any(String),
+          apiVersion: reply.apiVersion,
+          window: 'none',
+          access: 'see',
+          environments: [profile.root]
+        }
       })
       expect(await client.http('core_status')).toEqual(reply)
       expect(await client.stdio('core_status')).toEqual(reply)

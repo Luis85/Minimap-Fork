@@ -1,5 +1,6 @@
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
+import { agentView } from '../ports/data-folder'
 import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects'
 import { targets } from '../../shared/provider-settings'
 import { folderKey, pathPlatformFor } from '../../shared/path-containment'
@@ -196,7 +197,8 @@ export function withWorkflowActors(
     git: { head: (folder) => parts.git.workflow.head(folder) }
   })
   const services = createServiceExecutor({
-    files,
+    // Ziel und Arbeitsordner stehen in der BPMN-Datei, die ein Agent schreiben kann (agenten-zugriff/65).
+    files: agentView(files),
     shell,
     message: (input) => localMessage(parts, input),
     workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })

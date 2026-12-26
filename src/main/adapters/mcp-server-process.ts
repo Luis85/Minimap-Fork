@@ -5,7 +5,8 @@
  */
 import { PassThrough, type Readable } from 'node:stream'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
-import type { ToolRegistry } from '../ports/local-tools'
+import type { DataFolderOf } from './extension-tools/server-run'
+import type { FolderRegistry } from './folder-tools/server-run'
 import { processInput } from './process-input'
 
 /**
@@ -31,10 +32,14 @@ export function watchedInput(input: Readable, warn: (line: string) => void): Rea
   return output
 }
 
-/** Betreibt den Server dieser Art, bis seine Eingabe endet; `folderTools` gibt „folder“ seine Werkzeuge, zum Schreiben mit den Ordnern aus `core.hooksPath`. */
+/**
+ * Betreibt den Server dieser Art, bis seine Eingabe endet. `folderTools` gibt „folder“ seine Werkzeuge, zum Schreiben mit
+ * den Ordnern aus `core.hooksPath`, `dataFolderOf` „extensions“ die Regel für Minimaps Datenordner (agenten-zugriff/65).
+ */
 export async function serveMcpOnProcess(
   kind: McpServerKind,
-  folderTools: (hooks: readonly string[] | undefined) => ToolRegistry
+  folderTools: FolderRegistry,
+  dataFolderOf: DataFolderOf
 ): Promise<void> {
   const stdin = watchedInput(processInput(), (line) => void process.stderr.write(line))
   const io = { env: process.env, stdin, write: (text: string) => void process.stdout.write(text) }
@@ -59,6 +64,6 @@ export async function serveMcpOnProcess(
     await runFolderToolsServer(io, folderTools)
   } else {
     const { runExtensionToolsServer } = await import('./extension-tools/server-run')
-    await runExtensionToolsServer(io)
+    await runExtensionToolsServer({ ...io, dataFolderOf })
   }
 }

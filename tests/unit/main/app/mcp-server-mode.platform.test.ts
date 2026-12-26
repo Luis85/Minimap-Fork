@@ -8,11 +8,16 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import electron from 'electron'
 import { build } from 'electron-vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { FOLDER_SERVER_NAME, FOLDER_SERVER_VARIABLE } from '@src/shared/mcp/folder-server'
+import {
+  FOLDER_SERVER_DATA,
+  FOLDER_SERVER_NAME,
+  FOLDER_SERVER_SANDBOXES,
+  FOLDER_SERVER_VARIABLE
+} from '@src/shared/mcp/folder-server'
 import { mcpServerArguments } from '@src/shared/mcp/server-switch'
 import { isRecord } from '@src/shared/util/as-object'
 
@@ -93,12 +98,19 @@ function readMessages(
   })
 }
 
+/** Datenordner und Sandbox-Ordner der App, wie der Kern sie nennt; das eigene Profil des Servers liegt daneben. */
+const appFolders = (folder = directory) => ({
+  [FOLDER_SERVER_DATA]: folder,
+  [FOLDER_SERVER_SANDBOXES]: join(folder, 'Sandboxes')
+})
+
 /** Startet das Bündel wie `claude` den Server aus `--mcp-config`; `request` schickt eine Zeile JSON-RPC. */
-function started(folder: string, kind = 'extensions') {
+function started(folder: string, kind = 'extensions', data: Record<string, string | undefined> = appFolders()) {
   const env: Record<string, string | undefined> = {
     ...process.env,
     MINIMAP_EXTENSION_FOLDER: folder,
     [FOLDER_SERVER_VARIABLE]: folder,
+    ...data,
     MINIMAP_EXTENSION_TEMPLATE: resolve('packages/extension-api/template')
   }
   delete env['ELECTRON_RUN_AS_NODE']
@@ -218,5 +230,43 @@ describe('Hauptbündel als MCP-Server „folder“ (agent-inbox/17)', () => {
     const [code] = await exited
     expect(code, errors()).toBe(0)
     expect(strayAfterwards()).toBeUndefined()
+  }, 60_000)
+
+  it('hält den Datenordner der App zu, nicht sein eigenes Profil (agenten-zugriff/65)', async () => {
+    const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
+    projects.push(project)
+    const data = join(project, 'daten-4c1e')
+    for (const [path, text] of [
+      ['daten-4c1e/geheim.txt', 'Nadel geheim'],
+      ['daten-4c1e/Sandboxes/eins/a.txt', 'Nadel sandbox'],
+      ['b.txt', 'Nadel offen']
+    ] as const) {
+      await mkdir(dirname(join(project, path)), { recursive: true })
+      await writeFile(join(project, path), text)
+    }
+    const { child, request, endInput, errors } = started(project, 'folder', appFolders(data))
+    const exited = once(child, 'close')
+    await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {} })
+    const call = async (name: string, input: object) =>
+      JSON.stringify(await request('tools/call', { name, arguments: input }))
+    for (const path of ['daten-4c1e/geheim.txt', 'daten-4c1e/fehlt.txt'])
+      expect(await call('read_file', { path })).toContain('"reason":"outside"')
+    const found = await call('grep', { pattern: 'Nadel' })
+    expect(found).toContain('b.txt')
+    expect(found).toContain('daten-4c1e/Sandboxes/eins/a.txt')
+    expect(found).not.toContain('geheim')
+    expect(await call('list_dir', {})).not.toContain('daten-4c1e')
+    endInput()
+    const [code] = await exited
+    expect(code, errors()).toBe(0)
+  }, 60_000)
+
+  it('endet ohne den Datenordner vor der ersten Antwort', async () => {
+    const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
+    projects.push(project)
+    const { child, request } = started(project, 'folder', { [FOLDER_SERVER_DATA]: undefined })
+    const exited = once(child, 'close')
+    await expect(request('initialize')).rejects.toThrow('Server endete')
+    await exited
   }, 60_000)
 })

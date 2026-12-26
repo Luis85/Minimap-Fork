@@ -159,9 +159,11 @@ describe('minimap token gegen den Kern ohne Fenster (agenten-zugriff/35)', () =>
         expect(said.stderr).toContain(`(${reason})`)
         expect(said.stderr, reason).toContain(title)
         expect(said.stderr, reason).toContain('Minimap')
+        expect(said.stderr, reason).toMatch(/minimap serve/)
         expect(said.stderr).not.toContain(token)
       }
       expect((await cli(['token', '--help'], undefined, language)).stdout).toContain(title)
+      expect((await cli(['token', '--help'], undefined, language)).stdout).toContain('minimap serve')
     }
   )
 

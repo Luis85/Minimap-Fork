@@ -58,6 +58,7 @@ import { runServe, type ServeParts } from './minimap-serve'
 import { runStop } from './minimap-stop'
 import { runToken } from './minimap-token'
 import { ownRefusal, terminalRefusal, type Words } from './own-command'
+import { readFolders } from './serve-folders'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
 type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
@@ -106,7 +107,7 @@ async function offeredOf(
   return 'reason' in offered ? operations : operations.filter(({ id }) => offered.includes(id))
 }
 
-/** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` und `stop` nehmen nur `--help`. */
+/** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` nimmt `--folder` und `--help`, `stop` nur `--help`. */
 async function ownCommand(
   name: CliOwnCommand,
   { serve, ...run }: MinimapCliRun & { serve: ServeParts },
@@ -116,8 +117,9 @@ async function ownCommand(
   const rest = run.argv.slice(1)
   if (rest.some((argument) => argument === '--help' || argument === '-h'))
     return { stdout: cliOwnHelp(words, name), stderr: '', exitCode: 0 }
-  if (rest.length > 0) return cliOutput(refusedReply('invalid-input'), false, words)
-  if (name === 'serve') return runServe(serve, words)
+  const folders = readFolders(rest)
+  if (!folders || (name === 'stop' && folders.length > 0)) return cliOutput(refusedReply('invalid-input'), false, words)
+  if (name === 'serve') return runServe(serve, words, { folders, cwd: run.cwd })
   const refusal = terminalRefusal(run)
   return refusal ? ownRefusal(refusal, words) : runStop(serve, words)
 }

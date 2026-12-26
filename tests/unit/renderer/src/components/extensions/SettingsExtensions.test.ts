@@ -115,6 +115,27 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
   })
 })
 
+describe('Vertrauen je Ort (erweiterungen/97)', () => {
+  it('„Für alle Ordner“ hat seinen eigenen Knopf; er sagt, dass alle Fenster neu laden', async () => {
+    const both: ExtensionEntry[] = [
+      { id: 'eigen', name: { en: 'Own' }, origin: 'user', state: { kind: 'on' }, parts: 'files' },
+      { id: 'team', name: { en: 'Team' }, origin: 'folder', state: { kind: 'untrusted' }, parts: 'files' }
+    ]
+    const wrapper = list({ entries: both })
+    const button = (origin: string) => wrapper.get(`[data-origin="${origin}"] .section-head button`)
+    expect([button('user').text(), button('folder').text()]).toEqual(['Vertrauen zurücknehmen', 'Vertrauen…'])
+    expect(wrapper.get('.revoke-hint').text()).toBe(
+      'Beim Zurücknehmen laden alle Fenster neu. Bei Ungespeichertem fragt Minimap vorher.'
+    )
+    await button('user').trigger('click')
+    await button('folder').trigger('click')
+    expect(wrapper.emitted('revokeTrust')).toEqual([['user']])
+    expect(wrapper.emitted('trust')).toEqual([['folder']])
+    expect(wrapper.find('[data-origin="core"] .section-head button').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 describe('Geladener Code einer, die nicht mehr läuft (erweiterungen/96, E273)', () => {
   const off = (codeStays: boolean): ExtensionEntry[] => [
     {

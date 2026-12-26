@@ -13,9 +13,10 @@ import {
 } from '../../shared/agent-profiles/files'
 import { profileIdSchema, type AgentProfile } from '../../shared/agent-profiles/model'
 import { readProfile } from '../../shared/agent-profiles/read'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 
-type ProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
+type ProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'dataFolder' | 'guarded'>
 const limits = { maxBytes: 65_536 }
 
 /** Prüft `.minimap` und `.minimap/agents`; mit `create` legt es fehlende Ordner an. */
@@ -51,11 +52,13 @@ export function profileWithId(text: string, id: string): AgentProfile | undefine
   return 'reason' in profile || profile.id !== id ? undefined : profile
 }
 
+/** Das Profil `id`; seine Rolle geht in Aufträge, darum liegt Minimaps Datenordner für jeden außerhalb (agenten-zugriff/65). */
 export async function readAgentProfile(
-  files: ProfileFiles,
+  given: ProfileFiles,
   root: AbsolutePath,
   id: string
 ): Promise<ProfileOpenResult> {
+  const files = agentView(given)
   const entry = v.is(profileIdSchema, id) ? agentProfileFile(id) : undefined
   if (!entry) return { reason: 'invalid-fields' }
   const folder = await profileFolder(files, root, false)

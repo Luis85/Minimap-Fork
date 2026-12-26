@@ -1,6 +1,6 @@
 /**
  * Anwendungsfall „Sehen, wie es dem Kern geht“ (agenten-zugriff/34): `core.status` nennt die Fassungen von App und API,
- * ob ein Fenster offen ist, und die Stufe des Aufrufers. Die erste Operation, die auch ohne Fenster (`minimap serve`)
+ * ob ein Fenster offen ist, die Stufe des Aufrufers und welche Umgebungen offen sind, die ihn betreffen (agenten-zugriff/47). Die erste Operation, die auch ohne Fenster (`minimap serve`)
  * immer einen Wert gibt. Rein.
  */
 import * as v from 'valibot'
@@ -18,6 +18,7 @@ export const coreStatus = defineOperation({
   useCase: 'see-how-the-core-is',
   access: 'see',
   effect: 'read',
+  wholeProfile: true,
   needsApp: true,
   mcpTool: true,
   input: v.object({}),
@@ -25,11 +26,14 @@ export const coreStatus = defineOperation({
     appVersion: v.string(),
     apiVersion: v.string(),
     window: v.picklist(CORE_WINDOWS),
-    access: v.picklist(GRANT_LEVELS)
+    access: v.picklist(GRANT_LEVELS),
+    /** Die offenen Umgebungen des Aufrufers mit ihrem Ordner, in einem Fenster oder ohne; eine fremde steht nie darin. Seit agenten-zugriff/47. */
+    environments: v.optional(v.array(v.string()))
   }),
   reasons: {},
   description:
     'How the running Minimap is doing: the version of the app, the version of this API, whether any window is open ' +
-    '(none also when every window is hidden in the tray), and the access level you hold. Works without a window; ' +
+    '(none also when every window is hidden in the tray), the access level you hold, and which of the project folders ' +
+    'your token is for are open (others are never listed). Works without a window; ' +
     'use it to check the connection.'
 })

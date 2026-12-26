@@ -10,7 +10,7 @@ import { agentDoor as agentDoorContract } from '@src/shared/contract/agent-door'
 import { fakePage } from '@tests/fakes/connection'
 import { settingDefaults, type SettingKey, type SettingValues } from '@src/shared/settings'
 import { doorRequest } from '@src/shared/agent-api/door-frames'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -24,7 +24,9 @@ const U = absolutePath('/u')
 const V = absolutePath('/v')
 const page = fakePage(1)
 
-async function setup(headless = false) {
+type OpenWithoutWindow = Parameters<typeof composeAgentApiWiring>[1]['openWithoutWindow']
+
+async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
   const values: SettingValues = { ...settingDefaults() }
   const listeners: ((key: SettingKey) => void)[] = []
   const settings = {
@@ -57,9 +59,11 @@ async function setup(headless = false) {
       steering: noShow.steering,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
-      board: noBoard,
+      services: noServices,
+      boardRoot: async () => '.scratch',
       core: windowlessCore(),
       log: { error: vi.fn() },
+      ...(openWithoutWindow && { openWithoutWindow }),
       door: headless ? undefined : { host: door.host, userData: '/daten' }
     }
   )
@@ -123,6 +127,24 @@ describe('composeAgentApiWiring', () => {
     await expect(
       api.gate.answer({ operation: 'view.show', caller: { reason: 'no-caller' }, input: {} })
     ).resolves.toEqual({ reason: 'no-caller' })
+  })
+
+  it('öffnet den Ordner des Client-Tokens erst beim Aufruf und nicht mehr, wenn es bis dahin widerrufen ist (agenten-zugriff/47)', async () => {
+    const opens = vi.fn<NonNullable<OpenWithoutWindow>>(async () => ({ ok: true }))
+    const { api, clientId, door, token } = await setup(false, opens)
+    const ask = (client: string) =>
+      door.client.ask(doorRequest({ operation: 'view.windows', input: {}, tokens: { client }, folder: V }))
+    await vi.waitFor(() => expect(door.isOpen()).toBe(true))
+    await ask(token.replace(/.$/, (last) => (last === 'A' ? 'B' : 'A')))
+    expect(opens).not.toHaveBeenCalled()
+    await ask(token)
+    expect(opens).toHaveBeenCalledExactlyOnceWith(U, expect.any(Function))
+    const stillWanted = opens.mock.lastCall?.[1]
+    expect(stillWanted?.()).toBe(true)
+    await api.clientTokens.revoke(clientId)
+    expect(stillWanted?.()).toBe(false)
+    expect(await ask(token)).toMatchObject({ reply: { reason: 'no-caller' } })
+    expect(opens).toHaveBeenCalledOnce()
   })
 
   it('die lokale Tür der CLI führt zum selben Tor und nennt ihre Adresse für Sessions (agenten-zugriff/16)', async () => {
