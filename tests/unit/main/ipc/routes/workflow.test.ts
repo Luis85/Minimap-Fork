@@ -19,7 +19,7 @@ import { config, content, contentsOf, saved, sentTo, settle, titles, windowOf, t
 import { templateLists } from './workflow-fakes'
 
 /** Lesen und Schreiben sind ersetzt: Der Datei-Port wird nur weitergereicht, darum ohne die Tür (`guarded`). */
-const files = { ...memoryFiles({}), guarded: undefined }
+const { guarded: _door, ...files } = memoryFiles({})
 
 const state = vi.hoisted(() => ({
   windows: [] as FakeWindow[],
