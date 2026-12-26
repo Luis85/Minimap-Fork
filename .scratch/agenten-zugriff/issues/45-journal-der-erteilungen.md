@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 45: Journal der Erteilungen
 
 **What to build:** Der Kern schreibt jede Erteilung, jede Hebung und jedes Ende einer Stufe und jedes Anlegen und Widerrufen eines Tokens in ein Journal im Profil; das Fenster zeigt es.
