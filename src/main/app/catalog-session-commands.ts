@@ -238,6 +238,26 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       value: { session, ...(input.pullRequest && (!linked || 'reason' in linked) && { unlinked: true as const }) }
     }
   }
+  async function editChat(root: AbsolutePath, session: SessionId, name?: string) {
+    const found = native.find(root, session)
+    if ('reason' in found) return { reason: 'not-found' } as const
+    if (name !== undefined) {
+      if ('reason' in native.overview.rename(root, session, name)) return unavailable
+      book.change(session, { title: name })
+      return { ok: true, value: { session } } as const
+    }
+    const state = found.value.snapshot
+    if (state.phase === 'active') {
+      const stopped = await found.value.interrupt({ sessionId: session, runId: state.runId })
+      if ('reason' in stopped) return busy
+    }
+    if ('reason' in (await found.value.close())) return busy
+    native.overview.list(root)
+    return { ok: true, value: { session } } as const
+  }
+  function absentPlace(input: SessionStartInput) {
+    return input.pullRequest || input.worktree ? ({ reason: 'no-worktree' } as const) : missing
+  }
   async function launch(root: AbsolutePath, input: SessionStartInput, signal: AbortSignal): Promise<Reply> {
     const known = input.request && previous(root, input.request)
     if (known) return { ok: true, value: { session: known } }
@@ -250,7 +270,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     if (signal.aborted) return unavailable
     const cwd = await place(root, input, signal)
     if (cwd && typeof cwd !== 'string') return cwd
-    if (!cwd) return input.pullRequest || input.worktree ? { reason: 'no-worktree' } : missing
+    if (!cwd) return absentPlace(input)
     if (signal.aborted) return unavailable
     const result = await (input.kind === 'native' ? chat : terminal)(root, cwd, options.value, prompt.value, signal)
     if ('reason' in result) return input.worktree ? { ...result, detail: { worktree: cwd } } : result
@@ -268,22 +288,8 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     },
     async edit(root, row, name) {
       const session = row.id
-      if (row.kind === 'native') {
-        const found = native.find(root, session)
-        if ('reason' in found) return { reason: 'not-found' }
-        if (name !== undefined) {
-          if ('reason' in native.overview.rename(root, session, name)) return unavailable
-          book.change(session, { title: name })
-        } else {
-          const state = found.value.snapshot
-          if (state.phase === 'active') {
-            const stopped = await found.value.interrupt({ sessionId: session, runId: state.runId })
-            if ('reason' in stopped) return busy
-          }
-          if ('reason' in (await found.value.close())) return busy
-          native.overview.list(root)
-        }
-      } else if (name !== undefined) {
+      if (row.kind === 'native') return editChat(root, session, name)
+      if (name !== undefined) {
         if (!(await renameSession(parts.rename, root, session, name, false)).ok) return busy
         book.change(session, { title: name })
       } else if (parts.terminals.isDirectTerminal(session)) {
