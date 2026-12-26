@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ce4d9370de94fe708d9a82f7839f4aec9d89f902688790fc54e04aa9ecae5d03
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9370061436c33c254f4a47dcce88dfa24bc051fc96e9db518f6cb4568e835335
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11664,8 +11664,9 @@ const prSnapshotSchema = object({
 	/** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
 	platform: exactOptional(prPlatformSchema.entries.kind),
 	/**
-	* Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Kein Eintrag
-	* trägt einen davon als seinen: Er fiele sonst mit einem fremden Pull Request zusammen.
+	* Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Der Eintrag
+	* einer Akte, die sich ganz nicht lesen lässt, trägt keinen davon als seinen (`branch` ist `null`): Er fiele sonst mit
+	* einem fremden Pull Request zusammen. Ließ sich die Akte trotz ihres Schadens lesen, trägt er ihn.
 	*/
 	lockedBranches: exactOptional(array(string())),
 	login: optionalText
@@ -11850,6 +11851,56 @@ const prActionSchema = union([
 	})
 ]);
 
+/** Hier endet die Beschreibung einer Akte ohne Endezeile. */
+const OWN_SECTION = /(?<![^\n])## (?:Kommentare(?: auf GitHub)?|Übergaben|Mitarbeit)(?![^\n])/;
+/** Hier endet, was Minimap als Beschreibung zeigt. */
+const HIDDEN_SECTION = /(?<![^\n])## (?:Kommentare|Übergaben|Mitarbeit)(?![^ \n])/;
+const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8}) -->(?![^\n])/g;
+function cutAt(text, heading) {
+	const at = text.search(heading);
+	return at < 0 ? text.length : at;
+}
+/** Ohne Leerzeilen am Anfang und Leerraum am Ende; die Einrückung der ersten Zeile bleibt. */
+const stripped = (text) => text.replace(/^(?:[ \t]*\n)+/, "").trimEnd();
+/** Der gezeigte Teil einer Beschreibung und der ab der ersten Überschrift, die nicht mehr dazuzählt. */
+function shownPart(description) {
+	const text = description.replaceAll("\r\n", "\n");
+	const at = cutAt(text, HIDDEN_SECTION);
+	return {
+		shown: text.slice(0, at).trim(),
+		hidden: text.slice(at).trimEnd()
+	};
+}
+/** Länge und FNV-1a: Sie erkennt einen geänderten Text wieder, sie schützt nichts. */
+function checksum(text) {
+	let hash = 2166136261;
+	for (let at = 0; at < text.length; at++) hash = Math.imul(hash ^ text.charCodeAt(at), 16777619);
+	return `${text.length}-${(hash >>> 0).toString(16).padStart(8, "0")}`;
+}
+/** Die Endezeile, die zum Text davor passt; hat jemand ihn geändert, die letzte. */
+function endIn(content) {
+	const ends = Array.from(content.matchAll(END), (match) => ({
+		description: content.slice(0, match.index).trim(),
+		mark: match[1],
+		rest: stripped(content.slice(match.index + match[0].length))
+	})).slice(-16);
+	return ends.findLast(({ description, mark }) => checksum(shownPart(description).hidden) === mark) ?? ends.at(-1);
+}
+function readContent(content) {
+	const marked = endIn(content);
+	if (marked) return marked;
+	const at = cutAt(content, OWN_SECTION);
+	return {
+		description: content.slice(0, at).trim(),
+		rest: stripped(content.slice(at)),
+		unmarked: shownPart(content).hidden
+	};
+}
+/** Liest den Text unter dem Kopf, ohne die Überschrift mit dem Titel und die Zeile mit der ID, die jeder Schritt neu setzt. */
+function readBody(text) {
+	return readContent(text.trim().replace(/^# [^\n]*(?:\n+|$)/, "").replace(/^`[a-zA-Z0-9._-]+` · [^\n]*(?:\n+|$)/, ""));
+}
+
 /**
 * Die Akte eines Pull Requests (`.minimap/pull-requests/<id>.md`) lesen: Schema und Parser, rein aus dem Text. Das
 * Projekt-Kit bündelt dieses Modul (ADR 0055); darum weder Node-Module noch Texte aus `i18n/`. Geschrieben wird die
@@ -12019,17 +12070,14 @@ const recordHead = (yaml) => readYamlHead(yaml, {
 	ignore: "errors",
 	maxLength: MAX_HEAD + 1
 });
-/** Beschreibung und behaltene Abschnitte aus dem Text unter dem Kopf. */
-function recordTexts(text) {
-	const content = text.trim().replace(/^# [^\n]*(?:\n+|$)/, "").replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, "");
-	const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m);
-	if (split < 0) return {
-		body: content.trim(),
-		sections: ""
-	};
+/** Die gezeigte Beschreibung und alles darunter aus dem Text unter dem Kopf; `text`: beides, wie das Schreiben es nimmt. */
+function recordTexts(source) {
+	const text = readBody(source);
+	const { shown, hidden } = shownPart(text.description);
 	return {
-		body: content.slice(0, split).trim(),
-		sections: content.slice(split)
+		body: shown,
+		sections: text.unmarked ?? [hidden, text.rest].filter(Boolean).join("\n\n"),
+		text
 	};
 }
 /**
@@ -12045,7 +12093,7 @@ function parseRecord(source) {
 	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
 	const meta = parsed.output;
-	const { body, sections } = recordTexts(parts.text);
+	const { body, sections, text } = recordTexts(parts.text);
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
 	const item = {
@@ -12079,6 +12127,7 @@ function parseRecord(source) {
 		item,
 		sections,
 		body,
+		text,
 		blockers,
 		claim: claimOf(meta),
 		faultyYaml: head.faulty,

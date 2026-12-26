@@ -55,7 +55,7 @@ gh pr view <pr> --json "$(node $S --fields)" | node $S --assignee <login> --work
 git -C <worktree> add .minimap/pull-requests && git -C <worktree> commit -m "PR #<number> beansprucht von <login>" && git -C <worktree> push
 ```
 
-The script finds the record by GitHub number or branch (or writes a new one), refreshes frontmatter, description and the mirror of GitHub comments, and keeps `## Kommentare`, `## Übergaben` and `## Mitarbeit`. A PR whose branch the user may not push to (`maintainer_can_modify: false` on a fork) keeps the record uncommitted; say so.
+The script finds the record by GitHub number or branch (or writes a new one), refreshes frontmatter, description and the mirror of GitHub comments, and keeps `## Kommentare`, `## Übergaben` and `## Mitarbeit`. If the description itself has such a heading, a line `<!-- minimap: Ende der Beschreibung … -->` marks where it ends; write your own lines below it and leave the line alone. A PR whose branch the user may not push to (`maintainer_can_modify: false` on a fork) keeps the record uncommitted; say so.
 
 Done when: the record exists, its `github.assignees` includes the user, and the commit is on the PR (or the reason it is not is named).
 

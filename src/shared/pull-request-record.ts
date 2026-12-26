@@ -11,6 +11,7 @@ import * as v from 'valibot'
 import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
 import { prStages, type PrDamage, type PullRequest } from './pull-requests'
+import { readBody, shownPart, type RecordBody } from './record-body'
 import { isRecord } from './util/as-object'
 import { MAX_HEAD, readYamlHead } from './yaml-head'
 
@@ -99,8 +100,12 @@ export interface RecordContent {
   head: Readonly<Record<string, unknown>>
   /** Der Text des Kopfs, aus dem beim Schreiben die Kommentare kommen. */
   yaml: string
+  /** Alles unter der gezeigten Beschreibung. */
   sections: string
+  /** Die gezeigte Beschreibung. */
   body: string
+  /** Der Rumpf, wie ihn das Schreiben braucht: mit der ganzen Beschreibung. */
+  text: RecordBody
   /** Die Blocker mit Art, Grund und Datum; `item.blockers` nennt nur die Verweise. */
   blockers: RecordBlocker[]
   claim: RecordClaim | null
@@ -208,15 +213,12 @@ export function recordParts(source: string): { yaml: string; text: string } | un
 /** Der Kopf mit allem, was sich darin lesen ließ; `undefined`, wenn `readYamlHead` ihn ablehnt. */
 export const recordHead = (yaml: string) => readYamlHead(yaml, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
 
-/** Beschreibung und behaltene Abschnitte aus dem Text unter dem Kopf. */
-export function recordTexts(text: string): { body: string; sections: string } {
-  const content = text
-    .trim()
-    .replace(/^# [^\n]*(?:\n+|$)/, '')
-    .replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, '')
-  const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
-  if (split < 0) return { body: content.trim(), sections: '' }
-  return { body: content.slice(0, split).trim(), sections: content.slice(split) }
+/** Die gezeigte Beschreibung und alles darunter aus dem Text unter dem Kopf; `text`: beides, wie das Schreiben es nimmt. */
+export function recordTexts(source: string): { body: string; sections: string; text: RecordBody } {
+  const text = readBody(source)
+  const { shown, hidden } = shownPart(text.description)
+  const sections = text.unmarked ?? [hidden, text.rest].filter(Boolean).join('\n\n')
+  return { body: shown, sections, text }
 }
 
 /**
@@ -232,7 +234,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
   const meta = parsed.output
-  const { body, sections } = recordTexts(parts.text)
+  const { body, sections, text } = recordTexts(parts.text)
   const merged = isMerged(meta)
   const updatedAt = Date.parse(meta.updated_at ?? '')
   const item: PullRequest = {
@@ -267,6 +269,7 @@ export function parseRecord(source: string): RecordContent | undefined {
       item,
       sections,
       body,
+      text,
       blockers,
       claim: claimOf(meta),
       faultyYaml: head.faulty

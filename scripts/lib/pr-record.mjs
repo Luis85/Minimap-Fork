@@ -7,6 +7,15 @@
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 import { keepYamlComments } from '../../src/shared/yaml-comments.ts'
+import {
+  MIRROR,
+  EMPTY_REST,
+  appendUnder,
+  bodyText,
+  readBody,
+  withDescription,
+  withoutMirror
+} from '../../src/shared/record-body.ts'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
 
 const SCHEMA_VERSION = 3
@@ -20,9 +29,6 @@ export const STAGES = ['ideation', 'design', 'refinement', 'in-development', 'in
 /** Abgelöste Labels und die Stufe, die an ihre Stelle tritt. */
 const RETIRED_LABELS = { 'in-development': 'in-development', 'ready-for-review': 'in-review' }
 
-/** Abschnitte unter der Beschreibung, die das Schreiben behält. Der Spiegel der GitHub-Kommentare entsteht neu. */
-const KEPT_SECTIONS = ['Kommentare', 'Übergaben', 'Mitarbeit']
-const MIRROR = '## Kommentare auf GitHub'
 const MARKER = /<!--\s*minimap-pr:\s*([\w-]+)\s*-->/
 const FAILING = ['failure', 'error', 'timed_out', 'action_required', 'startup_failure']
 
@@ -511,7 +517,7 @@ export function newerVersion(text) {
 
 /**
  * Liest eine Akte. Kennt das Skript ihre Fassung, trägt das Ergebnis `version`, wie sie in der Datei steht, `meta` in
- * Fassung 3, die Beschreibung und die behaltenen Abschnitte. Sonst nennt `reason`, warum niemand sie schreiben darf,
+ * Fassung 3, die Beschreibung, die behaltenen Abschnitte und den ganzen Rumpf (`body`). Sonst nennt `reason`, warum niemand sie schreiben darf,
  * und `head`, was der Kopf sagt; ohne `head` ließ er sich nicht lesen. Bei einem Fehler darin oder beim Heben einer
  * älteren Fassung steht dieser in `error`.
  */
@@ -532,8 +538,9 @@ function liftedRecord(head, rest) {
     if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
     const version = head.schema_version
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
-    const { description, sections } = splitBody(rest)
-    return { version, meta: migrate(head, description), description, sections }
+    const body = readBody(rest)
+    const { description } = body
+    return { version, meta: migrate(head, description), description, sections: withoutMirror(body.rest), body }
   } catch (error) {
     const { message } = /** @type {Error} */ (error)
     const reason = `Fassung ${head.schema_version} lässt sich nicht auf Fassung ${SCHEMA_VERSION} heben (${message})`
@@ -548,35 +555,9 @@ export function parseRecordFile(text) {
   return record.reason ? null : record
 }
 
-function splitBody(rest) {
-  const lines = rest.replace(/^\n*# .*\n/, '').split('\n')
-  if (/^\n*`pr-/.test(lines.slice(0, 2).join('\n'))) lines.splice(0, lines.findIndex((l) => l.startsWith('`pr-')) + 1)
-  const start = lines.findIndex((l) => KEPT_SECTIONS.some((s) => l === `## ${s}`) || l === MIRROR)
-  const cut = start === -1 ? lines.length : start
-  return { description: lines.slice(0, cut).join('\n').trim(), sections: keptSections(lines.slice(cut)) }
-}
-
-/** Die behaltenen Abschnitte als Text, ohne den Spiegel der GitHub-Kommentare. */
-function keptSections(lines) {
-  const kept = []
-  let keep = true
-  for (const line of lines) {
-    if (line.startsWith('## ')) keep = line !== MIRROR
-    if (keep) kept.push(line)
-  }
-  return kept.join('\n').trim()
-}
-
 /** Fügt eine Zeile unter `## <section>` an, legt den Abschnitt bei Bedarf an; eine vorhandene Zeile bleibt einmal. */
 export function addLine(sections, section, line) {
-  const heading = `## ${section}`
-  const text = sections.includes(heading) ? sections : `${sections}\n\n${heading}\n`.trim()
-  if (text.split('\n').includes(line)) return text
-  const lines = text.split('\n')
-  const at = lines.indexOf(heading)
-  const end = lines.findIndex((l, i) => i > at && l.startsWith('## '))
-  lines.splice(end === -1 ? lines.length : end, 0, line)
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n')
+  return sections.split('\n').includes(line) ? sections : appendUnder(sections, `## ${section}`, line)
 }
 
 /** Der Spiegel der GitHub-Kommentare: je Kommentar Datum, Autor, erste Zeile und Verweis. */
@@ -587,6 +568,16 @@ export function mirrorOf(comments) {
     return `- ${String(c.createdAt).slice(0, 10)} · ${login(c.author)} · ${first}${c.url ? ` ([Link](${c.url}))` : ''}`
   }
   return `${MIRROR}\n\n${comments.map(line).join('\n')}`
+}
+
+/**
+ * Der Rumpf nach einem Abgleich: die Beschreibung aus `pr`, die eigenen Abschnitte und der Spiegel neu. `change`: was der
+ * Schritt an den Abschnitten tut.
+ */
+export function syncedBody(previous, pr, change) {
+  const body = withDescription(previous ?? { description: '', rest: '' }, pr.body ?? '')
+  const sections = change(withoutMirror(body.rest)) || EMPTY_REST
+  return { ...body, rest: [sections, mirrorOf(pr.comments)].filter(Boolean).join('\n\n') }
 }
 
 /** Die Zahlen, die YAML anders schreibt als JavaScript. */
@@ -642,16 +633,20 @@ function headOf(meta, previous) {
  * der Akte, die er ersetzt.
  */
 export function renderRecord(meta, description, sections, mirror = '', previous = '') {
+  const rest = [sections || EMPTY_REST, mirror].filter(Boolean).join('\n\n')
+  return renderWithBody(meta, { description, rest }, previous)
+}
+
+/** Dasselbe mit einem gelesenen Rumpf (`body` aus `readRecord`), der bleibt, wie er ist. */
+export function renderWithBody(meta, body, previous = '') {
   const where = meta.github ? `[#${meta.github.number}](${meta.github.url})` : 'noch nicht auf GitHub'
   const parts = [
     headOf(meta, previous),
     `# ${meta.title}`,
     `\`${meta.id}\` · ${where} · Stufe: ${meta.stage ?? 'keine'}`,
-    description || '_Keine Beschreibung._',
-    sections || '## Kommentare',
-    mirror
+    bodyText({ ...body, description: body.description || '_Keine Beschreibung._' })
   ]
-  return `${parts.filter(Boolean).join('\n\n')}\n`
+  return `${parts.join('\n\n')}\n`
 }
 
 /**

@@ -1,3 +1,5 @@
+import type { RecordBody } from '../../src/shared/record-body.ts'
+
 export type Stage = 'ideation' | 'design' | 'refinement' | 'in-development' | 'in-review'
 
 export interface PrMeta {
@@ -38,8 +40,11 @@ export interface ParsedRecord {
   /** Die Fassung in der Datei; `meta` trägt immer Fassung 3. */
   version: 1 | 2 | 3
   meta: PrMeta
+  /** Die ganze Beschreibung. */
   description: string
+  /** Die eigenen Abschnitte, ohne den Spiegel der GitHub-Kommentare. */
   sections: string
+  body: RecordBody
 }
 
 /** Eine Akte, die kein Skript schreibt: Grund, die Felder des Kopfs, soweit lesbar, und sein Fehler. */
@@ -108,6 +113,12 @@ export declare function renderRecord(
   mirror?: string,
   previous?: string
 ): string
+export declare function syncedBody(
+  previous: RecordBody | undefined,
+  pr: Record<string, unknown>,
+  change: (sections: string) => string
+): RecordBody
+export declare function renderWithBody(meta: PrMeta, body: RecordBody, previous?: string): string
 export declare function findRecord<R extends { meta: PrMeta }>(
   records: R[],
   key: { id?: string; number?: number; branch?: string; marker?: string | null }

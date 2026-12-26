@@ -6,6 +6,7 @@ import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
+import { bodyText, shownPart, withDescription, type RecordBody } from '../../shared/record-body'
 import { isRecord } from '../../shared/util/as-object'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
@@ -31,20 +32,38 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
   }
 }
 
-function withTickets(item: PullRequest) {
-  const selected = item.tickets
-  if (selected.join('\n') === ticketsIn(item.description).join('\n')) return item.description
+const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
+
+/** Die Beschreibung mit den gewählten Tickets; sie gehören in den gezeigten Teil. */
+function withTickets({ description, tickets: selected }: PullRequest) {
+  const { shown, hidden } = shownPart(description)
+  if (same(selected, ticketsIn(shown))) return description
   const section = selected.map((t) => '- `' + t + '`').join('\n')
   const heading = '## Tickets\n\n' + section
-  if (/^## Tickets\s*$/m.test(item.description))
-    return item.description.replace(/^## Tickets\s*$[\s\S]*?(?=^## |(?![\s\S]))/m, () => heading + '\n\n')
-  return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
+  const next = /^## Tickets\s*$/m.test(shown)
+    ? shown.replace(/^## Tickets\s*$[\s\S]*?(?=^## |(?![\s\S]))/m, () => heading + '\n\n')
+    : shown + '\n\n' + (selected.length ? heading : '')
+  return next.trimEnd() + '\n\n' + hidden
+}
+
+/**
+ * Übernimmt die Beschreibung, die `item` von der Plattform trägt, als ganze: Auch der Teil der alten, den Minimap nicht
+ * zeigt, gilt danach nicht mehr. Ihre Tickets gelten mit; mit den alten schriebe das Speichern sie um.
+ */
+export function adoptDescription(item: PullRequest, original: RecordContent | undefined): void {
+  item.tickets = ticketsIn(shownPart(item.description).shown)
+  if (original) original.text = withDescription(original.text, item.description)
+}
+
+/** Der Rumpf zu diesem Stand: Ohne eine neue Beschreibung bleibt er, wie er ist. */
+function bodyFor(item: PullRequest, original?: RecordContent): RecordBody {
+  const before = original?.item
+  if (original && item.description === before?.description && same(item.tickets, before.tickets)) return original.text
+  return withDescription(original?.text ?? { description: '', rest: '' }, withTickets(item))
 }
 
 const stateWord = ({ merged, closed }: PullRequest): AzureBlock['state'] =>
   merged ? 'merged' : closed ? 'closed' : 'open'
-
-const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
 
 /**
  * Aus `next` nur, was sich gegenüber `before` geändert hat. Beide stammen aus dem Modell, das für fehlende und unbekannte
@@ -213,9 +232,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     '',
     '`' + item.id + '`' + label + ' · Stufe: ' + (item.stage ?? '–'),
     '',
-    withTickets(item).trim(),
-    '',
-    original?.sections || '## Kommentare',
+    bodyText(bodyFor(item, original)),
     ''
   ].join('\n')
 }

@@ -11,6 +11,8 @@ import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
 import { passed } from '../../shared/pr-checks'
 import { samePullRequest, type PrPlatform } from '../../shared/pr-platform'
+import type { RecordContent } from '../../shared/pull-request-record'
+import { withHidden } from '../../shared/record-body'
 import {
   checksBeforeResend,
   type PrAction,
@@ -31,6 +33,7 @@ import { markFavorite, sortFavorites, sortOpen } from './order'
 import { lockedBy, placeOf } from './place'
 import { createProjectLock } from './project-lock'
 import { lockedBranches } from './second-record'
+import { adoptDescription } from './records'
 import { createSync } from './sync'
 import {
   pruneSelection,
@@ -77,10 +80,11 @@ function reviewed(p: PullRequest, action: PrWrite) {
   return p.approval === action.head + ':' + action.base && !p.notes.some((note) => !note.resolved)
 }
 
-function editable(p: PullRequest, action: PrAction) {
+function editable(p: PullRequest, action: PrAction, source: RecordContent | undefined) {
   if (action.kind === 'edit') {
     p.title = action.title
-    p.description = action.description
+    // Das Formular zeigt nicht die ganze Beschreibung; was es nicht zeigt, löscht es nicht.
+    p.description = source ? withHidden(source.text, action.description) : action.description
     p.tickets = action.tickets
   } else if (action.kind === 'stage') p.stage = action.stage
   else if (action.kind === 'assign') {
@@ -246,6 +250,7 @@ export function createPullRequests(parts: PrParts) {
     if (request.op === 'comment' || request.op === 'push') return
     const set = setBy(w.state, p, request, result.value)
     Object.assign(p, result.value)
+    if (request.op === 'pull') adoptDescription(p, w.catalog.records.get(p.id))
     if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
     return saveRecord(w, p, set)
@@ -268,7 +273,7 @@ export function createPullRequests(parts: PrParts) {
       const target = await workContexts.as({ kind: 'user' }).read(w.root, action.contextId)
       if (!('value' in target)) return 'missing'
     }
-    if (!editable(p, action)) return localChange(p, action)
+    if (!editable(p, action, w.catalog.records.get(p.id))) return localChange(p, action)
     if (!open(p)) return 'blocked'
     if (action.kind === 'edit') {
       // Noch einmal mit dem neuen Titel, bevor Tickets in die Arbeitskopie kommen.

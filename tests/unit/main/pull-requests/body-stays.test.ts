@@ -1,0 +1,96 @@
+/**
+ * Der Rumpf einer Akte in Minimap (native-pull-requests/36): Dieselbe Beschreibung vermehrt sich nicht, und eigene
+ * Abschnitte bleiben einmal stehen, mit echter Datei. Dieselben Fälle für das Skript stehen in
+ * `tests/unit/scripts/pr-record-rumpf.test.ts`.
+ */
+import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { bodyOf, countOf, describing, headings, ownSections } from '../../shared/record-headings.testutil'
+import { github, head, id, setup } from './unsavable.testutil'
+
+let folder: AbsolutePath
+beforeEach(async () => {
+  folder = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'minimap-pr-rumpf-'))))
+})
+afterEach(() => rm(folder, { recursive: true, force: true }))
+
+const mirror = '## Kommentare auf GitHub\n\n- 2026-12-21 · kim · hallo\n\nEigener Text'
+const own = `${ownSections}\n\n${mirror}`
+const ticket = '.scratch/a/issues/01-csv.md'
+
+async function open(rest = own) {
+  const service = await setup('eigen: x', { platform: github }, folder)
+  await service.write(service.text.replace('## Kommentare\n', `${rest}\n`))
+  service.interact.mockImplementation(async (_root, item, request) => ({
+    value: request.op === 'pull' ? { ...item, description: request.previous } : item
+  }))
+  const pull = async (description: string) => {
+    const at = { repository: github.repository, number: 42, login: 'ann', head }
+    const local = (await service.shown()).item.description
+    const request = { op: 'pull' as const, ...at, previous: description, local }
+    expect(await service.change({ kind: 'remote', id, request })).toHaveProperty('value')
+  }
+  const form = async (description: string, tickets: string[] = []) => {
+    const action = { kind: 'edit' as const, id, title: 'CSV', description, tickets, copyPackageTickets: [] }
+    expect(await service.change(action)).toHaveProperty('value')
+  }
+  const body = async () => bodyOf((await service.now())!)
+  return { ...service, pull, form, body }
+}
+
+describe.each(['pull', 'form'] as const)('eine Beschreibung mit einer Überschrift der Akte: %s', (way) => {
+  it.each(headings)('vermehrt sich nicht, und geändert steht nur die neue da: %s', async (heading) => {
+    const service = await open()
+    const send = service[way]
+    await send(describing(heading, 'alt'))
+    const first = await service.body()
+    expect(first).toContain(describing(heading, 'alt'))
+    await send(describing(heading, 'alt'))
+    await send(describing(heading, 'alt').replaceAll('\n', '\r\n'))
+    expect(await service.body()).toBe(first)
+    expect((await service.shown()).item.description).toBe('alt oben')
+    expect(await service.change({ kind: 'stage', id, stage: 'design' })).toHaveProperty('value')
+    expect((await service.body()).replace('Stufe: design', 'Stufe: ideation')).toBe(first)
+    await send(describing(heading, 'neu'))
+    const next = await service.body()
+    expect(next).toContain(describing(heading, 'neu'))
+    expect(next).not.toContain('alt ')
+    expect(next).toContain(own)
+    expect(countOf(next, '- meins')).toBe(3)
+  })
+})
+
+it.each(['Kurz', 'alt oben'])('lässt nach dem Holen von „%s“ nichts von der alten Beschreibung übrig', async (text) => {
+  const { pull, body } = await open()
+  await pull(describing('## Kommentare', 'alt'))
+  await pull(text)
+  expect((await body()).split('\n\n').slice(2).join('\n\n')).toBe(`${text}\n\n${own}\n`)
+})
+
+it('löscht im Formular nicht, was es von der Beschreibung nicht zeigt', async () => {
+  const { pull, form, body, shown } = await open()
+  await pull(describing('## Kommentare', 'alt'))
+  await form('Geändert')
+  expect((await shown()).item.description).toBe('Geändert')
+  const next = await body()
+  for (const line of ['alt darunter', '## Danach', 'alt danach', '- meins 1']) expect(countOf(next, line)).toBe(1)
+  await pull(describing('## Kommentare', 'neu'))
+  expect(await body()).not.toContain('alt ')
+})
+
+it('schreibt gewählte Tickets in den gezeigten Teil und lässt eine geholte Beschreibung, wie sie ist', async () => {
+  const { pull, form, body, shown } = await open()
+  const text = describing('## Kommentare', 'alt')
+  for (const _ of [1, 2, 3]) await form(text, [ticket])
+  expect((await shown()).item).toMatchObject({
+    description: `alt oben\n\n## Tickets\n\n- \`${ticket}\``,
+    tickets: [ticket]
+  })
+  expect(countOf(await body(), '## Tickets')).toBe(1)
+  await pull(text)
+  expect(await body()).toContain(`\n\n${text}\n\n<!--`)
+  expect((await shown()).item.tickets).toEqual([])
+})

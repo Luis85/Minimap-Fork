@@ -15,8 +15,10 @@
 //                          [--stage <stufe>] [--worktree <pfad>] [--id <id>] [--dir <worktree>]
 // Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch (nur, wenn er weder verknüpft noch lokal gemergt
 // ist) oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Felder, die ein
-// Schritt nicht setzt, bleiben, ebenso die Abschnitte „## Kommentare“, „## Übergaben“ und „## Mitarbeit“; „## Kommentare auf
-// GitHub“ spiegelt die Kommentare neu. Ein YAML-Kommentar im Kopf bleibt bei seinem Feld oder Listeneintrag.
+// Schritt nicht setzt, bleiben, ebenso der Text unter der Beschreibung: die Abschnitte „## Kommentare“, „## Übergaben“ und
+// „## Mitarbeit“. „## Kommentare auf GitHub“ spiegelt die Kommentare neu, aber nur mit GitHub; --set und --migrate lassen
+// den Abschnitt stehen. Enthält die Beschreibung selbst solche Überschriften, steht unter ihr eine Zeile, die sagt, wo sie
+// endet (src/shared/record-body.ts). Ein YAML-Kommentar im Kopf bleibt bei seinem Feld oder Listeneintrag.
 // Eine Datei, die sich nicht lesen lässt oder deren Fassung das Skript nicht kennt (4 schreibt nur Minimap), bleibt, wie
 // sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an, für ihren
 // Branch auch mit --new nicht. Ist ihr Branch nicht lesbar, legt --new trotzdem an und nennt sie, außer der gewünschte
@@ -34,11 +36,11 @@ import {
   findRecord,
   idFromBody,
   isLossy,
-  mirrorOf,
   newMeta,
   readRecord,
-  renderRecord,
+  renderWithBody,
   replaceFrontmatter,
+  syncedBody,
   triageMeta,
   updateMeta
 } from '../../../scripts/lib/pr-record.mjs'
@@ -128,14 +130,14 @@ function readRecords() {
  * Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. Ersetzt nur
  * die Datei, aus der die Akte stammt (`previous`).
  */
-function write(meta, description, sections, mirror, previous) {
+function write(meta, body, previous) {
   const previousFile = previous?.file
   if (previous) refuseLossy(previous)
   const file = join(folder, `${meta.id}.md`)
   if (!/^[a-z0-9][\w.-]*$/i.test(meta.id ?? '')) fail(`${previousFile ?? file}: „${meta.id}“ ist keine ID einer Akte`)
   if (file !== previousFile && existsSync(file))
     fail(`${file}: ${readRecordFile(file).parsed.reason ?? 'Hier steht schon eine andere Akte'}`)
-  const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror, previous?.text))
+  const text = readable(previousFile ?? file, renderWithBody(meta, body, previous?.text))
   save({ file, text, before: previous?.bytes, from: previousFile })
   return file
 }
@@ -161,7 +163,7 @@ function create() {
   const meta = newMeta({ ...options(), title: args.title, branch: args.branch, base: args.base, stage: args.stage ?? 'ideation' })
   const template = join(args.dir ?? '.', 'PULL_REQUEST_TEMPLATE.md')
   const description = existsSync(template) ? emptyDescription(readFileSync(template, 'utf8')) : ''
-  const file = write(meta, description, '', '', null)
+  const file = write(meta, { description, rest: '' }, null)
   for (const notice of notices) process.stderr.write(`${notice}\n`)
   return file
 }
@@ -173,7 +175,8 @@ function update() {
   if (!found) fail(`Kein Datensatz mit der ID ${args.id}`)
   return onRecord(found.file, () => {
     const meta = updateMeta(found.meta, null, options())
-    return write(meta, found.parsed.description, withContributor(found.parsed.sections), '', found)
+    const { body } = found.parsed
+    return write(meta, { ...body, rest: withContributor(body.rest) }, found)
   })
 }
 
@@ -183,7 +186,7 @@ function migrateAll() {
   for (const record of records) {
     const { file, meta, parsed } = record
     const step = () => {
-      if (!file.endsWith(`${meta.id}.md`)) write(meta, parsed.description, parsed.sections, mirrorOf([]), record)
+      if (!file.endsWith(`${meta.id}.md`)) write(meta, parsed.body, record)
       else if (parsed.version !== meta.schema_version) replaceHead(record, meta)
       else return
       process.stdout.write(`${join(folder, `${meta.id}.md`)}\n`)
@@ -221,8 +224,7 @@ function fromGitHub(pr) {
   if (!found) refuseSynced(files, key.branch)
   return onRecord(found?.file ?? `#${pr.number}`, () => {
     const meta = updateMeta(found?.meta ?? null, pr, options())
-    const description = (pr.body ?? '').trim()
-    return write(meta, description, withContributor(found?.parsed.sections ?? ''), mirrorOf(pr.comments), found)
+    return write(meta, syncedBody(found?.parsed.body, pr, withContributor), found)
   })
 }
 
