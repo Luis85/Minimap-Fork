@@ -31,11 +31,11 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | prüft 06 und 03, holt Neues aus dem Hauptprojekt | Nacharbeit zu `serve` unter Windows |
 | Umsetzung (Claude, Cloud) | baut Pakete | 03 Board und Workflows | 05 Einstellungen |
 | Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | 06 Session-Kern ab `9c005e436b` | 04 oder 08, je nach Stand |
-| Übertrag (Claude, lokal) | überträgt ins Hauptprojekt | **pausiert** (seit 26.12., 15:15 nicht erreichbar) | Übertrag von #369, mit neuem Schnitt und neuer Freigabe, falls sich der Stand ändert |
+| Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | wartet auf das Ja des Nutzers zu `c4022493d8b488766dd01bd3f875cca18ab43969` (`pr-369/uebertrag`) | |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
-**Seit 26.12., 15:30 (Nutzer): Gearbeitet wird vorerst nur im Fork.** Ins Hauptprojekt geht nichts. Die Leitung holt `main` und die Branches von #369 und #357 regelmäßig in den gemeinsamen Stand; Pakete mergen nur den gemeinsamen Stand, nie selbst das Hauptprojekt. Windows prüft solange die CI im Fork.
+**Seit 26.12., 15:30 (Nutzer): Gearbeitet wird vorerst nur im Fork.** Ins Hauptprojekt geht nur, was hier fertig geprüft und als fertiger Commit bereitgestellt ist: Alle Prüfungen laufen im Fork, der Übertrag ist nur noch Holen und Pushen, immer vorwärts und nie mit Gewalt. `c4022493d8` ist der freigegebene Schnitt `83620e702c` samt dem neuen Commit von #369 (`8cae1c7f0d`), mit genau demselben Inhalt. Die Leitung holt `main` und die Branches von #369 und #357 regelmäßig in den gemeinsamen Stand; Pakete mergen nur den gemeinsamen Stand, nie selbst das Hauptprojekt. Windows prüft solange die CI im Fork.
 
 ## Gemeinsamer Stand
 
