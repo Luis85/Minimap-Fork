@@ -156,7 +156,11 @@ async function startOnce(env, args) {
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (performance/06).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
   session.current = first
-  if (!background) await first.bringToFront()
+  if (!background)
+    await first.bringToFront().catch((error) => {
+      // Öffnet die App ihre Projekte selbst wieder, weicht die Startseite sofort (remote-control/121).
+      if (!first.isClosed()) throw error
+    })
   return app
 }
 
@@ -281,8 +285,12 @@ export const launchedAt = () => session.launchedAt
 export async function restartApp({ afterCrash = false, afterExit = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) await withTime(crashTime, endCrashedApp)
   if (afterExit) {
-    const process = electronApp().process()
-    await waitUntil(() => hasEnded(process), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
+    // Nicht über `electronApp()`: Ist die App schon zu Ende, kennt Playwright ihren Prozess nicht mehr.
+    const { child } = session
+    await waitUntil(() => !child || hasEnded(child), {
+      timeout: 20_000,
+      timeoutMsg: 'Die App endete nicht von selbst.'
+    })
   }
   await shutdown().then(whileClosed)
   await withTime(startTime, (keepTime) => launch(keepTime, env, args))

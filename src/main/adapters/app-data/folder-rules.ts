@@ -61,6 +61,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
   sessionFavorites: BY_SESSION,
+  remoteIds: GLOBAL,
   directAliases: BY_SESSION,
   sessionAccounts: BY_SESSION,
   interactionLinks: BY_SESSION,
@@ -105,6 +106,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   worktreeSetup: setting(),
   interactionSettings: setting(),
   environments: setting(listOf('entries', 'path')),
+  openProjects: setting(listOf('entries', 'path')),
   workflowTriggers: setting(listOf('entries', 'environment')),
   workflowPolicy: setting(listOf('projects', 'environment')),
   /** Je Umgebung ihr Pfad als Schlüssel; was unter `personal` steht, gehört keinem Ordner. */

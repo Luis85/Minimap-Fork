@@ -47,6 +47,7 @@ ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Te
 | `MINIMAP_LANGUAGE` | Test | keine | `de`, `en` | Legt die Sprache für Tests und Screenshots fest und geht vor der Wahl im Menü. Die E2E-Suite setzt und löscht sie im laufenden Hauptprozess (`tests/e2e/support/driver.mjs`). Darum liest die Sprache sie bei jeder Frage neu (`envValue`). |
 | `MINIMAP_QUALIFICATION` | Test | keine | Text | Name des Prüfprofils für die Paketprobe `--qualify-session-storage`. Das Muster prüft `qualifyStorage`. |
 | `MINIMAP_LOG_LEVEL` | Diagnose | `info` | `error`, `warn`, `info`, `debug` | Wie viel das Protokoll schreibt (Q33, [Protokoll](#protokoll)). `debug` nur zur Diagnose. |
+| `MINIMAP_UPDATE_REQUEST` | Entwicklung | keine | Pfad | Die Datei, mit der der [Dienst der App](howto/app-dienst.md) ein Update vormerkt. Nur mit ihr beendet sich die App bei Ruhe von selbst und öffnet nach dem Start die vorher offenen Projekte. |
 | `MINIMAP_E2E_HIDE_CONPTY` | Test | `0` | `0`, `1` | Der PTY-Helfer unter Windows tut so, als fehle ConPTY. Das wirkt nur im E2E-Build (reliability/15). Der Helfer liest den Katalog in seinem eigenen Prozess. |
 | `MINIMAP_E2E_BACKGROUND` | Test | `0` | `0`, `1` | Fenster öffnen im Hintergrund, ohne unter macOS den Fokus des Nutzers zu nehmen. `tests/e2e/run.mjs` setzt sie unter macOS. Das wirkt nur im E2E-Build. |
 

@@ -36,3 +36,11 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md) · Entscheidungen 1, 2, 3, 4
   - Prüfung: standard · Durchsicht
 
 ## Comments
+
+**26.12.2026, Umsetzung:** Gebaut, wartet auf die CI.
+
+- Dienst `npm run app:dienst` (`scripts/dev/app-dienst.mjs`, Entscheidungen in `scripts/lib/app-dienst.mjs`), Rezept `docs/howto/app-dienst.md`. Er ist hier nicht eingerichtet; das macht 126.
+- Ob Ruhe ist, entscheidet die App (`src/main/quit/calm.ts`), zweimal im Abstand von zehn Sekunden. Was sie nicht lesen kann, zählt als laufend.
+- Die Kennungen der Chats am Handy entstanden bisher mit jeder Freigabe neu. Jetzt bleiben sie gleich, sonst hätte das Handy seinen offenen Chat nach dem Neustart verloren.
+- Grenze: Ein am Rechner begonnener Chat ohne Zweige, der nicht der Hauptchat ist, geht am Handy nach einem Neustart nicht mit der nächsten Nachricht weiter (Regel aus 55 und 67).
+- Örtlich geprüft: Unit-Tests, Typprüfung, ESLint, alle fünf Handy-Journeys, dazu der Dienst in einem Probe-Repository mit Ersatz für `npm` und `gh`. Offen von Hand: Absturz, Anmeldung am Rechner, iPhone.

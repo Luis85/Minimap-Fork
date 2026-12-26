@@ -57,12 +57,28 @@ export const useEditingStore = defineStore('editing', () => {
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
   type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
   const leaveChecks = new Set<LeaveCheck>()
-
-  /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. */
-  function addLeaveCheck(check: LeaveCheck): () => void {
-    leaveChecks.add(check)
-    return () => leaveChecks.delete(check)
+  /** Was gegen ein stilles Ende der App spricht (remote-control/121). */
+  const holds = new Set<() => boolean>()
+  function addHold(hold: () => boolean): () => void {
+    holds.add(hold)
+    return () => holds.delete(hold)
   }
+
+  /**
+   * Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. `unsaved` sagt dasselbe, ohne
+   * zu fragen: Ginge jetzt etwas verloren?
+   */
+  function addLeaveCheck(check: LeaveCheck, unsaved: () => boolean): () => void {
+    leaveChecks.add(check)
+    const release = addHold(unsaved)
+    return () => {
+      leaveChecks.delete(check)
+      release()
+    }
+  }
+
+  /** Eine offene Rückfrage zählt mit: Der Nutzer ist gerade dabei. */
+  const wouldLose = (): boolean => !!asking.value || hasUnsaved() || [...holds].some((hold) => hold())
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
@@ -226,6 +242,7 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
+    api.app.onUnsavedRequested((requestId) => api.app.answerUnsaved({ requestId, unsaved: wouldLose() })),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
       const drafts: DraftReference[] = []
@@ -310,6 +327,7 @@ export const useEditingStore = defineStore('editing', () => {
   return {
     autoSave,
     addLeaveCheck,
+    addHold,
     asking,
     register,
     unregister,

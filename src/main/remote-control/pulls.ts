@@ -4,6 +4,7 @@
  * `pull-request-handover`. Aus
  * Kennungen des Handys werden hier Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
+import type { phoneNames } from './phone-ids'
 import type { AbsolutePath } from '../../shared/brands'
 import { branchRow, pullDetails, pullRow } from '../../shared/remote/pull-rows'
 import type { PrGlance } from '../../shared/pull-request-view'
@@ -30,6 +31,7 @@ interface PullsParts {
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
+  nameOf: ReturnType<typeof phoneNames>
   now: () => number
 }
 
@@ -52,7 +54,7 @@ const VIEW_FRESH_MS = 30_000
 const PROBLEM_FRESH_MS = 3_000
 
 export function remotePulls(parts: PullsParts) {
-  const { source, handover, renewed, handToAutopilot, worked, remote, current, now } = parts
+  const { source, handover, renewed, handToAutopilot, worked, remote, current, nameOf, now } = parts
   const ids = new Map<string, string>()
   const targets = new Map<string, PullTarget>()
   const readAfresh = () => ({
@@ -71,7 +73,7 @@ export function remotePulls(parts: PullsParts) {
   const handing = new Map<string, Promise<RemoteHanded>>()
 
   function idOf(identity: string, target: PullTarget): string {
-    const id = ids.get(identity) ?? crypto.randomUUID()
+    const id = ids.get(identity) ?? nameOf('pull', identity)
     ids.set(identity, id)
     targets.set(id, target)
     return id

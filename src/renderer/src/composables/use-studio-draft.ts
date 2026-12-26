@@ -90,15 +90,18 @@ export function createDraftPersistence(
     let revoke: (() => void) | undefined
     const protects = () => !!draft.value && inStudio()
     return [
-      useEditingStore().addLeaveCheck(async (invalidate, acknowledge) => {
-        revoke = undefined
-        if (draft.value) {
-          acknowledge()
-          if (!(await protectDraft(true))) return false
-        }
-        revoke = invalidate
-        return true
-      }),
+      useEditingStore().addLeaveCheck(
+        async (invalidate, acknowledge) => {
+          revoke = undefined
+          if (draft.value) {
+            acknowledge()
+            if (!(await protectDraft(true))) return false
+          }
+          revoke = invalidate
+          return true
+        },
+        () => !!draft.value
+      ),
       watch(
         draft,
         () => {

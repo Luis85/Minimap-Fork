@@ -13,6 +13,7 @@ import type { AutopilotProfile } from './autopilot-profile'
 import type { WindowProfile } from './window-profile'
 import type { AutomationStore } from './automation-store'
 import type { SessionChoices } from './session-choices'
+import type { OpenProjects } from './app-update'
 import type { SessionFavorites } from './session-favorites'
 import type { SessionBindings, OriginStores } from './session-origins'
 import type { Recents } from './recents'
@@ -44,11 +45,13 @@ export interface Profile {
   automations: AutomationStore
   sessionChoices: SessionChoices
   sessionFavorites: SessionFavorites
+  phoneKey: import('./phone-key').PhoneKey
   origins: OriginStores
   bindings: SessionBindings
   history: NativeHistory
   settings: SettingsStore
   recents: Recents
+  openProjects: OpenProjects
   calls: CallFiles
   /** Die Konten der Anbieter (mehrere-konten/02). */
   accounts: StoredFile

@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+/**
+ * Der Dienst, der die App aus dem Quelltext laufen lässt und auf dem letzten geprüften Stand hält (remote-control/121).
+ * Nur Linux mit systemd im Benutzerkonto. Rezept: `docs/howto/app-dienst.md`.
+ *
+ *   npm run app:dienst -- einrichten --worktree <Ordner> --branch <Branch auf GitHub>
+ *   npm run app:dienst -- anhalten | fortsetzen | stand | entfernen
+ */
+import { execFile, spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs, promisify } from 'node:util'
+import { keepRunning, nextVersion, sessionEnvironment, unitOf, verdictOf } from '../lib/app-dienst.mjs'
+
+const UNIT = 'minimap-app.service'
+const COMMAND_LIMIT_MS = 60_000
+const xdg = (name, ...fallback) => process.env[name] || join(homedir(), ...fallback)
+const unitFile = join(xdg('XDG_CONFIG_HOME', '.config'), 'systemd', 'user', UNIT)
+const state = join(xdg('XDG_STATE_HOME', '.local', 'state'), 'minimap-app')
+const paused = join(state, 'angehalten')
+const requested = join(state, 'vorgemerkt')
+
+const say = (text) => console.log(text)
+function fail(text) {
+  console.error(text)
+  process.exit(1)
+}
+const systemctl = (...args) => spawnSync('systemctl', ['--user', ...args], { encoding: 'utf8' })
+function control(...args) {
+  const { status, stderr } = systemctl(...args)
+  if (status !== 0) fail(`systemctl ${args.join(' ')}: ${stderr?.trim() || 'gescheitert'}`)
+}
+const gitAt = (worktree) => (args) =>
+  spawnSync('git', args, { cwd: worktree, encoding: 'utf8', timeout: COMMAND_LIMIT_MS })
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { worktree: { type: 'string' }, branch: { type: 'string' }, local: { type: 'string' } }
+})
+
+function setUp() {
+  if (!values.worktree || !values.branch) fail('Es fehlen --worktree <Ordner> und --branch <Branch auf GitHub>.')
+  const worktree = resolve(values.worktree)
+  const { status, stdout } = gitAt(worktree)(['rev-parse', '--abbrev-ref', 'HEAD'])
+  if (status !== 0 || stdout.trim() === 'HEAD') fail(`${worktree} ist kein Worktree mit einem Branch.`)
+  // Das Skript aus dem Worktree, den der Dienst aktuell hält; ein neuer Stand gilt ab dem nächsten Start des Dienstes.
+  const script = join(worktree, 'scripts', 'dev', basename(fileURLToPath(import.meta.url)))
+  if (!existsSync(script)) fail(`${script} fehlt: Der Worktree braucht erst einen Stand mit diesem Dienst.`)
+  const branches = ['--worktree', worktree, '--branch', values.branch, '--local', stdout.trim()]
+  const command = [process.execPath, script, 'lauf', ...branches]
+  mkdirSync(join(unitFile, '..'), { recursive: true })
+  writeFileSync(unitFile, unitOf({ worktree, command, path: process.env.PATH ?? '' }))
+  control('daemon-reload')
+  control('enable', UNIT)
+  say(`Eingerichtet. Beginnt mit der nächsten Anmeldung oder jetzt: systemctl --user start ${UNIT}`)
+}
+
+function remove() {
+  if (systemctl('is-active', UNIT).stdout.trim() === 'active')
+    fail(`Der Dienst läuft. Erst die App beenden, dann noch einmal; sein Protokoll: journalctl --user -u ${UNIT}`)
+  if (existsSync(unitFile)) {
+    control('disable', UNIT)
+    rmSync(unitFile)
+    control('daemon-reload')
+  }
+  rmSync(state, { recursive: true, force: true })
+  say('Entfernt.')
+}
+
+/** Das Fenster der App im Prozessbaum unter `pid`: Nur sie selbst kann sich ordentlich beenden. */
+function appUnder(pid) {
+  const children = readFileSync(`/proc/${pid}/task/${pid}/children`, 'utf8').split(' ').filter(Boolean)
+  for (const child of children) {
+    try {
+      if (basename(readlinkSync(`/proc/${child}/exe`)) === 'electron') return Number(child)
+      const found = appUnder(child)
+      if (found) return found
+    } catch {
+      // Der Prozess endete gerade.
+    }
+  }
+  return undefined
+}
+
+/** Ob die App schon aus diesem Worktree läuft, etwa von Hand gestartet. Ihr Stand darf sich nicht unter ihr ändern. */
+function alreadyIn(worktree) {
+  return readdirSync('/proc')
+    .filter((name) => /^\d+$/.test(name))
+    .some((pid) => {
+      try {
+        if (basename(readlinkSync(`/proc/${pid}/exe`)) !== 'electron') return false
+        const [, folder] = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0')
+        return folder === '.' && readlinkSync(`/proc/${pid}/cwd`) === worktree
+      } catch {
+        // Fremde und eben beendete Prozesse lassen sich nicht lesen.
+        return false
+      }
+    })
+}
+
+async function run() {
+  const { worktree, branch: remote, local } = values
+  if (!worktree || !remote || !local) fail('„lauf“ ruft nur der Dienst auf.')
+  mkdirSync(state, { recursive: true })
+  const command = promisify(execFile)
+  const options = { cwd: worktree, encoding: 'utf8', timeout: COMMAND_LIMIT_MS }
+  const git = gitAt(worktree)
+  const stopping = new AbortController()
+  let child
+  const { signal } = stopping
+  // Ein Warten endet sofort, wenn der Dienst angehalten wird.
+  const wait = (ms) =>
+    new Promise((done) => {
+      const timer = setTimeout(finish, ms)
+      function finish() {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', finish)
+        done()
+      }
+      if (signal.aborted) finish()
+      else signal.addEventListener('abort', finish)
+    })
+  for (const name of ['SIGTERM', 'SIGINT'])
+    process.on(name, () => {
+      stopping.abort()
+      const app = child?.pid && child.exitCode === null ? (appUnder(child.pid) ?? child.pid) : undefined
+      if (app) process.kill(app, 'SIGTERM')
+    })
+
+  async function verdict(commit) {
+    const query = '.check_runs[] | {name, app: .app.slug, status, conclusion, started: .started_at}'
+    const path = `repos/{owner}/{repo}/commits/${commit}/check-runs?per_page=100`
+    const { stdout } = await command('gh', ['api', '--paginate', path, '--jq', query], options)
+    return verdictOf(
+      stdout
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line))
+    )
+  }
+  /** Beim Anmelden steht der Bildschirm oft noch nicht bereit. */
+  async function desktop() {
+    for (;;) {
+      const found = sessionEnvironment(systemctl('show-environment').stdout ?? '')
+      if (found.DISPLAY || found.WAYLAND_DISPLAY || signal.aborted) return found
+      await wait(5_000)
+    }
+  }
+
+  if (alreadyIn(worktree))
+    return say('Aus diesem Worktree läuft schon eine App; erst sie beenden, dann den Dienst starten')
+  await keepRunning({
+    say,
+    wait,
+    now: Date.now,
+    stop: signal,
+    async next() {
+      if (existsSync(paused)) return { reason: 'Updates sind angehalten' }
+      await command(
+        'git',
+        ['fetch', '--quiet', 'origin', `+refs/heads/${remote}:refs/remotes/origin/${remote}`],
+        options
+      )
+      return nextVersion({ git, verdict }, { remote, local })
+    },
+    async apply(target) {
+      await command('git', ['merge', '--ff-only', '--quiet', target], options)
+    },
+    request: {
+      put: (target) => writeFileSync(requested, target),
+      drop: () => rmSync(requested, { force: true }),
+      pending: () => existsSync(requested)
+    },
+    async start() {
+      // Bildschirm und Sitzung können sich seit dem Start des Dienstes geändert haben; sein `PATH` gilt weiter.
+      const { PATH } = process.env
+      const env = { ...process.env, ...(await desktop()), PATH, MINIMAP_UPDATE_REQUEST: requested }
+      delete env.NODE_ENV
+      if (signal.aborted) return { ended: Promise.resolve(0) }
+      say(`Starte ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}`)
+      child = spawn('npm', ['run', 'dev'], { cwd: worktree, env, stdio: 'inherit' })
+      const ended = new Promise((done) => {
+        child.on('error', () => done(1))
+        child.on('exit', (code) => done(code ?? 1))
+      })
+      return { ended }
+    }
+  })
+}
+
+const commands = {
+  einrichten: setUp,
+  entfernen: remove,
+  anhalten() {
+    mkdirSync(state, { recursive: true })
+    writeFileSync(paused, '')
+    rmSync(requested, { force: true })
+    say('Updates sind angehalten; die App läuft weiter.')
+  },
+  fortsetzen() {
+    rmSync(paused, { force: true })
+    say('Updates laufen wieder.')
+  },
+  stand() {
+    const active = systemctl('is-active', UNIT).stdout?.trim()
+    say(`Dienst: ${existsSync(unitFile) ? active : 'nicht eingerichtet'}`)
+    say(`Updates: ${existsSync(paused) ? 'angehalten' : 'an'}`)
+    if (existsSync(requested)) say(`Wartet auf Ruhe: ${readFileSync(requested, 'utf8')}`)
+  },
+  lauf: run
+}
+const chosen = Object.hasOwn(commands, positionals[0] ?? '') ? commands[positionals[0]] : undefined
+if (!chosen) {
+  console.error(
+    'npm run app:dienst -- einrichten --worktree <Ordner> --branch <Branch> | anhalten | fortsetzen | stand | entfernen'
+  )
+  process.exit(2)
+}
+if (process.platform !== 'linux') fail('Den Dienst gibt es nur unter Linux mit systemd.')
+await chosen()
+// Ein offener Zeitgeber hielte den Dienst sonst noch zwei Minuten am Leben.
+process.exit(0)

@@ -19,7 +19,7 @@ import { remoteFavorites } from './favorites'
 import { imageModels } from './image-models'
 import { goesOn } from './resting'
 import { nativeAccess } from './native-chat'
-import { projectIds, sessionIds } from './phone-ids'
+import { phoneNames, projectIds, sessionIds } from './phone-ids'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
@@ -42,10 +42,12 @@ export function directory(
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
-  const { idOf, knownId, targetOf, keepOnly } = sessionIds()
-  const projects = projectIds(remote, current)
+  const nameOf = phoneNames(sources.phoneKey.read())
+  const { idOf, knownId, targetOf, keepOnly } = sessionIds(nameOf)
+  const projects = projectIds(remote, current, nameOf)
   const readsImages = imageModels(sources.clock)
   const waiting = waitingMessages()
+  sources.messagesWait?.(() => current() && waiting.any())
   const favorites = remoteFavorites(sources.favorites, (id) => targetOf(id)?.session, current)
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
   function ownRow(target: RemoteTarget): RemoteRow {
@@ -154,6 +156,7 @@ export function directory(
     worked: (target) => pullSessions.worked(target),
     remote,
     current,
+    nameOf,
     now
   })
   const pullsOf = pullLinks({

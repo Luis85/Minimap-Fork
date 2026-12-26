@@ -21,6 +21,7 @@ export function profileRoutes(profile: Profile, log: Logger): ProfileRoutes {
     workflows: profile.workflows,
     sessionChoices: profile.sessionChoices,
     sessionFavorites: profile.sessionFavorites,
+    phoneKey: profile.phoneKey,
     automations: profile.automations,
     recentItems: profile.recents.items,
     boardConfig: profile.boardConfig,

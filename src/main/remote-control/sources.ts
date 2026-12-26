@@ -13,6 +13,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HandedPulls } from '../ports/handed-pulls'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
+import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { SessionFavorites } from '../ports/session-favorites'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
@@ -72,9 +73,14 @@ interface Clock {
 export interface RemoteSources {
   clock: Clock
   favorites: SessionFavorites
+  phoneKey: PhoneKey
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string
+  /** Nimmt entgegen, wo sich nachsehen lässt, ob Nachrichten warten (64); die jüngste Freigabe gilt. */
+  messagesWait?: ((any: () => boolean) => void) | undefined
+  /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */
+  projectsOpened?: Promise<unknown> | undefined
   /** Ob die Freigabe mit der App beginnt (Einstellung `remoteControlAutoStart`). */
   autoStart?: boolean
   pathPlatform: PathPlatform

@@ -138,14 +138,17 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
 
   // Beim Schließen des Fensters. Wer nach der Zustimmung weiterzeichnet, widerruft sie.
   let revoke: (() => void) | undefined
-  editing.addLeaveCheck(async (invalidate, acknowledge) => {
-    revoke = undefined
-    acknowledge()
-    if (blankQuestion && !(await blankQuestion())) return false
-    if (!(await finishRunning())) return false
-    revoke = invalidate
-    return true
-  })
+  editing.addLeaveCheck(
+    async (invalidate, acknowledge) => {
+      revoke = undefined
+      acknowledge()
+      if (blankQuestion && !(await blankQuestion())) return false
+      if (!(await finishRunning())) return false
+      revoke = invalidate
+      return true
+    },
+    () => running.size > 0 || store.everyDrawing().some(isUnsaved)
+  )
   watch(
     () => store.boardOf(BLANK_PAGE),
     () => {

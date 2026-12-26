@@ -7,6 +7,7 @@ import type { NativeSteer } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { api } from '../app/api'
 import { newDraft, type Draft } from '../sessions/native-queue'
+import { useEditingStore } from './editing'
 import { useWorkContextSessionsStore } from './work-context-sessions'
 export type { Draft, ReviewSource, PendingReview } from '../sessions/native-queue'
 
@@ -19,6 +20,8 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function existing(id: SessionId) {
     return drafts.get(id)
   }
+  // Eine wartende Nachricht ginge nach dem Neustart nicht von selbst hinaus (remote-control/121).
+  useEditingStore().addHold(() => [...drafts.values()].some(({ queue }) => queue.items.length > 0))
   const contexts = useWorkContextSessionsStore()
   /** Ein angehängter, unveränderter Grundkontext geht einmalig mit (M15, Ticket 58). */
   function start(input: NativeDraft) {

@@ -107,6 +107,8 @@ export interface RouteDependencies
   remote?: import('../../ports/remote-control').RemoteControl | undefined
   ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
   handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
+  /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
+  aroundUpdate?: Pick<import('../../remote-control').RemoteSources, 'messagesWait' | 'projectsOpened'> | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

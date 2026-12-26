@@ -1,0 +1,323 @@
+/** Der Dienst der App (remote-control/121): Prüfstand, der nächste Stand an echten Repositorys, Neustart und Unit. */
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  keepRunning,
+  LEAVE_MS,
+  LOOK_MS,
+  nextVersion,
+  sessionEnvironment,
+  unitOf,
+  verdictOf,
+  type Check,
+  type Next,
+  type Verdict
+} from '../../../scripts/lib/app-dienst.mjs'
+
+const check = (name: string, conclusion: string | null, over: Partial<Check> = {}): Check => ({
+  name,
+  app: 'github-actions',
+  status: conclusion ? 'completed' : 'in_progress',
+  conclusion,
+  started: '2026-12-26T10:00:00Z',
+  ...over
+})
+
+describe('Prüfstand eines Commits', () => {
+  it.each<[string, Check[], Verdict]>([
+    ['grüner Entwurf', [check('Entwurf grün', 'success'), check('CI grün', 'skipped')], 'green'],
+    ['grüne CI', [check('CI grün', 'success')], 'green'],
+    ['rot', [check('Entwurf grün', 'failure')], 'red'],
+    ['abgebrochen', [check('Entwurf grün', 'cancelled')], 'red'],
+    ['läuft noch', [check('Entwurf grün', null)], 'open'],
+    ['ohne Prüfung', [], 'open'],
+    ['nur einzelne Prüfungen grün', [check('Umfang', 'success')], 'open'],
+    ['gleicher Name von anderswo', [check('Entwurf grün', 'success', { app: 'andere-app' })], 'open'],
+    [
+      'erst als Entwurf grün, dann bereit und rot',
+      [check('Entwurf grün', 'success'), check('CI grün', 'failure', { started: '2026-12-26T11:00:00Z' })],
+      'red'
+    ],
+    [
+      'bereit und noch nicht fertig',
+      [check('CI grün', null, { started: '2026-12-26T11:00:00Z' }), check('Entwurf grün', 'success')],
+      'open'
+    ]
+  ])('%s', (_name, checks, verdict) => {
+    expect(verdictOf(checks)).toBe(verdict)
+  })
+})
+
+describe('Der nächste Stand', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'minimap-dienst-'))
+  afterAll(() => rmSync(folder, { recursive: true, force: true }))
+  let count = 0
+  let work: string
+  let run: string
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+  function commit(file = 'app.txt', text = String(++count)) {
+    writeFileSync(join(work, file), text)
+    git(work, 'add', '-A')
+    git(work, 'commit', '-qm', text)
+    return git(work, 'rev-parse', 'HEAD')
+  }
+  const publish = (...args: string[]) => {
+    git(work, 'push', '-q', ...args, 'origin', 'HEAD:refs/heads/arbeit')
+    git(run, 'fetch', '-q', 'origin', '+refs/heads/arbeit:refs/remotes/origin/arbeit')
+  }
+  const next = (verdicts: Record<string, Verdict>) =>
+    nextVersion(
+      {
+        git: (args) => spawnSync('git', args, { cwd: run, encoding: 'utf8' }),
+        verdict: (id) => verdicts[id] ?? 'open'
+      },
+      { remote: 'arbeit', local: 'lauf' }
+    )
+
+  beforeEach(() => {
+    const place = join(folder, String(++count))
+    mkdirSync(place)
+    git(place, 'init', '-q', '--bare', 'ziel.git')
+    git(place, 'init', '-q', '-b', 'arbeit', 'arbeit')
+    work = join(place, 'arbeit')
+    git(work, 'remote', 'add', 'origin', join(place, 'ziel.git'))
+    commit('package-lock.json', '{}')
+    git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/arbeit')
+    git(place, 'clone', '-q', '-b', 'arbeit', join(place, 'ziel.git'), 'lauf')
+    run = join(place, 'lauf')
+    git(run, 'switch', '-qc', 'lauf')
+  })
+
+  it('nimmt den neuesten grünen Commit und nie einen roten oder ungeprüften', async () => {
+    const [green, newest, red, open] = [commit(), commit(), commit(), commit()] as const
+    publish()
+    expect(await next({ [green]: 'green', [newest]: 'green', [red]: 'red', [open]: 'open' })).toEqual({
+      target: newest
+    })
+    expect(await next({ [red]: 'red' })).toEqual({ reason: expect.stringContaining('grün') })
+  })
+
+  it('tut nichts, wenn der Worktree aktuell ist', async () => {
+    expect(await next({})).toEqual({})
+  })
+
+  it('hält an, wenn der Worktree auf einem anderen Branch steht', async () => {
+    const id = commit()
+    publish()
+    git(run, 'switch', '-qc', 'anderer')
+    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('nicht auf lauf') })
+  })
+
+  it('hält an bei lokalen Änderungen, auch an neuen Dateien', async () => {
+    const id = commit()
+    publish()
+    writeFileSync(join(run, 'neu.txt'), 'x')
+    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('lokale Änderungen') })
+  })
+
+  it('hält an, wenn der Verlauf umgeschrieben wurde', async () => {
+    git(work, 'commit', '-q', '--amend', '-m', 'anders')
+    const id = commit()
+    publish('--force')
+    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('umgeschrieben') })
+  })
+
+  it('hält an bei eigenen Commits im Worktree', async () => {
+    writeFileSync(join(run, 'app.txt'), 'eigen')
+    git(run, 'add', '-A')
+    git(run, 'commit', '-qm', 'eigen')
+    expect(await next({})).toEqual({ reason: expect.stringContaining('eigene Commits') })
+  })
+
+  it('hält an, wenn sich package-lock.json ändert', async () => {
+    commit('package-lock.json', '{"neu":1}')
+    const id = commit()
+    publish()
+    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('package-lock.json') })
+  })
+
+  it('nimmt keinen grünen Commit, der nur über einen Merge hineinkam', async () => {
+    git(work, 'switch', '-q', '--orphan', 'fremd')
+    const foreign = commit('fremd.txt')
+    git(work, 'switch', '-q', 'arbeit')
+    git(work, 'merge', '-q', '--allow-unrelated-histories', '-m', 'dazu', 'fremd')
+    publish()
+    expect(await next({ [foreign]: 'green' })).toEqual({ reason: expect.stringContaining('grün') })
+  })
+})
+
+describe('Die App am Laufen halten', () => {
+  /** Ein Rechner mit eigener Uhr: `wait` vergeht sofort, außer die App endet vorher. */
+  function computer() {
+    const stop = new AbortController()
+    const state = { time: 0, over: false, pending: undefined as string | undefined, next: {} as Next | Error }
+    const events: string[] = []
+    const apps: ((code: number) => void)[] = []
+    /** Was in der laufenden App geschieht, je Nachsehen eines. */
+    const script: (() => void)[] = []
+    const parts = {
+      stop: stop.signal,
+      say: vi.fn((_text: string) => {}),
+      now: () => state.time,
+      next: async () => {
+        if (state.next instanceof Error) throw state.next
+        return state.next
+      },
+      apply: vi.fn((target: string) => {
+        events.push(`übernimmt ${target}`)
+        state.next = {}
+      }),
+      start: () => {
+        events.push('startet')
+        state.over = false
+        return { ended: new Promise<number>((done) => apps.push(done)) }
+      },
+      request: {
+        put: (target: string) => void (state.pending = target),
+        drop: () => void (state.pending = undefined),
+        pending: () => state.pending !== undefined
+      },
+      async wait(ms: number) {
+        // Endete die App sofort, vergeht bis zum nächsten Blick keine Zeit mehr.
+        if (ms === LOOK_MS && state.over) return
+        state.time += ms
+        // Erst der Test, dann der nächste Blick des Dienstes.
+        await new Promise((done) => setImmediate(done))
+        const act = script.shift()
+        if (act) act()
+        else if (ms === LOOK_MS) throw Error('Das Drehbuch ist zu Ende')
+        await new Promise((done) => setImmediate(done))
+      }
+    }
+    const end = (code: number) => {
+      state.over = true
+      apps.at(-1)!(code)
+    }
+    return { parts, state, events, script, stop, end }
+  }
+
+  it('merkt einen neuen Stand vor und übernimmt ihn erst, wenn die App dafür endete', async () => {
+    const { parts, state, events, script, end } = computer()
+    script.push(
+      () => void (state.next = { target: 'neu' }),
+      () => expect(state.pending).toBe('neu'),
+      () => {
+        expect(events).toEqual(['startet'])
+        // Die App sagt zu und endet.
+        state.pending = undefined
+        end(0)
+      },
+      () => end(0)
+    )
+    await keepRunning(parts)
+    expect(events).toEqual(['startet', 'übernimmt neu', 'startet'])
+  })
+
+  it('merkt nach der Zusage nichts mehr vor, bis das Beenden als abgebrochen gilt', async () => {
+    const { parts, state, script, end } = computer()
+    state.next = {}
+    const seen: (string | undefined)[] = []
+    script.push(
+      () => void (state.next = { target: 'neu' }),
+      () => void (state.pending = undefined),
+      () => seen.push(state.pending),
+      () => seen.push(state.pending),
+      () => end(0)
+    )
+    await keepRunning(parts)
+    expect(LEAVE_MS).toBeGreaterThanOrEqual(LOOK_MS)
+    expect(seen).toEqual([undefined, 'neu'])
+  })
+
+  it('startet nach dem Beenden durch den Nutzer nicht neu, auch wenn ein Stand wartet', async () => {
+    const { parts, state, events, script, end } = computer()
+    script.push(
+      () => void (state.next = { target: 'neu' }),
+      () => end(0)
+    )
+    await keepRunning(parts)
+    expect(events).toEqual(['startet'])
+    expect(state.pending).toBeUndefined()
+  })
+
+  it('startet nach einem Absturz neu, mit wachsenden Pausen', async () => {
+    const { parts, state, events, script, end } = computer()
+    const starts: number[] = []
+    const start = parts.start
+    let left = 3
+    parts.start = () => {
+      starts.push(state.time)
+      const app = start()
+      end(left-- ? 1 : 0)
+      return app
+    }
+    await keepRunning(parts)
+    expect(script).toEqual([])
+    expect(events).toHaveLength(4)
+    const pauses = starts.slice(1).map((at, index) => at - starts[index]!)
+    expect(pauses[0]!).toBeLessThan(pauses[1]!)
+    expect(pauses[1]!).toBeLessThan(pauses[2]!)
+  })
+
+  it('nennt jeden Grund einmal und läuft weiter, wenn GitHub nicht antwortet', async () => {
+    const { parts, state, events, script, end } = computer()
+    state.next = Error('kein Netz')
+    script.push(
+      () => {},
+      () => void (state.next = { reason: 'Updates sind angehalten' }),
+      () => {},
+      () => end(0)
+    )
+    await keepRunning(parts)
+    expect(events).toEqual(['startet'])
+    const said = parts.say.mock.calls.map(([text]) => text)
+    expect(said.filter((text) => text.includes('kein Netz'))).toHaveLength(1)
+    expect(said.filter((text) => text.includes('angehalten'))).toHaveLength(1)
+  })
+
+  it('startet den alten Stand, wenn sich der neue nicht übernehmen lässt', async () => {
+    const { parts, state, events, script, end } = computer()
+    state.next = { target: 'neu' }
+    parts.apply.mockImplementation(() => {
+      throw Error('gesperrt')
+    })
+    script.push(() => end(0))
+    await keepRunning(parts)
+    expect(events).toEqual(['startet'])
+    expect(parts.say.mock.calls.flat().join()).toContain('gesperrt')
+  })
+
+  it('wartet beim Anhalten auf das Ende der App und startet keine neue', async () => {
+    const { parts, events, script, stop, end } = computer()
+    script.push(() => {
+      stop.abort()
+      end(0)
+    })
+    await keepRunning(parts)
+    expect(events).toEqual(['startet'])
+  })
+})
+
+it('schützt Pfade in der Unit und lässt Sessions im Hintergrund am Leben', () => {
+  const unit = unitOf({
+    worktree: '/home/x/100% Ordner',
+    command: ['/usr/bin/node', '/home/x/$a "b"/dienst.mjs'],
+    path: '/bin:/x%y'
+  })
+  expect(unit).toContain('WorkingDirectory=/home/x/100%% Ordner\n')
+  expect(unit).toContain('ExecStart="/usr/bin/node" "/home/x/$$a \\"b\\"/dienst.mjs"\n')
+  expect(unit).toContain('Environment="PATH=/bin:/x%%y"\n')
+  expect(unit).toContain('KillMode=process\n')
+})
+
+it('liest die Umgebung der Anmeldung', () => {
+  expect(sessionEnvironment("DISPLAY=:0\nA=b=c\nX=$'a\\nb'\n\n")).toEqual({ DISPLAY: ':0', A: 'b=c' })
+})

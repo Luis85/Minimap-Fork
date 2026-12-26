@@ -62,7 +62,7 @@ function countsForQuit(
 }
 
 /** Nach der ID, auch wenn zwei Fenster dieselbe Session zeigen. */
-async function runningSessions(deps: QuitDependencies): Promise<Session[]> {
+export async function runningSessions(deps: Pick<QuitDependencies, 'terminals' | 'openSessions'>): Promise<Session[]> {
   const isDirect = (sessionId: SessionId): boolean => deps.terminals.isDirectTerminal?.(sessionId) ?? false
   const counted = (await deps.openSessions()).filter((session) => countsForQuit(session, isDirect))
   return [...new Map(counted.map((session) => [session.id, session])).values()]

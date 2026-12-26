@@ -22,6 +22,8 @@ import type { Logger } from '../../ports/logger'
 import { jsonWindowProfile } from './window-profile'
 import { automationStore } from './automation-store'
 import { jsonSessionChoices } from './session-choices'
+import { jsonOpenProjects } from './open-projects'
+import { jsonPhoneKey } from './phone-key'
 import { jsonSessionFavorites } from './session-favorites'
 import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
@@ -67,9 +69,11 @@ export function jsonProfile(
     automations: automationStore(data),
     sessionChoices: jsonSessionChoices(data),
     sessionFavorites: jsonSessionFavorites(data),
+    phoneKey: jsonPhoneKey(data),
     settings: jsonSettings(data),
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
+    openProjects: jsonOpenProjects(data),
     calls: jsonCallFiles(data),
     accounts: storedFile(data, APP_FILES.accounts),
     sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)

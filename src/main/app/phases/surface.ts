@@ -10,6 +10,7 @@ import { messageFailedNotice } from '../../page/window-notice'
 import { hostOf } from '../extension-host-parts'
 import { nativeHistoryGuard, nativePreview } from '../native-lifecycle'
 import { ownQuitDrain } from '../quit-drain'
+import { quietUpdateOf } from '../quiet-update-parts'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
@@ -79,6 +80,14 @@ export function composeSurface(
   })
 
   const appMenu = () => late.get('menu')
+  let messageWaits = () => false
+  const request = parts.updateRequest
+  const { promise: projectsOpened, resolve: opened } = Promise.withResolvers<void>()
+  // Ohne den Dienst öffnet der Nutzer seine Projekte, und niemand fragt nach wartenden Nachrichten.
+  const aroundUpdate = request && {
+    projectsOpened,
+    messagesWait: (any: () => boolean) => void (messageWaits = any)
+  }
   startWhenReady(
     shell,
     {
@@ -86,7 +95,11 @@ export function composeSurface(
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
-      routeRequests: () => routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu }),
+      routeRequests: () =>
+        routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate }),
+      followUpdate:
+        request &&
+        quietUpdateOf({ request, base, core, window, work, quitting, messageWaits: () => messageWaits(), opened }),
       menuParts: {
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },
         ...{ windows, registry, language, claudeReady, log, claudeCalls: core.claudeCalls, events: localEvents }

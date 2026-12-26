@@ -218,6 +218,7 @@ export function routeAll(
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           profile: appFiles.file('remote-control'),
           autoStart: settings.get('remoteControlAutoStart'),
+          ...parts.aroundUpdate,
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,
@@ -226,6 +227,7 @@ export function routeAll(
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
           favorites: parts.sessionFavorites,
+          phoneKey: parts.phoneKey,
           start: {
             account: parts.unattendedAccount.of,
             worktrees: chatWorktrees(newSessionParts, {

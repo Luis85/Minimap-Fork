@@ -10,6 +10,8 @@ export const APP_FILES = {
   settings: 'settings.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
+  /** Die offenen Projekte für den Start nach einem stillen Update (remote-control/121). */
+  openProjects: 'open-projects.json',
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   reviewHistory: 'review-history.json',
@@ -32,6 +34,7 @@ export const APP_FILES = {
   epicSessions: 'epic-sessions.json',
   /** Die Favoriten unter den Sessions (remote-control/96). */
   sessionFavorites: 'session-favorites.json',
+  remoteIds: 'remote-ids.json',
   prices: 'prices.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import { fakeApi } from '../../../api-module'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 
 let guards: ReturnType<typeof useLeaveGuardsStore>
@@ -94,5 +95,44 @@ describe('Wächter der Felder (user-interface/02)', () => {
     editing.follow()
     api.app.onLeaveRequested.mock.calls[0]![0](1)
     await vi.waitFor(() => expect(api.app.answerLeave).toHaveBeenCalledWith({ requestId: 1, allowed: false }))
+  })
+})
+
+describe('Stille Frage nach Ungespeichertem (remote-control/121)', () => {
+  function answer(): boolean {
+    const api = fakeApi()
+    api.app.answerUnsaved.mockClear()
+    api.app.answerUnsaved.mockImplementation(() => undefined as never)
+    api.app.onUnsavedRequested.mock.lastCall![0](5)
+    const [reply] = api.app.answerUnsaved.mock.lastCall!
+    expect(reply.requestId).toBe(5)
+    expect(editing.asking).toBeUndefined()
+    return reply.unsaved
+  }
+
+  it('nennt geänderte Dateien, Ansichten mit Wächter und angemeldete Gründe, ohne zu fragen', () => {
+    editing.follow()
+    expect(answer()).toBe(false)
+    editing.register('p1', file('a.txt', true))
+    expect(answer()).toBe(true)
+    editing.register('p1', file('a.txt', false))
+    let unsaved = true
+    const guard = () => Promise.resolve(true)
+    guards.registerLeaveGuard('p2', guard, () => unsaved)
+    expect(answer()).toBe(true)
+    unsaved = false
+    expect(answer()).toBe(false)
+    const release = editing.addLeaveCheck(guard, () => true)
+    expect(answer()).toBe(true)
+    release()
+    expect(answer()).toBe(false)
+  })
+
+  it('zählt eine wartende Nachricht im Chat mit', () => {
+    editing.follow()
+    const draft = useNativeChatStore().draftFor('s' as never)
+    expect(answer()).toBe(false)
+    draft.queue.items.push({ id: '1', text: 'Danach' } as never)
+    expect(answer()).toBe(true)
   })
 })

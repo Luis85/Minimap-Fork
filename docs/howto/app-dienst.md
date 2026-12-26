@@ -1,0 +1,47 @@
+# Dienst der App
+
+Für alle, die Minimap aus dem Quelltext benutzen und zugleich weiterentwickeln, etwa vom Handy aus. Der Dienst startet die App nach der Anmeldung und nach einem Absturz. Er bringt sie auf den letzten geprüften Stand eines Branches, sobald nichts läuft. Es gibt ihn nur unter Linux mit systemd im Benutzerkonto; ein installiertes Paket hat seinen eigenen Updater (ADR 0020).
+
+## Einrichten
+
+Die App bekommt einen eigenen Worktree, in dem niemand arbeitet:
+
+```sh
+npm run worktree:add -- app-lauf --from origin/<Branch>
+npm run app:dienst -- einrichten --worktree .claude/worktrees/app-lauf --branch <Branch>
+systemctl --user start minimap-app      # sonst beginnt er mit der nächsten Anmeldung
+```
+
+Vorher die App beenden, die von Hand läuft. `git` und `gh` müssen angemeldet sein. Damit das Handy nach einem Neustart weiterarbeitet, in den Einstellungen „Remote Control beim Start einschalten“ anschalten.
+
+## Was er tut
+
+- Alle zwei Minuten holt er den Branch. Er nimmt den neuesten Commit, für den `Entwurf grün` oder `CI grün` vorliegt, und merkt ihn vor.
+- Die App beendet sich dafür selbst, ohne Rückfrage, sobald Ruhe ist: keine Antwort, Freigabe, wartende Nachricht oder laufende Session, kein Programm in einem Terminal, kein Lauf von Autopilot oder Workflow, nichts Ungespeichertes. Was im Weg steht, nennt ihr Protokoll als `app.update.waits`.
+- Danach übernimmt er den Stand und startet die App. Die Projekte, die offen waren, sind wieder offen.
+- Beendest du die App selbst, bleibt sie bis zur nächsten Anmeldung zu.
+
+Er hält das Update an und nennt den Grund im Protokoll, wenn der Worktree auf einem anderen Branch steht, eigene Commits oder Änderungen hat, der Verlauf umgeschrieben wurde oder sich `package-lock.json` geändert hat. Alle Worktrees teilen sich `node_modules`: Bei neuen Abhängigkeiten die App beenden, im Hauptcheckout `npm install` ausführen, im Worktree `git merge --ff-only origin/<Branch>` und den Dienst wieder starten.
+
+## Nachsehen und anhalten
+
+```sh
+journalctl --user -u minimap-app -e     # Protokoll
+npm run app:dienst -- stand
+npm run app:dienst -- anhalten          # keine Updates; die App läuft weiter
+npm run app:dienst -- fortsetzen
+```
+
+`systemctl --user stop minimap-app` beendet auch die App. Läuft darin noch etwas, fragt sie nach.
+
+Ändert sich der Dienst selbst, gilt das ab seinem nächsten Start.
+
+## Entfernen
+
+Die App beenden, dann:
+
+```sh
+npm run app:dienst -- entfernen
+```
+
+Der Worktree bleibt; er geht mit `npm run worktree:remove`.

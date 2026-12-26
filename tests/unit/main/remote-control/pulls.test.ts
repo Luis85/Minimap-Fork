@@ -7,6 +7,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
 import type { PrGlance, PrView } from '@src/shared/pull-request-view'
 import { remotePullAnswer, remotePullList } from '@src/shared/remote/pulls'
+import { phoneNames } from '@src/main/remote-control/phone-ids'
 import { remotePulls } from '@src/main/remote-control/pulls'
 import * as v from 'valibot'
 import { fakeClock } from '@tests/fakes/clock'
@@ -66,6 +67,7 @@ function computer() {
     worked,
     current: () => state.current,
     now: clock.now,
+    nameOf: phoneNames('schluessel'),
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
   return { pulls, open, state, clock, list, read, refresh, hand, renewed, handToAutopilot, worked }

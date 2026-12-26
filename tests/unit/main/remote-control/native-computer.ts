@@ -65,6 +65,7 @@ export function nativeComputer({
   const favorites = new Set<string>()
   const sources: RemoteSources = {
     clock,
+    phoneKey: { read: () => 'schluessel' },
     favorites: {
       has: (session) => favorites.has(session),
       mark: (session, on) => (on ? !!favorites.add(session) : favorites.delete(session))
