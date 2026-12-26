@@ -94,9 +94,7 @@ function done(): void {
   focusLater(() => addButton.value)
 }
 
-async function copy(what: 'token' | 'entry'): Promise<void> {
-  const text = what === 'token' ? created.value?.token : snippet.value
-  if (text === undefined) return
+async function copy(what: 'token' | 'entry', text: string): Promise<void> {
   const written = await api.clipboard.writeText(text).catch(() => ({ ok: false }))
   copied.value = { what, word: written.ok ? 'copied' : 'copyFailed' }
   clearTimeout(resetCopied)
@@ -167,7 +165,7 @@ watch(
         <span>{{ words.token }}</span>
         <span class="control-row">
           <code class="value">{{ shortToken(created.token) }}</code>
-          <button ref="copyToken" type="button" class="button" data-copy="token" @click="copy('token')">
+          <button ref="copyToken" type="button" class="button" data-copy="token" @click="copy('token', created.token)">
             {{ copyWord('token') }}
           </button>
         </span>
@@ -180,7 +178,9 @@ watch(
         <span>{{ words.entry }}</span>
         <pre class="snippet">{{ snippet }}</pre>
         <span class="control-row">
-          <button type="button" class="button" data-copy="entry" @click="copy('entry')">{{ copyWord('entry') }}</button>
+          <button type="button" class="button" data-copy="entry" @click="copy('entry', snippet)">
+            {{ copyWord('entry') }}
+          </button>
           <button type="button" class="button quiet" data-done @click="done">{{ words.done }}</button>
         </span>
       </div>
