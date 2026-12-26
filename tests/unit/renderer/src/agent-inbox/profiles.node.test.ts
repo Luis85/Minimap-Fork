@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { preparedFields, profileCommand, requestedFields } from '@src/renderer/src/agent-inbox/profiles'
-import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
+import { modelName, preparedFields, profileCommand, requestedFields } from '@src/renderer/src/agent-inbox/profiles'
+import { editableProfile, modelChoice } from '@src/shared/agent-inbox/profile-fields'
 import { useInboxProfileMessages } from '@src/renderer/src/composables/use-inbox-profile-messages'
 import type { InboxGrant } from '@src/shared/agent-inbox/access'
 
@@ -59,4 +59,16 @@ describe('Profil anlegen: Felder und Befehl (infrastructure/27)', () => {
     expect(edit?.fields).not.toBe(fields)
     expect(profileCommand({ kind: 'new' }, fields, 'agent:post')).toMatchObject({ kind: 'new', id: 'post' })
   })
+})
+
+it('nennt eine fest eingetragene Fassung selbst und bearbeitet sie als ihre Familie (remote-control/97)', () => {
+  const texts = useInboxProfileMessages().value
+  const name = (model: string) => modelName({ provider: 'claude-code', model }, texts)
+  expect([name('default'), name('opus'), name('sonnet')]).toEqual(['Standard', 'Opus 5.6', 'Sonnet 5.6'])
+  expect(name('claude-opus-5-5')).toBe('claude-opus-5-5')
+  expect([modelChoice('claude-opus-5-5'), modelChoice('claude-sonnet-5-6'), modelChoice('etwas')]).toEqual([
+    'opus',
+    'sonnet',
+    'default'
+  ])
 })

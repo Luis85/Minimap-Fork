@@ -114,7 +114,7 @@ export const inboxProfile = {
   capability: 'Permissions',
   targets: 'May write to',
   you: 'you',
-  models: { default: 'Default', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
+  models: { default: 'Default', fable: 'Fable 5.2', opus: 'Opus 5.6', sonnet: 'Sonnet 5.6', haiku: 'Haiku 5.5' },
   efforts: { default: 'Default', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Very high', max: 'Maximum' },
   capabilities: { 'read-only': 'read only', workspace: 'edit', full: 'own settings' },
   edit: 'Edit',
