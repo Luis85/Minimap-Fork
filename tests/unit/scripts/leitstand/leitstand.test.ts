@@ -69,7 +69,7 @@ describe('Stufe eines Pakets', () => {
     expect(see(file('bau', { packages: held })).warnings).toEqual([])
   })
 
-  it('zählt auch einen Befund, den der Art-Director in lauf.json führt', () => {
+  it('zählt auch einen Befund, den der Delivery Manager in lauf.json führt', () => {
     const findings = [{ id: 'K4', package: 'offline', severity: 'P0', title: 'Kasse stürzt ab', owner: 'bau' }]
     const { packages, summary: brief } = overview({ ...RUN, findings }, [built, file('review', FREE)], { now: NOW })
     expect(packages[0]).toMatchObject({ stage: 'gebaut', hold: 'Kasse stürzt ab (P0, bau)' })
@@ -162,7 +162,7 @@ it.each(['p1', 'hoch'])('hält ein Paket mit einem Befund der unlesbaren Schwere
   ])
 })
 
-it('nennt unter „Wo es hakt“ die schweren Befunde, wenn der Art-Director dort nichts schreibt', () => {
+it('nennt unter „Wo es hakt“ die schweren Befunde, wenn der Delivery Manager dort nichts schreibt', () => {
   const heavy = ['P1', 'P1', 'P2', 'P0', 'P1'].map((severity, i) => ({
     id: `K${i}`,
     title: `Fehler ${i}`,
@@ -277,7 +277,7 @@ describe('Das ganze Vorhaben', () => {
   })
 
   it.each([
-    ['im Hauptprojekt', { delivered: 4 }],
+    ['in main', { delivered: 4 }],
     ['belegt', { proven: 4 }],
     ['gebaut, wird geprüft', { built: 4 }],
     ['im Bau', { built: 1 }],

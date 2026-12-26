@@ -126,6 +126,20 @@ it('ändert es jemand erst nach der Prüfung der Fassung, bleibt auch das stehen
   expect(await text(FIRST)).toBe('# Fremde Fassung')
 })
 
+it('läuft die Frist erst beim Schreiben ab, bleibt die Abnahme stehen', async () => {
+  let late = false
+  const update = (async (base: AbsolutePath, path: EntryPath, ...rest: [never, never]) => {
+    if (late) clock.advance(15_000)
+    return environmentFiles.update(base, path, ...rest)
+  }) as typeof environmentFiles.update
+  const { accept, undo, clock } = await setup({ ...environmentFiles, update })
+  const { token } = await accept()
+  const accepted = await text(FIRST)
+  late = true
+  expect(await undo(token)).toEqual({ reason: 'expired' })
+  expect(await text(FIRST)).toBe(accepted)
+})
+
 it('gilt inzwischen die Fassung eines Worktrees, bleiben beide Fassungen stehen', async () => {
   const { accept, undo, worktrees } = await setup()
   const { token } = await accept()

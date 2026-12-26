@@ -486,7 +486,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   /**
-   * Eine Erweiterung ruft für sich selbst (Art `plugin`): die Arbeit einer Kern-Erweiterung ohne Anfrage und jedes
+   * Eine Erweiterung ruft für sich selbst (Art `plugin`), `id` nennt ihre Instanz (`OperationOffer.extension`): die Arbeit einer Kern-Erweiterung ohne Anfrage und jedes
    * Nutzer-Plugin. Die Umgebung nennt jeder Aufruf, `null` steht für das ganze Profil. Ist die Erweiterung für sie aus,
    * antwortet das Tor `extension-off`, ist sie nicht offen, `environment-not-open`; geht die Erweiterung währenddessen aus,
    * endet der Aufruf.
