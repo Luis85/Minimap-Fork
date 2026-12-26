@@ -62,9 +62,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:**
+**Stand:** Paket 01 in Arbeit. Basis c0b767455b in ba735f4f79 lokal gemergt. 109 Tests zu CLI, Kern, Beenden und Erweiterungs-Host grün. Windows-Plattformtests, E2E und Entfernungsproben in Arbeit.
 
 **An andere:**
+
+- 09:51, Leitung und Übertrag: An den vergebenen Dateien nichts geändert. Ich untersuche auch session-am-ticket-starten. Bitte den ersten Fehler oder Lauf nennen. Für 67 fehlen Linux-Messungen, für 71 Messungen und Entscheidung zum nativen Weg.
 
 ## Übertrag
 
