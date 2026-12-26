@@ -18,7 +18,7 @@ import type { remoteBranches } from './branches'
 import type { remoteContinuation } from './continuation'
 import type { RemoteSources } from './sources'
 import { remoteProviders } from './offer'
-import type { openProjectIds } from './phone-ids'
+import type { projectIds } from './phone-ids'
 import type { BesideStart, PullStart } from './pull-sessions'
 import type { remoteSessions } from './visible-sessions'
 import { sessionStarter, type FirstMessage } from './session-start'
@@ -27,7 +27,7 @@ interface StartsParts {
   sessions: NativeSessions
   sources: RemoteSources
   remote: Pick<ReturnType<typeof remoteSessions>, 'pageOf'>
-  projects: ReturnType<typeof openProjectIds>
+  projects: ReturnType<typeof projectIds>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
   gate?: ContextGate | undefined

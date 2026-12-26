@@ -14,6 +14,7 @@ import {
 import { remoteAgentOrder } from '../../../shared/remote/agents'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
 import { remoteInboxOrder } from '../../../shared/remote/inbox'
+import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteHandover } from '../../../shared/remote/pulls'
 import { withoutRequest } from './device-rights'
@@ -128,6 +129,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
         ? { ...started, row: withoutRequest(started.row) }
         : started
     })
+  if (request.url === remotePaths.switcher) return begin(remoteProjectOpen, input, scope, chat.projects.open)
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
   if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
   if (request.url === remotePaths.inbox) return begin(remoteInboxOrder, input, scope, chat.inbox.act)

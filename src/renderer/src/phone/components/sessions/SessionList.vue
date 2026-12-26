@@ -9,20 +9,22 @@ import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { leading, projectsOf, sessionGroups } from '../../sessions/session-groups'
 import { treesOf } from '../../sessions/tree'
+import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import SessionRow from './SessionRow.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, opened, sessions, project: chosen } = usePhone()
+const { navigation, opened, sessions, projects: available } = usePhone()
 /** Fehlt, solange die erste Liste noch unterwegs ist. */
 const { rows, failed } = sessions
 const { selected } = opened
 const t = useRemoteText()
 const { device } = useConnection()
-const projects = computed(() => projectsOf(rows.value ?? []))
-const project = useProjectFilter(() => projects.value, chosen)
+const { project, names: projects } = useProjectFilter(() => projectsOf(rows.value ?? []))
+/** Am Rechner ist nichts offen, worin ein Chat beginnen könnte. */
+const nowhere = computed(() => available.known.value !== undefined && !available.open.value.length)
 const groups = computed(() =>
   sessionGroups((rows.value ?? []).filter((row) => !project.value || row.project === project.value))
 )
@@ -50,6 +52,7 @@ const elsewhere = computed(() => {
     </template>
     <ScreenContent>
       <LoadingState v-if="!rows" :failed="failed" @retry="sessions.refresh" />
+      <NoProject v-else-if="!groups.length && device.start && nowhere" />
       <p v-else-if="!groups.length && device.start" class="empty">{{ t.idea.welcome }}</p>
       <div v-else-if="!groups.length" class="empty">
         <p>{{ t.noRight }}</p>

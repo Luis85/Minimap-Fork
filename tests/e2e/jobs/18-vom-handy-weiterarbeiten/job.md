@@ -66,3 +66,20 @@ Was darunter liegt: erneute Versuche ohne Netzwerk, die Gründe und das Ausschal
 1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln → „Gekoppelte Geräte“.
 2. „Beim Start von Minimap aktivieren“ ist aus; anhaken und die App neu starten.
 3. Bedienfeld öffnen → Adresse und Gerät stehen da, kein Zugangscode.
+
+## 4. Ein Projekt vom Handy öffnen
+
+Datei: `projekt-vom-handy-oeffnen.e2e.mjs`
+
+- **Auslöser:** „Remote Control aktivieren“ auf der Startseite, dann das Projekt unter „Einstellungen“ auf dem Handy.
+- **Ergebnis:** Am Rechner geht das Fenster des Projekts auf, und eine Session vom Handy beginnt darin.
+- **Grenzen:** HTTPS, IPC, ein echtes Fenster, das kein anderes Fenster verlangt.
+
+Was darunter liegt: Rechte (`tests/unit/main/adapters/remote-control/projects.test.ts`), fehlende Ordner und Kennungen (`tests/unit/main/remote-control/projects.test.ts`), Merken und Anzeige (`tests/unit/renderer/src/phone/ProjectSwitch.test.ts`).
+
+### Journey: Von der Startseite aus freigegeben: Das Handy öffnet das Projekt und beginnt darin eine Session
+
+1. App neu starten → nur die Startseite; dort freigeben → Adresse und Zugangscode.
+2. Handy koppeln, „Sessions starten erlauben“ → „Einstellungen“ auf dem Handy nennen Nordlicht unter „Nicht geöffnet“.
+3. Nordlicht wählen → sein Fenster geht am Rechner auf, die Startseite bleibt.
+4. Auftrag auf dem Handy, „Senden“ → die Antwort; die Session steht im neuen Fenster.

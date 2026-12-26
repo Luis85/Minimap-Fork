@@ -5,11 +5,13 @@ import AppIcon from '../../../components/ui/AppIcon.vue'
 import { agentKey } from '../../composables/use-agents'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
+import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow } from '../../composables/use-view-focus'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
+import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import AgentRow from './AgentRow.vue'
 
@@ -17,6 +19,9 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, agents } = usePhone()
 const { projects, failed, refresh } = agents
+const { project: chosen } = useProjectFilter(() => (projects.value ?? []).map(({ name }) => name))
+/** Nur die des gewählten Projekts. */
+const shown = computed(() => (projects.value ?? []).filter(({ name }) => !chosen.value || name === chosen.value))
 const allowed = computed(() => device.value.control && device.value.start)
 </script>
 
@@ -27,8 +32,8 @@ const allowed = computed(() => device.value.control && device.value.start)
     </template>
     <ScreenContent>
       <LoadingState v-if="!projects" :failed="failed" @retry="refresh" />
-      <p v-else-if="!projects.length" class="empty">{{ t.noProject }}</p>
-      <section v-for="{ id: project, name, team } in projects" :key="project">
+      <NoProject v-else-if="!projects.length" />
+      <section v-for="{ id: project, name, team } in shown" :key="project">
         <div class="head">
           <h2>{{ name }}</h2>
           <button

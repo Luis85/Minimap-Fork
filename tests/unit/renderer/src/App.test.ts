@@ -185,6 +185,9 @@ describe('App', () => {
     expect(start.wrapper.findComponent(StartPage).exists()).toBe(true)
     expect(start.wrapper.get('header.title-bar').find('.main').exists()).toBe(false)
     expect(start.wrapper.find('header.title-bar button[aria-haspopup="menu"]').exists()).toBe(true)
+    // Remote Control gilt für den ganzen Rechner und geht darum auch ohne Projekt (remote-control/82).
+    await vi.dynamicImportSettled()
+    expect(start.wrapper.findAll('header.title-bar .remote-toggle')).toHaveLength(1)
   })
 
   it.each([

@@ -11,6 +11,7 @@ import { createRow, useRowFocus } from '../../composables/use-view-focus'
 import { looseBranches, pullGroups, pullsIn } from '../../pulls/pull-list'
 import BranchList from './BranchList.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import NoProject from '../ui/NoProject.vue'
 import PullFilters from './PullFilters.vue'
 import PullGroup from './PullGroup.vue'
 import PullSync from './PullSync.vue'
@@ -20,7 +21,7 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, opened, backlog, project: chosen } = usePhone()
+const { navigation, opened, backlog } = usePhone()
 /**
  * Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. `syncing`: Der Abgleich, den jemand
  * hier verlangte, läuft.
@@ -32,8 +33,7 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const { online } = useConnection()
 useRowFocus(useTemplateRef('create'), () => createRow)
-const names = computed(() => [...new Set(list.value?.projects.map(({ name }) => name))])
-const project = useProjectFilter(() => names.value, chosen)
+const { project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
 const rows = computed(() => pullsIn(all.value, '', filter.value))
 /** Nach Status in Gruppen, sonst eine Liste ohne Überschrift. */
@@ -53,10 +53,7 @@ const known = computed(() =>
     ({ syncedMs, fetchedMs, problem }) => (syncedMs ?? fetchedMs) !== undefined || problem === 'unsupported'
   )
 )
-const nothing = computed(() => {
-  if (all.value.length) return messages.value.pullRequests.noResults
-  return list.value?.projects.length ? t.value.pulls.empty : t.value.noProject
-})
+const nothing = computed(() => (all.value.length ? messages.value.pullRequests.noResults : t.value.pulls.empty))
 </script>
 
 <template>
@@ -89,7 +86,8 @@ const nothing = computed(() => {
     <ScreenContent>
       <template v-if="list">
         <SyncProblems :projects="states" :named="names.length > 1" />
-        <p v-if="!groups.length && known" class="empty">{{ nothing }}</p>
+        <NoProject v-if="!list.projects.length" />
+        <p v-else-if="!groups.length && known" class="empty">{{ nothing }}</p>
         <PullGroup
           v-for="group in groups"
           :key="group.lane ?? ''"

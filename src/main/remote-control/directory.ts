@@ -18,9 +18,10 @@ import { remoteContinuation } from './continuation'
 import { imageModels } from './image-models'
 import { goesOn } from './resting'
 import { nativeAccess } from './native-chat'
-import { openProjectIds, sessionIds } from './phone-ids'
+import { projectIds, sessionIds } from './phone-ids'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
+import { projectSwitcher } from './projects'
 import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
 import type { NativeItem, RemoteSources } from './sources'
@@ -41,7 +42,7 @@ export function directory(
   const reading = remoteReading(sessions, sources, remote)
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   const { idOf, knownId, targetOf, keepOnly } = sessionIds()
-  const projects = openProjectIds(remote, current)
+  const projects = projectIds(remote, current)
   const readsImages = imageModels(sources.clock)
   const waiting = waitingMessages()
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
@@ -212,6 +213,7 @@ export function directory(
       // Trennen oder Ausblenden gilt auch, während gelesen wird.
       return current() && targetOf(id) ? page : undefined
     },
+    projects: projectSwitcher({ sources, remote, projects, current }),
     starts,
     ideas: remoteIdeas(publisher, ideaOf),
     pulls: {

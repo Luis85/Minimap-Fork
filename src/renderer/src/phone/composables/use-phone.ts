@@ -16,6 +16,7 @@ import { useInstall } from './use-install'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
 import { providePage } from './use-page'
+import { provideProjects } from './use-projects'
 import { usePageTitle } from './use-page-title'
 import { usePulls } from './use-pulls'
 import { useRemoteText } from './use-remote-text'
@@ -60,8 +61,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const locked = computed(() => !paired.value || pairing.value)
   /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
   const news = ref<string>()
-  /** Das gewählte Projekt, dasselbe für Sessions, Inbox und Backlog; es überlebt den Weg ins Geöffnete und zurück. */
-  const filter = ref('')
+  const projects = provideProjects(() => {
+    void refresh()
+    void pulls.refresh()
+    void inbox.refresh()
+    void agents.refresh()
+  })
   const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
   const start = useNewSession((row, linked) => {
     forget(startPlace(start.form.value))
@@ -97,7 +102,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     pulls: computed(() => pulls.list.value?.rows),
     letters: inbox.rows
   })
-  const { composing, named, problemHere, startingHere, written } = useSheet({ rows, opened, filter, start })
+  const { composing, named, problemHere, startingHere, written } = useSheet({
+    rows,
+    opened,
+    filter: projects.name,
+    start
+  })
   /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
   const banner = computed(() => (detail.value ? news.value : undefined))
   const notice = computed(() => {
@@ -162,6 +172,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     pulls.reset()
     inbox.reset()
     agents.reset()
+    projects.reset()
     drafts.clear()
     start.reset()
     forget()
@@ -192,8 +203,9 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         toSettings: () => go({ tab: 'device' })
       },
       opened,
-      /** Das gewählte Projekt, dasselbe für Sessions, Inbox und Backlog. */
-      project: filter,
+      /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
+      project: projects.name,
+      projects,
       sessions: { rows, failed, refresh, nextAfter, archived, drafts, draftOf, clearDraft },
       backlog: { ...pulls, handed },
       inbox,

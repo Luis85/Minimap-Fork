@@ -64,6 +64,12 @@ async function readStarts(scope: RequestScope, project?: string) {
   reply(scope, offer.value && (devices.controls(token) ? offer.value : asking(offer.value)))
 }
 
+/** Die Projekte zur Wahl; die geschlossenen erfährt nur, wer sie auch öffnen darf. */
+function readProjects(scope: RequestScope) {
+  const known = scope.chat.projects.list()
+  reply(scope, scope.devices.starts(scope.token) ? known : known.filter(({ closed }) => !closed))
+}
+
 /** Wohin der Draft-PR einer Idee ginge: nur mit dem Recht zu starten. */
 async function readPlace(id: string, scope: RequestScope) {
   const { chat, allowed, devices, token, finish } = scope
@@ -139,6 +145,7 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
 export async function read(url: string, response: ServerResponse, scope: RequestScope) {
   if (url === remotePaths.sessions) return listSessions(scope)
   if (url === remotePaths.projects) return readStarts(scope)
+  if (url === remotePaths.switcher) return readProjects(scope)
   // Lesen darf das jedes gekoppelte Gerät, wie die Sessions.
   const { pulls, inbox, agents } = scope.chat
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)

@@ -23,6 +23,7 @@ import type {
   RemotePullList,
   RemotePullSessions
 } from '@src/shared/remote/pulls'
+import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '@src/shared/remote/projects'
 import { fakeInbox } from './fake-inbox'
 
 export interface Sent {
@@ -55,6 +56,24 @@ export function fakeComputer() {
   }
   const inbox = fakeInbox()
   const projects: RemoteProject[] = []
+  /** Zuletzt geöffnete Projekte ohne Fenster, und was der Rechner auf das Öffnen antwortet. */
+  const closed: RemoteProject[] = []
+  const open = vi.fn<(order: RemoteProjectOpen) => RemoteProjectOpened | 'lost'>(({ project }) => {
+    const at = closed.findIndex(({ id }) => id === project)
+    if (at < 0) return { reason: 'missing' }
+    projects.push(...closed.splice(at, 1))
+    return {}
+  })
+  const known = (): RemoteKnownProject[] => [
+    ...projects,
+    ...(state.start ? closed : []).map((project) => ({ ...project, closed: true as const }))
+  ]
+  function openProject(order: RemoteProjectOpen): Response {
+    if (!state.start) return new Response('', { status: 403 })
+    const answer = open(order)
+    if (answer === 'lost') throw new TypeError('Failed to fetch')
+    return Response.json(answer)
+  }
   const pulls: RemotePullList = { rows: [], branches: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
@@ -130,6 +149,7 @@ export function fakeComputer() {
     if (path !== remotePaths.outcome) sent.push({ path, body })
     // Er kennt keine Kennung: Das Handy schickt den ganzen Auftrag noch einmal.
     if (path === remotePaths.outcome) return new Response('', { status: 404 })
+    if (path === remotePaths.switcher) return openProject(body as RemoteProjectOpen)
     const taken = inbox.receive(path, body)
     if (taken) return state.start ? taken : new Response('', { status: 403 })
     if (path === remotePaths.sync) return sync()
@@ -193,6 +213,7 @@ export function fakeComputer() {
     reads.push(path)
     if (path === remotePaths.sessions) return Response.json(rows)
     if (path === remotePaths.projects) return found(state.start && projects, 403)
+    if (path === remotePaths.switcher) return Response.json(known())
     const earlier = idIn(remoteItems.history, path)
     if (earlier !== undefined) return readEarlier(earlier)
     const project = idIn(remoteItems.offer, path)
@@ -234,6 +255,8 @@ export function fakeComputer() {
     state,
     inbox,
     projects,
+    closed,
+    open,
     pulls,
     pullViews,
     pullSessions,

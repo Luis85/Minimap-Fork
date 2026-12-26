@@ -114,7 +114,7 @@ async function keepFocus() {
   >
     <b>{{ t.title }}</b>
     <RemotePanel v-if="share" :share="share" :pending="pending" @change="change" />
-    <p v-else>{{ t.intro }}<template v-if="!autoStart"> {{ t.ends }}</template></p>
+    <p v-else>{{ autoStart ? t.intro : `${t.intro} ${t.ends}` }}</p>
     <p v-if="!share && (pending || launch === 'waiting')" role="status">{{ t.pairing }}</p>
     <p v-else-if="launch && launch !== 'waiting'" role="alert">{{ t[launch] }}</p>
     <p v-if="error" role="alert">{{ error }}</p>

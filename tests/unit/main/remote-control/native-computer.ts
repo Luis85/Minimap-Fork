@@ -67,6 +67,7 @@ export function nativeComputer({
     profile: 'test',
     pathPlatform: 'posix',
     recentEnvironments: () => [],
+    openProject: async () => {},
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
     permitted: () => true,
     promptText: catalogueTexts('de'),

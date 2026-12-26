@@ -221,6 +221,7 @@ export function routeAll(
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,
+          openProject: (path) => parts.opener.openRecentEnvironment(path, null),
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),

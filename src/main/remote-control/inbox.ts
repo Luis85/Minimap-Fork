@@ -6,14 +6,14 @@ import type { AbsolutePath } from '../../shared/brands'
 import { inboxRow, type RemoteInboxAnswer, type RemoteInboxDone } from '../../shared/remote/inbox'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemoteInbox } from '../ports/remote-control'
-import type { openProjectIds } from './phone-ids'
+import type { projectIds } from './phone-ids'
 import type { InboxChats } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
 interface InboxParts {
   source: () => InboxChats | undefined
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
-  projects: Pick<ReturnType<typeof openProjectIds>, 'idOf' | 'projectOf'>
+  projects: Pick<ReturnType<typeof projectIds>, 'idOf' | 'projectOf'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
   now: () => number

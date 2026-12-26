@@ -1,5 +1,5 @@
 /**
- * Womit ein neuer Chat auf diesem Gerät beginnt (remote-control/45). Im `localStorage` neben dem Zugang: Die Handyseite
+ * Was dieses Gerät sich merkt: das gewählte Projekt und womit ein neuer Chat auf diesem Gerät beginnt (remote-control/45). Im `localStorage` neben dem Zugang: Die Handyseite
  * hat keine App-Daten, und jedes Gerät hat seine eigenen Vorgaben. Es steht nur da, was der Nutzer selbst wählte.
  */
 import * as v from 'valibot'
@@ -31,5 +31,26 @@ export function storeDefaults(value: StartDefaults): void {
     localStorage.setItem(KEY, JSON.stringify(value))
   } catch {
     // Behält der Browser nichts, gelten sie bis zum Neuladen.
+  }
+}
+
+/** Das gewählte Projekt (remote-control/83); mit dem Zugang verschwindet es. */
+const PROJECT = 'minimap-project'
+
+export function storedProject(): string {
+  try {
+    return localStorage.getItem(PROJECT) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+/** Leer: alle Projekte. */
+export function storeProject(name: string): void {
+  try {
+    if (name) localStorage.setItem(PROJECT, name)
+    else localStorage.removeItem(PROJECT)
+  } catch {
+    // Behält der Browser nichts, gilt die Wahl bis zum Neuladen.
   }
 }

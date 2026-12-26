@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { RemoteOffer, RemoteProject } from '../../../../shared/remote'
 import { listProjects, readOffer } from '../api/starts'
 import { useConnection } from './use-connection'
+import { useOpenProjects } from './use-projects'
 import { useRemoteText } from './use-remote-text'
 
 interface Wanted {
@@ -69,6 +70,14 @@ export function useOffer({ fixed, named }: Wanted) {
   watch(cut, (now) => {
     if (!now && failed.value) void load()
   })
+  // Am Rechner ging ein Projekt auf, solange hier keines zur Wahl stand.
+  const opened = useOpenProjects()
+  watch(
+    () => opened?.value,
+    (now) => {
+      if (now && allowed.value && projects.value && !project.value) void load()
+    }
+  )
   /** Ein anderes Projekt: Anbieter und Ordner gelten je Projekt. */
   function choose(id: string): void {
     project.value = id

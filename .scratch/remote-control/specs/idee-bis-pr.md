@@ -189,6 +189,12 @@ Das Aussehen ändert sich dabei nicht.
 92. **Rechte:** Inbox und Agenten lesen darf jedes gekoppelte Gerät, wie Sessions und Pull Requests. In der Inbox handeln braucht „Sessions starten“, denn danach arbeiten Agenten. Agenten ändern braucht beide Rechte, denn das bestimmt, was künftige Läufe dürfen.
 93. **Agenten unter „Einstellungen“**, je Projekt: anlegen, ändern, freigeben. Gespeichert wird gegen die gelesene Fassung; weitere Rechte brauchen ein Ja. Freigeben gilt genau der gezeigten Fassung. Zeichen, Farbe und Löschen bleiben am Rechner.
 
+### Freigabe auf der Startseite und Projektumschalter (Nutzer am 26.12.2026)
+
+94. **Remote Control gibt es auch auf der Startseite**, mit demselben Symbol und Dialog wie im Projekt. Die Freigabe gilt für den Rechner, nicht für ein Projekt.
+95. **Projektumschalter in den Einstellungen des Handys**, für den Anfang nur dort. Er setzt dieselbe Wahl wie die Filter über den Listen; sie gilt für Chats, Inbox, Backlog, Agenten und neue Chats und bleibt auf dem Gerät. Ein offenes Projekt ohne Einträge zeigt eine leere Liste, nicht alle.
+96. **Ein geschlossenes Projekt öffnet der Rechner, wenn man es wählt.** Sonst nützte die Freigabe auf der Startseite nichts, denn bedienen lässt sich nur, was ein Fenster hat. Zur Wahl stehen nur zuletzt geöffnete, ohne Pfade. Es braucht das Recht „Sessions starten“; ein eigenes Recht gibt es dafür nicht.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

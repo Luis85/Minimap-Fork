@@ -4,14 +4,14 @@
  */
 import type { RemoteAgentDone } from '../../shared/remote/agents'
 import type { RemoteAgents } from '../ports/remote-control'
-import type { openProjectIds } from './phone-ids'
+import type { projectIds } from './phone-ids'
 import type { AgentProfiles } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
 interface AgentParts {
   source: () => AgentProfiles | undefined
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
-  projects: Pick<ReturnType<typeof openProjectIds>, 'idOf' | 'projectOf'>
+  projects: Pick<ReturnType<typeof projectIds>, 'idOf' | 'projectOf'>
   current: () => boolean
 }
 

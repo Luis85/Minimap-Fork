@@ -38,20 +38,28 @@ export function sessionIds() {
   }
 }
 
-export function openProjectIds(
+/** Ein Projekt behält seine Kennung, wenn sein Fenster auf- oder zugeht. */
+export function projectIds(
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects'>,
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
 ) {
   const ids = new Map<AbsolutePath, string>()
+  function idFor(path: AbsolutePath): string {
+    const id = ids.get(path) ?? crypto.randomUUID()
+    ids.set(path, id)
+    return id
+  }
   const open = () =>
-    (current() ? remote.openProjects() : []).map((environment) => {
-      const { path, name } = environment
-      const id = ids.get(path) ?? crypto.randomUUID()
-      ids.set(path, id)
-      return { id, name, environment }
-    })
+    (current() ? remote.openProjects() : []).map((environment) => ({
+      id: idFor(environment.path),
+      name: environment.name,
+      environment
+    }))
   return {
+    /** Die Kennung jedes Projekts, auch eines geschlossenen; zurück führt `pathOf`. */
+    idFor,
+    pathOf: (id: string) => [...ids].find(([, known]) => known === id)?.[0],
     list: () => open().map(({ id, name }) => ({ id, name })),
     /** Die Kennung eines offenen Projekts. */
     idOf: (root: AbsolutePath) => open().find(({ environment }) => environment.path === root)?.id,

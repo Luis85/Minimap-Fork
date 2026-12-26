@@ -11,15 +11,15 @@ import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import FilterChip from '../pulls/FilterChip.vue'
 import ProjectFilter from '../pulls/ProjectFilter.vue'
+import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import InboxRow from './InboxRow.vue'
 
-const { navigation, opened, inbox, project: chosen } = usePhone()
+const { navigation, opened, inbox } = usePhone()
 const { list, failed } = inbox
 const { selected } = opened
 const t = useRemoteText()
-const names = computed(() => [...new Set(list.value?.projects.map(({ name }) => name))])
-const project = useProjectFilter(() => names.value, chosen)
+const { project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
 const own = computed(() => (list.value?.rows ?? []).filter((row) => !project.value || row.project === project.value))
 const hasArchive = computed(() => own.value.some(({ archived }) => archived))
 const shelf = ref<'open' | 'archive'>('open')
@@ -84,9 +84,10 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
             </li>
           </ul>
         </section>
-        <div v-if="!groups.length && !unread.length" class="empty">
-          <p>{{ !projects.length ? t.noProject : reachable ? t.inbox.empty : t.inbox.noAgent }}</p>
-          <button v-if="projects.length && !reachable" type="button" class="button" @click="navigation.openAgents()">
+        <NoProject v-if="!groups.length && !projects.length" />
+        <div v-else-if="!groups.length && !unread.length" class="empty">
+          <p>{{ reachable ? t.inbox.empty : t.inbox.noAgent }}</p>
+          <button v-if="!reachable" type="button" class="button" @click="navigation.openAgents()">
             {{ t.agents.title }}
           </button>
         </div>

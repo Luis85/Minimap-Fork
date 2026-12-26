@@ -4,7 +4,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
-import type { Environment } from '../../shared/environment'
+import type { Environment, RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
@@ -78,7 +78,9 @@ export interface RemoteSources {
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
-  recentEnvironments(): readonly Environment[]
+  recentEnvironments(): readonly (Environment & Pick<RecentEnvironment, 'missing'>)[]
+  /** Öffnet ein zuletzt geöffnetes Projekt in seinem Fenster; ob es gelang, sagt danach das Register der Fenster. */
+  openProject(path: AbsolutePath): Promise<void>
   permitted(root: string, cwd: string, model?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources

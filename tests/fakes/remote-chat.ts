@@ -10,6 +10,7 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
     earlier: async () => undefined,
     send: async () => ({ reason: 'gone' }),
     act: async () => ({ reason: 'gone' }),
+    projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
     starts: { projects: () => [], offer: async () => undefined, start: async () => ({ reason: 'closed' }) },
     ideas: { place: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
     pulls: {

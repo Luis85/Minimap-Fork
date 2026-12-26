@@ -19,6 +19,8 @@ export const remotePaths = {
   pair: '/pair',
   sessions: '/sessions',
   projects: '/projects',
+  /** Alle Projekte zur Wahl lesen; ein geschlossenes öffnen geht an dieselbe Adresse. */
+  switcher: '/switcher',
   pulls: '/pulls',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
   waiting: '/waiting',

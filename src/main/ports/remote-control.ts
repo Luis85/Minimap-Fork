@@ -19,6 +19,7 @@ import type {
   RemoteAgentProject
 } from '../../shared/remote/agents'
 import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOrder } from '../../shared/remote/inbox'
+import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '../../shared/remote/projects'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
 import type {
   RemoteHanded,
@@ -43,6 +44,13 @@ export interface RemoteStarts {
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
   start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
+}
+/** Der Projektumschalter (remote-control/83). */
+export interface RemoteProjects {
+  /** Die offenen Projekte, dann die zuletzt geöffneten; `closed` nimmt der Server Geräten ohne das Recht zu starten. */
+  list(): RemoteKnownProject[]
+  /** Öffnet am Rechner ein Fenster für das Projekt; braucht wie ein Start das Recht dazu. */
+  open(order: RemoteProjectOpen, authorized: () => boolean): Promise<RemoteProjectOpened>
 }
 /** Der Draft-PR einer Idee (remote-control/22); braucht wie ein Start das Recht dazu. */
 export interface RemoteIdeas {
@@ -103,6 +111,7 @@ export interface RemoteChat {
     attached?: RemoteAttached
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
+  projects: RemoteProjects
   starts: RemoteStarts
   ideas: RemoteIdeas
   pulls: RemotePulls
