@@ -210,6 +210,25 @@ describe('minimap token gegen den Kern ohne Fenster (agenten-zugriff/35)', () =>
     }
   )
 
+  it.each(['de', 'en'] as const)(
+    'gehört der genannte Ordner nicht zum Token, nennt outside-scope den Ausweg, und beide Wege gehen (RT5, %s)',
+    async (language) => {
+      const { cli, create } = await served()
+      const inner = join(run.folder, 'paket')
+      mkdirSync(join(inner, '.scratch'), { recursive: true })
+      const token = await create()
+      const refused = await cli(['core', 'status', '--folder', 'paket'], token, language)
+      expect(refused).toMatchObject({ exitCode: 3, stderr: expect.stringContaining('(outside-scope)') })
+      expect(refused.stderr).toMatch(/Unterordner|subfolder/)
+      expect(refused.stderr).toMatch(/--folder weglassen|leave out --folder/)
+      expect(refused.stderr).toContain('MINIMAP_CLIENT_TOKEN')
+      expect(await cli(['core', 'status'], token, language)).toMatchObject({ exitCode: 0 })
+      const made = await cli(['token', 'create', '--name', 'Paket', '--folder', 'paket'], undefined, language)
+      const own = String(made.stdout).trim()
+      expect(await cli(['core', 'status', '--folder', 'paket'], own, language)).toMatchObject({ exitCode: 0 })
+    }
+  )
+
   it('steht der Zugriff in den Einstellungen auf „Aus“, ändert grant nichts', async () => {
     const first = await served()
     const token = await first.create()

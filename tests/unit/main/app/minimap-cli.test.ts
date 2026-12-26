@@ -16,6 +16,7 @@ import { runMinimapCli, type MinimapCliRun } from '@src/main/app/minimap-cli'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import * as v from 'valibot'
 import { defineOperation } from '@src/shared/agent-api/define-operation'
+import { refusedReply } from '@src/shared/agent-api/door-frames'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { codex, EXAMPLE_OPERATIONS, ownAgent } from '@tests/support/agent-api-example'
 
@@ -131,6 +132,29 @@ describe('minimap', () => {
       (await run(door, argv, { env: { MINIMAP_LANGUAGE: 'de', ...env } })).stderr
     expect(await said({ MINIMAP_CLIENT_TOKEN: 'mmc_gut' })).toMatch(/minimap token grant.*\(access-pending\)/)
     expect(await said({ MINIMAP_AGENT_TOKEN: 'mma_gut', MINIMAP_CLIENT_TOKEN: 'mmc_gut' })).not.toContain('token grant')
+  })
+
+  it('outside-scope rät nur zu --folder, wenn es am genannten Ordner liegt, und einer Session nicht zum Token (RT5)', async () => {
+    const { door } = await withApp()
+    const said = (env: Record<string, string>, from: AgentDoorClient, ...more: string[]) =>
+      run(from, ['demo', 'echo', '--text', 'a', '--folder', 'fremd', ...more], {
+        env: { MINIMAP_LANGUAGE: 'de', ...env }
+      })
+    const client = { MINIMAP_CLIENT_TOKEN: 'mmc_gut' }
+    const session = { MINIMAP_AGENT_TOKEN: 'mma_gut', ...client }
+    expect((await said(client, door)).stderr).toMatch(/--folder weglassen.*MINIMAP_CLIENT_TOKEN.*\(outside-scope\)\n$/)
+    const inSession = (await said(session, door)).stderr
+    expect(inSession).toMatch(/dieser Session.*--folder weglassen.*\(outside-scope\)\n$/)
+    expect(inSession).not.toContain('MINIMAP_CLIENT_TOKEN')
+    // Die Hülle bleibt, wie sie war.
+    expect((await said(client, door, '--json')).stdout).toBe(
+      '{"apiVersion":"1.8","ok":false,"reason":"outside-scope"}\n'
+    )
+    // Ein fremdes Fenster oder ein Pfad nach außen, und eine ältere App, die den Ordner nicht nennt.
+    for (const more of [{}, { foreignFolder: 'kaputt' }]) {
+      const other = { ask: async () => ({ reply: { ...refusedReply('outside-scope'), ...more } }) }
+      expect((await said(client, other)).stderr).toBe('andere Umgebung (outside-scope)\n')
+    }
   })
 
   it('Exitcode je Klasse: Eingabe 2, Zugriff 3, nicht da 4', async () => {

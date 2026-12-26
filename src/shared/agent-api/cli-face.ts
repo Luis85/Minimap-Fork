@@ -29,7 +29,7 @@
 import * as v from 'valibot'
 import type { AccessLevel } from './access'
 import type { AccessAnswer, AccessOutcome } from './core-events'
-import { messagesFor, systemLanguage, type Language } from '../i18n'
+import { messagesFor, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
 import { AGENT_OPERATIONS } from './catalog'
 import { fieldsOf, flagsOf, inputFieldsOf, kebabOf, type CliFlag, type CliFlagKind } from './cli-flags'
@@ -47,6 +47,7 @@ import { reasonWords } from './reason-words'
 import type { RefusalDetail } from './refusal-detail'
 
 export { kebabOf } from './cli-flags'
+export { cliLanguage } from './cli-language'
 
 /** Die festen Flags des Programms; ein Feld einer Eingabe darf nicht so heißen. */
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
@@ -259,6 +260,9 @@ interface CliWords {
   readonly level: string
   readonly controlOnRequest: string
   readonly pendingBelowControl: string
+  /** Statt des Worts für `outside-scope`, wenn das Token nicht zum Ordner aus `--folder` gehört. */
+  readonly foreignFolder: string
+  readonly foreignFolderInSession: string
   /** Statt des Worts für `invalid-input`, wenn kein Feld genannt ist. */
   readonly unnamed: string
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
@@ -321,7 +325,8 @@ type Refused = Extract<DoorReply, { ok: false }>
 const reasonWord = (words: CliWords, reason: string): string => words.reasons[reason] ?? reason
 
 /** Das Wort einer Ablehnung mit den Feldern, die nicht passen; ohne Feld und Einzelheit bei `invalid-input` der Weg zur Hilfe. */
-function refusalWord({ reason, detail }: Refused, words: CliWords, fields: readonly string[]): string {
+function refusalWord({ reason, detail, foreignFolder }: Refused, words: CliWords, fields: readonly string[]): string {
+  if (foreignFolder) return words.foreignFolder
   if (fields.length > 0) return `${reasonWord(words, reason)}: ${fields.join(', ')}`
   return reason === 'invalid-input' && !detail ? words.unnamed : reasonWord(words, reason)
 }
@@ -524,21 +529,4 @@ export function cliHelp(
   ]
     .join('\n')
     .concat('\n')
-}
-
-/** `de_DE.UTF-8` → `de-DE`; `C` und `POSIX` nennen keine Sprache. */
-function localeOfVariable(value: string | undefined): string | undefined {
-  const locale = value?.split(/[.:@]/)[0]?.replace('_', '-')
-  return locale && locale !== 'C' && locale !== 'POSIX' ? locale : undefined
-}
-
-/**
- * Die Sprache der CLI: `MINIMAP_LANGUAGE` (Tests), sonst die Sprache des Systems aus `LC_ALL`, `LC_MESSAGES`,
- * `LANG` oder der Vorgabe von `Intl` (`systemLocale`), Deutsch nur, wenn sie Deutsch ist.
- */
-export function cliLanguage(env: Readonly<Record<string, string | undefined>>, systemLocale: string): Language {
-  const fixed = env['MINIMAP_LANGUAGE']
-  if (fixed === 'de' || fixed === 'en') return fixed
-  const locale = [env['LC_ALL'], env['LC_MESSAGES'], env['LANG']].map(localeOfVariable).find(Boolean)
-  return systemLanguage([locale ?? systemLocale])
 }

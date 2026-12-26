@@ -148,11 +148,12 @@ async function helpOutput(
 
 /**
  * Die Wörter zu einer Operation: Wer mit einem Client-Token höchstens „Sehen“ braucht, dem nennt `access-pending` auch
- * `minimap token grant`. „Steuern“ gibt es dort nicht, und in einer Session von Minimap den Befehl nicht.
+ * `minimap token grant`. „Steuern“ gibt es dort nicht, und in einer Session von Minimap den Befehl nicht. Dort gilt
+ * immer ihr Token: Bei einem fremden Ordner nennt `outside-scope` darum kein anderes.
  */
 function wordsOf(operation: RunRequest['command']['operation'], { tokens, words }: CliSurroundings): Words {
-  const client = presentedToken(tokens.agent) === undefined && presentedToken(tokens.client) !== undefined
-  if (!client || operation.access === 'control') return words
+  if (presentedToken(tokens.agent) !== undefined) return { ...words, foreignFolder: words.foreignFolderInSession }
+  if (presentedToken(tokens.client) === undefined || operation.access === 'control') return words
   return { ...words, reasons: { ...words.reasons, 'access-pending': words.pendingBelowControl } }
 }
 

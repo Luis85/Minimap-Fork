@@ -19,6 +19,7 @@
  *   `./client-token-frames.ts`).
  * - **Antwort:** die Hülle `{ apiVersion, ok, result | reason, detail? }` wie auf der CLI und im MCP-Gesicht, dazu die
  *   Textfassung (`text`) und, ab Ticket 09, Bilder (`images`). `--json` gibt nur die Hülle aus.
+ *   Liegt `outside-scope` am genannten Ordner, steht `foreignFolder: true` daneben, für das Wort der CLI, nie in der Hülle.
  * - **Strom:** Auf eine Anfrage nach einem Strom (agenten-zugriff/38) folgen mehrere solche Hüllen. `result` ist
  *   `{ seq, snapshot }`, `{ seq, change }`, `{ seq, missed: true, snapshot }` oder zuletzt `{ ended: true }`; jedes Ende
  *   mit Grund ist `ok: false`. Nach der letzten Zeile (`doorStreamGoesOn`) kommt keine mehr.
@@ -121,13 +122,15 @@ const doorReplySchema = v.variant('ok', [
     ok: v.literal(false),
     reason: v.pipe(v.string(), v.maxLength(128)),
     // Roh: Was davon lesbar ist, sagt `readRefusalDetail`; eine unlesbare Einzelheit macht die Antwort nie ungültig.
-    detail: v.optional(v.unknown())
+    detail: v.optional(v.unknown()),
+    // Nur `true` zählt, alles andere wie keins.
+    foreignFolder: v.optional(v.unknown())
   })
 ])
 type RawReply = v.InferOutput<typeof doorReplySchema>
 export type DoorReply =
   | Extract<RawReply, { ok: true }>
-  | { apiVersion: string; ok: false; reason: string; detail?: RefusalDetail }
+  | { apiVersion: string; ok: false; reason: string; detail?: RefusalDetail; foreignFolder?: true }
 
 /**
  * Die Hülle allein, wie `--json` sie ausgibt: ohne Textfassung und Bilder. Der Grund bleibt ein freier Text (bis 128
@@ -148,6 +151,14 @@ export function envelopeOfReply(reply: DoorReply): AgentApiEnvelope {
 export function refusedReply(reason: string, detail?: RefusalDetail): DoorReply {
   return { apiVersion: AGENT_API_VERSION, ok: false, ...refusalFields({ reason, detail }) }
 }
+
+/** `outside-scope`, weil das Token nicht zum genannten Ordner gehört: Nur dann rät die CLI, `--folder` zu ändern. */
+export const doorForeignFolder = (): DoorReply => ({
+  apiVersion: AGENT_API_VERSION,
+  ok: false,
+  reason: 'outside-scope',
+  foreignFolder: true
+})
 
 /** Die Antwort auf einen Aufruf, mit derselben Obergrenze wie das MCP-Gesicht (`agentApiReply`). */
 export function doorReplyOf(answer: AgentApiAnswer): DoorReply {
@@ -189,8 +200,13 @@ export function doorReplyOfAsked(asked: DoorAsked): DoorReply {
   const reply = v.safeParse(doorReplySchema, asked.reply)
   if (!reply.success) return refusedReply('operation-failed')
   if (reply.output.ok) return reply.output
-  const { apiVersion, reason, detail } = reply.output
-  return { apiVersion, ok: false, ...refusalFields({ reason, detail: readRefusalDetail(detail) }) }
+  const { apiVersion, reason, detail, foreignFolder } = reply.output
+  return {
+    apiVersion,
+    ok: false,
+    ...refusalFields({ reason, detail: readRefusalDetail(detail) }),
+    ...(foreignFolder === true && { foreignFolder })
+  }
 }
 
 /** Die Antwort der Tür wieder als Antwort einer Operation, so wie der stdio-Server `minimap` sie ausgibt. */

@@ -17,6 +17,7 @@
 import { findOperation, isStream } from '../../shared/agent-api/define-operation'
 import { hasCallId } from '../../shared/agent-api/door-connection'
 import {
+  doorForeignFolder,
   doorReplyOf,
   doorStopping,
   doorStopRefused,
@@ -114,7 +115,7 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
       if ('token' in request) return await tokenReply(parts, request.token, signal)
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
       if ('list' in request) return await offered(caller, request.list.known, signal)
-      if (await namesForeignFolder(parts, request, caller)) return refusedReply('outside-scope')
+      if (await namesForeignFolder(parts, request, caller)) return doorForeignFolder()
       const { operation, input, folder } = request
       const call = { operation, caller, input, folder, signal }
       const named = findOperation(gate.operations ?? [], operation)

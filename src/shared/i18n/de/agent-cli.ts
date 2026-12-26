@@ -16,6 +16,12 @@ export const agentCli = {
   /** `access-pending`, wenn dem Aufrufer mit Client-Token höchstens „Sehen“ fehlt: Das erteilt auch das Terminal. */
   pendingBelowControl:
     'Zugriff angefragt: im Terminal von „minimap serve“ antworten, „minimap token grant --name <Name>“ rufen oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
+  /** `outside-scope`, wenn das Token nicht zum Ordner aus `--folder` gehört. */
+  foreignFolder:
+    'Ordner gehört nicht zum Projekt des Tokens, auch ein Unterordner kann ein eigenes Projekt sein: --folder weglassen (dann gilt das Projekt des Tokens) oder das Token des anderen Projekts als MINIMAP_CLIENT_TOKEN setzen',
+  /** Dasselbe in einer Session von Minimap: Dort gilt immer deren Token. */
+  foreignFolderInSession:
+    'Ordner gehört nicht zum Projekt dieser Session, auch ein Unterordner kann ein eigenes Projekt sein: --folder weglassen (dann gilt das Projekt der Session)',
   /** `invalid-input`, wenn sich keine Angabe nennen lässt: ein fremder Name könnte ein Geheimnis sein. */
   unnamed: 'Eingabe ungültig, eine Angabe ist unbekannt oder passt nicht, siehe --help',
   quoting:

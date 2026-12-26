@@ -11,6 +11,10 @@ export const agentCli: Messages['agentCli'] = {
   controlOnRequest: 'only given on request, in the terminal of "minimap serve" or in the window under "Grant access"',
   pendingBelowControl:
     'access requested: answer in the terminal of "minimap serve", run "minimap token grant --name <name>" or open the project in Minimap and answer there under "Grant access"',
+  foreignFolder:
+    'folder does not belong to the project of the token, a subfolder can be a project of its own too: leave out --folder (then the project of the token applies) or set the token of the other project as MINIMAP_CLIENT_TOKEN',
+  foreignFolderInSession:
+    'folder does not belong to the project of this session, a subfolder can be a project of its own too: leave out --folder (then the project of the session applies)',
   unnamed: 'invalid input, an option is unknown or does not fit, see --help',
   quoting:
     'As in a POSIX shell. In cmd.exe use " instead of \' outside and \\" instead of " inside, in Windows PowerShell 5.1 only \\" instead of " inside.',
