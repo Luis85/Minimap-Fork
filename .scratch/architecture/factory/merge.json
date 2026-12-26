@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T03:25:44Z",
+  "updated": "2026-12-26T03:38:59Z",
   "state": "wartet",
   "doing": "wartet auf REL-147 und M2-77 für den Schnitt M2; stand-m3 sammelt schon Tickets für danach",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -560,7 +560,7 @@
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
     "Haken: M1 57 von 69 Kriterien in 17 Tickets mit Beleg, offene mit Grund im Kommentar des Tickets. M2 nach „frei“ und grüner CI, M1 des App-Rahmens in pr-357/stand noch nicht begonnen.",
-    "stand-m3 0576e1209531b6cbf7972f0004d4242753c9b6e4 ist angelegt (vom Nutzer erlaubt, auch weitere Branches im Fork), ab stand-m2 3b8912f1c: agenten-zugriff/47, 65, 46, erweiterungen/97, vor dem Urteil. 92be300e8 (65) ergibt denselben Baum. Nach dem Schnitt stand-m2 hineinholen. AGENT_API_VERSION für diese Welle noch nicht gehoben (1.8, 47 ändert core.status). Urteil: 97 frei, 65 hält (sechs P1 beim Bau, Behebungen kommen auf stand-m3), 47 prüft Sitzung 4. 46 wartet auf das Review, sein Journaleintrag auf 45.",
+    "stand-m3 0576e1209531b6cbf7972f0004d4242753c9b6e4 ist angelegt (vom Nutzer erlaubt, auch weitere Branches im Fork), ab stand-m2 3b8912f1c: agenten-zugriff/47, 65, 46, erweiterungen/97, vor dem Urteil. 92be300e8 (65) ergibt denselben Baum. Nach dem Schnitt stand-m2 hineinholen. AGENT_API_VERSION für diese Welle noch nicht gehoben (1.8, 47 ändert core.status). Urteil: 97 frei, 65 hält (sechs P1 beim Bau, Behebungen kommen auf stand-m3), 47 prüft Sitzung 4. 46 ist frei, aber nur zusammen mit agenten-zugriff/45 in einen Schnitt (Journaleintrag, E84); Windows und macOS stehen aus.",
     "ReleaseRisks.test.ts ist in vollen Läufen manchmal rot: useNow behält die echte Uhr, wenn eine andere Datei im Worker einen Nutzer stehen lässt; auch in main, bei Improvement gemeldet."
   ]
 }
