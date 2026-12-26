@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 66: Lesende Befehle ohne Rückfrage
 
 **What to build:** Befehle, die nur lesen, laufen in nativen Chats ohne Rückfrage.
@@ -6,7 +10,7 @@
 
 **Blocked by:** None
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 12, 75
 

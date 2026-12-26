@@ -15,7 +15,7 @@ Festgelegt vom Nutzer am 26.12.2026:
 - Die Mindmap entsteht aus den Abzweigungen, ohne Agentenlauf.
 - Aus ausgewählten Zweigen entsteht das Konzept und daraus der Draft-PR.
 
-Vorschlag, noch nicht bestätigt: Abzweigen ab einer früheren Antwort; eine Zeile je Gesprächsbaum in der Liste; eine
+Ebenfalls bestätigt: Abzweigen ab einer früheren Antwort; eine Zeile je Gesprächsbaum in der Liste; eine
 offene Frage aus einem Zweig wandert ins Konzept.
 
 Echt sind Kopf, Composer, Nachrichten, Fragekarte, Entwurf und Farben der App. Erfunden sind Gespräche und Antworten.

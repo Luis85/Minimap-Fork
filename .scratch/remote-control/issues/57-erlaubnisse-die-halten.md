@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 57: „Alles erlauben“ hält
 
 **What to build:** Wer in einem Chat alles erlaubt, wird dort nicht wieder gefragt, bis er es zurücknimmt.
@@ -6,7 +10,7 @@
 
 **Blocked by:** None
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 12, 13, 16, 43, 70, 74
 

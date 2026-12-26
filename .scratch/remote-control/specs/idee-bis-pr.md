@@ -155,7 +155,12 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 74. **„Alles erlauben“ hält**, bis man es zurücknimmt, auch über einen Neustart. Ändert 16.
 75. **Lesende Befehle** wie `git status` laufen ohne Rückfrage, wenn sie sicher erkannt sind; im Zweifel wird gefragt. Ändert 12.
 
-Entwurf: [Clickdummy](../prototype/gabeln/README.md), vom Nutzer noch nicht bestätigt.
+76. **Ab jeder Antwort:** Abzweigen geht auch ab einer früheren Antwort. Ein Zweig ohne eigene Stelle beginnt nach dem letzten fertigen Auftrag.
+77. **„Alles erlauben“ wird nicht vererbt:** Ein Zweig beginnt mit den Vorgaben des Geräts.
+78. **Am Rechner** entfällt der feste Eintrag „Chat“ über den Sessions. Ersetzt 43.
+79. **Archivieren statt Leeren:** Chats eines Baums bleiben stehen, bis man sie archiviert; mit einem Chat gehen seine Zweige. Ersetzt 61.
+
+Entwurf: [Clickdummy](../prototype/gabeln/README.md), vom Nutzer am 26.12.2026 bestätigt.
 
 ## Beim Bau zu klären
 
