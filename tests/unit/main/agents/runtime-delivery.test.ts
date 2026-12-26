@@ -13,6 +13,15 @@ const work = async (bench: Bench) => (await bench.overview())?.work?.map(({ mess
 const waits = { state: 'queued', halted: 'delivery-waiting' }
 const texts = (bench: Bench) => bench.replies.map(({ text }) => text)
 
+/** Nimmt der Chat nur gerade keine Antwort an, und alles andere geht? */
+const onlyRefuses = ({ state }: Bench) => state.refuse && !state.unsure && !state.unreadable && !state.profile
+/** Was ruht, ohne einen Grund zu nennen, obwohl in seinem Chat kein Gedanke läuft. */
+async function silent(bench: Bench) {
+  const seen = (await bench.overview())!.work ?? []
+  const busy = new Set(seen.flatMap(({ state, chat }) => (state === 'running' ? [chat] : [])))
+  return seen.filter(({ state, halted, chat }) => state === 'queued' && !halted && !busy.has(chat))
+}
+
 /** Der Gedanke zu `m1` ist fertig, und der Chat nimmt die Antwort gerade nicht an. */
 async function refused(): Promise<{ bench: Bench; window: { dispose(): void } }> {
   const bench = agentBench()
@@ -197,20 +206,20 @@ describe('Antwort gerade nicht zuzustellen', () => {
       for (let step = 0; step < 25; step++) {
         await steps[next(steps.length)]!()
         await settle()
-        if (step % 5 || !state.refuse || state.unsure || state.unreadable || state.profile) continue
+        if (step % 5 || !onlyRefuses(bench)) continue
         // Länger als der seltenste Abstand: Jetzt steht fest, was ruht.
         await vi.advanceTimersByTimeAsync(6 * MINUTE)
-        const seen = (await bench.overview())!.work ?? []
-        const busy = new Set(seen.flatMap(({ state: now, chat }) => (now === 'running' ? [chat] : [])))
-        const silent = seen.filter((one) => one.state === 'queued' && !one.halted && !busy.has(one.chat))
-        expect(silent, `Lauf ${run}, Schritt ${step}`).toEqual([])
+        expect(await silent(bench), `Lauf ${run}, Schritt ${step}`).toEqual([])
       }
       if (state.profile) {
         state.profile = false
         bench.runtime.messageReceived(ROOT)
         await settle()
       }
-      // Die Sperren fallen, ohne dass es jemand meldet.
+      // Zuletzt eine lange Sperre, in die niemand sieht; sie fällt, ohne dass es jemand meldet.
+      state[next(2) ? 'unsure' : 'unreadable'] = true
+      bench.write(`${written.push('')}`, 'Und?', `c${next(2)}`)
+      await vi.advanceTimersByTimeAsync(180 * MINUTE)
       Object.assign(state, { unsure: false, unreadable: false, refuse: undefined })
       await vi.advanceTimersByTimeAsync(5 * MINUTE)
       while (end()) await settle()

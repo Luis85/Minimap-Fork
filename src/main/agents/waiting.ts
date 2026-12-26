@@ -123,16 +123,20 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
   const isBehind = (chat: string): boolean =>
     isLocked(chat) && !unfinished(world()).some((one) => one.chat === chat && !rests(chat, one.effect.effectId))
 
+  /** Der Stand einer Nachricht, die noch keine Antwort hat, mit dem Grund. */
+  function explainedOpen(work: AgentWork, environment: string): AgentWork {
+    const halted = haltOf(work.chat, environment) ?? (isBehind(work.chat) ? 'delivery-waiting' : undefined)
+    const stoppable = rested.some((due) => isStuck(due, work.chat, work.message))
+    return { ...work, ...(halted && { halted }), ...(stoppable && { stoppable }) }
+  }
+
   /** Der Stand mit dem Grund. */
   function explained(work: AgentWork): AgentWork {
     // Eine Antwort, die nur noch hinausgeht, hält allein eine Sperre auf, auch die Meldung zu einem Fehlschlag.
     if (isLocked(work.chat, work.message)) return { ...work, halted: 'delivery-waiting' }
     const message = messageOf(work.chat, work.message)
-    if (work.state !== 'queued' || (message?.state !== 'unanswered' && message?.state !== 'in-thought')) return work
-    const halted =
-      haltOf(work.chat, message.environment) ?? (isBehind(work.chat) ? ('delivery-waiting' as const) : undefined)
-    const stoppable = rested.some((due) => isStuck(due, work.chat, work.message))
-    return { ...work, ...(halted && { halted }), ...(stoppable && { stoppable }) }
+    const isOpenYet = message?.state === 'unanswered' || message?.state === 'in-thought'
+    return work.state === 'queued' && isOpenYet ? explainedOpen(work, message.environment) : work
   }
 
   return {
