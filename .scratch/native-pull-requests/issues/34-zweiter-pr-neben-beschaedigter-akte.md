@@ -27,6 +27,8 @@ Liest Minimap den Kopf trotz des Fehlers (einzelne Klammer, doppelter Schlüssel
 
 Entschieden ist es schon (E298 im Plan `.scratch/architecture/specs/zielarchitektur.md`): Ist die Akte beschädigt und ihr Branch lesbar, legt Minimap für diesen Branch keinen zweiten Pull Request an, bis sie repariert ist. Es nennt die beschädigte Datei und den Grund.
 
+Lesbar ist der Branch, wenn die Zeile `branch:` im Kopf heil ist und nicht zwischen Konfliktmarken steht. Das gilt auch, wenn der YAML-Leser das Feld nicht liefert: Stehen Konfliktmarken um den Titel und `branch:` weiter unten, verschmilzt er `stage`, `branch` und `base` zu einem einzigen Schlüssel. Den gelesenen Kopf nach `branch` zu fragen, reicht deshalb nicht.
+
 ## Schritte zum Nachstellen
 
 1. In einem Repository ohne Branch `feature/csv` die Akte `.minimap/pull-requests/pr-alt-1234567.md` ablegen, mit `schema_version: 3`, `id: pr-alt-1234567`, `title: Alt`, `stage: quatsch`, `branch: feature/csv` und `base: main`.
@@ -52,6 +54,6 @@ Entschieden ist es schon (E298 im Plan `.scratch/architecture/specs/zielarchitek
 
 26.12.2026 · Selbst nachgestellt auf `main` (`b7c74b58d`) und im Umbau (`pr-369/stand-m3`, `2c9c947ea`) mit `createPullRequests`, echten Dateien und echtem Git, ohne Oberfläche; ersetzt waren die gemeldete Git-Version und die Liste der freien Ordner. Bei unbekannter Stufe, Fassung 5 und Konfliktmarken um den Titel entstand auf beiden Wegen eine zweite Akte, bei einzelner Klammer und doppeltem Schlüssel nicht. Die Texte im Formular und das Angebot in der Auswahl sind nur gelesen.
 
-26.12.2026 · Blockiert durch 29, weil der Eintrag mit Datei und Grund von dort kommt. Im Umbau ist er schon gebaut, dort hält die Sperre nur, bis der Nutzer 29 schließt. Die Regel für das Skript (E295, E296) gehört nicht hierher.
+26.12.2026 · Blockiert durch 29, weil dort entsteht, wie Minimap eine Akte mit fehlerhaftem YAML zeigt und den Grund nennt. Unbekannte Stufe und neuere Fassung verlangen die Kriterien von 29 nicht: Beides ist gültiges YAML und scheitert erst am Schema (`recordSchema`). Auch den Dateinamen verlangen sie nicht. Fehlt etwas davon, wenn 29 fertig ist, gehört es zu diesem Ticket. Im Umbau deckt `src/main/pull-requests/unread.ts` alle drei Fälle mit Datei und Grund schon ab; dort hält die Sperre nur, bis der Nutzer 29 schließt. Die Regel für das Skript (E295, E296) gehört nicht hierher.
 
 26.12.2026 · E298 unterscheidet nicht, ob die beschädigte Akte offen oder gemergt ist. Nach dem Wortlaut sperrt auch eine gemergte ihren Branch, bis sie repariert ist; so sind die Kriterien geschrieben.

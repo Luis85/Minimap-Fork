@@ -16,7 +16,7 @@ Der Agent kann den Fehler nicht bemerken:
 
 - `select` gibt nichts zurück und wirft nicht.
 - Die richtige Form steht nirgends in den Texten für Agenten. `questionId` und `optionIds` kommen dort nicht vor; das falsche Beispiel ist die einzige Stelle, die den Aufruf zeigt.
-- Die Prüfung vor dem Veröffentlichen sucht nur die Wörter `minimap` und `select`. Sie lässt das Beispiel durch.
+- Die Prüfung vor dem Veröffentlichen lässt das Beispiel durch. Zuerst sucht sie im Quelltext nur die Wörter `minimap` und `select` (`checkAnswerPath` in `src/shared/interactions/package-resources.ts`). Danach lädt sie die Seite, wenn möglich, in einem isolierten Prüflauf; für den Antwortweg zählt dort nur, ob `minimap.select` aufrufbar ist. Die Form des Aufrufs prüft keiner der beiden Schritte.
 
 Ursache: `CUSTOM_PAGE` in `src/shared/interactions/docs/examples.ts` (Zeile 45) passt nicht zu `select` in `guestSdkSource` und zu `selectionSchema` in `src/shared/interactions/guest-bridge.ts`. Der Test dazu (`tests/unit/main/interaction-mcp/docs.test.ts`) klickt nicht auf der Seite, er schickt die Antwort selbst mit `controller.submit`.
 
@@ -39,7 +39,7 @@ Das Beispiel funktioniert, wie es dasteht: Ein Klick wählt die Option im Rahmen
 - [ ] `get_docs` nennt die Form von `minimap.select` mit `questionId` und `optionIds`, und wohin beide Werte gehören. Ein Test vergleicht den genannten Aufruf mit dem, was der Leser annimmt, damit beide nicht wieder auseinanderlaufen.
   - Prüfung: standard · Inhalt verglichen, Test am Schema · manual
 - [ ] Kein Text für Agenten und keine Testseite im Repository zeigt noch die Form mit zwei Argumenten, außer in einem Test, der genau sie prüft.
-  - Prüfung: standard · Suche nach `minimap.select(` über `src/`, `tests/`, `fixtures/` und `docs/` · manual
+  - Prüfung: standard · Suche mit `git grep -nE 'minimap\??\.select\('` über `src/`, `tests/`, `fixtures/` und `docs/` (findet auch `minimap?.select(`), jeden Treffer gelesen · manual
 
 ## Comments
 
