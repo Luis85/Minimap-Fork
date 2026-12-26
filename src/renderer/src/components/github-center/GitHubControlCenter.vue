@@ -9,6 +9,7 @@ import { useGithubMessages } from '../../composables/use-github-messages'
 import PrHeading from '../pull-requests/PrHeading.vue'
 import PrDetail from '../pull-requests/PrDetail.vue'
 import PrUnread from '../pull-requests/PrUnread.vue'
+import PrDraftKept from '../pull-requests/PrDraftKept.vue'
 import { isUnread } from '../../pull-requests/list'
 import PrComposer from '../pull-requests/PrComposer.vue'
 import GithubQueue from './GithubQueue.vue'
@@ -110,7 +111,10 @@ const sessions = computed(() => (navigation.available('harnessDetails') ? (store
             /></template>
           </component>
         </template>
-        <p v-else-if="store.id && !store.loading">{{ words.missing }}</p>
+        <template v-else-if="store.id && !store.loading"
+          ><p>{{ words.missing }}</p>
+          <PrDraftKept :id="store.id"
+        /></template>
         <GithubOverview v-else-if="store.snapshot" @filter="narrow" />
       </section>
     </div>

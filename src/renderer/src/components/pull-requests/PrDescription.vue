@@ -3,7 +3,11 @@ import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrProblem from './PrProblem.vue'
-import { computed, ref } from 'vue'
+import PrEditConflict from './PrEditConflict.vue'
+import { computed } from 'vue'
+import { focusNextEdit, usePrEdits } from '../../composables/use-pr-edits'
+import { usePrEditsStore } from '../../stores/pr-edits'
+import { entriesOf, type PrField } from '../../pull-requests/edits'
 import { active } from '../../pull-requests/list'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const props = defineProps<{ pr: PullRequest }>()
@@ -13,48 +17,47 @@ const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 /** Die Liste der Plattform kürzt; die Details bringen den vollen Text. */
 const description = computed(() => (props.pr.local ? undefined : store.inspection?.description) ?? props.pr.description)
-const editing = ref(false)
-const source = ref('')
-const title = ref('')
-const tickets = ref('')
 const busy = computed(() => store.saving || store.loading)
-function edit() {
-  title.value = props.pr.title
-  source.value = props.pr.description
-  tickets.value = props.pr.tickets.join('\n')
-  editing.value = true
+const fields = ['title', 'description', 'tickets'] as const
+const drafts = usePrEditsStore()
+const { value, input, inConflict, save: saveEdits } = usePrEdits(() => props.pr, change)
+const editing = computed(() => drafts.isOpen(props.pr.id))
+const texts = computed(() => ({ title: value('title'), source: value('description'), tickets: value('tickets') }))
+const type = (field: PrField, event: Event) =>
+  input(field, (event.target as HTMLInputElement | HTMLTextAreaElement).value)
+function cancel() {
+  drafts.drop(props.pr.id, fields)
+  drafts.close(props.pr.id)
 }
-async function save() {
-  if (
-    await change({
-      kind: 'edit',
-      id: props.pr.id,
-      title: title.value.trim(),
-      description: source.value,
-      tickets: [
-        ...new Set(
-          tickets.value
-            .split('\n')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        )
-      ]
-    })
-  )
-    editing.value = false
+async function save({ currentTarget }: Event) {
+  const { id } = props.pr
+  const { title, source, tickets } = texts.value
+  const action = { kind: 'edit' as const, id, title: title.trim(), description: source, tickets: entriesOf(tickets) }
+  const saved = await saveEdits(fields, action, currentTarget as Element)
+  // Was während des Speicherns getippt wurde, hält das Formular offen.
+  if (saved && !fields.some((field) => drafts.editsOf(id)[field])) drafts.close(id)
 }
 </script>
 <template>
   <div class="pr-row">
     <h2>{{ m.description }}</h2>
-    <button v-if="pr.local && active(pr) && !editing" class="button quiet" @click="edit">{{ m.change }}</button>
+    <button v-if="pr.local && active(pr) && !editing" class="button quiet" @click="drafts.open(pr.id)">
+      {{ m.change }}
+    </button>
   </div>
   <form v-if="editing" @submit.prevent="save">
-    <label>{{ m.name }}<input required maxlength="512" v-model="title" /></label>
-    <label>{{ m.description }}<textarea rows="8" maxlength="100000" v-model="source" /></label>
-    <label>{{ m.tickets }}<textarea rows="3" v-model="tickets" /></label>
-    <button class="button primary" :disabled="busy || !title.trim()">{{ m.save }}</button>
-    <button type="button" class="button" @click="editing = false">{{ m.cancel }}</button>
+    <label>{{ m.name }}<input required maxlength="512" :value="texts.title" @input="type('title', $event)" /></label>
+    <PrEditConflict :pr="pr" field="title" :label="m.name" @chosen="focusNextEdit" />
+    <label
+      >{{ m.description
+      }}<textarea rows="8" maxlength="100000" :value="texts.source" @input="type('description', $event)" />
+    </label>
+    <PrEditConflict :pr="pr" field="description" :label="m.description" @chosen="focusNextEdit" />
+    <label>{{ m.tickets }}<textarea rows="3" :value="texts.tickets" @input="type('tickets', $event)" /></label>
+    <PrEditConflict :pr="pr" field="tickets" :label="m.tickets" @chosen="focusNextEdit" />
+    <p v-if="inConflict(fields)" class="pr-warning" role="alert">{{ t.prEdits.changed }}</p>
+    <button class="button primary" :disabled="busy || !texts.title.trim()">{{ m.save }}</button>
+    <button type="button" class="button" @click="cancel">{{ m.cancel }}</button>
     <PrProblem :reason="problem" />
   </form>
   <p v-else class="description">{{ description || '–' }}</p>

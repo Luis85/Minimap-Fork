@@ -4,9 +4,11 @@ import { prChecks as checksDe } from './de/pr-checks'
 import { prChecks as checksEn } from './en/pr-checks'
 import { prDependencies as depsDe } from './de/pr-dependencies'
 import { prDependencies as depsEn } from './en/pr-dependencies'
+import { prEdits as editsDe } from './de/pr-edits'
+import { prEdits as editsEn } from './en/pr-edits'
 
 /** Auch Arbeitsstände, Tickets und der Chat verwenden diese Texte. */
 export const pullRequestMessages = {
-  de: { pullRequests: de, prChecks: checksDe, prDependencies: depsDe },
-  en: { pullRequests: en, prChecks: checksEn, prDependencies: depsEn }
+  de: { pullRequests: de, prChecks: checksDe, prDependencies: depsDe, prEdits: editsDe },
+  en: { pullRequests: en, prChecks: checksEn, prDependencies: depsEn, prEdits: editsEn }
 }
