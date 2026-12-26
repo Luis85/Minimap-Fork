@@ -27,8 +27,10 @@ function refusal(reason: string) {
   switch (reason) {
     case 'busy':
     case 'session-busy':
-    case 'folder-busy':
       return busy
+    case 'folder-busy':
+    case 'missing-folder':
+      return { reason }
     case 'unsupported':
       return unsupported
     case 'permission-required':
@@ -46,17 +48,18 @@ function shown(event: NativeEvent) {
     sequence: event.sequence,
     kind: event.kind === 'resolved' && event.decision === 'unknown' ? 'expired' : event.kind,
     ...('runId' in event && { runId: event.runId }),
+    ...(event.kind === 'tool' && { tool: event.tool }),
     ...(event.kind === 'text-delta' && { text: event.text })
   }
 }
 export function turnHandlers(parts?: SessionReaders) {
   async function find(caller: Caller, session: SessionId) {
     if (!parts?.native) return unavailable
-    await parts.refresh(caller.environment)
+    const native = parts.native()
+    native.overview.list(caller.environment)
     const row = parts.register.get(session)
     if (!row || row.place.environment !== caller.environment) return missing
     if (row.kind !== 'native') return unsupported
-    const native = parts.native()
     const found = native.find(caller.environment, row.backend.handles.at(-1) ?? session)
     if ('reason' in found) return missing
     return { item: found.value, row, native }
@@ -99,12 +102,13 @@ export function turnHandlers(parts?: SessionReaders) {
         if ('reason' in reply) return refusal(reply.reason)
         return { ok: true, value: { session: row.id, sequence: item.snapshot.sequence } }
       }
-      if (input.expectedSequence !== undefined && input.expectedSequence !== item.snapshot.sequence) return stale
       if (!(await permitted(caller, row.place.cwd, input.references))) return denied
       const caps = await native.providerFor(providerId)?.capabilities(sessionId)
       if (!caps || 'reason' in caps) return unavailable
       const options = native.permittedOptions(caller.environment, providerId, caps.value)
-      const model = options.models[0]?.id
+      const state = item.snapshot
+      const previous = state.phase === 'active' ? state.config.model : state.lastRun?.config.model
+      const model = options.models.find(({ id }) => id === previous)?.id ?? options.models[0]?.id
       if (!model || !options.profiles.includes('read-only')) return denied
       if (signal.aborted) return unavailable
       const reply = await startNative(
@@ -124,7 +128,15 @@ export function turnHandlers(parts?: SessionReaders) {
           checkReferences: () => permitted(caller, row.place.cwd, input.references)
         }
       )
-      if ('reason' in reply) return refusal(reply.reason)
+      if ('reason' in reply) {
+        if (
+          reply.reason === 'busy' &&
+          input.expectedSequence !== undefined &&
+          input.expectedSequence !== item.snapshot.sequence
+        )
+          return stale
+        return refusal(reply.reason)
+      }
       return { ok: true as const, value: { session: row.id, sequence: item.snapshot.sequence } }
     }
   }
@@ -143,11 +155,10 @@ export function turnHandlers(parts?: SessionReaders) {
     const owns = () => parts?.register.get(row.id)?.writer?.by === by
     if ((steer || hasHolder(caller)) && !owns()) return busy
     const { sessionId, runId, providerId } = state
-    const caps = await native.providerFor(providerId)?.capabilities(sessionId)
-    if (!caps || 'reason' in caps || caps.value.features[steer ? 'steer' : 'interrupt'] !== 'confirmed')
-      return unsupported
     let text = ''
     if (steer) {
+      const caps = await native.providerFor(providerId)?.capabilities(sessionId)
+      if (!caps || 'reason' in caps || caps.value.features.steer !== 'confirmed') return unsupported
       const message = input
       if (!(await permitted(caller, row.place.cwd, message.references))) return denied
       text = message.prompt
@@ -200,6 +211,11 @@ export function turnHandlers(parts?: SessionReaders) {
           requestId: request.requestId,
           actionId: request.actionId,
           subject: request.subject,
+          kind: request.kind,
+          choices: request.choices,
+          change: request.change,
+          deadline: request.deadline,
+          tool: request.tool,
           availableDecisions: availableDecisions(state, request)
         }))
       }

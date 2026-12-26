@@ -42,7 +42,7 @@ async function setup(mode: 'wait' | 'question' = 'wait') {
       native: () => native,
       register,
       refresh: async () => {
-        native.overview.list(U)
+        throw Error('Claude ist nicht erreichbar')
       },
       history: async () => []
     }),
@@ -56,6 +56,18 @@ async function setup(mode: 'wait' | 'question' = 'wait') {
     gate.answer({ operation, input: { session, ...extra }, caller: other ? ownAgent : codex, folder: U })
   return { register, session, gate, call, provider, native }
 }
+it('unterbricht auch ohne erreichbare Fähigkeiten und wiederholt keinen zugestellten Auftrag', async () => {
+  const { call, provider, session } = await setup()
+  const send = vi.spyOn(provider, 'start')
+  const input = { commandId: 'einmal', prompt: 'Hi', expectedSequence: 0 }
+  expect(await call('sessions.send', input)).toMatchObject({ value: { session } })
+  expect(await call('sessions.send', input)).toMatchObject({ value: { session } })
+  expect(send).toHaveBeenCalledOnce()
+  const caps = vi.spyOn(provider, 'capabilities').mockRejectedValue(Error('offline'))
+  expect(await call('sessions.interrupt')).toMatchObject({ value: { session } })
+  expect(caps).not.toHaveBeenCalled()
+})
+
 it('schützt fremde Läufe und liefert die Zeitleiste mit Wiedergabe ohne Fenster', async () => {
   const { gate, call, session } = await setup()
   expect(await call('sessions.send', { prompt: 'Hi', expectedSequence: 12 })).toEqual({ reason: 'stale' })
@@ -96,7 +108,7 @@ it('verweigert Verweise ohne Schutzprüfung und alle vier Operationen für ein T
 })
 
 it('lässt nur eine angebotene Antwort zu und weist auch den eigenen Agenten ab', async () => {
-  const { session, call, native, provider } = await setup('question')
+  const { session, call, native, provider, gate } = await setup('question')
   await call('sessions.send', { prompt: 'Hi' })
   const found = native.find(U, session)
   if ('reason' in found || found.value.snapshot.phase !== 'active') throw Error('Keine Frage')
@@ -108,6 +120,17 @@ it('lässt nur eine angebotene Antwort zu und weist auch den eigenen Agenten ab'
     decision: 'reply',
     text: 'Ja'
   }
+  const stream = await gate.subscribe({ operation: 'sessions.timeline', caller: codex, folder: U, input: { session } })
+  if ('reason' in stream) throw Error(stream.reason)
+  const reader = stream[Symbol.asyncIterator]()
+  expect(await reader.next()).toMatchObject({
+    value: {
+      snapshot: {
+        pending: [{ kind: 'question', subject: 'Weiter?', availableDecisions: expect.arrayContaining(['reply']) }]
+      }
+    }
+  })
+  await reader.return?.()
   const answer = vi.spyOn(provider, 'answer')
   expect(await call('sessions.answer', input, true)).toEqual({ reason: 'permission-required' })
   expect(await call('sessions.answer', { ...input, decision: 'approve', text: undefined })).toHaveProperty('reason')

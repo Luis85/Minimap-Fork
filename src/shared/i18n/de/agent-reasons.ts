@@ -34,6 +34,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'no-folder': 'Ordner fehlt',
   'history-too-large': 'Verlauf zu groß',
   'no-worktree': 'Worktree fehlt',
+  'folder-busy': 'Ordner belegt',
+  'missing-folder': 'Ordner fehlt',
   'session-busy': 'Session belegt',
   expired: 'abgelaufen',
   unsupported: 'nicht unterstützt',

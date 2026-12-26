@@ -252,6 +252,8 @@ Ab API 1.9 lesen `sessions.list`, `sessions.get`, `sessions.read` und `sessions.
 
 Der Verlauf kommt über `historyInEnvironment` aus dem nativen Gespräch oder dem Transkript der aktuellen Anbieterkennung. `limit` begrenzt die letzten Beiträge, `length` die Länge je Beitrag. `more` meldet ausgelassene ältere Beiträge und `truncated` gekürzten Text. Für Shells und fehlende Verläufe gilt `no-history`. Kein Handler liest den Bildschirm.
 
+Der Port [HarnessRuntime](../src/main/ports/harness-runtime.ts) bindet den Lauf an den Anbieter der Session und überwacht die Zeitgrenze. Das Fenster und externe Clients nutzen mit `control` dieselben Operationen für neue Nachrichten (`sessions.send`), Lenken (`sessions.steer`), Unterbrechen (`sessions.interrupt`) und Antworten (`sessions.answer`). Die Laufkennung schützt vor einer Antwort an einen späteren Lauf. Unterbrechen erreicht den laufenden Adapter auch dann, wenn dessen Fähigkeiten gerade nicht abrufbar sind. Mit `see` liefert `sessions.timeline` die Ereignisse nach der angeforderten Folgenummer und die offenen Rückfragen mit ihren zulässigen Antworten.
+
 ## Kernteile im laufenden System
 
 Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienste und die erlaubten Schlüssel verschachtelter Bündel. [Die Projektion](../src/main/ipc/plugins/core-fields.ts) erzeugt für Start und inaktive Beiträge eine eigene Sicht. Git bindet seine internen Adapter im eigenen Einstieg. Der Systemmonitor erhält seine Diagnosefabrik beim Zusammenbau. [Das Rezept](howto/neue-kern-erweiterung.md#welche-dienste-sieht-der-haupt-teil) nennt die zugehörigen Prüfungen.

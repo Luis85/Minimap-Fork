@@ -3,6 +3,10 @@
  * die Nachricht kommt, und gibt ihn als Bild an den Anbieter; ohne Verweis fragt er die Aufnahme nicht.
  */
 import { describe, expect, it, vi } from 'vitest'
+import { createAgentApiGate } from '@src/main/agent-api'
+import { turnHandlers } from '@src/main/agent-api/sessions/turns'
+import { createSessionRegister } from '@src/main/sessions'
+import { sessionsSend } from '@src/shared/agent-api/operations/native-turns'
 import { windowGlance } from '@src/main/ipc/routes/agent-operations'
 import { viewCapture } from '@src/shared/agent-api/operations/see-what-the-human-sees'
 import { absolutePath } from '@src/shared/brands'
@@ -81,7 +85,25 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
     const start = vi.spyOn(provider, 'start')
     const { a, sessions, registry } = nativeComputer({ provider })
     const image = { mimeType: 'image/png', data: png.split(',')[1]! }
-    const answer = vi.fn(async () => ({ ok: true, value: {}, images: [image] }) as const)
+    const register = createSessionRegister(
+      { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+      { error: vi.fn() }
+    )
+    const gate = createAgentApiGate({
+      operations: [sessionsSend] as const,
+      handlers: turnHandlers({
+        register,
+        native: () => sessions,
+        history: async () => [],
+        refresh: async () => {
+          throw Error('Claude')
+        }
+      }),
+      access: { check: vi.fn() }
+    }).forWindow
+    const answer = vi.fn(async (request: Parameters<typeof gate.answer>[0]) =>
+      request.operation === viewCapture.id ? { ok: true, value: {}, images: [image] } : gate.answer(request)
+    )
     const pass = {
       prepare: async (_item: unknown, draft: NativeDraft) => ({ draft, allowed: async () => true, settle: () => {} })
     }
@@ -95,11 +117,26 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
     const opened = await call(native.open, 'fake', a)
     if ('reason' in opened) throw new Error(opened.reason)
     const { sessionId } = opened.value.snapshot
+    const root = absolutePath('/root')
+    register.start({
+      handle: sessionId,
+      provider: 'fake',
+      kind: 'native',
+      holder: 'core',
+      place: { environment: root, cwd: root }
+    })
     const options = { model: 'm', effort: null, profile: 'read-only' as const }
     const references = [{ kind: 'glance' as const }]
     const reply = await call(native.start, { sessionId, commandId: 'one', options, references, prompt: 'Test' }, a)
     expect(reply).not.toHaveProperty('reason')
     expect(answer.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          operation: sessionsSend.id,
+          caller: { kind: 'owner', environment: '/root' },
+          input: { session: sessionId, commandId: 'one', prompt: 'Test' }
+        })
+      ],
       [{ operation: viewCapture.id, caller: { kind: 'owner', environment: '/root' }, input: { window: a.id } }]
     ])
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ contents: [{ index: 0, text: png }] }))

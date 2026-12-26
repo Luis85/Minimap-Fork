@@ -13,6 +13,8 @@ function accepted(reply: { ok: true } | { reason: string }): NativeReply<true> {
       return { reason: 'busy' }
     case 'not-found':
       return { reason: 'missing' }
+    case 'folder-busy':
+    case 'missing-folder':
     case 'wrong-run':
     case 'wrong-request':
     case 'expired':
