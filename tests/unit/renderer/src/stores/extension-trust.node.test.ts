@@ -10,6 +10,7 @@ import { contract } from '@src/shared/contract'
 import { onWindowNotice } from '@src/renderer/src/frame/window-notices'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useWhiteboardStore } from '@src/renderer/src/stores/whiteboard'
+import { useWhiteboardSavesStore } from '@src/renderer/src/stores/whiteboard-saves'
 import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
 import { useExtensionTrustStore } from '@src/renderer/src/stores/extension-trust'
 import { fakeApi } from '../../../api-module'
@@ -156,6 +157,7 @@ describe('useExtensionTrustStore (erweiterungen/11)', () => {
   })
 
   it('ungespeicherte Zeichnung auf einer Seite: „Abbrechen“ erreicht den Hauptprozess nicht (erweiterungen/96)', async () => {
+    useWhiteboardSavesStore()
     useWhiteboardStore().draw('grid', { strokes: [], notes: [{ id: 'n1', x: 1, y: 1, text: 'Hier' }] })
     const revoking = useExtensionTrustStore().revoke()
     await vi.waitFor(() => expect(useEditingStore().asking).toBeDefined())

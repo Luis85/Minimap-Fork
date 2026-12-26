@@ -67,6 +67,21 @@ export const useEditingStore = defineStore('editing', () => {
     return () => leaveChecks.delete(check)
   }
 
+  /** Fragen vor dem Neuladen des Fensters, nach denen das Schließen nicht fragt, etwa nach Zeichnungen auf Seiten. */
+  const reloadChecks = new Set<() => Promise<boolean>>()
+
+  /** Fragt `check`, bevor das Fenster neu lädt (erweiterungen/96); `false` lässt alles, wie es ist. */
+  function addReloadCheck(check: () => Promise<boolean>): () => void {
+    reloadChecks.add(check)
+    return () => reloadChecks.delete(check)
+  }
+
+  /** Stellt diese Fragen nacheinander. `true`: Es gab keine, oder der Nutzer verwirft, was verloren ginge. */
+  async function confirmReload(): Promise<boolean> {
+    for (const check of reloadChecks) if (!(await check())) return false
+    return true
+  }
+
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
     for (const check of leaveChecks.keys())
@@ -317,6 +332,8 @@ export const useEditingStore = defineStore('editing', () => {
   return {
     autoSave,
     addLeaveCheck,
+    addReloadCheck,
+    confirmReload,
     asking,
     register,
     unregister,

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { BLANK_PAGE, useWhiteboardStore } from '@src/renderer/src/stores/whiteboard'
+import { useWhiteboardSavesStore } from '@src/renderer/src/stores/whiteboard-saves'
 import { useWindowReloadStore } from '@src/renderer/src/stores/window-reload'
 import { fakeApi } from '../../../api-module'
 
@@ -16,6 +17,8 @@ beforeEach(() => {
   setActivePinia(createPinia())
   api = fakeApi()
   api.answer(contract.userExtensions.reloadWindow, () => ({ reloaded: true }))
+  // Meldet die Frage nach Zeichnungen an, wie beim ersten Einschalten des Whiteboards.
+  useWhiteboardSavesStore()
 })
 
 async function answer(id: 'discard' | 'cancel') {
@@ -40,6 +43,20 @@ describe('Fenster neu laden (erweiterungen/96)', () => {
     await answer('cancel')
     expect(api.userExtensions.reloadWindow).not.toHaveBeenCalled()
     expect(useWhiteboardStore().boardOf('grid')).toEqual(drawn)
+  })
+
+  it('fragt jeden angemeldeten Bereich, bis einer ablehnt, und einen abgemeldeten nicht mehr', async () => {
+    const [refuses, never] = [vi.fn(async () => false), vi.fn(async () => true)]
+    const off = useEditingStore().addReloadCheck(refuses)
+    useEditingStore().addReloadCheck(never)
+    await useWindowReloadStore().reload()
+    expect(never).not.toHaveBeenCalled()
+    expect(api.userExtensions.reloadWindow).not.toHaveBeenCalled()
+    off()
+    await useWindowReloadStore().reload()
+    expect(refuses).toHaveBeenCalledOnce()
+    expect(never).toHaveBeenCalledOnce()
+    expect(api.userExtensions.reloadWindow).toHaveBeenCalledOnce()
   })
 
   it('„Verwerfen“ lädt neu', async () => {

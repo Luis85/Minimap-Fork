@@ -109,6 +109,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     pageGuarded,
     hasUnsaved,
     confirm,
+    /** Vor dem Neuladen des Fensters: was die Bereiche dazu angemeldet haben (`addReloadCheck` in `stores/editing.ts`). */
+    confirmReload: editing.confirmReload,
     prepare,
     registerLeaveGuard,
     unregisterLeaveGuard,
