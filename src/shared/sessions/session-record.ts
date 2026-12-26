@@ -16,6 +16,7 @@ const sessionRecord = v.strictObject({
   backend: v.strictObject({
     provider: identifier,
     account: v.optional(identifier),
+    catalogueId: v.optional(sessionIdSchema),
     handles: v.pipe(v.array(sessionIdSchema), v.nonEmpty()),
     terminalId: v.optional(identifier)
   }),

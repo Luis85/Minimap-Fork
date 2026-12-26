@@ -101,7 +101,7 @@ export function sessionHandlers(parts?: SessionReaders) {
       if (!parts) return unavailable
       const row = await find(caller.environment, input.session)
       if (!row) return missing
-      const handle = row.backend.handles.at(-1)
+      const handle = row.backend.catalogueId ?? row.backend.handles.at(-1)
       const entries = handle && row.kind !== 'shell' ? await parts.history(caller.environment, handle, row.kind) : []
       if (!entries.length) return { reason: 'no-history' }
       return {

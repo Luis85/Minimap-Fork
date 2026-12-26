@@ -217,7 +217,7 @@ export function createSessionRegister(
   function moved(id: SessionId, handle: SessionId) {
     const row = get(id)
     if (!row || get(handle)) return false
-    change(id, { backend: { ...row.backend, handles: [...row.backend.handles, handle] } })
+    change(id, { backend: { ...row.backend, catalogueId: undefined, handles: [...row.backend.handles, handle] } })
     return true
   }
   function finish(id: SessionId, reason: SessionEndReason) {
@@ -258,7 +258,7 @@ export function createSessionRegister(
     })
     if (before.kind !== kind || before.place.environment !== environment) return row
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
-    if (before.backend.handles.at(-1) !== row.id) return row
+    if (before.backend.handles.at(-1) !== row.id && before.backend.catalogueId !== row.id) return row
     if (before.lifecycle === 'unclear') {
       if (kind === 'terminal' && row.status === 'ended') finish(row.id, 'exited')
       else return { ...row, status: undefined, unclear: true }
