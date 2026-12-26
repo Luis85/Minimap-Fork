@@ -15,10 +15,21 @@ const canonical = async (path: string): Promise<string | undefined> => path
 /** Fragt die Tür als `caller` in `environment`; ergibt den Grund oder `ok` und ob das Tor gefragt wurde. */
 async function asked(
   request: { folder?: string; folderNamed?: boolean },
-  over: { caller?: HeldCaller; platform?: PathPlatform; roots?: string[]; canonical?: typeof canonical } = {}
+  over: {
+    caller?: HeldCaller
+    platform?: PathPlatform
+    roots?: string[]
+    linked?: string[]
+    canonical?: typeof canonical
+  } = {}
 ) {
   const { caller = codex, platform = 'posix', roots = [] } = over
-  const folders = { canonical: over.canonical ?? canonical, platform, rootsOf: () => roots }
+  const folders = {
+    canonical: over.canonical ?? canonical,
+    platform,
+    rootsOf: () => roots,
+    linkedFolders: async () => over.linked ?? []
+  }
   const answer = vi.fn(async () => ({ ok: true as const, value: {} }))
   const gate = {
     answer,
@@ -105,4 +116,21 @@ it('Zufallsfälle: Es geht genau dann weiter, wenn der Ordner unter der Umgebung
     const caller = at(environment)
     expect(await asked(named(folder), { caller }), `${environment} ${folder}`).toBe(inside ? 'ok' : 'outside-scope')
   }
+})
+
+it('ein Worktree gilt gleich, ob ein Fenster ihn beobachtet oder nur Git ihn nennt, auch in Zufallsfällen (RT1)', async () => {
+  const caller = at('/p/app')
+  let seed = 7
+  const next = (below: number) => (seed = (seed * 48_271) % 2_147_483_647) % below
+  const parts = ['p', 'app', 'app.worktrees', 'x', 'x2', '..']
+  const seen = { ok: 0, 'outside-scope': 0 }
+  for (let round = 0; round < 300; round++) {
+    const rest = Array.from({ length: next(5) }, () => parts[next(parts.length)]!).join('/')
+    const folder = ['/p/app.worktrees', '/p/app', ''][next(3)]! + `/${rest}`
+    const roots = [`/p/app.worktrees/${['x', 'x2'][next(2)]!}`]
+    const withWindow = await asked(named(folder), { caller, roots })
+    expect(await asked(named(folder), { caller, linked: roots }), folder).toBe(withWindow)
+    seen[withWindow as keyof typeof seen]++
+  }
+  expect(Math.min(seen.ok, seen['outside-scope'])).toBeGreaterThan(20)
 })

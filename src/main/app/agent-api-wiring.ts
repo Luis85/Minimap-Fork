@@ -58,6 +58,8 @@ interface AgentApiSources {
   canonicalPath(path: string): Promise<string | undefined>
   /** Die Worktrees einer Umgebung, für ein `--folder` darin; ohne zählt nur ihr Ordner. */
   rootsOf?(environment: AbsolutePath): readonly string[]
+  /** Dieselben frisch aus Git, auch wenn kein Fenster sie beobachtet. */
+  linkedFolders?(environment: AbsolutePath): Promise<readonly string[]>
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
@@ -158,7 +160,8 @@ export function composeAgentApiWiring(
   const folders = {
     platform,
     canonical: (path: string) => api.canonicalPath(path),
-    rootsOf: (environment: AbsolutePath) => api.rootsOf?.(environment) ?? []
+    rootsOf: (environment: AbsolutePath) => api.rootsOf?.(environment) ?? [],
+    linkedFolders: async (environment: AbsolutePath) => (await api.linkedFolders?.(environment)) ?? []
   }
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
   const { gate } = sources.own(

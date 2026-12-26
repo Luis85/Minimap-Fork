@@ -17,6 +17,7 @@ import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createClientTokens } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
@@ -24,6 +25,7 @@ import { serveCore } from '@src/main/app/serve-core'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { realGitRepo } from '../git/real-git'
 import { fakeShell, parts, run, settle, started, useComposeFolder } from './compose-fakes'
 
 useComposeFolder()
@@ -45,7 +47,7 @@ const contentsOf = (folder: string) =>
     .map((file) => [file, readFileSync(file, 'utf8')])
 
 /** `minimap serve` mit einem Client-Token für `folder`, vorab erteilt bis „Steuern“. */
-async function served(folder: string) {
+async function served(folder: string, more: Partial<ReturnType<typeof parts>> = {}) {
   const clientTokenFile = memoryClientTokenFile()
   const clients = createClientTokens({ file: clientTokenFile, endAllOf: () => {}, now: () => 1_000 })
   await clients.load()
@@ -57,6 +59,7 @@ async function served(folder: string) {
   const app = serveCore(
     {
       ...parts(),
+      ...more,
       canonicalPath,
       files: environmentFiles,
       agentDoorHost: () => door.host,
@@ -137,3 +140,25 @@ it('--folder nennt den Ordner des Tokens, einen Unterordner oder einen Verweis d
   for (const same of [folder, join(folder, '.scratch'), join(elsewhere, 'verweis'), `${folder}/`, '.scratch/..'])
     expect(await ask(folder, 'board', 'show', '--folder', same), same).toMatchObject({ ok: true })
 })
+
+/** Ein Projekt in echtem Git mit einem Worktree neben ihm und einem darin. */
+async function projectInGit() {
+  const { repo, cli, git } = await realGitRepo()
+  cpSync(join(process.cwd(), 'fixtures/workflow-tracker/tracker'), join(repo, '.scratch'), { recursive: true })
+  await git('add', '.')
+  await git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-m', 'Anfang')
+  const beside = `${repo}.worktrees/neben`
+  const inside = `${repo}/.claude/worktrees/innen`
+  await git('worktree', 'add', '-b', 'neben', beside)
+  await git('worktree', 'add', '-b', 'innen', inside)
+  return { folder: realpathSync.native(repo), beside, inside, more: { gitCli: cli, gitFiles: nodeGitFiles } }
+}
+
+it('--folder nennt einen Worktree des Projekts, neben ihm oder darin: Es geht weiter, auch ohne Fenster (RT1)', async () => {
+  const { folder, beside, inside, more } = await projectInGit()
+  const ask = await served(folder, more)
+  for (const worktree of [beside, inside, join(beside, '.scratch')])
+    expect(await ask(folder, 'board', 'show', '--folder', worktree), worktree).toMatchObject({ ok: true })
+  for (const other of [`${folder}.worktrees`, `${folder}.worktrees/fehlt`])
+    expect(await ask(folder, 'board', 'show', '--folder', other), other).toMatchObject({ reason: 'outside-scope' })
+}, 30_000)
