@@ -2,7 +2,7 @@
 import { ref, shallowRef } from 'vue'
 import type { RemoteHistory } from '../../../../shared/remote'
 import { readEarlier } from '../api/sessions'
-import { endOf, KEPT_ENTRIES, withEarlier, withLatest } from '../session-history'
+import { endOf, KEPT_ENTRIES, withEarlier, withLatest } from '../sessions/session-history'
 import { useConnection } from './use-connection'
 
 /** So viele Seiten holt das Handy höchstens nach, wenn seit dem letzten Stand mehr dazukam, als das Ende fasst. */

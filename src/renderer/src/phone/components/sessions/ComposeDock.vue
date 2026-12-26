@@ -1,0 +1,89 @@
+<script setup lang="ts">
+/** Das Eingabefeld eines Chats, mit „Abzweigen“ neben „Senden“. Nimmt der Anbieter im Lauf nichts an, bleibt der Text für danach stehen. */
+import { computed } from 'vue'
+import { ShieldCheck } from '@lucide/vue'
+import { useMessages } from '../../../composables/use-i18n'
+import type { ImageInput } from '../../composables/use-images'
+import { useRemoteText } from '../../composables/use-remote-text'
+import BranchButton from './BranchButton.vue'
+import BranchSpot from './BranchSpot.vue'
+import ComposerChoice from '../composer/ComposerChoice.vue'
+import PhoneComposer from '../composer/PhoneComposer.vue'
+import ScreenDock from '../frame/ScreenDock.vue'
+
+const props = defineProps<{
+  writable: boolean
+  running: boolean
+  interruptible: boolean
+  locked: boolean
+  /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
+  allowsAll: boolean | undefined
+  images?: ImageInput | undefined
+  /** Die Nachricht darf einen eigenen Chat beginnen. */
+  splits?: boolean
+  /** Die Antwort, ab der sie es tut; dann geht hier nur das. */
+  spot?: string | undefined
+}>()
+defineEmits<{ send: []; branch: []; end: []; interrupt: []; 'allow-all': [on: boolean] }>()
+const draft = defineModel<string>({ required: true })
+const t = useRemoteText()
+const messages = useMessages()
+const written = computed(() => !!draft.value.trim())
+const branching = computed(() => props.spot !== undefined)
+const ready = computed(() => (props.writable || branching.value) && written.value)
+const splittable = computed(() => written.value && !props.locked && !props.images?.blocked)
+const hint = computed(() => {
+  if (branching.value) return t.value.tree.thought
+  if (!props.running) return t.value.placeholder
+  return props.writable ? t.value.followUp : t.value.afterwards
+})
+</script>
+
+<template>
+  <ScreenDock>
+    <PhoneComposer
+      v-model="draft"
+      :label="t.placeholder"
+      :placeholder="hint"
+      :action="branching ? t.branchOff : undefined"
+      :labelled="branching"
+      :ready="ready"
+      :locked="locked"
+      :interruptible="interruptible"
+      :images="images"
+      :images-wait="running && !branching"
+      rests
+      @send="$emit('send')"
+      @interrupt="$emit('interrupt')"
+    >
+      <template v-if="spot !== undefined" #place><BranchSpot :text="spot" @end="$emit('end')" /></template>
+      <template v-if="allowsAll !== undefined || splits" #options>
+        <ComposerChoice
+          v-if="allowsAll !== undefined"
+          :label="messages.nativeOptions.access"
+          :value="allowsAll ? 'all' : 'ask'"
+          :shown="allowsAll ? messages.nativeDecision.all : messages.nativeOptions.askFirst"
+          :disabled="locked"
+          class="access"
+          @pick="$emit('allow-all', $event === 'all')"
+        >
+          <template #icon><ShieldCheck aria-hidden="true" /></template>
+          <option value="ask">{{ messages.nativeOptions.askFirst }}</option>
+          <option value="all">{{ messages.nativeDecision.all }}</option>
+        </ComposerChoice>
+        <BranchButton v-if="splits && !branching" :disabled="!splittable" @branch="$emit('branch')" />
+      </template>
+    </PhoneComposer>
+  </ScreenDock>
+</template>
+
+<style scoped>
+.access {
+  margin-right: auto;
+}
+
+/* „Abzweigen“ steht vor „Senden“ (`BranchButton.vue`). */
+.dock :deep(.send) {
+  order: 2;
+}
+</style>

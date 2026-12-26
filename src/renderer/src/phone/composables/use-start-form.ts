@@ -4,7 +4,7 @@
  */
 import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
-import { draftingWith, startingWith, type StartChoice } from '../start-choice'
+import { draftingWith, startingWith, type StartChoice } from '../start/start-choice'
 import { useConnection } from './use-connection'
 import { useOffer } from './use-offer'
 import { useStartChoice } from './use-start-choice'

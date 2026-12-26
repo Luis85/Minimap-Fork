@@ -5,7 +5,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type Ref } from 'vue'
 import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
 import { isAtEnd } from '../../sessions/reading'
-import { endOf } from '../session-history'
+import { endOf } from '../sessions/session-history'
 
 /** Abstand der Anfrage zum oberen Rand. */
 const MARGIN = 12

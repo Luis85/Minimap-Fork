@@ -182,34 +182,6 @@
   overflow-wrap: anywhere;
 }
 
-/*
- * Wenig Höhe, quer oder neben der Tastatur (`use-visible-area.ts`): Kopf, Reiter und Eingabefeld geben dem Verlauf Platz.
- */
-:root[data-low='true'] .remote .tabs {
-  padding-block: 0;
-}
-
-:root[data-low='true'] .remote .tabs button {
-  flex-direction: row;
-  gap: 6px;
-  min-height: 44px;
-}
-
-:root[data-low='true'] .remote .tabs small {
-  position: static;
-  margin-left: 6px;
-}
-
-:root[data-low='true'] .remote .phone-composer .images {
-  grid-template-columns: minmax(0, auto) minmax(min-content, 1fr);
-  align-items: center;
-}
-
-:root[data-low='true'] .remote .phone-composer .images li {
-  width: 56px;
-  height: 56px;
-}
-
 /* Ein anderer Chat des Gesprächs, mitten im Verlauf. */
 .remote .chat-link {
   display: flex;

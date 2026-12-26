@@ -1,5 +1,5 @@
 /*
- * Der Composer der App und der Handyseite (`phone/docks/PhoneComposer.vue`). `--composer-target`: das Maß der Knöpfe,
+ * Der Composer der App und der Handyseite (`phone/components/composer/PhoneComposer.vue`). `--composer-target`: das Maß der Knöpfe,
  * auf dem Handy fingerbreit.
  */
 form {

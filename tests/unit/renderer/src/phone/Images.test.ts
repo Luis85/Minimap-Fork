@@ -6,7 +6,7 @@ import { fakeComputer } from './fake-computer'
 import { button, click, open, openTab, pairedPage, settle } from './phone-page'
 
 // happy-dom zeichnet nicht: Jedes Bild wird zu einer Adresse mit seinem Inhalt, „kaputt“ zu keiner.
-vi.mock('@src/renderer/src/phone/shrink-image', () => ({
+vi.mock('@src/renderer/src/phone/composer/shrink-image', () => ({
   shrinkImage: async (file: Blob) => {
     const text = await file.text()
     return text === 'kaputt' ? undefined : `data:image/jpeg;base64,${text}`

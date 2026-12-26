@@ -6,7 +6,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { listPulls, syncPulls } from '../api/pulls'
-import { noFilter, type PullFilter } from '../pull-list'
+import { noFilter, type PullFilter } from '../pulls/pull-list'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 

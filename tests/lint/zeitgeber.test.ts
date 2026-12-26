@@ -67,7 +67,7 @@ const TIMERS: Record<string, string> = {
   'src/renderer/src/components/sessions/StartSteps.vue': 'Uhr für „dauert länger“ beim Aufbau einer Session.',
   'src/renderer/src/components/sessions/NativePreview.vue':
     'Bild der Vorschau einer nativen Session, solange sie offen ist und nachsehen darf.',
-  'src/renderer/src/phone/views/ChatActivity.vue':
+  'src/renderer/src/phone/components/chat/ChatActivity.vue':
     'Uhr am Handy, wie lange der laufende Auftrag schon dauert; sie zählt nur und fragt nichts ab.',
   'src/renderer/src/composables/use-git-bar-refresh.ts':
     'Stashes alle 5 s, solange der Abschnitt offen ist; git.* meldet Branch, Stand und Arbeitskopien, keinen Stash.',

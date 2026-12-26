@@ -16,7 +16,7 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 83, 
 
 ## Abnahmekriterien
 
-- [ ] `PhoneApp.vue` importiert keine Fachkomponente; die Ansicht zu einem Weg kommt aus dem Register.
+- [x] `PhoneApp.vue` importiert keine Fachkomponente; die Ansicht zu einem Weg kommt aus dem Register.
   - Prüfung: standard · Unit-Test · tests/unit/renderer/src/phone/
-- [ ] Komponenten und reine Module liegen je Bereich nach der Ordnerregel der App.
+- [x] Komponenten und reine Module liegen je Bereich nach der Ordnerregel der App.
   - Prüfung: review · Ordner und docs/architecture.md

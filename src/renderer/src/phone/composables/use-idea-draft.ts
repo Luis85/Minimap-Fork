@@ -2,7 +2,7 @@
 import { computed, type Ref } from 'vue'
 import type { RemoteRow, RemoteView } from '../../../../shared/remote'
 import { isComplete, isEmpty } from '../../../../shared/remote/draft'
-import { pullNumber } from '../pull-words'
+import { pullNumber } from '../pulls/pull-words'
 import { useConnection } from './use-connection'
 import { usePublish } from './use-publish'
 import { usePulls } from './use-pulls'

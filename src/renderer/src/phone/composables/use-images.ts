@@ -5,8 +5,8 @@
 import { computed, inject, provide, reactive, ref, shallowReactive, type InjectionKey } from 'vue'
 import { MAX_IMAGES, type RemoteFile } from '../../../../shared/remote/images'
 import { copiedImages, isImage, pastesImages } from '../clipboard'
-import { readTextFile } from '../read-text-file'
-import { shrinkImage } from '../shrink-image'
+import { readTextFile } from '../composer/read-text-file'
+import { shrinkImage } from '../composer/shrink-image'
 
 type Problem = 'limit' | 'model' | 'unreadable' | 'none' | 'denied' | 'file' | 'large'
 interface Store {

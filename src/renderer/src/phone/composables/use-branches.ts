@@ -1,7 +1,7 @@
 /** Ein Chat in seinem Baum: woraus er entstand, was aus ihm abzweigte und die Stelle, ab der die nächste Nachricht abzweigt. */
 import { computed, reactive, ref } from 'vue'
 import type { RemoteRow, RemoteView } from '../../../../shared/remote'
-import { branchesOf, treeOf } from '../tree'
+import { branchesOf, treeOf } from '../sessions/tree'
 import { useConnection } from './use-connection'
 
 /** Eine Antwort, ab der es anders weitergeht. */

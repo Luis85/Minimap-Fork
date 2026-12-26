@@ -5,7 +5,7 @@
 import { computed, inject, ref, type InjectionKey } from 'vue'
 import { remotePaths } from '../../../../shared/remote'
 import { follow, request, type Answer } from '../api/client'
-import type { Invitation } from '../invitation'
+import type { Invitation } from '../pairing/invitation'
 import { storedToken, storeToken } from '../token-store'
 
 /** Was beim Koppeln schiefging: Code falsch oder Zugang widerrufen, oder der Rechner antwortet nicht. */

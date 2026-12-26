@@ -1,7 +1,7 @@
 /** Was an einer Nachricht hängt, die eine Session beginnt: ob das gewählte Modell sie liest, und wie sie im Auftrag stehen. */
 import type { Ref } from 'vue'
 import type { RemoteOffer } from '../../../../shared/remote'
-import type { StartChoice } from '../start-choice'
+import type { StartChoice } from '../start/start-choice'
 import { startPlace, useImages } from './use-images'
 
 /** `form`: das Formular, zu dem sie gehören (`use-new-session.ts`). */

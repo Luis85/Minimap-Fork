@@ -1,7 +1,7 @@
 /** Der belegte Kontext steht mit Zahlen da, daneben der Weg des Chats ins Archiv; seine Zweige gehen mit. */
 import { computed, ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
-import { withBranches } from '../tree'
+import { withBranches } from '../sessions/tree'
 import { useConnection } from './use-connection'
 
 export function useArchive(

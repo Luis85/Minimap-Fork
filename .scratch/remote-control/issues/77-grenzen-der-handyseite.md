@@ -16,7 +16,7 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 85
 
 ## Abnahmekriterien
 
-- [ ] fallow meldet Importe aus Rahmen und Aufbau in einen Bereich.
+- [x] fallow meldet Importe aus Rahmen und Aufbau in einen Bereich.
   - Prüfung: standard · `npm run quality:static` · .fallowrc.jsonc
-- [ ] docs/architecture.md beschreibt Aufbau und Regeln.
+- [x] docs/architecture.md beschreibt Aufbau und Regeln.
   - Prüfung: review · docs/architecture.md

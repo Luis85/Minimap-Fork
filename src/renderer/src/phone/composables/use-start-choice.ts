@@ -1,7 +1,7 @@
 /** Die Auswahl für eine neue Session: was der Nutzer änderte, sonst die Vorgaben dieses Geräts zum Angebot des Rechners. */
 import { computed, ref, type Ref } from 'vue'
 import type { RemoteOffer } from '../../../../shared/remote'
-import { chosen, type StartChoice } from '../start-choice'
+import { chosen, type StartChoice } from '../start/start-choice'
 import { useStartDefaults } from './use-start-defaults'
 
 /** `begin`: womit das Formular beginnt, vor den Vorgaben. `exact`: Fehlt dieser Anbieter, ist keiner gewählt. */
