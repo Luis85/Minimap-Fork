@@ -41,8 +41,8 @@ Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `dc54786477b4e7f7dad5f310f7b24aed51faabe5` (Paket 01, Skills `factory` und `factory-worker`, `serve` unter Windows) |
-| App-Rahmen (#357) | `pr-357/stand` | `d5c649d1a90e06705044482ca49277e9aec3e2d5` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
+| Umbau (#369) | `pr-369/stand-m3` | `0f77383653f90b4980aced9e03ece9adcc986c41` (Paket 01, Skills `factory` und `factory-worker`, `serve` unter Windows) |
+| App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
 
