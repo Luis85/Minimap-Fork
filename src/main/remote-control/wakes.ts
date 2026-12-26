@@ -8,7 +8,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto'
 import { basename, dirname, join, resolve } from 'node:path'
-import { entryPath, type AbsolutePath } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { ChatWake, ChatWakes } from '../ports/chat-wakes'
@@ -73,7 +73,8 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
 
   async function contentOf(item: NativeItem, file: string): Promise<string | undefined> {
     const parts = withinProject(item.entry.environment, file)
-    const read = parts && (await sources.files.readText(item.entry.environment, entryPath(...parts)))
+    const entry = parts && childEntry(ROOT_ENTRY, ...parts)
+    const read = entry && (await sources.files.readText(item.entry.environment, entry))
     if (!read || 'reason' in read) return undefined
     return createHash('sha256').update(read.text).digest('hex')
   }
