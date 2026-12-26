@@ -15,7 +15,7 @@ const props = defineProps<{
   writable: boolean
   running: boolean
   /** Die Nachricht wartet am Rechner auf das Ende des Laufs; dann warten auch Anhänge. */
-  queues: boolean
+  queues?: boolean
   interruptible: boolean
   locked: boolean
   /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
