@@ -2,6 +2,7 @@
  * Ein Dienst, den sich Aufrufer teilen, und Minimaps Datenordner (agenten-zugriff/54, 65): Fenster und Agenten fragen
  * nacheinander denselben Auflöser über dem echten Board, in beiden Reihenfolgen. Keiner bekommt die Sicht des anderen.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -40,20 +41,23 @@ const orders = kinds.flatMap((kind) => [
   { kind, first: kind }
 ])
 
+/** Das Board dieser Welt, mit den Pfaden dieses Systems. */
+const boardHere = () => ({ ...boardParts(world.files), pathPlatform })
+
 /** Der echte Auflöser über dem echten Board dieser Welt. */
 const resolver = () =>
   composeEnvironmentServices(
     {
-      board: boardParts(world.files),
-      projectMap: mapParts(boardParts(world.files)),
-      reviewReading: { ...boardParts(world.files), reviewSources: () => undefined },
+      board: boardHere(),
+      projectMap: mapParts(boardHere()),
+      reviewReading: { ...boardHere(), reviewSources: () => undefined },
       requirementsImport: importParts(world.files),
       workflowRuns: noWorkflowRuns
     },
     {
       openEnvironments: () => [world.environment],
       extensionOn: () => true,
-      pathPlatform: 'posix',
+      pathPlatform,
       log: { error: () => {} }
     }
   )
@@ -156,7 +160,7 @@ it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort
   await mkdir(sandbox, { recursive: true })
   const view = (path: string) => ({ path, owner: { kind: 'none' }, branch: null, base: null, state: null, since: 0 })
   const git = fakeGit({})
-  const parts = boardParts(files)
+  const parts = boardHere()
   const sources = mapParts(parts).sources()
   const views = [view(hidden), view(sandbox)]
   const worktrees = { ...git.worktrees, viewsOf: () => views }
@@ -168,7 +172,7 @@ it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort
       requirementsImport: importParts(files),
       workflowRuns: noWorkflowRuns
     },
-    { openEnvironments: () => [environment], extensionOn: () => true, pathPlatform: 'posix', log: { error: () => {} } }
+    { openEnvironments: () => [environment], extensionOn: () => true, pathPlatform, log: { error: () => {} } }
   )
   const { config } = await workflowState(parts, environment)
   const first = async (one: typeof kind | 'owner') => {

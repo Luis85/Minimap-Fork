@@ -2,6 +2,7 @@
  * Eine laufende App über dem Journal der Erteilungen (agenten-zugriff/45), bedient wie in echt: über die Kanäle des Fensters
  * und `minimap token` an der Tür. Die Datei des Tests ruft selbst `useComposeFolder`.
  */
+import { platform } from '@src/main/adapters/platform'
 import { expect, onTestFinished, vi } from 'vitest'
 import { compose } from '@src/main/app/compose'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
@@ -28,7 +29,7 @@ export async function startedOver(
   const door = memoryAgentDoor()
   const app = compose(
     {
-      ...parts(),
+      ...parts(platform.id),
       grantJournalFile: () => file,
       clientTokenFile: () => tokenFile,
       agentDoorHost: () => door.host,
@@ -54,6 +55,7 @@ export async function startedOver(
       interactive: true,
       door: door.client,
       serve: {
+        linuxRoot: false,
         launcher: { launch: vi.fn() },
         door: door.client,
         signals: process,

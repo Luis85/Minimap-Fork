@@ -56,7 +56,9 @@ function built(
     for (const event of events.events.slice(before)) local.deliver(event)
   }
   const switchList = { off: [] as string[], listeners: new Set<(key: SettingKey) => void>() }
-  const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
+  const listed: { id: string; place: 'folder' | 'user'; state: { kind: 'ready' | 'untrusted' } }[] = [
+    { id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }
+  ]
   const userExtensions = {
     list: vi.fn(async () => listed),
     mainParts: vi.fn(async () => [main]),
@@ -143,6 +145,33 @@ describe('Server „extensions“ am MCP-Endpunkt im Zusammenbau (mcp-server/04)
 })
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
+  it('eine fehlgeschlagene Liste blockiert den Start nicht', async () => {
+    const { made, userExtensions } = built(true)
+    userExtensions.list.mockRejectedValue(new Error('Liste fehlt'))
+    made.start()
+    expect(await made.waitingForTrust()).toBe(false)
+    await expect(made.host.checksReady?.()).rejects.toThrow('Liste fehlt')
+    made.dispose()
+  })
+
+  it.each([0, 1, 2])('Vertrauenshinweis beim Start mit %i wartenden Erweiterungen', async (count) => {
+    const { made, userExtensions } = built(true)
+    userExtensions.list.mockResolvedValue(
+      Array.from({ length: count }, (_, index) => ({ id: String(index), place: 'user', state: { kind: 'untrusted' } }))
+    )
+    userExtensions.mainParts.mockResolvedValue([])
+    made.start()
+    expect(await made.waitingForTrust()).toBe(count > 0)
+    expect(userExtensions.list).toHaveBeenCalledOnce()
+    made.dispose()
+  })
+  it.each(['user', 'folder'] as const)('vertraut oder ausgenommen, kein Hinweis (%s)', async (place) => {
+    const { made, userExtensions } = built(true)
+    userExtensions.list.mockResolvedValue([{ id: 'probe', place, state: { kind: 'ready' } }])
+    made.start()
+    expect(await made.waitingForTrust()).toBe(false)
+    made.dispose()
+  })
   it('Haupt-Fähigkeiten: Stellvertreter im Register, solange der Host den Haupt-Teil führt (erweiterungen/35)', async () => {
     const capabilities = createCapabilities(() => [])
     const { made } = built(true, [], { capabilities, offers: ['message-delivery'] })

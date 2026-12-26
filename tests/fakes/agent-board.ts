@@ -14,6 +14,7 @@ import type { FileWatcher } from '@src/main/ports/file-watcher'
 import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
+import type { PathPlatform } from '@src/shared/path-containment'
 import type { ReviewReading } from '@src/main/ports/review-reading'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
@@ -69,7 +70,7 @@ export function boardParts(
   }
   return {
     ...stores,
-    ...{ files, board, registry, log, pathPlatform: 'posix' as const },
+    ...{ files, board, registry, log, pathPlatform: 'posix' as PathPlatform },
     appFiles: { file: (...names: string[]) => absolutePath(['/profil', ...names].join('/')) }
   }
 }
@@ -139,7 +140,8 @@ export type ServicesOfTest = Partial<ServiceDefinitions<KernelServices>>
 /** Der echte Auflöser über diesen Diensten; ohne `open` ist keine Umgebung offen, ein Dienst lebt dann so lange wie der Aufruf. */
 export const servicesOf = (
   given: ServicesOfTest,
-  open: () => readonly AbsolutePath[] = () => []
+  open: () => readonly AbsolutePath[] = () => [],
+  pathPlatform: PathPlatform = 'posix'
 ): EnvironmentServices & { environmentClosed(): void; dispose(): void } =>
   createEnvironmentServices<KernelServices>({
     services: {
@@ -156,13 +158,13 @@ export const servicesOf = (
     },
     openEnvironments: open,
     extensionOn: () => false,
-    pathPlatform: 'posix',
+    pathPlatform,
     log: { error: () => {} }
   })
 
 /** Nur das Board, wie dieser Test es stellt. */
-export const servicesWith = (board: AgentBoard): EnvironmentServices =>
-  servicesOf({ board: { create: () => ({ for: board }) } })
+export const servicesWith = (board: AgentBoard, pathPlatform?: PathPlatform): EnvironmentServices =>
+  servicesOf({ board: { create: () => ({ for: board }) } }, undefined, pathPlatform)
 
 /** Die Dienste des Boards über diesen Teilen; die Projektkarte kennt darin nur Board, Ideen und Pläne. */
 export const boardServicesOver = (

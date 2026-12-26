@@ -166,6 +166,7 @@ export function extensionHostParts(options: Options): Disposable &
     inProcess: ExtensionToolCalls | undefined
     /** Die Befehle der Nutzer-Erweiterungen für das App-Menü (erweiterungen/28). */
     userMenu: UserMenu
+    waitingForTrust(): Promise<boolean>
     start(): void
     /** Ein Neustart ist vorgemerkt: Das Beenden gilt dann nur ihm (sandbox-projekt/09). */
     restarting(): boolean
@@ -304,9 +305,17 @@ export function extensionHostParts(options: Options): Disposable &
   })
   let relaunch: boolean | undefined
   // Die erste Pflichtprüfung wartet auch auf die Ermittlung der installierten Erweiterungen.
+  let waiting: Promise<boolean> | undefined
+  function firstList() {
+    return (waiting ??= parts
+      ? userExtensions
+          .list()
+          .then((items) => items.some((item) => item.place === 'user' && item.state.kind === 'untrusted'))
+      : Promise.resolve(false))
+  }
   let initial: Promise<void> | undefined
   function checksReady() {
-    return (initial ??= parts ? userExtensions.list().then(() => host.refresh()) : Promise.resolve())
+    return (initial ??= parts ? firstList().then(() => host.refresh()) : Promise.resolve())
   }
   const routed: ExtensionHost & HostRoutes = {
     checksReady,
@@ -321,6 +330,7 @@ export function extensionHostParts(options: Options): Disposable &
     }
   }
   return {
+    waitingForTrust: () => firstList().catch(() => false),
     host: routed,
     routes: {
       extensionHost: routed,
@@ -341,7 +351,8 @@ export function extensionHostParts(options: Options): Disposable &
           diagnostics.opened(sender)
         }
       })
-      void checksReady()
+      // Nur den Hintergrundstart protokollieren. Pflichtprüfungen erhalten weiter die abgelehnte Zusage.
+      void checksReady().catch((error: unknown) => options.log.error('extensions.start', error))
     },
     closed(root) {
       userExtensions.release(root)

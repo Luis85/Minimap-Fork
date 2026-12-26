@@ -2,6 +2,7 @@
  * Sessions einer Umgebung, die ohne Fenster offen ist (agenten-zugriff/47): Der Kern aus `minimap serve` fragt ihren
  * Status und endet nicht, solange dort eine läuft (E263).
  */
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { coreHeld } from '@src/main/quit'
 import type { ListedAgent } from '@src/main/ports/claude-cli'
@@ -9,7 +10,7 @@ import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 import { sessionsWithFakes } from '@tests/fakes/sessions'
 
-const path = absolutePath('/projekte/ohne-fenster')
+const path = absolutePath(resolve('/projekte/ohne-fenster'))
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())

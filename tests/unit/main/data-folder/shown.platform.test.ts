@@ -2,6 +2,7 @@
  * `view.show` und `view.capture` neben Minimaps Datenordner (agenten-zugriff/65): Eine Fläche mit etwas daraus nennt nur
  * ihre Art, und ein Fenster damit gibt kein Bild, auch wenn es erst während der Aufnahme erscheint.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { afterEach, describe, expect, it } from 'vitest'
 import { accessFor, type AccessQuestion, type GrantLevel } from '@src/shared/agent-api/access'
 import { holderOf, type HeldCaller } from '@src/shared/agent-api/caller'
@@ -68,7 +69,7 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown, ro
         until: 'app'
       })),
       now: 0,
-      platform: 'posix'
+      platform: pathPlatform
     })
   const contributed = createContributedOperations([])
   contributed.add({ extension: { id: 'probe', calls: ['view.show', 'view.capture'] }, handlers: {} })

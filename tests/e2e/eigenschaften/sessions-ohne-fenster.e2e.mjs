@@ -4,19 +4,43 @@
 // Ersatzteil über `agents.json`. Alle Gründe und Wege prüfen tests/unit/main/quit/held.test.ts und
 // tests/unit/main/app/serve-core.busy.test.ts.
 import { expect, test } from '@playwright/test'
-import { canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+import { canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/serve-terminal.mjs'
 
 const ready = { timeout: 30_000 }
 
 // Eine Umgebung öffnet nur ein Fenster.
 if (canOpenWindows)
   test.describe('Eigenschaft › Sessions ohne Fenster', () => {
+    if (rootWithoutSandbox) return
     /** @type {Awaited<ReturnType<typeof serveProfile>>} */
     let profile
     test.beforeEach(async () => {
       profile = await serveProfile({ tray: true })
     })
     test.afterEach(() => profile.close())
+
+    test('Nach hartem Ende mit laufender Session ersetzt der nächste Kern die Tür und öffnet nichts von selbst', async () => {
+      const first = profile.serve()
+      await expect.poll(first.text, ready).toContain('Kern bereit')
+      await profile.setSession('busy')
+      await profile.openProject()
+      await expect
+        .poll(() => profile.inPage('window.minimap.sessions.list().then(({sessions})=>sessions[0]?.status)'), ready)
+        .toBe('running')
+      const previous = await profile.door()
+      await first.signalCore('SIGKILL')
+      await expect.poll(first.exitCode, ready).toBeDefined()
+      expect(await profile.door()).toBe(previous)
+      await profile.setSession('idle')
+      const next = profile.serve()
+      await expect.poll(next.text, ready).toContain('Kern bereit')
+      expect(await profile.door()).not.toBe(previous)
+      expect(await profile.pages()).toBe(0)
+      expect((await profile.run('view', 'windows')).exitCode).toBe(3)
+      next.interrupt()
+      await expect.poll(next.exitCode, ready).toBe(0)
+      expect(profile.doorOpen()).toBe(false)
+    })
 
     test('Eine laufende Session hält den Kern, eine ruhende nicht', async () => {
       const terminal = profile.serve()
