@@ -66,38 +66,65 @@ const arrived = (settings: AccessSources['settings']): boolean => settings.isSav
 /**
  * Setzt `agentApiAccess`, sobald jede neue Stufe darin im Journal steht. Steht sie dort nicht (`not-recorded`) oder lässt es
  * sich nicht speichern (`not-saved`), gilt keine neue oder höhere Stufe daraus; was es nimmt, wirkt trotzdem, ohne
- * Speichern bis zum nächsten Start.
+ * Speichern bis zum nächsten Start. `held` ist, was gerade gilt; ohne Angabe, was die Einstellung hält.
  */
 export function accessWriter(
   { settings, journal }: Pick<AccessSources, 'settings' | 'journal'>,
   platform: PathPlatform
 ) {
-  return (access: PreGrantedAccess, way: GrantWay = 'settings'): Stored => {
+  return (access: PreGrantedAccess, way: GrantWay = 'settings', held = settings.get(KEY)): Stored => {
     const before = settings.get(KEY)
-    const recorded = journal?.storing(access, way, before) ?? { ok: true, gives: false }
+    /** Was statt `access` gelten darf; nimmt es nichts, bleibt die Einstellung, wie sie war. */
+    const allowed = (): PreGrantedAccess => {
+      const kept = withoutGains(access, held, platform)
+      return kept === held ? before : kept
+    }
+    const recorded = journal?.storing(access, way, held) ?? { ok: true, gives: false }
     if ('reason' in recorded) {
-      const rest = withoutGains(access, before, platform)
+      const rest = allowed()
       if (rest === before) return recorded
-      journal?.storing(rest, way, before)
+      journal?.storing(rest, way, held)
       settings.set(KEY, rest)
       return recorded
     }
     settings.set(KEY, access)
     if (!recorded.gives || arrived(settings)) return { ok: true }
-    settings.set(KEY, withoutGains(access, before, platform))
+    settings.set(KEY, allowed())
     return { reason: 'not-saved' }
   }
 }
 type AccessWriter = ReturnType<typeof accessWriter>
 
+/** `access` ohne den Halter in den Ordnern, die `inFolder` meint; ein leerer Ordner fällt weg. */
+function withoutHolder(
+  access: PreGrantedAccess,
+  holder: string,
+  inFolder: (folder: string) => boolean = () => true
+): PreGrantedAccess {
+  return Object.fromEntries(
+    Object.entries(access).flatMap(([folder, byHolder]) => {
+      const rest = Object.entries(byHolder).filter(([one]) => one !== holder || !inFolder(folder))
+      return rest.length ? [[folder, Object.fromEntries(rest)] as const] : []
+    })
+  )
+}
+
 /**
  * Schreibt einen vorab erteilten Zugriff; der Ordner der Einstellung zählt nach denselben Regeln wie im Register. Steht er
  * in mehreren Schreibweisen darin (von Hand), wird daraus eine, je Halter mit der höheren Stufe, wie sie galt: Sonst
- * überstünde eine Stufe das „Beenden“ unter der zweiten.
+ * überstünde eine Stufe das „Beenden“ unter der zweiten. Ist der Halter hier in diesem Lauf widerrufen (`revoked`), gilt
+ * für ihn nichts, auch wenn die Einstellung seitdem wieder eine Stufe hält: Sie wieder in Kraft zu setzen, erteilt sie.
  */
 function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter, platform: PathPlatform) {
-  return (environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined, way?: GrantWay) => {
-    const all = Object.entries(settings.get(KEY))
+  return (
+    environment: AbsolutePath,
+    holder: AccessHolder,
+    level: AccessLevel | undefined,
+    way?: GrantWay,
+    revoked = false
+  ) => {
+    const stored = settings.get(KEY)
+    const all = Object.entries(stored)
     // Über den Schlüssel, wie das Journal: Er kennt auch einen Ordner wieder, für den es keine Pfadregel gibt.
     const here = sameFolderKey(environment, platform)
     const isHere = (folder: string): boolean => sameFolderKey(folder, platform) === here
@@ -108,7 +135,8 @@ function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter
     if (level !== undefined) byHolder.set(holderKey(holder), level)
     const folder = spellings[0]?.[0] ?? environment
     const merged = byHolder.size ? [[folder, Object.fromEntries(byHolder)] as const] : []
-    return write(Object.fromEntries([...all.filter(([one]) => !isHere(one)), ...merged]), way)
+    const next = Object.fromEntries([...all.filter(([one]) => !isHere(one)), ...merged])
+    return write(next, way, revoked ? withoutHolder(stored, holderKey(holder), isHere) : stored)
   }
 }
 
@@ -128,11 +156,7 @@ function forgetClientIn(settings: AccessSources['settings'], write: AccessWriter
   const key = holderKey({ kind: 'client', clientId })
   const all = settings.get(KEY)
   if (!Object.values(all).some((byHolder) => key in byHolder)) return
-  const kept = Object.entries(all).flatMap(([folder, byHolder]) => {
-    const rest = Object.entries(byHolder).filter(([one]) => one !== key)
-    return rest.length ? [[folder, Object.fromEntries(rest)] as const] : []
-  })
-  write(Object.fromEntries(kept), 'token-revoked')
+  write(withoutHolder(all, key), 'token-revoked')
 }
 
 export function composeAccess(sources: AccessSources): {
