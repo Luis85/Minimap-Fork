@@ -59,4 +59,4 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-Teillieferung 10–12. Laufzeitport, Zeitgrenze, Senden, Nachsteuern, Abbruch, Zeitleiste und Freigaben mit Wiederanlauf. Die Tests unter Linux verwenden Ersatzteile. Offene Nachweise und Fensteranbindung stehen in den Tickets. Die übrigen Tickets warten gemäß Koordination 17:46.
+Teillieferung 10–12. Laufzeitport, Zeitgrenze, Senden, Nachsteuern, Abbruch, Zeitleiste und Freigaben mit Wiederanlauf. Die Tests unter Linux verwenden Ersatzteile. Der Composer und die Freigabekarte nutzen das Tor. Offene Nachweise stehen in den Tickets. Die übrigen Tickets warten gemäß Koordination 17:46.

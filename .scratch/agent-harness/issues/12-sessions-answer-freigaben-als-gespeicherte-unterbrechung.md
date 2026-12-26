@@ -30,4 +30,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ## Comments
 
-Teillieferung 3872b7debc. Das Fenster nutzt dieselbe Antwortfunktion der Session. Die Umstellung der Karte auf das Tor und der Nachweis für gekoppelte Geräte stehen aus.
+Teillieferung 3872b7debc und 12297f2cfa. Die Karte antwortet über native-commands.ts und sessions.answer. Der Nachweis für gekoppelte Geräte und die vollständige Prüfung der Karte im Fenster stehen aus.
