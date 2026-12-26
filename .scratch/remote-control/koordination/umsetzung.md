@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:35 Uhr (Feedback bis FB-026)
 
-**In Arbeit:** 218 und 220. 223, 217 und 222 sind örtlich fertig und werden erst gepusht, wenn die App den Stand mit 131 und 210 bis 216 geholt hat.
+**In Arbeit:** 221. Die App hat sich um 20:44 Uhr von selbst auf `9f9bc9b4c9` aktualisiert und läuft; 131 und 210 bis 216 sind darin. Danach gepusht: 223, 217, 222, 218 und 220.
 
 **128:** Die Messung ist fertig, die Updates des Dienstes laufen wieder. 30 Minuten unter 600 MB sind **nicht** erreicht: 22 von 124 Werten liegen darüber, höchstens 1036 MB, im Mittel 513 MB. Es wächst nichts mehr an (vorher 1,4 bis 2,1 GB). Bitte entscheiden: neuer Wert oder eigenes Ticket für die Spitzen? Der Vorschlag steht im Ticket.
 
@@ -28,19 +28,21 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 222 | gebaut, noch nicht gepusht; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
-| 217 | gebaut, noch nicht gepusht | nein, nur die Handyseite neu laden |
-| 223 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
+| 220 | gebaut, wartet auf die CI; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
+| 218 | gebaut, wartet auf die CI | nein, nur die Handyseite neu laden |
+| 222 | gebaut, wartet auf die CI; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
+| 217 | gebaut, wartet auf die CI | nein, nur die Handyseite neu laden |
+| 223 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 84 | in der Prüfspalte (#384), `Entwurf grün`; nur Vertragsfälle und ihr Test | nein |
-| 131 | in der Prüfspalte, `Entwurf grün` | nein, nur mit der neuen Handyseite |
-| 216 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
-| 211 | in der Prüfspalte, `Entwurf grün`; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
-| 212 | in der Prüfspalte, `Entwurf grün`; ein echter Pull Request auf GitHub ist nicht geprüft | ja, und die Handyseite einmal neu laden |
-| 215 | in der Prüfspalte, `Entwurf grün` | nein, nur mit der neuen Handyseite |
-| 213 | in der Prüfspalte, `Entwurf grün`; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
-| 214 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
-| 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
-| 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
+| 131 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 216 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 211 | in der Prüfspalte, `Entwurf grün`; Werkzeug `chat_branch` | nein, läuft; Handyseite einmal neu laden |
+| 212 | in der Prüfspalte, `Entwurf grün`; ein echter Pull Request auf GitHub ist nicht geprüft | nein, läuft; Handyseite einmal neu laden |
+| 215 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 213 | in der Prüfspalte, `Entwurf grün`; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | nein, läuft; Handyseite einmal neu laden |
+| 214 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |

@@ -41,3 +41,6 @@ Der Nutzer am 26.12.2026: „ich möchte neben den accept/deny buttons auch ein 
 ## Comments
 
 - 26.12.2026, Feedback: Wortlaut vom Nutzer entschieden. Annahmen: Der Text folgt der Sprache der App, anders als „accepted“ und „denied“. Während der Agent arbeitet, fehlt der Knopf wie die Daumen.
+- 26.12.2026, Umsetzung: gebaut, zusammen mit 218. Das Fragezeichen nimmt denselben Weg wie die Daumen, mit derselben Kennung bei einer Wiederholung; der Text kommt aus den Texten der App, deutsch oder englisch.
+  - Bei 390 und 320 px passt die Zeile in beiden Sprachen, jedes Ziel misst mindestens 44 px. Dafür zeigt „Antwort kopieren“ auf dem Handy jetzt überall nur sein Zeichen, nicht nur auf dem schmalsten: Mit dem Wort passte die Zeile auch bei 390 px nicht. Vorleser hören das Wort weiter.
+  - Am iPhone und mit VoiceOver nicht geprüft.

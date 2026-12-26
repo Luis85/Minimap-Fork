@@ -57,3 +57,9 @@ Der Platz für Knöpfe steht von Anfang an fest und ist beim Schreiben nur leer.
 ## Comments
 
 - 26.12.2026, Feedback: Vorschlag zur Reihenfolge: vor 134. Der Test hält die Regeln dann auch über den Umbau hinweg fest.
+- 26.12.2026, Umsetzung: gebaut.
+  - **Fester Platz:** Der Kopierknopf hat an jeder Antwort seinen Platz, auch solange sie wächst und als Ergebnis. Codeblöcke haben ihren Rahmen samt Platz für den Knopf vom ersten Zeichen an, auch im Chat am Rechner. „Arbeitet“ ist so hoch wie die Knopfzeile, die es ablöst, und steht an derselben Stelle. Werkzeugzeilen sind mit und ohne Ziel 44 px hoch.
+  - **Rollen:** `use-chat-scroll.ts` entscheidet allein und hört auf die Größe des Inhalts: am Ende folgt es, sonst hält es die oberste sichtbare Zeile (`held-line.ts`). Solange ein Finger rollt oder der Schwung danach, setzt es keine Stelle (`use-finger.ts`).
+  - **Gemessen** in Chromium und WebKit bei 390 und 320 px, ein ganzer Auftrag in acht Schritten, dazu zwei neue Zweige über der Lesestelle und ein aufgeklapptes Werkzeug: vorher 12 Sprünge (62 und 52 px durch Zweige, 44 px im Codeblock, 8 px am Ende), jetzt keiner. Eine neue Zeile **unter** der Lesestelle schiebt weiter, was darunter steht.
+  - **500 Nachrichten,** vierfach gedrosselt, 200 Schritte: im Median 16 ms je Bild wie vorher, längstes Bild 49 bis 58 statt 53 bis 71 ms. Die Rechenzeit im Skript stieg von rund 30 auf 70 ms für alle 200 Schritte.
+  - Der Messlauf selbst liegt nicht im Repository. Im E2E-Fall „Eine Session vom Handy starten“ steht jetzt, dass sich vom Senden bis zur Antwort keine fertige Nachricht bewegt; Zweige, Codeblock und WebKit deckt er nicht ab. Dazu Unit-Tests für Zeile, Finger und Ende. Am iPhone nicht geprüft.
