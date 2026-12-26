@@ -42,7 +42,7 @@ Die Fehler native-pull-requests/27 bis 29 (Akten verlieren Felder) gehören zu #
 
 ## Danach: der Stack des Nutzers
 
-Priorität des Nutzers vom 26.12.2026, in dieser Reihenfolge, jeder Pull Request baut auf dem vorigen auf: #384 Server · #383 Watcher · #387 Feature-Backlog · #385 PRs im Chatbaum · #388 Inbox über Git · #386 Sitemap und User Flows · #390 User Feedback. #389 Sessions im Projekt baut direkt auf #385 auf.
+Priorität des Nutzers vom 26.12.2026, in dieser Reihenfolge: #384 Server · #386 Sitemap und User Flows · #383 Watcher · #387 Feature-Backlog · #385 PRs im Chatbaum · #388 Inbox über Git · #390 User Feedback. Die Sitemap ist mit seiner Zusage vorgezogen, weil sie Navigation und UI-Bibliothek der Handyseite festlegt. Die Branches sind noch in der alten Folge gestapelt (#386 auf #388); umgehängt wird nichts ohne seine Zusage. #389 Sessions im Projekt baut direkt auf #385 auf.
 
 Nur #384 hat schon Umsetzungstickets (84 bis 94). Die übrigen erst bauen, wenn ihre Tickets geschnitten sind und oben stehen.
 

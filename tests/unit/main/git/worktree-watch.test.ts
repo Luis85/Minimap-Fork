@@ -65,7 +65,7 @@ describe('watchWorktrees', () => {
 
   it('meldet nicht neu, nur weil die Blicke in anderer Reihenfolge fertig werden (remote-control/128)', async () => {
     const [one, two] = ['/repo.worktrees/eins', '/repo.worktrees/zwei'] as const
-    let slow = one
+    let slow: string = one
     let looks = 0
     const cli = fakeGitCli({
       version: VERSION,
