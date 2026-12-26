@@ -146,6 +146,13 @@ export async function recordsIn(
   return { items, unread }
 }
 
+/** Ordnet eine gelesene Datei ein: als Kopie ihrer Akte oder als Eintrag zu einer, die sich nicht lesen ließ. */
+function addSource({ catalog, copies }: Reading, root: AbsolutePath, source: Source | { unread: Unread }) {
+  if ('unread' in source) return addUnread(catalog, source.unread, root)
+  const { id } = source.item
+  copies.set(id, [...(copies.get(id) ?? []), source])
+}
+
 /** Merkt sich eine beschädigte Datei; einen Namen, den Minimap nicht öffnet, kann es auch danach nicht lesen. */
 function noteDamage({ damaged }: Catalog, root: AbsolutePath, name: string, source: Source | { unread: Unread }) {
   const item = 'item' in source ? source.item : source.unread.item
@@ -153,7 +160,8 @@ function noteDamage({ damaged }: Catalog, root: AbsolutePath, name: string, sour
   if (item.damage && path) damaged.push({ item, root, path })
 }
 
-async function collect(files: Files, root: AbsolutePath, { catalog, copies }: Reading) {
+async function collect(files: Files, root: AbsolutePath, reading: Reading) {
+  const { catalog } = reading
   const list = await files.list(root, directory)
   if ('reason' in list) {
     if (list.reason !== 'missing') catalog.invalid++
@@ -162,9 +170,9 @@ async function collect(files: Files, root: AbsolutePath, { catalog, copies }: Re
   for (const file of list) {
     if (!file.name.endsWith('.md')) continue
     const source = await readSource(files, root, file)
-    if (source) noteDamage(catalog, root, file.name, source)
-    if (source && 'item' in source) copies.set(source.item.id, [...(copies.get(source.item.id) ?? []), source])
-    else if (source) addUnread(catalog, source.unread, root)
+    if (!source) continue
+    noteDamage(catalog, root, file.name, source)
+    addSource(reading, root, source)
   }
 }
 

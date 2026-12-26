@@ -94,6 +94,12 @@ async function withoutRepository(root: AbsolutePath) {
 }
 
 type Checkout = Parameters<PersonalGit['checkout']>
+/** Was gegen die Arbeitskopie spricht, bevor sich etwas ändert: die Konfiguration, dann `permitted`. */
+async function refusalBefore(run: GitCall, root: AbsolutePath, permitted: Checkout[2]) {
+  const refusal = (await configRefusal(run, root)) ?? (await permitted?.())
+  return refusal && 'reason' in refusal ? refusal : undefined
+}
+
 async function checkout(run: GitCall, ...[root, user, permitted]: Checkout): Promise<PrResult<AbsolutePath>> {
   if (!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,80}$/.test(user)) return { reason: 'invalid' }
   const inside = (await run(root, ['rev-parse', '--is-inside-work-tree']))?.trim()
@@ -101,8 +107,8 @@ async function checkout(run: GitCall, ...[root, user, permitted]: Checkout): Pro
   if (inside !== 'true') return failure
   const main = await hash(run, root, 'refs/heads/main')
   if (!main) return { reason: 'missing' }
-  const refusal = (await configRefusal(run, root)) ?? (await permitted?.())
-  if (refusal && 'reason' in refusal) return refusal
+  const refusal = await refusalBefore(run, root, permitted)
+  if (refusal) return refusal
   const branch = 'workspaces/' + user
   const existing = await linked(run, root, branch)
   if (existing) return existing
