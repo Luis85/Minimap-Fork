@@ -8,6 +8,6 @@
 **Nicht belegt:**
 
 - macOS und Windows: kein Lauf. Es fehlen vor allem die zsh-Fälle aus agenten-zugriff/68 und „Stirbt die CLI“ (SERVE-2).
-- Der volle Unit-Lauf und `quality:health` mit Coverage in der CI: Beides läuft erst auf einem bereiten Pull Request. Improvement misst `quality:health` nach.
+- Der volle Unit-Lauf in der CI: Er läuft erst auf einem bereiten Pull Request. Improvement hat ihn mit Coverage auf genau diesem Commit gefahren und meldet: `quality:health` grün, keine Funktion über der Schwelle, 43.819 Tests grün, 14 rot. Als Ursache nennt es die Maschine (root, `GIT_CONFIG_*`, fehlendes `ssh-keygen`); drei davon in `crash.test.ts` sind nur als bekannt eingestuft.
 
 **Für die Beschreibung des Pull Requests:** Tickets schreiben erst nach Freigabe im Fenster.
