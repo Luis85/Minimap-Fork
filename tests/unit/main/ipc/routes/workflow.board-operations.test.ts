@@ -236,6 +236,22 @@ describe('board.create-ticket', () => {
     })
   })
 
+  it('rückt das Feature beim Anlegen über die Grenze der Features, sagt es die Antwort (BOARD67-12)', async () => {
+    const files = memoryFiles(
+      Object.fromEntries(Array.from({ length: 500 }, (_, at) => [`.scratch/f${1_000 + at}/issues/01-t.md`, '# 1: T\n']))
+    )
+    const at = absolutePath('/projekt')
+    const { createExclusive } = files
+    files.createExclusive = async (...input) => {
+      await files.makeFolder(at, entryPath('.scratch/a-neu/issues'))
+      await createExclusive.call(files, at, entryPath('.scratch/a-neu/issues/01-t.md'), '# 1: T\n')
+      return createExclusive.apply(files, input)
+    }
+    const made = await setup(at, { files }).ask('board.create-ticket', { ...NEW, feature: 'f1499' })
+    expect(made).toMatchObject({ ok: true, value: { feature: 'f1499', number: '02', overLimit: true } })
+    expect(made).not.toHaveProperty('value.revision')
+  })
+
   it('ein Feature über der Grenze der Features kennt es nicht und legt nichts an (BOARD67-12)', async () => {
     const files = memoryFiles(
       Object.fromEntries(Array.from({ length: 501 }, (_, at) => [`.scratch/f${1_000 + at}/issues/01-t.md`, '# 1: T\n']))

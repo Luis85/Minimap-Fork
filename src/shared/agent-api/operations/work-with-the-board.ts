@@ -111,7 +111,7 @@ export const boardCreateTicket = defineOperation({
     number: v.string(),
     /** Fehlt, wenn das Board das neue Ticket nicht zeigt: über der Grenze (`overLimit`) oder nicht lesbar. */
     revision: v.optional(v.string()),
-    /** Nur `true`: Das Ticket ist angelegt, liegt aber über der Grenze der Tickets (`truncated.ticketsOf` in `board.show`). */
+    /** Nur `true`: Das Ticket ist angelegt, liegt aber über einer Grenze des Boards (`truncated` in `board.show`). */
     overLimit: v.optional(v.literal(true)),
     worktreesKnown
   }),
@@ -128,7 +128,7 @@ export const boardCreateTicket = defineOperation({
     'another status with board.move-ticket. Calling it again creates another ticket.' +
     MAY_START_RUNS +
     ' "overLimit" in the reply means that the file exists, but the board leaves it out (above 2000 ' +
-    'tickets in the feature): there is no "revision", and board.move-ticket does not find it. Do not create it again; ' +
+    'tickets in the feature, or 500 features): there is no "revision", and board.move-ticket does not find it. Do not create it again; ' +
     'tell the human.' +
     ' If "worktreesKnown" in the reply is false, no Minimap window has reported the Git worktrees of your environment: ' +
     'a number used only in one of them was not seen and may now exist twice.' +

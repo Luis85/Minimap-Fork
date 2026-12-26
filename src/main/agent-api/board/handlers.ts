@@ -93,11 +93,12 @@ function missingIn({ unreadable, truncated }: WorkflowSnapshot, only: readonly F
 }
 
 /**
- * Lässt das Board das Ticket weg, weil das Feature zu viele hat? Eine unlesbare Datei steht in `unreadable`. Ein Feature
- * über der Grenze der Features kommt hier nie an: `board.create` nimmt nur, was das Board zeigt.
+ * Lässt das Board ein Ticket, das es nicht zeigt, wegen einer seiner Grenzen weg? Eine unlesbare Datei steht in
+ * `unreadable`. Ein Feature über der Grenze nimmt `board.create` meist gar nicht an; es kann aber erst beim Anlegen
+ * darüber rücken oder nur über einen Worktree auf dem Board stehen.
  */
 const overLimit = ({ unreadable, truncated }: WorkflowSnapshot, feature: string, path: string): boolean =>
-  !!truncated?.ticketsOf.includes(feature) && !unreadable.includes(path)
+  !!truncated && (truncated.features || truncated.ticketsOf.includes(feature)) && !unreadable.includes(path)
 
 export function boardHandlers({ board }: BoardHandlerParts) {
   const show: OperationHandler<typeof boardShow> = {
