@@ -287,6 +287,26 @@ describe('Zurücknehmen', () => {
     expect(of(listed, 'team')?.state).toEqual({ kind: 'ready' })
   })
 
+  it('eine Lesung, die vor dem Zurücknehmen begann, schreibt ihren alten Stand nicht zurück', async () => {
+    let gate: Promise<void> | undefined
+    let release = () => {}
+    const readBytes = vi.fn<typeof environmentFiles.readBytes>(async (...args) => {
+      await gate
+      return environmentFiles.readBytes(...args)
+    })
+    const extensions = await trusted(loader(undefined, { files: { ...environmentFiles, readBytes } }))
+    // Ein neuer Stempel, derselbe Inhalt: Die Lesung rechnet den Hash noch einmal und wartet dabei.
+    await writeFile(join(users, 'eigen', 'dist', 'main.js'), 'export default {}')
+    readBytes.mockClear()
+    gate = new Promise((done) => (release = done))
+    const listing = extensions.list()
+    await vi.waitFor(() => expect(readBytes).toHaveBeenCalled())
+    extensions.revokeTrust(USER_DATA)
+    release()
+    expect(of(await listing)?.state).toEqual({ kind: 'untrusted' })
+    await expectNothing(extensions)
+  })
+
   it('lässt es sich nicht speichern, läuft sie weiter', async () => {
     const { appData } = memoryAppData()
     const extensions = await trusted(loader(appData))
