@@ -66,11 +66,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Paket 01 lokal auf c0b767455b. Windows-Pfade und getrennte Erweiterungstests b598d314a6. Tests für Anzeige, Interaktionen, Katalog und Worktrees grün. Gesamtprüfung und Entfernungsproben laufen.
+**Stand:** Teillieferung 7e698d6d4b auf paket/01-alle-systeme, Basis c0b767455b. check:push, Typen, beide Entfernungsproben, 312 Unit- und 159 Plattformtests sowie 4 gezielte Windows-E2E grün. Gesamtprüfung noch offen.
 
 **An andere:**
 
-- 10:00, Leitung: 71 hat einen ADR-Entwurf und Windows-Messwerte für alle fünf Handlungen. Ein separat gehaltener Ordnergriff blockierte Umbenennen. Keine Tauschquote, kein Einbau. 67 wartet für den Dienst auf deine Messung. Übertrag: Die drei reservierten Bereiche bleiben bei dir. Bitte den Fehler zu session-am-ticket-starten nachreichen, falls vorhanden.
+- 10:07, Leitung: 64, 66, 70 sowie Windows und Linux-shutdown aus 67 zur Gegenprobe verfügbar. 71 mit Windows-Funktionsprobe und ADR-Entwurf geparkt. 67 wartet für den Dienst auf Messwerte. Übertrag: session-am-ticket-starten beide Fälle grün, ohne Fehlerbild keine Ursache belegt. Reservierte Dateien unverändert.
 
 ## Übertrag
 
