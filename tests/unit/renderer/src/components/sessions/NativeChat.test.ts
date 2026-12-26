@@ -327,6 +327,13 @@ it('zeigt den unbekannten Ausgang nach Verlust der Verbindung und bewahrt den En
   expect(next.wrapper.get('textarea').element.value).toBe('Entwurf')
   expect(next.wrapper.text()).toContain('Hallo')
 })
+it('lädt nach einem übergelaufenen Strom den Text des Gesprächs nach', async () => {
+  const { wrapper, api } = await open()
+  api.native.snapshot.mockResolvedValueOnce({ value: running })
+  api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
+  await flushPromises()
+  expect(wrapper.text()).toContain('Hallo')
+})
 it('lädt beim Start in einem zweiten Fenster während der ersten Abfrage die Eingabe nach', async () => {
   const snapshot = vi.fn().mockResolvedValueOnce({ value: initial }).mockResolvedValue({ value: running })
   const { wrapper, api } = mountWithApp(NativeChat, {

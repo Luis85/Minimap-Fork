@@ -129,6 +129,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
           streams.of(operations.scopeOf(sender), () => followSessionList(operations, sender, false))
           const answer = await askGate(operations, operationRequest(sessionsList))({ details: true, limit: 1 }, sender)
           if ('value' in answer && answer.value.list) return answer.value.list
+          log.error('sessions:list', new Error('reason' in answer ? answer.reason : 'unavailable'))
           return { revision: 0, sessions: [], unavailable: true as const }
         }
         return await timeOperation('sessions:list', () => list.environmentList(environment.path))

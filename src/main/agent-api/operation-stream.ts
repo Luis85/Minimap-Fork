@@ -40,7 +40,10 @@ export interface StreamSource<State = unknown, Change = unknown> {
   /** Der Stand jetzt. Er enthält jede Änderung, die vor diesem Aufruf gemeldet wurde. */
   snapshot(): Snapshot<State> | Promise<Snapshot<State>>
   /** Meldet jede Änderung mit steigender Folgenummer, bis zum Abmelden. */
-  subscribe(listener: (change: Numbered<Change> & { prepare?: () => Promise<Change> }) => void): Disposable
+  subscribe(
+    listener: (change: Numbered<Change> & { prepare?: () => Promise<Change> }) => void,
+    fail?: () => void
+  ): Disposable
   /**
    * Meldet, dass hinter der Quelle nichts mehr kommt, weil die Umgebung schloss; der Strom endet dann mit
    * `environment-not-open` statt still offen zu bleiben (workflow-board/71). Ohne sie endet die Quelle nie von selbst.
@@ -228,7 +231,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   }
   try {
     if (source.onEnd) watched.push(source.onEnd(() => end(environmentClosed)))
-    watched.push(source.subscribe(report))
+    watched.push(source.subscribe(report, () => end(failed)))
   } catch {
     end(failed)
     return failed

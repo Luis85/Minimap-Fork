@@ -27,17 +27,20 @@ it('liest Übersicht und Liste am Tor und beendet beim Neuladen den Listenstrom'
       }
     }
   }
+  const list = vi.fn(async () => ({ revision: 1, sessions: [] }))
+  const log = { error: vi.fn() }
   const { forWindow: gate } = createAgentApiGate({
     operations: [sessionsList, sessionsWatch, sessionsRead, sessionsGet] as const,
     handlers: sessionHandlers({
       ...sessionReaders(U),
-      list: async () => ({ revision: 1, sessions: [] }),
+      list,
       onList: follow,
       overviews: async () => ({ [U]: { count: 4 } })
     }),
     access: { check: vi.fn(), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
   })
   const dependencies = {
+    log,
     list: {},
     registry,
     scopes,
@@ -53,6 +56,9 @@ it('liest Übersicht und Liste am Tor und beendet beim Neuladen den Listenstrom'
   await vi.waitFor(() =>
     expect(page.send).toHaveBeenCalledWith(sessions.changed.channel, { revision: 2, sessions: [] })
   )
+  list.mockRejectedValueOnce(Error('offline'))
+  expect(await call(sessions.list, undefined, page)).toHaveProperty('unavailable', true)
+  expect(log.error).toHaveBeenCalledWith('sessions:list', expect.any(Error))
   scopes.endScopeOf(page, 'reload')
   await vi.waitFor(() => expect(dispose).toHaveBeenCalledOnce())
 })

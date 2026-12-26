@@ -158,7 +158,14 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         },
         register: core.sessionRegister,
         lookup: (root, id) =>
-          lookupSession(core.sessionRegister, late.get('nativeSessions').overview, late.get('sessions'), root, id),
+          lookupSession(
+            core.sessionRegister,
+            late.get('nativeSessions').overview,
+            late.get('sessions'),
+            root,
+            id,
+            (error) => log.error('sessions:list', error)
+          ),
         hidden: () => late.get('sessions').hiddenSessionIds(),
         async refresh(root) {
           late.get('nativeSessions').overview.list(root)

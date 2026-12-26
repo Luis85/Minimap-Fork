@@ -20,9 +20,11 @@ export function preflightHandlers(parts?: SessionReaders) {
     async run({ caller: { environment }, input: { provider } }) {
       const sessions = parts?.native?.()
       if (!sessions) return unavailable
+      const adapter = sessions.providerFor(provider)
+      if (!adapter) return failure('unsupported')
       if (!sessions.canProbe(environment, provider)) return failure(sessions.refusal(environment, provider).reason)
-      const result = await sessions.providerFor(provider)?.connection()
-      if (!sessions.canProbe(environment, provider)) return denied
+      const result = await adapter.connection()
+      if (!sessions.canProbe(environment, provider)) return failure(sessions.refusal(environment, provider).reason)
       return result ? success(result) : failure('unsupported')
     }
   }
@@ -31,9 +33,11 @@ export function preflightHandlers(parts?: SessionReaders) {
     async run({ caller: { environment }, input: { provider } }) {
       const sessions = parts?.native?.()
       if (!sessions) return unavailable
+      const adapter = sessions.providerFor(provider)
+      if (!adapter) return failure('unsupported')
       if (!sessions.canProbe(environment, provider)) return failure(sessions.refusal(environment, provider).reason)
-      const result = await sessions.providerFor(provider)?.inspectRuntime?.()
-      if (!sessions.canProbe(environment, provider)) return denied
+      const result = await adapter.inspectRuntime?.()
+      if (!sessions.canProbe(environment, provider)) return failure(sessions.refusal(environment, provider).reason)
       return result ? success(result) : failure('unsupported')
     }
   }
@@ -42,9 +46,11 @@ export function preflightHandlers(parts?: SessionReaders) {
     async run({ caller: { environment }, input: { provider } }) {
       const sessions = parts?.native?.()
       if (!sessions) return unavailable
+      const adapter = sessions.providerFor(provider)
+      if (!adapter) return failure('missing')
       if (!sessions.canProbe(environment, provider)) return failure(sessions.refusal(environment, provider).reason)
-      const result = await sessions.providerFor(provider)?.capabilities()
-      if (!sessions.canProbe(environment, provider)) return denied
+      const result = await adapter.capabilities()
+      if (!sessions.canProbe(environment, provider)) return failure(sessions.refusal(environment, provider).reason)
       if (!result) return failure('unsupported')
       return 'reason' in result
         ? failure(result.reason)
@@ -90,12 +96,14 @@ export function preflightHandlers(parts?: SessionReaders) {
       if (isOwner(caller) || page.value.length === 0) return success(page.value)
       const rule = parts?.files?.dataFolder
       if (!rule) return denied
+      const closed = await rule.closedUnder(caller.environment, caller)
       const visible = []
-      for (const entry of page.value) {
+      // Die Listenprobe prüft den Ort. Auch das Ziel eines Verweises muss offen sein.
+      for (let offset = 0; offset < page.value.length; offset += 16) {
         if (signal.aborted) return unavailable
-        const path = join(caller.environment, entry)
-        if (!(await rule.closed(path, caller, { follow: false })) && !(await rule.closed(path, caller)))
-          visible.push(entry)
+        const batch = page.value.slice(offset, offset + 16).filter((entry) => !closed(entry))
+        const blocked = await Promise.all(batch.map((entry) => rule.closed(join(caller.environment, entry), caller)))
+        visible.push(...batch.filter((_, index) => !blocked[index]))
       }
       return success(visible)
     }

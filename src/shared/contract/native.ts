@@ -247,7 +247,11 @@ export const native = {
   unsubscribe: message('native.unsubscribe', { in: sessionId, reads: true }),
   resynced: event(
     'native.resynced',
-    v.union([nativeSnapshot, v.strictObject({ sessionId, disconnected: v.literal(true) })]),
+    v.union([
+      nativeSnapshot,
+      v.strictObject({ sessionId, disconnected: v.literal(true) }),
+      v.strictObject({ sessionId, reload: v.literal(true) })
+    ]),
     { key: 'sessionId', role: 'state' }
   ),
   updated: event('native.updated', nativeEvent, { key: 'sessionId', role: 'stream' })

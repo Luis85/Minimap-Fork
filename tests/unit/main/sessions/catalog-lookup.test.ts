@@ -20,6 +20,18 @@ it('liest ausgelagerte und verschachtelte Verläufe nur mit passendem Arbeitsord
   }
   const lookup = () => lookupSession(book, { list }, sessions, root, id)
   expect(await lookup()).toMatchObject({ id, place: { environment: root, cwd } })
+  const failed = vi.fn()
+  const offline = {
+    ...sessions,
+    environmentSessions: async () => {
+      throw Error('offline')
+    }
+  }
+  expect(await lookupSession(book, { list }, offline, root, id, failed)).toMatchObject({
+    id,
+    place: { environment: root, cwd }
+  })
+  expect(failed).toHaveBeenCalledWith(Error('offline'))
   expect(book.get(id)).toBeUndefined()
   book.background(id, cwd, cwd)
   expect(await lookup()).toMatchObject({ id, place: { environment: root, cwd }, holder: 'external' })

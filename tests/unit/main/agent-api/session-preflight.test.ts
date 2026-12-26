@@ -56,6 +56,8 @@ it('bindet Verlauf, Kontostand und Optionen an den Ordner und prüft die Richtli
       caps.mockResolvedValueOnce({ reason })
       expect(await call('providers.capabilities')).toEqual({ reason })
     }
+    expect(await call('providers.connection', { provider: 'unbekannt' })).toHaveProperty('reason', 'unsupported')
+    expect(await call('providers.capabilities', { provider: 'unbekannt' })).toHaveProperty('reason', 'missing')
     const account = await call('providers.connection')
     expect(account).toHaveProperty('value.result.accountId')
     expect(JSON.stringify(account)).not.toMatch(/token|secret/i)
@@ -65,6 +67,13 @@ it('bindet Verlauf, Kontostand und Optionen an den Ordner und prüft die Richtli
       return connection()
     })
     expect(await call('providers.connection')).toEqual({ reason: 'permission-required' })
+    allowed = true
+    vi.spyOn(native, 'refusal').mockReturnValueOnce({ reason: 'account-off' })
+    caps.mockImplementationOnce(async () => {
+      allowed = false
+      return { reason: 'offline' }
+    })
+    expect(await call('providers.capabilities')).toEqual({ reason: 'account-off' })
     expect(await call('native.discover', { session })).toEqual({ reason: 'permission-required' })
     expect(discover).toHaveBeenCalledOnce()
   } finally {

@@ -102,7 +102,7 @@ export function nativeFollows(
           const next = await reader.next()
           if (next.done || !alive() || stop.signal.aborted) return
           if ('snapshot' in next.value) {
-            publish(page, native.resynced, item.snapshot)
+            publish(page, native.resynced, { sessionId, reload: true })
             continue
           }
           if (!('change' in next.value)) return

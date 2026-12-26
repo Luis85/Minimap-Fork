@@ -168,7 +168,7 @@ export function sessionHandlers(parts?: SessionReaders) {
           const { seq, records } = parts.register.snapshot()
           return { seq, value: records.filter((row) => local(row) && visible(row, hidden)).map(summary) }
         },
-        subscribe(listener) {
+        subscribe(listener, fail) {
           let closed = false
           let pending = Promise.resolve()
           const subscription = parts.register.subscribe((row) => {
@@ -180,7 +180,9 @@ export function sessionHandlers(parts?: SessionReaders) {
                 const hidden = row.kind === 'terminal' ? await parts.hidden?.() : undefined
                 if (!closed && visible(row, hidden)) listener({ seq: row.seq, value: summary(row) })
               })
-              .catch(() => undefined)
+              .catch(() => {
+                if (!closed) fail?.()
+              })
           })
           return {
             dispose() {

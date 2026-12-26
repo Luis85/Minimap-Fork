@@ -22,9 +22,10 @@ function setup(hidden = new Set<ReturnType<typeof sid>>()) {
   const { appData } = memoryAppData()
   const register = createSessionRegister(storedFile(appData, APP_FILES.sessionRegister), { error: vi.fn() })
   const history = vi.fn<SessionReaders['history']>().mockResolvedValue([])
+  const readHidden = vi.fn(async () => hidden)
   const gate = createAgentApiGate({
     operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
-    handlers: sessionHandlers({ register, history, hidden: async () => hidden, refresh: async () => {} }),
+    handlers: sessionHandlers({ register, history, hidden: readHidden, refresh: async () => {} }),
     access: {
       check: () => ({ ok: true, level: 'see' }),
       peek: () => ({ ok: true, level: 'see' }),
@@ -41,7 +42,7 @@ function setup(hidden = new Set<ReturnType<typeof sid>>()) {
       holder: 'core',
       origin: { source: 'app' }
     })
-  return { register, history, gate, call, start }
+  return { register, history, gate, call, start, readHidden }
 }
 
 it('grenzt Liste, Kennung und Verlauf auf den Ordner ein und blättert nach dem Filter', async () => {
@@ -227,4 +228,16 @@ it('liefert einer Erweiterung keine Fensterdaten, fremden Ordner oder geschützt
     plugin.subscribe('sessions.watch', { native: true, details: true }, { environment, signal })
   )
   expect(watched).toMatchObject({ snapshot: [{ kind: 'native' }] })
+})
+
+it('beendet den Strom sichtbar, wenn eine Änderung nicht auf Ausblendung geprüft werden kann', async () => {
+  const { gate, register, readHidden } = setup()
+  const stream = await gate.subscribe({ operation: 'sessions.watch', input: {}, caller: codex, folder: U })
+  if ('reason' in stream) throw Error(stream.reason)
+  const reader = stream[Symbol.asyncIterator]()
+  await reader.next()
+  readHidden.mockRejectedValueOnce(Error('offline'))
+  register.background(sid('neu'), U, U)
+  expect(await reader.next()).toMatchObject({ value: { reason: 'operation-failed' } })
+  await reader.return?.()
 })
