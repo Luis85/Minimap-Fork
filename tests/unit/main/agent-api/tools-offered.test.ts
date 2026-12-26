@@ -71,6 +71,13 @@ const WITHOUT_TOOL = [
   'sessions.steer',
   'sessions.interrupt',
   'sessions.answer',
+  'providers.connection',
+  'providers.runtime',
+  'providers.capabilities',
+  'native.discover',
+  'native.folder-files',
+  'native.folder-skills',
+  'native.folders',
   'sessions.rename'
 ]
 

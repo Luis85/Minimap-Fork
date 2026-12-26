@@ -139,7 +139,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       sessionHandover({ ...historyParts(), promptText: dependencies.promptText }, environmentPathOf(sender), input),
     async overviews(_, sender) {
       // Die Startseite hat keine Umgebung, aus der das Tor einen Aufrufer bilden könnte.
-      if (!dependencies.operations || !environmentPathOf(sender)) return list.sessionOverviews()
+      if (!dependencies.operations || !registry.environmentOf(sender)) return list.sessionOverviews()
       const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
         { overviews: true, limit: 1 },
         sender

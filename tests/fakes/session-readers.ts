@@ -3,7 +3,7 @@ import { createSessionRegister, type NativeSessions } from '@src/main/sessions'
 import type { AbsolutePath } from '@src/shared/brands'
 import { sid } from './session-id'
 
-export function sessionReaders(environment: AbsolutePath) {
+export function sessionReaders(environment: AbsolutePath, entries: string[] = []) {
   const register = createSessionRegister(
     { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
     { error: () => {} }
@@ -28,7 +28,8 @@ export function sessionReaders(environment: AbsolutePath) {
   }
   const accept = async () => ({ value: true })
   const feature = {
-    models: [{ id: 'm' }],
+    version: '1',
+    models: [{ id: 'm', efforts: [], defaultEffort: null }],
     profiles: ['read-only'],
     features: { interrupt: 'confirmed', steer: 'confirmed' }
   }
@@ -44,7 +45,16 @@ export function sessionReaders(environment: AbsolutePath) {
         subscribe: () => ({ dispose() {} })
       }
     }),
-    providerFor: () => ({ capabilities: async () => ({ value: feature }) }),
+    canProbe: () => true,
+    discover: async () => ({ value: { kind: 'list', items: [] } }),
+    folders: async () => ({ value: [] }),
+    folderSkills: async () => ({ value: [] }),
+    folderFiles: async () => ({ value: entries }),
+    providerFor: () => ({
+      connection: async () => ({ state: 'ready', subscription: false, accountId: 'user' }),
+      inspectRuntime: async () => ({ version: '1.2.3', protocol: 'read-only', reason: null }),
+      capabilities: async () => ({ value: feature })
+    }),
     permittedOptions: () => feature
   } as unknown as NativeSessions
   return {

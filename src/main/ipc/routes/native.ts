@@ -19,7 +19,8 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
-import type { WindowGlance } from './agent-operations'
+import { nativePreflight } from './native-preflight'
+import type { AgentOperationParts, WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
@@ -51,7 +52,7 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  remote?: RemoteSources,
+  remote?: RemoteSources & { operations?: AgentOperationParts },
   glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
@@ -59,6 +60,7 @@ export function routeNative(
   ...gates: ContextGate[]
 ) {
   const gate = gates.length > 0 ? chainGates(gates) : undefined
+  const reads = remote?.operations && nativePreflight(remote.operations)
   const shares = remoteShares(remote?.host, sessions, remote, gate)
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
@@ -264,19 +266,24 @@ export function routeNative(
           current
         )
       }),
-    discover: ({ sessionId, query }, page) => within(page, (root) => sessions.discover(root, sessionId, query)),
-    connection: (id, page) => access(page, id, 'connection'),
+    discover: ({ sessionId, query }, page) =>
+      reads
+        ? reads.discover(sessionId, query, page)
+        : within(page, (root) => sessions.discover(root, sessionId, query)),
+    connection: (id, page) => (reads ? reads.connection(id, page) : access(page, id, 'connection')),
     signIn: (id, page) => access(page, id, 'signIn'),
     signOut: (id, page) => access(page, id, 'signOut'),
     cancelSignIn: (id, page) => access(page, id, 'cancelSignIn'),
     runtime: (id, page) =>
-      within(page, async (root) => {
-        if (!sessions.canProbe(root, id)) return sessions.refusal(root, id)
-        const report = await sessions.providerFor(id)?.inspectRuntime?.()
-        if (!report) return { reason: 'unsupported' as const }
-        return sessions.canProbe(root, id) ? { value: report } : sessions.refusal(root, id)
-      }),
-    capabilities: (id, page) => capabilities(page, id),
+      reads
+        ? reads.runtime(id, page)
+        : within(page, async (root) => {
+            if (!sessions.canProbe(root, id)) return sessions.refusal(root, id)
+            const report = await sessions.providerFor(id)?.inspectRuntime?.()
+            if (!report) return { reason: 'unsupported' as const }
+            return sessions.canProbe(root, id) ? { value: report } : sessions.refusal(root, id)
+          }),
+    capabilities: (id, page) => (reads ? reads.capabilities(id, page) : capabilities(page, id)),
     overview: (_, page) => {
       const root = rootOf(page)
       if (!root) return { revision: 0, sessions: [] }
@@ -290,7 +297,7 @@ export function routeNative(
     },
     rename: ({ sessionId, name }, page) => within(page, (root) => sessions.overview.rename(root, sessionId, name)),
     list: (_, page) => within(page, sessions.list),
-    folders: (_, page) => within(page, sessions.folders),
+    folders: (_, page) => (reads ? reads.folders(page) : within(page, sessions.folders)),
     open: (input, page) => {
       const id = typeof input === 'string' ? input : input.providerId
       const folder = typeof input === 'string' ? undefined : input.folder
@@ -341,8 +348,10 @@ export function routeNative(
         return jobs?.command(item, input, live) ?? missing
       }),
     skills: (id, page) => write(page, id, (item) => item.skills()),
-    folderFiles: (id, page) => within(page, (root) => sessions.folderFiles(root, id)),
-    folderSkills: (id, page) => within(page, (root) => sessions.folderSkills(root, id)),
+    folderFiles: (id, page) =>
+      reads ? reads.folderFiles(id, page) : within(page, (root) => sessions.folderFiles(root, id)),
+    folderSkills: (id, page) =>
+      reads ? reads.folderSkills(id, page) : within(page, (root) => sessions.folderSkills(root, id)),
     terminalSource: (id, page) => within(page, (root) => transfers.terminalSource(root, id)),
     saveTransfer: (input, page) =>
       write(page, input.sessionId, (item) => {

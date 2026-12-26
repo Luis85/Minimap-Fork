@@ -37,3 +37,5 @@ Ein gekoppeltes Gerät mit „Sessions starten“ ruft von den Operationen diese
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. `native.folderFiles` listet jede Datei des Ordners bis auf `.git` und `node_modules` (`workspaceFiles` in `src/main/sessions/native-context.ts`).
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
+
+Vor dem Bau an den sieben Routen und discover im Session-Dienst geprüft. Alle lesen mit see. connection, runtime und capabilities prüfen die Richtlinie des Ordners. Dateinamen brauchen für andere Aufrufer zusätzlich die Datenordnerprüfung.

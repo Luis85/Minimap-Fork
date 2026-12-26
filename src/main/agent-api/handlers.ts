@@ -1,3 +1,4 @@
+import { preflightHandlers } from './sessions/preflight'
 import { turnHandlers } from './sessions/turns'
 import { sessionCommands } from './sessions/commands'
 /**
@@ -39,6 +40,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...sessionHandlers(parts.sessionReaders),
     ...sessionCommands(parts.sessionReaders),
     ...turnHandlers(parts.sessionReaders),
+    ...preflightHandlers(parts.sessionReaders),
     ...viewHandlers(parts),
     ...showHandlers(parts),
     ...ecsHandlers(parts),

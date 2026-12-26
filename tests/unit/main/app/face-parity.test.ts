@@ -91,6 +91,13 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'sessions.answer': [
     { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' }
   ],
+  'providers.connection': [{ provider: 'codex' }],
+  'providers.runtime': [{ provider: 'codex' }],
+  'providers.capabilities': [{ provider: 'codex' }],
+  'native.discover': [{ session: '11111111-1111-4111-8111-111111111111' }],
+  'native.folder-files': [{ provider: 'codex' }],
+  'native.folder-skills': [{ provider: 'codex' }],
+  'native.folders': [{}],
   'sessions.list': [{}, { kind: 'terminal' }],
   'sessions.get': [{ session: 's1' }],
   'sessions.read': [{ session: 's1' }],
