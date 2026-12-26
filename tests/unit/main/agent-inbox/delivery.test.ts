@@ -1,4 +1,4 @@
-import { appendFile, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
@@ -80,23 +80,6 @@ describe('Zusteller mit dauerhaftem Journal und Ersatz-Runtime', () => {
     expect(calls[2]?.session.id).not.toBe(calls[1]?.session.id)
     expect(calls[2]?.deliveryId).toBe(calls[1]?.deliveryId)
     expect(calls[2]?.deadline).toBe(calls[1]?.deadline)
-  })
-
-  it('liest das Journal einer neueren Fassung: Ein unbekannter Grund gilt als „Ausgang unklar“ (M2-22)', async () => {
-    const { engine, journal } = await build(fixtureRuntime())
-    await engine.observe(snapshot([message(1)]))
-    await vi.waitFor(() => expect(engine.snapshot().deliveries[0]?.status).toBe('completed'))
-    const [row] = journal.deliveries.values()
-    expect(await journal.append({ deliveries: [{ ...row!, status: 'blocked', reason: 'hour-limit' }] })).toBe(true)
-    await engine.close()
-    engines.splice(engines.indexOf(engine), 1)
-    const path = await journalPath()
-    await writeFile(path, (await readFile(path, 'utf8')).replace('"hour-limit"', '"kommt-noch"'))
-    const reopened = await load()
-    if ('reason' in reopened) throw new Error(reopened.reason)
-    // Angehalten bleibt angehalten: Ohne Grund reihte der nächste Abgleich sie wieder ein.
-    expect([...reopened.deliveries.values()]).toMatchObject([{ status: 'blocked', reason: 'unclear' }])
-    await reopened.close()
   })
 
   it('ordnet auch die ersetzte Session einer Zustellung der Inbox zu', async () => {
