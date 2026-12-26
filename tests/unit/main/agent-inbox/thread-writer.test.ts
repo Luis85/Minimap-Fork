@@ -167,6 +167,29 @@ describe('Schreiben in die Inbox', () => {
     expect(await flaky.send(root, answer)).toHaveProperty('ok', true)
   })
 
+  it('nennt eine Nachricht, die schon da und gerade nicht lesbar ist, nicht vorhanden (AG4)', async () => {
+    const threadId = await create()
+    const answer = {
+      ...{ id: 'bbffbadc-7bb0-4b13-b3d1-c28649a51117', threadId, createdAt: '2026-12-11T12:00:00Z' },
+      ...{ from: 'human:owner', to: ['agent:reviewer'], kind: 'message' as const, expectsResponse: false },
+      ...{ replyTo: null, correlationId: 'bbffbadc-7bb0-4b13-b3d1-c28649a51117', references: [], body: 'Danke' }
+    }
+    const own = entryPath('.minimap', 'chats', threadId, `${answer.id}.md`)
+    let held: 'kind' | 'read' | undefined
+    const flaky = createInboxThreadWriter({
+      ...environmentFiles,
+      kind: async (...given) =>
+        held === 'kind' && given[1] === own ? { reason: 'locked' } : environmentFiles.kind(...given),
+      readText: async (...given) =>
+        held === 'read' && given[1] === own ? { reason: 'failed' } : environmentFiles.readText(...given)
+    })
+    expect(await flaky.publishMessage(root, answer)).toEqual({ ok: true, id: answer.id })
+    for (held of ['kind', 'read'] as const)
+      expect(await flaky.publishMessage(root, answer), held).toEqual({ reason: 'unavailable' })
+    held = undefined
+    expect(await flaky.publishMessage(root, answer)).toEqual({ ok: true, id: answer.id })
+  })
+
   it('schreibt eine delegierte Übergabe unter der reservierten ID und mit derselben Kausalität', async () => {
     const created = await writer.create(root, { ...input, to: ['agent:reviewer', 'agent:implementer'] })
     if (!('ok' in created)) throw new Error(created.reason)

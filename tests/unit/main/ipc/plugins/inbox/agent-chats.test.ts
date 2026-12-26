@@ -42,7 +42,7 @@ describe('Chats des mitgelieferten Agenten', () => {
     await writeFile(join(admin, 'gitdir'), join(worktree, '.git'))
     coordinator = createCoordinator()
   })
-  const createCoordinator = () =>
+  const createCoordinator = (writes = writer) =>
     createInboxCoordinator({
       host: inboxHost((...names) => absolutePath(join(base, 'userdata', ...names))),
       desktop: true,
@@ -55,7 +55,7 @@ describe('Chats des mitgelieferten Agenten', () => {
           .join('')
       }),
       trackedInbox: async () => ({ value: '' }),
-      writer,
+      writer: writes,
       files
     })
   afterEach(async () => {
@@ -185,6 +185,74 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect(await chats().reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ reason: 'chat-archived' })
     await writer.change(root, { threadId: chat, change: { kind: 'delete' } })
     expect(await chats().reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ reason: 'chat-missing' })
+  })
+
+  it.each([
+    ['der Ordner des Chats', (chat: string) => `.minimap/chats/${chat}`],
+    ['die thread.md', (chat: string) => `.minimap/chats/${chat}/thread.md`],
+    ['die Quellnachricht', (chat: string, source: string) => `.minimap/chats/${chat}/${source}.md`]
+  ])('schickt die Antwort noch einmal, wenn %s nur kurz gesperrt war, und einmal (AG4)', async (_name, entryOf) => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    // Unter Windows hält sie etwa ein Virenscanner; der Port nennt das beim Lesen `failed`, bei `kind` `locked`.
+    const bad = { kind: undefined as 'locked' | 'missing' | undefined, read: undefined as 'failed' | undefined }
+    const held = entryOf(chat, message!.id)
+    const at = (entry: string) => entry.replaceAll('\\', '/') === held
+    await coordinator.dispose()
+    coordinator = createCoordinator(
+      createInboxThreadWriter({
+        ...files,
+        kind: async (...given) => (bad.kind && at(given[1]) ? { reason: bad.kind } : files.kind(...given)),
+        readText: async (...given) => (bad.read && at(given[1]) ? { reason: bad.read } : files.readText(...given))
+      })
+    )
+    const reply = () =>
+      chats().reply(root, SHIPPED_AGENT_ID, { chat, message: message!.id, key: 'k', text: 'Das Board.' })
+    // Was wirklich fehlt, bleibt endgültig.
+    bad.kind = 'missing'
+    expect(await reply()).toEqual({ reason: 'answer-unconfirmed' })
+    bad.kind = 'locked'
+    expect(await reply()).toEqual({ reason: 'unavailable' })
+    bad.kind = undefined
+    if (held.endsWith('.md')) {
+      bad.read = 'failed'
+      expect(await reply()).toEqual({ reason: 'unavailable' })
+      bad.read = undefined
+    }
+    expect(await documents(chat)).toHaveLength(1)
+    expect(await reply()).toEqual({ ok: true })
+    expect(await reply()).toEqual({ ok: true })
+    expect(await documents(chat)).toHaveLength(2)
+  })
+
+  it('schreibt den Rest einer Antwort, auch wenn ihr erster Teil gerade gesperrt ist (AG4)', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    let written: string | undefined
+    let held: 'rest' | 'kind' | 'read' | undefined = 'rest'
+    await coordinator.dispose()
+    coordinator = createCoordinator(
+      createInboxThreadWriter({
+        ...files,
+        // Der zweite Teil findet erst keinen Platz: Der erste steht dann allein im Chat.
+        createExclusive: async (...given) => {
+          if (written && held) return { reason: 'locked' }
+          written ??= given[1]
+          return files.createExclusive(...given)
+        },
+        kind: async (...given) =>
+          held === 'kind' && given[1] === written ? { reason: 'locked' } : files.kind(...given),
+        readText: async (...given) =>
+          held === 'read' && given[1] === written ? { reason: 'failed' } : files.readText(...given)
+      })
+    )
+    const text = 'Eine Zeile der Antwort.\n'.repeat(4_000)
+    const reply = () => chats().reply(root, SHIPPED_AGENT_ID, { chat, message: message!.id, key: 'k', text })
+    for (held of ['rest', 'kind', 'read'] as const) expect(await reply(), held).toEqual({ reason: 'unavailable' })
+    expect(await documents(chat)).toHaveLength(2)
+    held = undefined
+    expect(await reply()).toEqual({ ok: true })
+    expect(await documents(chat)).toHaveLength(3)
   })
 
   it('ruht, wenn das Projekt ein Profil mit seiner Kennung hat, auch ein ungültiges', async () => {

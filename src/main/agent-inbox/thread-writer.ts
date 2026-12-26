@@ -24,17 +24,35 @@ const metadata = childEntry(ROOT_ENTRY, '.minimap')
 const chats = childEntry(metadata, 'chats')
 const owner = 'human:owner'
 const outside = { reason: 'outside' } as const
+const unavailable = { reason: 'unavailable' } as const
 const maxBytes = 65_536
 
 function folderFor(threadId: string): EntryPath | undefined {
   return v.is(inboxIdSchema, threadId) ? childEntry(chats, threadId) : undefined
 }
 
-async function safeFolders(files: Files, root: AbsolutePath, folder: EntryPath): Promise<boolean> {
+/** So nennt der Datei-Port auch, was ein anderes Programm gerade festhält; beim Lesen kennt er nur `failed`. */
+const PASSING: readonly string[] = ['locked', 'failed']
+
+/** Nur gerade nicht lesbar ist kein Ende (AGENT-31, M2-26, AG4): Derselbe Versuch gelingt bald. */
+const passing = <T extends { reason: string }>(refused: T): T | typeof unavailable =>
+  PASSING.includes(refused.reason) ? unavailable : refused
+
+/** Warum der Ordner eines Chats nicht zu benutzen ist. */
+async function folderProblem(files: Files, root: AbsolutePath, folder: EntryPath) {
   for (const dir of [metadata, chats, folder]) {
-    if ((await files.kind(root, dir, { follow: false })) !== 'folder') return false
+    const kind = await files.kind(root, dir, { follow: false })
+    if (kind !== 'folder') return typeof kind !== 'string' && passing(kind) === unavailable ? unavailable : outside
   }
-  return true
+  return undefined
+}
+
+/** Der Text einer Datei im Chat, ohne einem Verweis zu folgen. */
+async function readPlain(files: Files, root: AbsolutePath, path: EntryPath) {
+  const kind = await files.kind(root, path, { follow: false })
+  if (typeof kind === 'string' && kind !== 'file') return outside
+  const read = kind === 'file' ? await files.readText(root, path, { maxBytes }) : kind
+  return 'reason' in read ? passing(read) : read
 }
 
 async function safeReferences(files: Files, root: AbsolutePath, references: Thread['references']): Promise<boolean> {
@@ -86,10 +104,10 @@ async function loadThread(
   folder: EntryPath,
   id: string
 ): Promise<LoadedThread | Extract<ChatWriteResult, { reason: string }>> {
-  if (!(await safeFolders(files, root, folder))) return outside
+  const problem = await folderProblem(files, root, folder)
+  if (problem) return problem
   const path = childEntry(folder, 'thread.md')
-  if ((await files.kind(root, path, { follow: false })) !== 'file') return outside
-  const current = await files.readText(root, path, { maxBytes })
+  const current = await readPlain(files, root, path)
   if ('reason' in current) return current
   const thread = readThread(current.text)
   if ('reason' in thread || thread.id !== id) return { reason: 'invalid-fields' } as const
@@ -158,9 +176,9 @@ async function putMessageOnce(
   const result = await putMessage(files, root, folder, message, live)
   if (!('reason' in result) || result.reason !== 'exists') return result
   const path = childEntry(folder, `${message.id}.md`)
-  if (!path || (await files.kind(root, path, { follow: false })) !== 'file') return result
-  const saved = await files.readText(root, path, { maxBytes })
-  if ('reason' in saved) return saved
+  if (!path) return result
+  const saved = await readPlain(files, root, path)
+  if ('reason' in saved) return saved.reason === 'unavailable' ? saved : result
   return saved.text === messageText(message) ? { ok: true, id: message.id } : result
 }
 
@@ -169,18 +187,13 @@ function isSource(text: string, { replyTo, threadId }: Message): boolean {
   return !('reason' in parsed) && parsed.id === replyTo && parsed.threadId === threadId
 }
 
-/** So nennt der Datei-Port auch, was ein anderes Programm gerade festhält; beim Lesen kennt er nur `failed`. */
-const PASSING: readonly string[] = ['locked', 'failed']
-
 /** Was gegen die Antwort auf `replyTo` spricht; eine nur gerade nicht lesbare Quelle ist kein Ende (AGENT-31, M2-26). */
 async function sourceProblem(files: Files, root: AbsolutePath, folder: EntryPath, message: Message) {
   const invalid = { reason: 'invalid-fields' } as const
   const path = childEntry(folder, `${message.replyTo}.md`)
   if (!path || message.replyTo === message.id) return invalid
-  const kind = await files.kind(root, path, { follow: false })
-  if (typeof kind === 'string' && kind !== 'file') return invalid
-  const saved = kind === 'file' ? await files.readText(root, path, { maxBytes }) : kind
-  if ('reason' in saved) return PASSING.includes(saved.reason) ? ({ reason: 'unavailable' } as const) : invalid
+  const saved = await readPlain(files, root, path)
+  if ('reason' in saved) return saved.reason === 'unavailable' ? saved : invalid
   return isSource(saved.text, message) ? undefined : invalid
 }
 
@@ -217,8 +230,8 @@ async function createChat(files: Files, root: AbsolutePath, input: NewChatInput)
   const folder = folderFor(id)
   if (!folder || !v.is(threadSchema, thread) || !validMessage(message)) return { reason: 'invalid-fields' }
   if (!(await safeReferences(files, root, thread.references))) return { reason: 'unsafe-reference' }
-  const unavailable = await ensureChatDirectory(files, root)
-  if (unavailable) return unavailable
+  const blocked = await ensureChatDirectory(files, root)
+  if (blocked) return blocked
   const text = threadText(thread)
   if (!fits(text) || !fits(messageText(message))) return { reason: 'too-large' }
   return publishNewChat(files, root, folder, message, text)
@@ -251,12 +264,13 @@ async function prepareFolder(
   if (!fits(text)) return { reason: 'too-large' } as const
   if ('reason' in readThread(text)) return { reason: 'invalid-fields' } as const
   if (!(await safeReferences(files, root, thread.references))) return { reason: 'unsafe-reference' } as const
-  const unavailable = await ensureChatDirectory(files, root)
-  if (unavailable) return unavailable
+  const blocked = await ensureChatDirectory(files, root)
+  if (blocked) return blocked
   const made = await files.makeFolder(root, folder)
   if (typeof made !== 'string') return made
   if (made !== 'created' && !recover) return { reason: 'exists' } as const
-  if (!(await safeFolders(files, root, folder))) return outside
+  const problem = await folderProblem(files, root, folder)
+  if (problem) return problem
   const path = childEntry(folder, 'thread.md')
   const saved = await files.createExclusive(root, path, text, live, 'atomic')
   if (!('reason' in saved)) return
@@ -273,14 +287,10 @@ async function verifyPublished(
   text: string
 ): Promise<ChatWriteResult> {
   const path = childEntry(folder, message.id + '.md')
-  if (
-    !path ||
-    !(await safeFolders(files, root, folder)) ||
-    (await files.kind(root, path, { follow: false })) !== 'file'
-  )
-    return { reason: 'exists' }
-  const current = await files.readText(root, path, { maxBytes })
-  return !('reason' in current) && current.text === text ? { ok: true, id: message.id } : { reason: 'exists' }
+  if (!path) return { reason: 'exists' }
+  const current = (await folderProblem(files, root, folder)) ?? (await readPlain(files, root, path))
+  if ('reason' in current) return current.reason === 'unavailable' ? current : { reason: 'exists' }
+  return current.text === text ? { ok: true, id: message.id } : { reason: 'exists' }
 }
 
 async function savePublication(
