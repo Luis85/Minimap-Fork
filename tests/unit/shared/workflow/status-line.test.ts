@@ -72,6 +72,7 @@ describe('ein fremdes Statuswort mit Notiz ist eine Statuszeile, ein Satz ist Te
     ['geprüft – von Kim', 'geprüft'],
     ['`done`: fertig', 'done'],
     ['done #12', 'done'],
+    ['geprüft  ', 'geprüft'],
     ['完了，見て', '完了']
   ])('%s', (value, status) => {
     expect(read(file(value)).status).toBe(status)
@@ -92,7 +93,8 @@ describe('ein fremdes Statuswort mit Notiz ist eine Statuszeile, ein Satz ist Te
       file(value),
       `Status: ${value}\n`,
       `---\ntitle: A\n---\n# A\r\n\r\n## Stand\nStatus: ${value}\r\n`,
-      file(value).replaceAll('\n', '\r\n')
+      file(value).replaceAll('\n', '\r\n'),
+      `${file(value)}\n**Status:**\n`
     ]) {
       expect(read(text).status).toBe('')
       expect(archiveTicket(text, '')).toContain(`${value}`)
@@ -100,12 +102,11 @@ describe('ein fremdes Statuswort mit Notiz ist eine Statuszeile, ein Satz ist Te
     }
   })
 
-  it('in einem anderen Abschnitt gehört die Zeile dem Nutzer, auch mit einem Wort von Minimap', () => {
-    for (const word of ['stabil', 'active', 'resolved, siehe unten']) {
-      const text = `# A\n\nText\n\n## Server\n\nStatus: ${word}\n`
-      expect(read(text).status).toBe('')
-      expect(setSunset(text, '')).toBe(text.replace('# A\n', '# A\n\n**Status:** sunset\n'))
-      expect(roundTrips(text)).toEqual([text, text])
+  it('liest und ändert auch eine Statuszeile, die erst in einem Abschnitt steht', () => {
+    const text = (status: string) => `# A\n\n### Begriffe\n\n**Status:** ${status}\n\n## Comments\n`
+    for (const status of ['ready-for-human — Kim', 'accepted, siehe PR 12']) {
+      expect(read(text(status)).statusText).toBe(status)
+      expect(roundTrips(text(status))).toEqual([text(status), text(status)])
     }
   })
 

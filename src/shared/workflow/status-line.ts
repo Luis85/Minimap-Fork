@@ -6,7 +6,7 @@ import { triageStatuses } from './model'
 import { ticketPart } from './ticket-body'
 import { statusLineWord, statusParts } from './ticket-names'
 
-/** Was hinter `**Status:**` steht, und wo es beginnt. */
+/** Was hinter `**Status:**` steht, ohne Leerraum am Ende der Zeile, und wo es beginnt. */
 interface StatusLine {
   at: number
   value: string
@@ -26,11 +26,13 @@ function isSentence({ value }: StatusLine): boolean {
   return word ? /^\s*["'`*_„“”«»‚‘’]*\p{L}/u.test(rest) : value !== ''
 }
 
+const STATUS_LINE = /^((?:\*\*)?Status:(?:\*\*)?[ \t]*)[^\n]*/gim
+
 /** Alle Zeilen `Status:` in `part`, dem Text nach `ticketPart`; was dort steht, kommt aus `body`. */
 function* linesOf(part: string, body: string): Generator<StatusLine> {
-  for (const found of part.matchAll(/^((?:\*\*)?Status:(?:\*\*)?[ \t]*)[^\n]*/gim)) {
+  for (const found of part.matchAll(STATUS_LINE)) {
     const at = found.index + found[1]!.length
-    yield { at, value: body.slice(at, found.index + found[0].length) }
+    yield { at, value: body.slice(at, found.index + found[0].length).trimEnd() }
   }
 }
 
@@ -58,12 +60,12 @@ function* startLines(body: string): Generator<StatusLine> {
 }
 
 /**
- * Die Zeilen, aus denen der Status kommt, wenn der Kopf keinen nennt: nur am Anfang (`startOf`), mit einem Wort, das
- * Minimap schreibt, oder einem fremden, das allein oder vor einer Notiz steht. „Status: Die Datenbank ist migriert“ und
- * jede Zeile in einem Abschnitt sind Text.
+ * Die Zeilen, aus denen der Status kommt, wenn der Kopf keinen nennt: mit einem Wort, das Minimap schreibt, oder einem
+ * fremden, das allein oder vor einer Notiz steht. „Status: Die Datenbank ist migriert“ ist Text. Auch in einem Abschnitt:
+ * Ältere Tickets tragen ihre Statuszeile erst dort.
  */
 function* sourcesOf(body: string): Generator<StatusLine> {
-  for (const line of startLines(body)) if (isKnown(line) || !isSentence(line)) yield line
+  for (const line of linesOf(ticketPart(body), body)) if (isKnown(line) || !isSentence(line)) yield line
 }
 
 /** Die Zeile, in die ein neuer Status kommt, auch eine leere. */
@@ -71,7 +73,7 @@ export const statusSource = (body: string): StatusLine | undefined => sourcesOf(
 
 /** Der Status aus dem Text; eine leere Zeile nennt keinen. */
 export function statusInText(body: string): string {
-  for (const { value } of sourcesOf(body)) if (value) return value.trim()
+  for (const { value } of sourcesOf(body)) if (value) return value
   return ''
 }
 
@@ -108,7 +110,8 @@ export function withoutNewStatusLine(body: string): string {
     const rest = body.slice(0, Math.max(start - 1, 0)) + body.slice(line.at + line.value.length + length)
     if (withNewStatusLine(rest, line.value) === body && !statusSource(rest) && hasSentence(rest)) return rest
   }
-  return body
+  // Oder der Status kam in eine leere Zeile hinter dem Satz.
+  return hasSentence(body.slice(0, line.at)) ? withStatusValue(body, line, '') : body
 }
 
 function hasSentence(body: string): boolean {
