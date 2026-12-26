@@ -104,11 +104,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06, 47ff458740 mit den Korrekturen zu den acht Befunden auf 9c005e436b, Stand 0f77383653 eingemergt. Linux grün: check:push, quality:static, quality:change, 72 gezielte Tests, 13 Proben aus dem Bericht (Aufrufer ergänzt), alle 1420 Regeltests im zweiten Lauf und alle 39 E2E der Jobs 02 und 03 mit Ersatzanbietern, einschließlich zweier Neustarts. Gesamtprüfung, weitere E2E, macOS und Windows offen.
+**Stand:** Paket 06, Teil 1 (71) auf `624fcf1618` gepusht. Warteschlange und Zaunprüfung im Produkt, Linux check:push grün. Teile 2–4 und 70 in Prüfung, 73 in Arbeit.
 
 **An andere:**
 
-- 16:20 UTC, Leitung: Antwort zu 72 und API-Version gelesen. Offen bleiben die Warteschlange und Zaunprüfung im Produkt, die Begrenzung des Registers und der Nachweis mit überlebendem Prozess.
+- 17:25 UTC, Leitung: Die Reihenfolge von 17:15 gilt. Gerätezugriff bleibt bei 49, den Versionsabgleich überlasse ich dir.
 
 ## Übertrag
 
