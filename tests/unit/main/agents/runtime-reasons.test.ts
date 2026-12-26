@@ -118,43 +118,58 @@ describe('In zufälligen Folgen von Fenstern, Sperren, Nachrichten und Antworten
   beforeEach(() => void vi.useFakeTimers())
   afterEach(() => void vi.useRealTimers())
 
+  /** Fenster des Hauptordners offen; der Rest geschieht, wie `next` es würfelt. */
+  function randomBench(next: (below: number) => number) {
+    const bench = started()
+    bench.runtime.environmentOpened(ROOT)
+    let window: { dispose(): void } | undefined
+    const from = new Map<string, unknown>()
+    const finish = () => bench.turns.forEach((turn) => turn.finish(answer('Gedacht')))
+    const toggle = () => {
+      if (window) window = void window.dispose()
+      else window = bench.runtime.environmentOpened(WORKTREE)
+    }
+    const write = () => {
+      const [id, environment] = [`m${from.size}`, next(2) ? ROOT : WORKTREE]
+      from.set(id, environment)
+      bench.write(id, 'Frage', `c${next(2)}`, environment)
+    }
+    const steps = [toggle, write, write, finish, () => void (bench.state.unsure = !bench.state.unsure), settle]
+    return {
+      ...{ bench, from, finish },
+      async play(count: number) {
+        for (let step = 0; step < count; step++) {
+          await steps[next(steps.length)]!()
+          if (next(2)) await settle()
+        }
+      },
+      openAll: () => void (window ??= bench.runtime.environmentOpened(WORKTREE)),
+      /** Stimmt dieser Grund an dieser Nachricht? */
+      isTrue: (id: string, halted: string | undefined): boolean =>
+        halted === 'delivery-waiting'
+          ? bench.state.unsure
+          : !window && halted === (from.get(id) === ROOT ? 'earlier-window-closed' : 'window-closed')
+    }
+  }
+
+  /** Was gerade wartet, ohne dass in seinem Chat etwas läuft oder obwohl es einen Grund nennt. */
+  async function resting(bench: Bench) {
+    const all = (await work(bench)) ?? []
+    const running = new Set(all.flatMap(({ chat, state }) => (state === 'running' ? [chat] : [])))
+    return all.filter(({ chat, state, halted }) => state === 'queued' && (halted || !running.has(chat)))
+  }
+
   it('nennt alles, was ruht, den zutreffenden Grund, und am Ende ist alles beantwortet', async () => {
     let state = 3
     const next = (below: number) => (state = (state * 48_271) % 2_147_483_647) % below
     for (let run = 0; run < 120; run++) {
-      const bench = started()
-      bench.runtime.environmentOpened(ROOT)
-      let window: { dispose(): void } | undefined
-      const from = new Map<string, unknown>()
-      const finish = () => bench.turns.forEach((turn) => turn.finish(answer('Gedacht')))
-      const toggle = () => {
-        if (window) window = void window.dispose()
-        else window = bench.runtime.environmentOpened(WORKTREE)
-      }
-      const write = () => {
-        const [id, environment] = [`m${from.size}`, next(2) ? ROOT : WORKTREE]
-        from.set(id, environment)
-        bench.write(id, 'Frage', `c${next(2)}`, environment)
-      }
-      const steps = [toggle, write, write, finish, () => void (bench.state.unsure = !bench.state.unsure), settle]
-      for (let step = 0; step < 12; step++) {
-        await steps[next(steps.length)]!()
-        if (next(2)) await settle()
-      }
+      const { bench, from, finish, play, openAll, isTrue } = randomBench(next)
+      await play(12)
       await vi.advanceTimersByTimeAsync(60 * 60_000)
-      const all = (await work(bench)) ?? []
-      const running = new Set(all.flatMap(({ chat, state: now }) => (now === 'running' ? [chat] : [])))
-      const isTrue = {
-        'delivery-waiting': () => bench.state.unsure,
-        'window-closed': (id: string) => !window && from.get(id) === WORKTREE,
-        'earlier-window-closed': (id: string) => !window && from.get(id) === ROOT
-      } as Record<string, (id: string) => boolean>
-      for (const { chat, message, state: now, halted } of all) {
-        if (now !== 'queued' || (running.has(chat) && !halted)) continue
-        expect(isTrue[halted ?? '']?.(message), `Lauf ${run}: ${message} ${halted}`).toBe(true)
-      }
+      const wrong = (await resting(bench)).filter(({ message, halted }) => !isTrue(message, halted))
+      expect(wrong, `Lauf ${run}`).toEqual([])
       bench.state.unsure = false
-      window ??= bench.runtime.environmentOpened(WORKTREE)
+      openAll()
       for (let turn = 0; turn < from.size + 1; turn++) {
         await vi.advanceTimersByTimeAsync(5 * 60_000)
         finish()
