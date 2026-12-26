@@ -294,6 +294,7 @@ export const TEXT = {
       `${title} (${SEVERITY_WORDS[severity] ?? 'Schwere noch unklar'}, zuständig: ${owner})`,
     review: 'neuer Stand, Prüfung steht aus',
     refused: 'die Prüfung hält es auf',
+    refusedCut: 'die Prüfung hält den Teil auf, der übertragen werden soll',
     release: 'neuer Stand, Freigabe steht aus',
     notReleased: (who: string) => `ohne Freigabe: ${who}`
   },
@@ -351,7 +352,13 @@ export const TEXT = {
       `In lauf.json stehen unter diesem Fachbereich noch ${what.join(', ')}. Sie zählen nicht, weil er eine eigene Laufdatei hat: dorthin übertragen, dann hier herausnehmen`,
     unclosed: (id: string) =>
       `Befund ${id} ist in einer Laufdatei erledigt, in einer anderen nicht. Er gilt als offen, bis ihn alle erledigt nennen`,
+    unfixed: (ids: readonly string[]) =>
+      `Erledigt, aber ohne den Commit der Behebung (commit): ${ids.join(', ')}. Ob ein Schnitt sie enthält, ist so nicht zu sehen; das Review trägt ihn ein`,
+    overruled: (id: string, field: string, held: string, free: string) =>
+      `Paket ${id}: Eine Laufdatei hält ${held}, eine spätere sagt „frei“ für ${free} (${field}). Es gilt „frei“; stimmt das, nimmt das Review sein „hält“ heraus`,
     unrated: (id: string) => `Befund ${id} hat keine Stufe und hält sein Paket auf, bis er eine hat`,
+    inMain: (id: string) =>
+      `Befund ${id}: „schon in main“ (inMain) zählt nicht. Jede Datei, die ihn mit einer Stufe nennt, braucht dasselbe Ticket; ohne Stufe wirkt die Angabe nicht`,
     severity: (id: string, severity: string) => `Befund ${id} hat eine unbekannte Stufe: ${severity}`,
     state: (id: string, state: string, known: string) =>
       `Befund ${id} hat einen unbekannten Zustand: ${state}. Er gilt als offen; möglich: ${known}`,

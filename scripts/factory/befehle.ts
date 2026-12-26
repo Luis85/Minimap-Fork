@@ -1,7 +1,7 @@
 /** Die Befehle von `npm run factory`: lesen die Argumente, rufen die Prüfung und wählen den Exit-Code. */
 import { parseArgs, type ParseArgsConfig } from 'node:util'
 import { Refusal } from '../leitstand/dateien.ts'
-import { type Gh, ghAt } from './ci.ts'
+import { type Gh, ghAt, repositoriesOf } from './ci.ts'
 import { type Git, gitAt, GitProblem } from './git.ts'
 import { deliver, deliveryText } from './liefern.ts'
 import { checkCut, cutText } from './schnitt.ts'
@@ -23,8 +23,9 @@ interface Surroundings {
 const HELP = `Aufruf: npm run factory -- <befehl>
   liefern <branch> --basis <ref> [--json] [--lauf <lauf.json>]
       prüft den ausgecheckten, committeten Branch vor der Übergabe und gibt den Lieferzettel aus
-  schnitt <commit> --basis <main> [--laufdateien] [--lauf <lauf.json>] [--json]
+  schnitt <commit> --basis <main> [--laufdateien] [--lauf <lauf.json>] [--ci <besitzer/name>] [--json]
       prüft, ob der Commit freigegeben werden darf; bestehen kann er nur mit --laufdateien
+      --ci: nur in diesem GitHub-Repository der Remotes laufen die Prüfungen
 Keiner der Befehle pusht, mergt oder schreibt. Exit 0 bestanden, 1 nicht bestanden oder nicht vollständig geprüft, 2 falscher Aufruf.
 Mehr: docs/howto/factory-befehle.md`
 
@@ -39,6 +40,8 @@ interface Call {
   basis: string
   lauf?: string | undefined
   laufdateien: boolean
+  /** Das GitHub-Repository, in dem allein die Prüfungen laufen. */
+  ci?: string | undefined
   gh: Gh
   now: number
   tell: (line: string) => void
@@ -53,6 +56,15 @@ interface Answer {
 
 type Command = (call: Call) => Promise<Answer>
 
+/** Das genannte Repository, wie das Remote es schreibt; GitHub unterscheidet Groß- und Kleinschreibung nicht. */
+function benchOf(git: Git, name: string | undefined): string | undefined {
+  if (name === undefined) return undefined
+  const known = repositoriesOf(git)
+  const bench = known.find((one) => one.toLowerCase() === name.toLowerCase())
+  if (bench) return bench
+  throw new Misuse(`--ci: „${name}“ ist kein GitHub-Repository unter den Remotes (${known.join(', ') || 'keines'}).`)
+}
+
 const COMMANDS: Readonly<Record<string, Command>> = {
   async liefern({ root, git, subject, basis, lauf, now, tell }) {
     // npm setzt `npm_execpath` auf sein eigenes Skript; damit startet jeder Schritt dieselbe npm-Fassung.
@@ -61,9 +73,10 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     const delivery = await deliver({ root, git, branch: subject, basis, run: lauf, npmCli, now, tell })
     return { value: delivery, text: deliveryText(delivery), ok: delivery.result === 'grün' }
   },
-  async schnitt({ root, git, gh, subject, basis, lauf, laufdateien, now }) {
+  async schnitt({ root, git, gh, subject, basis, lauf, laufdateien, ci, now }) {
     const runFiles = laufdateien || lauf !== undefined
-    const cut = await checkCut({ root, git, gh, commit: subject, basis, runFiles, run: lauf, now })
+    const bench = benchOf(git, ci)
+    const cut = await checkCut({ root, git, gh, commit: subject, basis, runFiles, run: lauf, bench, now })
     return { value: cut, text: cutText(cut), ok: cut.result === 'bestanden' }
   }
 }
@@ -72,6 +85,7 @@ const OPTIONS = {
   basis: { type: 'string' },
   lauf: { type: 'string' },
   laufdateien: { type: 'boolean' },
+  ci: { type: 'string' },
   json: { type: 'boolean' }
 } as const satisfies ParseArgsConfig['options']
 
@@ -90,7 +104,7 @@ function parse(args: string[]) {
 }
 
 async function execute(command: Command, args: string[], folder: string, around: Surroundings): Promise<Result> {
-  const { json, subject, basis, lauf, laufdateien = false } = parse(args)
+  const { json, subject, basis, lauf, laufdateien = false, ci } = parse(args)
   const root = gitAt(folder).run(['rev-parse', '--show-toplevel']).stdout.trim()
   if (!root) throw new Refusal('Hier ist kein Git-Repository.')
   // Ohne die älteren Commits hält Git Enthaltenes für fehlend und findet alte Stände fremder Branches nicht.
@@ -98,7 +112,7 @@ async function execute(command: Command, args: string[], folder: string, around:
     throw new Refusal('Diesem Klon fehlt die ältere Geschichte. Erst git fetch --unshallow, dann noch einmal.')
   const { gh = ghAt(root), now = Date.now, tell = (line) => console.error(line) } = around
   const { value, text, ok } = await command({
-    ...{ root, git: gitAt(root), subject, basis, lauf, laufdateien },
+    ...{ root, git: gitAt(root), subject, basis, lauf, laufdateien, ci },
     ...{ gh, now: now(), tell }
   })
   return { out: json ? JSON.stringify(value, null, 2) : text, err: '', exitCode: ok ? 0 : 1 }
