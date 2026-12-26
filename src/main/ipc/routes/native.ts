@@ -1,3 +1,4 @@
+import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { remoteShares, type RemoteSources } from '../../remote-control'
 import { verifyPreview } from '../../sessions'
@@ -29,21 +30,6 @@ type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['val
 type ProviderId = NativeSnapshot['providerId']
 const missing = { reason: 'missing' } as const
 
-function subscriptions() {
-  const listeners = new Map<SessionId, Disposable>()
-  function remove(id: SessionId) {
-    listeners.get(id)?.dispose()
-    listeners.delete(id)
-  }
-  return {
-    listeners,
-    remove,
-    dispose: () => {
-      for (const id of listeners.keys()) remove(id)
-    }
-  }
-}
-
 export function routeNative(
   router: AppRouter,
   sessions: NativeSessions,
@@ -67,11 +53,11 @@ export function routeNative(
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
-  const follows = new WindowPart<ReturnType<typeof subscriptions>>()
   // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
   const controls = new Map<SessionId, Connection>()
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
+  const { watch, follows } = nativeFollows(scopeOf, rootOf, controls)
   // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
   const mail = createNativeMail(
     sessions,
@@ -203,28 +189,6 @@ export function routeNative(
     const scope = scopeOf(page)
     return () =>
       scope.alive && rootOf(page) === item.entry.environment && controls.get(item.snapshot.sessionId) === page
-  }
-
-  function watch(page: Connection, item: Item) {
-    const scope = scopeOf(page)
-    const { listeners } = follows.of(scope, subscriptions)
-    const { sessionId } = item.snapshot
-    if (!listeners.has(sessionId)) {
-      const subscription = item.subscribe(
-        (event) => {
-          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.updated, event)
-        },
-        (state) => {
-          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.resynced, state)
-        }
-      )
-      listeners.set(sessionId, {
-        dispose() {
-          subscription.dispose()
-          if (controls.get(sessionId) === page) controls.delete(sessionId)
-        }
-      })
-    }
   }
 
   function previewGuard(page: Connection, item: Item) {
