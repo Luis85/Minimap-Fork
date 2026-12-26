@@ -2,8 +2,6 @@
 export { readProjectIdeas } from './read'
 export { readFeaturePlans } from './feature-plans'
 export { createQuickAcceptances } from './quick-accept'
-export { verifiedQuick } from './quick-check'
-export { adoptReview } from './adopt-review'
 export { createBackgroundChecks } from './background-checks'
 export {
   createReviewThreads,
@@ -12,18 +10,16 @@ export {
   type ReviewReader,
   type ReviewThreadsMain
 } from './review-threads'
-export { returnSources } from './return-sources'
 export { createEnvironmentRuns, type EnvironmentRuns, type RunActors, type RunParts, type TriggerFeed } from './runs'
 export { reviewTreesOf } from './review-parts'
 export type { ReviewParts } from './review-parts'
-export { reviewQueue, type ReviewQueue } from './review-queue'
 export { createReviewReadings, type ReviewReadingParts, type ReviewSources } from './review-reading'
 export { createReviewWriting, type ReviewWritingParts } from './review-writing'
-export { decideTicket } from './decide'
 export { createAssignments } from './assignment'
 export { createReviewNotes } from './review-notes'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
 export { createAgentBoard, withoutClosedLinks } from './agent-board'
+export { createBoardDecisions, type BoardDecisionsParts } from './board-decisions'
 export { createBoardFeatures, type BoardFeaturesParts } from './board-features'
 export { createBoardFeeds, followBoard } from './board-feed'
 export { createBoardLookups } from './board-lookup'
@@ -45,7 +41,7 @@ export {
 } from './templates'
 export { createRequirementsImports } from './import-service'
 export { checkReference } from './entries'
-export { setFeatureMark, type MarkTarget } from './write-marks'
+export { setFeatureMark } from './write-marks'
 export { fastlaneFeature } from './fastlane-feature'
 export { writeTicket } from './write-ticket'
 export { closedTicketPart } from './closed-ticket'

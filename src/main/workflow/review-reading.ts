@@ -24,8 +24,8 @@ import { reviewQueue } from './review-queue'
 import { notesRootOf } from './review-threads'
 import { runbookFor } from './runbook'
 
-/** Was erst mit den Routen entsteht: die unabhängige Prüfung, die Gespräche und die Quellen einer Rückgabe. */
-export type ReviewSources = Pick<ReviewParts, 'automaticReview' | 'returnSources' | 'reviewThreads'>
+/** Was erst mit den Routen entsteht: unabhängige Prüfung, laufende Prüfungen, Gespräche und die Quellen einer Rückgabe. */
+export type ReviewSources = Pick<ReviewParts, 'automaticReview' | 'returnSources' | 'reviewBusy' | 'reviewThreads'>
 
 export type ReviewReadingParts = ConfigParts &
   Pick<ReviewParts, 'board' | 'reviewProfile'> & {

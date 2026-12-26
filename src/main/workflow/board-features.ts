@@ -13,6 +13,7 @@ import type { ServiceViewer } from '../ports/environment-services'
 import { queueKey, type BoardWrite } from './board'
 import { boardWriteOf, knownFolder, lookedFolder, type BoardTicketsParts } from './board-tickets'
 import { createFeature } from './write-feature'
+import { setFeatureMark } from './write-marks'
 import { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 import { setFeatureSunset } from './write-sunset'
 
@@ -72,11 +73,11 @@ export const createBoardFeatures =
      * Zwei zugleich ergäben sonst einen Stand, den keiner wollte. Der Schlüssel ist kein Pfad, denn das erste Ticket eines
      * neuen Features wartet darin noch auf die Nummern (`numbersKey`).
      */
+    const inTurn = <Result>(base: BoardWrite, feature: string, run: () => Promise<Result>) =>
+      base.state.serially(`feature:${queueKey(base.environmentPath, `${base.config.root}/${feature}`)}`, run)
     const change = <Result extends { kind: string }>(feature: string, run: (base: BoardWrite) => Promise<Result>) =>
       write((base, revisionOf) =>
-        base.state.serially(`feature:${queueKey(base.environmentPath, `${base.config.root}/${feature}`)}`, async () =>
-          revised(await run(base), revisionOf(feature))
-        )
+        inTurn(base, feature, async () => revised(await run(base), revisionOf(feature)))
       )
 
     return {
@@ -90,6 +91,11 @@ export const createBoardFeatures =
             result: revised(result, revisionOf(feature))
           }))
         ),
+      mark: (mark, on, target) =>
+        write(async (base, revisionOf) => {
+          const results = await setFeatureMark(base, mark, on, target, (feature, run) => inTurn(base, feature, run))
+          return results.map(({ feature, result }) => ({ feature, result: revised(result, revisionOf(feature)) }))
+        }),
       sunset: (feature, reason) => change(feature, (base) => setFeatureSunset(base, { feature, reason })),
       revive: (feature, restoreTickets) =>
         change(feature, (base) => setFeatureSunset(base, { feature, restoreTickets })),

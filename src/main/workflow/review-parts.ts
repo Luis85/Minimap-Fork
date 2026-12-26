@@ -1,7 +1,7 @@
 import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
-import type { IndependentState } from '../../shared/workflow/independent-review'
+import type { IndependentState, IndependentSwitch } from '../../shared/workflow/independent-review'
 import type { ReviewProfile } from '../ports/review-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git, GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
@@ -30,7 +30,12 @@ export interface ReturnSources {
 export interface ReviewParts {
   returnSources?: ReturnSources
   reviewBusy?: (root: AbsolutePath, path: string) => boolean | Promise<boolean>
-  automaticReview?: { read(root: AbsolutePath, path: string): Promise<IndependentState> } | undefined
+  automaticReview?:
+    | {
+        read(root: AbsolutePath, path: string): Promise<IndependentState>
+        set(root: AbsolutePath, on: boolean): IndependentSwitch
+      }
+    | undefined
   /**
    * Die Gespräche der Prüfung (Fähigkeit `review-threads`, erweiterungen/27), bei jeder Frage neu gelesen: Geht der
    * Anbieter aus, gilt ohne Neustart der Weg ohne Gespräch.
