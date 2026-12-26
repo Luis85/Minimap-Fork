@@ -1,6 +1,6 @@
 /**
  * Das eine Format für Definitionen von Einstellungen (app-rahmen/117, E10, E82): reine Daten, die Fenster, CLI, MCP und
- * ein Manifest gleich lesen. Aus der Definition entstehen Typ (`SettingValue`) und Schema (`./schema.ts`) des Werts,
+ * ein Manifest gleich lesen. Aus der Definition entstehen Typ (`DefinedValue`) und Schema (`./schema.ts`) des Werts,
  * nicht umgekehrt. Noch steht hier kein Schlüssel aus `src/shared/settings.ts`; sie ziehen ab app-rahmen/120 um.
  *
  * Titel, Suchwörter und Beschreibung sind Schlüssel eines Textes: im Kern einer aus `src/shared/i18n/` (das prüft
@@ -8,14 +8,14 @@
  *
  * Eine neue Definition: ein Eintrag in `./core.ts` (`docs/howto/gespeicherte-einstellung.md`).
  */
-import type { SettingKey } from './key'
+import type { DefinitionKey } from './key'
 
 /** Ein Wert, wie er in JSON steht. */
 type Plain = string | number | boolean | null | readonly Plain[] | { readonly [key: string]: Plain }
 
 /** Eine Bedingung als Daten: Die Einstellung `key` hat den Wert `equals`. */
 interface Condition {
-  readonly key: SettingKey
+  readonly key: DefinitionKey
   readonly equals: string | number | boolean | null
 }
 
@@ -153,12 +153,12 @@ export type SettingDefinition = Described &
     | (SecretSpec & (InProfile | InProject) & WithoutRights & { readonly default?: never })
   )
 
-export type SettingDefinitions = Readonly<Record<SettingKey, SettingDefinition>>
+export type SettingDefinitions = Readonly<Record<DefinitionKey, SettingDefinition>>
 
 type OptionalFields<F> = { [K in keyof F]: F[K] extends { optional: true } ? K : never }[keyof F]
 
-type GroupValue<F> = { readonly [K in Exclude<keyof F, OptionalFields<F>>]: SettingValue<F[K]> } & {
-  readonly [K in OptionalFields<F>]?: SettingValue<F[K]>
+type GroupValue<F> = { readonly [K in Exclude<keyof F, OptionalFields<F>>]: DefinedValue<F[K]> } & {
+  readonly [K in OptionalFields<F>]?: DefinedValue<F[K]>
 }
 
 type PlainValue<S> = S extends { kind: 'toggle' }
@@ -168,39 +168,51 @@ type PlainValue<S> = S extends { kind: 'toggle' }
     : S extends { kind: 'text' | 'multiline' | 'file' | 'folder' | 'color' | 'secret' }
       ? string
       : S extends { kind: 'choice'; options: readonly { value: infer V }[] }
-        ? V | (S extends { other: infer O } ? SettingValue<O> : never)
+        ? V | (S extends { other: infer O } ? DefinedValue<O> : never)
         : S extends { kind: 'group' | 'page'; fields: infer F }
           ? GroupValue<F>
           : S extends { kind: 'list'; item: infer I }
             ? S extends { keys: object }
-              ? Readonly<Record<string, SettingValue<I>>>
-              : readonly SettingValue<I>[]
+              ? Readonly<Record<string, DefinedValue<I>>>
+              : readonly DefinedValue<I>[]
             : never
 
 /** Der Typ des Werts, abgeleitet aus der Definition; bei `secret` der geschriebene Wert, gelesen wird er nie. */
-export type SettingValue<S> = S extends { nullable: true } ? PlainValue<S> | null : PlainValue<S>
-
-/** Jeder Name eines Felds, den irgendeine Art der Definition kennt. */
-type KnownField = SettingDefinition extends infer D ? (D extends unknown ? keyof D : never) : never
+export type DefinedValue<S> = S extends { nullable: true } ? PlainValue<S> | null : PlainValue<S>
 
 type TextField = 'title' | 'keywords' | 'description'
 
-/** Daten in jeder Tiefe: Eine Funktion wird `never` und passt damit nie; ein Text der Definition ist aus `T`. */
-type Data<X, T> = X extends (...args: never[]) => unknown
-  ? never
-  : X extends object
-    ? { [K in keyof X]: K extends TextField ? (X[K] extends string ? T : Data<X[K], T>) : Data<X[K], T> }
-    : X
+/** Aus den Formen von `S` die zur Art von `X`; was keine Art hat, bleibt. */
+type OfKind<S, X> = S extends { kind: infer K } ? (X extends { kind: K } ? S : never) : S
 
-/** Was `SettingDefinition` allein nicht sagt: nur bekannte Felder, keine Funktion, Vorgabe und strengster Wert von der Art. */
+type Item<S> = S extends readonly (infer E)[] ? E : never
+
+/**
+ * Die Daten `X` in der Form `S`, in jeder Tiefe: Eine Funktion und ein Feld, das die Art an dieser Stelle nicht kennt
+ * (Rechte an einem Feld einer Gruppe, `max` an einem Schalter), werden `never` und passen damit nie; ein Text ist aus `T`.
+ */
+type Data<X, S, T> = X extends (...args: never[]) => unknown
+  ? never
+  : X extends readonly unknown[]
+    ? { [K in keyof X]: Data<X[K], Item<S>, T> }
+    : X extends object
+      ? DataFields<X, OfKind<S, X>, T>
+      : X
+
+/** Ein Text ist nur, was auch in der Form einer ist: Ein Feld in `fields` darf `title` heißen. */
+type DataFields<X, S, T> = {
+  [K in keyof X]: K extends keyof S
+    ? [K, NonNullable<S[K]>] extends [TextField, string]
+      ? T
+      : Data<X[K], NonNullable<S[K]>, T>
+    : never
+}
+
+/** Was `SettingDefinition` allein nicht sagt: keine Funktion, nur Felder der Art, Vorgabe und strengster Wert von der Art. */
 export type CheckedDefinition<D, T extends string> = {
-  [K in keyof D]: K extends TextField
-    ? T
-    : K extends 'default' | 'strictest'
-      ? SettingValue<D>
-      : K extends KnownField
-        ? Data<D[K], T>
-        : never
+  [K in keyof D]: K extends 'default' | 'strictest'
+    ? DefinedValue<D>
+    : DataFields<D, OfKind<SettingDefinition, D>, T>[K]
 }
 
 /** Die drei Ablagen: im Profil für alle Ordner, im Profil je Ordner, im Projektordner. */

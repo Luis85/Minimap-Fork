@@ -4,12 +4,14 @@
  * Pfad sonst ins Ticket und hielte es danach als Auftrag fest.
  *
  * Gefragt wird Git selbst, in jedem Worktree, der dem Ticket gehört oder gehören kann: in dem seiner Sessions, dem mit der
- * geltenden Fassung und in denen seines Features, denn eine Änderung am Ticket macht einen davon zu seinem. Ohne
- * Worktree hat es keine Änderungen, die jemand einem Ticket zuordnen könnte.
+ * geltenden Fassung, denen seines Features und denen, die niemandem gehören. Wer die Session vom Ticket löst oder das
+ * Ticket darin ändert, macht einen davon zu seinem oder nimmt ihn weg. Nur der Worktree eines anderen Tickets oder Features
+ * zählt nicht. Ohne Worktree gibt es keine Änderungen, die jemand dem Ticket zuordnen könnte.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { withoutReviewArtifacts } from '../../shared/git/review-artifacts'
 import { ticketWorktrees } from '../../shared/git/ticket-changes'
+import { sameFeature } from '../../shared/git/worktree-preselect'
 import { sessionLookup } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
 import type { BoardState } from './board'
@@ -24,16 +26,18 @@ export async function workBegun(
 ): Promise<boolean | undefined> {
   if (!sources || state.worktreesKnown?.(environment) === false) return undefined
   const views = sources.trees.viewsOf(environment)
+  // Gerade angelegt und noch nicht angesehen: Niemand weiß, wem er gehört.
+  const seen = new Set(views.map(({ path }) => path))
+  if ((await sources.trees.linkedFolders(environment)).some((path) => !seen.has(path))) return undefined
   const own = ticketWorktrees(ticket, views, sessionLookup(await sources.sessions(environment)))
-  const ofFeature = views.filter(
+  const open = views.filter(
     ({ owner, state: shown }) =>
-      owner.kind === 'feature' &&
-      owner.feature === ticket.feature &&
+      (owner.kind === 'none' || (owner.kind === 'feature' && sameFeature(owner.feature, ticket.feature))) &&
       shown?.kind !== 'merged' &&
       shown?.kind !== 'missing'
   )
   let unsure = false
-  for (const { path } of new Set([...own, ...ofFeature])) {
+  for (const { path } of new Set([...own, ...open])) {
     const read = await sources.trees.details(environment, path)
     // Ein nur geändertes, nicht committetes Ticket ist noch keine Arbeit daran.
     const { files, uncommitted } = read.ok

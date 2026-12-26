@@ -38,7 +38,7 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Terminals } from '../terminal'
-import type { Connection, WindowConnection } from '../ports/connection'
+import type { Connection } from '../ports/connection'
 
 export type { StartInput }
 
@@ -492,7 +492,7 @@ export async function provisionChatWorktree(
   dependencies: NewSessionDependencies,
   root: AbsolutePath,
   worktree: Extract<WorktreeRequest, { kind: 'new' }>,
-  page: WindowConnection,
+  page: Connection,
   signal: AbortSignal,
   permitted: (folder: string) => boolean
 ) {

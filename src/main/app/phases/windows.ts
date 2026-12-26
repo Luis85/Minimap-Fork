@@ -2,9 +2,11 @@
  * Phase 3 des Zusammenbaus: die Fenster mit ihrem Verzeichnis, die Agenten-API dahinter und das Öffnen von Ordnern
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
+import { historyInEnvironment, lookupSession } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
+import { worksInFolder } from '../../quit'
 import { workflowConfigOf, type ReviewSources } from '../../workflow'
 import type { RouteDependencies } from '../../ipc/routes/all'
 import type { WindowConnection } from '../../ports/connection'
@@ -144,6 +146,35 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
       endpoint: base.mcpEndpoint,
+      sessionReaders: {
+        commands: {
+          start: (...args) => late.get('sessionCommands').start(...args),
+          edit: (...args) => late.get('sessionCommands').edit(...args)
+        },
+        register: core.sessionRegister,
+        lookup: (root, id) =>
+          lookupSession(core.sessionRegister, late.get('nativeSessions').overview, late.get('sessions'), root, id),
+        hidden: () => late.get('sessions').hiddenSessionIds(),
+        async refresh(root) {
+          late.get('nativeSessions').overview.list(root)
+          await late.get('sessions').environmentSessions(root)
+        },
+        async history(root, id, kind) {
+          const list = late.get('sessions')
+          const native = late.get('nativeSessions')
+          if (kind === 'native' && 'reason' in native.find(root, id)) return []
+          const result = await historyInEnvironment(
+            {
+              native: kind === 'native' ? native : undefined,
+              cwdInEnvironment: list.cwdInEnvironment,
+              historyOf: list.sessionHistory
+            },
+            root,
+            id
+          )
+          return 'value' in result ? result.value : []
+        }
+      },
       sessionTokens: base.sessionTokens,
       clientTokenFile,
       // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.
@@ -191,8 +222,21 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
       recents: profile.recents.environments,
-      // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
-      openedWithoutWindow: environmentOpened,
+      unseen: {
+        // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
+        openedWithoutWindow: environmentOpened,
+        closedWithoutWindow: () => services.environmentClosed(),
+        worksIn: (folder) =>
+          worksInFolder(
+            {
+              ...{ terminals, log, contributions: core.contributions, claudeOn: core.preferences.active },
+              ...{ sessions: late.get('sessions'), nativeSessions: late.get('nativeSessions') },
+              workflowJobs: () => workflowJobs(),
+              pathPlatform: pathPlatformFor(platform.id)
+            },
+            folder
+          )
+      },
       restarting: () => late.get('hosted').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },

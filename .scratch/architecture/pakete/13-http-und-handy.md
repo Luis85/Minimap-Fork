@@ -55,4 +55,12 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Teillieferung, Stand 26. Dezember 2026: die zwei Tickets im Vorrang, die ohne Paket 12 gehen (Nutzer, 26.12.).
+
+**Gebaut, unabhängig geprüft, Befunde behoben, je ein Kriterium offen:** agenten-zugriff/59 (Gerätetokens im Kern, Kriterium 8) und 63 (Zertifikat, Kriterium 6). Offen ist nur, wer die Dateien lesen darf: Unter Linux ist es geprüft, die Tests für Windows und macOS sind geschrieben, liefen aber nie. Dafür braucht es die Plattform-Jobs.
+
+**Folge für Nutzer:** Jedes Gerät koppelt nach dem Umzug einmal neu (E187).
+
+**Frage, mit Empfehlung im Ticket 59:** Einschalten und „Weiteres Gerät koppeln“ gehen noch über den Kanal des Fensters statt durch das Tor. Empfehlung: mit 49 oder 53.
+
+**Nicht geprüft:** E2E (Journey 18 ist angepasst, lief aber nicht), der Verbindungstest `--test-remote-control`, ein echtes Handy, die laufende App, Windows, macOS, `npm run check` als Ganzes.

@@ -1,0 +1,5 @@
+[
+  { "id": "background", "cwd": "/project", "providerId": "claude", "status": "running", "location": "background", "lastActivity": 1, "archived": false },
+  { "id": "local", "cwd": "/project", "providerId": "codex", "status": "free", "lastActivity": 2, "archived": false },
+  { "id": "gem", "cwd": "/project", "providerId": "gemini", "status": "ended", "lastActivity": 3, "archived": false }
+]

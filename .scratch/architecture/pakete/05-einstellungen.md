@@ -65,4 +65,12 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Teillieferung, Stand 26. Dezember 2026: die drei Tickets, auf die der Server für Remote Control wartet (Nutzer, 26.12.). Der Rest des Pakets folgt danach.
+
+**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen).
+
+**Noch ohne Wirkung in der App:** Kein vorhandener Schlüssel ist umgezogen; app-rahmen/120 baut die Schicht mit den ersten ein.
+
+**Vom Nutzer entschieden:** E324 (ein Worktree erbt vom Hauptordner, gebaut mit 133) und E325 (`set` weist auch den Kern ab, zwei benannte Wege in 120 und 140).
+
+**Nicht geprüft:** Windows, macOS, E2E, die laufende App, `npm run check` als Ganzes.

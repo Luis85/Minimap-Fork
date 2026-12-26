@@ -9,7 +9,7 @@ import type {
   NumberSpec,
   SettingDefinition,
   SettingSpec,
-  SettingValue,
+  DefinedValue,
   SliderSpec,
   TextSpec
 } from './definition'
@@ -98,5 +98,5 @@ function schemaOf(spec: AnySpec): v.GenericSchema {
 }
 
 /** Das Schema des Werts, ohne Rückfall auf die Vorgabe: Es prüft Schreiben und Lesen gleich. */
-export const settingSchema = <const S extends AnySpec>(spec: S): v.GenericSchema<unknown, SettingValue<S>> =>
-  schemaOf(spec) as v.GenericSchema<unknown, SettingValue<S>>
+export const settingSchema = <const S extends AnySpec>(spec: S): v.GenericSchema<unknown, DefinedValue<S>> =>
+  schemaOf(spec) as v.GenericSchema<unknown, DefinedValue<S>>

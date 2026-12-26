@@ -186,7 +186,14 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'project-kit.status',
       'project-kit.preview',
       'project-kit.write',
-      'project-kit.remove'
+      'project-kit.remove',
+      'sessions.list',
+      'sessions.get',
+      'sessions.read',
+      'sessions.watch',
+      'sessions.start',
+      'sessions.end',
+      'sessions.rename'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })

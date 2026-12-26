@@ -127,6 +127,101 @@ describe('Ein zweiter Schreiber derselben Datei', () => {
     expect(layer.current('core.exampleServer')).toBe(false)
     expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
   })
+
+  it.each([
+    ['core.exampleServer', false],
+    ['core.exampleAccess', {}]
+  ] as const)(
+    'seine Wahl gilt für %s mit Rechten beim nächsten Lesen, an beiden Türen, und wird einmal gemeldet',
+    async (key, strict) => {
+      const { layer, store, events } = setUp()
+      const current = () => (key === 'core.exampleServer' ? layer.current(key) : layer.current(key, folder))
+      expect(current()).not.toEqual(strict)
+      await setUp(store).layer.set(key, strict, { ...owner, folder })
+      expect(current()).toEqual(strict)
+      expect(await layer.get(key, folder)).toEqual({ value: strict, source: 'stored' })
+      current()
+      expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload.key)).toEqual([key])
+    }
+  )
+
+  it.each([
+    { set: 'core.exampleChoice', value: 'quit', others: ['core.exampleServer', 'core.exampleToggle'] },
+    { set: 'core.exampleLocal', value: 'x', others: ['core.exampleAccess'] }
+  ] as const)('beim Setzen von $set meldet die Schicht auch $others, je einmal', async ({ set, value, others }) => {
+    const { layer, store, events } = setUp()
+    const second = setUp(store).layer
+    const strict = { 'core.exampleServer': false, 'core.exampleToggle': false, 'core.exampleAccess': {} }
+    // Gelesen, aber vom anderen nicht geändert: Das meldet niemand.
+    for (const key of [set, 'core.exampleSlider', ...others]) await layer.get(key, folder)
+    for (const key of others) await second.set(key, strict[key], { ...owner, folder })
+    // Wer das Ereignis hört, liest alles neu; das meldet nichts doppelt.
+    layer.watch(() => void others.map((key) => layer.get(key, folder)))
+    await layer.set(set, value, { ...owner, folder })
+    for (const key of others) expect(await layer.get(key, folder)).toEqual({ value: strict[key], source: 'stored' })
+    const keys = expectEvent(events, 'setting.changed').map(({ payload }) => payload.key)
+    expect(keys.sort()).toEqual([set, ...others].sort())
+  })
+
+  it('das Lesen eines Werts mit Rechten holt und meldet auch die übrigen Werte der Datei', async () => {
+    const { layer, store, events } = setUp()
+    expect(layer.current('core.exampleToggle')).toBe(true)
+    await setUp(store).layer.set('core.exampleToggle', false, owner)
+    expect(layer.current('core.exampleToggle')).toBe(true)
+    expectNoEvent(events, 'setting.changed')
+    layer.current('core.exampleServer')
+    expect(layer.current('core.exampleToggle')).toBe(false)
+    expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload)).toEqual([
+      { key: 'core.exampleToggle' }
+    ])
+  })
+
+  it('ist die Datei gerade nicht lesbar, gilt mit Rechten der strengste Wert, ohne Rechte der gemerkte', () => {
+    const { layer, store, events, log } = setUp(memorySettingValues({ 'core.exampleToggle': false }))
+    layer.current('core.exampleToggle')
+    layer.current('core.exampleServer')
+    store.breakPlace(appPlace, 'io')
+    for (let reads = 0; reads < 3; reads += 1) expect(layer.current('core.exampleServer')).toBe(false)
+    expect(layer.current('core.exampleToggle')).toBe(false)
+    expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload)).toEqual([
+      { key: 'core.exampleServer' }
+    ])
+    expect(log.error.mock.calls).toEqual([['setting-values.read', 'io']])
+  })
+
+  /** Zwei gemerkte Werte ohne Rechte, die nicht ihre Vorgabe sind; danach ist die Datei nicht lesbar. */
+  function setUpBusy() {
+    const parts = setUp(memorySettingValues({ 'core.exampleToggle': false, 'core.exampleSlider': 20 }))
+    const shown = () => [parts.layer.current('core.exampleToggle'), parts.layer.current('core.exampleSlider')]
+    expect(shown()).toEqual([false, 20])
+    parts.store.breakPlace(appPlace, 'io')
+    return { ...parts, shown }
+  }
+
+  it.each([
+    ['core.exampleChoice', 'quit'],
+    ['core.exampleToggle', true],
+    ['core.exampleToggle', false]
+  ])('scheitert `set` von %s auf %s an einer nicht lesbaren Datei, gilt alles Gemerkte weiter', async (key, value) => {
+    const { layer, store, events, shown } = setUpBusy()
+    expect(await layer.set(key, value, core)).toEqual({ reason: 'failed' })
+    expect(shown()).toEqual([false, 20])
+    expectNoEvent(events, 'setting.changed')
+    // Wieder lesbar, gilt beim nächsten Lesen die Datei, und was abweicht, wird gemeldet.
+    store.breakPlace(appPlace, 'corrupt')
+    expect(shown()).toEqual([true, 15])
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(2)
+  })
+
+  it('ist die Datei gleich nach dem Schreiben nicht lesbar, gilt der neue Wert, und die übrigen bleiben', async () => {
+    const { layer, store, events, shown } = setUpBusy()
+    vi.spyOn(store, 'write').mockReturnValue(undefined)
+    expect(await layer.set('core.exampleToggle', true, core)).toEqual({ value: true })
+    expect(shown()).toEqual([true, 20])
+    expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload)).toEqual([
+      { key: 'core.exampleToggle' }
+    ])
+  })
 })
 
 describe('Lesen beschädigter Werte', () => {

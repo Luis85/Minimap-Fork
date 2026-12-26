@@ -340,6 +340,12 @@ export function autopilotWiring(
   // Eine Reservierung je Ticket für Autopilot und Workflow-Auslöser (workflows/28).
   const ticketClaims = createTicketClaims(workflows, pathPlatform)
   const activity = autopilotSessions(sessions, nativeSessions.overview)
+  const sessionStart = {
+    ...shared,
+    worktrees,
+    sessionIdOf: sessions.sessionIdOfAttachId,
+    holdBackground: sessions.holdBackground
+  }
   const start = unattendedStartOf({
     ...shared,
     ticketAvailable: activity.ticketAvailable,
@@ -353,6 +359,7 @@ export function autopilotWiring(
   expose?.(start)
   return {
     ...autopilotOf({ ...shared, start, board, worktrees, sessions, actions, activity, ticketClaims }),
+    sessionStart,
     ticketClaims
   }
 }

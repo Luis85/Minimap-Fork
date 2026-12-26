@@ -27,7 +27,7 @@ export const RIGHTS: readonly RightsEntry[] = [
   { file: 'interaction-settings.json', ticket: 'app-rahmen/140' },
   { file: 'extension-development.json', ticket: 'app-rahmen/140' },
   // Fernzugriff: die gekoppelten Geräte (E149).
-  { file: 'remote-control/<SHA-256>.json', ticket: 'agenten-zugriff/61' },
+  { file: 'remote-control/<SHA-256>.json', ticket: 'agenten-zugriff/59' },
   // E132
   { name: 'ollamaFolderMcpServers', ticket: 'app-rahmen/133', strictest: [] },
   { name: 'mcpEndpointAutoStart', ticket: 'app-rahmen/133', strictest: false },

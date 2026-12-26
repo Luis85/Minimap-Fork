@@ -104,6 +104,7 @@ export const reviewSources = (): ReviewSources => ({
     review: { accepted: async () => ({ value: [] }) },
     trees: {
       viewsOf: () => [{ path: WORKTREE }] as never,
+      linkedFolders: async () => [WORKTREE],
       details: async () => ({ ok: true, head: HEAD, uncommitted: [], files: [], fileCount: 0 }) as never,
       reviewDiff: async () => ({ reason: 'unreadable' }),
       reviewText: async () => ({ reason: 'unreadable' })
@@ -116,5 +117,10 @@ export const reviewSources = (): ReviewSources => ({
 /** Eine Umgebung ohne Worktrees: Git liest sie, und an keinem Ticket hat die Arbeit begonnen. */
 export function withoutWorktrees(): ReviewSources {
   const returnSources = reviewSources().returnSources!
-  return { returnSources: { ...returnSources, trees: { ...returnSources.trees, viewsOf: () => [] } } }
+  return {
+    returnSources: {
+      ...returnSources,
+      trees: { ...returnSources.trees, viewsOf: () => [], linkedFolders: async () => [] }
+    }
+  }
 }

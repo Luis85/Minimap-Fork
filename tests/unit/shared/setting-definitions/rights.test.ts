@@ -6,6 +6,7 @@ import type { SettingDefinition, SettingDefinitions } from '@src/shared/setting-
 import { settingKeyParts } from '@src/shared/setting-definitions/key'
 import { settingSchema } from '@src/shared/setting-definitions/schema'
 import { SETTINGS } from '@src/shared/settings'
+import { strayFields } from '@tests/support/setting-fields'
 import { RIGHTS } from './rights-list'
 
 /** Alle Definitionen, die die App mitbringt. Die der Kern-Erweiterungen kommen mit erweiterungen/94 dazu. */
@@ -27,8 +28,9 @@ function missing(definition: SettingDefinition, expected?: { readonly strictest?
 function problems(definitions: SettingDefinitions, list: typeof RIGHTS): string[] {
   return Object.entries(definitions).flatMap(([key, definition]) => {
     const entry = list.find(({ name }) => name !== undefined && name === nameOf(key))
-    if (!entry) return definition.rights ? [`${key}: list`] : []
-    return missing(definition, entry).map((problem) => `${key}: ${problem}`)
+    const listed = entry ? missing(definition, entry) : definition.rights ? ['list'] : []
+    // Rechte an einem Feld wirkten nicht: Der Wert läge ohne Schutz da, auch wenn der Schlüssel nicht auf der Liste steht.
+    return [...listed, ...strayFields(definition)].map((problem) => `${key}: ${problem}`)
   })
 }
 
@@ -47,6 +49,15 @@ describe('Die Liste der Einstellungen, die Rechte tragen (E88, E132)', () => {
     const definitions = { [key]: definition } as unknown as SettingDefinitions
     expect(problems(definitions, [{ name: nameOf(key)!, ticket: '', strictest: inList }])).toEqual([
       `${key}: ${problem}`
+    ])
+  })
+
+  it('erkennt Rechte an einem Feld einer Gruppe, auch ohne Eintrag auf der Liste', () => {
+    const on = { kind: 'toggle', title: 'menu.file.autoSave', rights: true, strictest: false }
+    const group = { kind: 'group', scope: 'folder', default: { on: true }, title: 'menu.file.autoSave', fields: { on } }
+    expect(problems({ 'core.exampleGroup': group } as unknown as SettingDefinitions, [])).toEqual([
+      'core.exampleGroup: fields.on.rights',
+      'core.exampleGroup: fields.on.strictest'
     ])
   })
 

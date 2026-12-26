@@ -29,8 +29,8 @@ export function rememberedAgentSessions({
   const { dispose } = contributions.add('minimap-agent-sessions', { ownSessions: async () => store.ids() })
   return {
     ownership: {
-      reserve(session, alias) {
-        const lease = ownership.reserve(session, alias)
+      reserve(session, by, alias) {
+        const lease = ownership.reserve(session, by, alias)
         // Vor dem Turn gespeichert. Scheitert das, gilt sie bis zum Neustart, und der nächste Gedanke versucht es erneut.
         const added = lease ? store.add(session) : false
         if (typeof added === 'object') log.error('agents.sessions', added.reason)

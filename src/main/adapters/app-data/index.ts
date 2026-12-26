@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import type { AppData, AppFile } from '../../ports/app-data'
+import { SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
@@ -34,14 +34,6 @@ function withoutVersion(value: Record<string, unknown> | undefined): Record<stri
 
 const UNREADABLE = { ok: false, reason: 'io' } as const
 
-/** Die Dateien, die App und Autopilot ohne Fenster zugleich ändern. */
-const SHARED: ReadonlySet<AppFile> = new Set([
-  'autopilot.json',
-  'autopilot-runs.json',
-  'autopilot-run-counts.json',
-  'worktrees.json'
-])
-
 function openLock(path: string): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true })
   const lock = new DatabaseSync(path + '.lock')
@@ -69,7 +61,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
 
   /** Mehrere Wächter teilen die Dateien. Die Sperre gilt vom Lesen bis zum atomaren Umbenennen. */
   function transaction(file: AppFile, path: string, write: () => StoredWrite): StoredWrite {
-    if (!SHARED.has(file)) return write()
+    if (!SHARED_FILES.includes(file)) return write()
     const opened = attempt('app-data.lock', () => ({ lock: openLock(path) }))
     if (!('lock' in opened)) return opened
     try {

@@ -36,6 +36,12 @@ const notLoaded = { reason: 'not-loaded' } as const
 const writeFailed = { reason: 'write-failed' } as const
 const done = { ok: true, value: {} } as const
 
+type NotCreated = Extract<Awaited<ReturnType<ManagedClientTokens['create']>>, { reason: unknown }>['reason']
+
+/** Ein Journal, das sich nicht schreiben lässt, heißt am Fenster „Nicht gespeichert“ (agenten-zugriff/45). */
+const createRefusal = (reason: NotCreated) =>
+  reason === 'unknown-client' || reason === 'not-recorded' ? writeFailed.reason : reason
+
 /** Der Mensch ist nur das Fenster; auch eine Erweiterung hat keinen Halter. */
 const isHuman = (caller: Caller): boolean => isOwner(caller)
 
@@ -73,7 +79,7 @@ export function accessHandlers({ grants, granting, clientTokens }: AccessHandler
     async run({ scope: { environment }, input: { name } }) {
       if (!clientTokens) return notLoaded
       const created = await clientTokens.tokens.create(name, environment, 'window-token')
-      if ('reason' in created) return created.reason === 'unknown-client' ? writeFailed : { reason: created.reason }
+      if ('reason' in created) return { reason: createRefusal(created.reason) }
       return { ok: true, value: { token: created.token, entry: clientTokenRowOf(created.entry) } }
     }
   }

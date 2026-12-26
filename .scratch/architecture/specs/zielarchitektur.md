@@ -435,6 +435,9 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E317 | Freigaben, um die ein Workflow-Lauf einen Menschen bittet, gibt nur der Mensch am Fenster, kein Agent und kein Client, auch nicht mit „Steuern“. Jede Frage, die ein Lauf nicht selbst beantwortet, ist eine solche; `workflows.answer` hat darum `callers: 'human'`, und einen ungeklärten Schritt mit Freigabe meldet nur er als erledigt (workflow-board/91). | Nutzer, 26.12. (im Chat, „ja“) | präzisiert E116 |
 | E318 | Ob eine geänderte Datei außerhalb des Auftrags eines Tickets angenommen oder beanstandet ist, entscheidet nur der Mensch am Fenster; `board.choose-extra` hat `callers: 'human'` (workflow-board/82). | Nutzer, 26.12. (im Chat) | wie E317 |
 | E319 | Hinter einer erteilten Freigabe eines Workflow-Laufs zweigt nur der Mensch am Fenster ab: `workflows.fork` lehnt für jeden anderen einen Prüfpunkt dahinter mit `denied` ab, auch in einem Lauf, der selbst dahinter abzweigte. Vor der Freigabe bleibt es, wie es ist (workflow-board/91). | Nutzer, 26.12. (im Chat der Leitung, „ok“) | ergänzt E317 |
+| E320 | Dass ohne offene Umgebung nur die Operationen für das ganze Profil antworten, gilt für Client-Tokens. Ein Token je Session prüft das Tor nicht darauf: Es gilt ohnehin nur für die Umgebung seiner Session (agenten-zugriff/47). | Nutzer, 26.12. (im Chat der Leitung, „ja“) | präzisiert E80 |
+| E321 | Hielt ein Agent oder ein Client den Auftrag eines Tickets fest (`board.begin-assignment`), zeigt die Prüfung das als Wort an. Gebaut wird es nach dem Vorrang für Remote Control (workflow-board/93). | Nutzer, 26.12. (im Chat der Leitung) | ergänzt E318 |
+| E322 | Eine Freigabe in einem Workflow gilt nur für einen Lauf. Ermittelt ein anderer Lauf dieselbe Frage, wartet er auf eine neue Antwort, gleich wer ihn startet (workflow-board/94). | Nutzer, 26.12. (im Chat der Leitung, „ja“) | ergänzt E317 und E319 |
 
 ## Schichten
 
