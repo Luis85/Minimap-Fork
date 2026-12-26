@@ -35,10 +35,11 @@ const profile =
 describe('Commit hält die Sperre von Git', () => {
   let root: AbsolutePath
   let git: Awaited<ReturnType<typeof realGitRepo>>
-  const log = { error: vi.fn() }
+  /** Je Fall ein eigenes: Was ein beendeter Agent noch schreibt, scheitert am gelöschten Ordner und meldete sich sonst im nächsten. */
+  let log = { error: vi.fn<(operation: string, error: unknown) => void>() }
 
   beforeEach(async () => {
-    vi.clearAllMocks()
+    log = { error: vi.fn() }
     git = await realGitRepo()
     root = absolutePath(git.repo)
     await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
