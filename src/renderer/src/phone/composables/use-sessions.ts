@@ -37,6 +37,12 @@ export function useSessions() {
     )
   }
   const { refresh } = useLive('', load)
+  /** Liest sie neu; `true`, sobald die neue Liste da ist, `false`, wenn weiter die alte gilt. */
+  async function renew(): Promise<boolean> {
+    const before = rows.value
+    await refresh()
+    return rows.value !== before
+  }
   /** Die nächste, der du hier antworten kannst, außer `id`. */
   const nextAfter = (id: string | undefined): RemoteRow | undefined =>
     waiting.value.find((row) => row.id !== id && !isReadOnly(row))
@@ -66,5 +72,5 @@ export function useSessions() {
     await refresh()
     return sent === 'done'
   }
-  return { rows, groups, failed, refresh, count, nextAfter, archived, favor, move }
+  return { rows, groups, failed, refresh, renew, count, nextAfter, archived, favor, move }
 }

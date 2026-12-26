@@ -312,3 +312,20 @@ it('trennt die Worte des Nutzers in beiden Sprachen vom Rahmen', () => {
     expect(ideaTask(`Hallo\n\n${texts('main.frame')}`, texts)).toBe('Hallo')
   }
 })
+
+it('nennt Herkunft und Folge auch ohne Fenster: Beim Öffnen ändert sich keine Zeile, nur bedienbar wird sie', async () => {
+  const { chat, talk, begin, from, windows } = await share()
+  const idea = await talk('Idee', 'Gut.')
+  await begin(from(idea, 'Zweig'))
+  await begin(from(idea, 'Noch einer'))
+  const order = (rows: RemoteRow[]) => rows.map(({ id, nth, origins }) => ({ id, nth, origins }))
+  // So auch nach einem Start der App, bei dem das Fenster später kommt.
+  const pages = windows.splice(0)
+  const shut = await chat.list()
+  expect(shut.every(({ closed, projectId }) => closed && projectId === undefined)).toBe(true)
+  expect(shut.filter(({ origins }) => origins?.[0]?.session === idea.id)).toHaveLength(2)
+  windows.push(...pages)
+  const open = await chat.list()
+  expect(order(open)).toEqual(order(shut))
+  expect(open.some(({ closed }) => closed)).toBe(false)
+})

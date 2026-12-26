@@ -2,7 +2,17 @@
  * Das gewählte Projekt und die Projekte des Rechners (remote-control/83, 208). Die Wahl auf der Startseite gilt für Chats, Inbox, Backlog, Agenten
  * und neue Chats und bleibt auf diesem Gerät. Ein geschlossenes Projekt öffnet der Rechner, sobald man es wählt.
  */
-import { computed, inject, provide, ref, shallowRef, watch, type ComputedRef, type InjectionKey } from 'vue'
+import {
+  computed,
+  inject,
+  onScopeDispose,
+  provide,
+  ref,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type InjectionKey
+} from 'vue'
 import type { RemoteKnownProject } from '../../../../shared/remote/projects'
 import { listKnownProjects, openProject, type ProjectProblem } from '../api/projects'
 import { storedProject, storeProject } from '../defaults-store'
@@ -10,10 +20,24 @@ import { useConnection } from './use-connection'
 import { useRepeat } from './use-repeat'
 
 const EVERY_MS = 30_000
-const key: InjectionKey<ComputedRef<string>> = Symbol('open-projects')
+interface OpenProjects {
+  /** Ändert sich, sobald ein Projekt auf- oder zugeht. */
+  open: ComputedRef<string>
+  /** Der Name dessen, das gerade aufgeht. */
+  opening: ComputedRef<string | undefined>
+  /** Was mit einem aufgegangenen Projekt neu zu lesen ist, bevor es als offen gilt; solange der Aufrufer lebt. */
+  follow(read: () => Promise<void>): void
+}
+const key: InjectionKey<OpenProjects> = Symbol('open-projects')
 
-/** `opened`: Am Rechner ist ein Projekt aufgegangen; die Listen sind neu zu lesen. */
-export function provideProjects(opened: () => void) {
+interface Lists {
+  /** Ob Chats des Projekts noch dastehen wie bei einem geschlossenen. */
+  outdated(name: string): boolean
+  /** Liest die Listen neu; `true`, sobald die neuen Chats dastehen. */
+  renew(): Promise<boolean>
+}
+
+export function provideProjects({ outdated, renew }: Lists) {
   const { send, paired, device } = useConnection()
   /** `undefined`, bis die erste Antwort da ist. */
   const known = shallowRef<RemoteKnownProject[]>()
@@ -56,21 +80,29 @@ export function provideProjects(opened: () => void) {
     filter.value = ''
     return true
   }
-  /** Leer: alle. `false`: Das Projekt ließ sich nicht öffnen, und die Wahl bleibt, wie sie war. */
+  const followers = new Set<() => Promise<void>>()
+  /** Öffnet es, falls es zu ist, und liest danach seine Chats: Erst dann gilt es als offen (216). */
+  async function bring({ id, closed: shut }: RemoteKnownProject): Promise<ProjectProblem | undefined> {
+    const reason = shut ? await openProject(send, id) : undefined
+    if (reason) return reason
+    if (!(await renew())) return 'unread'
+    await Promise.all([...followers].map((read) => read()))
+    return undefined
+  }
+  /** Leer: alle. `false`: Das Projekt ließ sich nicht öffnen oder lesen, und die Wahl bleibt, wie sie war. */
   async function choose(id: string): Promise<boolean> {
     if (opening.value) return false
     problem.value = undefined
     const project = known.value?.find((one) => one.id === id)
-    if (!project?.closed) return settle(project?.name ?? '')
+    if (!project) return settle('')
+    if (!project.closed && !outdated(project.name)) return settle(project.name)
     opening.value = id
-    const reason = await openProject(send, id)
+    const reason = await bring(project)
+    if (paired.value) await refresh()
     opening.value = undefined
     if (!paired.value) return false
     if (reason) problem.value = { id, reason }
-    await refresh()
-    if (reason) return false
-    opened()
-    return settle(project.name)
+    return !reason && settle(project.name)
   }
   function reset(): void {
     known.value = undefined
@@ -78,14 +110,18 @@ export function provideProjects(opened: () => void) {
     problem.value = undefined
     settle('')
   }
-  provide(
-    key,
-    computed(() => open.value.map(({ id }) => id).join())
-  )
+  provide(key, {
+    open: computed(() => open.value.map(({ id }) => id).join()),
+    opening: computed(() => known.value?.find(({ id }) => id === opening.value)?.name),
+    follow(read) {
+      followers.add(read)
+      onScopeDispose(() => followers.delete(read))
+    }
+  })
   /** Was die Listen zeigen: das gewählte Projekt, sonst das des Filters. */
   const shown = computed(() => name.value || filter.value)
   return { known, failed, open, closed, name, filter, shown, opening, problem, choose, refresh, reset }
 }
 
-/** Ändert sich, sobald ein Projekt auf- oder zugeht. Ohne `PhoneApp.vue` darüber nichts. */
-export const useOpenProjects = (): ComputedRef<string> | undefined => inject(key, undefined)
+/** Ohne `PhoneApp.vue` darüber nichts. */
+export const useOpenProjects = (): OpenProjects | undefined => inject(key, undefined)

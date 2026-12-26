@@ -60,13 +60,16 @@ export function directory(
   const favorites = remoteFavorites(sources.favorites, sessionOf, current)
   const groups = groupAccess(sources.groups, sessionOf, current)
   const order = remoteOrder(sources.order, sessionOf, current)
-  /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
+  /**
+   * Die Zeile der Session. An einem nativen Chat steht, woraus er entstand, auch wenn sein Projekt zu ist: Sonst stünden
+   * dessen Chats flach da und sprängen beim Öffnen um (216). Die Kennung des Projekts hat nur ein offenes.
+   */
   function ownRow(target: RemoteTarget): RemoteRow {
     const favorite = favorites.has(target.session) && { favorite: true as const }
     const group = groups.of(target.session)
     const row = { ...rowOf(idOf(target), target, now()), ...favorite, ...(group !== undefined && { group }) }
-    if (!target.open || target.session.kind !== 'native') return row
-    const projectId = projects.idOf(target.environment.path)
+    if (target.session.kind !== 'native') return row
+    const projectId = target.open ? projects.idOf(target.environment.path) : undefined
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
       const session = knownId({ ...target.session, id: sessionId })
       return session === undefined ? [] : [{ session, ...(turn !== undefined && { turn }) }]
@@ -98,7 +101,8 @@ export function directory(
     if (!current()) return []
     // Erst jede kennen: Eine Zeile nennt andere.
     targets.forEach(idOf)
-    const places = new Map(remote.openProjects().map(({ path }) => [path, bornIn(path)]))
+    const roots = new Set(targets.filter(({ origins }) => origins).map(({ environment }) => environment.path))
+    const places = new Map([...roots].map((path) => [path, bornIn(path)]))
     const rankOf = order.placesOf(targets.map(({ session }) => session))
     return targets.map((target) => {
       const pull = linked.get(target)

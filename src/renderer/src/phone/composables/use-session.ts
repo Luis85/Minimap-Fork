@@ -6,6 +6,7 @@ import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
+import { useOpenProjects } from './use-projects'
 import { useSeen } from './use-seen'
 
 /** Womit ein Tipper die letzte Antwort beantwortet; so steht es auch im Verlauf. */
@@ -56,6 +57,9 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     keep({ view: read, history: history.value })
     report([id], read.status === 'needs-you' ? [id] : [])
   })
+
+  // Geht sein Projekt gerade auf, ist er danach ohne Zutun bedienbar.
+  useOpenProjects()?.follow(refresh)
 
   /** Auch das Ältere steht beim Wiederkommen noch da, sonst passte die Leseposition nicht mehr. */
   async function earlier(): Promise<void> {

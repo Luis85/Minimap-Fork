@@ -37,7 +37,12 @@ const t = useRemoteText()
       <Check v-if="chosen" class="chosen" :size="18" aria-hidden="true" />
     </button>
     <p v-if="opening" role="status">{{ t.projects.opening }}</p>
-    <p v-else-if="problem" role="alert">{{ t.projects.problem[problem] }}</p>
+    <template v-else-if="problem">
+      <p role="alert">{{ t.projects.problem[problem] }}</p>
+      <button v-if="problem !== 'right'" type="button" class="button quiet" :disabled="disabled" @click="$emit('pick')">
+        {{ t.retry }}
+      </button>
+    </template>
   </li>
 </template>
 

@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-019 · Verwandt: 83 (Projekt öffnen), 203 (Zweige in der Übersicht), 208 (Projektauswahl), 210 (feste Reihenfolge)
 
@@ -54,3 +54,6 @@ Bis das Projekt offen ist, steht dort „wird geöffnet“. Danach erscheint die
 ## Comments
 
 - 26.12.2026, Feedback: Annahme: Der Nutzer meint das Öffnen über die Projektauswahl. Tritt es auch nach einem Neustart der App auf, deckt es das letzte Kriterium ab.
+- 26.12.2026, Projektleitung: angenommen, vor 211.
+- 26.12.2026, Umsetzung: Gebaut. Der Rechner nennt Herkunft und Folge der Chats auch für geschlossene Projekte; beim Öffnen ändern sich nur Sperre und Bedienbarkeit. Die Handyseite wechselt erst, wenn die neue Liste da ist, und liest dabei einen offenen Chat gleich mit; bis dahin steht in ihm „Wird am Rechner geöffnet …“ statt „Nur lesen“. Fehlt die Liste danach, steht „Chats nicht geladen.“ mit „Erneut versuchen“ an der Zeile, und die Wahl bleibt, wie sie war. Auch ein am Rechner geöffnetes Projekt, dessen alte Zeilen noch dastehen, liest die Seite vor dem Wechsel neu.
+- 26.12.2026, Umsetzung: Zum Neustart der App: Beim Dienst beginnt die Freigabe weiter erst, wenn die Projekte offen sind. Beim Start von Hand öffnet die App kein Projekt von selbst; dort bleiben die Chats bis zum Öffnen gesperrt, stehen aber nicht mehr flach da.

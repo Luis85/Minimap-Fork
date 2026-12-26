@@ -72,11 +72,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const locked = computed(() => !paired.value || pairing.value)
   /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
   const news = ref<string>()
-  const projects = provideProjects(() => {
-    void refresh()
-    void pulls.refresh()
-    void inbox.refresh()
-    void agents.refresh()
+  const projects = provideProjects({
+    outdated: (name) => !!rows.value?.some(({ project, closed }) => closed && project === name),
+    renew() {
+      for (const other of [pulls, inbox, agents]) void other.refresh()
+      return listed.renew()
+    }
   })
   const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
   const start = useNewSession((row, linked) => {

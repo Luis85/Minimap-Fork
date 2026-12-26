@@ -7,6 +7,7 @@ export const remoteProjects = {
     missing: 'Folder not found.',
     failed: 'Not opened. Check the computer.',
     right: 'This device may not open projects.',
-    uncertain: 'No answer from the computer.'
+    uncertain: 'No answer from the computer.',
+    unread: 'Chats not loaded.'
   }
 }

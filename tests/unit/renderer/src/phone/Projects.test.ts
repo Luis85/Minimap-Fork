@@ -1,6 +1,7 @@
 // Die Projektauswahl, mit der die Handyseite beginnt (remote-control/83, 208): wählen, am Rechner öffnen, merken.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
+import { remotePaths } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, openPage, openTab, pairedPage, settle } from './phone-page'
 
@@ -166,6 +167,76 @@ it('nennt an der Zeile, warum ein Projekt zu bleibt, behält die Wahl und versuc
   }
   await pick('shop')
   expect(tab()).toBe('Chats')
+})
+
+/** Ein geschlossenes Projekt mit einem Chat und seinem Zweig; `gate` hält den Auftrag oder die neue Liste an. */
+async function reopening(held: string = remotePaths.sessions) {
+  computer.closed.push(shop)
+  computer.add({ id: 'Plan', project: 'shop', closed: true }, { closed: true })
+  computer.add({ id: 'Zweig', project: 'shop', closed: true, origins: [{ session: 'Plan' }] }, { closed: true })
+  computer.open.mockImplementation(() => {
+    computer.projects.push(...computer.closed.splice(0))
+    computer.rows.splice(0, 2, ...computer.rows.map(({ closed: _closed, ...row }) => ({ ...row, projectId: shop.id })))
+    for (const id of ['Plan', 'Zweig']) computer.views.set(id, { sequence: 2, status: 'free', writable: true })
+    return {}
+  })
+  page = await fresh()
+  let pass = () => {}
+  const gate = { answer: undefined as Response | undefined, release: () => pass() }
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const order = init?.method === 'POST'
+    if (gate.answer && path === remotePaths.sessions) return gate.answer.clone()
+    if (path === held && (order || (path === remotePaths.sessions && computer.open.mock.calls.length))) {
+      await new Promise<void>((resolve) => (pass = resolve))
+    }
+    return computer.fetch(path, init)
+  })
+  return gate
+}
+
+it('wechselt erst mit der neuen Liste in ein geöffnetes Projekt', async () => {
+  const gate = await reopening()
+  await pick('shop')
+  expect(computer.open).toHaveBeenCalledOnce()
+  expect(tab()).toBe('Projekte')
+  expect(page.get('.master [role="status"]').text()).toBe('Wird am Rechner geöffnet …')
+  gate.release()
+  await settle()
+  expect(tab()).toBe('Chats')
+  expect(names()).toEqual(['Plan', 'Zweig'])
+  expect(page.text()).not.toContain('Nicht geöffnet')
+})
+
+it('macht einen offenen Chat bedienbar, sobald sein Projekt aufgeht, und nennt bis dahin das Öffnen', async () => {
+  const gate = await reopening(remotePaths.switcher)
+  await openTab(page, 'Chats')
+  await page.findAll('.master .row-button')[0]!.trigger('click')
+  await settle()
+  expect(page.text()).toContain('Nur lesen')
+  await openTab(page, 'Projekte')
+  await project('shop').trigger('click')
+  await openTab(page, 'Chats')
+  await page.findAll('.master .row-button')[0]!.trigger('click')
+  await settle()
+  expect(page.text()).toContain('Wird am Rechner geöffnet …')
+  expect(page.text()).not.toContain('Nur lesen')
+  gate.release()
+  await settle()
+  expect(page.find('.detail textarea').exists()).toBe(true)
+  expect(page.text()).not.toContain('Nur lesen')
+})
+
+it('bleibt bei der Auswahl, wenn die Liste danach fehlt, und liest sie auf Wunsch noch einmal', async () => {
+  const gate = await reopening()
+  gate.answer = new Response('', { status: 500 })
+  await pick('shop')
+  expect(tab()).toBe('Projekte')
+  expect(page.get('.master [role="alert"]').text()).toBe('Chats nicht geladen.')
+  expect(page.find('.master [role="status"]').exists()).toBe(false)
+  gate.answer = Response.json(computer.rows)
+  await click(page, 'Erneut versuchen')
+  expect(tab()).toBe('Chats')
+  expect(computer.open).toHaveBeenCalledOnce()
 })
 
 it('hält Laden, Fehler und kein Projekt auseinander und lässt Gezeigtes stehen', async () => {

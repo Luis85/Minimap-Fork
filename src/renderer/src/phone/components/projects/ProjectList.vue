@@ -45,6 +45,8 @@ async function pick(id: string): Promise<void> {
           :chosen="name === chosen"
           :waiting="waitingIn(name)"
           :disabled="!!opening"
+          :opening="opening === id"
+          :problem="problem?.id === id ? problem.reason : undefined"
           @pick="pick(id)"
         />
       </ul>
