@@ -81,4 +81,24 @@ describe('Register im Kern', () => {
     expect(next.get(id)).toMatchObject({ lifecycle: 'unclear', reason: 'connection-lost' })
     expect(createSessionOwnership(next).reserve(id)).toBeUndefined()
   })
+
+  it('ignoriert verspätete Meldungen der alten Kennung nach /clear', () => {
+    const { book } = setup()
+    const old = sid('old')
+    book.background(old, place.environment, place.cwd)
+    book.moved(old, sid('next'))
+    book.project(place.environment, { id: old, cwd: place.cwd, status: 'ended', archived: false, lastActivity: 1 })
+    expect(book.get(old)).toMatchObject({ lifecycle: 'live', activity: 'running' })
+  })
+  it('übernimmt Start und Ende nur von der aktuellen PTY', () => {
+    const { book } = setup()
+    const handle = sid('direct')
+    const entry = { ...place, handle, provider: 'gemini', kind: 'terminal', owner: 'window' } as const
+    const old = book.terminal({ ...entry, terminalId: 'old' })
+    const next = book.terminal({ ...entry, terminalId: 'next' })
+    next.end('unknown')
+    old.live()
+    old.end('ended')
+    expect(book.get(handle)).toMatchObject({ lifecycle: 'unclear', activity: 'unknown', observers: [] })
+  })
 })

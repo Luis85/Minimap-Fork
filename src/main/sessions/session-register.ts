@@ -170,7 +170,13 @@ export function createSessionRegister(
     return true
   }
   function finish(id: SessionId, reason: SessionEndReason) {
-    return change(id, { lifecycle: 'ended', reason, activity: 'free', writer: null })
+    return change(id, {
+      lifecycle: 'ended',
+      reason,
+      activity: 'free',
+      writer: null,
+      ...(get(id)?.observers.length && { observers: [] })
+    })
   }
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)
@@ -197,7 +203,7 @@ export function createSessionRegister(
     })
     if (before.kind !== kind || before.place.environment !== environment) return row
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
-    if (before.backend.handles.at(-1) !== row.id && row.replaces?.length) return row
+    if (before.backend.handles.at(-1) !== row.id) return row
     if (before.lifecycle === 'unclear') return { ...row, status: undefined, unclear: true }
     const origin = {
       ...before.origin,
@@ -243,13 +249,14 @@ export function createSessionRegister(
     let ended = false
     return {
       live() {
-        if (!ended) change(row.id, { lifecycle: 'live', activity: 'running', reason: undefined })
+        if (!ended && get(row.id)?.backend.terminalId === entry.terminalId)
+          change(row.id, { lifecycle: 'live', activity: 'running', reason: undefined })
       },
       end(result: 'ended' | 'unknown') {
         ended = true
         if (get(row.id)?.backend.terminalId !== entry.terminalId) return
         if (result === 'ended') finish(row.id, 'exited')
-        else change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
+        else change(row.id, { observers: [], lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
       }
     }
   }
