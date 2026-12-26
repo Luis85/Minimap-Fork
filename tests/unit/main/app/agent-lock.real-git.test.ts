@@ -36,7 +36,7 @@ describe('Commit hält die Sperre von Git', () => {
   let root: AbsolutePath
   let git: Awaited<ReturnType<typeof realGitRepo>>
   /** Je Test ein eigenes Protokoll: Die Laufzeit des vorigen schreibt vielleicht noch, wenn sein Repo schon weg ist. */
-  let log: { error: ReturnType<typeof vi.fn> }
+  let log = { error: vi.fn() }
 
   beforeEach(async () => {
     log = { error: vi.fn() }
