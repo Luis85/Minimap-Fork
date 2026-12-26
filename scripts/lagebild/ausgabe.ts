@@ -1,60 +1,55 @@
 /** Das Lagebild als Markdown für Chat und Handy und als einzelne HTML-Seite zum Weitergeben. */
 import type { Lage } from './lage.ts'
 
-export interface Teil {
+interface Teil {
   titel: string
   zeilen: string[]
 }
 
 const uhr = (iso: string): string => iso.slice(0, 16).replace('T', ' ') + ' UTC'
 
-/** Der Inhalt einmal; beide Ausgaben setzen ihn nur anders. */
-export function teile(lage: Lage): Teil[] {
-  const { fakten, ci, stufen, engpass, signale, luecken } = lage
-  const { prs, kanaele, nachtlauf, letzterMerge, ueberblick, speicherFreiMb } = fakten
-  const fertig = ci && ci.gruen + ci.rot
+function lieferung({ ci, fakten: { letzterMerge, nachtlauf, speicherFreiMb } }: Lage): string[] {
   return [
-    {
-      titel: 'Auffällig',
-      zeilen: signale.length > 0 ? signale.map(({ rang, text }) => `${rang}: ${text}`) : ['Nichts nach den Regeln.']
-    },
-    {
-      titel: 'Lieferung',
-      zeilen: [
-        ...(ci
-          ? [
-              `CI: ${ci.gruen} von ${fertig ?? 0} abgeschlossenen Läufen grün, ${ci.offen} laufen` +
-                (ci.minuten === undefined
-                  ? ''
-                  : `, mittlere Dauer grüner Läufe an Pull Requests ${ci.minuten} Minuten (auch reine Doku)`),
-              ci.main
-                ? `main: ${ci.main.ergebnis === 'gruen' ? 'grün' : 'rot'} (${ci.main.commit.slice(0, 10)})`
-                : 'main: kein abgeschlossener Lauf gefunden'
-            ]
-          : []),
-        ...(letzterMerge ? [`Letzter Merge nach main: ${uhr(letzterMerge)}`] : []),
-        ...(nachtlauf ? [`Nachtlauf: ${nachtlauf.length} offene Meldungen`] : []),
-        ...(speicherFreiMb === undefined ? [] : [`Rechner: ${speicherFreiMb} MB Speicher frei`])
-      ]
-    },
-    {
-      titel: 'Pull Requests',
-      zeilen: [
-        ...(prs && stufen
-          ? [`${prs.length} offen: ${stufen.map(([name, zahl]) => `${zahl} ${name}`).join(', ')}`]
-          : []),
-        ...(engpass ? [`Engpass: #${engpass.nummer} ${engpass.titel}, dahinter ${engpass.dahinter} weitere`] : [])
-      ]
-    },
-    {
-      titel: 'Sessions',
-      zeilen: (kanaele ?? []).flatMap(({ bereich, name, geaendert, inArbeit, fragen, reihenfolge }) => [
-        `${bereich}/${name}, Stand ${uhr(geaendert)}` + (inArbeit ? `, in Arbeit: ${inArbeit}` : ''),
-        ...(reihenfolge.length > 0 ? [`Als Nächstes: ${reihenfolge.slice(0, 3).join(' · ')}`] : []),
-        ...fragen.map((frage) => `Frage: ${frage}`)
-      ])
-    },
-    { titel: 'Tickets', zeilen: ueberblick ? [ueberblick] : [] },
+    ...(ci ? ciZeilen(ci) : []),
+    ...(letzterMerge ? [`Letzter Merge nach main: ${uhr(letzterMerge)}`] : []),
+    ...(nachtlauf ? [`Nachtlauf: ${nachtlauf.length} offene Meldungen`] : []),
+    ...(speicherFreiMb === undefined ? [] : [`Rechner: ${speicherFreiMb} MB Speicher frei`])
+  ]
+}
+
+function ciZeilen({ gruen, rot, offen, minuten, main }: NonNullable<Lage['ci']>): string[] {
+  const dauer =
+    minuten === undefined ? '' : `, mittlere Dauer grüner Läufe an Pull Requests ${minuten} Minuten (auch reine Doku)`
+  return [
+    `CI: ${gruen} von ${gruen + rot} abgeschlossenen Läufen grün, ${offen} laufen${dauer}`,
+    main
+      ? `main: ${main.ergebnis === 'gruen' ? 'grün' : 'rot'} (${main.commit.slice(0, 10)})`
+      : 'main: kein abgeschlossener Lauf gefunden'
+  ]
+}
+
+const pullRequests = ({ fakten: { prs }, stufen, engpass }: Lage): string[] => [
+  ...(prs && stufen ? [`${prs.length} offen: ${stufen.map(([name, zahl]) => `${zahl} ${name}`).join(', ')}`] : []),
+  ...(engpass ? [`Engpass: #${engpass.nummer} ${engpass.titel}, dahinter ${engpass.dahinter} weitere`] : [])
+]
+
+const sessions = ({ fakten: { kanaele = [] } }: Lage): string[] =>
+  kanaele.flatMap(({ bereich, name, geaendert, inArbeit, fragen, reihenfolge }) => [
+    `${bereich}/${name}, Stand ${uhr(geaendert)}` + (inArbeit ? `, in Arbeit: ${inArbeit}` : ''),
+    ...(reihenfolge.length > 0 ? [`Als Nächstes: ${reihenfolge.slice(0, 3).join(' · ')}`] : []),
+    ...fragen.map((frage) => `Frage: ${frage}`)
+  ])
+
+/** Der Inhalt einmal; beide Ausgaben setzen ihn nur anders. */
+function teile(lage: Lage): Teil[] {
+  const { signale, luecken, fakten } = lage
+  const auffaellig = signale.map(({ rang, text }) => `${rang}: ${text}`)
+  return [
+    { titel: 'Auffällig', zeilen: auffaellig.length > 0 ? auffaellig : ['Nichts nach den Regeln.'] },
+    { titel: 'Lieferung', zeilen: lieferung(lage) },
+    { titel: 'Pull Requests', zeilen: pullRequests(lage) },
+    { titel: 'Sessions', zeilen: sessions(lage) },
+    { titel: 'Tickets', zeilen: fakten.ueberblick ? [fakten.ueberblick] : [] },
     { titel: 'Nicht gelesen', zeilen: luecken }
   ].filter(({ zeilen }) => zeilen.length > 0)
 }

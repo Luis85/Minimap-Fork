@@ -365,6 +365,22 @@ Die Session, die der *Wächter* an einem Ticket startet und die es mit Subagents
 _Avoid_: Agent (allein), Worker
 _English_: Orchestrator (Code)
 
+**Factory**:
+Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Delivery Manager* teilt einen Pull Request in *Pakete*, die Sitzungen auf mehreren Rechnern und Abos nebeneinander bauen, abgestimmt nur über Dateien und Branches. Kein Teil der App.
+_Avoid_: Fabrik, Schwarm
+
+**Delivery Manager**:
+Die Sitzung, die einen großen oder kritischen Pull Request bis zum Merge nach `main` führt und den Nutzer dabei berät (Skill `deliver-pr`). Sie klärt Abhängigkeiten, lässt *Inkremente* bauen und prüfen und ist dafür der einzige Ansprechpartner des Nutzers. Normale Features führt das Produktmanagement mit eigenem Team selbst. Bei großen Vorhaben schneidet sie mit dem Skill `factory` *Pakete* für *Umsetzer*. Ziele, Bereitsetzen und Merge entscheidet der Nutzer. Nur in Skills und Doku.
+_Avoid_: Haupt-Orchestrator
+
+**Paket**:
+Eine Gesamtlieferung der *Factory*: mehrere Tickets mit einem Ziel, eigenem Branch und einem *Umsetzer*. Nur in Skills und Doku.
+_Avoid_: Arbeitspaket-Ticket
+
+**Umsetzer**:
+Die Sitzung, die mit dem Skill `factory-worker` ein *Paket* übernimmt, erkannt an ihrem Namen (`codex-windows`), nicht am GitHub-Konto. Sie leitet ihre Unteragenten selbst. Nur in Skills und Doku.
+_Avoid_: *Orchestrator* (der startet am Autopilot)
+
 **Auslöserspalte**:
 Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`); nie die Zielspalte und keine Spalte der Triage. Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
 _Avoid_: Trigger-Spalte, Eingangsspalte

@@ -44,8 +44,8 @@ export interface Fakten {
   ueberblick?: string
   speicherFreiMb?: number
 }
-export type Rang = 'kritisch' | 'hoch' | 'mittel'
-export interface Signal {
+type Rang = 'kritisch' | 'hoch' | 'mittel'
+interface Signal {
   rang: Rang
   text: string
 }
@@ -125,34 +125,66 @@ function stufenAus(prs: readonly Pr[]): [string, number][] {
   return [...zahlen].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 }
 
-function signaleAus(fakten: Fakten, { ci, engpass }: Pick<Lage, 'ci' | 'engpass'>): Signal[] {
-  const { jetzt, prs = [], nachtlauf = [], letzterMerge, kanaele = [], speicherFreiMb } = fakten
-  const signale: Signal[] = []
-  const melde = (rang: Rang, text: string): void => void signale.push({ rang, text })
-  if (ci?.main?.ergebnis === 'rot') melde('kritisch', `main ist rot seit \`${ci.main.commit.slice(0, 10)}\``)
-  for (const pr of prs.filter(({ stufe, rot }) => rot.length > 0 && /^in-/.test(stufe)))
-    melde('hoch', `#${pr.nummer} ist rot: ${pr.rot.join(', ')}`)
-  if (engpass && engpass.dahinter >= 3)
-    melde(
-      'hoch',
-      `${engpass.dahinter} von ${engpass.offen} offenen Pull Requests kommen erst nach #${engpass.nummer} nach main`
-    )
-  for (const { bereich, name, fragen } of kanaele)
-    if (fragen.length > 0) melde('hoch', `${bereich}/${name}: ${fragen.length} offene Frage(n) an den Nutzer`)
-  for (const { bereich, name, inArbeit, geaendert } of kanaele) {
+const wenn = (gilt: boolean, rang: Rang, text: () => string): Signal[] => (gilt ? [{ rang, text: text() }] : [])
+
+function signaleDerPrs({ prs = [] }: Fakten, engpass: Lage['engpass']): Signal[] {
+  return [
+    ...prs
+      .filter(({ stufe, rot }) => rot.length > 0 && /^in-/.test(stufe))
+      .map(({ nummer, rot }): Signal => ({ rang: 'hoch', text: `#${nummer} ist rot: ${rot.join(', ')}` })),
+    ...(engpass && engpass.dahinter >= 3
+      ? wenn(
+          true,
+          'hoch',
+          () =>
+            `${engpass.dahinter} von ${engpass.offen} offenen Pull Requests kommen erst nach #${engpass.nummer} nach main`
+        )
+      : [])
+  ]
+}
+
+const signaleDerKanaele = ({ jetzt, kanaele = [] }: Fakten): Signal[] =>
+  kanaele.flatMap(({ bereich, name, fragen, inArbeit, geaendert }) => {
     const stunden = Math.floor(abstand(geaendert, jetzt) / STUNDE)
-    if (inArbeit && stunden >= 2)
-      melde('mittel', `${bereich}/${name}: seit ${stunden} Stunden kein neuer Stand zu ${inArbeit}`)
-  }
-  if (nachtlauf.length > 0)
-    melde('mittel', `${nachtlauf.length} Meldungen des Nachtlaufs offen, die älteste vom ${aeltesteVon(nachtlauf)}`)
-  const ruht = letzterMerge ? Math.floor(abstand(letzterMerge, jetzt) / TAG) : 0
-  if (ruht >= 3) melde('mittel', `Seit ${ruht} Tagen kein Merge nach main`)
+    return [
+      ...wenn(fragen.length > 0, 'hoch', () => `${bereich}/${name}: ${fragen.length} offene Frage(n) an den Nutzer`),
+      ...wenn(
+        inArbeit !== '' && stunden >= 2,
+        'mittel',
+        () => `${bereich}/${name}: seit ${stunden} Stunden kein neuer Stand zu ${inArbeit}`
+      )
+    ]
+  })
+
+function signaleDesBetriebs({ jetzt, prs = [], nachtlauf = [], letzterMerge, speicherFreiMb }: Fakten): Signal[] {
   const alt = prs.filter(({ geaendert }) => abstand(geaendert, jetzt) >= 14 * TAG).length
-  if (alt > 0) melde('mittel', `${alt} Pull Requests ohne Änderung seit zwei Wochen`)
-  if (speicherFreiMb !== undefined && speicherFreiMb < 1024)
-    melde('mittel', `Nur ${speicherFreiMb} MB Speicher frei, keine schweren Läufe starten`)
-  return signale.toSorted((a, b) => RANG.indexOf(a.rang) - RANG.indexOf(b.rang))
+  const ruht = letzterMerge ? Math.floor(abstand(letzterMerge, jetzt) / TAG) : 0
+  return [
+    ...wenn(
+      nachtlauf.length > 0,
+      'mittel',
+      () => `${nachtlauf.length} Meldungen des Nachtlaufs offen, die älteste vom ${aeltesteVon(nachtlauf)}`
+    ),
+    ...wenn(ruht >= 3, 'mittel', () => `Seit ${ruht} Tagen kein Merge nach main`),
+    ...wenn(alt > 0, 'mittel', () => `${alt} Pull Requests ohne Änderung seit zwei Wochen`),
+    ...wenn(
+      speicherFreiMb !== undefined && speicherFreiMb < 1024,
+      'mittel',
+      () => `Nur ${speicherFreiMb} MB Speicher frei, keine schweren Läufe starten`
+    )
+  ]
+}
+
+function signaleAus(fakten: Fakten, { ci, engpass }: Pick<Lage, 'ci' | 'engpass'>): Signal[] {
+  const main = ci?.main
+  return [
+    ...(main?.ergebnis === 'rot'
+      ? wenn(true, 'kritisch', () => `main ist rot seit \`${main.commit.slice(0, 10)}\``)
+      : []),
+    ...signaleDerPrs(fakten, engpass),
+    ...signaleDerKanaele(fakten),
+    ...signaleDesBetriebs(fakten)
+  ].toSorted((a, b) => RANG.indexOf(a.rang) - RANG.indexOf(b.rang))
 }
 
 const aeltesteVon = (meldungen: readonly Meldung[]): string =>

@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { vorhanden } from '../lib/system-lauf.ts'
 import { kanalAus, neuesteJeKanal } from './kanal.ts'
 import type { Fakten, Kanal, Lauf, Meldung, Pr } from './lage.ts'
 
@@ -132,15 +133,15 @@ export async function leseFakten(root: string, jetzt: Date): Promise<Fakten> {
   ]
   return {
     jetzt: jetzt.toISOString(),
-    ...(prs && { prs: prs.map(prAus) }),
-    ...(alle && { laeufe: alle.map(laufAus) }),
-    ...(nachtlauf && {
-      nachtlauf: nachtlauf.map((m): Meldung => ({ nummer: m.number, titel: m.title, seit: m.createdAt }))
-    }),
-    ...(letzterMerge && { letzterMerge }),
-    ...(kanaele && { kanaele }),
-    ...(ueberblick?.trim() && { ueberblick: ueberblick.trim() }),
-    ...(speicherFreiMb !== undefined && { speicherFreiMb })
+    ...vorhanden({
+      prs: prs?.map(prAus),
+      laeufe: alle?.map(laufAus),
+      nachtlauf: nachtlauf?.map((m): Meldung => ({ nummer: m.number, titel: m.title, seit: m.createdAt })),
+      letzterMerge,
+      kanaele,
+      ueberblick: ueberblick?.trim() || undefined,
+      speicherFreiMb
+    })
   }
 }
 
