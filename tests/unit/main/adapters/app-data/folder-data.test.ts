@@ -68,6 +68,7 @@ function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   inbox.setView(root, inbox.view(root))
   inbox.setDeferrals(root, {})
   inbox.setBackground(`inbox-${name}`, true)
+  inbox.setStopped(root, true)
   const history = editor.history(root)
   history.store([], '00000000-0000-4000-8000-000000000001', 'alt')
   editor.confirm(root, 'notiz', 'v1')

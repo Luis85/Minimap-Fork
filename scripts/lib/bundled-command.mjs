@@ -3,7 +3,7 @@
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 /** Lädt das Bündeln erst beim Aufruf: Fehlen die Pakete, sagt ein Satz, was zu tun ist, statt eines Stapels. */
 async function bundler() {
@@ -15,7 +15,10 @@ async function bundler() {
   }
 }
 
-/** Ruft die Funktion `name` der Datei `input` mit den Argumenten des Prozesses und dem Arbeitsordner auf und gibt ihr Ergebnis aus. */
+/**
+ * Ruft die Funktion `name` der Datei `input` mit den Argumenten des Prozesses und dem Arbeitsordner auf und gibt ihr
+ * Ergebnis aus. Dazu bekommt sie mit `source` den Ordner von `input`: Aus dem Bündel findet sie Dateien neben sich nicht.
+ */
 export async function runBundled(input, name) {
   const bundleProgram = await bundler()
   if (!bundleProgram) {
@@ -29,7 +32,8 @@ export async function runBundled(input, name) {
     await bundleProgram(input, program)
     const { out, err, exitCode } = await createRequire(import.meta.url)(program)[name](
       process.argv.slice(2),
-      realpathSync(process.cwd())
+      realpathSync(process.cwd()),
+      { source: dirname(input) }
     )
     if (out) console.log(out)
     if (err) console.error(err)

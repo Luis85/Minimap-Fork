@@ -10,6 +10,7 @@ import { agentDoor as agentDoorContract } from '@src/shared/contract/agent-door'
 import { fakePage } from '@tests/fakes/connection'
 import { settingDefaults, type SettingKey, type SettingValues } from '@src/shared/settings'
 import { doorRequest } from '@src/shared/agent-api/door-frames'
+import { noBoard } from '@tests/fakes/agent-board'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -51,10 +52,12 @@ async function setup(headless = false) {
       endpoint: { mount: () => ({ dispose: () => {} }) },
       sessionTokens: { recognize: () => undefined, ended: () => false },
       clientTokenFile: memoryClientTokenFile(),
+      canonicalPath: async (path) => path,
       views: noViews,
       steering: noShow.steering,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
+      board: noBoard,
       core: windowlessCore(),
       log: { error: vi.fn() },
       door: headless ? undefined : { host: door.host, userData: '/daten' }
@@ -139,6 +142,9 @@ describe('composeAgentApiWiring', () => {
     const ask = () => door.client.ask(doorRequest({ operation: 'view.windows', input: {}, tokens: { client: token } }))
     values.mcpServerMinimap = false
     expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'server-disabled' } })
+    // Das Fenster (owner) fragt das nackte Tor: Der Schalter gilt Tür und Server (agenten-zugriff/43).
+    const own = { operation: 'view.windows', caller: { kind: 'owner', environment: U }, input: {} } as const
+    await expect(api.gate.forWindow.answer(own)).resolves.toEqual({ ok: true, value: { windows: [] } })
     values.mcpServerMinimap = true
     expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'access-pending' } })
   })

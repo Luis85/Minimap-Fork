@@ -17,6 +17,8 @@
  * `submit` oder `confirm`, und dieses Modul nichts aus `responses.ts`.
  */
 import * as v from 'valibot'
+import { isRecord } from '../util/as-object'
+import { keptRecord } from '../util/whole-record'
 import { readGuestState, type SavedGuestState } from './guest-checkpoint'
 import { localIdSchema } from './ids'
 import type { NetworkResult } from './network-access'
@@ -39,9 +41,8 @@ const selectionSchema = v.strictObject({
 })
 
 const requestSchema = v.pipe(
-  v.objectWithRest({ action: localIdSchema }, primitive),
-  v.check((request) => Object.keys(request).length <= MAX_REQUEST_FIELDS + 1),
-  v.check((request) => Object.keys(request).every((key) => v.is(localIdSchema, key)))
+  keptRecord(localIdSchema, primitive),
+  v.check((request) => Object.keys(request).length <= MAX_REQUEST_FIELDS + 1)
 )
 
 const messageSchema = v.variant('kind', [
@@ -50,21 +51,63 @@ const messageSchema = v.variant('kind', [
   v.strictObject({ v: v.literal(1), kind: v.literal('checkpoint'), checkpoint: v.unknown() })
 ])
 
-/** Was der Gast vorschlägt: eine Auswahl, eine Folgeaktion oder seinen Checkpoint (Ticket 09). Keine Antwort. */
+/**
+ * Was der Gast vorschlägt: eine Auswahl, eine Folgeaktion oder seinen Checkpoint (Ticket 09). Keine Antwort. `dropped`
+ * nennt Feldnamen, die nicht erlaubt sind und deren Wert darum nicht ankommt (Ticket 83).
+ */
 export type GuestProposal =
   | { kind: 'selection'; questionId: string; optionIds: string[] }
   | { kind: 'request'; action: string; data: Record<string, string | number | boolean | null> }
   | { kind: 'checkpoint'; state: SavedGuestState }
+  | { kind: 'dropped'; fields: string[] }
 
-/** Ein Vorschlag aus dem Text der Bindung, geprüft; `undefined` für alles andere. */
-export function readGuestMessage(text: unknown): GuestProposal | undefined {
+/** Das JSON einer Nachricht; `undefined` bei einem zu langen oder kaputten Text. */
+function jsonOf(text: unknown): unknown {
   if (typeof text !== 'string' || text.length > MAX_MESSAGE_LENGTH) return undefined
-  let raw: unknown
   try {
-    raw = JSON.parse(text)
+    return JSON.parse(text)
   } catch {
     return undefined
   }
+}
+
+const isFieldName = (name: string): boolean => v.is(localIdSchema, name)
+/** Die festen Felder eines Checkpoints; eigene Werte stehen unter `values`. */
+const isStateField = (name: string): boolean => ['step', 'values', 'focus'].includes(name)
+
+/** Trennt die Felder nach ihrem Namen, ohne einen fremden Namen je zuzuweisen. */
+function splitFields(fields: Record<string, unknown>, fits: (name: string) => boolean) {
+  const dropped = Object.keys(fields).filter((name) => !fits(name))
+  return { fit: Object.fromEntries(Object.entries(fields).filter(([name]) => fits(name))), dropped }
+}
+
+/**
+ * Ein Checkpoint ohne nicht erlaubte Namen. Der Fokus ist die ID eines Elements, die das SDK selbst ergänzt: Passt sie
+ * nicht, fällt nur der Anker weg, kein Wert des Nutzers.
+ */
+function splitCheckpoint(checkpoint: Record<string, unknown>): { fit: Record<string, unknown>; dropped: string[] } {
+  const { fit: state, dropped } = splitFields(checkpoint, isStateField)
+  if (!v.is(v.optional(localIdSchema), state['focus'])) delete state['focus']
+  if (!isRecord(state['values'])) return { fit: state, dropped }
+  const values = splitFields(state['values'], isFieldName)
+  return { fit: { ...state, values: values.fit }, dropped: [...dropped, ...values.dropped] }
+}
+
+/** Die Nachricht ohne die Felder, deren Name nicht erlaubt ist, und diese Namen. */
+function splitMessage(raw: unknown): { message: unknown; dropped: string[] } {
+  if (!isRecord(raw) || raw['v'] !== 1) return { message: raw, dropped: [] }
+  const { kind, request, checkpoint } = raw
+  if (kind === 'request' && isRecord(request)) {
+    const { fit, dropped } = splitFields(request, isFieldName)
+    return { message: { ...raw, request: fit }, dropped }
+  }
+  if (kind !== 'checkpoint' || !isRecord(checkpoint)) return { message: raw, dropped: [] }
+  const { fit, dropped } = splitCheckpoint(checkpoint)
+  return { message: { ...raw, checkpoint: fit }, dropped }
+}
+
+/** Der Vorschlag einer Nachricht, deren Feldnamen erlaubt sind; `undefined`, wenn sonst etwas nicht passt. */
+function proposalOf(raw: unknown): GuestProposal | undefined {
   const read = v.safeParse(messageSchema, raw)
   if (!read.success) return undefined
   if (read.output.kind === 'selection') return { kind: 'selection', ...read.output.selection }
@@ -73,7 +116,26 @@ export function readGuestMessage(text: unknown): GuestProposal | undefined {
     return state && { kind: 'checkpoint', state }
   }
   const { action, ...data } = read.output.request
-  return { kind: 'request', action, data }
+  return v.is(localIdSchema, action) ? { kind: 'request', action, data } : undefined
+}
+
+/** Ein Vorschlag aus dem Text der Bindung, geprüft; `undefined` für alles andere, auch bei einem fremden Feldnamen. */
+export function readGuestMessage(text: unknown): GuestProposal | undefined {
+  const raw = jsonOf(text)
+  return splitMessage(raw).dropped.length > 0 ? undefined : proposalOf(raw)
+}
+
+/**
+ * Was der Rückweg zu einer Nachricht weitergibt (Ticket 83): den Vorschlag, und zu nicht erlaubten Feldnamen zuerst
+ * deren Namen für die Meldung im Rahmen; die übrigen Felder gelten weiter.
+ */
+export function guestProposalsOf(text: unknown): GuestProposal[] {
+  const { message, dropped } = splitMessage(jsonOf(text))
+  const proposal = proposalOf(message)
+  return [
+    ...(dropped.length > 0 ? [{ kind: 'dropped' as const, fields: dropped }] : []),
+    ...(proposal ? [proposal] : [])
+  ]
 }
 
 /** So viele Nachrichten hält das SDK höchstens, solange die Bindung noch fehlt. */

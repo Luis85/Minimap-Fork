@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 94: Eingabezeile eines Terminals erkennen: Daten je Anbieter, mit Codex und Gemini
 
 **What to build:** Minimap erkennt die leere Eingabezeile und einen eingefügten Auftrag für jeden Anbieter aus Daten, nicht nur für Claude Code.
@@ -18,10 +22,12 @@ Heute kennt der Kern nur die Eingabe von Claude Code (`src/shared/rename/prompt-
   - Prüfung: standard · Die bestehenden Tests laufen unverändert; Test: Die Anfänge für Claude Code kommen aus den Daten · manual
 - [ ] Für Codex und Gemini gibt es Muster, belegt durch aufgenommene Bildschirme unter `fixtures/`: leere Eingabe, Eingabe mit Text, laufender Zug.
   - Prüfung: review · Test je Aufnahme und Anbieter · manual
-- [ ] Jeder Weg, der einen Auftrag in ein Terminal tippt, nutzt die Muster des Anbieters der Session. Für einen Anbieter ohne Muster antwortet er mit einem geschlossenen Grund und tippt nichts.
+- [x] Jeder Weg, der einen Auftrag in ein Terminal tippt, nutzt die Muster des Anbieters der Session. Für einen Anbieter ohne Muster antwortet er mit einem geschlossenen Grund und tippt nichts.
   - Prüfung: critical · Test je Anbieter: mit Muster getippt, ohne Muster Grund und kein Schreiben ins PTY · manual
-- [ ] Ein neuer Anbieter braucht einen Eintrag in den Daten und seine Aufnahmen, keinen Code; ein Rezept unter `docs/howto/` nennt die Schritte.
+  - Beleg: test · tests/unit/main/remote-control/terminal.test.ts, tests/unit/main/studio/handoff-queue.test.ts und tests/unit/main/app/workflow-existing-session.test.ts, je mit und ohne Muster; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Ein neuer Anbieter braucht einen Eintrag in den Daten und seine Aufnahmen, keinen Code; ein Rezept unter `docs/howto/` nennt die Schritte.
   - Prüfung: standard · Rezept; Test: Ein Anbieter nur aus Daten wird erkannt · manual
+  - Beleg: test · tests/unit/shared/rename/prompt-patterns.test.ts, „Ein Anbieter nur aus Daten“; Rezept docs/howto/eingabe-eines-anbieters.md; CI-Lauf 51837270091 grün · 4576046ce
 
 ## Comments
 
@@ -44,3 +50,4 @@ Heute kennt der Kern nur die Eingabe von Claude Code (`src/shared/rename/prompt-
   - **REL-42:** Das Aufnahmeskript kennt `--help`; ein falscher Schalter, ein fehlendes Programm und eine schon vorhandene Aufnahme enden mit einem Satz und Exit 2. Belegt in `record-prompt-screen.test.ts`.
   - **REL-43:** „Session zuordnen“ schließt sich beim Verschwinden über `returnFocus` von `ModalDialog.vue`, damit der Browser den Fokus zurückgibt. Der Test belegt das Schließen des Dialogs; dass Chrome dabei den Fokus an den Knopf zurückgibt und ohne Schließen an `BODY` verliert, zeigte eine kleine Probeseite. In der laufenden App ist es nicht geprüft, auch nicht für den Weg über das Menü eines Prototyps.
 - 2026-12-25, Behebung von STUDIO-1 (`.scratch/architecture/reviews/rel-tueren-terminal.md`): Der Grund in der Zeile zum letzten Auftrag gilt nur, solange der Auftrag in dem Zustand ist, in dem er entstand. Geht der Auftrag beim „Zurückhalten“ gerade hinaus, steht dort „Gesendet“ ohne „Nicht mehr da“, gleich ob der Stand oder die Antwort zuerst kommt; ebenso, wenn er bei „Fortsetzen und senden“ schon beim Fortsetzen hinausgeht. Kommt die Antwort zuerst, steht der Grund bis zum neuen Stand noch da. Echte Gründe bleiben, auch „Nicht gespeichert“, wenn der Auftrag durch das Scheitern zurückgehalten ist. Belegt in `StudioHandoffStrip.test.ts` (die drei Fälle zuerst rot); in der laufenden App nicht geprüft.
+- 2026-12-26, Haken nach dem Schnitt M1 (`4576046ce`, Paket „frei“, CI-Lauf 51837270091 grün). Offen: Kriterium 1: ein bestehender Test nennt seit REL-41 den Grund `command` statt `unsuited`. Kriterium 2: Aufnahmen von Codex und Gemini fehlen.

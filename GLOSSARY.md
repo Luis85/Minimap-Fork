@@ -379,12 +379,16 @@ Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, vert
 _Avoid_: Haupt-Orchestrator
 
 **Leitstand**:
-Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus den Laufdateien baut; als PDF hängt es an Berichten.
+Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Prozess und seine Gesundheit, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus den Laufdateien baut; als PDF hängt es an Berichten.
 _Avoid_: Statusseite, Dashboard
 
 **Fachbereich**:
 Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Merge, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
 _Avoid_: Rolle, *Bereich* (der ordnet Tickets)
+
+**Schnitt**:
+Der eine Commit einer *Factory*, der freigegeben werden soll: fertige Pakete eines Meilensteins samt dem Stand von `main`, mit grüner CI. Der Merge trägt ihn unter `cut` ein, sobald `npm run factory -- schnitt` bestanden ist; der *Leitstand* zeigt ihn als „Stand zur Freigabe“. „frei“ gilt einem Paket, „mergebar“ einer Behebung oder dem Merge von `main`, „freigegeben“ einem Schnitt. Nur in Skills und Doku.
+_Avoid_: Zwischenstand, Endstand
 
 **Auslöserspalte**:
 Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`); nie die Zielspalte und keine Spalte der Triage. Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
@@ -549,7 +553,7 @@ Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbe
 _English_: agent API
 
 **Aufrufer** (Agenten-API):
-Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session) oder ein fremder Client mit benanntem Client-Token. Der Token des Rechners öffnet nur den **MCP-Endpunkt**; wer ruft, sagt er nicht.
+Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session), ein fremder Client mit benanntem Client-Token oder der Nutzer selbst an einem Fenster (`owner`), der keinen **Zugriff** braucht. Der Token des Rechners öffnet nur den **MCP-Endpunkt**; wer ruft, sagt er nicht.
 _English_: caller
 
 **Ansicht** (Agenten-API):

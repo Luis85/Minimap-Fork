@@ -6,6 +6,7 @@ import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
+import { isRecord } from '../../shared/util/as-object'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
   return {
@@ -69,8 +70,9 @@ function shownGithub(item: PullRequest) {
 function githubFields(item: PullRequest, original?: RecordContent) {
   const next = shownGithub(item)
   if (!next) return null
-  const stored = original?.meta.github
-  if (!stored) return { ...next, head_repository: githubOf(item)?.repository }
+  // Der Block aus der Datei, ohne die Vorgaben des Schemas.
+  const stored = original?.head['github']
+  if (!original || !isRecord(stored)) return { ...next, head_repository: githubOf(item)?.repository }
   const { url, ...changed } = changedFields(next, shownGithub(original.item))
   // Eine Adresse, die Minimap nicht kennt, bleibt stehen.
   return { ...stored, ...changed, ...(url && { url }) }
@@ -128,25 +130,21 @@ function assigneesFor(item: PullRequest, original?: RecordContent) {
   return original?.meta.github && same(item.assignees, original.item.assignees) ? original.meta.assignees : undefined
 }
 
-/** Nach dem Lösen von Azure DevOps wieder 3; sonst bleibt die gelesene Fassung. */
-function versionFor(azure: AzureBlock | undefined, original?: RecordContent) {
+/** Ob Fassung 2 ohne GitHub nur `owner` als Zuweisung läse, obwohl andere gelten. */
+const hidesAssignees = (item: PullRequest, owner: string | null | undefined) =>
+  !githubOf(item) && Boolean(owner) && !same(item.assignees, [owner])
+
+/** Nach dem Lösen von Azure DevOps wieder 3, ebenso statt 2, wenn `owner` widerspricht; sonst bleibt die gelesene Fassung. */
+function versionFor(item: PullRequest, azure: AzureBlock | undefined, original?: RecordContent) {
   if (azure) return 4
-  return original && original.meta.schema_version !== 4 ? original.meta.schema_version : 3
+  return original?.meta.schema_version === 2 && !hidesAssignees(item, original.meta.owner) ? 2 : 3
 }
 
-export function writeRecord(item: PullRequest, original?: RecordContent) {
-  const now = new Date().toISOString()
-  const gh = githubOf(item)
+/** Die Felder des Kopfs, die Minimap kennt, zu diesem Stand des Pull Requests. */
+function headFields(item: PullRequest, original: RecordContent | undefined, now: string) {
   const azure = azureFields(item, original)
-  const schema_version = versionFor(azure, original)
-  const meta = {
-    schema_version,
-    created_at: now,
-    claim: { status: 'open', since: null },
-    collaborators: [],
-
-    worktree: null,
-    ...(original && { ...original.meta, schema_version }),
+  return {
+    schema_version: versionFor(item, azure, original),
     blocked_by: blockersFor(item, original, now),
     id: item.id,
     title: item.title,
@@ -155,11 +153,45 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     branch: item.branch,
     base: item.base,
     arbeitsstand: item.contextId,
-    updated_at: now,
-    ...(item.merged && !item.platform ? { local_merged_at: original?.meta.local_merged_at ?? now } : {}),
+    ...(item.merged && !item.platform && { local_merged_at: original?.meta.local_merged_at ?? now }),
     github: githubFields(item, original),
     azure_devops: azure
   }
+}
+
+/**
+ * Der Kopf einer gelesenen Akte zu diesem Stand: wie er in der Datei steht, darüber nur, worin sich `item` vom gelesenen
+ * Stand unterscheidet, dazu `updated_at`. Auch ein Feld, das dort fehlt, fehlt so weiter.
+ */
+function updatedHead(item: PullRequest, original: RecordContent, now: string) {
+  const next = headFields(item, original, now)
+  // Nur Fassung 2 liest die Zuweisung aus `owner`; mit einer anderen muss sie dastehen.
+  const lifted = original.meta.schema_version === 2 && next.schema_version !== 2
+  return {
+    ...original.head,
+    ...changedFields(next, headFields(original.item, original, now)),
+    ...(lifted && { assignees: next.assignees }),
+    updated_at: now
+  }
+}
+
+function newHead(item: PullRequest, now: string) {
+  const { schema_version, ...fields } = headFields(item, undefined, now)
+  return {
+    schema_version,
+    created_at: now,
+    claim: { status: 'open', since: null },
+    collaborators: [],
+    worktree: null,
+    ...fields,
+    updated_at: now
+  }
+}
+
+export function writeRecord(item: PullRequest, original?: RecordContent) {
+  const now = new Date().toISOString()
+  const gh = githubOf(item)
+  const meta = original ? updatedHead(item, original, now) : newHead(item, now)
   const linked = item.platform ? ' · ' + prReference(item.platform) : ''
   const label = gh ? ' · [' + prReference(gh) + '](' + gh.url + ')' : linked
   return [

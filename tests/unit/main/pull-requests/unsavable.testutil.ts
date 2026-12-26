@@ -1,13 +1,14 @@
-/** Der Dienst zu einer Akte, die sich nicht ohne Verlust schreiben lässt (KIT-27), mit Dateien im Speicher. */
+/** Der Dienst zu einer Akte, die sich nicht ohne Verlust schreiben lässt (KIT-27), mit Dateien im Speicher oder echten. */
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import { createWorkContexts } from '@src/main/work-contexts'
-import { absolutePath, entryPath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import type { PrAction, PrInspection, PullRequest } from '@src/shared/pull-requests'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeGit } from '@tests/fakes/git'
@@ -15,7 +16,8 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { githubOnly } from '@tests/fakes/pull-request-git'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 
-export const root = absolutePath('/test')
+const memoryRoot = absolutePath('/test')
+export { memoryRoot as root }
 export const id = 'pr-csv'
 const file = '.minimap/pull-requests/pr-csv.md'
 export const ticket = '.scratch/a/issues/01-csv.md'
@@ -51,13 +53,24 @@ const draft = {
   tickets: []
 }
 
-/** Ein Dienst mit einer Akte im Speicher, deren Kopf mit `lines` endet, und einer Plattform, die alles annimmt. */
-export async function setup(lines: string, overrides: Partial<PullRequest> = {}) {
+/** Legt den Text als Akte in diesem Ordner an und liefert die echten Dateien der App. */
+async function onDisk(folder: AbsolutePath, text: string) {
+  await environmentFiles.makeFolder(folder, entryPath('.minimap/pull-requests'), { parents: true })
+  await environmentFiles.writeText(folder, entryPath(file), text, 'absent')
+  return environmentFiles
+}
+
+/**
+ * Ein Dienst mit einer Akte, deren Kopf mit `lines` endet, und einer Plattform, die alles annimmt. Die Akte liegt im
+ * Speicher, mit `folder` als echte Datei in diesem Ordner.
+ */
+export async function setup(lines: string, overrides: Partial<PullRequest> = {}, folder?: AbsolutePath) {
+  const root = folder ?? memoryRoot
   const text = writeRecord({ ...newRecord(id, draft), ...overrides }).replace('\n---\n', `\n${lines}\n---\n`)
-  const files = memoryFiles({ [file]: text })
+  const files = folder ? await onDisk(folder, text) : memoryFiles({ [file]: text })
   const git = fakeGit()
   git.workflow.listWorktrees = async () => ({
-    value: `worktree /test\nHEAD ${head}\nbranch refs/heads/main\n\nworktree /pr\nHEAD ${head}\nbranch refs/heads/feature/csv\n\n`
+    value: `worktree ${root}\nHEAD ${head}\nbranch refs/heads/main\n\nworktree /pr\nHEAD ${head}\nbranch refs/heads/feature/csv\n\n`
   })
   git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'key', busy: false }] })
   const claimWriter = vi.fn(async () => ({ value: { dispose: () => undefined } }))

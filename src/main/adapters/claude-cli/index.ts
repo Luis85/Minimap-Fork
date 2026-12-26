@@ -17,10 +17,11 @@ import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE } from '../../../shared/autop
 import { backgroundStartCall } from '../../../shared/cli-calls/claude-runs'
 import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { PerCall, CallValues } from '../../../shared/cli-calls/types'
-import { Failed, failureOf } from '../../../shared/failure'
+import { Failed, failureOf, ProcessTimedOut } from '../../../shared/failure'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import type { SessionResult } from '../../ports/agent-provider'
 import type { AgentRunOptions, CliCalls } from '../../ports/agent-cli'
+import type { PlatformId } from '../../ports/host-platform'
 import { messages } from '../../../shared/i18n/current'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import type { AttachId, Backgrounded, ClaudeCli, ListedAgent, ShellResult, StartInput } from '../../ports/claude-cli'
@@ -57,19 +58,41 @@ async function probe(calls: Calls, values: CallValues, options?: AgentRunOptions
   }
 }
 
-export function claudeCli(calls: Calls): ClaudeCli {
+/** Womit eine Shell endet, wenn sie `claude` nicht starten konnte: keine Rechte (126) oder nicht gefunden (127). */
+const SHELL_NOT_STARTED: readonly (number | null)[] = [126, 127]
+
+/**
+ * `claude agents` mit einer Art für jedes Scheitern (agenten-zugriff/68): nicht gestartet, ohne Antwort oder nicht
+ * lesbar. Die Meldung nennt nie die Ausgabe: Sie kann Pfade, Namen oder Zugangsdaten enthalten und landet im Protokoll (A15).
+ */
+async function agentList(calls: Calls, values: CallValues, throughShell: boolean) {
+  const text = messages().failures.common
+  let result: ShellResult
+  try {
+    result = await session(calls, values, { timing: 'agents' })
+  } catch (error) {
+    throw error instanceof ProcessTimedOut ? new Failed('timed-out', error.message) : error
+  }
+  if (result.exitCode !== 0) {
+    const kind = throughShell && SHELL_NOT_STARTED.includes(result.exitCode) ? 'not-started' : 'answer-unreadable'
+    throw new Failed(kind, text.commandFailed(commandNames.list, result.exitCode))
+  }
+  try {
+    return readAgents(result.stdout, messages())
+  } catch {
+    throw new Failed('answer-unreadable', text.agentsNoList)
+  }
+}
+
+/** `platform`: Unter macOS und Linux kann `claude` über die Login-Shell starten; ihre Exitcodes 126 und 127 gelten dort. */
+export function claudeCli(calls: Calls, platform?: PlatformId): ClaudeCli {
   const present = 'present'
   async function listAgents({
     includeStopped = false,
     onUnreadable
   }: Parameters<ClaudeCli['listAgents']>[0] = {}): Promise<ListedAgent[]> {
     const values: CallValues = { agents: present, json: present, ...(includeStopped && { all: present }) }
-    const result = await session(calls, values, { timing: 'agents' })
-    if (result.exitCode !== 0) {
-      // Ohne die Ausgabe: Sie kann Pfade, Namen oder Zugangsdaten enthalten und landet im Protokoll (A15).
-      throw new Error(messages().failures.common.commandFailed(commandNames.list, result.exitCode))
-    }
-    const { agents, unreadable } = readAgents(result.stdout, messages())
+    const { agents, unreadable } = await agentList(calls, values, platform !== undefined && platform !== 'win32')
     if (unreadable > 0) onUnreadable?.(unreadable)
     return agents
   }

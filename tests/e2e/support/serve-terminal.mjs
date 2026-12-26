@@ -68,6 +68,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     // Wie in der App ist neben Claude immer ein Anbieter dabei, der auch ohne sein Programm antwortet.
     MINIMAP_E2E_LEERER_ANBIETER: '1',
     MINIMAP_E2E_ROOT: root,
+    // Die Transkripte dieses Profils, nicht die des Laufs.
+    CLAUDE_CONFIG_DIR: join(root, 'claude'),
     MINIMAP_E2E_SERVE: JSON.stringify({ program, doorFile })
   }
   if (!display) for (const name of ['DISPLAY', 'WAYLAND_DISPLAY']) delete env[name]
@@ -80,7 +82,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /**
    * Legt vor dem Start ein Client-Token und den vorab erteilten Zugriff an und lässt den Endpunkt mit der App starten
-   * (agenten-zugriff/34); über die CLI geht das erst mit agenten-zugriff/35. Danach ruft jeder Weg damit.
+   * (agenten-zugriff/34), ohne die CLI: `minimap token` erteilt höchstens „Sehen“. Danach ruft jeder Weg damit.
    * @param {'view' | 'see' | 'control'} level
    */
   async function grant(level) {
@@ -250,6 +252,19 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
   /** Die Liste der Sessions von Claude ist nicht mehr lesbar: `claude agents` scheitert. */
   const breakSessions = () => writeFile(join(root, 'agents.json'), 'kein JSON')
 
+  /** Im Ordner der Umgebung liegt das Transkript einer früheren Session von Claude; vor `openProject`. */
+  async function leaveSession() {
+    const sessionId = '5b8f7d1e-4b1c-4c53-9a53-2f0f6b8f7a22'
+    const folder = join(root, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
+    const message = { role: 'user', content: 'Früher' }
+    const said = { type: 'user', uuid: '1', parentUuid: null, sessionId, cwd: project, message }
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, `${sessionId}.jsonl`), JSON.stringify({ ...said, timestamp: '2026-07-14T08:00:00Z' }))
+  }
+  const missingFlag = join(root, 'claude-fehlt')
+  /** `claude` fehlt auf dem Rechner. */
+  const removeClaude = () => writeFile(missingFlag, '')
+
   /** Läuft das Programm in der Shell von `hiddenWork` noch? */
   const workRuns = () => inPage(`window.minimap.shell.program({ shellId: 'arbeit' }).then(({ running }) => running)`)
 
@@ -267,6 +282,9 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
       terminal.onExit((/** @type {{ exitCode: number }} */ { exitCode }) => done({ text, exitCode }))
     )
   }
+
+  /** Jeder weitere Befehl der CLI ruft mit diesem Client-Token. @param {string} token */
+  const callWith = (token) => void (env.MINIMAP_CLIENT_TOKEN = token)
 
   /** Die Prozesse mit diesem Profil, ohne ihre Hilfsprozesse. */
   async function cores() {
@@ -321,6 +339,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     runInTerminal,
     serve,
     grant,
+    callWith,
+    root,
     openApp,
     openProject,
     closeWindow,
@@ -331,6 +351,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     hangFrame,
     setSession,
     breakSessions,
+    leaveSession,
+    removeClaude,
     inCore,
     inPage,
     hiddenWork,

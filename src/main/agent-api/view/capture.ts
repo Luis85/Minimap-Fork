@@ -8,8 +8,8 @@
  *    Kante 1568 px verkleinern (`shared/agent-api/glance.ts`). Fehlt ein Gast, nennt der Wert `partial: ['studio']`.
  * 3. PNG, im Wert nur Format und Maße, die Bytes als Bild daneben (`imageAnswer`).
  *
- * Denselben Blick hängt der Nutzer im Composer an (agenten-zugriff/11, `ownWindowGlance`): auf das eigene Fenster,
- * ohne Tor, weil der Mensch ihn selbst anhängt, mit denselben Schritten 1 bis 3.
+ * Denselben Blick hängt der Nutzer im Composer an (agenten-zugriff/11): Das Fenster ruft diese Operation für sich
+ * selbst (`windowGlance` in `src/main/ipc/routes/agent-operations.ts`).
  *
  * Das Bild bleibt nur im Speicher dieses Aufrufs: Nichts hier schreibt auf die Platte, und der Verlauf der Aufrufe am
  * Endpunkt (`McpCallEntry`) kennt nur Werkzeug, Zeit, Dauer und Ergebnis.
@@ -19,8 +19,7 @@ import type { viewCapture } from '../../../shared/agent-api/operations/see-what-
 import type { ViewSnapshot } from '../../../shared/agent-api/view'
 import type { Caller } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
-import type { Refused } from '../../../shared/file-problem'
-import type { WindowCapture, WindowCaptureReason, WindowShot } from '../../ports/window-capture'
+import type { WindowCapture, WindowShot } from '../../ports/window-capture'
 import type { ViewState, Views } from '../../view'
 import type { OperationHandler } from '../gate'
 import { imageAnswer } from '../images'
@@ -73,37 +72,6 @@ async function glanceOf(views: Pick<Views, 'pageOf'>, capture: WindowCapture, st
   const shot = await capture.shoot(pageId)
   if ('reason' in shot) return shot
   return glanceImage(capture, shot)
-}
-
-/** Warum es keinen Blick auf das eigene Fenster gibt: eine geschlossene Menge, keine freie Zeile. */
-export type OwnGlanceReason = WindowCaptureReason | 'no-window' | 'window-hidden' | 'reply-too-large'
-
-/** Der Blick auf das eigene Fenster als `data:`-URL, oder der Grund. */
-export type OwnGlance = (windowId: string) => Promise<{ value: string } | Refused<OwnGlanceReason>>
-
-/**
- * Der Blick auf das eigene Fenster für den Composer (agenten-zugriff/11): das PNG als `data:`-URL, wie ein
- * angehängtes Bild, oder der Grund. `windowId` ist die Kennung der Verbindung des Fensters.
- *
- * Ohne Tor und ohne „Seite mitsenden“: Den Blick hängt der Nutzer selbst an (Verweis „Bild“ im Composer), kein
- * Agent ruft ihn ab. Der Schalter regelt, was eigene Agenten über die Agenten-API lesen, nicht, was der Nutzer sendet.
- */
-export function ownWindowGlance({
-  views,
-  capture
-}: {
-  views: Pick<Views, 'pageOf' | 'snapshotOf'>
-  capture: WindowCapture
-}): OwnGlance {
-  return async (windowId) => {
-    const state = views.snapshotOf(windowId)
-    if (!state) return { reason: 'no-window' as const }
-    const image = await glanceOf(views, capture, state)
-    if ('reason' in image) return image
-    const [first] = image.images
-    if (!first) return { reason: 'capture-failed' as const }
-    return { value: `data:${first.mimeType};base64,${first.data}` }
-  }
 }
 
 export function captureHandler({ views, capture, stateFor, snapshotOf, now }: CaptureParts) {

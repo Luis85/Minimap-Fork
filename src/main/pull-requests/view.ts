@@ -38,6 +38,12 @@ const LOCAL_COMMITS = 100
 
 const name = (text: string): string => startOf(text, MAX_NAME)
 
+function damageOf({ damage }: PullRequest): Pick<PrGlance, 'damage'> {
+  if (!damage) return {}
+  if (damage.kind === 'newer-version') return { damage: 'newer-version' }
+  return { damage: damage.unread ? 'unread' : 'unsavable' }
+}
+
 export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
   const { platform, updatedAt } = pr
   const ci = platform?.signals?.ci
@@ -56,6 +62,7 @@ export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
       .slice(0, 5)
       .map(name),
     ...(ci && ci !== 'unknown' && { ci }),
+    ...damageOf(pr),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }

@@ -24,6 +24,10 @@ const FAILURE_KINDS = [
   'not-started',
   /** `claude` ist gescheitert oder hat etwas anderes getan als erwartet. */
   'cli-failed',
+  /** `claude agents` antwortete nicht bis zu seiner Zeitgrenze. Nur für die Liste: Ein Start, der so endet, bleibt unklar (`ProcessTimedOut`). */
+  'timed-out',
+  /** `claude agents` endete mit einem Fehler oder nannte keine Liste. */
+  'answer-unreadable',
   /** Erfolgreicher CLI-Aufruf ohne verwertbare Startbestätigung. */
   'unclear-start',
   /** Die Eingabe passt nicht, etwa ein leerer Name. */
@@ -146,6 +150,12 @@ export class Failed extends Error {
     this.failure = failure
   }
 }
+
+/**
+ * Ein Prozess lief bis zu seiner Zeitgrenze und wurde beendet. Bewusst ohne eigene Art (`unexpected`): Nach einem Start
+ * weiß niemand, ob er gelang. Wer nur liest, gibt ihm selbst eine, wie die Liste der Sessions (`timed-out`).
+ */
+export class ProcessTimedOut extends Error {}
 
 /**
  * Über IPC kommt von einem Fehler nur die Meldung an. Jeder Fehler einer

@@ -14,6 +14,7 @@
   "scripts": {
     "dev": "npm run build:phone && electron-vite dev",
     "live": "node scripts/dev/live.mjs",
+    "clean": "node scripts/dev/clean.mjs",
     "ci:fehler": "node scripts/dev/ci-fehler.mjs",
     "e2e:zeiten": "node scripts/dev/e2e-zeiten.mjs",
     "metriken": "node scripts/measure/metriken.mjs",
@@ -22,6 +23,7 @@
     "wertstrom:spur": "node scripts/dev/wertstrom.mjs",
     "ueberblick": "node scripts/dev/ueberblick.mjs",
     "leitstand": "node scripts/dev/leitstand.mjs",
+    "factory": "node scripts/factory/factory.mjs",
     "workflows": "node scripts/dev/workflows.mjs",
     "worktree:add": "node scripts/dev/worktree.mjs add",
     "worktree:list": "node scripts/dev/worktree.mjs list",

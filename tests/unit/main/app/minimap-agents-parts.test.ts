@@ -33,7 +33,7 @@ import type { Logger } from '@src/main/ports/logger'
 import type { AutomaticSessionsStore } from '@src/main/ports/session-origins'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
-import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { agentIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
 import type { ProviderAuthStatus } from '@src/shared/agent-provider'
@@ -41,6 +41,7 @@ import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { noBoard } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
@@ -73,6 +74,7 @@ function door() {
     handlers: agentApiHandlers({
       ...noShow,
       ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() },
+      board: noBoard,
       catalog: noCatalog
     }),
     access
@@ -342,7 +344,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     )
     expect(new Set(sessions.map((caller) => 'sessionId' in caller && caller.sessionId)).size).toBe(2)
     const callers = [minimapAgentCaller(agentId, root), ...sessions]
-    const look = (caller: (typeof sessions)[number] | Caller) =>
+    const look = (caller: (typeof sessions)[number] | HeldCaller) =>
       gate.answer({ operation: 'view.capture', caller, input: {} })
     const holder = { kind: 'agent', agentId } as const
 

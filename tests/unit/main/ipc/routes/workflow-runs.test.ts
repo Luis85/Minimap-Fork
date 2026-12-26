@@ -60,6 +60,7 @@ function windows() {
     reportView: vi.fn(),
     answerSteering: vi.fn(),
     closePage: vi.fn(),
+    reloadPage: vi.fn(),
     setProgress: vi.fn(),
     showAttention: vi.fn()
   }

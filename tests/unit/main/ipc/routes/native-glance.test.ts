@@ -3,16 +3,22 @@
  * die Nachricht kommt, und gibt ihn als Bild an den Anbieter; ohne Verweis fragt er die Aufnahme nicht.
  */
 import { describe, expect, it, vi } from 'vitest'
-import type { OwnGlanceReason } from '@src/main/agent-api'
-import { native } from '@src/shared/contract/native'
+import { windowGlance } from '@src/main/ipc/routes/agent-operations'
+import { viewCapture } from '@src/shared/agent-api/operations/see-what-the-human-sees'
+import { absolutePath } from '@src/shared/brands'
+import { native, type NativeDraft } from '@src/shared/contract/native'
+import { fakePage } from '@tests/fakes/connection'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { nativeComputer } from '../../remote-control/native-computer'
+import { allRoutes } from './all-routes'
 import { setup } from './native-harness'
 
 const png = 'data:image/png;base64,iVBORw0KGgo='
 
-function withGlance(shot: { value: string } | { reason: OwnGlanceReason }) {
+/** Ein Anbieter, dessen Modelle Bilder annehmen. */
+function seeingProvider() {
   const provider = fakeNativeProvider('wait')
   const capabilities = provider.capabilities.bind(provider)
   vi.spyOn(provider, 'capabilities').mockImplementation(async () => {
@@ -27,6 +33,11 @@ function withGlance(shot: { value: string } | { reason: OwnGlanceReason }) {
       }
     }
   })
+  return provider
+}
+
+function withGlance(shot: { value: string } | { reason: string }) {
+  const provider = seeingProvider()
   const glance = vi.fn(async () => shot)
   const parts = setup(
     'wait',
@@ -49,7 +60,7 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
     const draft = await open()
     const reply = await call(native.start, { ...draft, references: [{ kind: 'glance' }] }, a)
     expect(reply).not.toHaveProperty('reason')
-    expect(glance).toHaveBeenCalledWith(a.id)
+    expect(glance).toHaveBeenCalledWith(a)
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ contents: [{ index: 0, text: png }] }))
   })
 
@@ -63,5 +74,41 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
       reason: 'unavailable'
     })
     expect(hidden.start).not.toHaveBeenCalled()
+  })
+
+  it('im Zusammenbau aller Routen kommt der Blick vom Tor, als Aufruf des sendenden Fensters (agenten-zugriff/43)', async () => {
+    const provider = seeingProvider()
+    const start = vi.spyOn(provider, 'start')
+    const { a, sessions, registry } = nativeComputer({ provider })
+    const image = { mimeType: 'image/png', data: png.split(',')[1]! }
+    const answer = vi.fn(async () => ({ ok: true, value: {}, images: [image] }) as const)
+    const pass = {
+      prepare: async (_item: unknown, draft: NativeDraft) => ({ draft, allowed: async () => true, settle: () => {} })
+    }
+    const settled = () => ({ dispose() {} })
+    const { call } = allRoutes({
+      nativeSessions: sessions,
+      registry,
+      agentGate: { answer, subscribe: vi.fn() },
+      workContexts: { observe: async () => {}, onFacts: settled, onSettled: settled, gate: pass, sourceGate: pass }
+    })
+    const opened = await call(native.open, 'fake', a)
+    if ('reason' in opened) throw new Error(opened.reason)
+    const { sessionId } = opened.value.snapshot
+    const options = { model: 'm', effort: null, profile: 'read-only' as const }
+    const references = [{ kind: 'glance' as const }]
+    const reply = await call(native.start, { sessionId, commandId: 'one', options, references, prompt: 'Test' }, a)
+    expect(reply).not.toHaveProperty('reason')
+    expect(answer.mock.calls).toEqual([
+      [{ operation: viewCapture.id, caller: { kind: 'owner', environment: '/root' }, input: { window: a.id } }]
+    ])
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({ contents: [{ index: 0, text: png }] }))
+  })
+
+  it('eine Antwort des Tors ohne Bild ist capture-failed', async () => {
+    const gate = { answer: async () => ({ ok: true, value: {} }) as const, subscribe: vi.fn() }
+    const environment = absolutePath('/u')
+    const glance = windowGlance({ gate, registry: { environmentOf: () => ({ path: environment, name: environment }) } })
+    await expect(glance(fakePage(1))).resolves.toEqual({ reason: 'capture-failed' })
   })
 })

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 10: Projekt-Kit: `.minimap/kit.mjs` mit Board, Tickets und Blockern
 
 **What to build:** Ein Skript für Node, gebündelt aus den reinen Lesefunktionen in `src/shared`, das ein geklontes Projekt ohne Minimap abfragt; zuerst mit den Befehlen für Stand, Board, Tickets und Blocker.
@@ -16,18 +20,24 @@ Befehle und Form: [Erhebung](../../architecture/research/einordnung/g-projekt-ki
 
 ## Abnahmekriterien
 
-- [ ] `node .minimap/kit.mjs <befehl>` beantwortet `stand`, `board`, `tickets`, `ticket`, `blocker`, `version` und `hilfe`, als Text und mit `--json`; Exit 0, 1 bei unlesbaren Dateien, 2 bei falschem Aufruf.
+- [x] `node .minimap/kit.mjs <befehl>` beantwortet `stand`, `board`, `tickets`, `ticket`, `blocker`, `version` und `hilfe`, als Text und mit `--json`; Exit 0, 1 bei unlesbaren Dateien, 2 bei falschem Aufruf.
   - Prüfung: standard · Test gegen ein Projekt unter `fixtures/`, gestartet mit Node allein in einem Ordner ohne `node_modules` · manual
-- [ ] Es ist eine lesbare Datei ohne Abhängigkeiten, trägt im Kopf Fassung, Prüfsumme und die Lizenzen der gebündelten Pakete und schreibt nichts.
+  - Beleg: test · tests/unit/scripts/project-kit.test.ts und project-kit-abfragen.test.ts, je Befehl Text, `--json` und Exitcode, mit Node allein; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Es ist eine lesbare Datei ohne Abhängigkeiten, trägt im Kopf Fassung, Prüfsumme und die Lizenzen der gebündelten Pakete und schreibt nichts.
   - Prüfung: critical · Test: Nach jedem Befehl ist der Ordner unverändert; Kopf im Test geprüft · manual
-- [ ] Die Datei enthält keinen Pfad des Baurechners und kein Modul aus `src/shared/i18n/`.
+  - Beleg: test · tests/unit/scripts/project-kit.test.ts, „lässt das Projekt nach jedem Befehl unverändert“, „trägt im Kopf Fassung, Prüfsumme und die Lizenz“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Die Datei enthält keinen Pfad des Baurechners und kein Modul aus `src/shared/i18n/`.
   - Prüfung: critical · Test sucht Pfade und prüft die Modulliste · manual
-- [ ] Für alles mit Zustand außerhalb des Ordners (Sessions, Terminals, Autopilot) nennt es als Wort, dass Minimap nötig ist; `--json` führt es unter `needsMinimap`.
+  - Beleg: test · tests/unit/scripts/project-kit.test.ts, „enthält keinen Pfad des Baurechners und kein Modul des Katalogs der Texte“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Für alles mit Zustand außerhalb des Ordners (Sessions, Terminals, Autopilot) nennt es als Wort, dass Minimap nötig ist; `--json` führt es unter `needsMinimap`.
   - Prüfung: standard · Test der Ausgabe · manual
-- [ ] Ein Build-Befehl erzeugt die Datei; ein Unit-Test vergleicht die eingecheckte Vorlage mit dem Bündel, im Worktree und in der CI gleich, wie bei `npm run diagrams:build`.
+  - Beleg: test · tests/unit/scripts/project-kit.test.ts, „nennt mit --json in jeder Antwort, wofür Minimap nötig ist“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Ein Build-Befehl erzeugt die Datei; ein Unit-Test vergleicht die eingecheckte Vorlage mit dem Bündel, im Worktree und in der CI gleich, wie bei `npm run diagrams:build`.
   - Prüfung: standard · Unit-Test des Vergleichs · manual
-- [ ] Das Board eines geklonten Projekts ist damit ohne Minimap lesbar.
+  - Beleg: test · tests/unit/scripts/project-kit.test.ts, „passt zum Quelltext (sonst: npm run kit:build)“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Das Board eines geklonten Projekts ist damit ohne Minimap lesbar.
   - Prüfung: review · Wert für das Ziel im Plan nachgeführt · manual
+  - Beleg: test · tests/unit/scripts/project-kit.test.ts; Wert im Plan zielarchitektur.md, Tabelle „Ziel“, nachgeführt; CI-Lauf 51837270091 grün · 4576046ce
 
 ## Comments
 
@@ -39,3 +49,4 @@ Befehle und Form: [Erhebung](../../architecture/research/einordnung/g-projekt-ki
 - Befunde des Reviews: Findet sich ein Bereich, eine Spalte oder ein Ticket nicht und kann Unlesbares der Grund sein (`workflow.json`, Basisordner, der Bereich, sein `issues/`), endet der Befehl mit 1, sagt „ist offen“ (`error` in `--json`) und nennt die Dateien; sonst bleibt es 2. Ein unlesbarer Blocker trägt `unreadable: true` statt `missing: true`. Auch der Harness steht unter `needsMinimap`.
 - Die Parser in `src/shared/workflow/markdown.ts` und `ticket-body.ts` laufen linear, auch für das Board der App. Alt gegen neu verglichen: alle 2878 Markdown-Dateien unter `.scratch/` und `fixtures/project-kit`, davon 2343 Tickets, die Texte in `fixtures/workflow` und 400 000 zufällige: kein Unterschied. Dateien nahe 1 MB (Klammern, Codezäune) brauchen unter 1 s.
 - KIT-N1 behoben (25. Dezember 2026): `featureInfo` prüft `autopilot` mit einem am Anfang verankerten Ausdruck statt mit einem quadratischen Ersetzen. Alt gegen neu verglichen: 2980 Markdown-Dateien unter `.scratch/` und `fixtures/` und 300 000 zufällige Werte ohne Unterschied; 200 000 Leerzeichen im Zeittest unter 1 s statt über 20 s.
+- 2026-12-26, Haken nach dem Schnitt M1 (`4576046ce`, Paket „frei“, CI-Lauf 51837270091 grün). Alle Kriterien belegt.

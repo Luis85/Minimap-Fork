@@ -38,6 +38,9 @@ export interface InboxProfile {
   saveTemplates(items: GlobalTemplate[]): boolean
   background(id: string): boolean | undefined
   setBackground(id: string, enabled: boolean): boolean
+  /** Trägt das Journal dieses Stamms einen Notstopp noch nicht (agent-inbox/67)? Unlesbar heißt ja. */
+  stopped(root: AbsolutePath): boolean
+  setStopped(root: AbsolutePath, stopped: boolean): boolean
   view(root: AbsolutePath): Memory
   setView(root: AbsolutePath, value: Memory): boolean
   deferrals(root: AbsolutePath): DeferralSnapshot['entries']

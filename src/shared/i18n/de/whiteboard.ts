@@ -27,6 +27,11 @@ export const whiteboard = {
   name: 'Name',
   /** Die Rückfrage vor dem Schließen mit Ungespeichertem. */
   question: 'Whiteboard speichern?',
+  /** Vor dem Neuladen des Fensters (erweiterungen/96): Zeichnungen auf Seiten der App. */
+  reloadQuestion: {
+    message: 'Zeichnungen auf der App sind nicht gespeichert.',
+    detail: 'Beim Neuladen des Fensters gehen sie verloren.'
+  },
   close: 'Whiteboard schließen',
   /** Warum Speichern oder Öffnen nicht ging; die übrigen Gründe stehen in `failures.file`. */
   reasons: {

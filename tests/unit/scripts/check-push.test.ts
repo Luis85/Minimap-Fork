@@ -16,7 +16,7 @@ describe('checkPushLanes', () => {
     const light = checkPushLanes('node', '/r', '/npm-cli.js', ['src/renderer/src/main.ts'], () => true)
     expect(light.flat(2).map(({ name }) => name)).toEqual([
       'ESLint (geänderte Dateien)',
-      'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern)',
+      'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien)',
       'npm run format:check',
       'oxlint'
     ])
@@ -25,7 +25,7 @@ describe('checkPushLanes', () => {
   it('prüft mit `--voll` ohne Änderung alles, was über das ganze Repo läuft, ohne ESLint und Budget', () => {
     expect(steps([]).map(({ name }) => name)).toEqual([
       'npm run typecheck',
-      'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern)',
+      'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien)',
       'npm run format:check',
       'oxlint',
       'npm run quality:static'
