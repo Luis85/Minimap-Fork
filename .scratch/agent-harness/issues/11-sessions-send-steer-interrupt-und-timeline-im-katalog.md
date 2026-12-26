@@ -49,4 +49,4 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
 
 Teillieferung 6aa8d631b2, 12297f2cfa und c4014e5559. Der Composer sendet über das Tor, ebenso Nachsteuern und Unterbrechen. Der Entwurf mit Optionen und Bildschirmbezug bleibt beim Fenster. Die CLI sendet Text und Dateiverweise. Ein allgemeines PromptInput mit Bildinhalt ist noch offen. Nachtrag in ADR 0034 und PRODUCT.md, angenommen durch den Nutzer (E326). Die Datenordnerprobe prüft beide Operationen unter dem jeweiligen Schreiber. Die E2E-Probe ohne Fenster steht in tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs.
 
-Offene Frage an den Nutzer: Soll ein externer Aufrufer bei `sessions.send` immer das Profil `read-only` verwenden? Derzeit bleibt es dabei. Das Modell folgt dem letzten Lauf, sofern es noch erlaubt ist. Für Kriterium 2 fehlt weiterhin der Nachweis je Backend.
+Entschieden (E327). Native Aufträge von Minimap-Agenten und externen Clients verwenden bei `sessions.start` und `sessions.send` vorerst das Profil `read-only`. Das Modell folgt dem letzten Lauf, sofern es noch erlaubt ist. Für Kriterium 2 fehlt weiterhin der Nachweis je Backend.
