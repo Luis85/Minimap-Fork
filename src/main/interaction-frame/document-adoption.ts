@@ -23,6 +23,7 @@ import type { TicketWords } from '../../shared/interactions/report-ticket'
 import type { AdrRecordWords } from '../../shared/interactions/adr-record'
 import { lineDiff } from '../../shared/util/line-diff'
 import type { StyleRuleWords } from '../../shared/interactions/quick/style-rules'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
 import { draftOf, type DraftRefusal, type PlacedDraft } from './document-drafts'
 
@@ -30,7 +31,7 @@ import { draftOf, type DraftRefusal, type PlacedDraft } from './document-drafts'
 const MAX_DOCUMENT_BYTES = 1_000_000
 
 interface AdoptionParts {
-  files: Pick<EnvironmentFiles, 'readText' | 'update'>
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'dataFolder'>
   /** Die Wörter des Abschnitts in der Sprache der App, je Aufruf gefragt. */
   words(): RecordWords
   /** Die Wörter der Designregeln einer Stilauswahl (Ticket 48); ohne übernimmt die App keine. */
@@ -59,13 +60,15 @@ function afterOf(text: string | undefined, { draft }: PlacedDraft): string | Dra
 }
 
 export function createDocumentAdoption({
-  files,
+  files: given,
   words,
   styleWords,
   reportWords,
   adrWords,
   interactionOf
 }: AdoptionParts) {
+  // Das Ziel nennt der Agent, auch wenn der Mensch bestätigt (agenten-zugriff/65).
+  const files = agentView(given)
   const adr = () => adrWords && interactionOf && { adr: { record: adrWords(), modelOf: interactionOf } }
   const placed = (interaction: Interaction, version: number, link: LinkTarget | undefined) =>
     draftOf(

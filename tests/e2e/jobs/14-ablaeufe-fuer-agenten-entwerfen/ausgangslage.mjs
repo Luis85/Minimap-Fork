@@ -5,10 +5,12 @@
 import { copyFile, cp, mkdir, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gitPath } from '../../support/folders.mjs'
 import { byRole, e2eRoot, exists, expect, find, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { keepInboxState } from '../../support/start-state.mjs'
+import { trustUserExtensions } from '../../support/user-extension-trust.mjs'
 
 /** Der Ordner der Abläufe im Projekt. */
 const workflowFolder = join(project, '.minimap', 'workflows')
@@ -91,7 +93,12 @@ const answers = (head) => [
   { args: ['--version'], stdout: 'git version 2.48.1\n' },
   { args: STATUS, stdout: `# branch.oid ${head}\0# branch.head main\0` },
   { args: [...STATUS, '--untracked-files=all'], stdout: `# branch.oid ${head}\0# branch.head main\0` },
-  { args: ['rev-parse', '--verify', '--quiet', 'HEAD'], stdout: `${head}\n` }
+  { args: ['rev-parse', '--verify', '--quiet', 'HEAD'], stdout: `${head}\n` },
+  // Danach fragt die Inbox beim ersten Öffnen; ohne Antwort gälte der Ordner dauerhaft als gesperrt.
+  {
+    args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'],
+    stdout: `worktree ${gitPath(project)}\nHEAD ${head}\nbranch refs/heads/main\n\n`
+  }
 ]
 
 /**
@@ -166,7 +173,7 @@ export function useCommitTrigger() {
 
   /**
    * Vor `openProject()`: Nordlicht wird Repo mit dem ersten Commit, „E2E Git-Review“ (Start auf neuen Git-Stand, die
-   * Aufgabe „Review“ für einen Menschen, Ende) liegt im Projekt, die Probe in den Nutzerdaten.
+   * Aufgabe „Review“ für einen Menschen, Ende) liegt im Projekt, die Probe vertraut in den Nutzerdaten.
    */
   async function placeCommitReview() {
     await mkdir(gitDir, { recursive: true })
@@ -175,6 +182,7 @@ export function useCommitTrigger() {
     await mkdir(workflowFolder, { recursive: true })
     await copyFile(fixture('workflows/git-commit-review.bpmn'), workflowFile('E2E-Git-Review.bpmn'))
     await cp(fixture(`erweiterungen/${probeId}`), join(userExtensions, probeId), { recursive: true })
+    await trustUserExtensions()
   }
 
   return { placeCommitReview }

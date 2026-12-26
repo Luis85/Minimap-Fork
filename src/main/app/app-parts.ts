@@ -76,6 +76,8 @@ import type { StoredOverrides } from '../../shared/cli-calls/types'
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
 export interface ClaudeTurnParts {
+  /** Die Dateien des Projekts für seine Skills; sie kennen Minimaps Datenordner (agenten-zugriff/65). */
+  files?: EnvironmentFiles | undefined
   /**
    * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` über stdin, agenten-zugriff/27)
    * bekommen (agenten-zugriff/15).
@@ -146,6 +148,8 @@ export interface AppParts {
   /** Das Kontingent eines weiteren Kontos von Claude (mehrere-konten/09), im Ordner des Kontos gelesen. */
   furtherQuota?: (id: string, calls: CliCalls) => import('../ports/account-quota').AccountQuota
   files: EnvironmentFiles
+  /** Wohin ein Pfad führt, für die Regel des Datenordners (agenten-zugriff/65). */
+  realPlaces: import('../ports/real-places').RealPlaces
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   watchInventory?: WatchInventory

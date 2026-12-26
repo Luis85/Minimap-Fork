@@ -132,7 +132,8 @@ describe('minimap', () => {
     expect(asked).toEqual([])
     expect(await run(door, ['demo', 'echo', '--text', 'a'])).toMatchObject({
       exitCode: 3,
-      stderr: 'Zugriff angefragt (access-pending)\n'
+      stderr:
+        'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n'
     })
     // „nicht da“ erst mit Zugriff: ohne ihn verrät das Tor nicht, ob es das Fenster gibt.
     expect((await run(door, ['demo', 'peek'])).exitCode).toBe(3)

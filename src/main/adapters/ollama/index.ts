@@ -23,7 +23,7 @@ interface OllamaChatParts {
   turns?: OllamaTurnParts | undefined
   /** Der Ordner der Kontextdateien unter den App-Daten (`ollama/`, G10). */
   folder: string
-  files: Pick<EnvironmentFiles, 'readText'>
+  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
   /** Das Werkzeugregister je Arbeitsordner (ollama-integration/05, /10, /11). */
   tools: ConversationDeps['tools']
   /** `num_ctx` je Modell aus der Einstellung `ollamaContexts` (ollama-integration/09); Vorgabe 8192. */

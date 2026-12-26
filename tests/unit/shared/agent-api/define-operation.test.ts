@@ -85,6 +85,16 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     ])
   })
 
+  it('nur core.status und der Katalog gelten für das ganze Profil (E80)', () => {
+    // Bewusst wörtlich: Jede antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist.
+    expect(AGENT_OPERATIONS.filter(({ wholeProfile }) => wholeProfile).map(({ id }) => id)).toEqual([
+      'core.status',
+      'catalog.list',
+      'catalog.describe'
+    ])
+    expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)
+  })
+
   it('jeder allgemeine Grund hat eine Klasse; Zugriff ist 3, Eingabe 2, App 5, Sonst 1', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'invalid-input')).toBe('input')
     expect(reasonClass(AGENT_OPERATIONS, 'unknown-operation')).toBe('input')

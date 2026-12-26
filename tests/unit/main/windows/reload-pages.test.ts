@@ -24,18 +24,18 @@ const app = new EventEmitter()
 const scopes = createConnectionScopes(vi.fn())
 scopes.track({ on: (event, listener) => (app.on(event, listener), { dispose: () => void app.off(event, listener) }) })
 
-let shown: { contents: FakeWebContents; path: AbsolutePath }[]
+let shown: { contents: FakeWebContents; path?: AbsolutePath }[]
 let host: ReturnType<typeof fakeSystemHost>
 let leave: ReturnType<typeof createLeave>
 let reload: ReturnType<typeof createPageReload>
 const discard = vi.fn()
 
-function open(path: AbsolutePath): FakeWebContents {
+function open(path?: AbsolutePath): FakeWebContents {
   const contents = createFakeWebContents()
   app.emit('web-contents-created', {}, asContents(contents))
   // Wie Electron: Die neue Seite meldet sich mit `did-navigate`.
   contents.reload.mockImplementation(() => void contents.emit('did-navigate'))
-  shown.push({ contents, path })
+  shown.push({ contents, ...(path && { path }) })
   return contents
 }
 
@@ -55,13 +55,16 @@ beforeEach(() => {
   host = fakeSystemHost()
   leave = createLeave(discard)
   const pages = () =>
-    shown.map(({ contents, path }) => ({ page: asContents(contents), environment: { path, name: 'x' } }))
+    shown.flatMap(({ contents, path }) =>
+      path ? [{ page: asContents(contents), environment: { path, name: 'x' } }] : []
+    )
   reload = createPageReload({
     leave,
     dialog: host.dialog,
     scopeOf: scopes.scopeOf,
     registry: {
       environmentPages: pages,
+      pages: () => shown.map(({ contents }) => asContents(contents)),
       environmentOf: ({ id }) => pages().find(({ page }) => page.id === id)?.environment ?? null,
       reloadPage: (pageId) => shown.find(({ contents }) => contents.id === pageId)?.contents.reload()
     }
@@ -177,5 +180,94 @@ describe('Neuladen nach der Frage nach Ungespeichertem (erweiterungen/96)', () =
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+it('`leaving` gilt für den Ordner, bis jede seiner alten Seiten weg ist, auch durch Schließen (M2-62)', async () => {
+  const [first, second, elsewhere] = [open(nordlicht), open(nordlicht), open(westlicht)]
+  for (const window of [first, second]) window.reload.mockImplementation(() => undefined)
+  const during: boolean[] = []
+  const done = reload.ofEnvironment(nordlicht, () => (during.push(reload.leaving(nordlicht)), { saved: true as const }))
+  await answer(first, true)
+  await answer(second, true)
+  await done
+  expect(during).toEqual([false])
+  expect([reload.leaving(nordlicht), reload.leaving(westlicht)]).toEqual([true, false])
+  first.emit('did-navigate')
+  expect(reload.leaving(nordlicht)).toBe(true)
+  second.emit('destroyed')
+  expect(reload.leaving(nordlicht)).toBe(false)
+  expect(elsewhere.reload).not.toHaveBeenCalled()
+})
+
+it('nach einem Abbruch und einem gescheiterten Entzug gilt `leaving` nicht (M2-62)', async () => {
+  const window = open(nordlicht)
+  const canceled = reload.ofEnvironment(nordlicht, () => ({ saved: true as const }))
+  await answer(window, false)
+  await canceled
+  const failed = reload.ofEnvironment(nordlicht, () => ({ reason: 'failed' as const }))
+  await answer(window, true)
+  await failed
+  expect(reload.leaving(nordlicht)).toBe(false)
+})
+
+describe('Jedes Fenster (erweiterungen/97)', () => {
+  it('fragt alle, auch die Startseite, handelt einmal und lädt dann alle neu', async () => {
+    const windows = [open(nordlicht), open(westlicht), open()]
+    for (const window of windows) window.reload.mockImplementation(() => undefined)
+    const commit = vi.fn(() => ({ saved: true as const }))
+    const done = reload.everyWindow(commit)
+    for (const window of windows) {
+      expect(commit).not.toHaveBeenCalled()
+      await answer(window, true)
+    }
+    expect(await done).toEqual({ saved: true })
+    expect(commit).toHaveBeenCalledOnce()
+    for (const window of windows) expect(window.reload).toHaveBeenCalledOnce()
+    // Ohne Ordner gilt `leaving`, bis die letzte alte Seite weg ist, auch die der Startseite.
+    const [one, two, start] = windows as [FakeWebContents, FakeWebContents, FakeWebContents]
+    one.emit('did-navigate')
+    two.emit('did-navigate')
+    expect([reload.leaving(nordlicht), reload.leaving(westlicht), reload.leaving()]).toEqual([false, false, true])
+    start.emit('did-navigate')
+    expect(reload.leaving()).toBe(false)
+  })
+
+  it('„Abbrechen“ in einem Fenster: nichts geschieht, keins lädt neu', async () => {
+    const [one, two] = [open(nordlicht), open(westlicht)]
+    const commit = vi.fn(() => ({ saved: true as const }))
+    const done = reload.everyWindow(commit)
+    await answer(one, true)
+    await answer(two, false)
+    expect(await done).toEqual({ reason: 'canceled' })
+    expect(commit).not.toHaveBeenCalled()
+    for (const window of [one, two]) expect(window.reload).not.toHaveBeenCalled()
+    expect(reload.leaving()).toBe(false)
+  })
+
+  it('ein Fenster, das während der Frage öffnet, wird noch gefragt und lädt mit neu', async () => {
+    const first = open(nordlicht)
+    const commit = vi.fn(() => ({ saved: true as const }))
+    const done = reload.everyWindow(commit)
+    const id = await question(first)
+    const late = open(westlicht)
+    leave.answerLeave(id, true, asContents(first))
+    const lateId = await question(late)
+    expect(commit).not.toHaveBeenCalled()
+    leave.answerLeave(lateId, true, asContents(late))
+    await done
+    expect(late.reload).toHaveBeenCalledOnce()
+  })
+
+  it('sagt dem Fenster vor der Frage, dass es neu lädt: Zeichnungen auf Seiten gehen sonst still', async () => {
+    const window = open(nordlicht)
+    const done = reload.everyWindow(() => ({ saved: true as const }))
+    const id = await question(window)
+    expect(window.send.mock.calls).toEqual([
+      [appContract.leaveForReload.channel, id],
+      [appContract.leaveRequested.channel, id]
+    ])
+    leave.answerLeave(id, true, asContents(window))
+    await done
   })
 })

@@ -37,11 +37,15 @@
  * Mit absoluten Pfaden arbeiten nur `readTextAt` und `folderAt`, für Dateien
  * und Ordner außerhalb der Umgebung (Benutzervorlagen, Arbeitsordner einer Session).
  *
+ * Wer Dateien einem Agenten gibt, nimmt `agentView(files)` (`ports/data-folder.ts`): Dort liegt Minimaps
+ * Datenordner außerhalb jeder Umgebung (agenten-zugriff/65).
+ *
  * Nicht hier: die Dateien der App (`ports/app-data.ts`).
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { FileReason, Refused } from '../../shared/file-problem'
 import type { Sha1OfBytes, Sha256OfText } from '../../shared/text-shape'
+import type { KnowsDataFolder } from './data-folder'
 
 /**
  * Warum ein Aufruf nicht ging:
@@ -224,7 +228,7 @@ export interface EntryStat {
   writable: boolean
 }
 
-export interface EnvironmentFiles {
+export interface EnvironmentFiles extends KnowsDataFolder {
   /** Dateinamen direkter Unterordner, ohne Verweisen zu folgen oder Inhalte zu lesen. */
   childNames?(environment: AbsolutePath, folder: EntryPath, children: readonly string[]): Promise<Set<string> | Refused>
 

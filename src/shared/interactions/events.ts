@@ -8,6 +8,7 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
+import { keptRecord } from '../util/whole-record'
 import { jsonLength } from './canonical-json'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from './ids'
 import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
@@ -34,8 +35,11 @@ export const MAX_EVENT_LENGTH = 64_000
 /** Eigener Text: 1 bis 2.000 Zeichen mit mindestens einem sichtbaren. */
 const customTextSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(2_000), v.regex(/\S/))
 
-/** Strukturierte Antwort: ein Objekt; das Nutzschema der Interaktion prüft den Inhalt. */
-const answerPayloadSchema = v.record(v.string(), v.unknown())
+/**
+ * Strukturierte Antwort: ein Objekt; das Nutzschema der Interaktion prüft den Inhalt. Eine gespeicherte Frage
+ * `prototype` oder `constructor` verliert ihr Feld nicht (83).
+ */
+const answerPayloadSchema = keptRecord(v.string(), v.unknown())
 
 const envelope = {
   contract: v.literal(CONTRACT_VERSION),

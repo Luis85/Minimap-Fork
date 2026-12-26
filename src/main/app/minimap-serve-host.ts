@@ -2,12 +2,17 @@
  * `minimap serve` am laufenden Prozess der CLI (agenten-zugriff/32): das Programm der App neben ihr, die Tür des
  * Profils, stdout, stderr und die Signale. Der Prozesstest gibt Programm und Datei der Tür eines eigenen Profils; für
  * Nutzer gibt es dafür keinen Schalter.
+ *
+ * Rückfragen gibt es nur, wenn Eingabe und Ausgabe an einem Terminal hängen, und wie bei `minimap token` nicht mit einem
+ * Token je Session in der Umgebung (agenten-zugriff/46, E13).
  */
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { appProgramBeside, coreLauncher } from '../adapters/core-launcher'
 import { platform } from '../adapters/platform'
+import { terminalInput } from '../adapters/terminal-input'
 import type { MinimapCliRun } from './minimap-cli'
 import type { ServeParts } from './minimap-serve'
+import { terminalRefusal } from './own-command'
 
 interface ServeHost {
   env: MinimapCliRun['env']
@@ -16,7 +21,9 @@ interface ServeHost {
 }
 
 export function hostServe({ env, program, doorFile }: ServeHost): ServeParts {
+  const interactive = process.stdin.isTTY && process.stdout.isTTY
   return {
+    input: terminalRefusal({ env, interactive }) ? undefined : terminalInput(process.stdin),
     launcher: coreLauncher({
       system: platform.id,
       env,

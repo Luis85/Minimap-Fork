@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Assistenten des Studios (erweiterungen/31): Interviews, Ideen, Personas und Recherche-Pool mit ihren
@@ -65,8 +66,9 @@ export const studioAssistantsMain = defineMainPlugin(studioAssistantsWithContrac
     registry: { environmentOf: true }
   } satisfies CoreFields<AssistantsCore>,
   provides: provide,
-  routes: (router, { core }, { provided }) => {
-    const assistants = { ...core.assistants, turns: provided.turns }
+  routes: (router, context, { provided }) => {
+    const core = forAgents(context.core)
+    const assistants = { ...forAgents(core.assistants), turns: provided.turns }
     return {
       interviews: routeInterviews(router, assistants, core.research),
       ideation: routeIdeation(router, assistants),

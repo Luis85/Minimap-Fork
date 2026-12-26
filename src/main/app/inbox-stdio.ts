@@ -14,17 +14,22 @@ import { createAppData } from '../adapters/app-data'
 import { createWatchHubs } from '../environment/watch-hub'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { clientIdentity, provisionInboxIdentity } from '../adapters/app-data/inbox-identity'
-import { environmentFiles as files } from '../adapters/node-files/text-files'
+import { realPlaces } from '../adapters/node-files/real-places'
+import { environmentFiles } from '../adapters/node-files/text-files'
 import { nodeGitFiles as gitFiles } from '../adapters/node-files/git-files'
 import { platform } from '../adapters/platform'
 import { serveInbox } from '../adapters/inbox-stdio/transport'
 import { readLaunch, standaloneGit } from '../adapters/inbox-stdio/launch'
 import { standaloneGitInbox } from '../ipc/plugins/git-inbox'
+import { agentView } from '../ports/data-folder'
+import { dataFolderOf } from './data-folder-parts'
 
 export async function runInboxStdio(): Promise<boolean> {
   const launch = await readLaunch(platform.id)
   if (!launch) return false
   const { file, root, client, turn } = launch
+  // Hier fragen nur Agenten: Minimaps Datenordner liegt außerhalb (agenten-zugriff/65).
+  const files = agentView({ ...environmentFiles, dataFolder: dataFolderOf({ file }, platform, realPlaces) })
   // Dieselbe Gruppe `inbox` des Ports `Git` wie in der App, über ein eigenes `git` (architecture/134).
   const { listWorktrees, trackedInbox } = standaloneGitInbox(standaloneGit(platform.id))
   const coordinator = createInboxCoordinator({

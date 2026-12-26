@@ -42,7 +42,7 @@ interface DevelopmentCore {
   ports: ExtensionDevelopmentPorts
   extensionProfile: ExtensionProfile
   appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>
-  files: Pick<EnvironmentFiles, 'readText'>
+  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
   platform: Pick<HostPlatform, 'id'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   system: { dialog: Pick<DialogHost, 'chooseFolder'> }
@@ -66,7 +66,7 @@ export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentWit
     ports: { extensionTools: true },
     extensionProfile: true,
     appFiles: { file: true, info: true, bundled: true },
-    files: { readText: true },
+    files: { readText: true, dataFolder: true },
     platform: { id: true },
     registry: { environmentOf: true },
     system: { dialog: { chooseFolder: true } },
@@ -87,6 +87,7 @@ export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentWit
         host: core.ports.extensionTools?.(core.appFiles),
         extensionProfile: core.extensionProfile,
         answers: core.extensionToolAnswers,
+        dataFolder: core.files.dataFolder,
         quitting: () => core.quitting()
       })
     )

@@ -5,12 +5,14 @@
  * Kopierbar ist nur eine normale Datei mit genau einem harten Link, deren Weg ab dem kanonischen Arbeitsordner
  * ohne Verweis auskommt. Kanonischer Pfad, Gerät, Inode und SHA-256 des Inhalts binden die Freigabe: Wird die
  * Datei ersetzt, umgeschrieben oder zeigt der Weg woandershin, passt sie nicht mehr, und es wird nichts kopiert.
- * Gelesen wird genau die geprüfte Datei.
+ * Gelesen wird genau die geprüfte Datei. Die Seite gehört dem Agenten: Eine Datei in Minimaps Datenordner lässt sich
+ * nicht freigeben (agenten-zugriff/65).
  */
 import { constants } from 'node:fs'
 import { lstat, mkdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Refused } from '../../../shared/file-problem'
+import { RECIPIENT, type DataFolder } from '../../ports/data-folder'
 import type { InteractionFileCopies } from '../../ports/interaction-packages'
 import { sha256OfBytes } from '../node-hash'
 import { openNoFollow } from './no-follow'
@@ -41,7 +43,7 @@ async function readIdentified(path: string): Promise<Inspected | Refused<'outsid
 }
 
 /** Die Datei unter dem kanonischen Arbeitsordner; mit Verweis auf dem Weg `outside`. */
-async function inspect(
+async function inspectAt(
   workdir: string,
   path: string
 ): Promise<Inspected | Refused<'outside' | 'missing' | 'too-large'>> {
@@ -76,8 +78,10 @@ export async function readFileCopy(
 }
 
 /** Die Kopien unter `folder` (dem Ordner der Stände in den App-Daten). */
-export function interactionFileCopies(folder: string): InteractionFileCopies {
+export function interactionFileCopies(folder: string, dataFolder?: Pick<DataFolder, 'closed'>): InteractionFileCopies {
   const rootOf = (instance: string) => join(folder, '.copies', instance)
+  const inspect = async (workdir: string, path: string) =>
+    (await dataFolder?.closed(join(workdir, path), RECIPIENT)) ? refused('outside') : inspectAt(workdir, path)
   return {
     async locate(workdir, path) {
       const found = await inspect(workdir, path)

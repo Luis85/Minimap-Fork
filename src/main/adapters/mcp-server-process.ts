@@ -5,7 +5,7 @@
  */
 import { PassThrough, type Readable } from 'node:stream'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
-import type { ToolRegistry } from '../ports/local-tools'
+import type { FolderRegistry } from './folder-tools/server-run'
 import { processInput } from './process-input'
 
 /**
@@ -32,10 +32,7 @@ export function watchedInput(input: Readable, warn: (line: string) => void): Rea
 }
 
 /** Betreibt den Server dieser Art, bis seine Eingabe endet; `folderTools` gibt „folder“ seine Werkzeuge, zum Schreiben mit den Ordnern aus `core.hooksPath`. */
-export async function serveMcpOnProcess(
-  kind: McpServerKind,
-  folderTools: (hooks: readonly string[] | undefined) => ToolRegistry
-): Promise<void> {
+export async function serveMcpOnProcess(kind: McpServerKind, folderTools: FolderRegistry): Promise<void> {
   const stdin = watchedInput(processInput(), (line) => void process.stderr.write(line))
   const io = { env: process.env, stdin, write: (text: string) => void process.stdout.write(text) }
   if (kind === 'studio') {

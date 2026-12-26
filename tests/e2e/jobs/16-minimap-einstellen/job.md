@@ -383,8 +383,8 @@ Die Probe schreibt die Journey selbst nach `.minimap/extensions/dauer-probe/`; `
 
 1. Nordlicht mit der Probe öffnen, „Vertrauen und starten“, ihr Befehl im Menü → Timer, Aufrufe und Haupt-Teil zählen.
 2. „Einstellungen“, „Erweiterungen“ → die Probe ist „an“; unter „Vertrauen zurücknehmen“ steht, dass das Fenster neu lädt.
-3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, die Vertrauensfrage kommt; „Nicht starten“.
-4. → Timer, Aufrufe und Zuhörer stehen, auch nach Klicks; die Probe ist „nicht vertraut“.
+3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, ohne die Vertrauensfrage gleich wieder zu stellen.
+4. → Timer, Aufrufe und Zuhörer stehen, auch nach Klicks; die Probe ist „nicht vertraut“, obwohl sie sich das Vertrauen beim Gehen zurückholen wollte.
 5. → der Prozess des Haupt-Teils ist beendet und startet nicht wieder.
 
 ### Journey: Mit ungespeicherter Datei fragt das Zurücknehmen vorher; „Abbrechen“ lässt alles, wie es war
@@ -407,3 +407,26 @@ Die Probe schreibt die Journey selbst nach `.minimap/extensions/dauer-probe/`; `
 2. Anhaken, ihr Befehl im Menü → sie zählt.
 3. Abhaken → „aus“, der Hinweis mit „Fenster neu laden“; nichts lädt von selbst neu, der Zähler läuft weiter.
 4. „Fenster neu laden“ → der Zähler steht; die Probe ist „aus“, ohne Hinweis.
+
+## 20. Erweiterungen aus den Nutzerdaten vertrauen
+
+Datei: `erweiterungen-der-nutzerdaten-vertrauen.e2e.mjs` (erweiterungen/97)
+
+- **Auslöser:** Einen Ordner öffnen, während in den Nutzerdaten eine Erweiterung liegt, der nicht vertraut wird; „Vertrauen zurücknehmen“ unter „Für alle Ordner“.
+- **Ergebnis:** Ohne Vertrauen läuft kein Teil von ihr. Die Frage kommt je Inhalt in einem Fenster; die Antwort gilt in jedem. Zurücknehmen lädt jedes Fenster neu, danach läuft nirgends mehr Code von ihr. Ein Bündel, das nach dem Start wirft, trägt den Hinweis auf laufenden Code.
+- **Grenzen:** Zwei echte Fenster und ihr Neuladen, das Protokoll `minimap-extension:`, der Erweiterungs-Host als eigener Prozess, `extension-trust.json`, das Modul-System des Browsers.
+
+Die Journey legt die Probe vor jedem Fall nach `extensions/eigen-probe/` im Profil und die zweite Umgebung neben Nordlicht an; `afterEach` löscht beide, `extension-trust.json` und die Zähler und schließt das zweite Fenster. Andere Journeys mit einer Erweiterung aus den Nutzerdaten vertrauen ihr im Aufbau (`trustUserExtensions` in `tests/e2e/support/user-extension-trust.mjs`). Was darunter liegt: Hash, Vorrang, Ausnahme im Entwicklungsordner, ohne Fenster, ein Profil von vorher (`tests/unit/main/ipc/plugins/user-data-trust.test.ts`), wer fragen darf und die Sperre beim Neuladen (`tests/unit/main/ipc/routes/user-extensions.test.ts`), jedes Fenster und Abbruch (`tests/unit/main/windows/reload-pages.test.ts`), die Frage im Fenster (`tests/unit/renderer/src/stores/extension-trust.node.test.ts`).
+
+### Journey: Vertrauen gilt in jedem Fenster, Zurücknehmen beendet ihren Code in jedem
+
+1. Nordlicht mit der Probe in den Nutzerdaten öffnen → die Frage nennt sie und dass das Vertrauen in jedem Ordner gilt, der Fokus steht auf „Nicht starten“; Befehl, Bündel und Haupt-Teil gibt es nicht.
+2. Eine zweite Umgebung daneben öffnen → sie fragt nicht dasselbe, und auch dort läuft nichts.
+3. In Nordlicht „Vertrauen und starten“ → der Haupt-Teil läuft, und der Befehl zählt in beiden Fenstern.
+4. In der zweiten Umgebung „Erweiterungen“ → „an“; am Knopf steht, dass alle Fenster neu laden.
+5. „Vertrauen zurücknehmen“ → beide Fenster laden neu; keins fragt, beide Zähler und der Haupt-Teil stehen, obwohl die Probe sich das Vertrauen zurückholen wollte.
+
+### Journey: Ein Bündel, das nach dem Start wirft, trägt den Hinweis auf laufenden Code; eins, das fehlt, nicht (M2-63)
+
+1. Nordlicht mit der Probe, deren Bündel fehlt, „Vertrauen und starten“, ihr Befehl → „lädt nicht“, ohne Hinweis auf laufenden Code.
+2. Ein Bündel, das beim Laden erst Code startet und dann wirft; die Frage nach dem geänderten Inhalt mit „Vertrauen und starten“, ihr Befehl → „lädt nicht“ mit dem Hinweis, dass geladener Code noch läuft; er lief einmal.

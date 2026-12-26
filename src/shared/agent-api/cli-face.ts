@@ -28,6 +28,7 @@
 import * as v from 'valibot'
 import { toJsonSchema } from '@valibot/to-json-schema'
 import type { AccessLevel } from './access'
+import type { AccessAnswer, AccessOutcome } from './core-events'
 import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
 import { AGENT_OPERATIONS } from './catalog'
@@ -299,6 +300,17 @@ interface CliWords {
     readonly ready: string
     readonly running: string
     readonly busy: (reason: string) => string
+    readonly folder: string
+    readonly foldersClosed: string
+    /** Die Rückfrage zur Stufe (agenten-zugriff/46). */
+    readonly question: Readonly<
+      Record<'title' | 'agent' | 'client' | 'id' | 'folder' | 'level' | 'untilEnd', string> &
+        Record<'unclear' | 'early' | 'closed' | 'ended' | AccessOutcome, string>
+    > & {
+      /** Was der Mensch tippt, je Antwort. */
+      readonly answers: Readonly<Record<AccessAnswer['answer'], string>>
+      readonly prompt: (terms: readonly string[], decline: string) => string
+    }
   }
   readonly stop: { readonly help: string; readonly done: string }
   readonly causes: Readonly<Record<NotCheckedCause, string>>
@@ -449,7 +461,9 @@ function fixedLines(words: CliWords, { body = false, image = false, stream = fal
 
 /** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
 export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
-  `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
+  name === 'serve'
+    ? `${words.usage}: minimap serve [--folder <path>]…\n\n${words.serve.help}\n\n${words.options}:\n  --folder <path>  ${words.serve.folder}\n`
+    : `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
 
 /** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. `own`: die eigenen Befehle, die dieses Programm kann. */
 export function cliHelp(

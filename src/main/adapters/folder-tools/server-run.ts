@@ -1,7 +1,8 @@
 /**
  * Der MCP-Prozess „folder“ (agent-inbox/17): Minimaps Ordnerwerkzeuge für einen Agenten-Turn, dessen Anbieter sein
  * eigenes Lesen und Schreiben nicht auf den Arbeitsordner begrenzen kann. Der Anbieter startet ihn je Turn; Ordner und
- * Schreibrecht setzt Minimap über die Umgebung. Ohne lesbaren Ordner endet der Prozess vor der ersten Antwort, und der
+ * Schreibrecht setzt Minimap über die Umgebung, ebenso Minimaps Datenordner, der für jedes Werkzeug zu bleibt
+ * (agenten-zugriff/65). Fehlt eine Angabe oder ist sie nicht lesbar, endet der Prozess vor der ersten Antwort, und der
  * Turn beginnt nicht.
  *
  * Eine Abweisung trägt ihren Grund auch in `structuredContent`: An `FORBIDDEN_REASONS` erkennt der Adapter des
@@ -9,10 +10,17 @@
  * Clients (`notifications/cancelled`) und mit dem Ende der Eingabe.
  */
 import { realpath } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
 import * as v from 'valibot'
-import { absolutePath } from '../../../shared/brands'
+import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import { toolReasonMessage, type ToolReason } from '../../../shared/local-agent/tools'
-import { FOLDER_SERVER_NAME, FOLDER_SERVER_VARIABLE, FOLDER_SERVER_WRITES } from '../../../shared/mcp/folder-server'
+import {
+  FOLDER_SERVER_DATA,
+  FOLDER_SERVER_NAME,
+  FOLDER_SERVER_SANDBOXES,
+  FOLDER_SERVER_VARIABLE,
+  FOLDER_SERVER_WRITES
+} from '../../../shared/mcp/folder-server'
 import { answerMcpLine } from '../../../shared/mcp/stdio-server'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { ToolContext, ToolListing, ToolRegistry, ToolResult } from '../../ports/local-tools'
@@ -22,8 +30,14 @@ interface ServerIo extends McpLineIo {
   env: Readonly<Record<string, string | undefined>>
 }
 
+/** Datenordner und Sandbox-Ordner der laufenden App. */
+interface FolderServerPlaces {
+  folder: AbsolutePath
+  sandboxes: AbsolutePath
+}
+
 /** Die Werkzeuge des Turns; `hooks` nur, wenn er schreiben darf: die Ordner aus `core.hooksPath`. */
-type FolderRegistry = (hooks: readonly string[] | undefined) => ToolRegistry
+export type FolderRegistry = (hooks: readonly string[] | undefined, places: FolderServerPlaces) => ToolRegistry
 
 /** So lange darf ein Aufruf dauern; unter der Frist von Codex (60 s), damit der Grund noch ankommt. */
 const CALL_MS = 50_000
@@ -62,12 +76,25 @@ const annotated = ({ name, description, inputSchema, writes }: ToolListing) => (
   annotations: { readOnlyHint: !writes, openWorldHint: false, ...(writes && { destructiveHint: false }) }
 })
 
+/**
+ * Die Ordner der App aus der Umgebung. Den Datenordner gibt es, sonst liefe die App nicht; der Ordner der Sandboxes
+ * entsteht erst mit der ersten, darum reicht dort ein voller Pfad.
+ */
+async function placesOf(env: ServerIo['env']): Promise<FolderServerPlaces | undefined> {
+  const data = env[FOLDER_SERVER_DATA]
+  const sandboxes = env[FOLDER_SERVER_SANDBOXES]
+  if (!data || !isAbsolute(data) || !sandboxes || !isAbsolute(sandboxes)) return undefined
+  const folder = await realpath(data).then(absolutePath, () => undefined)
+  return folder && { folder, sandboxes: absolutePath(sandboxes) }
+}
+
 export async function runFolderToolsServer(io: ServerIo, registryOf: FolderRegistry, callMs = CALL_MS): Promise<void> {
   const named = io.env[FOLDER_SERVER_VARIABLE]
   const folder = named ? await realpath(named).then(absolutePath, () => undefined) : undefined
-  if (named === undefined || folder === undefined) return
+  const places = await placesOf(io.env)
+  if (named === undefined || folder === undefined || !places) return
   const hooks = v.safeParse(hookList, parsedJson(io.env[FOLDER_SERVER_WRITES] ?? ''))
-  const registry = registryOf(hooks.success ? hooks.output : undefined)
+  const registry = registryOf(hooks.success ? hooks.output : undefined, places)
   // Ein Werkzeug mit Freigabe gehört nicht in diesen Server: Hier fragt niemand.
   const listed = registry.list().filter(({ approval }) => approval === 'none')
   const place = { folder, alias: absolutePath(named) }

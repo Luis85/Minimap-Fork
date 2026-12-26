@@ -24,6 +24,7 @@ import {
 import { worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
+import { RECIPIENT } from '../ports/data-folder'
 import type { PreparationFiles, WorktreeFiles } from '../ports/git-files'
 import type { PrepareResult } from '../../shared/git/worktree-preparation'
 import type { SetupShell } from '../ports/setup-shell'
@@ -71,7 +72,10 @@ async function includedFiles(
   environmentPath: string,
   { cli, files }: Pick<PrepareSources, 'cli' | 'files'>
 ): Promise<string[] | undefined> {
-  const text = await files.readConfig(join(environmentPath, INCLUDE_FILE))
+  const { dataFolder } = files
+  const list = join(environmentPath, INCLUDE_FILE)
+  if (await dataFolder?.closed(list, RECIPIENT)) return []
+  const text = await files.readConfig(list)
   const rules = text === undefined ? [] : parseWorktreeInclude(text)
   if (rules.length === 0) return []
   const ignored = await cli.listIgnored(environmentPath)
@@ -85,7 +89,10 @@ async function includedFiles(
       if (plan.folders.includes(folder) || includedIn(rules, folder, path)) found.push(path)
     }
   }
-  return found
+  // Im Worktree arbeitet ein Agent: Was in Minimaps Datenordner liegt, kommt nicht hinein und wird nicht genannt
+  // (agenten-zugriff/65).
+  const closed = await dataFolder?.closedUnder(environmentPath, RECIPIENT)
+  return closed ? found.filter((file) => !closed(file)) : found
 }
 
 /**
@@ -106,7 +113,10 @@ async function copyIncluded(
   for (const file of found) {
     if (signal?.aborted) return { ok: false, step: 'copy', cancelled: true }
     if (permitted && !permitted(worktree)) return denied
-    const copied = await sources.files.copyPlainFile(join(environmentPath, file), join(worktree, file), worktree)
+    const from = join(environmentPath, file)
+    // Zwischen dem Auflisten und hier kann ein Ordner des Pfads ein Verweis geworden sein.
+    if (await sources.files.dataFolder?.closed(from, RECIPIENT)) continue
+    const copied = await sources.files.copyPlainFile(from, join(worktree, file), worktree)
     if (copied === 'failed') failed.push(file)
   }
   return failed.length ? { ok: false, step: 'copy', files: failed } : { ok: true }

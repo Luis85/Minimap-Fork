@@ -69,7 +69,7 @@ const {
 } = createEnvironmentOpener({
   recents: jsonRecents(createAppData((name) => `${electron.userData}/${name}`)).environments,
   dialog: host.dialog,
-  registry: { closePage: windows.closePage, environmentOf: windows.environmentOf as never },
+  registry: { ...windows, environmentPages: () => [] } as never,
   windows: { show: windows.showEnvironmentWindow, showRecent: windows.recentShown },
   mayCloseShells,
   beforeOpen: (path) => beforeOpen(path),
