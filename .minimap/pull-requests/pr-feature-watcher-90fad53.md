@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-watcher-90fad53"
 title: "Watcher am Handy einrichten und bei Ereignissen Sessions starten"
 stage: "ideation"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-26T11:35:08.823Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/watcher"
 base: "feature/idee-bis-backlog"
 worktree: "../../Users/LuisMendez/.codex/worktrees/784c/Minimap"
 created_at: "2026-12-26T11:35:08.823Z"
-updated_at: "2026-12-26T11:35:08.823Z"
-github: null
+updated_at: "2026-12-26T11:39:35.269Z"
+github:
+  number: 383
+  url: "https://github.com/MichaelKayos/Minimap/pull/383"
+  node_id: "PR_kwDOWAAyNc8AAAABaWDFdg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "787e49ba70301efb9ab8472aea5a0598fa7748c7"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 0
+    failing_names: []
+  additions: 153
+  deletions: 0
+  changed_files: 2
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-26T11:39:25Z"
+  updated_at: "2026-12-26T11:39:27Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-26T11:39:35.269Z"
 ---
 
 # Watcher am Handy einrichten und bei Ereignissen Sessions starten
 
-`pr-feature-watcher-90fad53` · noch nicht auf GitHub · Stufe: ideation
+`pr-feature-watcher-90fad53` · [#383](https://github.com/MichaelKayos/Minimap/pull/383) · Stufe: ideation
 
 ## Worum es geht
 
@@ -68,6 +106,8 @@ Aufbau auf #372. Vor der Umsetzung müssen Ereignisherkunft, Schutz vor Schleife
 
 ## Prüfung
 
-Bisher beschreibt Remote Control den manuellen Start. Der Entwurf ergänzt den automatischen Start und seine Fehlerfälle. Verhaltenstests folgen mit der Implementierung.
+Bisher beschreibt Remote Control den manuellen Start. Der Entwurf ergänzt den automatischen Start und seine Fehlerfälle. Verhaltenstests folgen mit der Implementierung. `npm run check:push` meldet einen ESLint-Fehler in `src/main/remote-control/projects.ts:25` aus #372. `git diff --check` ist sauber.
+
+<!-- minimap-pr: pr-feature-watcher-90fad53 -->
 
 ## Kommentare
