@@ -15,21 +15,18 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneTabDrop } from '../../composables/use-pane-tab-drop'
 import { useAnchoredMenu } from '../../composables/use-row-menu'
-import { useTabAttention } from '../../composables/use-tab-attention'
+import { useTabAttention, useTabNeeds } from '../../composables/use-tab-attention'
 import { useTabDrag } from '../../composables/use-tab-drag'
 import { useTabNames } from '../../composables/use-tab-names'
 import { useTabRow } from '../../composables/use-tab-row'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
 import { toStored } from '../../frame/layout-memory'
-import { tabNeedsYou, tabNeedsYouWord, tabReasons } from '../../frame/tab-attention'
 import { tabElementId, tabKey, tabTexts, TAB_PANEL_ID, type TabEntry } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
-import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { layoutOf } from '../../frame/view-reducer'
-import { attentionOfNamed } from '../../frame/view-showing'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import TabAllList from './TabAllList.vue'
@@ -48,13 +45,11 @@ const allButton = useTemplateRef('allButton')
 const listOpen = ref(false)
 const names = useTabNames()
 
-const register = usePluginRegisterStore()
-const attentionOf = (name: string, params: object) => attentionOfNamed(register.views, name, params)
+const needsOf = useTabNeeds(() => sessions.sessions)
 /** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
 const rows = computed(() =>
   viewTabs.tabList.map((tab: TabEntry, index, list) => {
-    const needs = tabNeedsYou(tab.view, sessions.sessions, attentionOf)
-    const word = [tabNeedsYouWord(needs, t.value), ...tabReasons(tab.view, attentionOf)].filter(Boolean).join(', ')
+    const { needs, word } = needsOf(tab.view)
     const texts = tabTexts(tab, index, list.length, t.value, names, word)
     return { ...tab, ...texts, key: String(tab.id), needs }
   })

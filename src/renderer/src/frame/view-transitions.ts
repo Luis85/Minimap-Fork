@@ -85,9 +85,9 @@ function sameFrame(a: Frame, b: Frame): boolean {
 /**
  * Fragt für Felder, die gehen, wie beim Schließen einer geänderten Datei (Speichern, Verwerfen, Abbrechen) und führt
  * die Antworten aus, sobald alle feststehen; `false`: abgebrochen, ein Speichern scheiterte oder `current` gilt nicht
- * mehr. Auch vor dem Abschalten einer Erweiterung, deren Felder dann schließen (erweiterungen/08).
+ * mehr.
  */
-export async function finishPanes(
+async function finishPanes(
   guards: Pick<NavigationHost['guards'], 'prepare'>,
   leaving: readonly PaneId[],
   current: () => boolean

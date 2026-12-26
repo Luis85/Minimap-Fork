@@ -25,7 +25,7 @@ interface Unsaved {
 }
 
 /** Eine Frage an eine Ansicht, für alle ihre Inhalte zusammen. */
-export interface Question {
+interface Question {
   readonly view: RegisteredView
   readonly contents: readonly Unsaved[]
   readonly why: LeaveReason
@@ -66,6 +66,18 @@ function unsavedIn({ view, params }: Found): { readonly unsaved: boolean; readon
   }
 }
 
+/** Die Frage zu einem Inhalt für sich; `undefined`: Niemand zeigt ihn, oder er ist gespeichert. */
+function questionOf(register: ViewRegister, held: HeldContent, whyOf: (held: HeldContent) => LeaveReason) {
+  const found = viewOfHeld(register, held)
+  if (!found) return undefined
+  const { view, params } = found
+  const broken = 'error' in found
+  const state = broken ? { unsaved: true, error: found.error } : unsavedIn(found)
+  if (!state.unsaved) return undefined
+  const content: Unsaved = { held, params, ...('error' in state && { error: state.error }) }
+  return { view, contents: [content], why: whyOf(held), ...(broken && { broken }) } satisfies Question
+}
+
 /** Je Ansicht eine Frage nach ihren ungespeicherten Inhalten. Geht einer mit `close`, gilt das für alle. */
 function questionsOf(
   register: ViewRegister,
@@ -74,20 +86,14 @@ function questionsOf(
 ): Question[] {
   const questions = new Map<RegisteredView, Question>()
   for (const held of leaving) {
-    const found = viewOfHeld(register, held)
-    if (!found) continue
-    const { view, params } = found
-    const broken = 'error' in found
-    const state = broken ? { unsaved: true, error: found.error } : unsavedIn(found)
-    if (!state.unsaved) continue
-    const before = questions.get(view)
-    if (before?.contents.some((one) => sameHeld(one.held, held))) continue
-    const why = whyOf(held)
-    questions.set(view, {
-      view,
-      contents: [...(before?.contents ?? []), { held, params, ...('error' in state && { error: state.error }) }],
-      why: !before || why.kind === 'close' ? why : before.why,
-      ...((broken || before?.broken) && { broken: true })
+    const next = questionOf(register, held, whyOf)
+    const before = next && questions.get(next.view)
+    if (!next || before?.contents.some((one) => sameHeld(one.held, held))) continue
+    questions.set(next.view, {
+      ...before,
+      ...next,
+      contents: [...(before?.contents ?? []), ...next.contents],
+      why: !before || next.why.kind === 'close' ? next.why : before.why
     })
   }
   return [...questions.values()]

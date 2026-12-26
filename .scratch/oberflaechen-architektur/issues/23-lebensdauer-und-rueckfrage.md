@@ -51,3 +51,25 @@ Ausnahmen von der Testregel: Prüft ein bestehender Test den Weg über `editing.
   - Ob ein Bereich „umgezogen“ ist, sagt sein `leave`, nicht die Anmeldung im Register: Ab Ticket 27 steht auch die Seite der Workflows im Register und fragt trotzdem weiter.
   - Workflows halten einen Wechsel auch auf, solange gespeichert wird (`use-workflow-library.ts`); `unsaved` schließt das ein.
   - Das Whiteboard meldet `asking` schon vor langem stillem Sichern (`whiteboard-saves.ts`), sonst fragt das System.
+- 2026-12-26, gebaut auf `ad3f04894`. Kein Bereich hat `leave`; ohne eine solche Ansicht laufen alle alten Wege wie bisher.
+  - **Belege je Kriterium** (Unit- und Komponententests, jede neue Prüfung an einer absichtlich verfälschten Stelle rot gesehen):
+    - Lebensdauer: `frame/view-lifetime.node.test.ts` (drei Tabs). Einmaliger Inhalt: `frame/view-identity.node.test.ts`; `sidebar-follow.node.test.ts` unverändert grün.
+    - Tabwechsel, Schließen, Ersetzen, Workspace, Zurück, alte und neue Wächter zugleich: `stores/view.leave.node.test.ts`. Reihenfolge und Fehler: `frame/leaving.node.test.ts`.
+    - Fensterschluss und Beenden: `stores/window-leave.node.test.ts`. Abschalten: `plugins/leaving.views.node.test.ts`.
+    - „braucht dich“: `components/frame/TabBar.view-attention.test.ts`, de und en.
+  - **Grenze bei den Kriterien 1 und 2:** `view-lifetime.ts` und `view-identity.ts` sind Regeln, die noch keine Region ruft. In der App gelten bis 34 bis 36 weiter `mountedLayoutsOf` und `sameThing`.
+  - **Vertrag:** `leave` antwortet je Inhalt mit genau einer Entscheidung; bei `window` dürfen weitere folgen, für Entwürfe ohne offenen Inhalt. `{}` heißt gesichert: Ist der Inhalt danach noch `unsaved`, bleibt alles offen. „Verwerfen“ nennt darum immer `finish` oder `drafts`.
+  - **Folge der Fragen:** erst die Ansichten, dann Seitenwächter, Feldwächter und Dateien. Ein alter Wächter sichert oder verwirft teils schon mit seiner Antwort (Canvas beim Schließen, Studio, Whiteboard); darum steht er hinten. Sagt danach noch ein alter Nein, ist das wie heute geschehen.
+  - **Schlange:** Fragen mehrere Wege Ansichten, wartet der zweite und sammelt dann neu. Zweimal Schließen ergibt eine Frage, zwei Fragen des Hauptprozesses auch.
+  - **Beim Abschalten geändert:** Auch die alten Wächter antworten jetzt erst alle, bevor einer wirkt. Vorher war die Canvas schon verworfen, wenn die Seite danach „Abbrechen“ hörte.
+  - **Abweichungen vom Entwurf:** Lehnt das Schema die Angaben ab, wird die Ansicht nicht gefragt, sonst ließe sich ein kaputter Platz nie schließen; die alten Wächter des Felds fragen weiter. Wirft `takes` oder das Schema, bleibt der Platz offen. Die Anmeldung für `app.leaveRequested` steht weiter in `editing.follow()`, der Empfänger ist `frame/window-leave.ts`. Dass `unsaved` ein `leave` braucht, prüfen Laufzeit und `define.node.test.ts`, nicht der Typ: Er bräche `ViewHost.testutil.ts`.
+  - **Bestehende Tests:** keine `expect`-Zeile und keine Eingabe geändert; die vier genannten Ausnahmen brauchte es nicht.
+  - **Für 27, 35, 36, 48 bis 51:** Wer `leave` einführt, streicht `guardPage` und `addLeaveCheck` im selben Commit. `registerLeaveGuard` und offene Dateien eines Felds übergeht der Rahmen selbst.
+  - **Für 51:** Die Anmeldung zieht aus `editing.follow()` in den Rahmen. Eine offene Datei kann ihre Zustimmung beim Fenster wie heute nicht zurücknehmen; mit `hold.revoke()` geht es.
+  - **Für 34 bis 36:** Die Regionen rufen `openingOf`, `homeOf` und `lifeOf` und prüfen sie dann in der App.
+  - **Offen für den Nutzer:**
+    - Wirft `leave` immer, schließt der Tab nie; es bleibt bei der Meldung. Soll es dann „Trotzdem schließen“ geben?
+    - Beim Abschalten fragt eine Canvas in einem Tab dahinter wie heute nicht, eine Ansicht mit `leave` schon.
+    - Mehrere Fenster beim Abschalten: Verwirft das erste und bricht das zweite ab, ist im ersten schon verworfen.
+    - Der Grund aus `attention` steht nur in Name und Tooltip. Schmale Tabs (unter 200 px) zeigen wie heute Punkt und Zahl statt des Worts.
+    - Nur gelesen, nicht nachgestellt: Bricht nach „Verwerfen“ einer Canvas ein späterer Schritt ab, bleibt `discard` in `use-canvas-leave.ts` gesetzt; das spätere Schließen verwürfe ohne Frage. Unverändert gelassen.

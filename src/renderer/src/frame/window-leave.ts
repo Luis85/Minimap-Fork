@@ -12,7 +12,7 @@ import { leave, type ViewLeaving } from './leaving'
 import type { LeaveDecision, LeaveDraft } from './view-contract'
 
 /** Eine alte Anmeldung: `revoke` nimmt die Zustimmung zurück, `acknowledge` meldet eine stehende Rückfrage. */
-export type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
+type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
 
 interface WindowLeaveParts {
   answer(answer: { requestId: number; allowed: boolean; drafts?: LeaveDraft[] }): void

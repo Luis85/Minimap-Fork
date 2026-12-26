@@ -209,8 +209,8 @@ export interface PluginView<M = CatalogPart> {
   readonly eager?: true
   /**
    * Welchen einmaligen Inhalt sie zeigt, über Ansichten hinweg (oberflaechen-architektur/23): `of` nennt ihn, `param`
-   * die Angabe mit seiner ID. So sind Terminal, Chat und Leseansicht derselben Session einer (`{ of: 'session', param:
-   * 'id' }`) und haben ein Zuhause. Ohne sie ist der Inhalt die Art mit allen Angaben.
+   * die Angabe mit seiner ID. Terminal, Chat und Leseansicht einer Session nennen `session` und `id`, sind so einer und
+   * haben ein Zuhause. Ohne sie ist der Inhalt die Art mit allen Angaben.
    */
   readonly identity?: { readonly of: string; readonly param: string }
   /**
