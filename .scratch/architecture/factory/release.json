@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T05:53:31Z",
-  "state": "wartet",
-  "doing": "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf das grüne Licht zum Übertragen",
+  "updated": "2026-12-26T09:06:38Z",
+  "state": "angehalten",
+  "doing": "Pause; „Minimap läuft ohne Fenster“ ist freigegeben und wartet auf das grüne Licht in der lokalen Sitzung",
   "packages": [
     {
       "id": "rahmen-1",
@@ -386,6 +386,7 @@
   "findings": [],
   "questions": [],
   "handover": [
+    "Pause seit 26.12., 09:06 UTC (Art-Director, Wunsch des Nutzers): nichts Neues, bis „weiter“ kommt. Ausnahme: Hilfe bei Fragen oder Fehlern beim Übertrag von 546abeec3dc254bc64683bf88fce3a0d4ea2741c.",
     "M2 Umbau, erster Teil: freigegeben, 546abeec3dc254bc64683bf88fce3a0d4ea2741c, pr-369/freigegeben, Anleitung uebertrag-369.md. Nach dem Übertrag selbst nachsehen, delivered für alle Pakete ohne delivered außer rahmen setzen, Merge und Art-Director Bescheid geben, CI dort abwarten.",
     "Nächste freie Befundnummer: REL-163. REL-153 bis 155 (schon in main) brauchen ein Ticket.",
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
