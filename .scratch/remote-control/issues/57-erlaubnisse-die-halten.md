@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 57: „Alles erlauben“ hält
@@ -31,11 +31,13 @@ Vom Nutzer am 26.12.2026: „Alles erlauben“ gilt über das Ende des Chats und
 
 ## Abnahmekriterien
 
-- [ ] „Alles erlauben“ gilt nach Ende, Fortsetzen und Neustart weiter, nur in diesem Chat, bis man „Wieder fragen“ wählt.
+- [x] „Alles erlauben“ gilt nach Ende, Fortsetzen und Neustart weiter, nur in diesem Chat, bis man „Wieder fragen“ wählt.
   - Prüfung: critical · Unit-Test mit Ende, Fortsetzen und Neustart · manual
-- [ ] Im Chat ist jederzeit zu sehen, ob er gerade fragt oder alles erlaubt, und es lässt sich dort umschalten. Endet eine Erlaubnis, sagt er es.
+- [x] Im Chat ist jederzeit zu sehen, ob er gerade fragt oder alles erlaubt, und es lässt sich dort umschalten. Endet eine Erlaubnis, sagt er es.
   - Prüfung: standard · Komponententest · manual
-- [ ] Fragen an den Nutzer und das Recht „Freigaben und Terminaleingaben“ gelten unverändert.
+- [x] Fragen an den Nutzer und das Recht „Freigaben und Terminaleingaben“ gelten unverändert.
   - Prüfung: critical · Unit-Test · manual
 
 ## Comments
+
+- 26.12.2026: Gebaut, unabhängig geprüft und nachgebessert, `Entwurf grün` für `4009281914` ([Lauf 51875529858](https://github.com/MichaelKayos/Minimap/actions/runs/51875529858)).

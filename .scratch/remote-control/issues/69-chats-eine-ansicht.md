@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 69: Chats und Sessions als eine Ansicht
@@ -20,11 +20,13 @@ Vorlage: [Clickdummy](../prototype/gabeln/README.md)
 
 ## Abnahmekriterien
 
-- [ ] Drei Ziele in der Navigation; „Zurück“ führt aus dem Chat zur Liste.
+- [x] Drei Ziele in der Navigation; „Zurück“ führt aus dem Chat zur Liste.
   - Prüfung: standard · Komponententest · manual
-- [ ] Ein Baum ist eine Zeile unter dem Titel seiner Wurzel; sie öffnet den Zweig, der dich am ehesten braucht, und nennt ihn.
+- [x] Ein Baum ist eine Zeile unter dem Titel seiner Wurzel; sie öffnet den Zweig, der dich am ehesten braucht, und nennt ihn.
   - Prüfung: standard · Komponententest · manual
-- [ ] Das Eingabefeld darunter beginnt einen eigenen Baum.
+- [x] Das Eingabefeld darunter beginnt einen eigenen Baum.
   - Prüfung: standard · Komponententest · manual
 
 ## Comments
+
+- 26.12.2026: Gebaut, unabhängig geprüft und nachgebessert, `Entwurf grün` für `4009281914` ([Lauf 51875529858](https://github.com/MichaelKayos/Minimap/actions/runs/51875529858)). Von Hand am iPhone noch nicht geprüft.

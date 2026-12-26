@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 71: Mindmap des Gesprächsbaums
@@ -20,15 +20,17 @@ Vorlage: [Clickdummy](../prototype/gabeln/README.md)
 
 ## Abnahmekriterien
 
-- [ ] Die Karte öffnet beim aktuellen Chat und hebt den Weg dorthin hervor; Antippen öffnet den Chat.
+- [x] Die Karte öffnet beim aktuellen Chat und hebt den Weg dorthin hervor; Antippen öffnet den Chat.
   - Prüfung: standard · Komponententest · manual
-- [ ] „Zusammenführen“ wählt Zweige aus und beginnt das Konzept.
+- [x] „Zusammenführen“ wählt Zweige aus und beginnt das Konzept.
   - Prüfung: standard · Komponententest · manual
-- [ ] Ein Knoten mit Pull Request nennt dessen Nummer.
+- [x] Ein Knoten mit Pull Request nennt dessen Nummer.
   - Prüfung: standard · Komponententest · manual
-- [ ] Knoten überdecken sich nicht, Linien laufen nicht hinter fremden Knoten.
+- [x] Knoten überdecken sich nicht, Linien laufen nicht hinter fremden Knoten.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Mit Tastatur und Vorleser bedienbar: Knoten in der Folge des Baums, mit Stand und Auswahl.
+- [x] Mit Tastatur und Vorleser bedienbar: Knoten in der Folge des Baums, mit Stand und Auswahl.
   - Prüfung: standard · Komponententest · manual
 
 ## Comments
+
+- 26.12.2026: Gebaut, unabhängig geprüft und nachgebessert, `Entwurf grün` für `4009281914` ([Lauf 51875529858](https://github.com/MichaelKayos/Minimap/actions/runs/51875529858)). Tastatur ist im Test geprüft, VoiceOver noch nicht am Gerät.

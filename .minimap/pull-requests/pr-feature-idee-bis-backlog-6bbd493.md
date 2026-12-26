@@ -13,7 +13,7 @@ branch: "feature/idee-bis-backlog"
 base: "feature/app-rahmen-als-huelle"
 worktree: ".claude/worktrees/feature-idee-bis-backlog"
 created_at: "2026-12-24T20:37:01.593Z"
-updated_at: "2026-12-25T23:30:41.753Z"
+updated_at: "2026-12-26T01:26:13.256Z"
 github:
   number: 372
   url: "https://github.com/MichaelKayos/Minimap/pull/372"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "b27efff7207c0f9c86e1c6346c567c16ed3c8eee"
+  head_sha: "4009281914f8f64fe00d7f53ce8a17804157e683"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 11
     failing_names: []
-  additions: 97965
-  deletions: 5273
-  changed_files: 1515
+  additions: 28131
+  deletions: 3359
+  changed_files: 591
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T20:39:29Z"
-  updated_at: "2026-12-25T23:30:41Z"
+  updated_at: "2026-12-26T01:26:12Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T23:30:41.753Z"
+  synced_at: "2026-12-26T01:26:13.256Z"
 ---
 
 # Vom Handy von der Idee zum Backlog, mit Bash in nativen Chats
@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Die Handyseite öffnet mit einem dauerhaften Chat je Projekt. Daraus zweigt man Sessions und Ideen ab, klärt eine Idee mit dem Agenten zu einem Entwurf und verfolgt ihren Fortschritt im Backlog. Das Backlog beruht auf Git: Es liest die Pull Requests aus allen Branches, GitHub ergänzt CI, Reviews und Nummer. Jeder Pull Request hat einen Knopf in seine Session, und jede Session nennt ihren Pull Request. Was auf eine Antwort wartet, steht an den Reitern, von jeder Ansicht aus. Dazu dürfen native Chats, auch vom Handy begonnene, Befehle im Terminal ausführen, mit Rückfrage vor jedem neuen Befehl oder, wenn man es wählt, ganz ohne („Alles erlauben“). Der Chat am Handy zeigt, was der Agent gerade tut, und lässt beim Tippen den Verlauf im Blick. Er nimmt Bilder und Dateien an, zeigt den belegten Kontext und lässt sich leeren.
+**Was:** Die Handyseite öffnet mit den Chats und einem Eingabefeld darunter. Aus jedem Chat lässt sich abzweigen, neben „Senden“ und an jeder Antwort. So wächst ein Gespräch in mehrere Richtungen; eine Mindmap zeigt sie. Ausgewählte Zweige werden zu einem Konzept, daraus ein Entwurf und ein Draft-PR, und das Backlog zeigt den Fortschritt. Das Backlog beruht auf Git: Es liest die Pull Requests aus allen Branches, GitHub ergänzt CI, Reviews und Nummer. Jeder Pull Request hat einen Knopf in seine Session, und jede Session nennt ihren Pull Request. Was auf eine Antwort wartet, steht an den Reitern, von jeder Ansicht aus. Dazu dürfen native Chats, auch vom Handy begonnene, Befehle im Terminal ausführen, mit Rückfrage vor jedem neuen Befehl, der nicht nur liest, oder, wenn man es wählt, ganz ohne („Alles erlauben“). Der Chat am Handy zeigt, was der Agent gerade tut, und lässt beim Tippen den Verlauf im Blick. Er nimmt Bilder und Dateien an, zeigt den belegten Kontext und lässt sich mit seinen Zweigen archivieren.
 
 **Nutzen:** Heute braucht der Weg von der Idee zum Pull Request den Rechner, und ein neuer Chat kann ohne Umstellen nur lesen. Danach beginnt beides unterwegs mit einem Satz.
 
@@ -71,8 +71,11 @@ github:
 
 ```mermaid
 flowchart LR
-  H[Chat am Handy] --> A[Idee] --> B[Klären mit dem Agenten] --> C[Draft-PR] --> D[Autopilot baut] --> E[Backlog zeigt Fortschritt]
-  E -- Frage --> B
+  H[Chat am Handy] --> Z1[Zweig]
+  H --> Z2[Zweig]
+  Z1 --> K[Konzept]
+  Z2 --> K
+  K --> C[Draft-PR] --> D[Autopilot baut] --> E[Backlog zeigt Fortschritt]
 ```
 
 **Vorhaben:** Von unterwegs weiterarbeiten
@@ -121,7 +124,7 @@ flowchart LR
 - `.scratch/remote-control/issues/54-versand-bei-abriss.md` · in der Prüfspalte
 - `.scratch/remote-control/issues/55-chat-nach-abriss-fortsetzen.md` · in der Prüfspalte
 - `.scratch/remote-control/issues/56-freigaben-ohne-springen.md` · in der Prüfspalte
-- `.scratch/remote-control/issues/57-erlaubnisse-die-halten.md` · wartet auf deine Entscheidung
+- `.scratch/remote-control/issues/57-erlaubnisse-die-halten.md` · in der Prüfspalte
 - `.scratch/remote-control/issues/58-schnell-und-ohne-flackern.md` · gebaut, drei Kriterien offen
 - `.scratch/remote-control/issues/59-handyseite-politur.md` · teilweise gebaut, deine Auswahl steht aus
 - `.scratch/remote-control/issues/60-hauptchat-leeren-und-kontext.md` · in der Prüfspalte
@@ -130,16 +133,23 @@ flowchart LR
 - `.scratch/remote-control/issues/63-rechner-wach-halten.md` · neu, wartet auf deine Entscheidung
 - `.scratch/remote-control/issues/64-nachricht-nach-dem-lauf.md` · neu, wartet auf deine Entscheidung
 - `.scratch/remote-control/issues/65-beendete-gespraeche-lesen.md` · neu, wartet auf deine Entscheidung
+- `.scratch/remote-control/issues/66-lesende-befehle.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/67-gespraechsbaum.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/68-zusammenfuehren.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/69-chats-eine-ansicht.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/70-abzweigen-im-chat.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/71-mindmap.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/72-baum-am-rechner.md` · in der Prüfspalte
 
 ## Von Hand prüfen
 
-- Seite öffnen, im Chat schreiben, Seite schließen, wieder öffnen: Das Gespräch geht weiter; mit „Abzweigen“ eine Session im geteilten Arbeitsordner beginnen
+- Einen Chat beginnen, mit „Abzweigen“ zwei Zweige anlegen, einen davon an einer früheren Antwort; in der Mindmap beide wählen und zusammenführen
 - An einem Pull Request ohne Worktree „Session starten“ wählen; danach steht dort „Zur Session“
 - Im Backlog „Abgleichen“ wählen; auch in einem Projekt ohne GitHub stehen danach gepushte Pull Requests anderer Rechner da
 - Vom Handy einen Chat beginnen, einen Befehl erlauben und „Für diese Session erlauben“ wählen
 - „Alles erlauben“ wählen, den Agenten arbeiten lassen und am Eingabefeld auf „Erst fragen“ zurückstellen
 - Mehrere Freigaben nacheinander beantworten: Der untere Rand springt nicht; am Pfeil lässt sich der Lauf unterbrechen
-- Ein Bildschirmfoto am iPhone einfügen; oben rechts den Kontext antippen und den Hauptchat leeren
+- Ein Bildschirmfoto am iPhone einfügen; oben rechts den Kontext antippen und den Chat mit seinen Zweigen archivieren
 - Eine Idee beschreiben, klären, als Draft-PR anlegen und übergeben; auf dem zweiten Rechner dieselbe Fassung mit eingeschaltetem Autopiloten
 - Eine Frage des Autopiloten am Handy beantworten und „Weiter mit Autopilot“ wählen
 - Eine wartende Anfrage beantworten und mit „Nächste“ weitergehen, auch zwischen den Chats zweier Projekte
@@ -148,7 +158,7 @@ flowchart LR
 
 ## Offen
 
-- „Alles erlauben“ endet mit dem Chat, auch im Hauptchat (Ticket 57)
+- `git status` und `git log` laufen ohne Rückfrage und können ein Programm aus den Git-Einstellungen starten (Ticket 66, angenommenes Restrisiko)
 - Die Handyseite hat kein helles Design und folgt der großen iOS-Schrift nicht
 - „Abmelden“ am Handy lässt den Eintrag am Rechner stehen (Ticket 61)
 - Anlegen, Übergabe und Anspruch sind gegen ein nachgestelltes GitHub geprüft, noch nicht gegen das echte
@@ -166,7 +176,7 @@ flowchart LR
 <details>
 <summary>Für Reviewer</summary>
 
-- Entscheidungen 1 bis 69 in `.scratch/remote-control/specs/idee-bis-pr.md`; ADR 0053, 0054 und 0055
+- Entscheidungen 1 bis 79 in `.scratch/remote-control/specs/idee-bis-pr.md`; ADR 0053, 0054 und 0055
 
 </details>
 
@@ -176,7 +186,7 @@ flowchart LR
 <summary>Checks auf dem letzten Commit</summary>
 
 - [ ] `npm run check:fast`
-- [x] `Entwurf grün` für `b27efff720` ([Lauf 51862974244](https://github.com/MichaelKayos/Minimap/actions/runs/51862974244)), mit den betroffenen E2E-Tests
+- [x] `Entwurf grün` für `4009281914` ([Lauf 51875529858](https://github.com/MichaelKayos/Minimap/actions/runs/51875529858)), mit den betroffenen E2E-Tests
 - [ ] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet

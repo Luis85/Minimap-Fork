@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 70: Abzweigen neben Senden
@@ -20,13 +20,15 @@ Vorlage: [Clickdummy](../prototype/gabeln/README.md)
 
 ## Abnahmekriterien
 
-- [ ] „Abzweigen“ steht neben „Senden“, auch im Lauf, und öffnet den neuen Chat; der Text bleibt bei einem Fehler stehen.
+- [x] „Abzweigen“ steht neben „Senden“, auch im Lauf, und öffnet den neuen Chat; der Text bleibt bei einem Fehler stehen.
   - Prüfung: standard · Komponententest · manual
-- [ ] An jeder fertigen Antwort lässt sich abzweigen; das Eingabefeld nennt die Stelle und lässt sich zurücksetzen.
+- [x] An jeder fertigen Antwort lässt sich abzweigen; das Eingabefeld nennt die Stelle und lässt sich zurücksetzen.
   - Prüfung: standard · Komponententest · manual
-- [ ] Zweige stehen im Verlauf, wo sie entstanden; im Zweig führt eine Zeile zum Ursprung.
+- [x] Zweige stehen im Verlauf, wo sie entstanden; im Zweig führt eine Zeile zum Ursprung.
   - Prüfung: standard · Komponententest · manual
-- [ ] Ohne das Recht zu starten fehlt der Knopf.
+- [x] Ohne das Recht zu starten fehlt der Knopf.
   - Prüfung: standard · Komponententest · manual
 
 ## Comments
+
+- 26.12.2026: Gebaut, unabhängig geprüft und nachgebessert, `Entwurf grün` für `4009281914` ([Lauf 51875529858](https://github.com/MichaelKayos/Minimap/actions/runs/51875529858)). Von Hand am iPhone noch nicht geprüft.
