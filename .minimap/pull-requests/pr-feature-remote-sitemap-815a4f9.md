@@ -71,17 +71,28 @@ github:
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
+## Akzeptanzkriterien
+
+Für die Abnahme müssen alle sechs Ergebnisse im PR verlinkt und gemeinsam am mobilen Zielbild prüfbar sein.
+
+- [ ] **A1 · User-Flows mit beschriebenen Use-Cases.** Jeder visualisierte Ablauf verweist auf seinen Use-Case. Dieser beschreibt handelnde Person, Ziel, Auslöser, Voraussetzungen, Schritte, Entscheidungen, Alternativen, Fehlerfälle und Ergebnis. Einstieg, Rückweg und Wiedereinstieg sind im Ablauf erkennbar.
+- [ ] **A2 · Clickdummy.** Die beschriebenen zentralen Abläufe lassen sich am Handy vom Einstieg bis zum Ergebnis durchspielen. Vorwärts- und Rücknavigation, relevante Leer- und Fehlerzustände sowie der Wiedereinstieg nach einer Unterbrechung sind erreichbar. Der Einstieg zum Ausprobieren ist verlinkt.
+- [ ] **A3 · Sitemap-Visualisierung.** Eine lesbare Übersicht zeigt alle Ansichten des Zielbilds, ihre Hierarchie, Einstiegspunkte und Querverbindungen. Bestehende und geplante Ansichten sind gekennzeichnet. Erforderliche Schritte am Rechner sind erkennbar.
+- [ ] **A4 · Informationsarchitektur.** Die Dokumentation erklärt, wie Inhalte und Aktionen gruppiert, benannt und einander zugeordnet sind. Sie beschreibt insbesondere den Wechsel zwischen Projekten sowie die Beziehungen zwischen Chats, PRs, Epics, Features und Tickets. Für jede Ansicht ist klar, welche Informationen dort zu finden sind.
+- [ ] **A5 · Styleguide.** Farben, Typografie, Abstände, Symbole, Sprache und Statusdarstellung sind mit Anwendungsbeispielen dokumentiert. Die Beispiele zeigen lesbare Kontraste, bedienbare Touch-Ziele und Statusangaben, die auch ohne Farbe verständlich sind.
+- [ ] **A6 · Design-System.** Wiederverwendbare Gestaltungswerte und Komponenten sind mit Varianten, Zuständen, Verhalten und Einsatzregeln beschrieben. Beispiele aus dem Clickdummy zeigen, wie Navigation, Listen, Eingaben, Aktionen und Hinweise diese Bausteine verwenden.
+
 ## Tickets
 
 Noch keine. Der Draft reserviert den gemeinsamen Entwurfsraum.
 
 ## Von Hand prüfen
 
-Sobald das Zielbild vorliegt, einen Weg vom Koppeln über die Projektwahl und den Chat bis zum Folge-PR durchgehen. Auch den Wiedereinstieg nach einer Unterbrechung prüfen.
+Sobald das Zielbild vorliegt, einen Weg vom Koppeln über die Projektwahl und den Chat bis zum Folge-PR durchgehen. Vom Use-Case über die Sitemap zum Clickdummy wechseln und Begriffe sowie Komponenten mit Informationsarchitektur, Styleguide und Design-System abgleichen. Auch den Wiedereinstieg nach einem Updatehinweis und den lokalen Weg vom Feature-Backlog über die Planung zu den Arbeitsständen prüfen.
 
 ## Offen
 
-- Den Stand von #372 und die Vorschläge für [Watcher](https://github.com/MichaelKayos/Minimap/pull/383), [CLI-Server](https://github.com/MichaelKayos/Minimap/pull/384) und [PR-Stacks](https://github.com/MichaelKayos/Minimap/pull/385) zusammenführen. Bestehende und geplante Funktionen unterscheidbar halten.
+- Den Stand von #372 und die Vorschläge für [Watcher](https://github.com/MichaelKayos/Minimap/pull/383), [CLI-Server](https://github.com/MichaelKayos/Minimap/pull/384), [PR-Stacks](https://github.com/MichaelKayos/Minimap/pull/385) und [Backlog](https://github.com/MichaelKayos/Minimap/pull/387) zusammenführen. Bestehende und geplante Funktionen unterscheidbar halten.
 - Die Sitemap aus Sicht des mobilen Clients zeichnen. Aktionen am Rechner dort ausweisen, wo sie für den weiteren Weg nötig sind.
 - Die zentralen User Flows auswählen und visualisieren. Rückwege, fehlende Rechte und Verbindungsabbrüche berücksichtigen.
 
@@ -90,7 +101,7 @@ Sobald das Zielbild vorliegt, einen Weg vom Koppeln über die Projektwahl und de
 <details>
 <summary>Für Reviewer</summary>
 
-Nur der PR-Eintrag mit Ziel, Bezugspunkten und offenen Fragen. Navigation, Visualisierung und Umsetzung bleiben offen. Der Eintrag lässt sich ohne Auswirkungen auf die App entfernen.
+Der PR-Eintrag enthält Ziel, Bezugspunkte und sechs offene Akzeptanzkriterien. Navigation, Visualisierung und Umsetzung bleiben offen. Der Eintrag lässt sich ohne Auswirkungen auf die App entfernen.
 
 </details>
 
