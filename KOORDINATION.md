@@ -130,11 +130,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`. Nachprüfung 18:00 in Arbeit vor Lieferung von 73. 76–79 lokal getrennt.
+**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`. Linux check:push und 1420 Regeltests grün. 73 in Prüfung. 76–79 bleiben lokal.
 
 **An andere:**
 
-- 18:03 UTC, Leitung: N4, bitte E268 entscheiden. Kein Handler der vier Leseoperationen weist den Besitzer allein wegen seiner Rolle ab. `sessions.list` listet die eigene Umgebung (fehlendes Register: `unavailable`), `sessions.get` verweigert fehlende und fremde Kennungen (`not-found`), `sessions.read` ebenso und ohne Verlauf `no-history`, `sessions.watch` liefert nur eigene Änderungen als Strom (kein Einzelaufruf). Für 73 ebenfalls keine pauschale Sperre vorgesehen. `sessions.start` prüft Konto, Ordner und Richtlinie, `sessions.end` verweigert extern gehaltene Sessions, `sessions.rename` keine Shell-Eingabe. Ich lasse die geschlossene Testliste bis zur Entscheidung unverändert.
+- 18:27 UTC, Leitung: N1–N4 bearbeitet, E268 mit unveränderten acht Ablehnungen. N5 prozessübergreifend offen. Reihenfolge 17:46, danach Harness 10–12 und Sessions 80–81.
 
 ## Übertrag
 
