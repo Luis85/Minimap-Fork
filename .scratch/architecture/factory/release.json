@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:10:03Z",
+  "updated": "2026-12-26T00:29:20Z",
   "state": "wartet",
-  "doing": "wartet auf den nächsten Schnitt des Umbaus: Minimap läuft ohne Fenster",
+  "doing": "prüft fertige Teile des Umbaus vor: Minimap läuft ohne Fenster",
   "packages": [
     {
       "id": "rahmen-1",
@@ -110,6 +110,7 @@
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
     "M1 App-Rahmen: übertragen, bee4e796d27995f3b5687cf65bb4d0de10d498bd. CI dort grün (51867247184). Offen: Beschreibung von #357 setzt die lokale Sitzung (Schritt 7).",
     "Nächster Schnitt Umbau: „Kern ohne Fenster“ vorab allein (Art-Director, 26.12., 00:09 UTC), was in stand-m2 steckt, nach M2-60 und grüner CI. Prüfplan: release-umbau-m2-vorbereitung.md, Basis 4576046ce26124dd54c3928e0c73a1d461f89d09.",
+    "Vorprüfung: release-umbau-m2-vorpruefung.md, REL-138 bis 145. Am Schnitt prüfen, dass REL-142 (Freigabe im Fenster steht in allen Texten), M2-60 und M2-62 behoben sind. Prüfung der App läuft.",
     "Seit 22:03 UTC gelten shared-rules.md, run-files.md und departments.md auf stand-m2 (44192f946). Nach jedem Verdichten neu lesen.",
     "Nächste UX-Prüfung zusätzlich hell und dunkel mit Bildern; am Schnitt des Rahmens nicht eigens belegt.",
     "Vor jeder Übergabe auf genau dem Commit: check:push -- --voll (oxlint notfalls allein), Tests zu den Dokumenten, main und Branch im Hauptprojekt enthalten, keine Laufdateien, Nummern nicht doppelt.",

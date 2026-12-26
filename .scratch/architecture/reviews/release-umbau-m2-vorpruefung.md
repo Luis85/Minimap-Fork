@@ -17,6 +17,8 @@ Stand `2b62f33dcfc52b3861fe2061abdb5686e8194072` (`pr-369/stand-m2`), 26. Dezemb
 
 Schon beim Review bekannt und in diesem Stand enthalten: M2-62 (P1), die Route `trust` nimmt während des Neuladens weiter an. Vor dem Schnitt zu beheben.
 
+**Entschieden** (Art-Director, 26. Dezember 2026, 00:29 UTC): Der Schnitt kommt ohne agenten-zugriff/46, aber mit ehrlichen Texten. REL-142 hält ihn auf, bis Meldungen, Hilfe, ADR 0059, `docs/breaking-changes.md` und Beschreibung sagen: Tickets schreiben erst nach einmaliger Freigabe im Fenster. REL-138 löst der App-Rahmen vor seinem nächsten Schnitt, REL-139 bekommt ein Ticket, die übrigen behebt Improvement.
+
 ## Architektur und Rechte
 
 - **Ein Tor:** hält. Die Regel aus agenten-zugriff/50 wird bei eingebauten Verstößen rot. Am Tor vorbei gehen nur die benannten Ausnahmen `stop` und `token`.
