@@ -84,7 +84,8 @@ export const boardShow = defineOperation({
   },
   description:
     'The workflow board of your environment: its columns, features and tickets. Each ticket has its Markdown path ' +
-    '("ticket"), status, column, "blockedBy" (04 in the same feature, area/04 in another), of these "openBlockers", ' +
+    '("ticket"), status, column, "blockedBy" (04 in the same feature, area/04 in another, "?" when the head of ' +
+    'the file cannot be read safely), of these "openBlockers", ' +
     'and the "revision" that board.move-ticket needs; read the file itself for its text. With "feature" (its id) only ' +
     'that feature. "unreadable" lists files that could not be read. "truncated" says what the board leaves out: ' +
     '"features" is true above 500 features, "ticketsOf" names the features with more than 2000 tickets. ' +

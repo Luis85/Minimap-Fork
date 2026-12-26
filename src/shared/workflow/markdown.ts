@@ -10,9 +10,9 @@ import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticke
 import type { CheckPlan } from './check-plan'
 import { IMPORTED_BUCKET, WITHOUT_FEATURE_BUCKET } from './import/bucket'
 import { edit, escapeRegExp, frontmatterField, normalize, readList, splitMarkdown, type HeadEdit } from './head-lines'
-import { fieldReader, hasField, isBraced, readable, removeField, setField, textOf } from './head'
+import { fieldReader, hasField, isBraced, readable, removeField, setField, textOf, type FieldReader } from './head'
 import { criterionMarkdown, headingText } from './new-markdown'
-import { pad, statusLineWord, ticketLocation } from './ticket-names'
+import { pad, statusLineWord, ticketLocation, UNREAD_BLOCKER } from './ticket-names'
 import {
   COMMENTS_HEADING,
   criteriaOf,
@@ -90,38 +90,50 @@ function studioLink(value: string) {
   return /^[\w.-]{1,100}(?::[\w.-]{1,120})?$/.test(studio) ? { studio } : {}
 }
 
+/** Woran hängt, ob ein Ticket starten und schließen darf (`holdReason`, `closeRefusal`, `ticketClaim`). */
+const GATES = { texts: ['status', 'type', 'stage'], lists: ['blocked_by', 'sessions'] }
+
+/** Die Abhängigkeiten eines Tickets; lässt sich eines der Felder aus `GATES` nicht sicher lesen, dazu `UNREAD_BLOCKER`. */
+function blockersOf(head: FieldReader, body: string): string[] {
+  const value = head.field('blocked_by')
+  const ids =
+    value === undefined
+      ? legacyBlockers(legacyField(body, 'Blocked by'))
+      : readList(value).map((id) => blockerId(id) ?? pad(id.replace(/^#/, '')))
+  return head.isCertain(GATES) ? ids : [...ids, UNREAD_BLOCKER]
+}
+
 /** Liest ein Ticket. `path` relativ zur Umgebung, `hash` vom Leser. */
 export function readTicket(path: Ticket['path'], text: string, hash: string): Ticket | undefined {
   const location = ticketLocation(path)
   if (!location) return undefined
   const markdown = normalize(text)
   const { frontmatter, body } = splitMarkdown(markdown)
-  const field = (key: string): string => textOf(frontmatterField(frontmatter, key))
-  // Was Minimap selbst schreibt, liest es in jeder Form des Kopfs; daraus entstehen neue Werte.
-  const own = fieldReader(frontmatter)
-  const statusText = textOf(own('status')) || legacyField(body, 'Status') || ''
-  const blockedByField = frontmatterField(frontmatter, 'blocked_by')
+  const head = fieldReader(frontmatter)
+  const field = (key: string): string => textOf(head.field(key))
+  const statusText = field('status') || legacyField(body, 'Status') || ''
   return {
     path,
     feature: location.feature,
     number: location.number,
-    title: field('title') || /^#[ \t]+(?:#?\d+:[ \t]*)?(.+)$/m.exec(body)?.[1]?.trim() || location.file.slice(0, -3),
-    description: field('description') || legacyField(body, 'What to build') || '',
+    title:
+      oneLine(shownText(frontmatter, head, 'title')) ||
+      /^#[ \t]+(?:#?\d+:[ \t]*)?(.+)$/m.exec(body)?.[1]?.trim() ||
+      location.file.slice(0, -3),
+    description: shownText(frontmatter, head, 'description') || legacyField(body, 'What to build') || '',
     type: (field('type') || legacyField(body, 'Type') || 'task').toLowerCase(),
     status: statusLineWord(statusText),
     statusText,
-    stage: textOf(own('stage')),
+    stage: field('stage'),
     ...studioLink(field('studio')),
-    blockedBy:
-      blockedByField === undefined
-        ? legacyBlockers(legacyField(body, 'Blocked by'))
-        : readList(blockedByField).map((value) => blockerId(value) ?? pad(value.replace(/^#/, ''))),
+    blockedBy: blockersOf(head, body),
     criteria: criteriaOf(body),
-    references: [...new Set(readList(own('references')))],
-    sessions: sessionIdsIn(readList(own('sessions'))),
-    archivedFrom: textOf(own('archived_from')),
-    resolvedFrom: textOf(own('resolved_from')),
-    sunsetFrom: textOf(own('sunset_from')),
+    references: [...new Set(readList(head.field('references')))],
+    sessions: sessionIdsIn(readList(head.field('sessions'))),
+    archivedFrom: field('archived_from'),
+    resolvedFrom: field('resolved_from'),
+    sunsetFrom: field('sunset_from'),
+    ...(field('review_origin') && { reviewOrigin: field('review_origin') }),
     ...sectionsOf(body),
     markdown,
     hash
@@ -137,15 +149,21 @@ const bucketMark = (value: string) => (value.trim() === WITHOUT_FEATURE_BUCKET ?
  */
 const MARK_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/
 
-/** Roh gelesen, damit `"true"` als Text aus bleibt. */
-function hasMark(own: ReturnType<typeof fieldReader>, mark: FeatureMark): boolean {
-  const raw = own(mark)
-  return typeof raw === 'string' && MARK_ON.test(raw)
+/**
+ * Roh gelesen, damit `"true"` als Text aus bleibt. Lässt sich die Markierung oder der Status (`sunset`) nicht sicher
+ * lesen, ist sie aus: Aus dem Feature startet dann nichts.
+ */
+function hasMark(head: FieldReader, mark: FeatureMark): boolean {
+  const raw = head.field(mark)
+  return typeof raw === 'string' && MARK_ON.test(raw) && head.isCertain({ texts: ['status', mark], lists: [] })
 }
 
+/** Ein Text in einer Zeile: Ein Umbruch wird samt dem Leerraum um ihn zu einem Leerzeichen. */
+const oneLine = (text: string): string => text.replace(/\s+/g, (space) => (space.includes('\n') ? ' ' : space))
+
 /** Name und Beschreibung, wie das Board sie zeigt: Was hinter ` #` steht, gehört dort wie bisher zum Text. */
-function shownText(frontmatter: string | undefined, own: ReturnType<typeof fieldReader>, key: string): string {
-  const value = own(key)
+function shownText(frontmatter: string | undefined, head: FieldReader, key: string): string {
+  const value = head.field(key)
   const line = frontmatterField(frontmatter, key)
   const isNoted = typeof line === 'string' && !!value && typeof value === 'string' && line.startsWith(value)
   return textOf(isNoted && /^[ \t]+#/.test(line.slice(value.length)) ? line : value)
@@ -172,21 +190,19 @@ export function featureInfo(
   | FeatureMark
 > {
   const { frontmatter, body } = splitMarkdown(normalize(spec ?? ''))
-  const own = fieldReader(frontmatter)
-  const sunset = statusLineWord(textOf(own('status')) || legacyField(body, 'Status') || '') === 'sunset'
-  const sunsetReason = sunset ? textOf(own('sunset_reason')) || legacyField(body, 'Sunset reason') || '' : ''
-  const title =
-    shownText(frontmatter, own, 'title').replace(/\s*\n\s*/g, ' ') || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim()
+  const head = fieldReader(frontmatter)
+  const field = (key: string): string => textOf(head.field(key))
+  const sunset = statusLineWord(field('status') || legacyField(body, 'Status') || '') === 'sunset'
+  const sunsetReason = sunset ? field('sunset_reason') || legacyField(body, 'Sunset reason') || '' : ''
+  const title = oneLine(shownText(frontmatter, head, 'title')) || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim()
   const fallback = id.replace(/[-_]+/g, ' ').replace(/^./u, (letter) => letter.toUpperCase())
   // Die Beschreibung steht nur im Frontmatter, nie im Text.
-  const description = shownText(frontmatter, own, 'description')
+  const description = shownText(frontmatter, head, 'description')
   // Das Epic steht nur im Frontmatter (workflow-board/48).
-  const epic = textOf(own('epic')).trim()
-  const ideas = [
-    ...new Set(readList(frontmatterField(frontmatter, 'ideas')).filter((id) => /^ideen\/\d{2,}$/.test(id)))
-  ]
+  const epic = field('epic').trim()
+  const ideas = [...new Set(readList(head.field('ideas')).filter((id) => /^ideen\/\d{2,}$/.test(id)))]
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
-  const sessions = sessionIdsIn(readList(own('sessions')))
+  const sessions = sessionIdsIn(readList(head.field('sessions')))
   return {
     title: title || fallback,
     description,
@@ -194,11 +210,11 @@ export function featureInfo(
     sunsetReason,
     epic,
     ...(ideas.length && { ideas }),
-    ...studioLink(textOf(frontmatterField(frontmatter, 'studio'))),
-    ...bucketMark(textOf(frontmatterField(frontmatter, IMPORTED_BUCKET))),
+    ...studioLink(field('studio')),
+    ...bucketMark(field(IMPORTED_BUCKET)),
     sessions,
-    autopilot: hasMark(own, 'autopilot'),
-    fastlane: hasMark(own, 'fastlane')
+    autopilot: hasMark(head, 'autopilot'),
+    fastlane: hasMark(head, 'fastlane')
   }
 }
 
@@ -409,10 +425,10 @@ export function editFeatureSpec(
   })
   // Unverändertes bleibt, wie es geschrieben steht.
   const { frontmatter } = splitMarkdown(normalize(checked))
-  const own = fieldReader(frontmatter)
-  if (shownText(frontmatter, own, 'title') !== title) next = setField(next, 'title', title)
+  const head = fieldReader(frontmatter)
+  if (shownText(frontmatter, head, 'title') !== title) next = setField(next, 'title', title)
   if (!description) return removeField(next, 'description')
-  const isSame = shownText(frontmatter, own, 'description').trim() === description
+  const isSame = shownText(frontmatter, head, 'description').trim() === description
   return isSame ? next : setField(next, 'description', description)
 }
 

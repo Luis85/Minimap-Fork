@@ -5,7 +5,8 @@
  * Hauptprozess (`src/main/workflow/requirements-import.ts`).
  */
 import type { WorkflowEpic } from '../model'
-import { frontmatterField, normalize, scalar, splitMarkdown } from '../head-lines'
+import { fieldReader, textOf } from '../head'
+import { normalize, splitMarkdown } from '../head-lines'
 import { featureInfo } from '../markdown'
 import type { ImportExisting, ImportedPlace } from './plan-model'
 import { importPath } from './source'
@@ -28,8 +29,7 @@ export const SOURCE_ID = 'source_id'
 
 /** Ein Feld der Frontmatter als Text, leer ohne. */
 function headField(markdown: string, key: string): string {
-  const value = frontmatterField(splitMarkdown(normalize(markdown)).frontmatter, key)
-  return typeof value === 'string' ? scalar(value).trim() : ''
+  return textOf(fieldReader(splitMarkdown(normalize(markdown)).frontmatter).field(key)).trim()
 }
 
 /** Der Wert von `imported_from`, leer ohne. */

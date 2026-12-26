@@ -97,8 +97,17 @@ function lineOf(node: Scalar): string {
   return JSON.stringify(isBlock ? node.value.trimEnd() : node.value)
 }
 
-/** Der Wert eines Felds im gelesenen Kopf; `unread` für einen Abschnitt und eine Liste, die nicht nur Texte enthält. */
-function nodeValue({ document }: Head, key: string): FieldValue | HeadRefused {
+/** Was ein Eintrag einer Liste ist; `undefined`, wenn er sich nicht lesen lässt. */
+type ItemReader = (item: Scalar) => string | undefined
+
+/** Zum Ändern zählt nur Text: Eine Zahl stünde danach in Anführungszeichen da, also mit anderem Wert. */
+const textItem: ItemReader = ({ value }) => (typeof value === 'string' ? value : undefined)
+
+/** Zum Anzeigen auch eine Zahl, wie sie dasteht: `[02, 03]` sind die Tickets 02 und 03. */
+const shownItem: ItemReader = (item) => textItem(item) ?? (item.value === null ? undefined : item.source)
+
+/** Der Wert eines Felds im gelesenen Kopf; abgelehnt für einen Abschnitt und eine Liste, die `itemOf` nicht ganz liest. */
+function nodeValue({ document }: Head, key: string, itemOf: ItemReader): FieldValue | HeadRefused {
   const { contents } = document
   if (!isMap(contents) || !contents.has(key)) return undefined
   const node: unknown = contents.get(key, true)
@@ -106,32 +115,61 @@ function nodeValue({ document }: Head, key: string): FieldValue | HeadRefused {
   if (!node) return ''
   if (isScalar(node)) return lineOf(node)
   if (!isSeq(node)) return HEAD_REFUSED
-  const items = node.items.map((item) => (isScalar(item) ? item.value : undefined))
+  const items = node.items.map((item) => (isScalar(item) ? itemOf(item) : undefined))
   return items.every((item) => typeof item === 'string') ? items : HEAD_REFUSED
 }
 
-/** Liest die Felder eines Kopfs: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
-function fieldsOf(frontmatter: string | undefined): (key: string) => FieldValue | HeadRefused {
-  if (frontmatter === undefined || isOwnForm(frontmatter)) return (key) => frontmatterField(frontmatter, key)
-  const whole = wholeHead(frontmatter)
-  return whole ? (key) => nodeValue(whole.head, key) : () => HEAD_REFUSED
+/** Der Kopf, wenn es einen gibt, der nicht in der eigenen Form steht. */
+const foreignHead = (frontmatter: string | undefined): string | undefined =>
+  frontmatter === undefined || isOwnForm(frontmatter) ? undefined : frontmatter
+
+/** Liest die Felder eines Kopfs, der nicht in der eigenen Form steht: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
+function wholeFields(foreign: string, itemOf: ItemReader): (key: string) => FieldValue | HeadRefused {
+  const whole = wholeHead(foreign)
+  return whole ? (key) => nodeValue(whole.head, key, itemOf) : () => HEAD_REFUSED
 }
 
-/**
- * Liest für die Anzeige die Felder, die Minimap selbst schreibt: ganz, in jeder Form des Kopfs. Lässt sich ein Wert so
- * nicht lesen, gilt seine Zeile.
- */
-export function fieldReader(frontmatter: string | undefined): (key: string) => FieldValue {
-  const whole = fieldsOf(frontmatter)
-  return (key) => {
-    const value = whole(key)
-    return typeof value === 'object' && 'reason' in value ? frontmatterField(frontmatter, key) : value
+/** Liest die Felder eines Kopfs, um sie zu ändern: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
+function fieldsOf(frontmatter: string | undefined): (key: string) => FieldValue | HeadRefused {
+  const foreign = foreignHead(frontmatter)
+  return foreign === undefined ? (key) => frontmatterField(frontmatter, key) : wholeFields(foreign, textItem)
+}
+
+const isRefused = (value: FieldValue | HeadRefused): value is HeadRefused =>
+  typeof value === 'object' && 'reason' in value
+
+/** Der Leser eines Kopfs; alle Felder eines Kopfs kommen aus ihm, sonst fehlte neben einem gelesenen Feld ein anderes. */
+export interface FieldReader {
+  /** Der ganze Wert in jeder Form des Kopfs. Lässt er sich so nicht lesen, gilt seine Zeile, nur zum Anzeigen. */
+  field: (key: string) => FieldValue
+  /**
+   * Ob diese Felder fehlen oder sich ganz lesen, `texts` als Text, `lists` als Liste oder Text. Nur dann entscheiden
+   * sie, ob etwas starten darf. In der eigenen Form immer: Dort gilt die Zeile.
+   */
+  isCertain: (fields: { texts: readonly string[]; lists: readonly string[] }) => boolean
+}
+
+/** Liest die Felder eines Kopfs für das Board. */
+export function fieldReader(frontmatter: string | undefined): FieldReader {
+  const foreign = foreignHead(frontmatter)
+  if (foreign === undefined) return { field: (key) => frontmatterField(frontmatter, key), isCertain: () => true }
+  const whole = wholeFields(foreign, shownItem)
+  return {
+    field: (key) => {
+      const value = whole(key)
+      return isRefused(value) ? frontmatterField(foreign, key) : value
+    },
+    // Unter `<<` mischen manche Leser weitere Felder in den Kopf; `yaml` tut es nicht.
+    isCertain: ({ texts, lists }) =>
+      whole('<<') === undefined &&
+      texts.every((key) => typeof (whole(key) ?? '') === 'string') &&
+      !lists.some((key) => isRefused(whole(key)))
   }
 }
 
 /** Ob der Kopf das Feld hat, in jeder Form. */
 export const hasField = (markdown: string, name: string): boolean =>
-  fieldReader(splitMarkdown(normalize(markdown)).frontmatter)(name) !== undefined
+  fieldReader(splitMarkdown(normalize(markdown)).frontmatter).field(name) !== undefined
 
 /** Der Text in einem Feldwert; eine Liste ist keiner. */
 export const textOf = (value: FieldValue): string => (Array.isArray(value) ? '' : scalar(value))
@@ -149,9 +187,8 @@ export function readable(markdown: HeadEdit, ...names: string[]): HeadEdit {
 
 /** Ob der Kopf in `{ … }` steht. */
 export function isBraced(markdown: string): boolean {
-  const { frontmatter } = splitMarkdown(normalize(markdown))
-  if (frontmatter === undefined || isOwnForm(frontmatter)) return false
-  const contents = wholeHead(frontmatter)?.head.document.contents
+  const foreign = foreignHead(splitMarkdown(normalize(markdown)).frontmatter)
+  const contents = foreign === undefined ? undefined : wholeHead(foreign)?.head.document.contents
   return isMap(contents) && !!contents.flow
 }
 
@@ -249,7 +286,7 @@ export function removeField(markdown: HeadEdit, name: string): HeadEdit {
  */
 export function editList(markdown: string, name: string, change: (items: string[]) => string[] | undefined): HeadEdit {
   const value = fieldsOf(splitMarkdown(normalize(markdown)).frontmatter)(name)
-  if (typeof value === 'object' && 'reason' in value) return value
+  if (isRefused(value)) return value
   const items = readList(value)
   const next = change(items)
   if (next === items) return markdown

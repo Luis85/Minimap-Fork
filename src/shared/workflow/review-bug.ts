@@ -1,5 +1,4 @@
 import * as v from 'valibot'
-import { frontmatterField, scalar, splitMarkdown } from './head-lines'
 import { ticketLocation } from './ticket-names'
 import type { Ticket } from './model'
 import type { ReviewNote } from './review-notes'
@@ -35,11 +34,9 @@ export interface ReviewBug {
 }
 
 function originOf(ticket: Ticket) {
-  if (ticket.type !== 'bug') return
-  const value = frontmatterField(splitMarkdown(ticket.markdown).frontmatter, 'review_origin')
-  if (!value) return
+  if (ticket.type !== 'bug' || !ticket.reviewOrigin) return
   try {
-    const parsed = v.safeParse(originSchema, JSON.parse(scalar(value)))
+    const parsed = v.safeParse(originSchema, JSON.parse(ticket.reviewOrigin))
     if (!parsed.success) return
     const { path } = parsed.output
     if (!ticketLocation(path) || relativePath(path) !== path || path === ticket.path) return

@@ -16,6 +16,11 @@ it('berücksichtigt den Wechsel auf bereit für Agenten und nicht jede neue Zeil
   expect(detects('ticket', 'ready', 'ready')).toBe(false)
   expect(detects('ticket', 'ready', 'other')).toBe(false)
 })
+it('meldet kein Ticket, dessen Kopf sich nicht sicher lesen lässt (workflow-board/92)', async () => {
+  const head = (type: string) => source({ [ticket.path]: `---\n  status: ready-for-agent\n  ${type}\n---\n` })
+  expect(await head('type: task').read(ticket)).toBe('ready')
+  expect(await head('type: { a: grilling }').read(ticket)).toBeUndefined()
+})
 it('meldet ein Feature nur beim ersten Erscheinen der Spezifikation', async () => {
   expect(await source({}).read(feature)).toBe('missing')
   expect(await source({ [feature.path]: 'Text' }).read(feature)).toBe('exists')

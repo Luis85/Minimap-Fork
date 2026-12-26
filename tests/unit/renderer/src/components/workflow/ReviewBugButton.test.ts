@@ -9,10 +9,7 @@ import { useGuideStore } from '@src/renderer/src/stores/guide'
 import { useReviewOverview } from '@src/renderer/src/composables/use-review-overview'
 import ReviewBugButton from '@src/renderer/src/components/workflow/ReviewBugButton.vue'
 import BugLinks from '@src/renderer/src/components/workflow/BugLinks.vue'
-import * as reviewWrite from '@src/shared/workflow/review-write'
-import { written } from '@tests/unit/shared/workflow/head.testutil'
 
-const bugMarkdown = written(reviewWrite.bugMarkdown)
 const source = ticket('01', { stage: 'verify', criteria: [{ label: 'Kontrast', checked: true }] })
 let close: () => void
 afterEach(() => close?.())
@@ -66,7 +63,7 @@ it('springt vom Bug zurück zum ursprünglichen Punkt', async () => {
     anchorKey: 'Farbe',
     assets: []
   }
-  const bug = ticket('02', { type: 'bug', markdown: bugMarkdown('# Bug', origin) })
+  const bug = ticket('02', { type: 'bug', reviewOrigin: JSON.stringify(origin) })
   const { wrapper: w } = mountWithApp(BugLinks, { props: { ticket: bug } })
   close = () => w.unmount()
   openBoard({ tickets: [source, bug] })
@@ -114,7 +111,7 @@ it('listet verknüpfte Bugs nach dem Neuladen und öffnet die Bugdetails', async
     anchorKey: 'Farbe',
     assets: []
   }
-  const bug = ticket('02', { type: 'bug', status: 'needs-triage', markdown: bugMarkdown('# Bug', origin) })
+  const bug = ticket('02', { type: 'bug', status: 'needs-triage', reviewOrigin: JSON.stringify(origin) })
   const { wrapper: w } = mountWithApp(BugLinks)
   close = () => w.unmount()
   const state = openBoard({ tickets: [source, bug] })

@@ -2,6 +2,7 @@ import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { readTicket } from '../../../shared/workflow/markdown'
 import { relativePath } from '../../../shared/workflow/paths'
+import { UNREAD_BLOCKER } from '../../../shared/workflow/ticket-names'
 import type { WatchedEvent } from '../../../shared/workflows/triggers'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { GitWorkflow } from '../../ports/git'
@@ -54,6 +55,8 @@ export function projectEvents(
     const result = await files.readText(environment, path)
     if ('reason' in result) return undefined
     const ticket = readTicket(path, result.text, result.version)
+    // Ein Kopf, der sich nicht sicher lesen lässt, meldet nichts: Was den Start verböte, fehlte vielleicht.
+    if (ticket?.blockedBy.includes(UNREAD_BLOCKER)) return undefined
     return ticket?.status === 'ready-for-agent' ? 'ready' : 'other'
   }
   return { now: Date.now, read }

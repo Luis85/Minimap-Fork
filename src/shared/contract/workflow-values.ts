@@ -44,6 +44,7 @@ export const ticket = v.object({
   archivedFrom: v.string(),
   resolvedFrom: v.string(),
   sunsetFrom: v.string(),
+  reviewOrigin: v.exactOptional(v.string()),
   sections: v.array(v.object({ heading: v.string(), body: v.string() })),
   comments: v.string(),
   markdown: v.string(),

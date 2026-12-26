@@ -9,6 +9,12 @@ export const ISSUE_FILE = /^(\d+)-[^/\\]+\.md$/i
 /** Die Nummer mit mindestens zwei Stellen. */
 export const pad = (number: string | number): string => String(number).padStart(2, '0')
 
+/**
+ * Statt einer Nummer unter den Abhängigkeiten: Der Kopf nennt etwas, woran Start und Schließen hängen, und es lässt sich
+ * nicht sicher lesen. Kein Ticket heißt so, also bleibt die Abhängigkeit offen (`openBlockers`).
+ */
+export const UNREAD_BLOCKER = '?'
+
 /** Zerlegt eine ID aus `blockerId` in Feature (fehlt im selben Feature) und Nummer. */
 export function splitBlockerId(id: string): { feature?: string | undefined; number: string } {
   const slash = id.lastIndexOf('/')

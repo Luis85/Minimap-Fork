@@ -188,6 +188,8 @@ export interface Ticket {
   resolvedFrom: string
   /** Die Statuszeile vor dem Einstellen des Features (Frontmatter `sunset_from`), für „Wiederbeleben“, sonst leer. */
   sunsetFrom: string
+  /** Der Rückverweis eines Bugs auf seine Beanstandung (Frontmatter `review_origin`), JSON (`reviewBugs`). */
+  reviewOrigin?: string
   /** Die `##`-Abschnitte vor den Kriterien, ohne „Comments“; bei einem Bug „Was passiert“ und folgende. */
   sections: TicketSection[]
   /** Der Text unter `## Comments`, ohne Überschrift, leer ohne den Abschnitt. */
