@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 18:10 Uhr (Feedback bis FB-010)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 18:40 Uhr (Feedback bis FB-013)
 
-**In Arbeit:** 201 (gebaut, wartet auf die CI), danach 128
+**In Arbeit:** 129. 201 und 128 sind gebaut und warten auf die CI.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -16,12 +16,13 @@ Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllt
 
 ## Speicher der App, beobachtet am 26.12.2026, 18:02 Uhr
 
-Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren es noch 242 MB). **Belegt:** Solange ein Chat arbeitet, schreibt die App alle zwei bis vier Sekunden die ganze Chatablage neu, `native-sessions.json` mit 5,4 MB für alle Chats zusammen (`write()` in `src/main/sessions/native-sessions.ts`). **Vermutet:** Der Speicher ist vor allem der Abfall davon, kein echtes Leck; geprüft ist das nicht. Weiter in Ticket 128.
+Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren es noch 242 MB). **Belegt:** Solange ein Chat arbeitet, schreibt die App alle zwei bis vier Sekunden die ganze Chatablage neu, `native-sessions.json` mit 5,4 MB für alle Chats zusammen (`write()` in `src/main/sessions/native-sessions.ts`). Das ist nach Messung **nicht** die Hauptursache; die steht mit Zahlen in Ticket 128: Ticketkopien je Worktree (über 600 MB) und ein Beobachter, der alle fünf Sekunden grundlos alles neu lesen ließ. Das erklärt auch die 5037-mal `ticket.review-changed` aus 130. Weiter in Ticket 128.
 
 ## Fertig
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 128 | zwei Ursachen behoben, wartet auf die CI; die Messung über 30 Minuten geht erst nach einem Neustart | ja |
 | 201 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 127 | in der Prüfspalte, `Entwurf grün` | ja |
 | 204 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
@@ -40,6 +41,8 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 ## Fragen an den Nutzer
 
-1. **122, Chats nach einem Rückfall:** Startet eine neue Fassung nicht und läuft wieder die vorige, kann diese die Chats manchmal nicht lesen, weil die neue ihr Format erweitert hat. Verloren geht nichts, aber die nativen Chats fehlen, bis eine neuere Fassung läuft.
-   - **Empfohlen:** Der Dienst hebt vor jedem Update eine Kopie der Chats auf und setzt sie beim Rückfall ein. Dann sind die Chats sofort da; es fehlt höchstens, was in den zwei Minuten der gescheiterten Fassung entstand (es bleibt als Datei liegen).
-   - Oder so lassen, wie es jetzt gebaut ist.
+Keine offen. 122 ist beantwortet und wird mit 129 gebaut.
+
+## An die Projektleitung
+
+- **128:** Bitte nach dem nächsten Neustart Bescheid geben. Dann messe ich 30 Minuten lang an der laufenden App, nur lesend.

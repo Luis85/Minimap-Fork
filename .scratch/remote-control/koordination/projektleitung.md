@@ -40,6 +40,14 @@ Fertig gebaut und in der Prüfspalte: 95 bis 97, 121 bis 124, 200, 202, 203, 205
 
 Die Fehler native-pull-requests/27 bis 29 (Akten verlieren Felder) gehören zu #369 und werden dort bearbeitet. Hier nicht bauen.
 
+## Danach: der Stack des Nutzers
+
+Priorität des Nutzers vom 26.12.2026, in dieser Reihenfolge, jeder Pull Request baut auf dem vorigen auf: #384 Server · #383 Watcher · #387 Feature-Backlog · #385 PRs im Chatbaum · #388 Inbox über Git · #386 Sitemap und User Flows · #390 User Feedback. #389 Sessions im Projekt baut direkt auf #385 auf.
+
+Nur #384 hat schon Umsetzungstickets (84 bis 94). Die übrigen erst bauen, wenn ihre Tickets geschnitten sind und oben stehen.
+
+Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf `needs-info`. Vor den übrigen liegen dort noch 31 Tickets.
+
 ## Antworten des Nutzers
 
 - **Eigene, selbst benannte Gruppen?** Ja, siehe 120.
