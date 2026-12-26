@@ -34,6 +34,7 @@ import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { placeOf, placesOf } from './place'
 import { createProjectLock } from './project-lock'
+import { recordMemory } from './record-memory'
 import { editable, hasBlockers, reviewed, setSelection } from './rules'
 import { pruneSelection, joinIdentity, loadState, remember, saveState, snapshot, type ProjectState } from './state'
 import { createSync } from './sync'
@@ -66,6 +67,9 @@ export function createPullRequests(parts: PrParts) {
   const lock = createProjectLock()
   const remote = parts.ports.pullRequestGit
   const live = createLive(remote)
+  const memory = recordMemory(files)
+  /** Was gerade gelesen wird: Wer zugleich fragt, wartet auf dasselbe. Nach einer Änderung liest der Nächste neu. */
+  const reading = new Map<string, ReturnType<typeof read>>()
 
   /** Der gemerkte Stand eines Projekts; eine laufende Änderung behält ihren, sonst ginge sie verloren. */
   const stateOf = (project: string) => ({
@@ -77,7 +81,7 @@ export function createPullRequests(parts: PrParts) {
     if (!state) return { reason: 'unavailable' }
     live.apply(project, state)
     const [catalog, branches, platform] = await Promise.all([
-      scan(files, root, git),
+      scan(memory, root, git),
       remote.branches?.(root),
       remote.platform?.(root)
     ])
@@ -98,6 +102,17 @@ export function createPullRequests(parts: PrParts) {
     return { value: { root, project, state, catalog, view, unassigned } }
   }
 
+  function readOnce(root: AbsolutePath, project: string): ReturnType<typeof read> {
+    const key = JSON.stringify([root, project])
+    const running = reading.get(key)
+    if (running) return running
+    const work = read(root, project).finally(() => {
+      if (reading.get(key) === work) reading.delete(key)
+    })
+    reading.set(key, work)
+    return work
+  }
+
   async function using<T>(
     root: AbsolutePath,
     write: boolean,
@@ -107,11 +122,13 @@ export function createPullRequests(parts: PrParts) {
       const bound = await workContexts.projectId(root)
       if (!('value' in bound)) return { reason: 'unavailable' }
       const project = bound.value
-      const run = async (): Promise<PrResult<T>> => {
-        const w = await read(root, project)
+      const run = async (from: typeof read): Promise<PrResult<T>> => {
+        const w = await from(root, project)
         return 'reason' in w ? w : work(w.value)
       }
-      return write ? (lock.now(project, run) ?? { reason: 'busy' }) : run()
+      if (!write) return run(readOnce)
+      const written = lock.now(project, () => run(read))
+      return written ? written.finally(() => reading.clear()) : { reason: 'busy' }
     })
   }
 
@@ -345,11 +362,15 @@ export function createPullRequests(parts: PrParts) {
       const now = await using(root, false, async ({ project, state }) => ({ value: { project, known: state.remote } }))
       if ('reason' in now) return now
       await live.refresh(root, now.value.project, now.value.known, asked)
+      reading.clear()
       return { value: {} }
     },
     /** Übergibt ihn dem Autopiloten oder nimmt das zurück; die nächste Liste zeigt es sofort. `may`: gegen den frischen Stand. */
     handOver: (root: AbsolutePath, project: string, pr: PullRequest, order: Omit<HandoverOrder, 'number'>) =>
-      handOver({ remote, live }, root, project, pr, order).finally(() => synchronize.written(project)),
+      handOver({ remote, live }, root, project, pr, order).finally(() => {
+        reading.clear()
+        synchronize.written(project)
+      }),
     /** Warum der jüngste Abgleich mit GitHub im Hintergrund scheiterte. */
     syncProblem: live.problem,
     /** Wann zuletzt vom Git-Server geholt wurde und ob der jüngste Versuch scheiterte. */
@@ -362,7 +383,9 @@ export function createPullRequests(parts: PrParts) {
     sync: (root: AbsolutePath, signal: AbortSignal) =>
       guarded<PrSnapshot>(async () => {
         const bound = await workContexts.projectId(root)
-        return 'value' in bound ? synchronize.run(root, bound.value, signal) : { reason: 'unavailable' }
+        return 'value' in bound
+          ? synchronize.run(root, bound.value, signal).finally(() => reading.clear())
+          : { reason: 'unavailable' }
       }),
     /** Ändert nichts am Stand von Minimap und hält darum keine Sperre. */
     fetchCommits: (root: AbsolutePath, id: string) =>

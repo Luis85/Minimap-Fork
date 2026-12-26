@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { persist, scan } from '@src/main/pull-requests/files'
+import { recordMemory } from '@src/main/pull-requests/record-memory'
 import { absolutePath } from '@src/shared/brands'
 import { fakeGit } from '@tests/fakes/git'
 
@@ -22,7 +23,7 @@ it.each(['notiz: > %5', 'notiz: | %TAG !i! x'])(
     const text = `---\nschema_version: 3\nid: csv\ntitle: Test\n}\n${line}\neigen: bleibt\n---\nText\n`
     await mkdir(join(path, '..'), { recursive: true })
     await writeFile(path, text)
-    const { records } = await scan(environmentFiles, root, fakeGit())
+    const { records } = await scan(recordMemory(environmentFiles), root, fakeGit())
     for (const source of records.values())
       await persist(environmentFiles, root, { ...source.item, stage: 'design' }, source)
     expect(await readFile(path, 'utf8')).toBe(text)

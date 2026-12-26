@@ -11,6 +11,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { PullsRead, WatchedPull } from '../ports/pull-request-watch'
 import { checkouts, recordsIn } from './files'
+import { recordMemory } from './record-memory'
 
 interface Parts {
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
@@ -27,12 +28,13 @@ function isFor(pr: PullRequest, { branch, number }: WatchedPull, repository: str
 }
 
 export function createRecordFeatures({ files, git }: Parts) {
+  const memory = recordMemory(files)
   const known = new Map<AbsolutePath, ReadonlyMap<number, readonly string[]>>()
 
   async function refresh(root: AbsolutePath, { repository, pulls }: Reading): Promise<void> {
     const before = known.get(root)
     const branches = await checkouts(root, git)
-    const shared = await recordsIn(files, root)
+    const shared = await recordsIn(memory, root)
 
     /** Im Worktree nur, was zu ihm gehören kann: sein Datensatz im geöffneten Ordner oder einer, den es dort nicht gibt. */
     async function featuresOf(pull: WatchedPull): Promise<readonly string[]> {
@@ -40,7 +42,7 @@ export function createRecordFeatures({ files, git }: Parts) {
       const own = shared.items.find(fits)
       const tree = branches.get(pull.branch)
       const others = new Set(shared.items.flatMap(({ id }) => (id === own?.id ? [] : [id])))
-      const apart = tree && tree !== root ? await recordsIn(files, tree, (id) => !others.has(id)) : undefined
+      const apart = tree && tree !== root ? await recordsIn(memory, tree, (id) => !others.has(id)) : undefined
       const found = apart?.items.find(fits) ?? own
       if (found && !apart?.unread) return foldersOf(found)
       return shared.unread || apart?.unread ? (before?.get(pull.number) ?? []) : []
@@ -49,6 +51,7 @@ export function createRecordFeatures({ files, git }: Parts) {
     const next = new Map<number, readonly string[]>()
     for (const pull of pulls) if (pull.open && !pull.fork) next.set(pull.number, await featuresOf(pull))
     known.set(root, next)
+    memory.tidy()
   }
 
   return {

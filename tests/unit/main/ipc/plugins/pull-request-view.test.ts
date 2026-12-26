@@ -362,6 +362,16 @@ it('nennt die Frage aus dem ersten ungebauten Ticket am Stand von GitHub, sonst 
   expect(await handover()!.asked({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
 })
 
+it('liest für Liste, Orte und Einzelheiten zur selben Zeit nur einmal, danach wieder neu', async () => {
+  const { view, sessions, core } = setup()
+  const list = vi.spyOn(core.files, 'list')
+  await Promise.all([view()!.list({ root }), view()!.list({ root }), sessions()!.places({ root })])
+  const records = () => list.mock.calls.filter(([, folder]) => folder === '.minimap/pull-requests').length
+  expect(records()).toBe(1)
+  await view()!.list({ root })
+  expect(records()).toBe(2)
+})
+
 it('bietet nach dem Abschalten nichts mehr an', () => {
   const { view, sessions, handover, off } = setup()
   expect([view(), sessions(), handover()]).not.toContain(undefined)
