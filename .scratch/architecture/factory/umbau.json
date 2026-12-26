@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:43:10Z",
+  "updated": "2026-12-26T01:36:23Z",
   "state": "arbeitet",
-  "doing": "Minimaps Datenordner für Agenten zu, Vertrauensfrage für jede Erweiterung aus den Nutzerdaten",
+  "doing": "prüft die Vertrauensfrage für Erweiterungen aus den Nutzerdaten, dann die Rückfrage am Terminal",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 11,
+      "built": 14,
       "proven": 0
     },
     "M3": {
@@ -702,18 +702,24 @@
       "recommendation": "Ja. Du hast gerade Nein gesagt; „Vertrauen…“ in den Einstellungen bleibt.",
       "since": "2026-12-25",
       "answer": "Empfehlung angenommen (E297): Nach dem Entziehen fragt das neu geladene Fenster nicht gleich wieder."
+    },
+    {
+      "id": "E97-SERVE-MELDET",
+      "text": "Nach dem Update laufen Erweiterungen aus den Nutzerdaten erst, wenn du ihnen in einem Fenster vertraut hast. Soll `minimap serve` beim Start sagen, dass noch welche auf dein Vertrauen warten?",
+      "recommendation": "Ja, eine Zeile im Terminal, als kleines eigenes Ticket. Heute steht es nur in der Dokumentation.",
+      "since": "2026-12-26"
     }
   ],
   "handover": [
-    "Gemergt: 33, 35, 36, 43, 50, 67, 68, erweiterungen/96 (daa54968e). Neue Schreiber zweigen von origin/pr-369/stand-m2 ab.",
-    "96: M2-62 (P1) und E297 geliefert, ce446ad4e, liegt beim zweiten Review (session_012v81oZgi1TnNqAFCp8jAYm). Hält den Schnitt „Kern ohne Fenster“.",
-    "47 geliefert (d4bcce1cd) an Merge, gehört in den zweiten Teil von M2. 65 enthält 47 und stand-m2, wird geprüft: reihe65.sh im Scratchpad.",
-    "Läuft: erweiterungen/97 (wf_61a162c1-e7c, auftrag-e97.md), mit M2-63. Grenze von vier Paketen ohne „frei“ erreicht: 47, 65, 96, 97.",
-    "agenten-zugriff/45 baut der App-Rahmen (session_012v81oW8Hn2UnceBbRaEzGo). Danach hier 46, dann workflow-board/68.",
-    "P2 offen: M2-17 (neues Konto, das nie antwortet).",
-    "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found.",
-    "Rot auf dieser Maschine: Git 2.43 statt 2.45 (alle Tests mit echtem Git samt azure-devops/pull-request-*), GIT_CONFIG_* (git-launch, git-terminal), root (open-environment, file-list, sandbox/crash), ssh-keygen fehlt.",
-    "oxlint und vue-tsc beendet der Kernel bei Parallelem (SIGKILL): allein wiederholen.",
-    "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
+    "Als Nächstes: agenten-zugriff/46, sobald 45 (App-Rahmen, session_012v81oW8Hn2UnceBbRaEzGo) in stand-m2 ist, dann workflow-board/68. Ergebnis von 68 melden, bevor M3 beginnt.",
+    "Geliefert an Merge, zweiter Teil von M2: 47 (ee94086ea, ersetzt d4bcce1cd), 65 (77d7e63ee, enthält 47). M2-62 und E297 sind in stand-m2 (2a7c21ed5).",
+    "erweiterungen/97 gebaut (lokal 727c1f7e1), mit M2-63; Schlussprüfung reihe97.sh im Scratchpad, danach pushen und liefern.",
+    "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
+    "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
+    "Für 46 und 68: opener.openEnvironments() und openWithoutWindow() (47); Kennzeichen wholeProfile, Grund environment-not-open; board(caller) statt board (65).",
+    "P2 offen: M2-17. REL-138 beim App-Rahmen, REL-140 und 141 bei Improvement.",
+    "Rot auf dieser Maschine: Git 2.43 statt 2.45, GIT_CONFIG_* (git-launch, git-terminal), root (open-environment, file-list, sandbox/crash), ssh-keygen fehlt; M2-61 kippt oft.",
+    "liefern wählt nicht jeden betroffenen Unit-Test: tests/unit/main/app/entry.test.ts lief erst bei 65 mit.",
+    "oxlint und vue-tsc beendet der Kernel bei Parallelem (SIGKILL): allein wiederholen."
   ]
 }
