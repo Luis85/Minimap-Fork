@@ -23,8 +23,9 @@ interface ReadView {
   readonly key: string
 }
 
-/** Nur ein einfaches Objekt oder eine Liste schreibt JSON ganz; bei jedem anderen fehlte still, was darin steht. */
-function isPlain(value: object): boolean {
+/** Keine Funktion, kein Symbol und keine eigene Klasse: Davon schriebe JSON still nur einen Teil oder nichts. */
+function isData(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return typeof value !== 'function' && typeof value !== 'symbol'
   const proto: unknown = Object.getPrototypeOf(value)
   return Array.isArray(value) || !proto || Object.getPrototypeOf(proto) === null
 }
@@ -37,12 +38,7 @@ function written(_key: string, value: unknown): unknown {
   if (value instanceof Set) return { set: [...value] }
   if (value instanceof Map) return { map: [...value] }
   if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
-  if (
-    typeof value === 'function' ||
-    typeof value === 'symbol' ||
-    (value && typeof value === 'object' && !isPlain(value))
-  )
-    throw new TypeError('view-params-not-data')
+  if (!isData(value)) throw new TypeError('view-params-not-data')
   return value
 }
 const keyOf = (type: string, params: unknown): string => JSON.stringify([type, params], written)
