@@ -25,6 +25,14 @@ if (!rootWithoutSandbox)
       expect((await ask('list')).sessions).toContainEqual(
         expect.objectContaining({ id: session, kind: 'native', lifecycle: 'live' })
       )
+      const sent = await ask('send', '--session', session, '--prompt', 'Weiter')
+      expect(sent.session).toBe(session)
+      const first = await profile.firstLine('sessions', 'timeline', '--session', session, '--json')
+      expect(first).toMatchObject({
+        ok: true,
+        result: { snapshot: { events: expect.arrayContaining([expect.objectContaining({ kind: 'text-delta' })]) } }
+      })
+      expect(first.result.seq).toBeGreaterThanOrEqual(sent.sequence)
       expect(await ask('end', '--session', session)).toEqual({ session })
       expect(await ask('get', '--session', session)).toMatchObject({ id: session, lifecycle: 'ended' })
       expect(await profile.pages()).toBe(0)
