@@ -63,23 +63,26 @@ export function sessionHandlers(parts?: SessionReaders) {
     const row = parts?.register.get(id)
     return row?.place.environment === environment ? row : undefined
   }
+  const windowList: OperationHandler<typeof sessionsList>['run'] = async ({ caller, input }) => {
+    if (!parts) return unavailable
+    const root = caller.environment
+    if (input.kind === 'native') {
+      const native = parts.native?.()
+      if (!native) return unavailable
+      if (input.overviews) return { ok: true, value: { sessions: [], overview: native.overview.list(root) } }
+      const snapshots = native.list(root)
+      return 'reason' in snapshots ? unavailable : { ok: true, value: { sessions: [], snapshots: snapshots.value } }
+    }
+    if (!parts.list) return unavailable
+    return { ok: true, value: { sessions: [], list: await parts.list(root) } }
+  }
   const list: OperationHandler<typeof sessionsList> = {
     scope: callerScope,
-    async run({ caller, input }) {
+    async run(request) {
+      const { caller, input } = request
       if (!parts) return unavailable
       // Nur das Fenster braucht Revision, lokale Pfade und den Zustand der nativen Ansicht.
-      if (input.details && !hasHolder(caller)) {
-        const root = caller.environment
-        if (input.kind === 'native') {
-          const native = parts.native?.()
-          if (!native) return unavailable
-          if (input.overviews) return { ok: true, value: { sessions: [], overview: native.overview.list(root) } }
-          const snapshots = native.list(root)
-          return 'reason' in snapshots ? unavailable : { ok: true, value: { sessions: [], snapshots: snapshots.value } }
-        }
-        if (!parts.list) return unavailable
-        return { ok: true, value: { sessions: [], list: await parts.list(root) } }
-      }
+      if (input.details && !hasHolder(caller)) return windowList(request)
       await parts.refresh(caller.environment)
       const all = input.overviews ? await parts.overviews?.() : undefined
       const overviews =
