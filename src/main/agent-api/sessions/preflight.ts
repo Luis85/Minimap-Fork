@@ -1,3 +1,5 @@
+import { is } from 'valibot'
+import { nativeReason } from '../../../shared/sessions/native-reason'
 import { join } from 'node:path'
 import { hasHolder } from '../../../shared/agent-api/caller'
 import type * as ops from '../../../shared/agent-api/operations/native-preflight'
@@ -7,14 +9,7 @@ import type { SessionReaders } from './handlers'
 const unavailable = { reason: 'unavailable' } as const
 const denied = { reason: 'permission-required' } as const
 function failure(reason: string) {
-  switch (reason) {
-    case 'permission-required':
-    case 'unsupported':
-    case 'missing':
-      return { reason }
-    default:
-      return unavailable
-  }
+  return { reason: is(nativeReason, reason) ? reason : ('unavailable' as const) }
 }
 function success<T>(result: T) {
   return { ok: true as const, value: { result } }

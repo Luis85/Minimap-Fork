@@ -51,6 +51,11 @@ it('bindet Verlauf, Kontostand und Optionen an den Ordner und prüft die Richtli
     expect(discover).not.toHaveBeenCalled()
     expect(await call('native.discover', { session })).toMatchObject({ value: { result: { kind: 'list' } } })
     expect(await call('providers.capabilities')).toMatchObject({ value: { result: { profiles: ['read-only'] } } })
+    const caps = vi.spyOn(provider, 'capabilities')
+    for (const reason of ['offline', 'not-installed', 'signed-out', 'program-incompatible', 'account-off'] as const) {
+      caps.mockResolvedValueOnce({ reason })
+      expect(await call('providers.capabilities')).toEqual({ reason })
+    }
     const account = await call('providers.connection')
     expect(account).toHaveProperty('value.result.accountId')
     expect(JSON.stringify(account)).not.toMatch(/token|secret/i)

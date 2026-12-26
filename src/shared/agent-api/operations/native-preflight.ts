@@ -1,5 +1,6 @@
 /** Lesende Abfragen vor dem Start eines Chats, immer im Ordner des Aufrufers. */
 import * as v from 'valibot'
+import { nativeReason, type NativeReason } from '../../sessions/native-reason'
 import { defineOperation } from '../define-operation'
 import { filledEntry } from '../../contract/values'
 import { providerId, identifier, nativeSessionId } from '../../sessions/native-values'
@@ -8,13 +9,27 @@ import { nativeConnection, nativeCapabilities } from '../../sessions/native-prov
 import { runtimeReport } from '../../sessions/native-runtime'
 import { historyPage } from '../../sessions/provider-history'
 
+const reasons = Object.fromEntries(nativeReason.options.map((reason) => [reason, 'other'])) as Record<
+  NativeReason,
+  'other'
+>
 const common = {
   useCase: 'native-preflight',
   needsApp: true,
   access: 'see',
   effect: 'read',
   input: v.strictObject({ provider: providerId }),
-  reasons: { 'permission-required': 'other', unsupported: 'other', unavailable: 'other', missing: 'absent' }
+  reasons: {
+    ...reasons,
+    missing: 'absent',
+    'account-missing': 'absent',
+    'account-duplicate': 'conflict',
+    'wrong-run': 'conflict',
+    'wrong-request': 'conflict',
+    'missing-folder': 'absent',
+    'session-busy': 'conflict',
+    'folder-busy': 'conflict'
+  }
 } as const
 export const providersConnection = defineOperation({
   ...common,

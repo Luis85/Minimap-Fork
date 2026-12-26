@@ -166,13 +166,14 @@ export function sessionHandlers(parts?: SessionReaders) {
     scope: callerScope,
     async run({ caller, input }) {
       if (!parts) return unavailable
-      const row = await find(caller.environment, input.session)
-      if (!row) return missing
-      if (input.snapshot && !hasHolder(caller)) {
+      if (input.snapshot && hasHolder(caller)) return { reason: 'not-found' }
+      if (input.snapshot) {
         const native = parts.native?.().find(caller.environment, input.session)
         if (!native || 'reason' in native) return missing
         return { ok: true, value: { entries: [], more: false, conversation: native.value.entry.conversation } }
       }
+      const row = await find(caller.environment, input.session)
+      if (!row) return missing
       const handle = row.backend.catalogueId ?? row.backend.handles.at(-1)
       const entries = handle && row.kind !== 'shell' ? await parts.history(caller.environment, handle, row.kind) : []
       if (!entries.length) return { reason: 'no-history' }

@@ -202,7 +202,7 @@ export function routeNative(
   }
   const nativeRoutes = router.area(native, {
     remote: (input, page) => (page.isClosed() ? ({ reason: 'unavailable' } as const) : shares.change(input)),
-    mail: (id, page) => write(page, id, (item) => mail.state(item, mailOwner(page, item))),
+    mail: (id, page) => run(page, id, (item) => mail.state(item, mailOwner(page, item))),
     mailCommand: (input, page) =>
       write(page, input.sessionId, (item) =>
         controls.get(input.sessionId) === page ? mail.command(item, input, mailOwner(page, item)) : missing
@@ -324,7 +324,7 @@ export function routeNative(
         const live = () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId)
         return jobs?.command(item, input, live) ?? missing
       }),
-    skills: (id, page) => write(page, id, (item) => item.skills()),
+    skills: (id, page) => run(page, id, (item) => item.skills()),
     folderFiles: (id, page) =>
       reads ? reads.folderFiles(id, page) : within(page, (root) => sessions.folderFiles(root, id)),
     folderSkills: (id, page) =>

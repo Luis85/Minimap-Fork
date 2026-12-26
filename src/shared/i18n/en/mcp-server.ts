@@ -121,13 +121,10 @@ export const mcpServer: McpServerMessages = {
       'not-development-folder': 'not the development folder',
       'switched-off': 'extension development off',
       'unknown-tool': 'unknown tool',
-      failed: 'failed',
       invalid_input: 'invalid input',
       unsupported_version: 'version not supported',
       unauthorized: 'connection not approved',
-      revoked: 'approval revoked',
       conflict: 'conflict',
-      busy: 'busy',
       limit_reached: 'limit reached',
       uncertain: 'uncertain'
     }

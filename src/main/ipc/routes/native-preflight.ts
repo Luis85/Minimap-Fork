@@ -1,3 +1,5 @@
+import { is } from 'valibot'
+import { nativeReason } from '../../../shared/sessions/native-reason'
 /** Übersetzt den bestehenden Fenstervertrag in die lesenden Katalogoperationen. */
 import { sessionsList, sessionsRead } from '../../../shared/agent-api/operations/read-sessions'
 import * as ops from '../../../shared/agent-api/operations/native-preflight'
@@ -11,14 +13,7 @@ type Provider = NativeSnapshot['providerId']
 function unwrap<T>(answer: { value: { result: T } } | { reason: string }) {
   if ('value' in answer) return { value: answer.value.result }
   const { reason } = answer
-  switch (reason) {
-    case 'permission-required':
-    case 'missing':
-    case 'unsupported':
-      return { reason }
-    default:
-      return { reason: 'unavailable' as const }
-  }
+  return { reason: is(nativeReason, reason) ? reason : ('unavailable' as const) }
 }
 
 export function nativePreflight(parts: AgentOperationParts) {
