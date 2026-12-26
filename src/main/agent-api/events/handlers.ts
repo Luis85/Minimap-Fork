@@ -18,7 +18,7 @@ import { callerScope, type StreamHandler } from '../gate'
 import type { StreamSource } from '../operation-stream'
 
 /** Woher die Ereignisse kommen (`eventFeed` im Zusammenbau). */
-export interface EventFeed {
+interface EventFeed {
   journal: Pick<EventJournal, 'since'>
   /** Jedes Ereignis des Sinks, nachdem es im Journal steht (`LocalEvents.every`). */
   every(listener: (event: CoreEvent) => void): () => void
