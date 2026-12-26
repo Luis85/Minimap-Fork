@@ -6,9 +6,11 @@
  *
  * Fällt die Ansicht aus, bleibt der Platz leer und meldet `failed`; der Rest des Fensters läuft weiter, denn sie zeichnet
  * in einem eigenen Durchgang (`ViewDrawing.vue`). Steht sie schon und nur ein Teil von ihr wirft, bleibt sie samt dem,
- * was der Nutzer darin tat. Bei neuen Angaben bleibt dieselbe
- * Instanz stehen; soll sie neu entstehen, setzt der Aufrufer einen `key`. Eine andere Art ist
- * immer eine neue Instanz, auch mit derselben Komponente. Ob die Erweiterung läuft, prüft der Platz noch nicht
+ * was der Nutzer darin tat. Grenze: Scheitert in ihr das Einsetzen eines Teils, kann auch ihr Abbau werfen; dann bleibt
+ * ihr altes Bild stehen, und der Ausfall trifft die nächste Ansicht (oberflaechen-architektur/24).
+ *
+ * Bei neuen Angaben bleibt dieselbe Instanz stehen; soll sie neu entstehen, setzt der Aufrufer einen `key`. Eine andere
+ * Art ist immer eine neue Instanz, auch mit derselben Komponente. Ob die Erweiterung läuft, prüft der Platz noch nicht
  * (`extension-off`, oberflaechen-architektur/24).
  */
 import {

@@ -123,6 +123,8 @@ watch(
     const ended = before.find(({ kind }) => kind !== 'menu')
     if (!dialogEnded(now.at(-1), ended)) return
     await nextTick()
+    // Ist der Auslöser weg, sucht die Ansicht vielleicht selbst einen Platz (`useRowDeparture`): Sie ist zuerst dran.
+    if (focusLost(document.activeElement)) await nextTick()
     if (!props.shown || !root.value || !mayFocus()) return
     const active = document.activeElement
     if (!wantsFocus({ active, content: root.value, covered: overlays.covered })) return
