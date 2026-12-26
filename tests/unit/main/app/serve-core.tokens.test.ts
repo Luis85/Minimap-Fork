@@ -9,6 +9,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
 import { CLIENT_TOKEN_PATTERN } from '@src/shared/agent-api/caller-tokens'
+import { messagesFor, type Language } from '@src/shared/i18n'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile, type MemoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { fakePage } from '@tests/fakes/connection'
@@ -43,10 +44,10 @@ async function served(clientTokenFile: MemoryClientTokenFile = memoryClientToken
   )
   onTestFinished(() => app.dispose())
   await settle()
-  const cli = (argv: string[], token?: string) =>
+  const cli = (argv: string[], token?: string, language: Language = 'de') =>
     runMinimapCli({
       argv,
-      env: { MINIMAP_LANGUAGE: 'de', ...(token && { MINIMAP_CLIENT_TOKEN: token }) },
+      env: { MINIMAP_LANGUAGE: language, ...(token && { MINIMAP_CLIENT_TOKEN: token }) },
       cwd: run.folder,
       locale: 'de',
       interactive: true,
@@ -136,6 +137,33 @@ describe('minimap token gegen den Kern ohne Fenster (agenten-zugriff/35)', () =>
     expect(await call(token, 'core', 'status')).toBe('ok')
     expect(profileText()).not.toContain('client:')
   })
+
+  it.each(['de', 'en'] as const)(
+    'der erste Schreibversuch nach einem Neustart hält auch „Sehen“ auf, und jeder Grund nennt den Ort der Freigabe (REL-142, %s)',
+    async (language) => {
+      const { title } = messagesFor(language).agentAccess.request
+      const first = await served()
+      const token = await first.create()
+      first.app.dispose()
+      const { cli } = await served(first.clientTokenFile)
+      const write = ['ecs', 'edit', '--expected', 'null', '--gap', '32']
+      const grant = ['token', 'grant', '--name', 'Skript']
+      for (const [argv, reason] of [
+        [write, 'access-pending'],
+        [['core', 'status'], 'access-pending'],
+        [grant, 'request-higher'],
+        [[...grant, '--level', 'control'], 'level-too-high']
+      ] as const) {
+        const said = await cli([...argv], token, language)
+        expect(said).toMatchObject({ stdout: '', exitCode: 3 })
+        expect(said.stderr).toContain(`(${reason})`)
+        expect(said.stderr, reason).toContain(title)
+        expect(said.stderr, reason).toContain('Minimap')
+        expect(said.stderr).not.toContain(token)
+      }
+      expect((await cli(['token', '--help'], undefined, language)).stdout).toContain(title)
+    }
+  )
 
   it('steht der Zugriff in den Einstellungen auf „Aus“, ändert grant nichts', async () => {
     const first = await served()
