@@ -5,8 +5,10 @@
 import { mkdir, readdir, symlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
+import { numbersKey } from '@src/main/workflow/board'
 import { writeImport } from '@src/main/workflow/requirements-import'
 import { createTicket } from '@src/main/workflow/write-ticket'
+import { entryPath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
 import { importOutcomes, type ImportPlan, type PlannedTicket } from '@src/shared/workflow/import/plan-model'
 import { fileHeadings } from '@src/shared/workflow/prompt'
@@ -56,3 +58,21 @@ it.skipIf(process.platform === 'win32').each([
   const numbers = (await readdir(join(environment, issues))).map((name) => Number(name.slice(0, 2)))
   expect(numbers.toSorted((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_one, at) => at + 1))
 })
+
+// Ein Bug aus einer Prüfung entsteht im Worktree, fragt aber nach dem Hauptordner: Dort fehlt `issues/` dann vielleicht noch.
+it.skipIf(process.platform === 'win32').each([
+  ['das Feature', '.scratch/eins', '../docs/eins', 'docs/eins'],
+  ['der Basisordner, das Feature fehlt', '.scratch', 'docs/tickets', 'docs/tickets']
+])(
+  '%s ist ein Verweis: Die Warteschlange bleibt dieselbe, wenn issues/ erst entsteht (BOARD67-11)',
+  async (...link) => {
+    const [, at, to, target] = link
+    await mkdir(join(environment, target), { recursive: true })
+    await mkdir(join(environment, at, '..'), { recursive: true })
+    await symlink(to, join(environment, at))
+    const issues = entryPath('.scratch', 'eins', 'issues')
+    const before = await numbersKey(write(), issues)
+    await mkdir(join(environment, issues), { recursive: true })
+    expect(before).toBe(await numbersKey(write(), issues))
+  }
+)

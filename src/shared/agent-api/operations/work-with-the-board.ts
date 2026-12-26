@@ -111,7 +111,7 @@ export const boardCreateTicket = defineOperation({
     number: v.string(),
     /** Fehlt, wenn das Board das neue Ticket nicht zeigt: über der Grenze (`overLimit`) oder nicht lesbar. */
     revision: v.optional(v.string()),
-    /** Nur `true`: Das Ticket ist angelegt, liegt aber über einer Grenze des Boards (`truncated` in `board.show`). */
+    /** Nur `true`: Das Ticket ist angelegt, liegt aber über der Grenze der Tickets (`truncated.ticketsOf` in `board.show`). */
     overLimit: v.optional(v.literal(true)),
     worktreesKnown
   }),
@@ -127,12 +127,13 @@ export const boardCreateTicket = defineOperation({
     'the file for more. The ticket starts as needs-triage; give it ' +
     'another status with board.move-ticket. Calling it again creates another ticket.' +
     MAY_START_RUNS +
-    ' "overLimit" in the reply means that the file exists, but the board leaves it out (above 500 features or 2000 ' +
+    ' "overLimit" in the reply means that the file exists, but the board leaves it out (above 2000 ' +
     'tickets in the feature): there is no "revision", and board.move-ticket does not find it. Do not create it again; ' +
     'tell the human.' +
     ' If "worktreesKnown" in the reply is false, no Minimap window has reported the Git worktrees of your environment: ' +
     'a number used only in one of them was not seen and may now exist twice.' +
-    ' not-found: no such feature in the main folder; one that exists only in a Git worktree does not count. ' +
+    ' not-found: no such feature in the main folder; one that exists only in a Git worktree or that ' +
+    'the board leaves out above 500 features does not count. ' +
     'board-unavailable: the folder of the tickets is missing or unreadable. ' +
     'feature-sunset: the feature takes no new work. write-failed: the file could not be written.',
   example: { feature: 'checkout', title: 'Pay by invoice', type: 'task', description: 'Offer invoices to companies.' }

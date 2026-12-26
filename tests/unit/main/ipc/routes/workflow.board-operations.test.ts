@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { agentApiReply } from '@src/shared/agent-api/mcp-face'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { MCP_REPLY_MAX_BYTES, replyBytes } from '@src/shared/mcp/tool-content'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -215,20 +215,35 @@ describe('board.create-ticket', () => {
     expect(below).not.toHaveProperty('value.overLimit')
   })
 
-  it('lässt sich das neue Ticket nur nicht lesen, nennt die Antwort keine Grenze', async () => {
-    const files = memoryFiles({ [READY]: '# 04: A' })
+  it.each([
+    ['', 0, '05-groesse-mass.md', '05'],
+    [', auch über der Grenze der Tickets (BOARD67-12)', 2_000, '2005-groesse-mass.md', '2005']
+  ])('lässt sich das neue Ticket nur nicht lesen, nennt die Antwort keine Grenze%s', async (_, more, name, number) => {
+    const others = Array.from({ length: more }, (_one, at) => [`.scratch/terminal/issues/${5 + at}-t.md`, '# 1: T\n'])
+    const files = memoryFiles({ [READY]: '# 04: A', ...Object.fromEntries(others) })
     const { readText } = files
     files.readText = async (base, path, options) =>
-      path.includes('/05-') ? { reason: 'failed' } : readText.call(files, base, path, options)
+      path.endsWith(name) ? { reason: 'failed' } : readText.call(files, base, path, options)
     const made = await setup(absolutePath('/projekt'), { files }).ask('board.create-ticket', NEW)
     expect(made).toEqual({
       ok: true,
       value: {
-        ticket: '.scratch/terminal/issues/05-groesse-mass.md',
+        ticket: `.scratch/terminal/issues/${name}`,
         feature: 'terminal',
-        number: '05',
+        number,
         worktreesKnown: false
       }
+    })
+  })
+
+  it('ein Feature über der Grenze der Features kennt es nicht und legt nichts an (BOARD67-12)', async () => {
+    const files = memoryFiles(
+      Object.fromEntries(Array.from({ length: 501 }, (_, at) => [`.scratch/f${1_000 + at}/issues/01-t.md`, '# 1: T\n']))
+    )
+    const { ask } = setup(absolutePath('/projekt'), { files })
+    expect(await ask('board.create-ticket', { ...NEW, feature: 'f1500' })).toEqual({ reason: 'not-found' })
+    expect(await files.kind(absolutePath('/projekt'), entryPath('.scratch/f1500/issues/02-groesse-mass.md'))).toEqual({
+      reason: 'missing'
     })
   })
 })
