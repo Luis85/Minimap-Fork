@@ -35,10 +35,11 @@ const profile =
 describe('Commit hält die Sperre von Git', () => {
   let root: AbsolutePath
   let git: Awaited<ReturnType<typeof realGitRepo>>
-  const log = { error: vi.fn() }
+  /** Je Test ein eigenes Protokoll: Die Laufzeit des vorigen schreibt vielleicht noch, wenn sein Repo schon weg ist. */
+  let log: { error: ReturnType<typeof vi.fn> }
 
   beforeEach(async () => {
-    vi.clearAllMocks()
+    log = { error: vi.fn() }
     git = await realGitRepo()
     root = absolutePath(git.repo)
     await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
