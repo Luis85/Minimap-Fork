@@ -38,6 +38,11 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     move({ ...rest, ...(part && { part }), ...(draft && { draft }) })
   }
   const showDraft = (on: boolean): void => show(on ? { draft: true } : {})
+  /** Das Blatt mit mehr zur Session; den Fokus setzt es selbst. */
+  function showAbout(on: boolean): void {
+    const { about: _about, ...rest } = route.value
+    move({ ...rest, ...(on && { about: true }) })
+  }
   /** Der gewählte Reiter des Pull Requests. */
   const part = computed(() => route.value.part ?? 'overview')
   /** Zurück zu dem, worüber das Formular liegt. */
@@ -90,6 +95,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     origin,
     show,
     showDraft,
+    showAbout,
     part,
     closeForm,
     openPull,

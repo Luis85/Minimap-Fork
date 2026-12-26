@@ -21,6 +21,7 @@ const place = v.object({
         from: v.exactOptional(v.object({ projectId: v.string() })),
         draft: v.exactOptional(v.literal(true)),
         map: v.exactOptional(v.literal(true)),
+        about: v.exactOptional(v.literal(true)),
         pull: v.exactOptional(remotePull),
         part: v.exactOptional(v.picklist(pullTabs)),
         inbox: v.exactOptional(remoteInboxRow),

@@ -1,3 +1,4 @@
+import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
@@ -178,7 +179,7 @@ export const remote = {
   tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
   inbox: remoteInbox,
   agents: remoteAgents,
-  context: { used: (used: string, limit: string): string => `Context: ${used} of ${limit} tokens` },
+  about: remoteAbout,
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',

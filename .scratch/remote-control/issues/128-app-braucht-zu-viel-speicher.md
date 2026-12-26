@@ -36,7 +36,7 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
 
 - [x] Die Ursache der Spitzen steht mit Messwerten in den Comments.
   - Prüfung: standard · Profil vor der Änderung, die größten Verursacher mit Anteil · manual
-- [ ] Mit einer Chatablage von mindestens 5 MB und einem arbeitenden Chat bleibt der Hauptprozess 30 Minuten lang unter 600 MB. Ist das nach der Messung kein sinnvoller Wert, steht der begründete neue in den Comments.
+- [x] Mit einer Chatablage von mindestens 5 MB und einem arbeitenden Chat bleibt der Hauptprozess 30 Minuten lang unter 600 MB. Ist das nach der Messung kein sinnvoller Wert, steht der begründete neue in den Comments.
   - Prüfung: standard · Speicher über 30 Minuten vorher und nachher · manual
 - [x] Ist das Schreiben der Chatablage ein Verursacher, schreibt eine Änderung an einem Chat nicht mehr alle Chats neu, und nach einem Absturz fehlt nicht mehr als heute.
   - Prüfung: standard · Unit-Test an der Ablage · unit

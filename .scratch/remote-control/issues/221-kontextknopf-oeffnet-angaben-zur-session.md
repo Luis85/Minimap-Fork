@@ -69,3 +69,10 @@ Der Nutzer am 26.12.2026: „der context button ist ein no-op, ausserdem soll er
 - 26.12.2026, Feedback: Der Nutzer hat klargestellt, dass der Knopf funktioniert; die Prüfung am Gerät auf einen verschluckten Tipp entfällt. Annahme: Beide Meldungen meinen dasselbe Fenster, Kontingent und Kontext stehen vorn.
 - 26.12.2026, Feedback: Bei fremden Sessions und Terminals fehlen viele Angaben; dort genügt, was bekannt ist.
 - 26.12.2026, Projektleitung: angenommen. Ein Blatt für 221 und „Mehr zum Chat“ aus 134; 221 baut es, 134 übernimmt es.
+- 26.12.2026, Umsetzung: Gebaut, wartet auf die CI.
+  - Der Rechner antwortet auf zwei neue Leseadressen: `/about-at-once/` mit dem Bekannten, `/about/` nach dem Lesen über den vorhandenen Zwischenspeicher (`src/main/remote-control/about.ts`, Vertrag `src/shared/remote/about.ts`). Chats mit eigener Anmeldung (Codex) zeigen nur, was sie selbst gemeldet haben, nie das Kontingent der CLI.
+  - Das Blatt (`ChatSheet.vue` auf `BottomSheet.vue`) ist für 134 wiederverwendbar. Es liegt über der Ansicht; Eingabefeld und Leseposition bleiben eingehängt. Umbenennen, Wecken und die Rückfrage zum Archivieren nehmen im selben Blatt den Platz der Angaben ein. `ContextDock.vue` entfällt.
+  - Der Knopf steht jetzt bei jeder Session. Bei fremden Sessions und Terminals entfallen Zeilen ohne Wert, bei nativen Chats steht dort „unbekannt“.
+  - Gemessen in Chromium und WebKit bei 390 × 844, 320 × 568 und 844 × 390, deutsch und englisch: Kontingent und Kontext enden bei 390 × 844 auf Höhe 410 und damit ohne Rollen im Bild, kein Ziel unter 44 px, nichts ragt hinaus. Tipp daneben und „Zurück“ lassen den angefangenen Text stehen und geben den Fokus an den Knopf zurück.
+  - Die Knöpfe zum Umbenennen, Wecken und Archivieren stehen am Ende des Blatts; bei 390 × 844 rollt man dafür 115 px.
+  - Offen: am iPhone der leicht verrutschte Tipp und die offene Tastatur.

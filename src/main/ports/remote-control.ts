@@ -11,6 +11,7 @@ import type {
   RemoteUnsaved,
   RemoteView
 } from '../../shared/remote'
+import type { RemoteAbout } from '../../shared/remote/about'
 import type { RemoteAttached } from '../../shared/remote/images'
 import type {
   RemoteAgentAnswer,
@@ -111,6 +112,13 @@ export interface RemoteRights {
   control: boolean
   start: boolean
 }
+/** Kontingent, Verbrauch und Umgebung eines Chats (remote-control/221). Lesen darf sie jedes gekoppelte Gerät. */
+export interface RemoteAbouts {
+  /** Was der Rechner schon weiß. */
+  readAtOnce(id: string): Promise<RemoteAbout | undefined>
+  /** Dasselbe mit frisch gelesenem Kontingent; das kann viele Sekunden dauern. */
+  read(id: string): Promise<RemoteAbout | undefined>
+}
 export interface RemoteChat {
   id: string
   current(): boolean
@@ -137,6 +145,7 @@ export interface RemoteChat {
   starts: RemoteStarts
   ideas: RemoteIdeas
   works: RemoteWorks
+  abouts: RemoteAbouts
   pulls: RemotePulls
   inbox: RemoteInbox
   agents: RemoteAgents

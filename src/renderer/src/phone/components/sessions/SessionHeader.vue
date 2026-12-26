@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request und zur Mindmap ihres
- * Gesprächs. Ganz rechts steht, wie voll der Kontext ist.
+ * Gesprächs. Ganz rechts steht, wie voll der Kontext ist; dahinter liegt mehr zum Chat.
  */
 import { GitPullRequest, Network } from '@lucide/vue'
 import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
@@ -24,21 +24,19 @@ defineProps<{
   linked: { number: number | undefined; known: RemotePull | undefined; reference: string | undefined } | undefined
   /** So viele andere Chats hat das Gespräch; fehlt, wo es keine Mindmap gibt. */
   others: number | undefined
-  /** Es lässt sich von hier archivieren. */
-  archives: boolean
   /** Der belegte Kontext; fehlt, wo ihn niemand nennt. */
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
   allowsAll: boolean
   /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124); auch das steht immer da. */
   wake: RemoteView['wake']
-  /** Seine Zahlen stehen unten da. */
-  measuring: boolean
+  /** Mehr zum Chat steht darüber. */
+  about: boolean
 }>()
 defineEmits<{
   back: []
   map: []
-  measure: []
+  about: []
   pull: [number: number | undefined, known: RemotePull | undefined]
 }>()
 const t = useRemoteText()
@@ -75,14 +73,7 @@ const messages = useMessages()
       >
         <Network :size="18" aria-hidden="true" />{{ others || '' }}
       </button>
-      <ContextMeter
-        v-if="context || archives"
-        :context="context"
-        :archives="archives"
-        :short="!!linked"
-        :open="measuring"
-        @toggle="$emit('measure')"
-      />
+      <ContextMeter :context="context" :short="!!linked" :open="about" @show="$emit('about')" />
     </template>
   </ScreenHeader>
 </template>

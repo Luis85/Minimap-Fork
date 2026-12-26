@@ -1,0 +1,105 @@
+/**
+ * Die Angaben zu einem Chat für das Blatt hinter dem Kontextknopf (remote-control/221). Sofort kommt, was der Rechner
+ * schon weiß; `read` liest das Kontingent vorher über den Zwischenspeicher der App nach. Scheitert das, bleibt der
+ * letzte Stand mit seinem Alter.
+ */
+import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
+import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
+import type { NativeEvent } from '../../shared/sessions/native-session'
+import type { RemoteAbouts } from '../ports/remote-control'
+import type { NativeItem, RemoteSources } from './sources'
+import type { RemoteTarget } from './visible-sessions'
+
+interface AboutParts {
+  sources: Pick<RemoteSources, 'quota' | 'branchOf'>
+  targetOf: (id: string) => RemoteTarget | undefined
+  /** Der native Chat dahinter, auch wenn sein Projekt zu ist. */
+  chatAt: (target: RemoteTarget) => NativeItem | undefined
+  current: () => boolean
+  now: () => number
+}
+type Turn = NativeItem['entry']['conversation']['history'][number]
+type Usage = Extract<NativeEvent, { kind: 'usage' }>
+
+/** Vom gemeldeten Beginn bis zur letzten Meldung; ein laufender zählt bis jetzt. */
+function spanOf(turn: Turn, running: boolean, now: number): number | undefined {
+  const { observed } = turn
+  const from = observed?.[turn.events.find(({ kind }) => kind === 'started')?.sequence ?? -1]
+  const last = observed?.[turn.events.at(-1)?.sequence ?? -1]
+  const to = running ? now : last
+  return from === undefined || to === undefined ? undefined : Math.max(0, to - from)
+}
+
+/** Ohne eine einzige Angabe ist die Summe unbekannt, nicht 0. */
+function sum(values: readonly (number | undefined)[]): number | undefined {
+  const known = values.filter((value) => value !== undefined)
+  return known.length ? known.reduce((all, value) => all + value, 0) : undefined
+}
+
+/** Der Anbieter meldet je Auftrag den Verbrauch bis dahin; die letzte Meldung gilt. */
+function usageOf({ snapshot, entry }: NativeItem, now: number): RemoteUsage {
+  const { history } = entry.conversation
+  const reports = history.flatMap(
+    ({ events }) => events.findLast((event): event is Usage => event.kind === 'usage') ?? []
+  )
+  const inputTokens = sum(reports.map((report) => report.inputTokens))
+  const outputTokens = sum(reports.map((report) => report.outputTokens))
+  const costUSD = sum(reports.map((report) => report.costUSD))
+  const ms = sum(history.map((turn) => spanOf(turn, snapshot.phase === 'active' && turn === history.at(-1), now)))
+  return {
+    runs: history.length,
+    ...(inputTokens !== undefined && { inputTokens }),
+    ...(outputTokens !== undefined && { outputTokens }),
+    ...(costUSD !== undefined && { costUSD }),
+    ...(ms !== undefined && { ms })
+  }
+}
+
+/** Womit der laufende oder der letzte Auftrag begann. */
+function configOf({ snapshot }: NativeItem): Pick<RemoteAbout, 'model' | 'effort' | 'profile' | 'asksFirst'> {
+  const config = snapshot.phase === 'active' ? snapshot.config : snapshot.lastRun?.config
+  if (!config) return {}
+  const { model, effort, profile, shell } = config
+  const asksFirst = profile === 'approval' && shell === true
+  return { model, profile, ...(effort && { effort }), ...(asksFirst && { asksFirst }) }
+}
+
+function folderOf({ session, environment }: RemoteTarget): RemoteAbout['folder'] {
+  if (session.worktree !== undefined) return 'worktree'
+  if (session.cwd === environment.path) return 'main'
+  return session.kind === 'native' ? 'worktree' : undefined
+}
+
+export function remoteAbouts({ sources, targetOf, chatAt, current, now }: AboutParts): RemoteAbouts {
+  /** Das Konto des Chats. Ein nativer von Codex hat eine eigene Anmeldung neben der CLI. */
+  function accountOf(target: RemoteTarget) {
+    const { session } = target
+    const instance = session.account ?? chatAt(target)?.snapshot.providerId ?? session.providerId ?? DEFAULT_PROVIDER_ID
+    return { instance, native: session.kind === 'native' }
+  }
+  async function known(id: string): Promise<RemoteAbout | undefined> {
+    const target = targetOf(id)
+    if (!target || !current()) return undefined
+    const item = chatAt(target)
+    const branch = await sources.branchOf?.(target.session.cwd)
+    const folder = folderOf(target)
+    const { windows, limit } = sources.quota?.known(accountOf(target)) ?? { windows: [] }
+    if (!current() || !targetOf(id)) return undefined
+    return {
+      quota: windows,
+      ...(limit && { limit }),
+      ...(item && { usage: usageOf(item, now()), ...configOf(item) }),
+      project: target.environment.name,
+      ...(branch && { branch }),
+      ...(folder && { folder })
+    }
+  }
+  return {
+    readAtOnce: known,
+    async read(id) {
+      const target = targetOf(id)
+      if (target && current()) await sources.quota?.renew(accountOf(target))
+      return known(id)
+    }
+  }
+}

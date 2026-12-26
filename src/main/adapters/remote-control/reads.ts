@@ -75,13 +75,17 @@ function readProjects(scope: RequestScope) {
   reply(scope, scope.devices.starts(scope.token) ? known : known.filter(({ closed }) => !closed))
 }
 
+/** Was lange dauern kann: Mit 202 fragt das Handy noch einmal. */
+async function readSlowly(scope: RequestScope, work: Promise<unknown>) {
+  const answer = await soon(scope, work)
+  if (!answer && scope.allowed()) return scope.finish(202)
+  reply(scope, answer?.value)
+}
+
 /** Was zu einem Draft-PR vorab zu wissen ist: nur mit dem Recht zu starten. */
 async function readAhead(scope: RequestScope, work: () => Promise<unknown>) {
-  const { allowed, devices, token, finish } = scope
-  if (!devices.starts(token)) return finish(403)
-  const answer = await soon(scope, work())
-  if (!answer && allowed()) return finish(202)
-  reply(scope, answer?.value)
+  const { devices, token, finish } = scope
+  return devices.starts(token) ? readSlowly(scope, work()) : finish(403)
 }
 
 /** Die Liste der Sessions; was eine gerade fragt, erfährt nur, wer antworten darf. */
@@ -131,6 +135,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
     events,
     chat,
     history,
+    about,
+    aboutAtOnce,
     offer,
     place: target,
     work,
@@ -146,6 +152,10 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (session !== undefined) return readSession(session, scope)
   const place = idIn(history, url)
   if (place !== undefined) return readEarlier(place, scope)
+  const known = idIn(aboutAtOnce, url)
+  if (known !== undefined) return reply(scope, await chatOf.abouts.readAtOnce(known))
+  const detailed = idIn(about, url)
+  if (detailed !== undefined) return readSlowly(scope, chatOf.abouts.read(detailed))
   const project = idIn(offer, url)
   if (project !== undefined) return readStarts(scope, project)
   const published = idIn(target, url)

@@ -14,6 +14,7 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import type { RemoteAbout } from '@src/shared/remote/about'
 import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
@@ -47,6 +48,8 @@ export function fakeComputer() {
   const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own'>>()
   /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
   const arrived = new Map<string, string[]>()
+  /** Angaben zu einem Chat: was er schon weiß, und was er nach dem Lesen weiß (`fresh`; ohne ihn 404). */
+  const abouts = new Map<string, { known: RemoteAbout; fresh?: RemoteAbout }>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -282,6 +285,10 @@ export function fakeComputer() {
     if (work !== undefined) return found(state.start && (works.get(work) ?? { reason: 'empty' }), 403)
     const ofInbox = state.inbox ? inbox.read(path) : undefined
     if (ofInbox) return ofInbox
+    const sheet = idIn(remoteItems.aboutAtOnce, path)
+    if (sheet !== undefined) return found(abouts.get(sheet)?.known, 404)
+    const fresh = idIn(remoteItems.about, path)
+    if (fresh !== undefined) return found(abouts.get(fresh)?.fresh, 404)
     const chat = idIn(remoteItems.chat, path)
     return chat === undefined ? readPulls(path) : readChat(chat)
   }
@@ -311,6 +318,7 @@ export function fakeComputer() {
     groups,
     views,
     histories,
+    abouts,
     marks,
     arrived,
     sent,

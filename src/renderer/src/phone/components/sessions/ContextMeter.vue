@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Der belegte Kontext im Kopf eines Chats: ein Kreis, der sich füllt, und die Zahl daneben (remote-control/60). */
+/**
+ * Der belegte Kontext im Kopf eines Chats: ein Kreis, der sich füllt, und die Zahl daneben (remote-control/60).
+ * Er öffnet „Mehr zum Chat“ (221).
+ */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { RemoteContext } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
@@ -7,29 +10,27 @@ import { fractionPercent } from '../../../util/format'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
-  /** Fehlt, solange ihn niemand misst; der Weg ins Archiv bleibt. */
+  /** Fehlt, solange ihn niemand misst. */
   context: RemoteContext | undefined
-  /** Dahinter lässt sich der Chat umbenennen und archivieren. */
-  archives?: boolean
   /** Nur der Kreis, wo der Kopf den Platz braucht. */
   short?: boolean
   open: boolean
 }>()
-defineEmits<{ toggle: [] }>()
+defineEmits<{ show: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const percent = computed(() => props.context && fractionPercent(props.context.fraction))
 const label = computed(() => {
-  const usage = [messages.value.nativeOptions.usage, percent.value].filter(Boolean).join(' ')
-  return props.archives ? [usage, t.value.rename, t.value.tree.archive(0)].join(', ') : usage
+  const usage = percent.value && `${messages.value.nativeOptions.usage} ${percent.value}`
+  return [t.value.about.title, usage].filter(Boolean).join(', ')
 })
 const button = useTemplateRef('button')
-// Der Knopf zum Schließen ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
+// Das Blatt ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
 watch(
   () => props.open,
   async (open) => {
     await nextTick()
-    if (!open && document.activeElement === document.body) button.value?.focus({ preventScroll: true })
+    if (!open) button.value?.focus({ preventScroll: true })
   }
 )
 </script>
@@ -41,8 +42,9 @@ watch(
     class="button meter"
     :class="{ filling: context?.level === 2, full: context?.level === 3, old: !context?.current }"
     :aria-label="label"
+    aria-haspopup="dialog"
     :aria-expanded="open"
-    @click="$emit('toggle')"
+    @click="$emit('show')"
   >
     <svg
       width="16"
@@ -75,6 +77,8 @@ watch(
   padding-inline: 10px;
   font-size: var(--text-m);
   font-variant-numeric: tabular-nums;
+  /* Sonst nähme der Browser einen Tipp, bei dem der Finger etwas rutscht, für Rollen. */
+  touch-action: none;
 }
 
 .old {

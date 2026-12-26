@@ -5,6 +5,7 @@
 import type { BranchRefusal } from '../../shared/agent-api/operations/branch-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
+import type { AccountLimit, QuotaWindow } from '../../shared/provider-quota'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
@@ -76,6 +77,18 @@ export interface BranchOrder {
 export type BranchOutcome = { value: { chat: SessionId; name?: string } } | { reason: BranchRefusal }
 export type AgentBranches = (order: BranchOrder) => Promise<BranchOutcome>
 
+/** `instance`: das Konto. `native`: ein Chat der App; bei Codex hat er eine eigene Anmeldung. */
+interface ChatAccount {
+  instance: string
+  native: boolean
+}
+interface ChatQuota {
+  /** Das zuletzt Gelesene; fragt nichts ab. */
+  known(account: ChatAccount): { windows: QuotaWindow[]; limit?: AccountLimit | undefined }
+  /** Liest über den Zwischenspeicher nach; `known` nennt danach den Stand, auch wenn es scheiterte. */
+  renew(account: ChatAccount): Promise<unknown>
+}
+
 interface RemoteStartSources {
   /** Das Standardkonto des Ordners für Claude, wie bei jedem Start ohne Wahl eines Kontos. */
   account(root: AbsolutePath): string | undefined
@@ -116,6 +129,10 @@ export interface RemoteSources {
   recentEnvironments(): readonly (OpenEnvironment & Pick<RecentEnvironment, 'missing'>)[]
   /** Öffnet ein zuletzt geöffnetes Projekt in seinem Fenster; ob es gelang, sagt danach das Register der Fenster. */
   openProject(path: AbsolutePath): Promise<void>
+  /** Der ausgecheckte Branch eines Ordners; ohne Git oder ohne Branch nichts. */
+  branchOf?: ((cwd: string) => Promise<string | undefined>) | undefined
+  /** Das Kontingent des Kontos, mit dem ein Chat läuft (remote-control/221); fehlt es, ist keines bekannt. */
+  quota?: ChatQuota | undefined
   permitted(root: string, cwd: string, model?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources

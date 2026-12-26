@@ -39,7 +39,7 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   await open(page)
   expect(meter(page).text()).toMatch(/^23\s?%$/)
   await meter(page).trigger('click')
-  expect(page.get('.dock').text()).toContain('Kontext: 45.000 von 200.000 Token')
+  expect(page.get('dialog').text()).toContain('45.000 von 200.000 Token')
   await click(page, 'Mit 1 Zweig archivieren')
   expect(page.get('.dock').text()).toContain('Mit 1 Zweig archivieren?')
   expect(computer.actions()).toEqual([])
@@ -62,7 +62,7 @@ it('archiviert nicht, solange der Agent arbeitet, und bietet es ohne das Recht u
   const other = await pairedPage()
   await open(other)
   await meter(other).trigger('click')
-  expect(other.get('.dock').text()).toContain('Kontext:')
+  expect(other.get('dialog').text()).toContain('45.000 von')
   expect(other.text()).not.toContain('Archivieren')
   other.unmount()
   computer.rows[0]!.projectId = A

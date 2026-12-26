@@ -1,3 +1,4 @@
+import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
@@ -187,8 +188,7 @@ export const remote = {
   /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
   inbox: remoteInbox,
   agents: remoteAgents,
-  /** Der belegte Kontext eines Chats (remote-control/60). */
-  context: { used: (used: string, limit: string): string => `Kontext: ${used} von ${limit} Token` },
+  about: remoteAbout,
   connection: 'Verbindung',
   computer: 'Rechner',
   isConnected: 'Verbunden',

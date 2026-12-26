@@ -11,6 +11,7 @@ import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
+import { remoteAbouts } from './about'
 import { remoteAgents } from './agents'
 import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
@@ -283,6 +284,7 @@ export function directory(
       // Der Abgleich verknüpft ihn über seinen Branch mit dem Chat.
       created: () => void pulls.sync()
     }),
+    abouts: remoteAbouts({ sources, targetOf, chatAt, current, now }),
     pulls: {
       available: pulls.available,
       list: pulls.list,

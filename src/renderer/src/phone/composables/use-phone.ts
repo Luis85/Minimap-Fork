@@ -53,6 +53,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     wayForward,
     reading
   } = useRoute(kept.routes, (before) => {
+    // Das Blatt über einer Session gibt ihn selbst zurück (`ContextMeter.vue`).
+    if (before.about) return
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
     const over = before.session?.id ?? before.pull?.id ?? before.inbox?.id ?? (before.agent && agentKey(before.agent))
     settle(before.form ? (over ? undefined : createRow) : over)
@@ -97,6 +99,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     origin,
     show,
     showDraft,
+    showAbout,
     part,
     closeForm,
     openPull,
@@ -223,6 +226,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         origin,
         show,
         showDraft,
+        showAbout,
         part,
         closeForm,
         openPull,

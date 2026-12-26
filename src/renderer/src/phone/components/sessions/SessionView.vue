@@ -16,18 +16,18 @@ import { useArchive } from '../../composables/use-archive'
 import { useBranches } from '../../composables/use-branches'
 import { useChatScroll } from '../../composables/use-chat-scroll'
 import { useIdeaDraft } from '../../composables/use-idea-draft'
+import { useRefusal } from '../../composables/use-refusal'
 import { useSession } from '../../composables/use-session'
 import { useSpokenAnswer } from '../../composables/use-spoken-answer'
 import { useSessionWords } from '../../composables/use-session-words'
 import type { useTreeStart } from '../../composables/use-tree-start'
-import ContextDock from './ContextDock.vue'
+import ChatSheet from './ChatSheet.vue'
 import HandoverBar from './HandoverBar.vue'
 import PublishBar from './PublishBar.vue'
 import SessionDock from './SessionDock.vue'
 import type { StartProblem } from '../../api/starts'
 import type { Continuation } from '../../route'
 import { takesVerdict } from '../../sessions/session-dock'
-import { startProblemText } from '../../start/start-choice'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
 import NextSession from './NextSession.vue'
@@ -69,6 +69,8 @@ const emit = defineEmits<{
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
+/** Mehr zu diesem Chat steht als Blatt darüber. */
+const about = defineModel<boolean>('about', { default: false })
 /** Die angefangene Antwort auf die offene Frage. */
 const reply = defineModel<string>('reply', { required: true })
 const t = useRemoteText()
@@ -98,7 +100,10 @@ const {
 )
 
 const tree = useBranches(props, view)
-const { measuring, archives, archiveChat } = useArchive(props, archive, () => emit('archived'))
+const { archives, archiveChat } = useArchive(props, archive, (gone) => {
+  if (gone) emit('archived')
+  else about.value = false
+})
 const status = computed(() => view.value?.status ?? props.session.status)
 const locked = computed(() => busy.value || !online.value || props.starting)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
@@ -115,11 +120,7 @@ const { word, heading, question } = useSessionWords({ view, status, complete, re
 /** Steht noch keine Nachricht da, ist der nächste Schritt der Leiste der eigentliche. */
 const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
-const problem = computed(() => {
-  if (props.unstarted) return startProblemText(props.unstarted, t.value)
-  if (!refused.value || refused.value === 'offline') return undefined
-  return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
-})
+const problem = useRefusal(() => props.unstarted, refused)
 
 const { unseen, requestBelow, onScroll, toEnd, toRequest } = useChatScroll({
   atEnd,
@@ -163,14 +164,13 @@ watch(showsDraft, async (shown) => {
         :question="question"
         :linked="linked"
         :others="tree.others"
-        :archives="archives !== undefined"
         @back="$emit('back')"
         @map="$emit('map')"
         :allows-all="!!view?.allowsAll"
         :wake="view?.wake"
         :context="view?.context"
-        :measuring="measuring"
-        @measure="measuring = !measuring"
+        :about="about"
+        @about="about = true"
         @pull="(number, known) => $emit('pull', number, known)"
       />
       <span class="visually-hidden" role="status">{{ finished }}</span>
@@ -224,7 +224,7 @@ watch(showsDraft, async (shown) => {
     </template>
     <template #footer>
       <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
-      <ScreenNotice alert :text="problem">
+      <ScreenNotice v-if="!about" alert :text="problem">
         <button
           type="button"
           class="icon-button"
@@ -257,22 +257,22 @@ watch(showsDraft, async (shown) => {
         @device="$emit('device')"
       />
       <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
-      <ContextDock
-        v-if="measuring"
-        :context="view?.context"
+      <ChatSheet
+        v-if="about"
+        :session="session"
+        :status="status"
+        :view="view"
+        :pull="linked?.reference"
         :branches="archives"
-        :managed="!!view?.control && !view.closed && session.kind === 'native'"
-        :name="session.title"
+        :problem="problem"
         :rename="orders.rename"
-        :wake="view?.wake"
         :set-wake="orders.wake"
         :offline="locked"
         :locked="locked || occupied"
-        @close="measuring = false"
+        @close="about = false"
         @archive="archiveChat"
       />
       <SessionDock
-        v-else
         v-model="draft"
         v-model:reply="reply"
         v-model:shows-draft="showsDraft"

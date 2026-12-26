@@ -26,6 +26,8 @@ export interface Route {
   draft?: true
   /** Über `session` liegt die Mindmap ihres Gesprächs. */
   map?: true
+  /** Über `session` liegt das Blatt mit mehr zu ihr (remote-control/221). */
+  about?: true
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
@@ -63,6 +65,7 @@ export const depthOf = (route: Route): number =>
     route.session,
     route.form,
     route.map,
+    route.about,
     route.inbox,
     route.agents,
     route.agent
@@ -80,6 +83,7 @@ export function samePlace(one: Route, other: Route): boolean {
       route.form,
       route.pull?.id,
       route.map,
+      route.about,
       route.inbox?.id,
       route.agents,
       route.agent

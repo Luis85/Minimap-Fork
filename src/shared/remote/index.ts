@@ -51,6 +51,9 @@ export const remoteItems = {
   events: '/events/',
   chat: '/chat/',
   history: '/history/',
+  /** Angaben zu einem Chat (`./about`); `aboutAtOnce` wartet nicht auf das Kontingent. */
+  about: '/about/',
+  aboutAtOnce: '/about-at-once/',
   offer: '/offer/',
   /** Wohin der Draft-PR eines Chats ginge. */
   place: '/place/',

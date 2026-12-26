@@ -1,0 +1,139 @@
+/** „Mehr zum Chat“ hinter dem Kontextknopf (remote-control/221): was dort steht, wie es sich öffnet und schließt. */
+import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { RemoteAbout } from '@src/shared/remote/about'
+import { fakeComputer } from './fake-computer'
+import { click, narrow, open, pairedPage, settle } from './phone-page'
+
+const context = { used: 45_000, limit: 200_000, fraction: 0.225, level: 0, current: true } as const
+const now = new Date('2026-12-26T20:00:00').getTime()
+const window = (used: number, minutes: number, age = 0) => ({
+  ...{ used, minutes, group: undefined },
+  ...{ resetsAt: now + 3_600_000, reportedAt: now - age }
+})
+const known: RemoteAbout = { quota: [window(40, 300, 12 * 60_000), window(85, 10080, 12 * 60_000)], project: 'minimap' }
+const fresh: RemoteAbout = {
+  ...{ quota: [window(42, 300), window(86, 10080)], project: 'minimap', branch: 'feature/csv', folder: 'worktree' },
+  ...{ model: 'claude-opus-5-6', effort: 'high', profile: 'workspace' },
+  usage: { runs: 3, inputTokens: 12_345, outputTokens: 678, costUSD: 0.42, ms: 65_000 }
+}
+let computer: ReturnType<typeof fakeComputer>
+enableAutoUnmount(afterEach)
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'], now })
+  narrow()
+  computer = fakeComputer()
+  computer.state.start = true
+  computer.state.control = true
+  computer.add(
+    { id: 'chat', title: 'Export', kind: 'native', provider: 'claude', project: 'minimap', nth: 1 },
+    { writable: true, context }
+  )
+  computer.histories.set('chat', [{ kind: 'message', role: 'assistant', text: 'Der Export fehlt.' }])
+  computer.abouts.set('chat', { known, fresh })
+  vi.stubGlobal('fetch', computer.fetch)
+  history.replaceState(null, '')
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+  sessionStorage.clear()
+})
+const sheet = (page: VueWrapper) => page.find('dialog')
+async function opened(): Promise<VueWrapper> {
+  const page = await pairedPage()
+  await open(page)
+  await page.get('.meter').trigger('click')
+  await settle()
+  return page
+}
+/** Hält das frische Lesen an. */
+function slow(): { answer(failed?: boolean): Promise<void> } {
+  let release = (_failed?: boolean) => {}
+  const waiting = new Promise<boolean | undefined>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (path.startsWith('/about/') && (await waiting)) throw new TypeError('Failed to fetch')
+    return computer.fetch(path, init)
+  })
+  return {
+    answer: async (failed) => {
+      release(failed)
+      await settle()
+    }
+  }
+}
+
+it('nennt Kontingent und Kontext zuerst, dann Verbrauch, womit und wo', async () => {
+  const text = (await opened()).get('dialog').text()
+  const order = ['Kontingent', '42', '86', 'Kontext', '45.000 von 200.000 Token', 'Verbrauch', '12.345 ein · 678 aus']
+  const places = [...order, 'claude-opus-5-6', 'feature/csv', 'Eigener Worktree'].map((word) => text.indexOf(word))
+  expect(places).not.toContain(-1)
+  expect(places).toEqual(places.toSorted((a, b) => a - b))
+})
+
+it('öffnet sofort mit dem letzten Stand und seinem Alter; der neue kommt nach', async () => {
+  const quota = slow()
+  const page = await opened()
+  expect(sheet(page).text()).toContain('40')
+  expect(sheet(page).text()).toContain('12')
+  expect(sheet(page).text()).not.toContain('86')
+  await quota.answer()
+  expect(sheet(page).text()).toContain('86')
+})
+
+it('behält den letzten Stand, wenn das Lesen scheitert, und sagt es', async () => {
+  const quota = slow()
+  const page = await opened()
+  await quota.answer(true)
+  expect(sheet(page).text()).toContain('40')
+  expect(sheet(page).text()).toContain('Nicht aktualisiert')
+})
+
+it('sagt ohne Kontingent einen kurzen Satz und bei Unbekanntem „unbekannt“, nie 0', async () => {
+  const bare: RemoteAbout = { quota: [], project: 'minimap', usage: { runs: 1 } }
+  computer.abouts.set('chat', { known: bare, fresh: bare })
+  const page = await opened()
+  expect(sheet(page).text()).toContain('Für dieses Konto ist kein Kontingent bekannt.')
+  const rows = Object.fromEntries(
+    sheet(page)
+      .findAll('dl > div')
+      .map((row) => [row.get('dt').text(), row.get('dd').text()])
+  )
+  expect(rows).toMatchObject({ Token: 'unbekannt', Kosten: 'unbekannt', Laufzeit: 'unbekannt', Modell: 'unbekannt' })
+  expect(Object.values(rows)).not.toContain('0')
+})
+
+it('nennt das Limit mit seinem Ende', async () => {
+  const limited = { ...fresh, limit: { until: now + 3_600_000 } }
+  computer.abouts.set('chat', { known: limited, fresh: limited })
+  expect((await opened()).get('dialog').text()).toMatch(/Limit erreicht bis .*21:00/)
+})
+
+it('öffnet auch im Lauf und ohne gemessenen Kontext', async () => {
+  Object.assign(computer.views.get('chat')!, { status: 'running', context: undefined })
+  const page = await opened()
+  expect(sheet(page).text()).toContain('unbekannt')
+})
+
+it.each([
+  ['mit dem Knopf', (page: VueWrapper) => click(page, 'Schließen')],
+  ['mit einem Tipp daneben', (page: VueWrapper) => sheet(page).trigger('click')],
+  ['mit Esc', (page: VueWrapper) => sheet(page).trigger('cancel')],
+  ['mit „Zurück“', async () => history.back()]
+])('schließt %s; Text und Chat bleiben, der Fokus liegt wieder auf dem Knopf', async (_, close) => {
+  const page = await pairedPage()
+  await open(page)
+  await page.get('textarea').setValue('Halb fertig')
+  const view = page.get('.view').element
+  await page.get('.meter').trigger('click')
+  await settle()
+  await close(page)
+  await vi.waitFor(async () => {
+    await settle()
+    expect(sheet(page).exists()).toBe(false)
+  })
+  expect(page.get('.view').element).toBe(view)
+  expect(page.get<HTMLTextAreaElement>('textarea').element.value).toBe('Halb fertig')
+  expect(document.activeElement).toBe(page.get('.meter').element)
+})

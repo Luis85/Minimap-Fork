@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 21:08 Uhr (Feedback bis FB-026)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, letzte Änderung zu #391 (Feedback bis FB-026)
 
 **In Arbeit:** 221. Die App hat sich um 20:44 Uhr von selbst auf `9f9bc9b4c9` aktualisiert und läuft; 131 und 210 bis 216 sind darin. Danach gepusht: 223, 217, 222, 218 und 220.
 
-**CI:** `94504fd270` war rot, weil der neue E2E-Schritt aus 217/218 CSS-Klassen benutzte. Behoben und einzeln gepusht; 221 ist darin noch nicht enthalten.
+**CI:** `94504fd270` war rot, weil der neue E2E-Schritt aus 217/218 CSS-Klassen benutzte. Behoben in `5bb0b050ff`, die CI läuft. 221 ist gebaut und örtlich committet; gepusht wird es erst, wenn die App den grünen Stand übernommen hat.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,6 +30,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 221 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
 | 220 | gebaut, wartet auf die CI; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
 | 218 | gebaut, wartet auf die CI | nein, nur die Handyseite neu laden |
 | 222 | gebaut, wartet auf die CI; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
