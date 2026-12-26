@@ -8,6 +8,7 @@
  * Nur was es noch nicht gibt, hat keine; dort zählt der Name, im Zweifel als gesperrt.
  */
 import { join } from 'node:path'
+import { isOwner } from '../../shared/agent-api/caller'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
@@ -74,7 +75,7 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
   }
 
   async function closed(path: string, caller: PathCaller, options: ClosedOptions = {}): Promise<boolean> {
-    if (caller.kind === 'owner') return false
+    if (isOwner(caller)) return false
     const [place, data, sandbox] = await Promise.all([
       places.placeOf(path, { follow: options.follow ?? true }),
       dataPlace(),
@@ -90,7 +91,7 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
   }
 
   async function closedUnder(root: string, caller: PathCaller): Promise<(entry: string) => boolean> {
-    if (caller.kind === 'owner') return () => false
+    if (isOwner(caller)) return () => false
     const [place, data, sandbox] = await Promise.all([places.placeOf(root), dataPlace(), sandboxPlace()])
     if (!place || !data) return () => true
     if (sandbox && within(place, sandbox)) return () => false
@@ -127,7 +128,7 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
       if (first === undefined) return false
       return first === PERSONAL_FOLDER || personalFiles.some((file) => first.startsWith(file))
     },
-    view: (files, caller) => (caller.kind === 'owner' ? files : viewOf(files, rule, caller))
+    view: (files, caller) => (isOwner(caller) ? files : viewOf(files, rule, caller))
   }
   return rule
 }

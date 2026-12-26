@@ -10,13 +10,14 @@
 import type { Caller } from '../../shared/agent-api/caller'
 
 /**
- * Wer fragt. `owner`: das Fenster samt Fenster-Teil vertrauter Erweiterungen und Minimaps eigene Dienste. `recipient`:
+ * Wer fragt. `owner` (aus `Caller`): das Fenster am Tor. Minimaps eigene Dienste und der Fenster-Teil vertrauter
+ * Erweiterungen fragen nicht, sie nehmen die Ports, wie sie sind. `recipient`:
  * ein Agent, der etwas bekommt, ohne ein Werkzeug zu rufen, oder über ein Ordnerwerkzeug fragt. `extension`: der
  * Haupt-Teil einer Erweiterung. `extension-tools`: der Werkzeugsatz „extensions“; `folder` ist der Ordner der einen
  * Erweiterung, die er baut, und nur der liegt für ihn offen.
  */
 export type PathCaller =
-  | { readonly kind: 'owner' | 'recipient' | 'extension' | Caller['kind'] }
+  | { readonly kind: 'recipient' | 'extension' | Caller['kind'] }
   | { readonly kind: 'extension-tools'; readonly folder: string }
 
 /** Der Aufrufer, wenn ein Agent etwas ohne Werkzeugaufruf bekommt. */

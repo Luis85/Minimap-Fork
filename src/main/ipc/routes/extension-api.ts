@@ -61,9 +61,8 @@ const notOpen = { reason: 'not-open' } as const
  * Wer fragt (agenten-zugriff/65): das Fenster mit dem Fenster-Teil einer vertrauten Erweiterung und Minimaps eigene
  * Kern-Erweiterungen sind der Besitzer, der Haupt-Teil einer Nutzer-Erweiterung nicht (E86).
  */
-const callerOf = (sender: Connection): PathCaller => ({
-  kind: sender.kind === 'window' || sender.core ? 'owner' : 'extension'
-})
+const isTrusted = (sender: Connection): boolean => sender.kind === 'window' || sender.core === true
+const MAIN_PART: PathCaller = { kind: 'extension' }
 
 /**
  * Zeigt `entry` nach dem Auflösen der Links auf etwas, das die Gurte sperren (Q6)? Etwa `docs/cfg/settings.json`,
@@ -80,10 +79,12 @@ async function blockedTarget(files: EnvironmentFiles, environment: AbsolutePath,
 
 export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): Disposable {
   const { registry, files, log } = parts
-  const storeFor = (sender: Connection) => extensionStore({ ...parts, files: agentView(files, callerOf(sender)) })
+  /** Die Dateien, wie der Absender sie sieht. */
+  const filesFor = (sender: Connection) => (isTrusted(sender) ? files : agentView(files, MAIN_PART))
+  const storeFor = (sender: Connection) => extensionStore({ ...parts, files: filesFor(sender) })
   /** Liegt der Eintrag für den Absender in Minimaps Datenordner? Ohne Eintrag die Umgebung selbst. */
   const isClosed = async (sender: Connection, environment: AbsolutePath, entry = '') =>
-    (await files.dataFolder?.closed(join(environment, entry), callerOf(sender))) === true
+    !isTrusted(sender) && (await files.dataFolder?.closed(join(environment, entry), MAIN_PART)) === true
   /** Das Fenster der Umgebung, wenn eines sie zeigt. */
   const pageOf = (environment: AbsolutePath): WindowConnection | undefined =>
     registry.environmentPages().find((open) => open.environment.path === environment)?.page
@@ -98,12 +99,12 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       return environment ? { environment: environment.path } : { reason: 'none' }
     },
     readFile: async ({ environment, entry }, sender) =>
-      pageOf(environment) ? agentView(files, callerOf(sender)).readText(environment, entry) : notOpen,
+      pageOf(environment) ? filesFor(sender).readText(environment, entry) : notOpen,
     updateFile: async ({ environment, entry, text, expect }, sender) => {
       const refused = updateRefusal(entry, expect)
       if (refused) return { reason: refused }
       if (!pageOf(environment)) return notOpen
-      const seen = agentView(files, callerOf(sender))
+      const seen = filesFor(sender)
       if (await blockedTarget(seen, environment, entry)) return { reason: 'blocked' }
       const options = expect === 'absent' ? { expect, create: true } : { expect }
       const result = await seen.update(environment, entry, () => text, options)
