@@ -135,8 +135,14 @@ export function terminalControl(
     close(ref: TerminalRef, owner: WindowConnection, movedTo?: SessionId): void {
       const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
       if (!target) return
-      if (target.kind === 'shell')
+      if (target.kind === 'shell') {
+        if (target.shellId.startsWith('agent-')) {
+          const open = Object.values(lifecycle().attached).find((item) => 'agent-' + item.sessionId === target.shellId)
+          if (open?.owner === owner.id) dispatchTerminal({ type: 'detach', sessionId: open.sessionId, owner: owner.id })
+          return
+        }
         return void dispatchTerminal({ type: 'shell-close', owner: owner.id, shellId: target.shellId })
+      }
       if (target.kind === 'start')
         return void dispatchTerminal({ type: 'start-close', owner: owner.id, requestId: target.requestId })
       const { sessionId, connection } = target

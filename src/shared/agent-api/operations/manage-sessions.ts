@@ -27,7 +27,6 @@ const reasons = {
   'project-unknown': 'other',
   'permission-required': 'other',
   'no-folder': 'absent',
-  'no-window': 'absent',
   'no-history': 'absent',
   'history-too-large': 'other',
   'no-worktree': 'absent'
