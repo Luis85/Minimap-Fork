@@ -86,7 +86,13 @@ function list() {
   return [...ideas.values(), ...studioIdeas(git('.', 'rev-parse', '--show-toplevel'))]
 }
 
-function append(text, heading, lines) {
+/** Fügt Zeilen unter einer Überschrift an; der Kopf einer Akte bleibt, auch ein Kommentar darin, der wie eine aussieht. */
+function append(source, heading, lines) {
+  const head = /^\uFEFF?---\n[\s\S]*?\n---\n/.exec(source)?.[0] ?? ''
+  return head + appendBelow(source.slice(head.length), heading, lines)
+}
+
+function appendBelow(text, heading, lines) {
   const fresh = lines.filter((l) => !text.split('\n').includes(l))
   if (!fresh.length) return text
   const label = '## ' + heading

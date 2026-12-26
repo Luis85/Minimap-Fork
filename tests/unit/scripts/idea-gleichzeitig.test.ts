@@ -122,6 +122,17 @@ it('läuft nach einem Abbruch vor dem Ersetzen wieder, und die Akte ist ganz', a
   expect(readdirSync(folder)).toHaveLength(1)
 })
 
+it('fügt seine Zeilen unter dem Kopf an, auch wenn ein Kommentar darin wie eine Überschrift aussieht', async () => {
+  const lines = '# Hinweis\n## Änderungen\n## Tickets\n## Kommentare'
+  const text = original.replace(/^schema_version: .*$/m, `$&\n${lines}`).replace(/^title: .*$/m, '$& # am Titel')
+  writeFileSync(file, text)
+  expect(await idea().ran).toMatchObject({ status: 0, stderr: '' })
+  const after = readFileSync(file, 'utf8')
+  const headOf = (one: string) => one.slice(0, one.indexOf('\n---\n'))
+  expect(headOf(after)).toBe(headOf(text))
+  expect(after.slice(headOf(after).length)).toContain(TICKET)
+})
+
 it('legt neben einer beschädigten Akte für denselben Branch keine zweite an (E295)', async () => {
   const start2 = () => start(script, ['start', '--id', 'filter', '--title', 'Filter'], { cwd: main, env }).ran
   const damaged = '---\nschema_version: 3\nid: pr-alt\ntitle: Alt\nbranch: idea/filter\n}\n---\nText\n'
