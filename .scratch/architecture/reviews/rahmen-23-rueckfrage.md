@@ -29,3 +29,7 @@ Schon in `main`, kein Befund gegen 23: Knoten einer Canvas in einem Tab dahinter
 **Fragen des Tickets:** Vor dem Merge braucht keine eine Antwort. „Trotzdem schließen“, der Grund in schmalen Tabs, verschachtelte Plätze und die rechte Leiste müssen vor der ersten Ansicht mit `leave` stehen.
 
 **Lokal grün:** 1485 Regeltests, Typen (node, web, E2E, scripts), `quality:static` (Importe des Rahmens 355 statt 357), `quality:change` (vier Stellen nur geschätzt bei CRAP 31,6), oxlint, ESLint, Format, 39279 Unit-Tests, Build, Budget. 13 Unit-Tests rot in sechs Dateien, die auf dieser Maschine auch sonst rot sind. E2E der Jobs 03, 04, 06, 12, 14, 16 und 17: 109 von 110 grün; `dev-browser-fassung` ist auf `5257141101` mit derselben Meldung rot. **Nicht geprüft:** CI, macOS und Windows, die gepackte App.
+
+## Entscheidung zu RAHMEN23-2
+
+Der Nutzer hat am 26. Dezember 2026, 08:20 UTC, im Leitstand entschieden (Rahmen-Entscheidung 139): Der Tab bleibt offen, ohne zusätzlichen Hinweis. Am Code ändert sich dafür nichts. Offen, bis der Plan die Ausnahme zu A6 nennt. RAHMEN23-1 und 7 halten weiter.

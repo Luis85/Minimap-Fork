@@ -66,3 +66,7 @@ Danach:
 Alles grün: 1485 Regeltests, Typen (node, web, E2E), Format, oxlint, ESLint der geänderten Dateien, `quality:static` (Importe 357 von 357), `quality:change`, Build, Budget, alle 12533 Tests der Oberfläche (`dom`, `renderer-node`, `ssr`). `quality:change` schätzt für `settle` in `ViewShell.vue` CRAP 31,6 und meldet es ohne zu blockieren; die CI misst es.
 
 **Nicht geprüft:** E2E, CI, die Messung selbst, die echte App, Typen von `scripts`.
+
+## Entscheidung zu RAHMEN22-2
+
+Der Nutzer hat am 26. Dezember 2026, 08:19 UTC, im Leitstand entschieden (Rahmen-Entscheidung 138): Der Fokus bleibt, wo er ihn hingesetzt hat. Am Code ändert sich nichts. Offen, bis der Plan die Ausnahme zu A6 und Ticket 22 die Ergänzung von Kriterium 5 nennt; danach nur dies nachprüfen.
