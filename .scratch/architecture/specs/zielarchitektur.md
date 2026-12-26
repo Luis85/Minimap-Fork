@@ -426,6 +426,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E308 | Unter Linux sagt Minimap das geordnete Ende des Dienstes bei `KillMode=mixed` zu. Mit der Vorgabe `control-group` endet der Kern ebenfalls, kann aber abbrechen und die Datei der Tür hinterlassen. Dafür ändert Minimap den Start von Electron nicht. | Nutzer, 26.12. (über die Leitung, `koordination`, `915c24ae7e`) | präzisiert E289 |
 | E309 | Der Kern führt einen laufend aktuellen, sofort lesbaren Stand, ob noch etwas arbeitet oder ungespeichert ist. Danach entscheidet er unter macOS, ob er das Abmelden, Herunterfahren und den Neustart aufhält; ist der Stand unklar, fragt er. Gebaut wird das auf dem Session-Register (Schritt der Sessions, Paket 06). | Nutzer, 26.12. (im Chat, „übernimm die empfehlungen“) | präzisiert E274 |
 | E310 | Die Lücke zum Datenordner unter macOS und Windows (E302) bleibt vorerst. Über einen nativen Adapter hinter dem Datei-Port entscheidet der Nutzer erst, wenn eine Probe auf beiden Systemen vorliegt. | Nutzer, 26.12. (im Chat, „übernimm die empfehlungen“) | bestätigt E302 |
+| E311 | Eine Operation, die eine beliebige Datei liefert (`board.point-asset`), gibt die Bytes vorerst als base64 im Wert. Passt das nicht in eine Antwort, bei etwa 3 MB, kommt `reply-too-large`. Ein eigener Weg für große Dateien folgt später (agenten-zugriff/72). | Nutzer, 26.12. (im Chat zu workflow-board/79) | – |
 
 ## Schichten
 
