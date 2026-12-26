@@ -4,6 +4,8 @@ Geprüft: `1c836db3d9cfff7b6806060a637fa3f148aaed00` (`pr-369/workflow-board-68`
 
 **Ergebnis: nicht widerlegt.** Das Ergebnis im Plan trägt nicht mehr, als gemessen ist; seine Liste der Unterschiede ist aber nicht vollständig (M2-80). **Noch offen ist Kriterium 1:** Es verlangt den Lauf in der CI unter Linux, und zu diesem Commit gibt es keinen. Bis dahin ist das Ticket nicht frei; in `stand-m3` darf es.
 
+**Nachtrag, 26. Dezember: frei** auf `6fbd0520d57d25e32708486ef2197ee85833dff5`. Der CI-Lauf 51898209646 auf `stand-m3` `8a920244bab1430f310d73145651e2c0a70dd9b0` ist grün, die Journey lief dort mit und ohne Anzeige. Sie heißt jetzt `ticketfolge-ohne-fenster.e2e.mjs`; sonst ist sie unverändert.
+
 ## 1. Ist die Journey echt? Ja
 
 - Sie startet `minimap serve --folder` in einem echten Pseudo-Terminal mit eigenem Profil. Jeder Schritt ist ein eigener Prozess der CLI, die Zustimmung tippt der Test ins Terminal. Hier grün mit und ohne Anzeige.

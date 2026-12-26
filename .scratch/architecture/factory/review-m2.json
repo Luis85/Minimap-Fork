@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T04:52:55Z",
+  "updated": "2026-12-26T05:01:47Z",
   "state": "arbeitet",
   "doing": "prüft agenten-zugriff/65 nach; wartet auf die CI zum Schnitt",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -197,7 +197,7 @@
       "id": "stand-m2",
       "review": {
         "verdict": "hält",
-        "commit": "346a973d75ad8285d4bd4266ec414d91fb63e197"
+        "commit": "546abeec3dc254bc64683bf88fce3a0d4ea2741c"
       }
     },
     {
@@ -231,8 +231,8 @@
     {
       "id": "workflow-board-68",
       "review": {
-        "verdict": "hält",
-        "commit": "6ade30534ff79521b28d1e14414d456d31cb20e3"
+        "verdict": "frei",
+        "commit": "6fbd0520d57d25e32708486ef2197ee85833dff5"
       }
     },
     {
@@ -1473,7 +1473,8 @@
         "tests/e2e/eigenschaften/board-ohne-fenster.e2e.mjs"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "8a920244bab1430f310d73145651e2c0a70dd9b0"
     },
     {
       "id": "M2-80",
@@ -1508,12 +1509,12 @@
     }
   ],
   "handover": [
-    "stand-m2 346a973d75ad8285d4bd4266ec414d91fb63e197: Es fehlt nur noch M2-77 (00800cc2279c12233dbb5c7df8a5431c07f9d065, mergebar) und danach die CI auf dem endgültigen Stand.",
+    "Schnitt „Kern ohne Fenster“: stand-m2 546abeec3dc254bc64683bf88fce3a0d4ea2741c, alle Befunde behoben, Merges stimmen. Frei, sobald die Läufe 51900092161 und 51900121887 grün sind.",
     "Belege zum Schnitt: electron-e2e.yml von Hand auf dem endgültigen Stand, der Plattform-Job macOS für die zsh-Fälle aus agenten-zugriff/68, quality:health mit Coverage genau dieses Stands, E2E „Stirbt die CLI“ unter Windows (SERVE-2).",
     "Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Improvement misst quality:health mit Git 2.56 nach (zehn Funktionen).",
     "stand-m3: erweiterungen/97 frei; agenten-zugriff/46 frei, geht aber nur zusammen mit 45 (Journal, E84) in einen Schnitt; agenten-zugriff/65 hält (M2-68 bis M2-73, m2-datenordner.md); 47 prüft Sitzung 4.",
-    "workflow-board/68: nicht widerlegt (m2-hypothesentest.md); frei, sobald die Journey in der CI unter Linux grün ist (M2-79).",
+    "workflow-board/68 ist frei: nicht widerlegt (m2-hypothesentest.md), CI-Lauf 51898209646 grün. Über die Schritte 5 bis 11 entscheidet der Nutzer.",
     "REL-138 hält erst den nächsten Schnitt des App-Rahmens. REL-146 hat das Ticket native-pull-requests/33; REL-148 bis REL-152 liegen bei Improvement."
   ],
   "checks": [
@@ -1696,6 +1697,10 @@
     {
       "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065",
       "results": "Probe-Merge auf 346a973d7: alle Typprüfungen, Regeltests, quality:static und quality:change grün; quality:health mit Coverage: die drei Funktionen und die neue aus REL-147 unter der Schwelle, zehn weitere hängen an echtem Git; Unit-Tests 8469 grün, 4 rot, bekannt"
+    },
+    {
+      "commit": "8a920244bab1430f310d73145651e2c0a70dd9b0",
+      "results": "CI-Lauf 51898209646 (Electron E2E, Linux, von Hand) grün, samt Paket; ticketfolge-ohne-fenster 2 von 2"
     }
   ]
 }
