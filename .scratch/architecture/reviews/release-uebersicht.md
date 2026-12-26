@@ -6,7 +6,7 @@ Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für d
 
 **Commit:** `546abeec3dc254bc64683bf88fce3a0d4ea2741c` (26. Dezember 2026), Branch `pr-369/freigegeben`. Produkt, UX, Architektur und Review frei, `Entwurf grün` (Lauf 51900092161) und Electron E2E samt Linux-Paket (Lauf 51900121887). Kein P0 oder P1 aus dem Schnitt. `main` `b7c74b58d` und #369 (`4576046ce`) sind enthalten. Belege: [Prüfung am Schnitt](release-umbau-m2-schnitt.md), [Vorprüfung](release-umbau-m2-vorpruefung.md).
 
-**Offen gesagt:** Tickets schreiben geht erst nach Freigabe im Fenster; die Hypothese ist nicht belegt. Drei ältere schwere Fehler aus `main` brauchen noch ein Ticket (REL-153 bis 155).
+**Offen gesagt:** Tickets schreiben geht erst nach Freigabe im Fenster; die Hypothese ist nicht belegt. Drei ältere schwere Fehler aus `main` brauchen noch ein Ticket, zuerst REL-154 (P0, Datenverlust), dazu REL-153 und 155 (P1).
 
 **Übertrag:** wartet auf das grüne Licht des Nutzers in der lokalen Sitzung. [Anleitung](uebertrag-369.md), [Beschreibung](pr-369-beschreibung.md).
 

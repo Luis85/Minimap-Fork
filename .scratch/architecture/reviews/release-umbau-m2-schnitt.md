@@ -32,7 +32,7 @@ Sie halten nach E279 nicht auf. Mit Ticket: workflow-board/92, native-pull-reque
 | Nr. | Befund | Stelle | Vorschlag |
 | --- | --- | --- | --- |
 | REL-153 | P1. Für den Branch einer beschädigten, aber lesbaren Akte lässt sich ein zweiter Pull Request anlegen; aus einer Akte werden zwei. E298 ist entschieden, nicht gebaut | `src/main/pull-requests/create.ts`, Suche `p.branch === branch`; `unread.ts` setzt `branch: null` | Gelesenen Branch am Eintrag führen, mit `damaged` ablehnen, Datei nennen |
-| REL-154 | P0 oder P1, Einstufung beim Review: Verlust fremden Texts. Beschreibung eines Pull Requests bearbeiten, dieselbe Akte von außen ändern, Speichern (abgelehnt), „Neu laden“, Speichern: Der fremde Text ist still weg. Hier live nachgestellt, in `main` am Code gelesen | `PrDescription.vue`, `save` | Nach dem Neuladen abweichenden Text zeigen und fragen, wie im Board |
+| REL-154 | P0, Datenverlust (Einstufung des Reviews, 26. Dezember 2026). Beschreibung eines Pull Requests bearbeiten, dieselbe Akte von außen ändern, Speichern (abgelehnt), „Neu laden“, Speichern: Der fremde Text ist still weg. Hier live nachgestellt, in `main` am Code gelesen | `PrDescription.vue`, `save` | Nach dem Neuladen abweichenden Text zeigen und fragen, wie im Board |
 | REL-155 | P1. Das Beispiel für eigene Seiten, das Agenten kopieren sollen, funktioniert nicht: `minimap.select('layout', [id])`, das SDK nimmt nur ein Objekt. Der Klick bleibt ohne Wirkung und Meldung | `src/shared/interactions/docs/examples.ts:45`, `guest-bridge.ts` | Beispiel berichtigen, im Test wirklich klicken |
 
 ## Kleinere Befunde (P2)
