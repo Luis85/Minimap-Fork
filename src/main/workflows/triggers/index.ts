@@ -11,7 +11,6 @@ import type { CoreEvent } from '../../../shared/contract/events'
 import { sameJson } from '../../../shared/interactions/canonical-json'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
-import type { WindowConnection } from '../../ports/connection'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import { createCollector } from './collect'
 import { queued, type Deferred } from './deferred'
@@ -28,6 +27,7 @@ import { createActivations, type Activation } from './storage'
 import { createWaits } from './waits'
 import { inputs } from '../monitor/inputs'
 import { startsAlone } from '../with-calls'
+import type { createDispatch } from '../monitor/dispatch'
 import type { createFactsWait } from './facts-wait'
 import type { DecisionSource } from './decision-wait'
 import { baseline, observe, openOnes, scheduled, type Found } from './events'
@@ -44,6 +44,7 @@ interface Parts extends Checks, StartParts {
   approve: ReturnType<typeof createConsent>['approve']
   decisions: DecisionSource
   resumeFacts: ReturnType<typeof createFactsWait>['resume']
+  hasPlace: ReturnType<typeof createDispatch>['hasPlace']
   events?: Pick<EventSink, 'publish'> | undefined
 }
 
@@ -186,11 +187,7 @@ export function createTriggers(parts: Parts) {
    * Was `collect` für die Aktivierung fand, übernehmen; starten tut es `drain`. Die Werte brauchen nur die Definition; Fassung,
    * Rechte und Zuständigkeit prüft jeder Start selbst, und bis dahin steht das Vorkommnis schon in der Ablage.
    */
-  async function settle(
-    row: Activation,
-    page: WindowConnection | undefined,
-    collect: (all: WorkflowRun[]) => Promise<Found> | Found
-  ): Promise<Settled> {
+  async function settle(row: Activation, collect: (all: WorkflowRun[]) => Promise<Found> | Found): Promise<Settled> {
     const all = runs.list()
     if ('reason' in all) return 'late'
     const found = await collect(all.runs)
@@ -199,7 +196,7 @@ export function createTriggers(parts: Parts) {
     const update = { ...found, events: await openOnes(found.events, source) }
     const doc = update.events.length ? await verifier.read(row) : undefined
     // Ohne Fenster bleibt der Anlass: Cursor und Zustand rücken erst vor, wenn er übernommen ist.
-    if ((doc && 'wait' in doc) || (parts.owns && !parts.owns(page))) return 'late'
+    if ((doc && 'wait' in doc) || (parts.owns && !parts.owns())) return 'late'
     if (doc && 'paused' in doc) return pause(row, doc.paused)
     const fresh = doc ? collected(update.events, doc.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
@@ -218,14 +215,14 @@ export function createTriggers(parts: Parts) {
    * Startet, was wartet und jetzt darf, über alle Aktivierungen in der Reihenfolge des Stapels; der Rest bleibt für den
    * nächsten Takt und hält Spätere nicht auf. Gibt je Aktivierung den Grund, aus dem es bei ihr nicht weiterging.
    */
-  async function drain(page?: WindowConnection): Promise<ReadonlyMap<string, Failure>> {
+  async function drain(): Promise<ReadonlyMap<string, Failure>> {
     taken = false
-    const current = new Map(active(page)?.map((row) => [row.id, row]))
+    const current = new Map(active()?.map((row) => [row.id, row]))
     const failures = new Map<string, Failure>()
     for (const { id, item } of stack.ordered([...current.values()])) {
       const row = current.get(id)
       if (!row) continue
-      const next = await startOne(row, page, item)
+      const next = await startOne(row, item)
       if ('row' in next) current.set(id, next.row)
       else current.delete(id)
       if ('reason' in next) failures.set(id, next)
@@ -237,8 +234,8 @@ export function createTriggers(parts: Parts) {
   }
 
   /** Aktive Aktivierungen, `undefined`, wenn die Ablage gerade nicht lesbar ist oder das Fenster fehlt; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
-  function active(page?: WindowConnection) {
-    if (parts.owns && !parts.owns(page)) return undefined
+  function active() {
+    if (parts.owns && !parts.owns()) return undefined
     return storage.read()?.entries.filter((entry) => {
       if (entry.status !== 'active' || !unwatchedPath(entry.trigger)) return entry.status === 'active'
       if (storage.replace(entry, { status: 'paused', reason: 'unwatched-path' })) parts.changed('')
@@ -254,23 +251,23 @@ export function createTriggers(parts: Parts) {
    * übernehmen, bekommt sie auch das Spätere erst beim nächsten Mal: Ihr Cursor darf das Frühere nicht überspringen.
    * Für die übrigen ist es dann schon bekannt.
    */
-  async function settleLate(page?: WindowConnection) {
-    if (late.length) await offerLate(page)
+  async function settleLate() {
+    if (late.length) await offerLate()
     if (late.length) return
-    for (const row of active(page) ?? [])
-      if (row.existing) await settle(row, page, (all) => existingPulls(row, environment, parts.facts?.(), source, all))
+    for (const row of active() ?? [])
+      if (row.existing) await settle(row, (all) => existingPulls(row, environment, parts.facts?.(), source, all))
   }
 
-  async function offerLate(page?: WindowConnection) {
+  async function offerLate() {
     const behind = new Set<string>()
     const kept: typeof late = []
     for (const cause of late) {
-      const rows = active(page)
+      const rows = active()
       for (const row of rows ?? []) {
         if (behind.has(row.id)) continue
         const found = (all: WorkflowRun[]) =>
           cause === 'open' ? caughtUp(row, source, all) : observe(row, cause, source, all)
-        if ((await settle(row, page, found)) === 'late') behind.add(row.id)
+        if ((await settle(row, found)) === 'late') behind.add(row.id)
       }
       if (!rows || behind.size) kept.push(cause)
     }
@@ -282,51 +279,51 @@ export function createTriggers(parts: Parts) {
    * Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. Es steht schon in `late`:
    * So warten alle Ereignisse eines Lesens im Stapel, bevor das erste startet.
    */
-  async function wake(event: CoreEvent, page?: WindowConnection) {
-    await settleLate(page)
-    if (taken) await drain(page)
+  async function wake(event: CoreEvent) {
+    await settleLate()
+    if (taken) await drain()
     if (!late.length) cursors.settled(event.id)
-    await waits(page, { kind: 'event', event })
+    await waits({ kind: 'event', event })
   }
 
   /**
    * Einmal je Öffnen der Umgebung (auch beim ersten Monitor nach dem Start der App): Verpasstes über den Cursor
    * nachlesen und den Zustand mit dem Stempel vergleichen; Warteknoten ebenso.
    */
-  async function open(page?: WindowConnection) {
-    for (const entry of active(page) ?? []) if (await verifier.unconsented(entry)) pause(entry, 'rights')
+  async function open() {
+    for (const entry of active() ?? []) if (await verifier.unconsented(entry)) pause(entry, 'rights')
     if (!late.includes('open')) late.push('open')
-    await settleLate(page)
-    await drain(page)
-    await waits(page, { kind: 'open' })
+    await settleLate()
+    await drain()
+    await waits({ kind: 'open' })
   }
 
   /** Zeitpläne, Zeitgeber und was noch auf seinen Start wartet; kein Zustand eines Auslösers wird abgefragt. */
-  async function tick(page?: WindowConnection) {
-    if (parts.owns && !parts.owns(page)) return
-    active(page)
-    await settleLate(page)
+  async function tick() {
+    if (parts.owns && !parts.owns()) return
+    active()
+    await settleLate()
     if (!late.length) cursors.advance(source.now())
     for (const entry of storage.read()?.entries ?? []) {
       if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
-      if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))
+      if (entry.status === 'active') await settle(entry, () => scheduled(entry, source))
       else {
-        const checked = await verifier.verify(entry, page)
+        const checked = await verifier.verify(entry)
         if ('paused' in checked) pause(entry, checked.paused)
       }
     }
-    await drain(page)
-    await waits(page, { kind: 'tick' })
+    await drain()
+    await waits({ kind: 'tick' })
   }
 
-  async function catchUp(input: CatchUp, page?: WindowConnection): Promise<Outcome> {
+  async function catchUp(input: CatchUp): Promise<Outcome> {
     const row = storage.read()?.entries.find((r) => r.file === input.file)
     if (!row || row.status !== 'waiting' || row.next !== input.next) return { reason: 'conflict' }
-    const checked = await verifier.verify(row, page)
+    const checked = await verifier.verify(row)
     if ('paused' in checked) return pause(row, checked.paused)
-    const settled = 'wait' in checked ? 'late' : await settle(row, page, () => scheduled(row, source, input.decision))
+    const settled = 'wait' in checked ? 'late' : await settle(row, () => scheduled(row, source, input.decision))
     if (settled === 'late') return { reason: 'unavailable' }
-    return 'reason' in settled ? settled : ((await drain(page)).get(row.id) ?? settled)
+    return 'reason' in settled ? settled : ((await drain()).get(row.id) ?? settled)
   }
   function deactivate(file: string): Outcome {
     const row = storage.read()?.entries.find((entry) => entry.file === file)
@@ -347,19 +344,19 @@ export function createTriggers(parts: Parts) {
     /** Startet, was wartet und jetzt darf; die Fastlane fragt so, bevor die übrige Arbeit weitergeht (workflows/88). */
     drain: listed,
     catchUp: serially(catchUp),
-    async wake(event: CoreEvent, page?: WindowConnection) {
+    async wake(event: CoreEvent) {
       late.push(event)
-      await woken(event, page)
+      await woken(event)
     },
     open: serially(open),
     /**
      * Die Sessions sind neu gelesen: Der Status, auf den eine Aktivierung mit einem Ticket wartet, kann jetzt bekannt
      * sein. Die Liste kommt oft neu; ohne eine solche und während eines Durchgangs kostet sie nichts.
      */
-    async listed(page?: WindowConnection) {
+    async listed() {
       if (listing || !tickets.awaitsStatus()) return
       listing = true
-      await listed(page).finally(() => (listing = false))
+      await listed().finally(() => (listing = false))
     }
   }
 }

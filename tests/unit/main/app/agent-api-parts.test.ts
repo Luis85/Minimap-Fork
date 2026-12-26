@@ -79,6 +79,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
     boardRoot: async () => '.scratch',
     show: noShow,
     autopilots: noProposals,
+    events: undefined,
     capture: fakeWindowCapture().capture,
     ...more
   })

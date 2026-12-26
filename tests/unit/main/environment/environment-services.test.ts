@@ -204,3 +204,62 @@ describe('Lebensdauer', () => {
     expect(await ask(owner, A)).toEqual({ reason: 'environment-not-open' })
   })
 })
+
+describe('mit dem Öffnen (`fromOpening`, workflow-board/77)', () => {
+  function opening() {
+    const open: AbsolutePath[] = []
+    const live: AbsolutePath[] = []
+    let fails = false
+    const log = { error: vi.fn() }
+    const resolver = createEnvironmentServices<{ watch: number; notes: number }>({
+      services: {
+        watch: {
+          fromOpening: true,
+          create(environment) {
+            if (fails) throw new Error('Anlegen')
+            live.push(environment)
+            return { for: () => 1, dispose: () => void live.splice(live.indexOf(environment), 1) }
+          }
+        },
+        notes: {
+          create() {
+            throw new Error('Danach fragte niemand.')
+          }
+        }
+      },
+      openEnvironments: () => open,
+      extensionOn: () => false,
+      pathPlatform: 'posix',
+      log
+    })
+    return { resolver, open, live, log, failing: (on: boolean) => (fails = on) }
+  }
+
+  it('entsteht einmal je offener Umgebung, ohne Aufruf, und endet mit ihr', () => {
+    const { resolver, open, live, log } = opening()
+    open.push(A)
+    resolver.environmentOpened()
+    open.push(B)
+    resolver.environmentOpened()
+    expect(live).toEqual([A, B])
+    open.shift()
+    resolver.environmentClosed()
+    expect(live).toEqual([B])
+    resolver.dispose()
+    expect(live).toEqual([])
+    resolver.environmentOpened()
+    expect(live).toEqual([])
+    expect(log.error).not.toHaveBeenCalled()
+  })
+
+  it('scheitert er, öffnet die Umgebung trotzdem, und der erste Aufruf versucht es noch einmal', async () => {
+    const { resolver, open, live, log, failing } = opening()
+    open.push(A)
+    failing(true)
+    resolver.environmentOpened()
+    expect(log.error).toHaveBeenCalledOnce()
+    failing(false)
+    expect(await resolver.use('watch', { caller: owner, environment: A }, async (one) => one)).toBe(1)
+    expect(live).toEqual([A])
+  })
+})

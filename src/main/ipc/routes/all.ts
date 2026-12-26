@@ -6,9 +6,10 @@
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { RouteDependencies } from './route-dependencies'
 import { closedEvents } from '../../data-folder'
-import { MAIN_PART } from '../../ports/data-folder'
+import { MAIN_PART, RECIPIENT } from '../../ports/data-folder'
 import type { GitFiles } from '../../ports/git-files'
 import type { TracePorts } from '../../diagnostics'
+import { createEnvironmentRuns } from '../../workflow'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { createWhiteboardFiles } from '../../whiteboards'
@@ -181,7 +182,9 @@ export function routeAll(
   connectExtensionEvents(parts, accepted)
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
-  const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
+  const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
+  const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
+  parts.connectWorkflowRuns(runs.create)
   const reviewSources = reviewSourcesOf(parts, list)
   parts.connectReview?.(reviewSources)
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
@@ -289,15 +292,16 @@ export function routeAll(
       }),
       routeWorkflowAssistant(router, assistants),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
-      runRoutes,
+      runs,
+      routeWorkflowRuns(router, parts, runs.stack),
       routeWorkflows(router, files, registry, projectWrites),
       routeWorkflowImport(router, parts),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
         ...reviewSources,
+        reviewBusy: runs.reviewBusy,
         automaticReview: parts.automaticReview,
-        reviewBusy: runRoutes.reviewBusy,
         files,
         board: parts.board,
         images: parts.images,

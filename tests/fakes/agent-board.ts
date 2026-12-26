@@ -4,12 +4,18 @@ import type { BoardLookup } from '@src/main/ports/board-lookup'
 import type { AgentBoard } from '@src/main/ports/board-tickets'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import type { EnvironmentServices, KernelServices, ServiceDefinitions } from '@src/main/ports/environment-services'
+import type {
+  EnvironmentServices,
+  KernelServices,
+  ServiceDefinitions,
+  SharedService
+} from '@src/main/ports/environment-services'
 import type { FileWatcher } from '@src/main/ports/file-watcher'
 import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import type { ReviewReading } from '@src/main/ports/review-reading'
+import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
 import {
   createAgentBoard,
@@ -115,6 +121,14 @@ const noReview: ReviewReading = {
   ...{ independent: unasked, runbook: unasked, notes: unasked, design: unasked, assignment: unasked }
 }
 const noMap: ProjectMap = { map: refuse, plans: unasked }
+/** Kein Test über diesem Auflöser fragt die Läufe. */
+export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
+  for: () => ({
+    ...{ list: unasked, basis: unasked, preview: unasked, start: unasked, control: unasked, repeat: unasked },
+    ...{ testService: unasked, revoke: unasked, saveSecret: unasked, triggers: unasked, activate: unasked },
+    ...{ deactivate: unasked, catchUp: unasked, agents: () => [], watch: () => ({ dispose: () => {} }) }
+  })
+})
 
 /** Der Dienst `board` über diesen Dateien, für einen Auflöser mit weiteren Diensten. */
 export const boardService = (files: EnvironmentFiles) => ({ create: () => ({ for: boardOver(files) }) })
@@ -137,6 +151,7 @@ export const servicesOf = (
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
+      workflowRuns: { create: noWorkflowRuns },
       ...given
     },
     openEnvironments: open,

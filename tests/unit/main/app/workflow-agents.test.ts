@@ -137,6 +137,7 @@ function setup({
     policy: { allows },
     claudeReady: { ready: () => ready },
     registry: { environmentPages: () => [{ environment: project, page }], environmentOf: () => project },
+    opener: { openEnvironments: () => [project.path] },
     sessions: { resume: { cli: {} } },
     platform: { id: 'linux' },
     system: { dialog: { message } },

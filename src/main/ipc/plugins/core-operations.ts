@@ -34,6 +34,8 @@ export type OperationsPart<P extends Plugin, O, Core> = [NonNullable<P['operatio
     }
 
 interface LazyOperations<O extends object, Core> {
+  /** Wer sie anmeldet und was sie selbst ruft (agenten-zugriff/48). */
+  extension: NonNullable<OperationOffer['extension']>
   operations: readonly AgentOperation[]
   make: OperationFactory<O>
   /** Startet die Erweiterung, wenn nötig; ohne `own` startete sie nicht. */
@@ -75,6 +77,7 @@ export function lazyOperations<O extends object, Core>(parts: LazyOperations<O, 
     }
   }
   return {
+    extension: parts.extension,
     handlers: Object.fromEntries(parts.operations.map((operation) => [operation.id, standIn(operation)])),
     ...(on && { enabled: (environment) => on.enabled(core(), environment) }),
     ...(on?.onChange && { onChange: (listener) => on.onChange?.(core(), listener) ?? { dispose: () => undefined } }),

@@ -3,6 +3,7 @@
  * CLI und die Uhr (`computer.ts`); Ereignisse, Ablage, Auslöser, Lauf, Worktree, Belegung und Start der Session sind echt.
  */
 import { freeTickets } from '@tests/fakes/ticket-claims'
+import { windowsOf } from '@tests/fakes/workflow-runs'
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
@@ -219,7 +220,7 @@ export async function setUp(options: Setup = {}) {
     options.fastlane?.seat({
       ...sources,
       environment: root,
-      page: () => (world.gone ? undefined : page),
+      open: () => !world.gone,
       feature: options.feature
     })
   const prepareWorkspace = vi.fn(actors.prepareWorkspace)
@@ -256,7 +257,8 @@ export async function setUp(options: Setup = {}) {
       ...sources,
       lane: seat(),
       haltSessions,
-      owns: (sender) => sender === page && !world.gone,
+      owns: () => !world.gone,
+      windows: windowsOf(() => (world.gone ? undefined : page)),
       unattended: (asked) => (options.unattended ?? true) && actors.unattended?.(root, asked) === true,
       checking: actors.checking,
       sessionActivity: actors.sessionActivity
@@ -269,7 +271,7 @@ export async function setUp(options: Setup = {}) {
   }
   const app = { monitor: open() }
   const woken: Promise<void>[] = []
-  local.every((event: CoreEvent) => void woken.push(app.monitor.wake(event, page)))
+  local.every((event: CoreEvent) => void woken.push(app.monitor.wake(event)))
   const opened = contributions.environmentOpened(root)
   // Wie in der App: Vor jeder Aktivierung gab es schon ein Ereignis, ihr Cursor steht darauf.
   sink.publish('environment.opened', { environment: root })
@@ -305,7 +307,7 @@ export async function setUp(options: Setup = {}) {
     return listed.items.map(({ run }) => run)
   }
   async function tick() {
-    await app.monitor.tick(page)
+    await app.monitor.tick()
     await settled()
   }
   /** Das Label ein weiteres Mal: Erst fehlt es, dann ist es wieder da. */
@@ -318,7 +320,7 @@ export async function setUp(options: Setup = {}) {
     const run = runs()[index]
     const sequence = run?.checkpoints.at(-1)?.sequence
     if (!run || sequence === undefined) throw new Error('Lauf fehlt')
-    return app.monitor.control({ kind: 'cancel', runId: run.runId, sequence }, page)
+    return app.monitor.control({ kind: 'cancel', runId: run.runId, sequence })
   }
   const row = () => {
     const status = app.monitor.triggers.status()

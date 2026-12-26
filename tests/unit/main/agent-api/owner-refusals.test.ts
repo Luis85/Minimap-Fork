@@ -85,7 +85,8 @@ const INPUTS: Readonly<Record<string, object>> = {
   'access.grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' },
   'access.pre-grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' },
   'client-tokens.create': { name: 'Codex' },
-  'client-tokens.revoke': { clientId: 'codex-1' }
+  'client-tokens.revoke': { clientId: 'codex-1' },
+  'events.subscribe': {}
 }
 
 function kernelGate(): AgentApiGate {

@@ -5,12 +5,12 @@
 import * as v from 'valibot'
 import { COLUMN_ID } from '../../workflow/config'
 import { entry } from '../values'
-import { coreEvent, environment } from './define'
+import { coreEvent, environment, forCallers } from './define'
 
 /** Eine Spalte des Boards nach ihrer ID aus der Konfiguration. */
 export const columnId = v.pipe(v.string(), v.regex(COLUMN_ID), v.brand('ColumnId'))
 
-export const ticketEvents = [
+export const ticketEvents = forCallers([
   coreEvent(
     'ticket.created',
     'A ticket file appeared on the board, written by the app or by anyone else.',
@@ -44,4 +44,4 @@ export const ticketEvents = [
     { environment, ticket: entry },
     { environment: '/projects/demo', ticket: '.scratch/board/issues/12-login.md' }
   )
-] as const
+])

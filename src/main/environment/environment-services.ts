@@ -1,7 +1,8 @@
 /**
  * Der Auflöser zu den Diensten einer Umgebung (Port `ports/environment-services.ts`, agenten-zugriff/54). Ein Dienst
- * entsteht beim ersten Aufruf, gleich ob ein Fenster offen ist, und endet mit seiner Umgebung. Was offen ist, sagt allein
- * `EnvironmentOpener.openEnvironments`; der Zusammenbau ruft `environmentClosed`, sobald etwas davon wegfällt.
+ * entsteht beim ersten Aufruf, gleich ob ein Fenster offen ist, einer mit `fromOpening` schon mit dem Öffnen, und endet
+ * mit seiner Umgebung. Was offen ist, sagt allein `EnvironmentOpener.openEnvironments`; der Zusammenbau ruft
+ * `environmentOpened`, sobald etwas dazukommt, und `environmentClosed`, sobald etwas davon wegfällt.
  *
  * Schließt eine Umgebung, während ein Aufruf läuft, endet der Dienst sofort, und der Aufruf arbeitet mit dem, den er hat,
  * zu Ende. Öffnet sie gleich wieder, entsteht für den nächsten Aufruf ein neuer.
@@ -41,6 +42,8 @@ interface Held<Services> {
 
 /** Der Auflöser, wie ihn der Zusammenbau hält; `dispose` beendet jeden Dienst. */
 interface OwnedEnvironmentServices<Services> extends EnvironmentServices<Services>, Disposable {
+  /** Eine Umgebung ist offen: Was mit dem Öffnen entsteht (`fromOpening`), entsteht jetzt. */
+  environmentOpened(): void
   /** Eine Umgebung ist nicht mehr offen: Ihre Dienste enden. */
   environmentClosed(): void
 }
@@ -125,6 +128,26 @@ export function createEnvironmentServices<Services>(
     return made
   }
 
+  function environmentOpened(): void {
+    if (ended) return
+    for (const environment of new Set(parts.openEnvironments().map((open) => openAs(open) ?? open))) {
+      const entry = environments.get(environment) ?? newEntry(true)
+      environments.set(environment, entry)
+      entry.open = true
+      for (const name of Object.keys(services) as (keyof Services)[]) begin(entry, environment, name)
+    }
+  }
+  /** Scheitert einer, öffnet die Umgebung trotzdem; der erste Aufruf versucht es noch einmal. */
+  function begin(entry: Entry, environment: AbsolutePath, name: keyof Services): void {
+    const definition = services[name]
+    if (definition.wholeProfile || !definition.fromOpening) return
+    try {
+      sharedIn(entry, name, () => definition.create(environment))
+    } catch (error) {
+      log.error('Dienst einer Umgebung mit dem Öffnen anlegen', error)
+    }
+  }
+
   function take<Name extends keyof Services>(
     name: Name,
     { caller, environment: named }: ServiceTarget
@@ -163,6 +186,7 @@ export function createEnvironmentServices<Services>(
       else signal.addEventListener('abort', () => taken.release(), { once: true })
       return taken.service
     },
+    environmentOpened,
     environmentClosed,
     dispose() {
       ended = true

@@ -6,6 +6,7 @@
  * Das Register (`access`, Ticket 17: `access-parts.ts`) und die Erkennung der Aufrufer (`callerOf`, Ticket 15) kommen
  * als Teile herein. Ohne Erkennung gilt `nobodyCalls`: Jeder Aufruf antwortet `no-caller`, kein Handler läuft.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
 import { holds, type HeldLines } from '../../shared/util/async-iterable'
 import {
@@ -37,6 +38,8 @@ interface AgentApiWiring {
   operations?: ContributedOperations | undefined
   /** Öffnet die Umgebung des Aufrufers (agenten-zugriff/47); nur im Kern aus `minimap serve`. */
   environmentOpen?: OpensEnvironment | undefined
+  /** Ist diese Umgebung offen? Nur gefragt, wenn eine Erweiterung sie nennt (agenten-zugriff/48). */
+  isOpen?: ((environment: AbsolutePath) => boolean) | undefined
   /** Der Stand der Ansicht je Fenster für Anwendungsfall 1 (`AppWindows.views`, agenten-zugriff/08). */
   views: AgentApiHandlerParts['views']
   /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
@@ -49,6 +52,8 @@ interface AgentApiWiring {
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
   autopilots: AgentApiHandlerParts['autopilots']
+  /** Die Ereignisse für `events.subscribe` (agenten-zugriff/42). */
+  events: AgentApiHandlerParts['events']
   /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
   core: AgentApiHandlerParts['core']
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
@@ -175,6 +180,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       shownFiles: parts.shownFiles,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
+      events: parts.events,
       core: parts.core,
       services: parts.services,
       boardRoot: parts.boardRoot,
@@ -185,7 +191,8 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     }),
     access: parts.access,
     contributed: parts.operations,
-    environmentOpen: parts.environmentOpen
+    environmentOpen: parts.environmentOpen,
+    isOpen: parts.isOpen
   })
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,

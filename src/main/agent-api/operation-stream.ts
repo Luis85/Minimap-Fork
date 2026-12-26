@@ -5,7 +5,7 @@
  * Fenster weiß dieses Modul nichts: Es gibt Elemente heraus, eines je Abruf.
  *
  * - **Folge:** Erst anmelden, dann die Momentaufnahme lesen. Änderungen, die sie schon enthält (`seq` nicht größer),
- *   fallen weg. Die Folgenummern vergibt die Quelle; sie steigen, müssen aber nicht lückenlos sein.
+ *   fallen weg. Kennt die Quelle den Punkt nicht mehr, ab dem der Aufrufer lesen wollte, sagt sie `missed`. Die Folgenummern vergibt die Quelle; sie steigen, müssen aber nicht lückenlos sein.
  * - **Rückstand:** Ungelesene Änderungen warten bis `bufferBytes`. Darüber fallen alle weg, und das nächste Element ist
  *   eine neue Momentaufnahme mit `missed`, gelesen erst beim Abruf, damit sie nicht im Puffer veraltet.
  * - **Ende:** Ab dem Moment, in dem Token, Erteilung, Erweiterung oder der Zuhörer enden, ist die Quelle abgemeldet und
@@ -30,10 +30,15 @@ interface Numbered<T> {
   readonly value: T
 }
 
+/** Die Momentaufnahme; `missed`: Davor fehlt etwas, das die Quelle nicht mehr nachreichen kann (agenten-zugriff/42). */
+interface Snapshot<T> extends Numbered<T> {
+  readonly missed?: true
+}
+
 /** Woraus ein Strom liest; ein Handler gibt je Abonnement eine. */
-export interface StreamSource<Snapshot = unknown, Change = unknown> {
+export interface StreamSource<State = unknown, Change = unknown> {
   /** Der Stand jetzt. Er enthält jede Änderung, die vor diesem Aufruf gemeldet wurde. */
-  snapshot(): Numbered<Snapshot> | Promise<Numbered<Snapshot>>
+  snapshot(): Snapshot<State> | Promise<Snapshot<State>>
   /** Meldet jede Änderung mit steigender Folgenummer, bis zum Abmelden. */
   subscribe(listener: (change: Numbered<Change>) => void): Disposable
   /**
@@ -155,7 +160,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   }
 
   async function nextSnapshot(source: StreamSource): Promise<StreamElement | undefined> {
-    const missed = behind === 'missed'
+    const fellBehind = behind === 'missed'
     // Ab hier zählt wieder jede Änderung: Läuft der Puffer beim Lesen über, folgt gleich noch eine Momentaufnahme.
     behind = undefined
     const read = await untilAborted((async () => source.snapshot())(), life.signal, undefined)
@@ -163,6 +168,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     if (!read) return void end(failed)
     const value = v.safeParse(operation.snapshot, read.value)
     if (!value.success) return void end(failed)
+    const missed = fellBehind || read.missed === true
     const element = { seq: read.seq, ...(missed && { missed }), snapshot: value.output }
     if (snapshotBytes !== undefined) {
       const bytes = bytesOf(element)

@@ -53,7 +53,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"terminal.ended", {
     terminalId: string & v.Brand<"TerminalId">;
     kind: "shell" | "start" | "attach" | "direct";
-    end: "exited" | "open-failed" | "start-timeout" | "host-lost" | "killed";
+    end: "exited" | "killed" | "open-failed" | "start-timeout" | "host-lost";
 }>, CoreEventEntry<"files.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     folder: string & v.Brand<"EntryPath">;
@@ -85,7 +85,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"workflow.run-ended", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
-    outcome: "failed" | "cancelled" | "unknown" | "stopped" | "rejected" | "completed";
+    outcome: "failed" | "cancelled" | "unknown" | "stopped" | "completed" | "rejected";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
@@ -98,7 +98,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
     task: string & v.Brand<"WorkflowTaskId">;
-    outcome: "failed" | "unknown" | "rejected" | "skipped" | "completed";
+    outcome: "failed" | "unknown" | "completed" | "rejected" | "skipped";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.activation-changed", {
@@ -139,7 +139,129 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     environment: string & v.Brand<"AbsolutePath">;
 }>];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
-export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
+export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
+    status: "running" | "needs-you" | "free";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    parent?: (string & v.Brand<"SessionId">) | undefined;
+    sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
+}> | CoreEventEntry<"session.run-finished", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    result: "failed" | "interrupted" | "unknown" | "completed";
+    sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
+}> | CoreEventEntry<"session.ended", {
+    sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
+}> | CoreEventEntry<"ticket.created", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"ticket.moved", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket: string & v.Brand<"EntryPath">;
+    from: string & v.Brand<"ColumnId">;
+    to: string & v.Brand<"ColumnId">;
+}> | CoreEventEntry<"ticket.review-changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket?: (string & v.Brand<"EntryPath">) | undefined;
+}> | CoreEventEntry<"ticket.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"environment.opened", {
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"environment.closed", {
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"terminal.ended", {
+    terminalId: string & v.Brand<"TerminalId">;
+    kind: "shell" | "start" | "attach" | "direct";
+    end: "exited" | "killed" | "open-failed" | "start-timeout" | "host-lost";
+}> | CoreEventEntry<"files.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    folder: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"extension.enabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+}> | CoreEventEntry<"extension.disabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "name-conflict" | "switched-off";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+}> | CoreEventEntry<"extension.reloaded", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+}> | CoreEventEntry<"workflow.run-started", {
+    environment: string & v.Brand<"AbsolutePath">;
+    workflow: string & v.Brand<"WorkflowId">;
+    run: string & v.Brand<"RunId">;
+    trigger: "event" | "manual" | "schedule" | "completion";
+    source?: (string & v.Brand<"RunId">) | undefined;
+}> | CoreEventEntry<"workflow.run-waiting", {
+    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
+    limit?: "steps" | "budget" | undefined;
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
+}> | CoreEventEntry<"workflow.run-resumed", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
+}> | CoreEventEntry<"workflow.run-ended", {
+    by?: (string & v.Brand<"InterceptorId">) | undefined;
+    reason?: (string & v.Brand<"RejectReason">) | undefined;
+    outcome: "failed" | "cancelled" | "unknown" | "stopped" | "completed" | "rejected";
+    limit?: "steps" | "budget" | undefined;
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
+}> | CoreEventEntry<"workflow.task-started", {
+    task: string & v.Brand<"WorkflowTaskId">;
+    kind: "human" | "call" | "prompt" | "agent" | "service";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
+}> | CoreEventEntry<"workflow.task-ended", {
+    by?: (string & v.Brand<"InterceptorId">) | undefined;
+    reason?: (string & v.Brand<"RejectReason">) | undefined;
+    task: string & v.Brand<"WorkflowTaskId">;
+    outcome: "failed" | "unknown" | "completed" | "rejected" | "skipped";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
+}> | CoreEventEntry<"workflow.activation-changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    workflow: string & v.Brand<"WorkflowId">;
+    state: "off" | "active" | "paused";
+}> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>> | CoreEventEntry<"access.requested", {
+    level: "view" | "see" | "control";
+    holder: {
+        kind: "agent";
+        agentId: string & v.Brand<"AgentId">;
+    } | {
+        kind: "client";
+        clientId: string & v.Brand<"ClientId">;
+    };
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"access.granted", {
+    level: "view" | "see" | "control";
+    duration: "app" | "15m" | "1h";
+    holder: {
+        kind: "agent";
+        agentId: string & v.Brand<"AgentId">;
+    } | {
+        kind: "client";
+        clientId: string & v.Brand<"ClientId">;
+    };
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"access.ended", {
+    level: "view" | "see" | "control";
+    ending: "expired" | "revoked" | "declined";
+    holder: {
+        kind: "agent";
+        agentId: string & v.Brand<"AgentId">;
+    } | {
+        kind: "client";
+        clientId: string & v.Brand<"ClientId">;
+    };
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"git.branch-changed", {
     from: string & v.Brand<"BranchName">;
     to: string & v.Brand<"BranchName">;
     environment: string & v.Brand<"AbsolutePath">;
@@ -159,7 +281,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"system-monitor.pressure-changed", {
-    level: "critical" | "high" | "normal";
+    level: "critical" | "normal" | "high";
 }> | CoreEventEntry<"inbox.message-received", {
     environment: string & v.Brand<"AbsolutePath">;
     message: string & v.Brand<"InboxMessageId">;
@@ -217,128 +339,6 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     branch: string & v.Brand<"BranchName">;
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
-}> | CoreEventEntry<"session.status-changed", {
-    status: "running" | "needs-you" | "free";
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    parent?: (string & v.Brand<"SessionId">) | undefined;
-    sessionId: string & v.Brand<"SessionId">;
-    kind: "native" | "cli";
-    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
-}> | CoreEventEntry<"session.run-finished", {
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "failed" | "interrupted" | "unknown" | "completed";
-    sessionId: string & v.Brand<"SessionId">;
-    kind: "native" | "cli";
-    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
-}> | CoreEventEntry<"session.ended", {
-    sessionId: string & v.Brand<"SessionId">;
-    kind: "native" | "cli";
-    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
-}> | CoreEventEntry<"ticket.created", {
-    environment: string & v.Brand<"AbsolutePath">;
-    ticket: string & v.Brand<"EntryPath">;
-}> | CoreEventEntry<"ticket.moved", {
-    environment: string & v.Brand<"AbsolutePath">;
-    ticket: string & v.Brand<"EntryPath">;
-    from: string & v.Brand<"ColumnId">;
-    to: string & v.Brand<"ColumnId">;
-}> | CoreEventEntry<"ticket.review-changed", {
-    environment: string & v.Brand<"AbsolutePath">;
-    ticket?: (string & v.Brand<"EntryPath">) | undefined;
-}> | CoreEventEntry<"ticket.changed", {
-    environment: string & v.Brand<"AbsolutePath">;
-    ticket: string & v.Brand<"EntryPath">;
-}> | CoreEventEntry<"environment.opened", {
-    environment: string & v.Brand<"AbsolutePath">;
-}> | CoreEventEntry<"environment.closed", {
-    environment: string & v.Brand<"AbsolutePath">;
-}> | CoreEventEntry<"terminal.ended", {
-    terminalId: string & v.Brand<"TerminalId">;
-    kind: "shell" | "start" | "attach" | "direct";
-    end: "exited" | "open-failed" | "start-timeout" | "host-lost" | "killed";
-}> | CoreEventEntry<"files.changed", {
-    environment: string & v.Brand<"AbsolutePath">;
-    folder: string & v.Brand<"EntryPath">;
-}> | CoreEventEntry<"extension.enabled", {
-    extension: string & v.Brand<"ExtensionId">;
-    kind: "core" | "user";
-}> | CoreEventEntry<"extension.disabled", {
-    extension: string & v.Brand<"ExtensionId">;
-    kind: "core" | "user";
-    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "name-conflict" | "switched-off";
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-}> | CoreEventEntry<"extension.reloaded", {
-    extension: string & v.Brand<"ExtensionId">;
-    kind: "core" | "user";
-}> | CoreEventEntry<"workflow.run-started", {
-    environment: string & v.Brand<"AbsolutePath">;
-    workflow: string & v.Brand<"WorkflowId">;
-    run: string & v.Brand<"RunId">;
-    trigger: "event" | "manual" | "schedule" | "completion";
-    source?: (string & v.Brand<"RunId">) | undefined;
-}> | CoreEventEntry<"workflow.run-waiting", {
-    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
-    limit?: "steps" | "budget" | undefined;
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    run: string & v.Brand<"RunId">;
-}> | CoreEventEntry<"workflow.run-resumed", {
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    run: string & v.Brand<"RunId">;
-}> | CoreEventEntry<"workflow.run-ended", {
-    by?: (string & v.Brand<"InterceptorId">) | undefined;
-    reason?: (string & v.Brand<"RejectReason">) | undefined;
-    outcome: "failed" | "cancelled" | "unknown" | "stopped" | "rejected" | "completed";
-    limit?: "steps" | "budget" | undefined;
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    run: string & v.Brand<"RunId">;
-}> | CoreEventEntry<"workflow.task-started", {
-    task: string & v.Brand<"WorkflowTaskId">;
-    kind: "human" | "call" | "prompt" | "agent" | "service";
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    run: string & v.Brand<"RunId">;
-}> | CoreEventEntry<"workflow.task-ended", {
-    by?: (string & v.Brand<"InterceptorId">) | undefined;
-    reason?: (string & v.Brand<"RejectReason">) | undefined;
-    task: string & v.Brand<"WorkflowTaskId">;
-    outcome: "failed" | "unknown" | "rejected" | "skipped" | "completed";
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    run: string & v.Brand<"RunId">;
-}> | CoreEventEntry<"workflow.activation-changed", {
-    environment: string & v.Brand<"AbsolutePath">;
-    workflow: string & v.Brand<"WorkflowId">;
-    state: "off" | "active" | "paused";
-}> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>> | CoreEventEntry<"access.requested", {
-    level: "view" | "see" | "control";
-    holder: {
-        kind: "agent";
-        agentId: string & v.Brand<"AgentId">;
-    } | {
-        kind: "client";
-        clientId: string & v.Brand<"ClientId">;
-    };
-    environment: string & v.Brand<"AbsolutePath">;
-}> | CoreEventEntry<"access.granted", {
-    level: "view" | "see" | "control";
-    duration: "app" | "15m" | "1h";
-    holder: {
-        kind: "agent";
-        agentId: string & v.Brand<"AgentId">;
-    } | {
-        kind: "client";
-        clientId: string & v.Brand<"ClientId">;
-    };
-    environment: string & v.Brand<"AbsolutePath">;
-}> | CoreEventEntry<"access.ended", {
-    level: "view" | "see" | "control";
-    ending: "expired" | "revoked" | "declined";
-    holder: {
-        kind: "agent";
-        agentId: string & v.Brand<"AgentId">;
-    } | {
-        kind: "client";
-        clientId: string & v.Brand<"ClientId">;
-    };
-    environment: string & v.Brand<"AbsolutePath">;
 }>)[];
 type Catalog = (typeof coreEvents)[number];
 /** Der Name eines Ereignisses des Katalogs. */

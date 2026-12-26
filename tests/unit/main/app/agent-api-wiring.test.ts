@@ -61,6 +61,7 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
       ecsModel: noEcsModel,
       services: noServices,
       boardRoot: async () => '.scratch',
+      feed: undefined,
       core: windowlessCore(),
       log: { error: vi.fn() },
       ...(openWithoutWindow && { openWithoutWindow }),

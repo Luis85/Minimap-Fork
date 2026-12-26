@@ -73,4 +73,13 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+**Zwischenstand, 26. Dezember 2026, 11:30 UTC:**
+
+- In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75.
+- Nutzbar, ein Kriterium offen: agenten-zugriff/42 (`events.subscribe`). Der Platzhalter `local` in `headless.ts` fällt noch.
+- Gebaut und auf dem Branch, noch ohne gemeinsamen E2E-Lauf: workflow-board/71, 77 und 78. In Arbeit: 79, danach 73, 72, 80 bis 91 und geteilte-domaene/11.
+- Anzusehen: welche Arten von Ereignissen `forCallers` freigibt, steht unter `## Comments` in agenten-zugriff/42. Das ist eine Auslegung; voreingestellt ist zu.
+- Noch nicht gelaufen: E2E für das ganze Paket, `npm run check`, `npm run quality:change` und die unabhängige Gegenprüfung. Windows und macOS sind nicht geprüft.
+- Im Container (Linux) rot: `git-panel-native.test.ts` (`ssh-keygen` fehlt), `git/events.real-git.test.ts` (auch ohne 48 und 42 rot) und `package-sources.test.ts` (Ursache noch offen).
+
+WARTET: Meldungen stehen hier und nicht in `KOORDINATION.md`. Diese Sitzung darf nur auf `paket/03-board` pushen; auf dem Branch `koordination` schreibt sie erst, wenn der Nutzer es ihr selbst erlaubt. Gelesen wird die Datei. Am Rest geht es weiter.

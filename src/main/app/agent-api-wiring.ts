@@ -47,7 +47,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { publish } from '../page/publish'
 import { clientTokens as clientTokensContract } from '../../shared/contract/client-tokens'
 import { agentDoor as agentDoorContract } from '../../shared/contract/agent-door'
-import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
+import { pathPlatformFor, sameFolder, samePath, type PathPlatform } from '../../shared/path-containment'
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
@@ -85,6 +85,8 @@ interface AgentApiSources {
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: Parameters<typeof composeAgentApi>[0]['services']
   boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
+  /** Die Ereignisse des Kerns für `events.subscribe` (agenten-zugriff/42). */
+  feed: Parameters<typeof composeAgentApi>[0]['events']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -182,6 +184,8 @@ export function composeAgentApiWiring(
   }
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
   const { openWithoutWindow } = api
+  const isOpen = (environment: AbsolutePath): boolean =>
+    api.core.openEnvironments().some((open) => samePath(open, environment, platform))
   /** Der Ordner kommt nur aus dem Token. Widerrufen, während er geprüft wurde: Er bleibt zu. */
   const environmentOpen: OpensEnvironment | undefined =
     openWithoutWindow &&
@@ -197,6 +201,7 @@ export function composeAgentApiWiring(
       access: composed.access,
       callerOf,
       environmentOpen,
+      isOpen,
       operations,
       views: api.views,
       capture: api.capture,
@@ -210,6 +215,7 @@ export function composeAgentApiWiring(
         clientTokens: { tokens: clientTokens, platform }
       },
       show: { steering: api.steering, files: sources.files, nameOf },
+      events: api.feed,
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }
     })

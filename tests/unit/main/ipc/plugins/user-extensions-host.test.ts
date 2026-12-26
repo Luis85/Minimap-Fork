@@ -28,8 +28,9 @@ let folder: AbsolutePath
 /** Den Erweiterungen der Nutzerdaten ist vertraut; die Frage danach prüft `user-data-trust.test.ts` (erweiterungen/97). */
 let ownTrust: Awaited<ReturnType<typeof userTrust>>
 
-const manifest = (id: string, main?: string) =>
+const manifest = (id: string, main?: string, calls?: string[]) =>
   JSON.stringify({
+    ...(calls && { calls }),
     id,
     name: id,
     version: '1.0.0',
@@ -140,6 +141,17 @@ describe('Haupt-Teile für den Erweiterungs-Host (erweiterungen/12)', () => {
     expect(extensions.manifestOf('team')).toBeUndefined()
     expect(extensions.manifestOf('team', absolutePath(join(temp, 'ungelesen')))).toBeUndefined()
     expect(extensions.manifestOf('fremd', folder)).toBeUndefined()
+  })
+
+  it('nennt sie andere `calls`, ist sie nicht mehr vertraut, bis der Nutzer neu zustimmt (agenten-zugriff/48)', async () => {
+    const extensions = await trusted()
+    const file = join(folder, '.minimap', 'extensions', 'team', 'extension.json')
+    await writeFile(file, manifest('team', 'dist/main.js', ['board.move-ticket']))
+    await extensions.list(folder)
+    expect(await keys(extensions)).toEqual(['zaehler'])
+    await writeFile(file, manifest('team', 'dist/main.js'))
+    await extensions.list(folder)
+    expect(await keys(extensions)).toEqual(['zaehler', 'team.f1'])
   })
 
   it('ändern sich die Bytes nach der Lesung, startet der Haupt-Teil aus dem Ordner nicht', async () => {

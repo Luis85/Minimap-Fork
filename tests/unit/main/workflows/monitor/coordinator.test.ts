@@ -191,17 +191,15 @@ it('belegt die automatische Wiederholung nur einmal über parallele Meldungen un
   const input = { ...version, path: '.scratch/demo/issues/01-test.md', index: 0, hash: 'v1', head: 'a'.repeat(40) }
   await start()
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
-  const repeat = () => monitor.repeat(input, async () => true, undefined, true)
+  const repeat = () => monitor.repeat(input, async () => true, true)
   const [a, b] = await Promise.all([repeat(), repeat()])
   expect(value(a).runId).toBe(value(b).runId)
   expect(manualRepeat).not.toHaveBeenCalled()
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
   const restarted = setup([actor])
-  expect(await restarted.monitor.repeat(input, async () => true, undefined, true)).toEqual(a)
+  expect(await restarted.monitor.repeat(input, async () => true, true)).toEqual(a)
   expect(list()).toHaveLength(2)
-  expect(
-    await restarted.monitor.repeat({ ...input, head: 'b'.repeat(40) }, async () => true, undefined, true)
-  ).not.toEqual(a)
+  expect(await restarted.monitor.repeat({ ...input, head: 'b'.repeat(40) }, async () => true, true)).not.toEqual(a)
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
   expect(list()).toHaveLength(3)
 })
@@ -213,10 +211,10 @@ it('prüft den Widerruf unmittelbar nach der Standprüfung und lässt einen Abbr
   const input = { ...version, path: '.scratch/demo/issues/01-test.md', index: 0, hash: 'v1', head: 'a'.repeat(40) }
   await start()
   await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
-  const result = value(await monitor.repeat(input, async () => true, undefined, true))
+  const result = value(await monitor.repeat(input, async () => true, true))
   await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
   value(await monitor.control({ kind: 'cancel', runId: result.runId, sequence: list()[0]!.run.checkpoints.length }))
-  expect(await monitor.repeat(input, async () => true, undefined, true)).toEqual(result)
+  expect(await monitor.repeat(input, async () => true, true)).toEqual(result)
   expect(state()?.status).toBe('cancelled')
   const revoked = await monitor.repeat(
     { ...input, head: 'c'.repeat(40) },
@@ -224,7 +222,6 @@ it('prüft den Widerruf unmittelbar nach der Standprüfung und lässt einen Abbr
       await monitor.revoke('snapshot')
       return true
     },
-    undefined,
     true
   )
   expect(revoked).toEqual({ reason: 'denied' })

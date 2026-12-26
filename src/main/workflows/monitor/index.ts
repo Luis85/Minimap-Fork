@@ -1,82 +1,39 @@
 import { createServiceTests } from './service-tests'
+import type { MonitorParts } from './parts'
 import type { RepeatInput } from '../../../shared/workflow/repeat-check'
 import { createTriggers } from '../triggers'
 import { assigned } from '../triggers/verify'
 import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
-import { createFactsWait, type FactSources } from '../triggers/facts-wait'
-import type { ClaimSource } from '../triggers/pull-claim'
+import { createFactsWait } from '../triggers/facts-wait'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import { claimedControl } from '../triggers/ticket-runs'
-import type { TriggerSources } from '../triggers/sources'
-import type { AbsolutePath } from '../../../shared/brands'
 import type { CalledWorkflow, RunControl, RunStart, MonitoredRun } from '../../../shared/contract/workflow-runs'
-import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { knownCheck } from './known-check'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import { controlEvent } from './control-event'
-import type { Seat } from '../fastlane'
 import { createHalts } from '../halts'
-import type { HaltSessions } from '../../ports/halt-sessions'
 import { createConsent, type Refusal as Problem } from './consent'
 import type { CoreEvent } from '../../../shared/contract/events'
-import type { WindowConnection } from '../../ports/connection'
-import type { WorkflowProfile } from '../../ports/workflow-profile'
-import type { EventSink } from '../../ports/event-sink'
-import type { ClaimTicket } from '../../ports/ticket-claims'
-import type { WorkflowCipher } from '../../ports/workflow-cipher'
-import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
-import type { createWorkflowLibrary } from '../library'
 import { createWorkflowPolicy } from '../policy'
 import { createSecretGuard } from '../policy/secret-guard'
 import { sensitive } from '../runs/storage'
-import type { WorkflowAuthority } from '../policy/plan'
 import { createWorkflowRuns, runTrigger } from '../runs'
 import { rootOf } from '../runs/family'
 import { createDispatch } from './dispatch'
 import { createGates, skipped, skippedBefore, type RunSubject } from '../intercept/gate'
-import type { Interceptors } from '../intercept/registry'
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
 
-type Library = ReturnType<typeof createWorkflowLibrary>
-interface Parts extends FactSources, ClaimSource {
-  manualRepeat?: (path: string) => void
-  triggers?: TriggerSources
-  claimTicket: ClaimTicket
-  /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
-  decisions?: DecisionSource | undefined
-  data: WorkflowProfile
-  environment: AbsolutePath
-  owns?: (page: WindowConnection | undefined) => boolean
-  library: Pick<Library, 'version' | 'list'>
-  cipher?: WorkflowCipher | undefined
-  authority: WorkflowAuthority
-  prepareWorkspace?: PrepareWorkspace | undefined
-  /** Ob alle Agentenschritte dieser Definitionen ohne Menschen starten können (workflows/74). */
-  unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
-  /** Ob die Anbieter noch geprüft werden (workflows/74): Bis dahin sagt eine fehlende Freigabe nichts. */
-  checking?: (() => boolean) | undefined
-  /** Beendet und weckt die Sessions angehaltener Läufe (workflows/84); ohne sie hält kein Lauf an. */
-  haltSessions?: HaltSessions | undefined
-  /** Der Platz dieser Umgebung an der Fastlane des Rechners (workflows/88). */
-  lane?: Seat | undefined
-  executors: WorkflowExecutor[]
-  changed: (runId: string) => void
-  /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
-  events?: Pick<EventSink, 'publish'> | undefined
-  /** Die Eingreifer der App vor Lauf und Aufgabe (architecture/136); ohne sie fragt niemand. */
-  interceptors?: Interceptors | undefined
-}
 type Changed = { runId: string } | Problem
 
 /** Eine Fassung eines Workflows, auf Wunsch mit der Datei, in der sie stehen muss. */
 type VersionRef = { id: string; version: string; file?: string }
 
-export function createRunMonitor(parts: Parts) {
+export function createRunMonitor(parts: MonitorParts) {
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
   const decisions: DecisionSource = () => parts.decisions?.()
@@ -115,7 +72,7 @@ export function createRunMonitor(parts: Parts) {
     runs,
     fields: inputs,
     beforeRun,
-    accept: (result, page) => delivery.accept(result, page)
+    accept: (result) => delivery.accept(result)
   })
   const delivery: ReturnType<typeof createDispatch> = createDispatch({
     ...parts,
@@ -124,8 +81,8 @@ export function createRunMonitor(parts: Parts) {
     executors,
     callChild: children.invoke,
     gates,
-    changed: (id, page) => {
-      children.observe(id, page)
+    changed: (id) => {
+      children.observe(id)
       parts.changed(id)
     }
   })
@@ -170,7 +127,7 @@ export function createRunMonitor(parts: Parts) {
     return 'reason' in called ? called : { plan: own.plan, calls: called.calls }
   }
 
-  async function start(input: RunStart, page?: WindowConnection): Promise<Changed> {
+  async function start(input: RunStart): Promise<Changed> {
     const { id, version } = input.plan
     const ready = await preview({ id, version, file: input.plan.file })
     if ('reason' in ready) return ready
@@ -186,17 +143,12 @@ export function createRunMonitor(parts: Parts) {
     const runId = crypto.randomUUID()
     const subject = { definition: doc.definition, runId, origin: 'start', trigger: 'manual', values: fields } as const
     const { values, gate } = await beforeRun(subject)
-    return delivery.accept(runs.start(doc.definition, runId, { values, approved: ready.plan, gate }), page)
+    return delivery.accept(runs.start(doc.definition, runId, { values, approved: ready.plan, gate }))
   }
 
   /** Eine Wiederholung darf nie selbst Freigaben erteilen. Nach der letzten
    * asynchronen Prüfung den aktuellen Stand der lokalen Rechte lesen. */
-  async function repeat(
-    input: RepeatInput,
-    current: () => Promise<boolean>,
-    page?: WindowConnection,
-    automatic = false
-  ): Promise<Changed> {
+  async function repeat(input: RepeatInput, current: () => Promise<boolean>, automatic = false): Promise<Changed> {
     const { id, version } = input
     const readyPlan = await preview({ id, version })
     if ('reason' in readyPlan) return readyPlan
@@ -217,10 +169,7 @@ export function createRunMonitor(parts: Parts) {
     // Lesen und Reservieren im selben synchronen Abschnitt, auch über Fenster hinweg.
     const known = knownCheck(runs, input, automatic)
     if (known) return known
-    const started = delivery.accept(
-      runs.start(doc.definition, runId, { values, approved: plan, review: input, gate }),
-      page
-    )
+    const started = delivery.accept(runs.start(doc.definition, runId, { values, approved: plan, review: input, gate }))
     if ('runId' in started) rules.remember(started.runId, doc.definition)
     if (!automatic && 'runId' in started) parts.manualRepeat?.(input.path)
     return started
@@ -239,7 +188,7 @@ export function createRunMonitor(parts: Parts) {
     return { items: items.reverse() }
   }
 
-  async function control(input: RunControl, page?: WindowConnection): Promise<Changed> {
+  async function control(input: RunControl): Promise<Changed> {
     if (!secrets.available()) return { reason: 'unavailable' }
     if (input.kind === 'answer') {
       if (secrets.contains(input.answer)) return { reason: 'sensitive' }
@@ -248,7 +197,7 @@ export function createRunMonitor(parts: Parts) {
     if (manualRelease(input, runs)) return { reason: 'denied' }
     const current = runs.get(input.runId)
     const run = 'run' in current ? current.run : undefined
-    return claimedControl(parts.claimTicket, input.kind, run, () => applyControl(input, page))
+    return claimedControl(parts.claimTicket, input.kind, run, () => applyControl(input))
   }
 
   function interruption(kind: RunControl['kind'], run: MonitoredRun['run']): Problem | undefined {
@@ -258,7 +207,7 @@ export function createRunMonitor(parts: Parts) {
   }
 
   /** Abzweigen von einem Prüfpunkt, nach dem Urteil der Eingreifer vor dem Lauf (architecture/136). */
-  async function fork(runId: string, sequence: number, page?: WindowConnection): Promise<Changed> {
+  async function fork(runId: string, sequence: number): Promise<Changed> {
     const parent = runs.get(runId)
     if ('reason' in parent) return parent
     const point = parent.run.checkpoints[sequence - 1]
@@ -274,11 +223,11 @@ export function createRunMonitor(parts: Parts) {
       limits: point.state.limits,
       test: !!parent.run.testNodeId
     })
-    return delivery.accept(runs.fork(runId, sequence, newRunId, gate), page)
+    return delivery.accept(runs.fork(runId, sequence, newRunId, gate))
   }
 
   /** Neu starten, nach dem Urteil der Eingreifer; danach dieselben Prüfungen wie ohne sie (architecture/136). */
-  async function restart(run: WorkflowRun, sequence: number, page?: WindowConnection): Promise<Changed> {
+  async function restart(run: WorkflowRun, sequence: number): Promise<Changed> {
     const last = run.checkpoints.at(-1)
     if (!last) return { reason: 'conflict' }
     const newRunId = crypto.randomUUID()
@@ -297,7 +246,7 @@ export function createRunMonitor(parts: Parts) {
     if (current.run.checkpoints.at(-1)?.sequence !== sequence) return { reason: 'conflict' }
     const blocked = interruption('restart', current.run)
     if (blocked) return blocked
-    return delivery.accept(runs.restart(run.runId, sequence, newRunId, gate), page)
+    return delivery.accept(runs.restart(run.runId, sequence, newRunId, gate))
   }
 
   function prepareRecheck(last: WorkflowRun['checkpoints'][number], input: Extract<RunControl, { kind: 'intercept' }>) {
@@ -317,7 +266,7 @@ export function createRunMonitor(parts: Parts) {
    * Ein Lauf oder eine Aufgabe, die ein ausgefallener Eingreifer anhielt: noch einmal prüfen, auf Wunsch ohne den
    * Eingreifer `skip` (architecture/136). Das Überspringen steht im Journal.
    */
-  async function recheck(run: WorkflowRun, input: Extract<RunControl, { kind: 'intercept' }>, page?: WindowConnection) {
+  async function recheck(run: WorkflowRun, input: Extract<RunControl, { kind: 'intercept' }>) {
     const last = run.checkpoints.at(-1)
     if (!last) return { reason: 'conflict' } as const
     if (!prepareRecheck(last, input)) return { reason: 'denied' } as const
@@ -337,49 +286,49 @@ export function createRunMonitor(parts: Parts) {
       })
       const entries = input.skip ? [skipped(input.skip), ...verdict.gate.interventions] : verdict.gate.interventions
       const gate = { ...verdict.gate, interventions: entries }
-      return delivery.accept(runs.release(run.runId, input.sequence, gate, verdict.values), page)
+      return delivery.accept(runs.release(run.runId, input.sequence, gate, verdict.values))
     }
     const invocationId = last.kind === 'blocked' && last.blockedBy === 'interceptor' ? last.invocationId : undefined
     const node = last.state.pending.find((p) => p.invocationId === invocationId)?.nodeId
     if (!invocationId || !node) return { reason: 'invalidTransition' } as const
     const retry = { kind: 'retry', runId: run.runId, revision: last.state.revision, invocationId } as const
     const entries = input.skip ? [skipped(input.skip, node)] : undefined
-    return delivery.accept(runs.apply({ ...retry, safeToRepeat: true }, input.sequence, entries), page)
+    return delivery.accept(runs.apply({ ...retry, safeToRepeat: true }, input.sequence, entries))
   }
 
-  async function applyControl(input: RunControl, page?: WindowConnection): Promise<Changed> {
+  async function applyControl(input: RunControl): Promise<Changed> {
     const { runId, sequence, kind } = input
-    if (kind === 'fork') return fork(runId, sequence, page)
+    if (kind === 'fork') return fork(runId, sequence)
     const current = runs.get(runId)
     if ('reason' in current) return current
     const last = current.run.checkpoints.at(-1)
     if (!last || last.sequence !== sequence) return { reason: 'conflict' }
-    if (kind === 'intercept') return recheck(current.run, input, page)
+    if (kind === 'intercept') return recheck(current.run, input)
     const blocked = interruption(kind, current.run)
     if (blocked) return blocked
-    if (kind === 'restart') return restart(current.run, sequence, page)
-    const woken = kind === 'resume' ? await resumeHalted(runId, page) : undefined
-    return woken ?? applyEvent(input, last.state.revision, page)
+    if (kind === 'restart') return restart(current.run, sequence)
+    const woken = kind === 'resume' ? await resumeHalted(runId) : undefined
+    return woken ?? applyEvent(input, last.state.revision)
   }
 
   /** Setzt einen Lauf fort, den Minimap anhielt (workflows/84); ohne Wert hielt es ihn nicht an. */
-  async function resumeHalted(runId: string, page?: WindowConnection): Promise<Changed | undefined> {
+  async function resumeHalted(runId: string): Promise<Changed | undefined> {
     const listed = runs.list()
     // Angehalten ist immer die ganze Familie; die Fastlane kennt sie unter dem ersten Aufrufer.
     parts.lane?.spare('reason' in listed ? runId : rootOf(runId, listed.runs))
-    const resumed = await halts.resume(runId, page, true)
+    const resumed = await halts.resume(runId, true)
     if (!('reason' in resumed) || resumed.reason === 'failed') return { runId }
     return resumed.reason === 'not-halted' ? undefined : { reason: 'unavailable' }
   }
 
   /** Schreibt, was der Mensch wählte, und gibt es an die Aufträge des Laufs weiter. */
-  function applyEvent(input: RunControl, revision: number, page?: WindowConnection): Changed {
+  function applyEvent(input: RunControl, revision: number): Changed {
     const { runId, sequence, kind } = input
     const event = controlEvent(input, revision)
     if (!event) return { reason: 'invalidTransition' }
-    const changed = delivery.accept(runs.apply(event, sequence), page)
+    const changed = delivery.accept(runs.apply(event, sequence))
     if ('reason' in changed) return changed
-    if (kind === 'resume') delivery.resume(runId, page)
+    if (kind === 'resume') delivery.resume(runId)
     if (kind === 'stop' || kind === 'cancel') delivery.stop(runId)
     return changed
   }
@@ -393,10 +342,13 @@ export function createRunMonitor(parts: Parts) {
     policy,
     approve: consent.approve,
     accept: delivery.accept,
+    hasPlace: delivery.hasPlace,
     ready,
     beforeRun,
     secret
   })
+  /** Ob sich über die Sessions der Umgebung etwas sagen lässt: Sie ist offen, und die Anbieter sind geprüft. */
+  const settled = () => parts.owns?.() !== false && !parts.checking?.()
   const halts = createHalts({
     environment,
     runs,
@@ -404,10 +356,14 @@ export function createRunMonitor(parts: Parts) {
     sessions: parts.haltSessions,
     sessionActivity: parts.sessionActivity,
     now: () => source.now(),
-    usable: (page) => (!parts.owns || parts.owns(page)) && !parts.checking?.(),
+    // Eine Session weckt nur, wer sie auch zeigen kann: In einer Umgebung ohne Fenster bleibt der Halt.
+    usable: () => settled() && (!parts.windows || !!parts.windows.current()),
+    settled,
     catchUp: triggers.open
   })
-  const attach = () => parts.lane?.attach({ drain: triggers.drain, halts })
+  /** Was die Fastlane von diesem Monitor braucht. */
+  const controls = { drain: triggers.drain, halts }
+  const attach = () => parts.lane?.attach(controls)
   if (ready) void ready.then(attach)
   else attach()
   return {
@@ -415,24 +371,24 @@ export function createRunMonitor(parts: Parts) {
     /** Läufe der Autopiloten anhalten und fortsetzen (workflows/84); der Halt steht im Laufjournal. */
     halts: { halt: halts.halt, resume: halts.resume, list: halts.list },
     ready,
-    tick: async (page?: WindowConnection) => {
+    tick: async () => {
       await ready
       if (!secrets.available()) return
-      await halts.tick(page)
-      await triggers.tick(page)
+      await halts.tick()
+      await triggers.tick()
       await parts.lane?.settle()
     },
     /** Ein Ereignis des Katalogs weckt Auslöser und Warteknoten (architecture/129). */
-    wake: async (event: CoreEvent, page?: WindowConnection) => {
+    wake: async (event: CoreEvent) => {
       await ready
-      if (secrets.available()) await triggers.wake(event, page)
+      if (secrets.available()) await triggers.wake(event)
     },
-    /** Ein Fenster zeigt die Umgebung (wieder): einmal nachlesen und vergleichen. */
-    open: async (page?: WindowConnection) => {
+    /** Die Umgebung öffnet, oder ein Fenster zeigt sie wieder: einmal nachlesen und vergleichen. */
+    open: async () => {
       await ready
       if (!secrets.available()) return
-      if (!parts.owns || parts.owns(page)) children.reattach(page)
-      await triggers.open(page)
+      if (parts.owns?.() !== false) children.reattach()
+      await triggers.open()
     },
     /** Die Sessions sind neu gelesen: Auslöser, die auf ihren Status warten, versuchen es noch einmal (workflows/28). */
     listed: triggers.listed,
@@ -444,6 +400,8 @@ export function createRunMonitor(parts: Parts) {
     control,
     testService: createServiceTests({ preview, library, runs, policy, delivery, containsSecret: secrets.contains }),
     saveSecret,
-    revoke: policy.revoke
+    revoke: policy.revoke,
+    whenIdle: delivery.whenIdle,
+    controls
   }
 }

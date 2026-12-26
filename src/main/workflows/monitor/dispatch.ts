@@ -6,7 +6,6 @@ import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { unsafeText } from '../../../shared/workflows/event-text'
 import { taskEffect, type TaskEffect } from '../../../shared/workflows/effects'
-import type { WindowConnection } from '../../ports/connection'
 import type { EventSink } from '../../ports/event-sink'
 import type { PayloadOf } from '../../../shared/contract/events'
 import type { PrepareWorkspace, WorkflowExecutor, WorkflowOutcome, WorkflowExecution } from '../executor'
@@ -16,19 +15,17 @@ import type { Change } from '../runs/storage'
 import type { Intervention } from '../../../shared/workflows/intercept'
 import type { TaskStep } from '../../../shared/extension-api/intercept'
 import { changedTask, runsAsTask, type createGates } from '../intercept/gate'
+import { usable } from '../triggers/window-wait'
+import { heldBefore, jobPlace, type JobPlace, type RunPlaces } from './job-window'
 
-/** Das Fenster, aus dem ein Auftrag kommt (architecture/112). */
-type Owner = WindowConnection
-
-interface Delivery {
+interface Delivery extends RunPlaces {
   callChild: (input: WorkflowExecution) => Promise<WorkflowOutcome>
   environment: AbsolutePath
-  owns?: (page: Owner | undefined) => boolean
   prepareWorkspace?: PrepareWorkspace | undefined
   executors: WorkflowExecutor[]
   runs: ReturnType<typeof createWorkflowRuns>
   policy: ReturnType<typeof createWorkflowPolicy>
-  changed: (runId: string, page?: Owner) => void
+  changed: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
   /** Die Eingreifer vor jeder Aufgabe (architecture/136); ohne sie läuft jede Aufgabe unverändert. */
   gates?: Pick<ReturnType<typeof createGates>, 'beforeTask'> | undefined
@@ -71,10 +68,12 @@ async function folderFrom(
 /** Gründe, nach denen offen ist, was der Auftrag bewirkte. */
 const UNCLEAR: readonly string[] = ['duplicate', 'uncertain', 'sensitive']
 
-/** Ob das Fenster des Auftrags fehlt oder zwischendurch fehlte: Was dann abgewiesen wurde, lag an ihm. */
-function watchWindow(owns: Delivery['owns'], page: Owner | undefined) {
-  let gone = false
-  return { gone: () => (gone ||= !!owns && !owns(page)) }
+/** Das Ergebnis eines Auftrags für das Journal: Ein Grund, aus dem er nicht begann, hält den Lauf an. */
+function answered(result: { value: WorkflowOutcome } | { reason: HoldReason }, place: JobPlace): Reply {
+  // `denied` kommt nur vor der Ausführung; in einer Umgebung, die zu ist, erteilt niemand das Recht.
+  if ('reason' in result) return result.reason === 'denied' && place.gone() ? { reason: heldBefore(place) } : result
+  const { value } = result
+  return value.kind === 'reject' && value.blockedBy ? { reason: value.blockedBy } : result
 }
 
 export function createDispatch(parts: Delivery) {
@@ -84,6 +83,9 @@ export function createDispatch(parts: Delivery) {
   const controllers = new Map<string, Map<AbortController, number>>()
   /** Läufe vor einem Halt (workflows/84): Ergebnisse, die weitere Aufträge auslösen können, warten auf ihn. */
   const draining = new Map<string, (() => void)[]>()
+  let idle: (() => void) | undefined
+  /** Ob dieser Monitor etwas hält, das kein anderer aus dem Journal übernehmen kann: Aufträge unterwegs oder zurückgestellt. */
+  const busy = () => controllers.size > 0 || paused.size > 0 || draining.size > 0
 
   /**
    * Direkt vor der Ausführung einer Aufgabe, nach allen Prüfungen (architecture/128): meldet `workflow.task-started`,
@@ -121,18 +123,18 @@ export function createDispatch(parts: Delivery) {
     return { fields: verdict.step.fields, interventions }
   }
 
-  function accept(result: Change, page?: Owner) {
+  function accept(result: Change) {
     if ('reason' in result) return result
     const { run, commands } = result
     // Der Abbruch steht für alle beteiligten Läufe bereits im Journal.
     if (result.interrupted) {
       for (const id of result.interrupted) stop(id)
-      for (const id of result.interrupted) changed(id, page)
+      for (const id of result.interrupted) changed(id)
     }
     const kind = run.checkpoints.at(-1)?.kind
     if (kind === 'stop' || kind === 'cancel') stop(run.runId)
-    changed(run.runId, page)
-    for (const command of commands) void launch(command, page)
+    changed(run.runId)
+    for (const command of commands) void launch(command)
     return { runId: run.runId }
   }
 
@@ -143,17 +145,15 @@ export function createDispatch(parts: Delivery) {
     return 'reason' in list || !!inheritedEnd(run, list.runs)
   }
 
-  async function perform(run: WorkflowRun, command: EngineCommand, signal: AbortSignal, page?: Owner): Promise<Reply> {
+  async function perform(run: WorkflowRun, command: EngineCommand, signal: AbortSignal): Promise<Reply> {
     if (terminated(run, signal)) return { reason: 'denied' }
-    // Vor dem Senden wartet ein unbeaufsichtigter Schritt auf das Fenster, statt zu scheitern (workflows/74).
-    const waits = !!run.unattended && command.kind === 'execute'
-    const window = watchWindow(parts.owns, page)
-    if (window.gone()) return { reason: waits ? 'window' : 'denied' }
     const node = run.definition.nodes.find((n) => n.id === command.nodeId)
     const checkpoint = run.checkpoints.at(-1)
     if (!node || !checkpoint) return { reason: 'stale' }
     const executor = executors.find((e) => e.available(node))
     if (!executor) return { reason: 'unavailable' }
+    const place = jobPlace(parts, run, command, !!executor.needsWindow?.(node, command))
+    if (place.gone()) return { reason: heldBefore(place) }
     const effect = taskEffect(run.definition, node)
     if ('reason' in effect) return effect
     const { right, target } = effect
@@ -167,26 +167,19 @@ export function createDispatch(parts: Delivery) {
         // Was die Eingreifer änderten, gilt nur für diesen Auftrag; im Journal steht die Definition unverändert.
         const fields = asked.fields
         const { node, run } = fields ? changedTask(current, read, fields) : { node: read, run: current }
-        const stillAllowed = async () => {
-          const permitted = await check()
-          if (!permitted) window.gone()
-          return permitted && !terminated(run, signal)
-        }
+        const stillAllowed = async () => (await place.permits(check)) && !terminated(run, signal)
         if (terminated(run, signal)) return { value: { kind: 'unknown' } }
-        const lost = {
-          value: waits ? ({ kind: 'reject', blockedBy: 'window' } as const) : ({ kind: 'unknown' } as const)
-        }
-        if (window.gone()) return lost
+        if (place.gone()) return { value: place.lost }
         const foreign = right !== 'wait' && right !== 'human' && command.kind === 'execute' && unsafeText(run)
         if (foreign) return { value: { kind: 'reject', blockedBy: foreign } }
         const asking = run.checkpoints.at(-1)?.state.compensating === node.id && command.kind === 'execute'
         const prepare = right === 'wait' || asking ? undefined : parts.prepareWorkspace
         const folder = await folderFrom(prepare, { environment, command, node, run, stillAllowed, signal })
         // Bis hier ist nichts gesendet: Ohne Fenster sagt auch ein anderer Grund nichts.
-        if ('value' in folder) return waits && window.gone() ? lost : folder
-        if (folder.cwd && window.gone()) return lost
+        if ('value' in folder) return place.waits && place.gone() ? { value: place.lost } : folder
+        if (folder.cwd && place.gone()) return { value: place.lost }
         taskStarted(run, node, command)
-        return executor.execute({
+        const result = await executor.execute({
           node,
           run,
           secrets,
@@ -199,25 +192,21 @@ export function createDispatch(parts: Delivery) {
             const read = runs.get(run.runId)
             return haltedFor('run' in read ? read.run : run, since, Date.now())
           },
-          windowGone: () => waits && window.gone(),
+          windowGone: () => place.waits && place.gone(),
           signal,
-          page,
+          page: place.page,
           questionId
         })
+        return { ...result, value: place.outcome(result.value) }
       }
     )
-    // `denied` kommt nur vor der Ausführung; ohne Fenster erteilt niemand das Recht.
-    if ('reason' in result && result.reason === 'denied' && waits && window.gone())
-      return { reason: 'window', interventions }
-    if ('value' in result && result.value.kind === 'reject' && result.value.blockedBy)
-      return { reason: result.value.blockedBy, interventions }
-    return { ...result, interventions }
+    return { ...answered(result, place), interventions }
   }
 
-  function finish(command: EngineCommand, reply: Reply, page?: Owner) {
+  function finish(command: EngineCommand, reply: Reply) {
     const { runId, invocationId, revision } = command
     const kept = 'value' in reply && !['ask', 'unknown'].includes(reply.value.kind) && draining.get(runId)
-    if (kept) return void kept.push(() => finish(command, reply, page))
+    if (kept) return void kept.push(() => finish(command, reply))
     const read = runs.get(runId)
     if ('reason' in read) return
     const checkpoint = read.run.checkpoints.at(-1)
@@ -227,22 +216,22 @@ export function createDispatch(parts: Delivery) {
       paused.set(runId, [...(paused.get(runId) ?? []), command])
       return
     }
-    if (!('reason' in reply) || UNCLEAR.includes(reply.reason)) return record(command, reply, sequence, page)
+    if (!('reason' in reply) || UNCLEAR.includes(reply.reason)) return record(command, reply, sequence)
     if (state.status !== 'stopped' && state.status !== 'cancelled')
-      accept(runs.hold(runId, sequence, invocationId, reply.reason, reply.interventions), page)
+      accept(runs.hold(runId, sequence, invocationId, reply.reason, reply.interventions))
   }
 
   /** Schreibt das Ergebnis eines Auftrags; ein unklares oder eines mit einem Geheimnis steht als `unknown` im Journal. */
-  function record({ runId, invocationId, revision }: EngineCommand, reply: Reply, sequence: number, page?: Owner) {
+  function record({ runId, invocationId, revision }: EngineCommand, reply: Reply, sequence: number) {
     const write = (outcome: WorkflowOutcome) =>
       runs.apply({ ...outcome, runId, invocationId, revision }, sequence, reply.interventions)
     const next = write('value' in reply ? reply.value : { kind: 'unknown' })
-    accept('reason' in next && next.reason === 'sensitive' ? write({ kind: 'unknown' }) : next, page)
+    accept('reason' in next && next.reason === 'sensitive' ? write({ kind: 'unknown' }) : next)
   }
 
   // Nur ein vor dem Start abgewiesener Prüfpunkt darf nach einem parallelen
   // Fortschritt neu gelesen werden. Eine unklare Wirkung bleibt zum Abgleich stehen.
-  async function launch(command: EngineCommand, page?: Owner) {
+  async function launch(command: EngineCommand) {
     const { runId } = command
     const controller = new AbortController()
     const active = controllers.get(runId) ?? new Map<AbortController, number>()
@@ -252,26 +241,27 @@ export function createDispatch(parts: Delivery) {
         const read = runs.get(runId)
         if ('reason' in read) return
         const length = read.run.checkpoints.length
-        const reply = await perform(read.run, command, controller.signal, page)
+        const reply = await perform(read.run, command, controller.signal)
         if ('reason' in reply && reply.reason === 'stale') {
           const latest = runs.get(runId)
           if (!('reason' in latest) && latest.run.checkpoints.length > length) continue
         }
-        finish(command, reply, page)
+        finish(command, reply)
         return
       }
     } catch {
-      finish(command, { reason: 'uncertain' }, page)
+      finish(command, { reason: 'uncertain' })
     } finally {
       active.delete(controller)
       if (!active.size) controllers.delete(runId)
+      if (!busy()) idle?.()
     }
   }
 
-  function resume(runId: string, page?: Owner) {
+  function resume(runId: string) {
     const waiting = paused.get(runId) ?? []
     paused.delete(runId)
-    for (const command of waiting) void launch(command, page)
+    for (const command of waiting) void launch(command)
   }
   function stop(runId: string) {
     paused.delete(runId)
@@ -303,7 +293,23 @@ export function createDispatch(parts: Delivery) {
     const open = openCalls(run, all)
     return [...(controllers.get(run.runId)?.values() ?? [])].some((invocationId) => !open.has(invocationId))
   }
-  return { accept, resume, stop, interruption, drain, settle, underway }
+  /** Meldet einmal, wenn nichts mehr unterwegs ist; `false`, wenn es schon so ist (workflow-board/77). */
+  function whenIdle(done: () => void): boolean {
+    if (!busy()) return false
+    idle = () => {
+      idle = undefined
+      done()
+    }
+    return true
+  }
+  /** Ob ein Auftrag dieser Aufgabe jetzt beginnen könnte: Er braucht kein Fenster, oder eines ist da und geladen. */
+  function hasPlace(node: WorkflowNode): boolean {
+    const executor = executors.find((e) => e.available(node))
+    if (!parts.windows || !executor?.needsWindow?.(node, { kind: 'execute' })) return true
+    const page = parts.windows.current()
+    return !!page && usable(page)
+  }
+  return { accept, resume, stop, interruption, drain, settle, underway, whenIdle, hasPlace }
 }
 
 function unresolved(run: WorkflowRun) {

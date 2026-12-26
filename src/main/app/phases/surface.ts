@@ -46,6 +46,7 @@ export function composeSurface(
     hostOf(parts, () => late.get('quitting'), {
       ...{ router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles },
       ...{ capabilities, platform, language, registry, broadcast, mcpEndpoint: base.mcpEndpoint },
+      operations: contributions.operations,
       diagnostics: { open: base.traces.extensions.open },
       runtime: core.runtimes.host
     })

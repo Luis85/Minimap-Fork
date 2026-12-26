@@ -2,6 +2,7 @@
  * `ecs.*` durch das echte Tor mit dem echten Register und dem Modell des Studios (studio-ecs/33): Vollständigkeit der
  * Handler, kein Wort über das Modell ohne Zugriff, höchstens eine Wirkung je Stand, alles ohne ein Fenster.
  */
+import { isCall } from '@src/shared/agent-api/define-operation'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
@@ -14,7 +15,6 @@ import {
 } from '@src/main/agent-api'
 import { createEcsModel } from '@src/main/studio'
 import type { HeldCaller } from '@src/shared/agent-api/caller'
-import { isCall } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { agentApiReply, envelopeOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'

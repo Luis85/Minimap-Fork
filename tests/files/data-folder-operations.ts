@@ -4,7 +4,7 @@
  * Regeltest aus Katalog und Vertrag.
  */
 import * as v from 'valibot'
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import { jsonExtensions } from '../../src/main/adapters/app-data/extension-profile'
 import {
   agentApiHandlers,
@@ -28,6 +28,7 @@ import type { Connection } from '../../src/main/ports/connection'
 import { recordMarking } from '../../src/shared/studio/marking-replay'
 import { checkoutState } from '../../src/shared/git/checkout-ids'
 import { CHECKOUT_STATES, UPSTREAM_STATES } from '../../src/shared/git/checkout-facts'
+import { sinkWithFeed } from '../fakes/event-feed'
 import { memoryAppData } from '../fakes/app-data'
 import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
@@ -43,6 +44,7 @@ import { firstOf } from '../support/stream-reader'
 import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { done, workflow } from '../support/autopilot-world'
+import { located } from './data-folder-events'
 import type { ProbeEntry } from './data-folder-probe'
 import { routeHarness } from '../support/route-harness'
 
@@ -194,6 +196,46 @@ const placed = async (
   }
 })
 
+/** Der Strom der Ereignisse: jedes mit einem Ort, live und nachgelesen. */
+const followed = (): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    stored: { [TICKET]: TICKET_TEXT },
+    callers: GATE_CALLERS,
+    async call(world, caller) {
+      const { feed, publish } = sinkWithFeed({ rule: world.rule })
+      const { environment } = world
+      publish('environment.opened', { environment })
+      const { gate } = gateOver(world, { events: feed })
+      const by = { ...(caller === 'external' ? codex : ownAgent), environment }
+      const told = (seen: unknown[]) => JSON.stringify(seen.slice(1))
+      const read = async (input: object, live: boolean) => {
+        const over = new AbortController()
+        const { signal } = over
+        const stream = await gate.subscribe({ operation: 'events.subscribe', caller: by, input, signal })
+        if ('reason' in stream) throw new Error(stream.reason)
+        const seen: unknown[] = []
+        const reading = (async () => {
+          for await (const element of stream) seen.push(element)
+        })()
+        await vi.waitFor(() => expect(seen).toHaveLength(1))
+        if (live) for (const { name, payload } of located(environment, world.entry(TICKET))) publish(name, payload)
+        // Zuletzt eines ohne Pfad: Kommt es an, sind alle davor entschieden. Liegt schon die Umgebung im Datenordner,
+        // kommt gar keines; die Frage ist dann nach der Frist entschieden.
+        publish('environment.closed', { environment })
+        await vi
+          .waitFor(() => expect(told(seen)).toContain('environment.closed'), { timeout: 300 })
+          .catch(() => undefined)
+        over.abort()
+        await reading
+        return seen
+      }
+      const live = await read({}, true)
+      return [live, await read({ after: 'b1:1' }, false)]
+    }
+  })
+})
+
 export type OperationRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: () => Promise<ProbeEntry> | ProbeEntry }
@@ -260,7 +302,8 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' }),
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
-  'client-tokens.revoke': none({ clientId: 'codex-1' })
+  'client-tokens.revoke': none({ clientId: 'codex-1' }),
+  'events.subscribe': followed()
 }
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */

@@ -4,7 +4,7 @@
  * Verbindung. Umgesetzt in `src/main/environment/environment-services.ts`, gebaut in
  * `src/main/app/environment-service-parts.ts`; dort und in `KernelServices` kommt ein neuer Dienst dazu.
  */
-import type { Caller, HeldCaller } from '../../shared/agent-api/caller'
+import type { Caller, HeldCaller, PluginCaller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { BoardFeed } from './board-feed'
@@ -17,6 +17,7 @@ import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
 import type { ReviewReading } from './review-reading'
 import type { TicketImages } from './ticket-images'
+import type { WorkflowRuns } from './workflow-runs'
 
 /** Die Dienste des Kerns mit ihrem Namen. */
 export interface KernelServices {
@@ -36,13 +37,12 @@ export interface KernelServices {
   reviewReading: ReviewReading
   /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */
   quickAcceptance: QuickAcceptance
+  /** Die Workflow-Läufe mit ihrem Monitor, der mit der offenen Umgebung entsteht (workflow-board/77). */
+  workflowRuns: WorkflowRuns
 }
 
-/**
- * Wer fragt. `plugin`: die Arbeit einer Erweiterung ohne Anfrage, mit deren Kennung. Als Aufrufer am Tor gibt es sie noch
- * nicht (agenten-zugriff/48).
- */
-export type ServiceCaller = Pick<Caller, 'kind'> | { readonly kind: 'plugin'; readonly id: string }
+/** Wer fragt: ein Aufrufer des Tors, eine Erweiterung (`plugin`) mit ihrer Kennung (agenten-zugriff/48). */
+export type ServiceCaller = Pick<Exclude<Caller, PluginCaller>, 'kind'> | Pick<PluginCaller, 'kind' | 'id'>
 
 /**
  * Wer vor einem Dienst steht. Für eine Regel über Dateien reicht die Art (`PathCaller`); wer etwas für genau diesen
@@ -71,9 +71,16 @@ export interface SharedService<T> extends Partial<Disposable> {
   for(caller: ServiceViewer): T
 }
 
-/** Wie ein Dienst entsteht: beim ersten Aufruf, einmal je Umgebung oder einmal für das ganze Profil. */
+/**
+ * Wie ein Dienst entsteht: beim ersten Aufruf, einmal je Umgebung oder einmal für das ganze Profil. `fromOpening`: schon
+ * mit dem Öffnen der Umgebung, weil er auch arbeitet, wenn niemand ihn ruft.
+ */
 type ServiceDefinition<T> =
-  | { readonly wholeProfile?: false; create(environment: AbsolutePath): SharedService<T> }
+  | {
+      readonly wholeProfile?: false
+      readonly fromOpening?: true
+      create(environment: AbsolutePath): SharedService<T>
+    }
   | { readonly wholeProfile: true; create(): SharedService<T> }
 
 export type ServiceDefinitions<Services> = { readonly [Name in keyof Services]: ServiceDefinition<Services[Name]> }
