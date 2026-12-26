@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 230: „Mehr zum Chat“ sitzt zu tief und das Kreuz klebt am rechten Rand
 
 **What to build:** Das Blatt „Mehr zum Chat“ öffnet höher, hat links und rechts denselben Abstand, und das Kreuz steht ohne Rahmen an seinem Platz.
@@ -53,7 +57,7 @@ Auf diesem Bild reicht das Blatt genau von Rand zu Rand: Sein linker Rahmen lieg
   - Prüfung: review · Bilder bei 390 und 320 px, dazu am iPhone · Nutzer
 - [ ] Reicht der Platz nicht, ist angeschnitten zu erkennen, dass es weitergeht. Der letzte Knopf ist ganz erreichbar und liegt nicht unter dem Balken von iOS.
   - Prüfung: standard · Test im Browser · manual
-- [ ] Das Kreuz schließt rechts mit dem Inhalt ab. Sein Rahmen bleibt bei Bedienung mit der Tastatur ganz im Blatt, mit Abstand zu dessen Rändern.
+- [x] Das Kreuz schließt rechts mit dem Inhalt ab. Sein Rahmen bleibt bei Bedienung mit der Tastatur ganz im Blatt, mit Abstand zu dessen Rändern.
   - Prüfung: standard · Test im Browser, der die Abstände misst
 - [ ] Beim Öffnen mit dem Finger ist kein Rahmen zu sehen. Der Fokus steht auf dem Titel, und Vorleser beginnen dort.
   - Prüfung: standard · Komponententest, dazu am iPhone · manual
@@ -73,3 +77,4 @@ Auf diesem Bild reicht das Blatt genau von Rand zu Rand: Sein linker Rahmen lieg
   - **Weiterrollen:** Angeschnittener Inhalt läuft unten aus; der letzte Knopf ist ganz erreichbar.
   - **Dabei gefunden und behoben:** Ein Tipp in ein Feld unter „Täglich wecken“ konnte das Blatt schließen, weil es im selben Moment über die Tastatur rückte.
   - **Nicht geprüft:** iPhone, dort auch der Balken von iOS.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Offen: Lage, Fokus, Tippen daneben und Tastatur am iPhone.

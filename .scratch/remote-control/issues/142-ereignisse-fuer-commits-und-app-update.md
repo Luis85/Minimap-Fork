@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 142: Neue Ereignisse: Commit in einem Branch auf GitHub, App aktualisiert
 
 **What to build:** Der Katalog kennt zwei weitere Ereignisse, die ein Agent nach 138 abonnieren kann.
@@ -24,13 +28,13 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 ## Abnahmekriterien
 
-- [ ] Ein neuer Commit im Branch eines offenen Pull Requests meldet sich genau einmal, mit Nummer, Branch und Commit. Der erste Abgleich nach dem Start meldet nichts Altes als neu.
+- [x] Ein neuer Commit im Branch eines offenen Pull Requests meldet sich genau einmal, mit Nummer, Branch und Commit. Der erste Abgleich nach dem Start meldet nichts Altes als neu.
   - Prüfung: critical · Unit-Test
-- [ ] Lief die App beim Push nicht, wird ein abonnierter Chat danach einmal geweckt.
+- [x] Lief die App beim Push nicht, wird ein abonnierter Chat danach einmal geweckt.
   - Prüfung: standard · Unit-Test
-- [ ] Nach einem Update meldet die App einmal den alten und den neuen Stand, nach einem gewöhnlichen Neustart nichts.
+- [x] Nach einem Update meldet die App einmal den alten und den neuen Stand, nach einem gewöhnlichen Neustart nichts.
   - Prüfung: critical · Unit-Test
-- [ ] `autopilots_events` nennt beide mit Feldern und einem Satz, auf Deutsch und Englisch.
+- [x] `autopilots_events` nennt beide mit Feldern und einem Satz, auf Deutsch und Englisch.
   - Prüfung: standard · Unit-Test
 
 ## Comments
@@ -41,3 +45,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
   - **`app.updated`** nennt `from` und `to`: die Version, aus dem Quelltext gestartet mit `+<Commit>`. Der letzte Stand liegt in `last-stand.json` in den App-Daten. Lässt sich der Commit nicht lesen, meldet der Start nichts und vergleicht beim nächsten Mal.
   - **Eigener Push:** weckt den Chat nicht. Erkannt wird er am Branch, aus dem Befehl oder dem ausgecheckten; ein Push auf einen anderen Branch weckt.
   - **Schleifen:** Für den Commit gilt die Grenze je Pull Request und Tag wie bei den übrigen `pull-requests.*`; ein Update der App löst kein Workflow aus.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Alle Kriterien belegt.

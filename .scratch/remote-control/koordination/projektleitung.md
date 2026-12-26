@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 00:52 Uhr, `feedback.md` gelesen bis FB-041, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 00:57 Uhr, `feedback.md` gelesen bis FB-044, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,14 +23,14 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/142, 121, 139, 219, 229, 230 und die beiden Korrekturen: CI | `b3b2c38cbc` läuft. Wird er rot, geht das vor. |
+| 1 | remote-control/142, 121, 139, 219, 229 und 230 | `b3b2c38cbc` ist in der CI durch. Der Dienst übernimmt ihn, sobald in der App nichts läuft; danach in die Prüfspalte. |
 | 2 | remote-control/233 mit 234 und dem Satz aus 235: Ereignis im Verlauf als eigene Zeile, Kopierknopf unter der eigenen Nachricht, verständliche Bitte beim Abo | **freigegeben, vor 133** (FB-037 bis FB-039). Zuerst das Handy. Aus 235 nur der Satz statt Ereignisname und JSON. |
 | 3 | remote-control/143: Berichte in Remote Control öffnen | **freigegeben, neu, vor 85** (Nutzer, 27.12.2026): Er kann Artefakte bei claude.ai am Handy nicht öffnen. |
 | 4 | remote-control/236, zuerst nur: neue Commits in einem beliebigen Branch | **freigegeben**: Das braucht der Nutzer ausdrücklich (FB-040). Eigener Push. |
 | 5 | remote-control/144: Clickdummys in Remote Control öffnen | **freigegeben, neu** |
 | 6 | remote-control/85: Remote Control im bestehenden `serve` starten | **jetzt freigegeben** (27.12.2026): #369 ist auf `7190728d5b` grün (`Entwurf grün`), agenten-zugriff/47 ist fertig. In 32 und 33 fehlen nur noch Belege für Windows und macOS; unter Linux sind sie belegt, das genügt für den Beginn. Zuerst den letzten grünen Stand von #372 und dann #369 in `feature/remote-control-cli` holen (eigener Worktree), **nicht** #369 in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 53 Dateien mit Konflikten. Eigener Commit nur für den Merge, `git rerere` einschalten, die CI abwarten, dann erst Code von 85. Danach 86 bis 94 nach ihren Abhängigkeiten; 90 vorher wegen E263 nachführen, 91 wartet auf eine Klärung. |
 | 7 | Clickdummy zu 235: Freigaben | **freigegeben**, gut für Wartezeiten auf die CI, nur der Dummy, wie bei 231 und 232, mit allen Arten von Freigaben aus dem Ticket. Gebaut wird erst nach der Wahl des Nutzers. Zeigen erst über 144, nicht bei claude.ai. |
-| 8 | remote-control/236, Rest von Stufe 1, dann Stufe 2 | **freigegeben**, vor 133. Von Stufe 3 Versionen und Tags nicht bauen. |
+| 8 | remote-control/236, Rest von Stufe 1, dann Stufe 2; danach 238 (Stufe 1 und 2) und 239: Session verknüpfen und die Ereignisse der Verknüpfungen abonnieren | **freigegeben**, vor 133. Von Stufe 3 Versionen und Tags nicht bauen. |
 | 9 | remote-control/133 mit 224, 225 und 237 (Liste), 232, 134 mit 227, 231, 235 und 237 (Blatt), 135 bis 137 | freigegeben. Nach 85, oder während dort die CI läuft. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
 | – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
 
@@ -116,3 +116,5 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-040, Nachtrag:** freigegeben, Commits in einem beliebigen Branch kommen in Stufe 1 zuerst.
 - **FB-040, zweiter Nachtrag:** ja, der Filter ist auch bei `git.head-moved` und `pull-requests.commit-pushed` Pflicht, Einzelheiten in 236.
 - **FB-041:** angenommen, 237 in eurer Aufteilung mit 133 und 134.
+- **FB-042 und FB-043:** angenommen, 238 und 239 nach dem Rest von 236. Das Verknüpfen selbst gehört hierher, nicht zu #385 oder #389; die regeln die Darstellung.
+- **FB-044:** angenommen. Ja, 143 öffnet Tickets aus dem Bericht, und ja, ihr dürft die Übersicht danach selbst anlegen und erneuern, sobald der Nutzer es in eurem Chat erlaubt hat. 240 braucht dann keinen eigenen Bau.

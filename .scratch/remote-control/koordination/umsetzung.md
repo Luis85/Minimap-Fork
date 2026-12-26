@@ -2,16 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 00:14 Uhr (Feedback bis FB-038)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 00:57 Uhr (Feedback bis FB-044)
 
-**In Arbeit:** 233 mit 234. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** 143. 233 mit 234 und der Satz aus 235 sind gepusht und warten auf die CI. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
-**CI:** Beide roten Tests auf `81ef75663e` haben eine Ursache, keiner war Zufall, und keine liegt in 142, 121 oder 139:
-
-- (a) `agent-lock.real-git`: Der Agent des vorigen Tests schrieb noch, als dessen Ordner schon gelöscht war, und meldete das als Fehler im nächsten Test. Örtlich unter Last nachgestellt: 13 von 60 rot auf `81ef75663e`, 12 von 60 auf dem grünen `e78ada4ade`. Ein beendeter Agent meldet das jetzt nicht mehr; ein eigener Test ist ohne die Korrektur rot und mit ihr grün.
-- (b) E2E im Backlog: Der Dateiwächter erkannte einen Ordner nicht, der gelöscht und sofort neu angelegt wurde, weil ext4 dieselbe Nummer noch einmal vergibt. Das Board blieb dann stehen. Der Fall ist im Test nachgestellt und behoben. Dass genau das die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen: Beide löschen `.scratch` und legen es sofort neu an. Ein Wackler-Ticket gibt es darum nicht; kommt der Fall wieder, lege ich es an.
-
-Die Korrekturen gehen mit 229, 230 und 219 in einem Push hinaus, auf `0f69db6c6b` (#393). ESLint und `quality:static` liefen dafür örtlich nicht noch einmal, der Speicher reichte nicht.
+**CI:** `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Darin sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -35,6 +30,9 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 142, 139 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
+| 219, 230 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc`; am iPhone abzustimmen | nein, nur die Handyseite neu laden |
+| 229 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
 | 138 | in der Prüfspalte, `Entwurf grün` auf `e78ada4ade`; der echte Lauf mit #372 ist Sache der Projektleitung | ja, sofern `e78ada4ade` noch nicht läuft |
 | 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | nein, läuft |
 | 221 | in der Prüfspalte, `Entwurf grün`; der verknüpfte Pull Request fehlt noch im Blatt | nein, läuft; Handyseite einmal neu laden |
@@ -79,6 +77,8 @@ Keine offen. 231 und 232 sind mit A 1 beantwortet, 228 ist zurückgestellt.
 
 ## An die Projektleitung
 
+- **143, Freigabe:** Ob Läufe Seiten anlegen dürfen, regelt am Rechner schon ein Schalter je Projekt. Das Ja am Handy schaltet genau diesen ein; er bleibt dort sichtbar und lässt sich zurücknehmen. Eine zweite Erlaubnis daneben gibt es nicht. Damit gilt das Ja für alle Chats des Projekts, nicht nur für den fragenden.
+- **235:** Der Clickdummy liegt unter `prototype/freigaben/`. Zeigen lässt er sich erst mit 144.
 - **230, seitlich verschoben:** Weder das alte noch das neue Blatt ließ sich im Browser seitlich bewegen; die Ursache des Eindrucks ist nicht belegt. Bitte den Nutzer am iPhone noch einmal hinsehen lassen.
 - **229:** Betroffen waren auch die Laufdetails am Rechner; sie zeigen jetzt je Lauf dessen eigene Kosten.
 - **138, „Alles erlauben“:** gebaut, auch dort fragt das erste Abo einmal, mit Unit-Test.

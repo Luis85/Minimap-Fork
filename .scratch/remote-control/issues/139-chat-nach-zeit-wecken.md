@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 139: Ein Chat wird nach Zeit geweckt und kann sich selbst wieder vorlegen
 
 **What to build:** Der Nutzer legt eine tägliche Uhrzeit fest, und der Agent darf sich mit seiner Erlaubnis einmalig wieder vorlegen, etwa „in 30 Minuten noch einmal nachsehen“.
@@ -22,17 +26,17 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 ## Abnahmekriterien
 
-- [ ] Eine tägliche Uhrzeit weckt den Chat einmal am Tag, auch nach einem Wechsel der Sommerzeit.
+- [x] Eine tägliche Uhrzeit weckt den Chat einmal am Tag, auch nach einem Wechsel der Sommerzeit.
   - Prüfung: standard · Unit-Test mit gestellter Uhr
-- [ ] Ohne Erlaubnis des Nutzers lehnt das Werkzeug ab und nennt den Grund. Der Agent kann sich die Erlaubnis nicht selbst geben.
+- [x] Ohne Erlaubnis des Nutzers lehnt das Werkzeug ab und nennt den Grund. Der Agent kann sich die Erlaubnis nicht selbst geben.
   - Prüfung: critical · Unit-Test
-- [ ] Die Grenzen für Anzahl und Dauer gelten; ein Verstoß nennt die Grenze.
+- [x] Die Grenzen für Anzahl und Dauer gelten; ein Verstoß nennt die Grenze.
   - Prüfung: critical · Unit-Test
-- [ ] Der Chat zeigt am Handy Zeitpunkt und Grund. Der Nutzer kann die Wiedervorlage dort löschen.
+- [x] Der Chat zeigt am Handy Zeitpunkt und Grund. Der Nutzer kann die Wiedervorlage dort löschen.
   - Prüfung: standard · Komponententest
-- [ ] War die App zum Zeitpunkt aus oder der Rechner im Ruhezustand, wird genau einmal nachgeholt.
+- [x] War die App zum Zeitpunkt aus oder der Rechner im Ruhezustand, wird genau einmal nachgeholt.
   - Prüfung: critical · Unit-Test
-- [ ] Eine offene Wiedervorlage übersteht einen Neustart und hält kein Update auf.
+- [x] Eine offene Wiedervorlage übersteht einen Neustart und hält kein Update auf.
   - Prüfung: standard · Unit-Test
 
 ## Comments
@@ -44,3 +48,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
   - **Grenzen:** `too-soon`, `too-late` und `already-scheduled`. Uhrzeit, Wiedervorlage und Abos zählen zusammen zur Tagesgrenze.
   - **Ruhezustand:** Der Wecker schläft höchstens eine Minute und vergleicht dann die Uhr.
   - Die Fassung der Agenten-API ist 1.10.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Alle Kriterien belegt. Am iPhone noch nicht angesehen.

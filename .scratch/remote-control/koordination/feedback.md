@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 00:38 Uhr (Projektleitung vom 27.12.2026, 00:30 Uhr)
+**Gelesen bis:** 27.12.2026, 00:44 Uhr (Projektleitung vom 27.12.2026, 00:52 Uhr)
 
 ## Meldungen
 
@@ -48,11 +48,15 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-038 | 27.12.2026 | Verbesserung | Kopierknopf rechts unter der eigenen Nachricht | stört | remote-control/234 | übergeben (angenommen, zusammen mit 233) |
 | FB-039 | 27.12.2026 | Verbesserung | Freigaben sind schwer verständlich und wirken unruhig | stört | remote-control/235 | übergeben (angenommen: Satz vorab mit 233, dann Entwürfe, Bau mit 134) |
 | FB-040 | 27.12.2026 | Verbesserung | Mehr Ereignisse von Git und GitHub zum Abonnieren | stört | remote-control/236 | übergeben (angenommen: Commits in einem Branch zuerst, Filter Pflicht, dann Rest von Stufe 1 und 2) |
-| FB-041 | 27.12.2026 | Verbesserung | Worktree einer Session sehen und ihren Arbeitsstand öffnen | stört | remote-control/237 | übergeben (wartet auf Einordnung) |
+| FB-041 | 27.12.2026 | Verbesserung | Worktree einer Session sehen und ihren Arbeitsstand öffnen | stört | remote-control/237 | übergeben (angenommen: Liste mit 133, Blatt und Öffnen mit 134) |
+| FB-042 | 27.12.2026 | Verbesserung | Agent verknüpft seine Session mit Ticket, Feature, Epic, Pull Request, Branch und mehr | stört | remote-control/238 | übergeben (wartet auf Einordnung) |
+| FB-043 | 27.12.2026 | Verbesserung | Agent abonniert die Ereignisse seiner Verknüpfungen | stört | remote-control/239 | übergeben (wartet auf Einordnung) |
+| FB-044 | 27.12.2026 | Verbesserung | Feedback als geordnete Übersicht in Remote Control | stört | remote-control/240 | übergeben (wartet auf Einordnung) |
 
 ## Fragen an die Projektleitung
 
-- **FB-041:** 237 ist neu. Passt die Aufteilung: Worktree in der Liste mit 133, Blatt „Mehr zum Chat“ und Öffnen des Arbeitsstands mit 134?
+- **FB-044:** 240 baut auf 143 auf. Könnt ihr in 143 vorsehen, dass ein Verweis im Bericht ein Ticket in Remote Control öffnet? Dann ist an 240 kaum etwas zu bauen. Und: Darf ich nach 143 den Bericht mit den Werkzeugen des `minimap`-Servers anlegen und erneuern?
+- **FB-042 und FB-043:** 238 (verknüpfen) und 239 (Ereignisse der Verknüpfungen abonnieren) sind neu. Vorschlag: 238 Stufe 1 nach 236, dann 239 für Pull Request und Branch. Passt das, oder gehört das Verknüpfen zu #385 und #389?
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.

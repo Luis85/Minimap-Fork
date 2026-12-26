@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 219: Der untere Rand des Chats bewegt den Verlauf nur einmal
 
 **What to build:** Antippen des Eingabefelds, Senden, Tastatur und Hinweise ändern den Platz des Verlaufs in einer Bewegung statt in mehreren Sprüngen.
@@ -45,15 +49,15 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
   - Prüfung: critical · vorhandene Tests, dazu am iPhone · manual
 - [ ] Nach „Senden“ bewegt sich der Verlauf in einem Zug zu seiner endgültigen Lage; danach steht er still, bis neuer Inhalt kommt.
   - Prüfung: standard · Film · manual
-- [ ] Bewegungen folgen „Bewegung reduzieren“: Dann wechselt die Lage einmal, ohne Übergang.
+- [x] Bewegungen folgen „Bewegung reduzieren“: Dann wechselt die Lage einmal, ohne Übergang.
   - Prüfung: standard · Komponententest
 - [ ] Vorübergehende Hinweise verschieben den Verlauf nicht, verdecken aber weder die letzte Zeile dauerhaft noch einen Knopf. Fehler bleiben stehen, bis man sie schließt.
   - Prüfung: standard · Test im Browser bei 390 und 320 px · manual
 - [ ] Am unteren Rand taucht nie ein Knopf dort auf, wo eben noch ein anderer war, ohne den vorhandenen Schutz vor Doppeltipps.
   - Prüfung: critical · Komponententest
-- [ ] Scheitert das Senden, stehen Text, Anhänge und Grund da; die Tastatur öffnet sich nicht von selbst.
+- [x] Scheitert das Senden, stehen Text, Anhänge und Grund da; die Tastatur öffnet sich nicht von selbst.
   - Prüfung: standard · vorhandene Tests aus 202
-- [ ] Wer weiter oben liest, behält seine Zeile bei allen diesen Wechseln.
+- [x] Wer weiter oben liest, behält seine Zeile bei allen diesen Wechseln.
   - Prüfung: standard · Test im Browser
 
 ## Comments
@@ -69,3 +73,4 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
   - **Hinweise:** „Chat beginnt“ und Fehler stehen oben über dem Verlauf statt im Fuß; ein Fehler bleibt, bis man ihn schließt.
   - **Gemessen** in Chromium und WebKit bei 390 und 320 px, je Bild, mit nachgestellter Tastatur: Der Kopf stand in allen 40 Abläufen still. Vorher sprang er beim Öffnen und Schließen zwischen 78 und 51 px. Das Feld ging vorher in ein bis zwei Sprüngen von bis zu 358 px an seinen Platz, jetzt in Schritten von höchstens 61 px. Wer am Ende liest, bleibt in jedem Bild am Ende; wer weiter oben liest, behält seine Zeile auf den Punkt genau. Mit „Bewegung reduzieren“ wechselt die Lage ohne Übergang.
   - **Nicht geprüft:** iPhone und Film. Der Browser hat keine echte Tastatur; ob Dauer und Beginn zu ihr passen, zeigt nur das Gerät.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Offen bleibt, was der Film oder das iPhone zeigen muss.

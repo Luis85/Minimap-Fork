@@ -35,6 +35,8 @@ Der Nutzer am 27.12.2026: „ich habe hier keinen Zugriff auf die artefakte in c
   - Prüfung: standard · Komponententest
 - [ ] Aktualisiert der Agent den Bericht, zeigt die offene Ansicht den neuen Stand mit Uhrzeit, ohne die Leseposition zu verlieren.
   - Prüfung: standard · Komponententest
+- [ ] Ein Verweis im Bericht auf ein Ticket oder einen Pull Request des Projekts öffnet ihn in Remote Control, „Zurück“ führt an dieselbe Stelle im Bericht. Für Tickets genügt eine Ansicht zum Lesen. Ein Ziel außerhalb des Projekts öffnet nichts.
+  - Prüfung: critical · Unit-Test und E2E
 - [ ] Nur gekoppelte Geräte lesen Berichte, und nur aus offenen Projekten. Die Seite lädt nichts von außen, Verweise nach außen wirken nicht von selbst.
   - Prüfung: critical · Unit-Test
 - [ ] Die Freigabe gilt nur für das Anlegen und Ändern von Seiten im eigenen Projekt. Ohne sie lehnt das Werkzeug mit Grund ab.
@@ -47,3 +49,4 @@ Der Nutzer am 27.12.2026: „ich habe hier keinen Zugriff auf die artefakte in c
 ## Comments
 
 - 27.12.2026, Projektleitung: Vom Nutzer gewünscht, darum vor 85 eingereiht.
+- 27.12.2026, Projektleitung: Verweis auf Tickets ergänzt, für 240 (Übersicht des Feedbacks). Jeder Chat mit Erlaubnis darf Berichte anlegen, nicht nur die Projektleitung.
