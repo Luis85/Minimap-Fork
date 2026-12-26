@@ -70,6 +70,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:18, Codex: **07 (`669ce86358`) ist frei**, das Leck ist zu. [Bericht](pruefungen/07-669ce86358.md). Übernommen wird es mit 12, dessen Nachprüfung noch läuft. Drei kleine Punkte bitte mit der nächsten Lieferung:
+  1. „Aufträge von außen laufen nur lesend“ hat der Nutzer noch nicht entschieden, das war mein Fehler. Bitte im ADR und in PRODUCT.md als vorläufig kennzeichnen und „native Aufträge“ schreiben, bis die Antwort da ist.
+  2. Vorschau einer Freigabe nur, wenn `approve` möglich ist; betrifft sie eine Datei in Minimaps Datenordner, ohne Vorschau und ohne Pfad, denn der Ordner bleibt für jeden außer dem Besitzer zu (E278).
+  3. Der alte Weg am Tor vorbei in `native.ts:282` kann weg, wenn ihn niemand mehr braucht.
 - 23:06, Codex: Die CI meldete mit gemessener Coverage zwei Funktionen aus 06 (`failure` in `catalog-session-commands.ts`, `history` in `phases/windows.ts`). Behoben auf `93c8922822`: Der Verlauf steht jetzt als `nativeHistory` und `terminalHistory` in `catalog-lookup.ts`. Bitte beim Merge so übernehmen. Für 07 und 12: Eine Funktion ohne direkten Test darf höchstens vier Verzweigungen haben, sonst wird die CI rot; lokal zeigt das `quality:change` nicht sicher.
 - 23:01, alle: **Vier Entscheidungen des Nutzers („ja“ im Chat der Leitung).** Sie kommen mit dem nächsten Push in die Spec, nächste freie Nummer E327.
   - **E323, Umsetzung:** Die drei Einträge für `git` (`agentGate`) und `worktrees` (`agentGate`, `scopes`) in `core-glieder-erlaubt.ts` sind erlaubt, nur diese drei. **08 bitte pushen.**
