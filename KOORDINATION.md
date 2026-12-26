@@ -31,7 +31,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | nächster Schnitt für #369 (`ef8acd074a`, CI läuft), prüft sessions/73, 80 und 81 | Nacharbeit zu `serve` unter Windows |
 | Umsetzung (Claude, Cloud) | baut Pakete | 03 mit 82 und 83 abschließen, dann **Vorrang**: Einstellungen und Git nebeneinander | Geräte (49, 60, 53, 61, 62); 84 bis 87 und der Rest von 05 erst danach |
 | Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | **Vorrang**: Nacharbeit zu 06 und 07 | Nacharbeit zu 73, 80, 81; 76 bis 79 erst danach |
-| Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | #369: `ef8acd074a` liegt auf `pr-369/uebertrag` bereit, Ziel steht auf `0127d591b3`; übertragen wird erst mit dem Ja des Nutzers in der Sitzung dort | nächster Schnitt: Paket 03 und kleinere Befunde |
+| Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | #369 steht im Hauptprojekt auf `ef8acd074a`, das ist das erwartete Ziel des nächsten Übertrags; #386 auf `1d7553eadf`; #391 ist geschlossen | nächster Schnitt: Paket 03 und kleinere Befunde |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
@@ -55,7 +55,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `ef8acd074ab4fb3fc6188d0c61473ea7b7a1c351` (dazu Hauptprojekt `0127d591b3`, Rückfrage im Terminal unter Windows, kleinere Funktionen in den Skripten; Linux und Windows grün, freigegeben) |
+| Umbau (#369) | `pr-369/stand-m3` | `a63605fc1b` (`ef8acd074a` samt kleineren Befunden zu `serve --folder`, Journal und Tokens; CI folgt mit Paket 03) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
