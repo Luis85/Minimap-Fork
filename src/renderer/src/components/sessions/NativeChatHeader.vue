@@ -12,7 +12,6 @@ import type { NativePaneCommand, NativePaneMenu } from '../../../../shared/pane-
 import { useViewStore } from '../../stores/view'
 import { useViewPanesStore } from '../../stores/view-panes'
 import { useSessionsStore } from '../../stores/sessions'
-import { useTerminalsStore } from '../../stores/terminals'
 import { deskKey } from '../../composables/use-native-desk'
 import { useNativeEnd } from '../../composables/use-native-end'
 import { useNativeArchive } from '../../composables/use-native-archive'
@@ -50,7 +49,6 @@ const emit = defineEmits<{ focus: [] }>()
 const view = useViewStore()
 const viewPanes = useViewPanesStore()
 const sessions = useSessionsStore()
-const terminals = useTerminalsStore()
 const desk = inject(deskKey, null)
 const menu = useTemplateRef('menu')
 const dialog = useTemplateRef('dialog')
@@ -111,7 +109,7 @@ function choose(command: NativePaneCommand, trigger: HTMLElement | null) {
         v-if="pane"
         :pane="pane"
         :show-close="viewPanes.canClosePane(pane)"
-        @close="terminals.closePane(pane)"
+        @close="viewPanes.closePane(pane)"
       />
     </div>
     <NativeActionDialog
