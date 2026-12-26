@@ -1,3 +1,4 @@
+import { terminalGate } from './terminal-gate'
 import { expect, it, vi } from 'vitest'
 import { shell } from '@src/shared/contract/shell'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -52,6 +53,7 @@ it.each([
     })
     const route = routeHarness<Page>((router) =>
       routeShell(router, {
+        gate: terminalGate(),
         platform: { shellTerminal: () => command },
         terminals,
         registry: { environmentOf: () => environment },
