@@ -34,7 +34,8 @@
  *   Nachricht schon beantwortet, schreibt der Chat keine zweite Antwort (`AgentChats.reply`).
  * - **Gerade nicht festzustellen (AGENT-N2):** Während eines Commits (`.git/index.lock`) ist nicht zu sagen, wem die
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
- *   (`locks.ts`) und nennt die Sperre, wenn sie länger dauert (M2-24). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
+ *   (`locks.ts`), solange ein Fenster offen ist, und nennt die Sperre, wenn sie länger dauert (M2-24). Laufendes bleibt
+ *   sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
  * - **Schon beim Öffnen gesperrt (AGENT-35):** Dann ist der Ordner der Chats noch unbekannt, und es gibt keine Instanz.
  *   Bleibt es bei der Sperre, steht der Agent trotzdem in der Übersicht, angehalten mit `delivery-waiting`
  *   (`windows.ts`).

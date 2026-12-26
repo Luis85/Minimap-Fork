@@ -120,7 +120,7 @@ describe('Adresse gerade nicht feststellbar', () => {
     await vi.advanceTimersByTimeAsync(1_000)
     expect(bench.changed).toHaveBeenCalled()
     expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'delivery-waiting' })
-    // Er fragt nur eine Weile; wer hinsieht, stößt es wieder an.
+    // Nach einer Weile fragt er seltener; wer hinsieht, bringt den nächsten Versuch gleich.
     await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
     bench.state.unsure = false
     expect(await bench.overview()).toMatchObject({ halted: 'delivery-waiting' })
@@ -185,13 +185,59 @@ describe('Adresse gerade nicht feststellbar', () => {
     expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
   })
 
-  it('hört nach einer Weile auf und beginnt mit der nächsten Nachricht wieder', async () => {
-    const { bench } = await opened()
+  it('liest eine Nachricht auch nach Stunden Sperre von selbst, ohne ein Ereignis (L3)', async () => {
+    for (const block of ['unsure', 'unreadable'] as const) {
+      const { bench } = await opened()
+      bench.state[block] = true
+      bench.write('m1')
+      await vi.advanceTimersByTimeAsync(60 * MINUTE)
+      expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'delivery-waiting' })
+      await vi.advanceTimersByTimeAsync(120 * MINUTE)
+      bench.state[block] = false
+      bench.changed.mockClear()
+      await vi.advanceTimersByTimeAsync(5 * MINUTE)
+      expect(bench.changed).toHaveBeenCalled()
+      expect(bench.turns).toHaveLength(1)
+      expect(await bench.overview()).not.toHaveProperty('halted')
+      expect(vi.getTimerCount()).toBe(0)
+    }
+  })
+
+  it('fragt nach langer Sperre gleich wieder dicht, wenn jemand hinsieht oder etwas geschieht (L3)', async () => {
+    for (const happens of ['look', 'write'] as const) {
+      const { bench } = await opened()
+      bench.state.unsure = true
+      bench.write('m1')
+      await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
+      if (happens === 'look') await bench.overview()
+      else bench.runtime.messageReceived(ROOT)
+      await settle()
+      bench.state.unsure = false
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(bench.turns, happens).toHaveLength(1)
+    }
+  })
+
+  it('hört mit dem Fenster auch nach Stunden auf zu fragen (L3)', async () => {
+    const { bench, window } = await opened()
     bench.state.unsure = true
     bench.write('m1')
     await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
+    expect(vi.getTimerCount()).toBe(1)
+    window.dispose()
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('fragt nach einer Weile selten und beginnt mit der nächsten Nachricht wieder', async () => {
+    const { bench } = await opened()
+    bench.state.unsure = true
+    bench.write('m1')
+    await vi.advanceTimersByTimeAsync(60 * MINUTE)
     expect(bench.chats.rootOf.mock.calls.length).toBeLessThan(100)
+    await vi.advanceTimersByTimeAsync(23 * 60 * MINUTE)
+    // Ein Zeitgeber, höchstens alle fünf Minuten.
+    expect(vi.getTimerCount()).toBe(1)
+    expect(bench.chats.rootOf.mock.calls.length).toBeLessThan(100 + (23 * 60) / 5)
     bench.write('m2', 'Und?', 'c2')
     await settle()
     bench.state.unsure = false
@@ -294,13 +340,29 @@ describe('Fenster öffnet, während der Ordner schon gesperrt ist (AGENT-35)', (
     await vi.advanceTimersByTimeAsync(60 * MINUTE)
     expect(await bench.overview()).toMatchObject(locked)
     expect(bench.log.error.mock.calls).toEqual([['agents.halted', 'delivery-waiting']])
-    // Nach einer halben Stunde fragt er nicht mehr; dann weckt ihn die Zustellung, sobald sie den Stamm hat.
+    // Nach einer halben Stunde fragt er seltener; bis dahin weckt ihn die Zustellung, sobald sie den Stamm hat.
     bench.state.unsure = false
     bench.runtime.messageReceived(ROOT)
     await settle()
     expect(bench.turns).toHaveLength(1)
     expect(await bench.overview()).toMatchObject({ status: 'thinking' })
     expect(await bench.overview()).not.toHaveProperty('halted')
+  })
+
+  it('arbeitet auch nach Stunden von selbst weiter, ohne ein Ereignis (L3)', async () => {
+    for (const looks of [false, true]) {
+      const { bench } = await opening()
+      await vi.advanceTimersByTimeAsync(180 * MINUTE)
+      expect(await bench.overview()).toMatchObject(locked)
+      bench.state.unsure = false
+      // Wer hinsieht, findet die Sperre weg; dann liest er auch gleich.
+      if (looks) expect(await bench.overview()).not.toHaveProperty('halted')
+      await vi.advanceTimersByTimeAsync(looks ? 1_000 : 5 * MINUTE)
+      expect(bench.turns).toHaveLength(1)
+      expect(await bench.overview()).toMatchObject({ status: 'thinking' })
+      expect(vi.getTimerCount()).toBe(0)
+      bench.runtime.dispose()
+    }
   })
 
   it('nennt bei einer kurzen Sperre und beim gewöhnlichen Öffnen nichts davon', async () => {

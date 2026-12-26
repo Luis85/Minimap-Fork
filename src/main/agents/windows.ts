@@ -4,12 +4,13 @@
  *
  * Erst wenn auch der erste neue Versuch scheitert, gilt der Ordner als gesperrt (`isLocked`): Dann nennt der Stand den
  * Agenten mit diesem Grund, und das Protokoll hält ihn einmal fest. Eine Sperre von weniger als einer Sekunde, wie sie
- * jeder Commit kurz setzt, zeigt niemand.
+ * jeder Commit kurz setzt, zeigt niemand. Gefragt wird, bis es feststeht oder das Fenster schließt, nach einer guten
+ * halben Stunde seltener (L3).
  */
 import type { AgentDefinition } from '../../shared/agents/model'
 import type { AbsolutePath } from '../../shared/brands'
 import type { AgentOverview, BrainStop } from '../../shared/contract/minimap-agents'
-import { createRetry, type Retry } from '../../shared/util/retry'
+import { createEndlessRetry, type Retry } from '../../shared/util/retry'
 import type { Disposable } from '../ports/disposable'
 
 interface Window {
@@ -56,7 +57,7 @@ export function createWindows({ wake, changed }: WindowParts) {
         own: new Map(),
         // Wer später dazukommt, zeigt denselben Ordner.
         locked: isLocked(environment),
-        retry: createRetry(() => {
+        retry: createEndlessRetry(() => {
           entry.again = true
           wake(environment)
         })
@@ -93,6 +94,8 @@ export function createWindows({ wake, changed }: WindowParts) {
       for (const entry of windows) {
         Object.assign(entry, { again: false, locked: false })
         entry.own.set(agentId, own)
+        // Stellte es nur eine Übersicht fest, holt der nächste Versuch das Lesen bald nach.
+        entry.retry.reset()
       }
       if (news) changed(false)
     },

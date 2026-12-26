@@ -159,6 +159,69 @@ describe('Antwort gerade nicht zuzustellen', () => {
     ])
   })
 
+  it('nennt in zufälligen Folgen von Sperren jedes Ruhen mit Grund und liefert danach von selbst alles aus (L1 bis L3)', async () => {
+    let seed = 11
+    const next = (below: number) => (seed = (seed * 48_271) % 2_147_483_647) % below
+    for (let run = 0; run < 30; run++) {
+      const bench = agentBench()
+      const { state } = bench
+      state.hidesAnswered = true
+      let window = bench.runtime.environmentOpened(ROOT)
+      const [written, ended]: [string[], Set<unknown>] = [[], new Set()]
+      const end = () => {
+        const turn = bench.turns.find((one) => !ended.has(one))
+        if (!turn) return false
+        ended.add(turn)
+        turn.finish(next(2) ? answer('Ja') : { kind: 'failure', reason: 'rate-limited' })
+        return true
+      }
+      const steps = [
+        () => void (state.unsure = !state.unsure),
+        () => void (state.unreadable = !state.unreadable),
+        () => void (state.refuse = state.refuse ? undefined : 'unavailable'),
+        () => {
+          state.profile = !state.profile
+          bench.runtime.messageReceived(ROOT)
+        },
+        () => bench.write(`${written.push('')}`, 'Und?', `c${next(2)}`),
+        () => bench.write(`${written.push('')}`, 'Und?', `c${next(2)}`),
+        end,
+        end,
+        () => vi.advanceTimersByTimeAsync(next(180) * MINUTE),
+        () => {
+          window.dispose()
+          expect(vi.getTimerCount(), `Lauf ${run}`).toBe(0)
+          window = bench.runtime.environmentOpened(ROOT)
+        }
+      ]
+      for (let step = 0; step < 25; step++) {
+        await steps[next(steps.length)]!()
+        await settle()
+        if (step % 5 || !state.refuse || state.unsure || state.unreadable || state.profile) continue
+        // Länger als der seltenste Abstand: Jetzt steht fest, was ruht.
+        await vi.advanceTimersByTimeAsync(6 * MINUTE)
+        const seen = (await bench.overview())!.work ?? []
+        const busy = new Set(seen.flatMap(({ state: now, chat }) => (now === 'running' ? [chat] : [])))
+        const silent = seen.filter((one) => one.state === 'queued' && !one.halted && !busy.has(one.chat))
+        expect(silent, `Lauf ${run}, Schritt ${step}`).toEqual([])
+      }
+      if (state.profile) {
+        state.profile = false
+        bench.runtime.messageReceived(ROOT)
+        await settle()
+      }
+      // Die Sperren fallen, ohne dass es jemand meldet.
+      Object.assign(state, { unsure: false, unreadable: false, refuse: undefined })
+      await vi.advanceTimersByTimeAsync(5 * MINUTE)
+      while (end()) await settle()
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      expect(new Set(bench.replies.map(({ message }) => message)).size, `Lauf ${run}`).toBe(written.length)
+      expect(JSON.stringify(await bench.overview()), `Lauf ${run}`).not.toContain('halted')
+      expect(vi.getTimerCount(), `Lauf ${run}`).toBe(0)
+      bench.runtime.dispose()
+    }
+  }, 60_000)
+
   it('fragt auch weiter, wenn inzwischen ein anderer Prozess in den Chat schreibt', async () => {
     const { bench } = await refused()
     bench.chats.rootOf.mockResolvedValue(undefined)

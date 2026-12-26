@@ -5,11 +5,12 @@
  *
  * - **Grund:** Erst wenn auch ein neuer Versuch scheitert, gilt es als gesperrt (`locked`), wie in `windows.ts`: Eine
  *   Sperre von weniger als einer Sekunde, wie sie jeder Commit kurz setzt, zeigt niemand.
- * - **Dauer:** Eine fertige Antwort geht hinaus, sobald es kann, und fragt darum weiter, solange ein Fenster offen ist.
- *   Ohne eine endet das Fragen nach einer Weile; ein Ereignis oder ein Blick auf den Agenten (`look`) stößt es wieder an.
+ * - **Dauer:** Beides fragt weiter, solange ein Fenster offen ist: Der Text zu `delivery-waiting` sagt es zu (L3). Eine
+ *   fertige Antwort bleibt dabei dicht, ohne eine fragt der Agent nach einer guten halben Stunde seltener; ein Ereignis
+ *   oder ein Blick auf ihn (`look`) bringt den nächsten Versuch gleich.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { createRetry } from '../../shared/util/retry'
+import { createEndlessRetry, createRetry, type Retry } from '../../shared/util/retry'
 import type { AgentChats } from '../ports/agent-chats'
 import type { Logger } from '../ports/logger'
 
@@ -32,13 +33,13 @@ interface LockParts {
   log: Pick<Logger, 'error'>
 }
 
-function createLock({ asks, again, changed }: LockParts, attempts?: number) {
+function createLock({ asks, again, changed }: LockParts, retryOf: (run: () => void) => Retry) {
   let asked = false
   let locked = false
-  const retry = createRetry(() => {
+  const retry = retryOf(() => {
     asked = true
     again()
-  }, attempts)
+  })
 
   function set(next: boolean): void {
     if (locked === next) return
@@ -60,9 +61,9 @@ function createLock({ asks, again, changed }: LockParts, attempts?: number) {
       retry.reset()
       set(false)
     },
-    /** Jemand sieht hin: Sind die Versuche verbraucht, beginnen sie von vorn. */
+    /** Jemand sieht hin: Steht nur noch ein seltener Versuch aus, beginnen sie von vorn. */
     look(): void {
-      if (!locked || !asks() || retry.waits()) return
+      if (!locked || !asks() || retry.isSoon()) return
       retry.reset()
       retry.later()
     },
@@ -83,8 +84,8 @@ export function createLocks(parts: LockParts) {
     if (address.locked()) log.error('agents.halted', 'delivery-waiting')
     changed()
   }
-  const address = createLock({ ...parts, changed: told })
-  const replies = createLock(parts, Infinity)
+  const address = createLock({ ...parts, changed: told }, createEndlessRetry)
+  const replies = createLock(parts, (run) => createRetry(run, Infinity))
   /** Wem die Adresse zuletzt gehörte; eine Instanz entsteht nur, wo sie dem Agenten gehört. */
   let owner: Owner = 'agent'
   /** Mit dem Besitzer wechselt, ob die Übersicht den Agenten zeigt: Das erfahren die Fenster (G2). */
