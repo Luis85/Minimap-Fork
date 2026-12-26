@@ -135,6 +135,21 @@ const repeating = (gateOver: GateOver): OperationRow => ({
   })
 })
 
+/** Steuern liest und schreibt nur das Laufjournal im Profil; diesen Lauf gibt es dort nicht. */
+const steered = () => {
+  const lauf = { runId: 'lauf', sequence: 1 }
+  const none = (more: object = {}) => ({ files: 'none' as const, input: { ...lauf, ...more } })
+  return {
+    ...{ 'workflows.pause': none(), 'workflows.resume': none(), 'workflows.stop': none() },
+    ...{ 'workflows.cancel': none(), 'workflows.restart': none(), 'workflows.fork': none() },
+    'workflows.compensate': none({ targetId: 'zurueck' }),
+    'workflows.answer': none({ invocationId: 1, questionId: 'frage', answer: 'accept' }),
+    'workflows.retry': none({ invocationId: 1 }),
+    'workflows.reconcile': none({ invocationId: 1, outcome: 'completed' }),
+    'workflows.intercept': none({ skip: 'wache' })
+  }
+}
+
 export const workflowRunRows = (gateOver: GateOver) =>
   ({
     'workflows.watch-runs': { files: 'none', input: {} },
@@ -165,6 +180,7 @@ export const workflowRunRows = (gateOver: GateOver) =>
     }),
     'workflows.catch-up': catchingUp(gateOver),
     'workflows.deactivate': { files: 'none', input: { file: 'Review.bpmn' } },
+    ...steered(),
     'workflows.run-basis': {
       files: 'rule',
       async probe() {

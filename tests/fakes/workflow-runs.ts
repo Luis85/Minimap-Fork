@@ -53,10 +53,7 @@ export function boundWorkflowRuns(router: AppRouter, given: RunsGiven) {
   const { runs, services: own, dispose } = workflowRunServices(given)
   const services = own as unknown as EnvironmentServices
   const operations = windowOperations(services, given.registry)
-  const routes = disposeAll(
-    [{ dispose }, routeWorkflowRuns(router, { registry: given.registry, services }, operations)],
-    log
-  )
+  const routes = disposeAll([{ dispose }, routeWorkflowRuns(router, operations)], log)
   return { reviewBusy: runs.reviewBusy, services, dispose: () => routes.dispose() }
 }
 

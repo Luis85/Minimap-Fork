@@ -36,3 +36,18 @@ export function runServiceOver(
   })
   return { workflowRuns: { fromOpening: true, create } }
 }
+
+/** Derselbe Dienst nur für den Aufruf, der sich trotzdem offen nennt: Er nimmt jeden Auftrag an, und nichts tickt. */
+export function readyRunServiceOver(files: EnvironmentFiles): ReturnType<typeof runServiceOver> {
+  const { workflowRuns } = runServiceOver(files)
+  if (workflowRuns.wholeProfile) throw new Error('Die Läufe gehören einer Umgebung.')
+  const create = workflowRuns.create
+  return {
+    workflowRuns: {
+      create(environment) {
+        const shared = create(environment)
+        return { ...shared, for: (caller) => ({ ...shared.for(caller), isOpen: () => true }) }
+      }
+    }
+  }
+}

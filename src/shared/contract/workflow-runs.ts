@@ -20,9 +20,15 @@ export type StartableAgent = v.InferOutput<typeof startableAgent>
 /** Kennung, Fassung oder Datei, wie Läufe und Aktivierungen sie nennen; eine Datei darf Leerzeichen haben. */
 export const runKey = v.pipe(name, v.nonEmpty())
 const key = runKey
-const index = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-const reference = { runId: key, sequence: index }
-const text = v.pipe(v.string(), v.maxLength(100000))
+/** Nummer eines Prüfpunkts oder eines Auftrags in einem Lauf. */
+export const runNumber = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+const index = runNumber
+/** Ein Lauf und der Prüfpunkt, den der Aufrufer sah. */
+export const runReference = { runId: key, sequence: index }
+const reference = runReference
+/** Freier Text in Fragen, Antworten und Werten eines Laufs. */
+export const runText = v.pipe(v.string(), v.maxLength(100000))
+const text = runText
 const control = v.variant('kind', [
   v.object({ ...reference, kind: v.literal('compensate'), targetId: key }),
   v.object({ ...reference, kind: v.picklist(['pause', 'resume', 'stop', 'cancel', 'restart', 'fork']) }),

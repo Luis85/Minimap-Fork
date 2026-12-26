@@ -141,6 +141,17 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'workflows.deactivate': [{ file: 'Review.bpmn' }],
   'workflows.catch-up': [{ file: 'Review.bpmn', next: 1, decision: 'latest' }],
+  'workflows.pause': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.resume': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.stop': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.cancel': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.restart': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.fork': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.compensate': [{ runId: 'lauf', sequence: 1, targetId: 'zurueck' }],
+  'workflows.answer': [{ runId: 'lauf', sequence: 1, invocationId: 1, questionId: 'frage', answer: 'accept' }],
+  'workflows.retry': [{ runId: 'lauf', sequence: 1, invocationId: 1 }],
+  'workflows.reconcile': [{ runId: 'lauf', sequence: 1, invocationId: 1, outcome: 'completed' }],
+  'workflows.intercept': [{ runId: 'lauf', sequence: 1, skip: 'wache' }],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
@@ -164,7 +175,7 @@ function begunRuns(files: EnvironmentFiles): ReturnType<typeof runServiceOver> {
           ...shared,
           for: (caller) => ({
             ...shared.for(caller),
-            ...{ isOpen: () => true, start: begun, repeat: begun, testService: begun, catchUp: done }
+            ...{ isOpen: () => true, start: begun, repeat: begun, testService: begun, catchUp: done, control: begun }
           })
         }
       }

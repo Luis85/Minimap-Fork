@@ -21,3 +21,22 @@ export const startReasons = {
   'invalid-definition': 'other',
   'invalid-state': 'other'
 } as const
+
+/** Warum sich ein Lauf nicht steuern lässt; Lauf und Journal sind dann, wie sie waren. */
+export const steerReasons = {
+  missing: 'absent',
+  conflict: 'conflict',
+  stale: 'conflict',
+  corrupt: 'other',
+  unavailable: planReasons.unavailable,
+  sensitive: planReasons.sensitive,
+  'invalid-transition': 'other',
+  'invalid-definition': startReasons['invalid-definition'],
+  'invalid-state': startReasons['invalid-state']
+} as const
+
+/** Eine Wirkung ist noch offen: unterwegs, oder ungewiss und nicht abgeglichen. */
+export const openEffectReasons = { 'effect-pending': 'other', 'unsafe-restart': 'other' } as const
+
+/** Der Lauf bräuchte sein Ticket wieder, und jemand hält es. */
+export const ticketReasons = { held: 'other', 'ticket-remote': 'other', 'ticket-unknown': 'other' } as const
