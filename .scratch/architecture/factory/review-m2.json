@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T03:09:05Z",
-  "state": "wartet",
-  "doing": "misst stand-m2 nach; wartet auf REL-147 und die CI",
+  "updated": "2026-12-26T03:25:35Z",
+  "state": "arbeitet",
+  "doing": "prüft agenten-zugriff/46; wartet auf REL-147, M2-77 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -197,7 +197,7 @@
       "id": "stand-m2",
       "review": {
         "verdict": "hält",
-        "commit": "364719f1b216f3962bef0ca3a10520ebe21eabf6"
+        "commit": "3b8912f1c860cee02c851c0d6e7e9c3a851127f9"
       }
     },
     {
@@ -1281,7 +1281,8 @@
         ".scratch/architecture/specs/baubericht.md"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "48e774d353e28fc14dc2a222c7ca8af39f8e953a"
     },
     {
       "id": "M2-67",
@@ -1404,6 +1405,20 @@
       ],
       "owner": "umbau",
       "state": "offen"
+    },
+    {
+      "id": "M2-77",
+      "package": "stand-m2",
+      "severity": "P1",
+      "title": "Die volle CI wird rot: Drei Hilfsfunktionen der Tests sind zu verzweigt",
+      "rule": "quality:health hat den Deckel 0 und blockiert CI grün",
+      "files": [
+        "tests/fakes/agent-door.ts",
+        "tests/fakes/platform.ts",
+        "tests/lint/handler-importe.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1431,7 +1446,7 @@
     "An Sitzung 4 abgegeben: agenten-zugriff/47. befunde-board67-5 hat sie als mergebar beurteilt (da306a104fb1572e3f7c606beaf3a2e044046286, review.json).",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
     "REL-146 bis REL-152 (Laufdatei und Bericht auf pr-369/release) an Improvement zugeteilt. REL-146 am Code bestätigt, schon in main, Ticket native-pull-requests/33. REL-147 hält den Schnitt (Art-Director, 26.12. 00:40 UTC).",
-    "Den Schnitt „Kern ohne Fenster“ halten noch REL-147 (pr-369/befunde-akten-speichern, Improvement) und die CI auf dem endgültigen Stand. M2-63 kommt mit erweiterungen/97, REL-138 hält erst den nächsten Schnitt des App-Rahmens. Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
+    "Den Schnitt „Kern ohne Fenster“ halten noch REL-147 (pr-369/befunde-akten-speichern), M2-77 (quality:health), beide Improvement, und die CI auf dem endgültigen Stand. M2-63 kommt mit erweiterungen/97, REL-138 hält erst den nächsten Schnitt des App-Rahmens. Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
     "Nach dem Schnitt M2, stand-m3 b330f4bc94928b63b58ab00c3e1ce2e4c3b24059: erweiterungen/97 frei, agenten-zugriff/65 hält (M2-68 bis M2-73, m2-datenordner.md), 47 prüft Sitzung 4. Commits ohne Paket bis 3b8912f1c hat Sitzung 4 gelesen, kein Einwand."
   ],
   "checks": [
@@ -1594,6 +1609,10 @@
     {
       "commit": "b330f4bc94928b63b58ab00c3e1ce2e4c3b24059",
       "results": "Regeltests, alle Typprüfungen, quality:static und quality:change grün; Unit-Tests 44191 grün, 61 rot wegen dieser Maschine; E2E 42 von 43, rot nur M2-61"
+    },
+    {
+      "commit": "3b8912f1c860cee02c851c0d6e7e9c3a851127f9",
+      "results": "alle Typprüfungen, Regeltests und quality:static grün; check:push --voll grün bis auf oxlint (Speicher); quality:health mit Coverage rot: drei Funktionen unter tests/ (M2-77), zwölf hier ohne Aussage"
     }
   ]
 }

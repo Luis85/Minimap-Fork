@@ -51,3 +51,26 @@ Sieben Merges bis `2b62f33dc` nachgerechnet, alle gleich dem automatischen Ergeb
 
 - Unter „Geänderte Erwartungen“ fehlen: `agent-answered.test.ts` (eine erst halb zugestellte Antwort heißt `unavailable` statt `answer-unconfirmed` und wird danach fertig), `runtime-pause.test.ts` (`halted` mit Grund statt `waiting`), `SettingsExtensionsGroup.test.ts` (Knopf bleibt bis zum Neuladen „Vertrauen zurücknehmen“), `http-host-tokens.test.ts` (`hold`), `contributed-operations.test.ts` und `mcp-server.test.ts` nur mit Verweis auf M1.
 - Es fehlt eine Liste der Fehler, die schon in `main` stecken und offen bleiben (E279): workflow-board/92 (P1), native-pull-requests/33 (P1), workflows/92 (P1), agenten-zugriff/69 (P2).
+
+## Stand `3b8912f1c860cee02c851c0d6e7e9c3a851127f9`
+
+- Merge von `befunde-board67-5` nachgerechnet, richtig. Commits ohne Paket hat Sitzung 4 gelesen, kein Einwand. M2-66 ist nachgetragen.
+- Lokal: alle Typprüfungen, Regeltests, `quality:static` grün; `check:push -- --voll` grün bis auf oxlint, das am Speicher abbrach. Unit-Tests mit Coverage gefahren, rot nur die auf dieser Maschine bekannten Dateien.
+
+### M2-77 (P1, owner improvement): `quality:health` ist rot, sobald der Pull Request bereit ist
+
+*Regel: `quality:health` hat den Deckel 0 und blockiert „CI grün“. Ein Entwurf misst es nicht, darum blieb es unbemerkt.*
+
+Gemessen mit der Coverage dieses Stands: 15 Funktionen über der Schwelle. Drei davon hängen nicht an dieser Maschine. Für Dateien unter `tests/` gibt es keine Coverage, fallow schätzt sie immer, also auch in der CI:
+
+| Funktion | CRAP | seit |
+| --- | --- | --- |
+| `streamed`, `tests/fakes/agent-door.ts:81` | 43,1 | agenten-zugriff/38 |
+| `sandboxState`, `tests/fakes/platform.ts:82` | 31,6 | zuletzt M2-58 (`b1a57187a`), die Funktion selbst gibt es in `main` |
+| `placeFor`, `tests/lint/handler-importe.ts:320` | 31,6 | agenten-zugriff/50 |
+
+Die übrigen zwölf sind hier ohne Aussage: Ihre Tests scheitern an Git 2.43 oder liegen im Projekt `lint`, das ich ohne Coverage fuhr. Das belegt erst ein Lauf mit neuerem Git oder die volle CI.
+
+**Von mir zu spät gemerkt:** Bei 38, 50 und M2-58 habe ich nur die geschätzten Werte aus `quality:change` gesehen, das sie nicht als Fehler zählt.
+
+**Vorschlag:** Die drei Funktionen teilen, ohne eine Prüfung zu ändern. Danach `quality:health` mit Coverage auf dem Schnitt.
