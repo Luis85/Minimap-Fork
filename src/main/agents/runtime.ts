@@ -187,9 +187,8 @@ function createInstance(
     }
     if (written !== 'written') {
       // Endete er währenddessen, ist seine Umgebung vielleicht schon weg; dann ruht er ohnehin.
-      if (stop.signal.aborted) return false
-      broken = true
-      parts.log.error('agents.journal', 'journal-unavailable')
+      broken = !stop.signal.aborted
+      if (broken) parts.log.error('agents.journal', 'journal-unavailable')
       changed()
       return false
     }
