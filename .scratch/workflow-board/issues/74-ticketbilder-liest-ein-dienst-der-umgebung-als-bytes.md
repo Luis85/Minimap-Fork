@@ -26,3 +26,7 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
   - Prüfung: standard · Test im Zusammenbau ohne Fenster · manual
 
 ## Comments
+
+- 2026-12-26, beim Bau, zwei Festlegungen:
+  - **„Ordner des Tickets“ ist der Ordner, in dem seine Fassung gilt** (die Umgebung oder der Worktree), nicht `issues/`. So gilt es heute im Fenster, und Ticket 62 zeigt ein Bild aus `../prototype/`. Enger gezogen verschwänden solche Bilder.
+  - **Ein Grund ändert sich:** Führt ein Verweis im Pfad nach draußen oder ins Leere, lautet er jetzt immer `refused`; bisher war es hinter einem Ordner-Verweis `missing`. Das Kriterium verlangt es, und der Grund verrät nicht mehr, ob es draußen etwas gibt. Im Fenster steht dort entsprechend der andere Satz; ein Bild war dort nie zu sehen.

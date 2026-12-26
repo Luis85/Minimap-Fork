@@ -18,6 +18,7 @@ import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { EnvironmentServices } from '../../ports/environment-services'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
@@ -158,6 +159,8 @@ export interface RouteDependencies
   releases: Releases
   previews: PreviewWatch
   images: ImageResources
+  /** Die Dienste je Umgebung (agenten-zugriff/54). */
+  services: EnvironmentServices
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches

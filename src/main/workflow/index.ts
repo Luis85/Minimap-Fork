@@ -19,7 +19,8 @@ export { createAgentBoard } from './agent-board'
 export { boardWriteOf, createBoardTickets } from './board-tickets'
 export { createTicketEventSource } from './ticket-events'
 export { storedWorkflowEntry, workflowDefaults } from './config-store'
-export { readTicketImage, ticketImageToOpen } from './images'
+export { ticketImageToOpen } from './images'
+export { createTicketImages } from './ticket-images'
 export {
   followWorkflow,
   localTemplates,

@@ -1,9 +1,12 @@
 import { createEnvironmentServices } from '@src/main/environment'
 import type { AgentBoard } from '@src/main/ports/board-tickets'
 import type { WindowConnection } from '@src/main/ports/connection'
+import type { PathCaller } from '@src/main/ports/data-folder'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
-import { createAgentBoard, createBoard, workflowDefaults } from '@src/main/workflow'
+import type { TicketImages } from '@src/main/ports/ticket-images'
+import { createAgentBoard, createBoard, createTicketImages, workflowDefaults } from '@src/main/workflow'
+import type { BoardState } from '@src/main/workflow/board'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { fakeFileWatcher } from './file-watcher'
@@ -49,21 +52,36 @@ export function boardOver(files: EnvironmentFiles, place?: { environment: Absolu
 }
 
 const unasked = async (): Promise<never> => {
-  throw new Error('Dieser Test fragt kein Board.')
+  throw new Error('Dieser Test fragt diesen Dienst nicht.')
 }
 
 /** Der echte Auflöser über diesem Board; keine Umgebung ist offen, der Dienst lebt so lange wie der Aufruf. */
-export const servicesWith = (board: AgentBoard): EnvironmentServices =>
+export const servicesWith = (
+  board: AgentBoard,
+  images: (environment: AbsolutePath) => (caller: PathCaller) => TicketImages = () => () => ({
+    find: unasked,
+    read: unasked
+  })
+): EnvironmentServices =>
   createEnvironmentServices({
-    services: { board: { create: () => ({ for: board }) } },
+    services: {
+      board: { create: () => ({ for: board }) },
+      images: { create: (environment) => ({ for: images(environment) }) }
+    },
     openEnvironments: () => [],
     extensionOn: () => false,
     pathPlatform: 'posix',
     log: { error: () => {} }
   })
 
-/** Die Dienste je Umgebung über diesen Dateien. */
-export const servicesOver = (files: EnvironmentFiles): EnvironmentServices => servicesWith(boardOver(files))
+/** Die Dienste je Umgebung über diesen Dateien; `state`: das Board eines Tests mit seinen Worktrees. */
+export function servicesOver(files: EnvironmentFiles, state?: BoardState): EnvironmentServices {
+  const parts = boardParts(files)
+  const board = state ? { ...parts.board, state } : parts.board
+  return servicesWith(createAgentBoard({ ...parts, board }), (environment) =>
+    createTicketImages({ board, files }, environment)
+  )
+}
 
 /** Die Dienste, wo ein Test keinen fragt. */
 export const noServices: EnvironmentServices = servicesWith(() => ({

@@ -10,11 +10,14 @@ import type { Refused } from '../../shared/file-problem'
 import type { BoardTickets } from './board-tickets'
 import type { PathCaller } from './data-folder'
 import type { Disposable } from './disposable'
+import type { TicketImages } from './ticket-images'
 
 /** Die Dienste des Kerns mit ihrem Namen. */
 export interface KernelServices {
   /** Die Tickets des Boards (workflow-board/67). */
   board: BoardTickets
+  /** Die Bilder, die Tickets verlinken (workflow-board/74). */
+  images: TicketImages
 }
 
 /**

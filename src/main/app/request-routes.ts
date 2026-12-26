@@ -46,7 +46,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
   const { providers, preferences, policy, ownership, agentProvider, accounts, claudeCalls, unattendedAccount } = core
   const { terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events } = core
   const { userExtensions, startReport, tray, contributions, guests, capabilities } = core
-  const { registry, images, opener } = window
+  const { registry, services, images, opener } = window
   const { git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady } = work
   return {
     ...{ platform, files, watcher, gitFiles },
@@ -54,7 +54,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
     ...{ providers, preferences, policy, ownership, accounts, claudeCalls, unattendedAccount, agentProvider },
     ...{ terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events },
     ...{ userExtensions, startReport, tray, contributions, guests, capabilities },
-    ...{ registry, images, opener },
+    ...{ registry, services, images, opener },
     ...{ git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady }
   }
 }

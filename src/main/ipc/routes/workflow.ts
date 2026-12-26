@@ -11,6 +11,7 @@ import type { BoardConfig } from '../../ports/board-config'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppFiles } from '../../host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { EnvironmentServices } from '../../ports/environment-services'
 import type { ShellHost } from '../../ports/host-shell'
 import type { PreviewWatch } from '../../explorer'
 import type { RootProblem } from '../../../shared/workflow/model'
@@ -23,7 +24,6 @@ import {
   createSerially,
   storedWorkflowEntry,
   workflowDefaults,
-  readTicketImage,
   ticketImageToOpen,
   resolveRoot,
   writeRepoConfig,
@@ -64,6 +64,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/connection-scope'
+import { windowServices } from './agent-operations'
 import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import { quickRoutes } from './quick-accept'
@@ -81,6 +82,8 @@ export interface WorkflowParts extends ReviewParts {
     | undefined
   files: EnvironmentFiles
   images: ImageResources
+  /** Die Dienste der Umgebung (agenten-zugriff/54): die Bilder der Tickets. */
+  services: EnvironmentServices
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
   costProfile: CostProfile
@@ -266,16 +269,20 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
         ? { kind: 'saved' as const, state: after }
         : { kind: 'exists' as const, state: after }
     },
-    // Gilt die Fassung aus einem Worktree, liegen ihre Bilder dort (worktree-management/12).
+    // Welche Fassung gilt und was in der Datei steht, weiß der Dienst; hier entsteht nur die Adresse für diese Seite.
     ticketImage: async ({ ticket, src }, sender) => {
-      const environmentPath = environmentPathOf(sender)
+      const use = windowServices(parts, sender)
       const owner = parts.images.forPage(sender)
-      const ticketRoot = async () =>
-        (await copyOfTicket(parts.board.state, files, environmentPath, ticket)) ?? environmentPath
-      const root = await ticketRoot()
-      const image = await readTicketImage(files, root, ticket, src)
-      if (image.kind !== 'image') return image
-      const url = owner.issue({ root, entry: image.entry, ticketRoot })
+      const found = await use('images', (images) => images.find(ticket, src))
+      if ('reason' in found) return { kind: 'refused' as const }
+      if (found.kind !== 'image') return found
+      const url = owner.issue({
+        root: found.folder,
+        async read() {
+          const image = await use('images', (images) => images.read(ticket, src))
+          return 'data' in image && image.folder === found.folder ? image : undefined
+        }
+      })
       return url ? { kind: 'image' as const, url } : { kind: 'refused' as const }
     },
     releaseTicketImage: (url, sender) => parts.images.forPage(sender).revoke(url),

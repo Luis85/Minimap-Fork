@@ -21,6 +21,7 @@ import { WindowPart, type ConnectionScope, type ScopeOf } from '../../page/conne
 import { publish } from '../../page/publish'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
+import type { EnvironmentServices, KernelServices, NoService } from '../../ports/environment-services'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
@@ -41,6 +42,26 @@ function windowCaller(
 ): Owner | typeof noEnvironment {
   const environment = registry.environmentOf(sender)?.path
   return environment ? { kind: 'owner', environment } : noEnvironment
+}
+
+/** Ruft `run` mit einem Dienst der Umgebung, die das Fenster beim Fragen zeigte. */
+type ServiceUse = <Name extends keyof KernelServices, Result>(
+  name: Name,
+  run: (service: KernelServices[Name]) => Promise<Result>
+) => Promise<Result | NoService>
+
+/**
+ * Die Dienste der Umgebung für ein Fenster, dessen Eintrag des Vertrags noch keine Operation ruft (workflow-board/74).
+ * Es fragt dort als Nutzer, wie am Tor; der Aufrufer selbst geht nicht hinaus.
+ */
+export function windowServices(
+  parts: Pick<AgentOperationParts, 'registry'> & { services: EnvironmentServices },
+  sender: WindowConnection
+): ServiceUse {
+  const caller = windowCaller(parts, sender)
+  if ('reason' in caller) return async () => ({ reason: 'environment-not-open' })
+  const target = { caller, environment: caller.environment }
+  return (name, run) => parts.services.use(name, target, run)
 }
 
 /** Bricht ab, sobald das Fenster schließt, neu lädt oder abstürzt; `dispose` meldet vorher ab. */
