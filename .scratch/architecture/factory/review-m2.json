@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T06:51:18Z",
-  "state": "wartet",
-  "doing": "wartet auf das Akten-Bündel 3 (M2-86) und die Antwort des Nutzers zu M2-83",
+  "updated": "2026-12-26T07:42:36Z",
+  "state": "arbeitet",
+  "doing": "prüft M2-81 und M2-82; wartet auf das Akten-Bündel 3 (M2-86) und die Antwort des Nutzers zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -254,6 +254,13 @@
       "review": {
         "verdict": "hält",
         "commit": "be1af7b84e2562a489e33f5f0950cce034731f0c"
+      }
+    },
+    {
+      "id": "befunde-uhr-rest",
+      "review": {
+        "verdict": "frei",
+        "commit": "035f437101036285c2e7f3652769c2841b7ccc37"
       }
     }
   ],
@@ -1264,7 +1271,8 @@
         "tests/e2e/jobs/16-minimap-einstellen/erweiterungen-vertrauen.e2e.mjs"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "035f437101036285c2e7f3652769c2841b7ccc37"
     },
     {
       "id": "M2-62",

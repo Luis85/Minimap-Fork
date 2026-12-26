@@ -86,3 +86,11 @@ Die übrigen zwölf sind hier ohne Aussage: Ihre Tests scheitern an Git 2.43 ode
 ## M2-77: Drei Funktionen im Testcode geteilt
 
 `00800cc2279c12233dbb5c7df8a5431c07f9d065`: **mergebar.** Nur geteilt, keine Prüfung geändert. Im Probe-Merge auf `stand-m2` `346a973d75ad8285d4bd4266ec414d91fb63e197` (Merge von REL-147 richtig) sind Typen, Regeltests, `quality:static` und `quality:change` grün. `quality:health` mit frischer Coverage: die drei liegen unter der Schwelle, ebenso die neue Funktion aus REL-147 und die zwei Skripte. Zehn weitere hängen an Tests mit echtem Git und sind hier nicht messbar; Improvement misst sie mit Git 2.56.
+
+## `befunde-uhr-rest` auf `035f437101036285c2e7f3652769c2841b7ccc37` (UHR-1, M2-61)
+
+**Urteil: mergebar.** Nur Tests und Testhilfen, Basis `stand-m3` `d3043e4d8e29790f00e1554521398748eb7c6a90`, keine Prüfung schwächer.
+
+- **M2-61:** Der Fall wartete nach dem Neustart auf das Raster, vorn steht aber wieder der Tab „Einstellungen“. Er nimmt jetzt `restartAndOpenProject`. 15 von 15 Wiederholungen grün, davor fielen hier und beim Bau einzelne um.
+- **UHR-1:** `renderHtml` gibt die gemeinsame Uhr frei; `setup-dom.ts` fragt vor und nach jeder Datei und nennt die, die sie hält.
+- **Läufe:** Typen, Regeltests, `quality:static`, `quality:change` und die Projekte `dom`, `ssr` und `renderer-node` ganz grün.
