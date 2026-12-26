@@ -173,9 +173,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
   })
 
   it.each(answered)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
-    const image = KERNEL_OPERATIONS.some(
-      (operation) => operation.id === id && operation.kind !== 'stream' && operation.image
-    )
+    const image = KERNEL_OPERATIONS.some((operation) => operation.id === id && operation.image)
     const fixed = [...(image ? ['--out', 'blick.png'] : []), '--json']
     const answers = await Promise.all(
       [flagsOf(input), [JSON.stringify(input)]].map(async (said) => {
