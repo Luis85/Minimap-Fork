@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { computed, ref } from 'vue'
 import type { PrInspection } from '../../../../shared/pull-requests'
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 type Intent = 'push' | 'publish' | 'merge'
@@ -16,7 +19,7 @@ async function confirm() {
   const kind = props.intent
   if (!content || !kind) return
   if (
-    await store.change({
+    await change({
       kind,
       id: props.pr.id,
       head: content.head,
@@ -54,5 +57,6 @@ async function confirm() {
         {{ m.confirm }} · {{ m[intent] }}
       </button>
     </div>
+    <PrProblem :reason="problem" />
   </div>
 </template>
