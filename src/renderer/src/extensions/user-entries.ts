@@ -37,7 +37,7 @@ export interface LoadedExtension {
   readonly place: ExtensionPlace
   readonly state: LoadState
   readonly manifest?: ExtensionManifest
-  /** Die Kennungen aus `uses`, die mit `reserved-id` ausfielen (`lackedBy`); ohne solche keine. */
+  /** Die Kennungen aus `uses`, deren Nutzer-Erweiterung ausfiel (`lackedBy`); ohne solche keine. */
   readonly lacks?: readonly string[]
   /** Aus dem Ordner: der Inhalts-Hash, nach dem die Vertrauensfrage fragt (erweiterungen/11). */
   readonly hash?: string

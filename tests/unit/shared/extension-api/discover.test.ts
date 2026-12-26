@@ -105,6 +105,18 @@ describe('lackedBy (Q22, oberflaechen-architektur/26)', () => {
     ).toEqual({ board: [], costs: [], 'zu-neu': [], nutzer: ['board'], team: ['board', 'costs'] })
   })
 
+  it('auch mit kaputtem Manifest, fehlender Datei oder falscher `id` ausgefallene zählen (RAHMEN26-4)', () => {
+    const uses = ['board', 'costs', 'settings', 'accounts']
+    expect(
+      lacks([
+        found('user', 'board', { id: 'board' }),
+        found('user', 'costs', undefined),
+        found('user', 'settings', manifest('andere')),
+        found('user', 'nutzer', manifest('nutzer', { uses }))
+      ])
+    ).toEqual({ board: [], costs: [], settings: [], nutzer: ['board', 'costs', 'settings'] })
+  })
+
   it('eine früher vergebene Kennung meint weiter den Kern, auch neben einem ausgefallenen Ordner (RAHMEN26-W1)', () => {
     expect(
       lacks([
