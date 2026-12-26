@@ -13,13 +13,12 @@ export interface WriterLease {
 
 interface Book {
   get(id: SessionId): SessionRecord | undefined
-  change(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>): unknown
-  writable: boolean
+  markWriter(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>): void
 }
 interface Slot {
   fence: number
   by: string
-  waiting: ((next: WriterLease) => void)[]
+  waiting: { by: string; accept(next: WriterLease): void }[]
 }
 
 /** Die Identität kommt aus dem Tor. Fenster und berechtigte Geräte treten dort als Besitzer auf. */
@@ -38,7 +37,7 @@ export function createSessionOwnership(
     const slot = { fence, by, waiting }
     sessions.set(id, slot)
     if (key) threads.add(key)
-    book?.change(id, { fence, writer: { fence, by } })
+    book?.markWriter(id, { fence, writer: { fence, by } })
     const current = () => sessions.get(id) === slot
     return {
       fence,
@@ -48,16 +47,16 @@ export function createSessionOwnership(
         sessions.delete(id)
         if (key) threads.delete(key)
         const next = waiting.shift()
-        if (next) next(grant(id, by, waiting, key))
-        else book?.change(id, { fence, writer: null })
+        if (next) next.accept(grant(id, next.by, waiting, key))
+        else book?.markWriter(id, { fence, writer: null })
       }
     }
   }
-  function reserve(handle: SessionId, alias?: Alias, by = 'local-session'): WriterLease | undefined {
+  function reserve(handle: SessionId, by: string, alias?: Alias): WriterLease | undefined {
     const id = localOf(handle)
     const key = alias && JSON.stringify([alias.provider, alias.scope, alias.account, alias.thread])
     const row = book?.get(id)
-    if (book?.writable === false || row?.lifecycle === 'unclear' || row?.lifecycle === 'unreconciled') return
+    if (row?.lifecycle === 'unclear' || (row?.lifecycle === 'unreconciled' && row.holder !== 'external')) return
     if (sessions.has(id) || (key && threads.has(key))) return
     return grant(id, by, [], key)
   }
@@ -65,9 +64,9 @@ export function createSessionOwnership(
     const id = localOf(handle)
     const slot = sessions.get(id)
     if (slot && book?.get(id)?.kind === 'native' && sameWriter(slot.by, by)) {
-      return { waiting: new Promise<WriterLease>((resolve) => slot.waiting.push(resolve)) }
+      return { waiting: new Promise<WriterLease>((resolve) => slot.waiting.push({ by, accept: resolve })) }
     }
-    const lease = reserve(id, undefined, by)
+    const lease = reserve(id, by)
     return lease ? { lease } : { reason: 'session-busy' as const }
   }
   function bind(local: SessionId, conversation: SessionId) {

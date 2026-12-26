@@ -45,7 +45,7 @@ it('behält nach unbestätigtem Verbindungsverlust die Schreibsperre', async () 
   await send()
   item.subscribe(() => {}).dispose()
   emit({ kind: 'connection-lost', sessionId, sequence: 3 })
-  expect(ownership.reserve(sessionId)).toBeUndefined()
+  expect(ownership.reserve(sessionId, 'test')).toBeUndefined()
 })
 
 it('prüft vor dem Senden und Wiederverbinden das gebundene Konto erneut', async () => {

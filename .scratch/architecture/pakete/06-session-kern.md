@@ -65,4 +65,6 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 Teillieferung `9c005e436b` mit Register, Backend-Meldungen, Profilumzug, Schreibzaun und Arbeitsstand am Mac. Gemeinsamer Stand `0f77383653` eingemergt. `72042833e9` verwirft verspätete Meldungen nach einem Kennungs- oder PTY-Wechsel.
 
-In Arbeit sind die Leseoperationen (72) und der Abgleich der bisherigen Arbeit mit den Regeltests. Der Gerätezugriff setzt agenten-zugriff/49 voraus. Schreiboperationen, Prozessabgleich, direkte PTYs und Autopilot sind offen. Die neuen Tests liefen unter Linux. Gesamtprüfung, E2E, Windows und macOS stehen aus.
+Die Leseoperationen (72) sind im Katalog. Zu den acht Befunden auf 9c005e436b wurden Neustart und Abgleich, unbekannter Status, Anhängen externer Sessions, Sicherung defekter Dateien, nachträgliche Übernahme fehlender Bindungen, gemeinsame Profilsperre, frische Abmeldeprüfung und Regelverstöße bearbeitet. Ein gespeicherter freier nativer Verlauf oder ein bestätigtes Terminalende löst die Sperre. Ein unterbrochener Lauf ohne Nachweis bleibt unklar.
+
+Offen bleiben insbesondere der Nachweis mit einem überlebenden Prozess (74), die produktive Warteschlange und Zaunprüfung, Gerätezugriff (agenten-zugriff/49), Schreiboperationen, direkte PTYs und Autopilot. Gezielt unter Linux geprüft. Gesamtprüfung, vollständige E2E, Windows und macOS stehen aus.

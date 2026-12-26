@@ -130,7 +130,8 @@ export function composeSurface(
                 JSON.stringify([opener.openEnvironments(), registry.environmentPages().map(({ page }) => page.id)])
               )
             )
-            own(sessions.onStatusChecked(logout.refresh))
+            const logoutStatus = logout
+            own(sessions.onStatusChecked(() => void logoutStatus.refresh()))
             sessions.watchStatus()
           }
           if (platform.id !== 'darwin' && shell.watchSessionEnd)

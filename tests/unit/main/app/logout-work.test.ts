@@ -17,6 +17,9 @@ it('ein ruhendes Projekt lässt die Abmeldung durch, eine Änderung macht den bi
   expect(work.reason()).toBe('not-checked')
   await vi.advanceTimersByTimeAsync(0)
   expect(work.reason()).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(2501)
+  expect(work.reason()).toBe('not-checked')
+  await work.refresh()
   scope = 'zwei'
   expect(work.reason()).toBe('not-checked')
   await work.refresh()
@@ -31,4 +34,20 @@ it('ein ruhendes Projekt lässt die Abmeldung durch, eine Änderung macht den bi
   const calls = by.mock.calls.length
   await vi.advanceTimersByTimeAsync(3000)
   expect(by).toHaveBeenCalledTimes(calls)
+})
+
+it('lässt einen unklaren Anbieter auch zwischen zwei Statusmeldungen nicht als frei gelten', async () => {
+  vi.useFakeTimers()
+  const book = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
+  const work = logoutWork(
+    { now: () => undefined, by: async (options) => (options?.fresh === false ? undefined : 'not-checked') },
+    book,
+    () => '/a'
+  )
+  await vi.advanceTimersByTimeAsync(0)
+  expect(work.reason()).toBe('not-checked')
+  work.dispose()
 })

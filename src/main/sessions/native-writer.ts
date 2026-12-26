@@ -49,7 +49,7 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
   }
   function reserve() {
     const { providerId, accountId, threadId } = current()
-    lease ??= ownership.reserve(sessionId, {
+    lease ??= ownership.reserve(sessionId, 'native', {
       provider: providerId,
       instance: providerId,
       scope: 'native',

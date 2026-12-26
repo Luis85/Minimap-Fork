@@ -1,7 +1,6 @@
 /** Der Mac entscheidet noch in before-quit. Die aufwendige Prüfung geschieht davor (E309). */
 import type { CoreHeldReason } from '../../shared/agent-api/own-commands'
 import type { CoreHeld } from '../quit'
-import { QUIET_POLL_MS } from '../../shared/sessions/poll-interval'
 import type { SessionRegister } from '../sessions'
 
 /** Eine fehlende oder überholte Antwort ist niemals ein Nachweis, dass die App frei ist. */
@@ -33,7 +32,7 @@ export function logoutWork(held: CoreHeld, book: Pick<SessionRegister, 'subscrib
     reason(): CoreHeldReason | undefined {
       const definite = held.now()
       if (definite) return definite
-      if (!result || result.key !== scope() || performance.now() - result.at > QUIET_POLL_MS * 2) return 'not-checked'
+      if (!result || result.key !== scope() || performance.now() - result.at > 2500) return 'not-checked'
       return result.reason
     },
     dispose() {

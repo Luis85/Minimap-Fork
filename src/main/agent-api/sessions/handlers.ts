@@ -8,11 +8,15 @@ import type {
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { HistoryEntry } from '../../../shared/session'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
-import type { SessionRegister } from '../../sessions'
+import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
-  register: Pick<SessionRegister, 'get' | 'snapshot' | 'subscribe'>
+  register: {
+    get(id: SessionId): SessionRecord | undefined
+    snapshot(): { seq: number; records: SessionRecord[] }
+    subscribe(listener: (row: SessionRecord) => void): Disposable
+  }
   refresh(environment: AbsolutePath): Promise<void>
   history(environment: AbsolutePath, id: SessionId, kind: SessionRecord['kind']): Promise<readonly HistoryEntry[]>
 }

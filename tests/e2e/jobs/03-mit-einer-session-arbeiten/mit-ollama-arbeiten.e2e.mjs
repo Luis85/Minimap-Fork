@@ -17,6 +17,10 @@ const combobox = (name) => byRole('combobox', name, dialog())
 const text = (value) => page().getByText(value, { exact: true }).filter({ visible: true }).first()
 
 test.describe('Mit einer Session arbeiten › Mit Ollama arbeiten', () => {
+  test.beforeEach(async () => {
+    // Beim Einzellauf fehlt sonst die Installation aus Job 01.
+    await rm(join(e2eRoot, 'claude-fehlt'), { force: true })
+  })
   test.afterEach(async () => {
     await restoreAgents()
     await restartApp()
@@ -67,5 +71,33 @@ test.describe('Mit einer Session arbeiten › Mit Ollama arbeiten', () => {
     await test.step('Die Notiz liegt im Projekt', async () => {
       await expect.poll(() => readFile(note, 'utf8').catch(() => '')).toBe('Hallo aus Ollama\n')
     })
+  })
+
+  test('Ein nativer Chat nimmt nach zwei Neustarts weitere Aufträge an', async () => {
+    test.setTimeout(180_000)
+    const env = { MINIMAP_E2E_OLLAMA: '1' }
+    await writeFile(agentsFile, '[]')
+    await restartApp({ env })
+    await openProject()
+    await byRole('button', 'Mit Optionen').click()
+    await combobox('Anbieter').selectOption({ label: 'Ollama' })
+    await combobox('Modell').selectOption('qwen3:1.7b')
+    await combobox('Berechtigungen').selectOption({ label: 'Mit Dateifreigabe' })
+    await byRole('textbox', /^Erste Nachricht/).fill('Erste Notiz')
+    await byRole('button', /^Starten/).click()
+    for (const round of [1, 2, 3]) {
+      if (round > 1) {
+        await rm(note, { force: true })
+        await restartApp({ env })
+        await openProject()
+        const composer = byRole('textbox', 'Nachricht')
+        await composer.fill('Weitere Notiz ' + round)
+        await composer.press('Enter')
+      }
+      await byRole('button', 'Einmal erlauben').click()
+      await expect(
+        page().getByText('The title of the README.md file is "Minimap".', { exact: true }).filter({ visible: true })
+      ).toHaveCount(round)
+    }
   })
 })

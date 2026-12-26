@@ -179,9 +179,9 @@ describe('Dieselbe Session-ID in zwei Ordnern (D5)', () => {
       [second, second.slice(0, 8)]
     ])
     const ownership = createSessionOwnership()
-    expect(ownership.reserve(both)).toBeDefined()
-    expect(ownership.reserve(second)).toBeDefined()
-    expect(ownership.reserve(second)).toBeUndefined()
+    expect(ownership.reserve(both, 'test')).toBeDefined()
+    expect(ownership.reserve(second, 'test')).toBeDefined()
+    expect(ownership.reserve(second, 'test')).toBeUndefined()
   })
 
   it('behält den Namen nach einem Neustart, auch wenn die Session zuerst im anderen Konto auffällt', async () => {
