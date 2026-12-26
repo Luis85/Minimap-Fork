@@ -28,7 +28,7 @@ export interface RecordIdentity {
   branch: string | undefined
   /** Ist der Branch nicht lesbar: die Anfänge der Namen, die mittendrin abbrechen. */
   cut: string[]
-  /** Namen, die es sein können: Der Branch gilt damit nicht als lesbar, für ihn selbst entsteht aber keine zweite Akte. */
+  /** Weitere Namen, die es sein können: Auch für sie entsteht keine zweite Akte. Lesbar ist der Branch damit nicht. */
   doubtful: string[]
   numbers: number[]
   ids: string[]
@@ -177,6 +177,8 @@ const OWN_LINE = /^(?:(?:"[^"]*"|'[^']*'|[\w.-]+)[ \t]*:(?:\s|$)|#+(?:\s|$)|-{3}
 /** Diese Zeichen gelten in einem Namen überall; Git erlaubt mehr, aber jedes andere kann von einem Schaden stammen. */
 const NAME = /^[\p{L}\p{M}\p{N}._/+@#-]+/u
 const isPlain = (name: string): boolean => NAME.exec(name)?.[0] === name
+/** Der Name ohne die übrigen Zeichen: So hieß er, wenn sie von einem Schaden stammen. */
+const plainOf = (name: string): string => name.replace(/[^\p{L}\p{M}\p{N}._/+@#-]+/gu, '')
 
 /** Ob ein Wert als Name eines Branchs taugt. U+FFFD steht für ein Zeichen, das sich nicht lesen ließ. */
 const isName = (value: unknown, { isBranch }: Readers): value is string =>
@@ -307,5 +309,7 @@ export function recordIdentity(
 ): RecordIdentity {
   const lines = headLines(text)
   const known = head ? identityOf(head, readers) : identityIn(lines, readers)
-  return { ...known, cut: known.branch === undefined ? cutNames(lines.possible, readers) : [] }
+  const names = [...known.doubtful, known.branch ?? ''].filter((name) => !isPlain(name)).map(plainOf)
+  const doubtful = [...new Set([...known.doubtful, ...names.filter(readers.isBranch)])]
+  return { ...known, doubtful, cut: known.branch === undefined ? cutNames(lines.possible, readers) : [] }
 }

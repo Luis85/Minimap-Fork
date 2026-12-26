@@ -77,13 +77,13 @@ describe('ein Branch mit Zeichen, die Git erlaubt', () => {
     const quoted = JSON.stringify(branch)
     for (const value of [branch, quoted, `'${branch.replaceAll("'", "''")}'`])
       for (const more of ['stage: geplant', 'eigen: 12345678901234567890', '# so\n\n# und so'])
-        expect(readAll(`${start}branch: ${value}\n${more}\n---\n\n# Alt\n`)).toMatchObject({ branch, doubtful: [] })
+        expect(readAll(`${start}branch: ${value}\n${more}\n---\n\n# Alt\n`)).toMatchObject({ branch })
     expect(readAll(`---\nschema_version: 1\nhead: ${quoted}\n---\n`)).toMatchObject({ branch })
   })
 
   it.each(SPECIAL)('gilt in Anführungszeichen auch in einem kaputten: %s', (branch) => {
     for (const value of [JSON.stringify(branch), `'${branch.replaceAll("'", "''")}'`])
-      expect(readAll(broken(`branch: ${value}`))).toMatchObject({ branch, cut: [], doubtful: [] })
+      expect(readAll(broken(`branch: ${value}`))).toMatchObject({ branch, cut: [] })
   })
 
   it.each(SPECIAL)('ist ohne sie in einem kaputten zweifelhaft: %s', (branch) => {
@@ -91,6 +91,12 @@ describe('ein Branch mit Zeichen, die Git erlaubt', () => {
     expect(found.branch).toBeUndefined()
     expect(found.doubtful).toContain(branch)
     expect(found.doubtful).not.toContain('feature/csv')
+  })
+
+  it('kann einer ohne diese Zeichen sein: Auch der gilt als zweifelhaft (AS1)', () => {
+    const texts = [broken('branch: "feature/c&sv"'), broken('branch: feature/c&sv')]
+    for (const text of [...texts, `${start}branch: feature/c&sv\nstage: geplant\n---\n`])
+      expect(readAll(text).doubtful).toContain('feature/csv')
   })
 
   it('gilt nicht, wenn er aus einer Datei stammt, die kein UTF-8 ist', () => {
