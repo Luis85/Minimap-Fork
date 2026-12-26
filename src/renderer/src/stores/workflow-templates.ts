@@ -8,13 +8,15 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import { sessionMove } from '../../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates as builtinSet } from '../../../shared/workflow/builtin-templates'
-import type { Ticket } from '../../../shared/workflow/model'
+import { REPO_CONFIG_PATH, type Feature, type Ticket } from '../../../shared/workflow/model'
 import { fillWorktreePlaceholders } from '../../../shared/git/worktree-agent'
 import {
   fillPrompt,
   freeSessionPrompt,
   sessionName,
+  withheldFeature,
   withheldTicket,
+  type PromptEpic,
   type PromptSubject
 } from '../../../shared/workflow/prompt'
 import { fillBausteine } from '../../../shared/template-variables/bausteine'
@@ -121,8 +123,20 @@ export const useWorkflowTemplatesStore = defineStore('workflow-templates', () =>
     const subject = ticketSubject(ticket)
     if (closed !== 'feature' || subject.kind !== 'ticket' || !subject.feature)
       return { name: sessionName(ticket), subject }
-    const feature = { path: subject.feature.path, hasSpec: false, title: ticket.feature }
-    return { name: sessionName(ticket), subject: { ...subject, feature } }
+    return { name: sessionName(ticket), subject: { ...subject, feature: withheldFeature(subject.feature) } }
+  }
+
+  /** Dasselbe für ein Feature: Liegt seine `spec.md` in Minimaps Datenordner, bleiben Ordner und Ordnername. */
+  const featureForSession = async <F extends Pick<Feature, 'title' | 'path' | 'hasSpec'>>(feature: F) =>
+    (await api.workflow.closedForAgents(`${feature.path}/spec.md`)) ? withheldFeature(feature) : feature
+
+  /** Dasselbe für ein Epic: Titel und Beschreibung stehen in der Konfiguration des Boards, die Features für sich. */
+  async function epicForSession(epic: PromptEpic): Promise<PromptEpic> {
+    const [closed, features] = await Promise.all([
+      api.workflow.closedForAgents(REPO_CONFIG_PATH),
+      Promise.all(epic.features.map(featureForSession))
+    ])
+    return closed ? { id: epic.id, title: epic.id, description: '', features } : { ...epic, features }
   }
 
   /**
@@ -202,8 +216,9 @@ export const useWorkflowTemplatesStore = defineStore('workflow-templates', () =>
     fillBlocksOf,
     promptOf,
     moveOf,
-    ticketSubject,
     forSession,
+    featureForSession,
+    epicForSession,
     optionsChoice,
     saveTemplate,
     deleteTemplate,

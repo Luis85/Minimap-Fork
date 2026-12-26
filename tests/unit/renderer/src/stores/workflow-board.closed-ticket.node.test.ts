@@ -71,3 +71,46 @@ describe('Start an einem Ticket aus Minimaps Datenordner (agenten-zugriff/65, M2
     expect(JSON.stringify(started.mock.calls)).not.toContain(secret)
   })
 })
+
+describe('Start an Feature und Epic aus Minimaps Datenordner (agenten-zugriff/65, M2-74)', () => {
+  const secret = 'GEHEIM'
+  const closedAt = (...paths: string[]) =>
+    fakeApi().workflow.closedForAgents.mockImplementation(async (path) => (paths.includes(path) ? 'ticket' : null))
+  beforeEach(() => {
+    fakeApi().newSession.form.mockResolvedValue({ choices: { model: 'opus' } } as never)
+    workflow.config = {
+      ...workflow.config!,
+      epics: [{ id: 'hof', title: secret, description: secret, features: [] }]
+    }
+    workflow.snapshot = snapshot({
+      features: [
+        feature({ id: 'alpha', path: '.scratch/alpha', title: secret, hasSpec: true, epic: 'hof' }),
+        feature({ id: 'beta', path: '.scratch/beta', title: 'Beta', hasSpec: true, epic: 'hof' })
+      ]
+    })
+  })
+
+  it('das Feature heißt wie sein Ordner, gestartet und im Dialog', async () => {
+    closedAt('.scratch/alpha/spec.md')
+    const template = file('rahmen', { prompt: 'B {{name}} {{ordner}} {{spezifikation}}' })
+    await useWorkflowBoardStore().startBoardSession('alpha', { template })
+    expect(started.mock.calls[0]).toEqual([
+      expect.objectContaining({ name: 'alpha', prompt: expect.stringContaining('B alpha .scratch/alpha') }),
+      { feature: 'alpha' }
+    ])
+    const opened = vi.spyOn(useNewSessionStore(), 'openDialog').mockReturnValue(undefined as never)
+    await useWorkflowBoardStore().startBoardSession('alpha', { template, withOptions: true })
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ name: 'alpha' }))
+    expect(JSON.stringify([started.mock.calls, opened.mock.calls])).not.toContain(secret)
+  })
+
+  it('das Epic nennt ein gesperrtes Feature nach dem Ordner, sich selbst nach der Kennung', async () => {
+    closedAt('.scratch/alpha/spec.md', '.minimap/workflow.json')
+    const template = file('epic', { prompt: 'E {{name}} {{beschreibung}} {{features}}' })
+    await useWorkflowBoardStore().startEpicSession('hof', { template })
+    const [request] = started.mock.calls[0]!
+    expect(request).toMatchObject({ name: 'hof', prompt: expect.stringContaining('Beta') })
+    expect(request).toMatchObject({ prompt: expect.stringContaining('alpha') })
+    expect(JSON.stringify(started.mock.calls)).not.toContain(secret)
+  })
+})
