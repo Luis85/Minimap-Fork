@@ -31,11 +31,20 @@ Einige dieser Tickets tragen noch `needs-triage`. Startet der Nutzer das Paket, 
 
 ## Schon da
 
-- Bericht mit allen offenen Resten, Fragen und vorbereiteten Aufträgen: [improvement-rest.md](https://github.com/Luis85/Minimap-Fork/blob/pr-369/befunde-rest/.scratch/architecture/reviews/improvement-rest.md). Auch die dort genannten kleineren Punkte gehören zum Umfang.
-- Fertig gebaut, noch ohne Urteil einer Prüfung: `pr-369/befunde-zugriff-fenster`, `pr-369/befunde-rel-155`, `pr-369/befunde-rel-146`.
-- Fertig gebaut, mit Einwänden: `pr-369/befunde-ticket-kopf-4` (workflow-board/92). Zwei schwere Punkte sind offen, siehe [Bericht](https://github.com/Luis85/Minimap-Fork/blob/pr-369/reviews-m2/.scratch/architecture/reviews/m2-ticket-kopf.md).
-- Halb fertig: `pr-369/befunde-rel-154b` (native-pull-requests/35), `pr-369/befunde-akten-rumpf-zahlen` (36 und 37), `pr-369/befunde-agent-gruende-4`, `pr-369/befunde-release-texte-3`.
-- Prüfe jeden Branch selbst, bevor du ihn übernimmst.
+Alle Branches heißen `pr-369/befunde-…`. Belege, offene Fragen und Konflikte dazu stehen in [improvement-rest.md](https://github.com/Luis85/Minimap-Fork/blob/pr-369/befunde-rest/.scratch/architecture/reviews/improvement-rest.md); auch die dort genannten kleineren Punkte gehören zum Umfang.
+
+| Branch | Stand |
+| --- | --- |
+| `akten-gesamt-3` | Fertig und geprüft. Kommt mit dem nächsten Push in den gemeinsamen Stand; fehlt er dort noch, merge ihn zuerst. Enthält auch `rel-146`. |
+| `zugriff-fenster` | Fertig und geprüft, bis auf den Commit `861c928368`. |
+| `rel-155` | Fertig und geprüft. |
+| `rel-154b` | Gebaut, noch nicht geprüft: das Überschreiben fremder Änderungen an Pull Requests (native-pull-requests/35). Danach bleiben zwei kleinere Punkte. |
+| `release-texte-3` | Gebaut, noch nicht geprüft. |
+| `ticket-kopf-4` | Geprüft, zwei schwere Einwände offen (workflow-board/92), siehe [Bericht](https://github.com/Luis85/Minimap-Fork/blob/pr-369/reviews-m2/.scratch/architecture/reviews/m2-ticket-kopf.md). |
+| `akten-rumpf-zahlen` | Halb fertig (native-pull-requests/36 und 37). Drei Regeltests sind rot, bis `akten-gesamt-3` hineingemergt ist. |
+| `agent-gruende-4` | Halb fertig, drei Punkte fehlen. |
+
+Nicht begonnen: dateien/99. dateien/98 gehört zu Paket 04. Prüfe jeden Branch selbst, bevor du ihn übernimmst.
 
 ## Auftrag
 
