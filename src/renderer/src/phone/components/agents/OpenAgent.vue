@@ -8,7 +8,7 @@ import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { withTemplate } from '../../agents/agent-fields'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import LoadingState from '../ui/LoadingState.vue'
@@ -81,9 +81,9 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="title" @back="back">
+      <ScreenTop :title="title" @back="back">
         <span v-if="project" class="truncate">{{ project.name }}</span>
-      </ScreenHeader>
+      </ScreenTop>
       <ScreenNotice alert :text="problem && t.agents.problem[problem]">
         <button v-if="problem === 'changed'" type="button" class="button quiet" @click="reload">
           {{ t.agents.reload }}

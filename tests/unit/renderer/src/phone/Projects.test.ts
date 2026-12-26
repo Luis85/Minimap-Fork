@@ -35,8 +35,9 @@ const offer = {
   ]
 }
 /** Eine Zeile der Auswahl; an ihr kann noch stehen, wie viele Chats dich brauchen. */
-const project = (name: string) => page.findAll('.master .row-button').find((row) => row.text().startsWith(name))!
-const names = () => page.findAll('.master .row-title').map((title) => title.text())
+const project = (name: string) => page.findAll('.master [data-slot="row"]').find((row) => row.text().startsWith(name))!
+const names = () => page.findAll('.master :is([data-slot="row-title"], .row-title)').map((title) => title.text())
+const chosen = () => page.findAll('.master [aria-current] [data-slot="row-title"]').map((title) => title.text())
 const tab = () => page.get('nav.tabs [aria-current]').text()
 async function pick(name: string): Promise<void> {
   await project(name).trigger('click')
@@ -55,7 +56,7 @@ it('beginnt mit der Projektauswahl, nennt das zuletzt gewählte und zeigt danach
   computer.add({ id: 'Titelzeile', project: 'minimap' })
   page = await fresh()
   expect(tab()).toBe('Projekte')
-  expect(names()).toEqual(['Alle Projekte', 'minimap', 'shop'])
+  expect(names()).toEqual(['minimap', 'shop', 'Alle Projekte'])
   await pick('shop')
   expect(tab()).toBe('Chats')
   expect(page.get('.master header').text()).toContain('shop')
@@ -67,7 +68,8 @@ it('beginnt mit der Projektauswahl, nennt das zuletzt gewählte und zeigt danach
   page.unmount()
   page = await fresh()
   expect(tab()).toBe('Projekte')
-  expect(page.findAll('.master [aria-current]').map((row) => row.text())).toEqual(['shop'])
+  expect(chosen()).toEqual(['shop'])
+  expect(project('shop').text()).toContain('zuletzt gewählt')
   await pick('Alle Projekte')
   expect(page.text()).toContain('Titelzeile')
   expect(computer.open).not.toHaveBeenCalled()
@@ -81,7 +83,7 @@ it('nennt an jedem offenen Projekt, wie viele Chats dich brauchen', async () => 
   page = await fresh()
   expect(project('Alle Projekte').text()).toContain('2 brauchen dich')
   expect(project('minimap').text()).toContain('2 brauchen dich')
-  expect(project('shop').text()).toBe('shop')
+  expect(project('shop').text()).toBe('shopnichts wartet')
 })
 
 it('führt mit dem Haus aus jedem Reiter dorthin, und angefangene Texte bleiben', async () => {
@@ -163,7 +165,7 @@ it('nennt an der Zeile, warum ein Projekt zu bleibt, behält die Wahl und versuc
     await pick('shop')
     expect(page.get('section[aria-labelledby] [role="alert"]').text()).toBe(reason)
     expect(tab()).toBe('Projekte')
-    expect(page.get('.master [aria-current]').text()).toBe('Alle Projekte')
+    expect(chosen()).toEqual(['Alle Projekte'])
   }
   await pick('shop')
   expect(tab()).toBe('Chats')
@@ -244,10 +246,10 @@ it('hält Laden, Fehler und kein Projekt auseinander und lässt Gezeigtes stehen
   expect(page.get('.master').text()).toContain('Kein Projekt geöffnet')
   computer.projects.push(minimap)
   await settle(30_000)
-  expect(names()).toEqual(['Alle Projekte', 'minimap'])
+  expect(names()).toEqual(['minimap', 'Alle Projekte'])
   computer.state.online = false
   await settle(30_000)
-  expect(names()).toEqual(['Alle Projekte', 'minimap'])
+  expect(names()).toEqual(['minimap', 'Alle Projekte'])
   page.unmount()
   page = await fresh()
   expect(page.get('.master').text()).toContain('Nicht geladen')
@@ -258,7 +260,7 @@ it('bietet geschlossene Projekte ohne das Recht zu starten nicht an und vergisst
   computer.projects.push(minimap)
   computer.closed.push(shop)
   page = await fresh()
-  expect(names()).toEqual(['Alle Projekte', 'minimap'])
+  expect(names()).toEqual(['minimap', 'Alle Projekte'])
   await pick('minimap')
   expect(localStorage.getItem('minimap-project')).toBe('minimap')
   await openTab(page, 'Einstellungen')

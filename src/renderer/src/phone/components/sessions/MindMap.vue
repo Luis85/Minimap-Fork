@@ -18,7 +18,7 @@ import { nodesOf, pathTo, treeOf } from '../../sessions/tree'
 import BranchSpot from './BranchSpot.vue'
 import MapNode from './MapNode.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNote from '../frame/ScreenNote.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
@@ -106,12 +106,12 @@ const field = computed(() => {
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="(tree?.root ?? session).title" @back="$emit('back')">
+      <ScreenTop :title="(tree?.root ?? session).title" @back="$emit('back')">
         <span>{{ t.tree.chats(members.length) }}</span>
         <template v-if="picking" #end>
           <button type="button" class="button cancel" @click="pick(false)">{{ t.cancel }}</button>
         </template>
-      </ScreenHeader>
+      </ScreenTop>
     </template>
     <div ref="area" class="area" tabindex="0" role="region" :aria-label="t.tree.map" @focusin="show">
       <div class="map" :style="{ width: `${map.width}px`, height: `${map.height}px` }">

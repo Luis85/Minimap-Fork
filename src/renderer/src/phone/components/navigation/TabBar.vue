@@ -1,5 +1,9 @@
 <script setup lang="ts">
-/** Die Navigation am unteren Rand, eine Kapsel über die Breite, immer sichtbar, Inbox und Pull Requests nur mit ihrer Erweiterung; an jedem steht, wie viele darin dich brauchen. */
+/**
+ * Die Navigation am unteren Rand, immer sichtbar, Inbox und Pull Requests nur mit ihrer Erweiterung; an jedem Reiter
+ * steht, wie viele darin dich brauchen.
+ */
+import UBadge from '@nuxt/ui/components/Badge.vue'
 import { computed } from 'vue'
 import { GitPullRequest, House, Inbox, MessageCircle, Settings } from '@lucide/vue'
 import { statusCountWord } from '../../../sessions/status'
@@ -14,113 +18,40 @@ const props = defineProps<{
 }>()
 defineEmits<{ select: [tab: Tab] }>()
 const t = useRemoteText()
+const icons = { home: House, chats: MessageCircle, pulls: GitPullRequest, inbox: Inbox, device: Settings }
 const waitingAt = (item: Tab): number => (item === 'home' || item === 'device' ? 0 : props.waiting[item])
 const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !== 'inbox') || props.offered[item]))
 </script>
 
 <template>
-  <nav class="tabs" :aria-label="t.title">
-    <div class="capsule">
+  <!-- Der Balken des iPhones braucht weniger, als es meldet: Die Reiter dürfen in den freien Rand darüber. -->
+  <nav
+    class="tabs flex-none border-t border-default px-1 pt-1 pb-[max(4px,calc(env(safe-area-inset-bottom)-12px))] low:py-0"
+    :aria-label="t.title"
+  >
+    <div class="mx-auto flex max-w-xl">
       <button
         v-for="item in shown"
         :key="item"
         type="button"
+        data-slot="tab"
+        class="relative flex min-h-12 min-w-11 flex-auto cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs focus-visible:-outline-offset-2 active:bg-accented low:min-h-11 low:flex-row low:gap-1.5"
+        :class="tab === item ? 'bg-primary/10 font-bold text-primary' : 'text-muted'"
         :aria-current="tab === item ? 'page' : undefined"
         @click="$emit('select', item)"
       >
-        <House v-if="item === 'home'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <Settings v-else-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <MessageCircle v-else-if="item === 'chats'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <Inbox v-else-if="item === 'inbox'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <GitPullRequest v-else :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <span
-          >{{ t.tabs[item]
-          }}<small v-if="waitingAt(item)" class="status-needs-you status-word"
-            >{{ waitingAt(item)
-            }}<span class="visually-hidden">{{ ' ' }}{{ statusCountWord('needs-you', waitingAt(item)) }}</span></small
-          ></span
+        <component :is="icons[item]" class="size-5 flex-none" aria-hidden="true" />
+        <span class="max-w-full truncate">{{ t.tabs[item] }}</span>
+        <!-- Am Zeichen steht nur die Zahl; das Wort dazu wird vorgelesen und steht über der Liste. -->
+        <UBadge
+          v-if="waitingAt(item)"
+          color="warning"
+          size="sm"
+          class="absolute top-0.5 left-[calc(50%+7px)] rounded-full low:static"
+          >{{ waitingAt(item)
+          }}<span class="sr-only">{{ ' ' }}{{ statusCountWord('needs-you', waitingAt(item)) }}</span></UBadge
         >
       </button>
     </div>
   </nav>
 </template>
-
-<style scoped>
-/* Der Balken des iPhones braucht weniger, als es meldet: Die Kapsel darf in den freien Rand darüber. */
-.tabs {
-  flex: none;
-  padding: 4px 12px max(8px, calc(env(safe-area-inset-bottom) - 12px));
-}
-
-.capsule {
-  display: flex;
-  max-width: 480px;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 3px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-round);
-}
-
-button {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 1px;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 48px;
-  padding: 0 2px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  line-height: 1.3;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-round);
-  cursor: pointer;
-}
-
-button[aria-current] {
-  color: var(--accent);
-  font-weight: 650;
-  background: var(--selected);
-}
-
-button:focus-visible {
-  outline-offset: -2px;
-}
-
-/* Am Zeichen steht nur die Zahl; das Wort dazu wird vorgelesen und steht über der Liste. */
-small {
-  position: absolute;
-  top: 3px;
-  left: calc(50% + 7px);
-  min-width: 18px;
-  box-sizing: border-box;
-  padding: 0 5px;
-  font-size: var(--text-s);
-  line-height: 18px;
-  text-align: center;
-  background: var(--amber-bg);
-  border-radius: var(--radius-round);
-}
-
-/* Wenig Höhe, quer oder neben der Tastatur: eine Zeile statt zwei. */
-:global(:root[data-low='true'] .remote .tabs) {
-  padding-block: 0;
-}
-
-:global(:root[data-low='true'] .remote .tabs button) {
-  flex-direction: row;
-  gap: 6px;
-  min-height: 44px;
-}
-
-:global(:root[data-low='true'] .remote .tabs small) {
-  position: static;
-  margin-left: 6px;
-}
-</style>

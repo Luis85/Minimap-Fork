@@ -23,7 +23,7 @@ afterEach(() => {
   sessionStorage.clear()
 })
 const field = (page: VueWrapper) => page.get<HTMLInputElement>('input[aria-label="Name des Chats"]')
-const heading = (page: VueWrapper) => page.get('.top.long h1').text()
+const heading = (page: VueWrapper) => page.get('.view header h1').text()
 async function naming(): Promise<VueWrapper> {
   const page = await pairedPage()
   await open(page)

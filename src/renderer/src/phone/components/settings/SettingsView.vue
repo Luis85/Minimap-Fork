@@ -15,7 +15,7 @@ import { createRow, useRowFocus } from '../../composables/use-view-focus'
 import StartDefaults from './StartDefaults.vue'
 import UpdateNews from './UpdateNews.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const { navigation, installation } = usePhone()
@@ -54,7 +54,7 @@ async function ask(open: boolean): Promise<void> {
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="t.tabs.device" root />
+      <ScreenTop :title="t.tabs.device" root />
     </template>
     <ScreenContent>
       <section>

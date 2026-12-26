@@ -62,7 +62,7 @@
   }
 }
 
-.remote :is(.button, .icon-button, .row-button, .tabs button):active:not(:disabled) {
+.remote :is(.button, .icon-button, .row-button):active:not(:disabled) {
   filter: brightness(1.15);
 }
 

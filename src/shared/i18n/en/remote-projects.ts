@@ -1,6 +1,12 @@
 /** Die Projektauswahl der Handyseite (Teil von `remote.ts`). */
 export const remoteProjects = {
+  open: 'Open',
+  calm: 'nothing waiting',
+  last: 'last used',
+  mixed: 'Chats, inbox and work items together',
+  none: 'Open a project on the computer.',
   closed: 'Not open',
+  onTap: 'The computer opens it when you tap',
   opening: 'Opening on the computer …',
   choose: 'Choose project',
   resume: 'Continue where you left off',

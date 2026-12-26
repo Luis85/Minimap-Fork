@@ -10,9 +10,12 @@ import { invitationIn } from './pairing/invitation'
 import { noticeIn } from './notice'
 import { createNotifications, notificationsKey } from './composables/use-notifications'
 import PhoneApp from './PhoneApp.vue'
+import nuxtUi from '@nuxt/ui/vue-plugin'
 import '../styles.css'
 import '../sessions/status.css'
 import './phone.css'
+import './theme/theme.css'
+import 'virtual:phone-ui'
 
 const { lang, dataset } = document.documentElement
 setLanguage(lang === 'en' ? 'en' : 'de')
@@ -25,4 +28,8 @@ const invitation = invitationIn(location.hash, navigator)
 // Wohin eine Meldung führt, liest die Seite selbst (use-notice.ts).
 if (!invitation.ask && location.hash && !noticeIn(location.hash)) history.replaceState(null, '', '/')
 void connection.start(invitation)
-createApp(PhoneApp).provide(connectionKey, connection).provide(notificationsKey, notifications).mount('#app')
+createApp(PhoneApp)
+  .provide(connectionKey, connection)
+  .provide(notificationsKey, notifications)
+  .use(nuxtUi)
+  .mount('#app')

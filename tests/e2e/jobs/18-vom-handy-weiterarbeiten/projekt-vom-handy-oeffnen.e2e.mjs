@@ -6,6 +6,8 @@ import { byRole, expect, find, restartApp, switchTo, test, waitUntil, windows } 
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { allowStarts, environment, pairPhone, panel, shareComputer, useStartState } from './ausgangslage.mjs'
 
+/** Die Zeile nennt nach dem Projekt, dass der Rechner es öffnet. */
+const projectRow = new RegExp(`^${projectName}`)
 const order = 'Prüfe die Navigation.'
 const answer = 'Antwort aus claude'
 nordlicht(() => {
@@ -31,13 +33,13 @@ nordlicht(() => {
         await allowStarts()
         await byRole('button', 'Projekte', paired.page).click()
         const unopened = byRole('region', 'Nicht geöffnet', paired.page)
-        await expect(byRole('button', projectName, unopened)).toBeVisible()
+        await expect(byRole('button', projectRow, unopened)).toBeVisible()
         return { phone: paired, closed: unopened }
       })
 
       const project = await test.step('Nordlicht wählen: Sein Fenster geht am Rechner auf', async () => {
         const before = windows()
-        await byRole('button', projectName, closed).click()
+        await byRole('button', projectRow, closed).click()
         const opened = await waitUntil(() => windows().find((window) => !before.includes(window)), {
           timeoutMsg: 'Das Fenster von Nordlicht ging nicht auf.'
         })

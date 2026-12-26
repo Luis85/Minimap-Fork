@@ -1,16 +1,19 @@
 <script setup lang="ts">
 /** Der Anfang der Seite (remote-control/208): in welchem Projekt es weitergeht. Ein geschlossenes öffnet der Rechner. */
+import UEmpty from '@nuxt/ui/components/Empty.vue'
+import { Folder, FolderOpen, Layers } from '@lucide/vue'
 import { computed } from 'vue'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { treesOf } from '../../sessions/tree'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
+import GroupTitle from '../ui/GroupTitle.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import ProjectRow from './ProjectRow.vue'
-import ResumeRow from './ResumeRow.vue'
+import ResumeButton from './ResumeButton.vue'
 
 const t = useRemoteText()
 const { online } = useConnection()
@@ -28,9 +31,11 @@ async function pick(id: string): Promise<void> {
 
 <template>
   <ScreenView>
-    <template #header><ScreenHeader :title="t.tabs.home" root /></template>
+    <template #header>
+      <ScreenTop :title="t.projects.choose" root>{{ online ? t.isConnected : t.disconnected }}</ScreenTop>
+    </template>
     <ScreenContent>
-      <ResumeRow
+      <ResumeButton
         v-if="place"
         :title="place.title"
         :project="place.project"
@@ -38,35 +43,50 @@ async function pick(id: string): Promise<void> {
         @resume="resume"
       />
       <LoadingState v-if="!known" :failed="failed" @retry="refresh" />
-      <p v-else-if="!known.length" class="empty">{{ t.noProject }}</p>
-      <ul v-if="open.length" class="rows">
-        <ProjectRow
-          :name="t.allProjects"
-          :chosen="!chosen"
-          :waiting="waiting.length"
-          :disabled="!!opening"
-          @pick="pick('')"
-        />
-        <ProjectRow
-          v-for="{ id, name } in open"
-          :key="id"
-          :name="name"
-          :chosen="name === chosen"
-          :waiting="waitingIn(name)"
-          :disabled="!!opening"
-          :opening="opening === id"
-          :problem="problem?.id === id ? problem.reason : undefined"
-          @pick="pick(id)"
-        />
-      </ul>
-      <section v-if="closed.length" aria-labelledby="closed-projects">
-        <h2 id="closed-projects">{{ t.projects.closed }}</h2>
-        <ul class="rows">
+      <UEmpty
+        v-else-if="!open.length"
+        :icon="Folder"
+        :title="t.noProject"
+        :description="t.projects.none"
+        variant="naked"
+      />
+      <section v-if="open.length" class="-mx-2" aria-labelledby="open-projects">
+        <GroupTitle id="open-projects">{{ t.projects.open }}</GroupTitle>
+        <ul class="m-0 list-none p-0">
+          <ProjectRow
+            v-for="{ id, name } in open"
+            :key="id"
+            :name="name"
+            :icon="FolderOpen"
+            :chosen="name === chosen"
+            :waiting="waitingIn(name)"
+            :calm="t.projects.calm"
+            :disabled="!!opening"
+            :opening="opening === id"
+            :problem="problem?.id === id ? problem.reason : undefined"
+            @pick="pick(id)"
+          />
+          <ProjectRow
+            :name="t.allProjects"
+            :icon="Layers"
+            :chosen="!chosen"
+            :waiting="waiting.length"
+            :calm="t.projects.mixed"
+            :disabled="!!opening"
+            @pick="pick('')"
+          />
+        </ul>
+      </section>
+      <section v-if="closed.length" class="-mx-2" aria-labelledby="closed-projects">
+        <GroupTitle id="closed-projects">{{ t.projects.closed }}</GroupTitle>
+        <ul class="m-0 list-none p-0">
           <ProjectRow
             v-for="{ id, name } in closed"
             :key="id"
             :name="name"
+            :icon="Folder"
             :chosen="name === chosen && !open.some((one) => one.name === name)"
+            :calm="t.projects.onTap"
             :disabled="!online || !!opening"
             :opening="opening === id"
             :problem="problem?.id === id ? problem.reason : undefined"

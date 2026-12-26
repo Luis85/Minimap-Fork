@@ -92,7 +92,10 @@
         "@mdit/plugin-tex",
         "katex",
         "ignore",
-        "pele"
+        "pele",
+        // Nur im Bündel der Handyseite (remote-control/132).
+        "@nuxt/ui",
+        "@iconify-json/lucide"
       ]
     }
   ],

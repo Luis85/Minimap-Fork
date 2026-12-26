@@ -26,7 +26,7 @@ import PullPanel from './PullPanel.vue'
 import PullTabs from './PullTabs.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
@@ -143,13 +143,13 @@ const unread = computed(() => {
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="row.title" long @back="$emit('back')">
+      <ScreenTop :title="row.title" long @back="$emit('back')">
         <p class="state">
           <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
           <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
           <AgeWord v-if="answer?.agoMs !== undefined" :ms="answer.agoMs" />
         </p>
-      </ScreenHeader>
+      </ScreenTop>
       <PullTabs v-model="tab" :panel="panel" />
       <ScreenNotice :text="unread">
         <button type="button" class="button" :disabled="loading" @click="load">{{ t.retry }}</button>

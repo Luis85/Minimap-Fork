@@ -7,7 +7,7 @@ import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { inboxGroups } from '../../inbox/inbox-list'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import FilterChip from '../ui/FilterChip.vue'
 import ProjectFilter from '../ui/ProjectFilter.vue'
@@ -45,7 +45,7 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="t.tabs.inbox" root><span v-if="chosen" class="truncate">{{ chosen }}</span></ScreenHeader>
+      <ScreenTop :title="t.tabs.inbox" root><span v-if="chosen" class="truncate">{{ chosen }}</span></ScreenTop>
       <div v-if="names.length > 1 || hasArchive" class="chips" role="group" :aria-label="t.pulls.filter.name">
         <FilterChip
           v-if="hasArchive"
