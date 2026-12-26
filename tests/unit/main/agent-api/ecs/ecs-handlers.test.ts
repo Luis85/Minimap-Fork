@@ -19,7 +19,7 @@ import { agentApiReply, envelopeOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'
 import { callEcs } from '@src/shared/studio/ecs-operations'
 import { emptyModel } from '@src/shared/studio/product-model'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { agentId, clientId, codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -55,7 +55,7 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
     ecsModel: ecsModel ?? (() => model),
     autopilots: noProposals,
     core: windowlessCore(),
-    board: noBoard,
+    services: noServices,
     catalog: noCatalog
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })

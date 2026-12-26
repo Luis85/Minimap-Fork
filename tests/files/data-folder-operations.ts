@@ -37,7 +37,7 @@ import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
 import { workflowStores } from '../fakes/workflow-profile'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
-import { boardOver } from '../fakes/agent-board'
+import { boardOver, servicesOver, servicesWith } from '../fakes/agent-board'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { done, workflow } from '../support/autopilot-world'
 import type { ProbeEntry } from './data-folder-probe'
@@ -101,7 +101,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
       ]),
       catalog: { available: () => KERNEL_OPERATIONS },
-      board: boardOver(files),
+      services: servicesOver(files),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
         now: () => 1_000,
@@ -193,7 +193,11 @@ const onBoard = (operation: string, inputOf: (path: string, revision: string) =>
       const { dataFolder: _rule, ...raw } = files
       const read = await raw.readText(environment, path)
       const input = inputOf(path, 'version' in read ? read.version : '')
-      return gateOver(world, { board }).answer(operation, input, caller as (typeof GATE_CALLERS)[number])
+      return gateOver(world, { services: servicesWith(board) }).answer(
+        operation,
+        input,
+        caller as (typeof GATE_CALLERS)[number]
+      )
     }
   })
 })
