@@ -14,7 +14,7 @@ import { createSessionOwnership } from '@src/main/providers'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { codex, ownAgent, U } from '@tests/support/agent-api-example'
+import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 import { sid } from '@tests/fakes/session-id'
 async function setup(mode: 'wait' | 'question' = 'wait') {
   const register = createSessionRegister(
@@ -115,4 +115,31 @@ it('lässt nur eine angebotene Antwort zu und weist auch den eigenen Agenten ab'
   const replies = await Promise.all([call('sessions.answer', input), call('sessions.answer', input)])
   expect(replies.filter((result) => 'value' in result)).toHaveLength(1)
   expect(answer).toHaveBeenCalledOnce()
+})
+
+it('bindet die Optionen des Composers an das Fenster und übernimmt sie nie von einem Client', async () => {
+  const { gate, session, native, provider } = await setup()
+  const draft = {
+    sessionId: session,
+    commandId: 'composer',
+    prompt: 'Frage',
+    references: [],
+    options: { model: 'm', profile: 'read-only' as const, effort: 'low' }
+  }
+  const windowTurn: import('@src/main/sessions').WindowTurn = { draft, options: { current: () => true } }
+  const input = { session, commandId: draft.commandId, prompt: draft.prompt }
+  const start = vi.spyOn(provider, 'start')
+  try {
+    expect(
+      await gate.answer({ operation: 'sessions.send', caller: codex, input: { ...input, windowTurn } })
+    ).toHaveProperty('reason', 'invalid-input')
+    expect(start).not.toHaveBeenCalled()
+    expect(
+      await gate.forWindow.answer({ operation: 'sessions.send', caller: owner, input, windowTurn })
+    ).toHaveProperty('value.session', session)
+    expect(windowTurn.reply).toHaveProperty('value.snapshot.sessionId', session)
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ effort: 'low' }) }))
+  } finally {
+    native.dispose()
+  }
 })

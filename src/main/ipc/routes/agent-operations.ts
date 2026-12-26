@@ -69,6 +69,25 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
   }
 }
 
+// Die vollständige Antwort des Composers bleibt im Hauptprozess bis zur Antwort der IPC-Route.
+export async function sendWindowTurn(
+  parts: AgentOperationParts,
+  sender: WindowConnection,
+  windowTurn: import('../../sessions').WindowTurn
+) {
+  const caller = windowCaller(parts, sender)
+  if ('reason' in caller) return { reason: 'missing' as const }
+  const open = whileOpen(parts.scopeOf(sender))
+  try {
+    const { sessionId, commandId, prompt, expectedSequence } = windowTurn.draft
+    const input = { session: sessionId, commandId, prompt, ...(expectedSequence !== undefined && { expectedSequence }) }
+    await parts.gate.answer({ operation: 'sessions.send', caller, input, signal: open.signal, windowTurn })
+    return windowTurn.reply ?? { reason: 'unavailable' as const }
+  } finally {
+    open.dispose()
+  }
+}
+
 /** Der Blick eines Fensters auf sich selbst als `data:`-URL, oder warum es keinen gibt. */
 export type WindowGlance = (page: WindowConnection) => Promise<{ value: string } | { reason: string }>
 

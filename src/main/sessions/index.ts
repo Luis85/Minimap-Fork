@@ -1,4 +1,5 @@
 /** Einstieg von src/main/sessions: nur, was andere Ordner brauchen (architecture/108). */
+export { fileContent as nativeFileContent } from './native-context'
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'
@@ -14,7 +15,7 @@ export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resu
 export { historyInEnvironment } from './session-history'
 export { sessionHandover } from './session-handover'
 export { availableDecisions } from './native-recovery'
-export { startNative } from './start-native'
+export { startNative, type WindowTurn } from './start-native'
 export { provisionShown, type ChatWorktreeParts } from './chat-worktree'
 export { createSessions, type Sessions } from './sessions'
 export type { SessionEventSource } from './session-events'
