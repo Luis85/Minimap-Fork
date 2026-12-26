@@ -4,34 +4,26 @@
  * kommt in keinen Eintrag der Liste, sonst fiele dieser mit einem fremden Pull Request zusammen (`unread.ts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { recordIdentity, wholeHead } from '../../shared/damaged-record'
-import { isSafeRefName } from '../../shared/git/ref-name'
+import type { RecordIdentity } from '../../shared/damaged-record'
 import type { PrDamage } from '../../shared/pull-requests'
-import { readYamlHead } from '../../shared/yaml-head'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import { identityAt, identityIn } from './damaged-identity'
 import type { Catalog, DamagedFile } from './files'
-
-/** So viel vom Anfang der Datei zählt; der Kopf steht vorn. */
-const MAX_BYTES = 1024 * 1024
-
-const READERS = { read: readYamlHead, isBranch: isSafeRefName }
-
-/** Was der Text einer beschädigten Akte noch über ihren Pull Request verrät, wie `identityIn` im Skript. */
-const identityIn = (text: string) => recordIdentity(text, READERS, wholeHead(text, READERS))
 
 /** Der Branch, den der Text einer beschädigten Akte noch sicher nennt; im Zweifel `undefined`. */
 export const branchIn = (text: string): string | undefined => identityIn(text).branch
 
-/** Ob neben diesem Text für den Branch keine zweite Akte entsteht: Er nennt ihn, sicher oder zweifelhaft. */
-function names(text: string, branch: string): boolean {
-  const found = identityIn(text)
-  return found.branch === branch || found.doubtful.includes(branch)
-}
+/** Ob neben dieser Datei für den Branch keine zweite Akte entsteht: Sie nennt ihn, sicher oder zweifelhaft. */
+const names = (found: RecordIdentity | undefined, branch: string): boolean =>
+  found !== undefined && (found.branch === branch || found.doubtful.includes(branch))
 
-/** Ob die Kopie zählt: nicht, wenn für ihre Akte eine heile gilt, etwa die in der Arbeitskopie des Branchs. */
-function counts({ records, conflicts }: Catalog, { item }: DamagedFile): boolean {
+/**
+ * Ob die Kopie für diesen Branch zählt: nicht, wenn für ihre Akte eine heile mit ihm gilt, etwa die in der Arbeitskopie
+ * des Branchs. Nennt die heile einen anderen, kann sie die ältere sein (native-pull-requests/33).
+ */
+function counts({ records }: Catalog, { item }: DamagedFile, branch: string): boolean {
   const valid = records.get(item.id)?.item
-  return !valid || Boolean(valid.damage) || conflicts.has(item.id)
+  return !valid || Boolean(valid.damage) || valid.branch !== branch
 }
 
 /** Erst der geöffnete Ordner, dann nach dem Pfad: So nennt der Hinweis immer dieselbe Datei. */
@@ -45,12 +37,10 @@ export async function damagedFor(
   branch: string
 ): Promise<PrDamage | undefined> {
   const { opened } = catalog
-  const damaged = catalog.damaged.filter((one) => counts(catalog, one))
+  const damaged = catalog.damaged.filter((one) => counts(catalog, one, branch))
   damaged.sort((a, b) => (rank(opened, a) < rank(opened, b) ? -1 : 1))
   for (const { item, root, path } of damaged) {
-    // Als Bytes: Auch eine Datei, die kein UTF-8 oder zu groß ist, kann ihren Branch noch nennen.
-    const read = await files.readBytes(root, path, MAX_BYTES, { mode: 'start' })
-    if ('reason' in read || !item.damage || !names(new TextDecoder().decode(read.data), branch)) continue
+    if (!item.damage || !names(await identityAt(files, root, path), branch)) continue
     return { ...item.damage, ...(root !== opened && { folder: root }) }
   }
   return undefined

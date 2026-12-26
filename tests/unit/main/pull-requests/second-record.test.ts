@@ -307,6 +307,24 @@ describe('mit mehreren Arbeitskopien', () => {
     expect(await merged.create('zweig', { reuse: true })).toMatchObject({ value: { branch: 'zweig' } })
   })
 
+  it.each([
+    ['ganz unlesbar', record('branch: zweig\nstage: geplant')],
+    ['Kopf ohne Ende', record('branch: zweig').replace('\n---\n\n', '\n\n')],
+    ['Syntax', broken]
+  ])('sperrt eine beschädigte Kopie ihren Branch, wenn die geltende einen anderen nennt: %s', async (_, text) => {
+    const { create, stored } = project({ [file]: record('branch: anders') }, [[second, { [file]: text }]])
+    const before = stored()
+    expect(await create('zweig')).toMatchObject({ reason: 'damaged', damage: { file, folder: zwei } })
+    expect(await create('anders')).toEqual({ reason: 'conflict' })
+    expect(stored()).toBe(before)
+  })
+
+  it.each(readable)('sperrt sie nichts, wenn die geltende denselben nennt und fertig ist: %s', async (_, text) => {
+    const { service, create } = project({ [file]: healthy }, [[second, { [file]: text }]])
+    expect(await service.list(root)).toMatchObject({ value: { invalid: 0, items: [{ branch: 'zweig' }] } })
+    expect(await create('zweig')).toMatchObject({ value: { branch: 'zweig' } })
+  })
+
   it('ist eine Akte in zwei Fassungen kein Schaden: Ihr Branch ist belegt (native-pull-requests/33)', async () => {
     const { create, stored } = project({}, [
       [second, { [file]: record('branch: zweig') }],

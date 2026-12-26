@@ -3,19 +3,20 @@ import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
 import { parseRecord, recordHead, type RecordContent } from '../../shared/pull-request-record'
-import type { PrResult, PullRequest } from '../../shared/pull-requests'
+import type { PrDamage, PrResult, PullRequest } from '../../shared/pull-requests'
 import { keepYamlComments } from '../../shared/yaml-comments'
 import { canRewriteYaml } from '../../shared/yaml-write'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
+import { identityAt } from './damaged-identity'
 import { writeRecord } from './records'
 import { unreadFile, unreadRecord, type Unread } from './unread'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
 type Files = Pick<
   EnvironmentFiles,
-  'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash' | 'dataFolder' | 'guarded'
+  'readText' | 'readBytes' | 'list' | 'makeFolder' | 'writeText' | 'hash' | 'dataFolder' | 'guarded'
 >
 interface Source extends RecordContent {
   root: AbsolutePath
@@ -28,7 +29,14 @@ export interface DamagedFile {
   root: AbsolutePath
   path: EntryPath
 }
-type UnreadFiles = Map<string, { item: PullRequest; root: AbsolutePath }>
+/** Eine Kopie, die sich nicht als Datensatz lesen ließ; `path` fehlt zu einem Namen, den Minimap nicht öffnet. */
+interface Broken extends Unread {
+  root: AbsolutePath
+  path: EntryPath | undefined
+  version?: undefined
+}
+type Copy = Source | Broken
+type UnreadFiles = Map<string, Pick<Broken, 'item' | 'root'>>
 export interface Catalog {
   records: Map<string, Source>
   branches: Map<string, AbsolutePath>
@@ -44,7 +52,7 @@ export interface Catalog {
   unsure: UnreadFiles
   /** Jede beschädigte Datei aus jeder Arbeitskopie, auch wenn eine andere Kopie gilt (`second-record.ts`). */
   damaged: DamagedFile[]
-  /** Datensätze mit einer Datei, die sich nicht lesen ließ, und Ordner, die sich nicht öffnen ließen; keine Konflikte. */
+  /** Datensätze, die wegen einer nicht lesbaren Datei gesperrt sind, und Ordner, die sich nicht öffnen ließen; keine Konflikte. */
   invalid: number
 }
 
@@ -65,22 +73,23 @@ async function worktreesOf(root: AbsolutePath, git: Git) {
 }
 export const checkouts = async (root: AbsolutePath, git: Git) => (await worktreesOf(root, git)).branches
 
-/** Die lesbaren Kopien eines Laufs, je ID; `hidden` wie bei `worktreesOf`. */
+/** Die Kopien eines Laufs, je ID; `hidden` wie bei `worktreesOf`. */
 interface Reading {
   catalog: Catalog
-  copies: Map<string, Source[]>
+  copies: Map<string, Copy[]>
   hidden: Set<string>
 }
+const isReadable = (copy: Copy): copy is Source => copy.version !== undefined
 
 /**
  * Welche von mehreren Kopien gilt (native-pull-requests/33): die im Ordner, der den Branch ausgecheckt hat; liegt dort
  * keine oder ist er nirgends ausgecheckt, die im geöffneten Ordner. Sonst gilt nur, worin alle gleich sind; `undefined`:
- * Minimap weiß es nicht, auch wenn es den Ordner des Branches nicht lesen kann.
+ * Minimap weiß es nicht, auch wenn es den Ordner des Branches nicht lesen kann. `named`: die Branches, die sie nennen.
+ * Die maßgebliche kann auch eine sein, die sich nicht lesen ließ; woanders sperrt eine solche nichts (M2-86).
  */
-function leading(copies: readonly Source[], { catalog, hidden }: Reading): Source | undefined {
+function leading(copies: readonly Copy[], named: readonly string[], { catalog, hidden }: Reading): Copy | undefined {
   const { branches, opened } = catalog
   const [first, ...rest] = copies
-  const named = [...new Set(copies.flatMap(({ item }) => item.branch ?? []))]
   const homes = new Set(named.map((branch) => branches.get(branch)))
   const atHome = copies.filter(({ root }) => homes.has(root))
   const inOpened = named.some((branch) => hidden.has(branch)) ? undefined : copies.find(({ root }) => root === opened)
@@ -88,23 +97,80 @@ function leading(copies: readonly Source[], { catalog, hidden }: Reading): Sourc
   return leader ?? (rest.every(({ version }) => version === first?.version) ? first : undefined)
 }
 
-/** Trägt je ID die geltende Kopie ein, sonst die erste, gesperrt und mit dem Ordner der nächsten, die anders ist. */
-function settle(reading: Reading) {
+/** Jeder Branch, den die Kopien nennen; eine, die sich nicht lesen ließ, nur, wenn er in ihr sicher dasteht. */
+async function namedBy(files: Files, copies: readonly Copy[]): Promise<string[]> {
+  const seen = agentView(files)
+  const branches = await Promise.all(
+    copies.map(async (copy) => {
+      if (isReadable(copy)) return copy.item.branch
+      return copy.path && (await identityAt(seen, copy.root, copy.path))?.branch
+    })
+  )
+  return [...new Set(branches.flatMap((branch) => branch ?? []))]
+}
+
+/** Die unlesbare Kopie, die für alle steht: zuerst eine, die sicher eine Akte ist, in der Reihenfolge von `settle`. */
+function brokenOf(copies: readonly Copy[]): Broken | undefined {
+  const broken = copies.filter((copy) => !isReadable(copy))
+  return broken.find(({ sure }) => sure) ?? broken[0]
+}
+
+/** Der Schaden einer Datei, mit ihrem Ordner, wenn es nicht der geöffnete ist. */
+const damageAt = ({ item, root }: Copy, opened: AbsolutePath): PrDamage => ({
+  ...item.damage!,
+  ...(root !== opened && { folder: root })
+})
+
+/** Trägt eine Akte ein, zu der es keine lesbare Kopie gibt: als Schaden oder als Datei, die vielleicht keine ist. */
+function settleUnread({ unread, unsure, opened }: Catalog, id: string, broken: Broken) {
+  const { item, root, sure } = broken
+  const files = sure ? unread : unsure
+  files.set(id, { item: { ...item, damage: damageAt(broken, opened) }, root })
+}
+
+/** Warum die gezeigte Kopie gesperrt ist: wegen einer, die sich nicht lesen ließ, oder wegen der nächsten, die anders ist. */
+function lockOf(shown: Source, broken: Broken | undefined, copies: readonly Copy[], opened: AbsolutePath): PrDamage {
+  const { path, root, version } = shown
+  const at = root !== opened && { shown: root }
+  if (broken) {
+    const { unread: _unread, ...damage } = damageAt(broken, opened)
+    return { ...damage, ...at }
+  }
+  const second = copies.find((copy) => copy.version !== version)!
+  return { kind: 'copies', file: path, folder: second.root, ...at }
+}
+
+/** Sperrt die gezeigte Kopie; `leader`: die maßgebliche, wenn sie sich nicht lesen ließ. */
+function lock(catalog: Catalog, shown: Source, copies: readonly Copy[], leader: Broken | undefined) {
+  const { item } = shown
+  catalog.conflicts.add(item.id)
+  const broken = brokenOf(copies)
+  if (broken) catalog.invalid++
+  // Zu reparieren ist zuerst die maßgebliche Datei, sonst die gezeigte. Erst danach steht fest, ob zwei Fassungen bleiben.
+  if (leader || !item.damage) item.damage = lockOf(shown, leader ?? broken, copies, catalog.opened)
+}
+
+/** Trägt die geltende Kopie ein, sonst die erste lesbare, gesperrt und mit Datei und Ordner der, an der es liegt. */
+function settleReadable(catalog: Catalog, copies: readonly Copy[], leader: Copy | undefined) {
+  const { records, branches, opened } = catalog
+  // `leading` nennt eine der Kopien; ist sie lesbar, steht sie hier vorn.
+  const source = [...(leader ? [leader] : []), ...copies].find(isReadable)!
+  const { item } = source
+  item.worktree = (item.branch && branches.get(item.branch)) || null
+  if (item.damage) item.damage = damageAt(source, opened)
+  records.set(item.id, source)
+  if (source !== leader) lock(catalog, source, copies, leader && brokenOf([leader]))
+}
+
+/** Ordnet je ID die Kopien ein; die Arbeitskopien liest `scan` zugleich, und welche zuerst antwortet, darf nicht zählen. */
+async function settle(files: Files, reading: Reading) {
   const { catalog, copies } = reading
-  const { records, branches, conflicts, copied, opened } = catalog
+  const { copied, opened } = catalog
   for (const [id, found] of copies) {
     found.sort((a, b) => Number(b.root === opened) - Number(a.root === opened) || (a.root < b.root ? -1 : 1))
     if (found.length > 1) copied.add(id)
-    const leader = leading(found, reading)
-    const source = leader ?? found[0]!
-    const { item, root, path } = source
-    item.worktree = (item.branch && branches.get(item.branch)) || null
-    if (item.damage && root !== opened) item.damage = { ...item.damage, folder: root }
-    records.set(id, source)
-    if (leader) continue
-    conflicts.add(id)
-    const second = found.find(({ version }) => version !== source.version)!
-    item.damage ??= { kind: 'copies', file: path, folder: second.root, ...(root !== opened && { shown: root }) }
+    if (found.some(isReadable)) settleReadable(catalog, found, leading(found, await namedBy(files, found), reading))
+    else settleUnread(catalog, id, brokenOf(found)!)
   }
 }
 
@@ -160,22 +226,13 @@ export async function recordsIn(
   return { items, unread }
 }
 
-/** Ordnet eine gelesene Datei ein: als Kopie ihrer Akte oder als Eintrag zu einer, die sich nicht lesen ließ. */
-function addSource({ catalog, copies }: Reading, root: AbsolutePath, source: Source | { unread: Unread }) {
-  if ('unread' in source) return addUnread(catalog, source.unread, root)
-  const { id } = source.item
-  copies.set(id, [...(copies.get(id) ?? []), source])
-}
-
 /** Merkt sich eine beschädigte Datei; einen Namen, den Minimap nicht öffnet, kann es auch danach nicht lesen. */
-function noteDamage({ damaged }: Catalog, root: AbsolutePath, name: string, source: Source | { unread: Unread }) {
-  const item = 'item' in source ? source.item : source.unread.item
-  const path = childEntry(directory, name)
+function noteDamage({ damaged }: Catalog, { item, root, path }: Source | Broken) {
   if (item.damage && path) damaged.push({ item, root, path })
 }
 
 async function collect(files: Files, root: AbsolutePath, reading: Reading) {
-  const { catalog } = reading
+  const { catalog, copies } = reading
   const list = await agentView(files).list(root, directory)
   if ('reason' in list) {
     if (list.reason !== 'missing') catalog.invalid++
@@ -185,41 +242,9 @@ async function collect(files: Files, root: AbsolutePath, reading: Reading) {
     if (!file.name.endsWith('.md')) continue
     const source = await readSource(files, root, file)
     if (!source) continue
-    noteDamage(catalog, root, file.name, source)
-    addSource(reading, root, source)
-  }
-}
-
-/**
- * Von mehreren Kopien, die sich nicht lesen ließen, gilt die im geöffneten Ordner, sonst die erste nach dem Pfad: Die
- * übrigen Arbeitskopien liest `scan` zugleich, und der Stand darf nicht davon abhängen, welche zuerst antwortet.
- */
-function addUnread({ unread, unsure, opened }: Catalog, { item, sure }: Unread, root: AbsolutePath) {
-  const files = sure ? unread : unsure
-  const prior = files.get(item.id)?.root
-  if (prior === undefined || (prior !== opened && root < prior)) files.set(item.id, { item, root })
-}
-
-/** Nennt eine andere Kopie die Datei eine Akte, ist auch diese eine; sonst bleibt sie in `unsure`. */
-function settleUnsure({ records, unread, unsure }: Catalog) {
-  for (const [id, file] of unsure) {
-    if (!records.has(id) && !unread.has(id)) continue
-    unsure.delete(id)
-    if (!unread.has(id)) unread.set(id, file)
-  }
-}
-
-/** Ließ sich eine zweite Kopie nicht lesen, gilt die lesbare nicht: Sie kann älter sein und etwa eine Kopplung nicht kennen. */
-function joinUnread({ records, unread, conflicts, opened }: Catalog) {
-  for (const [id, { item }] of unread) {
-    const readable = records.get(id)
-    if (!readable) continue
-    const { unread: _unread, ...damage } = item.damage!
-    // Der Schaden geht vor: Erst mit der reparierten Datei steht fest, ob zwei Fassungen bleiben.
-    if (!readable.item.damage || readable.item.damage.kind === 'copies')
-      readable.item.damage = { ...damage, ...(readable.root !== opened && { shown: readable.root }) }
-    conflicts.add(id)
-    unread.delete(id)
+    const copy = 'item' in source ? source : { ...source.unread, root, path: childEntry(directory, file.name) }
+    noteDamage(catalog, copy)
+    copies.set(copy.item.id, [...(copies.get(copy.item.id) ?? []), copy])
   }
 }
 
@@ -236,13 +261,9 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, reading)))
-  settle(reading)
-  settleUnsure(catalog)
-  for (const { item, root: folder } of catalog.unread.values())
-    if (item.damage && folder !== root) item.damage = { ...item.damage, folder }
+  await settle(files, reading)
   // Je Datensatz einmal, auch wenn seine Datei in jeder Arbeitskopie liegt.
   catalog.invalid += catalog.unread.size + catalog.unsure.size
-  joinUnread(catalog)
   return catalog
 }
 

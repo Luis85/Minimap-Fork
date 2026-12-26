@@ -115,13 +115,14 @@ describe('mehrere Arbeitskopien', () => {
     return scan(files, root, git)
   }
 
-  it.each([
-    [whole, ''],
-    ['', whole]
-  ])('eine leere Kopie sperrt die lesbare, denn dann war sie eine Akte', async (opened, other) => {
-    const { records, unread, conflicts, invalid } = await both(opened, other)
+  it('eine leere Kopie im geöffneten Ordner sperrt die lesbare, denn dann war sie eine Akte', async () => {
+    const { records, unread, conflicts, invalid } = await both('', whole)
     expect([records.size, unread.size, [...conflicts], invalid]).toEqual([1, 0, ['export'], 1])
     expect(records.get('export')?.item.damage).toMatchObject({ kind: 'no-head' })
+    // Woanders sperrt sie nicht: Es gilt die im geöffneten Ordner (M2-86).
+    const healthy = await both(whole, '')
+    expect([healthy.records.size, healthy.unsure.size, healthy.conflicts.size, healthy.invalid]).toEqual([1, 0, 0, 0])
+    expect(healthy.records.get('export')?.item).not.toHaveProperty('damage')
   })
 
   it('zählt eine Datei einmal, auch wenn sie in beiden Kopien leer oder in einer als Akte erkennbar ist', async () => {

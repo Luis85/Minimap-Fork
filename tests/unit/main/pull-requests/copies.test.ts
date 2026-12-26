@@ -26,12 +26,27 @@ const record = (fields: Partial<PullRequest> = {}) => writeRecord({ ...newRecord
 const mine = record()
 const others = record({ title: 'Andere Fassung' })
 const broken = mine.replace('\n---\n', '\n}\nnotiz: a\n---\n')
+/** Statt eines Textes: Unter dem Namen der Akte liegt ein Ordner. */
+const FOLDER = '(Ordner)'
+/** Kopien, die sich als Ganzes nicht lesen lassen (M2-86), und ihr Grund. */
+const unreadable: [kind: string, text: string, reason: string][] = [
+  ['unbekannte Stufe', mine.replace(/^stage: .*$/m, 'stage: geplant'), 'not-valid'],
+  ['Kopf ohne Ende', mine.replace('\n---\n', '\n'), 'no-head'],
+  ['zu groß', mine + 'x'.repeat(1024 * 1024), 'too-large'],
+  ['ein Ordner statt der Datei', FOLDER, 'unreadable']
+]
+const isUnreadable = (text: string | undefined) => unreadable.some(([, one]) => one === text)
 
 async function write(root: string, text: string) {
-  await mkdir(join(root, '.minimap', 'pull-requests'), { recursive: true })
-  await writeFile(join(root, name), text)
+  await rm(join(root, name), { recursive: true, force: true })
+  await mkdir(join(root, '.minimap', 'pull-requests', ...(text === FOLDER ? [`${id}.md`] : [])), { recursive: true })
+  if (text !== FOLDER) await writeFile(join(root, name), text)
 }
-const read = (root: string) => readFile(join(root, name), 'utf8')
+const read = (root: string) =>
+  readFile(join(root, name), 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'EISDIR') return FOLDER
+    throw error
+  })
 
 interface Tree {
   /** Ohne Branch steht der Ordner auf einem losgelösten Commit. */
@@ -222,6 +237,103 @@ describe('Ohne Antwort', () => {
   })
 })
 
+describe('Neben einer Kopie, die sich nicht lesen lässt (M2-86)', () => {
+  it.each(unreadable)('gilt die heile maßgebliche ohne Sperre: %s', async (_, text) => {
+    const lists: [Tree[], number][] = [
+      [
+        [
+          { ...main, text: mine },
+          { ...root, text }
+        ],
+        0
+      ],
+      [
+        [
+          { ...main, text },
+          { ...root, text: others },
+          { branch: 'csv', text: mine }
+        ],
+        2
+      ],
+      [[{ ...main, text: mine }, { ...root, text }, { branch: 'csv' }], 0]
+    ]
+    for (const [list, leader] of lists) {
+      const { roots, open } = await trees(list)
+      const { records, conflicts, unread, invalid } = await open()
+      expect(records.get(id)).toMatchObject({ root: roots[leader] })
+      expect(records.get(id)?.item.damage).toBeUndefined()
+      expect([conflicts.size, unread.size, invalid]).toEqual([0, 0, 0])
+      for (const one of roots) await rm(one, { recursive: true })
+    }
+  })
+
+  it.each(unreadable)('sperrt sie im maßgeblichen Ordner und ohne Antwort: %s', async (_, text, kind) => {
+    const lists: [Tree[], damaged: number, shown: number][] = [
+      [
+        [
+          { ...main, text },
+          { ...root, text: mine }
+        ],
+        0,
+        1
+      ],
+      [
+        [
+          { ...main, text: mine },
+          { ...root, text: others },
+          { branch: 'csv', text }
+        ],
+        2,
+        0
+      ],
+      // Auch wenn die gezeigte Kopie selbst beschädigt ist: Zu reparieren ist die maßgebliche.
+      [
+        [
+          { ...main, text: broken },
+          { branch: 'csv', text }
+        ],
+        1,
+        0
+      ],
+      [[main, { ...root, text: mine }, { branch: 'x', text }], 2, 1],
+      [
+        [
+          { ...main, text: mine },
+          { ...root, text },
+          { branch: 'csv', hidden: true }
+        ],
+        1,
+        0
+      ]
+    ]
+    for (const [list, damaged, shown] of lists) {
+      const { roots, open } = await trees(list)
+      const { records, conflicts, invalid } = await open()
+      expect([records.get(id)?.root, [...conflicts], invalid]).toEqual([roots[shown], [id], 1])
+      expect(records.get(id)?.item.damage).toEqual({
+        ...{ kind, file: name, ...(kind === 'not-valid' && { field: 'stage' }) },
+        ...(damaged > 0 && { folder: roots[damaged] }),
+        ...(shown > 0 && { shown: roots[shown] })
+      })
+      for (const one of roots) await rm(one, { recursive: true })
+    }
+  })
+
+  it('sperrt sie im Ordner des anderen Branches, den sie sicher nennt', async () => {
+    const [, text] = unreadable[0]!
+    const renamed = text.replace('branch: csv', 'branch: neu')
+    const { roots, open } = await trees([
+      { ...main, text: mine },
+      { branch: 'neu', text: renamed }
+    ])
+    const { records, conflicts } = await open()
+    expect([records.get(id)?.item.damage, conflicts.size]).toMatchObject([{ kind: 'not-valid', folder: roots[1] }, 1])
+    // Ist der Branch nirgends ausgecheckt, gilt wie bei zwei lesbaren Fassungen die im geöffneten Ordner.
+    await write(roots[1]!, text)
+    expect((await open()).conflicts.size).toBe(0)
+  })
+})
+
 /** Der Ordner, dessen Fassung gilt, als Gegenprobe ohne den Dienst: der des Branches, sonst der geöffnete, sonst Gleichheit. */
 function expectedLeader(list: readonly Tree[], present: readonly number[], at: number): number | undefined {
   const place = present.includes(at) ? at : 0
@@ -229,42 +341,62 @@ function expectedLeader(list: readonly Tree[], present: readonly number[], at: n
   return new Set(present.map((i) => list[i]!.text)).size === 1 ? present[0]! : undefined
 }
 
+/** Der Grund der Sperre: der Schaden der maßgeblichen Datei, ohne sie der erste unlesbare, sonst zwei Fassungen. */
+function expectedDamage(list: readonly Tree[], present: readonly number[], leader: number | undefined) {
+  const at = leader ?? present.find((i) => isUnreadable(list[i]!.text))
+  if (at === undefined) return 'copies'
+  return unreadable.find(([, text]) => text === list[at]!.text)?.[2]
+}
+
+/** Welche Kopien da und welche davon lesbar sind, und welche davon gilt. */
+function expectedIn(list: readonly Tree[], at: number) {
+  const present = list.flatMap(({ text }, i) => (text === undefined ? [] : [i]))
+  const readable = present.filter((i) => !isUnreadable(list[i]!.text))
+  const found = expectedLeader(list, present, at)
+  const leader = readable.find((i) => i === found)
+  // Die Akte steht einmal da: mit einer lesbaren Kopie als Datensatz, sonst als nicht lesbar.
+  const counted = [readable.length ? 1 : 0, present.length && !readable.length ? 1 : 0]
+  return { present, readable, leader, damage: expectedDamage(list, present, found), counted }
+}
+
+/** Die geltende Kopie trägt die Änderung; jede andere bleibt, wie sie war (`unchanged`). */
+async function expectSaved(at: string, unchanged: string | undefined) {
+  const text = await read(at)
+  if (unchanged === undefined) expect(text).toContain('\nstage: design\n')
+  else expect(text).toBe(unchanged)
+}
+
+const branchAt = (i: number, at: number) => (i === at ? 'csv' : `b${i}`)
+
 it('Zufall: Es gilt der Ordner des Branches, sonst der geöffnete, sonst Gleichheit, und Speichern trifft nur ihn', async () => {
-  const text = fc.constantFrom(undefined, mine, others)
+  const text = fc.constantFrom(undefined, mine, others, ...unreadable.map(([, one]) => one))
   const world = fc.record({ at: fc.nat(4), texts: fc.array(text, { minLength: 1, maxLength: 4 }) })
   const check = fc.asyncProperty(world, async ({ at, texts }) => {
     await rm(folder, { recursive: true, force: true })
     await mkdir(folder)
-    const list = texts.map((text, i): Tree => ({
-      branch: i === at ? 'csv' : `b${i}`,
-      ...(text !== undefined && { text })
-    }))
+    const list = texts.map((text, i): Tree => ({ ...(text !== undefined && { text }), branch: branchAt(i, at) }))
     const { roots, open } = await trees(list)
-    const present = list.flatMap(({ text }, i) => (text === undefined ? [] : [i]))
-    const source = (await open()).records.get(id)
-    if (!present.length) {
-      expect(source).toBeUndefined()
-      return
-    }
-    const leader = expectedLeader(list, present, at)
-    expect(source?.root, JSON.stringify(list)).toBe(roots[leader ?? present[0]!])
-    expect(source?.item.damage?.kind).toBe(leader === undefined ? 'copies' : undefined)
+    const { present, readable, leader, damage, counted } = expectedIn(list, at)
+    const { records, unread } = await open()
+    const source = records.get(id)
+    expect([records.size, unread.size]).toEqual(counted)
+    if (!source) return
+    expect(source.root, JSON.stringify(list)).toBe(roots[leader ?? readable[0]!])
+    expect(source.item.damage?.kind).toBe(damage)
     if (leader === undefined) return
-    ok(await persist(environmentFiles, source!.root, { ...source!.item, stage: 'design' }, source))
-    for (const i of present) {
-      const text = await read(roots[i]!)
-      if (i === leader) expect(text).toContain('\nstage: design\n')
-      else expect(text).toBe(list[i]!.text)
-    }
+    ok(await persist(environmentFiles, source.root, { ...source.item, stage: 'design' }, source))
+    for (const i of present) await expectSaved(roots[i]!, i === leader ? undefined : list[i]!.text)
   })
-  await fc.assert(check, { numRuns: 80, seed: 146 })
-  // 80-mal echte Ordner: unter Last mehr als die üblichen 5 s.
-}, 30_000)
+  await fc.assert(check, { numRuns: 160, seed: 146 })
+  // 160-mal echte Ordner: unter Last mehr als die üblichen 5 s.
+}, 60_000)
 
 /** Ein echtes Repo mit eingecheckter Akte und dem Arbeitsordner, den Minimap selbst anlegt. */
 async function checkedIn(text: string, branches = ['minimap/root']) {
   const { root: opened, parts } = await repo(folder)
   await write(opened, text)
+  // Git führt keinen leeren Ordner.
+  if (text === FOLDER) await writeFile(join(opened, name, 'x'), '')
   const git = (...args: string[]) => exec('git', args, { cwd: opened })
   await git('add', '-A')
   await git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Akte')
@@ -306,6 +438,23 @@ describe('Speichern über den Dienst', () => {
     for (const stage of ['design', 'in-review'] as const)
       expect(ok(await change({ kind: 'stage', id, stage })).items[0]).toMatchObject({ stage })
   })
+
+  it.each([...unreadable, ['Syntax', broken, 'syntax'] as const])(
+    'ändert nach der Reparatur im geöffneten Ordner beliebig oft, auch wenn workspaces/root den Schaden behält: %s',
+    async (_, text) => {
+      const { opened, added, service, change } = await checkedIn(text)
+      expect(await change({ kind: 'stage', id, stage: 'design' })).toEqual({ reason: 'damaged' })
+      await write(opened, mine)
+      const listed = ok(await service.list(opened))
+      expect(listed).toMatchObject({ invalid: 0, items: [{ id }] })
+      expect(listed.items[0]).not.toHaveProperty('damage')
+      for (const stage of ['design', 'in-review', 'refinement'] as const) {
+        expect(ok(await change({ kind: 'stage', id, stage })).items[0]).toMatchObject({ stage })
+        expect(await read(opened)).toContain(`\nstage: ${stage}\n`)
+      }
+      expect(await read(added[0]!)).toBe(text)
+    }
+  )
 
   it('schreibt ohne Antwort nichts und nennt einen eigenen Grund', async () => {
     const { opened, added, service, change } = await checkedIn(mine, ['minimap/root', 'x', 'csv'])

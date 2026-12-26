@@ -137,7 +137,7 @@ export function createPullRequests(parts: PrParts) {
     const fingerprint = JSON.stringify([
       project,
       state.revision,
-      records.map((r) => [r.item.id, r.version, r.item.worktree, r.item.damage?.folder]),
+      records.map((r) => [r.item.id, r.version, r.item.worktree, r.item.damage]),
       unread
     ])
     const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
