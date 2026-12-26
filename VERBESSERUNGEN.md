@@ -31,6 +31,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Leitung
 
+- 26.12.: Die Retro der Umstellung liegt in [RETRO-UMSTELLUNG.md](RETRO-UMSTELLUNG.md). Offen sind zwei Punkte für den Nutzer: Windows je Paket und ein Mac.
 - 26.12.: Windows lief erst sehr spät mit. Der erste Lauf auf allen Systemen fand 41 rote Tests, und dass `minimap serve` unter Windows nicht startet, fiel erst beim Übertrag auf. Vorschlag: Je Paket laufen die Plattformtests und betroffenen E2E einmal unter Windows, bevor die Leitung es übernimmt. Offen ist, wer das bei Paketen aus der Cloud tut.
 - 26.12.: macOS ist nirgends belegt, GitHub hatte keinen freien Rechner. Vorschlag: gesammelt je Meilenstein prüfen, sobald ein Mac verfügbar ist.
 - 26.12., zu „24 Fälle warten einzeln je 30 s“ (Übertrag): gute Idee, die Leitung legt dazu nach Paket 01 ein Ticket an.
