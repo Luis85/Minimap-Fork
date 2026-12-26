@@ -8,7 +8,6 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { samePath, type PathPlatform } from '../../shared/path-containment'
-import { MAIN_PART } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
 import type {
   EnvironmentServices,
@@ -16,6 +15,7 @@ import type {
   ServiceCaller,
   ServiceDefinitions,
   ServiceTarget,
+  ServiceViewer,
   SharedService
 } from '../ports/environment-services'
 import type { Logger } from '../ports/logger'
@@ -131,7 +131,7 @@ export function createEnvironmentServices<Services>(
   ): { service: Services[Name]; release(): void } | NoService {
     const refused = refusal(caller, named)
     if (refused) return refused
-    const viewer = caller.kind === 'plugin' ? MAIN_PART : caller
+    const viewer: ServiceViewer = caller.kind === 'plugin' ? { kind: 'extension', id: caller.id } : caller
     const definition = services[name]
     if (definition.wholeProfile) {
       return { service: sharedIn(profile, name, () => definition.create()).for(viewer), release: () => undefined }

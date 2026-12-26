@@ -30,3 +30,6 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
   - Prüfung: standard · Bestehende Tests der Route und der Prüfansicht laufen · manual
 
 ## Comments
+
+- 2026-12-26: Ist die Umgebung nicht offen, lebt der Dienst nur für den laufenden Aufruf, und das Token ist danach `expired`; das ist so entschieden und steht auch im [Rezept](../../../docs/howto/neue-operation-der-agenten-api.md).
+- 2026-12-26: Abweichung im Fenster: Auch ein anderes Fenster derselben Umgebung kann mit dem Token zurücknehmen (Kriterium 2 und 3); vorher bekam es `expired`. Das Token verlässt das Fenster, das abnahm, nicht, darum ändert sich an der Oberfläche nichts. Der Test der Route prüft `expired` jetzt mit einem Fenster einer anderen Umgebung. Ein gescheiterter Versuch verbraucht das Token.

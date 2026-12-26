@@ -65,6 +65,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/connection-scope'
 import { windowServices } from './agent-operations'
+import { reviewReader, reviewReaderIn } from './review-reader'
 import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import { quickRoutes } from './quick-accept'
@@ -82,7 +83,7 @@ export interface WorkflowParts extends ReviewParts {
     | undefined
   files: EnvironmentFiles
   images: ImageResources
-  /** Die Dienste der Umgebung (agenten-zugriff/54): die Bilder der Tickets. */
+  /** Die Dienste der Umgebung (agenten-zugriff/54): die Bilder der Tickets und die schnelle Abnahme. */
   services: EnvironmentServices
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
@@ -144,7 +145,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   async function notesRoot(sender: Connection) {
     const threads = parts.reviewThreads?.()
     if (!threads) return environmentPathOf(sender)
-    const binding = await reviewBinding(sender, registry, threads)
+    const binding = await reviewBinding(reviewReader(registry, sender), threads)
     return binding === 'none' ? environmentPathOf(sender) : binding?.root
   }
   const extras = reviewProfile.extras
@@ -153,7 +154,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   return router.area(workflow, {
     reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
-    ...quickRoutes(parts, notes, serial, notesRoot, boardWriteOf),
+    ...quickRoutes(parts, notes, serial, notesRoot),
     ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
     ...featureMarkRoutes(parts, environmentPathOf, boardWriteOf),
     extraChoices: (scope, sender) => extras.read(environmentPathOf(sender), scope),
@@ -183,7 +184,13 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       if (input.action.kind === 'accept' && (await parts.reviewBusy?.(board.environmentPath, input.path)))
         return { write: { kind: 'refused', reason: 'gone' }, handedOff: false } as const
       const result = await serial(JSON.stringify([root, input.path]), () =>
-        decideTicket(board, root, notes, input, returnSources(parts, sender, root, board.environmentPath))
+        decideTicket(
+          board,
+          root,
+          notes,
+          input,
+          returnSources(parts, reviewReaderIn(registry, sender, board.environmentPath), root)
+        )
       )
       if (result.write.kind === 'saved' && input.action.kind === 'return')
         history?.record(board.environmentPath, input.path, 'objection')

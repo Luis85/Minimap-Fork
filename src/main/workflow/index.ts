@@ -1,11 +1,11 @@
 /** Einstieg von src/main/workflow: nur, was andere Ordner brauchen (architecture/108). */
 export { readProjectIdeas } from './read'
 export { readFeaturePlans } from './feature-plans'
-export { quickAcceptance } from './quick-accept'
+export { createQuickAcceptances } from './quick-accept'
 export { verifiedQuick } from './quick-check'
 export { adoptReview } from './adopt-review'
 export { createBackgroundChecks } from './background-checks'
-export { createReviewThreads, reviewBinding, type ReviewThreadsMain } from './review-threads'
+export { createReviewThreads, reviewBinding, type ReviewReader, type ReviewThreadsMain } from './review-threads'
 export { changedSinceReturn, readReturns, returnSources } from './return-sources'
 export { reviewTreesOf } from './review-parts'
 export type { ReviewParts } from './review-parts'

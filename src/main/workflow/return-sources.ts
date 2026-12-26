@@ -11,9 +11,8 @@ import { repetitions } from '../../shared/workflow/repeat-check'
 import type { ReturnSnapshot, ReviewSelection } from '../../shared/workflow/return-history'
 import type { Session } from '../../shared/session'
 import { createWorkflowRuns } from '../workflows'
-import type { Connection } from '../ports/connection'
 import type { ReturnSources, ReviewParts, ReviewTrees as Trees } from './review-parts'
-import { createReviewThreads } from './review-threads'
+import { createReviewThreads, type ReviewReader } from './review-threads'
 
 async function openFile(root: AbsolutePath, path: string, file: UncommittedFile, trees: Trees) {
   const request = { path, file: file.path, source: 'open' as const }
@@ -85,13 +84,13 @@ export async function captureCode(
 
 async function captureChat(
   parts: ReviewParts,
-  sender: Connection,
+  reader: ReviewReader,
   root: AbsolutePath,
   path: string
 ): Promise<ReturnSnapshot['chat']> {
   const threads = parts.reviewThreads?.()
   if (!threads) return null
-  const found = await createReviewThreads(parts.registry, parts.reviewProfile, threads).reviewThread({ path }, sender)
+  const found = await createReviewThreads(parts.reviewProfile, threads).reviewThread({ path }, reader)
   if ('reason' in found) return null
   const { thread } = found
   if (!thread.chatId) return { ...thread, messages: [] }
@@ -99,12 +98,8 @@ async function captureChat(
   return { ...thread, messages: 'value' in read ? read.value : null }
 }
 
-export function returnSources(
-  parts: ReviewParts,
-  sender: Connection,
-  root: AbsolutePath | undefined,
-  environment: AbsolutePath
-) {
+export function returnSources(parts: ReviewParts, reader: ReviewReader, root: AbsolutePath | undefined) {
+  const { environment } = reader
   async function codeOf(item: Ticket, selection: ReviewSelection | undefined) {
     const source = parts.returnSources
     if (!source || !selection) return null
@@ -116,7 +111,7 @@ export function returnSources(
     data: parts.reviewProfile,
     async sources(item: Ticket, selection: ReviewSelection | undefined) {
       const missing: ReturnSnapshot['missing'] = []
-      const chat = root ? await captureChat(parts, sender, root, item.path).catch(() => null) : null
+      const chat = root ? await captureChat(parts, reader, root, item.path).catch(() => null) : null
       if (!chat?.messages || chat.pending) missing.push('chat')
       const runs = createWorkflowRuns(parts.workflows, environment).list()
       const checks =

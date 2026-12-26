@@ -4,7 +4,7 @@
  */
 import { createEnvironmentServices } from '../environment'
 import type { KernelServices, ServiceDefinitions } from '../ports/environment-services'
-import { createAgentBoard, createRequirementsImports, createTicketImages } from '../workflow'
+import { createAgentBoard, createQuickAcceptances, createRequirementsImports, createTicketImages } from '../workflow'
 
 interface ServiceSources {
   board: Parameters<typeof createAgentBoard>[0]
@@ -19,7 +19,9 @@ function kernelServices({ board, requirementsImport }: ServiceSources): ServiceD
     // Hält auch nichts: Jeder Aufruf liest das Bild neu.
     images: { create: (environment) => ({ for: createTicketImages(board, environment) }) },
     // Hält die gelesenen Quellen, bis ihr Import fertig ist.
-    requirementsImport: { create: createRequirementsImports(requirementsImport) }
+    requirementsImport: { create: createRequirementsImports(requirementsImport) },
+    // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.
+    quickAcceptance: { create: createQuickAcceptances(board) }
   }
 }
 

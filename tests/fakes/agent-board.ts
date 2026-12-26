@@ -4,6 +4,7 @@ import type { WindowConnection } from '@src/main/ports/connection'
 import type { PathCaller } from '@src/main/ports/data-folder'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import type { TicketImages } from '@src/main/ports/ticket-images'
 import { createAgentBoard, createBoard, createTicketImages, workflowDefaults } from '@src/main/workflow'
@@ -66,6 +67,9 @@ const noImport: RequirementsImport = {
   watch: () => ({ dispose: () => {} })
 }
 
+/** Kein Test über diesem Auflöser nimmt schnell ab. */
+const noQuick: QuickAcceptance = { accept: unasked, undo: unasked }
+
 /** Der Dienst `board` über diesen Dateien, für einen Auflöser mit weiteren Diensten. */
 export const boardService = (files: EnvironmentFiles) => ({ create: () => ({ for: boardOver(files) }) })
 
@@ -81,7 +85,8 @@ export const servicesWith = (
     services: {
       board: { create: () => ({ for: board }) },
       images: { create: (environment) => ({ for: images(environment) }) },
-      requirementsImport: { create: () => ({ for: () => noImport }) }
+      requirementsImport: { create: () => ({ for: () => noImport }) },
+      quickAcceptance: { create: () => ({ for: () => noQuick }) }
     },
     openEnvironments: () => [],
     extensionOn: () => false,

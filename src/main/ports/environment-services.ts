@@ -4,12 +4,13 @@
  * Verbindung. Umgesetzt in `src/main/environment/environment-services.ts`, gebaut in
  * `src/main/app/environment-service-parts.ts`; dort und in `KernelServices` kommt ein neuer Dienst dazu.
  */
-import type { Caller } from '../../shared/agent-api/caller'
+import type { Caller, HeldCaller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { BoardTickets } from './board-tickets'
 import type { PathCaller } from './data-folder'
 import type { Disposable } from './disposable'
+import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
 import type { TicketImages } from './ticket-images'
 
@@ -21,6 +22,8 @@ export interface KernelServices {
   images: TicketImages
   /** Der Import fremder Anforderungen mit den Quellen, die er hält (workflow-board/76). */
   requirementsImport: RequirementsImport
+  /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */
+  quickAcceptance: QuickAcceptance
 }
 
 /**
@@ -28,6 +31,12 @@ export interface KernelServices {
  * nicht (agenten-zugriff/48).
  */
 export type ServiceCaller = Pick<Caller, 'kind'> | { readonly kind: 'plugin'; readonly id: string }
+
+/**
+ * Wer vor einem Dienst steht. Für eine Regel über Dateien reicht die Art (`PathCaller`); wer etwas für genau diesen
+ * Aufrufer hält, liest seine Kennung: die von Agent, Client oder Erweiterung.
+ */
+export type ServiceViewer = PathCaller | HeldCaller | { readonly kind: 'extension'; readonly id: string }
 
 /** Für wen und für welche Umgebung; ohne Umgebung gibt es nur, was für das ganze Profil gilt (E217). */
 export interface ServiceTarget {
@@ -47,7 +56,7 @@ export type NoService = Refused<'environment-not-open' | 'extension-off'>
  * steht darum kein Name und kein Inhalt aus Minimaps Datenordner (agenten-zugriff/65).
  */
 export interface SharedService<T> extends Partial<Disposable> {
-  for(caller: PathCaller): T
+  for(caller: ServiceViewer): T
 }
 
 /** Wie ein Dienst entsteht: beim ersten Aufruf, einmal je Umgebung oder einmal für das ganze Profil. */
