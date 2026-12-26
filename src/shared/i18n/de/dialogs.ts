@@ -122,6 +122,13 @@ export const dialogs = {
     leave: 'Trotzdem schließen',
     stay: 'Offen lassen'
   },
+  // Dasselbe vor dem Neuladen, das Code von Erweiterungen beendet (erweiterungen/96).
+  reloadUnanswered: {
+    message: 'Das Fenster antwortet nicht.',
+    detail: 'Ungespeicherte Änderungen darin gehen beim Neuladen verloren.',
+    leave: 'Trotzdem neu laden',
+    stay: 'Nicht neu laden'
+  },
   // Die Oberfläche eines Fensters ist abgestürzt (A15).
   crash: {
     message: 'Die Ansicht ist abgestürzt',

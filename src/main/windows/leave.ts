@@ -13,9 +13,17 @@ import type { DialogHost } from '../ports/host-dialog'
 import { windowQuestions } from '../page/window-question'
 import type { ScopeOf } from '../page/connection-scope'
 
-/** Antwortet die Oberfläche nicht, fragt das System, ob das Fenster trotzdem schließen soll. */
-async function askNatively(contents: WindowConnection, dialog: Pick<DialogHost, 'message'>): Promise<boolean> {
-  const text = messages().dialogs.leaveUnanswered
+/** Warum die Seite geht: Ihr Fenster schließt, oder es lädt neu (erweiterungen/96). */
+type Leaving = 'close' | 'reload'
+
+/** Antwortet die Oberfläche nicht, fragt das System, ob das Fenster trotzdem schließen oder neu laden soll. */
+async function askNatively(
+  contents: WindowConnection,
+  dialog: Pick<DialogHost, 'message'>,
+  leaving: Leaving
+): Promise<boolean> {
+  const { leaveUnanswered, reloadUnanswered } = messages().dialogs
+  const text = leaving === 'reload' ? reloadUnanswered : leaveUnanswered
   const response = await dialog.message(contents, {
     kind: 'question',
     message: text.message,
@@ -40,12 +48,13 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
   const pending = new Map<ConnectionId, DraftReference[]>()
   const approvals = new Map<ConnectionId, { requestId: number; transition: symbol; valid: boolean }>()
 
-  /** `true`: Das Fenster darf sich schließen. */
+  /** `true`: Das Fenster darf sich schließen oder, mit `leaving`, neu laden. */
   function askToLeave(
     contents: WindowConnection,
     dialog: Pick<DialogHost, 'message'>,
     scopeOf: ScopeOf,
-    transition = Symbol()
+    transition = Symbol(),
+    leaving: Leaving = 'close'
   ): Promise<boolean> {
     if (contents.isClosed()) return Promise.resolve(true)
     const id = contents.id
@@ -64,7 +73,7 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
           approval.requestId = requestId
           publish(contents, app.leaveRequested, requestId)
         },
-        () => askNatively(contents, dialog)
+        () => askNatively(contents, dialog, leaving)
       )
       .then((answer) => {
         if (approvals.get(id) !== approval || answer === false) return false

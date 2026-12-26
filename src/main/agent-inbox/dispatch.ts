@@ -84,6 +84,21 @@ export function createInboxDispatch(
     return { value: result.value.rows.filter((item) => !item.reviewRequired).map((item) => item.claim) }
   }
 
+  /** Holt die Quittung eines bestätigten Abbruchs nach, die etwa an einem laufenden Commit scheiterte. */
+  async function settleCanceled(context: AbsolutePath, rows: readonly Candidate[], journal: DeliveryJournal) {
+    const canceled = new Set(
+      [...journal.deliveries.values()].flatMap(({ status, runId }) => (status === 'canceled' && runId) || [])
+    )
+    let settled = false
+    for (const { claim } of rows) {
+      const { state, bundle, claimId, deliveryId, recipient: actor } = claim
+      if (state !== 'running' || bundle || !claimId || !canceled.has(claimId)) continue
+      const command = { deliveryId, actor, claimId, phase: 'failed', idempotencyKey: randomUUID() } as const
+      settled = 'value' in (await claims.acknowledge(context, command, active)) || settled
+    }
+    return settled
+  }
+
   async function reconcile(
     context: AbsolutePath,
     snapshot: InboxSnapshot,
@@ -91,7 +106,9 @@ export function createInboxDispatch(
     now: number,
     uuid: () => string
   ) {
-    const result = await collect(context)
+    let result = await collect(context)
+    if ('reason' in result) return false
+    if (await settleCanceled(context, result.value.rows, journal)) result = await collect(context)
     if ('reason' in result) return false
     const { rows, id, trust, verifiedCheckout } = result.value
     const occupied = await claims.occupied(context)

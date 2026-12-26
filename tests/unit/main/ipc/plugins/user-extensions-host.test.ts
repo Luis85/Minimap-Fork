@@ -212,7 +212,13 @@ describe('Ein Name, der schon im Register steht (erweiterungen/19, Kriterium 8)'
     expect(notify).toHaveBeenCalledWith('canvas', 'name-conflict')
     const window = fakePage(1)
     const harness = routeHarness<Page>((router) =>
-      routeUserExtensions(router, extensions, { environmentOf: () => null }, { ...supervisor, restart: vi.fn() })
+      routeUserExtensions(
+        router,
+        extensions,
+        { environmentOf: () => null },
+        { ...supervisor, restart: vi.fn() },
+        { one: vi.fn(), ofEnvironment: vi.fn() }
+      )
     )
     const listed = await harness.call(userExtensions.list, undefined, window)
     expect(listed.find(({ id }) => id === 'canvas')?.state).toEqual({ kind: 'failed', reason: 'name-conflict' })

@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useGithubMessages } from '../../composables/use-github-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { active, filters, matchesRequest, nameOf, prState, forGithub } from '../../pull-requests/list'
+import { active, damageWord, filters, matchesRequest, nameOf, prState, forGithub } from '../../pull-requests/list'
 import { attention, inboxFilters, matchesQueue, type QueueFilter } from '../../pull-requests/attention'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const selected = defineModel<QueueFilter>({ required: true })
@@ -91,7 +91,8 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
       >
         <small>{{ item.platform?.repository }} {{ words[prState(item)] }}</small>
         <strong>{{ nameOf(item) }}</strong>
-        <small>{{ item.branch }} → {{ item.base }}</small>
+        <small v-if="item.damage" class="pr-warning">{{ damageWord(item.damage, words) }}</small>
+        <small v-if="!item.damage?.unread">{{ item.branch }} → {{ item.base }}</small>
         <small class="reasons">{{ reasons(item) }}</small>
       </button>
     </div>

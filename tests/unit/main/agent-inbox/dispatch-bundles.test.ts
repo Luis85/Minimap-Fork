@@ -36,8 +36,13 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
   const limit: { now?: AccountHold | undefined } = {}
   /** Belegt wie die Inbox selbst, ohne dass ihr Journal davon erfährt: der Stand nach einem Absturz dazwischen. */
   let begin: () => ReturnType<ReturnType<typeof createInboxDispatch>['begin']>
+  /** Läuft, sobald der Anspruch für einen Start belegt ist, noch vor dem Start selbst. */
+  let claimed: (() => void) | undefined
+  let stopping = false
   beforeEach(async () => {
     limit.now = undefined
+    claimed = undefined
+    stopping = false
     bench = await claimsBench()
     step = { kind: 'reply', body: 'Beides geprüft' }
     cli = cliOf(() => step)
@@ -102,10 +107,16 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     const accounts = { of: () => undefined, stopIn: () => undefined, hold: async () => limit.now }
     const dispatch = createInboxDispatch(coordinator, claims, policy, files)
     begin = () => dispatch.begin(context, [...journal.deliveries.values()], now + minute, () => true)
+    const beginning: typeof dispatch.begin = async (...request) => {
+      const begun = await dispatch.begin(...request)
+      claimed?.()
+      return begun
+    }
+    const gated = { stopping: () => stopping, dispatch: { ...dispatch, begin: beginning } }
     service = new DeliveryEngine(
       context,
       journal,
-      { ...runtime, accounts, uuid: randomUUID, managed, dispatch, bundling: inboxBundling, now: () => now },
+      { ...runtime, accounts, uuid: randomUUID, managed, ...gated, bundling: inboxBundling, now: () => now },
       () => {}
     )
     await service.initialize()
@@ -263,6 +274,28 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     },
     60_000
   )
+
+  it('gibt den Anspruch zurück, wenn der Notstopp zwischen Anspruch und Start kommt, und startet ihn nie', async () => {
+    const first = await post('Erstens')
+    await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    let stopped: ReturnType<DeliveryEngine['manage']> | undefined
+    claimed = () => {
+      stopping = true
+      stopped = service.manage({ action: 'emergency' }).finally(() => (stopping = false))
+    }
+    await pass(20_000)
+    await settled('canceled')
+    expect(await stopped).toEqual({ ok: true })
+    const claims = accepted(await bench.claims().list(bench.context))
+    expect(claims.map(({ state }) => state)).toEqual(['failed', 'failed'])
+    claimed = undefined
+    await service.configure({ ...service.snapshot().settings, paused: false })
+    await pass(minute)
+    expect(states()).toEqual(['canceled:canceled', 'canceled:canceled'])
+    expect(cli.seen).toHaveLength(0)
+  }, 60_000)
 
   it('beendet mit einer Kette nur deren Auftrag; der andere bleibt sichtbar mit dem Grund der Unterbrechung', async () => {
     step = 'hang'

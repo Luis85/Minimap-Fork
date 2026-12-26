@@ -43,6 +43,11 @@ const userExtension = v.object({
 
 /** Gespeichert, oder warum nicht: kein Ordner im Fenster, Schreiben gescheitert. */
 const saved = v.union([v.object({ saved: v.literal(true) }), v.object({ reason: v.picklist(['no-folder', 'failed']) })])
+/** Zurückgenommen, oder warum nicht; `canceled`: Der Nutzer brach die Frage nach Ungespeichertem ab. */
+const revoked = v.union([
+  v.object({ saved: v.literal(true) }),
+  v.object({ reason: v.picklist(['no-folder', 'failed', 'canceled']) })
+])
 
 export const userExtensions = {
   /** Liest die Nutzerdaten und den Ordner dieses Fensters neu (Q16); Code der Erweiterungen läuft dafür nicht. */
@@ -52,8 +57,20 @@ export const userExtensions = {
     in: v.object({ hashes: v.record(v.pipe(v.string(), v.regex(CLI_NAME), v.maxLength(200)), hash) }),
     out: saved
   }),
-  /** Nimmt das Vertrauen für den Ordner des Fensters zurück; dessen Erweiterungen hören auf. */
-  revokeTrust: request('user-extensions.revoke-trust', { in: none, out: saved }),
+  /**
+   * Nimmt das Vertrauen für den Ordner des Fensters zurück (erweiterungen/96, E272): fragt vorher nach
+   * Ungespeichertem, speichert den Entzug und lädt dann jedes Fenster des Ordners neu. Mit einem Grund lädt nichts neu,
+   * und das Vertrauen gilt weiter.
+   */
+  revokeTrust: request('user-extensions.revoke-trust', { in: none, out: revoked }),
+  /**
+   * Lädt das fragende Fenster neu, damit geladener Code abgeschalteter Erweiterungen endet (E273); fragt vorher nach
+   * Ungespeichertem.
+   */
+  reloadWindow: request('user-extensions.reload-window', {
+    in: none,
+    out: v.union([v.object({ reloaded: v.literal(true) }), v.object({ reason: v.literal('canceled') })])
+  }),
   /** Ruft den Haupt-Teil einer Erweiterung über ihren Vertrag `ext.<id>.<name>` (Q20); die Schemas prüfen beide Enden. */
   call: request('user-extensions.call', {
     in: v.object({

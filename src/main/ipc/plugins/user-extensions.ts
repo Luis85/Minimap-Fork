@@ -103,7 +103,11 @@ export interface UserExtensions {
   respond(url: string): Promise<SchemeResponse>
   /** Vertraut dem Ordner `environment` mit den bestätigten Hashes der Liste (erweiterungen/11). */
   trust(environment: AbsolutePath, confirmed: TrustedHashes): SaveResult
-  /** Nimmt das Vertrauen für den Ordner zurück; seine Dateien liefert das Protokoll sofort nicht mehr. */
+  /**
+   * Nimmt das Vertrauen für den Ordner zurück; seine Dateien liefert das Protokoll sofort nicht mehr. Lässt sich das
+   * nicht speichern, bleibt alles, wie es war. Code, den ein Fenster schon lud, endet erst mit dessen Neuladen: Die
+   * Route ruft dies darum über `PageReload` (`windows/reload-pages.ts`, erweiterungen/96).
+   */
   revokeTrust(environment: AbsolutePath): SaveResult
   /**
    * Die Haupt-Teile der letzten Lesungen für den Erweiterungs-Host-Prozess (erweiterungen/12): aus den Nutzerdaten
@@ -279,9 +283,11 @@ export function createUserExtensions(options: Options): UserExtensions {
       return told(trust.trust(environment, confirmed, folders.get(scopeOf(environment))?.present ?? []))
     },
     revokeTrust(environment) {
+      const saved = trust.revoke(environment)
+      if ('reason' in saved) return saved
       changed(environment)
       folders.delete(scopeOf(environment))
-      return told(trust.revoke(environment))
+      return told(saved)
     },
     async mainParts() {
       const own = [...ready.values()].map(({ id, manifest }) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))

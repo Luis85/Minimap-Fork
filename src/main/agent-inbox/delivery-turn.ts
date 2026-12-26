@@ -27,6 +27,13 @@ export async function runInboxTurn(
     profile,
     controller: { signal }
   } = turn
+  // Der Notstopp kam zwischen Reservierung und Start: Der Turn endet abgebrochen, ohne dass der Anbieter ihn sieht.
+  if (signal.aborted) return { reason: 'canceled' }
+  // Schon hier und nicht erst nach dem Aufräumen: Ab jetzt nimmt kein Stopp das Ergebnis mehr zurück.
+  const ended = (outcome: TurnOutcome): TurnOutcome => {
+    turn.ended = true
+    return outcome
+  }
   const bindSession = (sessionId: SessionId) => {
     turn.boundSessionId = sessionId
     callbacks.bound()
@@ -42,11 +49,14 @@ export async function runInboxTurn(
       },
       callbacks.rebuild,
       bindSession
-    )
+    ).then(ended)
   if (!runtime.managed) return { reason: 'permission-required' }
-  return runtime.managed.execute({ input, row, profile, signal, live: callbacks.live }, (candidate) =>
-    collectTurn(turns, candidate, signal, () => undefined, bindSession)
-  )
+  // Auch wer schon vor dem Anbieter scheitert, ist zu Ende.
+  return runtime.managed
+    .execute({ input, row, profile, signal, live: callbacks.live }, (candidate) =>
+      collectTurn(turns, candidate, signal, () => undefined, bindSession).then(ended)
+    )
+    .then(ended)
 }
 
 /**
@@ -153,6 +163,8 @@ export interface DeliveryRuntime {
     row: Pick<DeliveryRecord, 'threadId' | 'messageId' | 'fingerprint' | 'checkout'>
   ): Promise<boolean>
   sessionBusy?(id: SessionId): Promise<boolean>
+  /** Läuft in diesem Ordner ein Notstopp, dessen Pause noch nicht gespeichert ist? Dann beginnt kein Turn. */
+  stopping?(root: AbsolutePath): boolean
   templateOf?(root: AbsolutePath, id: string): Promise<string | undefined>
   /** Rahmen und Abschnitte des Prompts in der Sprache der App (cli-aufrufe/18); ohne gelten die englischen Vorgaben. */
   promptText?: PromptTextOf
@@ -209,6 +221,8 @@ export type ActiveTurn = {
   /** Der Turn setzt eine Session fort, die der Anbieter schon kennt. */
   resumes: boolean
   stop?: Stop
+  /** Das Ergebnis des Anbieters liegt vor; offen ist nur noch der Abschluss. */
+  ended?: true
   /** Wessen Aufträge ein Stopp zurücknimmt: die aller Nachrichten oder nur die der beendeten Ketten. */
   canceled?: ReadonlySet<string> | 'all'
   grace?: NodeJS.Timeout
@@ -235,6 +249,7 @@ export function settledRows(
   })
 }
 
+/** Warum der Turn nicht gewöhnlich abschließt. */
 function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
   return turn.stop ?? (now >= turn.deadline.at ? turn.deadline.reason : undefined)
 }
@@ -278,12 +293,16 @@ async function finishDecision(
 
 function stoppedTurn(stop: Stop, outcome: TurnOutcome): FinalTurn {
   if (stop === 'timeout' || stop === 'chain-timeout') return { status: 'uncertain', reason: stop }
-  if (stop === 'user' && wasCanceled(outcome)) return { status: 'canceled', reason: 'canceled' }
+  if (stop === 'user' && hasEnded(outcome)) return { status: 'canceled', reason: 'canceled' }
   return { status: 'uncertain', reason: 'interrupted' }
 }
 
-function wasCanceled(outcome: TurnOutcome): boolean {
-  return 'reason' in outcome && outcome.reason === 'canceled'
+/**
+ * Ob der Turn nach dem Stopp des Nutzers sicher zu Ende ist: Der Anbieter bestätigt den Abbruch, oder er hat danach noch
+ * entschieden. Diese Entscheidung erscheint nirgends mehr; jedes andere Ende bleibt unklar (MI-10).
+ */
+function hasEnded(outcome: TurnOutcome): boolean {
+  return 'decision' in outcome || outcome.reason === 'canceled'
 }
 
 async function requestApproval(
@@ -398,7 +417,8 @@ export function turnTemplate(
 }
 
 /** V2 veröffentlicht den Abschluss mit dem reservierten Anspruch. Ein fehlender
- * Beleg nach möglicher Wirkung lässt keine automatische Wiederholung zu. */
+ * Beleg nach möglicher Wirkung lässt keine automatische Wiederholung zu. Ein bestätigter
+ * Abbruch bleibt einer, auch wenn die Quittung gerade nicht geht: Der Abgleich holt sie nach. */
 export async function completeTurn(
   runtime: DeliveryRuntime,
   journal: DeliveryJournal,
@@ -419,6 +439,7 @@ export async function completeTurn(
   })
   if (!managed) return { row: saved, ...final }
   const receipt = await managed.confirm(final.status)
+  if (!receipt && final.status === 'canceled') return { row: saved, ...final }
   if (!receipt) return { row: saved, status: 'uncertain', reason: final.reason ?? 'interrupted' } as const
   return { row: { ...saved, responseId: receipt.resultId ?? saved.responseId }, ...final }
 }

@@ -169,6 +169,8 @@ export function createAppInbox(
     ...(dispatch ? { dispatch } : {}),
     ...(managed ? { managed } : {}),
     openJournal: inboxCoordinator?.openDelivery ?? openJournal,
+    stops: parts.data,
+    ...(inboxCoordinator && { place: inboxCoordinator.place }),
     watchInbox: inbox.subscribe,
     provider: wrapTurns(agentProvider),
     ...(providerFor ? { providerFor } : {}),

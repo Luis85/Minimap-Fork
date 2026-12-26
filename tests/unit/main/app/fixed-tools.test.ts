@@ -12,7 +12,7 @@ import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
 import { callerScope, createAgentApiGate, createAgentDoor, minimapMcpServer } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
-import type { Caller } from '@src/shared/agent-api/caller'
+import type { HeldCaller } from '@src/shared/agent-api/caller'
 import { answerOfDoorReply, doorReplyOfAsked, doorRequest } from '@src/shared/agent-api/door-frames'
 import { doorListRequest, offeredIn } from '@src/shared/agent-api/door-list'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
@@ -29,7 +29,7 @@ const mine = { ...untooled, id: 'demo.mine', callers: 'own-runs', description: '
 const OPERATIONS = [echo, peek, whisper, patient, mine, follow] as const
 const image = { mimeType: 'image/png', data: 'iVBO' } as const
 
-const ownRun: Caller = {
+const ownRun: HeldCaller = {
   kind: 'minimap-agent',
   agentId,
   environment: U,
@@ -67,7 +67,7 @@ afterEach(async () => {
 /** Der längste Wert, mit dem der stdio-Server die Tür fragte. */
 const waits: (number | undefined)[] = []
 
-async function doorOf(caller: Caller) {
+async function doorOf(caller: HeldCaller) {
   const door = memoryAgentDoor()
   await door.host.open(createAgentDoor({ gate, callerOf: () => caller }))
   return door.client
@@ -81,14 +81,14 @@ const client = async (transport: Parameters<Client['connect']>[0]) => {
 }
 
 const FACES = {
-  async Endpunkt(caller: Caller) {
+  async Endpunkt(caller: HeldCaller) {
     const handler = minimapMcpServer({ gate, callerOf: () => caller })
     const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'minimap', handler }) })
     if ('reason' in bound) throw new Error(bound.reason)
     ending.push(() => bound.close())
     return client(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${bound.port}/mcp/minimap`)))
   },
-  async stdio(caller: Caller) {
+  async stdio(caller: HeldCaller) {
     const door = await doorOf(caller)
     const ended = new AbortController()
     ending.push(() => ended.abort())
@@ -112,7 +112,7 @@ const FACES = {
 }
 
 /** Die Hülle, die die CLI mit `--json` ausgibt. */
-async function overCli(caller: Caller, words: string[]) {
+async function overCli(caller: HeldCaller, words: string[]) {
   const done = await runMinimapCli({
     argv: [...words, '--json'],
     env: {},
@@ -142,7 +142,7 @@ describe.each(Object.entries(FACES))('Feste Werkzeuge: %s', (_name, connect) => 
 
   it('durchsucht, was der Aufrufer sieht, und fragt nie nach dem Zugriff', async () => {
     check.mockReturnValue({ reason: 'access-pending', askable: false })
-    const find = async (caller: Caller, query: string) => {
+    const find = async (caller: HeldCaller, query: string) => {
       const reply = await (await connect(caller)).callTool({ name: 'search-catalog', arguments: { query } })
       return (reply.structuredContent as { result: { operations: { id: string }[] } }).result.operations
     }
