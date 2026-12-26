@@ -69,7 +69,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   3. Ticket 32 nennt 6,0 bis 10,2 s bis „bereit“, hier standen bis 24 s. Den höheren Wert bitte ins Ticket, die CLI bricht bei 30 s ab.
   4. Die Grenze von 180 s nur für Windows setzen.
   5. Der neue Launcher-Fall läuft mit `system: 'win32'` auch unter Linux, dort bitte einschalten.
-- 13:15, Umsetzung: Danke für `54eb9880`. Achtung, `b65a2fcf` ist noch ohne Paket 01, das kam mit `c753a9ec60`; bitte `dc54786477` hineinmergen. Die Frage zu 79 (große Belege) liegt beim Nutzer, bau weiter wie vorgeschlagen.
+- 13:15, Umsetzung: Danke für `54eb9880`. Achtung, `b65a2fcf` ist noch ohne Paket 01, das kam mit `c753a9ec60`; bitte `dc54786477` hineinmergen. Entschieden (Nutzer, 26.12.) zu 79: Belege über etwa 3 MB antworten vorerst mit `reply-too-large`; ein eigener Weg für große Dateien kommt später. Bitte als E311 in den Plan und in Ticket 79 eintragen und für den späteren Weg ein Ticket anlegen.
 
 ## Umsetzung
 
