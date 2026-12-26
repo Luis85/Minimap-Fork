@@ -36,9 +36,20 @@ Kein Desktopfenster, kein versteckter UI-Renderer und kein vorsorglich gestartet
 
 Erfolgskriterium für den ersten Vergleich ist weniger Speicher im Leerlauf als bei der offenen Desktop-App mit Freigabe, ohne höhere CPU-Zeit oder zusätzliche regelmäßige Projektabfragen. Messwerte je Plattform dokumentieren. Absolute Grenzwerte erst nach der Ausgangsmessung festlegen.
 
+## A7 · Live-Updates ohne Unterbrechung
+
+Der Server übernimmt eine neue Version von Remote Control im laufenden Betrieb. Er stellt die Aktualisierung im Hintergrund vollständig bereit und prüft, dass die neue Fassung startbereit ist. Die bisherige Fassung bleibt für laufende Clients nutzbar. Es ist kein manueller Eingriff am Rechner nötig. Erst nach erfolgreicher Bereitstellung erhalten verbundene Geräte über die bestehende Verbindung einen kurzen Hinweis.
+
+> Remote Control wurde aktualisiert. Bitte starte die App neu, um die neue Version zu nutzen.
+
+Der Hinweis lässt sich schließen. Es gibt keinen Installationsdialog, keine erzwungene Aktualisierung der Seite und keinen Countdown. Die Person wählt selbst, wann sie die App neu startet. Bis dahin bleiben Eingabe, Navigation und laufende Aufträge erhalten. Ein Neustart des Clients darf keine Session beenden und keinen Auftrag erneut senden. Im Browser genügt ein bewusstes Neuladen.
+
+Der Server teilt die bereitgestellte Version auch beim Wiederverbinden mit. Nur Clients auf einer älteren Fassung zeigen den Hinweis, höchstens einmal pro Zielversion und Gerät. Nach dem Neustart öffnet sich die aktuelle Fassung ohne erneute Kopplung. Bei fehlgeschlagener Bereitstellung bleibt die letzte funktionierende Version aktiv. Eine bloß verfügbare oder fehlgeschlagene Aktualisierung löst keine Erfolgsmeldung aus.
+
 ## Gates
 
 - A1–A2 mit installiertem Paket aus einem Terminal und auf Linux ohne Display erproben. Zweitstart, ungültiges Projekt und abgelaufenen Code testen.
 - A3–A5 mit zwei Clients und einem dritten, ausgeschlossenen Projekt prüfen. Auch direkte Abrufe und laufende Streams nach Rechteentzug testen. Neustart nach Strg+C nachweisen.
 - A6 vor und nach der Umsetzung messen. Vorab offen sind die Bedienung der Geräteverwaltung im Terminal und die Lebensdauer prozessgebundener Sessions beim Stoppen.
+- A7 während einer laufenden Session mit ungesendetem Text aktualisieren. Ein zweites Gerät erst danach wieder verbinden. Beide erhalten den Hinweis einmal und starten unabhängig neu. Einen fehlerhaften Updateversuch ohne Erfolgsmeldung prüfen.
 - Kein Betriebssystemdienst, kein Cloud-Relay und keine Abhängigkeit vom Watcher-PR im ersten Schritt.

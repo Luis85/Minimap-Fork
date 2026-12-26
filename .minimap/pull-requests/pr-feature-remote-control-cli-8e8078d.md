@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Ein Terminalbefehl startet Remote Control auf dem lokalen Rechner. Gekoppelte Geräte können in den ausgewählten Projekten arbeiten, während der Rechner ohne Minimap-Fenster läuft.
+**Was:** Ein Terminalbefehl startet Remote Control auf dem lokalen Rechner. Gekoppelte Geräte können in den ausgewählten Projekten arbeiten, während der Rechner ohne Minimap-Fenster läuft. Nach einem Live-Update erscheint nur der Hinweis, die App neu zu starten. Den Zeitpunkt bestimmt die Person am Gerät.
 
 **Nutzen:** Ein Rechner kann Projekte für Handy und weitere Clients bereitstellen, ohne dass jemand dort die Desktop-Oberfläche öffnen und bedienen muss.
 
@@ -81,7 +81,7 @@ flowchart LR
 
 ## Tickets
 
-Noch keine Umsetzungstickets. [CLI-Entwurf mit A1–A6 und Messplan](https://github.com/MichaelKayos/Minimap/blob/feature/remote-control-cli/.scratch/remote-control/specs/cli-server.md)
+Noch keine Umsetzungstickets. [CLI-Entwurf mit A1–A7 und Messplan](https://github.com/MichaelKayos/Minimap/blob/feature/remote-control-cli/.scratch/remote-control/specs/cli-server.md)
 
 ## Von Hand prüfen
 
@@ -98,6 +98,7 @@ Unabhängig von #383 auf #372 aufgebaut. Geräteverwaltung im Terminal, Stopp la
 
 - Der Entwurf ergänzt den bisherigen Start über die Desktop-App um einen vorgeschlagenen CLI-Aufruf.
 - Die Projektauswahl begrenzt im CLI-Modus auch lesende Zugriffe.
+- A7 ergänzt Live-Updates, den einmaligen Hinweis nach erfolgreicher Aktualisierung und den Wiedereinstieg ohne Unterbrechung laufender Sessions.
 - Ein Revert entfernt nur Entwurf und PR-Eintrag.
 
 </details>
