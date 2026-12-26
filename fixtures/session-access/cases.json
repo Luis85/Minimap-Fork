@@ -3037,6 +3037,213 @@
           "effects": []
         }
       ]
+    },
+    {
+      "note": "Nach Schließen des ersten Fensters hält der Kern die direkte PTY. Nur das zweite Fenster bekommt die Ausgabe und den Schreibzugang.",
+      "steps": [
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "attach",
+              "sessionId": "s",
+              "owner": "window-1",
+              "size": {
+                "cols": 80,
+                "rows": 24
+              },
+              "direct": true,
+              "connection": "alt"
+            }
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "sessionId": "s",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "show-all",
+              "ms": 10000
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "started",
+              "pty": 1
+            }
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "output",
+              "pty": 1,
+              "data": "codex> "
+            }
+          },
+          "effects": [
+            {
+              "kind": "show",
+              "pty": 1,
+              "data": "codex> "
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "detach-window",
+              "owner": "window-1"
+            }
+          },
+          "effects": [
+            {
+              "kind": "away",
+              "pty": 1
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "output",
+              "pty": 1,
+              "data": "arbeitet"
+            }
+          },
+          "effects": [
+            {
+              "kind": "hold",
+              "pty": 1,
+              "data": "arbeitet"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "write",
+              "sessionId": "s",
+              "owner": "window-1",
+              "data": "x"
+            }
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "resize",
+              "sessionId": "s",
+              "owner": "window-1",
+              "size": {
+                "cols": 100,
+                "rows": 30
+              }
+            }
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "attach",
+              "sessionId": "s",
+              "owner": "window-2",
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            }
+          },
+          "effects": [
+            {
+              "kind": "replay",
+              "pty": 1,
+              "rows": 24
+            },
+            {
+              "kind": "resize",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "attach",
+              "sessionId": "s",
+              "owner": "window-1",
+              "size": {
+                "cols": 100,
+                "rows": 30
+              },
+              "direct": true,
+              "connection": "neu"
+            }
+          },
+          "effects": [
+            {
+              "kind": "refused",
+              "reason": "elsewhere"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "output",
+              "pty": 1,
+              "data": "fertig"
+            }
+          },
+          "effects": [
+            {
+              "kind": "show",
+              "pty": 1,
+              "data": "fertig"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "terminal",
+            "event": {
+              "type": "write",
+              "sessionId": "s",
+              "owner": "window-1",
+              "data": "y"
+            }
+          },
+          "effects": []
+        }
+      ]
     }
   ]
 }
