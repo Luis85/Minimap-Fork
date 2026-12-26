@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T05:01:23Z",
+  "updated": "2026-12-26T05:20:12Z",
   "state": "wartet",
-  "doing": "wartet auf die zwei Läufe zum Schnitt M2",
+  "doing": "hat den Schnitt M2 eingetragen und wartet auf Release und den Übertrag",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -548,14 +548,14 @@
   ],
   "cut": {
     "milestone": "M2",
-    "commit": null,
-    "state": "„Kern ohne Fenster“: Kandidat 546abeec3dc254bc64683bf88fce3a0d4ea2741c, alle Behebungen drin, main b7c74b58d enthalten. Eingetragen wird er, sobald die Läufe 51900092161 und 51900121887 grün sind und das Review „frei“ sagt. M1 des Umbaus (4576046ce) und des App-Rahmens (bee4e796d) sind übertragen."
+    "commit": "546abeec3dc254bc64683bf88fce3a0d4ea2741c",
+    "state": "Umbau, „Kern ohne Fenster“: CI grün (Läufe 51900092161 und 51900121887, nur Linux), vom Review freigegeben, wartet auf Release und Übertrag auf #369. Im Hauptprojekt um 05:20 UTC: main b7c74b58d und #369 auf 4576046ce, beides enthalten. Lücken der Schnittprüfung: schnitt-umbau-m2.md."
   },
   "benches": {
     "#2": {
       "commit": "546abeec3dc254bc64683bf88fce3a0d4ea2741c",
       "run": 51900092161,
-      "result": "läuft; dazu electron-e2e.yml von Hand, Lauf 51900121887"
+      "result": "Entwurf grün; electron-e2e.yml von Hand, Lauf 51900121887, grün"
     },
     "#3": {
       "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6",
@@ -569,9 +569,9 @@
     "missing": []
   },
   "handover": [
-    "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
+    "Umbau: M1 ist im Hauptprojekt; Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
     "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692) und frei. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
-    "Schnitt M2: Kandidat 546abeec3dc254bc64683bf88fce3a0d4ea2741c auf stand-m2 und #2; stand-m2 ist bis zum Übertrag eingefroren. Nach grün und „frei“: cut mit Commit und Lücken von schnitt, Release (Sitzung 5) und Art-Director. Kein Haken an native-pull-requests/29 (REL-146).",
+    "Schnitt M2: 546abeec3dc254bc64683bf88fce3a0d4ea2741c auf pr-369/stand, pr-369/stand-m2 und #2, freigegeben vom Review; alle drei eingefroren bis zum bestätigten Übertrag. Danach stand-m2 in stand-m3 holen und Haken zu M2 setzen (kein Haken an native-pull-requests/29, REL-146).",
     "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
