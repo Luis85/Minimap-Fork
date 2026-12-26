@@ -28,7 +28,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'system',
       reason: 'Shell und Dialog des Systems (Ordner öffnen, Rückfragen); außerhalb der Gurte von Q6.'
     },
-    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter von Branch und Checkout.' },
+    {
+      member: 'scopes',
+      reason: 'Bereich je Verbindung (`scopeOf`) für Läufe, Fragen am Tor und den Wunsch nach dem nächsten Blick.'
+    },
     { member: 'platform', reason: 'Plattform der App für Pfade und Befehle; Innenleben des Kerns.' },
     {
       member: 'nativeSessions',
@@ -97,7 +100,13 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'system', reason: 'Shell des Systems (Ordner öffnen); außerhalb der Gurte von Q6.' },
     { member: 'worktreeHolds', reason: 'Was einen Worktree hält (Sessions, Vorbereitung); Innenleben des Kerns.' },
     { member: 'git', reason: 'Kennung des Checkouts für `worktrees.*` (architecture/127); der Port `Git` des Kerns.' },
-    { member: 'gitFiles', reason: 'Liste der Worktrees aus Git für `worktrees.*`; rohes Git schließt Q21 aus.' }
+    { member: 'gitFiles', reason: 'Liste der Worktrees aus Git für `worktrees.*`; rohes Git schließt Q21 aus.' },
+    {
+      member: 'agentGate',
+      reason:
+        'Das Fenster ruft die lesenden Operationen `git.*` durch dasselbe Tor wie CLI und Agenten (git/12, E84); die API v1 kennt kein Fenster als Aufrufer.'
+    },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Mit dem Fenster endet seine Frage am Tor.' }
   ],
   // Die Erweiterungs-Entwicklung (erweiterungen/32): Entwicklermodus, Ausnahme von der Vertrauensfrage.
   'extension-development': [

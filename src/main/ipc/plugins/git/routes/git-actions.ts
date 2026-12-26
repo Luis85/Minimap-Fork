@@ -69,10 +69,11 @@ export function routeGitActions(
     promptText
   }: GitActionsRouteParts
 ): Disposable {
-  /** Nach einer Aktion: jedes Fenster mit diesem Ordner liest den Zustand des Checkouts gleich neu. */
+  /** Nach einer Aktion: Der Wächter dieses Ordners liest den Zustand des Checkouts gleich neu, für alle, die ihm folgen. */
   const refresh = (folder: AbsolutePath): void => {
-    for (const { environment, page } of registry.environmentPages())
-      if (sameFolder(environment.path, folder, pathPlatform)) checkouts.refreshGitCheckout(page, scopeOf)
+    const shown = new Set(registry.environmentPages().map(({ environment }) => environment.path))
+    for (const open of new Set([folder, ...shown]))
+      if (sameFolder(open, folder, pathPlatform)) checkouts.refreshGitCheckout(open)
   }
   const actions = createGitActions({
     cli: gitCli,

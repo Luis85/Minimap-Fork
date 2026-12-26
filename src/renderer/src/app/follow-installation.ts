@@ -1,6 +1,6 @@
 /**
  * Folgt der Installation von Git (`git.watch-requirement`, git/08) für alles, was danach neu zu lesen ist, ohne sie selbst
- * zu zeigen: der Checkout in der Statusleiste und die Git-Leiste.
+ * zu zeigen: die Git-Leiste. Den Checkout in der Statusleiste liest der Hauptprozess dann selbst neu (git/12).
  */
 import type { GitRequirement, GitRequirementStream } from '../../../shared/git/git-requirement'
 import { followStream } from './follow-stream'

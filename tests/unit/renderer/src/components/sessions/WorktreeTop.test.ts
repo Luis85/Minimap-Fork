@@ -226,7 +226,7 @@ describe('WorktreeTop: der Hauptordner als eigenes Objekt (worktree-management/3
   /** Der Kopf des Hauptordners auf `branch`, mit so vielen offenen Änderungen; `null`: Git sagte nichts Lesbares. */
   async function mainTop(branch: string | null, bases: (string | null)[], changes?: number | null) {
     const { wrapper, api } = await top(undefined, {}, null)
-    api.emit('git.branch', branch)
+    api.streams.change('git.watch-branch', { branch: branch })
     useWorktreesStore().worktrees = bases.map((base, index) => worktree({ path: `/wt/${index}`, base }))
     const file = { path: 'a.txt', from: null, change: 'modified' as const, staging: 'unstaged' as const }
     const uncommitted = changes == null ? null : Array.from({ length: changes }, () => file)

@@ -1,4 +1,7 @@
-/** Vertrag für den Bereich Git. */
+/**
+ * Vertrag für den Bereich Git. Branch, Checkout und Worktrees meldet er nicht mehr: Dafür gibt es die Ströme `git.watch-*`
+ * (`git-watch.ts`, git/12). Die lesenden Einträge fragen ihre Operation `git.*` am Tor und behalten ihre Antwortform.
+ */
 import * as v from 'valibot'
 import { REVIEW_REASONS, type ReviewDiffRequest } from '../git/review-diff'
 import { fileReview, patchStamp, reviewScope } from '../git/file-review'
@@ -7,7 +10,7 @@ import { markdownPath } from '../markdown-draft'
 import { markdownHead } from '../git/markdown-object'
 import { CHECKOUT_OPERATIONS, type CheckoutStatus } from '../git/checkout-status'
 import { DISCARD_INCOMPLETE_REASONS } from '../git/incomplete-worktree'
-import { WORKTREE_SUPPORT, type WorktreeView } from '../git/worktrees'
+import type { WorktreeView } from '../git/worktrees'
 import {
   FILE_CHANGES,
   STAGINGS,
@@ -18,11 +21,12 @@ import {
 import { LOOK_SOURCES, WORKTREE_DIFF_REASONS, type WorktreeDiff, type WorktreeDiffTarget } from '../git/worktree-diff'
 import { PREPARE_AGAIN_REASONS, type PrepareAgainAnswer } from '../git/worktree-preparation'
 import { filledEntry, filledPath, fullHash, paneId, requestId } from './values'
-import { event, message, none, nothing, request, schemaOf } from './define'
+import { event, none, nothing, request, schemaOf } from './define'
 
 export const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 
-const checkout = schemaOf<CheckoutStatus>()(
+/** Der Zustand des Checkouts (ADR 0017), wie der Strom `git.watch-checkout` ihn nennt. */
+export const checkoutState = schemaOf<CheckoutStatus>()(
   v.object({
     changes: count,
     conflicts: count,
@@ -39,7 +43,8 @@ export const worktreeOwner = v.variant('kind', [
   v.object({ kind: v.literal('none') })
 ])
 
-const worktrees = schemaOf<WorktreeView[]>()(
+/** Die Worktrees einer Umgebung, wie der Strom `git.watch-worktrees` sie nennt. */
+export const worktreeList = schemaOf<WorktreeView[]>()(
   v.array(
     v.object({
       path: v.string(),
@@ -119,7 +124,7 @@ export const worktreeDiffTarget = schemaOf<WorktreeDiffTarget>()(
   })
 )
 
-const diff = schemaOf<WorktreeDiff>()(
+export const diff = schemaOf<WorktreeDiff>()(
   v.object({
     patch: v.string(),
     truncated: v.boolean(),
@@ -189,7 +194,7 @@ export const reviewView = schemaOf<DiffView & { stamp?: string }>()(
   v.object({ stamp: v.exactOptional(patchStamp), ...diffView.entries })
 )
 
-const reviewRequest = schemaOf<ReviewDiffRequest>()(
+export const reviewRequest = schemaOf<ReviewDiffRequest>()(
   v.object({ path: worktreePath.entries.path, file: filledPath, source: v.picklist(['committed', 'open']) })
 )
 export const git = {
@@ -230,40 +235,14 @@ export const git = {
   }),
   markdownHead: request('git.markdown-head', { in: markdownPath, out: markdownHead, reads: true }),
   /**
-   * Ab jetzt meldet `branch` den Git-Branch der Umgebung dieses Fensters, sofort
-   * und danach bei jeder Änderung. Dort vorher anmelden.
-   */
-  watchBranch: message('git.watch-branch', { in: none, reads: true }),
-  /** Der Branch, oder nichts, wenn die Umgebung zu keinem Repo gehört. */
-  branch: event('git.branch', v.nullable(v.string()), { role: 'state' }),
-  /**
-   * Ab jetzt meldet `checkout` den Zustand des Checkouts dieses Fensters (ADR 0017),
-   * sofort und danach bei jeder Änderung. Dort vorher anmelden.
-   */
-  watchCheckout: message('git.watch-checkout', { in: none, reads: true }),
-  /** Der Zustand, oder nichts: kein Repo, kein nutzbares Git oder ein Fehler des Aufrufs. */
-  checkout: event('git.checkout', v.nullable(checkout), { role: 'state' }),
-  /**
    * Ein Beobachter sah nach, und nichts war anders (worktree-management/30), welcher:
-   * der von `worktrees` oder der von `checkout`. Kommt nur nach `worktreeDiff` einer
+   * der der Worktrees (`git.watch-worktrees`) oder der des Checkouts (`git.watch-checkout`). Kommt nur nach `worktreeDiff` einer
    * offenen Änderung, je Anfrage höchstens einmal: Ihr Inhalt steht in keiner Meldung.
    */
   looked: event('git.looked', v.picklist(LOOK_SOURCES), { role: 'command' }),
   /**
-   * Ab jetzt meldet `worktrees` die Worktrees der Umgebung dieses Fensters
-   * (worktree-management/08), sofort und danach bei jeder Änderung. Dort vorher anmelden.
-   */
-  watchWorktrees: message('git.watch-worktrees', { in: none, reads: true }),
-  /** Die Worktrees; leer ohne nutzbares Git und wenn die Umgebung nicht der Hauptordner eines Repos ist. */
-  worktrees: event('git.worktrees', worktrees, { role: 'state' }),
-  /**
-   * Wie Worktrees in der Umgebung gehen (worktree-management/09), vor jeder
-   * Liste von `worktrees`: `none` heißt „Kein Git“ statt einer leeren Liste.
-   */
-  worktreeSupport: event('git.worktree-support', v.picklist(WORKTREE_SUPPORT), { role: 'state' }),
-  /**
    * Der Diff einer Datei aus „Geänderte Dateien“, „Offene Änderungen“
-   * (worktree-management/30) oder einem Commit (34), nur lesend. Der Hauptprozess
+   * (worktree-management/30) oder einem Commit (34), nur lesend (`git.worktree-diff`). Der Hauptprozess
    * nimmt nur Pfade aus seiner eigenen Liste. Die Gründe: `WORKTREE_DIFF_REASONS`.
    */
   worktreeDiff: request('git.worktree-diff', {

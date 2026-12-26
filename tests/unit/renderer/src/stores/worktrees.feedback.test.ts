@@ -29,8 +29,7 @@ const form = {
 function ready() {
   const store = useWorktreesStore()
   store.follow()
-  api.emit('git.worktreeSupport', 'git')
-  api.emit('git.worktrees', [])
+  api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [] })
   return store
 }
 

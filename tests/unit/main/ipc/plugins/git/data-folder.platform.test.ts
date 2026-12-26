@@ -1,16 +1,23 @@
 /**
- * Die Operationen `git.*` und Minimaps Datenordner (agenten-zugriff/65, git/08): je Operation eine Zeile mit Probe, mit
+ * Die Operationen `git.*` und Minimaps Datenordner (agenten-zugriff/65, git/08, git/12): je Operation eine Zeile mit Probe, mit
  * einem Repository über dem Datenordner, einem darin und einem mit Verweis hinein.
  */
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { gitOperations } from '@src/shared/plugins/git/operations'
+import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
+import { gitOfWorlds } from '@tests/fakes/git-world'
+import { ownAgent } from '@tests/support/agent-api-example'
+import { gateOfGit } from '@tests/support/git-operations'
 import { gaps } from '@tests/files/data-folder-lines'
 import { probe } from '@tests/files/data-folder-probe'
 import { dataFolderWorld, type DataFolderWorld } from '@tests/files/data-folder-world'
 import { FOLDER_INPUTS, GIT_ROWS, NAMES, probeOf } from './git-rows'
+import { NO_FILES, WORKTREE_ROWS } from './git-worktree-rows'
 
 const LIMIT = { timeout: 60_000 }
 const operationOf = (line: string) => line.split('#')[0]!
+
+const ROWS = { ...GIT_ROWS, ...WORKTREE_ROWS }
 
 const worlds: DataFolderWorld[] = []
 afterEach(async () => {
@@ -18,12 +25,12 @@ afterEach(async () => {
 })
 
 it('jede Operation hat eine Zeile, und jede Zeile meint eine Operation', () => {
-  const ids = gitOperations.map(({ id }) => id)
-  const rows = Object.fromEntries(Object.keys(GIT_ROWS).map((line) => [operationOf(line), true]))
+  const ids = [...gitOperations, ...gitWorktreeOperations].map(({ id }) => id)
+  const rows = Object.fromEntries([...Object.keys(ROWS), ...NO_FILES].map((line) => [operationOf(line), true]))
   expect(gaps(ids, rows)).toEqual({ without: [], unknown: [] })
 })
 
-it.each(Object.entries(GIT_ROWS))('%s', LIMIT, async (line, row) => {
+it.each(Object.entries(ROWS))('%s', LIMIT, async (line, row) => {
   expect(await probe(probeOf(operationOf(line), row))).toEqual([])
 })
 
@@ -48,4 +55,16 @@ it('Gegenprobe: ohne die Regel ist dieselbe Frage undicht', LIMIT, async () => {
     }
   })
   expect(without).toEqual(['above/minimap-agent: Inhalt', 'above/external: Inhalt'])
+})
+
+it.each(NO_FILES)('%s berührt keine Datei und startet kein git', async (operation) => {
+  const touched = vi.fn()
+  const files = { kind: touched, readText: touched, realPath: touched, directoryId: touched }
+  const cli = gitOfWorlds((repo) => void touched(repo))
+  const gate = gateOfGit({ cli, files, approvals: { commandsOf: () => ['npm ci'] } })
+  expect(await gate.answer({ operation, caller: ownAgent, input: {} })).toMatchObject({
+    value: { commands: ['npm ci'] }
+  })
+  expect(touched).not.toHaveBeenCalled()
+  expect(cli.calls).toEqual([])
 })

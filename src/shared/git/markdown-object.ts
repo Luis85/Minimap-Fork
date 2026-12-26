@@ -2,8 +2,14 @@ import * as v from 'valibot'
 import { PREVIEW_TEXT_BYTES } from '../explorer'
 import { markdownPath } from '../markdown-draft'
 
+/** Die Fassung einer Markdown-Datei in HEAD. */
+export const markdownHeadText = v.object({
+  path: markdownPath,
+  revision: v.string(),
+  text: v.pipe(v.string(), v.maxLength(PREVIEW_TEXT_BYTES))
+})
 export const markdownHead = v.union([
-  v.object({ path: markdownPath, revision: v.string(), text: v.pipe(v.string(), v.maxLength(PREVIEW_TEXT_BYTES)) }),
+  markdownHeadText,
   v.object({ reason: v.picklist(['noRepository', 'noGit', 'untracked', 'tooLarge', 'notText', 'unavailable']) })
 ])
 export type MarkdownHead = v.InferOutput<typeof markdownHead>

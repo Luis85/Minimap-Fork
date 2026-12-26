@@ -52,7 +52,7 @@ async function branchDiff(
   environmentPath: string,
   path: string,
   found: Found,
-  { cli }: CleanUpSources,
+  { cli, open }: CleanUpSources,
   memory: Memory
 ): Promise<WorktreeDiffResult> {
   const range = rangeOf(environmentPath, found, memory)
@@ -60,7 +60,8 @@ async function branchDiff(
   if (!range) return refuse('unlisted')
   const listed = changedFilesOf(await cli.changedFiles(environmentPath, range.base, range.tip))
   if (!listed) return refuse('git')
-  const file = listed.slice(0, MAX_DETAIL_FILES).find((one) => one.path === path)
+  const seen = open ? await open(listed) : listed
+  const file = seen.slice(0, MAX_DETAIL_FILES).find((one) => one.path === path)
   if (!file) return refuse('unlisted')
   const against = { base: range.base, branch: range.tip }
   return committedResult(file, await cli.fileDiff(environmentPath, against, pathsOf(file)), range)

@@ -133,9 +133,8 @@ async function view() {
     attach: true
   })
   mounted = wrapper
-  api.emit('git.worktreeSupport', 'git')
-  api.emit('git.worktrees', [board])
-  api.emit('git.branch', 'main')
+  api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [board] })
+  api.streams.change('git.watch-branch', { branch: 'main' })
   await flushPromises()
   const open = async (path: string | null) => {
     // Wie ein Klick im Reiter „Worktrees“: Die Seitenleiste führt es selbst aus (app-rahmen/51).
@@ -217,7 +216,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('fehlt der Ordner, fehlt „Im Terminal öffnen“, und „Neues Terminal“ ist gesperrt, auch wenn er erst in der Ansicht verschwindet', async () => {
     const { wrapper, api, open } = await view()
     await open(board.path)
-    api.emit('git.worktrees', [{ ...board, state: { kind: 'missing' } }])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [{ ...board, state: { kind: 'missing' } }] })
     await flushPromises()
     const buttons = wrapper.findAll('.worktree-top .worktree-actions button').map((button) => button.text())
     expect(buttons).toEqual(['Eintrag entfernen …', 'Pfad kopieren'])
@@ -227,7 +226,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('„Aufräumen“ im Kopf ist gesperrt und sagt warum, solange ein Terminal im Worktree offen ist; neben der Basis „Worktree entfernen …“ (worktree-management/18, 22, Q39)', async () => {
     const { wrapper, api, open } = await view()
     const merged: WorktreeView = { ...board, path: '/projekte/demo.worktrees/fertig', state: { kind: 'merged' } }
-    api.emit('git.worktrees', [board, merged])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [board, merged] })
     await open(merged.path)
     const buttons = () => wrapper.findAll('.worktree-top .worktree-actions button').map((button) => button.text())
     expect(buttons()).toContain('Aufräumen')
@@ -250,7 +249,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
       path: '/projekte/demo.worktrees/daneben',
       offBase: { mainBranch: 'feature-x' }
     }
-    api.emit('git.worktrees', [board, merged, off])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [board, merged, off] })
     await open(off.path)
     const top = wrapper.get('.worktree-top')
     expect(top.findAll('.meta .state').map((fact) => fact.text())).toEqual([
@@ -372,7 +371,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('ohne laufende Session ist die Karte „Neue Session“ nur so hoch wie nötig (worktree-management/29)', async () => {
     const { wrapper, api, open } = await view()
     const empty: WorktreeView = { ...board, path: '/projekte/demo.worktrees/leer', state: { kind: 'clean' } }
-    api.emit('git.worktrees', [board, empty])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [board, empty] })
     await open(board.path)
     expect(wrapper.get('.raster').classes()).not.toContain('empty')
     await open(empty.path)
@@ -382,7 +381,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('leer aufgeklappt gilt nur bis zum nächsten Worktree (worktree-management/29, Q51)', async () => {
     const { wrapper, api, open } = await view()
     const other: WorktreeView = { ...board, path: '/projekte/demo.worktrees/andere' }
-    api.emit('git.worktrees', [board, other])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [board, other] })
     const nothing = { head: null, locked: false, ahead: 0, behind: 0, fileCount: 0 }
     api.git.worktreeDetails.mockResolvedValue({ ok: true, ...nothing, commits: [], files: [], uncommitted: [] })
     await open(board.path)
@@ -429,7 +428,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('verschwindet der Worktree, zeigt sie wieder alle Sessions', async () => {
     const { api, open } = await view()
     await open(board.path)
-    api.emit('git.worktrees', [])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [] })
     await flushPromises()
     expect(useViewStore().view).toEqual({ kind: 'grid' })
     expect(useWorktreesStore().worktrees).toEqual([])
@@ -441,7 +440,7 @@ describe('EnvironmentView: Terminals in der Ansicht eines Worktrees', () => {
     const { wrapper, api, open } = await view()
     // Pfade wie unter Windows, dem System dieses Fensters (`host.id`).
     const karte: WorktreeView = { ...board, path: 'C:\\p\\demo.worktrees\\karte' }
-    api.emit('git.worktrees', [board, karte])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [board, karte] })
     useShellsStore().$patch({
       shells: [
         { id: 't1', state: 'open', connected: true, folder: 'C:\\p\\demo' },

@@ -163,7 +163,7 @@ export function inEnvironment(
 export const WORKTREE_SUPPORT = ['git', 'none'] as const
 export type WorktreeSupport = (typeof WORKTREE_SUPPORT)[number]
 
-/** Was ein Fenster über einen Worktree seiner Umgebung erfährt (Ereignis `git.worktrees`). */
+/** Was ein Fenster über einen Worktree seiner Umgebung erfährt (Strom `git.watch-worktrees`). */
 export interface WorktreeView {
   /** Nur beim Anlegen durch den Autopiloten gemerkt. Ein Branchwechsel ändert diese Herkunft nicht. */
   automaticBranch?: string

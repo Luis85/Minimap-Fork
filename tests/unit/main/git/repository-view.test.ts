@@ -88,4 +88,38 @@ describe('repositoryView', () => {
     const rows = Array.from({ length: 200 }, (_, at) => ({ path: at % 2 ? `daten/${at}` : `src/${at}` }))
     expect(await view?.open(rows)).toEqual(rows.filter((_, at) => at % 2 === 0))
   })
+
+  it('ein Eintrag der Umgebung zählt ab ihr, auch wenn sie nur ein Unterordner des Repositorys ist', async () => {
+    const view = await viewOn('/p/teil', files(['/p/.git'], {}, '/p/teil/daten'))
+    expect(await view?.shutEntry('daten/a.md')).toBe(true)
+    expect(await view?.shutEntry('a.md')).toBe(false)
+    expect(await view?.shutEntry('../a.md')).toBe(true)
+  })
+})
+
+describe('repositoryView.at: ein Worktree neben dem Hauptordner (git/12)', () => {
+  const view = async () => (await viewOn('/p', files(['/p/.git'], {}, '/p/daten')))!
+
+  it('eine Datei zählt an ihrem Ort im Hauptordner und im Worktree', async () => {
+    const tree = await (await view()).at('/wt')
+    expect(await tree?.shut('daten/a')).toBe(true)
+    expect(await tree?.shut('src/a')).toBe(false)
+    expect(await tree?.open([{ path: 'neu', from: 'daten/a' }, { path: 'src/a' }])).toEqual([{ path: 'src/a' }])
+  })
+
+  it('ein Worktree im Datenordner ist ganz zu', async () => {
+    expect(await (await view()).at('/p/daten/wt')).toBeUndefined()
+  })
+
+  it('eine Datei, die im anderen Stand ein Ordner mit etwas Gesperrtem war, fehlt: Ihr Diff zeigte es mit', async () => {
+    const given = await viewOn('/p', files(['/p/.git'], {}, '/p/x/daten'))
+    const rows = [{ path: 'x' }, { path: 'x/daten/a' }, { path: 'x/b' }, { path: 'neu', from: 'x' }]
+    for (const folder of ['/wt', null]) expect(await (await given!.at(folder))?.open(rows)).toEqual([{ path: 'x/b' }])
+  })
+
+  it('der Besitzer sieht auch dort alles', async () => {
+    const own = await viewOn('/p', files(['/p/.git'], {}, '/p/daten'), { kind: 'owner' })
+    const tree = await own?.at('/p/daten/wt')
+    expect(await tree?.open([{ path: 'daten/a' }])).toEqual([{ path: 'daten/a' }])
+  })
 })

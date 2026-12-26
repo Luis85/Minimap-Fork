@@ -12,10 +12,8 @@
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
 import { ownerOfBranch, type WorktreeOwner, type WorktreeSupport, type WorktreeView } from '../../shared/git/worktrees'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
-import { git } from '../../shared/contract/git'
 import { poll } from '../../shared/util/follow'
-import { publish } from '../page/publish'
-import { WindowPart, type ScopeOf } from '../page/connection-scope'
+import type { ScopeOf } from '../page/connection-scope'
 import type { WorktreeProfile } from '../ports/worktree-profile'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatcher } from '../ports/file-watcher'
@@ -24,7 +22,7 @@ import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { Connection } from '../ports/connection'
 import { mapLimited } from '../../shared/util/map-limited'
-import { createNextLook } from './next-look'
+import { createNextLooks } from './next-look'
 import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
 import {
@@ -45,10 +43,16 @@ import { worktreeLocation } from '../../shared/git/new-worktree'
 import { withExtras } from './worktree-view-extras'
 import { agentWorktree } from './agent-worktree'
 import { ticketWorktree } from './ticket-worktree'
-import { createWorktreeFollowing, type WorktreePaths, type WorktreeWatch } from './worktree-follow'
+import {
+  createWorktreeFollowing,
+  type WorktreeFollower,
+  type WorktreePaths,
+  type WorktreeWatch
+} from './worktree-follow'
 import { worktreeFileInside, worktreeFileToOpen } from './worktree-details'
 import { createWorktreeReads } from './worktree-reads'
 import { cleanUpPreview, removeEntries, removeEntriesPreview } from './worktree-cleanup'
+import type { OpenRows } from './repository-view'
 import { createWorktreeRemoval } from './worktree-removal'
 import { followReflog } from './worktree-triggers'
 
@@ -322,20 +326,9 @@ interface WorktreesParts extends WorktreeSources {
   rootsChanged(): void
 }
 
-/** Je Fenster höchstens eine Umgebung, deren Worktrees es zeigt; sie endet mit dem Fenster. */
-class WorktreesOfWindow implements Disposable {
-  readonly nextLook = createNextLook('worktrees')
-  following: Disposable | undefined
-
-  dispose(): void {
-    this.following?.dispose()
-    this.following = undefined
-  }
-}
-
 /**
  * Die Worktrees aller Umgebungen, einmal im Zusammenbau angelegt. Die Ordner der
- * Worktrees gelten, solange ein Fenster oder ein Dienst der Umgebung ihnen folgt;
+ * Worktrees gelten, solange ein Strom oder ein Dienst der Umgebung ihnen folgt;
  * sonst (etwa auf der Startseite) zählen nur Sessions im Ordner selbst.
  */
 export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: WorktreesParts) {
@@ -353,37 +346,17 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
   const use = createWorktreeUse(sources.platform, sources.files.realPath)
   const removalSources = { ...sources, previousWriter: parts.previousWriter, reserveCleanup: use.reserveCleanup }
   const { noteCreated, discardCancelled, ...removal } = createWorktreeRemoval(removalSources, memory, changed)
-  const windows = new WindowPart<WorktreesOfWindow>()
+  const looks = createNextLooks('worktrees')
   const following = createWorktreeFollowing({
     platform: sources.platform,
     start: (environmentPath, { show, roots, ...heard }) =>
       watchWorktrees(environmentPath, show, roots, sources, memory, heard),
     rootsNow: (environmentPath, roots) => reads.forget(environmentPath, roots),
-    rootsChanged
+    rootsChanged,
+    unchanged: looks.unchanged
   })
   const { rootsOf, follow, addRoot, lookNow: sessionsChanged, looked, viewsOf, hasViews, onViewsChanged } = following
   const reads = createWorktreeReads(sources, memory, rootsOf)
-
-  /** Ab jetzt zeigt das Fenster die Worktrees der Umgebung. Sie kommen sofort, danach bei jeder Änderung. */
-  function show(environmentPath: string, contents: Connection, scopeOf: ScopeOf): void {
-    const scope = scopeOf(contents)
-    const owner = windows.of(scope, () => new WorktreesOfWindow())
-    owner.dispose()
-    // Eine Seite, die schon weg ist, bekommt keinen Beobachter mehr.
-    if (!scope.alive) return
-    owner.following = follow(environmentPath, {
-      seen(worktrees, support) {
-        publish(contents, git.worktreeSupport, support)
-        publish(contents, git.worktrees, worktrees)
-      },
-      unchanged: () => owner.nextLook.unchanged(contents)
-    })
-  }
-
-  /** Das Fenster erfährt einmal auch einen Blick, der nichts Neues fand (`git.looked`). */
-  function announceNextLook(contents: Connection, scopeOf: ScopeOf): void {
-    windows.find(scopeOf(contents))?.nextLook.want()
-  }
 
   /**
    * Legt einen Worktree für eine neue Session an (worktree-management/04) und
@@ -450,10 +423,12 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     reserveShellFolder: use.reserveShellFolder,
     linkedFolders: (root: string) => linkedFolders(root, sources),
     reserveWorktreeShell: use.reserveWorktreeShell,
-    show,
-    follow: (environmentPath: string): Disposable => follow(environmentPath),
+    /** Folgt den Worktrees der Umgebung; `follower` erfährt den letzten Stand sofort und danach jede Änderung. */
+    follow: (environmentPath: string, follower?: WorktreeFollower): Disposable => follow(environmentPath, follower),
     looked,
-    announceNextLook,
+    /** Das Fenster erfährt einmal auch einen Blick, der nichts Neues fand (`git.looked`). */
+    announceNextLook: (environmentPath: string, page: Connection, scopeOf: ScopeOf): void =>
+      looks.want(environmentPath, page, scopeOf),
     /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Ihr Beobachter sieht gleich nach. */
     sessionsChanged,
     create,
@@ -486,8 +461,9 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     /** Dieselbe Datei für die Vorschau, nur lesend, auch Programmcode (`worktreeFileInside`). */
     fileForPreview: async (environmentPath: string, path: string, file: string): Promise<string | undefined> =>
       rootsOf(environmentPath).includes(path) ? worktreeFileInside(path, file, sources) : undefined,
-    /** Was die Rückfrage beim Aufräumen nennt. */
-    cleanUpPreview: (environmentPath: string, path: string) => cleanUpPreview(environmentPath, path, sources),
+    /** Was die Rückfrage beim Aufräumen nennt; mit `open` nur, was dem Aufrufer offen steht. */
+    cleanUpPreview: (environmentPath: string, path: string, open?: OpenRows) =>
+      cleanUpPreview(environmentPath, path, { ...sources, open }),
     // Aufräumen, „Worktree entfernen …“, halben Worktree verwerfen (worktree-removal.ts).
     ...removal,
     /** Was die Rückfrage bei „Eintrag entfernen …“ nennt. */

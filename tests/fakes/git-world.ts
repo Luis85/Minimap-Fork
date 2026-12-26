@@ -21,7 +21,7 @@ export interface GitWorld {
   text: string
   /** Im Arbeitsordner neu statt geändert. */
   untracked?: boolean
-  /** Der volle Pfad des Worktrees, in dem der Branch `neben` ausgecheckt ist. */
+  /** Der volle Pfad des Worktrees, in dem der Branch `neben` ausgecheckt ist; `git worktree list` nennt ihn auch. */
   worktree?: string
 }
 
@@ -61,10 +61,28 @@ export function gitOfWorlds(worldOf: (repo: string) => GitWorld | undefined) {
       return world ? answer(world, ...rest) : gitOutput('', 128)
     }
   const patch = at(({ path, text }) => gitOutput(`diff --git a/${path} b/${path}\n@@ -1 +1 @@\n-alt\n+${text}\n`))
+  /** Der Hauptordner und, wenn es einen gibt, der Worktree; `repo` ist beim Fragen immer der Hauptordner. */
+  const listed = (repo: string): GitRun => {
+    const world = worldOf(repo)
+    if (!world) return gitOutput('', 128)
+    const block = (path: string, branch: string) => `worktree ${path}\nHEAD ${HASH}\nbranch refs/heads/${branch}\n\n`
+    return gitOutput(block(repo, world.text) + (world.worktree ? block(world.worktree, 'neben') : ''))
+  }
   const commit = ({ text }: GitWorld) => [HASH, PARENT, 'Ada', '1700000000', text]
   return fakeGitCli({
     head: gitOutput(`${HASH}\n`),
+    version: gitOutput('git version 2.48.1\n'),
     status: at(statusOf),
+    listWorktrees: listed,
+    commitLog: at(({ text }) => lines(HASH, 'Ada', '1700000000', text)),
+    countCommits: at(() => gitOutput('1\n')),
+    branchPatch: patch,
+    openPatch: patch,
+    headEntry: (repo, path) => {
+      const world = worldOf(repo)
+      return world ? lines(`100644 blob ${HASH} ${Buffer.byteLength(world.text)}\t${path}`) : gitOutput('', 128)
+    },
+    readBlob: at(({ text }) => gitOutput(text)),
     workingFiles: at(changedFile),
     commitFiles: at(changedFile),
     changedFiles: at(changedFile),

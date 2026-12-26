@@ -17,26 +17,46 @@ interface NamedFile {
   from?: string | null
 }
 
+/** Lässt aus einer Liste weg, was für den Aufrufer zu ist, unter jedem Namen; in derselben Folge. */
+export type OpenRows = <T extends NamedFile>(files: readonly T[]) => Promise<T[]>
+
+/** Was der Aufrufer in einem Checkout des Repositorys sieht (git/12): im Hauptordner oder in einem Worktree. */
+interface CheckoutView {
+  /** Ist diese Datei zu? `path`, wie Git sie in diesem Checkout nennt. */
+  shut(path: string): Promise<boolean>
+  /**
+   * Nur Zeilen, deren Diff für ihn offen ist: Auch eine Datei fehlt, die im anderen Stand ein Ordner mit etwas
+   * Gesperrtem war, denn Git zeigte ihn mit.
+   */
+  open: OpenRows
+}
+
 export interface RepositoryView {
   /** Sieht der Aufrufer alles? Dann ist nichts zu fragen und nichts wegzulassen. */
   readonly whole: boolean
   /** Ist diese Datei zu? `path` relativ zum obersten Ordner des Checkouts. */
   shut(path: string): Promise<boolean>
+  /** Ist dieser Eintrag der Umgebung zu? `entry` relativ zu ihr, auch wenn sie nur ein Unterordner des Repositorys ist. */
+  shutEntry(entry: string): Promise<boolean>
   /** Ist dieser Ordner zu, etwa der eines Worktrees? Voller Pfad. */
   shutFolder(folder: string): Promise<boolean>
   /** Nur die Dateien, die offen sind, unter jedem ihrer Namen; in derselben Folge. */
-  open<T extends NamedFile>(files: readonly T[]): Promise<T[]>
+  open: OpenRows
+  /** Die Sicht auf den Worktree in `folder`, mit `null` auf den Hauptordner; `undefined`, wenn der Ordner zu ist. */
+  at(folder: string | null): Promise<CheckoutView | undefined>
 }
 
 /** So viele Dateien prüft die Sicht zugleich; ein Verzeichnisbaum nennt Zehntausende. */
 const AT_ONCE = 64
 
 const never = async (): Promise<boolean> => false
+const everything: CheckoutView = { shut: never, open: async (files) => [...files] }
 export const WHOLE_REPOSITORY: RepositoryView = {
   whole: true,
-  shut: never,
+  ...everything,
+  shutEntry: never,
   shutFolder: never,
-  open: async (files) => [...files]
+  at: async () => everything
 }
 
 /** Lässt die Dateien weg, von denen ein Name zu ist. */
@@ -50,6 +70,16 @@ async function openOf<T extends NamedFile>(files: readonly T[], shut: Repository
     left.push(...batch.filter((_, index) => !closed[index]))
   }
   return left
+}
+
+/** Die Zeilen, deren Diff nichts Gesperrtes zeigen kann: Git nimmt einen Pfad auch als den Ordner, der er einmal war. */
+async function patchableOf<T extends NamedFile>(files: readonly T[], shut: RepositoryView['shut']): Promise<T[]> {
+  const open = await openOf(files, shut)
+  const kept = new Set<NamedFile>(open)
+  const closed = files.filter((file) => !kept.has(file)).flatMap(({ path, from }) => (from ? [path, from] : [path]))
+  if (!closed.length) return open
+  const above = (name: string) => closed.some((one) => one.startsWith(`${name}/`))
+  return open.filter(({ path, from }) => !above(path) && !(from && above(from)))
 }
 
 interface ViewSources {
@@ -95,8 +125,21 @@ export async function repositoryView(
   const { top, places } = located
   async function shut(path: string): Promise<boolean> {
     if (!containsPath(environment, paths.join(top, path), sources.platform)) return true
-    for (const place of places) if (await rule?.closedInRepository(place, path, viewer)) return true
+    return shutAt(places, path)
+  }
+  /** Ist die Datei an einem dieser Orte zu? */
+  async function shutAt(folders: readonly string[], path: string): Promise<boolean> {
+    for (const folder of folders) if (await rule?.closedInRepository(folder, path, viewer)) return true
     return false
   }
-  return { whole: false, shut, shutFolder, open: (files) => openOf(files, shut) }
+  async function at(folder: string | null): Promise<CheckoutView | undefined> {
+    if (folder !== null && (await shutFolder(folder))) return undefined
+    // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
+    const closed = (path: string): Promise<boolean> => shutAt([folder ?? environment, ...places], path)
+    const inside = folder === null ? async (path: string) => (await shut(path)) || closed(path) : closed
+    return { shut: inside, open: (files) => patchableOf(files, inside) }
+  }
+  const shutEntry = (entry: string): Promise<boolean> =>
+    shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))
+  return { whole: false, shut, shutEntry, shutFolder, open: (files) => openOf(files, shut), at }
 }

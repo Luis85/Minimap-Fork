@@ -89,6 +89,6 @@ type WithUndefined = {
 describe('Werte im Vertrag (A6)', () => {
   it('kein Ergebnis und kein Ereignis ist auf oberster Ebene `T | undefined`: JSON kennt es nicht, es heißt `null`', () => {
     expectTypeOf<WithUndefined>().toEqualTypeOf<never>()
-    expectTypeOf<Shown<typeof contract.git.branch>>().toEqualTypeOf<string | null>()
+    expectTypeOf<Shown<typeof contract.gitActions.discardPreview>>().toEqualTypeOf<string | null>()
   })
 })

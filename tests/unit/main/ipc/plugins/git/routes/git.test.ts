@@ -2,7 +2,9 @@ import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { absolutePath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createBranchWatch, createCheckoutWatch, createPrepareAgain } from '@src/main/git'
+import { createPrepareAgain } from '@src/main/git'
+import type { Worktrees } from '@src/main/git/worktree-watch'
+import { gitWindowOperations } from '@tests/support/git-operations'
 import { holdsIn, type WorktreeActivity } from '@src/main/git/worktree-holds'
 import { stop, sessions } from './git-stop'
 import { blocked } from '@src/shared/git/worktree-holds'
@@ -15,7 +17,7 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { git } from '@src/shared/contract/git'
 import { worktrees as worktreeArea } from '@src/shared/contract/worktrees'
 import type { PrepareResult } from '@src/shared/git/worktree-preparation'
-import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+import { fakeGitCli } from '@tests/fakes/git-cli'
 import { routeHarness } from '@tests/support/route-harness'
 import { aid, sid } from '@tests/fakes/session-id'
 import { fakePage as pageWith } from '@tests/fakes/connection'
@@ -32,14 +34,11 @@ let page: Page
 const knownFile = async (_environment: string, path: string, file: string) =>
   path === '/repo.worktrees/a' && !file.includes('..') ? path + '/' + file : undefined
 const worktrees = {
-  show: vi.fn(),
   rootsOf: () => ['/repo.worktrees/a'],
   reviewText: async () => ({ text: 'x' }),
   reviewDiff: vi.fn(async () => ({ binary: false, hunks: [] })),
   details: vi.fn(async () => ({ ok: false as const, reason: 'git' as const })),
   announceNextLook: vi.fn(),
-  commitContent: async () => ({ ok: false as const, reason: 'git' as const }),
-  diff: async () => ({ ok: false as const, reason: 'git' as const }),
   fileIn: knownFile,
   fileForPreview: knownFile,
   cleanUpPreview: vi.fn(async () => ({ ok: false as const, reason: 'unknown' as const })),
@@ -92,10 +91,13 @@ const terminals = {
 function routeWith(
   router: Parameters<typeof routeGit>[0],
   cli: ReturnType<typeof fakeGitCli>,
-  routeRegistry: Parameters<typeof routeGit>[3] = registry,
+  routeRegistry: { environmentOf(): { name: string; path: AbsolutePath } | null } = registry,
   setupAllowed?: (root: string, folder: string, provider?: string) => boolean
 ) {
-  const checkouts = createCheckoutWatch()
+  // Die lesenden Einträge fragen am echten Tor dieselben Worktrees (git/12).
+  const trees = { ...worktrees, asked: () => worktrees } as unknown as Partial<Worktrees>
+  const { files: reviews } = jsonReviews(memoryAppData().appData)
+  const operations = gitWindowOperations({ cli, files, trees, reviews, approvals }, routeRegistry, scopes.scopeOf)
   // Die Verwaltung meldet die Erweiterung Worktrees an, mit demselben, was Worktrees hält (erweiterungen/08).
   const prepareAgain = createPrepareAgain({
     worktrees,
@@ -104,8 +106,10 @@ function routeWith(
     platform: 'posix'
   })
   const holds = worktreeHoldChecks({ prepareAgain, sessions, terminals, stop })
-  routeWorktrees(router, { worktrees, registry: routeRegistry, shell, held: holds.held })
-  return routeGit(router, files, cli, routeRegistry, scopes.scopeOf, createBranchWatch(checkouts), checkouts, {
+  routeWorktrees(router, { worktrees, registry: routeRegistry, shell, held: holds.held, operations })
+  return routeGit(router, {
+    registry: routeRegistry,
+    lookUps: { operations, checkouts: { announceNextLook: vi.fn() }, worktrees },
     reviewProfile: jsonReviews(memoryAppData().appData),
     worktrees,
     ...(setupAllowed ? { setupAllowed } : {}),
@@ -125,39 +129,6 @@ const previews = {
 }
 
 afterEach(() => scopes.endScopeOf(page))
-
-it('watchCheckout meldet den Zustand des Checkouts nach dem Vertrag (ADR 0017)', async () => {
-  const cli = fakeGitCli({
-    version: gitOutput('git version 2.48.1\n'),
-    status: gitOutput('# branch.oid abc\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +1 -0\0? neu\0')
-  })
-  const sender = pageWith(1)
-  page = sender
-  routeHarness<Page>((router) => routeWith(router, cli)).send(git.watchCheckout, undefined, sender)
-  await vi.waitFor(() =>
-    expect(sender.send.mock.calls).toContainEqual([
-      'git.checkout',
-      { changes: 1, conflicts: 0, ahead: 1, behind: 0, operation: null }
-    ])
-  )
-  expect(cli.statusCalls).toEqual(['/repo'])
-})
-
-it('ohne git meldet watchCheckout nichts und startet kein status', async () => {
-  const cli = fakeGitCli()
-  const sender = pageWith(2)
-  page = sender
-  routeHarness<Page>((router) => routeWith(router, cli)).send(git.watchCheckout, undefined, sender)
-  await vi.waitFor(() => expect(sender.send.mock.calls).toEqual([['git.checkout', null]]))
-  expect(cli.statusCalls).toEqual([])
-})
-
-it('watchWorktrees beobachtet die Worktrees der Umgebung des Fensters', () => {
-  const sender = pageWith(3)
-  page = sender
-  routeHarness<Page>((router) => routeWith(router, fakeGitCli())).send(git.watchWorktrees, undefined, sender)
-  expect(worktrees.show).toHaveBeenCalledWith('/repo', sender, scopes.scopeOf)
-})
 
 const route = () => routeHarness<Page>((router) => routeWith(router, fakeGitCli()))
 

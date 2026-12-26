@@ -2,16 +2,25 @@
  * Was die Ansicht eines Worktrees liest (worktree-management/16, 30, 34), nur
  * lesend: ihre Listen, den Inhalt eines Commits und den Diff einer Datei. Die
  * Commits der zuletzt gelesenen Liste merkt es sich; nur sie gibt es einzeln.
+ * Für die Operationen `git.*` (git/12) antwortet `asked`: Dort zählt auch, was der
+ * Kern jetzt für die Umgebung kennt, ohne dass eine Ansicht es vorher nannte.
  */
 import type { ReviewDiffRequest } from '../../shared/git/review-diff'
 import { readWorktreeText, readReviewDiff, type ReviewSnapshot } from './review-diff'
 import type { WorktreeDiffTarget } from '../../shared/git/worktree-diff'
 import type { CleanUpSources } from './worktree-cleanup'
 import { createWorktreeCommits } from './worktree-commits'
-import { worktreeDetails } from './worktree-details'
+import type { OpenRows } from './repository-view'
+import { worktreeCommitsNow, worktreeDetails } from './worktree-details'
 import { worktreeDiff } from './worktree-diff'
 import { agentView } from '../ports/data-folder'
 import type { WorktreeMemory } from './worktree-memory'
+
+/** Was ein anderer als der Besitzer sieht: seine Dateien und welche Zeilen einer Liste ihm offen stehen. */
+export interface WorktreeSeen {
+  files: CleanUpSources['files']
+  open: OpenRows
+}
 
 export function createWorktreeReads(
   sources: CleanUpSources,
@@ -22,7 +31,18 @@ export function createWorktreeReads(
   /** Je Worktree die jüngste laufende Lesung: Endet eine ältere später, ändert sie die Liste der Commits nicht mehr. */
   const reviews = new Map<string, Map<string, ReviewSnapshot>>()
   const newest = new Map<string, symbol>()
-  return {
+  /** Der Stand für die Prüfung, frisch gelesen, mit dem Ordner, wie Git ihn nennt. */
+  async function reviewNow(environmentPath: string, path: string, from: CleanUpSources) {
+    let found: { path: string; snapshot: ReviewSnapshot } | undefined
+    const details = await worktreeDetails(environmentPath, path, from, memory, (folder, snapshot) => {
+      found = { path: folder, snapshot }
+    })
+    return found ?? ({ reason: !details.ok && details.reason === 'git' ? 'unreadable' : 'unknown-worktree' } as const)
+  }
+  const commitsNow = (environmentPath: string, worktree: string) => () =>
+    worktreeCommitsNow(environmentPath, worktree, sources, memory)
+
+  const shown = {
     /** Was die Ansicht des Worktrees `path` (oder mit `null` des Hauptordners) zeigt. */
     async details(environmentPath: string, path: string | null) {
       if (path === null) return worktreeDetails(environmentPath, path, sources, memory)
@@ -79,4 +99,39 @@ export function createWorktreeReads(
     diff: (environmentPath: string, target: WorktreeDiffTarget) =>
       worktreeDiff(environmentPath, target, sources, memory, commits)
   }
+
+  /**
+   * Dieselben Fragen für eine Operation. Der Besitzer (`undefined`) liest aus dem Stand seiner Ansicht, und wo es keinen
+   * gibt, frisch. Jeder andere liest immer frisch und nur, was ihm offen steht; davon bleibt nichts im geteilten Stand.
+   */
+  function asked(seen: WorktreeSeen | undefined) {
+    const own = { ...sources, ...seen }
+    const contents = {
+      commitContent: (environmentPath: string, worktree: string, hash: string) =>
+        seen
+          ? commits.openContent(environmentPath, hash, commitsNow(environmentPath, worktree), seen.open)
+          : commits.commitContent(environmentPath, worktree, hash, commitsNow(environmentPath, worktree))
+    }
+    /** Der Stand, aus dem eine Datei der Prüfung kommt. */
+    async function reviewed(repo: string, path: string) {
+      const snapshot = seen ? undefined : reviews.get(repo)?.get(path)
+      return snapshot ? { path, snapshot } : reviewNow(repo, path, own)
+    }
+    return {
+      details: (environmentPath: string, path: string | null) =>
+        seen ? worktreeDetails(environmentPath, path, own, memory) : shown.details(environmentPath, path),
+      ...contents,
+      diff: (environmentPath: string, target: WorktreeDiffTarget) =>
+        worktreeDiff(environmentPath, target, own, memory, contents),
+      async reviewText(repo: string, input: ReviewDiffRequest) {
+        const found = await reviewed(repo, input.path)
+        return 'reason' in found ? found : readWorktreeText({ ...input, path: found.path }, found.snapshot, own.files)
+      },
+      async reviewDiff(repo: string, input: ReviewDiffRequest) {
+        const found = await reviewed(repo, input.path)
+        return 'reason' in found ? found : readReviewDiff(repo, { ...input, path: found.path }, found.snapshot, own)
+      }
+    }
+  }
+  return { ...shown, asked }
 }

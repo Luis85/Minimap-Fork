@@ -94,7 +94,8 @@ function setUp(names: Record<string, string> = {}) {
     },
     registry: { environmentOf: () => ({ path: absolutePath(repo), name: 'repo' }) },
     system: { shell: { openPath: vi.fn() } },
-    worktreeHolds: { held: {} as never }
+    worktreeHolds: { held: {} as never },
+    scopes: { scopeOf: vi.fn() }
   }
   const events = recordingEvents()
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })

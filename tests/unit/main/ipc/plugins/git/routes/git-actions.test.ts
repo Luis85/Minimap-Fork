@@ -138,12 +138,12 @@ describe('Route git-actions (git-integration/04)', () => {
     )
     expect(gitCli.calls).toEqual([])
   })
-  it('führt die Aktion im Hauptordner des Fensters aus und liest danach jedes Fenster des Ordners neu', async () => {
-    const { route, page, other, checkouts } = setup()
+  it('führt die Aktion im Hauptordner des Fensters aus und liest danach den Checkout des Ordners einmal neu, für alle, die ihm folgen', async () => {
+    const { route, page, checkouts } = setup()
     expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'stage', paths: ['m'] } }, page)).toEqual({
       ok: true
     })
-    expect(checkouts.refreshGitCheckout.mock.calls.map(([target]) => target)).toEqual([page, other])
+    expect(checkouts.refreshGitCheckout.mock.calls).toEqual([['/repo']])
   })
 
   it('weist frühere Stash-Aufträge aus zwei Fenstern ohne Git-Aufruf zurück', async () => {

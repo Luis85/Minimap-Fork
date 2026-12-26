@@ -161,7 +161,7 @@ export const gitActions = {
   /**
    * Führt eine Aktion im Hauptordner aus und wartet auf ihr Ende. Höchstens
    * eine je Ordner zugleich (sonst `busy`); danach kommt der Zustand des
-   * Checkouts neu (`git.checkout`). Fetch, Pull und Push laufen sichtbar: ihre
+   * Checkouts neu (`git.watch-checkout`). Fetch, Pull und Push laufen sichtbar: ihre
    * Ausgabe kommt als `output`, eine Abfrage von Git als `prompt` (I6), beides
    * mit derselben `requestId`. Die Oberfläche zeigt die Sitzungsliste vorab.
    * Die Belegung prüft der Hauptprozess bei der Ausführung erneut (I4).

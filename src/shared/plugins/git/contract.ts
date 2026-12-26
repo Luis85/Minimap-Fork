@@ -8,7 +8,8 @@ import { gitBar } from '../../contract/git-bar'
 import { definePlugin, withContract } from '../define'
 import { gitPlugin } from './index'
 import { gitOperations } from './operations'
+import { gitWorktreeOperations } from './worktree-operations'
 
-const plugin = definePlugin({ ...gitPlugin, operations: gitOperations })
+const plugin = definePlugin({ ...gitPlugin, operations: [...gitOperations, ...gitWorktreeOperations] })
 
 export const gitWithContract = withContract(plugin, { git, gitActions, gitBar })

@@ -23,8 +23,10 @@ async function viewInRepo() {
   shown.api.gitBar.branches.mockResolvedValue({ ok: true, local: [], remote: [], defaultRemote: null })
   shown.api.gitBar.history.mockResolvedValue({ ok: true, line: [], more: false })
   useEnvironmentStore().environment = environment
-  shown.api.emit('git.branch', 'main')
-  shown.api.emit('git.checkout', { changes: 1, conflicts: 0, ahead: null, behind: null, operation: null })
+  shown.api.streams.change('git.watch-branch', { branch: 'main' })
+  shown.api.streams.change('git.watch-checkout', {
+    checkout: { changes: 1, conflicts: 0, ahead: null, behind: null, operation: null }
+  })
   await flushPromises()
   return shown
 }

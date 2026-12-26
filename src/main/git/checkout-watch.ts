@@ -1,12 +1,12 @@
 /**
- * Hält die Anzeige des Checkouts in der Statusleiste aktuell (ADR 0017): ein
- * `git status` je Fenster, das nächste erst nach dem Ende des vorigen, seltener,
+ * Beobachtet den Checkout einer Umgebung für die Statusleiste (ADR 0017), den Strom
+ * `git.watch-checkout` und die Ereignisse `git.*`: ein
+ * `git status` je Umgebung, das nächste erst nach dem Ende des vorigen, seltener,
  * solange sich nichts ändert. Ohne nutzbares Git startet der Wächter nichts
- * weiter und meldet einmal nichts; die Statusleiste zeigt dann nur den Branch.
+ * weiter und meldet nichts, bis jemand neu nachsehen lässt; die Statusleiste zeigt dann nur den Branch.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import path from 'node:path'
-import { git } from '../../shared/contract/git'
 import { locateGit } from '../../shared/git/git-location'
 import {
   OPERATION_MARKERS,
@@ -23,14 +23,15 @@ import {
   type CheckoutFacts
 } from '../../shared/git/checkout-facts'
 import { gitVersionSuffices } from '../../shared/git/git-version'
+import { uncommittedOf } from '../../shared/git/worktree-details'
 import { poll } from '../../shared/util/follow'
-import { publish } from '../page/publish'
-import { createNextLook } from './next-look'
-import { WindowPart, type ScopeOf } from '../page/connection-scope'
-import type { Disposable } from '../ports/disposable'
+import type { ScopeOf } from '../page/connection-scope'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
 import type { Connection } from '../ports/connection'
+import { createEnvironmentWatch, type EnvironmentWatcher } from './environment-watch'
+import { createNextLooks } from './next-look'
+import type { OpenRows } from './repository-view'
 
 /** Der Grundabstand; ohne Änderung wächst er bis aufs Vierfache (`poll`). */
 const CHECK_MS = 2_000
@@ -39,6 +40,19 @@ const CHECK_MS = 2_000
 export interface CheckoutSources {
   cli: Pick<GitCli, 'version' | 'status'>
   files: Pick<GitFiles, 'kind' | 'readText'>
+  /** Lässt weg, was für den Aufrufer zu ist (git/12): Es zählt dann auch nicht mit. */
+  open?: OpenRows
+}
+
+/** Die Zahlen ohne die Dateien, die für den Aufrufer zu sind. */
+async function countsFor(output: string, open: OpenRows | undefined) {
+  const counts = parseCheckoutStatus(output)
+  if (!counts || !open) return counts
+  const listed = uncommittedOf(output)
+  if (!listed) return undefined
+  const seen = await open(listed.files)
+  const conflicts = seen.filter(({ change }) => change === 'conflict').length
+  return { ...counts, changes: seen.length - conflicts, conflicts }
 }
 
 /** Reicht das `git` im PATH? Fehlt es oder ist es zu alt, nein. */
@@ -82,7 +96,7 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
  */
 export async function readCheckoutLook(
   start: string,
-  { cli, files }: CheckoutSources,
+  { cli, files, open }: CheckoutSources,
   paths: path.PlatformPath = path
 ): Promise<{ status: CheckoutStatus; facts: CheckoutFacts | null } | null> {
   const gitDir = (await locateGit(start, files, paths).catch(() => undefined))?.gitDir
@@ -90,7 +104,7 @@ export async function readCheckoutLook(
   const before = await markersIn(gitDir, files, paths)
   const run = await cli.status(start)
   if ('reason' in run || run.exitCode !== 0) return null
-  const counts = parseCheckoutStatus(run.stdout)
+  const counts = await countsFor(run.stdout, open)
   if (!counts) return null
   const present = await markersIn(gitDir, files, paths)
   const status = { ...counts, operation: operationFrom(present) }
@@ -111,13 +125,10 @@ interface CheckoutObserver {
   open(environmentPath: AbsolutePath): { seen(facts: CheckoutFacts | null): void; close(): void }
 }
 
-interface CheckoutWatch {
-  /** Gleich nachsehen, etwa weil der Branch wechselte. */
-  now(): void
-  close(): void
-}
-
-/** Meldet den Zustand und danach jede Änderung. Ohne nutzbares Git einmal `null`, dann nichts mehr. */
+/**
+ * Meldet den Zustand und danach jede Änderung. Ohne nutzbares Git `null`, dann nichts mehr, bis `now` danach fragt: So
+ * findet er ein inzwischen installiertes Git.
+ */
 export function watchCheckout(
   environmentPath: AbsolutePath,
   show: (checkout: CheckoutStatus | null) => void,
@@ -127,39 +138,43 @@ export function watchCheckout(
   unchanged: () => void = () => undefined,
   /** Was jeder Blick fand, auch ein neuer Commit auf sauberem Stand, den die Statusleiste nicht zeigt. */
   seen: (facts: CheckoutFacts | null) => void = () => undefined
-): CheckoutWatch {
+): EnvironmentWatcher {
   let closed = false
+  let checking = false
   let poller: ReturnType<typeof poll<CheckoutStatus | null>> | undefined
-  void gitUsable(sources.cli).then(
-    (usable) => {
-      if (closed) return
-      if (!usable) {
-        show(null)
-        return
-      }
-      poller = poll<CheckoutStatus | null>({
-        async look() {
-          const look = await readCheckoutLook(environmentPath, sources)
-          if (!closed) seen(look?.facts ?? null)
-          return look?.status ?? null
-        },
-        same: sameCheckout,
-        async apply(checkout, live) {
-          if (live()) show(checkout)
-          return true
-        },
-        unchanged,
-        ms: checkMs,
-        // `readCheckout` wirft nicht; was doch fliegt, kommt beim nächsten Mal wieder.
-        failed: () => undefined
+  function follow(): void {
+    poller = poll<CheckoutStatus | null>({
+      async look() {
+        const look = await readCheckoutLook(environmentPath, sources)
+        if (!closed) seen(look?.facts ?? null)
+        return look?.status ?? null
+      },
+      same: sameCheckout,
+      async apply(checkout, live) {
+        if (live()) show(checkout)
+        return true
+      },
+      unchanged,
+      ms: checkMs,
+      // `readCheckout` wirft nicht; was doch fliegt, kommt beim nächsten Mal wieder.
+      failed: () => undefined
+    })
+  }
+  function check(): void {
+    if (closed || checking) return
+    checking = true
+    void gitUsable(sources.cli)
+      .catch(() => false)
+      .then((usable) => {
+        checking = false
+        if (closed) return
+        if (usable) follow()
+        else show(null)
       })
-    },
-    () => {
-      if (!closed) show(null)
-    }
-  )
+  }
+  check()
   return {
-    now: () => poller?.now(),
+    now: () => (poller ? poller.now() : check()),
     close() {
       closed = true
       poller?.close()
@@ -167,117 +182,41 @@ export function watchCheckout(
   }
 }
 
-/** Eine offene Umgebung (`followEnvironment`): Der Wächter läuft, solange kein Fenster ihren Checkout zeigt. */
-interface FollowedCheckout {
-  windows: number
-  /** Beginnt den Wächter ohne Fenster und gibt sein Ende; fehlt es, ist die Umgebung nicht offen gemeldet. */
-  begin: (() => () => void) | undefined
-  end: (() => void) | undefined
-}
-
-/** Je Fenster läuft höchstens ein Wächter. Er endet mit dem Fenster. */
-class CheckoutOfWindow implements Disposable {
-  readonly nextLook = createNextLook('checkout')
-  watch: CheckoutWatch | undefined
-  observation: ReturnType<CheckoutObserver['open']> | undefined
-  /** Das Fenster zeigt den Checkout nicht mehr; vor dem Ende der Beobachtung, damit der nächste Wächter ihren Stand erbt. */
-  left: (() => void) | undefined
-
-  dispose(): void {
-    this.watch?.close()
-    this.watch = undefined
-    this.left?.()
-    this.left = undefined
-    this.observation?.close()
-    this.observation = undefined
-  }
-}
-
-/** Der Zustand des Checkouts je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
-export function createCheckoutWatch(observer?: CheckoutObserver) {
-  const checkouts = new WindowPart<CheckoutOfWindow>()
-  const followed = new Map<AbsolutePath, FollowedCheckout>()
-
-  /** Ändert, wer den Checkout der Umgebung zeigt oder verfolgt, und beginnt oder beendet den Wächter ohne Fenster. */
-  function follow(environment: AbsolutePath, change: (entry: FollowedCheckout) => void): void {
-    const entry = followed.get(environment) ?? { windows: 0, begin: undefined, end: undefined }
-    change(entry)
-    if (entry.begin && !entry.windows) entry.end ??= entry.begin()
-    else {
-      entry.end?.()
-      entry.end = undefined
-    }
-    if (entry.begin || entry.windows) followed.set(environment, entry)
-    else followed.delete(environment)
-  }
-
-  /**
-   * Die Umgebung ist offen: Auch ohne Fenster erfährt der Beobachter, was sich am Checkout tut (workflow-board/77). Zeigt
-   * ein Fenster ihn, genügt dessen Wächter; es gibt nie zwei Abfragen.
-   */
-  function followEnvironment(environment: AbsolutePath, sources: CheckoutSources): Disposable {
-    follow(environment, (entry) => {
-      entry.begin = () => {
-        const observation = observer?.open(environment)
-        const nothing = (): void => undefined
-        const watch = watchCheckout(environment, nothing, sources, CHECK_MS, nothing, (facts) =>
-          observation?.seen(facts)
-        )
-        return () => {
-          watch.close()
-          observation?.close()
-        }
-      }
-    })
-    return { dispose: () => follow(environment, (entry) => (entry.begin = undefined)) }
-  }
-
-  /** Ab jetzt zeigt das Fenster den Zustand des Checkouts der Umgebung. Er kommt sofort, danach bei jeder Änderung. */
-  function showGitCheckout(
-    environmentPath: AbsolutePath,
-    contents: Connection,
-    scopeOf: ScopeOf,
-    sources: CheckoutSources
-  ): void {
-    const scope = scopeOf(contents)
-    const watcher = checkouts.of(scope, () => new CheckoutOfWindow())
-    watcher.dispose()
-    // Eine Seite, die schon weg ist, bekommt keinen Wächter mehr.
-    if (!scope.alive) return
-    const observation = observer?.open(environmentPath)
-    watcher.observation = observation
-    follow(environmentPath, (entry) => (entry.windows += 1))
-    watcher.left = () => follow(environmentPath, (entry) => (entry.windows -= 1))
-    watcher.watch = watchCheckout(
-      environmentPath,
-      (checkout) => publish(contents, git.checkout, checkout),
-      sources,
-      CHECK_MS,
-      () => watcher.nextLook.unchanged(contents),
+/** Der Zustand des Checkouts je Umgebung: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
+export function createCheckoutWatch(sources: CheckoutSources, observer?: CheckoutObserver) {
+  const looks = createNextLooks('checkout')
+  const checkouts = createEnvironmentWatch<CheckoutStatus | null>((environment, show) => {
+    const observation = observer?.open(environment)
+    const watch = watchCheckout(
+      ...([environment, show, sources, CHECK_MS] as const),
+      () => looks.unchanged(environment),
       (facts) => observation?.seen(facts)
     )
-  }
-
-  /** Der Branch des Fensters wechselte: Der Zustand gilt nicht mehr, gleich nachsehen. */
-  function refreshGitCheckout(contents: Connection, scopeOf: ScopeOf): void {
-    const scope = scopeOf(contents)
-    checkouts.find(scope)?.watch?.now()
-  }
-
-  /** Das Fenster erfährt einmal auch einen Blick, der nichts Neues fand (`git.looked`). */
-  function announceNextLook(contents: Connection, scopeOf: ScopeOf): void {
-    checkouts.find(scopeOf(contents))?.nextLook.want()
-  }
-
+    return {
+      now: watch.now,
+      close() {
+        watch.close()
+        observation?.close()
+      }
+    }
+  })
   return {
-    followEnvironment,
-    showGitCheckout,
-    refreshGitCheckout,
-    announceNextLook,
-    /** Beendet die Wächter aller Fenster und Umgebungen: mit dem Haupt-Teil der Erweiterung Git (architecture/130). */
+    /**
+     * Folgt dem Checkout der Umgebung: erst der Stand, danach jede Änderung. Auch eine offene Umgebung ohne Fenster folgt
+     * ihm (workflow-board/77), damit der Beobachter erfährt, was sich tut; es gibt nie zwei Abfragen.
+     */
+    follow: checkouts.follow,
+    /** Der Zustand der Umgebung gilt nicht mehr, etwa nach einem Wechsel des Branches: gleich nachsehen. */
+    refreshGitCheckout: checkouts.now,
+    /** Die Installation von Git ist eine andere: Alle Wächter sehen gleich nach. */
+    installationChanged: checkouts.allNow,
+    /** Das Fenster erfährt einmal auch einen Blick, der nichts Neues fand (`git.looked`). */
+    announceNextLook: (environment: AbsolutePath, page: Connection, scopeOf: ScopeOf): void =>
+      looks.want(environment, page, scopeOf),
+    /** Beendet die Wächter aller Umgebungen: mit dem Haupt-Teil der Erweiterung Git (architecture/130). */
     dispose() {
-      for (const environment of [...followed.keys()]) follow(environment, (entry) => (entry.begin = undefined))
       checkouts.dispose()
+      looks.dispose()
     }
   }
 }

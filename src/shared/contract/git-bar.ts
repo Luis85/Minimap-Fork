@@ -1,6 +1,6 @@
 /**
  * Vertrag für die Git-Leiste (git/06, ADR 0022): nur Anfragen, die lesen. Was
- * sich ändert, meldet schon `git.checkout`; die Leiste fragt dann neu. Jeder Eintrag ruft seine Operation `git.*` am
+ * sich ändert, meldet schon `git.watch-checkout`; die Leiste fragt dann neu. Jeder Eintrag ruft seine Operation `git.*` am
  * Tor (git/08); Eingabe und Wert teilen sich beide hier.
  */
 import * as v from 'valibot'

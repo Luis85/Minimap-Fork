@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api } from '../app/api'
-import { onInstallationChanged } from '../app/follow-installation'
+import type { GitCheckoutStream } from '../../../shared/contract/git-watch'
+import { followStream } from '../app/follow-stream'
 import type { CheckoutStatus } from '../../../shared/git/checkout-status'
 
 /**
@@ -17,13 +17,10 @@ export const useGitCheckoutStore = defineStore('git-checkout', () => {
   /** Beginnt zu beobachten; gibt zurück, was wieder loslässt. */
   function watch(): () => void {
     if (users++ === 0) {
-      const off = api.git.onCheckout((now) => (checkout.value = now))
-      const installation = onInstallationChanged(() => api.git.watchCheckout())
-      stop = () => {
-        off()
-        installation()
-      }
-      api.git.watchCheckout()
+      const seen = (now: { checkout: CheckoutStatus | null }) => (checkout.value = now.checkout)
+      // Bricht der Strom ab, gilt der letzte Stand, bis er wieder beginnt.
+      const handlers = { snapshot: seen, change: seen, failed: () => undefined }
+      stop = followStream<GitCheckoutStream>('git.watch-checkout', {}, handlers)
     }
     let released = false
     return () => {

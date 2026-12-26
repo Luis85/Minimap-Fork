@@ -12,13 +12,15 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { WindowConnection } from '@src/main/ports/connection'
 import { createSettings } from '@src/main/settings'
 import type { GitInstallation } from '@src/shared/git/git-requirement'
-import { gitOperations } from '@src/shared/plugins/git/operations'
+import { gitOperations as reading } from '@src/shared/plugins/git/operations'
+import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { gitOfWorlds } from '@tests/fakes/git-world'
 import { echo, owner, ownAgent, U } from '@tests/support/agent-api-example'
 import { gateOfGit, READY } from '@tests/support/git-operations'
 import { routeHarness } from '@tests/support/route-harness'
 
+const gitOperations = [...reading, ...gitWorktreeOperations] as const
 const IDS = gitOperations.map(({ id }) => id)
 const files = {
   kind: async (path: string) => (path === `${U}/.git` ? ('directory' as const) : undefined),
@@ -71,10 +73,10 @@ function app({ fixed = false } = {}) {
 }
 
 describe('beigetragen von der Kern-Erweiterung git', () => {
-  it('an: alle dreizehn sind genannt, und ein Aufruf startet die Erweiterung', async () => {
+  it('an: alle sechsundzwanzig sind genannt, und ein Aufruf startet die Erweiterung', async () => {
     const { ids, ask } = app()
     expect(ids()).toEqual(['demo.echo', ...IDS])
-    expect(IDS).toHaveLength(13)
+    expect(IDS).toHaveLength(26)
     expect(await ask()).toMatchObject({ ok: true, value: { local: [{ name: 'main' }, { name: 'neben' }] } })
   })
 

@@ -12,6 +12,7 @@ import {
   commitLogOf,
   MAX_DETAIL_FILES,
   uncommittedOf,
+  type BranchCommit,
   type WorktreeDetails,
   type WorktreeDetailsReason
 } from '../../shared/git/worktree-details'
@@ -35,13 +36,16 @@ async function statusIn(folder: string, cli: GitCli) {
 }
 
 /** Der Hauptordner (Q29): Er hat keine Basis, also nur, was offen ist. */
-async function mainFolderDetails(environmentPath: string, cli: GitCli): Promise<WorktreeDetailsResult> {
+async function mainFolderDetails(
+  environmentPath: string,
+  { cli, open }: Pick<CleanUpSources, 'cli' | 'open'>
+): Promise<WorktreeDetailsResult> {
   const status = await statusIn(environmentPath, cli)
   if (!status) return { ok: false, reason: 'git' }
   return {
     ok: true,
     ...NO_RANGE,
-    uncommitted: status.files
+    uncommitted: open ? await open(status.files) : status.files
   }
 }
 
@@ -49,9 +53,13 @@ async function mainFolderDetails(environmentPath: string, cli: GitCli): Promise<
  * Die offenen Dateien im Ordner des Worktrees; `null`, wenn Git nichts Lesbares
  * sagt. Fehlt der Ordner, startet kein `status` (Git scheiterte dort wie ein fehlendes Programm).
  */
-export async function uncommittedIn(folder: string, { cli, files }: Pick<CleanUpSources, 'cli' | 'files'>) {
+export async function uncommittedIn(
+  folder: string,
+  { cli, files, open }: Pick<CleanUpSources, 'cli' | 'files' | 'open'>
+) {
   if ((await files.kind(folder)) !== 'directory') return null
-  return (await statusIn(folder, cli))?.files ?? null
+  const listed = (await statusIn(folder, cli))?.files ?? null
+  return listed && open ? open(listed) : listed
 }
 
 /**
@@ -69,7 +77,11 @@ export function rangeOf(
 }
 
 /** Was zwischen Basis und Branch steht, aus dem Hauptordner; ohne Basis oder Spitze nichts davon. */
-async function readRange(environmentPath: string, range: { base: string; tip: string } | undefined, cli: GitCli) {
+async function readRange(
+  environmentPath: string,
+  range: { base: string; tip: string } | undefined,
+  { cli, open }: Pick<CleanUpSources, 'cli' | 'open'>
+) {
   if (!range) return NO_RANGE
   const { base, tip } = range
   const [log, diff, ahead] = await Promise.all([
@@ -77,7 +89,8 @@ async function readRange(environmentPath: string, range: { base: string; tip: st
     cli.changedFiles(environmentPath, base, tip),
     cli.countCommits(environmentPath, base, tip)
   ])
-  const files = changedFilesOf(diff)
+  const listed = changedFilesOf(diff)
+  const files = listed && open ? await open(listed) : listed
   return {
     commits: commitLogOf(log) ?? null,
     files: files?.slice(0, MAX_DETAIL_FILES) ?? null,
@@ -98,15 +111,14 @@ export async function worktreeDetails(
   memory: Pick<WorktreeMemory, 'recall'>,
   remember?: (path: string, snapshot: ReviewSnapshot) => void
 ): Promise<WorktreeDetailsResult> {
-  const { cli } = sources
-  if (path === null) return mainFolderDetails(environmentPath, cli)
+  if (path === null) return mainFolderDetails(environmentPath, sources)
   const found = await findWorktree(environmentPath, path, sources)
   if ('reason' in found) return { ok: false, reason: found.reason }
   const { entry } = found
   const comparison = rangeOf(environmentPath, found, memory)
   const [uncommitted, range, id] = await Promise.all([
     uncommittedIn(entry.path, sources),
-    readRange(environmentPath, comparison, cli),
+    readRange(environmentPath, comparison, sources),
     remember ? sources.files.directoryId(entry.path) : undefined
   ])
   remember?.(entry.path, {
@@ -123,6 +135,23 @@ export async function worktreeDetails(
     head: entry.head,
     uncommitted
   }
+}
+
+/**
+ * Die Commits, die die Ansicht des Worktrees `path` jetzt nennte, frisch gelesen (git/12): Ein Aufrufer ohne Fenster hat
+ * keine Ansicht, deren Liste gälte.
+ */
+export async function worktreeCommitsNow(
+  environmentPath: string,
+  path: string,
+  sources: CleanUpSources,
+  memory: Pick<WorktreeMemory, 'recall'>
+): Promise<readonly BranchCommit[] | { reason: WorktreeDetailsReason }> {
+  const found = await findWorktree(environmentPath, path, sources)
+  if ('reason' in found) return found
+  const range = rangeOf(environmentPath, found, memory)
+  if (!range) return []
+  return commitLogOf(await sources.cli.commitLog(environmentPath, range.base, range.tip)) ?? { reason: 'git' }
 }
 
 /** Als Datei, ohne Ausführrecht: Ob sie ein Programm startet, entscheidet hier allein der Name. */

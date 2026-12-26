@@ -16,40 +16,67 @@ import { firstOf } from '@tests/support/stream-reader'
 const GATE_CALLERS = ['minimap-agent', 'external'] as const
 const FILE = `ablage/${SECRET_NAME}.txt`
 
-interface Row {
-  /** Die Eingabe; `path` ist die abgelegte Datei, wie Git sie nennt. */
-  input(path: string): object
+/** Der Worktree der Probe, in der Umgebung; darin liegt dieselbe Datei an jedem Ort, an dem Git sie nennen kann. */
+const TREE = 'wt'
+
+export interface Row {
+  /** Die Eingabe; `path` ist die abgelegte Datei, wie Git sie nennt, `tree` der Worktree. */
+  input(path: string, tree: string): object
   world?: (path: string, environment: AbsolutePath) => Partial<GitWorld>
   /** Nur diese Lagen; ohne Namen einer Datei in der Antwort zählt nur, dass die Umgebung selbst zu ist. */
   situations?: ProbeEntry['situations']
   /** Die Antwort nennt keinen Namen; dass sie gelang, sagt dieser Wert. */
   found?: (value: Record<string, unknown>) => boolean
+  /** Die abgelegte Datei, wenn die Operation nur eine Endung nimmt. */
+  file?: string
+  /** Was im Profil zur Prüfung steht; `path` wie bei der Eingabe. */
+  accepted?: (path: string) => string
 }
 
+/** Das Kennzeichen der Welt für eine Antwort ohne Namen. */
+const marked = (found: boolean) => (found ? SECRET_NAME : '')
+const STAMP = 'a'.repeat(64)
+
 /** Eine Zeile als Probe: ein Repository, dessen eine Datei im Datenordner liegt. */
-export const probeOf = (operation: string, { input, world: given, situations, found }: Row): ProbeEntry => ({
-  stored: { [FILE]: SECRET_TEXT },
-  beside: { '.git/HEAD': 'ref: refs/heads/main\n' },
+export const probeOf = (
+  operation: string,
+  { input, world: given, situations, found, file = FILE, accepted }: Row
+): ProbeEntry => ({
+  stored: { [file]: SECRET_TEXT },
+  beside: {
+    '.git/HEAD': 'ref: refs/heads/main\n',
+    [`${TREE}/${FILE}`]: SECRET_TEXT,
+    [`${TREE}/${DATA_NAME}/${FILE}`]: SECRET_TEXT
+  },
   callers: GATE_CALLERS,
   ...(situations && { situations }),
   async call(world: DataFolderWorld, kind) {
     const { environment } = world
-    const path = world.entry(FILE)
+    const path = world.entry(file)
     const title = SECRET_NAME
-    const cli = gitOfWorlds(() => ({ path, text: SECRET_TEXT, ...given?.(path, environment) }))
+    const cli = gitOfWorlds(() => ({
+      ...{ path, text: SECRET_TEXT, worktree: join(environment, TREE) },
+      ...given?.(path, environment)
+    }))
     const gate = gateOfGit({
       ...{ cli, files: world.gitFiles, platform: pathPlatform },
+      reviews: {
+        read: () => ({ accepted: [{ path: accepted?.(path) ?? path, source: 'open', stamp: STAMP }], position: null })
+      },
       installation: async () => ({ ...READY, file: `/usr/${SECRET_NAME}/git` }),
       sessions: async () => [
         { id: sid('s1'), cwd: environment, lastActivity: 0, archived: false, location: 'app', status: 'running', title }
       ]
     })
     const caller = { ...(kind === 'external' ? codex : ownAgent), environment }
-    const call = { operation, caller, input: input(path) }
-    if (operation.includes('watch')) return firstOf((signal) => gate.subscribe({ ...call, signal }))
+    const call = { operation, caller, input: input(path, join(environment, TREE)) }
+    if (operation.includes('watch')) {
+      const said = (await firstOf((signal) => gate.subscribe({ ...call, signal }))) as Record<string, unknown>
+      return found && 'snapshot' in said ? marked(found(said['snapshot'] as Record<string, unknown>)) : said
+    }
     const answer = await gate.answer(call)
     if (!found || !('value' in answer)) return answer
-    return found(answer.value as Record<string, unknown>) ? SECRET_NAME : ''
+    return marked(found(answer.value as Record<string, unknown>))
   }
 })
 

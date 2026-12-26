@@ -1,112 +1,53 @@
-/** Anfragen des Bereichs Git; die Verwaltung der Worktrees meldet die Kern-Erweiterung Worktrees an (erweiterungen/08). */
+/**
+ * Anfragen des Bereichs Git; die Verwaltung der Worktrees meldet die Kern-Erweiterung Worktrees an (erweiterungen/08). Was
+ * nur liest, steht in `git-look-ups.ts` und fragt seine Operation am Tor (git/12).
+ */
 import { git } from '../../../../../shared/contract/git'
-import {
-  readMarkdownHead,
-  type BranchWatch,
-  type GitCheckoutWatch,
-  type SetupApprovals,
-  type Worktrees
-} from '../../../../git'
+import type { SetupApprovals, Worktrees } from '../../../../git'
 import { publish } from '../../../../page/publish'
 import { startCancels } from '../../../routes/start-cancels'
 import type { WorktreeHoldChecks } from '../../../routes/worktree-holds'
-import type { ReviewProfile } from '../../../../ports/review-profile'
-import type { GitCli } from '../../../../ports/git-cli'
-import type { GitFiles } from '../../../../ports/git-files'
 import type { ShellHost } from '../../../../ports/host-shell'
 import type { WindowRegistry } from '../../../../ports/window-registry'
+import type { ReviewProfile } from '../../../../ports/review-profile'
 import type { AppRouter } from '../../../sender'
+import { gitLookUps, type GitLookUpParts } from './git-look-ups'
 import type { Disposable } from '../../../../ports/disposable'
-import type { ScopeOf } from '../../../../page/connection-scope'
 import type { PreviewWatch } from '../../../../explorer'
 import { gitFolder } from '../../../../../shared/git/worktrees'
 
 /** Was die Anfragen zu den Worktrees brauchen (worktree-management/08, 09, 16, 17, 20, 30). */
 export interface WorktreeRouteParts {
   reviewProfile: ReviewProfile
+  registry: Pick<WindowRegistry, 'environmentOf'>
+  /** Was die Einträge, die nur lesen, dazu brauchen: ihre Operationen am Tor (git/12). */
+  lookUps: Omit<GitLookUpParts, 'reviews'>
   setupAllowed?: (root: string, folder: string, providerId?: string) => boolean
-  worktrees: Pick<
-    Worktrees,
-    | 'show'
-    | 'announceNextLook'
-    | 'rootsOf'
-    | 'details'
-    | 'diff'
-    | 'reviewDiff'
-    | 'reviewText'
-    | 'fileIn'
-    | 'fileForPreview'
-    | 'discardIncomplete'
-  >
+  worktrees: Pick<Worktrees, 'fileIn' | 'fileForPreview' | 'discardIncomplete'>
   /**
    * „Vorbereiten“ und was Worktrees hält (`worktreeHoldChecks`), geteilt mit der Erweiterung Worktrees (erweiterungen/08):
    * Aufräumen dort wartet auf eine Vorbereitung hier. Der Zusammenbau gibt eine Instanz an beide.
    */
   holds: WorktreeHoldChecks
   shell: Pick<ShellHost, 'openPath'>
-  /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
-  approvals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
+  /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Entziehen (worktree-management/19). */
+  approvals: Pick<SetupApprovals, 'revoke'>
   /** Die Vorschau je Fenster: eine Datei eines Worktrees neben dem Ordner nur lesend (worktree-management/16). */
   previews: Pick<PreviewWatch, 'showPreview' | 'begin'>
 }
 
 export function routeGit(
   router: AppRouter,
-  gitFiles: GitFiles,
-  gitCli: GitCli,
-  registry: Pick<WindowRegistry, 'environmentOf'>,
-  scopeOf: ScopeOf,
-  branches: BranchWatch,
-  checkouts: GitCheckoutWatch,
-  { reviewProfile, worktrees, holds, shell, approvals, previews, setupAllowed }: WorktreeRouteParts
+  { reviewProfile, registry, lookUps, worktrees, holds, shell, approvals, previews, setupAllowed }: WorktreeRouteParts
 ): Disposable {
   const { activity, prepareAgain, held } = holds
   const preparations = startCancels()
   const reviews = reviewProfile.files
   return router.area(git, {
-    fileReview: (scope, sender) => {
-      const root = registry.environmentOf(sender)?.path
-      return root ? reviews.read(root, scope) : null
-    },
+    ...gitLookUps({ ...lookUps, reviews }),
     saveFileReview: (change, sender) => {
       const root = registry.environmentOf(sender)?.path
       return !!root && reviews.save(root, change)
-    },
-    markdownHead: (path, sender) => {
-      const root = registry.environmentOf(sender)?.path
-      return root ? readMarkdownHead(gitFiles, gitCli, root, path) : { reason: 'noRepository' as const }
-    },
-    watchBranch: (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (environment) branches.showGitBranch(environment.path, sender, scopeOf, gitFiles)
-    },
-    watchCheckout: (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (environment) checkouts.showGitCheckout(environment.path, sender, scopeOf, { cli: gitCli, files: gitFiles })
-    },
-    watchWorktrees: (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (environment) worktrees.show(environment.path, sender, scopeOf)
-    },
-    worktreeDetails: async ({ path }, sender) => {
-      const environment = registry.environmentOf(sender)
-      return environment ? worktrees.details(environment.path, path) : { ok: false, reason: 'unknown' }
-    },
-    worktreeText: async (input, sender) => {
-      const root = registry.environmentOf(sender)?.path
-      return root ? worktrees.reviewText(root, input) : { reason: 'unknown-worktree' as const }
-    },
-    reviewDiff: async (input, sender) => {
-      const environment = registry.environmentOf(sender)
-      return environment ? worktrees.reviewDiff(environment.path, input) : { reason: 'unknown-worktree' as const }
-    },
-    worktreeDiff: async (target, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (!environment) return { ok: false, reason: 'unknown' }
-      // Ihr Inhalt ändert sich, ohne dass die Listen der Beobachter es zeigen. Vor dem Lesen, damit keine Änderung dazwischenfällt.
-      if (target.comparison.kind === 'uncommitted')
-        (target.worktree === null ? checkouts : worktrees).announceNextLook(sender, scopeOf)
-      return worktrees.diff(environment.path, target)
     },
     // Nur eine Datei in einem Worktree, den das Fenster kennt, die kein Programm startet; welcher Pfad, bestimmt der Hauptprozess.
     openWorktreeFile: async ({ path, file }, sender) => {
@@ -129,11 +70,6 @@ export function routeGit(
     discardIncomplete: async ({ path }, sender) => {
       const environment = registry.environmentOf(sender)
       return environment ? worktrees.discardIncomplete(environment.path, path, held) : { ok: false, reason: 'unknown' }
-    },
-    setupApproval: async (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      const commands = environment && approvals.commandsOf(environment.path)
-      return commands ? { commands } : {}
     },
     prepareWorktree: async ({ path, requestId, approved, chat }, sender) => {
       const environment = registry.environmentOf(sender)

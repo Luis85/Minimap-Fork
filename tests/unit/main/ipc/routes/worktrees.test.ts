@@ -18,7 +18,8 @@ const route = () =>
       worktrees: { rootsOf: () => ['/repo.worktrees/a'] } as never,
       registry: { environmentOf: () => ({ name: 'repo', path: absolutePath('/repo') }) },
       shell,
-      held: {} as never
+      held: {} as never,
+      operations: {} as never
     })
   )
 

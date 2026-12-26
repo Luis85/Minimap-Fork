@@ -177,7 +177,17 @@ const WITHOUT_TOOL = [
   'git.sync-info',
   'git.branches',
   'git.discard-preview',
-  'git.sessions-in-folder'
+  'git.sessions-in-folder',
+  'git.worktree-details',
+  'git.worktree-commit',
+  'git.worktree-diff',
+  'git.review-diff',
+  'git.worktree-text',
+  'git.file-review',
+  'git.markdown-head',
+  'git.setup-approval',
+  'git.clean-up-preview',
+  'git.remove-entries-preview'
 ]
 
 const ownRun: Caller = {

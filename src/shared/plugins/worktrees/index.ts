@@ -3,7 +3,7 @@
  * Verwaltung): ihr Bereich `worktrees` des Vertrags mit den alten Kanälen (`git.clean-up` …) und ihr Katalog. Ihr
  * früherer Ribbon-Bereich `worktrees` ist in den Arbeitsständen aufgegangen (M15, Ticket 74). Haupt- und Renderer-Teil in
  * `src/main/ipc/plugins/worktrees/` und `src/renderer/src/plugins/worktrees/`. Anlegen und Vorbereiten von
- * Worktrees für Sessions und Autopilot bleiben im Kern; der Diff und die Liste der Worktrees (`git.worktrees`) gehören
+ * Worktrees für Sessions und Autopilot bleiben im Kern; der Diff und die Liste der Worktrees (`git.watch-worktrees`) gehören
  * zur festen Erweiterung Git (architecture/130), die diese nutzt (`uses`).
  */
 import { catalogType, definePlugin } from '../define'

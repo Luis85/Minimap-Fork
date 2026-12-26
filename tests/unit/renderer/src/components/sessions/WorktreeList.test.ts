@@ -52,7 +52,7 @@ async function list(options: { support?: 'git' | 'none'; worktrees?: WorktreeVie
   store.support = options.support ?? 'git'
   store.worktrees = options.worktrees ?? [old, done, board]
   useSessionsStore().sessions = sessions
-  api.emit('git.branch', 'main')
+  api.streams.change('git.watch-branch', { branch: 'main' })
   await flushPromises()
   return { wrapper, api }
 }
