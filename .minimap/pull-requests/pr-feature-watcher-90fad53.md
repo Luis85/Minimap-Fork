@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/watcher"
-base: "feature/idee-bis-backlog"
+base: "feature/remote-control-cli"
 worktree: "../../Users/LuisMendez/.codex/worktrees/784c/Minimap"
 created_at: "2026-12-26T11:35:08.823Z"
 updated_at: "2026-12-26T11:39:35.269Z"
@@ -81,6 +81,8 @@ flowchart TD
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
+**Basis im Umsetzungsstack:** #384 (feature/remote-control-cli).
+
 ## Tickets
 
 Noch keine Umsetzungstickets. Der [Entwurf](https://github.com/MichaelKayos/Minimap/blob/feature/watcher/.scratch/remote-control/specs/watcher.md) enthält Anforderungen A1–A7 und Abnahmeszenarien.
@@ -92,7 +94,7 @@ Noch keine Umsetzungstickets. Der [Entwurf](https://github.com/MichaelKayos/Mini
 
 ## Offen
 
-Aufbau auf #372. Vor der Umsetzung müssen Ereignisherkunft, Schutz vor Schleifen und Dauer der Freigabe geklärt werden.
+Vor der Umsetzung müssen Ereignisherkunft, Schutz vor Schleifen und Dauer der Freigabe geklärt werden.
 
 ## Änderungen
 
