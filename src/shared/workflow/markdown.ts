@@ -95,8 +95,8 @@ export function readList(value: string | string[] | undefined): string[] {
     .filter(Boolean)
 }
 
-/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
-export function legacyField(body: string, label: string): string | undefined {
+/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets. */
+function legacyField(body: string, label: string): string | undefined {
   return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, 'mi')
     .exec(ticketPart(body))?.[1]
     ?.trim()

@@ -371,24 +371,20 @@ _Avoid_: Agent (allein), Worker
 _English_: Orchestrator (Code)
 
 **Factory**:
-Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Art-Director* startet je *Fachbereich* eine Cloud-Sitzung, alle arbeiten nebeneinander. Kein Teil der App; Minimap zeigt nur, was sie in Tickets, Plänen und Akten schreibt.
+Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Delivery Manager* teilt einen Pull Request in *Pakete*, die Sitzungen auf mehreren Rechnern und Abos nebeneinander bauen, abgestimmt nur über Dateien und Branches. Kein Teil der App.
 _Avoid_: Fabrik, Schwarm
 
-**Art-Director**:
-Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, verteilt es, entscheidet, was der Plan hergibt, und berichtet dem Nutzer; sie baut und mergt nicht. Nur in Skills und Doku.
+**Delivery Manager**:
+Die Sitzung, die einen großen oder kritischen Pull Request bis zum Merge nach `main` führt und den Nutzer dabei berät (Skill `deliver-pr`). Sie klärt Abhängigkeiten, lässt *Inkremente* bauen und prüfen und ist dafür der einzige Ansprechpartner des Nutzers. Normale Features führt das Produktmanagement mit eigenem Team selbst. Bei großen Vorhaben schneidet sie mit dem Skill `factory` *Pakete* für *Umsetzer*. Ziele, Bereitsetzen und Merge entscheidet der Nutzer. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator
 
-**Leitstand**:
-Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Prozess und seine Gesundheit, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus den Laufdateien baut; als PDF hängt es an Berichten.
-_Avoid_: Statusseite, Dashboard
+**Paket**:
+Eine Gesamtlieferung der *Factory*: mehrere Tickets mit einem Ziel, eigenem Branch und einem *Umsetzer*. Nur in Skills und Doku.
+_Avoid_: Arbeitspaket-Ticket
 
-**Fachbereich**:
-Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Merge, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
-_Avoid_: Rolle, *Bereich* (der ordnet Tickets)
-
-**Schnitt**:
-Der eine Commit einer *Factory*, der freigegeben werden soll: fertige Pakete eines Meilensteins samt dem Stand von `main`, mit grüner CI. Der Merge trägt ihn unter `cut` ein, sobald `npm run factory -- schnitt` bestanden ist; der *Leitstand* zeigt ihn als „Stand zur Freigabe“. „frei“ gilt einem Paket, „mergebar“ einer Behebung oder dem Merge von `main`, „freigegeben“ einem Schnitt. Nur in Skills und Doku.
-_Avoid_: Zwischenstand, Endstand
+**Umsetzer**:
+Die Sitzung, die mit dem Skill `factory-worker` ein *Paket* übernimmt, erkannt an ihrem Namen (`codex-windows`), nicht am GitHub-Konto. Sie leitet ihre Unteragenten selbst. Nur in Skills und Doku.
+_Avoid_: *Orchestrator* (der startet am Autopilot)
 
 **Auslöserspalte**:
 Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`); nie die Zielspalte und keine Spalte der Triage. Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
