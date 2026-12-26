@@ -521,6 +521,6 @@
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
     "stand-m3 legt der Merge-Koordinator mit dem Schnitt M2 an (vom Nutzer erlaubt, auch weitere Branches im Fork).",
     "Haken: M1 57 von 69 Kriterien in 17 Tickets mit Beleg, offene mit Grund im Kommentar des Tickets. M2 nach „frei“ und grüner CI, M1 des App-Rahmens in pr-357/stand noch nicht begonnen.",
-    "agenten-zugriff/47 (pr-369/agenten-zugriff-47 d4bcce1cdf7e339401bc00c8b922556bf04e0f4a) ist geliefert und gehört nicht in den Schnitt: erst nach dem cut in stand-m3."
+    "agenten-zugriff/47 (pr-369/agenten-zugriff-47 ee94086ea80fb94c7774ba3d13320c94076d430e) ist geliefert und gehört nicht in den Schnitt: erst nach dem cut in stand-m3."
   ]
 }
