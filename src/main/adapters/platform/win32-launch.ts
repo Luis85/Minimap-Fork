@@ -128,23 +128,26 @@ export function findClaudeLaunch(pathValue: string, home: string): ClaudeLaunch 
 /** Jeder Name, unter dem Windows oder eine Shell `claude` fände, auch wenn Minimap ihn nicht starten kann. */
 const CLAUDE_NAMES = ['claude', 'claude.exe', 'claude.cmd', 'claude.bat', 'claude.com', 'claude.ps1']
 
+/** Ob dort sicher nichts liegt, auch kein Link ohne Ziel; was sich nicht nachsehen lässt, liegt vielleicht da. */
+export function isAbsent(file: string, look: (file: string) => unknown = lstatSync): boolean {
+  try {
+    look(file)
+    return false
+  } catch (error) {
+    const code = (error as { code?: unknown } | undefined)?.code
+    return code === 'ENOENT' || code === 'ENOTDIR'
+  }
+}
+
 /**
  * Ob `claude` sicher fehlt: In keinem Ordner der Suche liegt etwas mit seinem Namen. Strenger als `findClaudeLaunch`:
  * Eine kaputte `claude.cmd` ist da, und ein Ordner, der sich nicht einsehen lässt, lässt es offen.
  */
 export function claudeAbsent(pathValue: string, home: string, look: (file: string) => unknown = lstatSync): boolean {
   const folders = searchFoldersOf(pathValue, home, delimiter, sep)
-  const absent = (file: string): boolean => {
-    try {
-      look(file)
-      return false
-    } catch (error) {
-      const code = (error as { code?: unknown } | undefined)?.code
-      return code === 'ENOENT' || code === 'ENOTDIR'
-    }
-  }
   return (
-    folders.length > 0 && folders.every((folder) => CLAUDE_NAMES.every((name) => absent(joinPath(folder, name, sep))))
+    folders.length > 0 &&
+    folders.every((folder) => CLAUDE_NAMES.every((name) => isAbsent(joinPath(folder, name, sep), look)))
   )
 }
 

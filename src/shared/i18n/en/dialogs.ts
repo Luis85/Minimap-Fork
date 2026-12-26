@@ -105,6 +105,12 @@ export const dialogs: DialogsMessages = {
     leave: 'Close Anyway',
     stay: 'Keep Open'
   },
+  reloadUnanswered: {
+    message: 'The window is not responding.',
+    detail: 'Unsaved changes in it are lost if you reload it.',
+    leave: 'Reload Anyway',
+    stay: 'Do Not Reload'
+  },
   crash: {
     message: 'The view crashed',
     detail: 'Your sessions keep running. “Reload” shows them again.',

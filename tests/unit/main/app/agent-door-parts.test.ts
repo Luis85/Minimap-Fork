@@ -13,10 +13,10 @@ type Example = typeof EXAMPLE_OPERATIONS
 const handlers: OperationHandlers<Example> = {
   'demo.echo': {
     scope: callerScope,
-    run: async ({ caller, input }) => ({
-      ok: true,
-      value: { said: `${caller.kind === 'external' ? caller.connection : caller.agentId}:${input.text}` }
-    })
+    run: async ({ caller, input }) => {
+      const by = caller.kind === 'external' ? caller.connection : caller.kind === 'owner' ? 'owner' : caller.agentId
+      return { ok: true, value: { said: `${by}:${input.text}` } }
+    }
   },
   'demo.peek': { scope: callerScope, run: async () => ({ ok: true, value: { width: 1 } }) }
 }

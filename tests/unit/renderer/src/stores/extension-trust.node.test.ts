@@ -1,11 +1,16 @@
 /**
  * Die Vertrauensfrage im Fenster (erweiterungen/11, Q7): Beim Öffnen eines Ordners mit Erweiterungen, denen nicht
  * vertraut wird, fragt das Fenster einmal; nach „Nicht starten“ nicht wieder für denselben Inhalt, nach einer Änderung
- * schon. „Vertrauen und starten“ vertraut genau den Hashes, nach denen gefragt wurde. Zurücknehmen fragt nicht sofort.
+ * schon. „Vertrauen und starten“ vertraut genau den Hashes, nach denen gefragt wurde. Zurücknehmen lädt das Fenster neu
+ * (erweiterungen/96): Bis dahin zeigt die Liste, was läuft.
  */
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
+import { onWindowNotice } from '@src/renderer/src/frame/window-notices'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { useWhiteboardStore } from '@src/renderer/src/stores/whiteboard'
+import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
 import { useExtensionTrustStore } from '@src/renderer/src/stores/extension-trust'
 import { fakeApi } from '../../../api-module'
 
@@ -24,10 +29,15 @@ type State = { kind: 'ready' } | { kind: 'untrusted'; change?: 'new' | 'changed'
 type Listed = { id: string; state: State; hash: string }
 let listed: Listed[]
 let api: ReturnType<typeof fakeApi>
+/** Die Hinweise, die das Fenster zeigt. */
+let notices: string[]
+let unsubscribe: () => void
 
 const folder = (id: string, hash: string, state: State = { kind: 'untrusted' }): Listed => ({ id, state, hash })
 
 beforeEach(() => {
+  notices = []
+  unsubscribe = onWindowNotice(({ message }) => notices.push(message))
   setActivePinia(createPinia())
   api = fakeApi()
   listed = [folder('team', hashA), folder('linter', hashB)]
@@ -37,6 +47,8 @@ beforeEach(() => {
   api.answer(contract.userExtensions.trust, () => ({ saved: true }))
   api.answer(contract.userExtensions.revokeTrust, () => ({ saved: true }))
 })
+
+afterEach(() => unsubscribe())
 
 describe('useExtensionTrustStore (erweiterungen/11)', () => {
   it('fragt beim Öffnen nach allen, denen nicht vertraut wird, ohne Marke beim ersten Mal', async () => {
@@ -88,15 +100,50 @@ describe('useExtensionTrustStore (erweiterungen/11)', () => {
     expect(trust.asking).toBe(true)
   })
 
-  it('Zurücknehmen: liest neu und fragt nicht sofort wieder', async () => {
+  /** Vertraut und offen; danach liest der Hauptprozess schon „nicht vertraut“. */
+  async function revoked() {
     listed = [folder('team', hashA, { kind: 'ready' })]
     const trust = useExtensionTrustStore()
     await trust.openFolder()
     listed = [folder('team', hashA)]
     await trust.revoke()
     expect(api.userExtensions.revokeTrust).toHaveBeenCalledOnce()
-    expect(trust.waiting('de').map(({ id }) => id)).toEqual(['team'])
-    await trust.openFolder()
+    return { trust, states: () => useUserExtensionsStore().list.map(({ state }) => state.kind) }
+  }
+
+  it('Zurücknehmen: „nicht vertraut“ erst im neu geladenen Fenster, das wie beim Öffnen fragt (erweiterungen/96)', async () => {
+    const { trust, states } = await revoked()
+    // Bis das Fenster neu lädt, läuft geladener Code noch: Die Liste behauptet nichts anderes.
+    expect(states()).toEqual(['ready'])
     expect(trust.asking).toBe(false)
+    expect(notices).toEqual([])
+    setActivePinia(createPinia())
+    const reloaded = useExtensionTrustStore()
+    await reloaded.openFolder()
+    expect(reloaded.waiting('de').map(({ id }) => id)).toEqual(['team'])
+    expect(reloaded.asking).toBe(true)
+  })
+
+  it('„Abbrechen“ bei Ungespeichertem: weiter vertraut, ohne Hinweis (erweiterungen/96)', async () => {
+    api.answer(contract.userExtensions.revokeTrust, () => ({ reason: 'canceled' }))
+    const { states } = await revoked()
+    expect(states()).toEqual(['ready'])
+    expect(notices).toEqual([])
+  })
+
+  it('ungespeicherte Zeichnung auf einer Seite: „Abbrechen“ erreicht den Hauptprozess nicht (erweiterungen/96)', async () => {
+    useWhiteboardStore().draw('grid', { strokes: [], notes: [{ id: 'n1', x: 1, y: 1, text: 'Hier' }] })
+    const revoking = useExtensionTrustStore().revoke()
+    await vi.waitFor(() => expect(useEditingStore().asking).toBeDefined())
+    useEditingStore().asking?.resolve('cancel')
+    await revoking
+    expect(api.userExtensions.revokeTrust).not.toHaveBeenCalled()
+  })
+
+  it('lässt sich der Entzug nicht speichern, sagt es ein Hinweis; weiter vertraut (erweiterungen/96)', async () => {
+    api.answer(contract.userExtensions.revokeTrust, () => ({ reason: 'failed' }))
+    const { states } = await revoked()
+    expect(states()).toEqual(['ready'])
+    expect(notices).toEqual(['Vertrauen ließ sich nicht zurücknehmen. Die Erweiterungen laufen weiter.'])
   })
 })
