@@ -291,6 +291,10 @@ interface CliWords {
   readonly none: string
   readonly input: string
   readonly example: string
+  readonly level: string
+  readonly controlInWindow: string
+  /** Statt des Worts für `invalid-input`, wenn kein Feld genannt ist. */
+  readonly unnamed: string
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
   readonly quoting: string
   readonly fixed: Readonly<Record<'body' | 'json' | 'stream' | 'folder' | 'out' | 'help', string>>
@@ -332,8 +336,16 @@ export interface CliOutput {
   lost?: string
 }
 
+type Refused = Extract<DoorReply, { ok: false }>
+
 /** Ein Grund als Wort; fehlt eines im Katalog, die Kennung selbst. */
 const reasonWord = (words: CliWords, reason: string): string => words.reasons[reason] ?? reason
+
+/** Das Wort einer Ablehnung mit den Feldern, die nicht passen; ohne Feld und Einzelheit bei `invalid-input` der Weg zur Hilfe. */
+function refusalWord({ reason, detail }: Refused, words: CliWords, fields: readonly string[]): string {
+  if (fields.length > 0) return `${reasonWord(words, reason)}: ${fields.join(', ')}`
+  return reason === 'invalid-input' && !detail ? words.unnamed : reasonWord(words, reason)
+}
 
 /** Die Einzelheit, je Feld eine Zeile mit seinem Namen; der Bericht als JSON. */
 const detailLines = (detail: RefusalDetail = {}): string[] =>
@@ -355,8 +367,7 @@ export function cliOutput(
   const exitCode = exitCodeOf(reply, catalog)
   if (json) return { stdout: `${JSON.stringify(envelopeOfReply(reply))}\n`, stderr: '', exitCode }
   if (!reply.ok) {
-    const word = [reasonWord(words, reply.reason), ...(fields.length > 0 ? [fields.join(', ')] : [])].join(': ')
-    const lines = [`${word} (${reply.reason})`, ...detailLines(reply.detail)]
+    const lines = [`${refusalWord(reply, words, fields)} (${reply.reason})`, ...detailLines(reply.detail)]
     return { stdout: '', stderr: `${lines.join('\n')}\n`, exitCode }
   }
   return { stdout: `${reply.text ?? JSON.stringify(reply.result)}\n`, stderr: '', exitCode }
@@ -449,6 +460,10 @@ function fixedLines(words: CliWords, { body = false, image = false, stream = fal
   ]
 }
 
+/** Die Stufe, die ein Befehl verlangt, als Wort und Kennung; „Steuern“ mit dem Ort der Freigabe. */
+const levelLine = (words: CliWords, { access }: AgentOperation): string =>
+  `${words.level}: ${words.token.levels[access]} (${access})${access === 'control' ? `, ${words.controlInWindow}` : ''}`
+
 /** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
 export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
   `${words.usage}: minimap ${name}\n\n${words[name].help}\n${name === 'serve' ? `\n${words.steps}\n` : ''}`
@@ -474,6 +489,8 @@ export function cliHelp(
       `${words.usage}: ${usage}`,
       '',
       descriptionOf(catalog, command.operation),
+      '',
+      levelLine(words, command.operation),
       '',
       ...(fields.length > 0 ? [`${words.input}:`, ...fields, ''] : []),
       ...(example

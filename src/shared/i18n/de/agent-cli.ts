@@ -10,11 +10,16 @@ export const agentCli = {
   none: 'keine',
   input: 'Eingabe',
   example: 'Beispiel',
+  level: 'Stufe',
+  /** Hinter der Stufe „Steuern“ in der Hilfe. */
+  controlInWindow: 'nur im Fenster erteilt, unter „Zugriff erteilen“',
+  /** `invalid-input`, wenn sich keine Angabe nennen lässt: ein fremder Name könnte ein Geheimnis sein. */
+  unnamed: 'Eingabe ungültig, eine Angabe ist unbekannt oder passt nicht, siehe --help',
   quoting:
     'So in einer POSIX-Shell. In cmd.exe außen " statt \' und innen \\" statt ", in Windows PowerShell 5.1 nur innen \\" statt ".',
   fixed: {
     body: 'Ganze Eingabe als ein JSON-Objekt statt der Flags',
-    json: 'Antwort als eine Zeile JSON',
+    json: 'Antwort als eine Zeile JSON mit Grund und Fassung; ohne kommt der Wert, bei manchen Befehlen auch als JSON',
     stream: 'Jedes Element als eine Zeile JSON, Ende mit Strg+C',
     folder: 'Nur in diesem Ordner; gehört das Token zu einem anderen, lehnt der Aufruf ab (ohne: Ordner des Tokens)',
     out: 'Bild in diese Datei, - für stdout',
@@ -31,7 +36,7 @@ export const agentCli = {
   serve: {
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
-    running: 'Kern läuft schon',
+    running: 'Kern läuft schon; gehört er zur App, endet er mit ihr',
     busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`
   },
   /** `minimap stop` (agenten-zugriff/33). */
@@ -45,7 +50,9 @@ export const agentCli = {
     note: [
       'Nur an einem Terminal. Der Zugriff ist immer „see“ und gilt, bis der Kern endet; danach erteilt ihn „grant“ neu.',
       '„control“, etwa für neue Tickets, gibt es nur im Fenster: Der erste Aufruf fragt an, dann das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten.',
-      'Nach einem Neustart hält diese Anfrage auch „see“ auf, bis sie beantwortet ist.'
+      'Nach einem Neustart hält diese Anfrage auch „see“ auf, bis sie beantwortet ist.',
+      '--folder ist der Ordner des Projekts selbst; ein Unterordner gilt als eigenes Projekt.',
+      'Ein Name darf mehrfach vorkommen; dann sagt --client=<Kennung> statt --name, welches Token gemeint ist. Die Kennung nennt „list“.'
     ].join('\n'),
     created: 'Client-Token angelegt',
     revoked: 'Client-Token widerrufen',
@@ -96,7 +103,7 @@ export const agentCli = {
     'request-higher':
       'eine offene Anfrage verlangt mehr, nichts geändert: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
     'folder-not-found': 'Ordner nicht gefunden',
-    'ambiguous-name': 'mehrere Client-Tokens heißen so, --folder oder --client=<Kennung> ergänzen',
+    'ambiguous-name': 'mehrere Client-Tokens heißen so, statt --name eine Kennung nehmen: --client=<Kennung>',
     'not-loaded': 'Client-Tokens nicht gelesen',
     'write-failed': 'nicht gespeichert',
     'revoke-not-saved': 'widerrufen, aber nicht gespeichert: nach einem Neustart gilt das Client-Token wieder'

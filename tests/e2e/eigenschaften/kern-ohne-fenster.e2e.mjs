@@ -86,7 +86,11 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
     })
 
     await test.step('Ein zweites serve startet nichts und meldet den laufenden Kern', async () => {
-      expect(await profile.run('serve')).toEqual({ stdout: 'Kern läuft schon\n', stderr: '', exitCode: 0 })
+      expect(await profile.run('serve')).toEqual({
+        stdout: 'Kern läuft schon; gehört er zur App, endet er mit ihr\n',
+        stderr: '',
+        exitCode: 0
+      })
       expect(await profile.pages()).toBe(0)
     })
 
@@ -390,7 +394,11 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         void profile.openApp()
         await expect.poll(profile.doorOpen, ready).toBe(true)
         const door = await profile.door()
-        expect(await profile.run('serve')).toEqual({ stdout: 'Kern läuft schon\n', stderr: '', exitCode: 0 })
+        expect(await profile.run('serve')).toEqual({
+          stdout: 'Kern läuft schon; gehört er zur App, endet er mit ihr\n',
+          stderr: '',
+          exitCode: 0
+        })
         expect((await profile.run('view', 'windows')).exitCode).toBe(3)
         expect(await profile.runInTerminal('stop')).toEqual({
           text: expect.stringContaining('(not-served)'),
@@ -456,7 +464,7 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
     for (const _round of [1, 2, 3, 4, 5]) {
       const terminals = [profile.serve({ watched: false }), profile.serve({ watched: false })]
       const texts = () => terminals.map((terminal) => terminal.text().trim()).toSorted()
-      await expect.poll(texts, ready).toEqual(['Kern bereit', 'Kern läuft schon'])
+      await expect.poll(texts, ready).toEqual(['Kern bereit', 'Kern läuft schon; gehört er zur App, endet er mit ihr'])
       await profile.expectOneCore()
       const { stdout } = await profile.run('core', 'status', '--json')
       expect(JSON.parse(stdout)).toMatchObject({ ok: true, result: { window: 'none' } })

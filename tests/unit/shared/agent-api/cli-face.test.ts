@@ -338,11 +338,29 @@ describe('Hilfe', () => {
         demo peek  Looks at a window.
 
       Options:
-        --json           Answer as one line of JSON
+        --json           Answer as one line of JSON with reason and version; without it the value, for some commands also as JSON
         --folder <path>  Only in this folder; refused if the token belongs to another one (without it: folder of the token)
         --help           Help
       "
     `)
+  })
+
+  it('nennt die nötige Stufe, bei „Steuern“ mit dem Ort der Freigabe (REL-145)', () => {
+    expect(helpOf('board show')).toContain('\nStufe: Sehen (see)\n')
+    expect(helpOf('view show')).toContain('\nStufe: Ansicht (view)\n')
+    expect(helpOf('board create-ticket')).toMatch(/\nStufe: Steuern \(control\), .*im Fenster/)
+    expect(helpOf('board show')).toContain('auch als JSON')
+  })
+
+  it('eine falsche Eingabe ohne Feld verweist auf --help, ohne den fremden Namen zu nennen (REL-145)', () => {
+    const run = (...argv: string[]) => {
+      const request = parseCli(REAL, argv)
+      return cliOutput(refusedReply('invalid-input'), false, de, 'fields' in request ? request.fields : [])
+    }
+    const said = run('board', 'show', '--geheim', 'abc')
+    expect(said.stderr).toMatch(/^Eingabe ungültig.*--help.* \(invalid-input\)\n$/)
+    expect(said.stderr).not.toContain('geheim')
+    expect(run('board', 'show', '--feature').stderr).toBe('Eingabe ungültig: --feature (invalid-input)\n')
   })
 
   it('nennt für einen Befehl seine Flags', () => {

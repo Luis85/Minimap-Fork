@@ -7,11 +7,14 @@ export const agentCli: Messages['agentCli'] = {
   none: 'none',
   input: 'Input',
   example: 'Example',
+  level: 'Level',
+  controlInWindow: 'only given in the window, under "Grant access"',
+  unnamed: 'invalid input, an option is unknown or does not fit, see --help',
   quoting:
     'As in a POSIX shell. In cmd.exe use " instead of \' outside and \\" instead of " inside, in Windows PowerShell 5.1 only \\" instead of " inside.',
   fixed: {
     body: 'Whole input as one JSON object instead of the flags',
-    json: 'Answer as one line of JSON',
+    json: 'Answer as one line of JSON with reason and version; without it the value, for some commands also as JSON',
     stream: 'Each item as one line of JSON, end with Ctrl+C',
     folder: 'Only in this folder; refused if the token belongs to another one (without it: folder of the token)',
     out: 'Image to this file, - for stdout',
@@ -26,7 +29,7 @@ export const agentCli: Messages['agentCli'] = {
   serve: {
     help: 'Start Minimap without a window, end with Ctrl+C',
     ready: 'Core ready',
-    running: 'Core already running',
+    running: 'Core already running; if it belongs to the app, it ends with it',
     busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`
   },
   stop: {
@@ -38,7 +41,9 @@ export const agentCli: Messages['agentCli'] = {
     note: [
       'Only in a terminal. Access is always "see" and lasts until the core ends; after that "grant" gives it again.',
       '"control", for example for new tickets, is only given in the window: the first call asks for it, then open the project in Minimap and answer under "Grant access".',
-      'After a restart this request also holds up "see" until it is answered.'
+      'After a restart this request also holds up "see" until it is answered.',
+      '--folder is the folder of the project itself; a subfolder counts as a project of its own.',
+      'A name may occur more than once; then --client=<id> instead of --name says which token is meant. "list" shows the id.'
     ].join('\n'),
     created: 'Client token created',
     revoked: 'Client token revoked',
@@ -86,7 +91,7 @@ export const agentCli: Messages['agentCli'] = {
     'request-higher':
       'an open request asks for more, nothing changed: open the project in Minimap and answer there under "Grant access"',
     'folder-not-found': 'folder not found',
-    'ambiguous-name': 'several client tokens have this name, add --folder or --client=<id>',
+    'ambiguous-name': 'several client tokens have this name, use an id instead of --name: --client=<id>',
     'not-loaded': 'client tokens not read',
     'write-failed': 'not saved',
     'revoke-not-saved': 'revoked but not saved: after a restart the client token is valid again'

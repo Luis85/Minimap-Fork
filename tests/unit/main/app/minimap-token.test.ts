@@ -5,6 +5,7 @@ import { runMinimapCli, type MinimapCliRun } from '@src/main/app/minimap-cli'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { refusedReply } from '@src/shared/agent-api/door-frames'
+import { messagesFor } from '@src/shared/i18n'
 
 const TOKEN = `mmc_${'a'.repeat(43)}`
 const HOME = resolve('/arbeit')
@@ -123,7 +124,7 @@ describe('minimap token', () => {
     const { run, ask } = setup()
     expect(await run(argv)).toEqual({
       stdout: '',
-      stderr: `Eingabe ungültig${flags && `: ${flags}`} (invalid-input)\n`,
+      stderr: `${flags ? `Eingabe ungültig: ${flags}` : messagesFor('de').agentCli.unnamed} (invalid-input)\n`,
       exitCode: 2
     })
     expect(ask).not.toHaveBeenCalled()
@@ -154,6 +155,19 @@ describe('minimap token', () => {
     const byClient = setup(done({ ...other, server: 'on' }))
     await byClient.run(['revoke', '--client=-c2'])
     expect(byClient.commands()).toEqual([{ revoke: { client: '-c2' } }])
+  })
+
+  it('gleiche Namen: Der Rat führt weiter, denn --client ersetzt --name (REL-145)', async () => {
+    const twin = { ...row, client: 'c2' }
+    const said = await setup(listed(row, twin)).run([...REVOKE, '--folder', '.'])
+    expect(said.stderr).toContain('statt --name')
+    expect(said.stderr).toContain('--client=<Kennung>')
+    const { run, commands } = setup(done({ ...twin, server: 'on' }))
+    expect(await run(['revoke', '--client=c2'])).toMatchObject({ exitCode: 0 })
+    expect(commands()).toEqual([{ revoke: { client: 'c2' } }])
+    const { stdout } = await setup().run(['--help'])
+    expect(stdout).toContain('Ein Name darf mehrfach vorkommen')
+    expect(stdout).toContain('Unterordner')
   })
 
   it('kein Token dieses Namens: not-found, Exitcode 4', async () => {

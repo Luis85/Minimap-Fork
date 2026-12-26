@@ -97,7 +97,11 @@ describe('minimap serve', () => {
       ask: async () => (kind === 'reply' ? { reply: { ok: false } } : { reason: 'no-answer' })
     }
     const { run, launch } = setup({ door })
-    expect(await run()).toEqual({ stdout: 'Kern läuft schon\n', stderr: '', exitCode: 0 })
+    expect(await run()).toEqual({
+      stdout: 'Kern läuft schon; gehört er zur App, endet er mit ihr\n',
+      stderr: '',
+      exitCode: 0
+    })
     expect(launch).not.toHaveBeenCalled()
   })
 
@@ -108,7 +112,7 @@ describe('minimap serve', () => {
     const done = run()
     await launched()
     ended({ code: 0, errors: '' })
-    expect(await done).toMatchObject({ stdout: 'Kern läuft schon\n', exitCode: 0 })
+    expect(await done).toMatchObject({ stdout: 'Kern läuft schon; gehört er zur App, endet er mit ihr\n', exitCode: 0 })
   })
 
   it('startet der andere Kern noch, wartet der Befehl auf dessen Tür, statt zu scheitern (SERVE-3)', async () => {
@@ -118,7 +122,11 @@ describe('minimap serve', () => {
     const done = run()
     await launched()
     ended({ code: 0, errors: '' })
-    expect(await done).toEqual({ stdout: 'Kern läuft schon\n', stderr: '', exitCode: 0 })
+    expect(await done).toEqual({
+      stdout: 'Kern läuft schon; gehört er zur App, endet er mit ihr\n',
+      stderr: '',
+      exitCode: 0
+    })
     expect(launch).toHaveBeenCalledOnce()
   })
 
