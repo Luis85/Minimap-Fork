@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 22: `ViewHost` und der Ansichts-Vertrag
 
 **What to build:** Eine Region zeigt eine Ansicht nur über Typ-ID und Angaben durch `ViewHost`; Fokus, Esc, Verlauf, Name im Tab und Ansage laufen über den Vertrag.
