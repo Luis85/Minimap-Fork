@@ -47,8 +47,13 @@ async function type(page: VueWrapper, text = 'Weiter'): Promise<void> {
   await field(page).setValue(text)
   await settle(GUARD_MS)
 }
-/** Tippt, ohne auf den Rechner zu warten. */
-const tap = (page: VueWrapper, text: string) => button(page, text).trigger('click')
+/** Tippt unten, ohne auf den Rechner zu warten; „Abzweigen“ steht auch an der Antwort. */
+const tap = (page: VueWrapper, text: string) =>
+  page
+    .findAll('button')
+    .filter((item) => (item.text() || item.attributes('aria-label')) === text)
+    .at(-1)!
+    .trigger('click')
 
 const fields: Record<string, [action: string, enter: () => Promise<VueWrapper>]> = {
   Chat: [
@@ -61,12 +66,14 @@ const fields: Record<string, [action: string, enter: () => Promise<VueWrapper>]>
     }
   ],
   Abzweigen: [
-    'Senden und abzweigen',
+    'Abzweigen',
     async () => {
       computer.add({ id: ID, projectId: ID, nth: 1 }, { writable: true })
-      computer.histories.set(ID, [say('Eins')])
+      computer.histories.set(ID, [say('Eins'), { kind: 'message', role: 'assistant', text: 'Zwei' }])
+      computer.marks.set(ID, { turns: [{ at: 2, turn: 't1' }] })
       const page = await pairedPage()
       await open(page)
+      await page.get('.message button[aria-label="Ab dieser Antwort abzweigen"]').trigger('click')
       return page
     }
   ],

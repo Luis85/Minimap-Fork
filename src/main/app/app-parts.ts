@@ -195,6 +195,7 @@ export interface AppParts {
     remote?: import('../ports/remote-control').RemoteControl
     /** Der Draft-PR einer Idee vom Handy (remote-control/22). */
     ideaPublish?: import('../ports/idea-publish').IdeaPublish | undefined
+    workPublish?: import('../ports/work-publish').WorkPublish | undefined
     index?: NativeIndex
     inventory?: InventoryReader
     /** Repository und Gedächtnis des Arbeitsordners einer Session (native-agent-sessions/57). */

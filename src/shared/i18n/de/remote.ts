@@ -6,6 +6,7 @@ import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
 import { remoteTree } from './remote-tree'
+import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
@@ -208,10 +209,9 @@ export const remote = {
   },
   /** Das Gespräch und seine Zweige (remote-control/70, 71). */
   branchOff: 'Abzweigen',
-  /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
-  branchSend: 'Senden und abzweigen',
   branchHere: 'Ab dieser Antwort abzweigen',
   tree: remoteTree,
+  work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',
   interruptRun: 'Unterbrechen',

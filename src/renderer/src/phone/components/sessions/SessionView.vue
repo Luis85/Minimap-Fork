@@ -289,6 +289,8 @@ watch(showsDraft, async (shown) => {
         :orders="orders"
         :delivered="delivered"
         :tree="tree"
+        :linked="linked"
+        @pull="(number, known) => $emit('pull', number, known)"
         :begin="begin"
         @spot="tree.spot = $event"
         @device="$emit('device')"

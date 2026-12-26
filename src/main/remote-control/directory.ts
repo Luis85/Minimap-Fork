@@ -12,6 +12,7 @@ import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteAgents } from './agents'
+import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
 import { remoteInbox } from './inbox'
 import { remoteArrivals } from './arrivals'
@@ -152,21 +153,22 @@ export function directory(
     const chosen = select(id)
     return 'reason' in chosen ? undefined : chosen
   }
-  function ideaAt({ session, environment }: Pick<RemoteTarget, 'session' | 'environment'>): NativeItem | undefined {
+  function chatAt({ session, environment }: Pick<RemoteTarget, 'session' | 'environment'>): NativeItem | undefined {
     if (session.kind !== 'native') return
     const found = sessions.find(environment.path, session.id)
-    return 'value' in found && found.value.entry.idea ? found.value : undefined
+    return 'value' in found ? found.value : undefined
   }
-  function ideaOf(id: string): NativeItem | undefined {
+  function chatOf(id: string): NativeItem | undefined {
     const target = targetOf(id)
-    return target && writable(target) ? ideaAt(target) : undefined
+    return target && writable(target) ? chatAt(target) : undefined
   }
+  const onlyIdea = (item: NativeItem | undefined) => (item?.entry.idea ? item : undefined)
   const pulls = remotePulls({
     source: sources.pulls,
     handover: sources.pullHandover,
     async renewed({ root, number }) {
       for (const session of sessions.overview.list(root).sessions) {
-        const item = ideaAt({ session, environment: { path: root, name: '' } })
+        const item = chatAt({ session, environment: { path: root, name: '' } })
         const pull = item?.entry.idea?.pull
         if (item && pull && pull.number === number) return publisher.renew(item, pull)
       }
@@ -269,7 +271,14 @@ export function directory(
     groups: groups.access,
     update: () => sources.updateNews?.() ?? {},
     starts,
-    ideas: remoteIdeas(publisher, ideaOf),
+    ideas: remoteIdeas(publisher, (id) => onlyIdea(chatOf(id)), chatOf),
+    works: chatPublisher({
+      sessions,
+      port: sources.publishWork,
+      find: chatOf,
+      // Der Abgleich verknüpft ihn über seinen Branch mit dem Chat.
+      created: () => void pulls.sync()
+    }),
     pulls: {
       available: pulls.available,
       list: pulls.list,

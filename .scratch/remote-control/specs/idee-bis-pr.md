@@ -149,7 +149,7 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 ### Gesprächsbaum statt Hauptchat (Nutzer am 26.12.2026)
 
 70. **Kein Hauptchat als Sonderfall:** Jede Idee beginnt mit der ersten Nachricht im Eingabefeld und hat ihren eigenen Gesprächsbaum. Chat und Sessions sind eine Ansicht; ohne offenen Chat stehen dort die Sessions. Der bisherige Hauptchat bleibt als normaler Chat in der Liste. Ersetzt 20 und die vier Reiter. **Ergänzt mit Ticket 203:** In der Übersicht steht jeder Chat eines Gesprächs mit eigener Zeile, die Zweige eingerückt unter ihrem Ursprung; ab dem vierten klappt man sie auf. Damit gilt „Ein Baum ist eine Zeile“ (69) nicht mehr.
-71. **Abzweigen neben Senden:** Die Nachricht beginnt einen eigenen Chat, der das Gespräch bis dahin kennt; der alte bleibt, wie er ist.
+71. **Abzweigen neben Senden:** Die Nachricht beginnt einen eigenen Chat, der das Gespräch bis dahin kennt; der alte bleibt, wie er ist. Geändert durch 92: Abgezweigt wird an den Antworten.
 72. **Mindmap aus den Abzweigungen:** Jeder Knoten ist ein Chat, die Linien zeigen, was woraus entstand. Kein Agentenlauf.
 73. **Zweige werden zum Pull Request:** Aus ausgewählten Zweigen entsteht ein Konzept, daraus der Draft-PR. Ein Baum kann mehrere ergeben.
 74. **„Alles erlauben“ hält**, bis man es zurücknimmt, auch über einen Neustart. Ändert 16.
@@ -186,6 +186,7 @@ Das Aussehen ändert sich dabei nicht.
 
 90. **Vierter Reiter „Inbox“** zwischen Chats und Backlog, nur solange die Erweiterung läuft. Zuerst steht, was dich braucht. Das Eingabefeld darunter beginnt eine Unterhaltung mit einem Agenten, keinen Chat: Es gehört wie überall zur Ansicht darüber.
 91. **Eine offene Frage hat Vorrang.** Das Eingabefeld beantwortet die älteste; eine Entscheidung braucht eine der Möglichkeiten. Was mehrere Agenten gemeinsam bearbeiten, entscheidet man am Rechner.
+92. **„PR erstellen“ neben Senden** (FB-015, remote-control/212): Aus den Änderungen eines Chats wird nach einer Bestätigung ein Draft-PR. Nur in seinem eigenen Worktree; im Hauptordner ist der Knopf gesperrt und nennt den Grund. Ändert 71.
 92. **Rechte:** Inbox und Agenten lesen darf jedes gekoppelte Gerät, wie Sessions und Pull Requests. In der Inbox handeln braucht „Sessions starten“, denn danach arbeiten Agenten. Agenten ändern braucht beide Rechte, denn das bestimmt, was künftige Läufe dürfen.
 93. **Agenten unter „Einstellungen“**, je Projekt: anlegen, ändern, freigeben. Gespeichert wird gegen die gelesene Fassung; weitere Rechte brauchen ein Ja. Freigeben gilt genau der gezeigten Fassung. Zeichen, Farbe und Löschen bleiben am Rechner.
 

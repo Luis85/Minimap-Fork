@@ -37,6 +37,8 @@ export const remotePaths = {
   /** Wie ein Auftrag mit dieser Kennung ausging. */
   outcome: '/outcome',
   publish: '/publish',
+  /** Der Draft-PR aus den Änderungen eines Chats. */
+  publishWork: '/publish-work',
   handover: '/handover',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
@@ -50,8 +52,10 @@ export const remoteItems = {
   chat: '/chat/',
   history: '/history/',
   offer: '/offer/',
-  /** Wohin der Draft-PR einer Idee ginge. */
+  /** Wohin der Draft-PR eines Chats ginge. */
   place: '/place/',
+  /** Was aus den Änderungen eines Chats hineinkäme. */
+  work: '/work/',
   pull: '/pull/',
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',

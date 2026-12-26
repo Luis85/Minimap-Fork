@@ -17,6 +17,7 @@ import {
 import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
+import type { RemoteWork, RemoteWorkDone } from '@src/shared/remote/work'
 import type {
   RemoteHanded,
   RemoteHandover,
@@ -99,6 +100,9 @@ export function fakeComputer() {
   /** Wohin der Draft-PR einer Idee ginge, und die Antworten auf „Draft-PR anlegen“ der Reihe nach. */
   const places = new Map<string, RemoteTarget>()
   const published: (RemotePublished | 'pending' | 'lost')[] = []
+  /** Was aus den Änderungen eines Chats in einen Pull Request käme, und die Antworten auf den Auftrag. */
+  const works = new Map<string, RemoteWork>()
+  const worked: (RemoteWorkDone | 'pending' | 'lost')[] = []
 
   /** Antworten auf die Übergabe eines Pull Requests der Reihe nach; ohne Eintrag gelingt sie. */
   const handed: (RemoteHanded | 'lost')[] = []
@@ -202,6 +206,7 @@ export function fakeComputer() {
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.start) return begin(starts)
     if (path === remotePaths.publish) return begin(published)
+    if (path === remotePaths.publishWork) return begin(worked)
     if (state.refuse) return Response.json({ reason: state.refuse }, { status: 409 })
     if (path === remotePaths.action) mark(body as RemoteAction)
     return new Response(null, { status: 204 })
@@ -273,6 +278,8 @@ export function fakeComputer() {
     if (project !== undefined) return found(offers.get(project), 404)
     const idea = idIn(remoteItems.place, path)
     if (idea !== undefined) return found(state.start && places.get(idea), 403)
+    const work = idIn(remoteItems.work, path)
+    if (work !== undefined) return found(state.start && (works.get(work) ?? { reason: 'empty' }), 403)
     const ofInbox = state.inbox ? inbox.read(path) : undefined
     if (ofInbox) return ofInbox
     const chat = idIn(remoteItems.chat, path)
@@ -321,6 +328,8 @@ export function fakeComputer() {
     starts,
     places,
     published,
+    works,
+    worked,
     handed,
     fetch,
     add(row: Partial<RemoteRow> & { id: string }, view: Partial<RemoteView> = {}): void {

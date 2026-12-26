@@ -75,13 +75,13 @@ function readProjects(scope: RequestScope) {
   reply(scope, scope.devices.starts(scope.token) ? known : known.filter(({ closed }) => !closed))
 }
 
-/** Wohin der Draft-PR einer Idee ginge: nur mit dem Recht zu starten. */
-async function readPlace(id: string, scope: RequestScope) {
-  const { chat, allowed, devices, token, finish } = scope
+/** Was zu einem Draft-PR vorab zu wissen ist: nur mit dem Recht zu starten. */
+async function readAhead(scope: RequestScope, work: () => Promise<unknown>) {
+  const { allowed, devices, token, finish } = scope
   if (!devices.starts(token)) return finish(403)
-  const place = await soon(scope, chat.ideas.place(id))
-  if (!place && allowed()) return finish(202)
-  reply(scope, place?.value)
+  const answer = await soon(scope, work())
+  if (!answer && allowed()) return finish(202)
+  reply(scope, answer?.value)
 }
 
 /** Die Liste der Sessions; was eine gerade fragt, erfährt nur, wer antworten darf. */
@@ -126,7 +126,20 @@ async function readEarlier(rest: string, scope: RequestScope) {
 }
 
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
-  const { events, chat, history, offer, place: target, pull, pullAtOnce, pullSessions, inboxChat, agent } = remoteItems
+  const { chat: chatOf } = scope
+  const {
+    events,
+    chat,
+    history,
+    offer,
+    place: target,
+    work,
+    pull,
+    pullAtOnce,
+    pullSessions,
+    inboxChat,
+    agent
+  } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
   const session = idIn(chat, url)
@@ -135,8 +148,10 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (place !== undefined) return readEarlier(place, scope)
   const project = idIn(offer, url)
   if (project !== undefined) return readStarts(scope, project)
-  const idea = idIn(target, url)
-  if (idea !== undefined) return readPlace(idea, scope)
+  const published = idIn(target, url)
+  if (published !== undefined) return readAhead(scope, () => chatOf.ideas.place(published))
+  const changed = idIn(work, url)
+  if (changed !== undefined) return readAhead(scope, () => chatOf.works.look(changed))
   const ofPull = idIn(pullSessions, url)
   if (ofPull !== undefined) return readPullSessions(ofPull, scope)
   const thread = idIn(inboxChat, url)

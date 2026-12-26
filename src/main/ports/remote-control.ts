@@ -22,6 +22,7 @@ import type { RemoteGroup, RemoteGroupDone, RemoteGroupOrder } from '../../share
 import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOrder } from '../../shared/remote/inbox'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '../../shared/remote/projects'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
+import type { RemoteWork, RemoteWorkDone, RemoteWorkOrder } from '../../shared/remote/work'
 import type {
   RemoteHanded,
   RemoteHandover,
@@ -62,8 +63,14 @@ export interface RemoteGroups {
 }
 /** Der Draft-PR einer Idee (remote-control/22); braucht wie ein Start das Recht dazu. */
 export interface RemoteIdeas {
+  /** Wohin ein Draft-PR aus diesem Chat ginge, ob Idee oder nicht. */
   place(id: string): Promise<RemoteTarget>
   publish(input: RemotePublish, authorized: () => boolean): Promise<RemotePublished>
+}
+/** Der Draft-PR aus den Änderungen eines anderen Chats (remote-control/212), mit demselben Recht. */
+export interface RemoteWorks {
+  look(id: string): Promise<RemoteWork>
+  publish(input: RemoteWorkOrder, authorized: () => boolean): Promise<RemoteWorkDone>
 }
 /** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lässt sich nur die Übergabe an den Autopiloten. */
 export interface RemotePulls {
@@ -129,6 +136,7 @@ export interface RemoteChat {
   update(): RemoteUpdate
   starts: RemoteStarts
   ideas: RemoteIdeas
+  works: RemoteWorks
   pulls: RemotePulls
   inbox: RemoteInbox
   agents: RemoteAgents

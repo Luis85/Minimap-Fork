@@ -22,6 +22,7 @@ import type { ChatGroups } from '../ports/chat-groups'
 import type { ChatOrder } from '../ports/chat-order'
 import type { SessionFavorites } from '../ports/session-favorites'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
+import type { WorkPublish } from '../ports/work-publish'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 
@@ -119,6 +120,8 @@ export interface RemoteSources {
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
   /** Legt aus einer Idee den Draft-PR an (remote-control/22); fehlt es, geht das hier nicht. */
   publish?: IdeaPublish | undefined
+  /** Legt aus den Änderungen eines Chats den Draft-PR an (remote-control/212); fehlt es, geht das hier nicht. */
+  publishWork?: WorkPublish | undefined
   /** Gleicht den Worktree eines Pull Requests mit seinem Branch auf GitHub ab, bevor und nachdem jemand den Autopiloten berät (25), und holt den Branch für einen neuen (29). */
   branches?: Pick<HandedPulls, 'advance' | 'pushed' | 'start'> | undefined
   log: Pick<Logger, 'info' | 'warn' | 'error'>

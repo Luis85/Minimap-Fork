@@ -71,7 +71,17 @@ function talk(part: Partial<RemoteRow> = {}): void {
     ]
   })
 }
-const branch = (page: VueWrapper) => page.get('.dock button[aria-label="Senden und abzweigen"]')
+/** Tippt „Abzweigen“ an der letzten fertigen Antwort und schickt die Nachricht ab. */
+async function branch(page: VueWrapper, text: string): Promise<void> {
+  await page
+    .findAll('.message button')
+    .filter((item) => item.text() === 'Abzweigen')
+    .at(-1)!
+    .trigger('click')
+  await page.get('textarea').setValue(text)
+  await page.get('form').trigger('submit')
+  await settle()
+}
 
 describe('Liste', () => {
   it('zeigt nach dem Abzweigen Ursprung und Zweig, jeden mit eigenem Status, und öffnet genau den angetippten', async () => {
@@ -142,16 +152,13 @@ describe('Abzweigen', () => {
     computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await pairedPage()
     await open(page)
-    expect(branch(page).attributes('disabled')).toBeDefined()
-    await page.get('textarea').setValue(' Lieber JSON ')
-    await branch(page).trigger('click')
-    await settle()
+    await branch(page, ' Lieber JSON ')
     expect(order()).toMatchObject({
       project: A,
       folder: 'branch',
       prompt: 'Lieber JSON',
       profile: 'ask-first',
-      branches: [{ session: 'a' }]
+      branches: [{ session: 'a', turn: 't1' }]
     })
     expect(computer.actions()).toEqual([])
     expect(page.get('.view h1').text()).toBe('Lieber JSON')
@@ -183,9 +190,7 @@ describe('Abzweigen', () => {
     computer.starts.push({ reason: 'busy' })
     const page = await pairedPage()
     await open(page)
-    await page.get('textarea').setValue('JSON')
-    await branch(page).trigger('click')
-    await settle()
+    await branch(page, 'JSON')
     expect(page.get('.view [role="alert"]').text()).toBe('Arbeitsordner belegt.')
     expect(page.get('textarea').element.value).toBe('JSON')
     await click(page, 'Schließen')
@@ -198,9 +203,7 @@ describe('Abzweigen', () => {
     computer.offers.set(A, { worktree: true, providers: [{ ...claude!, id: 'codex' }] })
     const page = await pairedPage()
     await open(page)
-    await page.get('textarea').setValue('JSON')
-    await branch(page).trigger('click')
-    await settle()
+    await branch(page, 'JSON')
     expect(page.get('.view [role="alert"]').text()).toBe('Anbieter nicht verfügbar.')
     expect(computer.sent.some(({ body }) => (body as Partial<RemoteStart>).folder === 'branch')).toBe(false)
   })
@@ -217,7 +220,7 @@ describe('Abzweigen', () => {
     delete computer.rows[0]!.projectId
     const other = await pairedPage()
     await open(other)
-    expect(other.find('.dock [aria-label="Senden und abzweigen"]').exists()).toBe(false)
+    expect(other.text()).not.toContain('Abzweigen')
     expect(other.find('.view .map').exists()).toBe(false)
   })
 })

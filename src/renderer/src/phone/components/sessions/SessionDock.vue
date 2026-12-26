@@ -5,11 +5,13 @@
  */
 import { computed, ref } from 'vue'
 import { MESSAGE_LIMIT, type RemoteRequest, type RemoteRow, type RemoteView } from '../../../../../shared/remote'
+import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useImages } from '../../composables/use-images'
 import type { ChatPlace } from '../../composables/use-branches'
+import { useWork, type LinkedPull } from '../../composables/use-work'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import { answerKey } from '../../composables/use-drafts'
 import type { useSession } from '../../composables/use-session'
@@ -20,6 +22,7 @@ import ConfirmDock from './ConfirmDock.vue'
 import DecisionDock from './DecisionDock.vue'
 import ReadOnlyDock from './ReadOnlyDock.vue'
 import TerminalDock from './TerminalDock.vue'
+import WorkBar from './WorkBar.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
@@ -49,10 +52,18 @@ const props = defineProps<{
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
   tree: ChatPlace
+  /** Der offene Pull Request, zu dem der Chat gehört. */
+  linked: LinkedPull | undefined
   /** Beginnt einen Chat aus diesem. */
   begin: ReturnType<typeof useTreeStart>
 }>()
-const emit = defineEmits<{ device: []; continue: [from: Continuation]; look: []; spot: [spot: undefined] }>()
+const emit = defineEmits<{
+  device: []
+  continue: [from: Continuation]
+  look: []
+  spot: [spot: undefined]
+  pull: [number: number, known: RemotePull | undefined]
+}>()
 /** Der nicht abgeschickte Text. */
 const draft = defineModel<string>({ required: true })
 /** Die eigene Antwort auf die offene Frage; ein angefangener Auftrag bleibt daneben stehen. */
@@ -92,6 +103,8 @@ const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE
 /** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
 const continueIn = computed(() => props.view?.continueIn)
 
+const work = useWork(props, (...pull) => emit('pull', ...pull))
+
 /** „Alles erlauben“ fragt hier nach wie an einer Anfrage. */
 const confirming = ref(false)
 function setAllowAll(on: boolean): void {
@@ -118,7 +131,7 @@ function sendMessage(): Promise<void> {
     return sent
   })
 }
-/** Die Nachricht beginnt einen eigenen Chat, am Ende oder ab der gewählten Antwort; dieser bleibt, wie er ist. */
+/** Die Nachricht beginnt einen eigenen Chat ab der gewählten Antwort; dieser bleibt, wie er ist. */
 async function branchOff(): Promise<void> {
   const { id } = props.session
   const text = draft.value
@@ -181,25 +194,27 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     @confirm="allowAll"
     @cancel="confirming = false"
   />
-  <ComposeDock
-    v-else-if="composes"
-    :model-value="composer.text"
-    :writable="composer.writable"
-    :running="status === 'running'"
-    :queues="!!view?.queues"
-    :interruptible="composer.interruptible"
-    :allows-all="composer.allowsAll"
-    :images="images"
-    :locked="locked"
-    :splits="tree.splits"
-    :spot="tree.spot?.text"
-    @send="tree.spot ? branchOff() : sendMessage()"
-    @branch="branchOff"
-    @end="$emit('spot', undefined)"
-    @update:model-value="draft = $event"
-    @interrupt="interrupt"
-    @allow-all="setAllowAll"
-  />
+  <template v-else-if="composes">
+    <WorkBar v-if="work.open && work.offered" :work="work" :locked="locked" />
+    <ComposeDock
+      :model-value="composer.text"
+      :writable="composer.writable"
+      :running="status === 'running'"
+      :queues="!!view?.queues"
+      :interruptible="composer.interruptible"
+      :allows-all="composer.allowsAll"
+      :images="images"
+      :locked="locked"
+      :pull="work.offered ? { number: work.number, blocked: !!work.refusal } : undefined"
+      :spot="tree.spot?.text"
+      @send="tree.spot ? branchOff() : sendMessage()"
+      @pull="work.tap"
+      @end="$emit('spot', undefined)"
+      @update:model-value="draft = $event"
+      @interrupt="interrupt"
+      @allow-all="setAllowAll"
+    />
+  </template>
   <ReadOnlyDock
     v-else-if="readOnly"
     :reason="readOnly"

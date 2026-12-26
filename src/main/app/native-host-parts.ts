@@ -12,6 +12,7 @@ import { checkoutOwners } from '../adapters/checkout-owners'
 import { electronShell } from '../adapters/electron/shell'
 import { ideaPublish } from '../adapters/git-cli/idea-publish'
 import { nativeIndex } from '../adapters/git-cli/native-index'
+import { workPublish } from '../adapters/git-cli/work-publish'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nativeClaudeOn } from './agent-api-host-parts'
@@ -34,6 +35,7 @@ export function nativeHostParts(
   return {
     remote: (chat, log, invites) => remoteHost(chat, log, undefined, invites),
     ideaPublish: ideaPublish(platform, github),
+    workPublish: workPublish(platform, github),
     inventory: nativeInventory(files, environmentFiles),
     folderFacts: nativeFolderFactsReader(files, electronShell),
     extensions: nativeExtensions(files, environmentFiles),
