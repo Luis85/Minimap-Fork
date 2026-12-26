@@ -23,7 +23,7 @@ export interface AgentWorkLine {
   fault?: AgentFault | undefined
   /** Der Agent ruht, darum bleibt die Nachricht liegen. */
   held?: AgentStatus
-  /** Warum die Nachricht ruht. */
+  /** Warum die Nachricht ruht, neben `fault` die Meldung dazu. */
   halted?: AgentHalt
   /** „Stoppen“ bricht ab, woran er denkt oder was nur auf ein geschlossenes Fenster wartet. */
   stoppable?: boolean
@@ -45,7 +45,7 @@ type Line = Pick<AgentWorkLine, 'key' | 'agent' | 'name' | 'message'>
 /** Was die Laufzeit zu der Nachricht sagt; nur sie weiß, ob und worauf sie wartet (M2-23). */
 function knownLine(line: Line, { state, fault, halted, stoppable }: AgentWork): AgentWorkLine {
   if (state === 'queued' && halted) return { ...line, status: 'blocked', halted, stoppable: !!stoppable }
-  return { ...line, status: state, fault, stoppable: state === 'running' }
+  return { ...line, status: state, fault, ...(halted && { halted }), stoppable: state === 'running' }
 }
 
 /** Eine Nachricht, zu der die Laufzeit nichts sagt: Ruht der Agent, bleibt sie darum liegen. */

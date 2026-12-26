@@ -113,6 +113,52 @@ describe('Antwort gerade nicht zuzustellen', () => {
     }
   })
 
+  it.each([
+    ['gescheitert', { state: 'failed', fault: 'rate-limited' }, 'brain-failed'],
+    ['gestoppt', { state: 'canceled' }, 'waiting'],
+    ['gelungen', { state: 'queued' }, 'waiting']
+  ] as const)(
+    'nennt die Sperre auch, wenn der Gedanke %s ist, und an der nächsten Nachricht dahinter (L1)',
+    async (_end, first, status) => {
+      const bench = agentBench()
+      bench.runtime.environmentOpened(ROOT)
+      bench.write('m1')
+      bench.write('m2')
+      await settle()
+      bench.state.refuse = 'unavailable'
+      if (first.state === 'failed') bench.turns[0]!.finish({ kind: 'failure', reason: 'rate-limited' })
+      else if (first.state === 'queued') bench.turns[0]!.finish(answer('Eins'))
+      else bench.runtime.stop(ROOT, { agent: 'assistant', chat: 'c1', message: 'm1' })
+      await vi.advanceTimersByTimeAsync(20 * MINUTE)
+      const seen = (await bench.overview())!
+      expect(seen).toMatchObject({ status })
+      expect(seen.work).toHaveLength(2)
+      expect(seen.work).toContainEqual({ chat: 'c1', message: 'm1', ...first, halted: 'delivery-waiting' })
+      expect(seen.work).toContainEqual({ chat: 'c1', message: 'm2', ...waits })
+      bench.state.refuse = undefined
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      expect(bench.turns).toHaveLength(2)
+      expect(JSON.stringify((await bench.overview())!.work)).not.toContain('halted')
+    }
+  )
+
+  it('nennt sie nicht in einem anderen Chat und nicht hinter einem Gedanken, der läuft (L1)', async () => {
+    const { bench } = await refused()
+    bench.write('m2')
+    bench.write('m3')
+    bench.write('n1', 'Und hier?', 'c2')
+    bench.write('n2', 'Und dann?', 'c2')
+    await vi.advanceTimersByTimeAsync(20 * MINUTE)
+    const halts = (await bench.overview())!.work!.map(({ message, state, halted }) => [message, state, halted])
+    expect(halts).toEqual([
+      ['m1', 'queued', 'delivery-waiting'],
+      ['m2', 'running', undefined],
+      ['m3', 'queued', undefined],
+      ['n1', 'running', undefined],
+      ['n2', 'queued', undefined]
+    ])
+  })
+
   it('fragt auch weiter, wenn inzwischen ein anderer Prozess in den Chat schreibt', async () => {
     const { bench } = await refused()
     bench.chats.rootOf.mockResolvedValue(undefined)

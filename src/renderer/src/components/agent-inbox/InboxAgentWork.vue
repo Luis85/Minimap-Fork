@@ -21,8 +21,11 @@ const stopping = ref(new Set<string>())
 const failed = ref<string>()
 
 function reasonOf({ fault, held, halted }: AgentWorkLine): string | undefined {
-  if (fault) return t.value.agentMessages.shipped.faults[fault]
-  if (halted) return t.value.inboxProfile.minimapAgent.halts[halted]
+  const reasons = [
+    fault && t.value.agentMessages.shipped.faults[fault],
+    halted && t.value.inboxProfile.minimapAgent.halts[halted]
+  ].filter((reason) => reason !== undefined)
+  if (reasons.length) return reasons.join(' · ')
   return held && t.value.inboxProfile.minimapAgent.status[held]
 }
 const lines = computed(() =>

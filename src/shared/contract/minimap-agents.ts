@@ -113,7 +113,10 @@ const agentWorkSchema = v.object({
   state: v.picklist(['queued', 'running', 'failed', 'canceled']),
   /** Nur bei `failed`, wenn der Grund bekannt ist. */
   fault: v.optional(agentFaultSchema),
-  /** Nur bei `queued`: warum sie ruht. */
+  /**
+   * Bei `queued`: warum sie ruht. Bei `failed` und `canceled` nur `delivery-waiting`: Die fertige Meldung dazu wartet auf
+   * eine Sperre.
+   */
   halted: v.optional(agentHaltSchema),
   /** Nur bei `queued`: Ihr Gedanke wartet auf ein geschlossenes Fenster, und `stop` bricht ihn ab. */
   stoppable: v.optional(v.boolean())

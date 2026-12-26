@@ -7,6 +7,8 @@
  * - **Ordner gelöscht:** Dieses Fenster geht nie wieder auf. Die Nachricht wartet dann nicht, sondern endet einmal mit
  *   `folder-missing`, und der Chat geht weiter. Ob der Ordner fehlt, fragen jeder Weckruf und jede Übersicht neu
  *   (`look`): Ein Ereignis gibt es dazu nicht.
+ * - **Antwort wartet auf eine Sperre (M2-24, L1):** Den Grund nennt ihre Nachricht, auch neben dem eines gescheiterten
+ *   oder gestoppten Gedankens, und jede, die im selben Chat hinter ihr steht.
  */
 import type { PlannedEffect, World } from '../../shared/agents/world'
 import { ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
@@ -109,28 +111,33 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
     )
   }
 
-  /** Eine Antwort, die nur noch hinausgeht, hält allein eine Sperre auf (M2-24). */
-  function explainedReply(work: AgentWork): AgentWork {
-    const waits = rested.some(
-      ({ again, chat, effect }) => again && chat === work.chat && effect.message === work.message
-    )
-    return waits && locked() ? { ...work, halted: 'delivery-waiting' } : work
-  }
+  const rests = (chat: string, effectId: string): boolean =>
+    rested.some((one) => one.chat === chat && one.effect.effectId === effectId)
+
+  /** Hält eine Sperre schon länger die Antwort zu dieser Nachricht auf, ohne Nachricht irgendeine des Chats? */
+  const isLocked = (chat: string, message?: string): boolean =>
+    locked() &&
+    rested.some((due) => due.again && due.chat === chat && (message === undefined || due.effect.message === message))
+
+  /** Hält eine Antwort, die auf eine Sperre wartet, den Chat auf? Läuft darin noch etwas, wartet das Nächste darauf. */
+  const isBehind = (chat: string): boolean =>
+    isLocked(chat) && !unfinished(world()).some((one) => one.chat === chat && !rests(chat, one.effect.effectId))
 
   /** Der Stand mit dem Grund. */
   function explained(work: AgentWork): AgentWork {
-    if (work.state !== 'queued') return work
+    // Eine Antwort, die nur noch hinausgeht, hält allein eine Sperre auf, auch die Meldung zu einem Fehlschlag.
+    if (isLocked(work.chat, work.message)) return { ...work, halted: 'delivery-waiting' }
     const message = messageOf(work.chat, work.message)
-    if (message?.state !== 'unanswered' && message?.state !== 'in-thought') return explainedReply(work)
-    const halted = haltOf(work.chat, message.environment)
+    if (work.state !== 'queued' || (message?.state !== 'unanswered' && message?.state !== 'in-thought')) return work
+    const halted =
+      haltOf(work.chat, message.environment) ?? (isBehind(work.chat) ? ('delivery-waiting' as const) : undefined)
     const stoppable = rested.some((due) => isStuck(due, work.chat, work.message))
     return { ...work, ...(halted && { halted }), ...(stoppable && { stoppable }) }
   }
 
   return {
     rest: (due: Due): void => void rested.push(due),
-    rests: (chat: string, effectId: string): boolean =>
-      rested.some((one) => one.chat === chat && one.effect.effectId === effectId),
+    rests,
     /** Wartet eine Antwort darauf, dass der Chat sie wieder annimmt? */
     replies: (): boolean => rested.some(({ again }) => again),
     waits,
@@ -187,7 +194,8 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
       })
       const ended = work.findIndex(({ state }) => state !== 'queued' && state !== 'running')
       const open = ended < 0 ? work.length : ended
-      return [...work.slice(0, open).map(explained), ...waiting, ...work.slice(open)].slice(0, MAX_AGENT_WORK)
+      const told = work.map(explained)
+      return [...told.slice(0, open), ...waiting, ...told.slice(open)].slice(0, MAX_AGENT_WORK)
     }
   }
 }

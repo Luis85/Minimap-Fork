@@ -104,6 +104,18 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     expect(under(first).find('button').exists()).toBe(false)
   })
 
+  it('nennt am Fehlschlag beides: seinen Grund und die Sperre, auf die seine Meldung wartet (L1)', async () => {
+    const halted = 'delivery-waiting' as const
+    const ended = [
+      { ...work(first, 'failed', 'rate-limited'), halted },
+      { ...work(second, 'canceled'), halted }
+    ]
+    const { under } = await chat(agent({ status: 'brain-failed', fault: 'rate-limited', work: ended }))
+    expect(under(first).text()).toMatch(/^Minimap\s*gescheitert\s*Limit erreicht · Der Ordner ist gerade gesperrt/)
+    expect(under(second).text()).toMatch(/^Minimap\s*abgebrochen\s*Der Ordner ist gerade gesperrt/)
+    expect(liveText.value).toContain('abgebrochen · Der Ordner ist gerade gesperrt')
+  })
+
   it('lässt eine Nachricht nicht ohne Wort liegen, wenn der Agent ruht', async () => {
     const { under } = await chat(agent({ status: 'journal-unavailable' }))
     expect(under(second).text()).toMatch(/^Minimap\s*angehalten\s*Journal nicht verfügbar$/)
