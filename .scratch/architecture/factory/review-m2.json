@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T06:01:59Z",
+  "updated": "2026-12-26T06:05:40Z",
   "state": "arbeitet",
-  "doing": "prüft agenten-zugriff/45 und die Behebung zu REL-146 und REL-150; wartet auf die Antwort zu M2-83",
+  "doing": "prüft agenten-zugriff/45 (E2E läuft) und das Akten-Bündel mit REL-146 und REL-153; wartet auf die Antwort zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
