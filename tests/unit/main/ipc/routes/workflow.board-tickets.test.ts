@@ -52,18 +52,15 @@ interface SetupOptions {
   platform?: PathPlatform
 }
 
-/** Route und Dienst über einem Board; `refreshed` nennt die Ordner der Fenster, die neu lesen sollten. */
+/** Route und Dienst über einem Board; `refreshed` nennt die Umgebungen, deren Zuhörer neu lesen sollten. */
 function setup({ files = environmentFiles, windows = [], platform = 'posix' }: SetupOptions = {}) {
   const refreshed: string[] = []
   const board = createBoard({
     files,
     watcher: fakeFileWatcher(),
-    scopeOf: () => {
-      throw new Error('Der Dienst fragt nach keinem Fensterbereich.')
-    },
     log: { error: vi.fn() }
   })
-  vi.spyOn(board.watch, 'refreshWorkflow').mockImplementation((page) => void refreshed.push(page.id))
+  vi.spyOn(board.watch, 'refresh').mockImplementation((environment) => void refreshed.push(environment))
   const pages = windows.map((path) => ({
     environment: { path, name: '' },
     page: { kind: 'window', id: path } as unknown as Page
@@ -115,7 +112,8 @@ describe('dieselbe Eingabe über Fenster und Dienst', () => {
     expect(await service.update(b, entryPath(TICKET), hash, change)).toEqual(byWindow)
     expect((await api.tickets.read(c)).map((ticket) => ticket.hash)).toEqual([hash])
     expect(await api.tickets.write(c, entryPath(TICKET), hash, change)).toEqual(byWindow)
-    expect(refreshed).toEqual([a, c])
+    // Auch `b`, das kein Fenster zeigt: Die Wächter gehören der Umgebung (workflow-board/71).
+    expect(refreshed).toEqual([a, b, c])
     const written = await readFile(join(a, TICKET))
     expect((await readFile(join(c, TICKET))).equals(written)).toBe(true)
     expect((await readFile(join(b, TICKET))).equals(written)).toBe(true)
@@ -186,15 +184,15 @@ describe('derselbe Ordner, anders geschrieben', () => {
 })
 
 describe('Fenster der Umgebung', () => {
-  it('frischt nach jedem Schreiben alle offenen auf, keine anderen, und braucht selbst keines', async () => {
+  it('sagt nach jedem Schreiben der Umgebung Bescheid, einmal für alle Fenster, und braucht selbst keines', async () => {
     const [a, b, c] = [await project('a'), await project('b'), await project('c')]
     const { service, refreshed } = setup({ windows: [a, b, a] })
     await service.create(a, input)
-    expect(refreshed).toEqual([a, a])
+    expect(refreshed).toEqual([a])
     await service.update(a, entryPath(TICKET), 'alt', { kind: 'archive' })
-    expect(refreshed).toEqual([a, a, a, a])
+    expect(refreshed).toEqual([a, a])
     expect(await service.create(c, input)).toMatchObject({ kind: 'created' })
-    expect(refreshed).toHaveLength(4)
+    expect(refreshed).toEqual([a, a, c])
   })
 
   const WINDOWS = absolutePath('C:\\Projekte\\App')

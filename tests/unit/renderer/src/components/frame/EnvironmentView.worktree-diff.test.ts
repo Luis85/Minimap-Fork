@@ -103,7 +103,7 @@ async function view() {
     newSession: { choices: () => Promise.resolve({ folder: '' }) }
   } as never)
   // Das Board liest die Konfiguration beim Einhängen; ohne Antwort schrieb jeder Fall einen TypeError auf stderr.
-  fake.answer(contract.workflow.config, () => ({ config: defaultConfig(titles, 'P', 'F', 'B'), source: 'local' }))
+  fake.streams.stream('board.watch-config', () => ({ config: defaultConfig(titles, 'P', 'F', 'B'), source: 'local' }))
   const { wrapper, api } = mountWithApp(EnvironmentView, {
     props: { environment },
     api: fake,

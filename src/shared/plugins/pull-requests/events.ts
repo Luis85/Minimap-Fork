@@ -4,7 +4,7 @@
  * Ein Pull Request aus einem Fork meldet nichts.
  */
 import * as v from 'valibot'
-import { coreEvent, environment } from '../../contract/events/define'
+import { coreEvent, environment, forCallers } from '../../contract/events/define'
 import { branchName, commitHash } from '../../git/checkout-ids'
 import { CHECK_RESULTS, labelName, pullRequestNumber, REVIEW_VERDICTS } from '../../pull-request-watch'
 
@@ -19,7 +19,7 @@ const example = {
   commit: '8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c'
 }
 
-export const pullRequestEvents = [
+export const pullRequestEvents = forCallers([
   coreEvent(
     'pull-requests.label-added',
     'A pull request has a label it did not have before, or one that was removed and added again.',
@@ -51,4 +51,4 @@ export const pullRequestEvents = [
     { ...example, verdict: 'approved' }
   ),
   coreEvent('pull-requests.merged', 'A pull request was merged.', pull, example, { merged: true })
-]
+])

@@ -57,8 +57,6 @@ const LISTENER_SETS: Record<string, string> = {
     'Geänderte Fakten eines Arbeitsstands (FactChange) an die Ansage der bestätigten Transaktionen; nicht im Katalog.',
   'src/main/ipc/plugins/extension-host.ts':
     'Wer auf die Verbindung des Hosts wartet (callCapability) und wer die laufenden Haupt-Teile hört (onParts, Stellvertreter der Fähigkeiten, erweiterungen/35); ein Zustand der Aufsicht, kein Ereignis des Katalogs.',
-  'src/main/workflow/watch.ts':
-    'Wächter der lokalen Vorlagen, die mehrere Fenster teilen; Rückrufe eines Wächters, keine Meldungen.',
   'src/main/interaction-frame/frame.ts':
     'Der App-Rahmen meldet je Umgebung, dass sich eine gezeigte Frage änderte; daraus entsteht gesammelt interactions.changed.',
   'src/main/interaction-mcp/book-controller.ts':

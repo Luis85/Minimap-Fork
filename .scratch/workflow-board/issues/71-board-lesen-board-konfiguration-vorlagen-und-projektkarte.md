@@ -41,3 +41,14 @@ Einträge (10): `workflow.reviewHistory`, `workflow.show`, `workflow.config`, `w
 
 - 2026-12-25 (Art-Director, WB67-WORKTREES): Das Kriterium zu den Worktrees ohne Fenster kommt aus 67. Heute füllen nur Fenster die Liste der Worktrees (`viewsOf` in `src/main/git/worktree-watch.ts`).
 - 2026-12-25 (Einordnung von #284): Letztes Kriterium neu. Der Dienst der Releases beobachtet `<Basisordner>/releases/plan/` und hört einen Wechsel des Basisordners nur über den Stand eines Fensters. [releases/14](../../releases/issues/14-releases-lesen-im-katalog.md) wartet darum auf dieses Ticket. Die sechs Zeilen der Releases gehören nicht in diese Gruppe.
+- 2026-12-26, beim Bau, die Einordnung je Eintrag am Dienst geprüft: Wirkung und Stufe stimmen für alle zehn. Die Kennungen und die drei Abweichungen (lokale Vorlagen nur für den Besitzer, `projectMap.hide` als Abmelden, Antwort des Fensters behält ihre Form) stehen im Nachtrag „Umzug der Gruppe B1“ der [Tabelle](../../architecture/research/einordnung/a-board-workflows.md).
+- 2026-12-26, beim Bau, Festlegungen:
+  - **Der Grund heißt `too-large`, nicht `tooLarge`.** Der Katalog schreibt Gründe mit Bindestrich. Das Fenster behält `tooLarge`.
+  - **Das Fenster bekommt ein Board jeder Größe.** Die Obergrenze einer Antwort (4 MiB) gilt nur für andere Aufrufer; sie bekommen `reply-too-large` und lesen je Feature. Dieses Repository liegt darüber.
+  - **Liegt der Basisordner in Minimaps Datenordner**, nennen `board.watch` und `board.watch-config` ihn anderen als dem Besitzer nicht (`root` ist leer).
+  - **`board.show` und `board.create-ticket` sagen ohne Fenster `worktreesKnown: true`**, denn die Umgebung beobachtet ihre Worktrees jetzt selbst. Je Umgebung gibt es dafür einen Beobachter statt einen je Fenster; der Test dazu erwartet das jetzt.
+  - **Nach jedem Schreiben erfährt es die Umgebung**, einmal, auch ohne Fenster. Vorher erfuhr es jedes offene Fenster einzeln.
+- 2026-12-26, beim Bau, Grenzen:
+  - Ein Agent beobachtet den Basisordner aus der Konfiguration des Besitzers. Liest er selbst eine andere, weil `.minimap/workflow.json` für ihn zu ist, kommt eine Änderung dort erst mit dem nächsten Anlass.
+  - Ist die Umgebung nicht offen, lebt ein Dienst nur für den Aufruf: Jeder solche Aufruf der CLI sieht einmal mit Git nach den Worktrees.
+  - `board.watch.onSnapshot` je Verbindung gibt es weiter für die Läufe der Workflows und die unabhängige Prüfung. Ohne Fenster und ohne `minimap autopilot` meldet es nichts.

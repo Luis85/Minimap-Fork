@@ -19,7 +19,7 @@
 import { composeGuests, fitLongEdge, GLANCE_LONG_EDGE, type Glance } from '../../../shared/agent-api/glance'
 import type { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { ViewSnapshot } from '../../../shared/agent-api/view'
-import { hasHolder, type Caller } from '../../../shared/agent-api/caller'
+import { hasHolder, type Caller, type CallerInEnvironment } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { WindowCapture, WindowShot } from '../../ports/window-capture'
 import type { ShownFilesQuestions, ViewState, Views } from '../../view'
@@ -50,7 +50,7 @@ export function windowScope(stateFor: StateFor) {
     caller,
     input
   }: {
-    caller: Caller
+    caller: CallerInEnvironment
     input: { window?: string | undefined }
   }): Promise<{ environment: AbsolutePath; pageIncluded: boolean } | { reason: 'no-window' | 'outside-scope' }> => {
     const state = stateFor(caller.environment, input.window)

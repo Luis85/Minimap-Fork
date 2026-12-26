@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 44: Was nur der Mensch auslöst: Abweisung am Tor
 
 **What to build:** Das Tor nimmt eine Operation mit dem Merkmal „nur der Mensch“ nur von `owner` an und weist sie für jeden anderen Aufrufer mit einem geschlossenen Grund ab, gleich mit welcher Stufe.
@@ -18,14 +22,18 @@ Baut auf Pull Request #351 auf: Die Frage „wer darf überhaupt“ steht dort s
 
 ## Abnahmekriterien
 
-- [ ] Ein Aufrufer der Art `minimap-agent` oder `external` bekommt für eine Operation mit Merkmal einen eigenen geschlossenen Grund, auch mit der Stufe `control`. Der Grund ist ein allgemeiner Grund des Tors (`AGENT_API_REASONS`, mit Klasse und Wort in beiden Sprachen). Das Tor gibt ihn ohne Anfrage an den Nutzer, an der Stelle, an der es seit Pull Request #351 Operationen nur für eigene Läufe mit `no-access` abweist.
+- [x] Ein Aufrufer der Art `minimap-agent` oder `external` bekommt für eine Operation mit Merkmal einen eigenen geschlossenen Grund, auch mit der Stufe `control`. Der Grund ist ein allgemeiner Grund des Tors (`AGENT_API_REASONS`, mit Klasse und Wort in beiden Sprachen). Das Tor gibt ihn ohne Anfrage an den Nutzer, an der Stelle, an der es seit Pull Request #351 Operationen nur für eigene Läufe mit `no-access` abweist.
   - Prüfung: critical · Test je Art und Stufe; Test: im Register ist danach keine Anfrage offen · manual
-- [ ] Zugriff erteilen, eine Stufe heben, Client-Tokens anlegen und widerrufen sind Operationen mit Merkmal; das Fenster ruft sie durch das Tor, die alten Routen entfallen oder zeigen darauf.
+  - Beleg: test · `human-only.test.ts`: je Art und Stufe `human-only`, im Register keine Anfrage · ccd8cab4
+- [x] Zugriff erteilen, eine Stufe heben, Client-Tokens anlegen und widerrufen sind Operationen mit Merkmal; das Fenster ruft sie durch das Tor, die alten Routen entfallen oder zeigen darauf.
   - Prüfung: standard · Bestehende Tests der Karte im Fenster und der Token-Verwaltung laufen · manual
-- [ ] `gate.available` nennt Operationen mit Merkmal nur einem Aufrufer der Art `owner`; daraus folgen `tools/list`, der Rahmen `list` der Tür, die Hilfe der CLI und `catalog.list`.
+  - Beleg: test · `client-tokens.test.ts`, `access-writer.test.ts`, `erteilen-nur-am-tor.test.ts` bestanden · ccd8cab4
+- [x] `gate.available` nennt Operationen mit Merkmal nur einem Aufrufer der Art `owner`; daraus folgen `tools/list`, der Rahmen `list` der Tür, die Hilfe der CLI und `catalog.list`.
   - Prüfung: standard · Test mit `owner` und `external` an `gate.available` und über `catalog.list` · manual
-- [ ] Die Befehle `minimap token …` und `minimap stop` bleiben die benannte Ausnahme: Sie laufen an der Tür, nicht durch das Tor, und nur an einem interaktiven Terminal (A3).
+  - Beleg: test · `human-only.test.ts` und `catalog-handlers.test.ts`: nur `owner` sieht sie · ccd8cab4
+- [x] Die Befehle `minimap token …` und `minimap stop` bleiben die benannte Ausnahme: Sie laufen an der Tür, nicht durch das Tor, und nur an einem interaktiven Terminal (A3).
   - Prüfung: review · Test: derselbe Befehl ohne interaktives Terminal wird abgewiesen · manual
+  - Beleg: test · `minimap-token.test.ts`, `minimap-stop.test.ts` und `face-parity.test.ts` bestanden · ccd8cab4
 
 ## Comments
 

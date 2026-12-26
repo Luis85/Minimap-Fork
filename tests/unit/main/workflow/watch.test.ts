@@ -1,302 +1,354 @@
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import {
-  windowConnectionId,
-  type Connection,
-  type WindowConnection,
-  type WindowConnection as Page
-} from '@src/main/ports/connection'
+/**
+ * Dem Board einer Umgebung folgen (workflow-board/71): die Wächter je Umgebung (`watch.ts`) und die Ströme darüber
+ * (`board-feed.ts`), mit echtem Lesen über Dateien im Speicher und einem Wächter von Hand.
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { workflow } from '@src/shared/contract/workflow'
-import type { PublishedWorkflowSnapshot, WorkflowSnapshot } from '@src/shared/workflow/model'
-import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { ticket } from '../../builders'
-import { memoryFiles } from '../../../fakes/memory-files'
-import { fakeFileWatcher, type FakeFileWatcher, type FakeWatch } from '../../../fakes/file-watcher'
+import type { Connection } from '@src/main/ports/connection'
+import type { BoardFeed } from '@src/main/ports/board-feed'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { Feed } from '@src/main/ports/feed'
+import { createBoardFeeds, followBoard } from '@src/main/workflow'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
+import { applyBoardChange } from '@src/shared/workflow/board-change'
+import type { WorkflowSnapshot } from '@src/shared/workflow/model'
+import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
+import { boardParts } from '@tests/fakes/agent-board'
+import { fakePage } from '@tests/fakes/connection'
+import { fakeFileWatcher, type FakeFileWatcher } from '@tests/fakes/file-watcher'
+import { memoryFiles } from '@tests/fakes/memory-files'
 
-/** Der Wächter, von Hand bedient; je Test neu. */
-let fake: FakeFileWatcher
-const snapshotOf = (...titles: string[]): WorkflowSnapshot => ({
-  root: '.scratch',
-  features: [],
-  tickets: titles.map((title) => ticket({ title })),
-  unreadable: []
-})
-let current: WorkflowSnapshot
-let rootMissing = false
-
-vi.mock('@src/main/workflow/read', () => ({
-  resolveRoot: async (_files: unknown, environment: string, root: string) =>
-    rootMissing ? { problem: 'missing' } : { path: `${environment}/${root}` }
-}))
-/** Das Protokoll, das die Route sonst reicht. */
-/** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
-const scopes = createConnectionScopes(vi.fn())
-const log = { error: vi.fn(), info: vi.fn() }
-
-import { createBoardWatch, type BoardWatch } from '@src/main/workflow/watch'
-import type { BoardWorktree } from '@src/shared/workflow/worktree-tickets'
-
-/** Der Wächter des Boards, je Fall neu: Zuhörer und Wächter gehören zu ihm, nicht zum Modul (architecture/94). Das Lesen ist ersetzt. */
-let watch: BoardWatch
-const onRepoConfigChange: BoardWatch['onRepoConfigChange'] = (listener) => watch.onRepoConfigChange(listener)
-const onTemplatesChange: BoardWatch['onTemplatesChange'] = (folder, listener) =>
-  watch.onTemplatesChange(folder, listener)
-const showWorkflow = (environmentPath: AbsolutePath, root: string, target: WindowConnection): void =>
-  watch.showWorkflow(environmentPath, root, target as unknown as Page)
-const refreshWorkflow = (target: WindowConnection): void => watch.refreshWorkflow(target as unknown as Page)
-
-let sent: { channel: string; value: unknown }[]
-let contents: WindowConnection
+const ENV = absolutePath('/env')
+const OTHER = absolutePath('/env2')
 const COLLECT = 120
+const CONFIG = '.minimap/workflow.json'
+const owner = { kind: 'owner' } as const
 
 const slashed = (path: string): string => path.replace(/[\\]/g, '/')
-const configWatcher = (): FakeWatch =>
-  fake.watches.find((watcher) => slashed(watcher.root).endsWith('.minimap/workflow.json'))!
-const folderWatcher = (): FakeWatch => fake.watches.find((watcher) => slashed(watcher.root) === '/env/.scratch')!
-const published = (): PublishedWorkflowSnapshot[] =>
-  sent
-    .filter((message) => message.channel === workflow.snapshot.channel)
-    .map((message) => message.value as PublishedWorkflowSnapshot)
-/** Die Stände ohne ihren Zähler; den prüft ein eigener Test. */
-const snapshots = (): WorkflowSnapshot[] => published().map(({ revision: _revision, ...snapshot }) => snapshot)
+const ticketOf = (number: string) => `.scratch/alpha/issues/${number}-t.md`
+const titled = (title: string) => `# ${title}\n\n**Status:** ready-for-agent\n`
+const configOf = (root: string) => JSON.stringify({ version: 1, root })
+const template = (name: string) => `---\nname: ${name}\nentries: [ticket]\n---\n\nText\n`
 
-beforeEach(() => {
-  vi.useFakeTimers()
-  fake = fakeFileWatcher()
-  watch = createBoardWatch({
-    files: memoryFiles({}),
-    watcher: fake,
-    scopeOf: scopes.scopeOf,
-    log,
-    readWorkflow: async () => current
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+interface Options {
+  files?: Record<string, string>
+  windows?: readonly { page: ReturnType<typeof fakePage>; environment: { path: AbsolutePath; name: string } }[]
+  worktrees?: ViewWithChanges[]
+  /** Ein Worktree mit eigenen Dateien. */
+  copy?: { folder: string; files: EnvironmentFiles }
+  watcher?: FakeFileWatcher
+}
+
+/** Zwei Ordner im Speicher: `memoryFiles` selbst kennt nur einen und fragt nicht nach der Umgebung. */
+const apart = (main: EnvironmentFiles, folder: string, inside: EnvironmentFiles): EnvironmentFiles => {
+  const of = (environment: string) => (environment === folder ? inside : main)
+  return {
+    ...main,
+    kind: (environment, ...rest) => of(environment).kind(environment, ...rest),
+    list: (environment, ...rest) => of(environment).list(environment, ...rest),
+    readText: (environment, ...rest) => of(environment).readText(environment, ...rest),
+    resolve: (environment, ...rest) => of(environment).resolve(environment, ...rest)
+  }
+}
+
+function setup({ files = {}, windows = [], worktrees, copy, watcher = fakeFileWatcher() }: Options = {}) {
+  const memory = memoryFiles({ [ticketOf('01')]: titled('01: eins'), ...files })
+  const parts = boardParts(copy ? apart(memory, copy.folder, copy.files) : memory, windows, worktrees, watcher)
+  const feedsOf = createBoardFeeds(parts)
+  async function put(path: string, text: string): Promise<void> {
+    await memory.makeFolder(ENV, entryPath(path.slice(0, path.lastIndexOf('/'))), { parents: true })
+    const written = await memory.writeText(ENV, entryPath(path), text, 'any')
+    if ('reason' in written) throw new Error(written.reason)
+  }
+  const live = () => watcher.watches.filter(({ closed }) => !closed).map(({ root }) => slashed(root))
+  return { parts, watcher, feedsOf, put, live }
+}
+
+/** Liest wie das Tor: erst anmelden, dann den Stand. */
+async function reading<Value, Change>(feed: Feed<Value, Change>) {
+  const seqs: number[] = []
+  const changes: Change[] = []
+  const ended = vi.fn()
+  feed.onEnd(ended)
+  const listening = feed.subscribe(({ seq, value }) => {
+    seqs.push(seq)
+    changes.push(value)
   })
-  sent = []
-  current = snapshotOf('eins')
-  rootMissing = false
-  contents = {
-    send: (channel: string, value: unknown) => sent.push({ channel, value }),
-    isClosed: () => false,
-    on: () => contents
-  } as unknown as WindowConnection
-})
-afterEach(() => {
-  scopes.endScopeOf(contents)
-  vi.useRealTimers()
-})
+  const first = feed.snapshot()
+  await vi.advanceTimersByTimeAsync(0)
+  const { seq, value } = await first
+  seqs.unshift(seq)
+  // Der Abgleich nach `ready` gehört noch zum Start.
+  await vi.advanceTimersByTimeAsync(COLLECT)
+  return { value, seqs, changes, ended, stop: () => listening.dispose() }
+}
 
-describe('Wächter des Workflow-Boards', () => {
+/** Alle Stände des Boards nacheinander, aus Stand und Änderungen zusammengesetzt. */
+async function board(feeds: BoardFeed, feature?: string) {
+  const read = await reading(feeds.board(feature))
+  return {
+    ...read,
+    states: () => {
+      const all: WorkflowSnapshot[] = [read.value]
+      for (const change of read.changes) all.push(applyBoardChange(all.at(-1)!, change))
+      return all
+    }
+  }
+}
+const titles = ({ tickets }: WorkflowSnapshot) => tickets.map(({ title }) => title)
+
+describe('das Board als Strom', () => {
   it('holt ein Ticket zwischen erster Lesung und Bereitschaft des Wächters genau einmal nach', async () => {
-    fake = fakeFileWatcher({ ready: false })
-    watch = createBoardWatch({
-      files: memoryFiles({}),
-      watcher: fake,
-      scopeOf: scopes.scopeOf,
-      log,
-      readWorkflow: async () => current
-    })
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(snapshots()).toEqual([snapshotOf('eins')])
-    current = snapshotOf('eins', 'Ziel')
-    folderWatcher().emit({ kind: 'ready' })
+    const { feedsOf, watcher, put } = setup({ watcher: fakeFileWatcher({ ready: false }) })
+    const { states } = await board(feedsOf(ENV).for(owner))
+    await put(ticketOf('02'), titled('02: Ziel'))
+    watcher.at('/env/.scratch')!.emit({ kind: 'ready' })
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(snapshots()).toEqual([snapshotOf('eins'), current])
-    folderWatcher().touch()
+    expect(states().map(titles)).toEqual([['eins'], ['eins', 'Ziel']])
+    watcher.at('/env/.scratch')!.touch()
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(snapshots()).toHaveLength(2)
-  })
-  it('meldet beim Zeigen den Stand und beobachtet Basisordner und .minimap/workflow.json', async () => {
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(snapshots()).toEqual([current])
-    expect(folderWatcher()).toBeDefined()
-    expect(configWatcher()).toBeDefined()
+    expect(states()).toHaveLength(2)
   })
 
-  it('meldet eine Änderung an .minimap/workflow.json von außen gesammelt dem Board (workflow-board/41)', async () => {
-    const heard: [string, Connection][] = []
-    onRepoConfigChange((environment, target) => heard.push([environment, target]))
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
+  it('meldet nach einer Änderung nur, was sich änderte, mit steigender Folge, und schweigt bei gleichem Stand', async () => {
+    const { feedsOf, watcher, put } = setup({ files: { [ticketOf('02')]: titled('02: zwei') } })
+    const { changes, seqs } = await board(feedsOf(ENV).for(owner))
+    watcher.at('/env/.scratch')!.touch()
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(changes).toEqual([])
+    await put(ticketOf('02'), titled('02: neu'))
+    watcher.at('/env/.scratch')!.touch()
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(changes).toMatchObject([{ features: { changed: [] }, tickets: { changed: [{ title: 'neu' }] } }])
+    expect(changes[0]!.tickets.order).toBeUndefined()
+    expect(seqs).toEqual([1, 2])
+  })
 
-    const config = configWatcher()
+  it('liest nach einem eigenen Schreiben gleich neu, auch auf Bitte eines Fensters', async () => {
+    const page = fakePage(1)
+    const { feedsOf, parts, put } = setup({ windows: [{ page, environment: { path: ENV, name: '' } }] })
+    const { states } = await board(feedsOf(ENV).for(owner))
+    await put(ticketOf('02'), titled('02: zwei'))
+    parts.board.watch.refresh(ENV)
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(titles(states().at(-1)!)).toEqual(['eins', 'zwei'])
+    await put(ticketOf('03'), titled('03: drei'))
+    parts.board.watch.refreshWorkflow(page)
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(titles(states().at(-1)!)).toEqual(['eins', 'zwei', 'drei'])
+  })
+
+  it('beobachtet einen fehlenden Basisordner an seiner Stelle und liest erst neu, wenn der Wächter ihn meldet', async () => {
+    const { feedsOf, watcher, put } = setup({ files: { [CONFIG]: configOf('plan') } })
+    const { states } = await board(feedsOf(ENV).for(owner))
+    expect(states()).toMatchObject([{ problem: 'missing' }])
+    await put('plan/alpha/issues/01-t.md', titled('01: da'))
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(states()).toHaveLength(1)
+    watcher.at('/env/plan')!.rescan()
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(titles(states().at(-1)!)).toEqual(['da'])
+  })
+
+  it('mit `feature` nur dieses, auch bevor es entsteht', async () => {
+    const { feedsOf, parts, put } = setup()
+    const { states } = await board(feedsOf(ENV).for(owner), 'beta')
+    expect(states()).toMatchObject([{ features: [], tickets: [] }])
+    await put('.scratch/beta/issues/07-t.md', titled('07: spät'))
+    parts.board.watch.refresh(ENV)
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(states().at(-1)).toMatchObject({ features: [{ id: 'beta' }], tickets: [{ title: 'spät' }] })
+  })
+})
+
+describe('die Wächter gehören der Umgebung (E126)', () => {
+  it('zwei Zuhörer teilen sie; meldet sich einer ab, bekommt der andere weiter Änderungen', async () => {
+    const { feedsOf, watcher, put, live } = setup()
+    const service = feedsOf(ENV)
+    const first = await board(service.for(owner))
+    const second = await board(service.for({ kind: 'external' }))
+    expect(live().filter((root) => root === '/env/.scratch')).toHaveLength(1)
+    first.stop()
+    await put(ticketOf('02'), titled('02: zwei'))
+    watcher.at('/env/.scratch')!.touch()
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(first.changes).toEqual([])
+    expect(second.changes).toHaveLength(1)
+    second.stop()
+    expect(live()).toEqual([])
+  })
+
+  it('endet die Umgebung, erfahren es alle Ströme, und kein Wächter bleibt', async () => {
+    const { feedsOf, live } = setup()
+    const service = feedsOf(ENV)
+    const feeds = service.for(owner)
+    const open = [await board(feeds), await reading(feeds.config()), await reading(feeds.templates())]
+    expect(live()).toEqual(expect.arrayContaining(['/env/.scratch', `/env/${CONFIG}`, '/env/.minimap/templates']))
+    service.dispose!()
+    for (const { ended } of open) expect(ended).toHaveBeenCalledOnce()
+    expect(live()).toEqual([])
+    const late = vi.fn()
+    feeds.config().onEnd(late)
+    expect(late).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Konfiguration (workflow-board/41)', () => {
+  it('meldet eine Änderung von außen gesammelt, je Zuhörer einmal', async () => {
+    const { feedsOf, watcher, put } = setup()
+    const { value, changes } = await reading(feedsOf(ENV).for(owner).config())
+    expect(value).toMatchObject({ source: 'local' })
+    await put(CONFIG, configOf('.scratch'))
+    const config = watcher.at(`/env/${CONFIG}`)!
     config.touch()
     config.touch()
     await vi.advanceTimersByTimeAsync(COLLECT - 1)
-    expect(heard).toEqual([])
+    expect(changes).toEqual([])
     await vi.advanceTimersByTimeAsync(1)
-    expect(heard).toEqual([['/env', contents]])
+    expect(changes).toMatchObject([{ source: 'repo' }])
   })
 
-  it('meldet nach dem Freigeben des Zuhörers nichts mehr (reliability/10)', async () => {
-    const heard: string[] = []
-    const listener = onRepoConfigChange((environment) => heard.push(environment))
-    listener.dispose()
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    configWatcher().touch()
+  it('nach eigenem Schreiben erfährt es nur die eigene Umgebung, auch bei der lokalen Konfiguration', async () => {
+    const { feedsOf, parts } = setup()
+    const here = await reading(feedsOf(ENV).for(owner).config())
+    const there = await reading(feedsOf(OTHER).for(owner).config())
+    parts.boardConfig.save(ENV, { ...here.value.config, root: 'plan' })
+    parts.board.watch.configChanged(ENV)
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(heard).toEqual([])
+    expect(here.changes).toMatchObject([{ config: { root: 'plan' } }])
+    expect(there.changes).toEqual([])
   })
 
-  it('beobachtet die Datei weiter, wenn nur der Basisordner wechselt, und meldet nicht mehr nach dem Schließen', async () => {
-    const heard: string[] = []
-    onRepoConfigChange((environment) => heard.push(environment))
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    const config = configWatcher()
-    showWorkflow(absolutePath('/env'), 'tickets', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(config.closed).toBe(false)
-
+  it('wechselt der Basisordner, zieht das Board um; die Konfiguration bleibt mit demselben Wächter beobachtet', async () => {
+    const { feedsOf, watcher, put, live } = setup({ files: { 'plan/beta/issues/01-t.md': titled('01: Plan') } })
+    const { states, seqs } = await board(feedsOf(ENV).for(owner))
+    const config = watcher.at(`/env/${CONFIG}`)!
+    await put(CONFIG, configOf('plan'))
     config.touch()
-    scopes.endScopeOf(contents)
-    await vi.advanceTimersByTimeAsync(COLLECT * 2)
-    expect(heard).toEqual([])
-    expect(config.closed).toBe(true)
+    await vi.advanceTimersByTimeAsync(2 * COLLECT)
+    expect(states().map(titles)).toEqual([['eins'], ['Plan']])
+    expect(seqs).toEqual([1, 2])
+    expect(config.closed).toBe(false)
+    expect(live()).toContain('/env/plan')
+    expect(live()).not.toContain('/env/.scratch')
   })
 
-  it('gibt aufeinanderfolgenden Ständen eines Fensters steigende revision, auch nach einem Wechsel des Basisordners (architecture/82)', async () => {
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
+  it('ohne Fenster und ohne Leser des Boards erfährt ein Zuhörer den neuen Basisordner (releases/14)', async () => {
+    const { parts, watcher, put, live } = setup()
+    const heard = vi.fn()
+    const listening = parts.board.watch.onRoot(ENV, heard)
     await vi.advanceTimersByTimeAsync(0)
-    current = snapshotOf('eins', 'zwei')
-    folderWatcher().touch()
+    expect(heard).not.toHaveBeenCalled()
+    await put(CONFIG, configOf('plan'))
+    watcher.at(`/env/${CONFIG}`)!.touch()
     await vi.advanceTimersByTimeAsync(COLLECT)
-    current = snapshotOf('drei')
-    showWorkflow(absolutePath('/env'), 'tickets', contents)
-    await vi.advanceTimersByTimeAsync(0)
+    expect(heard.mock.calls).toEqual([['plan']])
+    listening.dispose()
+    expect(live()).toEqual([])
+  })
+})
 
-    expect(published().map(({ revision }) => revision)).toEqual([1, 2, 3])
+describe('Session-Vorlagen (session-templates/03)', () => {
+  const LOCAL = '/profil/templates'
+
+  it('beobachtet den lokalen Ordner einmal für alle Umgebungen (performance/01) und meldet je Umgebung', async () => {
+    const { feedsOf, parts, watcher, live } = setup({ files: { '.minimap/templates/a.md': template('A') } })
+    const here = await reading(feedsOf(ENV).for(owner).templates())
+    const there = await reading(feedsOf(OTHER).for(owner).templates())
+    expect(here.value).toMatchObject({ repo: [{ id: 'a', name: 'A' }], local: [], invalid: [] })
+    expect(live().filter((root) => root === LOCAL)).toHaveLength(1)
+    expect(live().filter((root) => root.endsWith('.minimap/templates'))).toHaveLength(2)
+    const heard = [vi.fn(), vi.fn()]
+    parts.board.watch.onTemplates(ENV, heard[0]!)
+    parts.board.watch.onTemplates(OTHER, heard[1]!)
+    parts.board.watch.templatesChanged('repo', ENV)
+    expect(heard.map((one) => one.mock.calls.length)).toEqual([1, 0])
+    parts.board.watch.templatesChanged('local', ENV)
+    expect(heard.map((one) => one.mock.calls.length)).toEqual([2, 1])
+    here.stop()
+    there.stop()
+    expect(watcher.at(LOCAL)).toBeDefined()
   })
 
-  it('liest nach einer Änderung im Ordner neu und meldet nur einen geänderten Stand', async () => {
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(snapshots()).toHaveLength(1)
-
-    folderWatcher().touch()
+  it('meldet eine neue Datei', async () => {
+    const { feedsOf, watcher, put } = setup()
+    const { changes } = await reading(feedsOf(ENV).for(owner).templates())
+    await put('.minimap/templates/b.md', template('B'))
+    watcher.at('/env/.minimap/templates')!.touch()
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(snapshots()).toHaveLength(1)
+    expect(changes).toMatchObject([{ repo: [{ name: 'B' }] }])
+  })
+})
 
-    current = snapshotOf('eins', 'zwei')
-    folderWatcher().touch()
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(snapshots()).toEqual([snapshotOf('eins'), snapshotOf('eins', 'zwei')])
+describe('Worktrees (worktree-management/12)', () => {
+  const view = (path: string): ViewWithChanges => ({
+    ...{ path, branch: 'minimap/alpha', base: 'main', state: { kind: 'dirty' as const }, since: 0 },
+    owner: { kind: 'feature', feature: 'alpha' },
+    ...{ changed: [ticketOf('01')], committed: [] }
   })
 
-  it('liest nach einem eigenen Schreiben gleich neu', async () => {
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    current = snapshotOf('neu')
-    refreshWorkflow(contents)
+  it('liest und beobachtet den Basisordner jedes aktiven Worktrees und folgt deren Änderung', async () => {
+    const worktrees = [view('/wt/alpha')]
+    const files = memoryFiles({ [ticketOf('01')]: titled('01: im Worktree') })
+    const { feedsOf, parts, watcher } = setup({ worktrees, copy: { folder: '/wt/alpha', files } })
+    const { states } = await board(feedsOf(ENV).for(owner))
+    const copy = watcher.at('/wt/alpha/.scratch')!
+    expect(copy.rule).toEqual({ depth: 2 })
+    expect(titles(states()[0]!)).toEqual(['im Worktree'])
+    worktrees.length = 0
+    parts.board.watch.worktreesChanged(OTHER)
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(snapshots().at(-1)).toEqual(current)
+    expect(states()).toHaveLength(1)
+    parts.board.watch.worktreesChanged(ENV)
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(copy.closed).toBe(true)
+    expect(titles(states().at(-1)!)).toEqual(['eins'])
   })
+})
 
-  it('beobachtet einen fehlenden Basisordner an seiner Stelle und liest neu, sobald der Wächter ihn meldet', async () => {
-    rootMissing = true
-    current = { ...snapshotOf(), problem: 'missing' }
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    // Der Abgleich nach ready gehört noch zum Start, vor der Änderung ohne Meldung.
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(snapshots()).toEqual([current])
+describe('onSnapshot: der Stand der Fenster für andere Teile', () => {
+  const windowOn = (id: number, path: AbsolutePath) => ({ page: fakePage(id), environment: { path, name: '' } })
 
-    // Keine eigene Wiederholung: Ohne Meldung liest die App nicht neu.
-    current = snapshotOf('da')
-    await vi.advanceTimersByTimeAsync(5_000)
-    expect(snapshots()).toHaveLength(1)
-
-    folderWatcher().rescan()
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(snapshots().at(-1)).toEqual(current)
-  })
-
-  it('beobachtet den lokalen Vorlagenordner einmal je Prozess, für alle Fenster (performance/01)', async () => {
+  it('nennt je Fenster der Umgebung den Stand einmal, auch wenn zwei Fenster lesen; ein Agent zählt nicht', async () => {
+    const windows = [windowOn(1, ENV), windowOn(2, ENV), windowOn(3, OTHER)]
+    const { feedsOf, parts, put } = setup({ windows })
     const heard: [string, Connection][] = []
-    onTemplatesChange('/lokal/templates', (environmentPath, page) => heard.push([environmentPath, page]))
-    const first = { ...contents, id: windowConnectionId(1), pageId: 1 } as unknown as WindowConnection
-    const other = { ...contents, id: windowConnectionId(2), pageId: 2 } as unknown as WindowConnection
-    showWorkflow(absolutePath('/env'), '.scratch', first)
-    showWorkflow(absolutePath('/env2'), '.scratch', other)
-    await vi.advanceTimersByTimeAsync(0)
-    const local = fake.watches.filter((watcher) => watcher.root === '/lokal/templates')
-    expect(local).toHaveLength(1)
-    // Die Vorlagen im Repository bleiben je Fenster.
-    expect(fake.watches.filter((watcher) => slashed(watcher.root).endsWith('.minimap/templates'))).toHaveLength(2)
-
-    local[0]!.touch()
+    parts.board.watch.onSnapshot((environment, connection) => heard.push([environment, connection]))
+    const service = feedsOf(ENV)
+    const agent = await board(service.for({ kind: 'external' }))
+    expect(heard).toEqual([])
+    const first = await board(service.for(owner))
+    await board(service.for(owner))
+    heard.length = 0
+    await put(ticketOf('02'), titled('02: zwei'))
+    parts.board.watch.refresh(ENV)
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(heard).toEqual([
-      ['/env', first],
-      ['/env2', other]
-    ])
-
-    scopes.endScopeOf(first)
-    expect(local[0]!.closed).toBe(false)
-    scopes.endScopeOf(other)
-    expect(local[0]!.closed).toBe(true)
-  })
-
-  it('liest und beobachtet den Basisordner jedes aktiven Worktrees und folgt deren Änderung (worktree-management/12)', async () => {
-    let active: BoardWorktree[] = [
-      { path: '/wt/board-12', owner: { kind: 'ticket', feature: 'alpha', number: '01' }, changed: [], committed: [] }
+    const both = [
+      [ENV, windows[0]!.page],
+      [ENV, windows[1]!.page]
     ]
-    const reads: [string, boolean][] = []
-    const copy = { ...current.tickets[0]!, title: 'im Worktree', worktree: '/wt/board-12' }
-    watch = createBoardWatch({
-      files: memoryFiles({}),
-      watcher: fake,
-      scopeOf: scopes.scopeOf,
-      log,
-      readWorkflow: async (_files, environment, _root, options) => {
-        reads.push([environment, !!options?.worktree])
-        return options?.worktree ? { ...current, tickets: [copy] } : current
-      },
-      worktreesOf: () => active
-    })
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(reads).toEqual([
-      ['/env', false],
-      ['/wt/board-12', true]
-    ])
-    expect(
-      snapshots()
-        .at(-1)
-        ?.tickets.map(({ title }) => title)
-    ).toEqual(['im Worktree'])
-    const copyWatcher = fake.at('/wt/board-12/.scratch')!
-    expect(copyWatcher.rule).toEqual({ depth: 2 })
-
-    // Eine Änderung im Worktree liest neu.
-    reads.length = 0
-    copyWatcher.touch('alpha')
+    expect(heard).toEqual(both)
+    // Geht der erste Leser, meldet der zweite weiter.
+    first.stop()
+    heard.length = 0
+    await put(ticketOf('03'), titled('03: drei'))
+    parts.board.watch.refresh(ENV)
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(reads).toEqual([
-      ['/env', false],
-      ['/wt/board-12', true]
-    ])
-
-    // Zusammengeführt oder aufgeräumt: wieder nur der Hauptordner, ohne Wächter im Worktree.
-    active = []
-    watch.worktreesChanged('/env')
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(copyWatcher.closed).toBe(true)
-    expect(
-      snapshots()
-        .at(-1)
-        ?.tickets.map(({ title }) => title)
-    ).toEqual(['eins'])
+    expect(heard).toEqual(both)
+    agent.stop()
   })
 
-  it('eine Änderung der Worktrees einer anderen Umgebung lässt das Fenster in Ruhe', async () => {
-    showWorkflow(absolutePath('/env'), '.scratch', contents)
-    // Der Abgleich nach ready gehört noch zum Start, vor der Änderung ohne Meldung.
+  it('folgt ohne Fenster für eine lokale Verbindung, bis sie endet (`minimap autopilot`)', async () => {
+    const { parts, live } = setup()
+    const connection = fakePage(9)
+    const heard: unknown[] = []
+    parts.board.watch.onSnapshot((_environment, page, snapshot) => heard.push([page, titles(snapshot)]))
+    const following = followBoard(parts, ENV, connection)
     await vi.advanceTimersByTimeAsync(COLLECT)
-    const before = published().length
-    current = snapshotOf('zwei')
-    watch.worktreesChanged('/anders')
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(published()).toHaveLength(before)
+    expect(heard).toEqual([[connection, ['eins']]])
+    following.dispose()
+    expect(live()).toEqual([])
   })
 })

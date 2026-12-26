@@ -112,7 +112,6 @@ export const mcpServer: McpServerMessages = {
       outside: 'outside the folder',
       exists: 'already exists',
       'no-template': 'template missing',
-      missing: 'missing',
       'not-json': 'not JSON',
       'invalid-manifest': 'manifest invalid',
       'dependencies-missing': 'dependencies missing',

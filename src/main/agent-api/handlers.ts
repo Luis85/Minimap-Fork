@@ -8,10 +8,13 @@ import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
+import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
+import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
+import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
@@ -22,7 +25,8 @@ import { viewHandlers, type ViewHandlerParts } from './view/handlers'
  * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78),
  * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
  * `board.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
- * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44).
+ * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
+ * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42).
  */
 export type AgentApiHandlerParts = ViewHandlerParts &
   ShowHandlerParts &
@@ -30,6 +34,9 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CoreHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
+  EventHandlerParts &
+  BoardWatchHandlerParts &
+  BoardLookUpHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -42,6 +49,9 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...coreHandlers(parts),
     ...catalogHandlers(parts),
     ...boardHandlers(parts),
-    ...accessHandlers(parts)
+    ...boardWatchHandlers(parts),
+    ...boardLookUpHandlers(parts),
+    ...accessHandlers(parts),
+    ...eventHandlers(parts)
   }
 }

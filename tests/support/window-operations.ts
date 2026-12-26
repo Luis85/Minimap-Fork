@@ -1,0 +1,49 @@
+/**
+ * Das Tor, wie eine Route des Boards es für ihr Fenster fragt (workflow-board/71): die Operationen `board.*` mit ihren
+ * echten Handlern über den Diensten eines Tests. Für die Routentests, deren Einträge am Tor antworten.
+ */
+import { createAgentApiGate } from '@src/main/agent-api'
+import { boardHandlers } from '@src/main/agent-api/board/handlers'
+import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
+import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
+import type { AccessRegister } from '@src/main/agent-api'
+import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
+import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
+import * as watch from '@src/shared/agent-api/operations/watch-the-board'
+import * as work from '@src/shared/agent-api/operations/work-with-the-board'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+
+const operations = [
+  ...[work.boardShow, work.boardCreateTicket, work.boardMoveTicket],
+  ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
+  ...[lookUp.boardCheckRoot, lookUp.boardTicketImage, lookUp.boardPlanTemplates],
+  ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory]
+] as const
+
+/** Das Tor über diesen Diensten; ohne Register hat jeder jede Stufe. */
+export function gateOfBoard(
+  services: EnvironmentServices,
+  access: Pick<AccessRegister, 'check' | 'peek' | 'onChange'> = {
+    check: () => ({ ok: true, level: 'control' }),
+    peek: () => ({ ok: true, level: 'control' }),
+    onChange: () => ({ dispose: () => {} })
+  }
+) {
+  return createAgentApiGate({
+    operations,
+    handlers: {
+      ...boardHandlers({ services }),
+      ...boardWatchHandlers({ services }),
+      ...boardLookUpHandlers({ services })
+    },
+    access
+  })
+}
+
+/** Was eine Route bekommt, um für ihr Fenster zu fragen. */
+export const windowOperations = (
+  services: EnvironmentServices,
+  registry: AgentOperationParts['registry'],
+  scopeOf: AgentOperationParts['scopeOf'] = createConnectionScopes(() => {}).scopeOf
+): AgentOperationParts => ({ gate: gateOfBoard(services).forWindow, registry, scopeOf })

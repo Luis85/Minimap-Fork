@@ -102,7 +102,10 @@ export function readDoorRequest(
   return request.success ? request.output : { reason: 'invalid-input' }
 }
 
-const imageSchema = v.object({ mimeType: v.picklist(['image/png', 'image/webp']), data: v.string() })
+const imageSchema = v.object({
+  mimeType: v.picklist(['image/png', 'image/webp', 'image/jpeg', 'image/gif']),
+  data: v.string()
+})
 
 /** Eine Antwort der Tür, so wie die CLI sie liest. */
 const doorReplySchema = v.variant('ok', [

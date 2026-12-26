@@ -3,9 +3,13 @@
  * `KernelServices` seinen Namen; Tor, Tür und Fensterrouten bekommen den ganzen Auflöser, dort ändert sich nichts.
  */
 import { createEnvironmentServices } from '../environment'
-import type { KernelServices, ServiceDefinitions } from '../ports/environment-services'
+import type { AbsolutePath } from '../../shared/brands'
+import type { KernelServices, ServiceDefinitions, ServiceViewer, SharedService } from '../ports/environment-services'
+import { createProjectMaps, type ProjectMapParts } from '../project-map'
 import {
   createAgentBoard,
+  createBoardFeeds,
+  createBoardLookups,
   createQuickAcceptances,
   createRequirementsImports,
   createTicketImages,
@@ -13,7 +17,8 @@ import {
 } from '../workflow'
 
 interface ServiceSources {
-  board: Parameters<typeof createAgentBoard>[0]
+  board: Parameters<typeof createAgentBoard>[0] & Parameters<typeof createBoardFeeds>[0]
+  projectMap: ProjectMapParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
   /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
   workflowRuns: EnvironmentRuns['create']
@@ -22,14 +27,25 @@ interface ServiceSources {
 /** Je Name, wie der Dienst entsteht. */
 function kernelServices({
   board,
+  projectMap,
   requirementsImport,
   workflowRuns
 }: ServiceSources): ServiceDefinitions<KernelServices> {
+  /** Die Worktrees der Umgebung gelten auch ohne Fenster, solange der Dienst lebt (workflow-board/71). */
+  const withWorktrees = <T>(environment: AbsolutePath, seen: (caller: ServiceViewer) => T): SharedService<T> => {
+    const worktrees = board.board.state.followWorktrees?.(environment)
+    return { for: seen, dispose: () => worktrees?.dispose() }
+  }
   return {
-    // Hält selbst nichts: Gedächtnis und Warteschlange der Nummern gehören dem Board.
-    board: { create: () => ({ for: createAgentBoard(board) }) },
-    // Hält auch nichts: Jeder Aufruf liest das Bild neu.
-    images: { create: (environment) => ({ for: createTicketImages(board, environment) }) },
+    // Hält selbst nur die Worktrees: Gedächtnis und Warteschlange der Nummern gehören dem Board.
+    board: { create: (environment) => withWorktrees(environment, createAgentBoard(board)) },
+    // Beobachtet nur, solange jemand zuhört, einmal für alle.
+    boardFeed: { create: createBoardFeeds(board) },
+    // Hält nichts: Jede Frage liest neu.
+    boardLookup: { create: createBoardLookups(board) },
+    projectMap: { create: createProjectMaps(projectMap) },
+    // Hält auch nur die Worktrees: Jeder Aufruf liest das Bild neu.
+    images: { create: (environment) => withWorktrees(environment, createTicketImages(board, environment)) },
     // Hält die gelesenen Quellen, bis ihr Import fertig ist.
     requirementsImport: { create: createRequirementsImports(requirementsImport) },
     // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.

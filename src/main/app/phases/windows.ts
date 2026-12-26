@@ -9,12 +9,17 @@ import { workflowConfigOf } from '../../workflow'
 import type { RouteDependencies } from '../../ipc/routes/all'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
+import { eventFeed } from '../event-feed'
 import { composeEnvironmentServices } from '../environment-service-parts'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
+
+interface RunningExtensions {
+  running(id: string): boolean
+}
 
 export function composeWindowPhase({ parts, shell, headless, serve, late }: Start, base: Base, core: ProviderPhase) {
   const { platform, files } = parts
@@ -31,28 +36,41 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       scopeOf,
       (root) => late.get('historyGuard').closing(page, root, closing)
     )
+  /** Welche Kern-Erweiterung läuft; das weiß erst, wer sie startet (`connectExtensions`). */
+  let extensions: RunningExtensions = { running: () => false }
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
   const services = own(
     composeEnvironmentServices(
       {
         board: {
-          ...{ board: core.board, boardConfig: core.boardConfig, files },
+          ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
           pathPlatform: pathPlatformFor(platform.id)
+        },
+        projectMap: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files, log, localEvents: core.localEvents },
+          costProfile: profile.costs,
+          sources: () => ({
+            list: late.get('sessions'),
+            nativeSessions: late.get('nativeSessions'),
+            git: late.get('git'),
+            autopilot: late.get('autopilot')
+          }),
+          pullRequestsOn: () => extensions.running('pull-requests'),
+          since: (cursor) => core.eventJournal.since(cursor),
+          trackActivity: core.runtimes.trackActivity
         },
         requirementsImport: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           markdownSource: parts.workflowPorts.markdownSource,
           importPlanner: parts.workflowPorts.importPlanner,
-          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
           pathPlatform: pathPlatformFor(platform.id)
         },
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
       {
         openEnvironments: () => late.get('opener').openEnvironments(),
-        // Eine Erweiterung ruft erst mit agenten-zugriff/48; bis dahin gilt keine als an.
-        extensionOn: () => false,
+        extensionOn: (id, environment) => core.contributions.operations.callsOf(id, environment) !== undefined,
         pathPlatform: pathPlatformFor(platform.id),
         log
       }
@@ -117,6 +135,14 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       services,
+      feed: eventFeed({
+        events: core.localEvents,
+        journal: core.eventJournal,
+        dataFolder: files.dataFolder,
+        // Nur eine laufende Erweiterung meldet sich dort an.
+        running: (id) => core.contributions.operations.callsOf(id) !== undefined,
+        platform: pathPlatformFor(platform.id)
+      }),
       boardRoot: async (environment) =>
         (await workflowConfigOf({ boardConfig: core.boardConfig, files }, environment)).root,
       log,
@@ -162,7 +188,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     late.bind({ workflowRuns: create })
     services.environmentOpened()
   }
-  return { windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics }
+  return {
+    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics },
+    connectExtensions: (running: RunningExtensions) => void (extensions = running)
+  }
 }
 
 export type WindowPhase = ReturnType<typeof composeWindowPhase>

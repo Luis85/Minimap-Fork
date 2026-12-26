@@ -214,7 +214,8 @@ export interface AgentStream<
 export type AgentOperation = AgentCall | AgentStream
 
 /** Antwortet die Operation einmal? Nur dann kann sie ein Werkzeug über MCP sein (`traitsOf`). */
-export const isCall = (operation: AgentOperation): operation is AgentCall => operation.kind !== 'stream'
+export const isCall = <Op extends AgentOperation>(operation: Op): operation is Extract<Op, AgentCall> =>
+  operation.kind !== 'stream'
 
 /** Schickt die Operation einen Strom? */
 export const isStream = (operation: AgentOperation): operation is AgentStream => operation.kind === 'stream'
@@ -256,6 +257,15 @@ export function defineOperation<
   Change extends AnySchema,
   const Reason extends string
 >(operation: AgentStream<Id, Input, Snapshot, Change, Reason>): AgentStream<Id, Input, Snapshot, Change, Reason>
+// Der Typ behält `wholeProfile`: Nur deren Handler sieht einen Aufrufer ohne Umgebung (`CallerFor` am Tor).
+export function defineOperation<
+  const Id extends OperationIdText,
+  Input extends AnySchema,
+  Output extends AnySchema,
+  const Reason extends string
+>(
+  operation: AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
+): AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,

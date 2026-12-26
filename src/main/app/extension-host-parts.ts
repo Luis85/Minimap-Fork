@@ -23,6 +23,7 @@ import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
 import { switchedOff, switchedOrder } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
+import type { ContributedOperations } from '../agent-api'
 import type { AppFiles } from '../host'
 import type { AppLanguage } from '../i18n'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
@@ -34,9 +35,10 @@ import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extensio
 import { createExtensionStatus } from '../ipc/plugins/extension-status'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
 import { createExtensionToolAnswers, type ExtensionToolAnswers } from '../ipc/plugins/extension-tool-answers'
+import { hostCallers } from '../ipc/plugins/host-callers'
 import { hostCapabilities } from '../ipc/plugins/host-capabilities'
 import { developmentFolderOf } from '../ipc/plugins/trust-exemption'
-import type { UserExtensions } from '../ipc/plugins/user-extensions'
+import type { MainPart, UserExtensions } from '../ipc/plugins/user-extensions'
 import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
 import type { McpEndpoint } from '../mcp-endpoint'
@@ -99,6 +101,8 @@ interface Options {
   broadcast: Broadcast
   /** Das Register der Fähigkeiten im Hauptprozess: Haupt-Teile bieten über den Host an (erweiterungen/35). */
   capabilities?: Pick<Capabilities, 'add' | 'get' | 'onChange'>
+  /** Wo sich anmeldet, wer das Tor rufen darf (agenten-zugriff/48). */
+  operations?: Pick<ContributedOperations, 'add'> | undefined
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Trennt der Kern den Host wegen `slow-consumer`, erfährt die Aufsicht den Cursor zum Nachlesen (ADR 0027). */
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
@@ -188,20 +192,23 @@ export function extensionHostParts(options: Options): Disposable &
     isCore: (id) => corePlugins.some((plugin) => plugin.id === id),
     environmentOf: userExtensions.environmentOf
   })
+  const disabled = () => switchedOff(corePlugins, settings.get('pluginSwitches'))
+  /** Gilt die Instanz in der Umgebung: aus den Nutzerdaten überall, aus einem Ordner nur in ihrem? */
+  function appliesIn(part: Pick<MainPart, 'id' | 'key'>, environment: string): boolean {
+    const root = userExtensions.environmentOf(part.key)
+    if (part.key !== part.id && root !== environment) return false
+    return userExtensions.keyOf(part.id, root) === part.key
+  }
   const host = createExtensionHost({
     runtime: parts ? options.runtime : undefined,
     start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
-    disabled: () => switchedOff(corePlugins, settings.get('pluginSwitches')),
+    disabled,
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
     environmentOf: userExtensions.environmentOf,
-    mayIntercept(part, environment) {
-      const root = userExtensions.environmentOf(part.key)
-      if (part.key !== part.id && root !== environment) return false
-      return userExtensions.keyOf(part.id, root) === part.key
-    },
+    mayIntercept: appliesIn,
     environmentOpen(key) {
       const pages = options.registry.environmentPages()
       const root = userExtensions.environmentOf(key)
@@ -217,7 +224,7 @@ export function extensionHostParts(options: Options): Disposable &
   const diagnostics = bindExtensionDiagnostics(host, options.diagnostics, {
     environmentOf: userExtensions.environmentOf,
     keyOf: userExtensions.keyOf,
-    disabled: () => switchedOff(corePlugins, settings.get('pluginSwitches'))
+    disabled
   })
   const userMenu = createUserMenu({
     extensions: userExtensions,
@@ -226,7 +233,15 @@ export function extensionHostParts(options: Options): Disposable &
     host: options.platform.id
   })
   const status = createExtensionStatus(host, options.broadcast)
-  const { capabilities } = options
+  const { capabilities, operations } = options
+  // Der Schalter gilt sofort, noch vor dem Abgleich des Hosts.
+  const callers =
+    operations &&
+    hostCallers({
+      host,
+      operations,
+      appliesIn: (part, environment) => !disabled().includes(part.id) && appliesIn(part, environment)
+    })
   // Geht die Ausnahme von der Vertrauensfrage an oder aus, gilt das sofort, ohne Neustart (erweiterungen/32).
   const exemption = capabilities?.onChange('trust-exemption', () => {
     userExtensions.exemptionChanged()
@@ -344,6 +359,7 @@ export function extensionHostParts(options: Options): Disposable &
       userMenu.dispose()
       status.dispose()
       offered?.dispose()
+      callers?.dispose()
       exemption?.dispose()
       switchEvents.dispose()
       overHttp?.dispose()

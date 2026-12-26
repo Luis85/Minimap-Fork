@@ -42,7 +42,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34), catalog.* (agenten-zugriff/39) und board.* (workflow-board/67), die Fassung Hauptnummer.Nebennummer', () => {
+  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34), catalog.* (agenten-zugriff/39) und board.* (workflow-board/67, 71), die Fassung Hauptnummer.Nebennummer', () => {
     // Bewusst wörtlich: Eine neue Operation fällt hier auf, auch eine, die einschaltet oder Rechte erweitert.
     expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual([
       'view.windows',
@@ -70,11 +70,22 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.show',
       'board.create-ticket',
       'board.move-ticket',
+      'board.watch',
+      'board.watch-config',
+      'board.watch-templates',
+      'board.watch-map',
+      'board.check-root',
+      'board.ticket-image',
+      'board.plan-templates',
+      'board.check-files',
+      'board.feature-plans',
+      'board.review-history',
       'access.journal',
       'access.grant',
       'access.pre-grant',
       'client-tokens.create',
-      'client-tokens.revoke'
+      'client-tokens.revoke',
+      'events.subscribe'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })

@@ -15,6 +15,7 @@ import { RECIPIENT } from '@src/main/ports/data-folder'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { boardOver } from '@tests/fakes/agent-board'
+import { fakeGit } from '@tests/fakes/git'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { workflowStores } from '@tests/fakes/workflow-profile'
@@ -267,12 +268,11 @@ describe('ohne Fenster kennt das Board keine Worktrees (BOARD67-10)', () => {
 })
 
 it('der Zusammenbau fragt Git, ob ein Fenster die Worktrees gemeldet hat (BOARD67-10)', () => {
-  const worktrees = { viewsOf: () => [], hasViews: (path: string) => path === '/offen' }
+  const worktrees = { ...fakeGit({}).worktrees, hasViews: (path: string) => path === '/offen' }
   const board = createReviewBoard(
     { files: environmentFiles, watcher: fakeFileWatcher() },
     {
       ...workflowStores(),
-      scopeOf: () => expect.fail(),
       log: { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} }
     },
     () => ({ worktrees, workflow: { head: () => expect.fail() } })

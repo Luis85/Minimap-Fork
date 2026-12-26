@@ -5,16 +5,18 @@ import { cliCommands, cliHelp, cliWordsOf } from '@src/shared/agent-api/cli-face
 import { answerTool } from '@src/shared/agent-api/fixed-tools'
 import { reasonClass, traitsOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import { publishedSchemasOf } from '@src/shared/agent-api/mcp-face'
 import { reasonWords } from '@src/shared/agent-api/reason-words'
 import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 
-const operations = KERNEL_OPERATIONS.flatMap((one) => (one.useCase === 'work-with-the-board' ? [one] : []))
+const operations = [boardShow, boardCreateTicket, boardMoveTicket]
 const never = { reason: 'operation-failed' } as const
 const descriptionOf = (id: string) => operations.find((one) => one.id === id)?.description ?? ''
 
 it('hat genau diese Operationen, Stufen, Wirkungen und Eingaben', () => {
+  expect(KERNEL_OPERATIONS.filter(({ useCase }) => useCase === 'work-with-the-board')).toEqual(operations)
   // Bewusst wörtlich: Schließen, Archivieren und die Marken autopilot und fastlane (E258) dürfen hier nie dazukommen.
   expect(
     operations.map((one) => [one.id, one.access, one.effect, one.idempotent, Object.keys(one.input.entries)])

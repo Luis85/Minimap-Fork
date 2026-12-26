@@ -4,12 +4,15 @@
  * Verbindung. Umgesetzt in `src/main/environment/environment-services.ts`, gebaut in
  * `src/main/app/environment-service-parts.ts`; dort und in `KernelServices` kommt ein neuer Dienst dazu.
  */
-import type { Caller, HeldCaller } from '../../shared/agent-api/caller'
+import type { Caller, HeldCaller, PluginCaller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
+import type { BoardFeed } from './board-feed'
+import type { BoardLookup } from './board-lookup'
 import type { BoardTickets } from './board-tickets'
 import type { PathCaller } from './data-folder'
 import type { Disposable } from './disposable'
+import type { ProjectMap } from './project-map'
 import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
 import type { TicketImages } from './ticket-images'
@@ -19,8 +22,14 @@ import type { WorkflowRuns } from './workflow-runs'
 export interface KernelServices {
   /** Die Tickets des Boards (workflow-board/67). */
   board: BoardTickets
+  /** Board, Konfiguration und Vorlagen als Stand mit Änderungen (workflow-board/71). */
+  boardFeed: BoardFeed
+  /** Einzelne Fragen zu Ordnern, Vorlagen und Prüfverlauf (workflow-board/71). */
+  boardLookup: BoardLookup
   /** Die Bilder, die Tickets verlinken (workflow-board/74). */
   images: TicketImages
+  /** Die Projektkarte (workflow-board/71). */
+  projectMap: ProjectMap
   /** Der Import fremder Anforderungen mit den Quellen, die er hält (workflow-board/76). */
   requirementsImport: RequirementsImport
   /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */
@@ -29,11 +38,8 @@ export interface KernelServices {
   workflowRuns: WorkflowRuns
 }
 
-/**
- * Wer fragt. `plugin`: die Arbeit einer Erweiterung ohne Anfrage, mit deren Kennung. Als Aufrufer am Tor gibt es sie noch
- * nicht (agenten-zugriff/48).
- */
-export type ServiceCaller = Pick<Caller, 'kind'> | { readonly kind: 'plugin'; readonly id: string }
+/** Wer fragt: ein Aufrufer des Tors, eine Erweiterung (`plugin`) mit ihrer Kennung (agenten-zugriff/48). */
+export type ServiceCaller = Pick<Exclude<Caller, PluginCaller>, 'kind'> | Pick<PluginCaller, 'kind' | 'id'>
 
 /**
  * Wer vor einem Dienst steht. Für eine Regel über Dateien reicht die Art (`PathCaller`); wer etwas für genau diesen

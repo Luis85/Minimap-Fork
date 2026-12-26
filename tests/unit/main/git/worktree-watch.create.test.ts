@@ -74,7 +74,7 @@ describe('createWorktrees', () => {
     expect(readReviewFile).toHaveBeenCalledTimes(1)
   })
 
-  it('die Ordner einer Umgebung sind die aller ihrer Fenster; jede Änderung meldet rootsChanged', async () => {
+  it('ein Beobachter je Umgebung: ein zweites Fenster lässt ihn gleich nachsehen, das letzte beendet ihn (workflow-board/71)', async () => {
     const { listings, worktrees, rootsChanged, scopes } = world()
     const first = page(1)
     worktrees.show('/repo', first, scopes.scopeOf)
@@ -89,11 +89,31 @@ describe('createWorktrees', () => {
     await vi.waitFor(() => expect(worktrees.rootsOf('/repo')).toEqual(['/repo.worktrees/a', '/repo.worktrees/b']))
     expect(rootsChanged).toHaveBeenCalledTimes(2)
     expect(worktrees.rootsOf('/other')).toEqual([])
-    // Das zweite Fenster geht: Es bleiben die Ordner des ersten.
+    // Das zweite Fenster geht: Was der Beobachter zuletzt las, gilt für das erste weiter.
     scopes.endScopeOf(second)
-    expect(worktrees.rootsOf('/repo')).toEqual(['/repo.worktrees/a'])
-    expect(rootsChanged).toHaveBeenCalledTimes(3)
+    expect(worktrees.rootsOf('/repo')).toEqual(['/repo.worktrees/a', '/repo.worktrees/b'])
+    expect(rootsChanged).toHaveBeenCalledTimes(2)
     scopes.endScopeOf(first)
+    expect(worktrees.rootsOf('/repo')).toEqual([])
+    expect(rootsChanged).toHaveBeenCalledTimes(3)
+  })
+
+  it('folgt auch ohne Fenster, bis der letzte geht; der erste Blick lässt sich abwarten (workflow-board/71)', async () => {
+    const { worktrees, scopes } = world()
+    await worktrees.looked('/repo')
+    expect(worktrees.hasViews('/repo')).toBe(false)
+    const service = worktrees.follow('/repo')
+    await worktrees.looked('/repo')
+    expect(worktrees.viewsOf('/repo').map(({ path }) => path)).toEqual(['/repo.worktrees/a'])
+    // Ein Fenster dazu bekommt den bekannten Stand sofort; sein Ende beendet den Beobachter nicht.
+    const window = page(4)
+    worktrees.show('/repo', window, scopes.scopeOf)
+    expect(window.send).toHaveBeenCalledTimes(2)
+    scopes.endScopeOf(window)
+    expect(worktrees.hasViews('/repo')).toBe(true)
+    service.dispose()
+    service.dispose()
+    expect(worktrees.hasViews('/repo')).toBe(false)
     expect(worktrees.rootsOf('/repo')).toEqual([])
   })
 

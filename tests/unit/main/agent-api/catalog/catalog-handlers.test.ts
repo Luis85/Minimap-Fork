@@ -13,7 +13,7 @@ import {
 } from '@src/main/agent-api'
 import { catalogHandlers } from '@src/main/agent-api/catalog/handlers'
 import type { GrantLevel } from '@src/shared/agent-api/access'
-import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { clientIdSchema, hasHolder, type Caller } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { cliOutput, cliWordsOf, parseCli } from '@src/shared/agent-api/cli-face'
 import {
@@ -115,7 +115,9 @@ function setup(running: OperationCatalog = RUNNING) {
   const ask = (caller: Caller, operation: string, input: object = {}) =>
     caller.kind === 'owner'
       ? gate.forWindow.answer({ operation, caller, input })
-      : gate.answer({ operation, caller, input })
+      : hasHolder(caller)
+        ? gate.answer({ operation, caller, input })
+        : gate.forExtension(caller.id).call(operation, input, { environment: caller.environment ?? null })
   const list = async (caller: Caller = codex) => {
     const answer = await ask(caller, 'catalog.list')
     if ('reason' in answer) throw new Error(answer.reason)

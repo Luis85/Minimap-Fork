@@ -19,7 +19,7 @@ import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
-import { routeProjectMap } from './project-map'
+import { routeProjectMap } from './board-look-ups'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -105,6 +105,8 @@ export function routeAll(
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
+  /** Womit eine Route für ihr Fenster am Tor fragt (agenten-zugriff/43). */
+  const operations = { gate: parts.agentGate, registry, scopeOf }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts = sessionRouteParts(parts, setupAllowed)
@@ -171,6 +173,8 @@ export function routeAll(
     events: parts.ownEvents,
     ...(parts.localEvents && { feed: { on: parts.localEvents.on, since } })
   })
+  // Die Projektkarte liest Pull Requests nur, solange deren Erweiterung läuft.
+  parts.connectExtensions?.(plugins)
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
@@ -188,7 +192,7 @@ export function routeAll(
     [
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
-      routeProjectMap(router, { ...parts, since }, plugins.running),
+      routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts, machine), parts.registry),
       routeEnvironments(router, parts.opener, log),
@@ -312,6 +316,7 @@ export function routeAll(
         files,
         board: parts.board,
         images: parts.images,
+        operations,
         services: parts.services,
         reviewProfile,
         workflows: parts.workflows,
@@ -339,9 +344,9 @@ export function routeAll(
       routeSettings(router, parts.settings),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
-      routeAgentAccess(router, parts.agentAccess, { gate: parts.agentGate, registry, scopeOf }),
-      routeGrantJournal(router, { gate: parts.agentGate, registry, scopeOf }),
-      routeClientTokens(router, parts.clientTokens, { gate: parts.agentGate, registry, scopeOf }, platform.id),
+      routeAgentAccess(router, parts.agentAccess, operations),
+      routeGrantJournal(router, operations),
+      routeClientTokens(router, parts.clientTokens, operations, platform.id),
       routeAgentDoor(router, parts.agentDoor),
       routeMinimapAgents(router, parts.minimapAgents, registry),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),

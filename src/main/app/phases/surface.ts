@@ -46,6 +46,7 @@ export function composeSurface(
     hostOf(parts, () => late.get('quitting'), {
       ...{ router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles },
       ...{ capabilities, platform, language, registry, broadcast, mcpEndpoint: base.mcpEndpoint },
+      operations: contributions.operations,
       diagnostics: { open: base.traces.extensions.open },
       runtime: core.runtimes.host
     })
@@ -114,7 +115,6 @@ export function composeSurface(
       ...{ lifecycle, own, failure, on, startReport, language, pty, menu: parts.menu },
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
       schemes: { files, previewTickets, images, userExtensions },
-      workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
         served: () =>
           void openServed(serve.folders).then(() =>
