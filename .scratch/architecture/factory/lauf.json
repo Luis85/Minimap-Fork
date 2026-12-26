@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T22:06:02Z",
+      "updated": "2026-12-26T00:15:39Z",
       "state": "arbeitet",
-      "doing": "behebt verlorene Antworten in Fragerunden und Formularen und sichert beschädigte Akten ab"
+      "doing": "behebt Befunde weiter wie bisher und baut Tickets mit, sobald ein Schreiber frei ist"
     },
     {
       "id": "merge",
@@ -379,7 +379,8 @@
       "text": "Sollen ab jetzt nur noch schwere Fehler sofort behoben werden, die der Umbau selbst verursacht? Alles andere bekäme ein Ticket, und die Improvement-Sitzung baut stattdessen Tickets mit.",
       "recommendation": "Ja. Begonnene Behebungen werden fertig, leichte Befunde sammeln sich für einen Durchgang am Ende.",
       "why": "So wird aus demselben Kontingent mehr gebaut. Der Preis: Leichte Mängel und alte Fehler aus main bleiben länger liegen.",
-      "blocks": "das Tempo beider Pull Requests"
+      "blocks": "das Tempo beider Pull Requests",
+      "answer": "Nein, Qualität wird nicht für Tempo geopfert. Wer Kapazität frei hat, packt mit an."
     },
     {
       "id": "main-ruht-rahmen",
@@ -1054,16 +1055,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T00:09:55Z",
-    "headline": "Es geht voran, aber zu viel Kraft fließt in Prüfen, Nachbessern und Verwalten statt in neue Tickets.",
+    "updated": "2026-12-26T00:15:39Z",
+    "headline": "Zwei erste Stände sind übertragen, als Nächstes kommt „Minimap läuft ohne Fenster“. Qualität geht vor Tempo.",
     "where": [
       "Die ersten Stände von Umbau und App-Rahmen sind geprüft und auf ihre Pull Requests im Hauptprojekt übertragen, die CI ist dort als Entwurf grün. In main sind sie noch nicht.",
       "Als Nächstes wird „Minimap läuft ohne Fenster“ für sich eingefroren und freigegeben, statt auf den ganzen zweiten Meilenstein zu warten.",
       "Beim App-Rahmen sind das Register für Ansichten und die Gruppe „Immer an“ geprüft und werden gerade aufgenommen."
     ],
     "stuck": [
-      "Nur rund ein Viertel des bisherigen Verbrauchs ging in die beiden Bau-Sitzungen. Der Rest ging in Leitung, Prüfung, Behebung und Freigabe.",
-      "Beim jetzigen Aufwand je Ticket schafft das Kontingent dieser Woche nur einen kleinen Teil der offenen Tickets.",
+      "Nur rund ein Viertel des bisherigen Verbrauchs ging in die beiden Bau-Sitzungen. Sitzungen mit freier Kapazität packen darum jetzt beim Bauen und Prüfen mit an.",
+      "Das Kontingent dieser Woche schafft nur einen kleinen Teil der offenen Tickets.",
       "Die CI am zweiten Meilenstein war zuletzt rot; die Behebung ist in Arbeit."
     ]
   },
