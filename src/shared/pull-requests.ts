@@ -164,8 +164,9 @@ export const prSnapshotSchema = v.object({
   /** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
   platform: v.exactOptional(prPlatformSchema.entries.kind),
   /**
-   * Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Kein Eintrag
-   * trägt einen davon als seinen: Er fiele sonst mit einem fremden Pull Request zusammen.
+   * Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Der Eintrag
+   * einer Akte, die sich ganz nicht lesen lässt, trägt keinen davon als seinen (`branch` ist `null`): Er fiele sonst mit
+   * einem fremden Pull Request zusammen. Ließ sich die Akte trotz ihres Schadens lesen, trägt er ihn.
    */
   lockedBranches: v.exactOptional(v.array(v.string())),
   login: optionalText
