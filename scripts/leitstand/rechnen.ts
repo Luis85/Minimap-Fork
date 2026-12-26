@@ -193,7 +193,7 @@ function warningsOf(situation: Situation): Warning[] {
   ]
 }
 
-/** Zahlen in Tickets; `built` enthält die belegten, `proven` die im Hauptprojekt. */
+/** Zahlen in Tickets; `built` enthält die belegten, `proven` die in main. */
 export interface Tally {
   total: number
   built: number

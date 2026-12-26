@@ -260,7 +260,7 @@ const MILESTONE = {
   gesamt: { key: 'total', label: 'gesamt', type: 'number' },
   gebaut: { key: 'built', label: 'gebaut', type: 'number' },
   belegt: { key: 'proven', label: 'belegt', type: 'number' },
-  uebertragen: { key: 'delivered', label: 'im Hauptprojekt', type: 'number' },
+  uebertragen: { key: 'delivered', label: 'in main', type: 'number' },
   ...COUNTED
 } satisfies Fields
 const milestoneName = (id: string): string => `Meilenstein „${id}“`
