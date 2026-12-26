@@ -32,19 +32,19 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 | 217 | gebaut, noch nicht gepusht | nein, nur die Handyseite neu laden |
 | 223 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
 | 84 | in der Prüfspalte (#384), `Entwurf grün`; nur Vertragsfälle und ihr Test | nein |
-| 131 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
-| 216 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
-| 211 | gebaut, wartet auf die CI; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
-| 212 | gebaut, wartet auf die CI; der Typfehler ist behoben | ja, und die Handyseite einmal neu laden |
-| 215 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
-| 213 | gebaut, wartet auf die CI; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
-| 214 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 131 | in der Prüfspalte, `Entwurf grün` | nein, nur mit der neuen Handyseite |
+| 216 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
+| 211 | in der Prüfspalte, `Entwurf grün`; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
+| 212 | in der Prüfspalte, `Entwurf grün`; ein echter Pull Request auf GitHub ist nicht geprüft | ja, und die Handyseite einmal neu laden |
+| 215 | in der Prüfspalte, `Entwurf grün` | nein, nur mit der neuen Handyseite |
+| 213 | in der Prüfspalte, `Entwurf grün`; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
+| 214 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
 | 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
 | 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
 | 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |
-| 128 | in der Prüfspalte, `Entwurf grün`; die Messung über 30 Minuten läuft | nein, läuft |
+| 128 | in der Prüfspalte, `Entwurf grün`; 30 Minuten gemessen, Ziel nicht erreicht, Entscheidung nötig | nein, läuft |
 | 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 127 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 204 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |

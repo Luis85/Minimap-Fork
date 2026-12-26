@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 215: Filter und Sortierung des Backlogs bleiben am Gerät
 
 **What to build:** Das Handy merkt sich Sortierung und Filter des Backlogs, wie es das für die Ordnung der Chats schon tut.
@@ -28,17 +32,17 @@ Der Nutzer am 26.12.2026: „Die gewählten filter einstellungen sollten allerdi
 
 - [ ] Sortierung, Status, Stufe und CI im Backlog gelten nach Neuladen und Neustart der installierten App weiter.
   - Prüfung: standard · Komponententest · manual
-- [ ] Gruppierung und Sortierung der Chats bleiben ebenso erhalten.
+- [x] Gruppierung und Sortierung der Chats bleiben ebenso erhalten.
   - Prüfung: standard · Komponententest · manual
-- [ ] Bietet der Rechner vorübergehend keine Pull Requests an, bleibt die Wahl erhalten.
+- [x] Bietet der Rechner vorübergehend keine Pull Requests an, bleibt die Wahl erhalten.
   - Prüfung: standard · Komponententest
-- [ ] Ein aktiver Filter ist nach dem Öffnen als solcher zu erkennen und mit einem Tipp zurückgesetzt. Trifft er nichts, sagt die Liste das und bietet das Zurücksetzen an.
+- [x] Ein aktiver Filter ist nach dem Öffnen als solcher zu erkennen und mit einem Tipp zurückgesetzt. Trifft er nichts, sagt die Liste das und bietet das Zurücksetzen an.
   - Prüfung: standard · Komponententest · manual
-- [ ] Ein unlesbarer oder nicht mehr gültiger gespeicherter Wert gilt wie nicht gewählt; die übrigen gelten weiter.
+- [x] Ein unlesbarer oder nicht mehr gültiger gespeicherter Wert gilt wie nicht gewählt; die übrigen gelten weiter.
   - Prüfung: standard · Unit-Test
-- [ ] Jedes Gerät hat seine eigene Wahl. Behält der Browser nichts, gilt sie bis zum Neuladen, ohne Fehlermeldung.
+- [x] Jedes Gerät hat seine eigene Wahl. Behält der Browser nichts, gilt sie bis zum Neuladen, ohne Fehlermeldung.
   - Prüfung: standard · Unit-Test
-- [ ] Wird das Gerät abgemeldet, sind die gespeicherten Filter des Backlogs weg.
+- [x] Wird das Gerät abgemeldet, sind die gespeicherten Filter des Backlogs weg.
   - Prüfung: standard · Unit-Test
 
 ## Comments
@@ -46,3 +50,4 @@ Der Nutzer am 26.12.2026: „Die gewählten filter einstellungen sollten allerdi
 - 26.12.2026, Feedback: Annahme: Die Umschaltung der Inbox auf „Archiv“ wird nicht gemerkt; die Inbox beginnt weiter bei den offenen Unterhaltungen.
 - 26.12.2026, Projektleitung: angenommen, direkt nach 213.
 - 26.12.2026, Umsetzung: Gebaut. Sortierung, Status, Stufe und CI liegen im `localStorage` neben dem gemerkten Stand (`pulls-store.ts`), jeder Wert wird für sich geprüft. Bietet der Rechner vorübergehend kein Backlog an, bleibt die Wahl; mit dem Abmelden ist sie weg. Lässt der Filter nichts übrig, steht „Keine Treffer“ mit „Filter zurücksetzen“ da, auch wenn nur Branches übrig wären; die Sortierung bleibt dabei. Gruppierung und Sortierung der Chats blieben schon erhalten, jetzt mit Test. Tests: `PullsKept.test.ts`, `ChatOrder.test.ts`. Offen: Neustart der installierten App am iPhone.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `9f9bc9b4c9` ([Lauf 51996508063](https://github.com/MichaelKayos/Minimap/actions/runs/51996508063)), mit den betroffenen E2E-Tests. In der Prüfspalte. Offen: Neustart der installierten App am iPhone; Neuladen ist getestet.

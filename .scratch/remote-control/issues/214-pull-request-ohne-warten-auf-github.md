@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 214: Ein Pull Request öffnet aus Git, GitHub kommt nach
 
 **What to build:** Beim Öffnen eines Pull Requests stehen Beschreibung, Tickets und Änderungen aus Git sofort da; Prüfungen und Diskussion von GitHub laden einzeln nach.
@@ -31,19 +35,19 @@ Der Nutzer am 26.12.2026: Die Seiten für Backlog und Pull Requests sind „gef�
 
 ## Abnahmekriterien
 
-- [ ] Beschreibung, Tickets, Branch und, wenn die Commits auf dem Rechner liegen, die Änderungen stehen da, ohne dass GitHub geantwortet hat.
+- [x] Beschreibung, Tickets, Branch und, wenn die Commits auf dem Rechner liegen, die Änderungen stehen da, ohne dass GitHub geantwortet hat.
   - Prüfung: critical · Unit-Test mit einem GitHub, das nie antwortet · manual
-- [ ] Prüfungen und Diskussion zeigen je für sich „lädt“, Inhalt oder Grund mit „Erneut versuchen“. Scheitert eins, bleibt das andere stehen.
+- [x] Prüfungen und Diskussion zeigen je für sich „lädt“, Inhalt oder Grund mit „Erneut versuchen“. Scheitert eins, bleibt das andere stehen.
   - Prüfung: standard · Komponententest · manual
-- [ ] Ohne Netz oder Anmeldung bei GitHub bleibt alles aus Git lesbar, und ein Satz sagt, was fehlt.
+- [x] Ohne Netz oder Anmeldung bei GitHub bleibt alles aus Git lesbar, und ein Satz sagt, was fehlt.
   - Prüfung: standard · Komponententest · manual
-- [ ] Zeigt GitHub einen neueren Commit als der Rechner, steht das bei den Änderungen; Prüfungen eines anderen Commits erscheinen nie als die des gezeigten.
+- [x] Zeigt GitHub einen neueren Commit als der Rechner, steht das bei den Änderungen; Prüfungen eines anderen Commits erscheinen nie als die des gezeigten.
   - Prüfung: critical · Unit-Test
-- [ ] Wer einen Pull Request erneut öffnet, sieht sofort den letzten Stand mit seinem Alter, während der neue lädt.
+- [x] Wer einen Pull Request erneut öffnet, sieht sofort den letzten Stand mit seinem Alter, während der neue lädt.
   - Prüfung: standard · Komponententest · manual
 - [ ] Nachladen verschiebt weder Leseposition noch Reiter noch einen angefangenen Text.
   - Prüfung: standard · Komponententest · manual
-- [ ] Wer die Ansicht verlässt, wartet nicht: Zurück und Reiterwechsel gehen jederzeit.
+- [x] Wer die Ansicht verlässt, wartet nicht: Zurück und Reiterwechsel gehen jederzeit.
   - Prüfung: standard · Komponententest · manual
 - [ ] Übergeben an den Autopiloten prüft weiter gegen den frischen Stand von GitHub, nie gegen den gemerkten.
   - Prüfung: critical · Unit-Test
@@ -59,3 +63,4 @@ Der Nutzer am 26.12.2026: Die Seiten für Backlog und Pull Requests sind „gef�
   - Die Leseposition hält `use-steady-scroll.ts`; ist die CI nach der Liste rot, steht ihr Platz schon vor den Namen fest.
   - Azure DevOps nutzt denselben Weg; eigens geprüft ist das nicht. Dort kommen Prüfungen und Diskussion weiter in einem Aufruf.
   - Von Hand offen: am iPhone mit langsamem oder getrenntem Netz des Rechners öffnen.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `9f9bc9b4c9` ([Lauf 51996508063](https://github.com/MichaelKayos/Minimap/actions/runs/51996508063)), mit den betroffenen E2E-Tests. In der Prüfspalte. Offen: Dass Reiter und angefangener Text beim Nachladen stehen bleiben, und dass eine Übergabe den frischen Stand liest, ist nur teilweise durch Tests belegt; dazu das iPhone mit langsamem Netz.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 213: Das Backlog öffnet langsam und reagiert träge
 
 **What to build:** Das Backlog zeigt beim Öffnen sofort den letzten bekannten Stand und bleibt bedienbar, während der Rechner im Hintergrund neu liest.
@@ -39,19 +43,19 @@ Die Liste steht sofort da, mit dem Alter ihres Stands. Neues kommt nach, ohne da
 
 ## Abnahmekriterien
 
-- [ ] Vor der Änderung stehen in den Comments gemessene Zeiten auf einem Stand mit 128: Antwortzeit der Liste kalt und warm, aufgeteilt in Datensätze, Branches und Tickets.
+- [x] Vor der Änderung stehen in den Comments gemessene Zeiten auf einem Stand mit 128: Antwortzeit der Liste kalt und warm, aufgeteilt in Datensätze, Branches und Tickets.
   - Prüfung: standard · Messung im Projekt mit mindestens 15 Worktrees · manual
-- [ ] Nach dem Neuladen der Seite steht der letzte bekannte Stand sofort da, mit seinem Alter; Neues ersetzt ihn, ohne die Leseposition zu verschieben.
+- [x] Nach dem Neuladen der Seite steht der letzte bekannte Stand sofort da, mit seinem Alter; Neues ersetzt ihn, ohne die Leseposition zu verschieben.
   - Prüfung: standard · Komponententest · manual
-- [ ] Der am Gerät gemerkte Stand verschwindet, wenn das Gerät abgemeldet oder der Zugang entzogen wird.
+- [x] Der am Gerät gemerkte Stand verschwindet, wenn das Gerät abgemeldet oder der Zugang entzogen wird.
   - Prüfung: critical · Unit-Test
-- [ ] Unveränderte Datensätze werden bei einer weiteren Abfrage nicht erneut gelesen und geparst; ein geänderter steht in der nächsten Antwort.
+- [x] Unveränderte Datensätze werden bei einer weiteren Abfrage nicht erneut gelesen und geparst; ein geänderter steht in der nächsten Antwort.
   - Prüfung: standard · Unit-Test, der die Lesezugriffe zählt
-- [ ] Fragen mehrere Stellen zugleich (Liste, Zahl am Reiter, Sessions), liest der Rechner nur einmal.
+- [x] Fragen mehrere Stellen zugleich (Liste, Zahl am Reiter, Sessions), liest der Rechner nur einmal.
   - Prüfung: standard · Unit-Test
 - [ ] Im selben Projekt antwortet der Rechner warm in unter 300 ms und kalt in unter 2 s, auch während ein Chat arbeitet. Sind die Werte nach der Messung nicht sinnvoll, stehen begründete neue in den Comments.
   - Prüfung: standard · Messung vorher und nachher · manual
-- [ ] Reiterwechsel, Filter und das Öffnen einer Zeile reagieren auch, während eine Abfrage läuft.
+- [x] Reiterwechsel, Filter und das Öffnen einer Zeile reagieren auch, während eine Abfrage läuft.
   - Prüfung: standard · Komponententest · manual
 
 ## Comments
@@ -75,3 +79,4 @@ Die Liste steht sofort da, mit dem Alter ihres Stands. Neues kommt nach, ohne da
   **Nachher**, gleiche Messung: Datensätze kalt 241 ms, warm 36 ms ohne einen Lesezugriff auf Datensätze; Liste ganz 350 ms beim ersten Mal, dann 109 bis 114 ms; ein Pull Request aus Git 231 bis 235 ms. Branches unverändert (437 / 14 ms).
 
   Noch offen: dieselbe Messung in der laufenden App, während ein Chat arbeitet, nach dem nächsten Neustart; Öffnen am iPhone.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `9f9bc9b4c9` ([Lauf 51996508063](https://github.com/MichaelKayos/Minimap/actions/runs/51996508063)), mit den betroffenen E2E-Tests. In der Prüfspalte. Offen: Antwortzeit in der laufenden App, während ein Chat arbeitet, und das Öffnen am iPhone.

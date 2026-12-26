@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 216: Beim Öffnen eines Projekts stehen die Chats flach und gesperrt da
 
 **What to build:** Ein Projekt zeigt seine Chats vom ersten Bild an in ihrer endgültigen Ordnung; solange es noch öffnet, sagt die Seite das, statt die Chats als gesperrt zu zeigen.
@@ -38,15 +42,15 @@ Bis das Projekt offen ist, steht dort „wird geöffnet“. Danach erscheint die
 
 ## Abnahmekriterien
 
-- [ ] Nach dem Antippen eines geschlossenen Projekts steht „wird geöffnet“ da, bis die neue Liste gelesen ist. Zeilen aus der Zeit davor erscheinen nie als Chats des geöffneten Projekts.
+- [x] Nach dem Antippen eines geschlossenen Projekts steht „wird geöffnet“ da, bis die neue Liste gelesen ist. Zeilen aus der Zeit davor erscheinen nie als Chats des geöffneten Projekts.
   - Prüfung: standard · Komponententest mit verzögerter Liste · manual
-- [ ] Zweige stehen auch in einem geschlossenen Projekt unter ihrem Ursprung und in derselben Folge wie im geöffneten. Beim Öffnen ändert keine Zeile Platz oder Einrückung.
+- [x] Zweige stehen auch in einem geschlossenen Projekt unter ihrem Ursprung und in derselben Folge wie im geöffneten. Beim Öffnen ändert keine Zeile Platz oder Einrückung.
   - Prüfung: standard · Unit-Test am Rechner und Komponententest · manual
 - [ ] Ein Chat, der schon offen steht, während sein Projekt aufgeht, wird ohne Zutun bedienbar; bis dahin steht dort, dass das Projekt öffnet, nicht „Nur lesen“. Angefangener Text bleibt stehen.
   - Prüfung: standard · Komponententest · manual
-- [ ] Ein wirklich geschlossenes Projekt bleibt nur lesbar, und der Rechner nimmt dafür nichts an.
+- [x] Ein wirklich geschlossenes Projekt bleibt nur lesbar, und der Rechner nimmt dafür nichts an.
   - Prüfung: critical · vorhandener Test in `shares.test.ts`
-- [ ] Scheitert das Öffnen oder das Lesen der Liste, stehen Grund und „Erneut versuchen“ da, und niemand hängt in „wird geöffnet“ fest.
+- [x] Scheitert das Öffnen oder das Lesen der Liste, stehen Grund und „Erneut versuchen“ da, und niemand hängt in „wird geöffnet“ fest.
   - Prüfung: standard · Komponententest
 - [ ] Startet die App neu, zeigt das Handy die Chats eines Projekts, das gleich wieder aufgeht, nicht zwischendurch flach oder gesperrt.
   - Prüfung: standard · Test mit einem Start, bei dem das Fenster später kommt · manual
@@ -57,3 +61,4 @@ Bis das Projekt offen ist, steht dort „wird geöffnet“. Danach erscheint die
 - 26.12.2026, Projektleitung: angenommen, vor 211.
 - 26.12.2026, Umsetzung: Gebaut. Der Rechner nennt Herkunft und Folge der Chats auch für geschlossene Projekte; beim Öffnen ändern sich nur Sperre und Bedienbarkeit. Die Handyseite wechselt erst, wenn die neue Liste da ist, und liest dabei einen offenen Chat gleich mit; bis dahin steht in ihm „Wird am Rechner geöffnet …“ statt „Nur lesen“. Fehlt die Liste danach, steht „Chats nicht geladen.“ mit „Erneut versuchen“ an der Zeile, und die Wahl bleibt, wie sie war. Auch ein am Rechner geöffnetes Projekt, dessen alte Zeilen noch dastehen, liest die Seite vor dem Wechsel neu.
 - 26.12.2026, Umsetzung: Zum Neustart der App: Beim Dienst beginnt die Freigabe weiter erst, wenn die Projekte offen sind. Beim Start von Hand öffnet die App kein Projekt von selbst; dort bleiben die Chats bis zum Öffnen gesperrt, stehen aber nicht mehr flach da.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `9f9bc9b4c9` ([Lauf 51996508063](https://github.com/MichaelKayos/Minimap/actions/runs/51996508063)), mit den betroffenen E2E-Tests. In der Prüfspalte. Offen: Dass angefangener Text beim Aufgehen des Projekts stehen bleibt, ist nicht eigens getestet, und der Neustart der App ist nicht nachgestellt.
