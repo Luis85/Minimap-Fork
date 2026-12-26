@@ -13,6 +13,7 @@
  * keinen Code.
  */
 import * as v from 'valibot'
+import { keptRecord } from '../../util/whole-record'
 import { filledText, localIdSchema } from '../ids'
 import { compareFits, compareLeafOf } from './compare-leaf'
 import { fieldDraftFits, fieldFits, manyLeafSchema, singleLeafSchema } from './compose-fields'
@@ -36,7 +37,8 @@ import { accessFits, accessLeafSchema } from './compose-access'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
- * `toString` …), sonst läse `values[id]` ein geerbtes Glied statt eines Werts.
+ * `toString` …), sonst läse `values[id]` ein geerbtes Glied statt eines Werts. `prototype` weist nur ein neues Formular
+ * ab (`newRules` in `compose.ts`, 83): Gespeicherte bleiben lesbar.
  */
 const nodeId = v.pipe(
   localIdSchema,
@@ -139,9 +141,12 @@ export type ComposeNode = v.InferOutput<typeof composeNodesSchema>[number]
 export type ComposeValue = string | number | string[]
 export type ComposeValues = Record<string, ComposeValue>
 
-/** Die Werte eines Entwurfs, wie Vertrag und Checkpoint sie lesen; die Fachprüfung kommt mit dem Baum. */
+/**
+ * Die Werte eines Entwurfs, wie Vertrag und Checkpoint sie lesen; die Fachprüfung kommt mit dem Baum. Ein gespeichertes
+ * Feld `prototype` behält seinen Wert (83).
+ */
 export const composeValuesSchema = v.pipe(
-  v.record(nodeId, v.union([v.string(), whole, v.array(localIdSchema)])),
+  keptRecord(nodeId, v.union([v.string(), whole, v.array(localIdSchema)])),
   v.check((values) => Object.keys(values).length <= COMPOSE_LIMITS.leaves)
 )
 
