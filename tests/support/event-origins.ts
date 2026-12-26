@@ -50,6 +50,7 @@ export const ORIGINS: Record<CoreEventName, Origin> = {
   'ticket.review-changed': ['core', 'src/main/app/wire-reviews.ts'],
   'environment.opened': ['core', 'src/main/windows/windows.ts'],
   'environment.closed': ['core', 'src/main/windows/windows.ts'],
+  'setting.changed': ['core', 'src/main/settings/layer.ts'],
   'terminal.ended': ['core', 'src/main/terminal/terminals.ts'],
   'files.changed': ['core', 'src/main/environment/environment-watch.ts'],
   'extension.enabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
