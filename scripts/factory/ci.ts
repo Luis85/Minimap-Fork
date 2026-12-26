@@ -157,6 +157,12 @@ function runsOn(commit: string, repositories: readonly string[], gh: Gh): { runs
   return { runs: runs.toSorted((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id), silent }
 }
 
+/** Der Ausweg, wenn eines nicht antwortet; nennt ihn schon jemand, ist es allein dieses. */
+const elsewhere = (repositories: readonly string[]): string =>
+  repositories.length > 1
+    ? `; laufen die Prüfungen nur in einem davon, nenne es mit --ci <besitzer/name>: ${repositories.join(', ')}`
+    : ''
+
 /**
  * Das Urteil der CI über `commit` aus den Repositorys `repositories`; der jüngste Lauf zählt. Ist er ein grüner Entwurf, zählt
  * dazu der jüngste volle Lauf davor: Der Entwurf fuhr nur einen Teil und deckte sonst dessen Rot zu.
@@ -166,7 +172,10 @@ export function ciOf(commit: string, repositories: readonly string[], gh: Gh): C
   const { runs, silent } = runsOn(commit, repositories, gh)
   // Der jüngste Lauf könnte dort liegen, wo niemand antwortet.
   if (silent.length)
-    return { state: 'nicht geprüft', text: `kein Zugriff über gh auf ${silent.join(', ')} (angemeldet? Netz?)` }
+    return {
+      state: 'nicht geprüft',
+      text: `kein Zugriff über gh auf ${silent.join(', ')} (angemeldet? Netz?)${elsewhere(repositories)}`
+    }
   const [newest, ...older] = runs.map((run) => ({ conclusion: run.conclusion, look: () => verdictOf(run, gh) }))
   if (!newest)
     return {

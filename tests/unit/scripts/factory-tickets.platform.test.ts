@@ -38,7 +38,9 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     expect([exit, result]).toEqual([1, 'nicht bestanden'])
     expect(of('Paket drucker')[0]).toMatchObject({
       state: 'nicht bestanden',
-      text: 'kasse/05 steckt im Schnitt, die Laufdatei nennt keinen Commit des Pakets'
+      text: expect.stringMatching(
+        /^kasse\/05 steckt im Schnitt, die Laufdatei nennt keinen Commit des Pakets(?:; Commits: |$)/
+      )
     })
     expect(of('Offene P0 und P1')[0]).toMatchObject({ state: 'nicht bestanden', text: 'P0 K2 Bon weg' })
   })
@@ -59,7 +61,9 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     expect(held.exit).toBe(1)
     expect(held.of('Paket drucker')[0]).toMatchObject({
       state: 'nicht geprüft',
-      text: 'Commits im Schnitt nennen kasse/05; ob es damit gebaut ist, ist nicht zu sehen'
+      text: expect.stringMatching(
+        /^Commits im Schnitt nennen kasse\/05; ob es damit gebaut ist, ist nicht zu sehen; Commits: [0-9a-f]{10}\./
+      )
     })
     at.git('branch', '-D', 'factory/kasse/art-director')
     lead(at, { ...content, findings: [] })
@@ -135,7 +139,7 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     const later = look(at, commit, ['--laufdateien'])
     expect([later.result, later.of('Nicht in diesem Commit')[0]?.text]).toEqual([
       'bestanden',
-      'drucker (1 P0 oder P1 offen)'
+      'drucker (1 P0 oder P1 offen: P0 K2)'
     ])
     at.git('branch', '-D', 'factory/kasse/art-director')
     lead(at, { ...withFree(commit, { id: 'drucker', started: true }), findings: [] })
@@ -146,11 +150,16 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
   const HELD = { id: 'drucker', started: true, tickets: ['kasse/05'] }
   const CODE = { 'src/fuenf.ts': 'export {}\n' }
   /** Der Schnitt nach einem Commit mit diesem Betreff; an `pack` hängt der P0 „K2“, außer `more` sagt es anders. */
-  const after = (message: string, files: Record<string, string>, pack: object, more: object = {}) => {
+  const after = (
+    message: string,
+    files: Record<string, string>,
+    pack: object,
+    more: object | ((commit: string) => object) = {}
+  ) => {
     const { at } = cutWith(GREEN)
     const commit = at.commit(files, message)
     greenOn(at, commit)
-    lead(at, { ...withFree(commit, { id: 'drucker', ...pack }), ...more })
+    lead(at, { ...withFree(commit, { id: 'drucker', ...pack }), ...(typeof more === 'function' ? more(commit) : more) })
     const cut = look(at, commit, ['--laufdateien'])
     return { ...cut, pack: cut.of('Paket drucker')[0], beyond: cut.of('Nicht in diesem Commit')[0]?.text }
   }
@@ -257,7 +266,7 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
   describe('mit einem Eintrag von Hand', () => {
     it('sagt neben Tickets, dass er nicht zählt', () => {
       expect(after('Bon', CODE, { ...HELD, cutNote: 'außerhalb' }).beyond).toBe(
-        'drucker (1 P0 oder P1 offen; der Eintrag „außerhalb“ zählt nicht, das Paket hat Tickets)'
+        'drucker (1 P0 oder P1 offen: P0 K2; der Eintrag „außerhalb“ zählt nicht, das Paket hat Tickets)'
       )
     })
 
@@ -299,13 +308,15 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
       { id: 'K7', severity: 'P1', state: 'erledigt' },
       { id: 'K7', severity: 'P2', state: 'offen' }
     ])('glaubt „ohne Ticket“ nicht, wenn es einen Befund daran gibt oder gab: %j', (finding) => {
-      const findings = [{ ...finding, package: 'drucker', title: 'Bon schief' }]
-      expect(after('drucker gemergt', CODE, { cutNote: 'ohne Ticket' }, { findings })).toMatchObject({
+      // Erledigt ist er im Schnitt nur, wenn seine Behebung darin steckt.
+      const on = (id: string) => (commit: string) => ({
+        findings: [{ ...finding, package: id, title: 'Bon schief', commit }]
+      })
+      expect(after('drucker gemergt', CODE, { cutNote: 'ohne Ticket' }, on('drucker'))).toMatchObject({
         result: 'unvollständig',
         pack: { state: 'nicht geprüft', text: expect.stringContaining('das Paket ist begonnen') }
       })
-      const elsewhere = findings.map((one) => ({ ...one, package: 'offline' }))
-      expect(after('Bon', CODE, { cutNote: 'ohne Ticket' }, { findings: elsewhere }).result).toBe('bestanden')
+      expect(after('Bon', CODE, { cutNote: 'ohne Ticket' }, on('offline')).result).toBe('bestanden')
     })
 
     it('hält ein Paket weiter für begonnen, wenn ein späterer Eintrag started:false sagt', () => {

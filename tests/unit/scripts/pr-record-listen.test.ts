@@ -59,3 +59,47 @@ describe('eine beschädigte Akte in einer Liste', () => {
     expect(run('.claude/skills/idea/idea.mjs', 'list')).toMatchObject({ stderr: '', data: [{ id: 'pr-gut' }] })
   })
 })
+
+describe('eine Datei namens pr-….md, die sich nicht als Akte lesen lässt', () => {
+  const sessions = () => ['pr-gut', '--no-gh', '--json', '--projects', join(dir, 'sitzungen')]
+  const path = (name: string) => join(dir, '.minimap', 'pull-requests', name)
+  const broken: [name: string, make: () => void][] = [
+    ['ein Ordner', () => mkdirSync(path('pr-defekt.md'))],
+    ['ohne Kopf', () => writeFileSync(path('pr-defekt.md'), 'Text\n')],
+    ['kein UTF-8', () => writeFileSync(path('pr-defekt.md'), Buffer.from('---\nid: ä\n---\n', 'latin1'))]
+  ]
+
+  it.each(broken)('hält die übrigen nicht auf und wird genannt: %s', (_, make) => {
+    make()
+    for (const [script, args] of [
+      ['scripts/dev/pr-sessions.mjs', sessions()],
+      ['.claude/skills/idea/idea.mjs', ['list']]
+    ] as const) {
+      const { status, stderr, data } = run(script, ...args)
+      expect(stderr).toMatch(/pr-defekt\.md: \S.*, übersprungen/)
+      expect(stderr).not.toContain('    at ')
+      expect(status).toBe(0)
+      expect(data).toMatchObject(args[0] === 'list' ? [{ id: 'pr-gut' }] : { pr: { head: 'pr-gut' } })
+    }
+  })
+})
+
+it('/idea zeigt eine Akte ohne Branch neben einem losgelösten Worktree', () => {
+  const env = { GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid' }
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: dir,
+      env: { ...process.env, ...env, GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+    })
+  git('commit', '-q', '--allow-empty', '-m', 'Start')
+  git('worktree', 'add', '-q', '--detach', join(dir, 'lose'))
+  writeFileSync(
+    join(dir, '.minimap', 'pull-requests', 'pr-ohne.md'),
+    '---\nschema_version: 3\nid: pr-ohne\ntitle: T\nstage: design\n---\nText\n'
+  )
+  const { status, stderr, data } = run('.claude/skills/idea/idea.mjs', 'list')
+  expect(stderr).toBe('')
+  expect(status).toBe(0)
+  expect(data).toMatchObject([{ id: 'pr-gut' }, { id: 'pr-ohne' }])
+  expect(data).not.toMatchObject([{}, { worktree: expect.anything() as unknown }])
+})

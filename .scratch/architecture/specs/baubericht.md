@@ -137,6 +137,35 @@ Stand 26. Dezember 2026, geschrieben vor dem Schnitt. Commit, Läufe und Freigab
 - agent-driven-interactions/83, `quick-docs.test.ts`, `docs.test.ts`: Fassung 27 der Doku statt 26.
 - Skill `factory`, `leitstand.test.ts`, `seite-skript.test.ts`: neuer Wortlaut des Leitstands.
 
+## M2, zweiter Teil: Skripte ohne Fenster
+
+Stand 26. Dezember 2026, geschrieben vor dem Schnitt, auf `pr-369/stand-m3`. Commit, Läufe und Freigaben zum Schnitt stehen in der Laufdatei des Merge-Koordinators.
+
+| Paket | Tickets | Letzter Merge | Review |
+| --- | --- | --- | --- |
+| Umgebungen ohne Fenster | agenten-zugriff/47 | `a09c03f3b` | steht aus |
+| Rückfrage am Terminal und Journal | agenten-zugriff/46, 45 (nur zusammen in einen Schnitt) | `eaf88a5a6`, mit M2-81 und M2-82 | frei, die Nachträge mergebar |
+| Datenordner zu | agenten-zugriff/65 | `a8b3cf77a`, mit M2-68 bis M2-76, M2-84 und M2-85 | mergebar; M2-83 beantwortet E302 |
+| Vertrauensfrage für Nutzerdaten | erweiterungen/97 | `b330f4bc9` | frei |
+| Hypothesentest | workflow-board/68 | `8a920244b` | frei; bestanden (E299) |
+| Dienste je Umgebung | agenten-zugriff/54 | `7a4134c9c` | frei |
+| Ticketbilder und Importe | workflow-board/74, 76 | `4b937cdc7` | steht aus |
+
+- **Belegt:** Ticket anlegen, Ticket verschieben und Board lesen gegen den Kern ohne Fenster, in der CI unter Linux (Lauf 51898209646 auf `8a920244b`). Der Nutzer hat den Test angenommen (E299).
+- **E2E unter Linux:** Lauf 51910237206 auf `4de595eb8` grün. Für den Stand danach und für macOS und Windows steht das Ergebnis in der Laufdatei.
+- **Agenten-API:** bleibt 1.8, denn die Fassung ist noch nicht ausgeliefert.
+- **Vor dem Urteil gemergt:** 47, 65, 54, 74 und 76. In den Schnitt kommt nur, was frei ist.
+- **Offen und schon in `main` (E279), je mit Ticket:** native-pull-requests/34 bis 37, agent-driven-interactions/84, dateien/98 und 99. Sie halten den Schnitt nicht auf.
+
+**Geänderte Erwartungen in bestehenden Tests seit dem ersten Teil (Abweichung 11), alle gelesen:**
+
+- agenten-zugriff/47 (`a09c03f3b`), `core-status.test.ts` und die E2E-Datei `kern-ohne-fenster.e2e.mjs`: `core.status` nennt zusätzlich die offenen Umgebungen. `environment-of.test.ts`: Offene Umgebungen zählen auch ohne Fenster. `minimap-serve.test.ts`: Die Hilfe nennt `--folder`; jede andere Angabe lehnt `serve` weiter ab.
+- erweiterungen/97 (`b330f4bc9`), `discover.test.ts`: Eine gültige Erweiterung aus den Nutzerdaten ist nach dem Finden noch nicht vertraut statt gleich bereit. Das ist strenger als vorher.
+- agenten-zugriff/45 (`04bc5410c`), `define-operation.test.ts`: `access.journal` ist die erste Operation nur für den Menschen. `face-parity.test.ts`: Sie steht nicht mehr in den Fällen, die einen Wert erwarten, und antwortet in einem eigenen Fall über jeden Zugang mit `no-access`.
+- agenten-zugriff/65 (`db337efd7`), `wege-in-den-auftrag.test.ts`: Die Regel zählt jetzt jede Frage nach dem Datenordner und erkennt auch Übertragungen zwischen Ordnern; sie findet mehr als vorher.
+- workflow-board/74 (`4b937cdc7`), `images.platform.test.ts`: Führt der Weg zu einem Ticketbild über einen Verweis aus dem Ordner, heißt die Antwort `refused` statt `missing`, gleich ob es dort etwas gibt.
+- Skill `factory` (`c58134be3`), `factory-schnitt.platform.test.ts`, `factory-tickets.platform.test.ts`, `befunde.test.ts`: neuer Wortlaut und neue Felder der Urteile. Neu und vom Nutzer so entschieden (E279): Ein Fehler, der schon in `main` steckt, hält mit offenem Ticket nicht auf, wenn das Vorhaben es vereinbart.
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |

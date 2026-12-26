@@ -13,7 +13,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { ghFailure, parseJson, reasonText } from '../lib/ci-failures.mjs'
-import { readRecord } from '../lib/pr-record.mjs'
 import {
   belongsToPr,
   commitRange,
@@ -35,6 +34,7 @@ import {
   summarizeSession,
   totalsOf
 } from '../lib/pr-sessions.mjs'
+import { readListed } from '../lib/record-folder.mjs'
 
 const args = parseArgs(process.argv.slice(2))
 
@@ -77,19 +77,11 @@ function git(argv) {
   return result.ok ? result.stdout.trim() : ''
 }
 
-/** Der Kopf einer Akte; eine beschädigte übergeht die Liste und nennt sie. @param {string} file */
-function metaIn(file) {
-  const record = readRecord(readFileSync(file, 'utf8'))
-  if ('meta' in record) return record.meta
-  if (record.error) console.error(`${file}: ${record.reason}, übersprungen`)
-  return undefined
-}
-
 /** @param {string} folder */
 function readRecords(folder) {
   if (!existsSync(folder)) return []
   const names = readdirSync(folder).filter((name) => name.endsWith('.md'))
-  return names.map((name) => metaIn(join(folder, name)))
+  return names.map((name) => readListed(join(folder, name))?.meta)
 }
 
 const target =

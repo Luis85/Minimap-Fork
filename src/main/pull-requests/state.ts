@@ -176,6 +176,17 @@ export function recordItem(shown: PullRequest, { platform, assignees, merged, cl
 }
 
 /**
+ * Was beim Lösen der Kopplung in die Akte kommt: keine Plattform, dazu ein Merge, den Minimap schon kennt. Ohne sie nennt
+ * ihn sonst nichts mehr, und der Pull Request gälte wieder als offen. Aufrufen, solange `p` noch gekoppelt ist.
+ */
+export function unpaired(state: ProjectState, p: PullRequest): Partial<Mirrored> & Pick<PullRequest, 'mergedAt'> {
+  if (!p.merged) return { platform: null }
+  const key = linkKey(p)
+  const mergedAt = state.remote.find((other) => linkKey(other) === key)?.mergedAt
+  return { platform: null, merged: true, closed: true, ...(mergedAt && { mergedAt }) }
+}
+
+/**
  * Die Liste aus Datensätzen und gemerktem Stand der Plattform. `unread`: Einträge zu Akten, die sich nicht lesen ließen.
  * Sie fallen mit keinem anderen zusammen; ist ihre ID schon vergeben, heißen sie wie ihre Datei.
  */
