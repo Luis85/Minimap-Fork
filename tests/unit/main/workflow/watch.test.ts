@@ -408,13 +408,19 @@ describe('onSnapshot: der Stand einer offenen Umgebung für andere Teile', () =>
       let end = (): void => undefined
       const looked = new Promise<void>((resolve) => (end = resolve))
       Object.assign(world.parts.board.state, { worktreesKnown: () => known, worktreesLooked: () => looked })
+      /** Der erste Blick endet, ohne etwas zu sehen. */
+      async function fail() {
+        end()
+        await vi.advanceTimersByTimeAsync(COLLECT)
+      }
       async function look() {
         if (title) worktrees.push(view('/wt/alpha'))
         known = true
         end()
+        world.parts.board.watch.worktreesChanged(ENV)
         await vi.advanceTimersByTimeAsync(COLLECT)
       }
-      return { ...world, windows, heard, look }
+      return { ...world, windows, heard, look, fail }
     }
     const cases: [string, string | undefined, string[]][] = [
       ['mit abweichendem Ticket im Worktree', 'im Worktree', ['im Worktree']],
@@ -441,6 +447,24 @@ describe('onSnapshot: der Stand einer offenen Umgebung für andere Teile', () =>
       const following = followUnattended(parts, ENV)
       await vi.advanceTimersByTimeAsync(COLLECT)
       expect(heard).toEqual([])
+      await look()
+      expect(heard).toEqual([expected])
+      following.dispose()
+    })
+
+    it.each(cases)('%s: Scheitert der erste Blick, wartet, wer vergleicht, auf den nächsten', async (...one) => {
+      const [, title, expected] = one
+      const { feedsOf, parts, windows, heard, look, fail } = unlooked(title)
+      const errors = vi.spyOn(parts.log, 'error')
+      const reader = await board(feedsOf(ENV).for(owner))
+      await fail()
+      expect(heard).toEqual([])
+      reader.stop()
+      windows.length = 0
+      const following = followUnattended(parts, ENV)
+      await vi.advanceTimersByTimeAsync(COLLECT)
+      expect(heard).toEqual([])
+      expect(errors).toHaveBeenCalledWith(expect.stringContaining('unbekannt'), undefined)
       await look()
       expect(heard).toEqual([expected])
       following.dispose()

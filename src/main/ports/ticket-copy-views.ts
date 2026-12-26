@@ -14,6 +14,8 @@ interface TicketCopyField {
   copyOf(ticket: EntryPath): AbsolutePath | undefined
   /** Beginnt eine Anfrage; die Funktion sagt nach dem Warten, ob das Feld inzwischen anderes meldete. */
   begin(): () => boolean
+  /** Liest neu, was das Feld zeigt; eine laufende Anfrage (`begin`) gilt weiter. */
+  showAgain(): void
   /** Zeigt ab jetzt das Ticket aus `worktree` und folgt ihm; ohne `worktree` zeigt es keine Kopie mehr. */
   show(ticket: EntryPath, worktree: AbsolutePath | undefined): void
 }

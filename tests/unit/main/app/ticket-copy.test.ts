@@ -151,6 +151,30 @@ it('gilt inzwischen eine andere Fassung, bleibt das Feld für jeden anderen, wie
   expect(shown.map(textOf)).not.toContain('# Anderer Baum\n')
 })
 
+it('ein fremder Aufruf verdrängt die Anfrage des Fensters nicht, gleich wer zuerst fragte', async () => {
+  const world = setup()
+  const { page, shown } = world.open()
+  const ask = () => world.route.call(workflow.showTicketCopy, { slot: 'p1', path: TICKET }, page)
+  await ask()
+  const [view] = world.views.splice(0)
+  for (const [folder, clientFirst] of [
+    [world.foreign, false],
+    [world.tree, true]
+  ] as const) {
+    world.put(folder, TICKET, `# Jetzt aus ${folder}\n`)
+    world.views.splice(0, 1, { ...view!, path: folder })
+    const asked = clientFirst ? [world.show(codex), ask()] : [ask(), world.show(codex)]
+    const byWindow = (await Promise.all(asked))[clientFirst ? 1 : 0]
+    expect(byWindow).toEqual({ kind: 'shown', worktree: folder })
+    expect(world.previews.shownIn(page, 'p1')).toMatchObject({ root: folder })
+    await vi.waitFor(() => expect(textOf(shown.at(-1))).toBe(`# Jetzt aus ${folder}\n`))
+  }
+  // Auch wenn er dieselbe Fassung neu liest, während das Fenster noch sucht.
+  const current = world.previews.begin(page, 'p1')
+  expect(await world.show(codex)).toMatchObject({ value: { outcome: 'shown' } })
+  expect(current()).toBe(true)
+})
+
 it('eine Datei, die der Nutzer selbst aus einem Worktree öffnete, ist keine Kopie des Tickets', async () => {
   const world = setup()
   const { page, shown } = world.open()
@@ -186,7 +210,10 @@ it('eine lesende Operation nennt Worktree und Pfad, genau den, den das Fenster i
   })
   expect(await world.route.call(workflow.openTicketFile, { path: MAIN }, page)).toEqual({ kind: 'main' })
   expect(world.openPath).toHaveBeenCalledOnce()
-  for (const none of ['.scratch/a/issues/99-fehlt.md', '../fremd/.scratch/a/issues/01-a.md'])
+  world.put(world.environment, 'src/a.txt', 'kein Ticket')
+  world.put(world.environment, 'andere/a/issues/01-a.md', '# Nicht vom Board\n')
+  const others = ['src/a.txt', 'andere/a/issues/01-a.md']
+  for (const none of [...others, '.scratch/a/issues/99-fehlt.md', '../fremd/.scratch/a/issues/01-a.md'])
     expect(await world.copy(codex, none)).toEqual({ reason: 'not-found' })
 })
 

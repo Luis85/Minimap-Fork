@@ -7,7 +7,8 @@
  * - Was vor der Frage getippt war, zählt nicht, auch nicht der Rest einer angefangenen Zeile: Sonst erteilte eine Taste,
  *   die für etwas anderes gedacht war.
  * - Ließ sich nicht erteilen, sagt das Terminal den Grund und stellt dieselbe Frage neu: Die Anfrage ist noch offen.
- * - Endet die Eingabe (Strg+D), bleiben alle Anfragen offen, und es kommt keine Frage mehr. Strg+C gehört weiter dem Kern.
+ * - Endet die Eingabe (Strg+D, unter Windows Strg+Z und Enter), bleiben alle Anfragen offen, und es kommt keine Frage
+ *   mehr. Strg+C gehört weiter dem Kern.
  * - Name und Ordner kommen von außen: Sie stehen je in einer eigenen Zeile hinter dem Wort von Minimap, gekürzt und ohne
  *   Steuerzeichen (`shown`).
  */

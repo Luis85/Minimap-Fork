@@ -33,7 +33,7 @@ export function hostServe({ env, program, doorFile }: ServeHost): ServeParts {
   return {
     service: systemService(platform.id, process.pid, env),
     linuxRoot: linuxRoot(platform.id, process.geteuid?.()),
-    input: terminalRefusal({ env, interactive }) ? undefined : terminalInput(process.stdin),
+    input: terminalRefusal({ env, interactive }) ? undefined : terminalInput(process.stdin, platform.id),
     launcher: coreLauncher({
       system: platform.id,
       env,

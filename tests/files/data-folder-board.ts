@@ -188,7 +188,13 @@ const showingCopy = (gateOver: GateOver): OperationRow =>
       gateOver(world, {
         ...more,
         ticketCopies: {
-          field: () => ({ included: true, copyOf: () => world.environment, begin: () => () => true, show: () => {} })
+          field: () => ({
+            included: true,
+            copyOf: () => world.environment,
+            begin: () => () => true,
+            show: () => {},
+            showAgain: () => {}
+          })
         }
       }),
     'board.show-ticket-copy',

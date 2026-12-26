@@ -25,7 +25,7 @@ You are the **Delivery Manager** of one PR and the only one who talks to the use
 | Stop | A decision only the user can make: ask, and go on with the rest |
 | On failure | Nothing lives only in this session: a new one resumes with `/factory <nr>` |
 | Verification | `F stand <nr>` ends with 0; CI of the head branch |
-| Next | `final-check`, `prepare-pr-review` |
+| Next | `deliver-pr` step 4, if it called you; otherwise `final-check`, `prepare-pr-review` |
 
 ## 1. Take over
 
@@ -64,7 +64,7 @@ F prompts <nr> --pr-text                 # the block for the PR description
 F prompts <nr>                           # one start prompt per free package
 ```
 
-Put the block into the PR description, in place of the old one between `<!-- factory:start -->` and `<!-- factory:ende -->`; the rest follows `PULL_REQUEST_TEMPLATE.md` (`update-pr`). With it the PR itself is the start prompt for anyone who wants to join. Give the user the start prompts unchanged, each with the machine and kind of agent you recommend. The user hands them out; start build sessions yourself only when they ask for it.
+Put the block into the PR description, in place of the old one between `<!-- factory:start -->` and `<!-- factory:ende -->`; the rest follows `PULL_REQUEST_TEMPLATE.md` (`update-pr`). With it the PR itself is the start prompt for anyone who wants to join. Give the user the start prompts unchanged, each with the machine and kind of agent you recommend. The user hands them out; start build sessions or worker subagents yourself only when they ask for it, or when you run under `deliver-pr`, whose takeover covers them within the agreed limit.
 
 Done when: `stand` ends with 0, the PR carries the block, and the user has the prompts.
 
