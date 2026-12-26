@@ -431,6 +431,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E313 | Ein unverändertes Projekt-Kit mit höherer Fassung als die der App heißt „abweichend · neuer als dieses Minimap“, und „Ersetzen …“ fragt nach (geteilte-domaene/11). | Nutzer, 26.12. (über die Leitung, `koordination`, `fd25b0b0`, „alles passt“) | – |
 | E314 | „Ersetzen …“ darf eine Kit-Datei ohne Marker nur nach dem Diff und als gefährliche Aktion überschreiben; „Entfernen“ gibt es dort nie (geteilte-domaene/11). | Nutzer, 26.12. (über die Leitung, `koordination`, `fd25b0b0`, „alles passt“) | – |
 | E315 | Für das Projekt-Kit gilt dieselbe Regel des Ordners wie für „Projekt einrichten“ (`policy.setup`; geteilte-domaene/11). | Nutzer, 26.12. (über die Leitung, `koordination`, `fd25b0b0`, „alles passt“) | – |
+| E316 | Agenten dürfen einen Workflow lesen, auch wenn in seinem Text ein Geheimnis steht: `workflows.open`, `workflows.version` und die Diffs in `workflows.skill-state` geben die Definition unverändert. Export und Prüfung weisen weiter mit `sensitive` ab (workflow-board/73). | Nutzer, 26.12. (über die Leitung, `koordination`, `4da644b8`) | – |
 
 ## Schichten
 

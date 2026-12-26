@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 73: Workflows lesen: Bibliothek, Fassungen, Export und Zustand als Skill
 
 **What to build:** Ein Aufrufer listet die Workflows einer Umgebung, liest Entwurf und veröffentlichte Fassungen, prüft einen Import-Text, bekommt einen Workflow als XML, Paket oder Markdown und sieht den Zustand des Workflows als Skill, ohne Fenster.
@@ -25,8 +29,9 @@ Einträge (6): `workflows.inspect`, `workflows.exportFile`, `workflows.list`, `w
 - [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
   - Beleg: test · tests/unit/main/app/serve-core.workflows.test.ts: zwei Ordner, kein Fenster · 2e7edce5
-- [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
+- [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
+  - Beleg: test · tests/unit/main/app/workflow-parity.test.ts (je Stufe, Export und Prüfung `sensitive`) und data-folder/entries.platform.test.ts (Agent und CLI); ein Geheimnis im Text eines Workflows bleibt lesbar (E316) · 74d723a5
 - [x] `workflows.exportFile` liefert Text und öffnet keinen Dialog; den Speicherdialog führt weiter das Fenster.
   - Prüfung: standard · Test ohne Fenster: Text in der Antwort, kein Dialog · manual
   - Beleg: test · tests/unit/main/app/serve-core.workflows.test.ts: Text in der Antwort, kein Speicherdialog · 2e7edce5
@@ -68,3 +73,4 @@ Abweichungen:
 ### 26. Dezember 2026: Unabhängige Prüfung, ein Befund behoben
 
 - Fehlten am Ordner der Bibliothek die Rechte oder hielt ihn ein anderes Programm, stand im Fenster nur „Das ging nicht.“. Die Operationen kennen dafür jetzt `no-permission` und `file-locked`; das Fenster zeigt wieder seinen alten Satz. Test: `tests/unit/main/ipc/routes/workflow-look-ups.test.ts`. Unter Windows nicht ausgeführt.
+- **Entscheidung des Nutzers** (über die Leitung): Workflows bleiben lesbar, wie empfohlen und gebaut (E316).
