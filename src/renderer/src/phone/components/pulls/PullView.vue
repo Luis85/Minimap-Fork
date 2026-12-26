@@ -14,7 +14,6 @@ import { useHandover } from '../../composables/use-handover'
 import { usePull } from '../../composables/use-pull'
 import { usePullSessions } from '../../composables/use-pull-sessions'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { useSteadyScroll } from '../../composables/use-steady-scroll'
 import { ciOf, failedNames, missingParts, pullNumber, pullTabWord, stateWords } from '../../pulls/pull-words'
 import type { Continuation, PullTab } from '../../route'
 import AgeWord from '../ui/AgeWord.vue'
@@ -83,7 +82,6 @@ async function reveal(part: PullTab): Promise<void> {
   await nextTick()
   shown.value?.$el.focus()
 }
-useSteadyScroll(() => shown.value?.$el, answer)
 // Bis zum vollen Stand gilt die Zeile der Liste: Sie kann jünger sein als der gemerkte.
 const row = computed(() => (answer.value && !answer.value.pending ? answer.value.row : props.pull))
 const view = computed(() => answer.value?.view)
@@ -161,7 +159,7 @@ const unread = computed(() => {
     <ScreenContent
       :id="panel"
       ref="shown"
-      class="steady"
+      :steady="answer"
       :key="tab"
       role="tabpanel"
       tabindex="0"
@@ -232,11 +230,6 @@ const unread = computed(() => {
 </template>
 
 <style scoped>
-/* `useSteadyScroll` hält die Stelle, auch in Safari; der Browser soll nicht noch einmal nachrücken. */
-.steady {
-  overflow-anchor: none;
-}
-
 .state {
   display: flex;
   gap: 12px;

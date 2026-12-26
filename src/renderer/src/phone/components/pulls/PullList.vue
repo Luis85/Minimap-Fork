@@ -84,7 +84,7 @@ const nothing = computed(() => (all.value.length ? messages.value.pullRequests.n
         :projects="names"
       />
     </template>
-    <ScreenContent>
+    <ScreenContent :steady="list">
       <template v-if="list">
         <SyncProblems :projects="states" :named="names.length > 1" />
         <NoProject v-if="!list.projects.length" />

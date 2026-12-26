@@ -35,3 +35,25 @@ it('rückt um die Höhe dessen nach, was darüber dazukam', async () => {
 it('bleibt am Anfang, wenn dort jemand steht', async () => {
   expect(await insertAbove(0)).toBe(0)
 })
+
+it('folgt den Zeilen, die stehen bleiben, nicht der einen, die wandert', async () => {
+  const box = document.createElement('div')
+  const rows = Array.from({ length: 6 }, () => document.createElement('li'))
+  box.append(...rows)
+  document.body.append(box)
+  box.scrollTop = 150
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const at = this === box ? 0 : [...box.children].indexOf(this) * 100 - box.scrollTop
+    return new DOMRect(0, at, 100, this === box ? 400 : 100)
+  })
+  const answer = ref(0)
+  const scope = effectScope()
+  scope.run(() => useSteadyScroll(() => box, answer))
+  answer.value++
+  void Promise.resolve().then(() => box.append(rows[1]!))
+  await nextTick()
+  await nextTick()
+  scope.stop()
+  box.remove()
+  expect(box.scrollTop).toBe(50)
+})

@@ -7,6 +7,7 @@ import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { listPulls, syncPulls } from '../api/pulls'
 import { noFilter, type PullFilter } from '../pulls/pull-list'
+import { agedPulls, forgetPulls, storedPulls, storePulls } from '../pulls-store'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 
@@ -20,8 +21,15 @@ export function usePulls(wanted: () => boolean) {
   /** Filter und Sortierung; sie überleben den Weg in einen anderen Reiter. */
   const filter = shallowRef<PullFilter>(noFilter())
   const answer = shallowRef<{ list: RemotePullList; at: number }>()
+  if (paired.value) recall()
   /** CI aus geladenen Einzelheiten, je Pull Request, mit dem Zeitpunkt. */
   const checked = reactive(new Map<string, { ci: Ci; at: number }>())
+  /** Bis der Rechner antwortet, steht der letzte Stand dieses Geräts da, um die Zeit seitdem gealtert. */
+  function recall(): void {
+    const kept = storedPulls()
+    const at = Date.now()
+    if (kept) answer.value = { list: agedPulls(kept.list, at - kept.at), at }
+  }
   /** `undefined`, bis die erste Liste da ist. CI aus Einzelheiten gilt, bis der Rechner danach wieder abgleicht. */
   const list = computed<RemotePullList | undefined>(() => {
     if (!answer.value) return undefined
@@ -47,7 +55,10 @@ export function usePulls(wanted: () => boolean) {
     running = undefined
     if (!active()) return
     failed.value = 'reason' in read
-    if (!('reason' in read)) answer.value = { list: read, at: Date.now() }
+    if (!('reason' in read)) {
+      answer.value = { list: read, at: Date.now() }
+      storePulls(answer.value)
+    }
     next = setTimeout(() => void refresh(), REFRESH_MS)
   }
   function refresh(): Promise<void> {
@@ -86,12 +97,13 @@ export function usePulls(wanted: () => boolean) {
   function noteCi(id: string, ci: Ci): void {
     checked.set(id, { ci, at: Date.now() })
   }
-  /** Vergisst alles Gelesene. */
-  function reset(): void {
+  /** Vergisst alles Gelesene, auch das am Gerät Gemerkte. */
+  function forget(): void {
     answer.value = undefined
     filter.value = noFilter()
     checked.clear()
+    forgetPulls()
   }
   const choose = (next: PullFilter): void => void (filter.value = next)
-  return { list, filter, choose, read, failed, refresh, syncing, sync, noteCi, reset }
+  return { list, filter, choose, read, failed, refresh, syncing, sync, noteCi, forget }
 }

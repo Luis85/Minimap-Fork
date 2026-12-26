@@ -5,6 +5,7 @@
  */
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
+import { forgetPulls } from '../pulls-store'
 import { home, type Route } from '../route'
 import type { Beside } from '../sessions/reorder'
 import type { ChatTree } from '../sessions/tree'
@@ -37,7 +38,10 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { forget, defaults } = providePage()
   const { paired, pairing, unsaved, device } = useConnection()
   // Ohne Zugang gibt es nichts, wohin es zurückginge.
-  if (!paired.value && !pairing.value) forgetPlace()
+  if (!paired.value && !pairing.value) {
+    forgetPlace()
+    forgetPulls()
+  }
   const kept = storedPlace()
   const {
     route,
@@ -155,7 +159,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     () => device.value.pulls,
     (offered) => {
       if (offered) return
-      pulls.reset()
+      pulls.forget()
       const { tab, session: open } = route.value
       if (tab === 'pulls') go({ tab: 'chats', ...(open && { session: open }) })
     }
@@ -183,7 +187,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     settle()
     forgetPlace()
     rows.value = undefined
-    pulls.reset()
+    pulls.forget()
     inbox.reset()
     agents.reset()
     projects.reset()

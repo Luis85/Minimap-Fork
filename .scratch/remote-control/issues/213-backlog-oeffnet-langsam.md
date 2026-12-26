@@ -59,3 +59,19 @@ Die Liste steht sofort da, mit dem Alter ihres Stands. Neues kommt nach, ohne da
 - 26.12.2026, Feedback: Annahmen: die Zielwerte für die Antwortzeit und dass der letzte Stand am Gerät gespeichert werden darf (Titel und Status, wie die Liste sie zeigt).
 - 26.12.2026, Feedback: Vorschlag zur Reihenfolge: erst nach dem Neustart mit 128 messen. Ein Teil der Trägheit kann damit schon weg sein.
 - 26.12.2026, Projektleitung: angenommen, nach 214. Zuerst messen, auf einem Stand mit 128.
+- 26.12.2026, Umsetzung: **Gemessen vor der Änderung** (außerhalb der App mit ihrem Code und den echten Daten, nur gelesen; Projekt mit 17 Worktrees, 950 Datensatzdateien, davon 79 verschiedene; Stand mit 128):
+
+  | Abschnitt | kalt | warm |
+  | --- | --- | --- |
+  | Datensätze aller Worktrees | 792 ms, 950 Dateien gelesen | 676 ms, 950 Dateien gelesen |
+  | Branches aus Git | 434 ms | 13 ms |
+  | Tickets (Texte aus Git, Summe paralleler Aufrufe) | 258 ms | gemerkt |
+  | Liste ganz (Branches schon gemerkt) | 787 ms | 720 bis 765 ms |
+  | Ein Pull Request aus Git (214) | 1408 ms | 1398 ms |
+
+  Rund 85 % der Zeit für die Datensätze war das Parsen: derselbe Inhalt bis zu 17-mal, bei jeder Abfrage neu.
+- 26.12.2026, Umsetzung: gebaut. Der Rechner liest nur Datensätze, deren Datei sich geändert hat, und parst gleichen Inhalt einmal (`record-memory.ts`). Wer zugleich fragt, wartet auf dasselbe Lesen; nach einer eigenen Änderung liest der Nächste neu. Das Handy merkt sich die letzte Liste im `localStorage`, zeigt sie nach dem Neuladen sofort mit gealterten Zeiten und löscht sie mit dem Zugang (`pulls-store.ts`). Die Leseposition hält `ScreenContent` für Liste und Pull Request.
+
+  **Nachher**, gleiche Messung: Datensätze kalt 241 ms, warm 36 ms ohne einen Lesezugriff auf Datensätze; Liste ganz 350 ms beim ersten Mal, dann 109 bis 114 ms; ein Pull Request aus Git 231 bis 235 ms. Branches unverändert (437 / 14 ms).
+
+  Noch offen: dieselbe Messung in der laufenden App, während ein Chat arbeitet, nach dem nächsten Neustart; Öffnen am iPhone.

@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 19:22 Uhr (Feedback bis FB-018)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 19:30 Uhr (Feedback bis FB-018)
 
-**In Arbeit:** 214. 210 und 208 sind gebaut und warten auf die CI.
+**In Arbeit:** 215. 208 und 210 warten auf die CI, 214 und 213 folgen danach. Die Messung zu 128 läuft seit 19:36 Uhr.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -22,16 +22,18 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 213 | gebaut, noch nicht gepusht; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
+| 214 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
 | 208 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 210 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
-| 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
-| 130 | in der Prüfspalte, `Entwurf grün` | ja |
+| 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |
-| 128 | in der Prüfspalte, `Entwurf grün`; die Messung über 30 Minuten folgt nach dem Neustart | ja |
-| 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
-| 127 | in der Prüfspalte, `Entwurf grün` | ja |
-| 204 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
-| 120 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
+| 128 | in der Prüfspalte, `Entwurf grün`; die Messung über 30 Minuten läuft | nein, läuft |
+| 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 127 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 204 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 120 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
 | 203 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 206 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 202 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
@@ -50,6 +52,5 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
 
 ## An die Projektleitung
 
-- **Neustart:** `Entwurf grün` liegt seit 19:27 Uhr auf `1d81957885` vor, mit 128, 129, 130 und 209.
+- **Nächster Neustart:** erst, wenn die Messung zu 128 fertig ist (gegen 20:12 Uhr); dann mit 208, 210, 213 und 214, sobald `Entwurf grün` vorliegt.
 - **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.
-- **128:** Bitte nach dem nächsten Neustart Bescheid geben. Dann messe ich 30 Minuten lang an der laufenden App, nur lesend.
