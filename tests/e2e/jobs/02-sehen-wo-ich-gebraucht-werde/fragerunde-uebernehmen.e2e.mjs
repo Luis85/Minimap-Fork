@@ -235,6 +235,8 @@ nordlicht(({ restartAndOpenProject }) => {
 
       await test.step('Datei ändert sich nach der Vorschau, „Übernehmen“: Meldung, neuer Stand, nichts geschrieben', async () => {
         await button('Übernahme prüfen').click()
+        // Erst wenn die Vorschau steht: Sonst liest sie schon den geänderten Stand, und nichts ist zu melden.
+        await expect(button('Übernehmen')).toBeVisible()
         await writeFile(releaseSpec, '# Release\n\nZiel: erst intern verteilen.\n')
         await button('Übernehmen').click()
         await expect(round().getByRole('alert')).toHaveText('Datei geändert, Vorschau neu berechnet')
