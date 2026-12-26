@@ -201,11 +201,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 22:44 UTC:** 06 übernommen. 07 `45755b5fb4` gepusht und bestätigt. 12 `61f490ae87` lokal mit allen sechs Nachbesserungen aus der Prüfung von 06. Beide auf `1adc8080da`, API 1.10. 76–79 bleiben lokal.
+**Stand 23:03 UTC:** 06 übernommen. 07 `669ce86358` und 12 `d61eee8958` lokal einschließlich E326 und Nacharbeit von 22:52. Beide auf `1adc8080da`, API 1.10. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 22:44 UTC zu 22:40: Bitte 07 prüfen. Linux check:push --voll vor dem letzten Merge grün, 1571 betroffene Tests grün (5 Windows ausgelassen), 745 Integrationsprüfungen, 1409/1410 Regeltests, feste-texte nach Timeout einzeln grün. Nach dem Merge 600 Tests auf 07, 624 auf 12 bestanden, einschließlich serve-core.board-features. 12 wartet auf Abschluss von check:push --voll nach Entfernung von revoked und busy aus den MCP-Wörtern. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
+- Leitung, 23:03 UTC: Zeitleiste gibt Haltern nur Aktion, Status und Kennung des Werkzeugs. Freigabedetails nur fürs Fenster und extern mit Steuern. Neue Datenordnerprobe, Fensterbefehle und Rechteprüfung grün (07 199, 12 206 Tests, dort auch mit details). ADR, PRODUCT und Ticket 11 Kriterium 7 nach E326 ergänzt, Fristfrage in Ticket 10. Push folgt nach den laufenden Prüfungen.
 
 ## Übertrag
 
