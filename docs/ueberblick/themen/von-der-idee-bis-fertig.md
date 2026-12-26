@@ -1,6 +1,6 @@
 ---
 title: "Von der Idee bis fertig"
-revision: e97acd331
+revision: a0c43dd9f
 sources:
   - docs/wertstrom.md
   - docs/agents/issue-tracker.md
