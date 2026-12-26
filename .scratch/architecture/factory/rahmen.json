@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T08:39:53Z",
+  "updated": "2026-12-26T09:02:58Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -339,7 +339,7 @@
     "23: d338617e6 hält im Review (rahmen-23-rueckfrage.md). RAHMEN23-1, 3 bis 6: Lauf rahmen-23-befunde, Branch pr-357/befunde-rahmen-23(-fertig), danach auf pr-357/oberflaechen-architektur-23. RAHMEN23-7 (saveLate, frühere Antwort derselben Quelle entfernen) kam nach dem Start: nach dem Lauf prüfen, sonst selbst beheben. RAHMEN23-2 beantwortet: vor der Lieferung 22 (2102f7d2c) holen und Entscheidung 139 in Plan und Ticket 23 eintragen. Für Folgetickets: LIVE-1 (Canvas sichert weiter, während ihre Rückfrage steht), LIVE-2 (Fokus nach Zurück und Abbrechen). Nach dem Merge von 23 der Improvement-Sitzung Bescheid geben (ENTWURF-1 in stores/editing.ts wartet darauf).",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
     "45: gemergt in pr-369/stand-m3 (04bc5410c). M2-81 und M2-82: d7172f389 auf pr-369/befunde-m2-81-82 (Basis stand-m3 d3043e4d8) geliefert, wartet auf das zweite Review. Anzeige vom Nutzer abgenommen.",
-    "Offen: in der echten App nachstellen, wenn der Rechner frei ist: app-rahmen/146 und 144 an main; dazu: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
+    "app-rahmen/144 und 146: in der App nachgestellt, Ursachen im Ticket auf pr-357/befunde-app-rahmen-144-146 (nur Dokumente), geht mit der Lieferung von 23 ans Review. Noch offen: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
     "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
   ]
