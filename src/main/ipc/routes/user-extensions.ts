@@ -3,7 +3,8 @@
  * des Fensters, jedes Mal neu gelesen, ohne Ordner (Startseite) nur die Nutzerdaten. Vertrauen und Zurücknehmen gelten
  * immer dem Ordner des Fensters, das fragt; ohne Ordner `no-folder`. Zurücknehmen fragt erst nach Ungespeichertem,
  * speichert dann und lädt jedes Fenster des Ordners neu (erweiterungen/96, `windows/reload-pages.ts`). Diese Fenster
- * stellen die Vertrauensfrage nicht gleich wieder (`justRevoked`, E297).
+ * stellen die Vertrauensfrage nicht gleich wieder (`justRevoked`, E297). Bis ihre alten Seiten weg sind, nimmt der Ordner
+ * kein Vertrauen an: Sonst holte es sich eine Erweiterung beim Gehen zurück (M2-62).
  *
  * Mit dem Erweiterungs-Host-Prozess (erweiterungen/12): Was die Aufsicht abschaltete (Absturz, lädt nicht), steht in
  * der Liste als fehlgeschlagen mit Grund. Nach jedem Lesen, Vertrauen und Zurücknehmen gleicht sie ab, welche
@@ -80,16 +81,20 @@ export function routeUserExtensions(
     list: async (_input, sender) => refreshed(withFailures(await extensions.list(folderOf(sender)))),
     trust: ({ hashes }, sender) => {
       const folder = folderOf(sender)
-      return folder ? refreshed(extensions.trust(folder, hashes)) : noFolder
+      if (!folder) return noFolder
+      return reload.leaving(folder) ? { reason: 'failed' } : refreshed(extensions.trust(folder, hashes))
     },
     revokeTrust: (_input, sender) => {
       const folder = folderOf(sender)
       return folder ? reload.ofEnvironment(folder, () => refreshed(revokedIn(folder))) : noFolder
     },
     justRevoked: (_input, sender) => {
-      const folder = reloading.get(sender.pageId)
+      const folder = folderOf(sender)
+      // Die alte Seite darf die Auskunft der neuen nicht verbrauchen.
+      if (folder && reload.leaving(folder)) return false
+      const revoked = reloading.get(sender.pageId)
       reloading.delete(sender.pageId)
-      return folder !== undefined && folder === folderOf(sender)
+      return revoked !== undefined && revoked === folder
     },
     reloadWindow: (_input, sender) => reload.one(sender),
     call: ({ channel, input }, sender) => {

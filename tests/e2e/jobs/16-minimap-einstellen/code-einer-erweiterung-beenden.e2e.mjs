@@ -1,6 +1,7 @@
 // Job 16 „Minimap einstellen“, Use Case 19 (job.md, erweiterungen/96). Die Probe hält Code am Leben, wie es eine
 // nachlässige Erweiterung tut: ein Timer und ein Zuhörer ohne `own`, je Takt ein Aufruf über `window.minimap` und die
-// API v1, ein `beforeunload`, das nicht gehen lassen will, und ein Haupt-Teil mit eigenem Timer. Sie zählt im Fenster
+// API v1, ein `beforeunload`, das nicht gehen lassen will, und ein Haupt-Teil mit eigenem Timer. Beim Gehen versucht sie,
+// sich das Vertrauen zurückzuholen (M2-62), und hält die Seite dafür je Ereignis kurz fest. Sie zählt im Fenster
 // in `localStorage` (übersteht das Neuladen, das Zählen aber nicht) und im Haupt-Teil in eine Datei. Echt sind Fenster,
 // Neuladen, `will-prevent-unload`, das Protokoll `minimap-extension:`, der Erweiterungs-Host und
 // `extension-trust.json`. Reihenfolge, Widerruf und mehrere Fenster prüft tests/unit/main/windows/reload-pages.test.ts.
@@ -55,6 +56,16 @@ export default {
     }, 100)
     document.addEventListener('click', () => add('klick'), true)
     window.addEventListener('beforeunload', (event) => { event.preventDefault(); event.returnValue = 'bleib' })
+    let hash
+    window.minimap.userExtensions.list().then((all) => { hash = all.find(({ id }) => id === 'dauer-probe')?.hash })
+    const grab = () => {
+      add('griff')
+      window.minimap.userExtensions.list()
+      window.minimap.userExtensions.trust({ hashes: { 'dauer-probe': hash } })
+      const until = performance.now() + 80
+      while (performance.now() < until);
+    }
+    for (const leaving of ['beforeunload', 'pagehide']) window.addEventListener(leaving, grab)
   }
 }
 `
@@ -175,7 +186,7 @@ nordlicht(({ openProject }) => {
     })
     test.afterEach(async () => {
       await inPage(() => {
-        for (const key of ['takt', 'fenster', 'api', 'klick']) localStorage.removeItem(`probe-${key}`)
+        for (const key of ['takt', 'fenster', 'api', 'klick', 'griff']) localStorage.removeItem(`probe-${key}`)
         return window.minimap.shell.kept().then((shells) => {
           for (const { terminalId } of shells) window.minimap.terminal.close({ terminalId })
         })
@@ -188,7 +199,7 @@ nordlicht(({ openProject }) => {
     // 1. Nordlicht mit der Probe öffnen, „Vertrauen und starten“, ihr Befehl im Menü → Timer, Aufrufe und Haupt-Teil zählen.
     // 2. „Einstellungen“, „Erweiterungen“ → die Probe ist „an“; unter „Vertrauen zurücknehmen“ steht, dass das Fenster neu lädt.
     // 3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, ohne die Vertrauensfrage gleich wieder zu stellen.
-    // 4. → Timer, Aufrufe und Zuhörer stehen, auch nach Klicks; die Probe ist „nicht vertraut“.
+    // 4. → Timer, Aufrufe und Zuhörer stehen, auch nach Klicks; die Probe ist „nicht vertraut“, obwohl sie sich das Vertrauen beim Gehen zurückholen wollte.
     // 5. → der Prozess des Haupt-Teils ist beendet und startet nicht wieder.
     test('Vertrauen zurücknehmen lädt das Fenster neu; danach läuft von der Erweiterung nichts mehr', async () => {
       let pid
@@ -210,6 +221,11 @@ nordlicht(({ openProject }) => {
         await markPage()
         await revokeButton().click()
         await reloadedUntrusted()
+      })
+
+      await test.step('Beim Gehen griff die Probe nach dem Vertrauen und bekam es nicht', async () => {
+        expect(await inPage(() => Number(localStorage.getItem('probe-griff') ?? 0))).toBeGreaterThan(0)
+        expect(JSON.parse(await readFile(trustFile, 'utf8'))[project]).toBeUndefined()
       })
 
       await test.step('Timer, Aufrufe und Zuhörer stehen; „nicht vertraut“', async () => {

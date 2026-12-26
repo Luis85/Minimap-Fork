@@ -52,7 +52,10 @@ const revoked = v.union([
 export const userExtensions = {
   /** Liest die Nutzerdaten und den Ordner dieses Fensters neu (Q16); Code der Erweiterungen läuft dafür nicht. */
   list: request('user-extensions.list', { in: none, out: v.array(userExtension), reads: true }),
-  /** Vertraut dem Ordner des Fensters mit den Hashes der Frage (Q7, erweiterungen/11). */
+  /**
+   * Vertraut dem Ordner des Fensters mit den Hashes der Frage (Q7, erweiterungen/11). Während dessen Seiten nach einem
+   * Entzug neu laden, `failed`.
+   */
   trust: request('user-extensions.trust', {
     in: v.object({ hashes: v.record(v.pipe(v.string(), v.regex(CLI_NAME), v.maxLength(200)), hash) }),
     out: saved

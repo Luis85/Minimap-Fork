@@ -28,6 +28,7 @@ const fakeHost = (over: Partial<HostRoutes> = {}): HostRoutes => ({
 const fakeReload = (over: Partial<PageReload> = {}): PageReload => ({
   one: vi.fn(async () => ({ reloaded: true as const })),
   ofEnvironment: async (_root, commit) => commit(),
+  leaving: () => false,
   ...over
 })
 const noPages = { environmentPages: () => [] }
@@ -210,4 +211,27 @@ it('nach dem Entzug fragt jedes neu geladene Fenster des Ordners einmal nicht; a
   expect(await quiet(elsewhere)).toBe(false)
   expect([await quiet(inFolder), await quiet(beside)]).toEqual([true, true])
   expect([await quiet(inFolder), await quiet(beside)]).toEqual([false, false])
+})
+
+it('bis die alte Seite weg ist, nimmt der Ordner kein Vertrauen an, und sie verbraucht die Auskunft nicht (M2-62)', async () => {
+  let unloading = false
+  const reload = fakeReload({ leaving: (folder) => unloading && folder === root })
+  const trust = vi.fn(() => ({ saved: true as const }))
+  const registry = {
+    environmentPages: () => [{ page: inFolder, environment: { path: root, name: 'x' } }],
+    environmentOf: () => ({ path: root, name: 'x' })
+  }
+  const extensions = { list: async () => [], trust, revokeTrust: () => ({ saved: true as const }), keyOf }
+  const harness = routeHarness<Page>((router) => routeUserExtensions(router, extensions, registry, fakeHost(), reload))
+  const hashes = { team: 'a'.repeat(64) }
+
+  await harness.call(userExtensions.revokeTrust, undefined, inFolder)
+  unloading = true
+  expect(await harness.call(userExtensions.trust, { hashes }, inFolder)).toEqual({ reason: 'failed' })
+  expect(await harness.call(userExtensions.justRevoked, undefined, inFolder)).toBe(false)
+  expect(trust).not.toHaveBeenCalled()
+
+  unloading = false
+  expect(await harness.call(userExtensions.justRevoked, undefined, inFolder)).toBe(true)
+  expect(await harness.call(userExtensions.trust, { hashes }, inFolder)).toEqual({ saved: true })
 })
