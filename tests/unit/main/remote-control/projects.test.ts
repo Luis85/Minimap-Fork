@@ -38,7 +38,7 @@ it('nennt ohne offenes Projekt die zuletzt geöffneten, ohne Pfade', async () =>
 
 it('öffnet ein Projekt unter derselben Kennung; danach beginnt darin eine Session', async () => {
   const { projects, chat, openProject } = await startPage()
-  const [{ id }] = projects.list() as [{ id: string }]
+  const { id } = projects.list()[0]!
   expect(await projects.open(order(id), yes)).toEqual({})
   expect(openProject).toHaveBeenCalledExactlyOnceWith(absolutePath('/root'))
   expect(chat.starts.projects().map((project) => project.id)).toEqual([id])
@@ -53,7 +53,7 @@ it('öffnet ein Projekt unter derselben Kennung; danach beginnt darin eine Sessi
 
 it('öffnet nichts Unbekanntes und nichts ohne Recht oder nach dem Ende der Freigabe', async () => {
   const { projects, openProject, shares } = await startPage()
-  const [{ id }] = projects.list() as [{ id: string }]
+  const { id } = projects.list()[0]!
   expect(await projects.open(order(crypto.randomUUID()), yes)).toEqual({ reason: 'missing' })
   expect(await projects.open(order(id), () => false)).toEqual({ reason: 'missing' })
   await shares.change({ enabled: false })
@@ -64,10 +64,10 @@ it('öffnet nichts Unbekanntes und nichts ohne Recht oder nach dem Ende der Frei
 
 it('sagt, ob der Ordner fehlt oder das Fenster nicht aufging', async () => {
   const { projects, openProject, recent } = await startPage()
-  const [root, other] = projects.list() as [{ id: string }, { id: string }]
+  const [root, other] = projects.list()
   openProject.mockRejectedValueOnce(new Error('kein Fenster'))
-  expect(await projects.open(order(root.id), yes)).toEqual({ reason: 'failed' })
+  expect(await projects.open(order(root!.id), yes)).toEqual({ reason: 'failed' })
   openProject.mockImplementationOnce(async () => void (recent[1]!.missing = true))
-  expect(await projects.open(order(other.id), yes)).toEqual({ reason: 'missing' })
+  expect(await projects.open(order(other!.id), yes)).toEqual({ reason: 'missing' })
   expect(projects.list().map(({ name }) => name)).toEqual(['Root'])
 })
