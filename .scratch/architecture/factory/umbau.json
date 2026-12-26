@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T02:23:54Z",
+  "updated": "2026-12-26T03:12:29Z",
   "state": "arbeitet",
-  "doing": "behebt Lücken an Minimaps Datenordner und baut die Rückfrage im Terminal für „Steuern“ ohne Fenster",
+  "doing": "behebt Lücken an Minimaps Datenordner; die Rückfrage im Terminal ist geliefert",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 14,
+      "built": 15,
       "proven": 0
     },
     "M3": {
@@ -759,10 +759,16 @@
       "text": "Nach dem Update laufen Erweiterungen aus den Nutzerdaten erst, wenn du ihnen in einem Fenster vertraut hast. Soll `minimap serve` beim Start sagen, dass noch welche auf dein Vertrauen warten?",
       "recommendation": "Ja, eine Zeile im Terminal, als kleines eigenes Ticket. Heute steht es nur in der Dokumentation.",
       "since": "2026-12-26"
+    },
+    {
+      "id": "AZ46-SESSION-TOKEN",
+      "text": "Startest du `minimap serve` in einer Session von Minimap, zeigt das Terminal keine Rückfrage, weil dort auch ein Agent tippen könnte. Soll das so bleiben?",
+      "recommendation": "Ja, wie bei `minimap token` (E13). Die Anfrage bleibt offen, das Fenster kann antworten.",
+      "since": "2026-12-26"
     }
   ],
   "handover": [
-    "Läuft: agenten-zugriff/46 (wf_ade4478e-cb9, auftrag-46.md im Scratchpad), Basis pr-369/agenten-zugriff-65. Die Rückfrage geht über die Pipes zwischen serve und Kern statt über einen Rahmen der Tür. Journaleintrag und access-register.ts erst, wenn 45 (App-Rahmen) da ist. Danach workflow-board/68; sein Ergebnis melden, bevor M3 beginnt.",
+    "46 geliefert (1471fe62768ed737065417634441c299d7199c31), wartet auf Merge und Review. Es fehlt der Journaleintrag in answer() (src/main/agent-api/access-requests.ts), der mit 45 kommt (App-Rahmen weiß es). Danach workflow-board/68; sein Ergebnis melden, bevor M3 beginnt.",
     "Zweiter Teil von M2 liegt in pr-369/stand-m3 (47, 65, erweiterungen/97 gemergt). Neue Schreiber zweigen dort ab.",
     "65 hält beim Review wegen M2-68 bis 73 (P1), dazu 74 bis 76 (P2). Läuft: wf_d5ca5a62-919, M2-68 auf pr-369/agenten-zugriff-65 (auftrag-65c.md), der Rest lokal auf 65b (auftrag-65d.md); danach 65b in 65 mergen, prüfen, an das Review.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
