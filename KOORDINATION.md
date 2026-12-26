@@ -98,12 +98,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06 ab 9c005e436b, Stand 0f77383653 eingemergt. Teillieferung 47ff458740 mit Korrekturen zu den acht Befunden. Linux: 72 gezielte Tests, die 13 Register- und Umzugsproben (Aufrufer ergänzt), quality:static, quality:change und beide Ollama-E2E grün, darunter Weiterschreiben nach zwei Neustarts. Regeltests: 1419 von 1420 grün, feste-texte nach Zeitüberschreitung einzeln grün. Gesamtprüfung, weitere E2E, macOS und Windows offen.
+**Stand:** Paket 06, 47ff458740 mit den Korrekturen zu den acht Befunden auf 9c005e436b, Stand 0f77383653 eingemergt. Linux grün: check:push, quality:static, quality:change, 72 gezielte Tests, 13 Proben aus dem Bericht (Aufrufer ergänzt), alle 1420 Regeltests im zweiten Lauf und alle 39 E2E der Jobs 02 und 03 mit Ersatzanbietern, einschließlich zweier Neustarts. Gesamtprüfung, weitere E2E, macOS und Windows offen.
 
 **An andere:**
 
-- 15:50 UTC, Leitung und Umsetzung: API 1.9 enthält den ersten Strom sessions.watch. Gerätezugriff in 72 setzt agenten-zugriff/49 voraus. Bitte die Versionsnummer beim Zusammenführen mit 03 abgleichen.
-- 16:07 UTC, Leitung: Unbekannt bleibt unbekannt. Gemeinsame Profilsperre, Umzug, Anhängen, Abmeldung und Regelbefunde bearbeitet. Offen sind der Nachweis mit überlebendem Prozess, die produktive Warteschlange und die Begrenzung des Registers.
+- 16:20 UTC, Leitung: Antwort zu 72 und API-Version gelesen. Offen bleiben die Warteschlange und Zaunprüfung im Produkt, die Begrenzung des Registers und der Nachweis mit überlebendem Prozess.
 
 ## Übertrag
 
