@@ -29,7 +29,9 @@ async function sharing(phones: number) {
   /** Die Kennungen der Geräte in der Datei. */
   const stored = () => stock.file.stored.map(({ id }) => id)
   const place = { pageRoot: join(folder, 'phone'), folder, addresses: ['127.0.0.1'], port: 0 }
-  host.mockImplementation((chat, devices, log) => serveRemote(chat, devices, () => Buffer.of(), 'linux', place, log))
+  host.mockImplementation((chat, devices, trust, log) =>
+    serveRemote(chat, devices, trust, () => Buffer.of(), 'linux', place, log)
+  )
   cleanups.push(() => shares.dispose())
   const inspect = () => shares.change({ enabled: true, inspect: true })
   const devices = async () => {

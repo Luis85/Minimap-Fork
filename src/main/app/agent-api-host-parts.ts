@@ -16,6 +16,7 @@ import {
 import { accountPlatform } from '../adapters/claude-account'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
+import { nodeCertificateFile } from '../adapters/app-data/certificate-file'
 import { nodeDeviceFile } from '../adapters/app-data/device-file'
 import { fileGrantJournal } from '../adapters/grant-journal'
 import { serverStart, toolConfigFiles } from '../adapters/studio-tool/host'
@@ -57,6 +58,7 @@ export function agentApiHostParts(
   | 'clientTokenFile'
   | 'grantJournalFile'
   | 'deviceFile'
+  | 'certificateFile'
   | 'agentDoorHost'
   | 'runningCore'
   | 'windowCapture'
@@ -75,6 +77,7 @@ export function agentApiHostParts(
         appFiles.file('agent-api', 'devices.json'),
         join(homedir(), '.minimap-remote', `${sha256OfText(remoteProfileId(appFiles.file('remote-control')))}.json`)
       ),
+    certificateFile: (appFiles: AppFiles) => nodeCertificateFile(appFiles.file('agent-api', 'remote-certificate.json')),
     agentDoorHost: (appFiles, id, windowless = false) =>
       agentDoorHost({ ...agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id), windowless }),
     ...(system === 'linux' && {

@@ -61,6 +61,16 @@ export const remote = {
   followUp: 'Nachricht nachreichen',
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
+  'certificate-changed': 'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.',
+  'certificate-not-saved': 'Remote Control ist nicht gestartet: Das Zertifikat ließ sich nicht im Profil festhalten.',
+  /** Das Zertifikat, das auf die Bestätigung wartet (`CertificateChange`). */
+  certificateChange: {
+    ask: 'Übernimm es nur, wenn du den Wechsel kennst: ein selbst hinterlegtes Zertifikat oder ein anderes Minimap-Profil auf diesem Rechner.',
+    now: 'Neues Zertifikat · SHA-256',
+    before: 'Bisheriges Zertifikat · SHA-256',
+    unknown: 'Das bisherige Zertifikat ist nicht bekannt.',
+    accept: 'Zertifikat übernehmen und aktivieren'
+  },
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
   /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
   'removal-unsaved': 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',

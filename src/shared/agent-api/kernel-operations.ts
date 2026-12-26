@@ -22,7 +22,12 @@ import {
   workflowsSaveSecret
 } from './operations/decide-what-workflows-may-do'
 import { accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke } from './operations/decide-who-has-access'
-import { devicesRevoke, devicesRevokeAll, devicesSetRights } from './operations/manage-paired-devices'
+import {
+  devicesAcceptCertificate,
+  devicesRevoke,
+  devicesRevokeAll,
+  devicesSetRights
+} from './operations/manage-paired-devices'
 import {
   goBack,
   openFile,
@@ -301,6 +306,7 @@ export const KERNEL_OPERATIONS = [
   devicesSetRights,
   devicesRevoke,
   devicesRevokeAll,
+  devicesAcceptCertificate,
   eventsSubscribe,
   projectKitStatus,
   projectKitPreview,

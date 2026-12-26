@@ -85,3 +85,12 @@ it.each([
   const line = v.parse(grantEntrySchema, { kind, seq: 1, at: 5, device, hash: 'a'.repeat(64), ...fields })
   expect(journalRows([line], [])).toEqual([{ seq: 1, at: 5, name: 'Gerät abcdef', what, how: '', foreign: false }])
 })
+
+it.each([
+  ['certificate-confirmed', 'im Fenster bestätigt'],
+  ['certificate-renewed', 'von Minimap erneuert']
+])('%s nennt das Zertifikat mit dem Anfang seines Fingerabdrucks (agenten-zugriff/63)', (kind, what) => {
+  const line = v.parse(grantEntrySchema, { kind, seq: 1, at: 5, fingerprint: '0A:1B:2C:3D' + ':FF'.repeat(28) })
+  const name = 'Zertifikat 0A:1B:2C:3D'
+  expect(journalRows([line], [])).toEqual([{ seq: 1, at: 5, name, what, how: '', foreign: false }])
+})

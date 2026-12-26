@@ -6,13 +6,14 @@
  * Der Bestand bis zum Umzug lag je Profil in `~/.minimap-remote/<Prüfwert>.json`. Seine Sicherung heißt nach ihrem Inhalt:
  * Ein zweiter Versuch legt keine zweite an, und ein Bestand, den ein älterer Build später anlegt, überschreibt sie nicht.
  */
-import { readdir, readFile, rename, rm } from 'node:fs/promises'
+import { readdir, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import * as v from 'valibot'
 import { deviceHashSchema, deviceIdSchema } from '../../../shared/agent-api/devices'
 import type { DeviceFile, StoredDevice } from '../../ports/devices'
 import { sha256OfText } from '../node-hash'
 import { tightenPrivateFile, writePrivateFile } from '../private-file'
+import { contentOf, makeWay, succeeded, textOf } from './kept-file'
 
 const VERSION = 1
 
@@ -32,9 +33,7 @@ const entrySchema = v.object({
   start: v.boolean()
 })
 
-type Content = { devices: readonly StoredDevice[] } | { reason: 'missing' | 'io' | 'broken' | 'newer' }
-
-function parsed(text: string): Content {
+function parsed(text: string): { devices: readonly StoredDevice[] } | { reason: 'broken' | 'newer' } {
   const file = v.safeParse(fileSchema, text)
   if (!file.success) return { reason: 'broken' }
   const { version, devices } = file.output
@@ -48,35 +47,6 @@ function parsed(text: string): Content {
   }
 }
 
-/** Der Text einer Datei; `undefined`, wenn es sie nicht gibt. */
-async function textOf(file: string): Promise<string | undefined | { reason: 'io' }> {
-  try {
-    return await readFile(file, 'utf8')
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? undefined : { reason: 'io' }
-  }
-}
-
-async function contentOf(file: string): Promise<Content> {
-  const text = await textOf(file)
-  if (text === undefined) return { reason: 'missing' }
-  return typeof text === 'string' ? parsed(text) : text
-}
-
-const succeeded = (work: Promise<unknown>): Promise<boolean> =>
-  work.then(
-    () => true,
-    () => false
-  )
-
-/** Macht Platz für eine neue Datei; `false`, wenn die alte stehen bleiben muss. */
-async function makeWay(file: string): Promise<boolean> {
-  const content = await contentOf(file)
-  if (!('reason' in content) || content.reason === 'missing') return true
-  if (content.reason !== 'broken') return false
-  return succeeded(rename(file, `${file}.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}`))
-}
-
 /** `file` ist der Bestand im Profil, `old` der von vor dem Umzug. */
 export function nodeDeviceFile(file: string, old: string): DeviceFile {
   const folder = dirname(file)
@@ -85,7 +55,7 @@ export function nodeDeviceFile(file: string, old: string): DeviceFile {
     (await readdir(folder).catch(() => [])).some((name) => name.startsWith(backupPrefix))
   return {
     async read() {
-      const content = await contentOf(file)
+      const content = await contentOf(file, parsed)
       if (!('reason' in content)) {
         await tightenPrivateFile(file)
         return content.devices
@@ -95,7 +65,8 @@ export function nodeDeviceFile(file: string, old: string): DeviceFile {
     },
     async write(entries) {
       const text = JSON.stringify({ version: VERSION, devices: entries }, null, 2) + '\n'
-      return (await makeWay(file)) && (await writePrivateFile(file, text)) ? { ok: true } : { reason: 'write-failed' }
+      const written = (await makeWay(file, await contentOf(file, parsed))) && (await writePrivateFile(file, text))
+      return written ? { ok: true } : { reason: 'write-failed' }
     },
     async moveOld() {
       const text = await textOf(old)

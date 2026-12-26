@@ -66,6 +66,8 @@ function whatOf(entry: GrantEntry): string {
     case 'token-revoked':
     case 'device-paired':
     case 'device-removed':
+    case 'certificate-confirmed':
+    case 'certificate-renewed':
       return did[entry.kind]
     case 'device-right-granted':
     case 'device-right-withdrawn':
@@ -81,9 +83,10 @@ function howOf(entry: GrantEntry): string {
   return [way, term].filter(Boolean).join(' · ')
 }
 
-/** Wen der Eintrag betrifft: ein Gerät mit dem Anfang seiner Kennung, wie im Dialog von Remote Control. */
+/** Wen der Eintrag betrifft: ein Gerät oder Zertifikat mit dem Anfang seiner Kennung, wie im Dialog von Remote Control. */
 function whoOf(entry: GrantEntry, nameOf: (key: string) => string): string | undefined {
   if ('device' in entry) return m().agentAccess.journal.device(entry.device.slice(0, 6))
+  if ('fingerprint' in entry) return m().agentAccess.journal.certificate(entry.fingerprint.slice(0, 11))
   return 'holder' in entry ? nameOf(entry.holder) : undefined
 }
 

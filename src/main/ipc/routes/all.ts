@@ -262,6 +262,7 @@ export function routeAll(
           log,
           host: parts.remote,
           devices: parts.devices,
+          certificate: parts.remoteCertificate,
           admin: deviceAdminOf(operations)
         },
         windowGlance({ gate: parts.agentGate, registry }),

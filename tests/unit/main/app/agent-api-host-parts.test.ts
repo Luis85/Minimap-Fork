@@ -42,4 +42,8 @@ it('der Gerätebestand liegt daneben, und der alte kommt aus ~/.minimap-remote (
     expect.stringMatching(/^devices-before-profile-[0-9a-f]{12}\.json$/),
     'devices.json'
   ])
+  // Der Fingerabdruck des Zertifikats liegt beim Bestand der Geräte (agenten-zugriff/63).
+  const known = agentApiHostParts('linux', '/app/out/main/index.js').certificateFile(appFiles)
+  expect(await known.write('AB' + ':AB'.repeat(31))).toEqual({ ok: true })
+  expect(readdirSync(join(root, 'daten', 'agent-api'))).toContain('remote-certificate.json')
 })

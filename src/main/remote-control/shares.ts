@@ -21,6 +21,7 @@ export function remoteShares(
   type Slot = { share?: RemoteShare; watching?: Disposable | undefined }
   let slot: Slot | undefined
   const devices = sources?.devices
+  const certificate = sources?.certificate
   function stop(cause?: 'forgotten') {
     const previous = slot
     slot = undefined
@@ -55,13 +56,20 @@ export function remoteShares(
     if (!('reason' in answer)) return { reason: 'off' } as const
     return { reason: answer.reason === 'write-failed' ? 'removal-unsaved' : 'unavailable' } as const
   }
+  /** Übernimmt das Zertifikat und schaltet ein; wartet inzwischen ein anderes, fragt das Einschalten danach. */
+  async function acceptCertificate(fingerprint: string, admin: DeviceAdmin) {
+    const answer = await admin.acceptCertificate(fingerprint)
+    if (!('reason' in answer) || answer.reason === 'not-found') return start()
+    const isUnsaved = answer.reason === 'not-recorded' || answer.reason === 'not-saved'
+    return { reason: isUnsaved ? 'certificate-not-saved' : 'unavailable' } as const
+  }
   function invite() {
     slot?.share?.invite()
     return inspect()
   }
   /**
-   * Jede Antwort nennt den Bestand: die Geräte, was darin nicht gilt, und den Entzug, der nicht gespeichert ist. Kein
-   * Fenster muss sich etwas davon merken. `admin` fragt das Tor für das rufende Fenster.
+   * Jede Antwort nennt den Bestand: die Geräte, was darin nicht gilt, den Entzug, der nicht gespeichert ist, und das
+   * Zertifikat, das auf die Bestätigung des Besitzers wartet. Kein Fenster muss sich etwas davon merken. `admin` fragt das Tor für das rufende Fenster.
    */
   async function change(settings: RemoteSettings, admin: DeviceAdmin) {
     const reply = await answer(settings, admin)
@@ -71,7 +79,8 @@ export function remoteShares(
       ...reply,
       ...(listed.length > 0 && { devices: listed }),
       ...(notices.length > 0 && { notices: [...notices] }),
-      unsaved: devices?.unsaved()
+      unsaved: devices?.unsaved(),
+      certificate: certificate?.waiting()
     }
   }
   async function answer(settings: RemoteSettings, admin: DeviceAdmin) {
@@ -79,6 +88,7 @@ export function remoteShares(
     if (save) await devices?.save()
     if (query || save) return inspect()
     if (device) return manage(device, settings, admin)
+    if (settings.certificate) return acceptCertificate(settings.certificate, admin)
     if (invites) return invite()
     if (enabled) return start()
     if (forget) return forgetAll(admin)
@@ -87,14 +97,14 @@ export function remoteShares(
   }
   async function start() {
     if (slot) return inspect()
-    if (!host || !sources || !devices) return { reason: 'unavailable' } as const
+    if (!host || !sources || !devices || !certificate) return { reason: 'unavailable' } as const
     const owner: Slot = { watching: sources.list.keepWatching() }
     slot = owner
     const current = () => slot === owner
     // Vor dem Server: Was nur im Bestand steht und nicht im Journal, kommt nicht herein (E169).
     await devices.check()
     if (!current()) return { reason: 'off' } as const
-    const result = await host(directory(sessions, sources, current, gate), devices, sources.log)
+    const result = await host(directory(sessions, sources, current, gate), devices, certificate, sources.log)
     if ('reason' in result) {
       if (current()) stop()
       return result

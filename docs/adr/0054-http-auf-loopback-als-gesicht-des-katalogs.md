@@ -210,6 +210,7 @@ Terminal-Session; Rufender ist ein Gerät über `remote.input`:
 
 - Handlungen eines Geräts mit Wirkung stehen in einem eigenen Protokoll, nie ihr Inhalt.
 - Wechselt das Zertifikat von Remote Control, ohne dass Minimap es erneuert hat, startet der Server erst nach der Bestätigung des Besitzers. Fehlt der gespeicherte Fingerabdruck, während der Bestand Geräte nennt, gilt das ebenso (A28).
+- **Gebaut** mit agenten-zugriff/63: Fingerabdruck in `userData/agent-api/remote-certificate.json`, bestätigt nur über `devices.accept-certificate` am Tor. Als selbst erneuert zählt nur, was genau das bekannte Zertifikat ersetzt; ein gelöschtes oder vorher ausgetauschtes fragt ebenso.
 
 *Grenzwerte des Servers im LAN* bleiben, wie sie sind: dieselben Zahlen wie oben, dazu 5 s für den TLS-Handschlag, fünf Fehlversuche je Einladung und 90 Tage je Kopplung (ADR `0053`). Der Server zählt seine 64 Verbindungen vor der Anmeldung; agenten-zugriff/58, Kriterium 5, begrenzt sie je Absender auf 8 (E224).
 

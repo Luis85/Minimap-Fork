@@ -17,7 +17,9 @@ export function useStartState() {
       whileClosed: async () => {
         for (const name of ['konten-native-sessions.json', 'konten-layouts.json', 'session-accounts.json'])
           await rm(join(profile, name), { force: true })
-        await rm(join(profile, 'agent-api', 'devices.json'), { force: true })
+        // Der Fingerabdruck geht mit dem Zertifikat: Allein fragte der nächste Start nach dem Wechsel (agenten-zugriff/63).
+        for (const name of ['devices.json', 'remote-certificate.json'])
+          await rm(join(profile, 'agent-api', name), { force: true })
         await rm(certificates, { recursive: true, force: true })
       }
     })

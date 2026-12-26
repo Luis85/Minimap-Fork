@@ -61,6 +61,15 @@ export const remote = {
   followUp: 'Send follow-up',
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
+  'certificate-changed': 'Certificate changed: Remote Control starts only after you confirm it.',
+  'certificate-not-saved': 'Remote Control did not start: the certificate could not be recorded in the profile.',
+  certificateChange: {
+    ask: 'Accept it only if you know about the change: a certificate you provided or another Minimap profile on this computer.',
+    now: 'New certificate · SHA-256',
+    before: 'Previous certificate · SHA-256',
+    unknown: 'The previous certificate is not known.',
+    accept: 'Accept certificate and turn on'
+  },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
   'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
   'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',

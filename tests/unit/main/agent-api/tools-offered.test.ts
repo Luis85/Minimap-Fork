@@ -165,6 +165,7 @@ const WITHOUT_TOOL = [
   'devices.set-rights',
   'devices.revoke',
   'devices.revoke-all',
+  'devices.accept-certificate',
   'project-kit.status',
   'project-kit.preview',
   'project-kit.write',

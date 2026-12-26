@@ -15,6 +15,7 @@
  * Das Journal der Erteilungen (agenten-zugriff/45) ist hier eines für das Register, die Einstellung und die Client-Tokens.
  *
  * Die gekoppelten Geräte von Remote Control (agenten-zugriff/59) hängen am selben Journal: Ohne es gilt keines.
+ * Ebenso das Zertifikat, mit dem es startet (agenten-zugriff/63).
  *
  * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg), die Geräte und das Tor.
  */
@@ -27,6 +28,7 @@ import {
   createClientTokens,
   createDevices,
   createGrantJournal,
+  createRemoteCertificate,
   createTokenDesk,
   holderId,
   holderNameOf,
@@ -35,6 +37,7 @@ import {
   type ClientTokens,
   type Devices,
   type OpensEnvironment,
+  type RemoteCertificate,
   type SessionTokens
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
@@ -45,6 +48,7 @@ import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { CertificateFile } from '../ports/certificate-file'
 import type { DeviceFile } from '../ports/devices'
 import type { GrantJournalFile } from '../ports/grant-journal'
 import type { Logger } from '../ports/logger'
@@ -73,6 +77,8 @@ interface AgentApiSources {
   grantJournalFile?: GrantJournalFile | undefined
   /** Der Bestand der gekoppelten Geräte (agenten-zugriff/59); er gilt nur mit dem Journal, darum ohne Fenster keiner. */
   deviceFile?: DeviceFile | undefined
+  /** Der Fingerabdruck des bekannten Zertifikats von Remote Control (agenten-zugriff/63); ebenso. */
+  certificateFile?: CertificateFile | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
   views: Parameters<typeof composeAgentApi>[0]['views']
@@ -151,6 +157,8 @@ export function composeAgentApiWiring(
   clientTokens: ClientTokens
   /** Die gekoppelten Geräte von Remote Control; ohne Journal keine. */
   devices: Devices | undefined
+  /** Das Zertifikat, mit dem Remote Control startet; ohne Geräte keines. */
+  remoteCertificate: RemoteCertificate | undefined
   /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
   connectProposals(service: AutopilotProposals): void
   doorVariables(): Record<string, string>
@@ -188,6 +196,14 @@ export function composeAgentApiWiring(
   void devices?.start()
   // Der Abschnitt „Journal“ der Fenster liest neu.
   devices?.onChange(() => composed.refresh())
+  const remoteCertificate =
+    devices &&
+    api.certificateFile &&
+    createRemoteCertificate({
+      ...{ file: api.certificateFile, journal, log: api.log },
+      devicesNamed: devices.named,
+      onRecorded: () => composed.refresh()
+    })
   const loaded = clients.load().then((read) => {
     if ('reason' in read) api.log.error('agent-api.client-tokens', read.reason)
     return !('reason' in read)
@@ -230,7 +246,8 @@ export function composeAgentApiWiring(
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
         clientTokens: { tokens: clientTokens, platform },
-        devices
+        devices,
+        remoteCertificate
       },
       show: { steering: api.steering, files: sources.files, nameOf },
       events: api.feed,
@@ -271,6 +288,7 @@ export function composeAgentApiWiring(
     connectProposals: (service) => void (proposals = service),
     clientTokens,
     devices,
+    remoteCertificate,
     doorVariables: () => door?.variables() ?? {},
     operationsIn: (environment) => operationsOfRun(gate, environment),
     // Ohne Tür gibt es kein Fenster, das nach ihr fragt.

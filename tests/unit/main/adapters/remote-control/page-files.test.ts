@@ -13,6 +13,13 @@ import { pairing } from '@src/main/adapters/remote-control/pairing'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { deviceStock } from '@tests/support/device-stock'
 
+/** Geräte und Zertifikat eines leeren Profils, abgeglichen wie vor jedem Einschalten. */
+async function stocked() {
+  const { devices, certificate } = deviceStock()
+  await devices.start()
+  return [devices, certificate] as const
+}
+
 type Share = Exclude<Awaited<ReturnType<typeof listen>>, { reason: string }>
 
 let folder: string
@@ -109,7 +116,7 @@ describe('Handyseite vom lokalen Server', () => {
     await writeFile(join(unfinished, 'index.html'), '<!doctype html>')
     for (const from of [join(folder, 'fehlt'), unfinished])
       expect(
-        await serveRemote(fakeRemoteChat(), deviceStock().devices, () => Buffer.alloc(0), 'linux', { pageRoot: from })
+        await serveRemote(fakeRemoteChat(), ...(await stocked()), () => Buffer.alloc(0), 'linux', { pageRoot: from })
       ).toEqual({
         reason: 'unbuilt'
       })
@@ -118,7 +125,7 @@ describe('Handyseite vom lokalen Server', () => {
   it('legt das Zertifikat nur in den vorgegebenen Ordner und lauscht nur auf der vorgegebenen Adresse', async () => {
     const own = join(folder, 'eigener-ordner')
     const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
-    const result = await serveRemote(fakeRemoteChat(), deviceStock().devices, () => Buffer.alloc(0), 'linux', place)
+    const result = await serveRemote(fakeRemoteChat(), ...(await stocked()), () => Buffer.alloc(0), 'linux', place)
     if ('reason' in result) throw Error(result.reason)
     expect(result.url).toMatch(/^https:\/\/127\.0\.0\.1:\d+$/)
     expect(result.url).not.toMatch(/:47831$/)
@@ -138,7 +145,7 @@ describe('Handyseite vom lokalen Server', () => {
       const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
       const result = await serveRemote(
         fakeRemoteChat(),
-        deviceStock().devices,
+        ...(await stocked()),
         () => Buffer.alloc(0),
         'linux',
         place,

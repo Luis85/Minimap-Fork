@@ -181,6 +181,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.set-rights',
       'devices.revoke',
       'devices.revoke-all',
+      'devices.accept-certificate',
       'events.subscribe',
       'project-kit.status',
       'project-kit.preview',
@@ -206,7 +207,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'catalog.describe',
       'devices.set-rights',
       'devices.revoke',
-      'devices.revoke-all'
+      'devices.revoke-all',
+      'devices.accept-certificate'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)
   })
@@ -297,6 +299,7 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'devices.set-rights',
       'devices.revoke',
       'devices.revoke-all',
+      'devices.accept-certificate',
       'project-kit.preview',
       'project-kit.write',
       'project-kit.remove'

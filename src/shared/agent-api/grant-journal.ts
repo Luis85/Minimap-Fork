@@ -1,6 +1,6 @@
 /**
  * Das Journal der Erteilungen (agenten-zugriff/45, E84): eine Zeile je Erteilung, Hebung, Senkung und Ende einer Stufe
- * und je Anlegen und Widerruf eines Client-Tokens, dazu je Kopplung, Entfernen und Recht eines Geräts. Es macht eine erschlichene Stufe sichtbar, es verhindert sie nicht.
+ * und je Anlegen und Widerruf eines Client-Tokens, dazu je Kopplung, Entfernen und Recht eines Geräts und je Wechsel des Zertifikats von Remote Control. Es macht eine erschlichene Stufe sichtbar, es verhindert sie nicht.
  * Hier stehen die Form einer Zeile und was aus allen Zeilen folgt (`grantStandOf`); geschrieben wird im Hauptprozess
  * (`src/main/agent-api/grant-journal.ts`). Rein: kein Node, kein Electron.
  *
@@ -15,6 +15,7 @@ import { ACCESS_DURATIONS, GRANT_LEVELS, type AccessLevel, type GrantLevel } fro
 import { holderKeySchema } from './caller'
 import { clientTokenNameSchema } from './caller-tokens'
 import { DEVICE_RIGHTS, deviceHashSchema, deviceIdSchema } from './devices'
+import { fingerprintSchema } from './remote-certificate'
 
 /**
  * Die Fassung einer Zeile (`v`). Sie steigt nur, wenn sich die Bedeutung der Zeilen über Stufen ändert; eine neue Art
@@ -87,6 +88,8 @@ const stamp = { seq: grantSeqSchema, at: time }
 const held = { ...stamp, ...about, level, term: v.picklist(GRANT_TERMS) }
 /** Ein gekoppeltes Gerät: an keinen Ordner gebunden (E148) und ohne Halter. */
 const ofDevice = { ...stamp, device: deviceIdSchema, hash: deviceHashSchema }
+/** Das Zertifikat, mit dem Remote Control von da an startet. */
+const ofCertificate = { ...stamp, fingerprint: fingerprintSchema }
 const switched = { ...stamp, ...about, term: v.literal('stored') }
 
 export const grantEntrySchema = v.variant('kind', [
@@ -115,7 +118,11 @@ export const grantEntrySchema = v.variant('kind', [
   v.object({ kind: v.literal('device-paired'), ...ofDevice }),
   v.object({ kind: v.literal('device-removed'), ...ofDevice }),
   v.object({ kind: v.literal('device-right-granted'), ...ofDevice, right: v.picklist(DEVICE_RIGHTS) }),
-  v.object({ kind: v.literal('device-right-withdrawn'), ...ofDevice, right: v.picklist(DEVICE_RIGHTS) })
+  v.object({ kind: v.literal('device-right-withdrawn'), ...ofDevice, right: v.picklist(DEVICE_RIGHTS) }),
+  /** Der Besitzer hat ein Zertifikat übernommen, das Minimap in diesem Profil nicht kannte (agenten-zugriff/63). */
+  v.object({ kind: v.literal('certificate-confirmed'), ...ofCertificate }),
+  /** Minimap hat sein eigenes ersetzt, weil es abgelaufen war oder zur Adresse nicht mehr passte. */
+  v.object({ kind: v.literal('certificate-renewed'), ...ofCertificate })
 ])
 /** Ein Eintrag des Journals. */
 export type GrantEntry = v.InferOutput<typeof grantEntrySchema>

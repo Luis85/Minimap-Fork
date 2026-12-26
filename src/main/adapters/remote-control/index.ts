@@ -25,7 +25,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import type { PlatformId } from '../../ports/host-platform'
-import type { PairedDevices, RemoteChat, RemoteControl } from '../../ports/remote-control'
+import type { CertificateTrust, PairedDevices, RemoteChat, RemoteControl } from '../../ports/remote-control'
 import { pageFiles, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
@@ -319,9 +319,25 @@ export interface RemotePlace {
   port: number
 }
 
+type Presented = NonNullable<Awaited<ReturnType<typeof identity>>>
+
+/**
+ * Das Zertifikat, wenn der Kern den Start damit erlaubt. Ein neues kommt auch auf die Platte, solange es auf die
+ * Bestätigung wartet: Sonst läge beim nächsten Einschalten wieder ein anderes vor.
+ */
+async function approved(trust: CertificateTrust, presented: Presented | undefined) {
+  if (!presented) return { reason: 'certificate' } as const
+  const { fingerprint, custom, replaces } = presented
+  const answer = await trust.check({ fingerprint, custom, ...(replaces !== undefined && { replaces }) })
+  if ('reason' in answer && answer.reason === 'certificate-not-saved') return answer
+  if (!(await presented.keep())) return { reason: 'certificate' } as const
+  return 'reason' in answer ? answer : presented
+}
+
 export async function serveRemote(
   chat: RemoteChat,
   paired: PairedDevices,
+  trust: CertificateTrust,
   icons: Icons,
   platform: PlatformId,
   place: Partial<RemotePlace> = {},
@@ -334,8 +350,8 @@ export async function serveRemote(
     if (!page) return { reason: 'unbuilt' }
     const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
-    const credentials = await identity(folder, ips)
-    if (!credentials) return { reason: 'certificate' }
+    const credentials = await approved(trust, await identity(folder, ips))
+    if ('reason' in credentials) return credentials
     devices = pairing(paired, chat.id, log)
     return await listen(chat, credentials, devices, { icons, page }, port, platform)
   } catch {

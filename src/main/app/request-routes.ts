@@ -129,6 +129,7 @@ export function routeRequests(built: Built): void {
     agentGate: window.agentApi.gate.forWindow,
     clientTokens: window.agentApi.clientTokens,
     devices: window.agentApi.devices,
+    remoteCertificate: window.agentApi.remoteCertificate,
     connectProposals: window.agentApi.connectProposals,
     connectExtensions: window.connectExtensions,
     connectReview: window.connectReview,

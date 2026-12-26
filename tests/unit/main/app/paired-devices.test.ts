@@ -10,6 +10,8 @@ import type { PairedDevices, RemoteControl } from '@src/main/ports/remote-contro
 import { agentAccess } from '@src/shared/contract/agent-access'
 import { grantJournal } from '@src/shared/contract/grant-journal'
 import { native } from '@src/shared/contract/native'
+import { fingerprintOf } from '@tests/devices/certificate-conformance'
+import { memoryCertificateFile } from '@tests/fakes/certificate-file'
 import { memoryDeviceFile } from '@tests/fakes/devices'
 import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { fakeRemoteShare } from '@tests/fakes/remote-share'
@@ -78,4 +80,32 @@ it('ein Client mit „Steuern“ gibt keinem Gerät ein Recht und entfernt keine
   // Ein Gerätetoken öffnet die lokale Tür nicht.
   expect(await app.cli(['devices', 'revoke-all'], token)).toMatchObject({ ok: false })
   expect(server.recognize(token)).toEqual({ id, control: false, start: false })
+})
+
+it('ein geändertes Zertifikat hält das Einschalten auf, bis das Fenster es bestätigt; kein Client kann das (agenten-zugriff/63)', async () => {
+  const [known, swapped] = [fingerprintOf('AA'), fingerprintOf('BB')]
+  const certificateFile = memoryCertificateFile(known)
+  // Der Server fragt den Kern mit dem Zertifikat, das er im Ordner fand.
+  const remote = vi.fn<RemoteControl>(async (_chat, _devices, certificate) => {
+    const answer = await certificate.check({ fingerprint: swapped, custom: true })
+    return 'reason' in answer ? answer : fakeRemoteShare()
+  })
+  const entries = memoryGrantJournalFile()
+  const more = { certificateFile: () => certificateFile, native: { ...parts(platform.id).native, remote } }
+  const app = await started(entries, undefined, more)
+  const waiting = { certificate: { fingerprint: swapped, custom: true, known } }
+  expect(await app.call(native.remote, { enabled: true })).toEqual({ reason: 'certificate-changed', ...waiting })
+
+  const { holder, token: client } = await app.tokenOfWindow()
+  await app.call(agentAccess.setPreGrant, { holder, level: 'control' })
+  const accept = ['devices', 'accept-certificate', '--fingerprint', swapped]
+  expect(await app.cli(accept, client)).toMatchObject({ ok: false, reason: 'human-only' })
+  expect(certificateFile.stored).toBe(known)
+
+  expect(await app.call(native.remote, { enabled: true, certificate: swapped })).toHaveProperty('url')
+  expect(certificateFile.stored).toBe(swapped)
+  expect(entries.entries).toContainEqual(
+    expect.objectContaining({ kind: 'certificate-confirmed', fingerprint: swapped })
+  )
+  app.stop()
 })

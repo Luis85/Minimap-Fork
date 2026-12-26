@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { deviceNoticeSchema } from '../agent-api/devices'
+import { certificateChangeSchema, fingerprintSchema } from '../agent-api/remote-certificate'
 import { sessionHistorySchema } from '../contract/session-history'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -66,7 +67,9 @@ export const remoteSettings = v.strictObject({
   /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht; geht auch ohne laufende Freigabe. */
   device: v.optional(uuid),
   control: v.optional(v.boolean()),
-  start: v.optional(v.boolean())
+  start: v.optional(v.boolean()),
+  /** Übernimmt das Zertifikat mit diesem Fingerabdruck, wenn der Start darauf wartet, und schaltet ein (agenten-zugriff/63). */
+  certificate: v.optional(fingerprintSchema)
 })
 export type RemoteSettings = v.InferOutput<typeof remoteSettings>
 const remoteDetails = v.strictObject({
@@ -89,7 +92,9 @@ const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
 export const remoteStock = {
   devices: v.optional(v.array(pairedDevice)),
   notices: v.optional(v.array(deviceNoticeSchema)),
-  unsaved: v.optional(withdrawal)
+  unsaved: v.optional(withdrawal),
+  /** Ein Zertifikat, mit dem der Server erst nach der Bestätigung des Besitzers startet (agenten-zugriff/63). */
+  certificate: v.optional(certificateChangeSchema)
 }
 export type RemoteStock = v.InferOutput<v.StrictObjectSchema<typeof remoteStock, undefined>>
 export const remoteInfo = v.strictObject({

@@ -52,6 +52,7 @@ import { channelMain } from '@tests/connection-ipc/node-port'
 import { coreConnectionIpc } from '@src/main/adapters/electron/core-connection'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { memoryCertificateFile } from '@tests/fakes/certificate-file'
 import { memoryDeviceFile } from '@tests/fakes/devices'
 import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -338,6 +339,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     clientTokenFile: () => memoryClientTokenFile(),
     grantJournalFile: () => memoryGrantJournalFile(),
     deviceFile: () => memoryDeviceFile(),
+    certificateFile: () => memoryCertificateFile(),
     agentDoorHost: () => memoryAgentDoor().host,
     agentJournalKey: () => memoryTokenFile(),
     windowCapture: fakeWindowCapture().capture,

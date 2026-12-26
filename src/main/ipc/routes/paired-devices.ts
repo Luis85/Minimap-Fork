@@ -3,6 +3,7 @@
  * die Geräte darunter gehen je Art als Operation `devices.*` an das Tor, gerufen als der Nutzer an diesem Fenster.
  */
 import {
+  devicesAcceptCertificate,
   devicesRevoke,
   devicesRevokeAll,
   devicesSetRights
@@ -19,9 +20,11 @@ export function deviceAdminOf(operations: AgentOperationParts): DeviceAdminOf {
   const setRights = askGate(operations, operationRequest(devicesSetRights))
   const revoke = askGate(operations, operationRequest(devicesRevoke))
   const revokeAll = askGate(operations, operationRequest(devicesRevokeAll))
+  const acceptCertificate = askGate(operations, operationRequest(devicesAcceptCertificate))
   return (page) => ({
     setRights: (input) => setRights(input, page),
     revoke: (device) => revoke({ device }, page),
-    revokeAll: () => revokeAll({}, page)
+    revokeAll: () => revokeAll({}, page),
+    acceptCertificate: (fingerprint) => acceptCertificate({ fingerprint }, page)
   })
 }

@@ -104,6 +104,8 @@ export function createDevices({ file, journal, now, log }: DeviceParts) {
   let withdrawals = 0
   let removedAll = 0
   const withdrawn = new Map<string, number>()
+  /** Nannte die Datei beim letzten Abgleich Einträge, auch solche, die nicht gelten? */
+  let hadEntries = false
   /** Jedes Gerät, das in diesem Lauf galt; seine Zeile steht im Journal. */
   const known = new Set<string>()
   const listeners = new Set<() => void>()
@@ -183,6 +185,7 @@ export function createDevices({ file, journal, now, log }: DeviceParts) {
     const stand = standNow()
     const covered = compared(stored, stand)
     ground = covered.ground
+    hadEntries = !('reason' in stored) && stored.length > 0
     // Was dieser Lauf selbst nahm, ist kein fremder Eintrag.
     const behind = lag !== undefined
     const isForeign = ({ kind }: DeviceNotice) => !behind || (kind !== 'removed' && kind !== 'right')
@@ -272,6 +275,12 @@ export function createDevices({ file, journal, now, log }: DeviceParts) {
     /** Alle Geräte für das Fenster, älteste zuerst. */
     list: (): DeviceEntry[] =>
       active().map(({ id, name, until, control, start }) => ({ id, name, until, control, start })),
+
+    /**
+     * Nennt der Bestand Geräte, auch solche, die nicht gelten? Lässt er oder das Journal sich nicht lesen, zählt das als Ja
+     * (A28); so gilt ein Zertifikat ohne gemerkten Fingerabdruck nicht still als das erste (agenten-zugriff/63).
+     */
+    named: (): boolean => ground !== 'read' || hadEntries || devices.length > 0,
 
     /** Was im Bestand steht und nicht gilt, seit dem letzten Abgleich. */
     notices: (): readonly DeviceNotice[] => notices,

@@ -107,6 +107,8 @@ export interface RouteDependencies
   remote?: import('../../ports/remote-control').RemoteControl | undefined
   /** Die gekoppelten Geräte von Remote Control (agenten-zugriff/59); ohne sie lässt sich nichts freigeben. */
   devices?: import('../../remote-control').RemoteDeviceStock | undefined
+  /** Das bekannte Zertifikat dazu (agenten-zugriff/63); ohne es lässt sich nichts freigeben. */
+  remoteCertificate?: import('../../remote-control').RemoteCertificateStock | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

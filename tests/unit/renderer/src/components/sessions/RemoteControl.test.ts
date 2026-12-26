@@ -403,3 +403,49 @@ describe('Geräte, während Remote Control aus ist (agenten-zugriff/59)', () => 
     ])
   })
 })
+
+describe('Zertifikat, das dieses Profil nicht kennt (agenten-zugriff/63)', () => {
+  const [fingerprint, known] = ['AB' + ':AB'.repeat(31), 'CD' + ':CD'.repeat(31)]
+  type Certificate = NonNullable<RemoteStock['certificate']>
+
+  /** Ein Rechner, dessen Start auf die Bestätigung wartet; bestätigt läuft er. */
+  async function waitingFor(certificate: Certificate) {
+    const waiting = { reason: 'certificate-changed' as const, certificate }
+    const running: RemoteInfo = { url: 'https://example.test', code: '123456', remembered: false }
+    const remote = vi.fn(async (settings: RemoteSettings) => {
+      if (settings.inspect) return { reason: 'off' as const }
+      return settings.certificate ? running : waiting
+    })
+    const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+    onTestFinished(() => wrapper.unmount())
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    const press = async (name: string) => {
+      const button = wrapper.findAll('.remote button').find((one) => one.text() === name)
+      await button!.trigger('click')
+      await flushPromises()
+    }
+    await press('Remote Control aktivieren')
+    return { wrapper, remote, press }
+  }
+
+  it('nennt den Zustand als Wort, zeigt beide Fingerabdrücke und übernimmt genau den gezeigten', async () => {
+    const { wrapper, remote, press } = await waitingFor({ fingerprint, custom: false, known })
+    expect(wrapper.findAll('[role="alert"]').map((line) => line.text())).toEqual([
+      'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.'
+    ])
+    expect(wrapper.findAll('.remote code').map((code) => code.text())).toEqual([fingerprint, known])
+    expect(wrapper.text()).not.toContain('Freigegeben')
+    await press('Zertifikat übernehmen und aktivieren')
+    expect(remote).toHaveBeenLastCalledWith({ enabled: true, certificate: fingerprint })
+    expect(wrapper.text()).toContain('123 456')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('sagt es, wenn das bisherige nicht bekannt und das neue ein hinterlegtes ist', async () => {
+    const { wrapper } = await waitingFor({ fingerprint, custom: true })
+    expect(wrapper.text()).toContain('Das bisherige Zertifikat ist nicht bekannt.')
+    expect(wrapper.text()).toContain('Eigenes Zertifikat.')
+  })
+})

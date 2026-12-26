@@ -125,7 +125,16 @@ export const native = {
       /** `right-not-granted`: Ein Recht ließ sich nicht speichern und gilt nicht; die Freigabe läuft weiter. */
       v.strictObject({
         ...remoteStock,
-        reason: v.picklist(['certificate', 'network', 'unbuilt', 'unavailable', 'off', 'right-not-granted'])
+        reason: v.picklist([
+          'certificate',
+          'certificate-changed',
+          'certificate-not-saved',
+          'network',
+          'unbuilt',
+          'unavailable',
+          'off',
+          'right-not-granted'
+        ])
       })
     ])
   }),

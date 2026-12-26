@@ -2,7 +2,7 @@ import { remoteText } from '../../shared/i18n/remote'
 import { randomUUID } from 'node:crypto'
 import { app, BrowserWindow } from 'electron'
 import { renderSVG } from 'uqr'
-import type { PairedDevices, RemoteChat, RemoteShare } from '../ports/remote-control'
+import type { CertificateTrust, PairedDevices, RemoteChat, RemoteShare } from '../ports/remote-control'
 import { processLanguage, useLanguage } from '../../shared/i18n/current'
 import { createDevices } from '../agent-api'
 import { remoteHost } from './remote-host'
@@ -17,6 +17,9 @@ function probeDevices() {
     log: { warn: () => {}, error: () => {} }
   })
 }
+
+/** Die Probe zeigt den Fingerabdruck selbst und gibt nichts frei; bekannt wird das Zertifikat dadurch keinem Profil. */
+const probeCertificate: CertificateTrust = { check: async () => ({ ok: true }) }
 
 /** Eigenständige Paketprobe ohne Projekt, Agenten oder Sitzungsdaten. */
 export async function testRemoteControl() {
@@ -70,7 +73,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     },
     watch: () => ({ dispose: () => {} })
   }
-  const share = await remoteHost(chat, devices)
+  const share = await remoteHost(chat, devices, probeCertificate)
   const stop = () => {
     if ('dispose' in share) share.dispose()
     app.quit()

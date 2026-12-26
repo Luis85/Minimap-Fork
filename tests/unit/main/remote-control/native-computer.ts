@@ -64,6 +64,7 @@ export function nativeComputer({
   const stock = deviceStock()
   const sources: RemoteSources & { admin: () => DeviceAdmin } = {
     devices: stock.devices,
+    certificate: stock.certificate,
     admin: () => stock.admin,
     clock,
     profile: 'test',

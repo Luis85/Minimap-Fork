@@ -1,6 +1,6 @@
 /**
  * Dateien nur für den eigenen Nutzer in den Nutzerdaten (Token des Endpunkts `mcp-http/token-file.ts`, Client-Tokens
- * `app-data/client-token-file.ts`): Rechte 0600, der Ordner 0700. Geschrieben über eine neue Datei mit `wx` und
+ * `app-data/client-token-file.ts`, Schlüssel von Remote Control `remote-control/identity.ts`): Rechte 0600, der Ordner 0700. Geschrieben über eine neue Datei mit `wx` und
  * `rename`, damit nie ein halber Inhalt und nie eine Datei mit weiteren Rechten dasteht. Unter Windows gelten die
  * Rechte des Benutzerprofils.
  */
@@ -9,13 +9,15 @@ import { chmod, mkdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 /** Nimmt Gruppe und anderen jedes Recht; was nicht geht, bleibt, wie es war. */
-export async function tightenPrivateFile(file: string): Promise<void> {
-  const mode = await stat(file).then(
+async function tighten(path: string, own: number): Promise<void> {
+  const mode = await stat(path).then(
     (stats) => stats.mode,
     () => undefined
   )
-  if (mode !== undefined && (mode & 0o077) !== 0) await chmod(file, 0o600).catch(() => undefined)
+  if (mode !== undefined && (mode & 0o077) !== 0) await chmod(path, own).catch(() => undefined)
 }
+export const tightenPrivateFile = (file: string): Promise<void> => tighten(file, 0o600)
+export const tightenPrivateFolder = (folder: string): Promise<void> => tighten(folder, 0o700)
 
 /** Schreibt `text` ganz oder gar nicht; `false`, wenn Ordner, Datei oder `rename` scheitern. */
 export async function writePrivateFile(file: string, text: string): Promise<boolean> {

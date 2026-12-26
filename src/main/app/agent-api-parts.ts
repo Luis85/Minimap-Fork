@@ -65,7 +65,7 @@ interface AgentApiWiring {
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
   grants?: AgentApiHandlerParts['grants']
   /** Erteilen und die Client-Tokens, was nur der Mensch am Fenster auslöst (agenten-zugriff/44). */
-  deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens' | 'devices'>
+  deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens' | 'devices' | 'remoteCertificate'>
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */

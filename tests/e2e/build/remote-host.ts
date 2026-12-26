@@ -15,4 +15,5 @@ const place = {
   port: 0
 }
 
-export const isolatedRemote: RemoteControl = (chat, devices, log) => remoteHost(chat, devices, log, place)
+export const isolatedRemote: RemoteControl = (chat, devices, certificate, log) =>
+  remoteHost(chat, devices, certificate, log, place)

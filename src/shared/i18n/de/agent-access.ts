@@ -90,10 +90,14 @@ export const agentAccess = {
       'device-paired': 'gekoppelt',
       'device-removed': 'entfernt',
       'device-right-granted': (right: string) => `Recht „${right}“ erteilt`,
-      'device-right-withdrawn': (right: string) => `Recht „${right}“ entzogen`
+      'device-right-withdrawn': (right: string) => `Recht „${right}“ entzogen`,
+      'certificate-confirmed': 'im Fenster bestätigt',
+      'certificate-renewed': 'von Minimap erneuert'
     },
     /** Ein gekoppeltes Gerät von Remote Control, mit dem Anfang seiner Kennung wie in dessen Dialog. */
     device: (id: string) => `Gerät ${id}`,
+    /** Das Zertifikat von Remote Control, mit dem Anfang seines Fingerabdrucks. */
+    certificate: (fingerprint: string) => `Zertifikat ${fingerprint}`,
     deviceRights: { control: 'Freigaben und Terminaleingaben', start: 'Sessions starten' },
     /** Der Weg `not-saved`: was in der Datei der Einstellungen steht, gleich was gerade gilt. */
     inFile: {

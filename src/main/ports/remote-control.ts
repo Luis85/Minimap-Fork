@@ -71,6 +71,25 @@ export interface PairedDevices {
   onChange(listener: () => void): () => void
 }
 
+/** Ein Zertifikat, das der Server vorzeigen will. */
+export interface PresentedCertificate {
+  readonly fingerprint: string
+  /** Hinterlegt als `cert.pem`, nicht von Minimap erzeugt. */
+  readonly custom: boolean
+  /** Nur wenn Minimap es eben erzeugt hat, weil dieses abgelaufen war oder zur Adresse nicht passte. */
+  readonly replaces?: string
+}
+/**
+ * Ob der Server mit einem Zertifikat starten darf (agenten-zugriff/63); den bekannten Fingerabdruck führt der Kern
+ * (`src/main/agent-api/remote-certificate.ts`). `certificate-changed`: erst, wenn der Besitzer es am Fenster bestätigt.
+ * `certificate-not-saved`: Es ließ sich nicht festhalten, darum startet er nicht.
+ */
+export interface CertificateTrust {
+  check(
+    presented: PresentedCertificate
+  ): Promise<{ ok: true } | { reason: 'certificate-changed' | 'certificate-not-saved' }>
+}
+
 /** Wie die Kennung des Profils entsteht, aus der Seite und alter Bestand ihren Prüfwert bilden. */
 export const remoteProfileId = (profile: string): string => 'minimap-app:' + profile
 
@@ -90,5 +109,8 @@ export interface RemoteShare {
 export type RemoteControl = (
   chat: RemoteChat,
   devices: PairedDevices,
+  certificate: CertificateTrust,
   log: Pick<Logger, 'info' | 'warn' | 'error'>
-) => Promise<RemoteShare | { reason: 'certificate' | 'network' | 'unbuilt' }>
+) => Promise<
+  RemoteShare | { reason: 'certificate' | 'certificate-changed' | 'certificate-not-saved' | 'network' | 'unbuilt' }
+>

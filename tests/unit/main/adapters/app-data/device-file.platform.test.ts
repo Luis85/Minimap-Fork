@@ -1,15 +1,14 @@
 // Die Datei der gekoppelten Geräte auf der echten Platte (agenten-zugriff/59): Form, Rechte, was mit einer kaputten oder
 // neueren Datei geschieht, und der Umzug des Bestands aus dem Ordner des Kontos.
-import { execFile } from 'node:child_process'
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nodeDeviceFile } from '@src/main/adapters/app-data/device-file'
 import { sha256OfText } from '@src/main/adapters/node-hash'
 import { deviceFileConformance, storedDevice } from '@tests/devices/conformance'
 import { deviceStock } from '@tests/support/device-stock'
+import { windowsAccess } from '@tests/support/windows-access'
 
 let root: string
 let file: string
@@ -86,16 +85,9 @@ describe('Rechte (A26)', () => {
 
   it.runIf(process.platform === 'win32')('erbt die Zugriffsliste, ohne „Jeder“ und ohne „Benutzer“', async () => {
     await open().write([storedDevice()])
-    const script =
-      '(Get-Acl -LiteralPath $env:MINIMAP_TEST_FILE).Access | ForEach-Object { ' +
-      '"$($_.IsInherited) $($_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value)" }'
-    const env = { ...process.env, MINIMAP_TEST_FILE: file }
-    const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-Command', script], { env })
-    const rows = stdout.trim().split(/\r?\n/)
-    expect(rows).not.toEqual([''])
-    // Kennungen statt Namen, die je Sprache anders heißen: „Jeder“, „Authentifizierte Benutzer“, „Benutzer“.
-    for (const everyone of ['S-1-1-0', 'S-1-5-11', 'S-1-5-32-545'])
-      expect(rows.filter((row) => row.endsWith(` ${everyone}`))).toEqual([])
+    const { rows, open: others } = await windowsAccess(file)
+    expect(rows).not.toEqual([])
+    expect(others).toEqual([])
     expect(rows.filter((row) => !row.startsWith('True '))).toEqual([])
   })
 })
