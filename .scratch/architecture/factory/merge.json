@@ -564,7 +564,8 @@
       "text": "Darf der Merge-Koordinator electron-e2e.yml in Luis85/Minimap-Fork auch mit „alle“ Systemen von Hand starten, immer nur einen Lauf zur gleichen Zeit?",
       "recommendation": "Ja, einmal auf stand-m3 und einmal auf dem endgültigen Schnitt.",
       "why": "Seine Erlaubnis gilt nur für Linux. Unter macOS und Windows lief vom Umbau bisher nichts.",
-      "blocks": "nichts; Linux genügt für die Kriterien"
+      "blocks": "nichts; Linux genügt für die Kriterien",
+      "answer": "Ja, vom Nutzer am 26. Dezember in der Sitzung des Merge-Koordinators: auch macOS und Windows, nur im Fork, immer nur ein Lauf zur gleichen Zeit."
     }
   ],
   "cut": {
