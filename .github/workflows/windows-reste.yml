@@ -1,0 +1,40 @@
+name: Windows-Reste (Wegwerf)
+on:
+  push:
+    branches: [ci/windows-reste]
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job-object: true
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Plattformtest
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: for i in 1 2 3; do npx vitest run --project platform tests/unit/main/workflow/ticket-images.platform.test.ts || exit 1; done
+      - name: Zeitgrenze und Eingabe
+        if: ${{ !cancelled() }}
+        run: npx vitest run --project node tests/unit/shared/releases/limits.test.ts tests/unit/main/adapters/terminal-input.test.ts
+      - name: Testbau
+        id: bau
+        if: ${{ !cancelled() }}
+        run: npm run build:e2e
+      - name: E2E
+        if: ${{ !cancelled() && steps.bau.outcome == 'success' }}
+        shell: bash
+        run: rot=0; for i in 1 2 3; do node tests/e2e/run.mjs --stage=fake --files=eigenschaften/rueckfrage-ohne-fenster || rot=1; done; exit $rot
