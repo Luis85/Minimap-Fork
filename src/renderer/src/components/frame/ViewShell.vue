@@ -14,6 +14,7 @@ import { stepOf } from '../../frame/view-showing'
 import { useOverlaysStore } from '../../stores/overlays'
 import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useViewStore } from '../../stores/view'
+import ViewDrawing from './ViewDrawing.vue'
 
 const props = defineProps<{
   /** Die Typ-ID, für das Protokoll. */
@@ -137,7 +138,7 @@ useViewEscape(
 
 <template>
   <div ref="root" class="view-shell" role="group" :aria-label="title">
-    <slot :place :frame />
+    <ViewDrawing><slot :place :frame /></ViewDrawing>
   </div>
 </template>
 

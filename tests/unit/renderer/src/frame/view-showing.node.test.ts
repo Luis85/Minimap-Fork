@@ -114,6 +114,13 @@ describe('sameRead und failureKey', () => {
     expect(failureKey('probe.a', { count: 1n })).toBe('probe.a')
     expect(failureKey('probe.a', { ids: new Set(['a']) })).not.toBe(failureKey('probe.a', { ids: new Set(['b']) }))
   })
+
+  it('unterscheidet sie auch neben einer Funktion oder Klasse, die keine Daten sind', () => {
+    const [cb, own] = [() => 1, new (class Own {})()]
+    for (const extra of [{ cb }, { own }])
+      expect(failureKey('probe.a', { count: 'a', ...extra })).not.toBe(failureKey('probe.a', { count: 'b', ...extra }))
+    expect(failureKey('probe.a', { cb })).toBe(failureKey('probe.a', { cb: () => 2 }))
+  })
 })
 
 describe('typeOfNamed', () => {

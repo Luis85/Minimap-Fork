@@ -3,15 +3,19 @@
  * einer Ansicht, die es selbst gerade nicht ist. Sie erfährt es als `hidden`, lädt nicht und bekommt kein Esc.
  */
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, KeepAlive, nextTick, onActivated, ref, type Ref } from 'vue'
 import ViewHost from '@src/renderer/src/components/frame/ViewHost.vue'
+import LoadingNotice from '@src/renderer/src/components/ui/LoadingNotice.vue'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { heldLoader, loaderOf, mountRegion, offerProbe } from './ViewHost.testutil'
 
 let asked: string[] = []
 beforeEach(() => (asked = []))
-afterEach(unmountLeftovers)
+afterEach(() => {
+  unmountLeftovers()
+  vi.useRealTimers()
+})
 function escape(): boolean {
   const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
   document.body.dispatchEvent(event)
@@ -77,6 +81,51 @@ describe('ViewHost: nicht zu sehen', () => {
     props.hidden = false
     await flushPromises()
     expect(inner.calls()).toBe(1)
+  })
+
+  it('verdeckt zählt nicht als Warten: Die Ladeanzeige der aufgenommenen kommt erst 300 ms nach dem Aufdecken', async () => {
+    vi.useFakeTimers()
+    const { wrapper, props } = mountRegion({
+      page: { load: loaderOf(telling('außen', nested)) },
+      other: heldLoader(telling('innen'))
+    })
+    const notice = () => wrapper.findComponent(LoadingNotice).exists()
+    await vi.advanceTimersByTimeAsync(100)
+    props.hidden = true
+    await vi.advanceTimersByTimeAsync(1000)
+    props.hidden = false
+    await vi.advanceTimersByTimeAsync(299)
+    expect(notice()).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(notice()).toBe(true)
+  })
+
+  it('entsteht der Platz erst in etwas Weggelegtem, lädt er dort nicht, bekommt kein Esc und zurückgeholt den Fokus', async () => {
+    const [front, more] = [ref(true), ref(false)]
+    const load = vi.fn(loaderOf(telling('spät')))
+    const Shelf = defineComponent({
+      setup: () => () =>
+        h('div', more.value ? h(ViewHost, { type: 'canvas.page', region: 'main', active: true }) : undefined)
+    })
+    const Region = defineComponent({
+      setup() {
+        offerProbe({ page: { load } })
+        return () => [h('button', { id: 'outside' }), h(KeepAlive, () => (front.value ? h(Shelf) : undefined))]
+      }
+    })
+    mountWithApp(Region, { attach: true })
+    await flushPromises()
+    front.value = false
+    await flushPromises()
+    more.value = true
+    document.getElementById('outside')!.focus()
+    await flushPromises()
+    expect(load).not.toHaveBeenCalled()
+    expect(escape()).toBe(false)
+    front.value = true
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('spät')
+    expect(escape()).toBe(true)
   })
 
   it('eine weggelegte innere Ansicht bekommt kein Esc mehr, zurückgeholt wieder', async () => {

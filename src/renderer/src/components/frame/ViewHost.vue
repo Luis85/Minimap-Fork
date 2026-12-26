@@ -4,36 +4,33 @@
  * Zeigen. Der einzige Weg, auf dem eine Region oder eine andere Ansicht (`region="nested"`) eine Ansicht zeigt. Was sie
  * über den Vertrag bekommt, dazu Fokus und Esc, steht in `ViewShell.vue`.
  *
- * Fällt die Ansicht aus, bleibt der Platz leer und meldet `failed`; der Rest des Fensters läuft weiter. Steht sie schon
- * und nur ein Teil von ihr wirft, bleibt sie samt dem, was der Nutzer darin tat. Bei neuen Angaben bleibt dieselbe
+ * Fällt die Ansicht aus, bleibt der Platz leer und meldet `failed`; der Rest des Fensters läuft weiter, denn sie zeichnet
+ * in einem eigenen Durchgang (`ViewDrawing.vue`). Steht sie schon und nur ein Teil von ihr wirft, bleibt sie samt dem,
+ * was der Nutzer darin tat. Bei neuen Angaben bleibt dieselbe
  * Instanz stehen; soll sie neu entstehen, setzt der Aufrufer einen `key`. Eine andere Art ist
  * immer eine neue Instanz, auch mit derselben Komponente. Ob die Erweiterung läuft, prüft der Platz noch nicht
  * (`extension-off`, oberflaechen-architektur/24).
  */
 import {
   computed,
-  inject,
-  onActivated,
-  onDeactivated,
+  nextTick,
   onErrorCaptured,
   onScopeDispose,
-  provide,
   shallowRef,
   useTemplateRef,
   watch,
-  type ComponentPublicInstance,
-  type ComputedRef,
-  type InjectionKey
+  type ComponentPublicInstance
 } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useUnseen } from '../../composables/use-unseen'
 import { reportError } from '../../errors/report-error'
 import type { ViewExposed, ViewFailure, ViewPart, ViewPlace } from '../../frame/view-contract'
 import {
   breaksView,
+  isBlank,
   loadedView,
   loadEagerViews,
   loadView,
-  losesPicture,
   VIEW_LOADING_DELAY_MS
 } from '../../frame/view-loading'
 import { failureKey, readView, sameRead, titleOfView } from '../../frame/view-showing'
@@ -65,13 +62,7 @@ const emit = defineEmits<{
 const t = useMessages()
 const plugins = usePluginRegisterStore()
 
-/** Nicht zu sehen: verdeckt, mit `KeepAlive` weggelegt oder in einer Ansicht, die es selbst gerade nicht ist. */
-const shelved = shallowRef(false)
-onDeactivated(() => (shelved.value = true))
-onActivated(() => (shelved.value = false))
-const outerUnseen = inject(viewUnseen, undefined)
-const unseen = computed(() => props.hidden || shelved.value || outerUnseen?.value === true)
-provide(viewUnseen, unseen)
+const unseen = useUnseen(() => props.hidden)
 
 /** Gleiche Angaben als neues Objekt stoßen die Ansicht nicht an: Es bleibt beim alten Stand. */
 const read = computed<ReturnType<typeof readView>>((before) =>
@@ -96,6 +87,8 @@ const component = computed(() =>
 /** Die Ansicht; erst gesetzt, wenn sie steht. */
 const view = useTemplateRef<ComponentPublicInstance & ViewExposed>('view')
 const shownView = (): ViewExposed | undefined => view.value ?? undefined
+/** Der Platz um sie. */
+const around = useTemplateRef<ComponentPublicInstance>('around')
 let gone = false
 onScopeDispose(() => (gone = true))
 
@@ -134,12 +127,19 @@ watch(
   },
   { immediate: true }
 )
-onErrorCaptured((error, part, info) => {
+onErrorCaptured((error, _part, info) => {
   if (!breaksView(info)) return undefined
   reportError(`Ansicht zeichnen: ${props.type}`, error)
-  if (!view.value || losesPicture(info, view.value.$, part?.$)) broken.value = 'render-failed'
+  if (view.value) void giveUpBlank(shown.value?.key)
+  else broken.value = 'render-failed'
   return false
 })
+/** Ob ihr ganzes Bild fehlt, steht erst nach dem Zeichnen fest, in dem der Fehler kam. */
+async function giveUpBlank(key: string | undefined): Promise<void> {
+  await nextTick()
+  if (!component.value || shown.value?.key !== key || !around.value) return
+  if (isBlank((around.value.$el as HTMLElement).childNodes)) broken.value = 'render-failed'
+}
 
 /** Der Lader, auf den der Platz gerade wartet, und der, auf den er seit `VIEW_LOADING_DELAY_MS` wartet. */
 const waiting = computed(() => (component.value || failure.value || unseen.value ? undefined : load.value))
@@ -156,14 +156,10 @@ watch(
 )
 </script>
 
-<script lang="ts">
-/** Ob die Ansicht, die eine andere aufnimmt, gerade nicht zu sehen ist: Dann ist es die innere auch nicht. */
-const viewUnseen: InjectionKey<ComputedRef<boolean>> = Symbol('view-unseen')
-</script>
-
 <template>
   <ViewShell
     v-show="!hidden"
+    ref="around"
     v-slot="given"
     :type
     :view-key="shown?.key"

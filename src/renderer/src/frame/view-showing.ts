@@ -66,10 +66,22 @@ export function readView(register: ViewRegister, type: string, params: unknown =
 export const sameRead = (before: ReadView | NotShown | undefined, now: ReadView | NotShown): ReadView | NotShown =>
   before && 'view' in before && 'view' in now && before.view === now.view && before.key === now.key ? before : now
 
-/** Woran ein Platz erkennt, dass ein anderer Inhalt ausfällt; Angaben, die keine Daten sind, unterscheidet er nicht. */
+/** Wie `written`, nur mit einem Platzhalter für alles, was keine Daten sind. */
+function writtenLoosely(key: string, value: unknown): unknown {
+  try {
+    return written(key, value)
+  } catch {
+    return { noData: typeof value }
+  }
+}
+
+/**
+ * Woran ein Platz erkennt, dass ein anderer Inhalt ausfällt, auch wenn darin eine Funktion oder Klasse steht. Nur
+ * Angaben, die sich gar nicht schreiben lassen (`BigInt`, ein Kreis, eine werfende Angabe), unterscheidet er nicht.
+ */
 export function failureKey(type: string, params: unknown): string {
   try {
-    return keyOf(type, params)
+    return JSON.stringify([type, params], writtenLoosely)
   } catch {
     return type
   }

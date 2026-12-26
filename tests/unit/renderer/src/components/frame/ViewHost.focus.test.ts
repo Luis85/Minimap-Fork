@@ -5,6 +5,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import type { ViewPart } from '@src/renderer/src/frame/view-contract'
 import { useOverlaysStore, type OverlayKind } from '@src/renderer/src/stores/overlays'
 import { unmountLeftovers } from '@tests/unit/mount'
 import { heldLoader, loaderOf, mountRegion, type HostProps } from './ViewHost.testutil'
@@ -25,9 +26,15 @@ const fieldView = (id: string, answer: boolean | 'none', refocus = false) =>
     }
   })
 
-async function region(start: Partial<HostProps> = {}, answer: boolean | 'none' = true, refocus = false) {
+async function region(
+  start: Partial<HostProps> = {},
+  answer: boolean | 'none' = true,
+  refocus = false,
+  soon: Partial<ViewPart> = {}
+) {
   const mounted = mountRegion(
     {
+      soon,
       page: { load: loaderOf(fieldView('field', answer, refocus)) },
       other: { load: loaderOf(fieldView('second', answer, refocus)) }
     },
@@ -78,6 +85,22 @@ describe('ViewHost: Fokus nach dem Zeigen', () => {
     await flushPromises()
     expect(focused()).toBe('outside')
     props.type = 'canvas.soon'
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.view-shell').element)
+  })
+
+  it('geht an die Hülle, wenn focus ihn nur wegnimmt und nichts zurückgibt', async () => {
+    const Letting = defineComponent({
+      setup(_props, { expose }) {
+        expose({ focus: () => void (document.activeElement as HTMLElement).blur() })
+        return () => h('p')
+      }
+    })
+    const { wrapper, props, outside } = await region({ active: false }, true, false, { load: loaderOf(Letting) })
+    props.type = 'canvas.soon'
+    await flushPromises()
+    outside.focus()
+    props.active = true
     await flushPromises()
     expect(document.activeElement).toBe(wrapper.get('.view-shell').element)
   })

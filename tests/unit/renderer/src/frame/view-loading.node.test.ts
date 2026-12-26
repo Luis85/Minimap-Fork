@@ -1,6 +1,6 @@
 /** Der Code der Ansichten (oberflaechen-architektur/22): einmal laden, Fehlschläge nicht merken, `eager` vorab. */
 import { describe, expect, it, vi } from 'vitest'
-import { breaksView, loadedView, loadEagerViews, loadView, losesPicture } from '@src/renderer/src/frame/view-loading'
+import { breaksView, isBlank, loadedView, loadEagerViews, loadView } from '@src/renderer/src/frame/view-loading'
 
 describe('view-loading', () => {
   it('lädt für mehrere Plätze zugleich nur einmal und hat die Komponente danach sofort', async () => {
@@ -59,25 +59,12 @@ describe('view-loading', () => {
     expect([0, 1, 15].map(packed)).toEqual([true, true, true])
     expect([5, 10, 11, 'm'].map(packed)).toEqual([false, false, false, false])
   })
-  it('steht sie, fehlt ihr ganzes Bild nur, wenn sie selbst warf oder die Komponente, aus der allein es besteht', () => {
-    const [part, only] = [{ subTree: { component: null } }, { subTree: { component: null } }]
-    const wrapper = { subTree: { component: only } }
-    const view = { subTree: { component: wrapper } }
-    for (const info of [
-      'render function',
-      'setup function',
-      'https://vuejs.org/error-reference/#runtime-1',
-      '#runtime-0'
-    ])
-      expect([view, wrapper, only, part, undefined].map((failed) => losesPicture(info, view, failed))).toEqual([
-        true,
-        true,
-        true,
-        false,
-        false
-      ])
-    // Beim Einsetzen bricht Vue nur ab: Das alte Bild steht noch.
-    for (const info of ['component update', 'https://vuejs.org/error-reference/#runtime-15'])
-      expect([info, losesPicture(info, view, view)]).toEqual([info, false])
+
+  it('ohne Bild ist ein Platz, in dem nur Kommentare und leere Texte stehen', () => {
+    const [element, text, comment] = [1, 3, 8].map((nodeType) => (textContent: string) => ({ nodeType, textContent }))
+    expect(isBlank([])).toBe(true)
+    expect(isBlank([text!(''), comment!('v-if'), text!(' \n ')])).toBe(true)
+    expect(isBlank([comment!(''), element!('')])).toBe(false)
+    expect(isBlank([comment!(''), text!('leer')])).toBe(false)
   })
 })

@@ -45,25 +45,19 @@ export function loadEagerViews(views: readonly (Pick<ViewPart, 'load'> & { spec:
 
 /**
  * Ob ein von Vue gefangener Fehler (`onErrorCaptured`) beim Zeichnen entstand: aus `setup`, `render` oder beim Einsetzen
- * eines Bildes. So einer lässt eine Ansicht ausfallen, die noch nicht steht. Aus Ereignissen, Beobachtern und Hooks
- * bleibt sie stehen. In der gepackten App nennt Vue statt der Worte nur eine Adresse mit der Nummer (`…#runtime-1`).
+ * eines Bildes. So einer lässt eine Ansicht ausfallen, die noch nicht steht oder der danach ihr ganzes Bild fehlt
+ * (`isBlank`). Aus Ereignissen, Beobachtern und Hooks bleibt sie stehen. In der gepackten App nennt Vue statt der Worte nur eine Adresse mit der Nummer (`…#runtime-1`).
  */
 export const breaksView = (info: string): boolean =>
   /^(setup function|render function|component update)$|#runtime-(0|1|15)$/.test(info)
 
-/** Eine Komponente, wie Vue sie intern führt; besteht ihr Bild allein aus einer anderen, steht diese in `component`. */
-interface DrawnPart {
-  readonly subTree: { readonly component: DrawnPart | null }
-}
+/** Ein Knoten des Dokuments, so weit `isBlank` ihn liest. */
+type Drawn = Pick<Node, 'nodeType' | 'textContent'>
 
 /**
- * Ob einer Ansicht, die schon steht, mit einem Fehler beim Zeichnen (`breaksView`) ihr ganzes Bild fehlt: Warf sie
- * selbst oder die Komponente, aus der allein ihr Bild besteht, setzt Vue einen leeren Kommentar an dessen Stelle. Wirft
- * ein anderer Teil, fehlt nur dieser. Beim Einsetzen (`component update`, `runtime-15`) bricht Vue mittendrin ab und
- * nimmt nichts weg: Das alte Bild steht noch, und das nächste Zeichnen setzt es fort.
+ * Ob in einem Platz kein Bild steht, nur Kommentare und leere Texte: Wo eine Komponente beim Zeichnen warf, setzt Vue
+ * einen leeren Kommentar. Gemessen am Dokument, nicht an der Wurzel der Ansicht: Die kann ein Teil neben `v-if`, ein
+ * Slot, `Suspense` oder eine Funktion sein.
  */
-export function losesPicture(info: string, view: DrawnPart, failed: DrawnPart | undefined): boolean {
-  if (/^component update$|#runtime-15$/.test(info)) return false
-  for (let part: DrawnPart | null = view; part; part = part.subTree.component) if (part === failed) return true
-  return false
-}
+export const isBlank = (drawn: Iterable<Drawn>): boolean =>
+  [...drawn].every(({ nodeType, textContent }) => nodeType === 8 || (nodeType === 3 && !textContent?.trim()))
