@@ -34,6 +34,7 @@ import {
   sequence,
   nativeSessionId as sessionId
 } from '../sessions/native-values'
+import { wokenList } from '../sessions/woken-by'
 import { sessionList } from './sessions'
 import { name } from './values'
 import { attachments, skillId } from '../sessions/native-context'
@@ -70,6 +71,8 @@ const historyOf = (item?: typeof storedNativeEvent) =>
       submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
       promptPrefix: v.optional(nativeMessage.prompt),
+      /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
+      woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
       prompt: nativeMessage.prompt,
       references: v.optional(nativeMessage.references),
       events: eventList(true, item)

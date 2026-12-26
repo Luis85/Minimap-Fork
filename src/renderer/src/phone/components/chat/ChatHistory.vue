@@ -23,6 +23,7 @@ import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
 import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
+import WakeLine from './WakeLine.vue'
 
 const props = defineProps<{
   view: RemoteView
@@ -110,6 +111,7 @@ const afterwards = computed(() => {
     <template v-for="row in rows" :key="row.key">
       <ChatOrigins v-if="row.key === begins" :rows="tree.origins" @open="$emit('open', $event)" />
       <ReadingTools v-if="row.kind === 'tools'" :row="row" />
+      <WakeLine v-else-if="row.entry.woken" :woken="row.entry.woken" :text="row.entry.text" />
       <ChatMessage
         v-else-if="row.entry.role === 'user'"
         :text="row.entry.text"
@@ -190,6 +192,13 @@ const afterwards = computed(() => {
 
 .history :deep(.tools) {
   margin-top: 6px;
+}
+
+/* Rechts unter der eigenen Nachricht steht ihr Kopierknopf und ragt in die nächste Zeile (remote-control/234). */
+.history :deep(.own + .tools .tool),
+.history :deep(.own + .activity) {
+  max-width: calc(100% - 44px);
+  box-sizing: border-box;
 }
 
 .history :deep(.tools + .message) {

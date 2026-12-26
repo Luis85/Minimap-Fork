@@ -18,6 +18,25 @@ export const remoteWake = {
   events: 'Wecken durch den Agenten',
   none: 'Keine',
   fileChanged: 'Datei geändert',
+  /** Im Verlauf, wo der Chat geweckt wurde (remote-control/233). */
+  received: 'Ereignis empfangen',
+  receivedMany: (count: number) => `${count} Ereignisse empfangen`,
+  wokenDaily: 'Täglich geweckt',
+  wokenAgain: 'Wiedervorlage',
+  /** Die Frage vor dem ersten Abo (235); `pull` ist die Nummer mit #. */
+  ask: {
+    chat: (when: string) => `Diesen Chat wecken, ${when}?`,
+    on: (what: string) => `Diesen Chat wecken bei „${what}“?`,
+    file: (file: string) => `Diesen Chat wecken, wenn sich „${file}“ ändert?`,
+    again: (time: string, reason: string) => `Diesen Chat ${time} wecken?\n„${reason}“`,
+    when: {
+      'pull-requests.commit-pushed': (pull: string) => `wenn ${pull} einen neuen Commit bekommt`,
+      'pull-requests.ready-for-review': (pull: string) => `wenn ${pull} bereit für ein Review ist`,
+      'pull-requests.checks-finished': (pull: string) => `wenn die Prüfungen von ${pull} beendet sind`,
+      'pull-requests.review-submitted': (pull: string) => `wenn ${pull} ein Review bekommt`,
+      'pull-requests.merged': (pull: string) => `wenn ${pull} gemergt ist`
+    }
+  },
   once: 'Einmal',
   until: (time: string) => `Bis ${time}`,
   end: (what: string) => `Beenden: ${what}`,

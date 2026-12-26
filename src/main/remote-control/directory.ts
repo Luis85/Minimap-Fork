@@ -215,12 +215,12 @@ export function directory(
       return undefined
     },
     waits: waiting.has,
-    starter(item, prompt) {
+    starter(item, prompt, woken) {
       const { environment } = item.entry
       const session = sessions.overview.list(environment).sessions.find(({ id }) => id === item.snapshot.sessionId)
       const open = () => current() && remote.isOpen(environment)
       return startWaiting(item, {
-        ...{ sessions, prompt, gate, promptText: sources.promptText, attached: undefined },
+        ...{ sessions, prompt, woken, gate, promptText: sources.promptText, attached: undefined },
         ...{ current: open, authorized: open, mayStart: () => true },
         held: async () =>
           !!session && pullSessions.isHeld({ environment: { path: environment, name: '' }, open: true, session })

@@ -10,13 +10,14 @@ afterEach(() => void vi.useRealTimers())
 
 const DAY = 24 * 60 * 60_000
 const passed = { ...pull, result: 'passed' }
+const ASKED = 'Diesen Chat wecken, wenn die Prüfungen von #372 beendet sind?'
 const on372 = { event: checks, where: { number: '372' } }
 
 describe('Erlaubnis', () => {
   it('fragt den Menschen einmal je Chat; ein Nein gilt für den Auftrag', async () => {
     const { subscribe, decide, asked, agent, mine } = await wokenChat()
     const refused = subscribe(on372)
-    await vi.waitFor(() => expect(asked()).toMatchObject([{ kind: 'events', subject: `${checks} {"number":"372"}` }]))
+    await vi.waitFor(() => expect(asked()).toMatchObject([{ kind: 'events', subject: ASKED }]))
     await decide('deny')
     expect(await refused).toEqual({ reason: 'declined' })
     expect(await subscribe(on372)).toEqual({ reason: 'declined' })

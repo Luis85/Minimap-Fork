@@ -35,16 +35,14 @@ const t = useRemoteText()
       <span v-else class="beside place" />
       <MessageText :text="text" :grows="grows" />
     </div>
-    <div v-else class="said">
-      <CopyAnswer class="beside" :text="text" bare />
-      <p class="text">{{ text }}</p>
-    </div>
+    <p v-else class="text">{{ text }}</p>
     <span v-if="images" class="quiet images"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
     <span v-for="name in files" :key="name" class="quiet images"
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
+    <CopyAnswer v-if="!author" class="under" :text="text" bare />
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
@@ -79,25 +77,26 @@ const t = useRemoteText()
   height: 44px;
 }
 
-.said {
-  display: flex;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
 .own .text {
   min-width: 0;
   font-size: var(--text-reader);
   line-height: 1.6;
   overflow-wrap: anywhere;
   box-sizing: border-box;
-  max-width: calc(100% - 44px);
+  justify-self: end;
+  max-width: 100%;
   margin: 0;
   padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
   white-space: pre-wrap;
+}
+
+/* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */
+.under {
+  justify-self: end;
+  margin: -4px -14px -20px 0;
 }
 
 /* Fingerbreit, aber ohne die Lücke zur nächsten Nachricht zu vergrößern. */

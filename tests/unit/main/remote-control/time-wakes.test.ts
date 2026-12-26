@@ -134,7 +134,8 @@ describe('Wiedervorlage', () => {
     const { schedule, send, asked, decide, agent, mine } = await timedChat()
     await send('Los')
     const refused = schedule(30, 'Migration\n  ansehen')
-    await vi.waitFor(() => expect(asked()).toMatchObject([{ kind: 'events', subject: '30 min: Migration ansehen' }]))
+    const subject = 'Diesen Chat in 30 Minuten wecken?\n„Migration ansehen“'
+    await vi.waitFor(() => expect(asked()).toMatchObject([{ kind: 'events', subject }]))
     await decide('deny')
     expect(await refused).toEqual({ reason: 'declined' })
     expect(await schedule()).toEqual({ reason: 'declined' })

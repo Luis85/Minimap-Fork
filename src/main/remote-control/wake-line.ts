@@ -4,6 +4,7 @@
  */
 import type { CoreEvent } from '../../shared/contract/events'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { WokenBy } from '../../shared/sessions/woken-by'
 import { asObject } from '../../shared/util/as-object'
 import { filterFields, foreignText } from '../../shared/workflows/trigger-events'
 
@@ -23,6 +24,12 @@ export function eventLine({ name, payload }: Pick<CoreEvent, 'name' | 'payload'>
 }
 
 export const fileLine = (file: string, text: PromptTextOf): string => `${text('wake.file')}: ${quoted(file)}`
+
+/** Was das Handy statt der Nachricht nennt (remote-control/233): das Ereignis und die Nummer seines Pull Requests. */
+export function byEvent({ name, payload }: Pick<CoreEvent, 'name' | 'payload'>): WokenBy {
+  const { number } = asObject(payload)
+  return { by: 'event', event: name, ...(typeof number === 'string' && { number }) }
+}
 
 /** Alles Neue in einer Nachricht; dieselbe Zeile steht einmal. */
 export function newsText(lines: readonly string[], text: PromptTextOf): string {

@@ -23,7 +23,9 @@ const question = computed(() => (props.request.kind === 'question' ? questionPar
 const title = computed(() => (question.value && props.heading) ?? t.value[props.request.kind])
 const subject = computed(() => {
   if (question.value) return { text: question.value.question, look: 'asked' }
-  return { text: props.request.subject, look: props.request.kind === 'branch' ? 'task' : 'code' }
+  // Was Minimap selbst fragt, ist ein Satz und kein Code.
+  const own = props.request.kind === 'branch' || props.request.kind === 'events'
+  return { text: props.request.subject, look: own ? 'task' : 'code' }
 })
 const change = computed(() => {
   const proposed = props.request.change

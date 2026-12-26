@@ -25,7 +25,11 @@ export function ripened(wake: ChatWake, now: number, text: PromptTextOf): ChatWa
   if (!events?.again || events.again.at > now) return wake
   const { id, reason } = events.again
   const line = `${text('wake.again')}: ${quoted(reason)}`
-  return { ...wake, events: { ...events, again: undefined, news: [...events.news, { id, subscription: id, line }] } }
+  const by = { by: 'again', reason } as const
+  return {
+    ...wake,
+    events: { ...events, again: undefined, news: [...events.news, { id, subscription: id, line, by }] }
+  }
 }
 
 /** Ein Wecker, der eine Zeit an der Uhr abliest; ein neuer Termin ersetzt den vorigen. */

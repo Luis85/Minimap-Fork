@@ -4,6 +4,7 @@
  */
 import type { AbsolutePath, EventId } from '../../shared/brands'
 import type { WhereData } from '../../shared/contract/events/where'
+import type { WokenBy } from '../../shared/sessions/woken-by'
 import type { Disposable } from './disposable'
 
 export interface FileWake {
@@ -37,6 +38,8 @@ export interface WakeNews {
   id: string
   subscription: string
   line: string
+  /** Fehlt bei dem, was vor remote-control/233 eintrat. */
+  by?: WokenBy | undefined
 }
 
 /** Die eine offene Wiedervorlage, um die der Agent bat (139). */

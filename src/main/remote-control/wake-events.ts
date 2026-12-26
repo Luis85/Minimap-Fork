@@ -9,7 +9,7 @@ import type { EventWakes, Subscription, WakeNews } from '../ports/chat-wakes'
 import type { Disposable } from '../ports/disposable'
 import type { NativeItem, RemoteSources, WakeFeed } from './sources'
 import { followFile, markOf, type FollowedFile, type ToolEvent } from './wake-file'
-import { eventLine, fileLine } from './wake-line'
+import { byEvent, eventLine, fileLine } from './wake-line'
 import { ownDoings } from './wake-own'
 
 /** So viele Seiten liest es höchstens nach. */
@@ -61,7 +61,9 @@ export function followEvents({ item, sources, read, update, look }: Parts): Foll
     if (disposed || first === undefined) return
     const cursor = { id: event.id, at: event.at }
     const mine = own.caused(event, live)
-    const news = mine ? [] : [{ id: event.id, subscription: first, line: eventLine(event, promptText) }]
+    const news = mine
+      ? []
+      : [{ id: event.id, subscription: first, line: eventLine(event, promptText), by: byEvent(event) }]
     update((now) => ({ ...withNews(now, news, heard), cursor }))
     if (!mine) look()
   }
@@ -107,7 +109,9 @@ export function followEvents({ item, sources, read, update, look }: Parts): Foll
     if (disposed || seen === undefined || !now || !('file' in now.to) || now.to.seen === seen) return
     const { file } = now.to
     if (!mine && clock.now() >= now.until) return
-    const news = mine ? [] : [{ id: `${id}:${seen}`, subscription: id, line: fileLine(file, promptText) }]
+    const news = mine
+      ? []
+      : [{ id: `${id}:${seen}`, subscription: id, line: fileLine(file, promptText), by: { by: 'file' as const, file } }]
     update((events) =>
       withNews(
         { ...events, items: events.items.map((one) => (one.id === id ? { ...one, to: { file, seen } } : one)) },

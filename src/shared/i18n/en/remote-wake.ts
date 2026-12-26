@@ -15,6 +15,23 @@ export const remoteWake: typeof german = {
   events: 'Wake by the agent',
   none: 'None',
   fileChanged: 'File changed',
+  received: 'Event received',
+  receivedMany: (count) => `${count} events received`,
+  wokenDaily: 'Woken daily',
+  wokenAgain: 'Follow-up',
+  ask: {
+    chat: (when) => `Wake this chat ${when}?`,
+    on: (what) => `Wake this chat on “${what}”?`,
+    file: (file) => `Wake this chat when “${file}” changes?`,
+    again: (time, reason) => `Wake this chat ${time}?\n“${reason}”`,
+    when: {
+      'pull-requests.commit-pushed': (pull) => `when ${pull} gets a new commit`,
+      'pull-requests.ready-for-review': (pull) => `when ${pull} is ready for review`,
+      'pull-requests.checks-finished': (pull) => `when the checks of ${pull} have finished`,
+      'pull-requests.review-submitted': (pull) => `when ${pull} gets a review`,
+      'pull-requests.merged': (pull) => `when ${pull} is merged`
+    }
+  },
   once: 'Once',
   until: (time) => `Until ${time}`,
   end: (what) => `End: ${what}`,

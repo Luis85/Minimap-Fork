@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { absolutePathSchema, eventIdSchema } from '../../../shared/brands'
 import { whereSchema } from '../../../shared/contract/events/where'
 import { wakeTime } from '../../../shared/remote'
+import { wokenBy } from '../../../shared/sessions/woken-by'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { ChatWake, ChatWakes } from '../../ports/chat-wakes'
 import { contentOf, writeFailure } from '../../ports/stored-content'
@@ -29,7 +30,12 @@ const eventWakes = v.object({
   environment: absolutePathSchema,
   allowed: v.boolean(),
   items: v.array(subscription),
-  news: v.array(v.object({ id: v.string(), subscription: v.string(), line: v.string() })),
+  news: v.array(
+    v.object({
+      ...{ id: v.string(), subscription: v.string(), line: v.string() },
+      by: v.optional(v.fallback(v.optional(wokenBy), undefined))
+    })
+  ),
   cursor: v.optional(v.object({ id: eventIdSchema, at: v.number() })),
   sent: v.optional(v.object({ id: v.string(), news: v.array(v.string()) })),
   again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),

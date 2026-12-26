@@ -3,9 +3,9 @@
 import { X } from '@lucide/vue'
 import { computed, onMounted, useTemplateRef } from 'vue'
 import type { RemoteView } from '../../../../../shared/remote'
-import { currentLocale } from '../../../composables/use-i18n'
+import { eventLine } from '../../../../../shared/remote/event-line'
+import { currentLanguage, currentLocale } from '../../../composables/use-i18n'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { eventLine } from '../../sessions/event-line'
 
 const props = defineProps<{ events: NonNullable<RemoteView['events']>; locked: boolean }>()
 defineEmits<{ close: []; change: [change: 'allow' | 'forbid' | 'end', subscription?: string] }>()
@@ -17,7 +17,7 @@ const rows = computed(() => {
     ...(again ? [{ id: again.id, line: again.reason, lasts: t.value.wake.again(time.format(again.at)) }] : []),
     ...items.map((item) => ({
       id: item.id,
-      line: eventLine(item),
+      line: eventLine(item, currentLanguage()),
       lasts: [item.once && t.value.wake.once, t.value.wake.until(time.format(item.until))].filter(Boolean).join(' · ')
     }))
   ]

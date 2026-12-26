@@ -3,6 +3,7 @@ import type { Failure } from './failure'
 import type { Messages } from './i18n'
 import type { SessionId } from './brands'
 import type { SetupOrigin } from './git/worktree-setup'
+import type { WokenBy } from './sessions/woken-by'
 
 /** Die vier Status, der dringendste zuerst. */
 export const sessionStatuses = ['needs-you', 'free', 'running', 'ended'] as const
@@ -182,13 +183,14 @@ export interface OpenQuestion {
 
 /** Ein Eintrag im Verlauf der Leseansicht. */
 export type HistoryEntry =
-  /** `images`: so viele Bilder trug die Nachricht. */
+  /** `images`: so viele Bilder trug die Nachricht. `woken`: Kein Mensch schrieb sie, Minimap weckte den Chat. */
   | {
       kind: 'message'
       role: 'user' | 'assistant'
       text: string
       images?: number | undefined
       files?: string[] | undefined
+      woken?: WokenBy[] | undefined
     }
   /**
    * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder

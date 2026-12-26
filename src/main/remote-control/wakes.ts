@@ -10,6 +10,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { WokenBy } from '../../shared/sessions/woken-by'
 import type { ChatWake, ChatWakes, DailyWake, EventWakes, FileWake } from '../ports/chat-wakes'
 import type { Disposable } from '../ports/disposable'
 import { listens } from './resting'
@@ -34,7 +35,7 @@ interface WakeParts {
   /** Die nativen Chats der offenen Projekte unter ihrer Kennung. */
   find(session: string): NativeItem | undefined
   /** Übergibt den Text wie eine wartende Nachricht (64). */
-  starter(item: NativeItem, prompt: string): StartWaiting
+  starter(item: NativeItem, prompt: string, woken: WokenBy[]): StartWaiting
   /** Es warten noch Nachrichten eines Menschen; sie gehen vor. */
   waits(item: NativeItem): boolean
   /** Ob die Freigabe noch läuft. */
@@ -190,7 +191,12 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
         ...(rings && daily ? [daily.text] : []),
         ...(lines ? [newsText(lines, sources.promptText)] : [])
       ]
-      const outcome = await starter(item, prompt.join('\n\n'))(id, undefined).catch(() => 'unclear' as const)
+      const woken: WokenBy[] = [
+        ...(content && file ? [{ by: 'file' as const, file: file.file }] : []),
+        ...(rings && daily ? [{ by: 'daily' as const, time: daily.time }] : []),
+        ...new Map(news?.map(({ line, by }) => [line, by ?? { by: 'event' as const }])).values()
+      ]
+      const outcome = await starter(item, prompt.join('\n\n'), woken)(id, undefined).catch(() => 'unclear' as const)
       const after = store.of(session)
       // Ob sie ankam, ist bei `unclear` offen: Dann geht sie wie jede Nachricht nicht von selbst noch einmal ab.
       if (after) store.save(session, settled(after, id, outcome === 'sent' || outcome === 'unclear'))

@@ -155,7 +155,7 @@ function rejected(decision: string, reason: NativeReason) {
     <div v-if="!branch && !events" class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
     <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
-    <pre :class="{ task: branch }" tabindex="0">{{ subject }}</pre>
+    <pre :class="{ task: branch || events }" tabindex="0">{{ subject }}</pre>
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>

@@ -16,6 +16,8 @@ import {
   type SubscribeRefusal
 } from '../../shared/agent-api/operations/wake-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { processLanguage } from '../../shared/i18n/current'
+import { scheduleQuestion, subscribeQuestion } from '../../shared/remote/event-line'
 import { chatName } from '../../shared/sessions/native-name'
 import { filterFits } from '../../shared/contract/events/fits-where'
 import type { WhereData } from '../../shared/contract/events/where'
@@ -71,9 +73,6 @@ const keyOf = (to: SubscribedTo): string =>
   'file' in to ? 'file ' + to.file : JSON.stringify([to.event, Object.entries(to.where ?? {}).sort()])
 const shown = (to: SubscribedTo) =>
   'file' in to ? { file: to.file } : { event: to.event, ...(to.where && { where: to.where }) }
-/** Was in der Rückfrage steht: das erste Abo, wie der Agent es nannte. */
-const asked = (to: SubscribedTo): string =>
-  'file' in to ? to.file : [to.event, to.where && JSON.stringify(to.where)].filter(Boolean).join(' ')
 
 export function agentWakes(
   sessions: NativeSessions,
@@ -167,7 +166,7 @@ export function agentWakes(
       if ('reason' in chat) return chat
       const to = await targetOf(order)
       if (typeof to === 'string') return { reason: to }
-      const now = await allowed(order, chat, asked(to))
+      const now = await allowed(order, chat, subscribeQuestion(to, processLanguage()))
       if ('reason' in now) return now
       const { kept } = now
       const same = kept.items.find((one) => keyOf(one.to) === keyOf(to))
@@ -216,7 +215,7 @@ export function agentWakes(
       if (minutes > LATEST_MINUTES) return { reason: 'too-late' }
       if (eventsOf(chat).again) return { reason: 'already-scheduled' }
       const line = chatName(reason)
-      const now = await allowed(order, chat, `${minutes} min: ${line}`)
+      const now = await allowed(order, chat, scheduleQuestion(minutes, line, processLanguage()))
       if ('reason' in now) return now
       const { kept } = now
       if (kept.again) return { reason: 'already-scheduled' }
