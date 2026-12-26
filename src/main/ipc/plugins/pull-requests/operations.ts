@@ -64,8 +64,8 @@ export function pullRequestHandlers(parts: PullRequestHandlerParts): HandlersOf<
     },
     'pull-requests.claim': {
       scope,
-      async run({ input, scope: { environment } }) {
-        const answer = await claims.read(environment, input)
+      async run({ input, scope: { environment }, signal }) {
+        const answer = await claims.read(environment, input, signal)
         return 'reason' in answer ? answer : { ok: true, value: { claim: answer.value } }
       }
     },

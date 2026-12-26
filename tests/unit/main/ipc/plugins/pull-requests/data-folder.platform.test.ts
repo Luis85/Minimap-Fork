@@ -11,7 +11,8 @@ import { agentView, type PathCaller } from '@src/main/ports/data-folder'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
-import type { PrInspection } from '@src/shared/pull-requests'
+import { ticketsIn } from '@src/shared/pull-request-record'
+import type { PrInspection, PullRequest } from '@src/shared/pull-requests'
 import { gaps } from '@tests/files/data-folder-lines'
 import { probe, type ProbeEntry } from '@tests/files/data-folder-probe'
 import {
@@ -24,7 +25,13 @@ import {
   type Situation
 } from '@tests/files/data-folder-world'
 import { codex, owner, ownAgent } from '@tests/support/agent-api-example'
-import { BASE, gateOfPullRequests, HEAD, recorded } from '@tests/support/pull-request-operations'
+import {
+  BASE,
+  gateOfPullRequests,
+  HEAD,
+  recorded,
+  type GivenPullRequests
+} from '@tests/support/pull-request-operations'
 
 const LIMIT = { timeout: 60_000 }
 const FILE = `ablage/issues/${SECRET_NAME}.md`
@@ -41,39 +48,45 @@ const renamed = (path: string, from: string) =>
 function gateIn(
   { files, gitFiles }: Pick<DataFolderWorld, 'files' | 'gitFiles'>,
   worktrees: Readonly<Record<string, AbsolutePath>>,
-  remote: Partial<PullRequestGit> = {}
+  remote: Partial<PullRequestGit> = {},
+  personal?: GivenPullRequests['personal']
 ) {
   const view = (environment: AbsolutePath, viewer: PathCaller) =>
     repositoryView(environment, { files: agentView(gitFiles, viewer), platform: pathPlatform }, viewer)
-  return gateOfPullRequests({ files, git: { worktrees, view }, remote })
+  return gateOfPullRequests({ files, git: { worktrees, view }, remote, ...(personal && { personal }) })
 }
 
 interface Row {
   operation?: string
   /** Die Tickets des Datensatzes. */
   tickets?: (path: string) => string[]
-  inspected?: (path: string) => Partial<PrInspection>
+  /** Was sonst im Datensatz oder in seinem privaten Stand steht. */
+  more?: (path: string) => Partial<PullRequest>
+  /** Was die Plattform nennt; `folder`: die Umgebung. */
+  inspected?: (path: string, folder: string) => Partial<PrInspection>
   /** Das Ergebnis der Plattform ist da, nicht nur Git. */
   situations?: readonly Situation[]
 }
 
 /** Je Lage eine Probe, denn der Datensatz nennt den Pfad schon in seiner Datei. */
-const probesOf = ({ operation = 'pull-requests.inspect', tickets, inspected, situations }: Row): ProbeEntry[] =>
+const probesOf = ({ operation = 'pull-requests.inspect', tickets, more, inspected, situations }: Row): ProbeEntry[] =>
   (situations ?? SITUATIONS).map((situation) => {
     const path = situation === 'above' ? `${DATA_NAME}/${FILE}` : FILE
+    const { pr, file } = recorded('pr-probe', { tickets: tickets?.(path) ?? [], ...more?.(path) })
     return {
       situations: [situation],
       callers: ['minimap-agent', 'external'],
       stored: { [FILE]: TICKET },
       beside: {
         '.git/HEAD': 'ref: refs/heads/main\n',
-        ...recorded('pr-probe', { tickets: tickets?.(path) ?? [] }).file
+        ...file
       },
       async call(world, kind) {
         const gate = gateIn(
           world,
           { [BRANCH]: world.environment },
-          { inspect: async () => ({ value: { ...empty, ...inspected?.(path) } }) }
+          { inspect: async () => ({ value: { ...empty, ...inspected?.(path, world.environment) } }) },
+          { root: world.environment, items: [pr] }
         )
         const caller = { ...(kind === 'external' ? codex : ownAgent), environment: world.environment }
         const input = operation === 'pull-requests.list' ? {} : { id: 'pr-probe' }
@@ -82,7 +95,78 @@ const probesOf = ({ operation = 'pull-requests.inspect', tickets, inspected, sit
     }
   })
 
+/** Die Schreibweisen, in denen `ticketsIn` einen Pfad findet, und die eines Links aus der Akte oder von außen. */
+const FORMS: Record<string, (path: string, folder: string) => string> = {
+  bare: (path) => `- \`${path}\``,
+  titled: (path) => `- \`${path}\` · Titel`,
+  explained: (path) => `- \`${path}\`: Text`,
+  linked: (path) => `- [Titel](${path})`,
+  'linked-from-record': (path) => `- [Titel](../../${path})`,
+  'linked-as-url': (path) => `- [Titel](https://github.com/a/b/blob/feature/x/${path})`,
+  'full-path': (path, folder) => `- \`${folder}/${path}\``
+}
+const described =
+  (form: string) =>
+  (path: string, folder = '') => ({
+    description: `## Tickets\n\n${FORMS[form]!(path, folder)}`
+  })
+/** Im Datensatz passen die Tickets zum Text, sonst schriebe `writeRecord` den Abschnitt neu. */
+const recordedAs = (form: string) => (path: string) => {
+  const { description } = described(form)(path)
+  return { description, tickets: ticketsIn(description) }
+}
+/** Die Beschreibung im Datensatz, bei Azure DevOps und in der Diskussion, je Schreibweise. */
+const DESCRIBED = Object.fromEntries(
+  Object.keys(FORMS).flatMap((form): (readonly [string, Row])[] => [
+    // Den vollen Pfad der Umgebung gibt es erst, wenn der Datensatz schon steht.
+    ...(form === 'full-path'
+      ? []
+      : [
+          [
+            `pull-requests.list#description-${form}`,
+            { operation: 'pull-requests.list', more: recordedAs(form) }
+          ] as const
+        ]),
+    [`pull-requests.inspect#description-${form}`, { inspected: described(form) }],
+    [
+      `pull-requests.inspect#discussion-${form}`,
+      {
+        inspected: (path, folder) => ({
+          discussion: {
+            ...{ repository: 'a/b', number: 1, login: 'Ada', head: HEAD, threads: [] },
+            ...described(form)(path, folder)
+          }
+        })
+      }
+    ]
+  ])
+)
+
+type Note = PullRequest['notes'][number]
+const noted = (note: (path: string) => Partial<Note>): Row => ({
+  operation: 'pull-requests.list',
+  more: (path) => ({ notes: [{ text: 'Offen', head: HEAD, createdAt: 1, resolved: false, ...note(path) }] })
+})
+/** So schreibt das Fenster ein Zitat (`PrExcerpt.vue`); Unklares fehlt immer, siehe `seen-pull-request.test.ts`. */
+const quote = (path: string, rows: string) => `+++ b/${path} · 5\n${rows}`
+const NOTES: Record<string, Row> = {
+  'pull-requests.list#note': noted((path) => ({ excerpt: quote(path, `+${SECRET_TEXT}`) })),
+  'pull-requests.list#note-renamed': noted((path) => ({ excerpt: quote('offen.md', ` ${path}`) })),
+  'pull-requests.list#note-criterion': noted((path) => ({
+    verdict: 'question',
+    text: `Produkt · Frage\n${path}\n${SECRET_TEXT}\nStand · ${BASE}\nOffen`
+  })),
+  'pull-requests.list#note-line': noted((path) => ({ text: `${path}:12\nOffen` })),
+  'pull-requests.list#note-reply': noted((path) => ({ replies: [{ text: `Siehe ${path}`, at: 1 }] }))
+}
+
 const ROWS: Record<string, Row> = {
+  ...DESCRIBED,
+  ...NOTES,
+  'pull-requests.list#blocker': {
+    operation: 'pull-requests.list',
+    more: (path) => ({ blockers: [path, `wartet auf ${path}`] })
+  },
   'pull-requests.list#ticket': { operation: 'pull-requests.list', tickets: (path) => [path] },
   'pull-requests.inspect#check': { tickets: (path) => [path] },
   'pull-requests.inspect#diff': { inspected: (path) => ({ diff: gitDiff(path) }) },

@@ -12,6 +12,7 @@ import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequestStreams } from '@src/main/ipc/plugins/pull-requests/streams'
 import { createPullRequests } from '@src/main/pull-requests'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
+import { loadState, remember, saveState } from '@src/main/pull-requests/state'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { AbsolutePath } from '@src/shared/brands'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
@@ -38,12 +39,14 @@ export interface GivenPullRequests {
   /** Wo Branches ausgecheckt sind und was der Aufrufer davon sieht. */
   git?: { worktrees?: Readonly<Record<string, AbsolutePath>>; view?: Git['view'] }
   claims?: PullRequestHandlerParts['claims']
+  /** Pull Requests mit privatem Stand, etwa Notizen, im Projekt dieses Ordners. */
+  personal?: { root: AbsolutePath; items: readonly PullRequest[] }
   /** Was in jedem Ordner beansprucht ist. */
   stands?: { environment: AbsolutePath; claims: (PullClaim & { key: string })[]; fastlane: string[] }[]
 }
 
 /** Der Dienst über diesen Teilen; was ein Test nicht nennt, antwortet nicht. */
-export function pullRequestService({ files, remote = {}, git: given = {} }: GivenPullRequests) {
+export function pullRequestService({ files, remote = {}, git: given = {}, personal }: GivenPullRequests) {
   const git = fakeGit()
   const worktrees = Object.entries(given.worktrees ?? {})
   git.workflow.listWorktrees = async () => ({
@@ -62,9 +65,15 @@ export function pullRequestService({ files, remote = {}, git: given = {} }: Give
   const workContexts = createWorkContexts(memoryWorkContextStore(), noFiles)
   workContexts.projectId = async (root) => ({ value: `project:${root}` })
   const { appData } = memoryAppData()
+  const prProfile = jsonPullRequests(appData)
+  if (personal) {
+    const state = loadState(prProfile, `project:${personal.root}`)!
+    for (const item of personal.items) remember(state, item)
+    saveState(prProfile, `project:${personal.root}`, state)
+  }
   return createPullRequests({
     ...{ git, files, workContexts },
-    prProfile: jsonPullRequests(appData),
+    prProfile,
     workflows: jsonWorkflows(appData),
     ports: {
       pullRequestGit: {

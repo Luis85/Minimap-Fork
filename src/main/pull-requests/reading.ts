@@ -57,6 +57,12 @@ export function foundIn(w: Workspace, id: string): PrResult<PullRequest> {
   return reason ? { reason } : { value: pr }
 }
 
+/** CI-Läufe hängen an Repository, Nummer und Commit: Ein gesperrter Datensatz hindert sie nicht, solange er GitHub nennt. */
+function foundOnGithub(w: Workspace, id: string): PrResult<PullRequest> {
+  const pr = w.view.items.find((item) => item.id === id)
+  return pr && githubOf(pr) ? { value: pr } : foundIn(w, id)
+}
+
 /** `opened` liest den Stand des Projekts, mit einer Sicht nur, was für sie offen ist. */
 export function createReading(parts: PrParts, opened: Opened) {
   const remote = parts.ports.pullRequestGit
@@ -114,7 +120,8 @@ export function createReading(parts: PrParts, opened: Opened) {
     /** Ein Pull Request, wie der Aufrufer ihn sieht, mit seiner Sicht; der Besitzer bekommt ihn ganz. */
     async function onOne<T>(
       id: string,
-      work: (pr: PullRequest, view: RepositoryView) => Promise<PrResult<T>>
+      work: (pr: PullRequest, view: RepositoryView) => Promise<PrResult<T>>,
+      find = foundIn
     ): Promise<PrResult<T> | Shut> {
       const view = await parts.git.view(root, viewer)
       if (!view) return outside
@@ -122,7 +129,7 @@ export function createReading(parts: PrParts, opened: Opened) {
       const answer = await opened<T>(
         root,
         async (w) => {
-          const hit = foundIn(w, id)
+          const hit = find(w, id)
           if ('reason' in hit) return hit
           shut = !(await view.at(hit.value.worktree))
           return shut ? { reason: 'missing' } : work(await pullRequestSeen(hit.value, view), view)
@@ -150,16 +157,24 @@ export function createReading(parts: PrParts, opened: Opened) {
           return 'reason' in answer ? answer : { value: await inspectionSeen(answer.value, pr, view) }
         }),
       runs: (read, signal) =>
-        onOne(read.id, async (pr) => {
-          const answer = await asked(root, pr, 'runs', { read, signal })
-          return 'reason' in answer ? answer : { value: { runs: answer.value.runs, more: answer.value.more } }
-        }),
+        onOne(
+          read.id,
+          async (pr) => {
+            const answer = await asked(root, pr, 'runs', { read, signal })
+            return 'reason' in answer ? answer : { value: { runs: answer.value.runs, more: answer.value.more } }
+          },
+          foundOnGithub
+        ),
       logs: (read, signal) =>
-        onOne(read.id, async (pr) => {
-          const answer = await asked(root, pr, 'logs', { read, signal })
-          if ('reason' in answer) return answer
-          return { value: { text: answer.value.text, truncated: answer.value.truncated } }
-        })
+        onOne(
+          read.id,
+          async (pr) => {
+            const answer = await asked(root, pr, 'logs', { read, signal })
+            if ('reason' in answer) return answer
+            return { value: { text: answer.value.text, truncated: answer.value.truncated } }
+          },
+          foundOnGithub
+        )
     }
   }
 

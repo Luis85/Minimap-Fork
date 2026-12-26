@@ -3,13 +3,19 @@
  * Aufrufer unter ihrer Stufe einen Grund. Je Plattform und Grund steht hier, was ohne Netz, ohne Verbindung und ohne
  * Plattform kommt und ob dabei etwas hinausging.
  */
-import { commitOf } from '@tests/fakes/watched-pulls'
+import { createClaimRemotes } from '@src/main/adapters/github-cli/claims'
+import { createRequest, type GhRun } from '@src/main/adapters/github-cli/request'
+import { createPullRequestClaims } from '@src/main/pull-requests'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { fakeGitHubClaims } from '@tests/fakes/github-claims'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { commitOf, repository } from '@tests/fakes/watched-pulls'
 import { describe, expect, it } from 'vitest'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { facesOf } from '@tests/support/board-faces'
-import { gateOfPullRequests, HEAD } from '@tests/support/pull-request-operations'
+import { gateOfPullRequests, HEAD, pullRequestService } from '@tests/support/pull-request-operations'
 import {
   offlineGh,
   onlineGh,
@@ -266,9 +272,57 @@ describe('local und Abbrechen', () => {
     expect(await gateOf(world).answer(call)).toEqual({ reason: 'cancelled' })
     expect(seen.every((signal) => signal?.aborted)).toBe(true)
   })
+
+  it('auch die Frage nach dem Anspruch: Ihr gh endet, und kein weiteres beginnt', async () => {
+    const github = fakeGitHubClaims()
+    github.claim(12, { machineId: 'id-2', machine: 'Zuhause' })
+    const gone = new AbortController()
+    const seen: (AbortSignal | undefined)[] = []
+    const run: GhRun = async (args, signal) => {
+      seen.push(signal)
+      gone.abort()
+      return github.run(args)
+    }
+    const real = createPullRequestClaims({
+      remote: async () => ({ value: createClaimRemotes(createRequest(run))(repository) }),
+      ...{ machine: () => undefined, readings: () => [], limit: () => 1 }
+    })
+    const { given, service } = pullRequestWorld()
+    const gate = gateOfPullRequests({ ...given, claims: real }, undefined, service)
+    const call = { operation: 'pull-requests.claim', caller: codex, input: { repository, number: 12 } }
+    expect(await gate.answer({ ...call, signal: gone.signal })).toEqual({ reason: 'unavailable' })
+    expect(seen.map((signal) => signal?.aborted)).toEqual([true])
+  })
 })
 
 describe('CI-Läufe eines bestimmten Stands', () => {
+  it('ein Datensatz in zwei Fassungen hindert sie nicht; die Einzelheiten nennen weiter copies', async () => {
+    const world = pullRequestWorld()
+    const name = '.minimap/pull-requests/hub.md'
+    const { [name]: record, ...without } = recordFiles()
+    const [first, second] = [absolutePath('/projekte/eins'), absolutePath('/projekte/zwei')]
+    // Im geöffneten Ordner liegt keine: Dann weiß Minimap nicht, welche der beiden anderen gilt.
+    const folders = new Map([
+      [first, memoryFiles({ [name]: record! })],
+      [second, memoryFiles({ [name]: record!.replace('# hub', '# Andere Fassung') })]
+    ])
+    const here = memoryFiles(without)
+    const at = (root: AbsolutePath) => folders.get(root) ?? here
+    const files: typeof here = {
+      ...here,
+      list: (root, ...rest) => at(root).list(root, ...rest),
+      readText: (root, ...rest) => at(root).readText(root, ...rest)
+    }
+    const worktrees = { main: U, eins: first, zwei: second }
+    const given = { ...world.given, files, git: { worktrees } }
+    const { window, cli } = await faces({ ...world, given, service: pullRequestService(given) })
+    for (const ask of [window, cli]) {
+      expect(await ask('pull-requests.inspect', { id: 'hub' })).toEqual({ reason: 'copies' })
+      expect(await ask('pull-requests.workflow-runs', { id: 'hub' })).toMatchObject({ runs: [RUN] })
+      expect(await ask('pull-requests.workflow-logs', { id: 'hub', run: 71, attempt: 2 })).toHaveProperty('text')
+    }
+  })
+
   it('ein anderer Commit ist stale, ein anderes Konto oder Repository forbidden, ein unbekannter Pull Request missing', async () => {
     const { cli } = await faces()
     const runs = (input: object) => cli('pull-requests.workflow-runs', input)

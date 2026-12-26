@@ -6,48 +6,38 @@
 import type { PrDamage, PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { RepositoryView } from '../ports/repository-view'
 import { cutDiff } from './changed-files'
-
-type Shut = (path: string) => Promise<boolean>
+import { anyShut, namedShut, pathsIn, textSeen, ticketPathsIn, type Shut } from './named-paths'
+import { noteSeen, type NoteRules } from './seen-note'
 
 async function openOf<T>(rows: readonly T[], shut: (row: T) => Promise<boolean>): Promise<T[]> {
   const closed = await Promise.all(rows.map(shut))
   return rows.filter((_, index) => !closed[index])
 }
 
-/** Ob ein Ticket zu ist: im Worktree des Pull Requests wie eine Datei dort, sonst als Eintrag der Umgebung. */
-async function ticketShut({ worktree }: PullRequest, view: RepositoryView): Promise<Shut> {
-  if (worktree === null) return view.shutEntry
+/** Was für den Aufrufer zu ist: im Worktree des Pull Requests wie eine Datei dort, sonst als Eintrag der Umgebung. */
+async function rulesFor({ worktree }: Pick<PullRequest, 'worktree'>, view: RepositoryView): Promise<NoteRules> {
   const checkout = await view.at(worktree)
-  return checkout ? (path) => checkout.shut(path) : async () => true
+  if (!checkout) return { named: async () => true, file: async () => true }
+  const file: Shut = (path) => checkout.shut(path)
+  return { named: namedShut(worktree === null ? view.shutEntry : file, view.shutFolder), file }
 }
 
-/** Der Pull Request ohne gesperrte Ordner und Tickets; `pr` selbst bleibt, wie er ist. */
+/** Der Pull Request ohne gesperrte Ordner, Tickets und Dateien, auch in seinen Texten; `pr` selbst bleibt, wie er ist. */
 export async function pullRequestSeen(pr: PullRequest, view: RepositoryView): Promise<PullRequest> {
   if (view.whole) return pr
-  const shut = await ticketShut(pr, view)
+  const rules = await rulesFor(pr, view)
+  const { named } = rules
   const { scheduledTickets, damage, ...rest } = pr
-  const tickets = await openOf(pr.tickets, shut)
   return {
     ...rest,
-    description: withoutTickets(
-      pr.description,
-      pr.tickets.filter((path) => !tickets.includes(path))
-    ),
+    description: await textSeen(pr.description, ticketPathsIn, named),
     worktree: pr.worktree !== null && (await view.shutFolder(pr.worktree)) ? null : pr.worktree,
-    tickets,
-    ...(scheduledTickets && { scheduledTickets: await openOf(scheduledTickets, shut) }),
+    blockers: await openOf(pr.blockers, (ref) => anyShut([...pathsIn(ref), ...ticketPathsIn(ref)], named)),
+    tickets: await openOf(pr.tickets, named),
+    notes: await Promise.all(pr.notes.map((note) => noteSeen(note, rules))),
+    ...(scheduledTickets && { scheduledTickets: await openOf(scheduledTickets, named) }),
     ...(damage && { damage: await damageSeen(damage, view) })
   }
-}
-
-/** Der Datensatz führt seine Tickets auch als Liste im Text; die Zeilen der gesperrten fehlen dort ebenso. */
-function withoutTickets(description: string, closed: readonly string[]): string {
-  if (!closed.length) return description
-  const lines = new Set(closed.map((path) => `- \`${path}\``))
-  return description
-    .split('\n')
-    .filter((line) => !lines.has(line.trim()))
-    .join('\n')
 }
 
 /** Der Schaden am Datensatz ohne die Ordner, die zu sind. */
@@ -78,21 +68,29 @@ async function remarksSeen({ messages, comments, discussion }: PrInspection, shu
   }
 }
 
-/** Die Einzelheiten ohne Diff, Datei und Kommentar zu etwas Gesperrtem; `pr` nennt seine Arbeitskopie. */
+/** Die Beschreibung bei der Plattform nennt die Tickets wie der Datensatz, an beiden Stellen der Einzelheiten. */
+async function describedSeen(inspection: PrInspection, shut: Shut): Promise<PrInspection> {
+  const { description, discussion } = inspection
+  const seen = (text: string) => textSeen(text, ticketPathsIn, shut)
+  return {
+    ...inspection,
+    ...(description !== undefined && { description: await seen(description) }),
+    ...(discussion && { discussion: { ...discussion, description: await seen(discussion.description) } })
+  }
+}
+
+/** Die Einzelheiten ohne Diff, Datei, Kommentar und Ticket zu etwas Gesperrtem; `pr` nennt seine Arbeitskopie. */
 export async function inspectionSeen(
   inspection: PrInspection,
   { worktree }: PullRequest,
   view: RepositoryView
 ): Promise<PrInspection> {
   if (view.whole) return inspection
+  const { named, file } = await rulesFor({ worktree }, view)
+  const described = await describedSeen(inspection, named)
   const checkout = await view.at(worktree)
   // Die Arbeitskopie ist hier offen (`createReading`); ohne sie bliebe nur der Kopf.
-  if (!checkout) return { ...inspection, diff: '', files: [], comments: [], messages: [] }
+  if (!checkout) return { ...described, diff: '', files: [], comments: [], messages: [] }
   const { diff, files } = await cutDiff(inspection, checkout.open)
-  return {
-    ...inspection,
-    diff,
-    ...(files && { files }),
-    ...(await remarksSeen(inspection, (path) => checkout.shut(path)))
-  }
+  return { ...described, diff, ...(files && { files }), ...(await remarksSeen(described, file)) }
 }
