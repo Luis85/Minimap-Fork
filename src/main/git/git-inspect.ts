@@ -84,30 +84,48 @@ async function seenOutput(query: Inspection, stdout: string, view: RepositoryVie
   return open.map(({ path }) => `${path}\0`).join('')
 }
 
+const unknown = { ok: false, reason: 'unknown' } as const
+
+async function addressText(top: string, remote: string, { cli }: GitBarSources): Promise<Answer<InspectionText>> {
+  const text = await remoteAddress(cli, top, remote)
+  return text ? { ok: true, text, truncated: false } : unknown
+}
+
+/** Eine Datei der Arbeitskopie, mit ihrem Eintrag, wenn sie in der Umgebung liegt. */
+async function workingAnswer(
+  environment: string,
+  top: string,
+  path: string,
+  sources: GitBarSources
+): Promise<Answer<InspectionText>> {
+  const text = await workingText(top, path, sources)
+  if (text === undefined) return unknown
+  const entry = entryInside(environment, pathRulesFor(sources.platform).join(top, path), sources.platform)
+  return { ok: true, text, truncated: false, ...(entry && { entry }) }
+}
+
+/** Was `git` auf die Frage ausgibt, soweit der Aufrufer es sehen darf. */
+async function outputAnswer(top: string, query: Inspection, sources: GitBarSources): Promise<Answer<InspectionText>> {
+  const run = await inspectionRun(sources.cli, top, query)
+  if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
+  const paths = query.kind === 'tree' || query.kind === 'ignored'
+  if (!paths && run.stdout.includes('\0')) return unknown
+  // Erst kürzen, dann prüfen: Ein Baum nennt Zehntausende Namen, und jeder kostet einen Blick auf die Festplatte.
+  const { text, truncated } = limitedText(run.stdout, paths ? '\0' : '\n')
+  const seen = await seenOutput(query, text, viewOf(sources))
+  return seen === undefined ? outside : { ok: true, text: seen, truncated }
+}
+
 export function readInspection(
   environment: string,
   query: Inspection,
   sources: GitBarSources
 ): Promise<Answer<InspectionText>> {
   return inCheckout<InspectionText>(environment, sources, async (top) => {
-    const view = viewOf(sources)
-    if ('path' in query && (await view.shut(query.path))) return outside
-    if (query.kind === 'address') {
-      const url = await remoteAddress(sources.cli, top, query.remote)
-      return url ? { ok: true, text: url, truncated: false } : { ok: false, reason: 'unknown' }
-    }
-    if (query.kind === 'working') {
-      const text = await workingText(top, query.path, sources)
-      if (text === undefined) return { ok: false, reason: 'unknown' }
-      const entry = entryInside(environment, pathRulesFor(sources.platform).join(top, query.path), sources.platform)
-      return { ok: true, text, truncated: false, ...(entry && { entry }) }
-    }
-    const run = await inspectionRun(sources.cli, top, query)
-    if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
-    const paths = query.kind === 'tree' || query.kind === 'ignored'
-    if (!paths && run.stdout.includes('\0')) return { ok: false, reason: 'unknown' }
-    const seen = await seenOutput(query, run.stdout, view)
-    return seen === undefined ? outside : { ok: true, ...limitedText(seen, paths ? '\0' : '\n') }
+    if ('path' in query && (await viewOf(sources).shut(query.path))) return outside
+    if (query.kind === 'address') return addressText(top, query.remote, sources)
+    if (query.kind === 'working') return workingAnswer(environment, top, query.path, sources)
+    return outputAnswer(top, query, sources)
   })
 }
 

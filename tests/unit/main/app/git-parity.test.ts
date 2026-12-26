@@ -105,6 +105,18 @@ it('das Reflog nennt einem Agenten keine Anmeldedaten aus einer Adresse', async 
   expect(await window('git.inspect', input)).toMatchObject({ text: expect.stringContaining('ada:geheimes-token@') })
 })
 
+it('eine lange Namensliste ist auch für einen Agenten gekürzt und gekennzeichnet', async () => {
+  const cli = gitOfWorlds(() => ({ path: PATH, text: 'thema' }))
+  const names = Array.from({ length: 30_000 }, (_, at) => `src/${'ordner/'.repeat(5)}${at}.ts\0`).join('')
+  cli.inspectRepository = async () => ({ stdout: names, stderr: '', exitCode: 0 })
+  const input = { query: { kind: 'tree', hash: HASH } }
+  const faced = await faces('see', { cli })
+  const said = (await faced.cli('git.inspect', input)) as { text: string; truncated: boolean }
+  expect(said.truncated).toBe(true)
+  expect(said.text.length).toBeLessThanOrEqual(1_000_000)
+  expect(said).toEqual(await faced.window('git.inspect', input))
+})
+
 it('jeder Grund hat einen Namen mit Bindestrich: kein Repository, kein Git, nichts Lesbares', async () => {
   const ask = async (more: Partial<GitReadingParts>, id = 'git.working-state', input: object = {}) =>
     (await faces('see', more)).cli(id, input)

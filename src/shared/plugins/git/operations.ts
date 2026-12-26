@@ -26,7 +26,7 @@ import {
   workingState
 } from '../../contract/git-bar'
 import { comparison, inspection } from '../../git/explore'
-import { gitRequirement } from '../../git/git-requirement'
+import { gitRequirement, requirementQuery, type GitRequirementStream } from '../../git/git-requirement'
 
 const read = { useCase: 'read-git', access: 'see', effect: 'read', needsApp: true } as const
 const nothing = v.strictObject({})
@@ -191,7 +191,7 @@ export const gitWatchRequirement = defineOperation({
   kind: 'stream',
   // Die Startseite fragt ohne Umgebung nach der Installation; das Repository ist dann `unchecked`.
   wholeProfile: true,
-  input: v.strictObject({ refresh: v.optional(v.boolean(), false) }),
+  input: requirementQuery,
   snapshot: gitRequirement,
   change: gitRequirement,
   reasons: {},
@@ -199,7 +199,7 @@ export const gitWatchRequirement = defineOperation({
     'Whether Git is installed in a version Minimap can use, and whether the environment is a repository with commits; ' +
     'then again whenever the installation changes. "refresh" looks for Git anew first. ' +
     `${SHUT}`
-})
+}) satisfies GitRequirementStream
 
 export const gitOperations = [
   gitWorkingState,

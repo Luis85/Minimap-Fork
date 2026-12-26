@@ -55,7 +55,7 @@ export interface GitReadingParts {
 /** Die Sessions im Hauptordner; `null`: Von einer ist nicht bekannt, wo sie läuft. */
 type FolderSessions = { sessions: FolderSession[] | null } | { reason: 'preview-unavailable' | 'outside-scope' }
 
-export interface GitReading {
+interface GitReading {
   workingState(): Promise<Answer<WorkingState>>
   history(count: number, scope?: HistoryScope): Promise<Answer<History>>
   commit(hash: string): Promise<Answer<CommitDetails>>

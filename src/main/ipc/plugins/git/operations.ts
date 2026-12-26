@@ -2,12 +2,12 @@
  * Die Handler der Operationen `git.*` (git/08) über den Fragen aus `src/main/git/git-reading.ts`; hier steht nur die Form
  * der Antwort. Fenster, CLI und Agenten kommen alle durch das Tor hierher.
  */
-import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
+import type { Caller, CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { GIT_READ_REASONS } from '../../../../shared/git/git-bar'
 import type { gitOperations } from '../../../../shared/plugins/git/operations'
-import { callerScope, type OperationHandlers } from '../../../agent-api'
 import type { Answer, GitReadings } from '../../../git'
+import type { HandlersOf } from '../core-operations'
 
 /** Der Wert ohne die Marke `ok` der Leiste oder ihr Grund in den Worten des Katalogs. */
 function found<T extends object>(answer: Answer<T>) {
@@ -23,10 +23,24 @@ function read<T extends object>(answer: Answer<T>) {
   return { reason: said.reason === 'not-found' ? GIT_READ_REASONS.git : said.reason }
 }
 
-export function gitHandlers({ reading, requirement }: GitReadings): OperationHandlers<typeof gitOperations> {
-  const git = ({ caller, scope }: { caller: CallerInEnvironment; scope: { environment: AbsolutePath } }) =>
-    reading(scope.environment, caller)
-  const scope = callerScope
+/** Das Ziel jeder Frage: die Umgebung des Aufrufers, ohne Fenster. */
+const scope = async <By extends Caller>({
+  caller
+}: {
+  caller: By
+}): Promise<{ environment: By['environment']; pageIncluded: boolean }> => ({
+  environment: caller.environment,
+  pageIncluded: true
+})
+
+export function gitHandlers({ reading, requirement }: GitReadings): HandlersOf<typeof gitOperations> {
+  const git = ({
+    caller,
+    scope: { environment }
+  }: {
+    caller: CallerInEnvironment
+    scope: { environment: AbsolutePath }
+  }) => reading(environment, caller)
   return {
     'git.working-state': { scope, run: async (call) => read(await git(call).workingState()) },
     'git.history': {
@@ -56,7 +70,7 @@ export function gitHandlers({ reading, requirement }: GitReadings): OperationHan
       }
     },
     'git.watch-requirement': {
-      scope: callerScope,
+      scope,
       open: ({ caller, input, scope: { environment } }) => requirement(environment, caller, input.refresh)
     }
   }

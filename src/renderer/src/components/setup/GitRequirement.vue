@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
-import type { GitRequirement } from '../../../../shared/git/git-requirement'
+import type { GitRequirement, GitRequirementStream } from '../../../../shared/git/git-requirement'
 import { gitMinimum } from '../../../../shared/git/git-version'
-import type { gitWatchRequirement } from '../../../../shared/plugins/git/operations'
 import { followStream } from '../../app/follow-stream'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useStartMessages } from '../../composables/use-start-i18n'
@@ -41,7 +40,7 @@ function check(refresh = false): void {
   if (checking.value) return
   checking.value = true
   leave()
-  leave = followStream<typeof gitWatchRequirement>(
+  leave = followStream<GitRequirementStream>(
     'git.watch-requirement',
     { refresh },
     {

@@ -2,8 +2,7 @@
  * Folgt der Installation von Git (`git.watch-requirement`, git/08) für alles, was danach neu zu lesen ist, ohne sie selbst
  * zu zeigen: der Checkout in der Statusleiste und die Git-Leiste.
  */
-import type { GitRequirement } from '../../../shared/git/git-requirement'
-import type { gitWatchRequirement } from '../../../shared/plugins/git/operations'
+import type { GitRequirement, GitRequirementStream } from '../../../shared/git/git-requirement'
 import { followStream } from './follow-stream'
 
 /**
@@ -18,7 +17,7 @@ export function onInstallationChanged(changed: () => void): () => void {
     known = now
     if (before !== undefined && before !== now) changed()
   }
-  return followStream<typeof gitWatchRequirement>(
+  return followStream<GitRequirementStream>(
     'git.watch-requirement',
     {},
     { snapshot: seen, change: seen, failed: () => undefined }
