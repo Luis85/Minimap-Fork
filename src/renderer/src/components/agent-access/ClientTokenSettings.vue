@@ -3,10 +3,12 @@
  * Abschnitt *Client-Tokens* der Gruppe „MCP-Server“ (agenten-zugriff/15, Q3), nach *Zugriff*: die benannten Clients
  * der Umgebung mit Name, gekürztem Token und wann angelegt, „Widerrufen“ mit Rückfrage. „Neuer Client“ legt ein Token
  * nur auf Klick an. Den Klartext hält nur diese Komponente, solange die Ansicht nach dem Anlegen offen ist; gezeigt
- * wird er gekürzt, kopiert ganz. Der Eintrag für den Client nennt nur Variablen, nie das Token.
+ * wird er gekürzt, kopiert ganz. Ist genau dieses Token widerrufen, hier, in einem anderen Fenster oder mit
+ * `minimap token`, schließt die Ansicht (REL-149). Der Eintrag für den Client nennt nur Variablen, nie das Token.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { CLIENT_TOKEN_VARIABLE, shortToken } from '../../../../shared/agent-api/caller-tokens'
+import type { ClientId } from '../../../../shared/agent-api/caller'
 import type {
   ClientTokenRow,
   CreateClientTokenReason,
@@ -34,8 +36,8 @@ const drafting = ref(false)
 const draft = ref('')
 const busy = ref(false)
 const failure = ref<CreateClientTokenReason | RevokeClientTokenReason>()
-/** Das neue Token, nur bis „Fertig“; danach steht es nirgends mehr in der Oberfläche. */
-const created = ref<{ token: string; name: string }>()
+/** Das neue Token, nur bis „Fertig“ oder bis zu seinem Widerruf; danach steht es nirgends mehr in der Oberfläche. */
+const created = ref<{ token: string; clientId: ClientId }>()
 const copied = ref<{ what: 'token' | 'entry'; word: 'copied' | 'copyFailed' }>()
 let resetCopied: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => {
@@ -78,13 +80,17 @@ async function create(): Promise<void> {
   }
   failure.value = undefined
   drafting.value = false
-  created.value = { token: result.token, name: result.entry.name }
+  created.value = { token: result.token, clientId: result.entry.clientId }
   focusLater(() => copyToken.value)
 }
 
-function done(): void {
+function hideCreated(): void {
   created.value = undefined
   copied.value = undefined
+}
+
+function done(): void {
+  hideCreated()
   focusLater(() => addButton.value)
 }
 
@@ -107,21 +113,40 @@ async function revoke(row: ClientTokenRow): Promise<void> {
     destructive: true,
     name: 'client-token-revoke'
   })
-  if (!confirmed) return
   const index = store.rows.findIndex((one) => one.clientId === row.clientId)
-  const result = await store.revoke(row.clientId)
-  failure.value = 'reason' in result ? result.reason : undefined
-  if (!failure.value) focusLater(() => revokeButtons()[Math.min(index, store.rows.length - 1)] ?? addButton.value)
+  if (confirmed) {
+    const result = await store.revoke(row.clientId)
+    failure.value = 'reason' in result ? result.reason : undefined
+  }
+  // Auch ein nicht gespeicherter Widerruf und einer aus einem anderen Fenster nehmen die Zeile samt Knopf weg.
+  if (!listed(row.clientId)) focusLater(() => buttonNear(index))
 }
 
+const section = useTemplateRef<HTMLElement>('section')
 const list = useTemplateRef<HTMLElement>('list')
 const revokeButtons = (): HTMLElement[] => [
   ...(list.value?.querySelectorAll<HTMLElement>('[data-client] button') ?? [])
 ]
+const listed = (clientId: ClientId): boolean => store.rows.some((row) => row.clientId === clientId)
+/** „Widerrufen“ an der Stelle `index`, sonst das letzte; ohne Zeile dort, was unter der Liste gerade offen ist. */
+const buttonNear = (index: number): HTMLElement | null =>
+  revokeButtons()[Math.min(index, store.rows.length - 1)] ?? addButton.value ?? copyToken.value ?? nameField.value
+
+/** Ein Widerruf von irgendwo: Das Token geht mit seinem Client. Ging dabei der Fokus verloren, bekommt ihn das Nächste. */
+watch(
+  () => store.rows,
+  async () => {
+    const focused = section.value?.contains(document.activeElement) ? document.activeElement : undefined
+    const index = revokeButtons().findIndex((button) => button === focused)
+    if (created.value && !listed(created.value.clientId)) hideCreated()
+    await nextTick()
+    if (focused?.isConnected === false) buttonNear(index)?.focus()
+  }
+)
 </script>
 
 <template>
-  <section class="client-tokens" :aria-labelledby="id" data-section="client-tokens">
+  <section ref="section" class="client-tokens" :aria-labelledby="id" data-section="client-tokens">
     <h3 :id="id">{{ words.section }}</h3>
     <ul v-if="store.rows.length" ref="list" class="client-list">
       <li v-for="row in store.rows" :key="row.clientId" class="settings-line" :data-client="row.clientId">

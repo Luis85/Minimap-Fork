@@ -154,3 +154,79 @@ describe('Abschnitt Client-Tokens', () => {
     wrapper.unmount()
   })
 })
+
+describe('„Nur jetzt sichtbar“ nach einem Widerruf (REL-149)', () => {
+  /** Zwei ältere Clients, dazu ein eben angelegter mit seinem Token; der Fokus liegt auf „Kopieren“. */
+  async function created() {
+    const older = [rowOf('client-1', 'Codex'), rowOf('client-2', 'Gemini')]
+    const at = mounted(older, true)
+    await flushPromises()
+    await at.wrapper.get('[data-new-client]').trigger('click')
+    await at.wrapper.get('input[name="client-name"]').setValue('Zed')
+    await at.wrapper.get('form').trigger('submit')
+    await flushPromises()
+    return { ...at, older, shown: () => at.wrapper.find('[data-created]').exists() }
+  }
+  const revokeHere = async (wrapper: Awaited<ReturnType<typeof created>>['wrapper'], id: string) => {
+    await wrapper.get(`[data-client="${id}"] button`).trigger('click')
+    useDialogsStore().answer(true)
+    await flushPromises()
+  }
+
+  it('schließt beim Widerruf genau dieses Tokens, nicht bei dem eines anderen', async () => {
+    const { wrapper, shown } = await created()
+    await revokeHere(wrapper, 'client-1')
+    expect(shown()).toBe(true)
+    await revokeHere(wrapper, 'client-9')
+    expect(shown()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('[data-client="client-2"] button').element)
+    wrapper.unmount()
+  })
+
+  it('schließt auch, wenn das Schreiben des Widerrufs scheitert: Das Token gilt nicht mehr', async () => {
+    const { api, wrapper, older, shown } = await created()
+    api.answer(clientTokens.revoke, () => {
+      api.answer(clientTokens.list, () => older)
+      return { reason: 'write-failed' as const }
+    })
+    await revokeHere(wrapper, 'client-9')
+    expect(shown()).toBe(false)
+    expect(wrapper.get('.failure').text()).toBe('Nicht gespeichert')
+    expect(document.activeElement).toBe(wrapper.get('[data-client="client-2"] button').element)
+    wrapper.unmount()
+  })
+
+  it('schließt, wenn ein anderes Fenster oder die CLI widerruft; der Fokus geht auf „Neuer Client“', async () => {
+    const { api, wrapper, older, shown } = await created()
+    api.emit('clientTokens.changed', [older[1]!, rowOf('client-9', 'Zed')])
+    await flushPromises()
+    expect(shown()).toBe(true)
+    expect(document.activeElement).toBe(wrapper.get('[data-copy="token"]').element)
+    api.emit('clientTokens.changed', [older[1]!])
+    await flushPromises()
+    expect(shown()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('[data-new-client]').element)
+    wrapper.unmount()
+  })
+
+  it('geht die Zeile mit dem Fokus durch ein anderes Fenster weg, bekommt ihn die nächste', async () => {
+    const { api, wrapper, older } = await created()
+    ;(wrapper.get('[data-client="client-1"] button').element as HTMLElement).focus()
+    api.emit('clientTokens.changed', [older[1]!, rowOf('client-9', 'Zed')])
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-client="client-2"] button').element)
+    wrapper.unmount()
+  })
+
+  it('widerruft jemand den Client während der Rückfrage, geht der Fokus auch nach „Abbrechen“ nicht ins Leere', async () => {
+    const { api, wrapper, older } = await created()
+    await wrapper.get('[data-client="client-9"] button').trigger('click')
+    api.emit('clientTokens.changed', older)
+    await flushPromises()
+    ;(document.activeElement as HTMLElement).blur()
+    useDialogsStore().answer(false)
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-new-client]').element)
+    wrapper.unmount()
+  })
+})
