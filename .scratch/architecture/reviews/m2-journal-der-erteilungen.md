@@ -32,3 +32,12 @@ Mit `stand-m3` `2baa9cb7c1c6448b8859846714a56b477681683e` gibt es Konflikte in `
 - Nicht gemessen: die Dauer von Start und Seitenabruf bei sehr vielen gedrehten Dateien.
 
 **Nachtrag E2E:** Auf `stand-m3` `4de595eb8867aae43b5ad2a67765bbbbd8bc0eb5` sind alle Eigenschaften (auch die ohne Fenster) und die Jobs 04, 07 und 16 grün, 148 von 148.
+
+## Nachprüfung M2-81 und M2-82: `d7172f3898992e4ff3452391d093f4fb31264eb4`
+
+**Urteil: mergebar, beide erledigt.** Basis `stand-m3` `d3043e4d8e29790f00e1554521398748eb7c6a90`. Code und Tests gelesen, ohne neuen Befund; keine bestehende Erwartung geändert.
+
+- **M2-82:** Endet eine neue Frist später als die laufende, braucht auch eine niedrigere Stufe zuerst ihre Zeile. Alle 81 Paare aus Stufe und Frist sind ohne schreibbares Journal geprüft.
+- **M2-81:** Ob das Journal noch wartet, sagt seine letzte Marke, nicht der wievielte Start es ist.
+- **Benannte Grenze:** Schreibt Minimap nach einer kaputten `settings.json` nur eine andere Einstellung neu, heißt eine danach von Hand eingetragene Stufe noch `before-journal`.
+- **Läufe:** Typen, Regeltests, `quality:static`, `quality:change` grün; keine geänderte Funktion über der Schwelle; Unit-Tests 3109 grün, 1 rot (`git-panel-native`, bekannt); E2E 46 von 46, darunter Rückfrage, Tokens und Kern ohne Fenster.
