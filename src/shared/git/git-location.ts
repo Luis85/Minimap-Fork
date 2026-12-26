@@ -66,6 +66,26 @@ export async function gitCommonDirOf(
   return common ? paths.resolve(found.gitDir, common) : found.gitDir
 }
 
+/**
+ * Der Hauptordner eines Repositorys, soweit er feststeht; `common` ist sein gemeinsamer Git-Ordner (`gitCommonDirOf`).
+ * Steht der Fund selbst im Haupt-Checkout, ist es dessen Ordner, auch mit getrenntem Git-Ordner. In einem verknüpften
+ * Worktree sagt ihn nur ein gemeinsamer Git-Ordner namens `.git`: Bei einem getrennten (`git init --separate-git-dir`),
+ * einem nackten Repository und einem Submodul nennt keine Datei den Weg zurück, und auch `git worktree list` nennt dann
+ * nur den Git-Ordner. Dann nichts, statt den Worktree für den Hauptordner zu halten.
+ */
+export function mainFolderOf(
+  { folder, gitDir }: GitLocation,
+  common: string | undefined,
+  paths: GitPaths & { sep: string }
+): string | undefined {
+  if (gitDir === undefined || common === undefined) return folder
+  // Ein Git-Ordner darunter ohne `commondir` gehört zu einem Submodul des Worktrees.
+  if (common === gitDir)
+    return gitDir.includes(`${paths.sep}.git${paths.sep}worktrees${paths.sep}`) ? undefined : folder
+  const main = paths.dirname(common)
+  return paths.join(main, '.git') === common ? main : undefined
+}
+
 const HEADS = 'refs/heads/'
 const HASH = /^[0-9a-f]{40}([0-9a-f]{24})?$/i
 const SHORT_HASH_LENGTH = 7

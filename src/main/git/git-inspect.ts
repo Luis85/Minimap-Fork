@@ -5,6 +5,7 @@
  */
 import { MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { Inspection } from '../../shared/git/explore'
+import { unquoted } from '../../shared/git/quoted-path'
 import { entryInside, isRelativeInside } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import { remoteAddress } from './administration'
@@ -26,58 +27,44 @@ export async function workingText(top: string, file: string, sources: GitBarSour
   return read?.(top, file, MAX_PATCH_BYTES)
 }
 
-/** Zeichen, die `git` in einem Namen mit eigenem Kürzel schreibt. */
-const ESCAPES: Readonly<Record<number, string>> = {
-  ...{ 7: 'a', 8: 'b', 9: 't', 10: 'n', 11: 'v', 12: 'f', 13: 'r', 34: '"', 92: '\\\\' }
-}
-
-/** Der Name, wie `git` ihn ohne `-z` schreibt (`core.quotePath`). */
-function quotedName(path: string): string {
-  const said = [...Buffer.from(path)].map((byte) => {
-    const short = ESCAPES[byte]
-    if (short) return `\\${short}`
-    return byte < 32 || byte > 126 ? `\\${byte.toString(8).padStart(3, '0')}` : String.fromCharCode(byte)
-  })
-  return `"${said.join('')}"`
-}
-
 /** Aus `ls-files --unmerged` nur diese Datei: Einen Ordner beantwortete Git mit allem, was darin liegt. */
 function onlyFile(text: string, path: string): string {
-  const names = [path, quotedName(path)]
   return text
     .split('\n')
-    .filter((line) => names.includes(line.slice(line.indexOf('\t') + 1)))
+    .filter((line) => unquoted(line.slice(line.indexOf('\t') + 1)) === path)
     .map((line) => `${line}\n`)
     .join('')
 }
 
-const BLAME_HEAD = /^\^?[0-9a-f]+ (.*?) \d{4}-\d\d-\d\d +\d+\) /
+/** Die Namen aus `git blame --porcelain`; Zeilen der Datei beginnen dort mit einem Tab. */
+function namesIn(porcelain: string): string[] {
+  const label = 'filename '
+  const rows = porcelain.split('\n').filter((line) => line.startsWith(label))
+  return [...new Set(rows.map((line) => unquoted(line.slice(label.length))))]
+}
 
 /**
- * Die früheren Namen, die `git blame` nach einer Umbenennung vor den Autor schreibt. Name und Autor dürfen selbst „ (“
- * enthalten; darum zählt jede mögliche Trennstelle.
+ * Warum dieser Aufrufer die Herkunft der Zeilen nicht bekommt; `undefined`, wenn doch. `git blame` schreibt nach einer
+ * Umbenennung den früheren Namen vor den Autor. Aus der Ausgabe für Menschen lässt er sich nicht sicher lesen, denn
+ * Name und Autor dürfen beide Klammern enthalten.
  */
-function earlierNames(blame: string): string[] {
-  const names = new Set<string>()
-  for (const line of blame.split('\n')) {
-    const head = BLAME_HEAD.exec(line)?.[1] ?? ''
-    for (let at = head.indexOf(' ('); at >= 0; at = head.indexOf(' (', at + 1)) names.add(head.slice(0, at).trimEnd())
-  }
-  return [...names]
+async function blameRefusal(top: string, query: Extract<Inspection, { kind: 'blame' }>, sources: GitBarSources) {
+  const view = viewOf(sources)
+  if (view.whole) return undefined
+  const run = await sources.cli.blameNames(top, query.hash, query.path)
+  if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) } as const
+  const names = namesIn(run.stdout).map((path) => ({ path }))
+  return names.length > 0 && (await view.open(names)).length === names.length ? undefined : outside
 }
 
 /** Anmeldedaten in einer Adresse: `git pull <adresse>` steht so im Reflog. */
 const CREDENTIALS = /([a-z][a-z0-9+.-]*:\/\/)[^/\s]*@/gi
 
-/** Die Ausgabe, wie der Aufrufer sie sehen darf; `undefined`, wenn sie eine Datei nennt, die für ihn zu ist. */
-async function seenOutput(query: Inspection, stdout: string, view: RepositoryView): Promise<string | undefined> {
+/** Die Ausgabe, wie der Aufrufer sie sehen darf. */
+async function seenOutput(query: Inspection, stdout: string, view: RepositoryView): Promise<string> {
   if (view.whole) return stdout
   if (query.kind === 'reflog') return stdout.replace(CREDENTIALS, '$1')
   if (query.kind === 'unmerged') return onlyFile(stdout, query.path)
-  if (query.kind === 'blame') {
-    const names = earlierNames(stdout).map((path) => ({ path }))
-    return (await view.open(names)).length === names.length ? stdout : undefined
-  }
   if (query.kind !== 'tree' && query.kind !== 'ignored') return stdout
   const names = stdout.split('\0').filter((name) => name !== '')
   const open = await view.open(names.map((path) => ({ path })))
@@ -106,14 +93,15 @@ async function workingAnswer(
 
 /** Was `git` auf die Frage ausgibt, soweit der Aufrufer es sehen darf. */
 async function outputAnswer(top: string, query: Inspection, sources: GitBarSources): Promise<Answer<InspectionText>> {
+  const refusal = query.kind === 'blame' ? await blameRefusal(top, query, sources) : undefined
+  if (refusal) return refusal
   const run = await inspectionRun(sources.cli, top, query)
   if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
   const paths = query.kind === 'tree' || query.kind === 'ignored'
   if (!paths && run.stdout.includes('\0')) return unknown
   // Erst kürzen, dann prüfen: Ein Baum nennt Zehntausende Namen, und jeder kostet einen Blick auf die Festplatte.
   const { text, truncated } = limitedText(run.stdout, paths ? '\0' : '\n')
-  const seen = await seenOutput(query, text, viewOf(sources))
-  return seen === undefined ? outside : { ok: true, text: seen, truncated }
+  return { ok: true, text: await seenOutput(query, text, viewOf(sources)), truncated }
 }
 
 export function readInspection(

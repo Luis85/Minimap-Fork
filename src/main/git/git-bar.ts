@@ -1,7 +1,6 @@
 import { actionResources } from './action-resources'
 import { repositoryScope, type HistoryScope, type Comparison } from '../../shared/git/explore'
 import { pathsOf } from './worktree-diff'
-import { isFullHash } from '../../shared/git/history'
 import type { CommittedFile } from '../../shared/git/worktree-details'
 import { stashStamp } from './panel-stash'
 import { qualifyRemote } from './panel-delete'
@@ -114,8 +113,8 @@ export function readHistory(
 }
 
 type ComparisonResult = GitPatch & { base: string; tip: string; files: CommittedFile[]; fileCount: number }
+/** Der Commit zu `ref`; nichts, wenn es keiner ist, auch nicht zu einem vollen Hash: In einem Teilbaum zählten Pfade ab dort. */
 async function resolveRevision(cli: GitBarCli, top: string, ref: string) {
-  if (isFullHash(ref)) return ref
   const log = await cli.history(top, 1, { ...repositoryScope(), ref })
   return historyLogOf(log)?.[0]?.hash
 }

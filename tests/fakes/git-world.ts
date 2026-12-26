@@ -75,6 +75,7 @@ export function gitOfWorlds(worldOf: (repo: string) => GitWorld | undefined) {
     history: at((world) => lines(...commit(world), '')),
     commitMessage: at((world) => lines(...commit(world))),
     inspectRepository: at(inspected),
+    blameNames: at(({ path, from }) => gitOutput(`${HASH} 1 1 1\nauthor Ada (x)\nfilename ${from ?? path}\n\ttext\n`)),
     listIgnored: at(({ path }) => lines(path)),
     publishedRefs: at(({ text }) => gitOutput(`refs/remotes/origin/${text}\n`)),
     stashList: at(({ text }) =>

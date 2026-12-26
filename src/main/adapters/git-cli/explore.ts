@@ -48,6 +48,9 @@ export function scopedHistory(run: Run, repo: string, count: number, scope: Hist
     ...(scope.path ? [scope.path] : [])
   ])
 }
+/** Der Hash muss einen Commit nennen: In einem Teilbaum zählten die Pfade ab dort, und ihr Ort wäre nicht zu prüfen. */
+const commitOf = (hash: string) => hash + '^{commit}'
+
 function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' | 'published' }>): string[] {
   switch (q.kind) {
     case 'reflog':
@@ -69,9 +72,9 @@ function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' | 'pub
     case 'refs':
       return ['for-each-ref', '--sort=refname', '--format=%(refname)', 'refs/heads', 'refs/remotes', 'refs/tags']
     case 'tree':
-      return ['ls-tree', '-rz', '--name-only', q.hash, '--']
+      return ['ls-tree', '-rz', '--name-only', commitOf(q.hash), '--']
     case 'file':
-      return ['cat-file', 'blob', q.hash + ':' + q.path]
+      return ['cat-file', 'blob', commitOf(q.hash) + ':' + q.path]
     case 'index':
       return ['cat-file', 'blob', ':' + (q.stage ?? 0) + ':' + q.path]
     case 'blame':
@@ -86,4 +89,10 @@ export function inspectRepository(run: Run, repo: string, query: Inspection): Pr
   if (!v.is(inspection, query) || query.kind === 'working' || query.kind === 'ignored' || query.kind === 'published')
     return Promise.resolve({ reason: 'refused' })
   return run(repo, [...read, ...inspectArgs(query)])
+}
+
+/** Unter welchen Namen `git blame` die Zeilen einer Datei findet; maschinenlesbar, je Name eine Zeile `filename`. */
+export function blameNames(run: Run, repo: string, hash: string, path: string): Promise<GitRun> {
+  if (!v.is(inspection, { kind: 'blame', hash, path })) return Promise.resolve({ reason: 'refused' })
+  return run(repo, [...read, 'blame', '--porcelain', '--no-textconv', hash, '--', path])
 }

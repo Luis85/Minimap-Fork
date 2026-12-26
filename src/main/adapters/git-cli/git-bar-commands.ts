@@ -5,7 +5,7 @@
  * `git`, eine Datei nur nach `--` und mit `--literal-pathspecs`.
  */
 import { isSafeRefName } from '../../../shared/git/ref-name'
-import { inspectRepository, scopedHistory } from './explore'
+import { blameNames, inspectRepository, scopedHistory } from './explore'
 import { LOCAL_BRANCHES_FORMAT, REMOTE_BRANCHES_FORMAT } from '../../../shared/git/branches'
 import { MESSAGE_FORMAT } from '../../../shared/git/commit-details'
 import { HISTORY_FORMAT, isFullHash, MAX_HISTORY_COMMITS, MAX_MERGED_COMMITS } from '../../../shared/git/history'
@@ -42,6 +42,7 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
   const cached = (staged: boolean) => (staged ? ['--cached'] : [])
   return {
     inspectRepository: (repo, query) => inspectRepository(inRepo, repo, query),
+    blameNames: (repo, hash, path) => blameNames(inRepo, repo, hash, path),
     history: (repo, count, scope) =>
       scope
         ? scopedHistory(inRepo, repo, count, scope)

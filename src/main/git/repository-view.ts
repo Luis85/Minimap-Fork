@@ -5,7 +5,7 @@
  * seine Stufe nicht für den Rest.
  */
 import { isOwner } from '../../shared/agent-api/caller'
-import { gitCommonDirOf, locateGit, repositoryRootOf } from '../../shared/git/git-location'
+import { gitCommonDirOf, locateGit, mainFolderOf } from '../../shared/git/git-location'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import type { DataFolder, PathCaller } from '../ports/data-folder'
@@ -57,13 +57,29 @@ interface ViewSources {
   platform: PathPlatform
 }
 
-/** Der Git-Ordner eines Funds und der gemeinsame; beide können über einen Verweis anderswo liegen. */
-async function gitFoldersOf(found: { folder: string; gitDir: string | undefined }, sources: ViewSources) {
-  const common = await gitCommonDirOf(found, sources.files, pathRulesFor(sources.platform))
-  return [found.gitDir, common].filter((folder) => folder !== undefined)
+/**
+ * Die Ordner, an denen eine Datei des Repositorys zählt: Dieselbe Datei liegt je Worktree anderswo, darum auch ihr Ort im
+ * Hauptordner. `undefined`, wenn ein Git-Ordner zu ist (er kann über einen Verweis anderswo liegen) oder wenn der
+ * Hauptordner nicht feststeht: Dann ließe sich eine Datei aus dem Datenordner nicht erkennen.
+ */
+async function placesOf(
+  environment: string,
+  { files, platform }: ViewSources,
+  shutFolder: RepositoryView['shutFolder']
+): Promise<{ top: string; places: string[] } | undefined> {
+  const paths = pathRulesFor(platform)
+  const found = await locateGit(environment, files, paths).catch(() => undefined)
+  if (!found) return { top: environment, places: [environment] }
+  const common = await gitCommonDirOf(found, files, paths)
+  for (const folder of [found.gitDir, common]) if (folder !== undefined && (await shutFolder(folder))) return undefined
+  const main = mainFolderOf(found, common, paths)
+  return main === undefined ? undefined : { top: found.folder, places: [...new Set([found.folder, main])] }
 }
 
-/** Die Sicht von `viewer` auf das Repository von `environment`; `undefined`, wenn es für ihn ganz zu ist. */
+/**
+ * Die Sicht von `viewer` auf das Repository von `environment`; `undefined`, wenn es für ihn ganz zu ist, auch in einem
+ * Worktree, dessen Hauptordner nicht feststeht.
+ */
 export async function repositoryView(
   environment: string,
   sources: ViewSources,
@@ -74,11 +90,9 @@ export async function repositoryView(
   const rule: DataFolder | undefined = sources.files.dataFolder
   const shutFolder = async (folder: string) => (await rule?.closed(folder, viewer)) === true
   if (await shutFolder(environment)) return undefined
-  const found = await locateGit(environment, sources.files, paths).catch(() => undefined)
-  if (found) for (const folder of await gitFoldersOf(found, sources)) if (await shutFolder(folder)) return undefined
-  const top = found?.folder ?? environment
-  // Dieselbe Datei liegt je Worktree anderswo; es zählt auch ihr Ort im Hauptordner.
-  const places = [...new Set([top, found ? repositoryRootOf(found, paths.sep) : top])]
+  const located = await placesOf(environment, sources, shutFolder)
+  if (!located) return undefined
+  const { top, places } = located
   async function shut(path: string): Promise<boolean> {
     if (!containsPath(environment, paths.join(top, path), sources.platform)) return true
     for (const place of places) if (await rule?.closedInRepository(place, path, viewer)) return true

@@ -31,8 +31,9 @@ async function repository() {
     await writeFile(join(repo, FILE), `GEHEIM ${secret}\n`)
     await writeFile(join(repo, 'offen.txt'), `offen ${open}\n`)
   }
-  const as = (kind: PathCaller['kind']) => readings.reading(environment, { kind } as PathCaller)
-  return { repo, git, write, agent: as('external'), owner: as('owner') }
+  const as = (kind: PathCaller['kind'], place: string = environment) =>
+    readings.reading(absolutePath(place), { kind } as PathCaller)
+  return { repo, git, write, as, agent: as('external'), owner: as('owner') }
 }
 
 /** Kein Wort aus dem Datenordner, aber eine wirkliche Antwort. */
@@ -133,3 +134,80 @@ it(
     expect(await agent.inspect({ kind: 'unmerged', path: 'ordner' })).toMatchObject({ ok: true, text: '' })
   }
 )
+
+it('ein Worktree bei getrenntem Git-Ordner oder nacktem Repository bleibt zu', { timeout: 60_000 }, async () => {
+  const { repo, git, write, as, agent } = await repository()
+  await write('eins')
+  await git('add', '.')
+  await git('commit', '-qm', 'Erster')
+  const hash = (await git('rev-parse', 'HEAD')).trim()
+  await git('init', '-q', '--separate-git-dir', '../getrennt.git')
+  await git('worktree', 'add', '-q', '../wt')
+  await git('clone', '-q', '--bare', '../getrennt.git', '../nackt.git')
+  await git('--git-dir=../nackt.git', 'worktree', 'add', '-q', '../wt-nackt', 'main')
+  const file = { kind: 'file', hash, path: FILE } as const
+  for (const worktree of [`${repo}/../wt`, `${repo}/../wt-nackt`]) {
+    const place = join(worktree)
+    for (const answer of [
+      as('external', place).commit(hash),
+      as('external', place).inspect(file),
+      as('external', place).inspect({ kind: 'working', path: FILE })
+    ])
+      expect(await answer).toEqual({ ok: false, reason: 'outside-scope' })
+    expect(await as('owner', place).inspect(file)).toMatchObject({ text: expect.stringContaining('GEHEIM') })
+  }
+  expectDense(await agent.commit(hash))
+})
+
+it('ein Teilbaum oder eine Datei statt eines Commits gibt nichts her', { timeout: 60_000 }, async () => {
+  const { git, write, agent } = await repository()
+  await write('eins')
+  await git('add', '.')
+  await git('commit', '-qm', 'Erster')
+  await write('zwei')
+  await git('add', '.')
+  await git('commit', '-qm', 'Zweiter')
+  const idOf = async (name: string) => (await git('rev-parse', name)).trim()
+  const [first, second, before, tree, blob] = [
+    ...[await idOf('HEAD~1'), await idOf('HEAD'), await idOf(`HEAD~1:${DATA}`), await idOf(`HEAD:${DATA}`)],
+    await idOf(`HEAD:${FILE}`)
+  ] as [string, string, string, string, string]
+  await git('tag', 'teilbaum', tree)
+  const path = 'schlüssel.txt'
+  for (const hash of [tree, blob]) {
+    for (const answer of [
+      agent.inspect({ kind: 'tree', hash }),
+      agent.inspect({ kind: 'file', hash, path }),
+      agent.inspect({ kind: 'blame', hash, path }),
+      agent.compare({ base: before, tip: hash }),
+      agent.compare({ base: before, tip: hash, path }),
+      agent.compare({ base: first, tip: hash }),
+      agent.compare({ base: before.slice(0, 12), tip: 'refs/tags/teilbaum', path }),
+      agent.commit(hash),
+      agent.diff({ kind: 'commit', hash, path, from: null }),
+      agent.stashFiles({ hash, untracked: null }),
+      agent.stashFiles({ hash: second, untracked: hash })
+    ])
+      expect(await answer).toMatchObject({ ok: false })
+  }
+  expect(await agent.inspect({ kind: 'file', hash: second, path: 'offen.txt' })).toMatchObject({ text: 'offen zwei\n' })
+  expect(await agent.compare({ base: first, tip: second, path: 'offen.txt' })).toMatchObject({ ok: true })
+})
+
+it('Klammern im Autor oder im früheren Namen täuschen die Herkunft nicht', { timeout: 60_000 }, async () => {
+  const { repo, git, as } = await repository()
+  await mkdir(join(repo, 'app'))
+  await writeFile(join(repo, 'app/a.txt'), 'eins\n')
+  await writeFile(join(repo, '(x) (Ada größe.txt'), 'zwei\ndrei\nvier\n')
+  await git('add', '.')
+  await git('commit', '-qm', 'Erster')
+  await git('mv', '(x) (Ada größe.txt', 'app/b.txt')
+  await git('commit', '-qm', 'Umbenannt')
+  const hash = (await git('rev-parse', 'HEAD')).trim()
+  const app = as('external', join(repo, 'app'))
+  expect(await app.inspect({ kind: 'blame', hash, path: 'app/a.txt' })).toMatchObject({
+    ok: true,
+    text: expect.stringContaining('Ada (Probe)')
+  })
+  expect(await app.inspect({ kind: 'blame', hash, path: 'app/b.txt' })).toEqual({ ok: false, reason: 'outside-scope' })
+})

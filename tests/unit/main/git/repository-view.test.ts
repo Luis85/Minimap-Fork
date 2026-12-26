@@ -48,6 +48,23 @@ describe('repositoryView', () => {
     expect(await view?.shut('src/a.ts')).toBe(false)
   })
 
+  it.each([
+    ['einem getrennten Git-Ordner', '/ablage/sep.git/worktrees/wt', '../..\n'],
+    ['einem nackten Repository', '/ablage/projekt.git/worktrees/wt', '/ablage/projekt.git\n'],
+    ['einem Submodul', '/haupt/.git/modules/teil/worktrees/wt', '../..\n'],
+    ['einem Submodul in einem Worktree', '/haupt/.git/worktrees/wt/modules/teil', undefined]
+  ])('in einem Worktree von %s steht der Hauptordner nicht fest: keine Sicht', async (_case, gitDir, common) => {
+    const texts = { '/wt/.git': `gitdir: ${gitDir}\n`, ...(common && { [`${gitDir}/commondir`]: common }) }
+    expect(await viewOn('/wt', files([], texts, '/haupt/daten'))).toBeUndefined()
+    expect((await viewOn('/wt', files([], texts, '/haupt/daten'), { kind: 'owner' }))?.whole).toBe(true)
+  })
+
+  it('der Haupt-Checkout mit getrenntem Git-Ordner bleibt lesbar, ohne den Datenordner', async () => {
+    const view = await viewOn('/haupt', files([], { '/haupt/.git': 'gitdir: /ablage/sep.git\n' }, '/haupt/daten'))
+    expect(await view?.shut('daten/schluessel')).toBe(true)
+    expect(await view?.shut('src/a.ts')).toBe(false)
+  })
+
   it('eine Umbenennung ist zu, wenn einer ihrer Namen zu ist', async () => {
     const view = await viewOn('/p', files(['/p/.git'], {}, '/p/daten'))
     const rows = [
