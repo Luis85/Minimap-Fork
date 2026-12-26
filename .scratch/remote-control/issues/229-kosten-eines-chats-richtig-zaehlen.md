@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-034 · Verwandt: 221 („Mehr zum Chat“), kosten/21 (Kontingente und Vorgaben)
 
@@ -48,3 +48,13 @@ Es stehen rund 22 $ da.
   - Prüfung: review · Codesuche
 - [ ] Schon gespeicherte Chats zeigen danach den richtigen Wert, ohne dass Daten geändert werden.
   - Prüfung: standard · Unit-Test
+
+## Comments
+
+- 26.12.2026, Projektleitung: Angenommen, vor 230, zusammen mit 219. Bitte die vermuteten anderen Stellen mitprüfen.
+- 26.12.2026, Umsetzung: Gebaut, wartet auf die CI.
+  - **Wer wie zählt:** Nur Claude meldet Kosten, und zwar als laufende Summe der Session, auch je Modell. Gelesen in den gespeicherten Chats: kein einziger Wert fällt. Codex, Gemini und Ollama melden keine; käme eine, zählte sie je Lauf. Die Regel steht in `src/shared/sessions/native-cost.ts` und beim Adapter in `usage-events.ts`.
+  - **Zweige:** Ein Zweig ist bei Claude eine eigene Session und beginnt bei seinem eigenen Betrag (gelesen: Ursprung 7,88 $, erster Wert im Zweig 0,25 $). Der Ursprung zählt also nicht doppelt.
+  - **Andere Stellen:** Die Laufdetails am Rechner waren ebenso betroffen: Liste, Summen, Vergleich, Bericht, Bild und Kosten je Modell zeigten bei jedem Lauf die Summe bis dahin. Jetzt steht dort, was der Lauf allein kostete. Die Seite „Kosten“ rechnet aus den Dateien der CLI und nimmt schon immer den letzten Stand; sie bleibt.
+  - **Grenze:** Endet ein Lauf ohne Meldung, etwa nach einem Abbruch, stehen seine Kosten beim nächsten. Die Summe des Chats stimmt trotzdem.
+  - Gespeicherte Daten bleiben unverändert. Die Tests schlugen vorher fehl (1,28 statt 0,90 $).

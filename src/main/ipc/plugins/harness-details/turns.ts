@@ -1,5 +1,6 @@
 import type { NativeEntry } from '../../../ports/native-history'
 import { maskText } from '../../../../shared/util/mask-secrets'
+import { runCosts } from '../../../../shared/sessions/native-cost'
 import { logLimit, summary, nativeTurn, type TurnRow, type TurnSnapshot } from '../../../../shared/harness/turns'
 type Entry = NativeEntry['conversation']['history'][number]
 export interface Indexed {
@@ -7,7 +8,11 @@ export interface Indexed {
   session: NativeEntry
   ordinal: number
 }
-function metrics(entry: Entry) {
+interface Costed extends Indexed {
+  /** Was dieser Lauf allein gekostet hat. */
+  cost: ReturnType<typeof runCosts>[number]
+}
+function metrics({ entry, cost }: Costed) {
   const start = entry.events.find((e) => e.kind === 'started')
   const usage = entry.events.findLast((e) => e.kind === 'usage')
   const end = entry.events.findLast((e) => ['completed', 'interrupted', 'failed'].includes(e.kind))
@@ -17,12 +22,13 @@ function metrics(entry: Entry) {
   return {
     duration,
     tokens: usage ? usage.inputTokens + usage.outputTokens : null,
-    cost: usage?.costUSD ?? null,
+    cost: cost.costUSD ?? null,
     model: start?.config.model ?? '',
     failures
   }
 }
-function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
+function rowOf(indexed: Costed): TurnRow {
+  const { entry, session, ordinal } = indexed
   const { snapshot } = session.conversation
   const active = snapshot.phase === 'active' && ordinal === session.conversation.history.length
   return {
@@ -30,7 +36,7 @@ function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
     session: snapshot.sessionId,
     provider: snapshot.providerId,
     ordinal,
-    metrics: metrics(entry),
+    metrics: metrics(indexed),
     at: entry.submittedAt ?? null,
     ...summary(entry.events, active)
   }
@@ -57,25 +63,31 @@ export function readTurns(
   sessions: NativeEntry[],
   input: { session?: string; key?: string; through?: number; rowsOnly?: boolean }
 ): TurnSnapshot {
-  const entries: Indexed[] = []
+  const entries: Costed[] = []
   let total = 0
   for (const session of sessions) {
     if (input.session ? session.conversation.snapshot.sessionId !== input.session : session.archived) continue
     const history = session.conversation.history
     const end = input.session ? Math.min(input.through ?? history.length, history.length) : history.length
     total += end
+    const costs = runCosts(session.conversation.snapshot.providerId, history)
     for (let i = Math.max(0, end - logLimit); i < end; i++)
-      entries.push({ session, entry: history[i]!, ordinal: i + 1 })
+      entries.push({ session, entry: history[i]!, ordinal: i + 1, cost: costs[i]! })
   }
   const recent = entries.sort(ordered).slice(0, logLimit)
   const rows = recent.map(rowOf)
   const more = total > rows.length
   if (input.rowsOnly) return { rows, detail: null, more }
   const index = input.key ? rows.findIndex((row) => row.key === input.key) : 0
-  const selected = recent[index]?.entry
+  const chosen = recent[index]
+  const selected = chosen?.entry
   const detail = selected
     ? nativeTurn(rows[index]!, selected.prompt, describe(selected), selected.events, selected.observed)
     : null
+  if (detail && chosen) {
+    detail.costUSD = chosen.cost.costUSD
+    if (detail.meter) detail.meter = { ...detail.meter, models: chosen.cost.models }
+  }
   if (detail && selected?.promptPrefix) detail.prefix = maskText(selected.promptPrefix)
   return { rows, detail, more }
 }

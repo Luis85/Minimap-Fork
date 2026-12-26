@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQuotaService } from '@src/main/providers/quota'
+import { remoteAbouts } from '@src/main/remote-control/about'
 import { remoteAbout } from '@src/shared/remote/about'
 import type { QuotaWindow } from '@src/shared/provider-quota'
 import { targets } from '@src/shared/provider-settings'
@@ -107,6 +108,28 @@ it('nennt Verbrauch, Modell, Berechtigung und Ort eines nativen Chats; Ungemelde
   expect(about?.usage).not.toHaveProperty('inputTokens')
   expect(about?.usage).not.toHaveProperty('costUSD')
   expect([sessions, provider]).toHaveLength(2)
+})
+
+it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeicherten Chats; Token je Lauf schon', async () => {
+  const turn = (costUSD: number, sequence: number) => ({
+    ...{ commandId: `lauf-${sequence}`, prompt: 'Weiter' },
+    events: [{ kind: 'usage', runId: 'r', sessionId: 's', sequence, inputTokens: 10, outputTokens: 5, costUSD }]
+  })
+  const snapshot = { providerId: 'claude', phase: 'free', lastRun: null }
+  const history = [turn(0.17, 1), turn(0.21, 2), turn(0.9, 3)]
+  const target = {
+    session: { kind: 'native', cwd: '/root', providerId: 'claude' },
+    environment: { name: 'A', path: '/root' }
+  }
+  const abouts = remoteAbouts({
+    sources: {},
+    targetOf: () => target as never,
+    chatAt: () => ({ snapshot, entry: { conversation: { snapshot, history } } }) as never,
+    current: () => true,
+    now: () => at
+  })
+  const usage = (await abouts.readAtOnce('chat'))?.usage
+  expect(usage).toMatchObject({ runs: 3, inputTokens: 30, outputTokens: 15, costUSD: 0.9 })
 })
 
 it('gibt weder Pfade noch Konten hinaus', async () => {

@@ -5,6 +5,7 @@
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
+import { chatCost } from '../../shared/sessions/native-cost'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { RemoteAbouts } from '../ports/remote-control'
 import type { NativeItem, RemoteSources } from './sources'
@@ -36,7 +37,7 @@ function sum(values: readonly (number | undefined)[]): number | undefined {
   return known.length ? known.reduce((all, value) => all + value, 0) : undefined
 }
 
-/** Der Anbieter meldet je Auftrag den Verbrauch bis dahin; die letzte Meldung gilt. */
+/** Token meldet der Anbieter je Auftrag, die letzte Meldung gilt; wie er Kosten zählt, weiß `native-cost.ts`. */
 function usageOf({ snapshot, entry }: NativeItem, now: number): RemoteUsage {
   const { history } = entry.conversation
   const reports = history.flatMap(
@@ -44,7 +45,7 @@ function usageOf({ snapshot, entry }: NativeItem, now: number): RemoteUsage {
   )
   const inputTokens = sum(reports.map((report) => report.inputTokens))
   const outputTokens = sum(reports.map((report) => report.outputTokens))
-  const costUSD = sum(reports.map((report) => report.costUSD))
+  const costUSD = chatCost(snapshot.providerId, history)
   const ms = sum(history.map((turn) => spanOf(turn, snapshot.phase === 'active' && turn === history.at(-1), now)))
   return {
     runs: history.length,

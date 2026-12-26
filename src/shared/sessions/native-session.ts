@@ -109,7 +109,8 @@ export const nativeEvent = v.variant('kind', [
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
   reasoning,
-  // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen.
+  // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen. `costUSD` und `meter.models`
+  // stehen hier, wie der Anbieter sie zählt; auswerten nur über `native-cost.ts`.
   v.strictObject({
     ...runEvent,
     kind: v.literal('usage'),
