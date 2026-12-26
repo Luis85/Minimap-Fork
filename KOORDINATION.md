@@ -67,7 +67,7 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Teillieferung 05cdc52750 auf paket/01-alle-systeme. Windows: Typen, quality:change, beide Entfernungsproben, gezielte Tests und vier E2E grün. Gesamtcheck offen, breite E2E rot (Raster, Zwischenablage). Linux und macOS nicht ausgeführt. 70 in Prüfung, 71 geparkt.
+**Stand:** Teillieferung 05cdc52750 auf paket/01-alle-systeme. Windows: Typen, quality:change, beide Entfernungsproben, gezielte Tests und vier E2E grün. Gesamtcheck offen, OpenClipboard verweigert (Fehler 5), breite E2E rot (Raster, Zwischenablage). Linux und macOS nicht ausgeführt. 70 in Prüfung, 71 geparkt.
 
 **An andere:**
 
