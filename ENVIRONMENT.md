@@ -43,6 +43,7 @@ Git lässt diese Ordner aus. Jeder Worktree hat seine eigenen.
 | `artifacts/web/` | Traces des Rauchtests im Browser | `npm run test:web` |
 | `artifacts/ci/` | geholte Artefakte der CI | `npm run ci:fehler`, `npm run e2e:zeiten` |
 | `artifacts/code-doku/`, `artifacts/metriken/` | Code-Dokumentation, Metriken | `npm run code-doku`, `npm run metriken` |
+| `artifacts/lagebild/` | Lagebild als HTML-Seite | `npm run lagebild -- --html` |
 | `artifacts/inbox/`, `artifacts/cli/` | Programme neben der App | `npm run build:inbox`, `npm run build:cli` |
 | `artifacts/logs/` | umgeleitete Ausgaben von Befehlen | von Hand und von Agenten |
 | `artifacts/tmp/` | Zwischenergebnisse, Bilder, Hilfsskripte | von Hand und von Agenten |
