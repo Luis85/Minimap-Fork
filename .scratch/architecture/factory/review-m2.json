@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T01:34:38Z",
-  "state": "wartet",
-  "doing": "wartet auf REL-147, danach auf die CI",
+  "updated": "2026-12-26T02:22:48Z",
+  "state": "arbeitet",
+  "doing": "prüft erweiterungen/97 und stand-m2; wartet auf REL-147",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -198,6 +198,13 @@
       "review": {
         "verdict": "hält",
         "commit": "364719f1b216f3962bef0ca3a10520ebe21eabf6"
+      }
+    },
+    {
+      "id": "agenten-zugriff-65",
+      "review": {
+        "verdict": "hält",
+        "commit": "92be300e8d7d74a1402592ff0dd8bab73d6f6bb4"
       }
     }
   ],
@@ -1279,6 +1286,115 @@
         "src/shared/i18n/en/agent-cli.ts"
       ],
       "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-68",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "Ein im richtigen Moment getauschter Verweis öffnet Agenten den Datenordner",
+      "rule": "Gesperrte Pfade bleiben zu (Kriterium 3)",
+      "files": [
+        "src/main/data-folder/view.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-69",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "Der Werkzeugsatz für Erweiterungen schreibt über einen Verweis in eine fremde Erweiterung",
+      "rule": "Offen bleiben nur die drei Ausnahmen (Kriterium 2)",
+      "files": [
+        "src/main/data-folder/rule.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-70",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "Ein Schritt eines Workflows schreibt in den Datenordner",
+      "rule": "Jeder Weg geht durch die Regel (Kriterium 3)",
+      "files": [
+        "src/main/app/workflow-actors.ts",
+        "src/main/workflows/services/local.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-71",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "Ereignisse nennen Erweiterungen Namen aus dem Datenordner",
+      "rule": "Ströme nennen keinen Namen (Kriterium 4 und 5)",
+      "files": [
+        "src/main/ipc/routes/events.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-72",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "view.show nennt den Ordner eines gesperrten Features",
+      "rule": "Die Ansicht nennt nur die Art der Fläche (Kriterium 13)",
+      "files": [
+        "src/main/agent-api/view/private-files.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-73",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "Der Regeltest übersieht neue Wege, auf denen Dateien an Agenten gehen",
+      "rule": "Eine neue Stelle ohne Zeile macht ihn rot (Kriterium 8)",
+      "files": [
+        "tests/lint/wege-in-den-auftrag.test.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-74",
+      "package": "agenten-zugriff-65",
+      "severity": "P2",
+      "title": "Der Titel eines gesperrten Tickets geht als Name der Session mit",
+      "rule": "Kein Inhalt eines gesperrten Tickets im Auftrag (Kriterium 7)",
+      "files": [
+        "src/renderer/src/stores/workflow-board.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-75",
+      "package": "agenten-zugriff-65",
+      "severity": "P2",
+      "title": "In einem Unterordner des Repositorys vergleicht die Regel mit der falschen Wurzel",
+      "rule": "Es zählt das aufgelöste Ziel (Kriterium 1)",
+      "files": [
+        "src/main/app/wire-reviews.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-76",
+      "package": "agenten-zugriff-65",
+      "severity": "P2",
+      "title": "Die Brüche nennen nicht, was im Datenordner als Projekt auch für den Nutzer leer ist",
+      "rule": "Brüche stehen in docs/breaking-changes.md",
+      "files": [
+        "docs/breaking-changes.md"
+      ],
+      "owner": "umbau",
       "state": "offen"
     }
   ],

@@ -1,0 +1,43 @@
+# agenten-zugriff/65: Minimaps Datenordner bleibt zu
+
+Geprüft: `92be300e8d7d74a1402592ff0dd8bab73d6f6bb4` (`pr-369/agenten-zugriff-65`), gemergt in `stand-m3` `b330f4bc94928b63b58ab00c3e1ce2e4c3b24059`, 26. Dezember 2026. Ein unabhängiger Prüfer mit eigenen Proben am echten Dateiadapter (Linux); jeden P1 habe ich danach am Code nachgelesen, die Proben nicht wiederholt.
+
+**Urteil: hält** wegen M2-68 bis M2-73. Den Schnitt „Kern ohne Fenster“ berührt das nicht, 65 liegt nur in `stand-m3`.
+
+Dicht waren: Ketten von Verweisen, Verweise ins Leere, fehlende Ziele, Nachbar mit gleichem Namensanfang, Löschen eines Ordners darüber, Verweis aus der Sandbox hinaus, Suche samt Zahl der Treffer. Der Handkonflikt in `src/main/agent-api/board/handlers.ts` ist richtig gelöst, beide Seiten sind erhalten. Keine Erwartung wurde schwächer.
+
+## P1, owner umbau
+
+**M2-68: Ein Verweis, zwischen Frage und Zugriff getauscht, öffnet den Datenordner** (nachgestellt)
+- `src/main/data-folder/view.ts` fragt erst die Regel, dann löst der Port den Pfad neu auf. Nur `update` und `createExclusive` fragen noch einmal.
+- Gezielter Tausch: `readText`, `readBytes`, `list` geben Inhalt und Namen heraus, `writeText`, `makeFolder` und `remove` ändern den Datenordner. Als Rennen gab `read_file` in 810 von 32 488 Aufrufen den geheimen Inhalt.
+- P1 und nicht P0: Es braucht einen zweiten Prozess, der im Projekt Verweise setzen darf. Einer mit vollem Leserecht des Kontos gewinnt nichts, einer, der nur ins Projekt schreiben darf, schon.
+- Vorschlag: Der Port löst einmal auf, prüft genau dieses Ziel und öffnet genau dieses. Nachträglich noch einmal fragen genügt nicht sicher.
+
+**M2-69: Der Werkzeugsatz `extensions` schreibt über einen Verweis in eine andere installierte Erweiterung** (nachgestellt)
+- `ownFolder` in `src/main/data-folder/rule.ts:71` prüft nur, ob das Ziel direkt unter `extensions/` liegt. Zeigt `.minimap/extensions/meine` auf `<Datenordner>/extensions/andere`, legt `scaffold_extension` dort Dateien an.
+- Kriterium 2: offen bleiben nur die drei Ausnahmen. Vorschlag: den Ordner ohne Folgen auflösen, ein Verweis ist nie der eigene.
+
+**M2-70: Ein Dienstschritt eines Workflows schreibt in den Datenordner** (nachgestellt)
+- `createServiceExecutor` in `src/main/app/workflow-actors.ts:198` bekommt die ungefilterten Dateien, `writeLocal` in `src/main/workflows/services/local.ts` legt das Ziel an. Es steht in der BPMN-Datei, die ein Agent schreiben kann. Der Weg fehlt in beiden Tabellen des Tickets.
+- Vorschlag: `agentView(files)` hineingeben, Zeile und Probe ergänzen.
+
+**M2-71: Ereignisse nennen dem Haupt-Teil einer Erweiterung Namen aus dem Datenordner** (`files.changed` nachgestellt, `ticket.*` und `since` gelesen)
+- `visible` in `src/main/ipc/routes/events.ts:43` lässt für den Erweiterungs-Host alles durch. Kriterium 4 (Ströme nennen nichts) und 5 (Haupt-Teil nicht).
+- Vorschlag: gesperrte `folder` und `ticket` weglassen, live und in `since`; `events` der API v1 in den Regeltest aufnehmen.
+
+**M2-72: `view.show` nennt den Ordner eines gesperrten Features** (nachgestellt)
+- `pathsOf` in `src/main/agent-api/view/private-files.ts:15` prüft beim Board nur `ticket`, nicht `feature`. Für `view.capture` ist dieselbe Lücke wahrscheinlich, aber nicht ausgeführt.
+
+**M2-73: Der Regeltest der Wege lässt neue Wege durch** (nachgestellt)
+- Grün blieben: `readText` destrukturiert und dann in einen Auftrag gesetzt; lesen und mit `createExclusive` in einen Worktree schreiben; `agentView` nur in `ticketAt` (`start-files.ts:31`) entfernt. Kriterium 8 verlangt, dass eine neue Stelle ihn rot macht; der Kopf nennt diese Grenzen nicht.
+
+## P2, owner umbau
+
+- **M2-74:** Der Titel eines gesperrten Tickets geht beim Start im Dialog als Name der Session mit (`src/renderer/src/stores/workflow-board.ts:209`, `:263`; gelesen).
+- **M2-75:** Liegt die Umgebung in einem Unterordner des Repositorys, vergleicht `closedInRepository` mit der falschen Wurzel (`wire-reviews.ts:115`; Teil nachgestellt, der Weg dorthin nicht verfolgt).
+- **M2-76:** In einer Umgebung im Datenordner sind Workflows, Vorlagen, PR-Akten, Agentenprofile, Studio und Inbox auch für den Nutzer leer. Das deckt die Regel zum Empfänger, `docs/breaking-changes.md` nennt es nicht.
+
+## Nicht geprüft
+
+macOS und Windows, laufende App samt Bild von `view.capture`, `mcp-server-mode.platform.test.ts`, Handy und Remote Control im Einzelnen, Browser-Tabs des Studios, Kostenseite.
