@@ -6,6 +6,7 @@
  */
 import * as v from 'valibot'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
+import type { RefusalDetail } from '../../../shared/agent-api/refusal-detail'
 import { operationRequest } from '../../../shared/contract/operation-request'
 import { Failed } from '../../../shared/failure'
 import type { WindowConnection } from '../../ports/connection'
@@ -29,24 +30,43 @@ export function askOperation<Op extends AgentCall>(parts: AgentOperationParts, o
   }
 }
 
+/** Ein eigener Grund oder der eine allgemeine, den ein Handler für einen Pfad nach draußen gibt. */
+type PathReason<Op extends AgentCall> = (keyof Op['reasons'] & string) | 'outside-scope'
+
 /**
- * Wie `askOperation`, dazu mit der Einzelheit eines Grundes: `field` ist der JSON-Pointer auf das Feld der Eingabe, das er
- * meint (workflow-board/73). `outside-scope` kommt hier ebenfalls als Grund heraus.
+ * Wie `askOperation`, dazu mit der ganzen Einzelheit eines Grundes, etwa der Datei, an der ein Schreiben scheiterte
+ * (workflow-board/72). `outside-scope` kommt hier ebenfalls als Grund heraus.
  */
-export function askWithField<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
-  type Reason = (keyof Op['reasons'] & string) | 'outside-scope'
+export function askExplained<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
   return async (
     input: v.InferOutput<Op['input']>,
     sender: WindowConnection
-  ): Promise<v.InferOutput<Op['output']> | { reason: Reason; field: string | undefined }> => {
+  ): Promise<
+    { value: v.InferOutput<Op['output']> } | { reason: PathReason<Op>; detail: RefusalDetail | undefined }
+  > => {
     const answer = await askAsWindow(parts, operation.id, input, sender)
     if ('reason' in answer) {
       const own = answer.reason === 'outside-scope' || Object.hasOwn(operation.reasons, answer.reason)
-      if (own) return { reason: answer.reason as Reason, field: answer.detail?.path }
+      if (own) return { reason: answer.reason as PathReason<Op>, detail: answer.detail }
       throw new Failed('unexpected', answer.reason)
     }
     const read = v.safeParse(operation.output, answer.value)
-    if (read.success) return read.output
+    if (read.success) return { value: read.output }
     throw new Failed('unexpected', 'operation-failed')
+  }
+}
+
+/**
+ * Wie `askExplained`, von der Einzelheit aber nur das Feld: `field` ist der JSON-Pointer auf das Feld der Eingabe, das er
+ * meint (workflow-board/73).
+ */
+export function askWithField<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
+  const ask = askExplained(parts, operation)
+  return async (
+    input: v.InferOutput<Op['input']>,
+    sender: WindowConnection
+  ): Promise<v.InferOutput<Op['output']> | { reason: PathReason<Op>; field: string | undefined }> => {
+    const answer = await ask(input, sender)
+    return 'reason' in answer ? { reason: answer.reason, field: answer.detail?.path } : answer.value
   }
 }

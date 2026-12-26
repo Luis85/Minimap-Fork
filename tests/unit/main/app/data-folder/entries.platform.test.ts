@@ -1,7 +1,7 @@
 /**
  * Regeltest (agenten-zugriff/65): Jede Operation des Katalogs, jedes Werkzeug jedes MCP-Servers und der Schleife lokaler
  * Modelle und jede Methode der API v1 sagt genau einmal, ob sie Dateien berührt: „keine Dateien“ (`none`), „durch die
- * Regel“ (`rule`) oder „eigene Regel“ (`own`, nur `view.show` und `view.capture`). Die Namen kommen aus Katalog,
+ * Regel“ (`rule`), „eigene Regel“ (`own`, nur `view.show` und `view.capture`) oder „nur der Mensch“ (`human`). Die Namen kommen aus Katalog,
  * Werkzeuglisten und Vertrag; hat ein Eintrag oben in seiner Eingabe mehrere `kind` oder `scope`, braucht jede ihre Zeile.
  *
  * Die Angabe allein genügt nicht: `none` läuft bis zu seiner Antwort über Ports, die bei jedem Aufruf scheitern, `rule`
@@ -53,6 +53,7 @@ import {
   WORK_CONTEXT_ROWS
 } from '@tests/files/data-folder-tools'
 import { studioOver } from '@tests/files/data-folder-studio'
+import { codex, ownAgent } from '@tests/support/agent-api-example'
 import { app, content, type Id } from '../../ipc/plugins/interactions/operations.testutil'
 import { INTERACTION_ROWS, type InteractionRun } from './interaction-rows'
 
@@ -126,6 +127,22 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
   it('ein Verweis auf einen eigenen Test führt zu ihm', () => {
     const rows = Object.entries({ ...INBOX_ROWS, ...WORK_CONTEXT_ROWS, ...STUDIO_ROWS })
     for (const [name, row] of rows) if ('test' in row) expect(existsSync(row.test), name).toBe(true)
+  })
+
+  it('„nur der Mensch“ steht genau an Operationen, die Dateien berühren und jeden anderen abweisen', async () => {
+    const rows = Object.entries(KERNEL_ROWS).flatMap(([id, row]) => (row.files === 'human' ? [id] : []))
+    expect(rows).toEqual(['board.set-status'])
+    for (const id of rows) {
+      expect(KERNEL_OPERATIONS.find((one) => one.id === id)).toMatchObject({ callers: 'human' })
+      for (const caller of [codex, ownAgent]) {
+        const touched: string[] = []
+        const { gate } = gateOver({ environment: root, files: nowhere(touched) })
+        expect(await gate.answer({ operation: id, caller: { ...caller, environment: root }, input: {} })).toEqual({
+          reason: 'human-only'
+        })
+        expect(touched).toEqual([])
+      }
+    }
   })
 
   it('eine eigene Regel haben nur view.show und view.capture', () => {

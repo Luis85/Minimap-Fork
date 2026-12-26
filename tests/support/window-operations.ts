@@ -3,6 +3,7 @@
  * echten Handlern über den Diensten eines Tests. Für die Routentests, deren Einträge am Tor antworten.
  */
 import { createAgentApiGate } from '@src/main/agent-api'
+import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
@@ -11,6 +12,7 @@ import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-h
 import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import * as change from '@src/shared/agent-api/operations/change-a-ticket'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
@@ -20,6 +22,10 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 
 const operations = [
   ...[work.boardShow, work.boardCreateTicket, work.boardMoveTicket],
+  ...[change.boardCheckCriterion, change.boardRemoveCriterion, change.boardPlanCriterion, change.boardAddCriterion],
+  ...[change.boardResolveTicket, change.boardReopenTicket, change.boardArchiveTicket, change.boardRestoreTicket],
+  ...[change.boardAddReference, change.boardRemoveReference, change.boardLinkSession, change.boardUnlinkSession],
+  ...[change.boardSetStatus],
   ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
   ...[lookUp.boardCheckRoot, lookUp.boardTicketImage, lookUp.boardPlanTemplates],
   ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory],
@@ -43,6 +49,7 @@ export function gateOfBoard(
     operations,
     handlers: {
       ...boardHandlers({ services }),
+      ...boardChangeHandlers({ services }),
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
       ...boardReviewHandlers({ services }),

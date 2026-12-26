@@ -74,6 +74,9 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
       const write = await boardWriteOf(parts, folder)
       const prepare = allowed && (async (ticket: Ticket) => allowed(ticket))
       const result = await updateTicket(write, path, hash, change, prepare)
+      // Für den Prüfverlauf, gleich wer es tat; ein Ticket, das schon offen war, zählt nicht.
+      if (change.kind === 'reopen' && result.kind === 'saved' && result.ticket.hash !== hash)
+        board.state.reviewHistory?.record(folder, path, 'reopened')
       board.watch.refresh(folder)
       return result
     }

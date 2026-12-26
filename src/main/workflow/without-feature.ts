@@ -7,7 +7,7 @@ import { fileProblem, type FileProblem } from '../../shared/file-problem'
 import { freeFolder, WITHOUT_FEATURE_BUCKET } from '../../shared/workflow/import/bucket'
 import { withoutFeatureFolder } from '../../shared/workflow/import/existing'
 import { importedSpecMarkdown } from '../../shared/workflow/import/render'
-import { queueKey, type BoardWrite } from './board'
+import { numbersKey, type BoardWrite } from './board'
 import { listFolders, readSpecs } from './import-existing'
 import { importTexts } from './import-texts'
 
@@ -44,7 +44,7 @@ async function createBucket(
 
 /**
  * Der Name des Ordners „Ohne Feature“ unter `root`, gefunden am Marker in `spec.md`; fehlt er, entsteht er.
- * `created` bekommt, was dabei angelegt wurde. `reserved`: Ordnernamen, die der Aufrufer gleich selbst anlegt.
+ * Fenster, Operation und Import warten je wirklichem Ordner in derselben Schlange. `created` bekommt, was dabei angelegt wurde. `reserved`: Ordnernamen, die der Aufrufer gleich selbst anlegt.
  */
 export async function ensureWithoutFeature(
   write: BoardWrite,
@@ -52,7 +52,7 @@ export async function ensureWithoutFeature(
   created: string[],
   reserved: readonly string[] = []
 ): Promise<{ folder: string } | FileProblem> {
-  return write.state.serially(queueKey(write.environmentPath, root), async () => {
+  return write.state.serially(await numbersKey(write, root), async () => {
     const existing = await listFolders(write, root)
     if (existing === 'unreadable') return fileProblem('failed', root)
     const found = withoutFeatureFolder(await readSpecs(write, root, existing.folders))

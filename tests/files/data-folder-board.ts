@@ -24,6 +24,9 @@ type GateOver = (
 export const TICKET = `.scratch/bereich/issues/01-${SECRET_NAME}.md`
 export const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
 
+/** Dasselbe mit einem abgehakten Kriterium. */
+const CLOSABLE = `${TICKET_TEXT}\n## Abnahmekriterien\n\n- [x] a\n`
+
 /**
  * Eine Operation des Boards. Sein Ordner ist eine Einstellung und darf auch über dem Datenordner in ihn zeigen. `inputOf` bekommt das abgelegte Ticket und seinen Stand, wie ihn der Besitzer liest.
  */
@@ -113,6 +116,10 @@ const onReview = (
   })
 })
 
+/** Eine Änderung am abgelegten Ticket (workflow-board/72); es hat ein Kriterium und ist damit zu schließen. */
+const changing = (gateOver: GateOver, verb: string, more: object): OperationRow =>
+  onBoard(gateOver, `board.${verb}`, (ticket, revision) => ({ ticket, revision, ...more }), { [TICKET]: CLOSABLE })
+
 export const boardRows = (gateOver: GateOver) =>
   ({
     'board.show': onBoard(gateOver, 'board.show', () => ({})),
@@ -124,6 +131,19 @@ export const boardRows = (gateOver: GateOver) =>
       revision,
       status: 'ready-for-human'
     })),
+    'board.check-criterion': changing(gateOver, 'check-criterion', { index: 0, label: 'a', checked: true }),
+    'board.remove-criterion': changing(gateOver, 'remove-criterion', { index: 0, label: 'a' }),
+    'board.plan-criterion': changing(gateOver, 'plan-criterion', { index: 0, label: 'a', plan: null }),
+    'board.add-criterion': changing(gateOver, 'add-criterion', { label: 'Neu' }),
+    'board.resolve-ticket': changing(gateOver, 'resolve-ticket', {}),
+    'board.reopen-ticket': changing(gateOver, 'reopen-ticket', {}),
+    'board.archive-ticket': changing(gateOver, 'archive-ticket', {}),
+    'board.restore-ticket': changing(gateOver, 'restore-ticket', {}),
+    'board.add-reference': changing(gateOver, 'add-reference', { path: 'README.md' }),
+    'board.remove-reference': changing(gateOver, 'remove-reference', { path: 'README.md' }),
+    'board.link-session': changing(gateOver, 'link-session', { session: 's1' }),
+    'board.unlink-session': changing(gateOver, 'unlink-session', { sessions: ['s1'] }),
+    'board.set-status': { files: 'human' },
     'board.watch': onBoard(gateOver, 'board.watch', () => ({})),
     'board.watch-map': onBoard(gateOver, 'board.watch-map', () => ({ days: 30 })),
     'board.check-root': askedOnBoard(

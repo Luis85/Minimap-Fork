@@ -6,9 +6,18 @@
  * das diese Fassung nicht lesen kann: Eine neuere App darf eine neue Regel nennen, ohne dass der Grund verloren geht.
  */
 import * as v from 'valibot'
+import { FILE_REASONS, type FileReason } from '../file-problem'
 import { publicationReportSchema, type PublicationReport } from '../interactions/publication-report'
 import { INPUT_RULES, type InputRule } from '../interactions/reasons'
 import { isRecord } from '../util/as-object'
+
+/** Die Datei, an der ein Schreiben scheiterte (workflow-board/72), mit Pfaden relativ zur Umgebung. */
+interface RefusedFile {
+  reason: FileReason
+  entry: string
+  /** Was beim Anlegen schon entstanden war und stehen blieb: Ordner und die Spezifikation eines neuen Features. */
+  left?: string[]
+}
 
 /** Was an einem abgelehnten Aufruf zu korrigieren ist; nie der gesendete Wert. */
 export interface RefusalDetail {
@@ -20,6 +29,8 @@ export interface RefusalDetail {
   docs?: string
   /** Der Bericht der Veröffentlichungsprüfung. */
   check?: PublicationReport
+  /** Woran ein Schreiben scheiterte; nur zu einer Datei, die der Aufrufer sehen darf. */
+  file?: RefusedFile
 }
 
 const text = v.pipe(v.string(), v.maxLength(1_024))
@@ -27,18 +38,24 @@ const fields = {
   path: text,
   rule: v.picklist(INPUT_RULES),
   docs: text,
-  check: publicationReportSchema
+  check: publicationReportSchema,
+  file: v.object({
+    reason: v.picklist(FILE_REASONS),
+    entry: v.string(),
+    left: v.exactOptional(v.array(v.string()))
+  })
 }
 
 /**
- * Die Form für `outputSchema`: Regel und Bericht nur grob, damit `tools/list` nicht je Werkzeug das ganze Schema des
+ * Die Form für `outputSchema`: Regel, Bericht und Datei nur grob, damit `tools/list` nicht je Werkzeug das ganze Schema des
  * Berichts trägt.
  */
 export const publishedDetailSchema = v.object({
   path: v.optional(v.string()),
   rule: v.optional(v.string()),
   docs: v.optional(v.string()),
-  check: v.optional(v.record(v.string(), v.unknown()))
+  check: v.optional(v.record(v.string(), v.unknown())),
+  file: v.optional(v.record(v.string(), v.unknown()))
 })
 
 /** Die lesbaren Felder einer fremden Einzelheit, oder `undefined`, wenn keines bleibt. */

@@ -241,6 +241,8 @@ export type OperationRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: () => Promise<ProbeEntry> | ProbeEntry }
   | { files: 'own' }
+  /** Berührt Dateien, aber nur für den Menschen (`callers: 'human'`): Dem Besitzer ist der Datenordner offen. */
+  | { files: 'human' }
 
 const none = (input: unknown = {}): OperationRow => ({ files: 'none', input })
 const byName = (operation: string, inputOf: (path: string) => object): OperationRow => ({

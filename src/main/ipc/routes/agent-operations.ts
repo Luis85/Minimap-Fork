@@ -9,7 +9,7 @@
  * Vertrauen (`src/main/ipc/plugins/user-extensions.ts`).
  */
 import * as v from 'valibot'
-import type { AgentCall } from '../../../shared/agent-api/define-operation'
+import type { AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
@@ -121,6 +121,29 @@ export function windowImage<Op extends AgentCall>(parts: AgentOperationParts, op
     const [image] = answer.images ?? []
     if (!value.success || !image) return failed
     return { value: value.output, mimeType: image.mimeType, data: Buffer.from(image.data, 'base64') }
+  }
+}
+
+/**
+ * Der Stand eines Stroms, einmal gelesen und gleich wieder abbestellt, für eine Route, die nach ihrem Schreiben zeigt,
+ * was jetzt gilt (workflow-board/72); `undefined`, wenn es keinen gibt.
+ */
+export function windowSnapshot<Op extends AgentStream>(parts: AgentOperationParts, operation: Op) {
+  return async (
+    input: v.InferInput<Op['input']>,
+    sender: WindowConnection
+  ): Promise<v.InferOutput<Op['snapshot']> | undefined> => {
+    const open = whileOpen(parts.scopeOf(sender))
+    try {
+      const caller = windowCaller(parts, sender)
+      const elements = await parts.gate.subscribe({ operation: operation.id, caller, input, signal: open.signal })
+      if ('reason' in elements) return undefined
+      for await (const element of elements)
+        return 'snapshot' in element ? (element.snapshot as v.InferOutput<Op['snapshot']>) : undefined
+      return undefined
+    } finally {
+      open.dispose()
+    }
   }
 }
 

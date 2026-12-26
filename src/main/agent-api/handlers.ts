@@ -7,6 +7,7 @@
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
+import { boardChangeHandlers, type BoardChangeHandlerParts } from './board/change-handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
 import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
 import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
@@ -36,6 +37,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CoreHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
+  BoardChangeHandlerParts &
   EventHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
@@ -53,6 +55,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...coreHandlers(parts),
     ...catalogHandlers(parts),
     ...boardHandlers(parts),
+    ...boardChangeHandlers(parts),
     ...boardWatchHandlers(parts),
     ...boardLookUpHandlers(parts),
     ...boardReviewHandlers(parts),

@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import type { EnvironmentServices, KernelServices, ServiceTarget } from '@src/main/ports/environment-services'
 import type { Caller } from '@src/shared/agent-api/caller'
@@ -19,10 +20,25 @@ const callers: Caller[] = [
   { ...ownAgent, environment: own }
 ]
 
+const AT = { ticket: '.scratch/alpha/issues/01-a.md', revision: 'a'.repeat(64) }
+const CRITERION = { ...AT, index: 0, label: 'a' }
 const INPUTS = {
   'board.show': {},
   'board.create-ticket': { feature: 'alpha', title: 'Neu', type: 'task', description: 'Text' },
-  'board.move-ticket': { ticket: '.scratch/alpha/issues/01-a.md', revision: 'a'.repeat(64), column: 'build' }
+  'board.move-ticket': { ...AT, column: 'build' },
+  'board.check-criterion': { ...CRITERION, checked: true },
+  'board.remove-criterion': CRITERION,
+  'board.plan-criterion': { ...CRITERION, plan: null },
+  'board.add-criterion': { ...AT, label: 'b' },
+  'board.resolve-ticket': AT,
+  'board.reopen-ticket': AT,
+  'board.archive-ticket': AT,
+  'board.restore-ticket': AT,
+  'board.add-reference': { ...AT, path: 'a.md' },
+  'board.remove-reference': { ...AT, path: 'a.md' },
+  'board.link-session': { ...AT, session: 's1' },
+  'board.unlink-session': { ...AT, sessions: ['s1'] },
+  'board.set-status': { ...AT, status: 'wontfix' }
 } as const
 
 describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
@@ -37,7 +53,7 @@ describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
         },
         until: () => ({ reason: 'environment-not-open' })
       }
-      const handler = boardHandlers({ services })[id]
+      const handler = { ...boardHandlers({ services }), ...boardChangeHandlers({ services }) }[id]
       const scope = { environment: target, pageIncluded: true }
       const request = { caller, scope, input: INPUTS[id], signal: new AbortController().signal }
       expect(await handler.run(request as never)).toEqual({ reason: 'environment-not-open' })
@@ -46,7 +62,7 @@ describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
   )
 })
 
-it('kein Handler des Boards kennt Fenster, Verbindung oder deren Bereich', () => {
-  const text = readFileSync(join(process.cwd(), 'src/main/agent-api/board/handlers.ts'), 'utf8')
+it.each(['handlers.ts', 'change-handlers.ts', 'ticket-change.ts'])('%s kennt kein Fenster', (file) => {
+  const text = readFileSync(join(process.cwd(), 'src/main/agent-api/board', file), 'utf8')
   expect(text).not.toMatch(/window-registry|ports\/connection|connection-scope|WindowRegistry|environmentOf|scopeOf/)
 })

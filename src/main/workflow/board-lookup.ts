@@ -15,7 +15,7 @@ import { localTemplates, workflowConfigOf, type ConfigParts } from './follow'
 import { resolveRoot } from './read'
 import { planBuiltinTemplates, type TemplateStore } from './templates'
 
-export type BoardLookupParts = ConfigParts &
+type BoardLookupParts = ConfigParts &
   Parameters<typeof localTemplates>[0] & { board: { state: Pick<Board['state'], 'reviewHistory'> } }
 
 /** Wo Vorlagen dieser Herkunft liegen. */

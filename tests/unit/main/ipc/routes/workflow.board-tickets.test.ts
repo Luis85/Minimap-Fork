@@ -17,9 +17,12 @@ import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createBoard, createBoardTickets } from '@src/main/workflow'
+import { boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { routeHarness } from '@tests/support/route-harness'
+import { windowOperations } from '@tests/support/window-operations'
 
 const TICKET = '.scratch/karten/issues/01-eins.md'
 const TEXT =
@@ -61,10 +64,7 @@ function setup({ files = environmentFiles, windows = [], platform = 'posix' }: S
     log: { error: vi.fn() }
   })
   vi.spyOn(board.watch, 'refresh').mockImplementation((environment) => void refreshed.push(environment))
-  const pages = windows.map((path) => ({
-    environment: { path, name: '' },
-    page: { kind: 'window', id: path } as unknown as Page
-  }))
+  const pages = windows.map((path, at) => ({ environment: { path, name: '' }, page: fakePage(at + 1) as Page }))
   const parts = {
     ...workflowStores(),
     files,
@@ -75,7 +75,8 @@ function setup({ files = environmentFiles, windows = [], platform = 'posix' }: S
       environmentPages: () => pages
     }
   } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const operations = windowOperations(servicesOf(boardServicesOver(parts as never)), parts.registry)
+  const route = routeHarness<Page>((router) => routeWorkflow(router, { ...parts, operations }))
   const windowOf = (path: AbsolutePath) => pages.find(({ environment }) => environment.path === path)!.page
   const api = extensionApiParts({
     ...parts,

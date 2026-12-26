@@ -30,6 +30,7 @@
     "tests/support/agent-api-faces.ts",
     "tests/support/board-faces.ts",
     "tests/support/board-gate.ts",
+    "tests/support/board-writers.ts",
     "tests/support/extension-tools-server.ts",
     "tests/support/review-route.ts",
     "tests/support/reviewed-ticket.ts",

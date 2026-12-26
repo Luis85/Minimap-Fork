@@ -13,11 +13,12 @@ import type { GrantLevel } from '@src/shared/agent-api/access'
 import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
-import { boardParts, servicesWith } from '../fakes/agent-board'
+import { boardParts, boardServicesOver, servicesOf, servicesWith } from '../fakes/agent-board'
 import { fakePage } from '../fakes/connection'
 import { recordingEvents } from '../fakes/event-sink'
 import { codex } from './agent-api-example'
 import { routeHarness } from './route-harness'
+import { windowOperations } from './window-operations'
 
 export interface GateOptions {
   files: EnvironmentFiles
@@ -65,6 +66,10 @@ export function boardGate(environment: AbsolutePath, { files, level = 'control',
     (await show()).tickets.find(({ ticket }) => ticket === path)?.revision ?? 'unbekannt'
   const move = async (ticket: string, to: object) =>
     ask('board.move-ticket', { ticket, revision: await revisionOf(ticket), ...to })
-  const route = routeHarness((router) => routeWorkflow(router, parts as unknown as WorkflowParts))
+  // Anlegen und Ändern fragt auch die Route am Tor, über demselben Board (workflow-board/72).
+  const asked = windowOperations(servicesOf(boardServicesOver(parts)), parts.registry as never)
+  const route = routeHarness((router) =>
+    routeWorkflow(router, { ...parts, operations: asked } as unknown as WorkflowParts)
+  )
   return { ask, show, move, revisionOf, route, page, read }
 }
