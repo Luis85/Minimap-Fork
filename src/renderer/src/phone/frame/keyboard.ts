@@ -2,7 +2,7 @@
  * Wie hoch die Bildschirmtastatur ist (remote-control/74): gemessen, sobald sie auf diesem Gerät einmal offen war,
  * vorher geschätzt. So kann der Rahmen Platz machen, bevor sie aufgeht.
  */
-import { storedKeyboards, storeKeyboards } from '../keyboard-store'
+import { storedKeyboards, storeKeyboards } from './keyboard-store'
 
 /** So viel niedriger als sonst heißt: Die Tastatur ist offen. Die Leisten des Browsers machen weniger aus. */
 const KEYBOARD = 120
