@@ -1,8 +1,10 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
+import { splitHead } from '../../shared/frontmatter'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
-import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
+import { parseRecord, recordHead, type RecordContent } from '../../shared/pull-request-record'
 import type { PrResult, PullRequest } from '../../shared/pull-requests'
+import { keepYamlComments } from '../../shared/yaml-comments'
 import { canRewriteYaml } from '../../shared/yaml-write'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
@@ -164,6 +166,16 @@ function failure(reason: string): PrResult<PullRequest> {
 export const LINK_ROOM = 4096
 
 /**
+ * Der geschriebene Text mit den Kommentaren aus dem Kopf der gelesenen Akte, jeder bei seinem Feld oder Eintrag;
+ * `undefined`, wenn das nicht ginge, ohne etwas zu verändern.
+ */
+function withComments(text: string, { yaml: old }: RecordContent): string | undefined {
+  const parts = splitHead(text)
+  const head = parts && keepYamlComments({ old, next: `${parts.yaml}\n`, read: recordHead })
+  return head === undefined ? undefined : `---\n${head}---\n${parts!.body}`
+}
+
+/**
  * Der Text der Akte zu diesem Stand, oder warum niemand sie so schreiben darf. Wer davor bei der Plattform oder an
  * Tickets etwas ändert, fragt zuerst. `room`: So viele Zeichen müssen im Kopf noch Platz haben.
  */
@@ -176,9 +188,10 @@ export function recordText(
   if (original && !canRewriteYaml(original.meta)) return { reason: 'invalid' }
   // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
   if (original?.damage) return { reason: 'damaged' }
-  const text = writeRecord(item, original)
+  const written = writeRecord(item, original)
+  const text = original ? withComments(written, original) : written
   // Mit einem NUL gälte die Datei als binär, und die Akte verschwände aus der Liste.
-  if (text.includes('\0')) return { reason: 'invalid' }
+  if (text === undefined || text.includes('\0')) return { reason: 'invalid' }
   // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
   const probe = room ? text.replace('---\n', `---\n#${' '.repeat(room)}\n`) : text
   return parseRecord(probe) ? { text } : { reason: 'invalid' }

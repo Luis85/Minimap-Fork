@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 6e5452284073d009ec0d55bb1e1f57bfda042ab13d291478f7f54636d1e90504
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: eb9d09591ef697834a7c8bd1af2d5fb87f09ec0b6910886153a4692efbcf909a
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12050,6 +12050,7 @@ function parseRecord(source) {
 	return {
 		meta,
 		head: head.data,
+		yaml: parts.yaml,
 		item,
 		sections,
 		body,
