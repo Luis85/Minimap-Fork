@@ -28,11 +28,26 @@ export function useUserExtensionCommands(showArea?: ShowArea): void {
     () => users.keyParts(currentLanguage()).triggers,
     ({ plugin, own }) => run(plugin, own)
   )
-  const stop = api.app.onUserCommandRequested((id) => {
+  /** Führt den Eintrag aus; `false`, wenn die Liste dieses Fensters ihn nicht kennt. */
+  function choose(id: string): boolean {
     const plan = planUserGo(id, register.userAreas, overlays.has('dialog', 'search'))
-    if (plan.do === 'area') return void showArea?.(plan.area, { overview: plan.overview, focus: plan.focus })
+    if (plan.do === 'area') {
+      void showArea?.(plan.area, { overview: plan.overview, focus: plan.focus })
+      return true
+    }
     const found = users.actions(currentLanguage()).find((one) => one.kind === 'command' && one.id === id)
     if (found) run(found.plugin, found.own)
+    return found !== undefined
+  }
+  let open = true
+  const stop = api.app.onUserCommandRequested(async (id) => {
+    if (choose(id)) return
+    // Nach „Vertrauen und starten“ steht der Eintrag schon im Menü, während dieses Fenster die Liste noch liest.
+    await users.settled()
+    if (open) choose(id)
   })
-  onScopeDispose(stop)
+  onScopeDispose(() => {
+    open = false
+    stop()
+  })
 }
