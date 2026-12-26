@@ -37,3 +37,22 @@ it('verweigert fremde Aufträge, erlaubt dem Fenster aber die Unterbrechung und 
   expect(await item.interrupt({ sessionId, runId }, 'interactive')).toEqual({ value: true })
   expect(await next()).toHaveProperty('value')
 })
+
+it('übergibt beim synchron bestätigten Abbruch den Zaun vor dem wartenden Auftrag des Agenten', async () => {
+  const { item, draft, sessionId, start, ownership } = await setup()
+  const agent = (commandId: string) =>
+    item.start({ ...draft, commandId, prompt: commandId }, undefined, false, undefined, undefined, undefined, 'agent')
+  const accepts = vi.spyOn(ownership, 'accepts')
+  expect(await agent('erster')).toHaveProperty('value')
+  const fence = accepts.mock.calls.at(-1)![1]
+  const waiting = agent('vorgemerkt')
+  const state = item.snapshot
+  if (state.phase !== 'active') throw Error('Lauf fehlt')
+  expect(await item.interrupt({ sessionId, runId: state.runId }, 'interactive')).toEqual({ value: true })
+  expect(await waiting).toEqual({ reason: 'session-busy' })
+  expect(ownership.accepts(sessionId, fence)).toBe(false)
+  expect(
+    await startNative(item, { ...draft, commandId: 'neu', prompt: 'Fenster' }, { current: () => true })
+  ).toHaveProperty('value')
+  expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(['erster', 'Fenster'])
+})

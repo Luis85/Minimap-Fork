@@ -52,6 +52,7 @@ export function createNativeConversation(
   let binding = false
   let lease: Disposable | undefined
   let generation = 0
+  let interrupting: { runId: string; by: string } | undefined
   let closing = false
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
@@ -97,6 +98,8 @@ export function createNativeConversation(
     }
     if (event.kind === 'closed') writer.closed()
     if (next.phase === 'ended') writer.cancel()
+    // Der Anbieter darf die Unterbrechung noch im Aufruf bestätigen, vor der Antwort.
+    if (event.kind === 'interrupted' && interrupting?.runId === event.runId) writer.takeover(interrupting.by)
     if (next.phase === 'free' && !starting) writer.finish()
     if (next.phase !== 'active') release()
     if (!transient) entry.lastActivity = Date.now()
@@ -274,10 +277,20 @@ export function createNativeConversation(
     }
   })
   async function interrupt(input: NativeInterrupt, by?: string) {
-    const reply = await interruptRun(provider, current, refresh, lost, input)
-    const state = current()
-    if (by && 'value' in reply && state.phase === 'active' && state.runId === input.runId) writer.takeover(by)
-    return reply
+    const previous = current()
+    const claim =
+      by && previous.phase === 'active' && !previous.control && previous.runId === input.runId
+        ? { by, runId: input.runId }
+        : undefined
+    if (claim) interrupting = claim
+    try {
+      const reply = await interruptRun(provider, current, refresh, lost, input)
+      const state = current()
+      if (by && 'value' in reply && state.phase === 'active' && state.runId === input.runId) writer.takeover(by)
+      return reply
+    } finally {
+      if (claim && interrupting === claim) interrupting = undefined
+    }
   }
 
   async function close(): Promise<NativeReply<true>> {
