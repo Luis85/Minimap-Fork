@@ -309,3 +309,18 @@ Stand: 26. Dezember 2026 (workflow-board/80), vor dem Bau am Dienst gelesen (`sr
 | `workflow.sunsetFeature` | `board.sunset-feature` und `board.revive-feature` | Zwei Operationen (wie E116): Im Fenster entscheidet, ob `reason` fehlt; bei einem vergessenen Feld täte ein Aufruf das Gegenteil. |
 
 Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor. `board.show` nennt je Feature dazu seinen Stand (`revision`), den `board.edit-feature` und `board.assign-epic` verlangen.
+
+## Nachtrag: Umzug der Gruppe B4
+
+Stand: 26. Dezember 2026 (workflow-board/81), vor dem Bau am Dienst gelesen (`src/main/workflow/save-config.ts`, `repo-config.ts`, `templates.ts`, `src/main/adapters/app-data/review-history.ts`). Schreibend mit `control`, Antwortform Ergebnis, stimmt für jede Zeile; kein Eintrag braucht ein Fenster. Eine Ausnahme: Eine Vorlage im Profil (`origin: local`) wirkt in jedem Ordner, darum schreibt und löscht sie nur der Mensch (A11). Dafür gibt es eigene Operationen mit `callers: 'human'`, wie bei `board.set-status`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.setReviewHistory` | `board.set-review-history` | Ausschalten löscht den Verlauf endgültig, darum `destructive` (E186). |
+| `workflow.saveConfig` | `board.save-config` | Auch die lokale Konfiguration hat einen Stand (`revision` in `board.watch-config`); bisher überschrieb dort der Letzte den Vorigen. |
+| `workflow.storeConfigInRepo` | `board.store-config-in-repo` | Gibt es die Datei schon, ist es ein Grund (`config-exists`). |
+| `workflow.saveTemplate` | `board.save-template`; im Profil `board.save-local-template`, nur der Mensch | `revision: null` legt nur an; ersetzen, was dort steht, geht nur mit `replace: true`. |
+| `workflow.deleteTemplate` | `board.delete-template`; im Profil `board.delete-local-template`, nur der Mensch | `destructive` |
+| `workflow.seedTemplates` | `board.seed-templates`; im Profil `board.seed-local-templates`, nur der Mensch | – |
+
+`workflow.setIndependentReview` bleibt bei workflow-board/86 (E132). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.

@@ -32,3 +32,8 @@ Einträge (6): `workflow.setReviewHistory`, `workflow.saveConfig`, `workflow.sto
   - Prüfung: standard · Test: Schreiben über die CLI, Änderung im Strom · manual
 
 ## Comments
+
+- 2026-12-26, vor dem Bau am Dienst bestätigt (`src/main/workflow/save-config.ts`, `repo-config.ts`, `templates.ts`, `src/main/adapters/app-data/review-history.ts`): Alle sechs Einträge sind schreibend mit `control`, Antwortform Ergebnis, und brauchen kein Fenster. Die Kennungen stehen im Nachtrag „Umzug der Gruppe B4“ der [Tabelle](../../architecture/research/einordnung/a-board-workflows.md). Abweichungen mit Grund:
+  - Vorlagen im Profil bekommen eigene Operationen, die nur der Mensch auslöst (`board.save-local-template`, `board.delete-local-template`, `board.seed-local-templates`). So weist das Tor jeden anderen ab, vor Eingabe und Rückfrage, und keine Eingabe nennt einen Ort.
+  - Die lokale Konfiguration trug bisher keinen gelesenen Stand; zwei Schreiber überschrieben einander still. Das fünfte Kriterium verlangt ihn, darum nennt `board.watch-config` jetzt für beide Orte `revision`, und auch das Fenster schickt ihn.
+  - Löschen einer Vorlage und Ausschalten des Prüfverlaufs löschen Daten endgültig und tragen als erste Operationen `destructive` (E186).
