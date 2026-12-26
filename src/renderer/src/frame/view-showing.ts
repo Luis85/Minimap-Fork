@@ -23,14 +23,37 @@ interface ReadView {
   readonly key: string
 }
 
-/** Die Ansicht zu Typ-ID und Angaben. Angaben sind Daten: Was sich nicht als JSON schreiben lässt, gilt als ungültig. */
+/** Keine Funktion, kein Symbol und keine eigene Klasse: Davon schriebe JSON still nur einen Teil oder nichts. */
+function isData(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return typeof value !== 'function' && typeof value !== 'symbol'
+  const proto: unknown = Object.getPrototypeOf(value)
+  return Array.isArray(value) || !proto || Object.getPrototypeOf(proto) === null
+}
+
+/**
+ * Schreibt für den Schlüssel auch, was JSON still wegließe oder gleich schriebe: `Set` und `Map` mit ihrem Inhalt und
+ * Zahlen wie `Infinity`. Wirft bei allem, was keine Daten sind (Funktionen, Klassen ohne `toJSON`).
+ */
+function written(_key: string, value: unknown): unknown {
+  if (value instanceof Set) return { set: [...value] }
+  if (value instanceof Map) return { map: [...value] }
+  if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
+  if (!isData(value)) throw new TypeError('view-params-not-data')
+  return value
+}
+const keyOf = (type: string, params: unknown): string => JSON.stringify([type, params], written)
+
+/**
+ * Die Ansicht zu Typ-ID und Angaben. Angaben sind Daten, auch als `Set` oder `Map`: Was sich nicht schreiben lässt
+ * (`written`), gilt als ungültig, sonst erreichten neue Angaben die Ansicht nicht.
+ */
 export function readView(register: ViewRegister, type: string, params: unknown = {}): ReadView | NotShown {
   const view = register.get(type)
   if (!view) return { reason: 'unknown-type' }
   try {
     const read = v.safeParse(view.spec.params ?? v.object({}), params)
     if (!read.success) return { reason: 'invalid-params' }
-    return { view, params: read.output, key: JSON.stringify([type, read.output]) }
+    return { view, params: read.output, key: keyOf(type, read.output) }
   } catch (error) {
     return { reason: 'invalid-params', error }
   }
@@ -43,10 +66,22 @@ export function readView(register: ViewRegister, type: string, params: unknown =
 export const sameRead = (before: ReadView | NotShown | undefined, now: ReadView | NotShown): ReadView | NotShown =>
   before && 'view' in before && 'view' in now && before.view === now.view && before.key === now.key ? before : now
 
-/** Woran ein Platz erkennt, dass ein anderer Inhalt ausfällt; Angaben, die kein JSON sind, unterscheidet er nicht. */
+/** Wie `written`, nur mit einem Platzhalter für alles, was keine Daten sind. */
+function writtenLoosely(key: string, value: unknown): unknown {
+  try {
+    return written(key, value)
+  } catch {
+    return { noData: typeof value }
+  }
+}
+
+/**
+ * Woran ein Platz erkennt, dass ein anderer Inhalt ausfällt, auch wenn darin eine Funktion oder Klasse steht. Nur
+ * Angaben, die sich gar nicht schreiben lassen (`BigInt`, ein Kreis, eine werfende Angabe), unterscheidet er nicht.
+ */
 export function failureKey(type: string, params: unknown): string {
   try {
-    return JSON.stringify([type, params])
+    return JSON.stringify([type, params], writtenLoosely)
   } catch {
     return type
   }

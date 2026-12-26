@@ -151,17 +151,27 @@ export interface FrameApi {
 export interface ViewProps<P = unknown> {
   /** Die Angaben, geprüft und ergänzt von ihrem Schema. */
   readonly params: P
-  /** Montiert, aber gerade nicht zu sehen. */
+  /** Montiert, aber gerade nicht zu sehen, auch weil die Ansicht darum es nicht ist oder `KeepAlive` sie weglegte. */
   readonly hidden: boolean
   /** Steht erst nach dem ersten Einhängen fest; ohne Platz `undefined`. */
   readonly place: ViewPlace | undefined
   readonly frame: FrameApi
 }
 
-/** Was der Rahmen an einer Ansicht ruft (`defineExpose`), beides wahlweise. */
+/** Was der Rahmen an einer Ansicht ruft (`defineExpose`), alles wahlweise. */
 export interface ViewExposed {
-  /** Nimmt den Fokus, nach dem Zeigen und nach einem Dialog; `false`: Sie hat keine Stelle dafür. */
+  /**
+   * Nimmt den Fokus, nach dem Zeigen und wenn ihn nach einem Dialog niemand mehr hat; `false`: Sie hat keine Stelle
+   * dafür, und er geht an die Hülle.
+   */
   focus?(): boolean
+  /**
+   * Holt den Fokus nach einem Dialog, der Suche oder der Auswahl vom Auslöser zurück; `false`: Er bleibt dort. Ohne sie
+   * bleibt er immer beim Auslöser (A6). Nur für eine Ansicht, in der danach gleich weitergetippt wird, wie im Terminal.
+   * Eine eigene Methode statt einer Angabe neben `focus`: Das Terminal entscheidet je Fall (`focusStep`), einem Knopf
+   * außerhalb nimmt es ihn, der Kopfzeile seines Feldes nicht.
+   */
+  refocus?(): boolean
   /** `true`: Die Ansicht hat Esc verbraucht; sonst entscheidet der Rahmen. */
   escape?(): boolean
 }

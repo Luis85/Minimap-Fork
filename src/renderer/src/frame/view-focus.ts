@@ -1,5 +1,5 @@
 /**
- * Wann der Rahmen einer Ansicht den Fokus gibt (oberflaechen-architektur/22, A8). Rein: `ViewHost.vue` sagt, wo er
+ * Wann der Rahmen einer Ansicht den Fokus gibt (oberflaechen-architektur/22, A8). Rein: `ViewShell.vue` sagt, wo er
  * steht, und setzt ihn.
  */
 

@@ -1,6 +1,6 @@
 /** Der Code der Ansichten (oberflaechen-architektur/22): einmal laden, Fehlschläge nicht merken, `eager` vorab. */
 import { describe, expect, it, vi } from 'vitest'
-import { breaksView, loadedView, loadEagerViews, loadView } from '@src/renderer/src/frame/view-loading'
+import { breaksView, isBlank, loadedView, loadEagerViews, loadView } from '@src/renderer/src/frame/view-loading'
 
 describe('view-loading', () => {
   it('lädt für mehrere Plätze zugleich nur einmal und hat die Komponente danach sofort', async () => {
@@ -17,6 +17,17 @@ describe('view-loading', () => {
     const load = vi.fn(async () => ({ default: component })).mockRejectedValueOnce(new Error('weg'))
     await expect(loadView(load)).rejects.toThrow('weg')
     expect(loadedView(load)).toBeUndefined()
+    expect(await loadView(load)).toBe(component)
+  })
+
+  it('auch nicht den eines Laders, der gleich wirft, statt abzulehnen', async () => {
+    const component = {}
+    const load = vi
+      .fn(async () => ({ default: component }))
+      .mockImplementationOnce(() => {
+        throw new Error('gleich weg')
+      })
+    await expect(loadView(load)).rejects.toThrow('gleich weg')
     expect(await loadView(load)).toBe(component)
   })
 
@@ -47,5 +58,13 @@ describe('view-loading', () => {
     const packed = (id: number | string) => breaksView(`https://vuejs.org/error-reference/#runtime-${id}`)
     expect([0, 1, 15].map(packed)).toEqual([true, true, true])
     expect([5, 10, 11, 'm'].map(packed)).toEqual([false, false, false, false])
+  })
+
+  it('ohne Bild ist ein Platz, in dem nur Kommentare und leere Texte stehen', () => {
+    const [element, text, comment] = [1, 3, 8].map((nodeType) => (textContent: string) => ({ nodeType, textContent }))
+    expect(isBlank([])).toBe(true)
+    expect(isBlank([text!(''), comment!('v-if'), text!(' \n ')])).toBe(true)
+    expect(isBlank([comment!(''), element!('')])).toBe(false)
+    expect(isBlank([comment!(''), text!('leer')])).toBe(false)
   })
 })

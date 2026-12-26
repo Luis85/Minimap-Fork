@@ -45,6 +45,35 @@ describe('readView', () => {
     expect(keyOf({ count: 2 })).not.toBe(keyOf({ count: 3 }))
   })
 
+  it('der Schlüssel sieht auch, was JSON still wegließe: Set, Map und Zahlen ohne Ende', () => {
+    const lists = v.object({
+      ids: v.pipe(
+        v.array(v.string()),
+        v.transform((ids) => new Set(ids))
+      ),
+      names: v.optional(v.map(v.string(), v.object({ width: v.number() })))
+    })
+    const views = register(view('a', { params: lists }))
+    const read = (ids: string[], width: number) =>
+      readView(views, 'probe.a', { ids, names: new Map([['x', { width }]]) }) as { key: string }
+    const first = read(['a'], 1)
+    expect(read(['a'], 1).key).toBe(first.key)
+    for (const other of [read(['a', 'b'], 1), read(['a'], 2), read(['a'], Infinity)]) {
+      expect(other.key).not.toBe(first.key)
+      expect(sameRead(first as never, other as never)).toBe(other)
+    }
+    expect(read(['a'], Infinity).key).not.toBe(read(['a'], -Infinity).key)
+  })
+
+  it('was sich nicht vergleichen lässt, ist keine Angabe, statt still beim alten Inhalt zu bleiben', () => {
+    const anything = register(view('a', { params: v.object({ value: v.unknown() }) }))
+    const read = (value: unknown) => readView(anything, 'probe.a', { value })
+    for (const value of [() => 1, Symbol('a'), /a/, new (class Eigen {})(), { tief: [new WeakMap()] }])
+      expect(read(value)).toMatchObject({ reason: 'invalid-params', error: expect.any(TypeError) })
+    for (const value of [undefined, null, new Date(0), new URL('https://example.org'), Object.create(null)])
+      expect(read(value)).toHaveProperty('key')
+  })
+
   it('unbekannte Art und ungültige Angaben sind zwei Gründe', () => {
     const views = register(view('a', { params: count }))
     expect(readView(views, 'probe.b', {})).toEqual({ reason: 'unknown-type' })
@@ -83,6 +112,14 @@ describe('sameRead und failureKey', () => {
     expect(failureKey('probe.a', { count: 'a' })).toBe(failureKey('probe.a', { count: 'a' }))
     expect(failureKey('probe.a', { count: 'a' })).not.toBe(failureKey('probe.a', { count: 'b' }))
     expect(failureKey('probe.a', { count: 1n })).toBe('probe.a')
+    expect(failureKey('probe.a', { ids: new Set(['a']) })).not.toBe(failureKey('probe.a', { ids: new Set(['b']) }))
+  })
+
+  it('unterscheidet sie auch neben einer Funktion oder Klasse, die keine Daten sind', () => {
+    const [cb, own] = [() => 1, new (class Own {})()]
+    for (const extra of [{ cb }, { own }])
+      expect(failureKey('probe.a', { count: 'a', ...extra })).not.toBe(failureKey('probe.a', { count: 'b', ...extra }))
+    expect(failureKey('probe.a', { cb })).toBe(failureKey('probe.a', { cb: () => 2 }))
   })
 })
 

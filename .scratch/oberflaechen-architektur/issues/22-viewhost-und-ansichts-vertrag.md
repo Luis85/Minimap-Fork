@@ -56,9 +56,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
     Kein Unterschied außerhalb der Streuung. Grenzen: Entwicklungs-Build unter Xvfb auf einem geteilten Rechner (Last 2 bis 4), schon geladene Ansichten; Dateien, Terminal, linke Leiste und Tab-Wechsel sind mit `ViewHost` nicht gemessen. Jedes Folgeticket misst seine Region selbst.
   - **Budget:** `npm run budget` hält (366.091 Bytes, Richtwert 375.000). `ViewHost` ist darin noch nicht enthalten, weil ihn nichts einbindet; das zeigt erst die erste umgestellte Region.
-  - **Für 24:** Ein Ausfall kommt als Ereignis `failed` mit Grund, der Platz bleibt leer. „Erneut versuchen“ gibt es noch nicht: Einen neuen Versuch macht `ViewHost` nur bei anderem Typ oder anderen Angaben.
-  - **Für 27:** Seiten brauchen ein `focus()`, das ihre h1 nimmt; ohne steht der Fokus auf der Hülle (in der echten App an den Einstellungen gesehen, heute die h1). `MainPages` setzt ihn heute auch bei `quiet`, `ViewHost` nicht. Zuerst das Register fragen: Eine Typ-ID sieht für `isUserPage` wie eine Nutzer-Seite aus. `navigate` kann nur Seiten ohne Angaben.
-  - **Für 28, 35, 36:** Namen für nicht gezeichnete Inhalte kommen aus `typeOfNamed` und `titleOfNamed`; den Fehler daraus meldet die Region. Beim Aktivieren eines Feldes hält heute die Kopfzeile den Fokus; `ViewHost` sieht nur den eigenen Inhalt, darum schaltet die Region dort `takesFocus` aus, solange die Kopfzeile ihn halten soll. `.pane-more` in `menuToRelease` bleibt bis 35. Eine `eager`-Ansicht steht frühestens nach einem Microtask.
+  - **Für 24, 27, 28, 35, 36:** Die Hinweise stehen seit dem 26.12.2026 in diesen Tickets.
   - **Offen für den Nutzer:** Gilt nach einem Dialog der Auslöser oder die Ansicht? Und soll eine Seite bei `quiet` den Fokus wie heute auf die h1 bekommen?
 - 2026-12-26, Nacharbeit nach dem Review (V22-1 bis V22-14):
   - **Fokus:** Steht er auf der Hülle, bekommt ihn die nächste Ansicht. Geht sie aus Menü, Dialog oder Suche heraus auf, bekommt sie ihn, nachdem das Overlay ihn seinem Auslöser zurückgab, auch wenn sie erst lädt. Schließen Dialog und Menü darin zugleich, zählt das als Ende eines Dialogs.
@@ -67,7 +65,42 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - **Ausfall:** `failed` kommt je Art und Angaben einmal, auch bei gleichem Grund, und mit `undefined`, sobald er nicht mehr gilt. Ein Modul ohne `default` ist `load-failed`. Ein Fehlschlag steht einmal im Protokoll, nach dem Abbau gar nicht. Ein ausgefallener Platz trägt keinen Namen.
   - **Angaben und Art:** Gleiche Angaben als neues Objekt stoßen die Ansicht nicht an. Eine andere Art ist eine neue Instanz, auch mit derselben Komponente. `navigate` sagt `false`, wenn der gemerkte Name eine andere Ansicht zeigte.
   - **Nicht gebaut:** `aria-busy` am Platz beim Laden. Vorleser dürfen Ansagen darin zurückhalten, also auch die der Ladeanzeige (`role=status`); die Seiten haben es heute auch nicht.
-  - **Für 24 und 27:** Der Platz zeigt eine Ansicht auch, wenn ihre Erweiterung abgeschaltet oder fehlgeschlagen ist; `extension-off` fehlt in `ViewFailure`. Vor der ersten umgestellten Region muss das stehen. Nur vorab (`eager`) lädt der Code einer abgeschalteten nicht mehr. Verdecken und wieder Zeigen ist kein neuer Versuch.
-  - **Für 25 und 27:** `takesFocus` gilt für den Platz, `quiet` für einen Wechsel. Die Region setzt es nach dem leisen Wechsel wieder auf `true`, sonst kommt der Fokus auch nach einem Dialog nicht zurück; schon im nächsten Zeichnen geht das, auch wenn die Ansicht noch lädt (Test in `ViewHost.loading.test.ts`).
-  - **Für 27, Einstellungen:** Aus der Suche geöffnet steht der Fokus heute im Filter der Seitenleiste (`ownsFocus`). Die Ansicht braucht dafür ein `focus()`, das ihn dort lässt und `true` sagt; ohne nimmt ihn die Hülle dem Filter weg (in der echten App gesehen).
+  - **Für 24, 25 und 27:** Die Hinweise stehen seit dem 26.12.2026 in diesen Tickets.
   - **In der echten App geprüft** (weggeworfene Umstellung zweier Seiten, `npm run live`): Mit Strg+K aus der Suche geöffnet, geht der Fokus nach dem nativen Dialog vom Knopf „Suchen“ an die Ansicht, geladen und erst ladend. Menüs und Esc sind dort nicht geprüft, nur im Komponententest.
+- 2026-12-26, Nacharbeit nach dem zweiten Review (RAHMEN22-1 bis 12, Bericht `.scratch/architecture/reviews/rahmen-22-viewhost.md` auf `origin/pr-369/reviews`):
+  - **Offen für den Nutzer (RAHMEN22-2):** Lädt eine Ansicht zum ersten Mal und geht der Nutzer dabei selbst woandershin, etwa in ein Eingabefeld, bleibt der Fokus dort. Das weicht von zwei Stellen ab: von A6 (heute springt er nach dem Laden auf die Überschrift) und vom Wortlaut des Kriteriums 5 („der Fokus geht nach dem Laden an die Ansicht“). Frage: Soll es so bleiben? Dann ist es eine Ausnahme zu A6, und Kriterium 5 bekommt den Zusatz „außer der Nutzer ist inzwischen woanders“. Wenn nein, holt ihn die Ansicht wie heute. Bis dahin sind Code und Kriterium unverändert, und Kriterium 5 ist nur teilweise erfüllt.
+  - **Fokus nach Dialog, Suche und Auswahl (RAHMEN22-1):** Er bleibt beim Auslöser, wie heute (A6). Das ersetzt die Abweichung „auch vom Auslöser weg“ oben. Zurück holt ihn nur eine Ansicht mit der neuen Methode `refocus()`; hat ihn niemand, gilt weiter `focus()`, sonst die Hülle. Eine eigene Methode statt einer Angabe, weil das Terminal je Fall entscheidet (`focusStep`). Die Skizze im Plan („focus … nach dem Zeigen und nach einem Dialog“) kennt `refocus` noch nicht. Wie das Terminal sein Verhalten behält, steht in Ticket 35.
+  - **`quiet`:** Die zweite Frage oben, ob eine Seite den Fokus dabei auf die h1 bekommt, beantwortet Entscheidung 123: nein.
+  - **Ein Teil wirft (RAHMEN22-5):** Steht die Ansicht, bleibt sie samt Entwurf, und der Fehler steht im Protokoll. Ausfallen lässt sie nur ein Fehler, bevor sie steht, oder wenn danach ihr ganzes Bild fehlt (wie das erkannt wird, steht im nächsten Eintrag). Was dabei trotzdem verloren geht, steht in den Tickets 24 und 35.
+  - **Nicht zu sehen (RAHMEN22-6, 22-9):** `hidden` gilt auch für eine aufgenommene Ansicht, wenn die äußere verdeckt ist, und für eine mit `KeepAlive` weggelegte, innen wie außen. Sie lädt dann nicht und bekommt weder Fokus noch Esc.
+  - **Laden, Angaben, Fokus (RAHMEN22-7, 22-8, 22-10):** Ein Lader, der gleich wirft, lädt beim nächsten Aufruf neu. Der Schlüssel der Angaben sieht auch `Set`, `Map` und `Infinity`; Funktionen und eigene Klassen darin sind jetzt `invalid-params` statt still gleich. Setzt `focus()` den Fokus und gibt nichts zurück, bleibt er dort.
+  - **Rot gesehen (RAHMEN22-12):** Zu jeder Behebung einzeln zurückgenommen, 26 Rücknahmen, jede machte mindestens einen Test rot. Darunter die abgebaute Ansicht, die kein Esc mehr bekommt, `note` in `useWindowKey` und das Abmelden der inneren Ansicht, das oben noch ohne Test stand.
+  - **Geänderte Erwartungen:** keine. Drei Fälle aus diesem Ticket zeigen jetzt eine Ansicht mit `refocus()`: zwei in `ViewHost.overlay.test.ts` (Dialog zugleich mit Menü, nächster Dialog offen), einer in `ViewHost.focus.test.ts` (vom Auslöser zurück); dort auch die Fälle „nach einem Menü“ und „bleibt auf dem Auslöser“, damit sie ohne ihre Regel rot würden.
+  - **Hinweise (RAHMEN22-3):** in 24, 25, 27, 28, 35 und 36. Nachgelesen: Feature Backlog, Board, Workflows, Arbeitsstand und Review setzen den Fokus heute selbst; nur `MainPages.vue` gibt ihnen keinen.
+  - **Messung (RAHMEN22-4):** Die Werte „Nachher“ oben sind vor beiden Nacharbeiten gemessen; die neuen stehen im nächsten Eintrag.
+- 2026-12-26, Nacharbeit nach der Gegenprüfung (VH2-1 bis VH2-6) und neue Messung:
+  - **Das ganze Bild fehlt (VH2-1):** Der Platz sieht nach dem Zeichnen im Dokument nach, ob noch etwas dasteht (`isBlank`), statt an der Wurzel der Ansicht. So fällt auch eine Ansicht aus Teil und `v-if`, Slot, `Suspense`, Fragment oder Funktion aus. `losesPicture` entfällt.
+  - **Das Einsetzen wirft (VH2-2):** Der Platz meldet `render-failed` und baut die Ansicht ab; andere Angaben sind ein neuer Versuch. Beim Nachstellen kam mehr heraus: Zeichnete die Ansicht im Durchgang der Region mit, blieb deren Rest für immer stehen, und ihr Abbau warf (A18). Darum zeichnet sie jetzt in einem eigenen Durchgang (`ViewDrawing.vue`), im selben Bild wie vorher.
+  - **Klein (VH2-4, VH2-5, VH2-6):** Entsteht ein Platz in etwas Weggelegtem, gilt er als nicht zu sehen. Ungültige Angaben mit einer Funktion darin melden sich wieder je Angaben. Zwei Regeln, die ohne Test waren, haben einen: die Ladeanzeige nach dem Aufdecken und ein `focus()`, das den Fokus nur wegnimmt.
+  - **Nur Text (VH2-3):** Der Satz zum Menü in Ticket 35 ist berichtigt, die Frage dazu steht in Ticket 48.
+  - **Rot gesehen:** neun Rücknahmen einzeln, jede machte mindestens einen Test rot.
+  - **Geänderte Erwartungen:** ein Fall aus diesem Ticket, `view-loading.node.test.ts`, „steht sie, fehlt ihr ganzes Bild nur, wenn sie selbst warf …“ mit seinen beiden `expect` zu `losesPicture`. Er entfällt mit der Funktion; an seiner Stelle steht ein Fall zu `isBlank`, das Verhalten prüft `ViewHost.blank.test.ts`.
+  - **Nachher neu gemessen (RAHMEN22-4)** auf `5df0cd150fd079e2742abd19a9a12bc7db96912e`, mit derselben weggeworfenen Umstellung, abwechselnd ohne und mit in einer App, je Seite 4 Blöcke zu 10 Läufen. Vom Klick bis zum ersten gezeichneten Bild, in ms, Last 3,7 bis 8,5 bei 4 Kernen (nach etwa 15 Minuten Warten auf Ruhe):
+
+    | Fall | ohne `ViewHost`, Median (min bis max) | mit `ViewHost`, Median (min bis max) |
+    | --- | --- | --- |
+    | Feature Backlog → Einstellungen | 9,7 (6,7 bis 23,5) | 9,4 (6,7 bis 28,2) |
+    | Einstellungen → Feature Backlog | 16,8 (10,6 bis 43,6) | 20,3 (11,6 bis 54,0) |
+    | Leseansicht Feld → rechte Leiste | 45,7 (28,6 bis 108,1) | 50,5 (29,0 bis 124,4) |
+    | Leseansicht rechte Leiste → Feld | 42,8 (24,0 bis 62,5) | 43,6 (26,4 bis 81,8) |
+
+    Dieselbe Messung ruhiger, Last 2,5 bis 4,0, auf `24561431042bbfe4b510644411d707189be0a768`; bis zum Commit darüber zog nur die Sichtbarkeit des Platzes aus einer eigenen Datei nach `ViewHost.vue` um:
+
+    | Fall | ohne `ViewHost`, Median (min bis max) | mit `ViewHost`, Median (min bis max) |
+    | --- | --- | --- |
+    | Feature Backlog → Einstellungen | 7,6 (6,1 bis 15,9) | 7,9 (6,0 bis 15,2) |
+    | Einstellungen → Feature Backlog | 13,9 (10,4 bis 60,5) | 15,8 (10,7 bis 72,8) |
+    | Leseansicht Feld → rechte Leiste | 26,6 (21,9 bis 55,7) | 30,1 (24,3 bis 86,2) |
+    | Leseansicht rechte Leiste → Feld | 26,5 (21,2 bis 49,8) | 30,4 (22,2 bis 68,6) |
+
+    Alle Mediane liegen deutlich unter 100 ms. Über 100 ms lagen unter Last 3 von 320 einzelnen Läufen (einer ohne, zwei mit), ruhiger keiner. Mit `ViewHost` ist der Median in sieben von acht Zeilen höher, um bis zu 5 ms; einzelne Blöcke überlappen, ein kleiner Aufschlag ist also wahrscheinlich. Grenzen wie oben: Entwicklungs-Build unter Xvfb, schon geladene Ansichten, nur Seite und Leseansicht. Die Zeilen „Nachher“ von oben sind damit überholt.

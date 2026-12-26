@@ -13,13 +13,18 @@ import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { heldLoader, mountRegion, offerProbe } from './ViewHost.testutil'
 
-const Field = defineComponent({
-  setup(_props, { expose }) {
-    const field = ref<HTMLElement>()
-    expose({ focus: () => (field.value?.focus(), true) })
-    return () => h('input', { ref: field, id: 'field' })
-  }
-})
+const fieldView = (refocus: boolean) =>
+  defineComponent({
+    setup(_props, { expose }) {
+      const field = ref<HTMLElement>()
+      const focus = () => (field.value?.focus(), true)
+      expose(refocus ? { focus, refocus: focus } : { focus })
+      return () => h('input', { ref: field, id: 'field' })
+    }
+  })
+const Field = fieldView(false)
+/** Holt sich den Fokus nach einem Dialog zurück, wie das Terminal. */
+const Typing = fieldView(true)
 const Plain = defineComponent({ render: () => h('p', 'ohne Stelle') })
 const element = (selector: string) => document.querySelector<HTMLElement>(selector)!
 const focused = () => document.activeElement?.id || document.activeElement?.className
@@ -118,7 +123,7 @@ describe('ViewHost: aus einem Overlay geöffnet', () => {
   })
 
   it('schließt ein Dialog zugleich mit einem Menü darin, zählt das als Ende eines Dialogs', async () => {
-    mountRegion({ page: { load: async () => ({ default: Field }) } })
+    mountRegion({ page: { load: async () => ({ default: Typing }) } })
     await flushPromises()
     const overlays = useOverlaysStore()
     const [dialog, menu] = [overlays.open('dialog'), overlays.open('menu')]
@@ -131,7 +136,7 @@ describe('ViewHost: aus einem Overlay geöffnet', () => {
   })
 
   it('liegt nach einem Dialog schon der nächste offen, bleibt der Fokus dort', async () => {
-    mountRegion({ page: { load: async () => ({ default: Field }) } })
+    mountRegion({ page: { load: async () => ({ default: Typing }) } })
     await flushPromises()
     const overlays = useOverlaysStore()
     const first = overlays.open('dialog')

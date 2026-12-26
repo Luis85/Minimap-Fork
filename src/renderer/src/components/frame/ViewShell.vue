@@ -1,24 +1,10 @@
 <script setup lang="ts">
 /**
  * Der Platz um eine gezeigte Ansicht (oberflaechen-architektur/22, A8), nur für `ViewHost.vue`: gibt ihr Platz und
- * Rahmen, setzt den Fokus nach dem Zeigen und nach einem Dialog und fragt sie bei Esc. So kennt keine Ansicht einen
- * Store des Rahmens. Wann der Fokus wandert, entscheidet `frame/view-focus.ts`.
- *
- * Nimmt eine Ansicht eine andere auf, hört nur der äußerste Platz am Fenster und fragt die inneren zuerst: Eine später
- * geladene innere Ansicht käme mit einem eigenen Zuhörer erst nach dem Rahmen dran.
+ * Rahmen, setzt den Fokus nach dem Zeigen und nach einem Dialog und fragt sie bei Esc (`useViewEscape`). So kennt keine
+ * Ansicht einen Store des Rahmens. Wann der Fokus wandert, entscheidet `frame/view-focus.ts`.
  */
-import {
-  computed,
-  inject,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  provide,
-  shallowRef,
-  useTemplateRef,
-  watch,
-  type InjectionKey
-} from 'vue'
+import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { announce } from '../../composables/use-announcer'
 import { useViewEscape } from '../../composables/use-overlay-escape'
 import { reportError } from '../../errors/report-error'
@@ -28,6 +14,7 @@ import { stepOf } from '../../frame/view-showing'
 import { useOverlaysStore } from '../../stores/overlays'
 import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useViewStore } from '../../stores/view'
+import ViewDrawing from './ViewDrawing.vue'
 
 const props = defineProps<{
   /** Die Typ-ID, für das Protokoll. */
@@ -39,20 +26,23 @@ const props = defineProps<{
   title: string | undefined
   region: ViewPlace['region']
   active: boolean
+  /**
+   * Nicht zu sehen, gleich warum. Verdecken (`v-show`) setzt `ViewHost.vue`, und nur nach seiner eigenen Angabe: Aus
+   * `KeepAlive` zurück ist der Platz so sofort da, ehe die Ansicht misst.
+   */
   hidden: boolean
   shell: HTMLElement | undefined
   takesFocus: boolean
+  /** Die Ansicht, solange sie steht. */
+  view: () => ViewExposed | undefined
 }>()
 defineSlots<{
-  /** `hold` ist die Referenz auf die Ansicht (`ViewExposed`). */
-  default(given: { place: ViewPlace | undefined; frame: FrameApi; hold: (view: unknown) => void }): unknown
+  default(given: { place: ViewPlace | undefined; frame: FrameApi }): unknown
 }>()
 
 const plugins = usePluginRegisterStore()
 const overlays = useOverlaysStore()
 const root = useTemplateRef('root')
-let view: ViewExposed | undefined
-const hold = (now: unknown): void => void (view = (now as ViewExposed | null) ?? undefined)
 
 const place = computed<ViewPlace | undefined>(() => {
   const shell = props.shell ?? root.value
@@ -78,13 +68,21 @@ function focusShell(): void {
 }
 
 /** Fragt die Ansicht. Wirft sie dabei, gilt das als Nein: Fokus und Esc gehen weiter wie ohne sie. */
-function askView(call: 'focus' | 'escape'): boolean {
+function askView(call: keyof ViewExposed): boolean {
   try {
-    return view?.[call]?.() === true
+    return props.view()?.[call]?.() === true
   } catch (error) {
     reportError(`Ansicht ${call}: ${props.type}`, error)
     return false
   }
+}
+
+/** Bietet ihr den Fokus an. Es zählt auch, wohin sie ihn setzte, wenn sie es nicht sagt: Dort nimmt ihn niemand weg. */
+function offerFocus(call: 'focus' | 'refocus'): boolean {
+  const before = document.activeElement
+  if (askView(call)) return true
+  const now = document.activeElement
+  return now !== before && !focusLost(now)
 }
 
 /**
@@ -103,8 +101,8 @@ async function settle(): Promise<void> {
   if (current.from === undefined) current.from = active
   if (!props.shown || !root.value) return
   request.value = undefined
-  if (mayFocus() && takesFocusFrom({ active, content: root.value, covered: false }, current.from) && !askView('focus'))
-    focusShell()
+  if (!mayFocus() || !takesFocusFrom({ active, content: root.value, covered: false }, current.from)) return
+  if (!offerFocus('focus')) focusShell()
 }
 
 function ask(): void {
@@ -115,8 +113,8 @@ onMounted(ask)
 watch(() => (props.active && !props.hidden ? props.viewKey : undefined), ask)
 watch(() => props.shown, settle)
 
-// Der Dialog gibt den Fokus an seinen Auslöser zurück; will die Ansicht ihn, nimmt sie ihn dort. Ohne eigene Stelle
-// bekommt die Hülle ihn nur, wenn ihn niemand hat: Sonst bliebe er heute auch auf dem Auslöser (A6).
+// Der Dialog gibt den Fokus an seinen Auslöser zurück, und dort bleibt er (A6). Nur eine Ansicht mit `refocus` darf ihn
+// sich dort holen. Hat ihn niemand mehr, etwa weil der Auslöser weg ist, bekommt ihn die Ansicht wie nach dem Zeigen.
 watch(
   () => overlays.stack,
   async (now, before) => {
@@ -127,30 +125,20 @@ watch(
     await nextTick()
     if (!props.shown || !root.value || !mayFocus()) return
     const active = document.activeElement
-    if (!wantsFocus({ active, content: root.value, covered: overlays.covered }) || askView('focus')) return
-    if (focusLost(document.activeElement)) focusShell()
+    if (!wantsFocus({ active, content: root.value, covered: overlays.covered })) return
+    if (!offerFocus(focusLost(active) ? 'focus' : 'refocus') && focusLost(document.activeElement)) focusShell()
   }
 )
 
-const nestedEscapes = new Set<() => boolean>()
-const escape = (): boolean =>
-  props.active && !props.hidden && ([...nestedEscapes].some((inner) => inner()) || askView('escape'))
-const outer = inject(outerEscapes, undefined)
-provide(outerEscapes, nestedEscapes)
-if (outer) {
-  outer.add(escape)
-  onBeforeUnmount(() => outer.delete(escape))
-} else useViewEscape(escape)
-</script>
-
-<script lang="ts">
-/** Wer eine Ansicht aufnimmt, fragt bei Esc, was hier angemeldet ist, vor der eigenen. */
-const outerEscapes: InjectionKey<Set<() => boolean>> = Symbol('view-escapes')
+useViewEscape(
+  () => props.active && !props.hidden,
+  () => askView('escape')
+)
 </script>
 
 <template>
-  <div v-show="!hidden" ref="root" class="view-shell" role="group" :aria-label="title">
-    <slot :place :frame :hold />
+  <div ref="root" class="view-shell" role="group" :aria-label="title">
+    <ViewDrawing><slot :place :frame /></ViewDrawing>
   </div>
 </template>
 
