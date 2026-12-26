@@ -67,6 +67,8 @@ export function agentBench({
     unsure: false,
     /** Ebenso, was offen ist: Der Commit begann erst nach der Frage nach der Adresse. */
     unreadable: false,
+    /** Nur diese Chats kann gerade niemand lesen, etwa weil ein Programm ihre Dateien hält. */
+    heldChats: [] as string[],
     /** `open` nennt wie die Inbox nur Nachrichten ohne Antwort; sonst alle, und nur das Journal schützt vor der zweiten. */
     hidesAnswered: false,
     now: 1_000,
@@ -83,10 +85,13 @@ export function agentBench({
     open: vi.fn<AgentChats['open']>(async () =>
       state.unreadable
         ? { reason: 'unavailable' }
-        : open.filter(({ id }) => !state.hidesAnswered || !replies.some(({ message }) => message === id))
+        : open
+            .filter(({ id }) => !state.hidesAnswered || !replies.some(({ message }) => message === id))
+            .map((one) => (state.heldChats.includes(one.chat) ? { ...one, text: '', unreadable: true as const } : one))
     ),
     reply: vi.fn(async (_root: string, agentId: string, { earlier = [], ...reply }: AgentChatReply) => {
       if (state.refuse) return { reason: state.refuse }
+      if (state.heldChats.includes(reply.chat)) return { reason: 'unavailable' as const }
       // Wie die Inbox: Eine eigene Antwort legt sie nicht noch einmal an, neben eine fremde schreibt sie keine.
       const there = replies.filter(({ message }) => message === reply.message).map(({ key }) => key)
       if (there.every((key) => earlier.includes(key))) replies.push({ ...reply, agentId })

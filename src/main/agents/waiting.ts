@@ -11,6 +11,8 @@
  *   (`look`): Ein Ereignis gibt es dazu nicht.
  * - **Antwort wartet auf eine Sperre (M2-24, L1):** Den Grund nennt ihre Nachricht, auch neben dem eines gescheiterten
  *   oder gestoppten Gedankens, und jede, die im selben Chat hinter ihr steht.
+ * - **Nachricht gerade nicht zu lesen (AG4):** Ein Programm hält ihre Datei oder ihren Chat; sie wartet wie auf eine
+ *   Sperre, die übrigen Chats nicht.
  */
 import type { PlannedEffect, World } from '../../shared/agents/world'
 import { ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
@@ -43,6 +45,7 @@ interface Unread {
   chat: string
   id: string
   environment: AbsolutePath
+  unreadable?: true
 }
 
 interface WaitingParts {
@@ -52,6 +55,8 @@ interface WaitingParts {
   halts(): AgentHalts | undefined
   /** Nimmt der Chat fertige Antworten schon länger nicht an (`locks.ts`)? */
   locked(): boolean
+  /** Sind einzelne Nachrichten schon länger nicht zu lesen (`locks.ts`)? */
+  unreadable(): boolean
   files: Pick<EnvironmentFiles, 'kind'>
   /** Der Stand hat sich geändert. */
   changed(): void
@@ -59,7 +64,7 @@ interface WaitingParts {
   wake(): void
 }
 
-export function createWaiting({ world, isOpen, halts, locked, files, changed, wake }: WaitingParts) {
+export function createWaiting({ world, isOpen, halts, locked, unreadable, files, changed, wake }: WaitingParts) {
   const rested: Due[] = []
   let unread: readonly Unread[] = []
   /** Geschlossene Umgebungen, deren Ordner es nicht mehr gibt. */
@@ -108,7 +113,7 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
   function isOverdue(): boolean {
     const over = (chat: string, from: AbsolutePath | undefined) => !!from && isGone(from) && !haltOf(chat, from)
     return (
-      unread.some(({ chat, environment }) => over(chat, environment)) ||
+      unread.some((message) => !message.unreadable && over(message.chat, message.environment)) ||
       rested.some((due) => due.effect.kind !== 'write-reply' && over(due.chat, environmentOf(due)))
     )
   }
@@ -193,9 +198,12 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
 
     /** Die neuen Nachrichten, die der Agent jetzt liest; die übrigen stehen mit ihrem Grund im Stand. */
     readable<M extends Unread>(messages: readonly M[], paused: (chat: string) => boolean): M[] {
-      const rests = ({ chat, environment }: Unread) => paused(chat) || isClosed(environment)
+      const rests = (message: Unread) => message.unreadable || paused(message.chat) || isClosed(message.environment)
       const before = JSON.stringify(unread)
-      unread = messages.filter(rests).map(({ chat, id, environment }) => ({ chat, id, environment }))
+      unread = messages.filter(rests).map(({ chat, id, environment, unreadable: held }) => ({
+        ...{ chat, id, environment },
+        ...(held && { unreadable: held })
+      }))
       if (JSON.stringify(unread) !== before) changed()
       return messages.filter((message) => !rests(message))
     },
@@ -214,9 +222,9 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
     /** Der Stand je Nachricht mit den Gründen, Offenes weiter vorn, dazu die noch nicht gelesenen Nachrichten. */
     explain(work: readonly AgentWork[]): AgentWork[] {
       const known = new Set(work.map(({ chat, message }) => keyOf(chat, message)))
-      const waiting = unread.flatMap(({ chat, id, environment }): AgentWork[] => {
+      const waiting = unread.flatMap(({ chat, id, environment, unreadable: held }): AgentWork[] => {
         if (known.has(keyOf(chat, id)) || messageOf(chat, id)) return []
-        const halted = haltOf(chat, environment)
+        const halted = haltOf(chat, environment) ?? (held && unreadable() ? 'delivery-waiting' : undefined)
         return [{ chat, message: id, state: 'queued', ...(halted && { halted }) }]
       })
       const ended = work.findIndex(({ state }) => state !== 'queued' && state !== 'running')

@@ -23,6 +23,8 @@ export interface InboxScan {
   seenMessageIds: Set<string>
   /** Bei einer unvollständigen Liste kann keine Baseline übernommen werden. */
   complete: boolean
+  /** Die Liste der Chats und die Profile sind vollständig; ohne `complete` fehlt nur der Inhalt einzelner Chats. */
+  listed: boolean
 }
 
 // Passive Rückgaben können nur einen noch sichtbaren Auftrag mit
@@ -35,6 +37,25 @@ export function hasDeliveryRequests(threads: InboxScan['threads']) {
 export function ownsProfile({ profiles, diagnostics }: Pick<InboxScan, 'profiles' | 'diagnostics'>, id: string) {
   const entry = childEntry(profileDir, id + '.md')
   return profiles.some((profile) => profile.id === id) || diagnostics.some((problem) => problem.entry === entry)
+}
+
+/** So nennt der Datei-Port, was gerade nicht zu lesen ist, etwa weil ein Programm es hält. */
+const PASSING: readonly string[] = ['locked', 'failed', 'denied']
+
+/**
+ * Welche Nachrichten der Scan nur gerade nicht lesen konnte (AG4): sie selbst, ihren Chat oder die, auf die sie
+ * antworten. Sie fehlen dann im Ergebnis, sind aber weder gelöscht noch beschädigt.
+ */
+export function unreadableNow({ diagnostics }: Pick<InboxScan, 'diagnostics'>) {
+  const held = diagnostics.flatMap(({ entry, reason }) => (PASSING.includes(reason) ? [entry] : []))
+  const passing = new Set<string>(held)
+  const orphans = new Set(diagnostics.flatMap(({ entry, reason }) => (reason === 'missing-reply' ? [entry] : [])))
+  return (chat: string, message: string): boolean => {
+    const folder = `${chatDir}/${chat}`
+    const entry = `${folder}/${message}.md`
+    if ([folder, `${folder}/thread.md`, entry].some((one) => passing.has(one))) return true
+    return orphans.has(entry) && held.some((one) => one.startsWith(`${folder}/`))
+  }
 }
 
 type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'childNames' | 'readText' | 'checkReference'>
@@ -63,7 +84,8 @@ class Scan {
     profiles: [],
     diagnostics: [],
     seenMessageIds: new Set<string>(),
-    complete: true
+    complete: true,
+    listed: true
   }
 
   constructor(files: ReadFiles, root: AbsolutePath) {
@@ -81,6 +103,7 @@ class Scan {
   private rejectFolder(entry: EntryPath, problem: Refused): FolderEntry[] {
     if (problem.reason !== 'missing') {
       this.result.complete = false
+      this.result.listed = false
       this.problem(entry, 'folder', problem.reason)
     }
     return []
@@ -172,6 +195,7 @@ class Scan {
     if (found.kind === 'folder' && reusableThread(result)) remember.set(found.name, result)
   }
 
+  /** Fehlt der Ordner eines Chats, bleibt die Liste vollständig (`listed`). */
   private mergeThread(result: InboxScan): void {
     this.result.complete &&= result.complete
     for (const id of result.seenMessageIds) this.result.seenMessageIds.add(id)

@@ -6,7 +6,7 @@ import { SHIPPED_AGENT_ADDRESS, SHIPPED_AGENT_ID } from '../../shared/agent-prof
 import { parsedJson } from '../../shared/workflow/repo-config'
 import type { InboxJournal } from '../ports/inbox-journal'
 import type { InboxRoot } from './inbox-root'
-import { ownsProfile, type InboxScan } from './scan'
+import { ownsProfile, unreadableNow, type InboxScan } from './scan'
 
 const digest = v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
 const identity = v.strictObject({
@@ -119,6 +119,8 @@ function forShippedAgent({ from, to }: Source, shippedRests: boolean) {
   return !shippedRests && from === INBOX_OWNER && to.includes(SHIPPED_AGENT_ADDRESS)
 }
 
+const entryOf = (chat: string, message: string) => `.minimap/chats/${chat}/${message}.md`
+
 function eligible(
   thread: InboxScan['threads'][number],
   message: Source,
@@ -129,7 +131,7 @@ function eligible(
     message.schemaVersion === 2 &&
     thread.lifecycle === 'open' &&
     (message.expectsResponse || forShippedAgent(message, shippedRests)) &&
-    !tracked.has('.minimap/chats/' + thread.id + '/' + message.id + '.md')
+    !tracked.has(entryOf(thread.id, message.id))
   )
 }
 
@@ -150,7 +152,8 @@ function inventory(root: InboxRoot, tracked: ReadonlySet<string>, shippedRests: 
     receipts.delete(row.id)
     if (!seen) known.set(row.id, row)
     const rests = shippedRests && !waiting.has(row.id)
-    if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked, rests)) return
+    const isHistory = !prior || (prior.initial && !receipt && !waiting.has(row.id))
+    if (isHistory || !eligible(thread, message, tracked, rests)) return
     const status = classify(row, seen, receipt, waiting.get(row.id))
     if (prior.checkout !== root.checkout && status !== 'verified') return
     if (status) pending.push({ ...row, origin: status })
@@ -158,8 +161,22 @@ function inventory(root: InboxRoot, tracked: ReadonlySet<string>, shippedRests: 
   return { visit, pending, known, receipts }
 }
 
+/** Was nur gerade nicht zu lesen ist, bleibt vorgemerkt: Sonst wäre es nach der Freigabe eine alte Nachricht (AG4). */
+function stillPending(root: InboxRoot, scan: InboxScan, tracked: ReadonlySet<string>, prior?: Checkpoint) {
+  const isUnreadable = unreadableNow(scan)
+  const read = new Set(scan.threads.flatMap(({ messages }) => messages.map(({ id }) => id)))
+  return (prior?.pending ?? []).filter(
+    ({ id, threadId, origin }) =>
+      !read.has(id) &&
+      isUnreadable(threadId, id) &&
+      !tracked.has(entryOf(threadId, id)) &&
+      (origin === 'verified' || prior?.checkout === root.checkout)
+  )
+}
+
 /** Bekannte IDs bleiben auch nach Entfernen einer Datei belegt. Ein lokaler Beleg
- * ist nur im selben Checkout und für genau die veröffentlichten Bytes gültig. */
+ * ist nur im selben Checkout und für genau die veröffentlichten Bytes gültig. Fehlt dem ersten Abgleich der Inhalt
+ * eines Chats, bleibt es beim ersten (`initial`): Was dort später erscheint, ist Geschichte. */
 export function reconcile(
   root: InboxRoot,
   scan: InboxScan,
@@ -175,10 +192,11 @@ export function reconcile(
     version: 1,
     inboxId: root.id,
     checkout: root.checkout,
+    ...(!scan.complete && (!prior || prior.initial) ? { initial: true as const } : {}),
     ...(prior?.intents?.length ? { intents: prior.intents } : {}),
     known: [...known.values()],
     receipts: [...receipts.values()],
-    pending
+    pending: [...pending, ...stillPending(root, scan, tracked, prior)]
   }
 }
 

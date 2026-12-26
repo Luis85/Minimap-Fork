@@ -2,6 +2,8 @@
  * Was gerade gesperrt ist, etwa während eines Commits, und das erneute Fragen danach (AGENT-N2, AGENT-31, M2-24): ob der
  * Ordner sagt, wem die Adresse gehört und was offen ist (`address`), und ob der Chat eine fertige Antwort annimmt
  * (`replies`). Beides zählt für sich: Dass die Chats lesbar sind, sagt noch nicht, dass sie eine Antwort annehmen.
+ * Ebenso ein einzelner Chat, den gerade niemand lesen kann (`chats`, AG4): Die übrigen laufen dabei weiter, und eine
+ * Antwort, die dort ankommt, sagt nichts über die, die noch warten.
  *
  * - **Grund:** Erst wenn auch ein neuer Versuch scheitert, gilt es als gesperrt (`locked`), wie in `windows.ts`: Eine
  *   Sperre von weniger als einer Sekunde, wie sie jeder Commit kurz setzt, zeigt niemand.
@@ -85,7 +87,10 @@ export function createLocks(parts: LockParts) {
     changed()
   }
   const address = createLock({ ...parts, changed: told }, createEndlessRetry)
+  const chats = createLock(parts, createEndlessRetry)
   const replies = createLock(parts, (run) => createRetry(run, Infinity))
+  /** Antworten, die der Chat schon einmal nicht annahm, bis sie ankommen. */
+  const refused = new Set<string>()
   /** Wem die Adresse zuletzt gehörte; eine Instanz entsteht nur, wo sie dem Agenten gehört. */
   let owner: Owner = 'agent'
   /** Mit dem Besitzer wechselt, ob die Übersicht den Agenten zeigt: Das erfahren die Fenster (G2). */
@@ -98,7 +103,26 @@ export function createLocks(parts: LockParts) {
     belongs,
     /** Gehört die Adresse, soweit bekannt, dem Agenten? Während einer Sperre gilt, was davor war. */
     isOwn: () => owner === 'agent',
-    replies,
+    /** Ob gerade Nachrichten in einzelnen Chats nicht zu lesen sind. */
+    chats: { locked: chats.locked, found: (unreadable: boolean) => (unreadable ? chats.unsure() : chats.settled()) },
+    replies: {
+      locked: replies.locked,
+      /** Der Chat nahm diese Antwort gerade nicht an. */
+      refused(effectId: string): void {
+        refused.add(effectId)
+        replies.unsure()
+      },
+      /** Diese Antwort ist zugestellt oder endgültig gescheitert. */
+      settled(effectId: string): void {
+        refused.delete(effectId)
+        if (!refused.size) replies.settled()
+      }
+    },
+    /** Jemand sieht auf den Agenten. */
+    look(): void {
+      address.look()
+      chats.look()
+    },
     /** Wem `rootOf` die Adresse gibt. */
     ownerOf(found: Awaited<ReturnType<AgentChats['rootOf']>>, root: AbsolutePath, answers: WaitingReplies): Owner {
       if (found === root) return belongs('agent')
@@ -115,10 +139,12 @@ export function createLocks(parts: LockParts) {
     },
     fresh(): void {
       address.fresh()
+      chats.fresh()
       replies.fresh()
     },
     stop(): void {
       address.stop()
+      chats.stop()
       replies.stop()
     }
   }

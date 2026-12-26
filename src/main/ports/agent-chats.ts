@@ -19,6 +19,8 @@ export interface AgentChatMessage {
    * den Chat mit seinem Hauptordner. Fehlt bei Nachrichten, zu denen Minimap sie nicht festhielt.
    */
   environment?: AbsolutePath
+  /** Gerade kann niemand sie lesen, etwa weil ein Programm ihre Datei hält: ohne Text. Bald erneut fragen (AG4). */
+  unreadable?: true
 }
 
 /** Eine Antwort; `key` ist je Antwort fest: Eine Wiederholung mit gleichem Inhalt legt keine zweite Nachricht an. */
@@ -69,14 +71,15 @@ export interface AgentChats {
   /**
    * Die Nachrichten des Menschen an den Agenten, die noch keine Antwort haben, auch schlichte. Nur belegte: Was ein
    * anderer als Datei ablegt, etwa mit einem geklonten Ordner, ist nie dabei, auch wenn es den Menschen als Absender
-   * nennt.
+   * nennt. Was gerade nicht zu lesen ist, steht als `unreadable` darin und hält die übrigen Chats nicht auf.
    */
   open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[] | AgentChatsUnsure>
   /**
    * Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. Steht dort unter der Adresse des Agenten
    * schon eine, die nicht von ihm ist, bleibt es bei dieser einen (`ok`): Ein Profil des Projekts war inzwischen da.
    * Das zeigt immer der Chat, auch wenn der Agent nach einem Absturz nur weiß, dass er zu schreiben begann.
-   * `unavailable`: Ein Commit kam dazwischen; vielleicht steht sie schon im Chat. Dieselbe Antwort bald erneut schicken.
+   * `unavailable`: Ein Commit kam dazwischen, oder der Chat ist gerade nicht zu lesen; vielleicht steht sie schon darin.
+   * Dieselbe Antwort bald erneut schicken.
    */
   reply(
     root: AbsolutePath,

@@ -36,6 +36,8 @@
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
  *   (`locks.ts`), solange ein Fenster offen ist, und nennt die Sperre, wenn sie länger dauert (M2-24). Laufendes bleibt
  *   sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
+ * - **Ein Chat gerade nicht zu lesen (AG4):** Hält ein Programm nur seine Dateien, warten seine Nachrichten mit Grund, und
+ *   die Laufzeit fragt ebenso von selbst erneut; die übrigen Chats laufen weiter.
  * - **Schon beim Öffnen gesperrt (AGENT-35):** Dann ist der Ordner der Chats noch unbekannt, und es gibt keine Instanz.
  *   Bleibt es bei der Sperre, steht der Agent trotzdem in der Übersicht, angehalten mit `delivery-waiting`
  *   (`windows.ts`).
@@ -150,8 +152,8 @@ function createInstance(
   const pausing = createPauses({ ...parts, locked: () => locks.address.locked() }, root, initial.id)
   const { pauses, halted, ask: askHalt, known: halts } = pausing
   const waiting = createWaiting({
-    ...{ world: () => memory.world, isOpen, halts, locked: () => locks.replies.locked() },
-    ...{ files: parts.files, changed, wake: wakeUp }
+    ...{ world: () => memory.world, isOpen, halts, files: parts.files, changed, wake: wakeUp },
+    ...{ locked: () => locks.replies.locked(), unreadable: () => locks.chats.locked() }
   })
 
   const running = createHalts(stop.signal)
@@ -213,7 +215,7 @@ function createInstance(
   function rest(due: Due): void {
     waiting.rest(due)
     changed()
-    if (due.again) locks.replies.unsure()
+    if (due.again) locks.replies.refused(due.effect.effectId)
   }
 
   async function reply(due: Due, effect: Extract<PlannedEffect, { kind: 'write-reply' }>): Promise<void> {
@@ -228,7 +230,7 @@ function createInstance(
     const end = await deliver(delivering, effect, due.text)
     if (!end) return
     if ('waits' in end) return rest({ ...due, text: end.waits, again: true })
-    locks.replies.settled()
+    locks.replies.settled(effectId)
     await take({ type: 'effect-ended', chat, effectId, ...end })
   }
 
@@ -344,6 +346,7 @@ function createInstance(
       const fresh = open.flatMap(({ environment = at, ...message }) =>
         knowsMessage(memory.world, message.chat, message.id) ? [] : [{ ...message, environment }]
       )
+      locks.chats.found(fresh.some(({ unreadable }) => unreadable))
       await waiting.look(fresh.map(({ environment: writtenIn }) => writtenIn))
       for (const { chat, id, text, environment: writtenIn } of waiting.readable(fresh, paused)) {
         const stopped = await brain.ask(waiting.isGone(writtenIn) ? at : writtenIn)
@@ -393,7 +396,7 @@ function createInstance(
       const brainStop = await (recent ? brain.recent(at) : brain.ask(at))
       const held = shownHold()
       const halt = held ? undefined : halted()
-      locks.address.look()
+      locks.look()
       // Dass ein Ordner verschwand, seit sein Fenster zu ist, meldet niemand.
       void waiting.lookAgain().catch((error: unknown) => parts.log.error('agents.runtime', error))
       const known = agentWork(memory.world, held, waiting.rests)

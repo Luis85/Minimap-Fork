@@ -341,6 +341,7 @@ export type { AutopilotQuestionSessions } from './session-hold'
 export { createAutopilotDecisions } from './autopilot-decisions'
 export { createInboxAccess, type InboxAccess } from './access'
 
+export { unreadableNow } from './scan'
 export { createInboxCoordinator, type InboxCoordinator } from './coordinator'
 
 export { createInboxClaims, type InboxClaims } from './claims'

@@ -16,6 +16,7 @@
  *   Notstopp gilt sofort; bis seine Pause gespeichert ist, hält die Sperre im Speicher (`stopping`).
  * - **Gerade nicht (AGENT-31):** Ein Commit während des Schreibens (`.git/index.lock`, ein neuer HEAD), ein anderer
  *   Schreiber oder eine gesperrte Datei ist kein Ende: `unavailable` heißt, dieselbe Antwort noch einmal zu schicken.
+ *   Ebenso, wenn die Nachricht oder ihr Chat gerade nicht zu lesen ist (AG4); `open` nennt sie dann als `unreadable`.
  * - **Gerade gesperrt (AGENT-35):** Kennt die Zustellung den Ordner noch nicht, ruht der Agent, denn eine Pause wäre
  *   nicht zu sehen. Beim ersten gefundenen Stamm fragt ihr Abo sofort nach (`arrived`); scheitert es, nennt `halt` es.
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
@@ -24,7 +25,7 @@ import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { CLIP_MARK, measure } from '../../../../shared/prompts/clip'
-import type { InboxCoordinator, InboxDelivery } from '../../../agent-inbox'
+import { unreadableNow, type InboxCoordinator, type InboxDelivery } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
 import type { AgentChatMessage, AgentChatReply, AgentChats } from '../../../ports/agent-chats'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -79,10 +80,20 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
   async function threadsOf(root: AbsolutePath) {
     const resolved = await coordinator.resolve(root)
     if ('reason' in resolved) return refusalOf(resolved.reason)
-    const current = await coordinator.inspectCurrent(resolved.value)
+    const current = await coordinator.inspectCurrent(resolved.value, true)
     // `conflict`: Der Commit endete zwischen den beiden Fragen.
     if ('reason' in current) return current.reason === 'conflict' ? unavailable : refusalOf(current.reason)
-    return { inbox: resolved.value, id: resolved.value.id, ...current.value }
+    const isUnreadable = unreadableNow(current.value.inventory)
+    return { inbox: resolved.value, id: resolved.value.id, isUnreadable, ...current.value }
+  }
+
+  /** Belegte Nachrichten des Menschen, die gerade niemand lesen kann, auch solche, die noch kein Abgleich las. */
+  function unreadableOf(state: Exclude<Awaited<ReturnType<typeof threadsOf>>, { reason: string }>): AgentChatMessage[] {
+    const read = new Set(state.inventory.threads.flatMap(({ messages }) => messages.map(({ id }) => id)))
+    const rows = [...state.pending.filter(({ origin }) => origin === 'verified'), ...state.receipts]
+    return rows
+      .filter((row) => row.actor === INBOX_OWNER && !read.has(row.id) && state.isUnreadable(row.threadId, row.id))
+      .map(({ id, threadId: chat }) => ({ chat, id, text: '', unreadable: true }))
   }
 
   /**
@@ -188,13 +199,16 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
           from === INBOX_OWNER && to.includes(actor) && verified.has(id) && !answered.has(id)
         return messages.filter(waits).map(({ id, body }) => ({ chat, id, text: body }))
       })
+      open.push(...unreadableOf(state))
       if (!open.length) return open
       const known = await coordinator.environmentsOf(state.inbox)
       // Ohne diese Angaben sähe eine Nachricht aus einem Worktree aus wie eine ohne: lieber beim nächsten Mal lesen.
       if ('reason' in known) return unavailable
-      return open.map((message) => {
+      return open.flatMap((message) => {
         const environment = known.value.get(message.id)
-        return environment ? { ...message, environment } : message
+        if (environment) return [{ ...message, environment }]
+        // Ob eine unlesbare an ihn ging, sagt nur diese Angabe: Für andere Empfänger entsteht keine.
+        return message.unreadable ? [] : [message]
       })
     },
     async reply(root, agentId, reply) {
@@ -203,7 +217,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       if ('reason' in state) return state
       const thread = state.inventory.threads.find(({ id }) => id === chat)
       const source = thread?.messages.find(({ id }: Message) => id === message)
-      if (!source) return { reason: 'chat-missing' }
+      if (!source) return state.isUnreadable(chat, message) ? unavailable : { reason: 'chat-missing' }
       const answers =
         thread?.messages.filter(({ from, replyTo }) => from === address(agentId) && replyTo === message) ?? []
       const ids = answers.map(({ id }) => id)

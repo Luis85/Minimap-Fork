@@ -221,7 +221,8 @@ export function createInboxCoordinator(parts: Parts) {
     }
   }
 
-  async function refresh(root: InboxRoot, journal: InboxJournal, scan?: InboxScan) {
+  /** `partly`: Der Inhalt einzelner Chats darf gerade fehlen, nicht aber die Liste der Chats oder die Profile. */
+  async function refresh(root: InboxRoot, journal: InboxJournal, scan?: InboxScan, partly = false) {
     const last = previousCheckpoint(journal, root)
     if ('reason' in last) return last
     // Ein inzwischen neuerer Auftrag darf durch eine ältere passive
@@ -229,20 +230,25 @@ export function createInboxCoordinator(parts: Parts) {
     if (scan && !scan.complete) return unavailable
     const recheck = last.value?.pending.length && scan && !hasDeliveryRequests(scan.threads)
     const inventory = !scan || recheck ? await createInboxScanner(parts.files, root.root)() : scan
-    if (!inventory.complete) return unavailable
+    if (!(partly ? inventory.listed : inventory.complete)) return unavailable
     const indexed = await tracked(parts, root)
     if (!indexed || !sameCheckout(root, await resolveInboxRoot(parts, root.context))) return unavailable
     const current = reconcile(root, inventory, indexed, last.value)
     const saved = await saveCheckpoint(journal, current, last.value)
-    return 'reason' in saved ? saved : { value: { pending: current.pending, inventory } }
+    return 'reason' in saved ? saved : { value: { ...current, inventory } }
   }
 
-  async function inspect(context: AbsolutePath, inventory?: InboxScan, checkout?: string | null, expectedId?: string) {
+  async function inspect(
+    context: AbsolutePath,
+    inventory?: InboxScan,
+    checkout?: string | null,
+    { id: expectedId, partly }: { id?: string; partly?: boolean } = {}
+  ) {
     return run(context, (root) =>
       withCheckpoint(root, async (journal) => {
         if (expectedId !== undefined && expectedId !== root.id) return conflict
         if (checkout !== undefined && checkout !== root.checkout) return conflict
-        return refresh(root, journal, inventory)
+        return refresh(root, journal, inventory, partly)
       })
     )
   }
@@ -385,7 +391,12 @@ export function createInboxCoordinator(parts: Parts) {
     openDelivery,
     connect,
     scan,
-    inspectCurrent: (root: InboxRoot) => inspect(root.root, undefined, root.checkout, root.id),
+    /**
+     * Der Abgleich dieses Stamms. `partly`: auch, solange einzelne Chats gerade nicht lesbar sind (AG4); welche
+     * Nachrichten das betrifft, sagt `unreadableNow`. Wer Profile startet, braucht die vollständige Liste.
+     */
+    inspectCurrent: (root: InboxRoot, partly = false) =>
+      inspect(root.root, undefined, root.checkout, { id: root.id, partly }),
     publish,
     published,
     /** Aus welcher Umgebung der Mensch dem mitgelieferten Agenten schrieb, je Nachricht. */
