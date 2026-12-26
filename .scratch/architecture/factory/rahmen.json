@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T00:02:28Z",
+  "updated": "2026-12-26T00:15:39Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -195,6 +195,21 @@
       "state": "geliefert",
       "branch": "pr-369/agenten-zugriff-43",
       "commit": "61381c435d46e4305411d319bc78cf91e1a54c24"
+    },
+    {
+      "id": "RAHMEN26-4",
+      "state": "in Arbeit",
+      "branch": "pr-357/befunde-rahmen26-4-6"
+    },
+    {
+      "id": "RAHMEN26-5",
+      "state": "in Arbeit",
+      "branch": "pr-357/befunde-rahmen26-4-6"
+    },
+    {
+      "id": "RAHMEN26-6",
+      "state": "in Arbeit",
+      "branch": "pr-357/befunde-rahmen26-4-6"
     }
   ],
   "questions": [
@@ -221,7 +236,7 @@
     "Nächster Schritt: 26 fertig prüfen, auf pr-357/stand 4881e884f heben und liefern; dann 22; danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
     "M1 ist übertragen (bee4e796d auf #357), pr-357/stand taut auf. Reihenfolge laut Art-Director: 21, REL-Nachträge, 26, dann 22 und 23. Neue Tickets vom aktuellen pr-357/stand.",
     "21: gehoben auf bee4e796d als 9e970ca52, gepusht auf pr-357/oberflaechen-architektur-21, beim Merge.",
-    "26: daad06942 gepusht auf pr-357/oberflaechen-architektur-26 (mit Entscheidung 137), beim ersten Review.",
+    "26: mergebar auf daad06942, nach 21 beim Merge. P2 RAHMEN26-4 bis 6 behoben auf pr-357/befunde-rahmen26-4-6 (Worktree e132, nicht gepusht), volle Prüfung läuft (Scratchpad p26c/), dann pushen und an das erste Review.",
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
     "43: 61381c435 gepusht (M2-57 behoben), beim zweiten Review; M2-52 und M2-53 offen im Ticket.",
     "50: c30d328f2 gepusht auf pr-369/agenten-zugriff-50, enthält 43 (61381c435); beim zweiten Review, Merge nach 43. Regel nicht weiter ausbauen.",
