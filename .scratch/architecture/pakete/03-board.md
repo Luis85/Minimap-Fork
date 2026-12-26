@@ -73,13 +73,16 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-**Zwischenstand, 26. Dezember 2026, 11:30 UTC:**
+Stand 26. Dezember 2026. Vier Tickets ruhen, weil der Server für Remote Control vorgeht (Nutzer, 26.12.).
 
-- In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75.
-- Nutzbar, ein Kriterium offen: agenten-zugriff/42 (`events.subscribe`). Der Platzhalter `local` in `headless.ts` fällt noch.
-- Gebaut und auf dem Branch, noch ohne gemeinsamen E2E-Lauf: workflow-board/71, 77 und 78. In Arbeit: 79, danach 73, 72, 80 bis 91 und geteilte-domaene/11.
-- Anzusehen: welche Arten von Ereignissen `forCallers` freigibt, steht unter `## Comments` in agenten-zugriff/42. Das ist eine Auslegung; voreingestellt ist zu.
-- Noch nicht gelaufen: E2E für das ganze Paket, `npm run check`, `npm run quality:change` und die unabhängige Gegenprüfung. Windows und macOS sind nicht geprüft.
-- Im Container (Linux) rot: `git-panel-native.test.ts` (`ssh-keygen` fehlt), `git/events.real-git.test.ts` (auch ohne 48 und 42 rot) und `package-sources.test.ts` (Git 2.43 im Container, Minimap verlangt 2.45).
+**Gebaut, unabhängig geprüft, in der Prüfspalte:** agenten-zugriff/44 und 48, geteilte-domaene/11, workflow-board/72, 73, 75, 77, 78, 80 bis 83 und 88 bis 91.
 
-Laufende Meldungen stehen in `KOORDINATION.md` auf dem Branch `koordination`, Abschnitt „Umsetzung“.
+**Gebaut, ein Kriterium offen:** workflow-board/71 und 79 („Vor dem Bau bestätigt“, geprüft wurde während des Baus), agenten-zugriff/42 (Platzhalter `local` in `headless.ts`, Empfehlung im Ticket).
+
+**Ruht, noch nicht in diesem Branch:** workflow-board/84 und 85 sind gebaut und geprüft, drei Befunde sind offen; 86 ist angefangen, 87 nicht begonnen. `workflow.decide`, schnelle Abnahme, die Marken `autopilot` und `fastlane`, der Import und das Schreiben der Workflows gehen darum weiter nur über das Fenster.
+
+**Vom Nutzer entschieden:** E311 bis E318.
+
+**Fragen, je mit Empfehlung im Ticket:** Prüfnotizen von Agenten (82), eigenes Ticket für große Eingaben (72, 82), Stand der Konfiguration über MCP lesen (81), Ticketkopie in einem neuen Feld öffnen (83).
+
+**Nicht geprüft:** Windows, macOS, gepackte App, Stufe `real`, `npm run check` als Ganzes.
