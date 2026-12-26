@@ -78,30 +78,39 @@ export function turnHandlers(parts?: SessionReaders) {
     }
     return true
   }
+  type Found = Extract<Awaited<ReturnType<typeof find>>, { item: unknown }>
+  type Send = Parameters<OperationHandler<typeof sessionsSend>['run']>[0]
+  async function composer(
+    { caller, input, signal }: Send,
+    windowTurn: NonNullable<Send['windowTurn']>,
+    { item, row }: Found
+  ) {
+    const { sessionId } = item.snapshot
+    const { draft, options } = windowTurn
+    if (
+      hasHolder(caller) ||
+      draft.sessionId !== sessionId ||
+      draft.commandId !== input.commandId ||
+      draft.prompt !== input.prompt
+    )
+      return denied
+    const reply = await startNative(item, draft, {
+      ...options,
+      current: () => !signal.aborted && options.current()
+    })
+    windowTurn.reply = reply
+    if ('reason' in reply) return refusal(reply.reason)
+    return { ok: true as const, value: { session: row.id, sequence: item.snapshot.sequence } }
+  }
   const send: OperationHandler<typeof sessionsSend> = {
     scope: callerScope,
-    async run({ caller, input, signal, windowTurn }) {
+    async run(request) {
+      const { caller, input, signal, windowTurn } = request
       const result = await find(caller, input.session)
       if ('reason' in result) return result
       const { item, row, native } = result
       const { sessionId, providerId } = item.snapshot
-      if (windowTurn) {
-        const { draft, options } = windowTurn
-        if (
-          hasHolder(caller) ||
-          draft.sessionId !== sessionId ||
-          draft.commandId !== input.commandId ||
-          draft.prompt !== input.prompt
-        )
-          return denied
-        const reply = await startNative(item, draft, {
-          ...options,
-          current: () => !signal.aborted && options.current()
-        })
-        windowTurn.reply = reply
-        if ('reason' in reply) return refusal(reply.reason)
-        return { ok: true, value: { session: row.id, sequence: item.snapshot.sequence } }
-      }
+      if (windowTurn) return composer(request, windowTurn, result)
       if (!(await permitted(caller, row.place.cwd, input.references))) return denied
       const caps = await native.providerFor(providerId)?.capabilities(sessionId)
       if (!caps || 'reason' in caps) return unavailable
@@ -143,10 +152,32 @@ export function turnHandlers(parts?: SessionReaders) {
   type Control =
     | Parameters<OperationHandler<typeof sessionsInterrupt>['run']>[0]
     | Parameters<OperationHandler<typeof sessionsSteer>['run']>[0]
+  async function steeringText(
+    caller: Caller,
+    message: Parameters<OperationHandler<typeof sessionsSteer>['run']>[0]['input'],
+    { item, row, native }: Found
+  ) {
+    const { sessionId, providerId } = item.snapshot
+    let text = ''
+
+    const caps = await native.providerFor(providerId)?.capabilities(sessionId)
+    if (!caps || 'reason' in caps || caps.value.features.steer !== 'confirmed') return unsupported
+
+    if (!(await permitted(caller, row.place.cwd, message.references))) return denied
+    text = message.prompt
+    for (const ref of message.references) {
+      const file = await nativeFileContent(row.place.cwd, parts?.files, { kind: 'file', entry: ref.path })
+      if ('reason' in file) return denied
+      text += '\n\n' + ref.path + '\n' + file.value
+      if (text.length > MAX_PROMPT) return unsupported
+    }
+    if (!(await permitted(caller, row.place.cwd, message.references))) return denied
+    return text
+  }
   async function control({ caller, input, signal }: Control) {
     const result = await find(caller, input.session)
     if ('reason' in result) return result
-    const { item, row, native } = result
+    const { item, row } = result
     const state = item.snapshot
     if (state.phase !== 'active' || (input.runId !== undefined && state.runId !== input.runId))
       return { reason: 'wrong-run' } as const
@@ -154,22 +185,9 @@ export function turnHandlers(parts?: SessionReaders) {
     const steer = 'prompt' in input
     const owns = () => parts?.register.get(row.id)?.writer?.by === by
     if ((steer || hasHolder(caller)) && !owns()) return busy
-    const { sessionId, runId, providerId } = state
-    let text = ''
-    if (steer) {
-      const caps = await native.providerFor(providerId)?.capabilities(sessionId)
-      if (!caps || 'reason' in caps || caps.value.features.steer !== 'confirmed') return unsupported
-      const message = input
-      if (!(await permitted(caller, row.place.cwd, message.references))) return denied
-      text = message.prompt
-      for (const ref of message.references) {
-        const file = await nativeFileContent(row.place.cwd, parts?.files, { kind: 'file', entry: ref.path })
-        if ('reason' in file) return denied
-        text += '\n\n' + ref.path + '\n' + file.value
-        if (text.length > MAX_PROMPT) return unsupported
-      }
-      if (!(await permitted(caller, row.place.cwd, message.references))) return denied
-    }
+    const { sessionId, runId } = state
+    const text = steer ? await steeringText(caller, input, result) : ''
+    if (typeof text !== 'string') return text
     if (signal.aborted) return unavailable
     if ((steer || hasHolder(caller)) && !owns()) return busy
     const reply = steer ? await item.steer({ sessionId, runId, text }) : await item.interrupt({ sessionId, runId }, by)

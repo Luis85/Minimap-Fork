@@ -129,19 +129,21 @@ export function createNativeConversation(
   }
   const lost = () => end('connection-lost')
 
+  function recoveryFailed(before: Extract<NativeSnapshot, { phase: 'active' }>, restart: boolean, version: number) {
+    if (restart) {
+      refresh(before)
+      for (const event of expiredRequests(before)) receive(event, version)
+    }
+    lost()
+  }
+
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>, restart = false) {
     const version = ++generation
     refresh({ ...before, control: 'reconnecting', pending: [] })
     const events = heldEvents(version, () => generation, receive, lost)
     const restored = await recoverActive(provider, before, events.emit)
     if (version !== generation || !attached) return
-    if (!restored) {
-      if (restart) {
-        refresh(before)
-        for (const event of expiredRequests(before)) receive(event, version)
-      }
-      return lost()
-    }
+    if (!restored) return recoveryFailed(before, restart, version)
     if (restart) {
       const folder = await claim(before.config.profile !== 'read-only')
       if ('reason' in folder) return lost()
