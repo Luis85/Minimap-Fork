@@ -112,7 +112,7 @@ Stand 26. Dezember 2026, geschrieben vor dem Schnitt. Commit, Läufe und Freigab
 | Board ohne Fenster | workflow-board/67 | `a0a561d51` | frei |
 | Das Fenster am Tor | agenten-zugriff/43, 50 | `985dde259` | frei |
 | Entzogenes Vertrauen | erweiterungen/96 | `2a7c21ed5` | frei nach M2-62; M2-63 (P2) kommt mit erweiterungen/97 |
-| Fehler, die schon in `main` steckten | native-pull-requests/27 bis 29, azure-devops/20, agent-driven-interactions/82, 83, agent-inbox/67 | `3c709e641` | frei; REL-147 steht aus |
+| Fehler, die schon in `main` steckten | native-pull-requests/27 bis 29, azure-devops/20, agent-driven-interactions/82, 83, agent-inbox/67 | `3c709e641`, mit REL-147 | frei, auch REL-147 |
 
 - **Nicht belegt:** die Hypothese „Ticket anlegen, Ticket verschieben, Board lesen“ gegen den Kern ohne Fenster. Der Beleg kommt mit workflow-board/68, dafür fehlen im Schnitt agenten-zugriff/46 und 47. Im Schnitt erteilt darum nur das Fenster „Steuern“; Hilfe, Meldungen, ADR 0059 und `docs/breaking-changes.md` sagen es dort (REL-142). 46 und 47 sind seitdem gebaut und liegen in `pr-369/stand-m3`: Die Rückfrage kommt auch im Terminal von `minimap serve`.
 - **Agenten-API:** 1.8 statt 1.6, einmal je Welle gehoben; die Fassung ist noch nicht ausgeliefert.

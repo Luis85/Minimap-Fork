@@ -316,11 +316,14 @@ function targetOf(files: Files, file: string, specifier: string): string | undef
     .find((candidate) => files.has(candidate))
 }
 
+/** Ob eine Erweiterung im Hauptprozess Handler aus einem eigenen Teil daneben holt. */
+const isOwnHandler = (file: string, origin: string): boolean =>
+  isMainPart(file) && !isMainPart(origin) && extensionOf(file) === extensionOf(origin)
+
 /** Wo `file` Handler aus `origin` verwenden darf; ohne Eintrag nirgends. */
 function placeFor(file: string, name: string, origin: string): Place | undefined {
   if (file === GATE_ASSEMBLY && name === 'agentApiHandlers') return fieldsOf('createAgentApiGate', ['handlers'])
-  if (isMainPart(file) && !isMainPart(origin) && extensionOf(file) === extensionOf(origin))
-    return fieldsOf('defineMainPlugin', ['operations', 'operationsOn'])
+  if (isOwnHandler(file, origin)) return fieldsOf('defineMainPlugin', ['operations', 'operationsOn'])
   if (file === PLUGIN_LIST && isMainPart(origin))
     return { only: 'in mainPlugins', holds: (use) => staysInMainPlugins(use) }
   if (file === ALL_ROUTES && name === 'mainPlugins')
