@@ -84,7 +84,7 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | `git.watchWorktrees` | Beobachtet die Worktrees der Umgebung | lesend | `see` | Strom (heute `git.worktrees`, davor `git.worktreeSupport`) | vom Fenster, dazu Zustand je Fenster | Antwortet nur als Ereignis; Wächter je Fenster. (Nachricht, mit `reads`) | G2 |
 | `git.worktreeDiff` | Liest den Diff einer Datei eines Worktrees oder Commits | lesend | `see` | Ergebnis | vom Fenster, dazu Zustand je Fenster | Bei offenen Änderungen meldet der Beobachter dem Fenster danach einmal `git.looked`. Nimmt nur Pfade aus der Liste, die der Hauptprozess dem Fenster nannte. (Anfrage, mit `reads`) | G2 |
 | `git.openWorktreeFile` | Öffnet eine Datei eines Worktrees im Programm des Systems | offen | offen | Ergebnis | vom Fenster | Frage O1. (Anfrage, ohne `reads`) | G6 |
-| `git.showWorktreeFile` | Zeigt eine Datei eines Worktrees in der Vorschau | navigate | `control` (Vorschlag) | Ergebnis | vom Fenster, dazu Zustand je Fenster | Nimmt `slot`; der Inhalt kommt über `preview.update`. Ohne Fenster `no-window`. (Anfrage, mit `reads`) | G6 |
+| `git.showWorktreeFile` | Zeigt eine Datei eines Worktrees in der Vorschau | navigate | `view` (E121) | Ergebnis | vom Fenster, dazu Zustand je Fenster | Nimmt `slot`; der Inhalt kommt über `preview.update`. Ohne Fenster `no-window`. (Anfrage, mit `reads`) | G6 |
 | `git.discardIncomplete` | Verwirft einen halb angelegten Worktree samt Branch | schreibend | `control` | Ergebnis | vom Fenster | Mit `--force` und `branch -D`, nur nach frischer Prüfung im Hauptprozess. (Anfrage, ohne `reads`) | G4 |
 | `git.setupApproval` | Liest die zugelassenen Befehle der Vorbereitung | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | G2 |
 | `git.prepareWorktree` | Bereitet einen Worktree vor: Dateien kopieren, Befehle ausführen | offen | `control` (nach dem Teilen) | Ergebnis + Strom (heute `git.preparation`) | vom Fenster, dazu Zustand je Fenster | Frage O2. Mit `approved` merkt sich die Vorbereitung die Zustimmung zu den Befehlen (`approvals.approve`) und führt sie aus. Abbruch und Schritte hängen an `requestId` je Fenster. Startet Prozesse, keine Session. (Anfrage, ohne `reads`) | G4 |
@@ -216,3 +216,13 @@ Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Routen (`plugins/git/rou
 | `worktrees.removeEntriesPreview` | `git.remove-entries-preview` | lesend, `see`, Ergebnis | nennt Ordner von Worktrees |
 
 Alle dreizehn trägt die feste Erweiterung `git` bei, auch die drei aus `worktrees`: Das Präfix ist `git.*` (E146), und eine Erweiterung nennt nur Operationen mit ihrer eigenen Kennung. Ist die Erweiterung `worktrees` abgeschaltet, enden darum ihre Einträge im Fenster, die Operationen bleiben.
+
+## Nachtrag: am Dienst bestätigt für git/13 (Gruppe G6)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Route (`plugins/git/routes/git.ts`), `fileForPreview` (`worktree-watch.ts`), `worktreeFileInside` (`worktree-details.ts`) und der Vorschau-Wächter (`preview-watch.ts`).
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `git.showWorktreeFile` | `git.show-worktree-file` | navigate, Ergebnis, nimmt `slot` | **abweichend:** Stufe `view` statt des Vorschlags `control` (E121): Sie öffnet kein Feld und unterbricht niemanden. Sie tauscht den Inhalt eines Feldes, das schon da ist; für jeden außer dem Fenster muss es diese Datei schon zeigen, sonst `not-visible`. Kennt heute nur Worktrees, die ein Beobachter schon sah, und wartet dessen ersten Blick nicht ab |
+
+`git.openWorktreeFile` und `worktrees.openFolder` bleiben fensterprivat (E116), wie die Zeilen oben sagen.

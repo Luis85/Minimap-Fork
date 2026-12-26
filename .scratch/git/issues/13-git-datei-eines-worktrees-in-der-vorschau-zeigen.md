@@ -30,3 +30,8 @@ Einträge (1): `git.showWorktreeFile`. Einordnung je Eintrag: [Tabelle](../../ar
   - Prüfung: critical · Test mit einem Pfad außerhalb der Worktrees · manual
 
 ## Comments
+
+- 2026-12-26 (vor dem Bau, am Dienst bestätigt): `git.showWorktreeFile` ist `navigate`, antwortet mit einem Ergebnis und nimmt `slot`, wie die Tabelle sagt; die Operation heißt `git.show-worktree-file`. Abweichungen mit Grund, auch in der [Tabelle](../../architecture/research/einordnung/a-git.md) unter „am Dienst bestätigt für git/13“:
+  - **Stufe:** Die Tabelle schlug `control` vor; E121 und das fünfte Kriterium sagen `view`.
+  - **Feld:** Der Dienst öffnet kein Feld, er tauscht den Inhalt eines Feldes, das schon da ist. Welche Datei dort steht, weiß nur die Oberfläche: Zeigte ein anderer Aufrufer etwas Neues, endete der Wächter der sichtbaren Datei, oder ein fremder Text stünde unter ihrem Editor. Darum gilt wie bei `board.show-ticket-copy` (workflow-board/83): Für jeden außer dem Fenster muss das Feld diese Datei schon zeigen, sonst `not-visible`.
+  - **Erster Blick:** Der Dienst kennt heute nur Worktrees, die ein Beobachter schon sah. Die Operation wartet den ersten Blick ab.
