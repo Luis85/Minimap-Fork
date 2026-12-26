@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 221: Der Kontextknopf zeigt Kontingent, Kontextfenster und Angaben zur Session
 
 **What to build:** Ein Tipp auf den Kontextknopf im Kopf des Chats öffnet ein Fenster: zuerst das Kontingent des Kontos und das Kontextfenster, darunter Verbrauch und Umgebung der Session.
@@ -40,27 +44,27 @@ Der Nutzer am 26.12.2026: „der context button ist ein no-op, ausserdem soll er
 
 ## Abnahmekriterien
 
-- [ ] Kontingent und Kontextfenster stehen ganz oben und sind bei 390 × 844 px ohne Rollen zu sehen.
+- [x] Kontingent und Kontextfenster stehen ganz oben und sind bei 390 × 844 px ohne Rollen zu sehen.
   - Prüfung: review · Bilder der Handyseite · manual
-- [ ] Das Kontingent gehört zu dem Konto, mit dem dieser Chat läuft. Es gibt keine Summe über Konten.
+- [x] Das Kontingent gehört zu dem Konto, mit dem dieser Chat läuft. Es gibt keine Summe über Konten.
   - Prüfung: critical · Unit-Test mit zwei Konten
-- [ ] Das Fenster öffnet sofort mit dem letzten bekannten Stand und dessen Alter. Ein neuer Abruf läuft im Hintergrund über den vorhandenen Zwischenspeicher; scheitert er, bleibt der alte Stand mit Alter stehen.
+- [x] Das Fenster öffnet sofort mit dem letzten bekannten Stand und dessen Alter. Ein neuer Abruf läuft im Hintergrund über den vorhandenen Zwischenspeicher; scheitert er, bleibt der alte Stand mit Alter stehen.
   - Prüfung: standard · Unit- und Komponententest mit langsamer und fehlender Antwort
-- [ ] Ohne Kontingent (Zugang über die API, lokales Modell, Anbieter ohne Angabe) steht dort ein kurzer Satz statt eines leeren Balkens oder einer 0.
+- [x] Ohne Kontingent (Zugang über die API, lokales Modell, Anbieter ohne Angabe) steht dort ein kurzer Satz statt eines leeren Balkens oder einer 0.
   - Prüfung: standard · Komponententest
 - [ ] Jeder Tipp auf den Knopf öffnet das Fenster, auch während der Agent arbeitet und bei offener Tastatur. Ein Finger, der dabei leicht verrutscht, zählt noch als Tipp.
   - Prüfung: standard · Komponententest, dazu am iPhone · manual
 - [ ] Das Fenster nennt die Angaben der Tabelle. Was niemand gemeldet hat, steht als „unbekannt“ da, nie als 0.
   - Prüfung: standard · Unit- und Komponententest · manual
-- [ ] Die Zahlen stimmen mit der Anzeige am Rechner überein.
+- [x] Die Zahlen stimmen mit der Anzeige am Rechner überein.
   - Prüfung: standard · Unit-Test
-- [ ] Weder Pfade des Rechners noch Kontonamen, E-Mail-Adressen oder Zugangsdaten gehen ans Handy.
+- [x] Weder Pfade des Rechners noch Kontonamen, E-Mail-Adressen oder Zugangsdaten gehen ans Handy.
   - Prüfung: critical · Unit-Test am Vertrag
-- [ ] Umbenennen, Wecken und Archivieren gehen weiter, mit denselben Rechten und derselben Rückfrage.
+- [x] Umbenennen, Wecken und Archivieren gehen weiter, mit denselben Rechten und derselben Rückfrage.
   - Prüfung: critical · vorhandene Tests
-- [ ] Schließen geht mit Knopf, Tipp daneben und „Zurück“. Danach stehen Leseposition und angefangener Text unverändert da, und der Fokus liegt wieder auf dem Knopf.
+- [x] Schließen geht mit Knopf, Tipp daneben und „Zurück“. Danach stehen Leseposition und angefangener Text unverändert da, und der Fokus liegt wieder auf dem Knopf.
   - Prüfung: standard · Komponententest · manual
-- [ ] Bei 390 und 320 px passt alles, bei wenig Höhe rollt der Inhalt; Ziele messen mindestens 44 px.
+- [x] Bei 390 und 320 px passt alles, bei wenig Höhe rollt der Inhalt; Ziele messen mindestens 44 px.
   - Prüfung: review · Bilder der Handyseite · manual
 
 ## Comments
@@ -76,3 +80,6 @@ Der Nutzer am 26.12.2026: „der context button ist ein no-op, ausserdem soll er
   - Gemessen in Chromium und WebKit bei 390 × 844, 320 × 568 und 844 × 390, deutsch und englisch: Kontingent und Kontext enden bei 390 × 844 auf Höhe 410 und damit ohne Rollen im Bild, kein Ziel unter 44 px, nichts ragt hinaus. Tipp daneben und „Zurück“ lassen den angefangenen Text stehen und geben den Fokus an den Knopf zurück.
   - Die Knöpfe zum Umbenennen, Wecken und Archivieren stehen am Ende des Blatts; bei 390 × 844 rollt man dafür 115 px.
   - Offen: am iPhone der leicht verrutschte Tipp und die offene Tastatur.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `29f6bc5990` ([Lauf 52006234585](https://github.com/MichaelKayos/Minimap/actions/runs/52006234585)), mit den betroffenen E2E-Tests; läuft beim Nutzer. In der Prüfspalte. Offen:
+  - Der verknüpfte Pull Request aus der Tabelle fehlt im Blatt. Projekt, Branch und Art des Ordners stehen da.
+  - Am iPhone nicht geprüft: der leicht verrutschte Tipp und die offene Tastatur.

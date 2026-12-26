@@ -35,3 +35,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
+- 26.12.2026, Projektleitung: Das Statuswort bleibt „frei“, wie in `GLOSSARY.md` und in der App; der Styleguide zieht nach.

@@ -2,14 +2,14 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 21:42 Uhr (Projektleitung vom 26.12.2026, 21:36 Uhr)
+**Gelesen bis:** 26.12.2026, 21:52 Uhr (Projektleitung vom 26.12.2026, 21:46 Uhr)
 
 ## Meldungen
 
 | Kennung | Datum | Art | Kurztitel | Dringlichkeit | Ticket | Stand |
 | --- | --- | --- | --- | --- | --- | --- |
 | FB-001 | 26.12.2026 | Bug | Schreiben wird trotz „alles erlauben“ ohne Anfrage abgelehnt | stört | remote-control/200 | übergeben (gebaut und in der App, Abnahme offen) |
-| FB-002 | 26.12.2026 | Verbesserung | Wischgesten für Vor und Zurück in der Homescreen-App | stört | remote-control/201 | erledigt (vom Nutzer am iPhone bestätigt) |
+| FB-002 | 26.12.2026 | Verbesserung | Wischgesten für Vor und Zurück in der Homescreen-App | stört | remote-control/201 | erledigt (geht am iPhone; der Wunsch nach mehr Fläche ist FB-028) |
 | FB-003 | 26.12.2026 | Verbesserung | Nach dem Senden Eingabefeld und Tastatur einklappen | stört | remote-control/202 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-004 | 26.12.2026 | Verbesserung | Nach dem Abzweigen fehlt der ursprüngliche Chat in der Übersicht | stört | remote-control/203 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-005 | 26.12.2026 | Verbesserung | Chat am Handy umbenennen | stört | remote-control/204 | übergeben (gebaut und in der App, Abnahme offen) |
@@ -34,11 +34,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-024 | 26.12.2026 | Verbesserung | Kontextknopf öffnet ein Fenster mit Statistik der Session und Umgebung | Idee | remote-control/221 | übergeben (gebaut, CI läuft) |
 | FB-025 | 26.12.2026 | Verbesserung | Backlog vor Inbox in der unteren Leiste | Idee | remote-control/222 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-026 | 26.12.2026 | Bug | „Ausgang unbekannt“, obwohl der Auftrag erledigt ist | stört | remote-control/223 | übergeben (gebaut und in der App, Abnahme offen) |
-| FB-027 | 26.12.2026 | Verbesserung | Chats durch langes Drücken ziehen; heute markiert es Text | stört | remote-control/224 | übergeben |
+| FB-027 | 26.12.2026 | Verbesserung | Chats durch langes Drücken ziehen; heute markiert es Text | stört | remote-control/224 | übergeben (angenommen, zusammen mit 133) |
+| FB-028 | 26.12.2026 | Verbesserung | Wischen für Vor und Zurück von überall, nicht nur vom Rand | stört | remote-control/225 | übergeben |
 
 ## Fragen an die Projektleitung
 
-- **FB-027:** Der Nutzer fand „Ordnen“ nicht und drückte lange auf die Zeile. 224 ergänzt diese Geste. Bitte einordnen.
+- **FB-028:** Der Beginn am Rand in 201 war meine Annahme; dem Nutzer ist das zu eng. 225 und 224 teilen sich die Berührung auf den Zeilen. Vorschlag: zusammen bauen und gemeinsam am iPhone abstimmen.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.
