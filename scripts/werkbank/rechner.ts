@@ -46,52 +46,67 @@ function gitZuAlt(git: string): boolean {
 export const schreiber = ({ kerne, speicherFrei }: Pick<Rechner, 'kerne' | 'speicherFrei'>): number =>
   Math.max(1, Math.min(Math.floor(kerne / SCHREIBER.kerne), Math.floor(((speicherFrei / GB) * 0.75) / SCHREIBER.gb)))
 
-export function befundeAus(rechner: Rechner): Befund[] {
-  const { system, node, nodeErlaubt, git, sshKeygen, root, speicher, speicherFrei } = rechner
-  const befunde: (Befund | false)[] = [
-    !nodeErlaubt.includes(zahlen(node)[0] ?? 0) && {
-      art: 'halt',
-      text: `Node ${node}; das Projekt braucht ${nodeErlaubt.join(' oder ')}.`
-    },
-    !rechner.abhaengigkeiten && {
-      art: 'halt',
-      text: '`node_modules` fehlt: `npm run worktree:add` verknüpft sie, sonst `npm ci`.'
-    },
-    git === undefined && { art: 'halt', text: 'Git antwortet nicht.' },
-    rechner.hauptordner && {
-      art: 'hinweis',
-      text: 'Das ist der Hauptordner. Gebaut wird in einem eigenen Worktree (`npm run worktree:add`).'
-    },
-    git !== undefined &&
-      gitZuAlt(git) && {
-        art: 'einschraenkung',
-        text: `Git ${git} ist älter als 2.45: Tests mit echtem Git (\`git-panel-native\`, \`*.real-git\`, \`git-launch\`, \`pull-requests/service\`) können hier rot sein, ohne dass der Code schuld ist.`
-      },
-    !sshKeygen && {
+type Vielleicht = (Befund | false)[]
+
+/** Ohne das kann hier niemand bauen, oder es wäre am falschen Ort. */
+const zumBauen = ({ node, nodeErlaubt, git, abhaengigkeiten, hauptordner }: Rechner): Vielleicht => [
+  !nodeErlaubt.includes(zahlen(node)[0] ?? 0) && {
+    art: 'halt',
+    text: `Node ${node}; das Projekt braucht ${nodeErlaubt.join(' oder ')}.`
+  },
+  !abhaengigkeiten && {
+    art: 'halt',
+    text: '`node_modules` fehlt: `npm run worktree:add` verknüpft sie, sonst `npm ci`.'
+  },
+  git === undefined && { art: 'halt', text: 'Git antwortet nicht.' },
+  hauptordner && {
+    art: 'hinweis',
+    text: 'Das ist der Hauptordner. Gebaut wird in einem eigenen Worktree (`npm run worktree:add`).'
+  }
+]
+
+/** Diese Prüfungen beweisen hier nichts. */
+const zuDenTests = ({ system, git, sshKeygen, root }: Rechner): Vielleicht => [
+  git !== undefined &&
+    gitZuAlt(git) && {
       art: 'einschraenkung',
-      text: '`ssh-keygen` fehlt: Tests mit signierten Commits (`git-panel-native`) sind hier rot.'
+      text: `Git ${git} ist älter als 2.45: Tests mit echtem Git (\`git-panel-native\`, \`*.real-git\`, \`git-launch\`, \`pull-requests/service\`) können hier rot sein, ohne dass der Code schuld ist.`
     },
-    root &&
-      system !== 'win32' && {
-        art: 'einschraenkung',
-        text: 'Läuft als root: Schreibschutz greift nicht, Tests dazu (`conformance*.platform`, „ohne Leserechte“) sind hier rot. Unter Linux ohne diese Rechte starten: `setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search <befehl>`.'
-      },
-    speicherFrei < OXLINT_GB * GB && {
+  !sshKeygen && {
+    art: 'einschraenkung',
+    text: '`ssh-keygen` fehlt: Tests mit signierten Commits (`git-panel-native`) sind hier rot.'
+  },
+  root &&
+    system !== 'win32' && {
       art: 'einschraenkung',
-      text: `Nur ${Math.round(speicherFrei / GB)} GB frei: \`check:push\` braucht für oxlint bis ${OXLINT_GB} GB. Bricht es mit SIGKILL ab, allein wiederholen.`
-    },
-    !isSmallMachine({}, speicher) &&
-      speicher < 17 * GB && {
-        art: 'hinweis',
-        text: '`MINIMAP_KLEINER_RECHNER=1` setzen, sobald mehr als einer hier arbeitet; die Schritte laufen dann nacheinander.'
-      },
-    rechner.github !== 'ja' && {
-      art: 'hinweis',
-      text:
-        rechner.github === 'rest'
-          ? '`gh pr` und `gh run` gehen hier nicht, `gh api repos/{owner}/{repo}/…` schon.'
-          : 'Kein Zugriff auf GitHub: Pull Request, Labels und CI-Ergebnis nennt der Nutzer.'
+      text: 'Läuft als root: Schreibschutz greift nicht, Tests dazu (`conformance*.platform`, „ohne Leserechte“) sind hier rot. Unter Linux ohne diese Rechte starten: `setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search <befehl>`.'
     }
+]
+
+const zumSpeicher = ({ speicher, speicherFrei }: Rechner): Vielleicht => [
+  speicherFrei < OXLINT_GB * GB && {
+    art: 'einschraenkung',
+    text: `Nur ${Math.round(speicherFrei / GB)} GB frei: \`check:push\` braucht für oxlint bis ${OXLINT_GB} GB. Bricht es mit SIGKILL ab, allein wiederholen.`
+  },
+  !isSmallMachine({}, speicher) &&
+    speicher < 17 * GB && {
+      art: 'hinweis',
+      text: '`MINIMAP_KLEINER_RECHNER=1` setzen, sobald mehr als einer hier arbeitet; die Schritte laufen dann nacheinander.'
+    }
+]
+
+const ZU_GITHUB: Partial<Record<Rechner['github'], string>> = {
+  rest: '`gh pr` und `gh run` gehen hier nicht, `gh api repos/{owner}/{repo}/…` schon.',
+  nein: 'Kein Zugriff auf GitHub: Pull Request, Labels und CI-Ergebnis nennt der Nutzer.'
+}
+
+export function befundeAus(rechner: Rechner): Befund[] {
+  const github = ZU_GITHUB[rechner.github]
+  const befunde: Vielleicht = [
+    ...zumBauen(rechner),
+    ...zuDenTests(rechner),
+    ...zumSpeicher(rechner),
+    github !== undefined && { art: 'hinweis', text: github }
   ]
   return befunde.filter((befund) => befund !== false)
 }
