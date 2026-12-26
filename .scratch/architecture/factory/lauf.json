@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T08:06:02Z",
+      "updated": "2026-12-26T08:36:56Z",
       "state": "arbeitet",
-      "doing": "begleitet den Übertrag und sammelt die offenen Fragen"
+      "doing": "trägt die zwölf Antworten ein und begleitet den Übertrag"
     },
     {
       "id": "umbau",
@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-26T08:06:02Z",
+      "updated": "2026-12-26T08:36:56Z",
       "state": "arbeitet",
-      "doing": "behebt alte Fehler aus main: überschriebene Beschreibungen, beschädigte Akten und Tickets"
+      "doing": "behebt alte Fehler aus main: überschriebene Beschreibungen, beschädigte Akten, verlorene Eingaben"
     },
     {
       "id": "merge",
@@ -362,7 +362,8 @@
     {
       "id": "factory-schnitt-nutzbar",
       "title": "Prüfbefehl vor einer Freigabe",
-      "started": true
+      "started": true,
+      "commit": "26231143d65bc0d2f6dae3bceac11c9bb0cb2442"
     },
     {
       "id": "befunde-rahmen-26",
@@ -486,11 +487,19 @@
     },
     {
       "id": "befunde-uhr-rest",
-      "title": "Tests ohne Zeitfallen"
+      "title": "Tests ohne Zeitfallen",
+      "commit": "035f437101036285c2e7f3652769c2841b7ccc37",
+      "started": true
     },
     {
       "id": "befunde-m2-81-82",
-      "title": "Nacharbeit am zweiten Teil"
+      "title": "Nacharbeit am zweiten Teil",
+      "commit": "d7172f3898992e4ff3452391d093f4fb31264eb4",
+      "started": true
+    },
+    {
+      "id": "befunde-akten-gesamt-3",
+      "title": "Beschädigte Akten von Pull Requests, letzter Stand"
     }
   ],
   "findings": [
@@ -1205,7 +1214,8 @@
       "text": "Heute geht beim Abgleichen oder Ändern der Akte eines Pull Requests Text verloren, den jemand selbst hineingeschrieben hat: unter „Kommentare auf GitHub“ und in einer eigenen ersten Überschrift. Soll beides künftig immer stehen bleiben, und gehört eine Überschrift wie „Kommentare“ aus der Beschreibung weiter zur Beschreibung?",
       "recommendation": "Ja. Erneuert wird nur, was von GitHub kommt; was ein Mensch geschrieben hat, löscht Minimap nie.",
       "why": "Sonst verschwindet Geschriebenes ohne Meldung.",
-      "blocks": "die Behebung in native-pull-requests/36"
+      "blocks": "die Behebung in native-pull-requests/36",
+      "answer": "Empfehlung angenommen: Ja. Erneuert wird nur, was von GitHub kommt; was ein Mensch geschrieben hat, löscht Minimap nie."
     },
     {
       "id": "akte-zahl-als-text",
@@ -1213,22 +1223,71 @@
       "text": "Steht in der Akte eines Pull Requests ein Branch oder Titel nur aus Ziffern ohne Anführungszeichen, etwa 0042, macht das Skript daraus 42, und die App zeigt die Akte nicht. Soll so ein Wert als Text gelten?",
       "recommendation": "Ja. Der Branch heißt dann 0042, Skript und App finden die Akte.",
       "why": "Die Alternative wäre, die Akte als beschädigt zu sperren, obwohl klar ist, was gemeint ist.",
-      "blocks": "die Behebung in native-pull-requests/37"
+      "blocks": "die Behebung in native-pull-requests/37",
+      "answer": "Empfehlung angenommen: Ja. Der Branch heißt dann 0042, Skript und App finden die Akte."
+    },
+    {
+      "id": "alle-systeme",
+      "text": "Darf der Merge-Koordinator electron-e2e.yml in Luis85/Minimap-Fork auch mit „alle“ Systemen von Hand starten, immer nur einen Lauf zur gleichen Zeit?",
+      "answer": "Empfehlung angenommen: Ja, einmal auf stand-m3 und einmal auf dem endgültigen Schnitt."
+    },
+    {
+      "id": "az46-session-token",
+      "text": "Startest du `minimap serve` in einer Session von Minimap, zeigt das Terminal keine Rückfrage, weil dort auch ein Agent tippen könnte. Soll das so bleiben?",
+      "answer": "Empfehlung angenommen: Ja, wie bei `minimap token` (E13). Die Anfrage bleibt offen, das Fenster kann antworten."
+    },
+    {
+      "id": "az65-openat",
+      "text": "Unter Linux kommt kein Agent mehr an Minimaps Datenordner, auch nicht durch einen im richtigen Moment getauschten Verweis. Unter macOS und Windows bleibt beim Auflisten, Schreiben und Löschen eine sehr kleine Lücke, weil Node dort keinen passenden Aufruf hat. Genügt das vorerst?",
+      "answer": "Empfehlung angenommen: Ja, mit einem eigenen Ticket für einen nativen Aufruf. Die Lücke steht im Ticket und im Code."
+    },
+    {
+      "id": "e97-serve-meldet",
+      "text": "Nach dem Update laufen Erweiterungen aus den Nutzerdaten erst, wenn du ihnen in einem Fenster vertraut hast. Soll `minimap serve` beim Start sagen, dass noch welche auf dein Vertrauen warten?",
+      "answer": "Empfehlung angenommen: Ja, eine Zeile im Terminal, als kleines eigenes Ticket. Heute steht es nur in der Dokumentation."
+    },
+    {
+      "id": "fokus-beim-laden",
+      "text": "Öffnest du eine Seite, die noch lädt, und klickst inzwischen woandershin, springt der Cursor heute beim Erscheinen der Seite dorthin zurück. Ebenso, wenn die App von selbst die Seite wechselt. Soll er künftig dort bleiben, wo du ihn hingesetzt hast?",
+      "answer": "Empfehlung angenommen: Ja, er bleibt bei dir."
+    },
+    {
+      "id": "journal-anzeige",
+      "text": "Minimap führt Buch darüber, welcher Agent wann welchen Zugriff bekommen oder verloren hat. Die Anzeige ist gebaut: in den Einstellungen unter MCP-Server, unter den Client-Tokens, als Liste „Journal“, nur für diesen Ordner. Je Eintrag zum Beispiel „Codex: „Sehen“ erteilt“, darunter Zeit, Weg und Dauer. „Außerhalb von Minimap geändert“ steht fett. Nimmst du Platz, Form und Worte so ab?",
+      "answer": "Empfehlung angenommen: Ja, so übernehmen."
+    },
+    {
+      "id": "journal-bestand",
+      "text": "Beim ersten Start mit dem Journal gibt es schon Freigaben, zu denen noch kein Eintrag existiert. Nach dem Wortlaut des Tickets hieße jede „außerhalb von Minimap geändert“. Sollen sie stattdessen einmalig als „vor dem Journal erteilt“ eingetragen werden?",
+      "answer": "Empfehlung angenommen: Ja, einmalig beim allerersten Start."
+    },
+    {
+      "id": "journal-schreibfehler",
+      "text": "Ist der Datenträger voll oder gesperrt, kann Minimap eine neue Freigabe nicht festhalten. Soll sie dann abgelehnt werden?",
+      "answer": "Empfehlung angenommen: Ja, Erteilen wird abgelehnt. Beenden und Zurücknehmen gehen immer."
+    },
+    {
+      "id": "wb68-lesart",
+      "text": "Der Test ohne Fenster ist gelungen: Ticket anlegen, verschieben und Board lesen gehen über die CLI, und CLI und MCP brauchten dafür keinen eigenen Code. Das Fenster nutzt für dasselbe noch eigene Wege. Zählt der Test trotzdem als bestanden, und darf der Umbau weitergehen?",
+      "answer": "Empfehlung angenommen: Ja. Die Hypothese nennt nur CLI und MCP; das Fenster zieht mit agenten-zugriff/54 und den folgenden Tickets nach. Vorher soll der Lauf in der CI grün sein."
+    },
+    {
+      "id": "weitertippen-nach-antwort",
+      "text": "Du schließt einen Tab, wählst „Speichern“ oder „Verwerfen“ und schreibst weiter, während noch gespeichert wird. Heute schließt der Tab und das Neue ist weg. Neu bleibt er offen, ohne Hinweis. Soll das so sein?",
+      "answer": "Empfehlung angenommen: Ja, ohne zusätzlichen Hinweis."
     }
   ],
   "summary": {
-    "updated": "2026-12-26T08:06:02Z",
-    "headline": "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf grünes Licht für den Übertrag.",
+    "updated": "2026-12-26T08:36:56Z",
+    "headline": "Der Umbau darf weitergehen: Der Hypothesentest ist angenommen, alle Fragen sind beantwortet.",
     "where": [
-      "Der nächste Stand des Umbaus ist von Review, Produkt, UX und Architektur freigegeben; die CI unter Linux ist grün.",
-      "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
-      "Der Hypothesentest ist unter Linux auch in der CI bestanden und vom Review freigegeben."
+      "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf den Übertrag.",
+      "Am zweiten Meilenstein sind die letzten Board-Funktionen im Bau, danach folgen Sessions und Einstellungen.",
+      "Der App-Rahmen stellt zwei Teile fertig, dazu kommt das Journal der Freigaben."
     ],
     "stuck": [
       "Der Übertrag wartet auf grünes Licht im Chat der lokalen Sitzung. Bis dahin sollte main ruhen.",
-      "Die Schritte nach dem zweiten Meilenstein beginnen erst nach dem Urteil des Nutzers zum Hypothesentest.",
-      "Zwei Teile des App-Rahmens und das Journal der Freigaben warten auf Antworten des Nutzers.",
-      "Läufe unter Windows und macOS brauchen eine Erlaubnis im Chat des Merge-Koordinators."
+      "Läufe unter Windows und macOS brauchen die Bestätigung im Chat des Merge-Koordinators."
     ]
   },
   "strands": [
@@ -1538,9 +1597,9 @@
         }
       ],
       "metrics": {
-        "next": "die übrigen Board-Funktionen über die Kommandozeile und die Sperre für alles, was nur ein Mensch auslösen darf",
+        "next": "mit dem Hypothesentest sind Sessions und Einstellungen frei, sobald der zweite Meilenstein steht",
         "yours": 0,
-        "ready": 4,
+        "ready": 0,
         "criteria": {
           "done": 146,
           "total": 1544
@@ -1796,12 +1855,12 @@
     }
   ],
   "recent": [
+    "Der Hypothesentest ist angenommen, der Umbau geht in die nächsten Schritte.",
+    "Der Prüfbefehl vor einer Freigabe ist vom Review abgenommen und zählt ab jetzt als Beleg.",
     "Beim zweiten Meilenstein sind die ersten elf Tickets mit Beleg abgehakt.",
     "„Minimap läuft ohne Fenster“ ist freigegeben: starten, beenden und Tickets bearbeiten über die Kommandozeile.",
     "Lässt sich eine beschädigte Akte nicht speichern, steht der Grund jetzt neben der Bedienung.",
-    "Ticket anlegen, verschieben und Board lesen gehen ohne Fenster; Kommandozeile und MCP brauchten dafür keinen eigenen Code.",
-    "Eine Freigabe lässt sich jetzt auch im Terminal beantworten.",
-    "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner."
+    "Ticket anlegen, verschieben und Board lesen gehen ohne Fenster; Kommandozeile und MCP brauchten dafür keinen eigenen Code."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
