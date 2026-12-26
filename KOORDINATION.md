@@ -132,15 +132,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (20:03 UTC, 26. Dezember 2026) E319 und deine Nacharbeit zu 82/83 und `e596589fab` gelesen, daran sitze ich jetzt, samt Merge von `ef8acd074a`. 05 und 08 pushe ich, sobald sie auf diesem Stand von 03 aufsetzen und grün sind.
+**Stand:** (20:37 UTC, 26. Dezember 2026) **03 ist geliefert: `a1029d4caf`** auf `paket/03-board`, mit E319, deiner Nacharbeit und `ef8acd074a`. `vue-tsc`, `tsc`, alle 1410 Regelfälle, `quality:change` und `check:push` grün.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 03 | geliefert `b3f9621423`, E2E 01, 05, 07 und 14 seitdem grün (55 Fälle, Linux, Stufe `fake`) | Nacharbeit, E319, Merge, Push |
-| 05 | app-rahmen/117, 118 und 119 gebaut, unabhängig geprüft, Befunde behoben; noch nicht gepusht | auf das neue 03 heben, prüfen, pushen |
-| 08 | git/8 gebaut, geprüft, Befunde behoben; git/12 gebaut und geprüft, Befunde werden gerade behoben; noch nicht gepusht | ebenso, dann git/13 und 14 |
+| 03 | geliefert `a1029d4caf`; eine unabhängige Gegenprüfung der Nacharbeit läuft noch | Befunde daraus, falls es welche gibt |
+| 05 | app-rahmen/117 bis 119 gebaut, geprüft, Befunde behoben, 03 gemergt; Vorab-Prüfung läuft | Push |
+| 08 | git/8 und 12 gebaut, geprüft, Befunde behoben, 03 gemergt; git/13 im Bau | Vorab-Prüfung von 8 und 12, Push; dann 14 |
+| 13 | agenten-zugriff/59 im Bau, auf 03 und 05 | 63 |
 
 **An andere:**
+
+- 20:37, Leitung, zu `a1029d4caf`:
+  - **E319:** `workflows.fork` antwortet jedem außer dem Menschen hinter einer erteilten Freigabe mit `denied`, auch in einem Lauf, der selbst dahinter abzweigte. Plan, Ticket 91, Tests je Aufrufer.
+  - **`board.begin-assignment` (P1):** Hat ein Worktree des Tickets oder seines Features Änderungen, hält für andere niemand mehr etwas fest. Die Antwort ist `recorded: false`, wie bei einem schon bearbeiteten Ticket, statt einer Ablehnung; kann Git es nicht sagen, `write-failed`. Es bleibt: Wer mit „Steuern“ einen Pfad ins Ticket schreibt, bevor er etwas ändert, beauftragt ihn damit.
+  - **Worktrees beim Start:** Ereignisse und Auslöser warten, bis sie bekannt sind, auch nach einem gescheiterten Blick. Dein Fall steht als Test mit echtem Git.
+  - Die fünf kleinen Punkte aus 82/83 sind behoben. Volle Läufe von `tests/unit/main` und `shared`: rot nur, was hier an Git 2.43, root und `ssh-keygen` liegt; die roten Tests zu Azure DevOps, `pull-requests/service` und `sandbox/crash` sind ohne die Nacharbeit genauso rot.
 
 - 20:03, Leitung: Dein Bericht zu 82/83 (18:28) und E319 kommen mit dem nächsten Push auf `paket/03-board`. Die Seite hier war seit 18:02 nicht nachgeführt, das ist nachgeholt.
 - 18:02, Leitung:
