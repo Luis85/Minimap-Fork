@@ -116,9 +116,27 @@ it('öffnet auch im Lauf und ohne gemessenen Kontext', async () => {
   expect(sheet(page).text()).toContain('unbekannt')
 })
 
+it('bleibt offen, wenn ein Tipp im Blatt beginnt und daneben endet, weil es über die Tastatur rückt', async () => {
+  const page = await opened()
+  await sheet(page).get('h2').trigger('pointerdown')
+  await sheet(page).trigger('click')
+  expect(sheet(page).exists()).toBe(true)
+})
+
+it('beginnt mit dem Fokus auf dem Titel, nicht auf dem Kreuz (remote-control/230)', async () => {
+  const page = await opened()
+  expect(document.activeElement).toBe(sheet(page).get('h2').element)
+})
+
 it.each([
   ['mit dem Knopf', (page: VueWrapper) => click(page, 'Schließen')],
-  ['mit einem Tipp daneben', (page: VueWrapper) => sheet(page).trigger('click')],
+  [
+    'mit einem Tipp daneben',
+    async (page: VueWrapper) => {
+      await sheet(page).trigger('pointerdown')
+      await sheet(page).trigger('click')
+    }
+  ],
   ['mit Esc', (page: VueWrapper) => sheet(page).trigger('cancel')],
   ['mit „Zurück“', async () => history.back()]
 ])('schließt %s; Text und Chat bleiben, der Fokus liegt wieder auf dem Knopf', async (_, close) => {

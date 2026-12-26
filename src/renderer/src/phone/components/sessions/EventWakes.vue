@@ -64,10 +64,7 @@ onMounted(() => group.value?.focus({ preventScroll: true }))
 
 <style scoped>
 .wakes {
-  min-height: 0;
-  padding: 0 16px 16px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding: 0 16px;
 }
 
 ul {

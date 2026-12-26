@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-033 · Verwandt: 221 („Mehr zum Chat“), 134 (Chat nach dem Zielbild, C8), 228 (Kopf weiter oben)
 
@@ -65,3 +65,11 @@ Auf diesem Bild reicht das Blatt genau von Rand zu Rand: Sein linker Rahmen lieg
 ## Comments
 
 - 26.12.2026, Feedback: Annahme: „zu tief“ meint den Beginn des Blatts. „Zu rechts“ meint laut Nutzer das ganze Fenster, nicht nur das Kreuz.
+- 26.12.2026, Projektleitung: Angenommen, nach 229, zusammen mit 219. Seitliches Schieben des Blatts ausschließen; ob der Eindruck damit weg ist, sagt der Nutzer am Gerät.
+- 26.12.2026, Umsetzung: Gebaut, wartet auf die CI.
+  - **Lage:** Langer Inhalt beginnt 44 px unter dem Anfang der Seite, vorher bei 12 % der Höhe; die 44 px bleiben zum Tippen daneben. Kurzer Inhalt gibt ein niedriges Blatt.
+  - **Seitlich:** Im Browser ließ sich weder das alte noch das neue Blatt verschieben, bei 390, 320 und quer 844 px. Die Ursache des Eindrucks ist damit **nicht belegt**. Ausgeschlossen ist seitliches Schieben jetzt trotzdem, und links und rechts ist der Abstand überall gleich: Das Kreuz schloss 2 px anders ab als der Titel, die Felder darunter 4 px.
+  - **Kreuz:** Der Fokus beginnt auf dem Titel, darum ist beim Öffnen kein Rahmen mehr zu sehen. Mit der Tastatur bedient hat der Rahmen 11 px Abstand zu den Rändern.
+  - **Weiterrollen:** Angeschnittener Inhalt läuft unten aus; der letzte Knopf ist ganz erreichbar.
+  - **Dabei gefunden und behoben:** Ein Tipp in ein Feld unter „Täglich wecken“ konnte das Blatt schließen, weil es im selben Moment über die Tastatur rückte.
+  - **Nicht geprüft:** iPhone, dort auch der Balken von iOS.

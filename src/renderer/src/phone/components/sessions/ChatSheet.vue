@@ -134,12 +134,8 @@ async function save(work: Promise<boolean>): Promise<void> {
   font-size: var(--text-m);
 }
 
-/* Bei wenig Höhe rollt der Inhalt; Titel und Knopf zum Schließen bleiben stehen. */
 .overview {
-  min-height: 0;
-  padding: 0 16px 16px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding: 0 16px;
 }
 
 .ways {
