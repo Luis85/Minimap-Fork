@@ -549,6 +549,15 @@ export const workflow = {
     reads: true
   }),
   seedTemplates: request('workflow.seed-templates', { in: v.object({ origin: templateOrigin }), out: seedEntries }),
+  /**
+   * Was an einem Ticket einer Session verschlossen bleibt, weil es in Minimaps Datenordner liegt (agenten-zugriff/65):
+   * `ticket` die Datei, `feature` nur `spec.md`; `null`: nichts. Der Start fragt, bevor er Name und Auftrag baut.
+   */
+  closedForAgents: request('workflow.closed-for-agents', {
+    in: filledEntry,
+    out: v.nullable(v.picklist(['ticket', 'feature'])),
+    reads: true
+  }),
   /** Gibt es diese Dateien? Für Referenzen, deren Datei fehlt. */
   existing: request('workflow.existing', {
     in: v.pipe(v.array(path), v.maxLength(MAX_REFERENCE_PATHS)),

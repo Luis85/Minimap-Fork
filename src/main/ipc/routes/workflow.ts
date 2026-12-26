@@ -50,6 +50,7 @@ import {
   publishTemplates,
   workflowConfigOf,
   workflowState,
+  closedTicketPart,
   copyOfTicket,
   changedSinceReturn,
   readReturns,
@@ -388,6 +389,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       publishLinks(parts, environmentPathOf(sender), rememberLink(environmentPathOf(sender), link)),
     forgetLink: ({ sessionId }, sender) =>
       publishLinks(parts, environmentPathOf(sender), forgetLink(environmentPathOf(sender), sessionId)),
+    closedForAgents: (ticket, sender) => closedTicketPart(parts.board.state, files, environmentPathOf(sender), ticket),
     existing: (paths, sender) => existingEntries(files, environmentPathOf(sender), paths)
   })
 }
