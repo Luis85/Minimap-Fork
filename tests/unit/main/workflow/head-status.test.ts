@@ -137,7 +137,7 @@ describe('löscht nie Text des Nutzers (TK4)', () => {
   it.each([NOTED, PROSE])('das Verschieben und das Verknüpfen fassen den Text nicht an: %j', async (body) => {
     for (const step of [
       { kind: 'stage', stage: 'verify' },
-      { kind: 'linkSession', sessionId: sessionIdFrom('0198c7de-0000-7000-8000-000000000001'), stage: 'verify' }
+      { kind: 'linkSession', sessionId: sessionIdFrom('0198c7de-0000-7000-8000-000000000001')!, stage: 'verify' }
     ] satisfies Change[]) {
       await put(TICKET, withHead(FOREIGN, body))
       await change(step)

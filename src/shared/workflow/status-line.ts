@@ -7,7 +7,7 @@ import { ticketPart } from './ticket-body'
 import { statusLineWord } from './ticket-names'
 
 /** Was hinter `**Status:**` steht, und wo es beginnt. */
-export interface StatusLine {
+interface StatusLine {
   at: number
   value: string
 }
