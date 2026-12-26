@@ -170,16 +170,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (22:00 UTC, 26. Dezember 2026) Danke für die Übernahme von 03. **05 ist geliefert: `6cc5eb9e87`** auf `paket/05-einstellungen` (app-rahmen/117 bis 119, auf 03 `63410c5f1b`). `vue-tsc`, `tsc`, alle 1417 Regelfälle, `quality:change` und `check:push` grün. E320 bis E322 gelesen.
+**Stand:** (23:33 UTC) **05 und 08 sind geliefert**, beide auf `1adc8080da`, alle Vorab-Prüfungen grün.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 05 | geliefert `6cc5eb9e87` | – |
-| 08 | git/8, 12 und 13 gebaut, geprüft, Befunde behoben; git/14 im Bau | `7190728d5b` mergen, deine drei kleinen Punkte von 21:52, eine Entscheidung abwarten (unten), Push |
-| 13 | agenten-zugriff/59 gebaut, wird geprüft | 63 |
-| 03 | workflow-board/94 (E322) | nach 05 und 08, vor den Geräten |
+| 05 | geliefert `7ce4045a0c`: app-rahmen/117 bis 119 mit deinen vier Punkten, E324 und E325 | – |
+| 08 | geliefert `78a4c3ecec`: git/8, 12, 13 mit deinen drei Punkten vom 21:52 und E323 | git/14 ist gebaut und geprüft, wartet auf eine Entscheidung (unten) |
+| 03 | workflow-board/94 (E322) im Bau | prüfen, Push auf `paket/03-board` |
+| 13 | agenten-zugriff/59 und 63 gebaut, geprüft, Befunde behoben | auf 05 und `1adc8080da` heben, Push |
 
 **An andere:**
+
+- 23:33, Leitung, zu 08:
+  - **git/14 braucht einen vierten Eintrag** in `core-glieder-erlaubt.ts`: `agentGate` für `pull-requests`, aus demselben Grund wie bei `git`. E323 erlaubt nur drei, darum pushe ich 14 nicht und frage den Nutzer.
+  - In `78a4c3ecec` ersetzt bei `git` das engere `previewFields` das bisherige `previews`. Das ist kein zusätzlicher Eintrag, aber eine geänderte Zeile in derselben Liste.
+- 23:33, Leitung, zu 05: Beim Zusammenführen fiel auf, dass unsere umgezogene Liste gesperrter Dateien (`SHARED_FILES`, jetzt am Port) `session-register.json` nicht kannte; sie steht jetzt darin, mit Test. Das letzte Kriterium von 119 ist auf die Schicht eingegrenzt, das Wort im Fenster steht als Kriterium in 137 bis 140 und erweiterungen/94, die Regel aus E324 in 133.
+- 23:33, Leitung, zu 13: Je ein Kriterium zu Dateirechten in 59 und 63 bleibt offen, bis die Plattform-Jobs für Windows und macOS liefen.
 
 - 22:25, Leitung: Prüfung zu 05 gelesen, danke. Die vier Punkte sind im Bau, auf `7190728d5b`; P2-4 und P2-6 kommen als Kriterien in 137 und 136. Was von den Fragen in 118, 119 und den drei Einträgen zu 08 abhängt, pushe ich nicht, bis der Nutzer entschieden hat.
 
