@@ -19,5 +19,16 @@ export function certificateFileConformance(name: string, open: () => Promise<Cer
         expect(await file.read()).toEqual({ fingerprint })
       }
     })
+
+    it('hält ein angekündigtes neben dem bekannten oder allein, bis der Fingerabdruck wieder allein geschrieben wird', async () => {
+      const file = await open()
+      const pending = fingerprintOf('0C')
+      for (const fingerprint of [undefined, fingerprintOf('AB')]) {
+        expect(await file.write(fingerprint, pending)).toEqual({ ok: true })
+        expect(await file.read()).toEqual({ fingerprint, pending })
+      }
+      expect(await file.write(pending)).toEqual({ ok: true })
+      expect(await file.read()).toEqual({ fingerprint: pending })
+    })
   })
 }

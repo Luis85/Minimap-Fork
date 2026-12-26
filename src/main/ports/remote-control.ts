@@ -78,16 +78,21 @@ export interface PresentedCertificate {
   readonly custom: boolean
   /** Nur wenn Minimap es eben erzeugt hat, weil dieses abgelaufen war oder zur Adresse nicht passte. */
   readonly replaces?: string
+  /**
+   * Nur bei einem eben erzeugten: legt es im Ordner des Kontos ab, `false`, wenn es scheitert. Erst danach liegt es beim
+   * nächsten Einschalten wieder vor; darum ruft der Kern es, bevor er das Zertifikat als bekannt merkt.
+   */
+  keep?(): Promise<boolean>
 }
 /**
  * Ob der Server mit einem Zertifikat starten darf (agenten-zugriff/63); den bekannten Fingerabdruck führt der Kern
  * (`src/main/agent-api/remote-certificate.ts`). `certificate-changed`: erst, wenn der Besitzer es am Fenster bestätigt.
- * `certificate-not-saved`: Es ließ sich nicht festhalten, darum startet er nicht.
+ * `certificate-not-saved`: Es ließ sich nicht festhalten, `certificate`: Es ließ sich nicht ablegen; er startet nicht.
  */
 export interface CertificateTrust {
   check(
     presented: PresentedCertificate
-  ): Promise<{ ok: true } | { reason: 'certificate-changed' | 'certificate-not-saved' }>
+  ): Promise<{ ok: true } | { reason: 'certificate' | 'certificate-changed' | 'certificate-not-saved' }>
 }
 
 /** Wie die Kennung des Profils entsteht, aus der Seite und alter Bestand ihren Prüfwert bilden. */

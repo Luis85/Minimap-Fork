@@ -87,6 +87,63 @@ describe('selbst erneuert', () => {
   })
 })
 
+describe('ein eben erzeugtes Zertifikat wird erst bekannt, wenn es abgelegt ist', () => {
+  const kept = { keep: async () => true }
+  const failed = { keep: async () => false }
+  const certificateFailed = { reason: 'certificate' }
+
+  it.each([
+    ['Erneuerung', OLD, [{ kind: 'certificate-renewed', fingerprint: OTHER }]],
+    ['erster Start', undefined, []]
+  ])(
+    '%s: Scheitert das Ablegen, bleibt das bisherige, und der nächste Versuch fragt nicht',
+    async (_name, before, rows) => {
+      const { certificate, known, lines } = await profile(before)
+      expect(await certificate.check({ ...own(NEW, before), ...failed })).toEqual(certificateFailed)
+      expect([known.stored, lines()]).toEqual([before, []])
+      expect(await certificate.check({ ...own(OTHER, before), ...kept })).toEqual({ ok: true })
+      expect([known.stored, known.pending]).toEqual([OTHER, undefined])
+      expect(lines()).toMatchObject(rows)
+    }
+  )
+
+  it('endet der Prozess nach dem Ablegen, übernimmt der nächste Start das eigene, auch wenn es wieder ersetzt ist', async () => {
+    for (const presented of [own(NEW), { ...own(OTHER, NEW), ...kept }]) {
+      const { certificate, known, lines } = await profile(OLD, 1)
+      known.pending = NEW
+      expect(await certificate.check(presented)).toEqual({ ok: true })
+      expect(known.stored).toBe(presented.fingerprint)
+      expect(lines()).toMatchObject([{ kind: 'certificate-renewed', fingerprint: presented.fingerprint }])
+    }
+  })
+
+  it('scheitert das Ablegen über einem angekündigten, das im Ordner liegt, gilt dieses weiter', async () => {
+    const { certificate, known } = await profile(OLD, 1)
+    known.pending = NEW
+    expect(await certificate.check({ ...own(OTHER, NEW), ...failed })).toEqual(certificateFailed)
+    expect(await certificate.check({ ...own(fingerprintOf('DD'), NEW), ...kept })).toEqual({ ok: true })
+  })
+
+  it('ein angekündigtes macht weder ein fremdes bekannt noch neben Geräten einen ersten Start', async () => {
+    const renewing = await profile(OLD)
+    renewing.known.pending = NEW
+    expect(await renewing.certificate.check(own(OTHER))).toEqual(changed)
+    const first = await profile(undefined, 1)
+    first.known.pending = NEW
+    expect(await first.certificate.check(own(NEW))).toEqual(changed)
+  })
+
+  it('auf eine Bestätigung wartet nur, was abgelegt ist', async () => {
+    const { certificate, known } = await profile(OLD)
+    expect(await certificate.check({ ...own(NEW), ...failed })).toEqual(certificateFailed)
+    expect(certificate.waiting()).toBeUndefined()
+    expect(await certificate.accept(NEW)).toEqual({ reason: 'not-found' })
+    expect(known.stored).toBe(OLD)
+    expect(await certificate.check({ ...own(OTHER), ...kept })).toEqual(changed)
+    expect(certificate.waiting()).toMatchObject({ fingerprint: OTHER, known: OLD })
+  })
+})
+
 describe('Bestätigung', () => {
   it('steht im Journal, gilt für genau dieses Zertifikat und nur, solange es wartet', async () => {
     const { certificate, known, lines } = await profile(OLD, 1)

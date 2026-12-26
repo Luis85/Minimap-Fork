@@ -19,7 +19,9 @@ function probeDevices() {
 }
 
 /** Die Probe zeigt den Fingerabdruck selbst und gibt nichts frei; bekannt wird das Zertifikat dadurch keinem Profil. */
-const probeCertificate: CertificateTrust = { check: async () => ({ ok: true }) }
+const probeCertificate: CertificateTrust = {
+  check: async ({ keep }) => (!keep || (await keep()) ? { ok: true } : { reason: 'certificate' })
+}
 
 /** Eigenständige Paketprobe ohne Projekt, Agenten oder Sitzungsdaten. */
 export async function testRemoteControl() {

@@ -39,8 +39,8 @@ interface Identity {
   fingerprint: string
   /** Nur bei einem eben erzeugten: der Fingerabdruck des abgelaufenen oder zur Adresse nicht passenden davor. */
   replaces?: string
-  /** Schreibt ein eben erzeugtes nach `local.pem`; `false`, wenn es scheitert. Sonst gibt es nichts zu tun. */
-  keep(): Promise<boolean>
+  /** Nur bei einem eben erzeugten: schreibt es nach `local.pem`; `false`, wenn es scheitert. */
+  keep?(): Promise<boolean>
 }
 
 const fits = (cert: X509Certificate, address: string | undefined): address is string =>
@@ -66,8 +66,7 @@ export async function identity(folder: string, ips: string[]): Promise<Identity 
         cert: custom ?? old.toString(),
         key: custom ? await readFile(join(folder, 'key.pem'), 'utf8') : pem,
         custom: !!custom,
-        fingerprint: old.fingerprint256,
-        keep: async () => true
+        fingerprint: old.fingerprint256
       }
     }
     if (custom) return undefined

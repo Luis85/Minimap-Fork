@@ -5,9 +5,14 @@
  * - **Bekannt:** derselbe Fingerabdruck. Der Server startet.
  * - **Erster Start:** kein Fingerabdruck, und der Bestand nennt kein Gerät. Das Zertifikat wird übernommen.
  * - **Selbst erneuert:** Minimap ersetzt gerade genau das bekannte Zertifikat. Das Journal nennt den Wechsel.
+ *   Dazu zählt ein eigenes, dessen Übernahme abbrach (`pending` in der Datei).
  * - **Alles andere** (ausgetauscht, der Fingerabdruck fehlt neben Geräten oder ist unlesbar, ein anderes Profil hat
  *   erneuert) startet nicht, bis der Besitzer genau diesen Fingerabdruck am Fenster bestätigt (`accept`,
  *   `devices.accept-certificate`). Die Bestätigung steht zuerst im Journal.
+ *
+ * Bekannt ist nur, was im Ordner des Kontos liegt: Ein eben erzeugtes Zertifikat kündigt der Kern erst an, legt es dann ab
+ * (`keep`) und merkt es zuletzt. Scheitert das Ablegen oder endet der Prozess dazwischen, gilt das bisherige weiter, und das
+ * nächste Einschalten führt die Erneuerung ohne Frage zu Ende.
  *
  * Es erkennt einen Tausch, nicht das Lesen des Schlüssels; Fingerabdruck und Zertifikat liegen im selben Konto, und ein
  * Prozess dort kann beide ändern (E84, ADR 0054, „Folgen“).
@@ -30,7 +35,8 @@ interface CertificateParts {
   log: Pick<Logger, 'warn' | 'error'>
 }
 
-type Known = Awaited<ReturnType<CertificateFile['read']>>
+type Read = Awaited<ReturnType<CertificateFile['read']>>
+type Known = Exclude<Read, { reason: string }>
 
 const ok = { ok: true } as const
 
@@ -38,12 +44,16 @@ export function createRemoteCertificate({ file, journal, devicesNamed, onRecorde
   /** Was zuletzt vorlag und auf die Bestätigung wartet; nur das lässt sich bestätigen. */
   let waiting: CertificateChange | undefined
 
+  async function write(...content: Parameters<CertificateFile['write']>) {
+    if (!('reason' in (await file.write(...content)))) return ok
+    log.error(OPERATION, 'write-failed')
+    return { reason: 'not-saved' } as const
+  }
+
   /** Merkt den Fingerabdruck; danach startet der Server damit ohne Frage. */
   async function remember(fingerprint: string) {
-    if ('reason' in (await file.write(fingerprint))) {
-      log.error(OPERATION, 'write-failed')
-      return { reason: 'not-saved' } as const
-    }
+    const written = await write(fingerprint)
+    if ('reason' in written) return written
     waiting = undefined
     return ok
   }
@@ -55,7 +65,17 @@ export function createRemoteCertificate({ file, journal, devicesNamed, onRecorde
     return remember(fingerprint)
   }
 
-  function ask({ fingerprint, custom }: PresentedCertificate, known: Known) {
+  /** Legt ein eben erzeugtes Zertifikat ab. Scheitert es, wartet nichts: Dieses liegt nie wieder vor. */
+  async function stored({ keep }: PresentedCertificate): Promise<boolean> {
+    if (!keep || (await keep())) return true
+    waiting = undefined
+    log.error(OPERATION, 'keep-failed')
+    return false
+  }
+
+  async function ask(presented: PresentedCertificate, known: Read) {
+    if (!(await stored(presented))) return { reason: 'certificate' } as const
+    const { fingerprint, custom } = presented
     waiting = { fingerprint, custom, ...('fingerprint' in known && known.fingerprint && { known: known.fingerprint }) }
     log.warn(OPERATION, {
       reason: 'changed',
@@ -64,19 +84,33 @@ export function createRemoteCertificate({ file, journal, devicesNamed, onRecorde
     return { reason: 'certificate-changed' } as const
   }
 
+  /** Übernimmt ein Zertifikat ohne Frage: ankündigen, ablegen, merken; die Zeile im Journal steht vor dem Merken. */
+  async function adopt(presented: PresentedCertificate, known: Known) {
+    const { fingerprint, keep } = presented
+    const isFirst = known.fingerprint === undefined
+    // Bis das neue abgelegt ist, gilt, was jetzt im Ordner liegt; das kann auch das zuletzt angekündigte sein.
+    const previous = isFirst ? undefined : (presented.replaces ?? known.fingerprint)
+    if (keep && 'reason' in (await write(previous, fingerprint))) return { reason: 'certificate-not-saved' } as const
+    if (!(await stored(presented))) return { reason: 'certificate' } as const
+    const kept = isFirst ? await remember(fingerprint) : await replace('certificate-renewed', fingerprint)
+    return 'reason' in kept ? ({ reason: 'certificate-not-saved' } as const) : ok
+  }
+
+  /** Ersetzt Minimap damit das bekannte Zertifikat, oder ist es das eigene, dessen Übernahme abbrach? */
+  function isRenewal({ fingerprint, replaces }: PresentedCertificate, { pending, ...known }: Known): boolean {
+    const isOwnBefore = replaces !== undefined && [known.fingerprint, pending].includes(replaces)
+    return known.fingerprint !== undefined && (fingerprint === pending || isOwnBefore)
+  }
+
   const check: CertificateTrust['check'] = async (presented) => {
-    const { fingerprint, replaces } = presented
     const known = await file.read()
     if ('reason' in known) return ask(presented, known)
-    if (known.fingerprint === fingerprint) {
+    if (known.fingerprint === presented.fingerprint) {
       waiting = undefined
       return ok
     }
     const isFirst = known.fingerprint === undefined && !devicesNamed()
-    const isRenewal = known.fingerprint !== undefined && known.fingerprint === replaces
-    if (!isFirst && !isRenewal) return ask(presented, known)
-    const kept = isFirst ? await remember(fingerprint) : await replace('certificate-renewed', fingerprint)
-    return 'reason' in kept ? { reason: 'certificate-not-saved' } : ok
+    return isFirst || isRenewal(presented, known) ? adopt(presented, known) : ask(presented, known)
   }
 
   return {

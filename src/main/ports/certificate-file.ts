@@ -5,10 +5,15 @@
  */
 export interface CertificateFile {
   /**
-   * Der Fingerabdruck; ohne Datei nichts. `broken`: gelesen, aber kein Fingerabdruck, `write` darf ihn ersetzen;
-   * `unreadable`: nicht zu lesen oder neuerer Fassung, die Datei bleibt stehen.
+   * Der Fingerabdruck und `pending`, das zuletzt angekündigte eigene Zertifikat (siehe `write`); ohne Datei nichts.
+   * `broken`: gelesen, aber keines von beiden oder ungültig, `write` darf sie ersetzen; `unreadable`: nicht zu lesen oder
+   * neuerer Fassung, die Datei bleibt stehen.
    */
-  read(): Promise<{ fingerprint: string | undefined } | { reason: 'broken' | 'unreadable' }>
-  /** Eine kaputte Datei bleibt als Sicherung daneben; eine neuerer Fassung ersetzt es nie (A28). */
-  write(fingerprint: string): Promise<{ ok: true } | { reason: 'write-failed' }>
+  read(): Promise<{ fingerprint: string | undefined; pending?: string } | { reason: 'broken' | 'unreadable' }>
+  /**
+   * Ersetzt den ganzen Inhalt. `pending` kündigt ein Zertifikat an, das Minimap eben erzeugt hat und gleich ablegt; der
+   * bekannte Fingerabdruck, beim ersten Start keiner, bleibt bis dahin stehen. Eine kaputte Datei bleibt als Sicherung
+   * daneben; eine neuerer Fassung ersetzt es nie (A28).
+   */
+  write(fingerprint: string | undefined, pending?: string): Promise<{ ok: true } | { reason: 'write-failed' }>
 }

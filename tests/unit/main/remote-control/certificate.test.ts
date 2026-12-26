@@ -1,14 +1,20 @@
 // Das Zertifikat von Remote Control vom Einschalten bis zum Server (agenten-zugriff/63): Server, Ordner des Kontos und
 // Zertifikate sind echt, Bestand, Journal und Fingerabdruck des Profils liegen im Speicher. Bestätigt wird über das Tor.
 import { X509Certificate } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { generate } from 'selfsigned'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { serveRemote } from '@src/main/adapters/remote-control'
 import { pairOne } from '@tests/support/device-stock'
 import { shareable } from './computer'
+
+// Nur `rename` ist ersetzbar: So scheitert es unter Windows, wenn ein anderes Programm `local.pem` offen hält.
+vi.mock(import('node:fs/promises'), async (original) => {
+  const real = await original()
+  return { ...real, rename: vi.fn(real.rename) }
+})
 
 let root: string
 let folder: string
@@ -193,4 +199,52 @@ it('lässt sich nichts festhalten, startet der Server nicht und legt kein neues 
   await expect(readFile(local)).rejects.toThrow()
   stock.breakDisk(false)
   expect(await turnOn()).toBe(await fingerprintIn(local))
+})
+
+/** Lässt das Ablegen von `local.pem` einmal scheitern. */
+function lockOnce() {
+  vi.mocked(rename).mockImplementationOnce(async (_from, to) => {
+    expect(to).toBe(local)
+    throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+  })
+}
+
+it.each(['Erneuerung', 'erster Start'])(
+  '%s: Lässt sich local.pem nicht ablegen, startet das nächste Einschalten ohne Frage',
+  async (kind) => {
+    const { stock, turnOn, lines } = await profile()
+    const expired = await foreign(Date.now() - DAY)
+    const before = kind === 'Erneuerung' ? expired.fingerprint : undefined
+    if (before) {
+      await mkdir(folder)
+      await writeFile(local, expired.pem)
+      stock.known.stored = before
+    }
+    lockOnce()
+    expect(await turnOn()).toEqual({ reason: 'certificate' })
+    expect([stock.known.stored, lines()]).toEqual([before, []])
+    const started = await turnOn()
+    expect(started).toBe(await fingerprintIn(local))
+    expect(stock.known.stored).toBe(started)
+    expect(lines()).toMatchObject(before ? [{ kind: 'certificate-renewed', fingerprint: started }] : [])
+  }
+)
+
+it('aus und gleich wieder ein: Bekannt ist das Zertifikat, das im Ordner liegt und mit dem der Server läuft', async () => {
+  const { shares, stock, turnOn } = await profile()
+  // Das Ablegen des ersten Starts dauert, bis der zweite seines abgelegt hätte.
+  const isHeld = vi.fn()
+  vi.mocked(rename).mockImplementationOnce(async (from, to) => {
+    isHeld()
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    await copyFile(String(from), String(to))
+    await rm(String(from))
+  })
+  const first = turnOn()
+  await vi.waitFor(() => expect(isHeld).toHaveBeenCalled(), 5000)
+  await shares.change(off)
+  const second = await turnOn()
+  await first
+  expect(second).toBe(await fingerprintIn(local))
+  expect(stock.known.stored).toBe(second)
 })

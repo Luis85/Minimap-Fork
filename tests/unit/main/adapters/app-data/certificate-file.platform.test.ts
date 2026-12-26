@@ -34,7 +34,8 @@ it.each([
   ['kein JSON', '{'],
   ['falsche Form', '[]'],
   ['ohne Fingerabdruck', '{"version":1}'],
-  ['ein halber Fingerabdruck', '{"version":1,"fingerprint":"AB:AB"}']
+  ['ein halber Fingerabdruck', '{"version":1,"fingerprint":"AB:AB"}'],
+  ['ein halbes angekündigtes', '{"version":1,"pending":"AB:AB"}']
 ])('%s ist nicht „kein Fingerabdruck“; beim Schreiben bleibt der Inhalt als Sicherung', async (_name, text) => {
   await mkdir(folder)
   await writeFile(file, text)

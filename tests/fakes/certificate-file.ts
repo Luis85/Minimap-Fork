@@ -7,6 +7,8 @@ import type { CertificateFile } from '../../src/main/ports/certificate-file'
 export interface MemoryCertificateFile extends CertificateFile {
   /** Was zuletzt geschrieben wurde; der Test ändert es wie jemand von Hand. */
   stored: string | undefined
+  /** Das angekündigte eigene Zertifikat. */
+  pending: string | undefined
   failWrites: boolean
   broken: boolean
   unreadable: boolean
@@ -14,14 +16,16 @@ export interface MemoryCertificateFile extends CertificateFile {
 
 export function memoryCertificateFile(stored?: string): MemoryCertificateFile {
   const file: MemoryCertificateFile = {
-    ...{ stored, failWrites: false, broken: false, unreadable: false },
+    ...{ stored, pending: undefined, failWrites: false, broken: false, unreadable: false },
     async read() {
       if (file.unreadable) return { reason: 'unreadable' }
-      return file.broken ? { reason: 'broken' } : { fingerprint: file.stored }
+      if (file.broken) return { reason: 'broken' }
+      return { fingerprint: file.stored, ...(file.pending !== undefined && { pending: file.pending }) }
     },
-    async write(fingerprint) {
+    async write(fingerprint, pending) {
       if (file.failWrites || file.unreadable) return { reason: 'write-failed' }
       file.stored = fingerprint
+      file.pending = pending
       file.broken = false
       return { ok: true }
     }
