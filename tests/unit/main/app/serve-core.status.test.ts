@@ -98,7 +98,8 @@ const NEEDS_WINDOW = [
   ['open', 'file', '--file', 'a.md'],
   ['open', 'session', '--session', '11111111-1111-4111-8111-111111111111'],
   ['open', 'ticket', '--ticket', '.scratch/a/issues/01-a.md'],
-  ['go', 'back']
+  ['go', 'back'],
+  ['board', 'show-ticket-copy', '--ticket', '.scratch/a/issues/01-a.md', '--slot', 'p1']
 ]
 
 describe('Agenten-API gegen den Kern ohne Fenster (agenten-zugriff/34)', () => {

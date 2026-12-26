@@ -119,6 +119,10 @@ run: ({ caller, scope: { environment }, input }) =>
 
 **Zur Prüfung eines Tickets schreiben** (workflow-board/82, `write-the-review.ts`) geht über den Dienst `reviewWriting`. Er wartet je Ticket in der Warteschlange der Prüfung (`reviewQueue`), Notizen unter dem Ordner aus `notesRootOf`. Wer etwas schreibt, sagt der Dienst aus `viewer`, nie eine Eingabe. Darf ein Agent nur einen Teil der Arten eines Eintrags, bekommen die übrigen eigene Operationen mit `callers: 'human'`. Legt ein Handler eine Datei an und scheitert danach das Profil, nimmt er sie wieder weg (Vorbild `storeAsset` in `src/main/workflow/point-evidence.ts`). Ein Ticket mitten in der Prüfung mit Fenster und CLI darüber gibt `tests/support/reviewed-world.ts`.
 
+**Wirkt ein Eintrag auf ein Feld eines Fensters** (workflow-board/83, `board.show-ticket-copy`), nimmt die Operation `slot` und wahlweise `window` und antwortet ohne Fenster mit `no-window`. Den Weg zum Feld gibt ein Port, den der Zusammenbau umsetzt (Vorbild `ticket-copy-views.ts`); das Fenster schickt seine eigene Kennung als `window`. Prüfe für jeden anderen Aufrufer, was das Feld gerade zeigt, bevor du es änderst.
+
+**Fragt das Fenster den Nutzer vor einem Lauf zum Modell** (E123), bleibt der Dialog in der Route und kommt vor dem Aufruf am Tor (Vorbild `src/main/ipc/routes/workflow-assistant.ts`). Die Operation kennt keinen Dialog. Woran der Lauf schon ohne Modell scheitert, fragt die Route davor mit derselben Funktion wie der Dienst (`assistantRefusal`).
+
 **Die Workflows haben ihre eigene Reihe** (workflow-board/73): Operationen in `src/shared/agent-api/operations/read-the-workflows.ts`, Port `src/main/ports/workflow-reading.ts`, Dienst `src/main/workflows/reading.ts`, Handler unter `src/main/agent-api/workflows/`, Einträge des Fensters in `src/main/ipc/routes/workflow-look-ups.ts`, Tests in `workflow-parity.test.ts` und `serve-core.workflows.test.ts` mit einem Projekt aus `tests/support/workflow-project.ts`. Nennt die Antwort des Fensters, welche Datei nicht ging, gibt der Handler das Feld der Eingabe als Einzelheit (`detail.path`), und die Route liest es mit `askWithField` (`gate-answers.ts`).
 
 Gruppen verschiedener Bereiche laufen nebeneinander, treffen sich aber in `kernel-operations.ts`, `src/main/agent-api/handlers.ts` (nur ein neuer Anwendungsfall), `src/main/ports/environment-services.ts` und `src/main/app/environment-service-parts.ts` (nur ein neuer Dienst), den Wörtern der Gründe und den wörtlichen Listen der Tests (`tests/unit/main/agent-api/tools-offered.test.ts`, `tests/files/data-folder-operations.ts`). Dort fügt jede nur Zeilen an.
@@ -177,9 +181,9 @@ Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen s
 | --- | --- |
 | `core.status` | immer ein Wert, mit `window: "none"` |
 | `catalog.list`, `catalog.describe` | dasselbe wie mit Fenster |
-| `board.*`, `workflows.*` | dasselbe wie mit Fenster |
+| die übrigen `board.*`, `workflows.*` | dasselbe wie mit Fenster |
 | `view.windows` | leere Liste |
-| `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back` | `no-window` (Exitcode 4) |
+| `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back`, `board.show-ticket-copy` | `no-window` (Exitcode 4) |
 
 Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa `access-pending`, und erfährt so nicht, ob es ein Fenster gibt. Eine neue Operation nimmt ohne Fenster `callerScope`, wenn sie keins braucht, sonst den Grund `no-window`; `tests/unit/main/app/serve-core.status.test.ts` prüft sie gegen den Kern ohne Fenster.
 

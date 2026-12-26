@@ -22,19 +22,28 @@ import {
   type EnvironmentRuns,
   type ReviewReadingParts
 } from '../workflow'
-import { createWorkflowReadings } from '../workflows'
+import { readAgentProfile } from '../agent-profiles'
+import { createWorkflowAssistants, createWorkflowReadings, type WorkflowAssistantParts } from '../workflows'
 
 interface ServiceSources {
   board: BoardFeaturesParts & BoardSettingsParts & Parameters<typeof createBoardFeeds>[0]
   projectMap: ProjectMapParts
   reviewReading: ReviewReadingParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
+  /** Anbieter und Leasing des Assistenten der Workflows; sie entstehen erst mit den Routen. */
+  assistant: WorkflowAssistantParts['runtime']
   /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
   workflowRuns: EnvironmentRuns['create']
 }
 
+const hasAgent: WorkflowAssistantParts['hasAgent'] = async (files, environment, id) => {
+  const read = await readAgentProfile(files, environment, id)
+  return 'profile' in read && !!read.profile
+}
+
 /** Je Name, wie der Dienst entsteht. */
 function kernelServices({
+  assistant,
   board,
   projectMap,
   requirementsImport,
@@ -71,6 +80,8 @@ function kernelServices({
     requirementsImport: { create: createRequirementsImports(requirementsImport) },
     // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.
     quickAcceptance: { create: createQuickAcceptances(board) },
+    // Hält nichts: Jede Frage ist ein eigener Lauf, der mit ihrem Aufrufer endet.
+    workflowAssistant: { create: createWorkflowAssistants({ files: board.files, runtime: assistant, hasAgent }) },
     // Hält nichts: Jede Frage liest die Bibliothek neu.
     workflowReading: { create: createWorkflowReadings(board) },
     // Hält den Laufmonitor: Er tickt, solange die Umgebung offen ist, auch wenn niemand fragt.

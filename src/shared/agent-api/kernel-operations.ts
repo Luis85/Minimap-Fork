@@ -35,6 +35,7 @@ import {
   boardFeaturePlans,
   boardPlanTemplates,
   boardReviewHistory,
+  boardTicketCopy,
   boardTicketImage
 } from './operations/look-something-up-on-the-board'
 import {
@@ -85,6 +86,8 @@ import {
   boardSetReviewHistory,
   boardStoreConfigInRepo
 } from './operations/set-up-the-board'
+import { workflowsAskAssistant } from './operations/ask-the-workflow-assistant'
+import { boardShowTicketCopy } from './operations/show-a-ticket-of-a-worktree'
 import { boardWatch, boardWatchConfig, boardWatchMap, boardWatchTemplates } from './operations/watch-the-board'
 import {
   workflowsExportFile,
@@ -211,12 +214,15 @@ export const KERNEL_OPERATIONS = [
   boardHandOffReviewNotes,
   boardConfirmReviewNotes,
   boardReopenConfirmedNotes,
+  boardTicketCopy,
+  boardShowTicketCopy,
   workflowsList,
   workflowsOpen,
   workflowsVersion,
   workflowsInspect,
   workflowsExportFile,
   workflowsSkillState,
+  workflowsAskAssistant,
   accessJournal,
   accessGrant,
   accessPreGrant,

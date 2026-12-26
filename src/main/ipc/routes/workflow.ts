@@ -1,5 +1,4 @@
 /** Anfragen des Bereichs Workflow-Board. */
-import { join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflow } from '../../../shared/contract/workflow'
 import type { PathPlatform } from '../../../shared/path-containment'
@@ -10,16 +9,13 @@ import type { AppFiles } from '../../host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EnvironmentServices } from '../../ports/environment-services'
 import type { ShellHost } from '../../ports/host-shell'
-import type { PreviewWatch } from '../../explorer'
 import {
   createReviewNotes,
   decideTicket,
-  ticketImageToOpen,
   type Board,
   boardWriteOf,
   publishLinks,
   closedTicketPart,
-  copyOfTicket,
   notesRootOf,
   returnSources,
   reviewQueue,
@@ -43,6 +39,7 @@ import { quickRoutes } from './quick-accept'
 import { reviewAdoptionRoute } from './review-adoption'
 import { reviewWriteRoutes } from './review-writes'
 import { featureMarkRoutes } from './feature-marks'
+import { ticketCopyRoutes } from './ticket-copies'
 import type { Connection } from '../../ports/connection'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
@@ -66,8 +63,6 @@ export interface WorkflowParts extends ReviewParts {
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   /** „Datei öffnen“ eines Tickets aus einem Worktree (worktree-management/12). */
   shell: Pick<ShellHost, 'openPath'>
-  /** Die Vorschau der Worktree-Kopie eines Tickets (worktree-management/23). */
-  previews: Pick<PreviewWatch, 'showPreview' | 'begin'>
   scopeOf: ScopeOf
   /** Wie Ordner verglichen werden, etwa die Umgebungen in `epic-sessions.json` (kosten/13). */
   pathPlatform: PathPlatform
@@ -91,6 +86,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     ...reviewLookUpRoutes(parts.operations),
     ...quickRoutes(parts, notes, queued, notesRoot),
     ...reviewWriteRoutes(parts.operations),
+    ...ticketCopyRoutes(parts),
     ...reviewAdoptionRoute(parts, environmentPathOf, boardWriteOf),
     ...marks,
     ...boardFeatureRoutes(parts.operations, marks),
@@ -116,31 +112,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     setIndependentReview: (on, sender) =>
       parts.automaticReview?.set(environmentPathOf(sender), on) ?? { reason: 'unsaved' as const },
     releaseTicketImage: (url, sender) => parts.images.forPage(sender).revoke(url),
-    // Nur die Datei der geltenden Fassung, aus dem Ordner, den der Hauptprozess bestimmt.
-    openTicketFile: async ({ path }, sender) => {
-      const copy = await copyOfTicket(parts.board.state, files, environmentPathOf(sender), path)
-      if (copy === undefined) return { kind: 'main' as const }
-      const opened = await parts.shell.openPath(join(copy, ...path.split('/')))
-      return { kind: opened === null ? ('opened' as const) : ('failed' as const) }
-    },
-    // Die Kopie im Worktree in der Vorschau: Der Worktree ist die Wurzel des Lesens, der Datei-Port hält die Datei darin.
-    // Meldet das Feld während des Suchens anderes, startet kein Wächter mehr (`begin`).
-    showTicketCopy: async ({ slot, path }, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const current = parts.previews.begin(sender, slot)
-      const copy = await copyOfTicket(parts.board.state, files, environmentPath, path)
-      if (!current()) return { kind: 'stale' as const }
-      parts.previews.showPreview(copy ?? environmentPath, slot, copy === undefined ? undefined : path, sender)
-      return copy === undefined ? { kind: 'main' as const } : { kind: 'shown' as const, worktree: copy }
-    },
-    // Ein Bild der Fassung im Worktree: Welche Datei, bestimmt der Hauptprozess, nie die Seite.
-    openTicketImage: async ({ ticket, src }, sender) => {
-      const copy = await copyOfTicket(parts.board.state, files, environmentPathOf(sender), ticket)
-      if (copy === undefined) return { kind: 'main' as const }
-      const target = await ticketImageToOpen(files, copy, ticket, src)
-      if (target === undefined) return { kind: 'failed' as const }
-      return { kind: (await parts.shell.openPath(target)) === null ? ('opened' as const) : ('failed' as const) }
-    },
     pendingLinks: (_input, sender) => pendingLinks(environmentPathOf(sender)),
     rememberLink: (link, sender) =>
       publishLinks(parts, environmentPathOf(sender), rememberLink(environmentPathOf(sender), link)),

@@ -5,9 +5,11 @@
 import { sha256OfText } from '../../src/main/adapters/node-hash'
 import { agentView } from '../../src/main/ports/data-folder'
 import type { EnvironmentServices } from '../../src/main/ports/environment-services'
+import type { TicketCopyViews } from '../../src/main/ports/ticket-copy-views'
 import { workflowDefaults } from '../../src/main/workflow/config-store'
 import { configRevision, workflowState } from '../../src/main/workflow/follow'
 import { createReviewNotes } from '../../src/main/workflow'
+import { DRAFT_QUESTION, draftReply, fakeAssistant } from '../fakes/assistant-runtime'
 import { boardParts, boardPartsAt, boardServicesOver, servicesOf } from '../fakes/agent-board'
 import { HEAD, LOG_ID, RETURN_ID, reviewedTicket, reviewSources } from '../support/reviewed-ticket'
 import type { OperationRow } from './data-folder-operations'
@@ -25,7 +27,7 @@ const NO_LINKS = ['inside'] as const
 /** Das Tor dieser Welt mit den Diensten eines Falls. */
 type GateOver = (
   world: DataFolderWorld,
-  more: { services: EnvironmentServices }
+  more: { services: EnvironmentServices; ticketCopies?: TicketCopyViews }
 ) => {
   answer(operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number]): Promise<{ answer: object }>
 }
@@ -179,6 +181,39 @@ const undoing = (gateOver: GateOver): OperationRow => ({
   })
 })
 
+/** Die Kopie eines Tickets in einem Feld, das sie schon zeigt (workflow-board/83); das Feld selbst ist nachgebaut. */
+const showingCopy = (gateOver: GateOver): OperationRow =>
+  onBoard(
+    (world, more) =>
+      gateOver(world, {
+        ...more,
+        ticketCopies: {
+          field: () => ({ included: true, showsCopy: () => true, begin: () => () => true, show: () => {} })
+        }
+      }),
+    'board.show-ticket-copy',
+    (ticket) => ({ ticket, slot: 'p1' }),
+    {},
+    (answer) => ('value' in (answer as object) ? SECRET_NAME : answer)
+  )
+
+const askingAssistant = (gateOver: GateOver): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    stored: { [`.claude/skills/${SECRET_NAME}/SKILL.md`]: SECRET_TEXT },
+    ...{ callers: GATE_CALLERS, situations: FIXED_PLACE },
+    async call(world, caller) {
+      const { runtime } = fakeAssistant(draftReply(SECRET_NAME))
+      const services = servicesOf(boardServicesOver({ ...boardParts(world.files), assistant: runtime }))
+      const kind = caller as (typeof GATE_CALLERS)[number]
+      const { answer } = await gateOver(world, { services }).answer('workflows.ask-assistant', DRAFT_QUESTION, kind)
+      if (!('value' in answer)) throw new Error(JSON.stringify(answer))
+      const { changes } = answer.value as { changes: { unresolved: string[] }[] }
+      return changes[0]!.unresolved.length === 0 ? SECRET_NAME : ''
+    }
+  })
+})
+
 /**
  * Eine Operation, die das Board einrichtet (workflow-board/81): Was sie schreibt, liegt unter `.minimap/`. `inputOf`
  * bekommt den Stand, den derselbe Aufrufer an der Konfiguration liest.
@@ -287,6 +322,10 @@ export const boardRows = (gateOver: GateOver) =>
     'board.save-local-template': { files: 'human' },
     'board.delete-local-template': { files: 'human' },
     'board.seed-local-templates': { files: 'human' },
+    'board.ticket-copy': onBoard(gateOver, 'board.ticket-copy', (ticket) => ({ ticket })),
+    'board.show-ticket-copy': showingCopy(gateOver),
+    // Ob es einen Skill gibt, sagt die Antwort nur über `unresolved`.
+    'workflows.ask-assistant': askingAssistant(gateOver),
     'board.undo-quick-acceptance': undoing(gateOver),
     'board.report-bug': onReview(
       gateOver,

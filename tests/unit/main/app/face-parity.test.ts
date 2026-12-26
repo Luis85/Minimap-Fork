@@ -31,6 +31,7 @@ import {
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
+import { DRAFT_QUESTION, draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
@@ -174,6 +175,8 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
   'board.seed-local-templates': [{}],
   ...reviewWriteExamples(REVIEWED, U, CHANGED),
+  'board.ticket-copy': [{ ticket: TICKET }],
+  'board.show-ticket-copy': [{ ticket: TICKET, slot: 'p1' }],
   'workflows.list': [{}],
   'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
   'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
@@ -182,12 +185,15 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { file: WORKFLOWS.draft, revision: WORKFLOWS.revision, personal: false, format: 'markdown' }
   ],
   'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
+  'workflows.ask-assistant': [DRAFT_QUESTION],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
   'client-tokens.create': [{ name: 'Zweites' }],
   'client-tokens.revoke': [{ clientId: 'codex' }]
 }
+/** Ein Feld, das die Kopie jedes Tickets schon zeigt (workflow-board/83). */
+const shownCopy = { included: true, showsCopy: () => true, begin: () => () => true, show: () => {} }
 const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
@@ -234,7 +240,9 @@ async function setup() {
   })
   const board = boardParts(files)
   REVIEWED.save(board.reviewProfile, U)
-  const services = servicesOf(boardServicesOver(board), () => [U])
+  const services = servicesOf(boardServicesOver({ ...board, assistant: fakeAssistant(draftReply()).runtime }), () => [
+    U
+  ])
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
   const gate: AgentApiGate = createAgentApiGate({
@@ -249,6 +257,7 @@ async function setup() {
       steering: { steer: async () => 'shown' },
       files,
       services,
+      ticketCopies: { field: () => shownCopy },
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),

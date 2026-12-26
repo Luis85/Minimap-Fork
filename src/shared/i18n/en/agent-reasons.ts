@@ -1,6 +1,9 @@
 import type { Messages } from '../de'
+import { callRefusals } from './call-refusals'
 
 export const agentReasons: Messages['agentReasons'] = {
+  // Warum ein Lauf zum Modell gar nicht erst begann; „zu groß“ steht unten für jede Operation gleich.
+  ...callRefusals,
   'unknown-operation': 'unknown operation',
   'invalid-input': 'invalid input',
   'no-caller': 'unknown caller',
@@ -61,6 +64,9 @@ export const agentReasons: Messages['agentReasons'] = {
   expired: 'expired',
   'too-many-images': 'too many images',
   'evidence-unreadable': 'evidence not readable',
+  denied: 'permission needed',
+  auth: 'provider not signed in',
+  cancelled: 'cancelled',
   missing: 'missing',
   changed: 'changed meanwhile',
   invalid: 'not valid',

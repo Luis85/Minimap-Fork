@@ -36,7 +36,7 @@ import {
   workflowDefaults,
   type ReviewSources
 } from '@src/main/workflow'
-import { createWorkflowReadings } from '@src/main/workflows'
+import { createWorkflowAssistants, createWorkflowReadings, type AssistantRuntime } from '@src/main/workflows'
 import type { BoardState } from '@src/main/workflow/board'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
@@ -127,6 +127,7 @@ const noLookup: BoardLookup = {
   rootProblem: unasked,
   existing: unasked,
   templatePlan: unasked,
+  ticketCopy: unasked,
   reviewHistory: refuse
 }
 /** Kein Test über diesem Auflöser richtet das Board ein. */
@@ -182,6 +183,7 @@ export const servicesOf = (
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
+      workflowAssistant: { create: () => ({ for: () => ({ ask: unasked }) }) },
       workflowReading: { create: () => ({ for: () => noWorkflows }) },
       workflowRuns: { create: noWorkflowRuns },
       ...given
@@ -201,6 +203,8 @@ export const boardServicesOver = (
   parts: ReturnType<typeof boardParts> &
     Partial<Pick<ProjectMapParts, 'sources'>> & {
       review?: ReviewSources
+      /** Womit der Assistent der Workflows ein Modell fragt; ohne ist er `unavailable`. */
+      assistant?: AssistantRuntime
       /** Die Uhr der Rücknahmen, sonst die des Systems. */
       clock?: Parameters<typeof createQuickAcceptances>[1]
     }
@@ -219,6 +223,13 @@ export const boardServicesOver = (
   },
   quickAcceptance: { create: createQuickAcceptances(parts, parts.clock) },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },
+  workflowAssistant: {
+    create: createWorkflowAssistants({
+      files: parts.files,
+      runtime: () => parts.assistant,
+      hasAgent: async () => false
+    })
+  },
   workflowReading: { create: createWorkflowReadings(parts) }
 })
 

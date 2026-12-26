@@ -123,13 +123,20 @@ export function framedUpdates(
  * Oberfläche das Feld ohne Datei meldet (das Feld schließt oder zeigt anderes),
  * spätestens mit dem Fenster.
  */
+/** Was ein Feld zeigt: den Eintrag, den Ordner, aus dem er kommt, und wie seine Vorschau endet. */
+interface ShownPreview {
+  root: AbsolutePath
+  entry: EntryPath
+  close(): void
+}
+
 class PreviewsOfWindow implements Disposable {
-  readonly slots = new Map<PaneId, () => void>()
+  readonly slots = new Map<PaneId, ShownPreview>()
   /** Je Feld die Zahl seiner Meldungen; `begin` erkennt daran eine überholte Anfrage. */
   readonly turns = new Map<PaneId, number>()
 
   dispose(): void {
-    for (const close of this.slots.values()) close()
+    for (const { close } of this.slots.values()) close()
     this.slots.clear()
     this.turns.clear()
   }
@@ -161,7 +168,7 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     contents: Connection
   ): void {
     const { slots } = nextTurn(contents, slot).window
-    slots.get(slot)?.()
+    slots.get(slot)?.close()
     slots.delete(slot)
     if (entry === undefined) return
     const updates = framedUpdates(tickets, { environmentPath, slot, entry }, (preview) => {
@@ -177,11 +184,20 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
       log
     )
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
-    slots.set(slot, () => {
-      stop()
-      shown.dispose()
-      updates.dispose()
+    slots.set(slot, {
+      root: environmentPath,
+      entry,
+      close: () => {
+        stop()
+        shown.dispose()
+        updates.dispose()
+      }
     })
+  }
+
+  /** Welche Datei die Vorschau dieses Feldes gerade zeigt und aus welchem Ordner. */
+  function shownIn(contents: Connection, slot: PaneId): Pick<ShownPreview, 'root' | 'entry'> | undefined {
+    return previews.find(scopeOf(contents))?.slots.get(slot)
   }
 
   /** Zählt eine Meldung des Feldes; gibt den Bereich des Fensters und die neue Zahl. */
@@ -203,7 +219,7 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     return () => window.turns.get(slot) === turn
   }
 
-  return { showPreview, begin }
+  return { showPreview, begin, shownIn }
 }
 
 export type PreviewWatch = ReturnType<typeof createPreviewWatch>

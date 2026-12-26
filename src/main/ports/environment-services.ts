@@ -20,6 +20,7 @@ import type { RequirementsImport } from './requirements-import'
 import type { ReviewReading } from './review-reading'
 import type { ReviewWriting } from './review-writing'
 import type { TicketImages } from './ticket-images'
+import type { WorkflowAssistant } from './workflow-assistant'
 import type { WorkflowReading } from './workflow-reading'
 import type { WorkflowRuns } from './workflow-runs'
 
@@ -47,6 +48,8 @@ export interface KernelServices {
   reviewWriting: ReviewWriting
   /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */
   quickAcceptance: QuickAcceptance
+  /** Der Assistent der Workflows, ein Lauf zum Modell ohne Dialog (workflow-board/83). */
+  workflowAssistant: WorkflowAssistant
   /** Bibliothek, Fassungen und Export der Workflows und ihr Zustand als Skill (workflow-board/73). */
   workflowReading: WorkflowReading
   /** Die Workflow-Läufe mit ihrem Monitor, der mit der offenen Umgebung entsteht (workflow-board/77). */

@@ -8,6 +8,7 @@ import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { createAgentDoor } from '@src/main/agent-api'
 import { callerOfTokens } from '@src/main/agent-api'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import type { TicketCopyViews } from '@src/main/ports/ticket-copy-views'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { isStream } from '@src/shared/agent-api/define-operation'
 import { memoryAgentDoor } from '../fakes/agent-door'
@@ -17,7 +18,7 @@ import { owner, U } from './agent-api-example'
 import { firstOf } from './stream-reader'
 import { gateOfBoard } from './window-operations'
 
-export async function boardFaces(services: EnvironmentServices, level?: GrantLevel) {
+export async function boardFaces(services: EnvironmentServices, level?: GrantLevel, ticketCopies?: TicketCopyViews) {
   const access = createAccessRegister({
     now: () => 1_000,
     timer: () => ({ dispose: () => {} }),
@@ -25,7 +26,7 @@ export async function boardFaces(services: EnvironmentServices, level?: GrantLev
     platform: 'posix',
     preGranted: () => ({})
   })
-  const gate = gateOfBoard(services, access)
+  const gate = gateOfBoard(services, access, ticketCopies)
   const clients = createClientTokens({ file: memoryClientTokenFile(), endAllOf: () => {}, now: () => 1_000 })
   await clients.load()
   const created = await clients.create('Skript', U)

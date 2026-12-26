@@ -3,11 +3,16 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { workflow } from '@src/shared/contract/workflow'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import type { TicketCopyViews } from '@src/main/ports/ticket-copy-views'
+import { absolutePath } from '@src/shared/brands'
+import { boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
+import { windowOperations } from '@tests/support/window-operations'
 
 // Vorschau der Worktree-Kopie eines Tickets (worktree-management/23): Welche Datei, bestimmt der Hauptprozess.
-const files = memoryFiles({})
+const files = memoryFiles({ '.scratch/board/issues/12-karte.md': '# 12' })
 const mocks = vi.hoisted(() => ({
   copyOfTicket: vi.fn(),
   showPreview: vi.fn(),
@@ -18,21 +23,35 @@ vi.mock('@src/main/workflow/worktree-board', () => ({ copyOfTicket: mocks.copyOf
 
 const TICKET = '.scratch/board/issues/12-karte.md'
 const slot = 'p3'
-const sender = { kind: 'window', environment: '/ost' } as unknown as Page
+const sender = Object.assign(fakePage(1), { environment: '/ost' }) as unknown as Page
 const board = { state: {}, watch: {} }
 let route: RouteHarness<Page>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  const environment = { path: absolutePath('/ost'), name: '' }
+  const registry = {
+    environmentOf: (page: { environment?: string }) => (page.environment ? environment : null),
+    environmentPages: () => [{ page: sender, environment }]
+  }
+  const stores = workflowStores()
+  const services = servicesOf(boardServicesOver({ ...stores, files, board, registry } as never))
+  // Den Weg vom Fenster zu seinem Feld prüft `tests/unit/main/app/ticket-copy.test.ts`; hier nimmt es jede Anfrage.
+  const copies: TicketCopyViews = {
+    field: (folder, field, windowId) => ({
+      included: false,
+      showsCopy: () => false,
+      begin: () => mocks.current,
+      show: (ticket, worktree) =>
+        mocks.showPreview(worktree ?? folder, field, worktree && ticket, windowId === sender.id && sender)
+    })
+  }
   const parts = {
-    ...workflowStores(),
+    ...stores,
     files,
     board,
-    registry: {
-      environmentOf: (page: { environment?: string }) =>
-        page.environment ? { path: page.environment, name: '' } : null
-    },
-    previews: { showPreview: mocks.showPreview, begin: () => mocks.current }
+    registry,
+    operations: windowOperations(services, registry as never, undefined, copies)
   } as unknown as WorkflowParts
   route = routeHarness<Page>((router) => routeWorkflow(router, parts))
 })
@@ -53,6 +72,12 @@ describe('workflow.showTicketCopy', () => {
     mocks.copyOfTicket.mockResolvedValueOnce(undefined)
     expect(await route.call(workflow.showTicketCopy, { slot, path: TICKET }, sender)).toEqual({ kind: 'main' })
     expect(mocks.showPreview).toHaveBeenCalledTimes(1)
+    expect(mocks.showPreview).toHaveBeenCalledWith('/ost', slot, undefined, sender)
+  })
+
+  it('gibt es das Ticket gar nicht mehr, sagt es dem Fenster dasselbe wie ohne Kopie', async () => {
+    const gone = '.scratch/board/issues/13-fort.md'
+    expect(await route.call(workflow.showTicketCopy, { slot, path: gone }, sender)).toEqual({ kind: 'main' })
     expect(mocks.showPreview).toHaveBeenCalledWith('/ost', slot, undefined, sender)
   })
 

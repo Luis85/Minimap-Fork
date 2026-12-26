@@ -15,6 +15,7 @@ import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/revie
 import { boardReviewWriteHandlers, type BoardReviewWriteHandlerParts } from './board/review-write-handlers'
 import { boardSettingsHandlers, type BoardSettingsHandlerParts } from './board/settings-handlers'
 import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
+import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
@@ -23,6 +24,7 @@ import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
+import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 
 /**
@@ -48,7 +50,9 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   BoardLookUpHandlerParts &
   BoardReviewHandlerParts &
   BoardReviewWriteHandlerParts &
+  TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
+  WorkflowAssistantHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -68,7 +72,9 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...boardLookUpHandlers(parts),
     ...boardReviewHandlers(parts),
     ...boardReviewWriteHandlers(parts),
+    ...ticketCopyHandlers(parts),
     ...workflowReadingHandlers(parts),
+    ...workflowAssistantHandlers(parts),
     ...accessHandlers(parts),
     ...eventHandlers(parts)
   }

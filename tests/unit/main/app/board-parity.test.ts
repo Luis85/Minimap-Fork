@@ -37,6 +37,7 @@ const CASES: [string, object, unknown][] = [
   ['board.check-files', { paths: [TICKET, 'fehlt'] }, { files: [{ exists: true }, { exists: false }] }],
   ['board.feature-plans', { feature: 'alpha' }, { plans: [{ title: 'Plan' }] }],
   ['board.review-history', {}, { enabled: false }],
+  ['board.ticket-copy', { ticket: TICKET }, { worktree: null, file: `${U}/${TICKET}` }],
   ['board.point-evidence', OF_REVIEWED, { entries: [{ text: 'Geprüft', files: [{ name: 'bild.png' }, {}] }] }],
   [
     'board.point-asset',

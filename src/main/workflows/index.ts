@@ -21,7 +21,8 @@ export { createRunMonitor } from './monitor'
 export { createFastlane } from './fastlane'
 export { refused } from './executor'
 export type { WorkflowExecutor, WorkflowOutcome, WorkflowExecution, PrepareWorkspace } from './executor'
-export { askWorkflowAssistant } from './assistant'
+export { assistantRefusal, type AssistantRuntime } from './assistant'
+export { createWorkflowAssistants, type WorkflowAssistantParts } from './assistant/service'
 export {
   createInterceptors,
   localInterceptor,
