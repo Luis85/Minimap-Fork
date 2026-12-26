@@ -1,4 +1,5 @@
 /** Was einen Kern aus `minimap serve` hält (E261, E263, agenten-zugriff/33): je Fall ein Grund, der wichtigste zuerst. */
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { coreHeld } from '@src/main/quit'
 import { absolutePath } from '@src/shared/brands'
@@ -138,7 +139,7 @@ describe('was den Kern hält', () => {
 
     it('hält er auch mit den echten Sessions, wenn die Liste von Claude fünfmal scheitert', async () => {
       vi.useFakeTimers()
-      const path = absolutePath('/projekte/nordlicht')
+      const path = absolutePath(resolve('/projekte/nordlicht'))
       const page = { ...fakePage(1), isClosed: () => false }
       const pages: EnvironmentPage[] = []
       const listed = [{ sessionId: sid('s1'), cwd: path, summary: 'Läuft', lastModified: 1 }]
@@ -173,7 +174,7 @@ describe('was den Kern hält', () => {
   describe('wenn eine laufende Session noch kein Transkript hat (KERN33-12)', () => {
     /** Die echten Sessions über einem leeren Inventar; `claude agents` nennt trotzdem eine im Hintergrund. */
     function running(failing = false) {
-      const path = absolutePath('/projekte/nordlicht')
+      const path = absolutePath(resolve('/projekte/nordlicht'))
       const page = { ...fakePage(1), isClosed: () => false }
       const pages = [{ environment: { path, name: 'nordlicht' }, page } as unknown as EnvironmentPage]
       const { sessions, listAgents } = sessionsWithFakes(

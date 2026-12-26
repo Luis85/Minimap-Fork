@@ -3,6 +3,7 @@
  * Zusammenführung der Anbieter, die echte Statusabfrage und die echte Prüfung. Gemini antwortet auch ohne sein Programm
  * mit einer leeren Liste und ist in der App immer dabei.
  */
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { aggregateSessionProviders } from '@src/main/app/aggregate-sessions'
 import { coreHeld } from '@src/main/quit'
@@ -15,7 +16,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { sessionsWithFakes, type EnvironmentPage } from '@tests/fakes/sessions'
 
-const path = absolutePath('/projekte/nordlicht')
+const path = absolutePath(resolve('/projekte/nordlicht'))
 const running = sid('0d9f7d1e-4b1c-4c53-9a53-2f0f6b8f7a11')
 const failure = { ok: false, failure: { kind: 'cli-failed', message: 'claude antwortet nicht' } } as const
 

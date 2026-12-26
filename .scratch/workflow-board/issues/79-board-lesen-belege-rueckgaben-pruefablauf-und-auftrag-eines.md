@@ -42,3 +42,4 @@ Einträge (10): `workflow.pointEvidence`, `workflow.pointAsset`, `workflow.extra
   - `board.recheck-files` ist ohne Fenster nur mit fehlendem Worktree geprüft (`files: null`), mit geänderten Dateien nur über die Attrappe im Test von Fenster und CLI.
 - 2026-12-26, **Frage an den Nutzer:** `board.point-asset` antwortet mit den Bytes in base64 im Wert. Ab etwa 3 MB passt das nicht in eine Antwort, dann kommt `reply-too-large`. **Empfehlung:** vorerst so lassen und später ein eigenes Merkmal für Dateien bauen, wie `image` für Bilder.
 - 2026-12-26: Das Kriterium „Vor dem Bau …“ bleibt offen. Geprüft ist jeder Eintrag, aber während des Baus, nicht davor. E2E lief für 79 noch nicht.
+- 2026-12-26, **Entscheidung des Nutzers** zur Frage oben: Die Bytes bleiben vorerst als base64 im Wert. Ein eigener Weg für große Dateien folgt später ([agenten-zugriff/72](../../agenten-zugriff/issues/72-grosse-dateien-als-antwort-einer-operation.md), E311).

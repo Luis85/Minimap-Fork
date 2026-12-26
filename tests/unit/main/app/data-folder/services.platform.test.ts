@@ -2,13 +2,16 @@
  * Ein Dienst, den sich Aufrufer teilen, und Minimaps Datenordner (agenten-zugriff/54, 65): Fenster und Agenten fragen
  * nacheinander denselben Auflöser über dem echten Board, in beiden Reihenfolgen. Keiner bekommt die Sicht des anderen.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
+import { workflowState } from '@src/main/workflow'
 import { entryPath } from '@src/shared/brands'
 import { boardParts, mapParts, noWorkflowRuns } from '@tests/fakes/agent-board'
+import { fakeGit } from '@tests/fakes/git'
 import { importParts } from '@tests/fakes/requirements-import'
 import {
   DATA_NAME,
@@ -38,20 +41,23 @@ const orders = kinds.flatMap((kind) => [
   { kind, first: kind }
 ])
 
+/** Das Board dieser Welt, mit den Pfaden dieses Systems. */
+const boardHere = () => ({ ...boardParts(world.files), pathPlatform })
+
 /** Der echte Auflöser über dem echten Board dieser Welt. */
 const resolver = () =>
   composeEnvironmentServices(
     {
-      board: boardParts(world.files),
-      projectMap: mapParts(boardParts(world.files)),
-      reviewReading: { ...boardParts(world.files), reviewSources: () => undefined },
+      board: boardHere(),
+      projectMap: mapParts(boardHere()),
+      reviewReading: { ...boardHere(), reviewSources: () => undefined },
       requirementsImport: importParts(world.files),
       workflowRuns: noWorkflowRuns
     },
     {
       openEnvironments: () => [world.environment],
       extensionOn: () => true,
-      pathPlatform: 'posix',
+      pathPlatform,
       log: { error: () => {} }
     }
   )
@@ -146,3 +152,43 @@ it.each(orders)(
     }
   }
 )
+
+it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort im Datenordner (71)', async (kind) => {
+  const { environment, data, sandboxes, files } = world
+  const [hidden, sandbox] = [join(data, 'worktrees', SECRET_NAME), join(sandboxes, 'eins-worktrees', 'w')]
+  await mkdir(hidden, { recursive: true })
+  await mkdir(sandbox, { recursive: true })
+  const view = (path: string) => ({ path, owner: { kind: 'none' }, branch: null, base: null, state: null, since: 0 })
+  const git = fakeGit({})
+  const parts = boardHere()
+  const sources = mapParts(parts).sources()
+  const views = [view(hidden), view(sandbox)]
+  const worktrees = { ...git.worktrees, viewsOf: () => views }
+  const services = composeEnvironmentServices(
+    {
+      board: parts,
+      projectMap: { ...mapParts(parts), sources: () => ({ ...sources, git: { ...git, worktrees } }) as never },
+      reviewReading: { ...parts, reviewSources: () => undefined },
+      requirementsImport: importParts(files),
+      workflowRuns: noWorkflowRuns
+    },
+    { openEnvironments: () => [environment], extensionOn: () => true, pathPlatform, log: { error: () => {} } }
+  )
+  const { config } = await workflowState(parts, environment)
+  const first = async (one: typeof kind | 'owner') => {
+    const caller = callerOf(one)
+    const map = await services.use('projectMap', { caller, environment }, (maps) => maps.map(30).snapshot())
+    const seen = await services.use('boardFeed', { caller, environment }, (feeds) => feeds.config().snapshot())
+    if ('reason' in map || 'reason' in seen) throw new Error('kein Stand')
+    const paths = map.value.nodes.flatMap((node) => (node.stage === 'worktree' ? [node.path] : []))
+    return { paths, location: seen.value.config.worktreeLocation, text: JSON.stringify([map, seen]) }
+  }
+  parts.boardConfig.save(environment, { ...config, worktreeLocation: join(data, 'worktrees') })
+  expect(await first('owner')).toMatchObject({ paths: [sandbox, hidden], location: join(data, 'worktrees') })
+  const other = await first(kind)
+  expect(other).toMatchObject({ paths: [sandbox], location: '' })
+  expect(other.text).not.toContain(SECRET_NAME)
+  parts.boardConfig.save(environment, { ...config, worktreeLocation: '../baeume' })
+  expect((await first(kind)).location).toBe('../baeume')
+  services.dispose()
+})

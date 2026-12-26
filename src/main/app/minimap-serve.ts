@@ -4,7 +4,7 @@
  *
  * Ablauf: Antwortet die Tür dieses Profils schon, läuft der Kern, und der Befehl endet mit 0. Sonst startet er den Kern
  * als Kind, meldet als Wort, sobald er bereit ist, und endet mit ihm. Strg+C geht als Zeile an den Kern, nie als
- * Signal: Der baut geordnet ab, oder er nennt, was ihn hält, und läuft weiter; ein zweites kurz darauf beendet ihn trotzdem.
+ * Signal. Beim Dienstende sendet die CLI unter Linux stattdessen `service-stop` (E308). Sonst baut der Kern geordnet ab, oder er nennt, was ihn hält, und läuft weiter; ein zweites kurz darauf beendet ihn trotzdem.
  * Das zählt der Kern (`serve-core.ts`), die CLI beendet ihn nie selbst. Stirbt sie, endet die Eingabe des Kerns, und er
  * endet, sobald ihn nichts mehr hält.
  *
@@ -18,7 +18,13 @@
  * Scheitert der Start, nennt sie einen Grund aus einer geschlossenen Menge (`ServeReason` in
  * `shared/agent-api/own-commands.ts`): `app-not-found` mit Exitcode 4, alles andere mit 1.
  */
-import { CORE_STOP_LINE, readCoreEvent, type CoreEvent } from '../../shared/agent-api/core-events'
+import {
+  SERVICE_ARGUMENT,
+  SERVICE_STOP_LINE,
+  CORE_STOP_LINE,
+  readCoreEvent,
+  type CoreEvent
+} from '../../shared/agent-api/core-events'
 import type { CliOutput } from '../../shared/agent-api/cli-face'
 import { doorListRequest } from '../../shared/agent-api/door-list'
 import type { AgentDoorClosedReason } from '../../shared/agent-api/door-state'
@@ -30,6 +36,8 @@ import { folderArguments, openableFolders } from './serve-folders'
 import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
+  service?: boolean
+  linuxRoot: boolean
   launcher: CoreLauncher
   /** Die Tür des Profils, in dem der Kern startet; nie die aus `MINIMAP_AGENT_DOOR`, die kann einem anderen gehören. */
   door: AgentDoorClient
@@ -73,7 +81,11 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
   if (event?.event === 'ready') {
     watched.ready = true
     say.out(`${words.serve.ready}\n`)
+    if (event.waiting) say.error(words.serve.waiting + '\n')
     if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
+  } else if (event?.event === 'service-ending') {
+    watched.stopping = true
+    say.error(words.serve.serviceEnding(event.reason && words.reasons[event.reason]) + '\n')
   } else if (event?.event === 'busy') {
     watched.stopping = false
     const reason = words.reasons[event.reason] ?? event.reason
@@ -99,6 +111,12 @@ async function endOf(core: CoreProcess, watched: Watched, parts: ServeParts): Pr
   const { signals, readyWithinMs = READY_WITHIN_MS, endWithinMs = 5_000 } = parts
   let forced: ReturnType<typeof setTimeout> | undefined
   const stop = stopper(core, watched)
+  const terminate = parts.service
+    ? () => {
+        watched.stopping = true
+        core.send(SERVICE_STOP_LINE)
+      }
+    : stop
   const late = setTimeout(() => {
     if (watched.ready) return
     watched.failed ??= 'start-timeout'
@@ -106,14 +124,14 @@ async function endOf(core: CoreProcess, watched: Watched, parts: ServeParts): Pr
     forced = setTimeout(() => core.kill(), endWithinMs)
   }, readyWithinMs)
   signals.on('SIGINT', stop)
-  signals.on('SIGTERM', stop)
+  signals.on('SIGTERM', terminate)
   try {
     return await core.ended
   } finally {
     clearTimeout(late)
     clearTimeout(forced)
     signals.off('SIGINT', stop)
-    signals.off('SIGTERM', stop)
+    signals.off('SIGTERM', terminate)
   }
 }
 
@@ -130,7 +148,9 @@ async function coreComes(door: AgentDoorClient): Promise<boolean> {
 async function serveOnce(parts: ServeParts, words: Words, folders: readonly string[]): Promise<CliOutput | 'held'> {
   const watched: Watched = { ready: false, stopping: false }
   const onLine = (line: string) => heard(readCoreEvent(line), watched, parts.say, words)
-  const core = await parts.launcher.launch(onLine, folderArguments(folders))
+  const args = folderArguments(folders)
+  if (parts.service) args.push(SERVICE_ARGUMENT)
+  const core = await parts.launcher.launch(onLine, args)
   if ('reason' in core) return ownRefusal(core.reason, words)
   // Vorher fragt der Kern nie: Er nennt Anfragen erst nach „bereit“.
   questionsFor(watched, parts, words, (line) => core.send(line))
@@ -153,6 +173,7 @@ export async function runServe(
   words: Words,
   given: { folders: readonly string[]; cwd: string }
 ): Promise<CliOutput> {
+  if (parts.linuxRoot) return ownRefusal('linux-root', words)
   const folders = await openableFolders(given.folders, given.cwd)
   if (!folders) return ownRefusal('folder-not-found', words)
   const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)

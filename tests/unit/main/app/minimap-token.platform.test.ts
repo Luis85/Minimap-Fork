@@ -161,7 +161,13 @@ it('die echte Datei der Tür nennt kein Token, auch nicht nach create, list und 
         interactive: true,
         door
       },
-      serve: { launcher: { launch: vi.fn() }, door, signals: process, say: { out: () => {}, error: () => {} } }
+      serve: {
+        linuxRoot: false,
+        launcher: { launch: vi.fn() },
+        door,
+        signals: process,
+        say: { out: () => {}, error: () => {} }
+      }
     })
   const token = String((await cli('create', '--folder', '.', '--name', 'Skript')).stdout).trim()
   expect(token).toMatch(CLIENT_TOKEN_PATTERN)

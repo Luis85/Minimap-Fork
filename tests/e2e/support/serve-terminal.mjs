@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 import { expect } from '@playwright/test'
 import { bundleProgram } from '../../../scripts/lib/node-sea.mjs'
 import { definedEnvironment, killTree } from './app-process.mjs'
@@ -26,6 +27,10 @@ const require = createRequire(import.meta.url)
  */
 export const coreSignals = process.platform === 'win32' ? [] : ['SIGTERM', 'SIGINT', 'SIGHUP']
 
+export const rootWithoutSandbox = process.platform === 'linux' && process.geteuid?.() === 0
+if (rootWithoutSandbox)
+  console.warn('minimap serve entfällt als root unter Linux. Bitte als gewöhnlicher Nutzer testen.')
+
 /**
  * Ob der Kern ein Fenster öffnen kann. Unter Linux braucht es eine Anzeige (`run.mjs` stellt eine virtuelle): Mit
  * `--ozone-platform=headless` stürzt Electron 45 dabei ab. Die virtuelle gibt es beim Listen der Fälle noch nicht;
@@ -39,6 +44,15 @@ export const canOpenWindows =
 
 /** Ob es Rechner ohne Anzeige gibt: nur unter Linux. Ein Fall nimmt sie sich dort mit `display: false` selbst weg. */
 export const canLackDisplay = process.platform === 'linux'
+
+// Ein Fenstertitel; `stripVTControlCharacters` lässt einen mit Leerzeichen oder `\` stehen.
+const title = new RegExp(String.raw`\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)`, 'g')
+/**
+ * Was der Nutzer im Terminal liest, ohne Steuerfolgen: Das Pseudo-Terminal von Windows schreibt eigene dazu, etwa den
+ * Titel mit dem Pfad des Programms.
+ * @param {string} raw
+ */
+const shownText = (raw) => stripVTControlCharacters(raw.replace(title, ''))
 
 /**
  * Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. `tray`: Schließen legt ein Fenster in den
@@ -265,8 +279,12 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
   /** `claude` fehlt auf dem Rechner. */
   const removeClaude = () => writeFile(missingFlag, '')
 
-  /** Läuft das Programm in der Shell von `hiddenWork` noch? */
-  const workRuns = () => inPage(`window.minimap.shell.program({ shellId: 'arbeit' }).then(({ running }) => running)`)
+  /**
+   * Läuft das Programm in der Shell von `hiddenWork`? Nur mit seinem Namen: Solange die App die Prozesse einer Shell
+   * noch nicht kennt, gilt sie ohne Namen als belegt, unter Windows nach dem Öffnen etwa 400 ms lang.
+   */
+  const workRuns = () =>
+    inPage(`window.minimap.shell.program({ shellId: 'arbeit' }).then(({ running, command }) => running && !!command)`)
 
   /**
    * Ein Befehl der CLI in einem eigenen Terminal, mit dem er endet: `minimap stop` verlangt eins an der Eingabe.
@@ -328,7 +346,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     const ended = {}
     terminal.onExit((/** @type {{ exitCode: number }} */ { exitCode }) => void (ended.exitCode = exitCode))
     return {
-      text: () => text,
+      text: () => shownText(text),
       exitCode: () => ended.exitCode,
       interrupt: () => terminal.write('\x03'),
       /** Tasten im Terminal; `\r` ist Enter. @param {string} keys */
