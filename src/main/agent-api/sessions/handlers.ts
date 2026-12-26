@@ -23,6 +23,8 @@ export interface SessionReaders {
   sees?(caller: HeldCaller, environment: AbsolutePath): boolean
   native?(): import('../../sessions').NativeSessions
   files?: Pick<import('../../ports/environment-files').EnvironmentFiles, 'dataFolder' | 'readText'>
+  lookup?(root: AbsolutePath, id: SessionId): Promise<SessionRecord | undefined>
+  hidden?(): Promise<ReadonlySet<SessionId>>
   commands?: SessionCommands
   register: {
     get(id: SessionId): SessionRecord | undefined
@@ -56,6 +58,7 @@ function shorten(entry: HistoryEntry, length: number) {
 }
 export function sessionHandlers(parts?: SessionReaders) {
   async function find(environment: AbsolutePath, id: SessionId) {
+    if (parts?.lookup) return parts.lookup(environment, id)
     await parts?.refresh(environment)
     const row = parts?.register.get(id)
     return row?.place.environment === environment ? row : undefined
@@ -86,11 +89,13 @@ export function sessionHandlers(parts?: SessionReaders) {
           if (!path.success || (hasHolder(caller) && !parts.sees?.(caller, path.output))) return []
           return [{ folder, count: summary.count, ...(summary.status && { status: summary.status }) }]
         })
+      const hidden = await parts.hidden?.()
       const rows = parts.register
         .snapshot()
         .records.filter(
           (row) =>
             row.place.environment === caller.environment &&
+            (row.kind !== 'terminal' || !row.backend.handles.some((handle) => hidden?.has(handle))) &&
             (input.cursor === undefined || row.id > input.cursor) &&
             (input.kind === undefined || row.kind === input.kind) &&
             (input.provider === undefined || row.backend.provider === input.provider) &&

@@ -123,6 +123,10 @@ it.each([codex, ownAgent])(
     expect(await call('sessions.rename', { session: 'cli', name: 'Plan' })).toEqual({ reason: 'not-owner' })
     expect(commands.edit).not.toHaveBeenCalled()
     expect(commands.start).not.toHaveBeenCalled()
+    register.change(sid('cli'), { origin: { source: 'app', catalogStart: true } })
+    commands.edit.mockResolvedValue({ ok: true, value: { session: 'cli' } })
+    expect(await call('sessions.end', { session: 'cli' })).toMatchObject({ value: { session: 'cli' } })
+    expect(commands.edit).toHaveBeenCalledOnce()
   }
 )
 

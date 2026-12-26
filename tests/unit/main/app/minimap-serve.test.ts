@@ -13,6 +13,7 @@ import type { ServeParts } from '@src/main/app/minimap-serve'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import type { CoreEnd, CoreLauncher } from '@src/main/ports/core-launcher'
 import { coreEventLine } from '@src/shared/agent-api/core-events'
+import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
 import { deferred } from '@tests/support/deferred'
 
@@ -298,24 +299,62 @@ describe('minimap serve --folder (agenten-zugriff/47)', () => {
     expect(await done).toEqual(nothing)
   })
 
-  it.each(['fehlt', 'datei'])('lässt sich einer nicht öffnen (%s), startet nichts', async (name) => {
-    const { run, launch } = setup()
-    expect(await run(['serve', '--folder', first, '--folder', join(folder, name)])).toEqual({
-      stdout: '',
-      stderr: 'Ordner nicht gefunden (folder-not-found)\n',
-      exitCode: 4
+  it.each([
+    ['de', 'Ordner nicht gefunden'],
+    ['en', 'folder not found']
+  ])(
+    'lässt sich einer nicht öffnen, startet nichts, und jeder steht mit seinem Pfad da (%s)',
+    async (language, word) => {
+      const { run, launch } = setup()
+      const [missing, file] = [join(folder, 'fehlt'), join(folder, 'datei')]
+      expect(await run(['serve', '--folder', missing, '--folder', first, '--folder', file], language)).toEqual({
+        stdout: '',
+        stderr: `${word}: ${missing} (folder-not-found)\n${word}: ${file} (folder-not-found)\n`,
+        exitCode: 4
+      })
+      expect(launch).not.toHaveBeenCalled()
+    }
+  )
+
+  it('Steuerzeichen im Namen eines Ordners erreichen das Terminal nicht', async () => {
+    expect((await setup().run(['serve', '--folder', join(folder, 'a\u001Bb')])).stderr).toContain('a\uFFFDb')
+  })
+
+  /** Ein Kern, der schon läuft und auf die Frage nach Ordnern `open` nennt. */
+  const running = (open?: readonly string[]) => {
+    const ask = vi.fn<AgentDoorClient['ask']>(async () => ({
+      reply: { apiVersion: AGENT_API_VERSION, ok: true, result: { operations: [], ...(open && { open }) } }
+    }))
+    return { ...setup({ door: { ask } }), ask }
+  }
+
+  it.each([
+    ['de', 'Kern läuft schon', 'Ordner schon offen', 'Ordner nicht geöffnet, „--folder“ gilt nur beim Start des Kerns'],
+    [
+      'en',
+      'Core already running',
+      'Folder already open',
+      'Folder not opened, "--folder" only applies when the core starts'
+    ]
+  ])('läuft der Kern schon, sagt stderr je Ordner, ob er offen ist (%s)', async (language, already, open, closed) => {
+    const { run, launch, ask } = running([first])
+    expect(await run(['serve', '--folder', join(folder, 'verweis'), '--folder', second], language)).toEqual({
+      stdout: `${already}\n`,
+      stderr: `${open}: ${first}\n${closed}: ${second}\n`,
+      exitCode: 0
     })
+    expect(ask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ list: { folders: [first, second] } }),
+      expect.anything()
+    )
     expect(launch).not.toHaveBeenCalled()
   })
 
-  it('läuft der Kern schon, öffnet er keinen Ordner, und stderr sagt es', async () => {
-    const { run, launch } = setup({ door: { ask: async () => ({ reply: {} }) } })
-    expect(await run(['serve', '--folder', first])).toEqual({
-      stdout: 'Kern läuft schon\n',
-      stderr: 'Ordner nicht geöffnet: „--folder“ gilt nur beim Start des Kerns\n',
-      exitCode: 0
-    })
-    expect(launch).not.toHaveBeenCalled()
+  it('nennt ein älterer Kern keine Ordner oder antwortet keiner, gilt keiner als offen', async () => {
+    const stderr = `Ordner nicht geöffnet, „--folder“ gilt nur beim Start des Kerns: ${first}\n`
+    expect(await running().run(['serve', '--folder', first])).toMatchObject({ stderr, exitCode: 0 })
+    const silent = setup({ door: { ask: async () => ({ reason: 'no-answer' }) } })
+    expect(await silent.run(['serve', '--folder', first])).toMatchObject({ stderr, exitCode: 0 })
   })
 })
 

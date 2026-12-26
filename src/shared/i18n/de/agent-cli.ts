@@ -34,7 +34,9 @@ export const agentCli = {
     running: 'Kern läuft schon',
     busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`,
     folder: 'Umgebung in diesem Ordner öffnen, mehrfach möglich',
-    foldersClosed: 'Ordner nicht geöffnet: „--folder“ gilt nur beim Start des Kerns',
+    /** Läuft der Kern schon, je Ordner eine Zeile; dahinter steht sein Pfad. */
+    folderOpen: 'Ordner schon offen',
+    folderClosed: 'Ordner nicht geöffnet, „--folder“ gilt nur beim Start des Kerns',
     /** Die Rückfrage zur Stufe im Terminal (agenten-zugriff/46). */
     question: {
       title: 'Zugriff erteilen?',
@@ -126,6 +128,8 @@ export const agentCli = {
     'ambiguous-name': 'mehrere Client-Tokens heißen so, --folder oder --client=<Kennung> ergänzen',
     'not-loaded': 'Client-Tokens nicht gelesen',
     'write-failed': 'nicht gespeichert',
+    /** Dieselben Wörter wie an der Rückfrage (`serve.question`). */
+    'not-recorded': 'Nichts erteilt, Journal der Erteilungen nicht beschreibbar',
     'revoke-not-saved': 'widerrufen, aber nicht gespeichert: nach einem Neustart gilt das Client-Token wieder'
   }
 }

@@ -31,6 +31,8 @@ export type ClientTokenEntry = Omit<StoredClientToken, 'hash'>
 
 /** Warum Anlegen oder Widerrufen nicht ging; eine geschlossene Menge. */
 type ClientTokenReason = 'invalid-name' | 'not-loaded' | 'unknown-client' | 'write-failed'
+/** Anlegen scheitert auch am Journal der Erteilungen (`not-recorded`). */
+type CreateReason = ClientTokenReason | 'not-recorded'
 
 interface ClientTokenParts {
   file: ClientTokenFile
@@ -94,7 +96,7 @@ export function createClientTokens(parts: ClientTokenParts) {
       name: string,
       environment: AbsolutePath,
       way?: GrantWay
-    ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: ClientTokenReason }> {
+    ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: CreateReason }> {
       if (!entries) return { reason: 'not-loaded' }
       const checkedName = v.safeParse(clientTokenNameSchema, name)
       const clientId = v.safeParse(clientIdSchema, newClientId())
@@ -110,7 +112,7 @@ export function createClientTokens(parts: ClientTokenParts) {
         createdAt: parts.now()
       }
       const recorded = parts.journal?.give({ kind: 'token-created', ...about(stored, way), name: stored.name })
-      if (recorded && 'reason' in recorded) return { reason: 'write-failed' }
+      if (recorded && 'reason' in recorded) return recorded
       const written = await persist(stored)
       if ('reason' in written) {
         parts.journal?.take({ kind: 'token-revoked', ...about(stored, way) })

@@ -26,6 +26,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'permission-required': 'Permission required',
   'no-folder': 'Folder missing',
   'history-too-large': 'History too large',
+  'setup-approval': 'Setup requires approval',
   'no-worktree': 'Worktree missing',
   'folder-busy': 'Folder busy',
   'missing-folder': 'Folder missing',

@@ -30,7 +30,8 @@ export const agentCli: Messages['agentCli'] = {
     running: 'Core already running',
     busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`,
     folder: 'Open the environment in this folder, can be repeated',
-    foldersClosed: 'Folders not opened: "--folder" only applies when the core starts',
+    folderOpen: 'Folder already open',
+    folderClosed: 'Folder not opened, "--folder" only applies when the core starts',
     question: {
       title: 'Grant access?',
       client: 'Client',
@@ -114,6 +115,7 @@ export const agentCli: Messages['agentCli'] = {
     'ambiguous-name': 'several client tokens have this name, add --folder or --client=<id>',
     'not-loaded': 'client tokens not read',
     'write-failed': 'not saved',
+    'not-recorded': 'Nothing granted, journal of access grants cannot be written',
     'revoke-not-saved': 'revoked but not saved: after a restart the client token is valid again'
   }
 }
