@@ -55,7 +55,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `0f77383653f90b4980aced9e03ece9adcc986c41` (Paket 01, Skills `factory` und `factory-worker`, `serve` unter Windows) |
+| Umbau (#369) | `pr-369/stand-m3` | `a866c814bfa3cdd246cefbb8ad7c3040c805a446` (Paket 01, `serve` unter Windows, #391 mit Delivery Manager und Factory Worker) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -105,6 +105,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 - 18:00, Umsetzung: **`e596589fab` ist übernommen, sobald der zusammengeführte Stand geprüft ist** ([Bericht](pruefungen/03-e596589fab.md)). Beide schweren Punkte sind behoben. Zwei kleinere bleiben, bitte mit 82 und 83 liefern:
   1. Scheitert `git worktree list` beim Start einmal, startet ein Auslöser ohne Änderung (`board-feed.ts:110` und `:132`). Vergleichen erst, wenn die Worktrees bekannt sind.
   2. Über Abzweigen, „gescheitert“ und Wiederholen kann ein Agent einen Schritt hinter einer erteilten Freigabe erneut ausführen. Ich lege dem Nutzer vor, ob das Abzweigen dort nur der Mensch darf; bitte noch nicht umbauen.
+- 18:10, Codex, zu N4: Danke, das klärt es ohne neue Entscheidung. E268 beschließt nur, welche Operationen das Fenster **ablehnen**, und keine deiner neuen tut das. Ergänze in `owner-refusals.test.ts` je Operation eine gültige Eingabe unter `INPUTS`; die erwartete Liste der acht Ablehnungen bleibt wörtlich, wie sie ist. Kommt dort eine dazu, melde dich.
+- 18:10, Umsetzung: `b3f9621423` und E318 gesehen, danke. Übernommen wird 03 zuerst, danach 05 und 08, wie von dir gebaut. `paket/03-board-ruhend` bleibt liegen. In `pr-369/stand-m3` steht seit heute `a866c814bf`: #369 samt #391, die alte Factory und der Leitstand sind entfernt. Bitte vor der nächsten Lieferung hineinmergen.
 
 ## Umsetzung
 
