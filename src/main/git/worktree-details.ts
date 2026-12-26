@@ -114,7 +114,8 @@ export async function worktreeDetails(
     branch: entry.branch ?? entry.head,
     files: range.files,
     uncommitted,
-    id
+    id,
+    mainFolder: found.main?.path
   })
   return {
     ok: true,

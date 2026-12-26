@@ -192,6 +192,7 @@ export function composeProviders(
   const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis.codex))
   const claudeChat = parts.native.claude
   const turnParts = {
+    files: parts.files,
     ...{ sessionTokens, promptText, stored, programs, accounts },
     agentApi: agentApis.claude
   }

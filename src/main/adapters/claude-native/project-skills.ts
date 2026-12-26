@@ -5,10 +5,11 @@ import { skillId } from '../../../shared/sessions/native-context'
 import { isRecord } from '../../../shared/util/as-object'
 import { readYamlHead } from '../../../shared/yaml-head'
 import type { NativeStart } from '../../../shared/sessions/native-provider'
+import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SkillCatalog } from '../../ports/native-agent-provider'
 
-export type SkillFiles = Pick<EnvironmentFiles, 'readText' | 'resolve' | 'list'>
+export type SkillFiles = Pick<EnvironmentFiles, 'readText' | 'resolve' | 'list' | 'dataFolder' | 'guarded'>
 const directory = entryPath('.claude', 'skills')
 
 type Reading = { kind: 'text'; body: string } | { kind: 'unreadable' } | { kind: 'refused' }
@@ -55,7 +56,8 @@ async function read(files: SkillFiles, cwd: AbsolutePath, id: string) {
   if (result.kind === 'text' && result.body) return { ...result, version: data.version }
 }
 
-export function projectSkills(cwd: AbsolutePath, files: SkillFiles | undefined) {
+export function projectSkills(cwd: AbsolutePath, given: SkillFiles | undefined) {
+  const files = given && agentView(given)
   async function list(): Promise<SkillCatalog> {
     if (!files) return { reason: 'unsupported' }
     const catalog = new Map<string, string>()

@@ -5,6 +5,8 @@
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { RouteDependencies } from './route-dependencies'
+import { closedEvents } from '../../data-folder'
+import { MAIN_PART } from '../../ports/data-folder'
 import type { GitFiles } from '../../ports/git-files'
 import type { TracePorts } from '../../diagnostics'
 import { reviewTreesOf } from '../../workflow'
@@ -190,7 +192,8 @@ export function routeAll(
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
         environmentOf: (sender) => registry.environmentOf(sender)?.path,
         accepts: accepted,
-        refusal: pluginEvents.refusal
+        refusal: pluginEvents.refusal,
+        closed: () => closedEvents(files.dataFolder, MAIN_PART)
       }),
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).

@@ -45,6 +45,8 @@ export const extensions = {
   trustFailed: 'Vertrauen ließ sich nicht speichern',
   /** Unter dem Knopf „Vertrauen zurücknehmen“, bevor er etwas tut (erweiterungen/96). */
   revokeHint: 'Beim Zurücknehmen lädt das Fenster neu. Bei Ungespeichertem fragt Minimap vorher.',
+  /** Dasselbe für die Erweiterungen aus den Nutzerdaten: Ihr Code läuft in jedem Fenster (erweiterungen/97). */
+  revokeUserHint: 'Beim Zurücknehmen laden alle Fenster neu. Bei Ungespeichertem fragt Minimap vorher.',
   /** Der Entzug ließ sich nicht speichern: Es gilt weiter, was galt (erweiterungen/96). */
   revokeFailed: 'Vertrauen ließ sich nicht zurücknehmen. Die Erweiterungen laufen weiter.',
   /** Sie läuft nicht mehr, ihr geladener Code im Fenster schon (erweiterungen/96, E273). */
@@ -76,6 +78,9 @@ export const extensions = {
   },
   trustDialog: {
     title: (folder: string) => `Erweiterungen aus „${folder}“ vertrauen?`,
+    /** Aus den Nutzerdaten: Titel und woher sie kommen (erweiterungen/97). */
+    userTitle: 'Erweiterungen für alle Ordner vertrauen?',
+    userOrigin: 'Aus deinen Nutzerdaten. Das Vertrauen gilt in jedem Ordner, den du öffnest.',
     retitle: 'Geänderte Erweiterungen vertrauen?',
     change: { new: 'neu', changed: 'geändert' },
     parts: { files: 'nur Dateien', renderer: 'Oberfläche', main: 'Oberfläche und Node' },

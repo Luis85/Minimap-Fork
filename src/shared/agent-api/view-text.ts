@@ -5,7 +5,7 @@
  */
 import type { Messages } from '../i18n'
 import { sessionStatuses } from '../session'
-import { MAX_VIEW_TEXT, type SessionStatusWord, type ViewSubject } from './view'
+import { isHiddenSubject, MAX_VIEW_TEXT, type SessionStatusWord, type ShownSubject, type ViewSubject } from './view'
 
 type PageWords = Messages['sidebar']['pageContext']
 /** Die Art der Seite für Chip und Schnellaktionen. */
@@ -55,7 +55,8 @@ function subjectName(subject: ViewSubject): string | undefined {
 }
 
 /** Kurz für den Chip: Art der Seite und was sie zeigt. */
-export function subjectLabel(subject: ViewSubject, words: PageWords): string {
+export function subjectLabel(subject: ShownSubject, words: PageWords): string {
+  if (isHiddenSubject(subject)) return words.pages[subject.kind]
   const page = words.pages[pageKindOf(subject)]
   const name = subjectName(subject)
   return name ? page + ' · ' + name : page
@@ -101,12 +102,12 @@ const SUBJECT_FACTS: PerKind<string[]> = {
   page: none
 }
 
-function subjectFacts(subject: ViewSubject, words: ViewWords): string[] {
-  return forKind(SUBJECT_FACTS, subject)(subject, words)
+function subjectFacts(subject: ShownSubject, words: ViewWords): string[] {
+  return isHiddenSubject(subject) ? [] : forKind(SUBJECT_FACTS, subject)(subject, words)
 }
 
 /** Der Text der Ansicht: Kopf, Seite, ihre Zeilen, dann je weiteres Feld eine Zeile; höchstens 4096 Zeichen. */
-export function viewText(subject: ViewSubject, panes: readonly ViewSubject[], words: ViewWords): string {
+export function viewText(subject: ShownSubject, panes: readonly ShownSubject[], words: ViewWords): string {
   const lines = [
     words.page.heading,
     subjectLabel(subject, words.page),

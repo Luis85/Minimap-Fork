@@ -27,7 +27,7 @@ export function extensionToolsInProcess(options: InProcessOptions): ExtensionToo
     if (!opened) return undefined
     const target = options.target(opened.environment)
     if ('reason' in target) return undefined
-    const resolved = await extensionFolder(target.folder)
+    const resolved = await extensionFolder(target.folder, options.dataFolder)
     const own = await realpath(folder).catch(() => undefined)
     if ('reason' in resolved || own === undefined) return undefined
     if (own !== resolved.folder && !inside(own, resolved.folder)) return undefined

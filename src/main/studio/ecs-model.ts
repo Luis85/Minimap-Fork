@@ -5,6 +5,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { markingTable } from '../../shared/studio/marking-definition'
 import type { ProductCommand, ProductView } from '../../shared/studio/product-model'
+import { agentView } from '../ports/data-folder'
 import type { EcsModel } from '../ports/ecs-model'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { StudioProfile } from '../ports/studio-profile'
@@ -15,9 +16,11 @@ type Expected = ProductView['expected']
 const sameRevision = (a: Expected, b: Expected) => a?.version === b?.version && a?.revision === b?.revision
 
 export function createEcsModel(
-  files: EnvironmentFiles,
+  given: EnvironmentFiles,
   profile: Pick<StudioProfile, 'activeRule' | 'selectRule'>
 ): EcsModel {
+  // Nur die Agenten-API ruft dieses Modell; das Studio liest seines selbst (agenten-zugriff/65).
+  const files = agentView(given)
   const run = (environment: AbsolutePath, command: ProductCommand) =>
     productModel(files, profile, environment)(JSON.stringify(command))
   return {

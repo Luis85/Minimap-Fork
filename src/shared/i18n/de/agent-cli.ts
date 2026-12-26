@@ -25,7 +25,29 @@ export const agentCli = {
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
     running: 'Kern läuft schon',
-    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`
+    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`,
+    folder: 'Umgebung in diesem Ordner öffnen, mehrfach möglich',
+    foldersClosed: 'Ordner nicht geöffnet: „--folder“ gilt nur beim Start des Kerns',
+    /** Die Rückfrage zur Stufe im Terminal (agenten-zugriff/46). */
+    question: {
+      title: 'Zugriff erteilen?',
+      client: 'Client',
+      agent: 'Agent',
+      id: 'Kennung',
+      folder: 'Ordner',
+      level: 'Stufe',
+      answers: { '15m': '15m', '1h': '1h', app: 'kern', decline: 'nein' },
+      untilEnd: 'bis der Kern endet',
+      prompt: (terms: readonly string[], decline: string) =>
+        `Erteilen mit: ${terms.join(', ')}. Ablehnen mit: ${decline}`,
+      unclear: 'Nichts erteilt',
+      early: 'Zeile begann vor der Frage und zählt nicht, bitte noch einmal',
+      closed: 'Anfrage nicht mehr offen',
+      ended: 'Eingabe beendet, Anfragen bleiben offen',
+      granted: 'Zugriff erteilt',
+      declined: 'Zugriff abgelehnt',
+      gone: 'Anfrage nicht mehr offen, nichts geändert'
+    }
   },
   /** `minimap stop` (agenten-zugriff/33). */
   stop: {
@@ -37,7 +59,7 @@ export const agentCli = {
     help: 'Client-Tokens für fremde Programme anlegen, auflisten, widerrufen und ihren Zugriff neu erteilen',
     note: [
       'Nur an einem Terminal. Der Zugriff ist immer „see“ und gilt, bis der Kern endet; danach erteilt ihn „grant“ neu.',
-      '„control“, etwa für neue Tickets, gibt es nur im Fenster: Der erste Aufruf fragt an, dann das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten.',
+      '„control“, etwa für neue Tickets, gibt es nur auf Anfrage: Der erste Aufruf fragt an, dann im Terminal von „minimap serve“ antworten oder das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten.',
       'Nach einem Neustart hält diese Anfrage auch „see“ auf, bis sie beantwortet ist.'
     ].join('\n'),
     created: 'Client-Token angelegt',
@@ -57,9 +79,10 @@ export const agentCli = {
     'sessions-unknown': 'Sessions nicht feststellbar'
   },
   reasons: {
-    'access-pending': 'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
+    'access-pending':
+      'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
     'access-expired':
-      'Zugriff abgelaufen: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten; steht dort nichts, noch einmal aufrufen',
+      'Zugriff abgelaufen: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten; steht dort nichts, noch einmal aufrufen',
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',
     'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
@@ -82,11 +105,11 @@ export const agentCli = {
     'no-terminal': 'nur an einem Terminal möglich',
     'session-token': 'in einer Session von Minimap nicht möglich',
     'level-too-high':
-      '„control“ nur im Fenster: Ein Aufruf, der es braucht, fragt an, dann das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
+      '„control“ nur auf Anfrage: Ein Aufruf, der es braucht, fragt an, dann im Terminal von „minimap serve“ antworten oder das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
     'access-higher': 'schon mehr erlaubt, nichts geändert',
     'access-off': 'Zugriff steht in den Einstellungen auf „Aus“, nichts geändert',
     'request-higher':
-      'eine offene Anfrage verlangt mehr, nichts geändert: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
+      'eine offene Anfrage verlangt mehr, nichts geändert: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
     'folder-not-found': 'Ordner nicht gefunden',
     'ambiguous-name': 'mehrere Client-Tokens heißen so, --folder oder --client=<Kennung> ergänzen',
     'not-loaded': 'Client-Tokens nicht gelesen',

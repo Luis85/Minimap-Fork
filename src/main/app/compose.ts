@@ -20,6 +20,7 @@ import type { AppIpcEvent } from '../ipc/sender'
 import type { AppShell } from '../ports/app-shell'
 import { appEntry, prepareProcess } from './app-entry'
 import type { AppParts } from './app-parts'
+import { withDataFolder } from './data-folder-parts'
 import { startHeadless, type HeadlessRun } from './headless'
 import { composeBase } from './phases/base'
 import { lateParts } from './phases/late-parts'
@@ -33,14 +34,16 @@ import type { StartFailure } from './start-failure'
 export const { compose, composeHeadless } = appEntry(build)
 
 function build(
-  parts: AppParts,
+  given: AppParts,
   shell: AppShell<AppIpcEvent>,
   failure: StartFailure,
   headless?: HeadlessRun,
   serve?: ServeRun
 ) {
-  const setup = prepareProcess(parts, shell, failure, headless, serve)
+  const setup = prepareProcess(given, shell, failure, headless, serve)
   if (setup.locked) return setup.lifecycle
+  // Ab hier kennt jeder Port für Dateien den Datenordner der App (agenten-zugriff/65).
+  const parts = withDataFolder(given, setup.appFiles)
   const start = { parts, shell, failure, headless, serve, late: lateParts() }
   const base = composeBase(start, setup)
   const core = composeProviderPhase(start, base)

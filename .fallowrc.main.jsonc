@@ -65,6 +65,12 @@
         "patterns": ["src/main/stored-file/**"],
         "publicFiles": ["src/main/stored-file/index.ts"]
       },
+      // Minimaps Datenordner (agenten-zugriff/65): die eine Frage, ob ein Pfad für den Aufrufer zu ist; nur Ports und shared.
+      {
+        "name": "data-folder",
+        "patterns": ["src/main/data-folder/**"],
+        "publicFiles": ["src/main/data-folder/index.ts"]
+      },
       {
         "name": "diagnostics",
         "patterns": ["src/main/diagnostics/**"],
@@ -226,6 +232,7 @@
       // den Anbietern.
       { "from": "cli-calls", "allow": ["stored-file"] },
       { "from": "stored-file", "allow": [] },
+      { "from": "data-folder", "allow": [] },
       { "from": "diagnostics", "allow": [] },
       // Ein Eintrag je Ordner in einer Datei der App-Daten (Autopilot, Interaktionsseiten).
       { "from": "host", "allow": [] },
@@ -423,6 +430,7 @@
           "claude-check",
           "cli-calls",
           "costs",
+          "data-folder",
           "diagnostics",
           "environment",
           "explorer",

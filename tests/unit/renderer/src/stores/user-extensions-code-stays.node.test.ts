@@ -12,6 +12,9 @@ import { fakeApi } from '../../../api-module'
 
 const loadBundle = vi.hoisted(() => vi.fn<(url: string) => Promise<unknown>>())
 vi.mock('@src/renderer/src/extensions/load-bundle', () => ({ loadBundle }))
+// Ob das Fenster ein gescheitertes Bündel bekam, sagt sonst der Browser (E2E, erweiterungen/97).
+const bundleDelivered = vi.hoisted(() => vi.fn<(url: string) => Promise<boolean>>())
+vi.mock('@src/renderer/src/extensions/bundle-delivered', () => ({ bundleDelivered }))
 
 const listed = (id: string) => ({
   id,
@@ -33,6 +36,8 @@ beforeEach(() => {
   setActivePinia(createPinia())
   loadBundle.mockReset()
   loadBundle.mockResolvedValue({ default: { commands: { zaehlen: () => {} } } })
+  bundleDelivered.mockReset()
+  bundleDelivered.mockResolvedValue(false)
   api = fakeApi()
   api.answer(contract.userExtensions.list, () => [listed('geladen'), listed('ungenutzt')])
 })
@@ -79,5 +84,15 @@ describe('Geladener Code nach dem Abschalten (erweiterungen/96)', () => {
     await store.load()
     await store.run('geladen', 'zaehlen')
     expect(staying(store)).toEqual([])
+  })
+
+  it('kam es an und scheiterte dann, kann Code laufen: Der Hinweis steht da, auch als „lädt nicht“ (M2-63)', async () => {
+    loadBundle.mockRejectedValue(new Error('nach dem Start geworfen'))
+    bundleDelivered.mockResolvedValue(true)
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(await store.run('geladen', 'zaehlen')).toEqual({ reason: 'load-failed' })
+    expect(bundleDelivered).toHaveBeenCalledExactlyOnceWith(loadBundle.mock.lastCall?.[0])
+    expect(staying(store)).toEqual(['geladen'])
   })
 })

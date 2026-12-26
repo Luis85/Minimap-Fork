@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { byRole, e2eRoot, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { trustUserExtensions } from '../../support/user-extension-trust.mjs'
 import { editor, fileRow, showFiles, useStartState } from './ausgangslage.mjs'
 
 const probe = fileURLToPath(new URL('../../../../fixtures/erweiterungen/ansicht-probe', import.meta.url))
@@ -43,6 +44,7 @@ nordlicht(({ openProject }) => {
     test('stand.count steht in der Ansicht der Probe; abgeschaltet Text, wieder an die Ansicht', async () => {
       await test.step('Die Probe und stand.count, Nordlicht öffnen', async () => {
         await cp(probe, join(userExtensions, 'ansicht-probe'), { recursive: true })
+        await trustUserExtensions()
         await make('stand.count', 'Stand 7\nRest\n')
         await openProject()
       })

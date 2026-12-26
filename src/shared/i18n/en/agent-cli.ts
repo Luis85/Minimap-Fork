@@ -21,7 +21,27 @@ export const agentCli: Messages['agentCli'] = {
     help: 'Start Minimap without a window, end with Ctrl+C',
     ready: 'Core ready',
     running: 'Core already running',
-    busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`
+    busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`,
+    folder: 'Open the environment in this folder, can be repeated',
+    foldersClosed: 'Folders not opened: "--folder" only applies when the core starts',
+    question: {
+      title: 'Grant access?',
+      client: 'Client',
+      agent: 'Agent',
+      id: 'ID',
+      folder: 'Folder',
+      level: 'Level',
+      answers: { '15m': '15m', '1h': '1h', app: 'core', decline: 'no' },
+      untilEnd: 'until the core ends',
+      prompt: (terms, decline) => `Grant with: ${terms.join(', ')}. Decline with: ${decline}`,
+      unclear: 'Nothing granted',
+      early: 'Line began before the question and does not count, please type it again',
+      closed: 'Request no longer open',
+      ended: 'Input ended, requests stay open',
+      granted: 'Access granted',
+      declined: 'Access declined',
+      gone: 'Request no longer open, nothing changed'
+    }
   },
   stop: {
     help: 'End the core started with "minimap serve", if nothing holds it',
@@ -31,7 +51,7 @@ export const agentCli: Messages['agentCli'] = {
     help: 'Create, list and revoke client tokens for other programs and grant their access again',
     note: [
       'Only in a terminal. Access is always "see" and lasts until the core ends; after that "grant" gives it again.',
-      '"control", for example for new tickets, is only given in the window: the first call asks for it, then open the project in Minimap and answer under "Grant access".',
+      '"control", for example for new tickets, is only given on request: the first call asks for it, then answer in the terminal of "minimap serve" or open the project in Minimap and answer under "Grant access".',
       'After a restart this request also holds up "see" until it is answered.'
     ].join('\n'),
     created: 'Client token created',
@@ -49,9 +69,10 @@ export const agentCli: Messages['agentCli'] = {
     'sessions-unknown': 'cannot determine the sessions'
   },
   reasons: {
-    'access-pending': 'access requested: open the project in Minimap and answer there under "Grant access"',
+    'access-pending':
+      'access requested: answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"',
     'access-expired':
-      'access expired: open the project in Minimap and answer there under "Grant access"; if nothing is there, call again',
+      'access expired: answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"; if nothing is there, call again',
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',
@@ -73,11 +94,11 @@ export const agentCli: Messages['agentCli'] = {
     'no-terminal': 'only possible in a terminal',
     'session-token': 'not possible in a Minimap session',
     'level-too-high':
-      '"control" only in the window: a call that needs it asks for it, then open the project in Minimap and answer there under "Grant access"',
+      '"control" only on request: a call that needs it asks for it, then answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"',
     'access-higher': 'more is already allowed, nothing changed',
     'access-off': 'access is set to "Off" in the settings, nothing changed',
     'request-higher':
-      'an open request asks for more, nothing changed: open the project in Minimap and answer there under "Grant access"',
+      'an open request asks for more, nothing changed: answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"',
     'folder-not-found': 'folder not found',
     'ambiguous-name': 'several client tokens have this name, add --folder or --client=<id>',
     'not-loaded': 'client tokens not read',

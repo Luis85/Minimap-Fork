@@ -40,6 +40,39 @@ function setup(verdict: AccessVerdict = { ok: true, level: 'see' }) {
   return { gate, check, ran, handlers }
 }
 
+describe('die Umgebung des Aufrufers ohne Fenster (agenten-zugriff/47)', () => {
+  function closed(opens: boolean) {
+    const { handlers, check, ran } = setup()
+    const environmentOpen = vi.fn(async () => opens)
+    const [echo, peek] = EXAMPLE_OPERATIONS
+    // Dasselbe Beispiel; `demo.peek` gilt hier für das ganze Profil.
+    const operations = [echo, { ...peek, wholeProfile: true as const }] as const
+    return {
+      gate: createAgentApiGate({ operations, handlers, access: { check }, environmentOpen }),
+      environmentOpen,
+      ran
+    }
+  }
+  const echo = { operation: 'demo.echo', input: { text: 'hi' } }
+
+  it('ist nicht offen: nur eine Operation für das ganze Profil antwortet, jede andere mit dem Grund', async () => {
+    const { gate, ran } = closed(false)
+    expect(await gate.answer({ ...echo, caller: codex })).toEqual({ reason: 'environment-not-open' })
+    expect(await gate.answer({ operation: 'demo.peek', caller: codex, input: {} })).toMatchObject({ ok: true })
+    expect(ran).toEqual(['demo.peek'])
+  })
+
+  it('das Tor öffnet sie erst nach dem Token: ohne Aufrufer oder für eine unbekannte Operation nie', async () => {
+    const { gate, environmentOpen } = closed(true)
+    for (const reason of ['no-caller', 'access-revoked'] as const)
+      expect(await gate.answer({ ...echo, caller: { reason } })).toEqual({ reason })
+    await gate.answer({ operation: 'demo.nichts', caller: codex, input: {} })
+    expect(environmentOpen).not.toHaveBeenCalled()
+    expect(await gate.answer({ ...echo, caller: codex, folder: '/fremd' })).toMatchObject({ ok: true })
+    expect(environmentOpen).toHaveBeenCalledExactlyOnceWith(codex)
+  })
+})
+
 describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
   it('mit Zugriff läuft der Handler, sein Wert kommt nach dem Ausgabeschema', async () => {
     const { gate, check, ran } = setup()
