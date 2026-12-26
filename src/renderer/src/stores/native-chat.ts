@@ -24,8 +24,8 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function start(input: NativeDraft) {
     return contexts.send(input, (ready) => api.native.start(ready))
   }
-  function resume(id: SessionId) {
-    return api.native.resume(id)
+  function resume(id: SessionId, unclear = false) {
+    return api.native.resume(unclear ? { sessionId: id, confirmLost: true } : id)
   }
   /** Setzt mit der geänderten Anmeldung fort (mehrere-konten/20). */
   function acceptLogin(id: SessionId) {

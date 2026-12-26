@@ -31,3 +31,5 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 ## Comments
 
 Teillieferung 3872b7debc und 12297f2cfa. Die Karte antwortet über native-commands.ts und sessions.answer. Der Nachweis für gekoppelte Geräte und die vollständige Prüfung der Karte im Fenster stehen aus.
+
+Offene Frage an den Nutzer: Soll die Frist für unbeantwortete Freigaben 24 Stunden betragen? Derzeit unterstützt keiner der drei produktiven Adapter `recover`. Nach einem Neustart verfallen daher die offenen Freigaben. Der positive Nachweis der Wiederaufnahme stammt aus Tests mit einem Ersatzanbieter.

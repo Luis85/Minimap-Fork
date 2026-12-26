@@ -394,3 +394,18 @@ it('führt nach Neustart und erneutem Verlust ohne neuen Auftrag die Folge lück
   if ('reason' in read) throw Error(read.reason)
   expect(read.value.entry.conversation.history.at(-1)?.events.map((event) => event.sequence)).toEqual([1, 2, 3, 4])
 })
+
+it('gibt den Schreiber nach einer noch in start bestätigten Unterbrechung frei', async () => {
+  const { item, provider, draft, start } = await setup()
+  start.mockRestore()
+  const original = provider.start.bind(provider)
+  const calls = vi.spyOn(provider, 'start').mockImplementationOnce(async (input) => {
+    const result = await original(input)
+    await item.interrupt({ sessionId: input.sessionId, runId: input.runId }, 'interactive')
+    return result
+  })
+  expect(await item.start(draft)).toHaveProperty('value')
+  expect(item.snapshot.phase).toBe('free')
+  expect(await item.start({ ...draft, commandId: 'weiter' })).toHaveProperty('value')
+  expect(calls).toHaveBeenCalledTimes(2)
+})

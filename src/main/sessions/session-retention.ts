@@ -4,14 +4,21 @@ import type { SessionRecord } from '../../shared/sessions/session-record'
 // Alte Listeneinträge bekommen beim erneuten Einlesen kein neues Abschlussdatum.
 const MAX_FINISHED = 500
 
-export function excessSessions(rows: Iterable<SessionRecord>) {
+const time = (row: SessionRecord) => (row.holder === 'external' ? row.createdAt : row.updatedAt)
+function finished(rows: Iterable<SessionRecord>) {
   const candidates = Array.from(rows).filter(
     (row) => row.lifecycle === 'ended' && !row.writer && !row.observers.length && row.backend.handles.length === 1
   )
-  if (candidates.length <= MAX_FINISHED) return []
-  const time = (row: SessionRecord) => (row.holder === 'external' ? row.createdAt : row.updatedAt)
-  candidates.sort((a, b) => time(b) - time(a) || b.seq - a.seq)
-  return candidates.slice(MAX_FINISHED)
+  return candidates.sort((a, b) => time(b) - time(a) || b.seq - a.seq)
+}
+
+export function excessSessions(rows: Iterable<SessionRecord>) {
+  return finished(rows).slice(MAX_FINISHED)
+}
+
+export function retentionFloor(rows: Iterable<SessionRecord>) {
+  const oldest = finished(rows)[MAX_FINISHED - 1]
+  return oldest ? time(oldest) : -1
 }
 
 export function savedFence(value: unknown) {

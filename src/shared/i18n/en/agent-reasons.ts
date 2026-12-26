@@ -27,6 +27,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'no-folder': 'Folder missing',
   'history-too-large': 'History too large',
   'no-worktree': 'Worktree missing',
+  'folder-busy': 'Folder busy',
+  'missing-folder': 'Folder missing',
   'session-busy': 'Session busy',
   expired: 'expired',
   missing: 'missing',

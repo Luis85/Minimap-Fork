@@ -2,9 +2,9 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../brands'
 import { filledEntry } from '../../contract/values'
-import { identifier, runId, nativeRequestId, actionId, subject } from '../../sessions/native-values'
-import { nativeEvent, nativeSnapshot } from '../../sessions/native-session'
+import { nativeEvent, nativeSnapshot, nativeRequest } from '../../sessions/native-session'
 import { conversation } from '../../contract/native'
+import { tool, identifier, runId, nativeRequestId, actionId, subject } from '../../sessions/native-values'
 import { nativeMessage } from '../../sessions/native-provider'
 import { COMMON_REASONS, defineOperation } from '../define-operation'
 
@@ -12,6 +12,8 @@ const session = sessionIdSchema
 const number = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const reasons = {
   'not-found': COMMON_REASONS['not-found'],
+  'folder-busy': 'conflict',
+  'missing-folder': 'absent',
   'session-busy': 'conflict',
   'wrong-run': 'conflict',
   stale: 'conflict',
@@ -59,7 +61,11 @@ export const sessionsInterrupt = defineOperation({
 })
 const decision = v.picklist(['approve', 'approve-session', 'deny', 'reply'])
 const request = { requestId: nativeRequestId, actionId, subject }
-const pending = v.strictObject({ ...request, runId, availableDecisions: v.array(decision) })
+const pending = v.strictObject({
+  ...v.omit(nativeRequest, ['serverEntry']).entries,
+  runId,
+  availableDecisions: v.array(decision)
+})
 export const sessionsAnswer = defineOperation({
   ...write,
   id: 'sessions.answer',
@@ -71,6 +77,7 @@ const event = v.strictObject({
   native: v.optional(nativeEvent),
   reset: v.optional(nativeSnapshot),
   request: v.optional(pending),
+  tool: v.optional(tool),
   sequence: number,
   kind: v.string(),
   text: v.optional(v.string()),

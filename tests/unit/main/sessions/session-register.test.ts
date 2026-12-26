@@ -330,3 +330,28 @@ it('übernimmt Anbieterstatus trotz direkter PTY und erkennt einen späteren ext
   expect(book.project(place.environment, { ...row, status: 'running' }).status).toBe('running')
   expect(book.get(handle)?.holder).toBe('external')
 })
+
+it('liest 501 beendete Sessions wiederholt ohne neue Änderungen und nimmt einen Neustart wahr', async () => {
+  const { book, update, open } = setup()
+  const rows = Array.from({ length: 501 }, (_, i) => ({
+    id: sid('alt-' + i),
+    cwd: place.cwd,
+    lastActivity: i,
+    archived: false,
+    status: 'ended' as const
+  }))
+  for (const row of rows) book.project(place.environment, row)
+  await Promise.resolve()
+  for (const current of [book, open()]) {
+    const changed = vi.fn()
+    current.subscribe(changed)
+    update.mockClear()
+    for (const row of rows) current.project(place.environment, row)
+    await Promise.resolve()
+    expect(changed).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+    expect(current.snapshot().records).toHaveLength(500)
+  }
+  book.project(place.environment, { ...rows[0]!, status: 'running' })
+  expect(book.get(rows[0]!.id)?.lifecycle).toBe('live')
+})
