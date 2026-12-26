@@ -88,6 +88,12 @@ const ending = computed(() => {
   const words = t.value.ending
   return [words[end.kind], end.reason && words.reason[end.reason]].filter(Boolean).join(' · ')
 })
+/** Bei offenem Ausgang: dass der Auftrag ausgeführt sein kann, und wie es weitergeht (remote-control/223). */
+const afterwards = computed(() => {
+  if (!ending.value || props.view.ending?.kind !== 'unknown') return undefined
+  const { maybeDone, goesOn } = t.value.ending
+  return props.view.writable ? `${maybeDone} ${goesOn}` : maybeDone
+})
 </script>
 
 <template>
@@ -137,6 +143,7 @@ const ending = computed(() => {
       pending
     />
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
+    <p v-if="afterwards" class="afterwards">{{ afterwards }}</p>
     <ChatActivity v-if="running && sending === undefined" :last="entries.at(-1)" :run-ms="view.runMs" />
     <WaitingCard v-if="request" :request="request" />
     <WaitingMessages
@@ -163,6 +170,12 @@ const ending = computed(() => {
 
 .ending {
   margin: 14px 0 0;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+.afterwards {
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: var(--text-m);
 }

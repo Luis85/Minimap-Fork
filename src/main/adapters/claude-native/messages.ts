@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import type { activities } from './activities'
 import type { contextUsage } from './context-usage'
+import { streamText } from './stream-text'
 
 const block = v.object({ type: v.string() })
 const textBlock = v.object({ text: v.string() })
@@ -9,6 +10,7 @@ const thinkingText = v.object({ thinking: v.string() })
 type Think = (text: string, redacted?: true) => void
 const streaming = v.object({
   uuid: v.optional(v.string()),
+  parent_tool_use_id: v.nullish(v.string()),
   event: v.object({
     type: v.string(),
     delta: v.optional(v.unknown()),
@@ -29,9 +31,9 @@ export function messages(
   context: ReturnType<typeof contextUsage>,
   think: Think = () => undefined
 ) {
-  let partial = ''
   let answered = false
   const thought = thinking(think)
+  const answer = streamText(send)
   const received = new Set<string>()
   function duplicate(role: string, uuid: string | undefined) {
     if (!uuid) return false
@@ -40,19 +42,12 @@ export function messages(
     received.add(key)
     return false
   }
-  function text(data: unknown, stream: boolean) {
+  function text(data: unknown, part: 'begin' | 'add' | 'complete') {
     const read = v.safeParse(textBlock, data)
     if (!read.success) return false
     const value = read.output.text
     if (value) answered = true
-    if (stream) {
-      partial += value
-      send(value)
-    } else {
-      if (value.startsWith(partial)) send(value.slice(partial.length))
-      else send(value)
-      partial = ''
-    }
+    answer[part](value)
     return true
   }
   function start(data: unknown) {
@@ -67,7 +62,7 @@ export function messages(
         thought.open(read.output.type === 'redacted_thinking')
         return true
       case 'text':
-        return text(data, true)
+        return text(data, 'begin')
       default:
         return false
     }
@@ -78,6 +73,7 @@ export function messages(
     if (duplicate('stream', read.output.uuid)) return true
     const event = read.output.event
     if (['message_start', 'message_delta', 'message_stop'].includes(event.type)) context.partial(data)
+    if (event.type === 'message_start' && !read.output.parent_tool_use_id) answer.next()
     if (event.type === 'content_block_start') return start(event.content_block)
     thought.stop(event.type)
     // message_delta enthält z.B. nur stop_reason, ohne delta.type.
@@ -87,7 +83,7 @@ export function messages(
     const delta = v.safeParse(block, data)
     if (!delta.success) return false
     if (delta.output.type === 'thinking_delta') return thought.delta(data)
-    return delta.output.type !== 'text_delta' || text(data, true)
+    return delta.output.type !== 'text_delta' || text(data, 'add')
   }
   function complete(data: unknown, user: boolean, rawOutput: unknown) {
     const read = v.safeParse(block, data)
@@ -97,12 +93,12 @@ export function messages(
         return !user && actions.use(data, false)
       case 'tool_result':
         answered = false
-        partial = ''
+        answer.reset()
         return user && actions.result(data, rawOutput)
       case 'image':
         return user
       case 'text':
-        return user || text(data, false)
+        return user || text(data, 'complete')
       case 'thinking':
       case 'redacted_thinking':
         if (!user) thought.complete(data, read.output.type === 'redacted_thinking')
@@ -120,7 +116,7 @@ export function messages(
     } = read.output
     if (duplicate(user ? 'user' : 'assistant', uuid)) return true
     if (!user) context.assistant(data)
-    if (typeof content === 'string') return user || text({ text: content }, false)
+    if (typeof content === 'string') return user || text({ text: content }, 'complete')
     // Bei mehreren Blöcken ist die Zuordnung der zusätzlichen Ausgabe nicht eindeutig.
     const rawOutput = content.length === 1 ? read.output.tool_use_result : undefined
     return content.every((item) => complete(item, user, rawOutput))

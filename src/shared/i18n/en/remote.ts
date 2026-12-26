@@ -133,6 +133,8 @@ export const remote = {
     failed: 'Task failed',
     interrupted: 'Task interrupted',
     unknown: 'Outcome unknown',
+    maybeDone: 'The task may still have been carried out.',
+    goesOn: 'Your next message continues the chat.',
     reason: {
       'rate-limited': 'Limit reached',
       'signed-out': 'Signed out',

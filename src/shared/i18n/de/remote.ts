@@ -138,6 +138,8 @@ export const remote = {
     failed: 'Auftrag fehlgeschlagen',
     interrupted: 'Auftrag unterbrochen',
     unknown: 'Ausgang unbekannt',
+    maybeDone: 'Der Auftrag kann trotzdem ausgeführt sein.',
+    goesOn: 'Die nächste Nachricht setzt den Chat fort.',
     reason: {
       'rate-limited': 'Limit erreicht',
       'signed-out': 'Abgemeldet',

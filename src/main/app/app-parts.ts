@@ -91,6 +91,8 @@ export interface ClaudeTurnParts {
   account?: AccountPlace | undefined
   /** Die eine Programmsuche (cli-aufrufe/48): Ein gewähltes Programm gilt für jeden Turn. */
   programs?: CallPrograms | undefined
+  /** Warum der Ausgang eines Laufs offen blieb (remote-control/223). */
+  log?: Pick<Logger, 'warn'> | undefined
 }
 
 export interface AppParts {

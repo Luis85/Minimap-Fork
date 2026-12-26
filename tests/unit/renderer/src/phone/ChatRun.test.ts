@@ -59,7 +59,23 @@ describe('Lauf', () => {
     const page = await pairedPage()
     await open(page)
     expect(page.get('.ending').text()).toBe(words)
+    expect(page.find('.afterwards').exists()).toBe(ending.kind === 'unknown')
   })
+
+  it.each([
+    [true, 'Der Auftrag kann trotzdem ausgeführt sein. Die nächste Nachricht setzt den Chat fort.'],
+    [false, 'Der Auftrag kann trotzdem ausgeführt sein.']
+  ])(
+    'behält bei offenem Ausgang den empfangenen Text und sagt, wie es weitergeht (schreibbar: %s)',
+    async (writable, words) => {
+      computer.add({ id: ID }, { writable, ending: { kind: 'unknown' } })
+      computer.histories.set(ID, [user('Los'), agent('Die Hälfte ist fer')])
+      const page = await pairedPage()
+      await open(page)
+      expect(page.text()).toContain('Die Hälfte ist fer')
+      expect(page.get('.afterwards').text()).toBe(words)
+    }
+  )
 
   it('zeigt den eigenen Text sofort und stellt ihn zurück ins Feld, wenn er nicht ankam', async () => {
     computer.add({ id: ID }, { writable: true })

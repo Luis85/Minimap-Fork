@@ -57,7 +57,8 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
       endpoint,
       claudeCalls: plainCalls,
       programs,
-      overrides: callOverrides
+      overrides: callOverrides,
+      log
     },
     (id, root, owner) => late.get('runtimes').turn(id, root, owner)
   )

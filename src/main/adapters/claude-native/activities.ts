@@ -18,6 +18,28 @@ import { textValue } from '../../../shared/cli-calls/values'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
+/**
+ * Warum der Leser einen Lauf verwirft. `line`: Zeile unlesbar. `limit`: zu lang. `init`, `session`, `control`: Bindung
+ * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
+ * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
+ * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.
+ */
+export type Discard =
+  | 'line'
+  | 'limit'
+  | 'init'
+  | 'session'
+  | 'control'
+  | 'order'
+  | 'message'
+  | 'stream'
+  | 'result'
+  | 'open-tool'
+  | 'process'
+  | 'no-result'
+  | 'exit'
+  | 'empty'
+  | 'waiting'
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
@@ -46,6 +68,8 @@ export interface OutputHooks {
   refusal?(actionId: string): NativeRefusal | undefined
   consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
+  /** Der Ausgang bleibt offen, aus diesem Grund; ohne Inhalte, für das Protokoll (remote-control/223). */
+  discarded?(reason: Discard): void
 }
 const initialization = v.object({
   tools: v.array(v.string()),
@@ -277,7 +301,8 @@ export function activities(hooks: OutputHooks | undefined) {
   function settle(denials: unknown[], error: boolean) {
     for (const item of denials) denied(item)
     for (const entry of entries.values()) {
-      if (entry.done) continue
+      // Nur begonnen: Der Aufruf riss ab, bevor die CLI ihn ausführen konnte (remote-control/223).
+      if (entry.done || !entry.running) continue
       if (isDenied(entry)) finish(entry, 'declined')
       else if (error) finish(entry, 'failed')
       else return false
