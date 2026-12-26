@@ -4,7 +4,7 @@ Entwurf vom 26.12.2026 für [Remote Control #372](https://github.com/MichaelKayo
 
 ## Ein Baum, zwei Ansichten
 
-Der erste Chat ist die Wurzel. Ein Zettel steht für einen Chat oder einen PR und trägt einen kurzen Kerngedanken. Die Unterhaltung öffnet sich erst beim Antippen. [Clickdummy und Beispieldaten](../prototype/pr-stack/README.md) setzen die Entscheidungen 1–3 im [Bereich Remote Control](../spec.md) um.
+Der erste Chat ist die Wurzel. Ein Zettel steht für einen Chat oder einen PR und trägt einen kurzen Kerngedanken. Die Unterhaltung öffnet sich erst beim Antippen. [Clickdummy und Beispieldaten](../prototype/pr-stack/README.md) setzen die Entscheidungen 1–4 im [Bereich Remote Control](../spec.md) um.
 
 **Beispiel.** „Wie kann ich vom Handy aus ein ganzes Projekt steuern?“ führt zu #372. Daraus entstehen ein Gespräch über die Navigation und #384 für den Server. Aus #384 entwickeln sich die Frage nach der Kopplung und #383 für den Watcher. Im Watcher wird der Gedanke zur Kopplung wieder wichtig. Ein Querverweis führt dorthin, ohne einen zweiten Zettel anzulegen.
 
@@ -18,9 +18,21 @@ Die Querverweise sind ein Designvorschlag. Die Hauptansicht zeigt keine kreuzend
 
 ### Liste und Karte
 
-Die Liste ist der Einstieg auf dem Handy. Der Pfeil am Zettel klappt den Zweig ein oder aus. Die eingerückte Spur zeigt die Folge der Gedanken. Bei großer Tiefe begrenzt die Liste die Einrückung, der Pfad oben bleibt vollständig erreichbar. „Anfang“ führt jederzeit zum ersten Chat.
+Die Liste ist der Einstieg auf dem Handy. Der Pfeil am Zettel klappt den Zweig ein oder aus. Die eingerückte Spur zeigt die Folge der Gedanken. Bei großer Tiefe begrenzt die Liste die Einrückung, der Pfad oben bleibt vollständig erreichbar. Über „Pfad“ ist der erste Chat von jeder Ebene aus erreichbar.
 
 Die Karte zeigt dieselben Zettel von oben nach unten. Der erste Folge-PR liegt möglichst unter seinem Vorgänger, weitere Abzweigungen liegen daneben. Die markierte Linie führt vom ersten Chat zur Auswahl. Die Karte lässt sich mit einem Finger oder der Maus verschieben und mit zwei Fingern, Mausrad oder Tasten zoomen. „Alles zeigen“ passt den gesamten Baum ein. Bei wenig Platz bleiben Kurztitel und PR-Nummern. „Zur Auswahl“ holt den Kerngedanken wieder in lesbarer Größe zurück. Das Verschieben verändert nur den Ausschnitt.
+
+### A10 · Den Weg zum aktuellen Gedanken nachvollziehen
+
+Die Herkunft beantwortet „Wie ist dieser Gedanke entstanden?“. Der Verlauf der zuletzt geöffneten Zettel beantwortet „Wo war ich eben?“. Beides bleibt getrennt vom aktuellen PR-Stack.
+
+**Beispiel mit sieben Stationen.** Im ersten Chat geht es um „Minimap unterwegs“. Daraus folgen Remote Control (#372), Server (#384), Watcher (#383), Backlog (#387), PR-Stack (#385) und das Gespräch „Querverweise“. Der Querverweis zur Sitemap (#386) ist ein Sprung. Er fügt keine Station in die Herkunft ein.
+
+- Über Liste und Karte stehen der erste Chat, die aktuelle Auswahl und die Anzahl der Zettel im Pfad. Verschieben oder Zoomen ändert diese Auswahl nicht. Auch der Kopf des geöffneten Zettels bietet „Pfad“.
+- „Pfad“ zeigt alle Stationen in Leserichtung mit Nummer, Typ, Titel und Kerngedanken. Start und Ziel bleiben beim Scrollen im Kopf sichtbar. „Hier bist du“ markiert den aktuellen Zettel. Eine Station öffnet ihre Unterhaltung. „Zurück zu …“ führt zum zuletzt betrachteten Zettel, auch nach einem Querverweis.
+- Die Karte nummeriert den Weg ab 1. „Nur Pfad“ blendet alle anderen Zweige aus und passt den Weg ein. „Alle Zweige“ bringt den Kontext zurück. Die Herkunft und die Auswahl bleiben bei beiden Aktionen erhalten.
+- Während der Eingabe eines neuen Zettels ist der Pfad des Ausgangszettels lesbar. Ein Wechsel zu anderen Stationen ist in dieser Vorschau gesperrt, damit der Entwurf nicht versehentlich seine Basis wechselt.
+- Die Nummern sind Positionen im jeweiligen Pfad. Sie ersetzen weder stabile Kennungen noch PR-Nummern. Verweise und neue Git-Ziele ändern diese Reihenfolge nicht.
 
 ### Ein Gedanke wird zum nächsten
 
@@ -78,6 +90,8 @@ Geräte- und Projektrechte, Schreibrecht, Repository, Sichtbarkeit, offenen Zust
 
 ## Abnahme und Gates
 
+- A10 · In der Variante #karte&pfad bei 360 px „Pfad“ öffnen. Die sieben Stationen führen vom ersten Chat bis „Querverweise“. Zu #383 springen und mit „Zurück zu Querverweise“ zur selben Auswahl zurückkehren. Die Karte verschieben und die Liste öffnen. Auswahl und Herkunft stimmen überein.
+- A10 · In #liste&ziel bleibt #387 im Gedankenpfad von #385, obwohl die simulierte Git-Basis #384 ist. Beim Abzweigen „Pfad“ öffnen und schließen. Titel und Kerngedanke bleiben erhalten.
 - A3, A5 · Mit einem einzigen Chat starten. Das erste Kind hinzufügen, einen Zweig einklappen und wieder öffnen. Zwischen Liste und Karte wechseln, die ganze Karte einpassen und zum ersten Chat zurückkehren. Kein Zettel zeigt vor dem Antippen den Gesprächsverlauf.
 - A8, A9 · Im Beispiel mit geänderter Basis #385 öffnen. Die Herkunft bleibt #387, die Git-Basis ist #384. Von „Geräte koppeln“ über einen Verweis zum Watcher und zurück springen. Den Verweis lösen. Beide Zettel und ihre Position im Baum bleiben erhalten.
 

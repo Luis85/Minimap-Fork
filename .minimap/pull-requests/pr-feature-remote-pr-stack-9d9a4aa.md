@@ -63,13 +63,13 @@ github:
 
 ## Worum es geht
 
-**Was:** Der erste Chat ist die Wurzel. Jeder weitere Chat und jeder PR bekommt einen Zettel mit einem Kerngedanken. Antippen öffnet die Unterhaltung. Die aufklappbare Liste und die frei verschiebbare Karte zeigen denselben Baum.
+**Was:** Der erste Chat ist die Wurzel. Jeder weitere Chat und jeder PR bekommt einen Zettel mit einem Kerngedanken. Antippen öffnet die Unterhaltung. Die aufklappbare Liste und die frei verschiebbare Karte zeigen denselben Baum. „Pfad“ zeigt jederzeit den Weg vom ersten Chat zur Auswahl. „Nur Pfad“ blendet auf der Karte die Seitenzweige aus.
 
 **Nutzen:** Wer nach einer Pause weiterarbeitet, findet den Gedanken wieder, aus dem eine Änderung entstanden ist. Die PR-Nummern in der geöffneten Ansicht zeigen, worauf der Code heute aufbaut.
 
 **Outcome:** Annahme – auf dem Handy lässt sich vom ersten Chat bis zum dritten PR und zurück zu einem Seitengespräch navigieren, ohne den Zusammenhang zu verlieren.
 
-![Gedankenbaum mit dem ersten Chat, dem PR-Stack und zwei Seitengesprächen](https://raw.githubusercontent.com/MichaelKayos/Minimap/c5dfdcd2224ad6a94b9fae41a2d602e0b127efc5/gedanken.png)
+![Gedankenpfad auf dem Handy vom ersten Chat bis zum siebten Zettel mit Kerngedanken](https://raw.githubusercontent.com/MichaelKayos/Minimap/69f6f605f1d37670a9820ecb949345cc432b4be3/path390.png)
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
@@ -77,10 +77,11 @@ github:
 
 ## Tickets
 
-Designrunde vor dem Ticketschnitt. [Konzept und Abnahme A1–A9](https://github.com/MichaelKayos/Minimap/blob/feature/remote-pr-stack/.scratch/remote-control/specs/pr-stack.md) · [Clickdummy und Anleitung](https://github.com/MichaelKayos/Minimap/tree/feature/remote-pr-stack/.scratch/remote-control/prototype/pr-stack)
+Designrunde vor dem Ticketschnitt. [Konzept und Abnahme A1–A10](https://github.com/MichaelKayos/Minimap/blob/feature/remote-pr-stack/.scratch/remote-control/specs/pr-stack.md) · [Clickdummy und Anleitung](https://github.com/MichaelKayos/Minimap/tree/feature/remote-pr-stack/.scratch/remote-control/prototype/pr-stack)
 
 ## Von Hand prüfen
 
+- Mit `#karte&pfad` öffnen. „Pfad · 7“ antippen, den Watcher auswählen und mit „Zurück zu Querverweise“ zur letzten Station springen.
 - Im Clickdummy „Server ohne Fenster“ öffnen, einen weiteren PR abzweigen und von der Liste zur Karte wechseln.
 - Über „Alles zeigen“ den ganzen Baum einpassen. „Geräte koppeln“ öffnen und über den Querverweis zum Watcher und zurück springen.
 - In der Variante „Geänderte Git-Basis“ den Weg zu #385 mit dem aktuellen PR-Stack im Zettel vergleichen.
@@ -102,7 +103,7 @@ Querverweise und Anordnung der Zettel mit dem Nutzer abstimmen. Für zusammengef
 
 ## Prüfung
 
-Clickdummy als einzelne HTML-Datei gebaut. Im Browser bei 360 und 1040 Pixeln beide Ansichten, Abzweigen und Querverweise durchgespielt. Zusätzlich nur den ersten Chat, 24 Zettel, lange Titel, abweichende Git-Basis, Verschieben und simulierten Zwei-Finger-Zoom geprüft. Die Abnahme auf einem echten Handy steht aus.
+Clickdummy als einzelne HTML-Datei gebaut. Im Browser bei 360 und 1040 Pixeln beide Ansichten, Abzweigen und Querverweise durchgespielt. Zusätzlich nur den ersten Chat, 24 Zettel, lange Titel, abweichende Git-Basis, Verschieben und simulierten Zwei-Finger-Zoom geprüft. Die Navigation wurde bei 320, 360, 390 und 1040 Pixeln mit sieben Stationen und bei 360 Pixeln zusätzlich mit zwölf Stationen geprüft. Beim Nachschlagen bleibt ein angefangener Entwurf bestehen. Die Abnahme auf einem echten Handy steht aus.
 
 <!-- minimap-pr: pr-feature-remote-pr-stack-9d9a4aa -->
 
