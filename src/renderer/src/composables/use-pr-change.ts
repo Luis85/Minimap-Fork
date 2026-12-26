@@ -26,7 +26,8 @@ export function usePrChange() {
   const problem = ref<PrReason>()
   let line: HTMLElement | undefined
   function toHead(): void {
-    store.problem ??= problem.value
+    // Der letzte Grund zählt: Ein gescheiterter Abgleich, der dort schon steht, verdeckt ihn nicht.
+    if (problem.value) store.problem = problem.value
     problem.value = undefined
   }
   const opened = store.id
@@ -56,7 +57,8 @@ export function usePrChange() {
     await nextTick()
     const lost = !document.activeElement || document.activeElement === document.body
     if (lost && from instanceof HTMLElement) from.focus({ preventScroll: true })
-    if (!line) toHead()
+    // Auch in einem zugeklappten Abschnitt sieht ihn niemand.
+    if (!line || line.closest('details:not([open])')) toHead()
     // Wer schon woanders tippt, behält seine Ansicht.
     else if (lost || document.activeElement === from) line.scrollIntoView({ block: 'nearest' })
     return false

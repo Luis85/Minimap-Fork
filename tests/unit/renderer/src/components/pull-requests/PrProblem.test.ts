@@ -81,6 +81,8 @@ async function page({ fields = {}, language = 'de', tab = 'overview' }: Setup = 
     within.findAll('button').find((one) => one.text() === label)!
   /** Wie im Browser: Der Klick setzt den Fokus, ein Knopf im Formular sendet es ab. */
   const press = async (found: Omit<Found, 'findAll'>) => {
+    // Einen Knopf in einem zugeklappten Abschnitt erreicht der Nutzer nicht: Er klappt ihn erst auf.
+    found.element.closest('details')?.setAttribute('open', '')
     const element = found.element as HTMLButtonElement
     element.focus()
     if (element.form && element.type === 'submit') element.form.dispatchEvent(new Event('submit'))
@@ -294,10 +296,10 @@ describe('Grund einer Ablehnung in der Einzelansicht', () => {
   }
 
   it.each([
-    ['anderer Reiter', ({ store }: Page) => (store.tab = 'changes')],
-    ['zur Übersicht', ({ store }: Page) => store.showList()],
-    ['anderer Pull Request', ({ store }: Page) => store.open('pr-pdf')],
-    ['neuer Vergleich', ({ store }: Page) => (store.inspection = { ...inspection, head: 'neu' })]
+    ['anderer Reiter', ({ store }: Page): unknown => (store.tab = 'changes')],
+    ['zur Übersicht', ({ store }: Page): unknown => store.showList()],
+    ['anderer Pull Request', ({ store }: Page): unknown => store.open('pr-pdf')],
+    ['neuer Vergleich', ({ store }: Page): unknown => (store.inspection = { ...inspection, head: 'neu' })]
   ] as const)('ist die Stelle vor der Antwort weg (%s), steht der Grund im Kopf der Seite', async (_, leave) => {
     const view = await page()
     const answer = held(view)
@@ -305,6 +307,29 @@ describe('Grund einer Ablehnung in der Einzelansicht', () => {
     await view.press(view.wrapper.get('.pr-panel .primary'))
     leave(view)
     await flushPromises()
+    await answer('offline')
+    expectInHead(view, words.errors.offline)
+  })
+
+  it('verdrängt den Fehler eines Abgleichs, der inzwischen im Kopf steht', async () => {
+    const view = await page()
+    const answer = held(view)
+    await view.press(view.button(words.publish))
+    await view.press(view.wrapper.get('.pr-panel .primary'))
+    view.store.problem = 'timeout'
+    view.store.tab = 'changes'
+    await flushPromises()
+    await answer('maybe-written')
+    expectInHead(view, words.errors['maybe-written'])
+  })
+
+  it('steht im Kopf, wenn der Abschnitt der Bedienung vor der Antwort zugeklappt ist', async () => {
+    const view = await page()
+    const answer = held(view)
+    const section = view.wrapper.findAll('details').find((one) => one.text().includes(words.externalMerge))!
+    await section.get('input').setValue(true)
+    await view.press(section.get('button'))
+    ;(section.element as HTMLDetailsElement).open = false
     await answer('offline')
     expectInHead(view, words.errors.offline)
   })
