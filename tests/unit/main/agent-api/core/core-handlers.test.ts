@@ -11,7 +11,7 @@ import { clientIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -43,7 +43,7 @@ function setup() {
   const parts = { views: noViews, capture: fakeWindowCapture().capture, ecsModel: noEcsModel, autopilots: noProposals }
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
-    handlers: agentApiHandlers({ ...noShow, ...parts, core, board: noBoard, catalog: noCatalog }),
+    handlers: agentApiHandlers({ ...noShow, ...parts, core, services: noServices, catalog: noCatalog }),
     access
   })
   const status = (caller: Parameters<typeof gate.answer>[0]['caller'] = codex) =>
