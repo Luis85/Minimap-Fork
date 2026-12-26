@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T08:39:43Z",
+  "updated": "2026-12-26T08:54:05Z",
   "state": "wartet",
   "doing": "wartet auf eine Entscheidung zum Fokus beim Laden (Ticket 22) und auf Behebungen",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -1548,7 +1548,8 @@
       "title": "„Speichern“ schreibt älteren Text über neueren (schon in main)",
       "owner": "improvement",
       "rule": "Eingaben gehen nicht verloren (A16)",
-      "state": "offen"
+      "state": "offen",
+      "inMain": "dateien/98"
     },
     {
       "id": "ENTWURF-2",
@@ -1557,7 +1558,8 @@
       "title": "Zurückgenommene Änderung kommt beim Schließen still wieder (schon in main)",
       "owner": "improvement",
       "rule": "Eingaben gehen nicht verloren (A16)",
-      "state": "offen"
+      "state": "offen",
+      "inMain": "dateien/99"
     }
   ],
   "questions": [],
@@ -1565,6 +1567,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt frei auf 26231143d: BESTANDEN zählt jetzt als Beleg; die drei Freigaben (Produkt, UX, Architektur) weiter von Hand prüfen. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 frei auf 2102f7d2c. Ticket 23 d338617e6 hält wegen RAHMEN23-1, 2 und 7 (2 ist mit 139 entschieden: bleibt offen, ohne Hinweis; Eintrag im Plan fehlt). ENTWURF-1 und 2 (P0, schon in main, E279): inMain setzen, sobald improvement Tickets anlegt."
+    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt frei auf 26231143d: BESTANDEN zählt jetzt als Beleg; die drei Freigaben (Produkt, UX, Architektur) weiter von Hand prüfen. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 frei auf 2102f7d2c. Ticket 23 d338617e6 hält wegen RAHMEN23-1, 2 und 7 (2 ist mit 139 entschieden: bleibt offen, ohne Hinweis; Eintrag im Plan fehlt). ENTWURF-1 und 2 (P0, schon in main, E279) = dateien/98 und 99, gebaut nach Ticket 23."
   ]
 }

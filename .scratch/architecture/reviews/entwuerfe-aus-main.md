@@ -17,3 +17,7 @@ Gefunden bei der Prüfung von oberflaechen-architektur/23, 26. Dezember 2026. **
 **Beleg:** „Automatisch speichern“ an, „EINS“ tippen; während es sichert, den Text auf den alten Stand „x“ zurücknehmen und den Tab wechseln, später schließen. Keine Frage, auf der Platte steht „EINS“.
 
 **Vorschlag:** Während des Sicherns zählt der Text auch dann als ungespeichert, wenn er dem alten Grundstand gleicht (`|| saving.value`). Im Unit-Test ausprobiert. Dazu je ein Test.
+
+## Tickets
+
+ENTWURF-1 ist dateien/98, ENTWURF-2 ist dateien/99 (Branch `pr-369/fehler-aus-main-4`, `8ec00f7f51f111302f73361edfc8873e47f7c131`). Beide geben die Befunde richtig wieder und sind weiter gefasst: 98 nennt auch den Verlust, wenn die Datei beim Schließen vorn bleibt, und den Wechsel des Workspace; 99 auch das Sichern mit Cmd+S. Diese Erweiterungen hat der Schreiber der Tickets nachgestellt, nicht das Review.
