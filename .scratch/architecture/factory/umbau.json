@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T03:12:29Z",
+  "updated": "2026-12-26T03:51:24Z",
   "state": "arbeitet",
-  "doing": "behebt Lücken an Minimaps Datenordner; die Rückfrage im Terminal ist geliefert",
+  "doing": "prüft die Behebungen am Datenordner und baut den Hypothesentest ohne Fenster",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -145,6 +145,11 @@
         {
           "id": "agenten-zugriff/46",
           "file": ".scratch/agenten-zugriff/issues/46-rueckfrage-zur-stufe-im-terminal-von-minimap-serve.md",
+          "merges": []
+        },
+        {
+          "id": "workflow-board/68",
+          "file": ".scratch/workflow-board/issues/68-e2e-die-folge-der-hypothese-gegen-einen-kern-ohne-fenster.md",
           "merges": []
         }
       ]
@@ -768,12 +773,12 @@
     }
   ],
   "handover": [
-    "46 geliefert (1471fe62768ed737065417634441c299d7199c31), wartet auf Merge und Review. Es fehlt der Journaleintrag in answer() (src/main/agent-api/access-requests.ts), der mit 45 kommt (App-Rahmen weiß es). Danach workflow-board/68; sein Ergebnis melden, bevor M3 beginnt.",
+    "46 ist frei und in stand-m3; geht nur mit 45 (Journal, App-Rahmen) in einen Schnitt. Kommt 45 zuerst nach stand-m3, zieht Umbau in answer() (access-requests.ts) nach: Weg 'terminal', vor grant grantBlockedBy; sonst macht es der Rahmen.",
     "Zweiter Teil von M2 liegt in pr-369/stand-m3 (47, 65, erweiterungen/97 gemergt). Neue Schreiber zweigen dort ab.",
-    "65 hält beim Review wegen M2-68 bis 73 (P1), dazu 74 bis 76 (P2). Läuft: wf_d5ca5a62-919, M2-68 auf pr-369/agenten-zugriff-65 (auftrag-65c.md), der Rest lokal auf 65b (auftrag-65d.md); danach 65b in 65 mergen, prüfen, an das Review.",
+    "65: Beide Teile (M2-68 bis M2-76) sind lokal in pr-369/agenten-zugriff-65 zusammengeführt, Worktree wf_d5ca5a62-919-1, Prüfung läuft (reihe65f.sh). Grün: pushen, an das Review und den Merge-Koordinator.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
     "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
-    "Für 46 und 68: opener.openEnvironments() und openWithoutWindow() (47); Kennzeichen wholeProfile, Grund environment-not-open; board(caller) statt board (65).",
+    "Läuft: workflow-board/68 (wf_2a077947-7d0, auftrag-wb68.md), Basis stand-m3. Sein Ergebnis dem Art-Director melden, bevor M3 beginnt.",
     "P2 offen: M2-17. REL-138 beim App-Rahmen, REL-140 und 141 bei Improvement.",
     "Rot auf dieser Maschine: Git 2.43 statt 2.45, GIT_CONFIG_* (git-launch, git-terminal), root (open-environment, file-list, sandbox/crash), ssh-keygen fehlt; M2-61 kippt oft.",
     "liefern wählt nicht jeden betroffenen Unit-Test: tests/unit/main/app/entry.test.ts lief erst bei 65 mit.",
