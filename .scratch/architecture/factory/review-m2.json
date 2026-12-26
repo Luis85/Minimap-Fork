@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T06:01:26Z",
+  "updated": "2026-12-26T06:01:59Z",
   "state": "arbeitet",
   "doing": "prüft agenten-zugriff/45 und die Behebung zu REL-146 und REL-150; wartet auf die Antwort zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -1546,6 +1546,18 @@
       "owner": "umbau",
       "state": "erledigt",
       "commit": "409b33b115ea9ad91cca6f6ee134d19da83fdfd6"
+    },
+    {
+      "id": "M2-85",
+      "package": "agenten-zugriff-65",
+      "severity": "P1",
+      "title": "Die Testfunktion script liegt über der Schwelle und sperrt quality:health",
+      "rule": "quality:health hat den Deckel 0 und blockiert CI grün",
+      "files": [
+        "tests/unit/main/agent-inbox/data-folder.platform.test.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": [
