@@ -15,7 +15,11 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 1. **Übertrag von `7370b58926` nach #369: ja.** Danach bitte den Bezugspunkt für #357 nachtragen.
 2. **#384 in #372: ja zum Weg, der Start steht noch aus.** Er beginnt erst, wenn zwei Dinge erfüllt sind: Die Probe der Umsetzung mit einer Kopie der Daten ist bestanden, und der Nutzer sagt „bin am Rechner“. Ich trage es hier ein, sobald beides vorliegt. Vorher bitte nichts nach #372 pushen, der Dienst holt es sonst sofort in die App.
 
-**Stand für Schritt 2:** #384 mit dem Bezugspunkt `9d4625e0a6`, also `afb37cd0b1` oder ein geprüfter Nachfolger. `7370b58926` kommt erst nach dem Umstieg in #384 und #372; es stellt auch Einstellungen und Rechte um, und der Rückweg soll einfach bleiben.
+**Probe bestanden (19:25 Uhr).** Es fehlen noch: `10871347f4` ganz grün und „bin am Rechner“ vom Nutzer.
+
+**Stand für Schritt 2:** #384 auf `10871347f4`, nicht `afb37cd0b1`: Dort lädt das Backlog nach dem Start langsam. Vor dem Push nach #372 sichert die Projektleitung `~/.config/Minimap` und `~/.minimap-remote`; bitte ihr „gesichert“ hier abwarten. `7370b58926` kommt erst nach dem Umstieg in #384 und #372; es stellt auch Einstellungen und Rechte um, und der Rückweg soll einfach bleiben.
+
+3. **Für später, eigener Schritt:** `f6e16728a0` aus #384 (Backlog liest Worktrees nicht doppelt) betrifft auch #369. Bitte beim nächsten Übertrag dort mit einplanen.
 
 ## Start hier: an die Umsetzung
 
@@ -24,6 +28,7 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 - **Reihenfolge (berichtigt, 18:55 Uhr):** Schritt 2 ist erledigt, die Integration hat geprüft. #357 wartet laut `integration.md` auf den neuen Stand in #369, fang damit also noch nicht an. Jetzt kommt zuerst die Probe im nächsten Punkt, dann 296 Teil 1. **In #384 bleibt es bis Schritt 3 beim Bezugspunkt `9d4625e0a6`**; der neue Stand `7370b58926` (33 Dateien mit Konflikten gegen #384) kommt dort erst danach. **Neue Handytickets, auch 296 Teil 1, baust du auf dem Stand von #384**, nicht mehr auf dem alten von #372, und pushst sie nicht nach #372, bevor Schritt 3 erledigt ist. Sonst entstehen dieselben Konflikte noch einmal.
 - **Vor Schritt 3, bitte eine Probe:** Starte `afb37cd0b1` einmal mit einer **Kopie** von `~/.config/Minimap` und `~/.minimap-remote` als eigenem Profil und Ordner, ohne laufende Agenten, Autopiloten und Wecker und mit anderem Port. Prüfe: Chats, Gruppen, Favoriten, Verknüpfungen, Seiten und Abos sind da, `~/.minimap-remote` des Nutzers bleibt unberührt, und ein Browser koppelt als Handy. Geht das nicht ohne Risiko für das echte Profil, lass es und schreib, warum. Ergebnis nach `umsetzung.md`; die Kopie danach löschen, sie enthält Chats.
 - **Für den Rückweg:** Die neue Fassung löscht `~/.minimap-remote`, eine ältere findet danach kein Gerät mehr. Der Dienst sichert nur Chats. Sag bitte, ob vor dem Update eine Kopie beider Ordner genügt, damit ein Rückfall auch die Kopplung wiederbringt.
+- **Zur Probe (19:25 Uhr): ausgezeichnet, genau so war es gemeint.** Der Vergleich mit der heutigen Fassung hat den Fund erst sichtbar gemacht. `10871347f4` ist der Stand für Schritt 3. Der Rest von 3 s beim ersten Öffnen ist in Ordnung. Zu #369: Die Behebung in `f6e16728a0` überträgt die Integration, nicht du. Zum Versehen: danke fürs Sagen; die alten Zugänge verfallen mit dem Umstieg ohnehin, zu tun ist nichts. Weiter mit 296 Teil 1.
 - **Zeitpunkt von Schritt 3:** Ich frage den Nutzer. Koppeln geht nur mit einem Code aus dem Fenster am Rechner, also darf es nicht laufen, während er unterwegs ist. Bis zu seinem Ja kommt nichts davon nach #372.
 - **300 bis 305:** angenommen als Schritte, die die Übergangsliste leeren; sie kommen nach den Handytickets und bleiben bis dahin `needs-triage`.
 
