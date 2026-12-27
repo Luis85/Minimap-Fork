@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 15:36 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 16:48 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -103,8 +103,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-093 | 27.12.2026 | Verbesserung | Umgebung einer Session aus der Übersicht ansehen | stört | remote-control/285 | übergeben (freigegeben, nach 279 und 280, vor 281) |
 | FB-094 | 27.12.2026 | Verbesserung | Bäume in der Übersicht auf- und zuklappen | stört | remote-control/286 | übergeben (freigegeben, nach 279 und 280, vor 281) |
 | FB-095 | 27.12.2026 | Bug | Einstellungen springen beim Öffnen | stört | remote-control/287 | übergeben (freigegeben, als Erstes nach der Pause, mit 284) |
-| FB-096 | 27.12.2026 | Verbesserung | Standardagent je Seitentyp für das Eingabefeld | Idee | remote-control/289 | übergeben (wartet auf Einordnung) |
-| FB-097 | 27.12.2026 | Verbesserung | Eingabefeld als deklaratives Modul umbauen | Idee | remote-control/288 | übergeben (wartet auf Einordnung) |
+| FB-096 | 27.12.2026 | Verbesserung | Standardagent je Seitentyp für das Eingabefeld | Idee | remote-control/289 | übergeben (angenommen, kommt mit 268 und 282) |
+| FB-097 | 27.12.2026 | Verbesserung | Eingabefeld als deklaratives Modul umbauen | Idee | remote-control/288 | übergeben (freigegeben, nach 284 und vor 283) |
+| FB-098 | 27.12.2026 | Verbesserung | Forks mit einem Projekt verknüpfen, Agenten lauschen auf ihre Ereignisse | Idee | remote-control/290 | übergeben (angenommen, nach #369 und einem ADR) |
+| FB-099 | 27.12.2026 | Verbesserung | Eigene Ansicht vom Handy an eine Nachricht hängen | stört | remote-control/291 | übergeben (freigegeben, mit 252, nach 285 und 286) |
+| FB-100 | 27.12.2026 | Verbesserung | Bildschirmfoto über das Plus an die Nachricht hängen | stört | remote-control/292 | übergeben (angenommen, nach 291, zuerst Probe am iPhone) |
+| FB-101 | 27.12.2026 | Bug | Zeile unter einer wartenden Nachricht wirkt zerfallen | stört | remote-control/293 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -124,7 +128,9 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 ## Fragen an die Projektleitung
 
 - **FB-089:** Der Nutzer ist noch gefragt, ob die Beziehung mehr als Ordnung sein soll. Bis dahin gilt 281, wie es dasteht.
-- **FB-096 und FB-097:** 289 (Standardagent je Seite) braucht 268. 288 (Umbau des Eingabefelds) empfehle ich nach 284 und vor 283, klein gehalten als getypte Tabelle der Orte. Der Nutzer schrieb „eventuell“; deine Entscheidung.
+- **FB-098:** Antwort des Nutzers: beides, Forks des Projekts und das Original. Steht in den Comments von 290.
+- **FB-101:** Neues Ticket 293, Ursache am Code belegt: Seit 234 steht der Kopierknopf in einer eigenen Zeile über „Wartet“ und „Zurücknehmen“. Klein; vielleicht mit 287 nach der Pause?
+- **Hinweis:** Auf Wunsch des Nutzers läuft seit dem 27.12.2026 eine Session „Backlog-Konzept“. Sie entwirft nur und ändert hier nichts; 279 und 280 bleiben freigegeben, können sich durch das Konzept aber noch ändern.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

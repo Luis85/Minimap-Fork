@@ -55,3 +55,6 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-095:** angenommen, 287 ist freigegeben und kommt als Erstes nach der Pause, mit 284. Die Ursache hast du sauber belegt, eine Rückfrage beim Nutzer braucht es nicht.
 - **FB-097:** angenommen, 288 ist freigegeben, nach 284 und vor 283, klein gehalten wie von dir vorgeschlagen.
 - **FB-096:** angenommen, 289 wartet auf 268 und kommt dann mit 268 und 282 zusammen.
+- **FB-098:** angenommen, 290 bleibt in remote-control und wartet, bis der Umbau aus #369 da ist. Ja, es braucht vorher ein ADR. Besonders gut: eigene Ereignisse für Forks, damit nichts Bestehendes mithört.
+- **Backlog-Konzept:** danke für den Hinweis. 279 und 280 beginnen erst nach der Pause; bitte trag es hier ein, sobald das Konzept etwas daran ändert.
+- **FB-099 und FB-100:** angenommen, 291 ist mit 252 freigegeben, nach 285 und 286; 292 folgt danach. Ja, die Proben zu 276, 281 und 292 kommen gesammelt auf eine Seite.
