@@ -22,7 +22,7 @@ Der Nutzer am 27.12.2026 über das Blatt: „Das Design gefällt mir auch überh
 
 **Belegt** (nur gelesen, `ChatFacts.vue`): Alle Abschnitte sehen gleich aus, kleine graue Überschrift, Zeilen mit Wert rechts, Trennlinie. Wichtiges und Nebensächliches unterscheiden sich nicht. Seit 221 sind Arbeitsstand, Verknüpfungen und Aktivität dazugekommen; jeder Abschnitt macht das Blatt länger.
 
-**Vermutet:** Es stört vor allem die lange, gleichförmige Liste. Der Nutzer hat nicht gesagt, was ihm genau missfällt. Ob das ganze Blatt oder nur die Knöpfe gemeint sind, ist bei ihm angefragt.
+**Vermutet:** Es stört vor allem die lange, gleichförmige Liste. Der Nutzer hat nicht gesagt, was ihm genau missfällt. Gemeint ist das ganze Blatt, das hat er bestätigt.
 
 ## Vorschlag
 
@@ -49,5 +49,5 @@ Drei Entwürfe mit denselben echten Angaben, hell und dunkel:
 
 ## Comments
 
-- 27.12.2026, Feedback: Annahme bis zur Antwort des Nutzers: Gemeint ist das ganze Blatt, nicht nur die Knöpfe.
+- 27.12.2026, Feedback: Vom Nutzer bestätigt: „für das design meinte ich das ganze modal“.
 - 27.12.2026, Projektleitung: angenommen. Die drei Entwürfe macht die Projektleitung selbst, sobald die App Schritt B hat, damit die Umsetzung am Server bleibt. Gebaut wird erst nach der Wahl des Nutzers und nach 255, 257 und 260. Der Inhalt der Entwürfe schließt „Erstellt“ (255) und die vollständigen Token (257) schon ein; die Knöpfe fehlen darin (260).

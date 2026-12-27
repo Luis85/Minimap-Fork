@@ -169,7 +169,7 @@ describe('Chat', () => {
     await page.get('textarea').setValue('Weiter')
     await page.get('form').trigger('submit')
     await settle()
-    expect(page.get('[role="alert"]').text()).toContain('Die Session hat sich geändert')
+    expect(page.get('[role="alert"]').text()).toBe('Inzwischen geändert. Aktuellen Stand prüfen.')
     await page.get('.back').trigger('click')
     await open(page)
     expect(page.get('textarea').element.value).toBe('Weiter')
@@ -177,6 +177,7 @@ describe('Chat', () => {
 
   it.each([
     ['busy', 'Gerade belegt.'],
+    ['gone', 'Diese Session gibt es am Rechner nicht mehr.'],
     ['closed', 'Projekt nicht geöffnet.'],
     ['unsuited', 'Das nimmt die Session gerade nicht an.'],
     ['command', 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.'],

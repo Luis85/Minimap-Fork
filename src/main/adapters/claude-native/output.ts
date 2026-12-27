@@ -17,7 +17,7 @@ const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const final = v.object({
   modelUsage: v.optional(v.unknown()),
   is_error: v.boolean(),
-  usage: v.optional(v.fallback(v.optional(v.object({ input_tokens: tokens, output_tokens: tokens })), undefined)),
+  usage: v.optional(v.fallback(v.optional(v.looseObject({ input_tokens: tokens, output_tokens: tokens })), undefined)),
   total_cost_usd: v.optional(v.fallback(v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))), undefined)),
   error: v.optional(v.unknown()),
   subtype: v.string(),

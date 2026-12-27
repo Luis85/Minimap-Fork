@@ -1,6 +1,7 @@
 /** Übergibt eine wartende Nachricht vom Handy (`waiting-messages.ts`) an ihren Chat und sagt, was aus ihr wurde. */
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
+import { followsAlone } from '../../shared/sessions/native-provider'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import type { WokenBy } from '../../shared/sessions/woken-by'
 import { startNative, type NativeSessions } from '../sessions'
@@ -30,8 +31,13 @@ interface Order {
 /** Bei `busy` und `wrong-run` ging nichts hinaus: Der Chat schließt den Lauf noch ab, oder ein anderer begann. */
 function outcomeOf(reason: NativeReason): WaitingOutcome {
   if (reason === 'busy' || reason === 'wrong-run') return 'early'
-  return reason === 'unclear' ? 'unclear' : 'refused'
+  if (reason === 'unclear') return 'unclear'
+  return reason === 'unsupported' || reason === 'invalid' ? 'unsuited' : 'declined'
 }
+
+/** Nach einem Fehler darf auch ein Chat weitergehen, den dieser Fehler beendete; sonst nur, wenn es jemand wählt. */
+const mayReopen = ({ lastRun }: NativeItem['snapshot'], after: string | undefined): boolean =>
+  after === undefined || lastRun?.result.kind === 'failed'
 
 export function startWaiting(item: NativeItem, order: Order): StartWaiting {
   const { sessions, prompt, attached, current, held, authorized, mayStart, gate, promptText, woken } = order
@@ -48,10 +54,13 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
     if (!authorized()) return 'revoked'
     if (!current()) return 'refused'
     if (item.snapshot.phase === 'ended') {
-      if (after !== undefined || !mayStart()) return 'refused'
+      if (!mayReopen(item.snapshot, after) || !mayStart()) return 'refused'
       if ('reason' in (await item.resume())) return 'refused'
     }
-    const { sessionId, sequence } = item.snapshot
+    const { sessionId, sequence, phase, lastRun } = item.snapshot
+    // Von selbst geht sie nur auf genau diesen Lauf und nur, wo jede Aktion einzeln fragt oder gar nichts schreibt.
+    if (after !== undefined && (phase === 'active' || lastRun?.runId !== after)) return 'early'
+    if (after !== undefined && !followsAlone(options.profile)) return 'unsuited'
     const started = await startNative(
       item,
       {
@@ -61,9 +70,10 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
         options,
         prompt,
         ...attachmentsOf(attached ?? {}, found.value.items),
-        ...(after !== undefined && { after: { runId: after, sequence } })
+        // An einen Abschluss bindet sie auch der Verlauf selbst; nach einem anderen Ende genügt `expectedSequence`.
+        ...(after !== undefined && lastRun?.result.kind === 'completed' && { after: { runId: after, sequence } })
       },
-      { gate, current, permission: current, promptText, woken }
+      { gate, current, permission: current, attended: after === undefined, promptText, woken }
     )
     return 'reason' in started ? outcomeOf(started.reason) : 'sent'
   }

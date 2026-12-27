@@ -22,12 +22,14 @@ import { settled } from './outcome'
 export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise<Answer>
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
 /**
- * `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe
- * nennt der Rechner (`RemoteInputRefusal`). `not-served`: Im Servermodus gibt es das nicht.
+ * `forbidden`: Dem Gerät fehlt das Recht. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe nennt der Rechner
+ * (`RemoteInputRefusal`). `not-served`: Im Servermodus gibt es das nicht.
  */
 export type Delivery =
   | 'done'
-  | 'stale'
+  | 'changed'
+  | 'gone'
+  | 'forbidden'
   | 'unconfirmed'
   | 'offline'
   | 'not-served'
@@ -68,7 +70,6 @@ function refusalIn(text: string) {
 /** Ohne lesbaren Grund gilt der Stand als veraltet. Scheiterte das Übergeben, kann ein Teil schon angekommen sein. */
 function refusedFor(text: string): Delivery {
   const reason = refusalIn(text)?.reason ?? 'changed'
-  if (reason === 'gone' || reason === 'changed') return 'stale'
   return reason === 'failed' ? 'unconfirmed' : reason
 }
 
@@ -77,7 +78,7 @@ function delivered(answer: Answer): Delivery {
   if (answer.status === 204) return 'done'
   if (answer.status === 409) return refusedFor(answer.text)
   if (answer.text === NOT_SERVED) return 'not-served'
-  return answer.status === 403 ? 'stale' : 'unconfirmed'
+  return answer.status === 403 ? 'forbidden' : 'unconfirmed'
 }
 
 /** Was an einer Nachricht hängt: Bilder als `data:`-Adressen und Textdateien. */
@@ -99,8 +100,8 @@ export interface Message extends Attached {
 const LOST_TRIES = 4
 
 /**
- * `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. `lost` erfährt,
- * welche Einträge es nicht mehr gibt.
+ * `sequence`: der gezeigte Stand. In einem Terminal muss er noch gelten; in einem Chat entscheidet er nur, ob die Nachricht in
+ * den laufenden Auftrag gehört. `lost` erfährt, welche Einträge es nicht mehr gibt.
  */
 export async function sendPrompt(
   send: Send,

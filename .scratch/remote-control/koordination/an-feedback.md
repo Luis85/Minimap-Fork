@@ -21,3 +21,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-061:** 258 und 259 sind freigegeben, die Regel zum Freigeben gilt weiter so.
 - **FB-062:** angenommen, 260 zusammen mit 254, 255 und 150.
 - **FB-063:** angenommen. Die Entwürfe zu 261 mache ich selbst und schon vorher. Antwortet der Nutzer auf deine Rückfrage, trag es bitte in 261 ein.
+- **FB-064:** angenommen, 262 geht mit 251 hinaus, also vor allen Änderungen am Blatt. Sehr guter Abgleich der Zeiten.

@@ -5,13 +5,12 @@ export const remoteWaiting = {
   paused: 'Pausiert',
   withdraw: 'Zurücknehmen',
   count: (count: number): string => (count === 1 ? '1 Nachricht wartet' : `${count} Nachrichten warten`),
+  /** Beim Unterbrechen: Was danach geschieht. */
+  after: 'Danach geht deine wartende Nachricht ab.',
   /** Warum sie pausieren. */
   why: {
-    denied: 'Angehalten, weil du eine Freigabe abgelehnt hast.',
-    unanswered: 'Angehalten, weil eine Freigabe offen blieb.',
-    interrupted: 'Angehalten, weil der Auftrag davor unterbrochen wurde.',
-    failed: 'Angehalten, weil der Auftrag davor scheiterte.',
-    blocked: 'Angehalten, weil der Chat sie nicht annahm.',
+    failed: 'Angehalten, weil zwei Aufträge nacheinander scheiterten.',
+    blocked: 'Angehalten, weil der Chat sie gerade nicht annimmt.',
     missing: 'Angehalten, weil ein Eintrag nicht mehr da ist.'
   },
   unclear: 'Offen, ob deine Nachricht ankam.',

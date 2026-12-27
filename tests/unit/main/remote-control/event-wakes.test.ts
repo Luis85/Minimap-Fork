@@ -459,14 +459,18 @@ describe('mit einer wartenden Nachricht des Nutzers (remote-control/244)', () =>
     const { subscribed, publish, send, report, pass, finish, prompts } = await wokenChat()
     await subscribed(on372)
     await send('Eins')
-    report({ kind: 'interrupted' })
-    await pass()
+    await send('Zwei')
+    // Zwei Fehler nacheinander: „Zwei“ hängt fest (251).
+    for (let runs = 0; runs < 2; runs++) {
+      report({ kind: 'failed', reason: 'unavailable', reusable: true })
+      await pass()
+    }
     publish(checks, passed)
     await pass()
-    expect(prompts()).toEqual([])
-    await send('Zwei')
+    expect(prompts()).toEqual(['Eins'])
+    await send('Drei')
     await pass()
     await finish()
-    expect(prompts()).toEqual(['Eins', 'Zwei'])
+    expect(prompts()).toEqual(['Eins', 'Zwei', 'Drei'])
   })
 })

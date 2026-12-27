@@ -353,6 +353,7 @@ export function directory(
     pages,
     dispose() {
       projectsChanged.dispose()
+      waiting.dispose()
       wakes.dispose()
       finder.dispose()
     },
