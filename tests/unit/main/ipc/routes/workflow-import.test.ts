@@ -158,7 +158,7 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     expect(result.epics).toEqual(['ausleihe-digital', 'bestand-und-katalog', 'veranstaltungen'])
     const progress = s.page.send.mock.calls.filter(([channel]) => channel === workflowImport.progress.channel)
     expect(progress.at(-1)?.[1]).toEqual({ token, done: result.created.length, total: result.created.length })
-    expect(workflowConfig(jsonBoardConfig(s.appData), environment, 'de').epics.map(({ id }) => id)).toEqual(
+    expect(workflowConfig(jsonBoardConfig(s.appData), environment, 'de').config.epics.map(({ id }) => id)).toEqual(
       result.epics
     )
     expect(s.watch.refresh).toHaveBeenCalledWith(environment)
@@ -237,7 +237,7 @@ describe('workflow-import', { timeout: 30_000 }, () => {
       { token, mapping: { ...mapping, types: { Epic: { level: 'epic' }, Feature: { level: 'feature' } } } },
       s.page
     )
-    const [epic] = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').epics
+    const [epic] = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').config.epics
     expect(epic?.description).toHaveLength(MAX_EPIC_DESCRIPTION)
     expect(epic?.description).toBe(long.slice(0, MAX_EPIC_DESCRIPTION))
   })
@@ -258,7 +258,7 @@ describe('workflow-import', { timeout: 30_000 }, () => {
       'Bestand und Katalog',
       'Veranstaltungen'
     ])
-    const epics = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').epics
+    const epics = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').config.epics
     expect(epics).toHaveLength(MAX_EPICS)
     expect(epics.at(-1)?.id).toBe('ausleihe-digital')
     const specs = await Promise.all(

@@ -67,7 +67,7 @@ export interface SessionTurns {
       current(): boolean
       by: string
       attended: boolean
-      inheritProfile?: boolean
+      profileSource?: 'device' | 'preserve'
       checkReferences(): Promise<boolean>
     }
   ): Promise<NativeReply<Conversation>>

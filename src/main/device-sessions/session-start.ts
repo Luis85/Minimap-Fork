@@ -79,6 +79,7 @@ function causeOf(error: unknown, prompt = ''): Error {
 
 export function sessionStarter({ sessions, providers, worktrees, platform, allowed, pageOf, gate, log }: StartParts) {
   const requests = new Map<string, { root: AbsolutePath; started: Promise<Started> }>()
+  const finished: string[] = []
 
   /** Protokolliert, warum ein Start misslang. */
   function failed(error: unknown, prompt?: string): { reason: 'failed' } {
@@ -218,6 +219,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, allow
   }
 
   return {
+    known: (request: string, root: AbsolutePath) => requests.get(request)?.root === root,
     /** Beginnt die Session oder sagt, warum nicht. `authorized`: ob das Gerät noch starten darf. */
     begin(input: SessionStart, authorized: () => boolean): Promise<Started> {
       const running = requests.get(input.request)
@@ -225,9 +227,12 @@ export function sessionStarter({ sessions, providers, worktrees, platform, allow
       const started = run(input, authorized)
         .catch((error: unknown): Started => failed(error))
         .then((result) => linked(input, result))
+        .finally(() => {
+          // Ein langes Setup darf unter späteren Aufrufen nicht aus dem Gedächtnis fallen.
+          finished.push(input.request)
+          if (finished.length > REMEMBERED) requests.delete(finished.shift()!)
+        })
       requests.set(input.request, { root: input.root, started })
-      const [oldest] = requests.keys()
-      if (requests.size > REMEMBERED && oldest !== undefined) requests.delete(oldest)
       return started
     }
   }

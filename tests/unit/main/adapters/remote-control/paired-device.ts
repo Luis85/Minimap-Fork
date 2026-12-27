@@ -91,6 +91,7 @@ export async function pairedDevice(
     stock,
     devices,
     grant: (next: Partial<DeviceRights>) => devices.setRights(id, next),
+    send: (path: string, body: object) => send(path, token, body),
     call: (path: string, body?: object) => call(path, token, body),
     /** Der offene Strom der Änderungen: seine Kopfzeilen und sein Ende. */
     follow: () =>

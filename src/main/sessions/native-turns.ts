@@ -2,7 +2,7 @@ import type { HarnessRuntime } from '../ports/harness-runtime'
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
-import { runId } from '../../shared/sessions/native-values'
+import { isUnattended, runId } from '../../shared/sessions/native-values'
 import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
@@ -26,9 +26,9 @@ function turnOptions(
   entry: NativeEntry,
   draft: NativeDraft,
   by: string | undefined,
-  inheritProfile: boolean
+  profileSource?: 'device' | 'preserve'
 ): NativeDraft['options'] {
-  if (by === 'interactive' && !inheritProfile && !draft.after && !draft.planAction) return draft.options
+  if (by === 'interactive' && !profileSource && !draft.after && !draft.planAction) return draft.options
   return ownerOptions(entry) ?? { model: draft.options.model, effort: null, profile: 'read-only' }
 }
 
@@ -99,7 +99,7 @@ export function nativeTurns({
     handover?: () => void,
     glance?: GlanceSource,
     by?: string,
-    inheritProfile = false
+    profileSource?: 'device' | 'preserve'
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
@@ -116,7 +116,11 @@ export function nativeTurns({
       const repeated = checkCommand(entry, draft)
       if (repeated) return repeated
       if (!ready()) return { reason: 'busy' }
-      const owner = turnOptions(entry, draft, by, inheritProfile)
+      const owner = turnOptions(entry, draft, by, profileSource)
+      if (profileSource === 'device') {
+        const { model, effort, profile } = owner
+        draft = { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
+      }
       return await dispatch(draft, { fence: turn.fence, owner }, guard, attended, currentPermission, handover, glance)
     } finally {
       finishIdle(turn.fence)

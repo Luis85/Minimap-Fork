@@ -154,7 +154,7 @@ export function turnHandlers(parts?: SessionReaders) {
           attended: false,
           by: writerOf(caller),
           // Auch ein generischer Fensteraufruf hat kein Profil gewählt. Den Entwurf nimmt composer oben.
-          inheritProfile: true,
+          profileSource: 'preserve',
           checkReferences: () => permitted(caller, row.place.cwd, input.references)
         }
       )
