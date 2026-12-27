@@ -36,6 +36,8 @@ const frame = (screen: TerminalScreen) => JSON.stringify([screen.cursorRow, scre
  * beides gilt. Strg+C meint den Lauf, alles andere genau diesen Bildschirm.
  */
 interface Ticket {
+  terminal: string
+  runningSince: number | undefined
   source: string
   sequence: number
   frame: string
@@ -79,7 +81,7 @@ export function terminalAccess(
       const connection = terminals.terminalForInput(id)
       if (!connection) return
       const stampOf = () => JSON.stringify([owner.id, connection.identity, terminals.inputRevision?.(id)])
-      return { connection, stamp: stampOf(), stampOf }
+      return { connection, terminal: JSON.stringify([owner.id, connection.identity]), stamp: stampOf(), stampOf }
     }
     const statusOf = async () => {
       const listed = await list.listedNow(id)
@@ -106,26 +108,36 @@ export function terminalAccess(
             return allowed() ? view : undefined
           }
           const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
-          return rendered(screen, target.stamp, writable, status)
+          return rendered(screen, target, writable, status, listed?.runningSince)
         }
         return
       })
     }
     function rendered(
       screen: TerminalScreen,
-      stamp: string,
+      { stamp, terminal }: NonNullable<ReturnType<typeof source>>,
       writable: boolean,
-      status: RemoteView['status']
+      status: RemoteView['status'],
+      runningSince: number | undefined
     ): RemoteView {
       const signature = frame(screen)
       const previous = tickets.get(key)
-      const sameRun = previous?.source === stamp && running(previous.status) === running(status)
+      const sameRun =
+        previous?.terminal === terminal &&
+        previous.runningSince === runningSince &&
+        running(previous.status) === running(status)
       const version =
-        sameRun && previous.status === status && previous.frame === signature && previous.writable === writable
+        sameRun &&
+        previous.source === stamp &&
+        previous.status === status &&
+        previous.frame === signature &&
+        previous.writable === writable
           ? previous.sequence
           : ++sequence
       const since = sameRun ? previous.since : version
       tickets.set(key, {
+        terminal,
+        runningSince,
         source: stamp,
         sequence: version,
         frame: signature,
@@ -149,31 +161,42 @@ export function terminalAccess(
     /** Schreibt Strg+C, solange im selben Terminal derselbe Lauf arbeitet, auch wenn der Bildschirm weiterlief. */
     async function interrupt(version: number): Promise<RemoteReceipt> {
       const shown = tickets.get(key)
+      if (shown?.status === 'free') return apply(version, { keys: keys.interrupt })
       if (!shown || !running(shown.status) || version < shown.since || version > shown.sequence)
         return { reason: 'changed' }
-      return exclusively(shown, async () => {
-        const { listed } = await statusOf()
-        const target = source()
-        if (
-          !listed?.status ||
-          !running(listed.status) ||
-          tickets.get(key)?.since !== shown.since ||
-          target?.stamp !== shown.source ||
-          !reserved()
-        )
-          return { reason: 'changed' }
-        tickets.delete(key)
-        return written(target.connection.write(keys.interrupt))
-      })
+      return exclusively(
+        shown,
+        async () => {
+          const listed = await list.listedAfresh(id)
+          const target = source()
+          if (
+            !listed?.status ||
+            !running(listed.status) ||
+            tickets.get(key)?.since !== shown.since ||
+            target?.terminal !== shown.terminal ||
+            listed.runningSince !== shown.runningSince ||
+            !reserved()
+          )
+            return { reason: 'changed' }
+          tickets.delete(key)
+          return written(target.connection.write(keys.interrupt))
+        },
+        true
+      )
     }
     const reserved = () => terminals.currentWriter?.(id) ?? true
     /** Gerät und Fenster sind derselbe Schreiber. Während einer Eingabe gilt kein älterer Stand. */
-    async function exclusively(ticket: Ticket, work: () => Promise<RemoteReceipt>): Promise<RemoteReceipt> {
+    async function exclusively(
+      ticket: Ticket,
+      work: () => Promise<RemoteReceipt>,
+      interrupting = false
+    ): Promise<RemoteReceipt> {
       if (!allowed()) return { reason: 'gone' }
-      if (source()?.stamp !== ticket.source || !terminals.beginPrompt(id)) return { reason: 'changed' }
+      const matches = () => (interrupting ? source()?.terminal === ticket.terminal : source()?.stamp === ticket.source)
+      if (!matches() || !terminals.beginPrompt(id)) return { reason: 'changed' }
       try {
         if (!(await list.sessionInEnvironment(root, id))) return { reason: 'gone' }
-        if (!reserved() || source()?.stamp !== ticket.source) return { reason: 'changed' }
+        if (!reserved() || !matches()) return { reason: 'changed' }
         return await work()
       } finally {
         terminals.endPrompt(id)
@@ -239,6 +262,7 @@ export function terminalAccess(
     async function send(prompt: string, version: number): Promise<RemoteReceipt> {
       prompt = prompt.trim()
       if (!reader || !prompt || prompt.length > 4000) return { reason: 'unsuited' }
+      if (/^\p{Cf}/u.test(prompt)) return { reason: 'unsuited' }
       if (reader.readsAsCommand(prompt)) return { reason: 'command' }
       if (/\p{Cc}/u.test(prompt.replaceAll('\n', ' '))) return { reason: 'unsuited' }
       return apply(version, { prompt })
