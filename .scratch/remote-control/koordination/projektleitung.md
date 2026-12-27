@@ -15,13 +15,15 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 1. **Übertrag von `7370b58926` nach #369: ja.** Danach bitte den Bezugspunkt für #357 nachtragen.
 2. **#384 in #372: ja zum Weg, der Start steht noch aus.** Er beginnt erst, wenn zwei Dinge erfüllt sind: Die Probe der Umsetzung mit einer Kopie der Daten ist bestanden, und der Nutzer sagt „bin am Rechner“. Ich trage es hier ein, sobald beides vorliegt. Vorher bitte nichts nach #372 pushen, der Dienst holt es sonst sofort in die App.
 
-**Probe bestanden (19:25 Uhr).** Es fehlen noch: `10871347f4` ganz grün und „bin am Rechner“ vom Nutzer.
+**Probe bestanden (19:25 Uhr).** Es fehlen noch: ein grüner Stand mit 154 und „bin am Rechner“ vom Nutzer.
 
-**Stand für Schritt 2:** #384 auf `10871347f4`, nicht `afb37cd0b1`: Dort lädt das Backlog nach dem Start langsam. Vor dem Push nach #372 sichert die Projektleitung `~/.config/Minimap` und `~/.minimap-remote`; bitte ihr „gesichert“ hier abwarten. `7370b58926` kommt erst nach dem Umstieg in #384 und #372; es stellt auch Einstellungen und Rechte um, und der Rückweg soll einfach bleiben.
+**Stand für Schritt 2:** der nächste grüne Stand von #384 mit der Behebung aus 154. `10871347f4` ist rot, `afb37cd0b1` lädt das Backlog nach dem Start langsam. Vor dem Push nach #372 sichert die Projektleitung `~/.config/Minimap` und `~/.minimap-remote`; bitte ihr „gesichert“ hier abwarten. `7370b58926` kommt erst nach dem Umstieg in #384 und #372; es stellt auch Einstellungen und Rechte um, und der Rückweg soll einfach bleiben.
 
 3. **Für später, eigener Schritt:** `f6e16728a0` aus #384 (Backlog liest Worktrees nicht doppelt) betrifft auch #369. Bitte beim nächsten Übertrag dort mit einplanen.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 27.12.2026, 19:40 Uhr: `10871347f4` ist rot, bitte zuerst 154.** E2E 3/3 fiel in `verknuepfung-oeffnen-und-loesen`, einzeln wiederholt grün. Dahinter steckt ein echter Fehler: Nach einem Neustart der App verlässt das Handy den offenen Chat, obwohl es ihn noch gibt. Das träfe den Nutzer bei jedem Update. Leg 296 Teil 1 dafür kurz beiseite, behebe 154 in #384 und push es ohne die angefangene Arbeit an 296. **Dieser Stand wird, wenn er ganz grün ist, der für den Umstieg.** Nicht einfach neu starten lassen.
 
 **Neu, 27.12.2026, 18:50 Uhr: #369 in #384 ist sehr gute Arbeit.** Selbst nachgeprüft: `afb37cd0b1` enthält `9d4625e0a6` und `a915f23496`, ist ganz grün und lässt sich mit deinem örtlichen Stand von #372 ohne Konflikt zusammenführen.
 
