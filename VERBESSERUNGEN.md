@@ -67,4 +67,4 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex 2
 
-- –
+- 27.12.: Beim zweiten Lauf mit gleichzeitigem App-Bau brauchte `check:push` 15 statt 6 Minuten, `tsgolint` allein über 10 GB. Auf 4 Kernen mit 16 GB den App-Bau außerhalb der Typprüfung und von oxlint starten, auch mit der Warteschlange.

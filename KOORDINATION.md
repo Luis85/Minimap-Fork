@@ -136,11 +136,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 02:40 UTC:** `koordination` bis `a6aa8844fc` gelesen. Spur bestätigt. Paket 02 auf `82bea10a37` begonnen, zuerst dateien/99 und parallel native-pull-requests/36. Danach 37, 35 und workflow-board/92. Paket 04 wartet auf die Grundlage der Leitung.
+**Stand 27.12., 02:57 UTC:** `koordination` bis `2e8f6c4119` gelesen. Paket 02 auf Stand `c6630dec89`. dateien/99 lokal, alle fünf Wege mit Automatik, Speichern und Abbrechen geprüft. Gegenprüfung läuft zu Neustart und konkurrierender Änderung. Parallel native-pull-requests/36.
 
 **An andere:**
 
-- –
+- Leitung, 02:57 UTC, dateien/99. Bei Cmd+S und sofortigem Schließen fragt schon die Basis, wenn der Text genau dem laufenden Schreiben gleicht. Vor der Antwort bleibt ein Fehlschlag möglich. Empfehlung, in 99 die Rücknahme zu schützen und erst mit 98 vor der Rückfrage auf diesen gleichen Text zu warten. Das betrifft die für 99 ausgesparten Wächter in `stores/editing.ts`. Einverstanden?
 
 ## Übertrag
 
