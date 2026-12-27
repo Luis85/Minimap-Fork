@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
-import { owner, ownAgent } from '@tests/support/agent-api-example'
+import { codex, owner, ownAgent, U } from '@tests/support/agent-api-example'
 
 function setup() {
   const rows = [
@@ -17,7 +17,15 @@ function setup() {
     },
     operations: [remoteProjects] as const,
     handlers: projectHandlers(),
-    access: { check: vi.fn() }
+    access: { check: () => ({ ok: true, level: 'control' }) },
+    contributed: {
+      operations: [],
+      callsOf: () => [remoteProjects.id],
+      handlerFor: () => undefined,
+      instructionsFor: () => [],
+      onChange: () => ({ dispose() {} })
+    },
+    isOpen: () => true
   })
   const targets = {
     session: vi.fn(),
@@ -54,5 +62,17 @@ it('zeigt dem Besitzer die Operation, lässt aber allein gekoppelte Geräte die 
   })
   expect(await gate.forDevice('weg', targets).call(remoteProjects.id, {})).toEqual({ reason: 'no-caller' })
   expect(await phone.call(remoteProjects.id, { path: '/private/a' })).toMatchObject({ reason: 'invalid-input' })
+  expect(targets.projects).not.toHaveBeenCalled()
+})
+
+it('verweigert auch externen Clients, eigenen Agenten, Läufen und Erweiterungen den Aufruf', async () => {
+  const { gate, targets } = setup()
+  const operation = remoteProjects.id
+  const run = { ...ownAgent, run: { provider: 'claude', workdir: U, runId: 'lauf' } } as const
+  for (const caller of [codex, ownAgent, run]) {
+    expect(gate.available(caller)).toEqual([])
+    expect(await gate.answer({ caller, operation, input: {} })).toEqual({ reason: 'no-access' })
+  }
+  expect(await gate.forExtension('plugin').call(operation, {}, { environment: U })).toEqual({ reason: 'no-access' })
   expect(targets.projects).not.toHaveBeenCalled()
 })
