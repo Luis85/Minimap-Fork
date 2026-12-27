@@ -1,21 +1,23 @@
 import { expect, vi } from 'vitest'
+import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { deviceWriteOperations, deviceWriteHandlers } from '@src/main/agent-api/devices/write-sessions'
 import { absolutePath } from '@src/shared/brands'
 import { remoteArrivals } from '@src/main/device-sessions/arrivals'
+import { messageQueue } from '@src/main/device-sessions/message-queue'
 import { nativeAccess } from '@src/main/device-sessions/native-chat'
 import type { NativeItem } from '@src/main/device-sessions/sources'
-import { waitingMessages } from '@src/main/device-sessions/waiting-messages'
 import type { DeviceMessage, DeviceOrder } from '@src/main/ports/device-orders'
 import type { NativeSessions } from '@src/main/sessions'
 import { startNative } from '@src/main/sessions'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { NativeProfile } from '@src/shared/sessions/native-values'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { setup } from './native-session-setup'
 
 /** Ein Chat für Geräte, ohne Ideen, Weckungen und Einträge. */
 export function deviceAccess(registry: NativeSessions, item: NativeItem) {
-  const waiting = waitingMessages()
+  const waiting = messageQueue({ heldMessages: jsonHeldMessages(memoryAppData().appData) })
   const arrivals = remoteArrivals()
   const parts = {
     ...{ promptText: catalogueTexts('de'), files: {}, publisher: {}, links: {}, waiting, arrivals },

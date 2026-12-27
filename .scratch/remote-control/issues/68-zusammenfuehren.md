@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 68: Zweige zu einem Konzept zusammenführen
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 67
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 72, 73
 
@@ -30,3 +31,4 @@ Vorlage: [Clickdummy](../prototype/gabeln/README.md)
 ## Comments
 
 - 26.12.2026: Gebaut, unabhängig geprüft und nachgebessert, `Entwurf grün` für `4009281914` ([Lauf 51875529858](https://github.com/MichaelKayos/Minimap/actions/runs/51875529858)). Beim Zusammenführen bekommt jeder Zweig gleich viel Platz; bei langen Gesprächen fehlt je Zweig der Anfang. Höchstens 20 Zweige.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

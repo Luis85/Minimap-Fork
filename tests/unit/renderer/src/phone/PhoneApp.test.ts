@@ -2,7 +2,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer, holdOrders } from './fake-computer'
-import { SURE_MS } from '@src/renderer/src/phone/composables/use-session'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-sure-gone'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { button, click, open, openPage, pairedPage, settle } from './phone-page'
 

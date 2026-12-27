@@ -21,9 +21,9 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 
 - [ ] Liste, Filter, Übersicht, Änderungen, Prüfungen und Diskussion sehen aus wie in `#B1` und `#B2`.
   - Prüfung: review · Bilder · manual
-- [ ] „Braucht dich“ steht zuerst, und die Zahl am Reiter meint genau diese Einträge.
+- [x] „Braucht dich“ steht zuerst, und die Zahl am Reiter meint genau diese Einträge.
   - Prüfung: standard · Komponententest
-- [ ] Chat und Pull Request sind mit je einem Tipp verbunden, und „Zurück“ führt dorthin, woher man kam.
+- [x] Chat und Pull Request sind mit je einem Tipp verbunden, und „Zurück“ führt dorthin, woher man kam.
   - Prüfung: standard · Komponententest
 - [ ] Was vorher ging, geht weiter: Die vorhandenen Komponenten- und E2E-Tests dieser Ansichten bestehen, geändert nur, wo das Zielbild es verlangt; jede geänderte Erwartung steht in den Comments.
   - Prüfung: critical · vorhandene Tests · manual
@@ -43,4 +43,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Geänderte Testerwartungen:** Titel der Liste ist das Projekt statt „Backlog“; die Beschreibung steht vor den Tickets; die Zeile beginnt mit dem Titel statt mit Projekt und Nummer; der Fortschritt steht als Wort statt als Balken; zwischen Ergebnis und Dauer einer Prüfung steht kein Punkt mehr. Sonst nur Selektoren (`data-slot` statt Klassen).
   - **Neue Tests:** Die Zahl am Reiter und „Braucht dich“ meinen dieselben Einträge; Chat und Pull Request führen hin und zurück.
   - **Offen:** Typen der umgestellten Komponenten (örtlich zu wenig Speicher), E2E, helles Farbschema, iPhone.
-
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 2, 3 belegt. Offen: 6: Reste in `phone.css`. 4: E2E. 5: nur dunkel und deutsch gemessen. 1: Bilder.

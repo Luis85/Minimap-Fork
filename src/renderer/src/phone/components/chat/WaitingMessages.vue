@@ -4,6 +4,7 @@
  * Hängen sie fest, sagt `PausedBar.vue`, warum. Eine, die noch unterwegs ist, steht gleich an ihrem späteren Platz (remote-control/217).
  */
 import UButton from '@nuxt/ui/components/Button.vue'
+import { Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteQueued } from '../../../../../shared/remote'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -25,19 +26,21 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
         :files="message.files"
         :mentions="message.mentions"
         waits
-      />
-      <div class="state">
-        <span class="text-xs text-muted">{{ state }}</span>
-        <UButton
-          class="px-2 font-normal"
-          color="neutral"
-          variant="ghost"
-          :disabled="locked"
-          @click="$emit('withdraw', message)"
-        >
-          {{ t.waiting.withdraw }}
-        </UButton>
-      </div>
+      >
+        <template #state>
+          <span class="text-xs text-muted">{{ state }}</span>
+          <UButton
+            class="min-w-11 justify-center px-2 text-xs text-muted"
+            :icon="Undo2"
+            color="neutral"
+            variant="ghost"
+            :ui="{ leadingIcon: 'size-4' }"
+            :disabled="locked"
+            @click="$emit('withdraw', message)"
+            >{{ t.waiting.withdraw }}</UButton
+          >
+        </template>
+      </ChatMessage>
     </div>
     <div v-if="sending" :key="sending.request">
       <ChatMessage
@@ -47,10 +50,8 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
         :mentions="sending.mentions"
         pending
         waits
-      />
-      <div class="state coming">
-        <span class="text-xs text-muted">{{ t.sending }}</span>
-      </div>
+        ><template #state><span class="px-2 text-xs text-muted">{{ t.sending }}</span></template></ChatMessage
+      >
     </div>
   </section>
 </template>
@@ -59,20 +60,5 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
 section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-}
-
-/* Fingerbreit, aber dicht an der Nachricht. */
-.state {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  justify-content: flex-end;
-  margin: -2px -8px -14px 0;
-}
-
-/* So hoch wie mit dem Knopf, der gleich dazukommt. */
-.state.coming {
-  min-height: 44px;
-  padding-right: 8px;
 }
 </style>

@@ -18,6 +18,7 @@ import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
+import { remoteLapsed } from './remote-lapsed'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -98,6 +99,7 @@ export const remote = {
   /** Im Lauf geht nichts ab; der Text bleibt im Feld. */
   afterwards: 'Entwurf für danach',
   waiting: remoteWaiting,
+  lapsed: remoteLapsed,
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   'certificate-changed': 'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.',
@@ -279,6 +281,7 @@ export const remote = {
   // Neue Session (remote-control/10).
   newSession: 'Neue Session',
   newChat: 'Neuer Chat',
+  newChatIn: (project: string): string => `Neuer Chat in ${project}`,
   newIdea: 'Neue Idee',
   /** Überschrift über den Vorgaben dieses Geräts. */
   newChats: 'Neue Chats',
@@ -287,11 +290,12 @@ export const remote = {
   folders: {
     main: sessionStart.mainFolder,
     worktree: 'Neuer Worktree',
-    pull: 'Worktree des Pull Requests',
     idea: 'Idee mit Draft-PR'
   },
   /** Im Arbeitsordner arbeitet schon jemand. */
   sharedFolder: (folder: string): string => `${folder} · geteilt`,
+  /** Steht vor dem Senden da, wenn der neue Chat dort begänne. */
+  crowded: 'Im Hauptordner arbeitet schon jemand.',
   provider: 'Anbieter',
   /** Zustand eines Anbieters, der sich nicht wählen lässt, hinter seinem Namen. */
   providerState: { 'signed-out': 'nicht angemeldet', unavailable: 'nicht verfügbar' },
@@ -376,8 +380,6 @@ export const remote = {
     one: 'Pull Request',
     // Sessions zu einem Pull Request (remote-control/13).
     sessions: 'Sessions',
-    enter: 'Zur Session',
-    start: 'Session starten',
     noWorktree: 'Keiner',
     unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
     empty: 'Keine Pull Requests in den offenen Projekten',
@@ -416,6 +418,8 @@ export const remote = {
     failedChecks: (count: number): string =>
       count === 1 ? '1 Prüfung fehlgeschlagen' : `${count} Prüfungen fehlgeschlagen`,
     /** Vorschlag für die erste Nachricht; der Nutzer sieht und ändert ihn vor dem Senden. */
+    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
+    suggestFix: 'Auftrag vorschlagen',
     fixChecks: (names: string): string => `Behebe die fehlgeschlagenen Prüfungen: ${names}`,
     noChecks: 'Keine Prüfungen',
     noComments: 'Keine Kommentare',

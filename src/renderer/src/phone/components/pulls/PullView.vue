@@ -10,18 +10,18 @@ import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import type { StartProblem } from '../../api/starts'
 import { askedQuestion } from '../../pulls/asked-question'
+import { useCheckFix } from '../../composables/use-check-fix'
 import { useConnection } from '../../composables/use-connection'
 import { useHandover } from '../../composables/use-handover'
 import { usePull } from '../../composables/use-pull'
 import { usePullSessions } from '../../composables/use-pull-sessions'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { ciOf, failedNames, missingParts, pullNumber, pullTabWord, stateWords } from '../../pulls/pull-words'
-import type { Continuation, PullTab } from '../../route'
+import type { PullTab } from '../../route'
 import AgeWord from '../ui/AgeWord.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import MapButton from '../sessions/MapButton.vue'
 import SessionStart from '../start/SessionStart.vue'
-import PullActions from './PullActions.vue'
 import PullDock from './PullDock.vue'
 import PullNow from './PullNow.vue'
 import PullPanel from './PullPanel.vue'
@@ -53,8 +53,8 @@ const emit = defineEmits<{
   /** `suggested`: ein Vorschlag für die Nachricht. */
   open: [row: RemoteRow, suggested?: string]
   map: [at: RemoteRow]
-  /** Eine neue Session dazu. */
-  session: [from: Continuation, suggested?: string]
+  /** Ein Vorschlag für die Nachricht, mit der hier eine Session beginnt. */
+  suggest: [text: string]
   start: [order: Omit<RemoteStart, 'request'>]
   /** Hier antworten statt an die verknüpfte Session schreiben. */
   release: []
@@ -110,12 +110,6 @@ const failing = computed(() => {
   const settled = checked.value || !loading.value
   return row.value.ci === 'failed' && !settled ? [] : undefined
 })
-/** Wer von den Prüfungen aus beginnt, will meist, dass sie bestehen. */
-const suggested = computed(() =>
-  tab.value === 'checks' && failedChecks.value.length
-    ? t.value.pulls.fixChecks(failedChecks.value.join(', '))
-    : undefined
-)
 /** Arbeitet hier schon eine Session daran, steht die Frage nur noch zum Lesen da. */
 const question = computed(() => {
   if (!row.value.question) return undefined
@@ -135,8 +129,14 @@ const beginIn = computed(() => (row.value.handover ? undefined : startIn.value))
 /** Der Chat zu diesem Pull Request, in dem man weiterschreibt; was dich braucht, zuerst, wie in der Liste. */
 const chat = computed(() => sessions.value.find(({ kind, closed }) => kind === 'native' && !closed))
 const giving = computed(() => !!row.value.ready && mayHand.value)
-/** Außerhalb der Übersicht nur bei roten Prüfungen: Dort geht es darum, dass sie bestehen. */
-const acts = computed(() => (overview.value || !!suggested.value) && (giving.value || !!chat.value || !!beginIn.value))
+const { fix, suggestFix } = useCheckFix({
+  failed: () => failedChecks.value,
+  chat: () => chat.value,
+  begins: () => !!beginIn.value,
+  locked: () => !online.value || handing.value || props.starting || !!prompt.value.trim(),
+  toChat: (at, text) => emit('open', at, text),
+  toPull: (text) => emit('suggest', text)
+})
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
 /** Die CI zuerst: Auf schmalem Schirm fällt das Letzte weg. Was ihn blockiert, steht in der Übersicht. */
 const states = computed(() => {
@@ -207,7 +207,9 @@ const unread = computed(() => {
         :row="row"
         :no-worktree="noWorktree"
         :loading="loading"
+        :fix="fix"
         @retry="load"
+        @fix="suggestFix"
       />
       <LoadingState v-else-if="loading" />
     </ScreenContent>
@@ -227,17 +229,11 @@ const unread = computed(() => {
         @device="$emit('device')"
       />
       <template v-else>
-        <PullActions
-          v-if="acts"
-          :giving="giving && overview"
-          :locked="locked"
-          :chat="chat"
-          :begin-in="beginIn"
-          :waits="!online || handing"
-          @give="hand(row.id, 'give')"
-          @open="$emit('open', $event, suggested)"
-          @begin="$emit('session', { projectId: $event }, suggested)"
-        />
+        <ScreenDock v-if="giving && overview" choice>
+          <UButton class="flex-1" color="neutral" variant="outline" :disabled="locked" @click="hand(row.id, 'give')">{{
+            t.autopilot.give
+          }}</UButton>
+        </ScreenDock>
         <SessionStart
           v-if="beginIn && !linked"
           v-model="prompt"

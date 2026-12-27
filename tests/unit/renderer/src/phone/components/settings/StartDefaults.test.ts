@@ -3,7 +3,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RemoteOffer } from '@src/shared/remote'
 import { fakeComputer } from '../../fake-computer'
-import { openPage, openTab, pairedPage } from '../../phone-page'
+import { openPage, openTab, pairedPage, settle } from '../../phone-page'
 
 const A = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const offer: RemoteOffer = {
@@ -54,17 +54,77 @@ it('gilt sofort im unberührten Eingabefeld und nach dem Neuladen', async () => 
   expect([value(again, 'Aufwand'), value(again, 'Berechtigungen')]).toEqual(['low', 'allow-all'])
 })
 
-it('zeigt den Aufwand nur, wo das Modell einen kennt, und merkt den Ordner', async () => {
+it('sperrt den Aufwand, wo das Modell keinen kennt, und merkt den Ordner', async () => {
   const page = await pairedPage()
   await openTab(page, 'Einstellungen')
   await field(page, 'Modell', '.master').setValue('claude haiku')
-  expect(field(page, 'Aufwand', '.master').exists()).toBe(false)
+  expect(field(page, 'Aufwand', '.master').element.disabled).toBe(true)
   await field(page, 'Arbeitsordner', '.master').setValue('worktree')
   expect(JSON.parse(localStorage.getItem('minimap-start-defaults') ?? '')).toEqual({
     provider: 'claude',
     model: 'haiku',
     folder: 'worktree'
   })
+})
+
+/** Die Beschriftungen und ob ihre Auswahl gesperrt ist. */
+const fields = (page: VueWrapper) =>
+  page
+    .findAll<HTMLSelectElement>('[data-slot=of-device] select')
+    .map(({ element }) => [
+      element.getAttribute('aria-label'),
+      element.matches(':disabled') || !!element.closest('fieldset:disabled')
+    ])
+const all = (locked: boolean) => ['Modell', 'Aufwand', 'Berechtigungen', 'Arbeitsordner'].map((name) => [name, locked])
+/** Hält alle Antworten des Rechners auf Projekte und Angebot an. */
+function hold(): () => void {
+  let release = () => {}
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (path === '/projects' || path.startsWith('/offer')) await waiting
+    return computer.fetch(path, init)
+  })
+  return release
+}
+
+it('steht vom ersten Bild an da, erst leer und gesperrt, beim nächsten Öffnen mit den letzten Werten', async () => {
+  const page = await pairedPage()
+  const answer = hold()
+  await openTab(page, 'Einstellungen')
+  expect(fields(page)).toEqual(all(true))
+  expect(page.get('[aria-busy="true"] [role="status"]').text()).toBe('Lädt …')
+  answer()
+  await settle()
+  expect(fields(page)).toEqual(all(false))
+  await openTab(page, 'Chats')
+
+  const later = hold()
+  await openTab(page, 'Einstellungen')
+  expect(value(page, 'Modell')).toBe('claude opus')
+  expect(fields(page)).toEqual(all(true))
+  later()
+  await settle()
+  expect(fields(page)).toEqual(all(false))
+})
+
+it('steht nach dem Neuladen sofort da, bevor der Rechner die Rechte nennt', async () => {
+  const page = await pairedPage()
+  await openTab(page, 'Einstellungen')
+  page.unmount()
+  vi.stubGlobal('fetch', () => new Promise(() => {}))
+  const again = await openPage()
+  expect(fields(again)).toEqual(all(true))
+})
+
+it.each([
+  ['Kein Projekt geöffnet', () => void computer.projects.splice(0)],
+  ['Angebot nicht lesbar', () => computer.offers.clear()]
+])('nennt am selben Platz den Grund: %s', async (reason, prepare) => {
+  const page = await pairedPage()
+  prepare()
+  await openTab(page, 'Einstellungen')
+  expect(page.get('[data-slot=of-device] section [role="status"]').text()).toBe(reason)
+  expect(fields(page)).toEqual(all(true))
 })
 
 it('fehlt ohne das Recht zu starten und übergeht Unlesbares', async () => {

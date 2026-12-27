@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 45: Vorgaben für neue Chats je Gerät
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 43
 
@@ -28,3 +29,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 43
 ## Comments
 
 - Vom Nutzer am 25.12.2026: „unter device möchte ich meine defaults einstellen können für den composer“. Ein laufender Chat behält seine Einstellungen.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

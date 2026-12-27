@@ -6,7 +6,7 @@ import { computed, inject, ref, type InjectionKey } from 'vue'
 import { NOT_SERVED, remotePaths } from '../../../../shared/remote'
 import { follow, request, type Answer } from '../api/client'
 import type { Invitation } from '../pairing/invitation'
-import { storedToken, storeToken } from '../token-store'
+import { storedDevice, storedToken, storeDevice, storeToken } from '../token-store'
 
 /** Was beim Koppeln schiefging: Code falsch oder Zugang widerrufen, oder der Rechner antwortet nicht. */
 type PairingProblem = 'denied' | 'offline'
@@ -28,7 +28,8 @@ export function createConnection(scope: string, version = '') {
   const cut = ref(false)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const device = ref({ label: '', control: false, start: false, pulls: false, inbox: false, served: false, page: '' })
+  const unknown = { label: '', control: false, start: false, pulls: false, inbox: false, served: false, page: '' }
+  const device = ref(unknown)
   /** Der letzte Auftrag ging an etwas, das der Rechner im Servermodus nicht anbietet (remote-control/146). */
   const barred = ref(false)
   const streams = ref(0)
@@ -62,6 +63,7 @@ export function createConnection(scope: string, version = '') {
     // Abgelaufen oder am Rechner entfernt: neu koppeln.
     if ('status' in answer && answer.status === 401) {
       token.value = ''
+      storeDevice(scope)
       problem.value = 'denied'
     }
     return answer
@@ -73,6 +75,7 @@ export function createConnection(scope: string, version = '') {
       opened = true
       streams.value++
       device.value = info
+      storeDevice(scope, info)
     }
     await follow(token.value, topic, signal, { open, changed })
     if (opened) streams.value--
@@ -104,12 +107,15 @@ export function createConnection(scope: string, version = '') {
   function start({ code, ask }: Invitation): Promise<void> | void {
     if (code && !ask) return pair(code)
     offered.value = code
+    // Die Rechte von eben, bis der Rechner sie nennt: Sonst kämen halbe Ansichten erst nach und nach dazu.
+    device.value = { ...unknown, ...storedDevice(scope) }
     token.value = storedToken(scope)
   }
 
   /** Vergisst den Zugang in diesem Browser. */
   function leave(): void {
     storeToken(scope, '')
+    storeDevice(scope)
     token.value = ''
   }
 

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /**
- * Ein neuer Chat, noch leer: eine Idee, eine Session zu einem Pull Request oder eine, die eine andere fortsetzt. Mit der ersten Nachricht beginnt sie. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
+ * Ein neuer Chat, noch leer: eine Idee oder eine Session, die eine andere fortsetzt. Mit der ersten Nachricht beginnt sie. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
  */
 import { computed, ref } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../../shared/remote'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../../shared/sessions/session-handover'
 import { useMessages } from '../../../composables/use-i18n'
 import type { StartProblem } from '../../api/starts'
@@ -26,9 +25,7 @@ const props = defineProps<{
   problem: StartProblem | undefined
   /** Die Session, die der neue Chat fortsetzt. */
   source?: (RemoteRow & Continuation) | undefined
-  /** Der Pull Request, zu dem sie gehört. */
-  pull?: (RemotePull & Continuation) | undefined
-  /** Der Name des Projekts, das die Liste gerade zeigt; leer: alle. */
+  /** Der Name des gewählten Projekts. */
   named?: string | undefined
   /** Er beginnt als Idee, wo eine entstehen kann. */
   idea?: boolean | undefined
@@ -41,32 +38,29 @@ const emit = defineEmits<{
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order, images } = useStartForm({
-  form: props.source?.id ?? props.pull?.id ?? '',
-  fixed: props.source?.projectId ?? props.pull?.projectId,
-  named: props.named,
-  source: props.source,
-  idea: props.idea,
-  starting: () => props.starting,
-  prompt
-})
+const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, crowded, ready, order, images } =
+  useStartForm({
+    form: props.source?.id ?? '',
+    fixed: props.source?.projectId,
+    named: props.named,
+    source: props.source,
+    idea: props.idea,
+    starting: () => props.starting,
+    prompt
+  })
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
-const ideal = computed(() => !props.pull && !props.source && choice.value?.folder === 'idea')
+const ideal = computed(() => !props.source && choice.value?.folder === 'idea')
 const greeting = computed(() => (ideal.value && !props.starting ? t.value.idea.welcome : undefined))
 const title = computed(() => {
-  if (props.pull) return props.pull.title
   if (props.source) return messages.value.nativeContinuation.title
   return ideal.value ? t.value.newIdea : t.value.newSession
 })
-/** In einem Pull Request steht der Ordner fest. */
-const where = computed(() => ({ ...place.value, ...(props.pull && { folder: undefined }) }))
 
 function submit(): void {
   const wanted = order()
   if (!wanted) return
   const source = props.source && { source: { session: props.source.id, parts: parts.value } }
-  const folder = props.pull ? { pull: props.pull.id } : wanted.folder
-  emit('start', { ...wanted, folder, ...source })
+  emit('start', { ...wanted, ...source })
 }
 </script>
 
@@ -77,7 +71,14 @@ function submit(): void {
       <p v-if="greeting" class="welcome">{{ greeting }}</p>
       <template v-if="allowed">
         <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
-        <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
+        <OfferState
+          :hint="hint"
+          :offer="offer"
+          :chosen="!!choice"
+          :failed="failed"
+          :crowded="crowded && !idea"
+          @retry="load"
+        />
         <StartProgress :starting="starting" :problem="problem" :text="prompt.trim()" :images="images" @retry="submit" />
       </template>
     </ScreenContent>
@@ -93,9 +94,7 @@ function submit(): void {
         @device="$emit('device')"
         @send="submit"
       >
-        <template #place>
-          <StartPlace v-bind="where" :fixed="!!source || !!pull" :in-pull="!!pull" @choose="choose" @pick="pick" />
-        </template>
+        <template v-if="idea" #place><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
         <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
       </StartDock>
     </template>

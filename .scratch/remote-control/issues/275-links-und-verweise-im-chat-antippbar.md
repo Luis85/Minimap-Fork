@@ -52,3 +52,4 @@ Der Nutzer am 27.12.2026: „links und referenzen im chat müssen klickbar sein�
 - 27.12.2026, Feedback: Annahmen: Gemeint ist der Chat am Handy. Beliebige Dateien sind nicht dabei, weil es dafür noch keine Ansicht gibt; das wäre ein eigenes Ticket.
 - 27.12.2026, Feedback: Weblinks samt Probe am iPhone stehen auf Bitte der Projektleitung in 276.
 - 27.12.2026, Projektleitung: Freigegeben, nach 269.
+- 27.12.2026, Umsetzung: Gebaut (`halt/372-275`, noch nicht gepusht): Tickets und Pull Requests sind in Antworten und eigenen Nachrichten antippbar, auch in Listen, Tabellen und kurzem Code; Codeblöcke bleiben Text. Berichte und Chats nutzen dieselbe Prüfung am Rechner. „Zurück“ führt auf genau den angetippten Verweis. Am Handy öffnet sich nur ein Ticket, das der Chat nennt. **Grenze:** gilt für Chats, die Minimap führt, nicht für Terminal-Sessions. Bild: `../bilder/275-verweise-390.png` (kommt mit dem Push).

@@ -23,7 +23,7 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Prüfung: review · Bilder · manual
 - [ ] Chats heißen überall „braucht dich“, „läuft“, „bereit“ oder „beendet“. Wörter, Farben und Symbole für Chat, Pull Request, Prüfung, Ticket und Agent stehen in einer Liste, und keine Farbe steht ohne Wort.
   - Prüfung: standard · Unit-Test der Liste, Komponententest
-- [ ] Ein leerer Bereich nennt, was dort stehen würde, und den ersten Schritt; fehlt ein Recht, nennt er das Recht und den Weg am Rechner.
+- [x] Ein leerer Bereich nennt, was dort stehen würde, und den ersten Schritt; fehlt ein Recht, nennt er das Recht und den Weg am Rechner.
   - Prüfung: standard · Komponententest
 - [ ] Was vorher ging, geht weiter: Die vorhandenen Komponenten- und E2E-Tests dieser Ansichten bestehen, geändert nur, wo das Zielbild es verlangt; jede geänderte Erwartung steht in den Comments.
   - Prüfung: critical · vorhandene Tests · manual
@@ -41,3 +41,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Zeichen und Farbe jedes Stands stehen in `state-looks.ts`, das Wort kommt aus dem Katalog. Tickets fehlen dort: Ihre Stände sind die Spalten des Projekts und haben keine Farbe.
   - Abweichung: Unter dem Titel stehen bis zu fünf Angaben statt drei (Stand, Alter, Pull Request, Projekt, Ort oder Worktree). Was die Überschrift oder die Ansicht schon nennt, fällt weg.
   - Geänderte Erwartungen in den Tests: Der Kopf nennt das Projekt, darunter „Chats“. Ohne Chats steht dort, was hier stünde, und bei fehlendem Recht dessen Name. In der Zeile kommt das Alter vor Projekt und Ort, die offene Frage zuletzt. Die Knöpfe für Favorit und Gruppe sind Einträge im Menü. Selektoren greifen über `data-slot`; auch die noch nicht umgestellten Zeilen von Backlog, Inbox und Agenten tragen diese Namen.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3 belegt. Offen: 2: Die Stände der Tickets fehlen in der gemeinsamen Liste der Zeichen, sie hat auch keinen eigenen Test. 5: Kontrast nicht gemessen. 4: E2E und Handprobe. 1, 6: Bilder, Durchsicht.

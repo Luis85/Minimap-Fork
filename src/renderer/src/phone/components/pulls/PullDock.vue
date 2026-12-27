@@ -16,7 +16,6 @@ import StartDock from '../start/StartDock.vue'
 import { writing } from '../../start/start-choice'
 import OfferState from '../start/OfferState.vue'
 import StartOptions from '../start/StartOptions.vue'
-import StartPlace from '../start/StartPlace.vue'
 import StartProgress from '../start/StartProgress.vue'
 
 const props = defineProps<{
@@ -32,7 +31,7 @@ const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>]; device:
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const { online } = useConnection()
-const { allowed, projects, project, closed, offer: listed, failed, hint, load } = useOffer({ fixed: props.project })
+const { allowed, project, offer: listed, failed, hint, load } = useOffer({ fixed: props.project })
 
 const offer = computed(() => listed.value && writing(listed.value))
 const { choice, pick } = useStartChoice(offer)
@@ -66,9 +65,6 @@ function submit(): void {
     @device="$emit('device')"
     @send="submit"
   >
-    <template #place>
-      <StartPlace :projects="closed ? [] : (projects ?? [])" :project="project" fixed in-pull :folder="undefined" />
-    </template>
     <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
   </StartDock>
 </template>

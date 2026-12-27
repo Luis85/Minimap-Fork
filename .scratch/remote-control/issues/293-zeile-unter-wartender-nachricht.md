@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 293: Unter einer wartenden Nachricht stehen Stand und Knöpfe in einer ruhigen Zeile
 
 **What to build:** Unter einer Nachricht in der Warteschlange stehen ihr Stand, „Zurücknehmen“ und Kopieren zusammen in einer Zeile, gleich groß und in derselben Farbe wie die Knöpfe unter den Antworten.
@@ -40,17 +44,18 @@ Eine Zeile direkt unter der Blase, an deren rechter Kante. Alles darin ist als N
   - Prüfung: standard · Test im Browser bei 390 und 320 px, der die Lage misst · Nutzer
 - [ ] Schriftgröße und Farbe entsprechen den Knöpfen unter den Antworten; „Zurücknehmen“ hat wie sie ein Zeichen und ist weder größer noch heller als die Nachricht.
   - Prüfung: review · Bild vorher und nachher · Nutzer
-- [ ] Jeder Knopf misst mindestens 44 px, und die Flächen überlappen nicht, auch nicht mit der nächsten wartenden Nachricht.
+- [x] Jeder Knopf misst mindestens 44 px, und die Flächen überlappen nicht, auch nicht mit der nächsten wartenden Nachricht.
   - Prüfung: critical · Test im Browser, der misst
-- [ ] Von „Wird gesendet“ über „Wartet“ bis zur abgeschickten Nachricht bewegen sich Blase und Kopieren nicht um mehr als 1 px; nur Stand und „Zurücknehmen“ kommen und gehen (217).
+- [x] Von „Wird gesendet“ über „Wartet“ bis zur abgeschickten Nachricht bewegen sich Blase und Kopieren nicht um mehr als 1 px; nur Stand und „Zurücknehmen“ kommen und gehen (217).
   - Prüfung: standard · Test im Browser
-- [ ] Das gilt mit einer und mehreren wartenden Nachrichten, mit Anhängen, bei angehaltener Warteschlange und auf Deutsch und Englisch.
+- [x] Das gilt mit einer und mehreren wartenden Nachrichten, mit Anhängen, bei angehaltener Warteschlange und auf Deutsch und Englisch.
   - Prüfung: standard · Test im Browser
-- [ ] „Zurücknehmen“ tut, was es heute tut: Der Text steht wieder im Eingabefeld, und die Nachricht geht nicht mehr ab.
+- [x] „Zurücknehmen“ tut, was es heute tut: Der Text steht wieder im Eingabefeld, und die Nachricht geht nicht mehr ab.
   - Prüfung: critical · vorhandene Tests
 
 ## Comments
 
 - 27.12.2026, Feedback: Vorschlag für die Folge von links: Stand, „Zurücknehmen“, Kopieren. Das Bildschirmfoto liegt nicht im Repository, weil es Chatinhalte zeigt.
 - 27.12.2026, Projektleitung: Freigegeben, nach der Pause zusammen mit 287 und 284. Die Folge von links bleibt wie vorgeschlagen: Stand, „Zurücknehmen“, Kopieren.
-- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht. Im Browser gemessen bei 390 und 320 px, Deutsch und Englisch: Blase und Kopieren bewegen sich von „Wird gesendet“ über „Wartet“ bis zur abgeschickten Nachricht um 0 px. Stand, „Zurücknehmen“ und Kopieren liegen mittig auf einer Höhe, vorher 22 px auseinander. Mit drei wartenden Nachrichten, Anhängen und angehaltener Warteschlange ist jeder Knopf mindestens 44 × 44 px, keine Fläche überlappt. Bilder: `../bilder/293-vorher-390.png`, `293-nachher-390.png`, `293-mehrere-320.png`.
+- 27.12.2026, Umsetzung: Gebaut. Im Browser gemessen bei 390 und 320 px, Deutsch und Englisch: Blase und Kopieren bewegen sich von „Wird gesendet“ über „Wartet“ bis zur abgeschickten Nachricht um 0 px. Stand, „Zurücknehmen“ und Kopieren liegen mittig auf einer Höhe, vorher 22 px auseinander. Mit drei wartenden Nachrichten, Anhängen und angehaltener Warteschlange ist jeder Knopf mindestens 44 × 44 px, keine Fläche überlappt. Bilder: `../bilder/293-vorher-390.png`, `293-nachher-390.png`, `293-mehrere-320.png`.
+- 27.12.2026, Umsetzung: Gepusht mit `9ae1fc5d24`, Lauf 52170182108 im zweiten Versuch grün, die App läuft darauf. Im ersten Versuch scheiterten zwei Fälle zu Workspaces, die einzeln wiederholt grün waren. Offen: der Blick des Nutzers auf Lage und Aussehen; gemessen ist die Lage.

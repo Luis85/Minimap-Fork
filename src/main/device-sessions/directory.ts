@@ -28,6 +28,7 @@ import { imageModels } from './image-models'
 import { goesOn, type GoesOn } from './resting'
 import { fileFinder } from './file-finder'
 import { remoteMentions } from './mentions'
+import { messageQueue } from './message-queue'
 import { nativeAccess } from './native-chat'
 import { phoneNames, projectIds, sessionIds } from './phone-ids'
 import { chatWork } from './chat-work'
@@ -45,7 +46,6 @@ import { sessionRows } from './rows'
 import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
-import { waitingMessages } from './waiting-messages'
 import { startWaiting } from './waiting-start'
 import { chatWakes, type Wakes } from './wakes'
 import type { BesideGate } from './ways'
@@ -62,9 +62,9 @@ export function directory(
   stopped?: AbortSignal
 ): SharedChat {
   const { now } = sources.clock
-  const waiting = waitingMessages()
-  /** Auch ein beendeter Chat, für den noch eine Nachricht wartet, bleibt stehen, bis der Nutzer über sie entscheidet. */
-  const stays: GoesOn = (item) => waiting.has(item) || goesOn(item, sources.wakes)
+  const waiting = messageQueue(sources)
+  /** Auch ein beendeter Chat, dem eine Nachricht fehlt, bleibt stehen, bis der Nutzer über sie entscheidet. */
+  const stays: GoesOn = (item) => waiting.isOpen(item) || goesOn(item, sources.wakes)
   const remote = remoteSessions(sessions, sources, stays)
   const reading = remoteReading(sessions, sources, remote, stays)
   const nameOf = phoneNames(sources.phoneKey.read())

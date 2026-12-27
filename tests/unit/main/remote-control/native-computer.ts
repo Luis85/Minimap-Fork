@@ -23,6 +23,7 @@ import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api
 import { vi } from 'vitest'
 import { jsonChatGroups } from '@src/main/adapters/app-data/chat-groups'
 import { jsonChatOrder } from '@src/main/adapters/app-data/chat-order'
+import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
@@ -180,6 +181,7 @@ export function nativeComputer({
     },
     groups: jsonChatGroups(memoryAppData().appData),
     order: jsonChatOrder(memoryAppData().appData),
+    heldMessages: jsonHeldMessages(memoryAppData().appData),
     profile: 'test',
     pathPlatform: 'posix',
     ownerOf: (root) => windows.find((page) => registry.environmentOf(page)?.path === root),

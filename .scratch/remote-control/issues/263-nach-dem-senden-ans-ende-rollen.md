@@ -38,9 +38,9 @@ Senden heißt: Es geht unten weiter. Der Verlauf steht danach am Ende und folgt 
   - Prüfung: standard · Test im Browser je Fall
 - [ ] Es gibt eine Bewegung zum Ende und kein Springen, auch während die Tastatur zugeht.
   - Prüfung: review · Messung im Browser, am iPhone · Nutzer
-- [ ] Rollt der Nutzer danach selbst nach oben, bleibt er dort; nur ein neues Senden bringt ihn wieder ans Ende.
+- [x] Rollt der Nutzer danach selbst nach oben, bleibt er dort; nur ein neues Senden bringt ihn wieder ans Ende.
   - Prüfung: standard · Test im Browser
-- [ ] Ohne eigenes Senden bleibt es wie heute: Wer weiter oben liest, wird durch neue Antworten oder Weckungen nicht verschoben.
+- [x] Ohne eigenes Senden bleibt es wie heute: Wer weiter oben liest, wird durch neue Antworten oder Weckungen nicht verschoben.
   - Prüfung: standard · Test im Browser
 
 ## Comments
@@ -51,3 +51,4 @@ Senden heißt: Es geht unten weiter. Der Verlauf steht danach am Ende und folgt 
   - **Im Browser gemessen** (390 und 320 px, Nachricht läuft oder wartet, Tastatur als kleineres Fenster nachgestellt): Der Verlauf steht nach dem Senden am Ende und folgt der wachsenden Antwort. Rollt man danach hoch, bleibt er dort.
   - Es ist ein Schritt ans Ende, kein langsames Gleiten: Das käme der wachsenden Antwort in die Quere.
   - **Nicht einzeln gemessen:** Daumen, Fragezeichen und Bilder. Sie gehen denselben Weg. Die echte Tastatur bleibt am iPhone zu prüfen.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 4, 5 belegt. Offen: 2: Daumen, Fragezeichen und Bilder nicht einzeln gemessen. 1, 3: iPhone.

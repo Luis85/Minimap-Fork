@@ -49,19 +49,19 @@ Die Nachricht steht sofort im Verlauf, darunter der laufende Schritt. Man sieht,
   - Prüfung: standard · Komponententest · Nutzer
 - [ ] Der laufende Schritt steht in Alltagsworten da, etwa „Branch wird geholt“, „Arbeitsordner wird vorbereitet“, „Agent startet“. Erledigte Schritte sind erkennbar; ein Schritt, der nicht nötig ist, fehlt. Eine erfundene Prozentzahl gibt es nicht.
   - Prüfung: critical · Test am Hauptprozess und Komponententest · Nutzer
-- [ ] Dauert ein Schritt auffällig lange, sagt die Zeile das und dass man die Ansicht verlassen kann.
+- [x] Dauert ein Schritt auffällig lange, sagt die Zeile das und dass man die Ansicht verlassen kann.
   - Prüfung: standard · Komponententest mit gestellter Uhr
 - [ ] Wer weggeht oder die App neu öffnet, findet den laufenden Start in der Liste der Chats wieder. Er beginnt dadurch nicht doppelt.
   - Prüfung: critical · Test mit derselben Kennung nach dem Neuladen
 - [ ] Der Start lässt sich abbrechen, solange der Auftrag noch nicht beim Agenten ist. Der Text steht danach wieder im Eingabefeld, und ein halb fertiger Arbeitsordner wird beim nächsten Versuch weiter benutzt.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] Jeder Start endet mit dem Chat oder mit einem Grund am betroffenen Schritt samt „Erneut versuchen“. Antwortet ein Schritt nicht, endet er nach einer festen Zeit.
+- [x] Jeder Start endet mit dem Chat oder mit einem Grund am betroffenen Schritt samt „Erneut versuchen“. Antwortet ein Schritt nicht, endet er nach einer festen Zeit.
   - Prüfung: critical · Test mit einem Git, das nie antwortet
 - [ ] Dieselbe Anzeige gilt für jeden Start vom Handy, der einen Arbeitsordner anlegt: neuer Chat, Idee und Pull Request.
   - Prüfung: critical · Komponententest je Weg · Nutzer
 - [ ] Während des Starts bleibt die übrige App bedienbar: andere Chats öffnen, lesen und schreiben. Ist ein zweiter Start noch nicht möglich, sagt die App das, und der Text bleibt stehen.
   - Prüfung: critical · Komponententest · Nutzer
-- [ ] Der Vertrag nennt dem Handy nur feste Wörter für die Schritte, keine Pfade und keine Ausgaben von Git.
+- [x] Der Vertrag nennt dem Handy nur feste Wörter für die Schritte, keine Pfade und keine Ausgaben von Git.
   - Prüfung: critical · Vertragstest
 
 ## Comments
@@ -74,3 +74,4 @@ Die Nachricht steht sofort im Verlauf, darunter der laufende Schritt. Man sieht,
 - 27.12.2026, Projektleitung: Nach der zweiten Meldung vorgezogen: **Teil 1 kommt als Erstes nach der Pause**, vor 287, 284 und 293. Auch der zweite Start gelang vermutlich: Worktree um 17:03:37 Uhr, erster Eintrag des Chats um 17:04:11 Uhr, also 34 Sekunden ohne Rückmeldung. Dort musste kein Branch geholt werden; das Vorbereiten und der Start des Agenten gehören deshalb mit in die Messung.
 - 27.12.2026, Feedback: Der Nutzer bestätigt: Alle Starts gelangen, „es ist nur zäh“. Kein Hänger. Als Vorbild für die Anzeige nennt er die Schrittliste beim Projektladen am Rechner (`StartupChecklist.vue` mit `loadPlan`): alle Schritte untereinander, der laufende hervorgehoben, erledigte abgehakt. Das gilt für Teil 1. Das gemeinsame System dahinter ist 297.
 - 27.12.2026, Umsetzung: Teil 1 gebaut (`006fb7866b`, `f6618b0232`, örtlich, noch nicht gepusht). Messung mit einem Klon dieses Repos, eigenem Profil und Ersatzagent, zwei Läufe: Prüfen unter 0,1 s, Arbeitsordner anlegen 1,9 bis 3,2 s, **vorbereiten 33,5 und 38,6 s**. Die Vorbereitung ist `npm ci`, das der Nutzer für dieses Projekt freigegeben hat. Wie lange ein echter Agent zum Starten braucht, ist nicht gemessen. Bilder: `../bilder/296-start-laeuft.png`, `../bilder/296-start-gescheitert.png`.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 4, 7, 10 belegt. Teil 1 ist auf #372 (`81b2c7b844`). 1: Holen des Branches und Start eines echten Agenten sind nicht gemessen. 5, 6: Teil 2, in der Liste wiederfinden und abbrechen. 2, 3, 8, 9: gebaut mit Komponententests, der Nutzer prüft.

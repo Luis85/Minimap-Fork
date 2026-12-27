@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 287: Die Einstellungen springen beim Öffnen nicht mehr
 
 **What to build:** Die Seite „Einstellungen“ steht beim Öffnen sofort an ihrem Platz. Was der Rechner nachliefert, verschiebt nichts.
@@ -37,21 +41,22 @@ Alles, was auf der Seite steht, bleibt vom ersten Bild an an derselben Stelle. A
 
 - [ ] Vom ersten Bild bis fünf Sekunden nach dem Öffnen bewegt sich keine sichtbare Zeile der Einstellungen um mehr als 1 px, auch wenn der Rechner erst nach zwei Sekunden antwortet.
   - Prüfung: standard · Test im Browser bei 390 und 320 px, mit verzögerter Antwort · Nutzer
-- [ ] Das gilt beim ersten Öffnen nach dem Neuladen und bei jedem weiteren. Ab dem zweiten stehen die zuletzt bekannten Werte sofort da und werden still aufgefrischt.
+- [x] Das gilt beim ersten Öffnen nach dem Neuladen und bei jedem weiteren. Ab dem zweiten stehen die zuletzt bekannten Werte sofort da und werden still aufgefrischt.
   - Prüfung: standard · Komponententest
-- [ ] Solange Werte fehlen, stehen die Beschriftungen da, die Auswahlen sind gesperrt, und Vorleser erfahren, dass geladen wird. Ein veralteter Wert lässt sich nicht als Vorgabe speichern.
+- [x] Solange Werte fehlen, stehen die Beschriftungen da, die Auswahlen sind gesperrt, und Vorleser erfahren, dass geladen wird. Ein veralteter Wert lässt sich nicht als Vorgabe speichern.
   - Prüfung: critical · Komponententest
-- [ ] Antwortet der Rechner nicht oder gibt es kein offenes Projekt, bleibt der Platz stehen und nennt den Grund, ohne zu springen.
+- [x] Antwortet der Rechner nicht oder gibt es kein offenes Projekt, bleibt der Platz stehen und nennt den Grund, ohne zu springen.
   - Prüfung: standard · Komponententest
-- [ ] Fehlt das Recht, Sessions zu starten, fehlt der Abschnitt von Anfang an, ohne leeren Platz.
+- [x] Fehlt das Recht, Sessions zu starten, fehlt der Abschnitt von Anfang an, ohne leeren Platz.
   - Prüfung: standard · Komponententest
 - [ ] Meldungen zu einem Update verschieben nichts, was darüber steht oder was man gerade antippen will.
   - Prüfung: standard · Komponententest
-- [ ] Wer zurückkommt, steht an der gemerkten Stelle der Seite (201).
+- [x] Wer zurückkommt, steht an der gemerkten Stelle der Seite (201).
   - Prüfung: standard · vorhandene Tests
 
 ## Comments
 
 - 27.12.2026, Feedback: Gemeint sein könnte auch ein Sprung des Kopfs oder der unteren Leiste. Dafür fand sich im Code dieser Seite kein Anlass; falls der Nutzer das meint, ergänze ich es.
 - 27.12.2026, Projektleitung: Freigegeben, als Erstes nach der Pause, zusammen mit 284; beide nutzen die Vorgaben für neue Chats.
-- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht. Im Browser gemessen, mit einer Antwort des Rechners erst nach zwei Sekunden, über fünf Sekunden, beim ersten und zweiten Öffnen: vorher bis zu 370 px (390 px breit) und 473 px (320 px breit), jetzt 0 px, auch auf Englisch. Bild: `../bilder/287-beim-laden.png`.
+- 27.12.2026, Umsetzung: Gebaut. Im Browser gemessen, mit einer Antwort des Rechners erst nach zwei Sekunden, über fünf Sekunden, beim ersten und zweiten Öffnen: vorher bis zu 370 px (390 px breit) und 473 px (320 px breit), jetzt 0 px, auch auf Englisch. Bild: `../bilder/287-beim-laden.png`.
+- 27.12.2026, Umsetzung: Gepusht mit `9ae1fc5d24`, Lauf 52170182108 im zweiten Versuch grün, die App läuft darauf. Im ersten Versuch scheiterten zwei Fälle zu Workspaces, die einzeln wiederholt grün waren. Offen: der Blick des Nutzers aufs erste Kriterium (gemessen ist es) und ein eigener Komponententest für die Meldungen zu einem Update.

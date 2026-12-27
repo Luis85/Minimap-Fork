@@ -7,6 +7,7 @@ import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { readPull, readPullAtOnce } from '../api/pulls'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
+import { useSureGone } from './use-sure-gone'
 
 export function usePull(id: string, gone: () => void) {
   const { send } = useConnection()
@@ -21,9 +22,10 @@ export function usePull(id: string, gone: () => void) {
     const read = await ask(send, id, left.signal)
     if (left.signal.aborted) return true
     if ('row' in read) answer.value = read
-    failed.value = 'reason' in read && ask === readPull
     const isGone = 'reason' in read && read.reason === 'gone'
-    if (isGone) gone()
+    failed.value = 'reason' in read && ask === readPull && !isGone
+    if (isGone) missing()
+    else if ('row' in read) found()
     return isGone || ('row' in read && !read.pending)
   }
   async function reading(work: () => Promise<unknown>): Promise<void> {
@@ -34,6 +36,7 @@ export function usePull(id: string, gone: () => void) {
   }
   const load = (): Promise<void> => reading(() => take(readPull))
 
+  const { missing, found } = useSureGone(gone, load)
   void reading(async () => (await take(readPullAtOnce)) || take(readPull))
   useReturn(() => void load())
   onScopeDispose(() => left.abort())
