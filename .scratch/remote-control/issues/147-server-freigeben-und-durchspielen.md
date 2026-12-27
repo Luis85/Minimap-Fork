@@ -45,4 +45,20 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
   - Strg+C beendet einen arbeitenden Chat nicht. Terminal hart beendet: Die Freigabe war sofort zu, der Chat lief zu Ende, und nach dem nächsten Start stand seine Antwort da.
   - Nach dem Neustart war das Gerät noch gekoppelt; `entferne 1` setzte es sofort vor die Tür.
   - Dabei gefunden und behoben: Der Bau des Fensters scheiterte an einem Import (`visibleName`), und „Berichte“ zeigte am Server „Nicht geladen“; jetzt steht es dort nicht.
-- **Offen:** das Handy des Nutzers. Nicht geprobt: eine Rückfrage beantworten, Windows und macOS, das Programm im Paket.
+- 27.12.2026, Umsetzung: **Rückfragen durchgespielt**, gleicher Aufbau:
+  - Ohne das Recht zeigt das Handy „Gerät nicht freigeschaltet“ und keinen Knopf. Nach `erlaube 1 antworten` erschien die Freigabe von selbst.
+  - Einmal erlaubt: Der Befehl lief. Abgelehnt: Er lief nicht, und der Agent erfuhr es. Eine Frage mit Auswahl kam mit der Antwort beim Agenten an.
+  - Offene Rückfrage, dann zweimal Strg+C und neu gestartet: Der Chat steht als unterbrochen da, der Befehl lief nicht, und eine neue Nachricht setzt ihn fort.
+  - Gefunden und behoben: Das Handy bot „Für diesen Chat erlauben“ und „Alles erlauben“ an, obwohl der Server beides ablehnt.
+  - **Gefunden, nicht behoben:** Schließt man das Terminal hart, während eine Rückfrage offen ist, läuft der Kern ohne Freigabe weiter, längstens bis zur Frist des Auftrags (30 Minuten). Ein neuer Start endet so lange mit `core-running`. Steht in der Anleitung; Vorschlag in `umsetzung.md`.
+- **Offen:** das Handy des Nutzers. Nicht geprobt: Windows und macOS, das Programm im Paket.
+
+## Anleitung für die Probe
+
+Die laufende App bleibt, wie sie ist: Der Server hat dabei ein eigenes Profil und eine eigene Adresse (Port 47832). Die Chats der App stehen dort nicht. Claude und Git sind die echten; was du dort erlaubst, geschieht wirklich.
+
+1. Terminal öffnen: `cd ~/Minimap/.claude/worktrees/feature-remote-control-cli`
+2. Server mit deinem Projekt starten: `npm run serve -- --probe --folder ~/Pfad/zum/Projekt --remote --pair`
+3. Den QR-Code mit dem Handy öffnen und die Warnung zum Zertifikat bestätigen. Oder die Adresse eintippen und den Code eingeben.
+4. Im Terminal `erlaube 1 starten` und `erlaube 1 antworten` eingeben. Danach am Handy das Projekt wählen und einen Chat beginnen.
+5. Zum Schluss Strg+C. Arbeitet noch ein Chat, sagt das Terminal es; ein zweites Strg+C beendet ihn trotzdem.

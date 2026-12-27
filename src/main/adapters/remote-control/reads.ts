@@ -46,6 +46,11 @@ function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
     delete shown.requests
     delete shown.allowsAll
   }
+  if (scope.served) {
+    // Was über die eine Antwort hinaus gilt, nimmt der Server nicht an (`servedDecision`); die Seite bietet es dann nicht an.
+    delete shown.allowsAll
+    if (shown.requests) shown.requests = shown.requests.map(({ forSession: _, ...request }) => request)
+  }
   if (!mayInterrupt(scope)) delete shown.runId
   if (!devices.starts(token)) {
     delete shown.continueIn

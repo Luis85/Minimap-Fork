@@ -135,6 +135,16 @@ describe('Wege am Server', () => {
     expect((await parts.call('/offer/' + id)).data).not.toContain('allow-all')
   })
 
+  it.each([true, false])('bietet bei einer Freigabe nur dieses eine Mal an (Server: %s)', async (served) => {
+    const request = { kind: 'command' as const, subject: 'ls', requestId: 'r', actionId: 'a', runId: 'l' }
+    const view = { status: 'needs-you', writable: true, allowsAll: false, sequence: 1 }
+    const read = async () => ({ ...view, requests: [{ ...request, canApprove: true, forSession: true }] }) as never
+    const parts = await pairedDevice({ ...fakeRemoteChat(), read }, cleanups, { control: true }, undefined, served)
+    const shown = JSON.parse((await parts.call('/chat/' + id)).data)
+    expect(shown.requests[0]).toMatchObject({ ...request, canApprove: true })
+    expect([shown.allowsAll, shown.requests[0].forSession]).toEqual(served ? [undefined, undefined] : [false, true])
+  })
+
   it('nennt dem Handy keine Inbox', async () => {
     const { headers } = await device.follow()
     expect(headers[remoteHeaders.inbox.toLowerCase()]).toBe('false')

@@ -37,7 +37,10 @@ minimap serve --folder ~/projekte/website --folder ~/projekte/shop --remote --pa
 - **Eigene Geräte.** Der Server führt seinen eigenen Bestand im Profil (`remote-server`) und lauscht auf TCP-Port 47832. Ein in der App gekoppeltes Handy hat hier keinen Zugriff und umgekehrt; es koppelt am Server einmal neu und bekommt dort eigene Rechte. Sie gelten für alle freigegebenen Projekte zusammen. Code, Fehlversuche, Frist und Höchstzahl sind wie in der App.
 - **Nur die Auswahl.** Das Handy sieht und bedient Chats der genannten Projekte. Sessions anderer Projekte und zuletzt geöffnete Projekte sieht es nicht. Terminals sind nur lesbar.
 - **Nicht am Server:** Inbox, Agenten, Berichte, eigene Gruppen, Umbenennen, Archiv, Favoriten, „Alles erlauben“, gemerkte Freigaben, Wecken, Draft-PRs anlegen und Übergaben an den Autopiloten.
-- **Ende.** Strg+C beendet den Kern, wenn ihn nichts hält; ein Chat, der noch arbeitet, hält ihn. Schließt das Terminal, endet die Freigabe sofort, und begonnene Arbeit läuft zu Ende.
+- **Ende.** Strg+C beendet den Kern, wenn ihn nichts hält; ein Chat, der arbeitet oder auf eine Antwort wartet, hält ihn. Ein zweites Strg+C beendet ihn trotzdem und unterbricht den Auftrag; eine offene Rückfrage gilt dann nicht mehr. Schließt das Terminal, endet die Freigabe sofort, und begonnene Arbeit läuft zu Ende. Wartet dabei ein Chat auf eine Antwort, läuft der Kern ohne Freigabe weiter, und ein neuer Start endet mit `core-running`: Darum erst mit Strg+C beenden, dann das Terminal schließen.
+- **Freigaben.** Am Server gibt es nur „Einmal erlauben“ und „Ablehnen“.
+
+Aus dem Quellstand gibt es `minimap` nicht im `PATH`. Dort startet `npm run serve -- --folder … --remote --pair` denselben Server aus dem Bau unter `out/` (`npm run build`). Mit `--probe` bekommt er ein eigenes Profil unter `artifacts/tmp/server-probe`, und die App kann daneben weiterlaufen; ihre Chats gibt es dort nicht.
 
 Zwischen App und Server wechseln: Beide benutzen dasselbe Profil mit denselben Chats, und je Profil läuft nur ein Kern.
 
