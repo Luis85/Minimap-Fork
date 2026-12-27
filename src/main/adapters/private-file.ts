@@ -30,8 +30,11 @@ async function tighten(path: string, own: number): Promise<void> {
 export const tightenPrivateFile = (file: string): Promise<void> => tighten(file, 0o600)
 export const tightenPrivateFolder = (folder: string): Promise<void> => tighten(folder, 0o700)
 
-/** So antwortet ein Dateisystem, das kein `fsync` kennt; jeder andere Fehler heißt, dass die Bytes nicht sicher stehen. */
-const WITHOUT_SYNC = new Set(['EINVAL', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'])
+/**
+ * So antwortet ein Dateisystem, das kein `fsync` kennt; jeder andere Fehler heißt, dass die Bytes nicht sicher stehen.
+ * `EISDIR` macht libuv unter Windows aus „ungültige Funktion“, etwa auf manchen Netzlaufwerken.
+ */
+const WITHOUT_SYNC = new Set(['EINVAL', 'EISDIR', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'])
 
 async function writeThrough(temp: string, text: string): Promise<void> {
   const handle = await open(temp, 'wx', 0o600)
@@ -45,7 +48,7 @@ async function writeThrough(temp: string, text: string): Promise<void> {
   }
 }
 
-/** Macht das Umbenennen darin dauerhaft. Unter Windows lässt sich ein Ordner so nicht öffnen; dort bleibt es aus. */
+/** Macht das Umbenennen darin dauerhaft. Unter Windows lässt sich ein Ordner so nicht sichern; dort bleibt es aus. */
 async function syncFolder(folder: string): Promise<void> {
   const handle = await open(folder, 'r').catch(() => undefined)
   await handle?.sync().catch(() => undefined)

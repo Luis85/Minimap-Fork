@@ -44,13 +44,13 @@ afterEach(() => rm(root, { recursive: true, force: true }))
 describe('writePrivateFile', () => {
   it('sichert erst die Bytes, benennt dann um und sichert danach den Ordner', async () => {
     expect(await writePrivateFile(join(root, 'devices.json'), 'neu')).toEqual({ ok: true })
-    // Unter Windows lässt sich ein Ordner nicht öffnen.
+    // Unter Windows lässt sich ein Ordner nicht sichern.
     expect(steps.filter((step) => step !== 'Ordner')).toEqual(['Datei', 'Umbenennen'])
     if (process.platform !== 'win32') expect(steps.at(-1)).toBe('Ordner')
   })
 
-  it('schreibt auch auf ein Dateisystem ohne fsync', async () => {
-    refused = 'EINVAL'
+  it.each(['EINVAL', 'EISDIR'])('schreibt auch auf ein Dateisystem ohne fsync (%s)', async (code) => {
+    refused = code
     expect(await writePrivateFile(join(root, 'devices.json'), 'neu')).toEqual({ ok: true })
     expect(await readFile(join(root, 'devices.json'), 'utf8')).toBe('neu')
   })
