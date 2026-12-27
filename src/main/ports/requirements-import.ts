@@ -3,10 +3,9 @@
  * hält sie zwischen Übersicht, Vorschau und Import. Er kennt kein Fenster. Umgesetzt in
  * `src/main/workflow/import-service.ts`, geholt über `EnvironmentServices`; die Umgebung ist die des Dienstes.
  *
- * Jeder Aufruf nennt die Quelle mit vollem Pfad. Hält der Aufrufer sie noch, rechnet der Dienst mit dem gelesenen Stand,
- * sonst liest er sie neu. Frei wird sie, sobald der Import geschrieben hat, derselbe Aufrufer eine andere Quelle öffnet
- * oder sie freigibt oder die Umgebung endet. Wer der Aufrufer ist, weiß der Dienst selbst: ein Fenster, ein Client, ein
- * Agent oder eine Erweiterung, jeder für sich.
+ * Jeder Aufruf nennt die Quelle mit vollem Pfad. Gehalten wird sie nur für ein Fenster des Besitzers, für jedes eigene:
+ * Dann rechnet der Dienst mit dem gelesenen Stand, bis der Import geschrieben hat, das Fenster eine andere Quelle öffnet
+ * oder sie freigibt oder die Umgebung endet. Für jeden anderen liest jeder Aufruf neu und gibt danach gleich frei.
  *
  * Eine Quelle außerhalb der Umgebung und ihrer Worktrees öffnet der Dienst nur für den Besitzer, denn er hat sie in
  * seinem Dialog gewählt. Jeder andere bekommt `outside-scope` (workflow-board/84), auch für eine, die der Besitzer gerade
@@ -56,7 +55,7 @@ interface ImportWatching {
 }
 
 export interface RequirementsImport {
-  /** Liest die Quelle neu und hält sie; erst wenn das gelang, wird die vorige des Aufrufers frei. */
+  /** Liest die Quelle neu und hält sie für ein Fenster; erst wenn das gelang, wird seine vorige frei. */
   open(source: string): Promise<(ImportCount & { read: MarkdownSourceRead }) | Refused<ImportOpenReason>>
   /** Zählt mit anderen Feldern neu. */
   survey(source: string, fields: ImportFields): Promise<ImportCount | Refused<ImportOpenReason>>
@@ -71,7 +70,7 @@ export interface RequirementsImport {
     mapping: ImportMapping,
     watching?: ImportWatching
   ): Promise<{ result: ImportWritten; root: string } | Refused<ImportRefusal | 'busy'>>
-  /** Gibt frei, was der Aufrufer hält. Schreibt gerade sein Import, läuft der zu Ende. */
+  /** Gibt frei, was für das Fenster gehalten wird. Schreibt gerade sein Import, läuft der zu Ende. */
   release(): void
   /** Meldet den Fortschritt jedes Imports dieser Umgebung, gleich wer ihn startete. */
   watch(listener: (progress: ImportProgress) => void): Disposable

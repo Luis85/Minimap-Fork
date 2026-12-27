@@ -8,9 +8,11 @@
  *
  * Wer nicht der Besitzer ist, importiert nur aus der Umgebung und ihren Worktrees (workflow-board/84). Gelesen wird dann
  * der aufgelöste Ordner, den der Dienst geprüft hat, bei jedem Aufruf neu, und ohne das, was in Minimaps Datenordner liegt.
+ * Gehalten wird für ihn nichts: Er hat keinen Dialog, der die Quelle beim Schließen freigibt, und rechnete sonst noch mit
+ * altem Text, lange nachdem sich die Dateien geändert haben.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { holderKey, holderOf, isOwner } from '../../shared/agent-api/caller'
+import { isOwner } from '../../shared/agent-api/caller'
 import type { Refused } from '../../shared/file-problem'
 import { processLanguage } from '../../shared/i18n/current'
 import { containsPath, samePath, type PathPlatform } from '../../shared/path-containment'
@@ -31,13 +33,6 @@ interface RequirementsImportParts extends ImportStepParts {
 
 type Outside = Refused<'outside-scope'>
 const outside: Outside = { reason: 'outside-scope' }
-
-/** Woran der Dienst einen Aufrufer wiedererkennt: Jedes Fenster, jeder Client, Agent und jede Erweiterung hält für sich. */
-function viewerKey(viewer: ServiceViewer): string {
-  if ('window' in viewer) return `window:${viewer.window ?? ''}`
-  if ('id' in viewer) return `extension:${viewer.id}`
-  return 'agentId' in viewer || 'client' in viewer ? holderKey(holderOf(viewer)) : viewer.kind
-}
 
 /** Eine Quelle, die der Aufrufer öffnen darf, und was er darin nicht sieht. */
 interface Placed {
@@ -74,13 +69,14 @@ export function createRequirementsImports(
     const progress = createStateSource<[ImportProgress]>()
 
     function importsOf(viewer: ServiceViewer): RequirementsImport {
-      const holder = viewerKey(viewer)
-      const seen = { ...parts, files: agentView(parts.files, viewer) }
+      /** Zwei Fenster sind zwei Halter; für jeden anderen Aufrufer hält der Dienst nichts. */
+      const holder = 'window' in viewer ? (viewer.window ?? '') : ''
+      // Welche Vorlagen gelten, fragt Minimap für sich: Mit neuen Epics entsteht sonst je Aufrufer eine andere Konfiguration.
+      const seen = { ...parts, files: agentView(parts.files, viewer), templateFiles: parts.files }
+      type Ref = Parameters<typeof sources.take>[0]
+      type Use<Answer> = (opened: Opened) => Promise<Answer>
       /** Ruft `run` mit der Quelle dieses Aufrufers; dem Besitzer steht jeder Pfad offen, ohne einmal zu warten. */
-      function from<Answer>(
-        source: string,
-        run: (ref: Parameters<typeof sources.take>[0]) => Promise<Answer>
-      ): Promise<Answer | Outside> {
+      function from<Answer>(source: string, run: (ref: Ref) => Promise<Answer>): Promise<Answer | Outside> {
         const read = (at: Placed) => ({
           ...{ holder, source: at.source },
           read: () => openImportSource(seen, environment, at.source, pathPlatform, at.closed)
@@ -88,26 +84,29 @@ export function createRequirementsImports(
         if (isOwner(viewer)) return run(read({ source }))
         return inside(environment, viewer, source).then<Answer | Outside>((at) => ('reason' in at ? at : run(read(at))))
       }
+      /** Rechnet mit der Quelle: beim Besitzer mit der gehaltenen, sonst mit einer nur für diesen Aufruf gelesenen. */
+      async function using<Answer>(ref: Ref, run: Use<Answer>): Promise<Answer | Refused<Reason>> {
+        if (!isOwner(viewer)) return sources.once(ref, run)
+        const opened = await sources.take(ref)
+        return 'reason' in opened ? opened : run(opened)
+      }
       return {
-        open: (source) => from(source, sources.open),
+        open: (source) =>
+          from(source, (ref) => (isOwner(viewer) ? sources.open(ref) : sources.once(ref, async (opened) => opened))),
         survey: (source, fields) =>
-          from(source, async (ref) => {
-            const opened = await sources.take(ref)
-            return 'reason' in opened ? opened : recountImportSource(opened.planned, fields)
-          }),
+          from(source, (ref) => using(ref, ({ planned }) => recountImportSource(planned, fields))),
         preview: (source, mapping) =>
-          from(source, async (ref) => {
-            const opened = await sources.take(ref)
-            if ('reason' in opened) return opened
-            return previewImport(seen, environment, opened.planned, mapping, processLanguage())
-          }),
+          from(source, (ref) =>
+            using(ref, ({ planned }) => previewImport(seen, environment, planned, mapping, processLanguage()))
+          ),
         run: (source, mapping, watching) =>
           from(source, async (ref) => {
             if ([...writing].some((other) => samePath(other, environment, pathPlatform)))
               return { reason: 'busy' as const }
             writing.add(environment)
             try {
-              return await sources.importing(ref, (opened) =>
+              const importing = isOwner(viewer) ? sources.importing : sources.once
+              return await importing(ref, (opened) =>
                 runImport(seen, { environment, source: opened.source, planned: opened.planned }, mapping, {
                   ...{ platform: pathPlatform, language: processLanguage() },
                   ...{ signal: watching?.signal, planned: watching?.planned },
@@ -123,7 +122,9 @@ export function createRequirementsImports(
               parts.board.watch.refresh(environment)
             }
           }),
-        release: () => sources.release(holder),
+        release() {
+          if (isOwner(viewer)) sources.release(holder)
+        },
         // Ein Zuhörer, der wirft, bricht weder den Import noch die übrigen ab.
         watch: (listener) =>
           progress.on((step) => {

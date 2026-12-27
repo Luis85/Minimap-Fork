@@ -1,7 +1,7 @@
 /**
  * Anwendungsfall „Anforderungen importieren“ (workflow-board/84): einen Ordner mit Markdown-Anforderungen lesen, zählen,
  * den Plan ansehen und Epics, Features und Tickets daraus anlegen. Jede Operation nennt die Quelle mit vollem Pfad;
- * dahinter steht der Dienst der Umgebung, der sie zwischen den Aufrufen hält. Alle laufen ohne Fenster.
+ * jeder Aufruf liest sie neu, nur das Fenster rechnet bis zum Import mit dem, was sein Dialog las. Alle laufen ohne Fenster.
  *
  * Eine Quelle außerhalb der Umgebung und ihrer Worktrees öffnet nur der Nutzer am Fenster, aus seinem Ordnerdialog; für
  * jeden anderen ist sie `outside-scope`. Rein.
@@ -51,8 +51,8 @@ const PLAN_REASONS = {
 
 const SOURCE =
   ' "source" is the full path of the folder, inside your environment or one of its Git worktrees; anywhere else is ' +
-  'outside-scope, whether it exists or not. Minimap keeps what it read until the import is done or you open another ' +
-  'folder, so changed files count only after you open it again.'
+  'outside-scope, whether it exists or not. Every call reads the folder again, so the numbers and the import always ' +
+  'follow the files as they are now.'
 const SOURCE_REFUSED =
   ' missing: no such folder. not-a-folder: it is a file. too-many, too-large: more than 5,000 files or 50 MB. no-files: ' +
   'no Markdown in it. too-many-values: more types or statuses than a mapping takes. overlaps: the folder of the ' +

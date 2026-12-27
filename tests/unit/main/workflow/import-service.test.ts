@@ -2,9 +2,10 @@
  * Der Dienst „Anforderungen importieren“ (workflow-board/76) über dem echten Auflöser, ohne Fenster: Wer hält eine
  * Quelle, wann ist sie frei, und wer darf schreiben. Quelle im Speicher, Basisordner echt im Temp-Ordner.
  */
-import { mkdir, readdir, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createDataFolder } from '@src/main/data-folder'
@@ -14,6 +15,7 @@ import type { ImportProgress, RequirementsImport } from '@src/main/ports/require
 import type { AbsolutePath, ConnectionId } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { defaultImportFields, type ImportMapping } from '@src/shared/workflow/import/mapping'
+import { LOCAL_TEMPLATES_FOLDER, serializeTemplate } from '@src/shared/workflow/templates'
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { importParts, servicesWithImport } from '@tests/fakes/requirements-import'
@@ -312,7 +314,7 @@ it.each(orders)('von draußen öffnet nur der Besitzer eine Quelle, $kind nie, z
 })
 
 it.each(others)(
-  'aus der Umgebung und ihren Worktrees importiert auch $kind, je Aufrufer eine eigene Quelle',
+  'aus der Umgebung und ihren Worktrees importiert auch $kind; gehalten wird dabei nur die Quelle des Fensters',
   async (other) => {
     const { links, planner, parts, as, opened } = setup(undefined, {
       [join(environment, 'docs/Suche.md')]: feature('Suche'),
@@ -324,17 +326,88 @@ it.each(others)(
       const answer = await as(other, (imports) => imports.open(path))
       if ('reason' in answer) throw new Error(answer.reason)
       expect(answer.read.files).toHaveLength(1)
-      expect(planner.opened).toBe(2)
+      expect(planner.opened).toBe(1)
     }
     await as(A.caller, async (imports) => imports.release())
-    expect(planner.opened).toBe(1)
-    // Zeigt der Ordner inzwischen nach draußen, hilft auch die gehaltene Quelle nicht.
+    expect(planner.opened).toBe(0)
+    // Zeigt der Ordner inzwischen nach draußen, geht auch ein zweiter Aufruf nicht mehr.
     links['/baum/docs'] = '/b'
     expect(await as(other, (imports) => imports.survey('/baum/docs', defaultImportFields))).toEqual({
       reason: 'outside-scope'
     })
   }
 )
+
+it.each(others)('$kind rechnet bei jedem Aufruf mit den Dateien von jetzt und hält danach nichts', async (other) => {
+  const note = join(environment, 'docs/Suche.md')
+  const { tree, planner, source, as } = setup(undefined, { [note]: feature('Suche') })
+  const docs = join(environment, 'docs')
+  const first = await as(other, (imports) => imports.open(docs))
+  if ('reason' in first) throw new Error(first.reason)
+  expect(first.survey.withoutType).toBe(0)
+  tree[note] = '# Ohne Typ'
+  expect(await as(other, (imports) => imports.survey(docs, defaultImportFields))).toMatchObject({
+    survey: { withoutType: 1 }
+  })
+  expect(await as(other, (imports) => imports.preview(docs, first.mapping))).toMatchObject({ features: 0 })
+  tree[note] = feature('Neu')
+  expect(await as(other, (imports) => imports.run(docs, first.mapping))).toMatchObject({ result: { failed: [] } })
+  expect(await specs()).toEqual(['neu'])
+  expect(source.reads).toBe(4)
+  expect(planner).toMatchObject({ opened: 0, released: 4 })
+})
+
+it('endet die Umgebung, während ein anderer als der Besitzer liest, ist seine Quelle danach frei', async () => {
+  const reading = gate()
+  const docs = join(environment, 'docs')
+  const { planner, as, show } = setup(
+    (source) => ({
+      ...source,
+      readMarkdown: async (...args) => {
+        await reading.passed
+        return source.readMarkdown(...args)
+      }
+    }),
+    { [`${docs}/Suche.md`]: feature('Suche') }
+  )
+  const opening = as(others[0]!, (imports) => imports.survey(docs, defaultImportFields))
+  show([])
+  reading.open()
+  expect(await opening).toEqual({ reason: 'failed' })
+  expect(planner).toMatchObject({ opened: 0, released: 1 })
+})
+
+it('mit neuen Epics schreibt jeder Aufrufer dieselbe Konfiguration, auch wer die lokalen Vorlagen nicht sieht', async () => {
+  const profile = await realpath(await mkdtemp(join(tmpdir(), 'minimap-import-profil-')))
+  onTestFinished(() => rm(profile, { recursive: true, force: true }))
+  const template = { name: 'Eigen', description: '', defaults: [], prompt: 'Text', entries: ['ticket' as const] }
+  await mkdir(join(profile, LOCAL_TEMPLATES_FOLDER), { recursive: true })
+  await writeFile(join(profile, LOCAL_TEMPLATES_FOLDER, 'eigen.md'), serializeTemplate(template))
+  const dataFolder = createDataFolder({
+    ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
+    ...{ folder: profile as AbsolutePath, sandboxes: join(profile, 'Sandboxes') as AbsolutePath }
+  })
+  const docs = join(environment, 'docs')
+  const config = join(environment, '.minimap/workflow.json')
+  await mkdir(join(environment, '.minimap'), { recursive: true })
+  const written = []
+  for (const caller of [OWNER, ...others]) {
+    await writeFile(config, JSON.stringify({ version: 1, prompt: 'Alt' }))
+    await rm(join(environment, '.scratch'), { recursive: true, force: true })
+    const { parts, as } = setup(undefined, { [`${docs}/Welt.md`]: '---\ntype: Epic\n---\n' })
+    parts.files = { ...environmentFiles, dataFolder }
+    parts.appFiles = { file: (...names: string[]) => join(profile, ...names) as AbsolutePath }
+    const ran = await as(caller, async (imports) => {
+      const opened = await imports.open(docs)
+      return 'reason' in opened ? opened : imports.run(docs, opened.mapping)
+    })
+    expect(ran, caller.kind).toMatchObject({ result: { epics: ['welt'], failed: [] } })
+    written.push(await readFile(config, 'utf8'))
+  }
+  // Eine Vorlage bietet „ticket“ an: Der alte Prompt ist keine Quelle mehr und verschwindet, bei jedem.
+  expect(written[0]).not.toContain('Alt')
+  expect(new Set(written).size).toBe(1)
+})
 
 it('Port, Dienst und Schritte kennen weder Verbindung noch Fenster', async () => {
   for (const file of [

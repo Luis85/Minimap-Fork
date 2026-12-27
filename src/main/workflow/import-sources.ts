@@ -43,6 +43,8 @@ interface HeldSources<O extends Opened, R extends string> extends Disposable {
    * geschrieben (kein `reason`), wird sie danach frei.
    */
   importing<Ran extends object>(ref: SourceOf<O, R>, run: (opened: O) => Promise<Ran>): Promise<Ran | Refused<R>>
+  /** Liest neu, nur für diesen einen Aufruf: Danach ist die Quelle frei, und niemand hält sie. */
+  once<Answer>(ref: Pick<SourceOf<O, R>, 'read'>, run: (opened: O) => Promise<Answer>): Promise<Answer | Refused<R>>
   release(holder: ImportHolder): void
 }
 
@@ -106,6 +108,18 @@ export function createHeldSources<O extends Opened, R extends string>(): HeldSou
   return {
     open,
     take,
+    async once({ read }, run) {
+      const opened = await read()
+      if ('reason' in opened) return opened
+      // Endete die Umgebung beim Lesen, antwortet der Planer wie bei jeder Quelle, die er nicht mehr hält.
+      if (ended) opened.planned.release()
+      else used.add(opened)
+      try {
+        return await run(opened)
+      } finally {
+        if (used.delete(opened)) opened.planned.release()
+      }
+    },
     async importing(ref, run) {
       // Ohne Warten vorgemerkt: Gibt der Halter eine gehaltene Quelle gleich darauf frei, bleibt sie dem Import.
       const { held } = places.get(ref.holder) ?? {}
