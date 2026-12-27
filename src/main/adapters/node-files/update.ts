@@ -9,6 +9,7 @@
  */
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import type {
+  ConfirmWrite,
   EnvironmentFiles,
   Refused,
   TextVersion,
@@ -66,9 +67,13 @@ async function writeNext(
   environment: AbsolutePath,
   entry: EntryPath,
   found: TextVersion | undefined,
-  next: string
+  next: string,
+  onWritten?: ConfirmWrite
 ): Promise<UpdateResult | 'again'> {
-  const written = await files.writeText(environment, entry, next, found ? { version: found.version } : 'absent')
+  const expect = found ? { version: found.version } : 'absent'
+  const written = onWritten
+    ? await files.writeText(environment, entry, next, expect, onWritten)
+    : await files.writeText(environment, entry, next, expect)
   if ('version' in written) return { text: next, version: written.version, written: true }
   // Der nächste Versuch liest den neuen Stand und prüft `expect` neu.
   return written.reason === 'changed' || written.reason === 'exists' ? 'again' : written
@@ -92,7 +97,7 @@ async function attempt(
   const next = await change(found?.text, found?.version)
   return next === undefined || next === found?.text
     ? unchanged(found)
-    : writeNext(files, environment, entry, found, next)
+    : writeNext(files, environment, entry, found, next, options.onWritten)
 }
 
 /** Siehe `EnvironmentFiles.update`; ohne Sperre, die hält der Aufrufer. */

@@ -1,5 +1,6 @@
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { jsonSettingValues } from '@src/main/adapters/app-data/setting-values'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
@@ -16,6 +17,7 @@ import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/app-parts'
 import { costParts, type CostBookNeeds } from '@src/main/app/cost-parts'
+import { settingsLayerOver } from '@src/main/app/settings-layer-parts'
 import type { ScopeOf } from '@src/main/page/connection-scope'
 import type { MenuParts } from '@src/main/menu/menu'
 import type { Diagnostics } from '@src/main/ports/diagnostics'
@@ -333,6 +335,9 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       lock: () => ({ acquire: () => true, dispose: vi.fn() })
     },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
+    settingsLayer: settingsLayerOver((file, log, paths) =>
+      jsonSettingValues(createAppData(file, log), memoryFiles({}), paths)
+    ),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),

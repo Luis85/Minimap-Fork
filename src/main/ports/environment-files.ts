@@ -131,6 +131,8 @@ export type WriteTextResult =
  *   ihr Ordner muss da sein. Ohne `create` und ohne `'absent'`: `missing`.
  */
 export interface UpdateOptions extends TextOptions {
+  /** Optionaler Beleg eines tatsächlichen Schreibens, siehe `ConfirmWrite`. */
+  onWritten?: ConfirmWrite
   expect?: { version: string } | 'absent' | undefined
   create?: boolean | undefined
 }
@@ -230,6 +232,12 @@ export interface EntryStat {
   writable: boolean
 }
 
+/** Die Kennung der veröffentlichten Datei, auch wenn sie vor dem nächsten Lesen schon woanders liegt. */
+export type WrittenFile = Pick<EntryStat, 'identity' | 'generation'>
+
+/** Nur nach erfolgreichem Ersetzen oder Anlegen. Unbekannte Kennung löscht die vorige Zuordnung. */
+export type ConfirmWrite = (file: WrittenFile | undefined) => void
+
 export interface EnvironmentFiles extends KnowsDataFolder {
   /** Dateinamen direkter Unterordner, ohne Verweisen zu folgen oder Inhalte zu lesen. */
   childNames?(environment: AbsolutePath, folder: EntryPath, children: readonly string[]): Promise<Set<string> | Refused>
@@ -284,7 +292,8 @@ export interface EnvironmentFiles extends KnowsDataFolder {
     environment: AbsolutePath,
     entry: EntryPath,
     text: string,
-    expect: WriteExpectation
+    expect: WriteExpectation,
+    onWritten?: ConfirmWrite
   ): Promise<WriteTextResult>
   /**
    * Der eine Weg, eine Textdatei der Umgebung zu ändern oder anzulegen

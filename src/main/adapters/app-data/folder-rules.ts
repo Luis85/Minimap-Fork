@@ -48,6 +48,8 @@ const BY_SESSION: Rule = { fate: 'kept', because: 'nur Kennungen von Sessions od
 export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   settings: GLOBAL,
   settingValues: GLOBAL,
+  /** Nur Verweise und verschlüsselte Werte; was zu einem verschwundenen Ordner gehört, bleibt verschlüsselt liegen. */
+  secrets: GLOBAL,
   prices: GLOBAL,
   machineLabel: GLOBAL,
   cliCalls: GLOBAL,
@@ -75,6 +77,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
   },
+  /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
+  nativeOwnerOptions: BY_SESSION,
 
   markdownDrafts: text(one),
   inboxDrafts: text(texts('title', 'body')),

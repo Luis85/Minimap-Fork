@@ -4,7 +4,7 @@
  * sind leer. Rein.
  */
 import * as v from 'valibot'
-import { activation, monitoredRun, type MonitoredRun } from '../contract/workflow-runs'
+import { activation, grantsUnreadable, monitoredRun, type MonitoredRun } from '../contract/workflow-runs'
 import { listChange } from '../util/list-change'
 import { backgroundStatus } from '../workflow/repeat-check'
 
@@ -24,6 +24,7 @@ export const triggersViewSchema = v.object({
   /** Wer an diesem Rechner arbeitet, wie `owner` eines Auslösers ihn nennt; `null`, wenn es nicht lesbar ist. */
   actor: v.nullable(v.string()),
   entries: v.array(activation),
+  grantsUnreadable,
   problem
 })
 export type RunsView = v.InferOutput<typeof runsViewSchema>

@@ -3,15 +3,15 @@ import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { parse, record, string, unknown } from 'valibot'
 import type { AppData } from '../../src/main/ports/app-data'
 
-/** Die Verlaufsdatei bleibt über die Lebensdauer einer Registry hinaus erhalten. */
+/** Die Dateien des Verlaufs bleiben über die Lebensdauer einer Registry hinaus erhalten. */
 export function nativeAppData(): Pick<AppData, 'read' | 'update'> {
-  let value: Record<string, unknown> | undefined
+  const files = new Map<string, Record<string, unknown>>()
   return {
-    read: () => ({ ok: true, value: structuredClone(value) }),
-    update: (_, change) => {
-      const next = change(structuredClone(value))
+    read: (file) => ({ ok: true, value: structuredClone(files.get(file)) }),
+    update: (file, change) => {
+      const next = change(structuredClone(files.get(file)))
       if (next === undefined) return { ok: false, reason: 'unchanged' }
-      value = parse(record(string(), unknown()), structuredClone(next))
+      files.set(file, parse(record(string(), unknown()), structuredClone(next)))
       return { ok: true }
     }
   }

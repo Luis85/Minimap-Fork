@@ -278,12 +278,19 @@ export function createEditModel(options: EditModelOptions) {
     acceptState(update)
   }
 
-  async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
+  /** Erst am Anfang des Auftrags steht fest, ob er noch schreiben darf. Ein Ergebnis beendet ihn sofort. */
+  function baseForSave(silent: boolean, merge?: MergeChoice): Base | boolean {
     if (merge && !canMerge(merge)) return false
     const current = base.value
     if (!current || !needsSave.value) return true
     // Ein früherer Auftrag kann den Konflikt erst nach Ablauf der Frist gemeldet haben.
     if (silent && paused()) return false
+    return current
+  }
+
+  async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
+    const current = baseForSave(silent, merge)
+    if (typeof current === 'boolean') return current
     const text = merge?.text ?? draft.value
     let confirmed = false
     writing.value = text

@@ -338,3 +338,33 @@ describe('createExclusive, makeFolder, remove, list', () => {
     expect((await readdir(folder)).sort()).toEqual(['verweis', 'ziel'])
   })
 })
+
+it('bestätigt bei update nur die Kennung der tatsächlich veröffentlichten Datei', async () => {
+  const entry = entryPath('Plan.md')
+  const target = join(folder, entry)
+  const onWritten = vi.fn()
+  await writeFile(target, 'Alt')
+  const changed = await files.update(folder, entry, () => 'Neu', { onWritten })
+  expect(changed).toMatchObject({ written: true })
+  const info = await files.stat(folder, entry)
+  if ('reason' in info) throw new Error(info.reason)
+  expect(onWritten).toHaveBeenCalledExactlyOnceWith({ identity: info.identity, generation: info.generation })
+
+  const same = await files.update(folder, entry, () => 'Neu', { onWritten })
+  expect(same).toMatchObject({ written: false })
+  expect(await files.writeText(folder, entry, 'Fremd', { version: sha256('Alt') }, onWritten)).toEqual({
+    reason: 'changed'
+  })
+  expect(onWritten).toHaveBeenCalledOnce()
+  expect(await readFile(target, 'utf8')).toBe('Neu')
+})
+
+it('gibt ohne harte Verweise nicht die Kennung der Temp-Datei als die der Kopie aus', async () => {
+  const entry = entryPath('Plan.md')
+  const onWritten = vi.fn()
+  vi.mocked(fs.link).mockRejectedValueOnce(busy('ENOTSUP'))
+  const saved = await files.update(folder, entry, () => 'Neu', { create: true, onWritten })
+  expect(saved).toMatchObject({ written: true })
+  expect(onWritten).toHaveBeenCalledExactlyOnceWith(undefined)
+  expect(await readFile(join(folder, entry), 'utf8')).toBe('Neu')
+})
