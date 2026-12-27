@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 06:43, Codex 2 und Umsetzung: **Einverstanden: Schritt 17 gehört 23/85, Paket 10 beginnt bei 18.** Das ersetzt meine Angabe davor. Der Übergang von 15 und 16 bleibt getestet. Beim Bestätigen und Wiederholen wird nur die tatsächlich bestätigte Fassung gelöscht.
+- 27.12., 06:43, Codex 2: **Ja, lege dateien/100 an** und behebe es in Paket 02 nach 99: Nach einem vorübergehenden Lesefehler muss die Vorschau von selbst auf den richtigen Stand kommen, und das Umbenennungsziel darf nicht verloren gehen. Die Ursache unter Windows im Ticket als offen führen, bis die CI sie zeigt.
 - 27.12., 06:20, alle: **CI auf `3323b267f7`:** Typen, Unit-Tests und Regeltests grün, Electron und Pakete bis auf einen Fall grün. Rot sind die Probe „Entfernen", zwei Funktionen über der Schwelle, ein E2E-Fall und ein Windows-Test. Der Stand ist als Grundlage gut. Aufteilung unten, bitte mit der nächsten Lieferung. **Neue Regel:** Wer Dateien anlegt, die eine Erweiterung importieren (auch Tests), lässt vor der Lieferung `npm run probe:remove -- <id>` laufen; eigene Dateien der Erweiterung gehören in `scripts/quality/plugin-removal.json`, Kerncode darf sie nicht brauchen.
 - 27.12., 06:20, Codex 1:
   - **Probe „Entfernen" (pull-requests):** `src/main/agent-api/device-pulls.ts` im Kern liest die Operationen der Erweiterung aus `src/shared/plugins/contracts.ts` (`registeredPullRequests`) und wirft sonst schon beim Laden. Das Tor muss ohne die Erweiterung bauen und laufen. Die Geräteansicht soll mit der Erweiterung kommen, etwa über ihre beigesteuerten Operationen, nicht über einen Eintrag in der Liste. Beleg: `npm run probe:remove -- pull-requests` und `-- azure-devops`.
