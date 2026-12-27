@@ -21,12 +21,17 @@ const shown = (reason: PrReason) => (reason === 'cancelled' ? undefined : reason
 const confirmsDraft = (action: PrAction) =>
   action.kind === 'dependencies' || (action.kind === 'edit' && action.copyPackageTickets === undefined)
 
+export function replyKey(id: string, createdAt: number | undefined) {
+  return JSON.stringify(['reply', id, createdAt])
+}
+
 export const usePullRequestsStore = defineStore('pull-requests', () => {
   const snapshot = shallowRef<PrSnapshot>()
   const inspection = shallowRef<PrInspection>()
   const items = computed(() => snapshot.value?.items ?? [])
   const lockedBranches = computed(() => snapshot.value?.lockedBranches ?? [])
   const id = ref<string>()
+  const creating = ref(false)
   const selected = computed(() => items.value.find((item) => item.id === id.value))
   const loading = ref(false)
   const inspecting = ref(false)
@@ -51,8 +56,9 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     },
     { flush: 'sync' }
   )
+  // Auch „Zurück“ aus der Anlage wechselt die Auswahl, obwohl in beiden Ansichten die Kennung fehlt.
   watch(
-    id,
+    [id, creating],
     () => {
       selection.value++
       fetching.value = false
@@ -73,7 +79,6 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const tab = ref<'overview' | 'development' | 'changes' | 'discussion' | 'review' | 'history'>('overview')
   const scroll = ref(0)
   const drafts = ref(new Map<string, string>())
-  const creating = ref(false)
   const ranks = computed(() => new Map(items.value.filter(active).map((p, i) => [p.id, i + 1])))
   let read = 0
   let inspectionRead = 0
@@ -239,6 +244,30 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     }
   }
 
+  /** Die Bestätigung gilt dem Entwurf im ursprünglichen Ordner, auch wenn das Formular inzwischen weg ist. */
+  function trackReply(action: PrAction) {
+    if (action.kind !== 'reply') return
+    const notes = items.value.find((pr) => pr.id === action.id)?.notes
+    const at = notes?.[action.index]?.createdAt
+    if (!notes || at === undefined || notes.some((note, i) => i !== action.index && note.createdAt === at)) return
+    const key = replyKey(action.id, at)
+    const original = drafts.value
+    if (original.get(key) !== action.text) return
+    // Auch nach Löschen und erneutem Tippen desselben Textes ist es eine neue Eingabe.
+    let edited = false
+    const stop = watch(
+      () => original.get(key),
+      () => {
+        edited = true
+      },
+      { flush: 'sync', once: true }
+    )
+    return (accepted: boolean) => {
+      stop()
+      if (accepted && !edited && original.get(key) === action.text) original.delete(key)
+    }
+  }
+
   /** `place` nimmt den Grund einer Ablehnung, wo er neben der Bedienung steht (`usePrChange`), sonst der Kopf der Seite. */
   async function change(action: PrAction, place?: Ref<PrReason | undefined>, damage?: Ref<PrChangeDamage | undefined>) {
     if (!snapshot.value || saving.value || loading.value) {
@@ -248,6 +277,8 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     const here = staysHere()
     const opened = selection.value
     const { revision } = snapshot.value
+    const finishReply = trackReply(action)
+    let accepted = false
     const reason = place ?? problem
     const detail = damage ?? changeDamage
     saving.value = true
@@ -256,7 +287,8 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     changeDamage.value = undefined
     try {
       const reply = await requestClient(api).change({ revision, action })
-      if (!here()) return 'value' in reply && confirmsDraft(action)
+      accepted = 'value' in reply
+      if (!here()) return accepted && confirmsDraft(action)
       if ('reason' in reply) {
         showRefusal(reply, { action, opened, revision }, place, detail)
         return false
@@ -269,6 +301,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       if (here()) reason.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
       return false
     } finally {
+      finishReply?.(accepted)
       if (here()) saving.value = false
     }
   }
