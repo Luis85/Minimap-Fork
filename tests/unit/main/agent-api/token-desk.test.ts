@@ -2,6 +2,7 @@
  * Die Verwaltung der Client-Tokens hinter dem Rahmen `token` (agenten-zugriff/35), mit echtem Register und Bestand:
  * höchstens „Sehen“, jeder Grund aus E262 und E270 ohne Änderung, und was ein gescheitertes Schreiben bedeutet.
  */
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { resolve } from 'node:path'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
@@ -25,7 +26,7 @@ async function setup() {
     now: () => 1_000,
     timer: () => ({ dispose() {} }),
     events,
-    platform: 'posix',
+    platform: pathPlatformFor(process.platform),
     preGranted: () => preGranted
   })
   const file = memoryClientTokenFile()

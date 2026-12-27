@@ -26,5 +26,11 @@ Zeilen der Einordnung (2 von 67): `ollamaFolderModels`, `workflow.json (Profil)`
   - Prüfung: critical · Test mit relativem und absolutem Ort: Der absolute steht nach dem Umzug im Profil und gilt · manual
 - [ ] Nach dem Umzug ist die alte Ablage gesichert und wird nicht mehr gelesen; kein Wert geht verloren.
   - Prüfung: critical · Test vergleicht vor und nach dem Umzug · manual
+- [ ] Die Kennung `core` ist reserviert: Eine Nutzer-Erweiterung mit dieser `id` lädt nicht und schreibt nie in `.minimap/extension-settings/core.json`. Das gilt, bevor der erste Projektschlüssel des Kerns dort liegt.
+  - Prüfung: critical · Test: Erweiterung mit der `id` `core` bekommt den Grund `reserved-id`, die Datei des Kerns bleibt unverändert · manual
+- [ ] Der alte Weg der Erweiterungen (`extension-api-store.ts`) beachtet `$version`: Eine Datei höherer Fassung und eine kaputte überschreibt er nicht und antwortet mit einem Grund, wie die Schicht.
+  - Prüfung: critical · Test je Fall: höhere Fassung und kaputte Datei, Inhalt danach unverändert · manual
 
 ## Comments
+
+- 2026-12-26: Die Kriterien zu `core` und `$version` kommen aus der Gegenprüfung von 117 bis 119 (6cc5eb9e87, P2-6). Heute reserviert `src/main/app/scheme-parts.ts` nur die Kennungen der Kern-Erweiterungen.

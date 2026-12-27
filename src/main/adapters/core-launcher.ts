@@ -63,6 +63,8 @@ export const displaySwitches = (system: PlatformId, env: Environment): string[] 
 
 /** So viel vom Ende seiner Ausgabe auf stderr nennt die CLI, wenn der Kern nicht startet. */
 const ERRORS_KEPT = 4_000
+/** So lange liest die CLI unter Windows nach dem Ende des Kerns noch, was in den Pipes steht. */
+const READ_AFTER_EXIT_MS = 500
 
 function start(
   { file, args = [] }: AppProgram,
@@ -85,6 +87,15 @@ function start(
   createInterface({ input: child.stdout }).on('line', onLine)
   // Der Kern kann enden, während eine Zeile unterwegs ist.
   child.stdin.on('error', () => {})
+  // Unter Windows erbt jedes Programm, das der Kern startet, seine Enden der Pipes. Überlebt eines den Kern, etwa der
+  // Hintergrunddienst von Claude Code, bliebe `close` aus und der Befehl hinge, bis auch dieses endet.
+  if (system === 'win32')
+    child.once('exit', () =>
+      setTimeout(() => {
+        child.stdout.destroy()
+        child.stderr.destroy()
+      }, READ_AFTER_EXIT_MS)
+    )
   const ended = new Promise<CoreEnd>((resolve) => {
     // Kein Start: Dann kommt kein `close`.
     child.once('error', (error) => resolve({ code: null, errors: error.message }))

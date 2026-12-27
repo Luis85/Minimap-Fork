@@ -5,13 +5,13 @@
  * `run`: Die Wächter wissen nicht, wer schrieb.
  */
 import * as v from 'valibot'
-import { coreEvent, environment } from '../../contract/events/define'
+import { coreEvent, environment, forCallers } from '../../contract/events/define'
 import { CHECKOUT_STATES, UPSTREAM_STATES } from '../../git/checkout-facts'
 import { branchName, checkoutId, commitHash } from '../../git/checkout-ids'
 
 const where = { environment, checkout: checkoutId }
 
-export const gitEvents = [
+export const gitEvents = forCallers([
   coreEvent(
     'git.branch-changed',
     'A working copy now has a different branch checked out; an empty name means a detached HEAD.',
@@ -42,4 +42,4 @@ export const gitEvents = [
     { ...where, state: v.picklist(UPSTREAM_STATES) },
     { environment: '/projects/demo', checkout: '', state: 'ahead' }
   )
-]
+])

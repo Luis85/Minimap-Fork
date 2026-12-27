@@ -1,13 +1,10 @@
 /** Einstieg von src/main/agent-api (agenten-zugriff/07, 14, architecture/108): nur, was andere Ordner brauchen. */
+export type { SessionCommands } from './sessions/commands'
 export { createAccessRegister, type AccessRegister, type GrantingRegister } from './access-register'
 export { type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 export { callerOfTokens, createCallerOf, minimapAgentCaller, operationsOfRun, tokensFromEnvironment } from './callers'
-export {
-  createClientTokens,
-  type ClientTokenEntry,
-  type ClientTokens,
-  type ManagedClientTokens
-} from './callers-client-tokens'
+export { createClientTokens, type ClientTokens, type ManagedClientTokens } from './callers-client-tokens'
+export { clientTokenRowsIn } from './client-token-rows'
 export { clientNameOf, holderNameOf } from './client-token-names'
 export { environmentOfRun, placesOf, type RunPlaces } from './environment-of'
 export { createAgentDoor, type DoorCallerOf } from './door'

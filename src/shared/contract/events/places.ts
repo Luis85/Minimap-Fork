@@ -31,6 +31,7 @@ const ROLES: Readonly<Record<string, Role>> = {
   RejectReason: 'word',
   RunId: 'word',
   SessionId: 'word',
+  SettingKey: 'word',
   TerminalId: 'word',
   WorkflowId: 'word',
   WorkflowTaskId: 'word'

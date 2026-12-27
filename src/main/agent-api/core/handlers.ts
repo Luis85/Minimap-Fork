@@ -31,10 +31,11 @@ export interface CoreHandlerParts {
 
 export function coreHandlers({ core }: CoreHandlerParts) {
   const { now = Date.now } = core
-  function levelOf(caller: Caller, scope: Pick<AccessQuestion, 'environment' | 'pageIncluded'>): AccessVerdict {
+  function levelOf(caller: Caller, scope: Pick<AccessQuestion, 'pageIncluded'>): AccessVerdict {
     if (!hasHolder(caller)) return { ok: true, level: 'control' }
     const { records, platform } = core
-    return accessFor({ caller, required: 'see', records: records(), now: now(), platform, ...scope })
+    const { environment } = caller
+    return accessFor({ ...scope, caller, environment, required: 'see', records: records(), now: now(), platform })
   }
   const status: OperationHandler<typeof coreStatus> = {
     scope: callerScope,
@@ -45,7 +46,10 @@ export function coreHandlers({ core }: CoreHandlerParts) {
       if (held.level === 'off') return { reason: 'no-access' }
       const appVersion = core.appVersion()
       const window = core.windowOpen() ? 'open' : 'none'
-      const environments = core.openEnvironments().filter((path) => sameFolder(path, caller.environment, core.platform))
+      const { environment } = caller
+      const environments = core
+        .openEnvironments()
+        .filter((path) => environment !== undefined && sameFolder(path, environment, core.platform))
       const { agentAccess, agentCli } = messages()
       const words = [agentCli.coreWindow[window], agentAccess.levels[held.level]]
       return {

@@ -17,11 +17,6 @@ export const tasks = new Map<string, string>([
   ['subProcess', 'subprocess'],
   ['callActivity', 'call']
 ])
-export interface BpmnMetadata {
-  targetNamespace: string
-  id?: string | undefined
-  isExecutable?: string | undefined
-}
 
 // Zerlegt das ganze Dokument: Kommentar, CDATA, Verarbeitungsanweisung, Endtag (Name in 1), Starttag (Name in 2,
 // `/` in 3), Text, Entität. Was in keine Form passt (4), ist kein wohlgeformtes XML. Der Parser beendet einen

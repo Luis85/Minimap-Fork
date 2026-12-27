@@ -15,6 +15,7 @@ import { LINES_BYTES } from '../../src/main/adapters/node-files/read-lines'
 import { updateText } from '../../src/main/adapters/node-files/update'
 import type { ClosedAt } from '../../src/main/ports/data-folder'
 import { decodeText } from '../../src/shared/text-shape'
+import { relativePath } from '../../src/shared/workflow/paths'
 import type {
   EntryKind,
   EntryStat,
@@ -267,7 +268,8 @@ export function memoryFiles(
       return 'removed'
     },
     probeMove: unsupported('probeMove'),
-    checkReference: unsupported('checkReference'),
+    // Ohne Verweise ist jeder Pfad im Ordner erlaubt, ob es ihn gibt oder nicht.
+    checkReference: async (_environment, value) => relativePath(value),
     writing: unsupported('writing'),
     // Ohne Verweise ist das Ziel der Eintrag selbst; außerhalb der Konformitätssuite (`MEMORY_FILES_METHODS`).
     async resolve(environment, entry) {

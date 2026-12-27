@@ -42,7 +42,8 @@ const lastNames = (path: string, count: number): string[] =>
 
 export function createDataFolder({ places, platform, folder, sandboxes, personalFiles }: DataFolderParts): DataFolder {
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
-  const plain = (name: string): string => (platform === 'posix' ? name : name.normalize('NFC').toLowerCase())
+  const plain = (name: string): string =>
+    platform === 'posix' ? name : (platform === 'darwin' ? name.normalize('NFC') : name).toLowerCase()
 
   /** Wo ein Ordner der App liegt; sobald es ihn gibt, bleibt die Antwort für diesen Lauf. */
   function settled(path: string): () => Promise<RealPlace | undefined> {

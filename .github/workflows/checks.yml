@@ -266,8 +266,9 @@ jobs:
       # Echtes node-pty (testarchitektur/54), hier der Unix-Adapter.
       - run: npm run test:pty
 
+  # In zwei Teilen: Am Stück lief er mit gut 19 Minuten an die Grenze. Die Typen prüft nur der erste.
   node26:
-    name: Typprüfung und Unit-Tests (Linux, Node 26)
+    name: Typprüfung und Unit-Tests (Linux, Node 26, ${{ matrix.teil }}/${{ strategy.job-total }})
     needs: [schnellpruefung, umfang]
     if: >-
       !cancelled() && needs.umfang.result == 'success' &&
@@ -276,6 +277,10 @@ jobs:
       (!github.event.pull_request.draft && needs.umfang.outputs.abhaengigkeiten == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2]
     env:
       TZ: Etc/UTC
     steps:
@@ -285,10 +290,15 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node-version: 26
-      - run: npm run typecheck
+      - if: matrix.teil == 1
+        run: npm run typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-      - run: npx vitest run
+      - run: npx vitest run --shard="$TEIL/$TEILE"
+        shell: bash
+        env:
+          TEIL: ${{ matrix.teil }}
+          TEILE: ${{ strategy.job-total }}
 
   # Die Linux-E2E jedes Pull Requests (ADR 0023): bereit die ganze Suite samt Paket, im Entwurf nur die Specs, die der
   # Diff gegen die Basis berührt (testarchitektur/65), in höchstens zwei Teilen. Nachts und von Hand läuft

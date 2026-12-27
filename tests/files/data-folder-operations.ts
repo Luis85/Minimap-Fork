@@ -3,8 +3,9 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import { jsonExtensions } from '../../src/main/adapters/app-data/extension-profile'
 import {
   agentApiHandlers,
@@ -16,8 +17,12 @@ import { routeExtensionApi, type ExtensionApiParts } from '../../src/main/ipc/ro
 import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
 import { createAutopilotProposals, createWorkflowLibrary } from '../../src/main/workflows'
+import { boardRows, TICKET, TICKET_TEXT } from './data-folder-board'
+import { workflowRunRows } from './data-folder-workflow-runs'
+import { nativeRows } from './data-folder-native'
+import { workflowRows } from './data-folder-workflows'
 import { catalogue } from './data-folder-catalogue'
-import { holderOf, type Caller } from '../../src/shared/agent-api/caller'
+import { holderKey, holderOf, type Caller } from '../../src/shared/agent-api/caller'
 import type { SteerAction } from '../../src/shared/agent-api/steering'
 import { KERNEL_OPERATIONS } from '../../src/shared/agent-api/kernel-operations'
 import { absolutePath, childEntry, ROOT_ENTRY, type AbsolutePath } from '../../src/shared/brands'
@@ -27,19 +32,27 @@ import type { Connection } from '../../src/main/ports/connection'
 import { recordMarking } from '../../src/shared/studio/marking-replay'
 import { checkoutState } from '../../src/shared/git/checkout-ids'
 import { CHECKOUT_STATES, UPSTREAM_STATES } from '../../src/shared/git/checkout-facts'
+import { sinkWithFeed } from '../fakes/event-feed'
 import { memoryAppData } from '../fakes/app-data'
 import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
 import { memoryGrantJournalFile } from '../fakes/grant-journal'
 import { memoryFiles } from '../fakes/memory-files'
+import { answerRow, timelineRow } from './data-folder-timeline'
+import { sessionReaders } from '../fakes/session-readers'
 import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
 import { workflowStores } from '../fakes/workflow-profile'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
-import { boardOver, servicesOver, servicesWith } from '../fakes/agent-board'
+import { boardParts, boardServicesOver, servicesOf } from '../fakes/agent-board'
+import { readyRunServiceOver } from '../support/run-services'
+import { firstOf } from '../support/stream-reader'
+import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { done, workflow } from '../support/autopilot-world'
+import { located } from './data-folder-events'
+import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
 import { routeHarness } from '../support/route-harness'
 
@@ -73,7 +86,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
   const proposals = createAutopilotProposals({
     data: stores.workflows,
     files,
-    platform: 'posix',
+    platform: pathPlatform,
     opened: (path) => path,
     templates: () => [],
     agents: () => [],
@@ -82,6 +95,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     changed: () => {}
   })
   const allowed = () => ({ ok: true as const, level: 'control' as const })
+  const readers = sessionReaders(environment)
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -97,21 +111,35 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       nameOf: () => 'Codex',
       ecsModel: () => createEcsModel(files, { activeRule: () => undefined, selectRule: () => ({ ok: true }) as never }),
       autopilots: { proposals: () => proposals, nameOf: () => 'Codex' },
-      core: windowlessCore(() => [
-        { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
-      ]),
+      core: {
+        ...windowlessCore(() => [
+          { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
+        ]),
+        platform: pathPlatform
+      },
       catalog: { available: () => KERNEL_OPERATIONS },
-      services: servicesOver(files),
+      sessionReaders: { ...readers, files },
+      services: servicesOf({ ...boardServicesOver(boardParts(files)), ...readyRunServiceOver(files) }),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
         now: () => 1_000,
-        platform: 'posix',
+        platform: pathPlatform,
         log: { error: () => {} }
       }),
+      granting: { grant: () => ({ reason: 'no-request' }), preGrant: () => ({ ok: true }) },
+      clientTokens: {
+        platform: 'posix',
+        tokens: {
+          list: () => [],
+          create: async () => ({ reason: 'not-loaded' }),
+          revoke: async () => ({ reason: 'unknown-client' })
+        }
+      },
       ...more
     }),
-    access: { check: allowed, peek: allowed }
+    access: { check: allowed, peek: allowed, onChange: () => ({ dispose: () => {} }) }
   })
+  const streams = new Set<string>(KERNEL_OPERATIONS.filter(isStream).map(({ id }) => id))
   const onlyHuman = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'human' ? [id] : [])))
   const answer = async (operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number] = 'external') => {
     // „Nur der Mensch“ antwortet allein dem Fenster; ein Agent käme gar nicht bis zu einer Datei.
@@ -120,9 +148,13 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
     }
     const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: holderKey(holderOf(caller)) } })
+    // Ein Strom sagt mit seinem Stand, was er nennt; Änderungen liest er auf demselben Weg.
+    if (streams.has(operation))
+      return { answer: await firstOf((signal) => gate.subscribe({ operation, caller, input, signal })), shown }
     return { answer: await gate.answer({ operation, caller, input }), shown }
   }
-  return { answer, view, gate }
+  return { answer, view, gate, readers }
 }
 
 /** Eine Operation, der die Eingabe einen Pfad nennt. */
@@ -131,8 +163,15 @@ const named = (operation: string, inputOf: (path: string) => object): ProbeEntry
   return {
     stored: { [file]: SECRET_TEXT },
     callers: GATE_CALLERS,
-    call: (world, caller) =>
-      gateOver(world).answer(operation, inputOf(world.entry(file)), caller as (typeof GATE_CALLERS)[number])
+    async call(world, caller) {
+      const told = await gateOver(world).answer(
+        operation,
+        inputOf(world.entry(file)),
+        caller as (typeof GATE_CALLERS)[number]
+      )
+      // Die Session quittiert die Zustellung nur mit der Folgenummer. Jeder Erfolg im geschützten Fall ist ein Fehler.
+      return operation === 'sessions.send' || operation === 'sessions.steer' ? [told, succeeded(told.answer)] : told
+    }
   }
 }
 
@@ -160,44 +199,60 @@ async function modelStand({ environment, files }: DataFolderWorld) {
 }
 
 /** Eine Operation, die feste Orte der Umgebung liest oder schreibt. */
-const placed = async (operation: string, input: object): Promise<ProbeEntry> => ({
-  stored: await projectFiles(),
+const placed = async (
+  operation: string,
+  input: object,
+  stored?: Readonly<Record<string, string>>
+): Promise<ProbeEntry> => ({
+  stored: stored ?? (await projectFiles()),
   callers: GATE_CALLERS,
-  situations: operation.startsWith('ecs.') ? FIXED_PLACE : NO_LINKS,
+  situations: stored || operation.startsWith('ecs.') ? FIXED_PLACE : NO_LINKS,
   async call(world, caller) {
     const answer = async (id: string, given: unknown) =>
       gateOver(world).answer(id, given, caller as (typeof GATE_CALLERS)[number])
     const given = operation === 'ecs.edit' ? { ...input, expected: await modelStand(world) } : input
     const told = await answer(operation, given)
     // Produktmodell und Vorschlag nennen keinen Namen; dass sie gelangen, sagt nur der Erfolg.
-    return operation === 'autopilots.list' ? told : [told, succeeded(told.answer)]
+    return stored || operation === 'autopilots.list' ? told : [told, succeeded(told.answer)]
   }
 })
 
-const TICKET = `.scratch/bereich/issues/01-${SECRET_NAME}.md`
-const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
-
-/**
- * Eine Operation des Boards. Sein Ordner ist eine Einstellung und darf auch über dem Datenordner in ihn zeigen. `inputOf` bekommt das abgelegte Ticket und seinen Stand, wie ihn der Besitzer liest.
- */
-const onBoard = (operation: string, inputOf: (path: string, revision: string) => object): OperationRow => ({
+/** Der Strom der Ereignisse: jedes mit einem Ort, live und nachgelesen. */
+const followed = (): OperationRow => ({
   files: 'rule',
   probe: () => ({
     stored: { [TICKET]: TICKET_TEXT },
     callers: GATE_CALLERS,
     async call(world, caller) {
-      const { environment, files } = world
-      const path = world.entry(TICKET)
-      const root = path.slice(0, path.indexOf('/bereich/'))
-      const board = boardOver(files, { root, environment })
-      const { dataFolder: _rule, ...raw } = files
-      const read = await raw.readText(environment, path)
-      const input = inputOf(path, 'version' in read ? read.version : '')
-      return gateOver(world, { services: servicesWith(board) }).answer(
-        operation,
-        input,
-        caller as (typeof GATE_CALLERS)[number]
-      )
+      const { feed, publish } = sinkWithFeed({ rule: world.rule, platform: pathPlatform })
+      const { environment } = world
+      publish('environment.opened', { environment })
+      const { gate } = gateOver(world, { events: feed })
+      const by = { ...(caller === 'external' ? codex : ownAgent), environment }
+      const told = (seen: unknown[]) => JSON.stringify(seen.slice(1))
+      const read = async (input: object, live: boolean) => {
+        const over = new AbortController()
+        const { signal } = over
+        const stream = await gate.subscribe({ operation: 'events.subscribe', caller: by, input, signal })
+        if ('reason' in stream) throw new Error(stream.reason)
+        const seen: unknown[] = []
+        const reading = (async () => {
+          for await (const element of stream) seen.push(element)
+        })()
+        await vi.waitFor(() => expect(seen).toHaveLength(1))
+        if (live) for (const { name, payload } of located(environment, world.entry(TICKET))) publish(name, payload)
+        // Zuletzt eines ohne Pfad: Kommt es an, sind alle davor entschieden. Liegt schon die Umgebung im Datenordner,
+        // kommt gar keines; die Frage ist dann nach der Frist entschieden.
+        publish('environment.closed', { environment })
+        await vi
+          .waitFor(() => expect(told(seen)).toContain('environment.closed'), { timeout: 300 })
+          .catch(() => undefined)
+        over.abort()
+        await reading
+        return seen
+      }
+      const live = await read({}, true)
+      return [live, await read({ after: 'b1:1' }, false)]
     }
   })
 })
@@ -206,15 +261,17 @@ export type OperationRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: () => Promise<ProbeEntry> | ProbeEntry }
   | { files: 'own' }
+  /** Berührt Dateien, aber nur für den Menschen (`callers: 'human'`): Dem Besitzer ist der Datenordner offen. */
+  | { files: 'human' }
 
 const none = (input: unknown = {}): OperationRow => ({ files: 'none', input })
 const byName = (operation: string, inputOf: (path: string) => object): OperationRow => ({
   files: 'rule',
   probe: () => named(operation, inputOf)
 })
-const byPlace = (operation: string, input: object = {}): OperationRow => ({
+const byPlace = (operation: string, input: object = {}, stored?: Readonly<Record<string, string>>): OperationRow => ({
   files: 'rule',
-  probe: () => placed(operation, input)
+  probe: () => placed(operation, input, stored)
 })
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 32)
@@ -246,23 +303,53 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     trigger: { event: 'ticket.moved', where: { to: 'done' } }
   }),
   'autopilots.withdraw': none({ proposal: 'gibt-es-nicht' }),
-  'board.show': onBoard('board.show', () => ({})),
-  'board.create-ticket': onBoard('board.create-ticket', () => ({
-    ...{ feature: 'bereich', title: 'Neu', type: 'task', description: 'Neu' }
-  })),
-  'board.move-ticket': onBoard('board.move-ticket', (ticket, revision) => ({
-    ticket,
-    revision,
-    status: 'ready-for-human'
-  })),
+  'board.watch-config': byPlace(
+    'board.watch-config',
+    {},
+    {
+      '.minimap/workflow.json': JSON.stringify({ version: 1, root: `.scratch/${SECRET_NAME}` })
+    }
+  ),
+  'board.watch-templates': byPlace(
+    'board.watch-templates',
+    {},
+    {
+      [`.minimap/templates/${SECRET_NAME}.md`]: `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
+    }
+  ),
+  ...boardRows((world, more) => gateOver(world, more)),
+  ...workflowRows((world) => gateOver(world)),
+  ...workflowRunRows((world, more) => gateOver(world, more)),
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
-  'access.journal': none()
+  'sessions.send': byName('sessions.send', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
+  'sessions.steer': byName('sessions.steer', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
+  'sessions.interrupt': none({ session: 's1' }),
+  'sessions.timeline': timelineRow(gateOver),
+  'sessions.answer': answerRow(gateOver, succeeded),
+  ...nativeRows(gateOver),
+  'sessions.list#native': none({ kind: 'native' }),
+  'sessions.list#terminal': none({ kind: 'terminal' }),
+  'sessions.list#shell': none({ kind: 'shell' }),
+  'sessions.get': none({ session: 's1' }),
+  'sessions.read': none({ session: 's1' }),
+  'sessions.start#terminal': none({ kind: 'terminal', provider: 'claude', prompt: 'Hallo' }),
+  'sessions.start#native': none({ kind: 'native', provider: 'codex', prompt: 'Hallo' }),
+  'sessions.end': none({ session: 's1' }),
+  'sessions.rename': none({ session: 's1', name: 'Plan' }),
+  'sessions.watch': none(),
+  'access.journal': none(),
+  'access.grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' }),
+  'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
+  'client-tokens.create': none({ name: 'Codex' }),
+  'client-tokens.revoke': none({ clientId: 'codex-1' }),
+  'events.subscribe': followed(),
+  ...PROJECT_KIT_ROWS
 }
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
-export const ANSWERED = ['not-found', 'no-previous-view']
+export const ANSWERED = ['not-found', 'missing', 'no-previous-view', 'not-loaded', 'unknown-client', 'no-request']
 
 const window = fakePage(1)
 const host = fakeConnection('extension-host-1', 'extension-host')

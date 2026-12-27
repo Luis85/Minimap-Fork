@@ -108,6 +108,24 @@ describe('der Prozess', () => {
     core.send('stop')
   })
 
+  it('meldet das Ende auch, wenn ein Programm weiterläuft, das der Kern gestartet hat, mit allem, was er noch schrieb', async ({
+    skip
+  }) => {
+    skip(system !== 'win32', 'nur unter Windows erbt es die Pipes ungefragt')
+    const lines: string[] = []
+    const core = await launch(
+      process.execPath,
+      `const { pid } = require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], { stdio: 'inherit', detached: true })
+       console.log(pid); console.log('letzte Zeile'); process.exit(3)`,
+      lines
+    )
+    if ('reason' in core) throw new Error(core.reason)
+    expect((await core.ended).code).toBe(3)
+    expect(lines).toEqual([expect.stringMatching(/^\d+$/), 'letzte Zeile'])
+    // Wirft, wenn es schon zu Ende wäre: Dann hätte der Test nichts gezeigt.
+    process.kill(Number(lines[0]), 'SIGKILL')
+  })
+
   it('endet hart auf Verlangen', async () => {
     const core = await launch(process.execPath, 'setInterval(() => {}, 1000)', [])
     if ('reason' in core) throw new Error(core.reason)

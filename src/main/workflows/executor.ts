@@ -22,6 +22,7 @@ export interface WorkflowExecution {
   node: WorkflowNode
   command: EngineCommand
   secrets: ReadonlyMap<string, string>
+  /** Das Fenster des Auftrags, wenn sein Ausführer eines braucht (`needsWindow`). */
   page?: WindowConnection | undefined
   questionId?: string | undefined
   signal?: AbortSignal | undefined
@@ -60,6 +61,8 @@ export const refused = ({ windowGone }: Pick<WorkflowExecution, 'windowGone'>): 
 /** Die Verfügbarkeit erteilt kein Recht. Nur die Ausführungssteuerung startet über policy.perform. */
 export interface WorkflowExecutor {
   available(node: WorkflowNode): boolean
+  /** Ob dieser Auftrag nur an einem Fenster der Umgebung läuft (workflow-board/78); ohne Angabe braucht keiner eines. */
+  needsWindow?: ((node: WorkflowNode, command: Pick<EngineCommand, 'kind'>) => boolean) | undefined
   execute(input: WorkflowExecution): Promise<{ value: WorkflowOutcome; measured?: WorkflowUsage }>
 }
 

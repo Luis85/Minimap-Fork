@@ -32,10 +32,12 @@ const text = v.pipe(
   v.maxLength(50_000),
   v.check((value) => !!value.trim())
 )
-const fields = { kind: v.picklist(['draft', 'note', 'objection']), revision: label, anchor, text }
-const target = { id: v.pipe(v.string(), v.uuid()), version: positive }
+/** Was eine neue Notiz sagt; auch die Eingabe von `board.add-review-note` (workflow-board/82). */
+export const noteFields = { kind: v.picklist(['draft', 'note', 'objection']), revision: label, anchor, text }
+/** Welche Notiz in welcher Fassung. */
+export const noteTarget = { id: v.pipe(v.string(), v.uuid()), version: positive }
 const note = v.pipe(
-  v.object({ ...fields, ...target, status: v.picklist(['open', 'handedOff', 'inProgress', 'ready', 'done']) }),
+  v.object({ ...noteFields, ...noteTarget, status: v.picklist(['open', 'handedOff', 'inProgress', 'ready', 'done']) }),
   v.check((item) => item.kind !== 'draft' || item.status === 'open')
 )
 export type ReviewNote = v.InferOutput<typeof note>
@@ -45,14 +47,15 @@ export const journalEntry = v.pipe(
   v.check((entry) => entry.note.kind !== 'draft' && entry.key === entry.note.id + ':' + entry.note.version)
 )
 const unique = (keys: string[]) => new Set(keys).size === keys.length
-const selection = v.pipe(
-  v.array(v.object(target)),
+/** Mehrere Notizen, jede einmal. */
+export const noteSelection = v.pipe(
+  v.array(v.object(noteTarget)),
   v.nonEmpty(),
   v.maxLength(1000),
   v.check((items) => unique(items.map((item) => item.id)))
 )
 export const reviewNotes = v.pipe(
-  v.object({ notes: v.array(note), journal: v.array(journalEntry), lastConfirmation: v.optional(selection) }),
+  v.object({ notes: v.array(note), journal: v.array(journalEntry), lastConfirmation: v.optional(noteSelection) }),
   v.check((state) => unique(state.notes.map((item) => item.id)) && unique(state.journal.map((item) => item.key)))
 )
 export type ReviewNotes = v.InferOutput<typeof reviewNotes>
@@ -63,13 +66,13 @@ export const reviewNotesReply = v.union([
 
 export const reviewNoteChange = v.variant('kind', [
   // `id` vergibt der Aufrufer einmal je Notiz: Ein wiederholtes Anlegen nach verlorener Antwort legt nichts doppelt an.
-  v.object({ kind: v.literal('create'), id: v.optional(target.id), note: v.object(fields) }),
-  v.object({ kind: v.literal('edit'), ...target, text }),
-  v.object({ kind: v.literal('publish'), ...target, as: v.picklist(['note', 'objection']) }),
-  v.object({ kind: v.picklist(['remove', 'withdraw']), ...target }),
+  v.object({ kind: v.literal('create'), id: v.optional(noteTarget.id), note: v.object(noteFields) }),
+  v.object({ kind: v.literal('edit'), ...noteTarget, text }),
+  v.object({ kind: v.literal('publish'), ...noteTarget, as: v.picklist(['note', 'objection']) }),
+  v.object({ kind: v.picklist(['remove', 'withdraw']), ...noteTarget }),
   v.object({
     kind: v.picklist(['handoff', 'begin', 'correct', 'confirm', 'undoConfirm']),
-    targets: selection
+    targets: noteSelection
   })
 ])
 export type ReviewNoteChange = v.InferOutput<typeof reviewNoteChange>

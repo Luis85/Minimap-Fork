@@ -1,3 +1,5 @@
+import { followSessionList } from './session-list-stream'
+import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { remoteShares, type RemoteSources } from '../../remote-control'
 import { verifyPreview } from '../../sessions'
@@ -19,28 +21,15 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
-import type { WindowGlance } from './agent-operations'
+import { nativePreflight } from './native-preflight'
+import { nativeCommands } from './native-commands'
+import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
 const missing = { reason: 'missing' } as const
-
-function subscriptions() {
-  const listeners = new Map<SessionId, Disposable>()
-  function remove(id: SessionId) {
-    listeners.get(id)?.dispose()
-    listeners.delete(id)
-  }
-  return {
-    listeners,
-    remove,
-    dispose: () => {
-      for (const id of listeners.keys()) remove(id)
-    }
-  }
-}
 
 export function routeNative(
   router: AppRouter,
@@ -51,7 +40,7 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  remote?: RemoteSources,
+  remote?: RemoteSources & { operations?: AgentOperationParts },
   glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
@@ -59,24 +48,31 @@ export function routeNative(
   ...gates: ContextGate[]
 ) {
   const gate = gates.length > 0 ? chainGates(gates) : undefined
+  const reads = remote?.operations && nativePreflight(remote.operations)
+  const commands = remote?.operations && nativeCommands(remote.operations)
   const shares = remoteShares(remote?.host, sessions, remote, gate)
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
-  const follows = new WindowPart<ReturnType<typeof subscriptions>>()
   // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
   const controls = new Map<SessionId, Connection>()
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
-  // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
+  const { watch, follows } = nativeFollows(scopeOf, rootOf, controls, remote?.operations)
+  // Auch eine nur lesende Ansicht erhält ihren eigenen Stand der Post (architecture/135).
   const mail = createNativeMail(
     sessions,
     (id) => {
-      const page = controls.get(id)
-      const root = page && rootOf(page)
-      const found = page && root ? sessions.find(root, id) : undefined
-      if (!page || !found || !('value' in found)) return
-      publish(page, native.mailChanged, { sessionId: id, mail: mail.state(found.value, mailOwner(page, found.value)) })
+      for (const { page, listeners } of follows.all()) {
+        if (!listeners.has(id)) continue
+        const root = rootOf(page)
+        const found = root && sessions.find(root, id)
+        if (found && 'value' in found)
+          publish(page, native.mailChanged, {
+            sessionId: id,
+            mail: mail.state(found.value, mailOwner(page, found.value))
+          })
+      }
     },
     promptText
   )
@@ -180,7 +176,11 @@ export function routeNative(
   }
 
   function write<T>(page: Connection, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
-    return run<T>(page, id, (item) => (observing(page, id) ? { reason: 'busy' } : action(item)))
+    return run<T>(page, id, (item) => {
+      if (observing(page, id)) return { reason: 'busy' }
+      if (!controls.has(id) && follows.find(scopeOf(page))?.listeners.has(id)) controls.set(id, page)
+      return action(item)
+    })
   }
   function gitGuard(page: Connection, item: Item, writing: boolean) {
     const scope = scopeOf(page)
@@ -197,29 +197,6 @@ export function routeNative(
       scope.alive && rootOf(page) === item.entry.environment && controls.get(item.snapshot.sessionId) === page
   }
 
-  function watch(page: Connection, item: Item) {
-    const scope = scopeOf(page)
-    const { listeners } = follows.of(scope, subscriptions)
-    const { sessionId } = item.snapshot
-    if (!controls.has(sessionId)) controls.set(sessionId, page)
-    if (!listeners.has(sessionId)) {
-      const subscription = item.subscribe(
-        (event) => {
-          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.updated, event)
-        },
-        (state) => {
-          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.resynced, state)
-        }
-      )
-      listeners.set(sessionId, {
-        dispose() {
-          subscription.dispose()
-          if (controls.get(sessionId) === page) controls.delete(sessionId)
-        }
-      })
-    }
-  }
-
   function previewGuard(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (writing: boolean) =>
@@ -230,7 +207,7 @@ export function routeNative(
   }
   const nativeRoutes = router.area(native, {
     remote: (input, page) => (page.isClosed() ? ({ reason: 'unavailable' } as const) : shares.change(input)),
-    mail: (id, page) => write(page, id, (item) => mail.state(item, mailOwner(page, item))),
+    mail: (id, page) => run(page, id, (item) => mail.state(item, mailOwner(page, item))),
     mailCommand: (input, page) =>
       write(page, input.sessionId, (item) =>
         controls.get(input.sessionId) === page ? mail.command(item, input, mailOwner(page, item)) : missing
@@ -261,41 +238,49 @@ export function routeNative(
           current
         )
       }),
-    discover: ({ sessionId, query }, page) => within(page, (root) => sessions.discover(root, sessionId, query)),
-    connection: (id, page) => access(page, id, 'connection'),
+    discover: ({ sessionId, query }, page) =>
+      reads
+        ? reads.discover(sessionId, query, page)
+        : within(page, (root) => sessions.discover(root, sessionId, query)),
+    connection: (id, page) => (reads ? reads.connection(id, page) : access(page, id, 'connection')),
     signIn: (id, page) => access(page, id, 'signIn'),
     signOut: (id, page) => access(page, id, 'signOut'),
     cancelSignIn: (id, page) => access(page, id, 'cancelSignIn'),
     runtime: (id, page) =>
-      within(page, async (root) => {
-        if (!sessions.canProbe(root, id)) return sessions.refusal(root, id)
-        const report = await sessions.providerFor(id)?.inspectRuntime?.()
-        if (!report) return { reason: 'unsupported' as const }
-        return sessions.canProbe(root, id) ? { value: report } : sessions.refusal(root, id)
-      }),
-    capabilities: (id, page) => capabilities(page, id),
+      reads
+        ? reads.runtime(id, page)
+        : within(page, async (root) => {
+            if (!sessions.canProbe(root, id)) return sessions.refusal(root, id)
+            const report = await sessions.providerFor(id)?.inspectRuntime?.()
+            if (!report) return { reason: 'unsupported' as const }
+            return sessions.canProbe(root, id) ? { value: report } : sessions.refusal(root, id)
+          }),
+    capabilities: (id, page) => (reads ? reads.capabilities(id, page) : capabilities(page, id)),
     overview: (_, page) => {
       const root = rootOf(page)
       if (!root) return { revision: 0, sessions: [] }
       const scope = scopeOf(page)
+      const operations = remote?.operations
       overviews.of(scope, () =>
-        sessions.overview.follow(root, (list) => {
-          if (scope.alive && rootOf(page) === root) publish(page, native.overviewChanged, list)
-        })
+        operations
+          ? followSessionList(operations, page, true)
+          : sessions.overview.follow(root, (list) => {
+              if (scope.alive && rootOf(page) === root) publish(page, native.overviewChanged, list)
+            })
       )
-      return sessions.overview.list(root)
+      return reads ? reads.overview(page) : sessions.overview.list(root)
     },
     rename: ({ sessionId, name }, page) => within(page, (root) => sessions.overview.rename(root, sessionId, name)),
-    list: (_, page) => within(page, sessions.list),
-    folders: (_, page) => within(page, sessions.folders),
+    list: (_, page) => (reads ? reads.list(page) : within(page, sessions.list)),
+    folders: (_, page) => (reads ? reads.folders(page) : within(page, sessions.folders)),
     open: (input, page) => {
       const id = typeof input === 'string' ? input : input.providerId
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => sessions.open(root, folder, id))
     },
-    resume: (id, page) =>
-      write(page, id, async (item) => {
-        const resumed = await item.resume()
+    resume: (input, page) =>
+      write(page, typeof input === 'string' ? input : input.sessionId, async (item) => {
+        const resumed = typeof input === 'string' ? await item.resume() : await item.resume(input.confirmLost)
         if ('value' in resumed) sessions.revive(item)
         return resumed
       }),
@@ -309,19 +294,30 @@ export function routeNative(
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        return startNative(item, input, {
+        const options: Parameters<typeof startNative>[2] = {
           gate,
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
           glanceOf: (draft) => glanceFor(page, draft)
-        })
+        }
+        return remote?.operations
+          ? sendWindowTurn(remote.operations, page, {
+              draft: input,
+              run: (signal) =>
+                startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
+            })
+          : startNative(item, input, options)
       }),
-    interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
+    interrupt: (input, page) =>
+      write(page, input.sessionId, (item) =>
+        commands ? commands.interrupt(input, page) : item.interrupt(input, 'interactive')
+      ),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.
     compact: (id, page) => write(page, id, (item) => item.compact()),
     compactAgain: (id, page) => write(page, id, (item) => item.compact(true)),
     compactionDone: (id, page) => write(page, id, (item) => item.compactionDone()),
     compactions: (id, page) => run(page, id, (item) => item.compactions()),
-    answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
+    answer: (input, page) =>
+      write(page, input.sessionId, (item) => (commands ? commands.answer(input, page) : item.answer(input))),
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
@@ -337,9 +333,11 @@ export function routeNative(
         const live = () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId)
         return jobs?.command(item, input, live) ?? missing
       }),
-    skills: (id, page) => write(page, id, (item) => item.skills()),
-    folderFiles: (id, page) => within(page, (root) => sessions.folderFiles(root, id)),
-    folderSkills: (id, page) => within(page, (root) => sessions.folderSkills(root, id)),
+    skills: (id, page) => run(page, id, (item) => item.skills()),
+    folderFiles: (id, page) =>
+      reads ? reads.folderFiles(id, page) : within(page, (root) => sessions.folderFiles(root, id)),
+    folderSkills: (id, page) =>
+      reads ? reads.folderSkills(id, page) : within(page, (root) => sessions.folderSkills(root, id)),
     terminalSource: (id, page) => within(page, (root) => transfers.terminalSource(root, id)),
     saveTransfer: (input, page) =>
       write(page, input.sessionId, (item) => {
@@ -359,7 +357,8 @@ export function routeNative(
       run<true>(page, id, (item) =>
         sessions.flushHistory(item.entry.environment) ? { value: true } : { reason: 'storage' }
       ),
-    steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
+    steer: (input, page) =>
+      write(page, input.sessionId, (item) => (commands ? commands.steer(input, page) : item.steer(input))),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
     team: (id, page) => write(page, id, (item) => team.state(item)),
     teamEvidence: (input, page) => write(page, input.sessionId, (item) => team.evidence(item, input)),
@@ -381,20 +380,19 @@ export function routeNative(
       write(page, input.sessionId, (item) => item.gitAction(input, gitGuard(page, item, input.action !== 'feedback'))),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
-      run(page, id, (item) => {
-        watch(page, item)
+      run(page, id, async (item) => {
+        const ready = await watch(page, item)
+        if ('reason' in ready) return ready
+        const current = reads ? await reads.snapshot(id, page) : item.entry.conversation
+        if (!current) return missing
         const grants = item.grants().length ? { grants: [...item.grants()] } : {}
         return {
           value: observing(page, id)
-            ? { ...item.entry.conversation, ...grants, observing: true as const }
-            : { ...item.entry.conversation, ...grants, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
+            ? { ...current, ...grants, observing: true as const }
+            : { ...current, ...grants, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
         }
       }),
-    replay: ({ sessionId, after }, page) =>
-      run(page, sessionId, (item) => {
-        watch(page, item)
-        return { value: item.replay(after) }
-      }),
+    replay: ({ sessionId, after }, page) => run(page, sessionId, (item) => watch(page, item, after)),
     unsubscribe: (id, page) => follows.find(scopeOf(page))?.remove(id)
   })
   const tools = routeExtensions(router, {

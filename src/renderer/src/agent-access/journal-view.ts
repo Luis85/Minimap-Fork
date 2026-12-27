@@ -18,7 +18,7 @@ export interface JournalRow {
   readonly what: string
   /** Weg und Frist, soweit der Eintrag sie nennt. */
   readonly how: string
-  /** Niemand hat es in Minimap ausgelöst: Der Nutzer soll es sehen. */
+  /** Außerhalb von Minimap geändert: Nur das steht fett (E303). */
   readonly foreign: boolean
 }
 
@@ -87,6 +87,6 @@ export function journalRows(
     name: 'holder' in entry ? nameOf(entry.holder) : undefined,
     what: whatOf(entry),
     how: howOf(entry),
-    foreign: 'way' in entry && (entry.way === 'outside' || entry.way === 'after-newer')
+    foreign: 'way' in entry && entry.way === 'outside'
   }))
 }

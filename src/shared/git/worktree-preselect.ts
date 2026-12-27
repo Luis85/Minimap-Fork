@@ -23,7 +23,7 @@ export interface WorktreeSubject {
 export type WorktreePreselection = { kind: 'none' } | { kind: 'new' } | { kind: 'existing'; path: string }
 
 /** Ein Feature aus dem Branch heißt wie sein Slug, eines aus dem Gedächtnis wie sein Ordner. */
-const sameFeature = (a: string, b: string): boolean => slugOf(a) === slugOf(b)
+export const sameFeature = (a: string, b: string): boolean => slugOf(a) === slugOf(b)
 
 /** `07` und `7` sind dasselbe Ticket: Der Branch trägt die Nummer, wie sie im Dateinamen steht. */
 const sameNumber = (a: string, b: string): boolean => Number.parseInt(a, 10) === Number.parseInt(b, 10)

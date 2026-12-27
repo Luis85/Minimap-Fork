@@ -18,6 +18,7 @@
  */
 import * as v from 'valibot'
 import {
+  clientTokenRowsIn,
   createCallerOf,
   operationsOfRun,
   createAccessRequests,
@@ -46,8 +47,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { publish } from '../page/publish'
 import { clientTokens as clientTokensContract } from '../../shared/contract/client-tokens'
 import { agentDoor as agentDoorContract } from '../../shared/contract/agent-door'
-import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
-import { clientTokenRowsIn } from '../ipc/routes/client-tokens'
+import { pathPlatformFor, sameFolder, samePath, type PathPlatform } from '../../shared/path-containment'
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
@@ -58,6 +58,7 @@ type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clien
 }
 
 interface AgentApiSources {
+  sessionReaders?: Parameters<typeof composeAgentApi>[0]['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
   clientTokenFile: ClientTokenFile
@@ -73,6 +74,8 @@ interface AgentApiSources {
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
+  /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
+  ticketCopies: NonNullable<Parameters<typeof composeAgentApi>[0]['ticketCopies']>
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
@@ -85,6 +88,8 @@ interface AgentApiSources {
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: Parameters<typeof composeAgentApi>[0]['services']
   boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
+  /** Die Ereignisse des Kerns für `events.subscribe` (agenten-zugriff/42). */
+  feed: Parameters<typeof composeAgentApi>[0]['events']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -182,6 +187,8 @@ export function composeAgentApiWiring(
   }
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
   const { openWithoutWindow } = api
+  const isOpen = (environment: AbsolutePath): boolean =>
+    api.core.openEnvironments().some((open) => samePath(open, environment, platform))
   /** Der Ordner kommt nur aus dem Token. Widerrufen, während er geprüft wurde: Er bleibt zu. */
   const environmentOpen: OpensEnvironment | undefined =
     openWithoutWindow &&
@@ -192,20 +199,28 @@ export function composeAgentApiWiring(
     })
   const { gate } = sources.own(
     composeAgentApi({
+      sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,
       access: composed.access,
       callerOf,
       environmentOpen,
+      isOpen,
       operations,
       views: api.views,
       capture: api.capture,
       shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
       services: api.services,
+      ticketCopies: api.ticketCopies,
       boardRoot: api.boardRoot,
       grants: journal,
+      deciding: {
+        granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
+        clientTokens: { tokens: clientTokens, platform }
+      },
       show: { steering: api.steering, files: sources.files, nameOf },
+      events: api.feed,
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }
     })
@@ -228,6 +243,8 @@ export function composeAgentApiWiring(
           ...{ clients: clientTokens, loaded, register: composed.access, folderOf },
           serverOn: () => minimapServer.on()
         }),
+        openAmong: (folders) =>
+          folders.filter((folder) => api.core.openEnvironments().some((open) => sameFolder(open, folder, platform))),
         onFailed: (reason) => api.log.error('agent-api.door', reason),
         // Das Wort „Lokale Tür“ in Einstellungen › MCP-Server folgt jedem Wechsel, in jedem Fenster.
         onStateChanged: (state) => {
