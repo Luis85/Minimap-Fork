@@ -102,3 +102,42 @@ it('nennt ohne Zusatzrechte nur offene Projekte, ihre Pull Requests, Checks, Tic
     for (const cleanup of cleanups.reverse()) await cleanup()
   }
 })
+
+it('unterscheidet leere Listen von einem Fehler oder einer Ablehnung am Tor', async () => {
+  const { chat, shares, deviceGate } = await shared({
+    sources: {
+      pulls: () => ({
+        list: async ({ root }) => ({ value: { project: root, items: [], syncedAt: null } }),
+        read: async () => ({ reason: 'missing' })
+      })
+    }
+  })
+  const cleanups: (() => unknown)[] = [() => shares.dispose()]
+  try {
+    const { call } = await pairedDevice(chat, cleanups)
+    const original = deviceGate.getMockImplementation()!
+    let failed = ''
+    deviceGate.mockImplementation((key, targets) => {
+      const connection = original(key, targets)
+      return {
+        ...connection,
+        async call(name, input, options) {
+          if (failed === name) return { reason: 'operation-failed' }
+          return connection.call(name, input, options)
+        }
+      }
+    })
+    expect(await call('/sessions')).toEqual({ status: 200, data: '[]' })
+    for (const [operation, path] of [
+      ['sessions.list', '/sessions'],
+      ['remote.projects', '/projects'],
+      ['remote.projects', '/pulls'],
+      ['pull-requests.list', '/pulls']
+    ] as const) {
+      failed = operation
+      expect(await call(path), operation).toEqual({ status: 503, data: '' })
+    }
+  } finally {
+    for (const cleanup of cleanups.reverse()) await cleanup()
+  }
+})

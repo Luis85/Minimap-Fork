@@ -1,5 +1,6 @@
 /** Eine Liste je offenem Projekt; beide Detailadressen lesen dieselbe Geräteansicht. */
 import * as v from 'valibot'
+import { deviceList } from './device-list'
 import { remoteProjects } from '../../shared/remote'
 import { remotePullList, remoteInspection } from '../../shared/remote/pulls'
 import type { RemotePulls } from '../ports/remote-control'
@@ -28,14 +29,14 @@ export function pullClient(
   return {
     available,
     async list() {
-      const projects = await read('remote.projects', {}, remoteProjects)
+      const projects = deviceList(await read('remote.projects', {}, remoteProjects))
       const lists = await Promise.all(
-        (projects ?? []).map(async ({ id: project }) => {
+        projects.map(async ({ id: project }) => {
           const value = await read('pull-requests.list', { project }, remotePullList)
-          return value ? [{ project, value }] : []
+          return { project, value: deviceList(value) }
         })
       )
-      return backend.combine(lists.flat())
+      return backend.combine(lists)
     },
     read: async (id) => (await inspect(id))?.details,
     sessions: async (id) => (await inspect(id))?.sessions
