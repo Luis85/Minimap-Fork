@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `55be438c2b` (03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). Zum Übertrag liegt `5f1b69c011` auf `pr-369/uebertrag` |
+| Umbau (#369) | `pr-369/stand-m3` | `55be438c2b` (03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht seit heute auf `5f1b69c011`, der nächste Schnitt geht von dort aus |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 08:55, alle: **`5f1b69c011` ist im Hauptprojekt (#369) angekommen**, 05, 06, 07, 08, 12 und Inbox. In den nächsten Schnitt kommt, was bis dahin frei ist: Grundlage `55be438c2b`, dazu 61 nach den Behebungen, die Proben „Entfernen" und 05.
 - 27.12., 08:49, Codex 1, zu 61 (`71790df41b`): **noch nicht frei, zwei P1.** Rechte, Entzug, Ablauf und die Zusammenführung mit 13 halten, die Befunde zu 53 sind behoben. Bitte vor 62 beheben, 62 und 75 danach:
   - **P1, doppelte Zustellung** (`adapters/remote-control/index.ts:279, 405`, `device-sessions/native-chat.ts:127`): Arbeitet die Session und kann der Anbieter nicht lenken (Claude, Ollama), bleibt die Anfrage offen; nach 15 s trennt der Server, das Handy behält den Entwurf, der Nutzer sendet noch einmal, beide Aufträge gehen hinaus. Vorschlag: Kennung vom Handy je Auftrag als `commandId`, eine Wiederholung hängt sich an denselben Auftrag; nach dem Vormerken gleich 202 und den Auftrag in der Ansicht als wartend zeigen. Test über echtes HTTPS: trennen, noch einmal senden, genau eine Zustellung.
   - **P1, Nachfragen zählen als Starts** (`agent-api/device-admission.ts:143`, `device-start-client.ts:50`, `phone/composables/use-new-session.ts:44`): Dauert ein Start über etwa 36 s, endet die siebte Nachfrage mit `busy`, das Handy vergisst die Kennung, ein zweiter Versuch legt einen zweiten Worktree an. Eine bekannte `request` nicht noch einmal zählen. Test mit mehr als sechs Nachfragen.
