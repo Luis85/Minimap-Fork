@@ -65,3 +65,4 @@ Teillieferung 10–12. Laufzeitport, Zeitgrenze, Senden, Nachsteuern, Abbruch, Z
 - agent-harness/14 · Commit-Vorschläge laufen als eigener Turn mit Zeitgrenze, Kontoprüfung vor der Eingabe und Registereintrag. Die Tests verwenden Ersatzteile und CLI-Aufzeichnungen unter Linux.
 - agent-harness/18 · Der Grenztest prüft Adapterimporte und Modellaufrufe. Das Studio behält seinen Einwilligungsdialog und bindet seinen isolierten Vorschlag über den Harness an das gewählte Konto.
 - agent-harness/15 · Das Journal hält die letzten 100 Auswertungen je Session. Über `sessions.evaluations` liest ein Aufrufer mit Stufe Sehen die Werte seiner Umgebung. `session.run-evaluated` meldet je Messwert nur, ob er bekannt ist.
+- agent-harness/17 · Grenzen für Zeit, Schritte und Kosten und die Schwärzung gelten an der Modellübergabe. Die Laufansicht zeigt die Grenze bei Herstellerprogrammen gemäß E359. Terminal-Sessions bleiben außerhalb.

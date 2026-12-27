@@ -32,3 +32,11 @@ Heute hat nur Ollama eine Schrittgrenze (`STEP_LIMIT` in `src/main/adapters/olla
   - Prüfung: critical · Test: Start einer Terminal-Session ruft die Kette nicht · manual
 
 ## Comments
+
+### 27.12.2026 · Laufgrenzen und Schwärzung
+
+- Pro Lauf gilt die jeweils engste Grenze aus den Vorgaben für Nutzer, Ordner und Arbeitskopie. Ein Schritt ist ein Werkzeugaufruf. Ollama begrenzt diese Aufrufe. Ohne bindende Zusage für eine gesetzte Grenze lehnt Minimap die Übergabe ab. Das betrifft gegenwärtig jede Kostengrenze.
+- Die Zeitgrenze umfasst auch die Vorbereitung beim Anbieter. Ein nicht bestätigter Abbruch bleibt ungewiss. Ein bestätigter später Abschluss hebt die erreichte Zeitgrenze nicht auf.
+- Die Muster sind wörtliche Teilstrings. Nur der Eigentümer kann sie ändern. Auch ein Treffer über zwei Ausgabestücke wird in der gespeicherten Kopie geschwärzt. Im Fenster bleibt die Antwort unverändert. Unlesbare Muster sperren die Übergabe und das Ersetzen eines Verlaufs mit Inhalten.
+- E359 gilt auch bei Wiederaufnahme eines früheren Laufs. Minimap kann die internen Lesezugriffe der Herstellerprogramme auf Dateien, Verläufe und Werkzeugantworten nicht filtern. Die Einstellung und die Laufansicht nennen diese Grenze in beiden Sprachen. Die Statusmeldung an die Fenster enthält nur die Information, ob eine Liste aktiv ist.
+- Linux mit Ersatzanbietern und nachgestellten CLI-Antworten. Die Nachprüfung von Übergabe, Berechtigungen, Schwärzung, Abbruch, Einzelwerten und Mini-Brain umfasst auch Arbeit während des Nutzerstopps und einen Start nach verspäteter Schreibreservierung. Echte Herstellerkonten, Windows und macOS wurden hier nicht geprüft.
