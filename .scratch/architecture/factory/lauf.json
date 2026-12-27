@@ -3475,7 +3475,7 @@
             "id": "handy",
             "title": "Handy",
             "target": "Geht durch dasselbe Tor, mit Rechten je Gerät.",
-            "actual": "Lesen und Schreiben gehen durch das Tor: Sessions, Aufträge, Antworten, Terminal, Pull Requests. Das Protokoll der Geräte ist geprüft, an den Bildschirmfotos für Agenten fehlt noch eine Behebung.",
+            "actual": "Lesen und Schreiben gehen durch das Tor: Sessions, Aufträge, Antworten, Terminal, Pull Requests. Das Protokoll der Geräte ist übernommen. Mit einem echten Handy ist noch nicht geprüft.",
             "tickets": [
               "agenten-zugriff/49",
               "agenten-zugriff/53",
@@ -3515,7 +3515,7 @@
               {
                 "id": "agenten-zugriff/62",
                 "title": "Protokoll der Handlungen eines Geräts",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/63",
@@ -4383,7 +4383,7 @@
               {
                 "id": "dateien/99",
                 "title": "Eine während des Sicherns zurückgenommene Änderung steht danach doch in der Datei",
-                "built": false
+                "built": true
               }
             ]
           },
@@ -4781,7 +4781,7 @@
             "id": "einstellungen",
             "title": "Einstellungen",
             "target": "Eine geprüfte Schicht mit einem Format für alle.",
-            "actual": "Eine sichere Schicht zum Lesen und Schreiben steht, 22 Einstellungen laufen darüber, der Schlüsselbund für Geheimnisse ist angebunden. Einstellungen mit Rechten sind gebaut und in der Nachbesserung.",
+            "actual": "Eine sichere Schicht steht. Darüber laufen 31 Einstellungen des Kerns, neun davon mit Rechten, dazu die der eigenen Erweiterungen. Die übrigen gehen noch die alten Wege.",
             "tickets": [
               "app-rahmen/117..124",
               "app-rahmen/133..143",
@@ -4832,7 +4832,7 @@
               {
                 "id": "app-rahmen/133",
                 "title": "Kern-Einstellungen, die Rechte tragen, als Definitionen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/134",
@@ -4887,7 +4887,7 @@
               {
                 "id": "erweiterungen/52",
                 "title": "Einstellungen der Erweiterungen im selben Format, geprüft im Kern",
-                "built": false
+                "built": true
               },
               {
                 "id": "erweiterungen/94",
@@ -4996,7 +4996,7 @@
             "id": "harness",
             "title": "Harness",
             "target": "Jeder Lauf zu einem Modell geht durch eine Laufzeit.",
-            "actual": "Die Laufzeit ist ein Port, Senden, Lenken und Antworten gehen durch das Tor. Nachweise in der laufenden App fehlen noch.",
+            "actual": "Senden, Lenken und Antworten gehen durch das Tor, auch kurze Läufe und Commit-Vorschläge. Die Regel gegen Läufe daran vorbei ist gebaut, aber noch nicht dicht genug.",
             "tickets": [
               "agent-harness/*"
             ],
@@ -5019,12 +5019,12 @@
               {
                 "id": "agent-harness/13",
                 "title": "Läufe mit einem Turn gehen durch den Harness",
-                "built": false
+                "built": true
               },
               {
                 "id": "agent-harness/14",
                 "title": "Commit-Vorschläge als Lauf mit einem Turn über den Harness",
-                "built": false
+                "built": true
               },
               {
                 "id": "agent-harness/15",
