@@ -8,9 +8,13 @@ import { renderMessageMarkdown } from '../../preview/markdown-message'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import InboxReferences from './InboxReferences.vue'
 
-const props = defineProps<{ question?: InboxMessage['question']; references: InboxReference[] }>()
+const props = defineProps<{ threadId: string; question?: InboxMessage['question']; references: InboxReference[] }>()
+const emit = defineEmits<{ jump: [id: string] }>()
 const t = useMessages()
-const { follow, linkFailed } = useInboxLink(() => props.references)
+const { follow, linkFailed } = useInboxLink(() => props.references, {
+  threadId: () => props.threadId,
+  to: (id) => emit('jump', id)
+})
 const description = computed(() =>
   [
     { label: t.value.inbox.questions.reason, text: props.question?.reason },

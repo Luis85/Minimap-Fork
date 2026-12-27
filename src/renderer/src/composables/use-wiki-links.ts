@@ -70,7 +70,15 @@ export function useWikiLinks(
       targets.value = new Map()
       selected.value = ''
       pending = undefined
-      if (!source || !root || props.context.profile === 'inbox' || !props.html.includes('<a ')) return
+      if (!root || !props.html.includes('<a ')) return
+      if (props.context.profile === 'inbox') {
+        for (const link of root.querySelectorAll<HTMLElement>('a[title]:not([href])')) {
+          link.tabIndex = 0
+          link.setAttribute('role', 'link')
+        }
+        return
+      }
+      if (!source) return
       const selector = props.context.profile === 'file' ? 'a[title]:not([href])' : 'a[data-wiki]'
       const entries = [...root.querySelectorAll<HTMLElement>(selector)]
       if (entries.length) pending = apply(entries, source, root, current)
