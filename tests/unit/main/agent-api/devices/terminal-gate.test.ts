@@ -96,15 +96,16 @@ function setup(status: 'free' | 'running' = 'free') {
     },
     isOpen: () => true
   })
+  const paths = vi.fn(async () => state.pathOpen)
   const device = (token = 'paired') =>
     gate.forDevice(token, {
       session: (id) => (id === 's' ? U : undefined),
       hasWindow: () => !page.isClosed(),
       project: () => undefined,
-      allowed: async () => state.pathOpen,
+      allowed: paths,
       terminal
     })
-  return { gate, device, page, screen, write, state, listeners, listedNow }
+  return { gate, device, page, screen, write, state, listeners, listedNow, paths }
 }
 
 async function openScreen(caller: ReturnType<AgentApiGate['forDevice']>) {
@@ -348,6 +349,45 @@ it.each([
     const reply = await waiting
     expect(write.mock.calls).toEqual(afterPaste ? [['\x1b[200~Test\x1b[201~']] : [])
     expect(reply).toHaveProperty('reason')
+    expect(listeners.size).toBe(0)
+  }
+)
+
+it.each(['Bildübertragung', 'Pfadprüfung'])(
+  'verwirft Enter bei neuer Terminalausgabe während der letzten %s',
+  async (step) => {
+    const { device, paths, write, listeners, screen } = setup()
+    const caller = device('control')
+    const { stream, first } = await openScreen(caller)
+    await stream.return?.()
+    const output = vi.fn()
+    screen.mockClear()
+    const frame = screen.getMockImplementation()!
+    function emit() {
+      if (screen.mock.calls.length !== 2 || output.mock.calls.length) return
+      for (const changed of listeners) {
+        output()
+        changed()
+      }
+    }
+    screen.mockImplementation(async () => {
+      const result = await frame()
+      if (step === 'Bildübertragung') emit()
+      return result
+    })
+    paths.mockImplementation(async () => {
+      if (step === 'Pfadprüfung') emit()
+      return true
+    })
+    const result = await caller.call(typing.operation, {
+      session: 's',
+      sequence: first.sequence,
+      kind: 'key',
+      key: 'enter'
+    })
+    expect(output).toHaveBeenCalledOnce()
+    expect(result).toHaveProperty('reason')
+    expect(write).not.toHaveBeenCalled()
     expect(listeners.size).toBe(0)
   }
 )
