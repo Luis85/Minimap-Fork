@@ -20,7 +20,7 @@ import FeatureView from './views/FeatureView.vue'
 import FeedbackChat from './views/FeedbackChat.vue'
 import FeedbackReview from './views/FeedbackReview.vue'
 import SetupView from './views/SetupView.vue'
-import { inSetup } from './first-project'
+import { inSetup, pendingReview } from './first-project'
 import HomeView from './views/HomeView.vue'
 import IdeaDraft from './views/IdeaDraft.vue'
 import InboxList from './views/InboxList.vue'
@@ -97,7 +97,9 @@ watch(here, async (place, previous) => {
       (item) => !item.disabled && (item.dataset['return'] || item.getAttribute('aria-label') || item.textContent?.trim()) === name
     )
   const task = place.view === 'C3' && previous.view === 'C3' && root.querySelector<HTMLElement>('[data-question]')
-  const evidence = place.evidence && root.querySelector<HTMLElement>('[data-evidence="' + place.evidence + '"]')
+  const source =
+    place.evidence ?? (place.view === 'C3' && pendingReview.value && pendingReview.value.chat === place.id ? 'goal' : undefined)
+  const evidence = source && root.querySelector<HTMLElement>('[data-evidence="' + source + '"]')
   const target = caller || evidence || task || root.querySelector<HTMLElement>('h1')
   if (!target) return
   if (target.tagName.startsWith('H') || target === evidence) target.tabIndex = -1

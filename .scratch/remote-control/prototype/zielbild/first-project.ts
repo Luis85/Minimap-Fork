@@ -50,6 +50,7 @@ export function startProject() {
 
 export const inSetup = computed(() => !!s.first && s.first.stage !== 'chat')
 export const revision = computed(() => s.first?.revisions.at(-1))
+export const pendingReview = computed(() => (revision.value && !revision.value.result ? revision.value : undefined))
 export const firstPull = computed(() => pullOf(s.first?.request))
 export const demo = computed(() => s.first?.idea === exampleIdea && revision.value?.goal === exampleGoal)
 export const startBlock = computed(() => {
@@ -143,7 +144,7 @@ export function sendToStudio() {
       createdByAgent: true,
       parent: firstChat,
       model: root.model,
-      status: 'ready',
+      status: 'needs-you',
       provider: root.provider,
       age: 'gerade eben',
       worktree: 'erster-entwurf',
@@ -162,6 +163,7 @@ export function sendToStudio() {
   }
   first.revisions.push(stand)
   const detail = [first.idea, stand.goal].join('\n')
+  test.status = 'needs-you'
   test.gist = stand.goal
   test.agentName = stand.agent
   root.messages.push({ from: 'tool', text: 'Prüfziel bestätigt · Stand ' + stand.number, detail: stand.goal })
@@ -188,6 +190,7 @@ export function assess(accept: boolean) {
   if (!observation) return
   stand.observation = observation
   stand.result = accept ? 'accepted' : 'revise'
+  chat.status = 'ready'
   chat.messages.push({
     from: 'me',
     text: (accept ? 'Stand ' + stand.number + ' bestätigt. ' : 'Bitte ändern. ') + observation

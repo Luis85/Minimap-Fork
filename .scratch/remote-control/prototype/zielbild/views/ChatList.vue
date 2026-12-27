@@ -5,6 +5,7 @@
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Chat } from '../data'
+import { pendingReview } from '../first-project'
 import GroupTitle from '../parts/GroupTitle.vue'
 import BottomSheet from '../parts/BottomSheet.vue'
 import NativeField from '../parts/NativeField.vue'
@@ -51,6 +52,7 @@ const branches = (root: Chat) =>
 
 function promptOf(chat: Chat): string | undefined {
   if (chat.request) return chat.request.text
+  if (pendingReview.value?.chat === chat.id) return 'Erfüllt Stand ' + pendingReview.value.number + ' das Prüfziel?'
   if (chat.terminal && chat.status === 'needs-you') return 'Terminal · Fortfahren? [j/N]'
   return undefined
 }

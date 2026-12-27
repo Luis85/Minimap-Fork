@@ -124,6 +124,16 @@ export async function checkStart({
     }
     await tap('Prüfchat starten')
     await at(7)
+    const returnToReview = async (n) => {
+      await tap('Chats, 1 braucht dich')
+      await tap('Braucht dich · 1')
+      await text('Erfüllt Stand ' + n + ' das Prüfziel?')
+      await measure(tag + ' · Stand ' + n + ' wartet')
+      await tap('Braucht dich · 1')
+      await tap(/^Im Studio prüfen/)
+      await page.locator('[data-evidence="goal"]:focus').waitFor()
+    }
+    await returnToReview(1)
     assert.equal(await button('Prüfziel bestätigen').isDisabled(), true)
     if (example) {
       await tap('Artikel speichern')
@@ -140,6 +150,7 @@ export async function checkStart({
       await measure('Überarbeitung')
       await tap('Neue Fassung prüfen')
       await title('Studio · Stand 2')
+      await returnToReview(2)
       assert.equal(await field('Was hast du beobachtet?').inputValue(), '')
       await field('Was hast du beobachtet?').fill(observed)
       await toggle('Recht „Freigaben und Terminaleingaben“')
@@ -148,6 +159,7 @@ export async function checkStart({
     }
     await tap('Prüfziel bestätigen')
     await at(8)
+    assert.equal(await button('Chats').count(), 1)
     await tap('PR erstellen')
     await at(9)
     await tap('Draft-PR anlegen')
