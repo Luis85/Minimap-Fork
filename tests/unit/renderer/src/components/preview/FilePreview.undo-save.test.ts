@@ -68,10 +68,10 @@ async function undoDuringWrite(autoSave: boolean) {
     if (exit === 'Fenster') return editing.confirmLeave('all')
     return tabs.closeTab(tab)
   }
-  async function showAgain() {
+  async function showAgain(receive = true) {
     await tabs.showTab(tab)
     await flushPromises()
-    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    if (receive) api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
     await flushPromises()
   }
   return { wrapper, editing, disk, finish, leave, api, behind, showAgain, pane }
@@ -289,5 +289,89 @@ it.each([true, false])(
     expect(editing.hasUnsaved()).toBe(true)
     expect(disk.text).toBe('FREMD')
     expect(api.preview.save).toHaveBeenCalledOnce()
+  }
+)
+
+it.each([
+  { reason: 'failed', switchTab: false },
+  { reason: 'failed', switchTab: true },
+  { reason: 'changed', switchTab: true }
+] as const)(
+  'schützt die Rücknahme bei gescheitertem Überschreiben ($reason, Tabwechsel $switchTab)',
+  async ({ reason, switchTab }) => {
+    const { editing, wrapper, api, disk, pane, behind, showAgain, finish } = await undoDuringWrite(false)
+    await wrapper.get('textarea').setValue('EINS')
+    disk.text = 'FREMD'
+    disk.hash = 'fremd'
+    await finish()
+    const second = deferred<void>()
+    api.preview.save.mockImplementationOnce(async () => {
+      await second.promise
+      return { ok: false, reason, message: 'Nicht geschrieben' }
+    })
+    editing.asking!.resolve('overwrite')
+    await flushPromises()
+    expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'EINS', expectedHash: 'h1', overwrite: true })
+    await wrapper.get('textarea').setValue('x')
+    if (switchTab) {
+      await behind(false)
+      await showAgain(false)
+    }
+    second.resolve()
+    await flushPromises()
+    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    await flushPromises()
+    expect(wrapper.get('textarea').element.value).toBe('x')
+    expect(editing.hasUnsaved()).toBe(true)
+    expect(wrapper.get('.preview-name .dirty').text()).toBe('*')
+    expect(wrapper.text()).toContain('außerhalb')
+    expect(api.preview.save).toHaveBeenCalledTimes(2)
+  }
+)
+
+it.each(['DREI', 'FREMD'])(
+  'entscheidet nach einer im Nachlesen verstrichenen Frist erneut über die Automatik (%s)',
+  async (read) => {
+    const { editing, wrapper, api, disk, pane, behind, showAgain, finish } = await undoDuringWrite(true)
+    const second = deferred<void>()
+    api.preview.save.mockImplementationOnce(async (request) => {
+      await second.promise
+      disk.text = request.text
+      disk.hash = 'h3'
+      return { ok: true, hash: disk.hash }
+    })
+    await wrapper.get('textarea').setValue('DREI')
+    api.emit('app.commandRequested', 'save')
+    await flushPromises()
+    await behind(false)
+    await showAgain()
+    await wrapper.get('textarea').setValue('x')
+    await finish()
+    expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'DREI', expectedHash: 'h2', overwrite: false })
+    api.emit('preview.update', { slot: pane, path, preview: text('EINS', 'h2') })
+    api.preview.show.mockClear()
+    second.resolve()
+    await flushPromises()
+    expect(api.preview.show).toHaveBeenCalledWith({ slot: pane, path })
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    expect(api.preview.save).toHaveBeenCalledTimes(2)
+    if (read === 'FREMD') {
+      disk.text = read
+      disk.hash = 'fremd'
+    }
+    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    expect(wrapper.get('textarea').element.value).toBe('x')
+    if (read === 'FREMD') {
+      expect(api.preview.save).toHaveBeenCalledTimes(2)
+      expect(disk.text).toBe('FREMD')
+      expect(editing.hasUnsaved()).toBe(true)
+      return
+    }
+    expect(api.preview.save).toHaveBeenCalledTimes(3)
+    expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'x', expectedHash: 'h3', overwrite: false })
+    expect(disk.text).toBe('x')
+    expect(editing.hasUnsaved()).toBe(false)
   }
 )

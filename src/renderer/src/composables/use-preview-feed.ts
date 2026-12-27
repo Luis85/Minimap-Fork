@@ -115,6 +115,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   }
 
   function received(update: FilePreview): void {
+    const waited = reading && model.notice.value
     const edited = reading === 'edited'
     reading = undefined
     // Das Nachlesen kann vor einer weiteren Eingabe begonnen haben. Eine ältere Meldung darf
@@ -126,6 +127,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
+    // Die Frist kann abgelaufen sein, während ein vorläufiger Konflikt die Automatik blockierte.
+    if (waited && !model.notice.value && model.dirty.value) session.autoSaveChanged(edits.autoSave)
     // Auch wenn der Editor den Stand nicht übernimmt: Bis hier war nichts zu sehen.
     if (!preview.value) preview.value = update
     services.clearFailure()

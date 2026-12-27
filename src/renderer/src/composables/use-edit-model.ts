@@ -194,11 +194,10 @@ export function createEditModel(options: EditModelOptions) {
   async function write(text: string, hash: string | null, ask: boolean): Promise<FileSaveResult | undefined> {
     const result = await options.save(options.path, text, hash, false)
     if (result.ok || result.reason !== 'changed') return result
-    // Ein veralteter Vergleich und die Automatik dürfen nie still überschreiben.
-    if (!ask || !(await options.confirmOverwrite())) {
-      notice.value = 'changed'
-      return undefined
-    }
+    // Auch nach Zustimmung ist der fremde Stand erst mit dem erfolgreichen Schreiben erledigt.
+    // Bis dahin bleibt eine Rücknahme geschützt, selbst wenn das Überschreiben scheitert.
+    notice.value = 'changed'
+    if (!ask || !(await options.confirmOverwrite())) return undefined
     return options.save(options.path, text, hash, true)
   }
 
