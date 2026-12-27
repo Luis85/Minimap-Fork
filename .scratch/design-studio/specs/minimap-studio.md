@@ -1,6 +1,6 @@
 # Minimap Studio: Epic-Plan
 
-Stand 27.12.2026 · Epic `minimap-studio` · Entwurf, die Entscheidungen E1 bis E3 stehen, der übrige Schnitt ist ein Vorschlag
+Stand 27.12.2026 · Epic `minimap-studio` · Entwurf, die Entscheidungen E1 bis E4 stehen, der übrige Schnitt ist ein Vorschlag
 
 ## Problem
 
@@ -37,6 +37,7 @@ Davon verlassen die 24 Agenten-Tickets aus S6 das Epic (E3). Für das Studio ble
 - **E1 · 27.12.2026:** #163 und #331 gehen in #394 auf und sind geschlossen.
 - **E2 · 27.12.2026:** S1 ist nicht der Anfang. Zuerst kommt die Abnahme der 66 gebauten Tickets, die als Alternative zur Wahl stand.
 - **E3 · 27.12.2026:** Die Agenten-Themen (S6) gehören nicht ins Epic Minimap Studio. Sie werden getrennt konsolidiert und organisiert. Research und Personas (S5 und die acht Tickets in Prüfung) bleiben im Studio. Bis zur Trennung liegen beide noch gemeinsam in `agents-actors-and-personas`, und das Board zeigt sie im Epic. Ein Feature kann nur in einem Epic liegen, daher braucht die Trennung ein eigenes Feature.
+- **E4 · 27.12.2026:** Die Agenten-Themen bekommen ein eigenes Epic „Minimap Agenten“ mit eigenem Draft-PR und eigener Projektleitung. Die Ticketdateien ziehen erst um, wenn #369 und #372 gemergt sind.
 
 ## Vorschlag für die Child-PRs
 
@@ -58,14 +59,13 @@ Jedes noch nicht gebaute Ticket steht genau einmal in der Tabelle.
 
 S5 bis S10 sind für einen PR noch zu groß und werden beim Spezifizieren weiter geteilt.
 
-**Reihenfolge:** Zuerst die Abnahme der 66 gebauten Tickets (E2). Welcher Schnitt danach kommt, ist offen.
+**Reihenfolge:** Zuerst die [Abnahme der 66 gebauten Tickets](minimap-studio-abnahme.md) in vier Runden (E2). Welcher Schnitt danach kommt, ist offen.
 
 ## Offene Fragen
 
-1. In welcher Reihenfolge werden die 66 gebauten Tickets abgenommen?
-2. Wohin kommen die Agenten-Tickets: eigenes Epic oder ein vorhandenes, und wann, solange #369 und #372 dieselben Dateien ändern?
-3. Was gehört in die erste Fassung des Studios und was ausdrücklich nicht? Kandidaten für später sind S10 und S11.
-4. Geht `live-prototyping-and-designing` ohne eigene Tickets in Design Studio auf?
+1. Welche der 23 offenen Kriterien im Design Studio halten die Abnahme auf?
+2. Was gehört in die erste Fassung des Studios und was ausdrücklich nicht? Kandidaten für später sind S10 und S11.
+3. Geht `live-prototyping-and-designing` ohne eigene Tickets in Design Studio auf?
 
 ## Gates
 
