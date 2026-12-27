@@ -2,13 +2,13 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 01:30 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 02:09 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 236, erster Teil (Commits in einem Branch und die Pflichtangaben): gebaut und örtlich geprüft, der Push folgt, sobald die CI von 219 fertig ist. Danach 144. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** 144, gebaut und im echten Browser geprüft, liegt bis zur grünen CI nur örtlich in `halt/remote-control-144`. Danach 85. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
 **Bitte am iPhone prüfen, sobald die App den Stand hat (219):** ein paarmal ins Eingabefeld tippen, einmal leer und einmal mit mehreren Zeilen. Der Kopf darf nicht mehr rucken, und in der Messung muss `pageTop` in jedem Bild 0 sein. Die 48 px sind geklärt: Mit dem Fokus kommt die Zeile mit den Knöpfen unter dem Feld dazu. Vorschlag: mit 134 lösen.
 
-**CI:** `Entwurf grün` auf `a62e02cdf0` (https://github.com/MichaelKayos/Minimap/actions/runs/52029768572). `93a7756ea0` war rot: zwei ungenutzte Exporte aus 143, behoben. Seit `b3b2c38cbc` sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
+**CI:** `e641309545` war rot, beide Ursachen sind in `9881e4687c` behoben, der Lauf dazu läuft. Das Typenpaket war seit 236 veraltet. Die Karte aus 143 fehlte, weil der Testfall nach dem Neustart kein Projekt öffnete; Berichte kommen nur aus offenen Projekten. Der Fehler lag im Test, 143 bleibt drin. Zuletzt grün: `Entwurf grün` auf `a62e02cdf0` (https://github.com/MichaelKayos/Minimap/actions/runs/52029768572). `93a7756ea0` war rot: zwei ungenutzte Exporte aus 143, behoben. Seit `b3b2c38cbc` sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
