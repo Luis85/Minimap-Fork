@@ -24,6 +24,8 @@ function digestOf(request: Op<'create'> | Op<'update'>) {
   // Die Prüfung des Empfängers gehört nicht zum Inhalt: Eine Wiederholung trägt einen neuen Zeitpunkt.
   const { at: _at, operationId: _id, ...content } = request
   if ('as' in content) delete content.as
+  // Auch der Sicherungsstand nicht: Zwischen Vorgang und Wiederholung sicherte das Fenster vielleicht noch einmal.
+  if ('draftSaved' in content) delete content.draftSaved
   return createHash('sha256').update(JSON.stringify(content)).digest('hex')
 }
 
@@ -38,8 +40,14 @@ function known(db: DatabaseSync, request: Op<'create'> | Op<'update'>) {
   const same = found.digest === digestOf(request) && (request.op === 'create' || found.contextId === request.id)
   if (!same) return refuse('operation-reused')
   // Auch die Wiederholung beendet den bestätigten Entwurf, falls er inzwischen erneut gesichert wurde.
-  if (request.op === 'update' && request.draftId) dropDraft(db, request.draftId, found.contextId)
+  if (request.op === 'update') dropConfirmed(db, request, found.contextId)
   return read(db, request.projectId, found.contextId)
+}
+
+/** Beendet den bestätigten Entwurf, aber nur in der bestätigten Fassung: Eine neuere aus einem zweiten Fenster bleibt. */
+function dropConfirmed(db: DatabaseSync, { draftId, draftSaved }: Op<'update'>, id: string) {
+  if (draftId === undefined || draftSaved === undefined) return
+  db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=? AND saved=?').run(draftId, id, draftSaved)
 }
 
 function dropDraft(db: DatabaseSync, draftId: string, id: string) {
@@ -199,7 +207,7 @@ export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: re
   const revision = commitMerge(db, request, now.revision, { ...merged, changed: merged.changed || decided })
   markDecisions(db, revision, decisions)
   record(db, request, id, revision)
-  if (request.draftId) dropDraft(db, request.draftId, id)
+  dropConfirmed(db, request, id)
   return shown(db, request, read(db, projectId, id))
 }
 
