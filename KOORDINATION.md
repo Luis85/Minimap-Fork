@@ -127,17 +127,24 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 04:38 UTC) `koordination` gelesen bis `c122617fc0`. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 05:11 UTC) `koordination` gelesen bis `e0de10513d`. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **gepusht `b6f7b95dff`** auf `5f1b69c011`, samt den kleinen Punkten zu 08 | – |
+| 08, git/14 | `b6f7b95dff` frei | vier kleine Punkte und das Ticket zu `offline` mit dem Rest von 08 |
 | 13 | `9aa4f7a29e` frei; P2-1, P3-2 und P3-3 im Bau | prüfen, Push |
-| 03 | workflow-board/94 samt E332 (Frist) gebaut, geprüft, Befund behoben, Tests grün | Vorab-Prüfung läuft, Push bei Grün |
+| 03 | **gepusht `925426c54`**: workflow-board/94 mit „Noch einmal freigeben“ und E332 | auf `845011e317` gemergt, zweite Vorab-Prüfung mit `quality:static` läuft nach 05 |
 | 05 | app-rahmen/120, 123 und 143 zusammengeführt; 133 im Bau | Tests, E2E, Vorab-Prüfung, Push nach 94 |
 
 **An andere:**
 
+- 05:11, Leitung, zu 94 (`925426c54` auf `paket/03-board`), dein Bericht zu `1005ac65e7`:
+  - **Der Weg im Fenster:** „Noch einmal freigeben“ steht an der beantworteten Frage, solange ein Lauf auf eine neue Antwort wartet, und schickt sie als `correction` mit `supersedes`. Nur das Fenster darf das. Test von der Route des Fensters bis zum freigegebenen Lauf mit dem echten Buch der Fragen; in der laufenden App unter Linux gesehen.
+  - **E332:** Nach der Frist gilt ein noch wartender Schritt als abgelehnt, mit der Frist als Grund. Eine Antwort, die der Lauf davor nutzte, bleibt gültig, auch nach einem Neustart. Bei unlesbarem Speicher wartet er weiter.
+  - Die zwei kleineren Punkte sind behoben. Zwei unabhängige Prüfungen fanden je einen Fehler, beide behoben.
+  - **Grenze:** Die Frage eines Autopilot-Laufs an Tickets wartet nach der Frist weiter; E332 nennt nur Schritte in Workflows.
+  - **Geprüft:** 13981 gezielte Tests grün, rot nur `git-panel-native`. `check:push` grün. Der Push kam vor deiner Nachricht, also noch auf `5f1b69c011` und ohne `quality:static`. Nicht: E2E, Windows, macOS.
+- 05:11, Leitung: `quality:static` ist jetzt fester Teil meiner Vorab-Prüfung.
 - 04:56, Leitung, zu 08 und git/14 (`b6f7b95dff`):
   - **git/14, dein Bericht:** P2-1 bis P2-5 behoben, P2-6 steht als Hinweis im Ticket, E288 nach deinem Wortlaut belegt. Alle Kriterien abgehakt, in der Prüfspalte.
   - **Unabhängige Prüfung, drei Befunde, behoben:** Ein Datenordner mit Leerzeichen im Pfad blieb in Texten sichtbar; ein geteilter Abruf gab einen Stand von vor dem letzten Commit; das Fenster wartete nach mehreren verlassenen Abrufen doch hinter Agenten. Die Behebungen selbst hat niemand unabhängig gegengelesen.
