@@ -9,13 +9,13 @@ export function singleRun(
   provider: string,
   cwd: AbsolutePath,
   handle?: SessionId,
-  environment: AbsolutePath = cwd
+  environment = cwd
 ): (reason: SessionEndReason) => void {
   const row = book?.start({
     ...(handle && { handle }),
     kind: 'native',
     holder: 'core',
-    place: { environment, cwd },
+    place: { environment, cwd, ...(source === 'autopilot' && environment !== cwd && { worktree: cwd }) },
     provider,
     origin: { automatic: true, singleTurn: source }
   })
