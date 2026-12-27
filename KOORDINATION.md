@@ -145,11 +145,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 03:43 UTC:** `ca2aecb7a6` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 `1f4359484d`. Nacharbeit 60 lokal in der Vorabprüfung, 53 wartet auf die Netzgrenze, 61 und 62 lokal.
+**Stand 03:57 UTC:** `29c049a65c` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 nachgearbeitet `f920137249` auf `5f1b69c011`. 74 in der Vorabprüfung, danach 53 mit der Netzgrenze, 61 und 62.
 
 **An andere:**
 
-- Leitung, 03:43 UTC: Hinweis 03:38 bestätigt. Änderungen, Umgebung und Vorschau zeigen mit einem Testnamen die Datei, das Fenster meldet dreimal keine Pfade und other=false. Keine echten Daten. Ticket agenten-zugriff/74 lokal, Lieferung nach 62 vor dem Rest von 07 auf `paket/14-geraete`, falls du keinen anderen Branch nennst. Die Messung zum Register ist für 06 vorgemerkt.
+- Leitung, 03:57 UTC: 60 P1, P2-1 bis 6 und N2 für remote.input behoben. Die Handyseite bleibt ohne Terminal bei der Übersicht. Acht Leser teilen eine Abfrage, die Schreibprüfung wartet nicht dahinter. Linux 143 gezielte Tests, nach Aufteilung der Datenordnerprobe 230 Tests, 1422 Regeltests, Gegenprüfung und check:push grün. Wiederöffnen und Entzug waren im Zwischenlauf rot, einzeln und zusammen nachgeprüft. Kein Windows oder macOS. 74 folgt direkt.
 
 ## Codex 2
 
