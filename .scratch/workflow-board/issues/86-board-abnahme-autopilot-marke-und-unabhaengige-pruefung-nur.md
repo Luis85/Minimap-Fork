@@ -16,18 +16,24 @@ Einträge (5): `workflow.decide`, `workflow.quickAccept`, `workflow.adoptReview`
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · `tests/unit/main/app/board-decisions.test.ts`, `face-parity.test.ts` und `serve-core.board-decisions.test.ts` grün: Fenster und Operation gehen zum selben Handler und hinterlassen dasselbe; die CLI bekommt gegen den Kern ohne Fenster wie überall `human-only` (Kommentar vom 26.12.) · ca643cae
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Einordnung vor dem Bau: Kommentar vom 26.12. und Nachtrag in der Tabelle · c2342962
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Jede Operation trägt das Merkmal „nur der Mensch“: Das Tor nimmt sie nur von `owner` an und weist jeden anderen Aufrufer ab, auch mit `control`.
+  - Beleg: test · `tests/unit/main/app/serve-core.board-decisions.test.ts` grün: zwei Ordner, kein Fenster, der fremde Ordner bleibt Byte für Byte gleich; dazu `board-handlers.test.ts` · ca643cae
+- [x] Jede Operation trägt das Merkmal „nur der Mensch“: Das Tor nimmt sie nur von `owner` an und weist jeden anderen Aufrufer ab, auch mit `control`.
   - Prüfung: critical · Test je Operation und je Art von Aufrufer · manual
-- [ ] `workflow.quickAccept` stellt das Token der Rücknahme über den Dienst aus 75 aus; `workflow.decide` bleibt eine Operation für Abnahme und Rückgabe.
+  - Beleg: test · `tests/unit/main/app/board-decisions.test.ts` und `tests/unit/main/agent-api/human-only.test.ts` grün: Agent, eigener Lauf, Client, CLI und Erweiterung mit „Steuern“ `human-only`, ein Gerät `no-access`; ohne das Merkmal rot · ca643cae
+- [x] `workflow.quickAccept` stellt das Token der Rücknahme über den Dienst aus 75 aus; `workflow.decide` bleibt eine Operation für Abnahme und Rückgabe.
   - Prüfung: standard · Test: Das Token aus der Operation gilt für `workflow.undoQuick` · manual
-- [ ] `workflow.setIndependentReview` trägt Rechte, weil eingeschaltet Prüfläufe ohne Klick starten (E132): Der Wert liegt nie im Projektordner, und ist er unlesbar, gilt „aus“ (A28).
+  - Beleg: test · `tests/unit/main/ipc/routes/quick-accept.test.ts` grün: Das Token aus `board.quick-accept-ticket` gilt einmal für `workflow.undoQuick`; Abnahme und Rückgabe sind eine Operation (`board-decisions.test.ts`) · ca643cae
+- [x] `workflow.setIndependentReview` trägt Rechte, weil eingeschaltet Prüfläufe ohne Klick starten (E132): Der Wert liegt nie im Projektordner, und ist er unlesbar, gilt „aus“ (A28).
   - Prüfung: critical · Test mit unlesbarer Datei: kein Prüflauf startet · manual
+  - Beleg: test · `tests/unit/main/independent-review/automatic-review.test.ts` und `tests/unit/main/app/serve-core.board-decisions.test.ts` grün: unlesbar oder ungültig startet kein Prüflauf, eine Datei im Projekt bleibt ohne Wirkung · ca643cae
 - [ ] Abnahme, Rückgabe, Autopilot-Marke und Schalter arbeiten im Fenster unverändert, jetzt durch das Tor als `owner`.
   - Prüfung: standard · Bestehende Tests der Prüfung laufen; die betroffenen E2E-Journeys · manual
 
@@ -46,3 +52,5 @@ Einträge (5): `workflow.decide`, `workflow.quickAccept`, `workflow.adoptReview`
   - **Gleich für das Fenster:** Alle Anfragen behalten Kennung und Form. Zwei Feinheiten: Das Ticket nach einer Entscheidung liest das Fenster aus `board.watch`, wie seit 72 bei jeder Änderung; ist es dort nicht mehr zu sehen, heißt es `changed`. Und eine Marke wartet jetzt, bis eine andere Änderung am selben Feature fertig ist.
   - Eine wörtliche Erwartung aus 82 ist ersetzt: `board-review-write-catalog.test.ts` verlangte, dass es keine Operation zum Abnehmen gibt. Jetzt nennt der Test die drei, die es gibt, und verlangt an jeder „nur der Mensch“.
   - Die Prüfläufe selbst starten weiter nur, solange ein Fenster die Umgebung zeigt (`wire-reviews.ts`); daran ändert dieses Ticket nichts.
+- 2026-12-27, geprüft an `ca643cae`: die Tests unter `tests/unit/main/app/` (Board, Tor, Datenordner, Zusammenbau), `tests/unit/main/{workflow,agent-api,ipc/routes,independent-review}`, `tests/unit/shared/{agent-api,contract,i18n}`, Stores und Komponenten der Prüfung und der Marken; `npm run typecheck` und `vue-tsc`; ESLint über die geänderten Dateien; `quality:change` gegen den Stand davor ohne sicheren neuen Befund (CRAP geschätzt); 17 Regeltests einzeln. Das siebte Kriterium bleibt offen: Seine Tests laufen, die E2E-Journeys (Prüfung, schnelle Abnahme, Schalter an Feature und Epic) liefen hier nicht. Nicht geprüft: laufende App, E2E, Bau, CI, Windows und macOS.
+- Schon vorher rot und nicht von hier: 16 Fälle in `tests/unit/main/workflows/files.test.ts` (seit `17e23eea` nennt eine Ablehnung auch `entry`, der Test erwartet nur `reason`; gehört zu 85) und `npm run format:check` an `tests/lint/feste-texte.test.ts`. `check:push` ist darum hier rot; `oxlint` über alles brach zudem am Speicher ab (SIGKILL), über die geänderten Dateien besteht es.
