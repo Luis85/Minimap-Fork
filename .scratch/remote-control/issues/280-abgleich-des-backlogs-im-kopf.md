@@ -46,3 +46,5 @@ Der Nutzer: „die last sync row im backlog muss anders. Das soll in den titel, 
 - 27.12.2026, Feedback: Vorschlag: zusammen mit 279, beide ändern dieselbe Ansicht.
 - 27.12.2026, Projektleitung: Freigegeben, zusammen mit 279 in einem Push. Die Annahmen gelten.
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
+- 27.12.2026, Umsetzung: **Gebaut mit 279, 280 und 315, noch nicht gepusht** (`halt/372-279`), kommt nach 312. Im Browser bei 390 und 320 px gemessen: Beide Knöpfe 44 × 44 px, Kopf und Knöpfe bewegen sich vor, während und nach dem Abgleich nicht.
+  - **Eine Folge, bitte ansehen:** Wartet in einem anderen Projekt etwas, ist unter 440 px kein Platz für beides. Dann steht der Hinweis ganz da, und das Alter fehlt, statt als „Abge…“ dazustehen. Unter 380 px weicht auch das Wort „Backlog“.

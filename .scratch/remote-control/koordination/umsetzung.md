@@ -2,17 +2,20 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:14 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:25 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## 312 gebaut, 313 in der CI (27.12.2026)
+## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
 
-**313, Schritt 1 und 2 sind gepusht** (`5869932925`). Die Schnellprüfung ist grün, der Rest läuft. Der Vergleichswert der laufenden App vor der Behebung liegt über fünf Minuten im Mittel bei 75 % Hauptthread.
+**313, Schritt 1 und 2:** `5869932925`, CI ganz grün. Ich beende jetzt den Zug, damit die App das Update holt. Danach läuft die Messung über fünf Minuten von selbst. Vergleichswert vor der Behebung: im Mittel 75 % Hauptthread.
 
-**312 ist fertig und wartet örtlich.** Ein Pull Request zeigt jetzt immer den Stand von GitHub, mit Prüfungen und Diskussion. Hat der Rechner eigene Commits oder wurde der Branch umgeschrieben, sagt das ein Satz. Mergen bleibt streng: Ist der lokale Branch älter, lehnt Minimap wie bisher ab, bis er nachgezogen ist.
+**Fertig, noch nicht gepusht,** jeder Push erst, wenn der vorige grün ist und in der App läuft:
+1. **312:** Ein Pull Request zeigt immer den Stand von GitHub, mit Prüfungen und Diskussion. Mergen bleibt streng: Ist der lokale Branch älter, lehnt Minimap wie bisher ab, bis er nachgezogen ist.
+2. **279, 280 und 315:** Statuszeichen, Stufe als Badge, zwei feste Zeilen, Abgleich im Kopf.
+3. 156, dann 275, beide auf dem neuen Stand geprüft, im Wechsel mit dem nächsten Backlog-Schritt 316. 288 braucht noch seine Bilder.
 
-**Als Nächstes:** Sobald die CI grün ist, beende ich den Zug, damit die App das Update holt. Dann messe ich sie erneut und pushe 312.
+**Bilder für den Nutzer** (je unter 300 KB): `bilder/279-alle.png`, `bilder/279-320-de.png`, `bilder/279-offen-320-de.png`. Bitte dabei zwei Dinge zeigen: das helle Blau der Stufe Review, und dass das Alter des Abgleichs auf dem Handy fehlt, solange in einem anderen Projekt etwas wartet.
 
 ## 313: Verursacher gefunden, zwei Schritte gebaut (27.12.2026)
 

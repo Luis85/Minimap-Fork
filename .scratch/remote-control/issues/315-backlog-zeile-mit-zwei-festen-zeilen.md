@@ -41,3 +41,8 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Feedback: Bitte mit 279 und 280 in einem Push, damit die Zeile nur einmal umgebaut wird. Bis 316 gelten für „Braucht dich“ die heutigen Regeln.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2. Zusammen mit 279 und 280.
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
+- 27.12.2026, Umsetzung: **Gebaut mit 279, 280 und 315, noch nicht gepusht** (`halt/372-279`), kommt nach 312.
+  - „Chat arbeitet“ kommt aus der Liste der Sessions am Handy. Ein Chat, der auf dich wartet, zählt hier noch nicht, das regelt 316.
+  - **Ergänzt:** Eine beschädigte Akte steht nach allen vier Fällen als letzter in der dritten Zeile, in Rot wie bisher. Sonst wäre sie in der Liste nicht mehr zu sehen.
+  - Der Pfeil am Ende der Zeile fehlt wie im Clickdummy; sein Platz gehört später dem Menü (320).
+  - Offen bis 317: der übergeordnete Pull Request in gefilterten Listen.
