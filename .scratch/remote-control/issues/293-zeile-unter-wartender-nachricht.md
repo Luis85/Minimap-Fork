@@ -53,3 +53,4 @@ Eine Zeile direkt unter der Blase, an deren rechter Kante. Alles darin ist als N
 
 - 27.12.2026, Feedback: Vorschlag für die Folge von links: Stand, „Zurücknehmen“, Kopieren. Das Bildschirmfoto liegt nicht im Repository, weil es Chatinhalte zeigt.
 - 27.12.2026, Projektleitung: Freigegeben, nach der Pause zusammen mit 287 und 284. Die Folge von links bleibt wie vorgeschlagen: Stand, „Zurücknehmen“, Kopieren.
+- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht. Im Browser gemessen bei 390 und 320 px, Deutsch und Englisch: Blase und Kopieren bewegen sich von „Wird gesendet“ über „Wartet“ bis zur abgeschickten Nachricht um 0 px. Stand, „Zurücknehmen“ und Kopieren liegen mittig auf einer Höhe, vorher 22 px auseinander. Mit drei wartenden Nachrichten, Anhängen und angehaltener Warteschlange ist jeder Knopf mindestens 44 × 44 px, keine Fläche überlappt. Bilder: `../bilder/293-vorher-390.png`, `293-nachher-390.png`, `293-mehrere-320.png`.
