@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { parse } from 'valibot'
+import { parse as parseYaml } from 'yaml'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { parseRecord } from '@src/shared/pull-request-record'
@@ -120,4 +121,68 @@ it('sperrt die Veröffentlichung bei einem Zahlenschlüssel unter einem frei ben
   expect(await change({ id, kind: 'publish', head, base })).toEqual({ reason: 'damaged' })
   expect(run).not.toHaveBeenCalled()
   expect(await now()).toBe(text)
+})
+
+it.each(['42', '0042', '1.10'])('erhält den Textschlüssel !!str %s in der App', async (name) => {
+  const { now, change } = await setup(`eigen:\n  !!str ${name}: 0012 # Kennung\n  daneben: 0042`, {}, folder)
+  for (const value of ['design', 'in-review'] as const) {
+    expect(await change({ ...stage, stage: value })).toHaveProperty('value')
+    const yaml = (await now())!.split('---')[1]!
+    const fields = parseYaml(yaml, { mapAsMap: true }).get('eigen')
+    expect([...fields]).toEqual([
+      [name, 12],
+      ['daneben', 42]
+    ])
+    expect(yaml).toContain(': 0012 # Kennung')
+  }
+})
+
+it.each([2, 3])('erhält Zahlenschlüssel vor ref bei doppelten Blockern in Fassung %i', async (version) => {
+  const { text, write, now, change } = await setup('extra: 1.10', {}, folder)
+  const blockers = '  - "1.10": 0012 # eins\n    ref: "#1"\n  - 42: 1.10 # zwei\n    ref: "#1"'
+  await write(
+    text
+      .replace('schema_version: 3', `schema_version: ${version}`)
+      .replace('blocked_by: []', `blocked_by:\n${blockers}`)
+  )
+  const request = { op: 'blockers' as const, refs: ['#1', '#2'] }
+  expect(await change({ kind: 'dependencies', id, request })).toHaveProperty('value')
+  const saved = (await now())!
+  expect(saved).toContain(blockers)
+  expect(parseRecord(saved)?.item.blockers).toEqual(['#1', '#1', '#2'])
+})
+
+it.each(['merge', 'sync'])(
+  'schreibt bei Azure den Merge trotz Zahlenschlüssel vor der Zuordnung über %s',
+  async (via) => {
+    const { text, write, now, shown, service, sync, change } = await setup('extra: 1.10', { platform: azure }, folder)
+    const prefix = 'azure_devops:\n  "1.10": 0042 # behalten\n'
+    const known = via === 'sync' ? '  merged_at: 0042\n  "0042": 1.10\n' : ''
+    await write(text.replace('azure_devops:\n', prefix + known).replace('  number: 12', '  number: 0012'))
+    if (via === 'merge') {
+      expect(await change({ kind: 'approve', id, head, base })).toHaveProperty('value')
+      expect(await change({ kind: 'merge', id, head, base })).toHaveProperty('value')
+    } else {
+      const { item } = await shown()
+      const merged = { ...item, id: 'fern', local: false, merged: true, closed: true, mergedAt: '2026-12-10T00:00:00Z' }
+      sync.mockResolvedValueOnce({ value: { items: [merged], login: 'Kim' } })
+      expect(await service.sync(folder, new AbortController().signal)).toHaveProperty('value')
+    }
+    const saved = (await now())!
+    expect(parseRecord(saved)?.item.merged).toBe(true)
+    expect(saved).toContain(prefix)
+    expect(saved).toContain('  number: 0012')
+    if (known) expect(saved).toContain('  merged_at: "0042"\n  "0042": 1.10\n')
+  }
+)
+
+it('sperrt bei einer ausdrücklich gesetzten Ganzzahl im Branch die ausgeschriebene Kennung', async () => {
+  const { text, write, now, shown, service, change } = await setup('extra: 1.10', {}, folder)
+  const source = text.replace(/^branch: .*$/m, 'branch: !!int 0042')
+  await write(source)
+  expect((await shown()).item.damage).toMatchObject({ file, field: 'branch' })
+  expect(await service.permits(folder, '0042')).toMatchObject({ reason: 'damaged', damage: { file, field: 'branch' } })
+  expect(await service.permits(folder, '42')).toEqual({ value: true })
+  expect(await change(stage)).toEqual({ reason: 'damaged' })
+  expect(await now()).toBe(source)
 })

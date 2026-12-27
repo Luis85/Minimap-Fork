@@ -101,3 +101,44 @@ it('nennt die beschädigte Akte beim Anlegen für einen Ziffernbranch aus einer 
   expect(readdirSync(folder)).toEqual(['pr-x.md'])
   expect(saved()).toBe(source)
 })
+
+it.each(['42', '0042', '1.10', '12345678901234567890', '0x2A', '.inf', '-0'])(
+  'behält den Schlüssel !!str %s bei zwei Stufenwechseln als Text',
+  (name) => {
+    writeFileSync(path(), text(`${base}\neigen:\n  !!str ${name}: 0012 # Zahl\n  daneben: 0042`))
+    for (const stage of ['design', 'in-review']) {
+      const result = run(['--set', '--id', 'pr-x', '--stage', stage])
+      expect(result.status, result.stderr).toBe(0)
+      const yaml = saved().split('---')[1]!
+      const fields = parse(yaml, { mapAsMap: true }).get('eigen')
+      expect([...fields]).toEqual([
+        [name, 12],
+        ['daneben', 42]
+      ])
+      expect(yaml).toContain(': 0012 # Zahl')
+    }
+  }
+)
+
+it.each([1, 2, 3])('behält beim Ändern des Blockergrundes den Zahlenschlüssel vor ref aus Fassung %i', (version) => {
+  const block = 'blocked_by:\n  - "1.10": 0012 # zuerst\n    ref: 0042\n    reason: bisher'
+  const start =
+    version === 1
+      ? `schema_version: 1\ntitle: Titel\nhead: x\nnumber: 7\nurl: ${url}\nstate: open`
+      : base.replace('schema_version: 3', `schema_version: ${version}`)
+  writeFileSync(path(), text(`${start}\n${block}`) + (version === 1 ? '\n<!-- minimap-pr: pr-x -->\n' : ''))
+  if (version < 3) expect(run(['--migrate']).status).toBe(0)
+  const result = run(['--set', '--id', 'pr-x', '--block', '0042', '--reason', 'neu'])
+  expect(result.status, result.stderr).toBe(0)
+  expect(saved()).toContain('  - "1.10": 0012 # zuerst\n    ref: "0042"\n    reason: "neu"')
+  expect(read().blocked_by).toMatchObject([{ ref: '0042', reason: 'neu', '1.10': 12 }])
+})
+
+it('behandelt eine ausdrücklich gesetzte Ganzzahl im Branch nicht als Zifferntext', () => {
+  const source = text(base.replace('branch: x', 'branch: !!int 0042'))
+  writeFileSync(path(), source)
+  const result = run(set)
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain('pr-x.md: Im Feld branch steht eine Zahl')
+  expect(saved()).toBe(source)
+})

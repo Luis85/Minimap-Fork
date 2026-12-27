@@ -252,3 +252,12 @@ it('nennt den verschobenen Zahlenschlüssel unter einem frei benannten verschach
   ).toBeUndefined()
   expect(fields).toEqual(['Arbeitsfeld frei_innen.1.10'])
 })
+
+it.each(['!!str 42', '! 42', '!<tag:yaml.org,2002:str> 42', '? |-\n  42\n'])(
+  'zitiert den Textschlüssel %s beim Übertragen der Schreibweise',
+  (key) => {
+    const old = `${key}: 0042 # Zahl\n`
+    const next = text(dataOf(old))
+    expect(keepYamlComments({ old, next, read, preserveNumbers: true })).toBe('"42": 0042 # Zahl\n')
+  }
+)

@@ -31,10 +31,26 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const problem = ref<PrReason>()
   const changeDamage = shallowRef<PrChangeDamage>()
   const selection = ref(0)
+  const atHead = { reason: problem, detail: changeDamage }
+  let refusal = atHead
+  // Auch eine bereits sichtbare Ablehnung gehört nur zum gesendeten Stand. Beim Schließen des Formulars
+  // wandert sie in den Detailkopf, während der Abruf noch unterwegs sein kann.
+  watch(
+    () => snapshot.value?.revision,
+    () => {
+      const { reason, detail } = changeDamage.value ? atHead : refusal
+      refusal = atHead
+      if (!detail.value) return
+      detail.value = undefined
+      reason.value = 'stale'
+    },
+    { flush: 'sync' }
+  )
   watch(
     id,
     () => {
       selection.value++
+      refusal = atHead
       changeDamage.value = undefined
     },
     { flush: 'sync' }
@@ -178,6 +194,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
           // Ein neuer Abruf kann denselben Stand liefern. Nur zu ihm gehören Datei und Feld der Ablehnung.
           if (revision !== snapshot.value?.revision) reason.value = 'stale'
           else {
+            refusal = { reason, detail }
             detail.value = reply.damage
             if (place !== undefined) reason.value = reply.reason
           }

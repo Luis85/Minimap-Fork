@@ -202,7 +202,9 @@ class Outline {
 
   private keySpelling(node: unknown, from: number, to: number): string | undefined {
     if (!this.preserveNumbers) return undefined
-    return isScalar(node) && isNumericKeyName(node.value) ? this.text.slice(from, to) : spellingOf(node)
+    if (!isScalar(node) || !isNumericKeyName(node.value)) return spellingOf(node)
+    // Die Spanne enthält das Tag vor `!!str 42` nicht. Ohne Anführungszeichen würde der Textschlüssel zur Zahl.
+    return node.type?.startsWith('QUOTE') ? this.text.slice(from, to) : JSON.stringify(node.value)
   }
 
   private addItems(parent: Entry, items: readonly unknown[]): void {

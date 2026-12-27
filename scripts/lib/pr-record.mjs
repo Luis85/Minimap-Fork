@@ -408,8 +408,10 @@ function withBlock(list, { block, reason, now }) {
   if (!block) return list
   const known = list.find((b) => b?.ref === block)
   const fresh = { ref: block, kind: blockerKind(block), reason: null, since: now }
+  // Bekannte Felder behalten ihren Platz, auch ein Zahlenschlüssel vor `ref`. Fehlende Vorgaben kommen ans Ende.
+  const updated = { ...known, ...fresh, ...known, ...(reason && { reason }) }
   // Steht derselbe Verweis zweimal da, bekommt nur der erste den Grund.
-  return [...list.filter((b) => b !== known), { ...fresh, ...known, ...(reason && { reason }) }]
+  return [...list.filter((b) => b !== known), updated]
 }
 
 /** Was ein Schritt von GitHub übernimmt, über dem vorhandenen Block `github`; ohne `pr` nichts. */
