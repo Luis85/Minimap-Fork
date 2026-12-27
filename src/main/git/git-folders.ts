@@ -8,7 +8,7 @@ import { outsideGitFolder } from '../../shared/git/explore'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import type { ClosedAt, KnowsDataFolder } from '../ports/data-folder'
-import type { GitFiles } from '../ports/git-files'
+import type { GitFiles, SureKind } from '../ports/git-files'
 
 interface GitFolders {
   /** Ob ein Pfad unter `root`, wie Git ihn nennt, in einem bekannten Git-Ordner liegt; einmal aufgelöst, für Listen. */
@@ -22,9 +22,16 @@ interface GitFolders {
 }
 
 interface FolderSources {
-  files: Pick<GitFiles, 'kind' | 'realPath' | 'directoryId'>
+  files: Pick<GitFiles, 'sureKind' | 'realPath' | 'directoryId'>
   platform: PathPlatform
 }
+
+/** Woran auch Git einen Git-Ordner erkennt. */
+const GIT_FOLDER: readonly (readonly [name: string, kind: SureKind])[] = [
+  ['HEAD', 'file'],
+  ['objects', 'directory'],
+  ['refs', 'directory']
+]
 
 /** Löst die bekannten Git-Ordner gleich auf, vor jeder Frage: Später könnte an ihrem Pfad ein Verweis liegen. */
 export async function createGitFolders(
@@ -42,19 +49,23 @@ export async function createGitFolders(
   const folders = [...new Set([...named, ...places.filter((place) => place !== undefined)])]
   /** Die bekannten Git-Ordner in `base`. Liegt `base` selbst in einem, führt kein Weg darin zu dessen `config`. */
   const knownIn = (base: string): string[] => folders.filter((folder) => containsPath(base, folder, platform))
-  /** Woran auch Git einen Git-Ordner erkennt. */
+  /** Könnte es ein Git-Ordner sein? Nein nur, wenn eines der drei sicher fehlt oder sicher etwas anderes ist. */
   async function looksLikeGit(folder: string): Promise<boolean> {
-    const kinds = await Promise.all(['HEAD', 'objects', 'refs'].map((name) => files.kind(`${folder}/${name}`)))
-    return kinds.join(' ') === 'file directory directory'
+    const fits = GIT_FOLDER.map(async ([name, kind]) => {
+      const found = (await files.sureKind?.(`${folder}/${name}`)) ?? 'unknown'
+      return found === kind || found === 'unknown'
+    })
+    return !(await Promise.all(fits)).includes(false)
   }
   /**
    * Ist `opened` oder ein Ordner darüber, bis `base`, ein Git-Ordner, oder liegt `base` gar nicht darüber? Hinauf geht es
-   * mit `..` ab dem geöffneten Ordner, nicht über seinen Pfad: Dort kann inzwischen etwas anderes liegen.
+   * mit `..` ab dem geöffneten Ordner, nicht über seinen Pfad: Dort kann inzwischen etwas anderes liegen. Zu ist auch,
+   * wovon sich eines davon nicht feststellen lässt.
    */
   async function shutAbove(opened: string, levels: number, baseId: string | undefined): Promise<boolean> {
     const chain = Array.from({ length: levels + 1 }, (_folder, up) => `${opened}${'/..'.repeat(up)}`)
     const [found, looks] = await Promise.all([Promise.all(chain.map(idOf)), Promise.all(chain.map(looksLikeGit))])
-    return found.at(-1) !== baseId || looks.includes(true) || found.some((id) => id !== undefined && ids.has(id))
+    return found.at(-1) !== baseId || looks.includes(true) || found.some((id) => id === undefined || ids.has(id))
   }
   return {
     async under(root) {

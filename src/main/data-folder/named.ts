@@ -24,12 +24,12 @@ const FRESH = `(?<=(?:^|[^./~${NAME}])(?:[ab]/|(?:\\.{1,2}/){1,8})?)`
 
 const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')
 
-/** Schrägstriche und Leerzeichen einheitlich, auch aus einer Adresse, einer Shell (`\ `) und von Windows. */
+/** Schrägstriche und Leerzeichen einheitlich, auch aus einer Adresse, einer Shell (`\ `) und von Windows, ohne `/./`. */
 const spelled = (text: string): string =>
   percentDecoded(text)
     .replaceAll('\\ ', ' ')
     .replaceAll('\\', '/')
-    .replace(/\/{2,}/g, '/')
+    .replace(/\/(?:\.?\/)+/g, '/')
     .replace(/\s/g, ' ')
 
 /** Das Muster für einen relativen Ort: Einer mit Leerzeichen ist unverwechselbar, `daten` allein ist ein Wort. */
