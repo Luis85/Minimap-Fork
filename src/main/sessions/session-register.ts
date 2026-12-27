@@ -10,7 +10,8 @@ import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import { readSessionRecords, type SessionEndReason, type SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
-import type { StoredFile } from '../ports/call-files'
+import { recordedState, runningElsewhere, turnOwners } from './session-owners'
+import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
@@ -44,11 +45,7 @@ type Change = Partial<
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
-export function createSessionRegister(
-  file: StoredFile & { decorate?(row: SessionRecord): SessionRecord },
-  log: Pick<Logger, 'error'>,
-  now = Date.now
-) {
+export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'error'>, now = Date.now) {
   const journal = runJournal()
   const read = file.read()
   const data = read.ok ? read.value : undefined
@@ -82,6 +79,7 @@ export function createSessionRegister(
   function restore(row: SessionRecord) {
     if (records.has(row.id) || row.backend.handles.some((handle) => handles.has(handle))) return
     stored.add(row.id)
+    if (runningElsewhere(data?.['turnOwners'], row, file.turnProcess)) return index(row)
     if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
     index(afterRestart(file.decorate?.(row) ?? row))
   }
@@ -118,8 +116,7 @@ export function createSessionRegister(
       const group = groups.get(path) ?? new Map<SessionId, SessionRecord>()
       const existing = group.get(id)
       if (!existing && stored.has(id)) continue
-      if (existing && (existing.fence > row.fence || existing.seq > row.seq)) continue
-      group.set(id, row)
+      group.set(id, recordedState(existing, row))
       groups.set(path, group)
     }
     const removed = excessSessions([...groups.values()].flatMap((items) => [...items.values()]))
@@ -144,6 +141,12 @@ export function createSessionRegister(
         format: FORMAT,
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
         runJournal: journal.merge(value['runJournal'], next.byEnvironment),
+        turnOwners: turnOwners(
+          value['turnOwners'],
+          next.byEnvironment,
+          (row) => dirty.has(row.id) && !stored.has(row.id),
+          file.turnProcess
+        ),
         byEnvironment: next.byEnvironment
       }
     })

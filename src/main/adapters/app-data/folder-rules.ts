@@ -75,6 +75,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   sessionRegister: trace([
     { at: ['byEnvironment'] },
     { at: ['runJournal'] },
+    { at: ['turnOwners'] },
     { at: ['links', APP_FILES.epicSessions] }
   ]),
   nativeSessions: {
