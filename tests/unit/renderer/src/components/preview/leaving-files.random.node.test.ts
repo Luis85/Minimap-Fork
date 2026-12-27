@@ -29,6 +29,11 @@ it(
   }
 )
 
+// Zwei Wege zugleich: Einer sichert noch, der andere verwirft eine Datei von dessen Liste.
+it.each([300_949, 300_989, 303_793, 305_099])('Startwert %i schreibt keinen verworfenen Text', async (seed) => {
+  expect(await randomLeaving(seed)).toMatchObject({ lost: [], overwritten: [], outdated: [], isStuck: false })
+})
+
 it('derselbe Startwert ergibt denselben Ablauf', async () => {
   expect(await randomLeaving(7)).toEqual(await randomLeaving(7))
 })

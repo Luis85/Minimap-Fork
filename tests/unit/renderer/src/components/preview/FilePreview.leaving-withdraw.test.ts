@@ -280,3 +280,108 @@ it('„Verwerfen“ fürs Fenster gilt nicht für Text, der in einer anderen Dat
   expect(await done).toBe(false)
   expect(world.shownText()).toBe('NEU')
 })
+
+describe('ein zweiter Weg hat die Datei noch auf seiner Liste', () => {
+  const files = { 'a.txt': 'a', 'b.txt': 'b', [path]: 'c' }
+
+  /** `b.txt` mit „B“ und `c.txt` mit „ALT“ liegen hinten, `a.txt` steht vorn; `b.txt` schreibt langsam. */
+  async function twoDirty() {
+    const world = await openFiles(files)
+    await world.front('b.txt')
+    await world.type('B')
+    world.disk.hold('b.txt')
+    await world.front(path)
+    await world.type('ALT')
+    await world.front('a.txt')
+    return world
+  }
+
+  it.each([false, true])(
+    'das Fenster sichert „c“ nach „Verwerfen“ ihres Tabs nicht (von außen geändert: %s)',
+    async (isForeign) => {
+      const world = await twoDirty()
+      const window = await world.leave('Fenster', path)
+      await world.answer('save')
+      const tab = await world.leave('Tab', path)
+      await world.answer('discard')
+      expect(await tab.done).toBe(true)
+      if (isForeign) world.disk.change(path, 'FREMD')
+      world.disk.release('b.txt')
+      await flushPromises()
+      expect(world.question()).toBeUndefined()
+      expect(await window.done).toBe(true)
+      expect(world.disk.text(path)).toBe(isForeign ? 'FREMD' : 'c')
+      expect(world.disk.text('b.txt')).toBe('B')
+    }
+  )
+
+  it('auch nicht, wenn ihr Tab ohne Rückfrage ging', async () => {
+    const world = await twoDirty()
+    const { done } = await world.leave('Fenster', path)
+    await world.answer('save')
+    await world.view.navigate({ type: 'close-pane', pane: world.tabs.paneOfFile(path)! }, { ask: false })
+    world.disk.release('b.txt')
+    expect(await done).toBe(true)
+    expect(world.disk.text(path)).toBe('c')
+  })
+
+  it('„Andere Tabs schließen“ sichert sie nach „Verwerfen“ fürs Fenster nicht, solange sie noch offen ist', async () => {
+    const world = await twoDirty()
+    const others = await world.leave('Andere Tabs', path, 'a.txt')
+    await world.answer('save')
+    await world.front('b.txt')
+    await world.type('B2')
+    const window = await world.leave('Fenster', path)
+    await world.answer('discard')
+    expect(await window.done).toBe(true)
+    world.disk.release('b.txt')
+    expect(await others.done).toBe(false)
+    expect(world.disk.text(path)).toBe('c')
+    expect(world.isOpen(path)).toBe(true)
+  })
+
+  it('„Andere Tabs schließen“ sichert sie danach auch nicht still', async () => {
+    const world = await twoDirty()
+    vi.useFakeTimers()
+    // Erst jetzt an: Sonst hätte die Automatik „c“ schon selbst gesichert.
+    await world.front('b.txt')
+    await world.pressSave()
+    await world.front('a.txt')
+    useSettingsStore().set('autoSave', true)
+    const window = await world.leave('Fenster', path)
+    await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS / 2)
+    const others = await world.leave('Andere Tabs', path, 'a.txt')
+    await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS / 2)
+    expect(world.question()).toEqual(UNSAVED)
+    await world.answer('discard')
+    expect(await window.done).toBe(true)
+    world.disk.release('b.txt')
+    await flushPromises()
+    expect(world.disk.text(path)).toBe('c')
+    // Der zweite Weg fragt selbst nach ihr.
+    await world.answer('cancel')
+    expect(await others.done).toBe(false)
+  })
+
+  it('der Wechsel des Workspace sichert sie danach nicht still und unterbleibt', async () => {
+    const world = await openFiles({ [path]: 'c', 'b.txt': 'b' }, { workspace: true })
+    const [first, second] = world.wrapper.findAll('textarea')
+    await first!.setValue('ALT')
+    await second!.setValue('B')
+    world.disk.hold('b.txt')
+    await world.pressSave()
+    expect(world.disk.waiting('b.txt')).toBe(1)
+    vi.useFakeTimers()
+    const window = await world.leave('Fenster', path)
+    await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS / 2)
+    const change = await world.leave('Workspace', path)
+    await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS / 2)
+    await world.answer('discard')
+    expect(await window.done).toBe(true)
+    // Erst jetzt an: Sonst hätte das Feld sie schon selbst gesichert.
+    useSettingsStore().set('autoSave', true)
+    world.disk.release('b.txt')
+    expect(await change.done).toBe(false)
+    expect(world.disk.text(path)).toBe('c')
+  })
+})
