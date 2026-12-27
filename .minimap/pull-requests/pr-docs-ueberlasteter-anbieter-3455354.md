@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-docs-ueberlasteter-anbieter-3455354"
 title: "Ticket: Überlasteten Anbieter an der Session zeigen"
-stage: "refinement"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-27T22:27:10.023Z"
@@ -13,21 +13,21 @@ branch: "docs/ueberlasteter-anbieter-ticket"
 base: "main"
 worktree: "../Minimap.worktrees/session-a4f1"
 created_at: "2026-12-27T22:27:10.023Z"
-updated_at: "2026-12-27T22:28:27.451Z"
+updated_at: "2026-12-27T22:51:31.648Z"
 github:
   number: 402
   url: "https://github.com/MichaelKayos/Minimap/pull/402"
   node_id: "PR_kwDOWAAyNc8AAAABasnEJQ"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-review"
   milestone: null
-  head_sha: "7e48f3ef03cb96fbee8c5839cd795f656685f8b9"
+  head_sha: "9b2cf72748c21adf424b30d14afdfa14ddcc5ab5"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 2
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 21
     failing_names: []
-  additions: 105
+  additions: 147
   deletions: 0
   changed_files: 2
-  commits: 2
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-27T22:28:24Z"
-  updated_at: "2026-12-27T22:28:27Z"
+  updated_at: "2026-12-27T22:51:31Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-27T22:28:27.451Z"
+  synced_at: "2026-12-27T22:51:31.648Z"
 ---
 
 # Ticket: Überlasteten Anbieter an der Session zeigen
 
-`pr-docs-ueberlasteter-anbieter-3455354` · [#402](https://github.com/MichaelKayos/Minimap/pull/402) · Stufe: refinement
+`pr-docs-ueberlasteter-anbieter-3455354` · [#402](https://github.com/MichaelKayos/Minimap/pull/402) · Stufe: in-review
 
 ## Worum es geht
 
