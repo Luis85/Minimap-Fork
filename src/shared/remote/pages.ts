@@ -26,7 +26,7 @@ const link = v.variant('kind', [
 ])
 export type RemotePageLink = v.InferOutput<typeof link>
 
-export const remotePage = v.object({
+const remotePage = v.object({
   row: remotePageRow,
   /** Fehlt bei einer Seite, die nur der Rechner zeigt. */
   report: v.optional(reportFrameSchema),

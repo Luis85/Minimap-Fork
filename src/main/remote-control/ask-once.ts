@@ -6,7 +6,7 @@ import { PERMISSION_WAIT_MS } from '../../shared/agent-api/operations/wake-your-
 import type { SessionId } from '../../shared/brands'
 import type { NativeItem, RemoteSources } from './sources'
 
-export type AskDenied = 'declined' | 'pending' | 'unavailable'
+type AskDenied = 'declined' | 'pending' | 'unavailable'
 
 export function askOnce(kind: 'events' | 'pages', { clock, log }: Pick<RemoteSources, 'clock' | 'log'>) {
   /** Offene Bitten je Chat; eine beantwortete bleibt nicht stehen. */
