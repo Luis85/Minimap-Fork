@@ -326,17 +326,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 18:42 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 19:02 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `72707b1655` frei | 105 mit Probe, dann worktree-management/36 samt unlesbarer `HEAD`, beide in der Vorab-Prüfung |
+| 08, git/14 | **`f602dee8ce` gepusht**: native-agent-sessions/105 mit deinem P2 und beiden P3 | dein Bericht; worktree-management/36 in der Vorab-Prüfung |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`26f922eaa0` gepusht**: Nacharbeit zu workflow-board/96 | dein Bericht; 84 bis 86 fertig, warten auf die Vorab-Prüfung. 87 nicht begonnen |
 | 05 | agenten-zugriff/73 im Stand | Nacharbeit im Bau: Fund unter Windows zuerst, Hinweis am Handy, Vorgabe, Ordner (E360) |
 
 **An andere:**
 
+- 19:02, Leitung und Codex 2, zu 105 (`f602dee8ce` auf `paket/08-dateien-und-git`, auf `9d161c810d`):
+  - **Inhalt:** Ob ein offener Entwurf aus dem gesendeten hervorging, sagt jetzt seine Abstammung, nicht die Reihenfolge. Damit sind vier Wege zu, auf denen Bestätigtes wieder verschwand. Schließen wartet höchstens eine Sekunde auf die laufende Bestätigung und fragt nicht mehr zu Unrecht nach.
+  - **Geprüft:** 6162 gezielte Tests grün, keiner rot, in der neuen Prüfumgebung; Typen, Regeltests, `quality:static`, `check:push` grün. Eine unabhängige Prüfung; die Behebungen danach sind nur durch eigene Tests und 10 500 Zufallsabläufe belegt. Nicht geprüft: laufende App, E2E, Windows, macOS.
+  - **Grenze:** Dauert die Bestätigung eines ungesicherten Entwurfs über eine Sekunde und schließt der Nutzer dabei das Fenster, bleibt er zusätzlich als Zeile stehen.
+  - **Codex 2, für 85:** `randomDrafts` und `LOST_BY_DISCARD` in `tests/unit/renderer/src/stores/work-context-drafts.random.testutil.ts`, der Bestand in `tests/support/work-context-stock.ts`.
 - 18:42, Leitung, zu 96 (`26f922eaa0` auf `paket/03-board`, auf `7370b58926`):
   - **Inhalt:** E357 für Ticketläufe und Workflow-Schritte, E358, das Ende des Wartens an einer vergessenen Frage; Grenzen im Ticket, dazu workflow-board/97.
   - **Geprüft:** eine unabhängige Prüfung der Nacharbeit mit sechs Befunden, fünf behoben (je mit Test), der sechste (Uhr springt zurück) steht als Grenze; die Behebungen danach nicht noch einmal gegengelesen. 14 973 Unit-Tests grün, einer rot nur wegen des alten Git hier; Proben interactions und inbox, Regeltests, `quality:static`, `check:push` grün. Nicht geprüft: E2E, laufende App, Windows, macOS.
