@@ -547,7 +547,7 @@ function liftedRecord(head, rest) {
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
     const body = readBody(rest, head.title, head.id)
     const { description } = body
-    return { version, meta: migrate(head, description), description, sections: withoutMirror(body.rest), body }
+    return { version, meta: migrate(head, description), description, sections: withoutMirror(body.rest, body), body }
   } catch (error) {
     const { message } = /** @type {Error} */ (error)
     const reason = `Fassung ${head.schema_version} lässt sich nicht auf Fassung ${SCHEMA_VERSION} heben (${message})`
@@ -565,7 +565,7 @@ export function parseRecordFile(text) {
 /** Fügt eine Zeile unter `## <section>` an, legt den Abschnitt bei Bedarf an; eine vorhandene Zeile bleibt einmal. */
 export function addLine(sections, section, line, body) {
   if (body && recordLayout(sharedPart(body)).lines.includes(line)) return sections
-  return recordLayout(sections).lines.includes(line) ? sections : appendUnder(sections, `## ${section}`, line)
+  return recordLayout(sections).lines.includes(line) ? sections : appendUnder(sections, `## ${section}`, line, body)
 }
 
 const LEGACY =
@@ -593,7 +593,13 @@ export function mirrorOf(comments) {
  */
 function afterHeading(lines, section, row, keys, found, stamp) {
   const last = found.findLastIndex((at) => at !== undefined)
-  if (last < 0 || found[last] + 1 !== section.end || row < section.end) return
+  if (row < section.end) return
+  // Eine Überschrift kann auch direkt vor der ersten belegten Zeile eingefügt sein.
+  // Eine vollständige Liste dahinter zählt nur, wenn der Spiegel selbst noch leer ist.
+  if (
+    last < 0 ? lines.slice(section.content, section.end).some((line) => line.trim()) : found[last] + 1 !== section.end
+  )
+    return
   const rest = keys.slice(last + 1)
   const start = row - rest.length
   if (start <= section.end) return
@@ -711,10 +717,10 @@ function replaceLines(lines, visible, target, fresh, mark) {
 }
 
 /** Neue Kommentare stehen im Spiegel, auch wenn alte Zeilen hinter eine eigene Überschrift gerückt sind. */
-function withMirror(rest, pr, id) {
-  const stamp = stampFor(id, pr)
+function withMirror(rest, pr, body) {
+  const stamp = stampFor(body.id, pr)
   const lines = rest.split('\n')
-  const layout = recordLayout(rest)
+  const layout = recordLayout(rest, body)
   const target = mirrorTarget(layout, pr, stamp)
   const fresh = pr.comments.map(commentLine)
   if (!fresh.length && !target?.comments.size) return rest
@@ -732,7 +738,7 @@ export function syncedBody(previous, pr, change) {
   const body = withDescription(previous ?? { description: '', rest: '' }, pr.body ?? '')
   return changeSections(body, (local) => {
     const sections = change(local, body) || EMPTY_REST
-    return Array.isArray(pr.comments) ? withMirror(sections, pr, body.id) : sections
+    return Array.isArray(pr.comments) ? withMirror(sections, pr, body) : sections
   })
 }
 

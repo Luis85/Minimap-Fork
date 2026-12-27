@@ -348,3 +348,28 @@ it.each(['vor der Marke', 'vor der Liste', 'vor einem Umbruch', 'vor zwei geänd
     expect(linkedSync(cleared, [])).toBe(cleared)
   }
 )
+
+it('erneuert bei einem Verweis im Vorwort den vorhandenen Spiegel', () => {
+  const intro = '[Kommentare auf GitHub]: ' + target.url + '\n\n# Eigene Akte\n\n'
+  const linked = '## [Kommentare auf GitHub]'
+  const own = linked + '\n\nNur intern'
+  const start = intro + 'Text\n\n' + own
+  const next = sync(start, ['Erste'])
+  expect(next).toContain(own)
+  expect(next).not.toContain(mirror)
+  const updated = sync(intro + next, ['Zweite'])
+  expect(updated).toContain(own)
+  expect(updated).not.toContain('Erste')
+  expect(updated).not.toContain(mirror)
+  expect(sync(intro + updated, ['Zweite'])).toBe(updated)
+})
+
+it('nutzt bei der Definition in der Beschreibung denselben Spiegel für den nächsten Abgleich', () => {
+  const text = 'Text\n\n[Kommentare auf GitHub]: ' + target.url
+  const own = '## [Kommentare auf GitHub]\n\nNur intern'
+  const start = text + '\n\n' + own
+  const next = sync(start, ['Erste'], target, text)
+  expect(next).toContain(own)
+  expect(next).not.toContain(mirror)
+  expect(sync(next, ['Erste'], target, text)).toBe(next)
+})
