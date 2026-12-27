@@ -31,7 +31,6 @@ export const remote = {
   installHelp:
     'Open the browser menu and choose Install or Add to Home Screen. Some browsers require a trusted certificate. Pair again if the installed app uses separate storage.',
   install: 'Install',
-  stale: 'The session changed or access was denied. Check the latest state.',
   keyWarning: 'Send this key to the running terminal?',
   keys: 'Keyboard',
   interrupt: 'Ctrl+C',
@@ -111,6 +110,9 @@ export const remote = {
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
   inputRefused: {
+    changed: 'Changed in the meantime. Check the latest state.',
+    gone: 'This session is no longer on the computer.',
+    forbidden: 'This device may not do that. Check its permission on the computer.',
     busy: 'Busy right now.',
     closed: 'Project not open.',
     unsuited: 'The session does not accept this right now.',

@@ -34,7 +34,6 @@ export const remote = {
   installHelp:
     'Im Browsermenü Installieren oder Zum Home-Bildschirm wählen. Manche Browser verlangen ein vertrauenswürdiges Zertifikat. Bei getrenntem Speicher erneut koppeln.',
   install: 'Installieren',
-  stale: 'Die Session hat sich geändert oder der Zugriff wurde verweigert. Aktuellen Stand prüfen.',
   keyWarning: 'Diese Taste an das laufende Terminal senden?',
   keys: 'Tastatur',
   interrupt: 'Strg+C',
@@ -116,6 +115,9 @@ export const remote = {
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
   inputRefused: {
+    changed: 'Inzwischen geändert. Aktuellen Stand prüfen.',
+    gone: 'Diese Session gibt es am Rechner nicht mehr.',
+    forbidden: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
     busy: 'Gerade belegt.',
     closed: 'Projekt nicht geöffnet.',
     unsuited: 'Das nimmt die Session gerade nicht an.',

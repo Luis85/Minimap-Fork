@@ -32,8 +32,9 @@ it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts me
   const sequence = first!.sequence
   expect(await Promise.all([chat.send(id, 'Weiter', sequence), chat.send(id, 'Doppelt', sequence)])).toEqual([
     { value: true },
-    { reason: 'busy' }
+    { value: true }
   ])
+  // Der erste Auftrag läuft, der zweite wartet auf sein Ende (remote-control/262).
   expect(await asked(id)).toMatchObject({ text: 'Weiter' })
   expect(await asked(other.id)).toMatchObject({ text: 'Zwei' })
   expect(await chat.send('fremd', 'Nein', 0)).toEqual({ reason: 'gone' })

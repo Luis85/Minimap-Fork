@@ -23,8 +23,8 @@ it('nennt, warum nichts gelesen ist', async () => {
 it('unterscheidet angekommen, veraltet und unbestätigt', async () => {
   const send = (answer: Answer) => sendPrompt(answers(answer), { id: 'a', sequence: 1 }, message)
   expect(await send({ status: 204, text: '' })).toBe('done')
-  expect(await send({ status: 409, text: '' })).toBe('stale')
-  expect(await send({ status: 403, text: '' })).toBe('stale')
+  expect(await send({ status: 409, text: '' })).toBe('changed')
+  expect(await send({ status: 403, text: '' })).toBe('forbidden')
   expect(await send({ status: 500, text: '' })).toBe('unconfirmed')
   const lost = send({ reason: 'offline' })
   await vi.advanceTimersByTimeAsync(10_000)
@@ -36,11 +36,11 @@ it.each([
   ['busy', 'busy'],
   ['unsuited', 'unsuited'],
   ['command', 'command'],
-  ['gone', 'stale'],
-  ['changed', 'stale'],
+  ['gone', 'gone'],
+  ['changed', 'changed'],
   // Beim Übergeben gescheitert: Ein Teil kann schon am Rechner stehen.
   ['failed', 'unconfirmed'],
-  ['unbekannt', 'stale']
+  ['unbekannt', 'changed']
 ])('macht aus dem Grund „%s“ des Rechners „%s“', async (reason, delivery) => {
   const answer = { status: 409, text: JSON.stringify({ reason }) }
   expect(await sendPrompt(answers(answer), { id: 'a', sequence: 1 }, message)).toBe(delivery)
