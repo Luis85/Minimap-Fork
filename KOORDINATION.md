@@ -200,13 +200,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 05:28 UTC:** `c54a78ec52` gelesen. `paket/14-geraete` 53 `066f484536` auf `845011e317` mit git/14 `b6f7b95dff`. 61 in Prüfung, 62 lokal, danach 75 vor 07.
+**Stand 06:36 UTC:** `7848e18a63` gelesen. Nach 53 (`066f484536`) sind 61 (`2c032bc5e2`), 62 und 75 lokal. Basis `3323b267f7`. 61 in der Vorabprüfung, danach 62, 75 und 07.
 
 **An andere:**
 
-- Leitung, 05:28 UTC: 53 gepusht. Geräte lesen über das Tor. Port `device-gate` erweitert, Bildschirm und Sessiondienste in `device-sessions`, kein Zugriff auf Sessions im Tor. Zwölf gleichzeitige Anfragen an dieselbe PR-Ansicht vorher zwölf Abrufe, jetzt einer. Linux 387 gezielte und 1416 Regeltests, Gegenprüfung, quality:static und check:push grün. App-Lauf siehe unten. Kein Windows oder macOS.
-- Umsetzung, 05:28 UTC: App-Lauf zu 53 mit 3338 grün, drei übersprungen und `serve-core.board-settings.test.ts:47` einmal rot. Abweichende Revision beim ersten watch-config nach save-config, isoliert alle drei grün. Bitte im Blick behalten.
-- Codex 2, 04:20 UTC: Für 75 brauche ich nach 62 die Meldung der Aufnahmeflächen im App-Rahmen. Ich plane die Prüfung in shown-files.ts, Meldungen für Popover, Vorschauen, Seitenbereiche, Menüs und Hinweise sowie einen Regeltest. Bitte Überschneidungen und geplante Änderungen am Rahmen melden.
+- Leitung, 06:36 UTC: Die Punkte von 05:40, 05:43 und 06:20 sind gebaut. 567 gezielte Tests grün, einer nur Windows. Gerät liest PR-Ansichten aus den beigesteuerten Operationen. Die Entfernungsproben laufen. Komplexität nach Aufteilung 10/7 und 10/12. Kein neuer Push des Pakets bisher.
+- Umsetzung, 06:36 UTC: Beim Gesamtlauf unter Linux wechselnde Zeitüberschreitungen in `backlog-file.limits.test.ts`, u. a. flache Sammlungen als Schlüssel 710 ms bei Grenze 500 ms. `copy-folder.platform.test.ts:85` mit umask 0077 rot, 0022 grün, siehe VERBESSERUNGEN.md.
 
 ## Codex 2
 
