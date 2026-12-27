@@ -29,7 +29,8 @@ async function twoWindows() {
   const api = fakeApi()
   api.answer(workContexts.read, () => store.read(projectId, id))
   api.answer(workContexts.drafts, () => store.drafts(projectId, id))
-  api.answer(workContexts.saveDraft, ({ draft }) => store.saveDraft(projectId, id, draft))
+  const save = ({ draft }: { draft: Parameters<typeof store.saveDraft>[2] }) => store.saveDraft(projectId, id, draft)
+  api.answer(workContexts.saveDraft, save)
   api.answer(workContexts.discardDraft, ({ draftId }) => store.discardDraft(projectId, id, draftId))
   api.answer(workContexts.update, ({ id: _id, ...change }) => store.update(projectId, id, { ...change, provenance }))
   const adopt = async (drafts: Drafts) => {
@@ -39,7 +40,7 @@ async function twoWindows() {
   const texts = async () =>
     (await rows()).map(({ changes }) => changes.map((change) => (change.kind === 'add' ? change.entry.text : '')))
   const entries = async () => (await current()).entries.map(({ text }) => text)
-  return { id, api, first: openWindow(), second: openWindow(), adopt, texts, entries }
+  return { id, api, save, first: openWindow(), second: openWindow(), adopt, texts, entries }
 }
 
 async function close(drafts: Drafts) {
@@ -117,11 +118,12 @@ it('lässt sich nicht nachsehen, wird im Zweifel noch einmal gesichert', async (
   expect(await texts()).toEqual([['eins']])
 })
 
+type World = Awaited<ReturnType<typeof twoWindows>>
+
 /** Die Seite ist zu Ende: Was sie noch schickt, kommt an, aber keine Antwort erreicht sie mehr. */
-function endPage(api: ReturnType<typeof fakeApi>, drafts: Drafts) {
-  const send = vi.mocked(api.workContexts.saveDraft).getMockImplementation()!
+function endPage({ api, save }: Pick<World, 'api' | 'save'>, drafts: Drafts) {
   api.answer(workContexts.saveDraft, (request) => {
-    void send(request)
+    void save(request)
     return new Promise(() => undefined)
   })
   vi.mocked(api.workContexts.saveDraft).mockClear()
@@ -130,25 +132,27 @@ function endPage(api: ReturnType<typeof fakeApi>, drafts: Drafts) {
 }
 
 it('endet die Seite ohne Rückfrage, geht auch Gesichertes noch einmal hinaus', async () => {
-  const { id, api, first, texts } = await twoWindows()
+  const world = await twoWindows()
+  const { id, api, first, texts } = world
   first.change(id, 1, added('eins'))
   await saved()
-  await endPage(api, first)
+  await endPage(world, first)
   // Löschte ein anderes Fenster die Zeile, weist der Bestand das ab, und niemand hört es: Grenze, siehe Ticket 105.
   expect(api.workContexts.saveDraft).toHaveBeenCalledOnce()
   expect(await texts()).toEqual([['eins']])
 })
 
 it('was vor dem Schließen gesichert war, geht nicht noch einmal hinaus, außer das Fenster blieb dann doch offen', async () => {
-  const { id, api, first } = await twoWindows()
+  const world = await twoWindows()
+  const { id, api, first } = world
   first.change(id, 1, added('eins'))
   await saved()
   expect(await first.confirmLeave()).toBe(true)
   await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS - 1)
-  await endPage(api, first)
+  await endPage(world, first)
   expect(api.workContexts.saveDraft).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
-  await endPage(api, first)
+  await endPage(world, first)
   expect(api.workContexts.saveDraft).toHaveBeenCalledOnce()
 })
 

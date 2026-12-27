@@ -107,7 +107,11 @@ export function rebase(draft: LocalDraft, sent: LocalDraft, outcome: Outcome, op
 /** Ob es nichts mehr zu bestätigen gibt. */
 export const isEmpty = (draft: LocalDraft) => draft.changes.length === 0 && draft.title === undefined
 
-type Kept = Pick<LocalDraft, 'title' | 'changes'>
+/** Text und Titel eines offenen oder gelesenen Entwurfs. */
+interface Kept {
+  title?: string | undefined
+  changes: readonly EntryChange[]
+}
 
 /** Steht alles aus `draft` genau so in der gesicherten Zeile `row`? */
 export const isIn = (draft: Kept, row: Kept): boolean =>
