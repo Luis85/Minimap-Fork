@@ -1,7 +1,10 @@
 /**
  * Die Einstellungen der App an einer Stelle (Politur 4.2, app-rahmen/50): je
  * Schlüssel ein Schema aus Valibot mit seiner Vorgabe. Sie stehen in
- * `userData/settings.json`, ein Schlüssel je Einstellung. Die Schlüssel sind
+ * `userData/settings.json`, ein Schlüssel je Einstellung; die des Kerns führt
+ * seit app-rahmen/120 und 133 die Einstellungsschicht nach ihrer Definition
+ * (`setting-definitions/core.ts`), hier stehen sie weiter für den Vertrag der
+ * Fenster und für das Lesen alter Profile. Die Schlüssel sind
  * stabil (`docs/breaking-changes.md`): Ein neuer Name wäre eine neue Einstellung.
  *
  * Dieselben Schemas prüfen die Eingabe über den Vertrag (`contract/settings.ts`);
@@ -62,8 +65,10 @@ export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 
 /** Die `id` einer Erweiterung im Schalter. */
 const pluginId = v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))
+/** Dazu `*` für jede Nutzer-Erweiterung ohne eigenen Eintrag (`USER_EXTENSIONS` in `./plugins/order.ts`). */
+const pluginSwitchName = v.pipe(v.string(), v.maxLength(100), v.regex(/^(?:\*|[a-z][a-z0-9-]*)$/))
 /** So viele Erweiterungen merkt sich der Schalter. */
-const MAX_PLUGIN_SWITCHES = 200
+export const MAX_PLUGIN_SWITCHES = 200
 
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
@@ -79,7 +84,7 @@ const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folde
  */
 const userArea = v.pipe(v.string(), v.maxLength(200), v.regex(USER_AREA)) as v.GenericSchema<UserRibbonArea>
 /** So viele Bereiche von Nutzer-Erweiterungen merken Reihenfolge und Ausblenden des Ribbons. */
-const MAX_USER_AREAS = 100
+export const MAX_USER_AREAS = 100
 const ribbonAreaList = v.pipe(
   v.array(v.union([v.picklist(LISTED_RIBBON_AREAS), userArea])),
   v.maxLength(LISTED_RIBBON_AREAS.length + MAX_USER_AREAS)
@@ -283,7 +288,7 @@ const CORE_SETTINGS = {
    * Eine Kennung ohne Erweiterung bleibt stehen und zählt nicht; eine, die keine sein kann, fällt weg.
    */
   pluginSwitches: v.optional(
-    v.pipe(v.record(pluginId, v.picklist(['on', 'off'])), v.maxEntries(MAX_PLUGIN_SWITCHES)),
+    v.pipe(v.record(pluginSwitchName, v.picklist(['on', 'off'])), v.maxEntries(MAX_PLUGIN_SWITCHES)),
     () => ({})
   ),
   /** „Mit der App starten“ für den MCP-Endpunkt (mcp-server/03, Q3): ab Werk aus. */
@@ -334,7 +339,7 @@ const CORE_SETTINGS = {
   ollamaContexts: v.optional(v.pipe(v.record(ollamaModelName, ollamaContext), v.maxEntries(1000)), () => ({})),
   /**
    * Eigene MCP-Server für die Schleife von Ollama (ollama-integration/11, G12), für alle Ordner; nur von hier, nie aus
-   * `.mcp.json`. Ein ungültiger Server fällt weg (`salvage`).
+   * `.mcp.json`. Je Variable steht der Verweis auf ihren Wert (app-rahmen/133).
    */
   ollamaMcpServers: v.optional(mcpServerList, () => []),
   /** Die Server je Ordner; vor denen für alle Ordner, ein gleicher Name verdeckt (`mcpServersFor`, G23). */
@@ -359,19 +364,33 @@ export type SettingValue<K extends SettingKey> = SettingValues[K]
 export type SettingChange = { [K in SettingKey]: { key: K; value: SettingValues[K] } }[SettingKey]
 
 /**
- * Was ein Fenster über den allgemeinen Kanal `settings.set` setzen darf: alles außer `agentApiAccess`. Wer dort eine Stufe
- * einträgt, gibt einem Agenten Rechte, in jedem Ordner; das geht nur durch das Tor (`access.pre-grant`, agenten-zugriff/44).
+ * Was der allgemeine Kanal `settings.set` nicht annimmt: `agentApiAccess`, denn wer dort eine Stufe einträgt, gibt einem
+ * Agenten Rechte in jedem Ordner; das geht nur durch das Tor (`access.pre-grant`, agenten-zugriff/44). Und die MCP-Server
+ * von Ollama: Ihre Variablen gehen in den Schlüsselbund, und das kann scheitern (`settings.saveServers`, app-rahmen/133).
  */
-export type WindowSettingChange = Exclude<SettingChange, { key: 'agentApiAccess' }>
+const NOT_BY_WINDOW = ['agentApiAccess', 'ollamaMcpServers', 'ollamaFolderMcpServers'] as const
+type NotByWindow = (typeof NOT_BY_WINDOW)[number]
+
+export const isWindowKey = (key: SettingKey): key is WindowSettingKey =>
+  !(NOT_BY_WINDOW as readonly SettingKey[]).includes(key)
+
+/** Was ein Fenster über den allgemeinen Kanal `settings.set` setzen darf. */
+export type WindowSettingChange = Exclude<SettingChange, { key: NotByWindow }>
 export type WindowSettingKey = WindowSettingChange['key']
+
+/** Eine Einstellung mit Rechten, deren gespeicherter Wert unlesbar ist: Es gilt der strengste. Ohne `folder` überall. */
+export interface UnreadableSetting {
+  readonly key: SettingKey
+  readonly folder?: string | undefined
+}
 
 /**
  * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
- * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert. Den Zugriff
- * (`agentApiAccess`) setzt auch dieser Weg nicht.
+ * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert. Was der
+ * Kanal nicht annimmt (`isWindowKey`), setzt auch dieser Weg nicht.
  */
 export function settingChange(key: string, value: unknown): WindowSettingChange | undefined {
-  if (key === 'agentApiAccess' || !Object.hasOwn(SETTINGS, key)) return undefined
+  if (!Object.hasOwn(SETTINGS, key) || !isWindowKey(key as SettingKey)) return undefined
   const read = v.safeParse(SETTINGS[key as SettingKey], value)
   return read.success ? ({ key, value: read.output } as WindowSettingChange) : undefined
 }

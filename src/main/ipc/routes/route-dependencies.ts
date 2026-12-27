@@ -30,7 +30,8 @@ import type { PreviewFields } from '../../ports/preview-fields'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
-import type { Settings } from '../../settings'
+import type { SettingsRouteParts } from './settings'
+import type { ExtensionSettings, Settings } from '../../settings'
 import type { Autopilot } from '../../autopilot'
 import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
@@ -47,6 +48,7 @@ import type { SessionServerFiles } from '../../ports/session-server-files'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { CommitTurns } from '../../ports/commit-turn'
 import type { UnattendedAccount } from '../../ports/unattended-account'
 import type { Imports } from '../../outside-file-sync'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
@@ -106,13 +108,18 @@ export interface RouteDependencies
   /** Der Client der API v1 für die Kern-Erweiterungen (erweiterungen/19); ohne ihn scheitert erst ein Zugriff auf `api`. */
   coreApi?: CoreApiClient | undefined
   remote?: import('../../ports/remote-control').RemoteControl | undefined
+  /** Die gekoppelten Geräte von Remote Control (agenten-zugriff/59); ohne sie lässt sich nichts freigeben. */
+  devices?: import('../../remote-control').RemoteDeviceStock | undefined
+  /** Das bekannte Zertifikat dazu (agenten-zugriff/63); ohne es lässt sich nichts freigeben. */
+  remoteCertificate?: import('../../remote-control').RemoteCertificateStock | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
   workflowCipher?: import('../../ports/workflow-cipher').WorkflowCipher | undefined
   platform: HostPlatform
-  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal und Commit-Vorschlag. */
+  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal. */
   claudeCalls: CliCalls
+  commitTurns: CommitTurns
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
@@ -200,7 +207,7 @@ export interface RouteDependencies
   gitCli: import('../../ports/git-reads').ExampleReads
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
-  settings: Settings
+  settings: Settings & SettingsRouteParts & { extensions: ExtensionSettings }
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
@@ -244,6 +251,7 @@ export interface RouteDependencies
   /** Der Server `minimap` für Sessions aus `claude --bg` (agenten-zugriff/27): beim ersten Start und vor jedem Wecken. */
   sessionServerFiles?: SessionServerFiles | undefined
   /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
+  deviceGate?: import('../../ports/device-gate').DeviceGate | undefined
   agentGate: AgentOperationParts['gate']
   /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
   connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined

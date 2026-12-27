@@ -139,6 +139,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.answer('yes')
     const port = decisions.port
     decisions.port = {
+      ...port,
       async verdict(...args) {
         const result = await port.verdict(...args)
         leave()
@@ -253,7 +254,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     expect(last()?.kind).not.toBe('answer')
   })
 
-  it('gleicht eine ungewisse Fortsetzung nach Ablehnung als fehlgeschlagen ab', async () => {
+  it('gleicht eine ungewisse Fortsetzung nach Ablehnung als abgelehnt ab', async () => {
     const { fresh, decisions, ran, start, gatePending, last } = setup()
     const { runId } = await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
@@ -261,19 +262,19 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.decline()
     const restarted = fresh()
     await restarted.tick()
-    await vi.waitFor(() => expect(gatePending()?.status).toBe('failed'))
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('rejected'))
     expect(ran).toEqual(['other', 'other2'])
   })
 
-  it('gibt eine Freigabe vor dem Ablaufdatum frei, auch wenn der Takt erst danach kommt', async () => {
-    const { monitor, decisions, ran, start, gatePending, last } = setup()
+  it('gibt eine Freigabe von vor dem Ablaufdatum nicht mehr frei, wenn sie bis dahin kein Lauf nutzte (E334)', async () => {
+    const { monitor, decisions, ran, start, gatePending } = setup()
     await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
     decisions.answer('yes')
     decisions.expire()
     await monitor.tick()
-    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
-    expect(ran).toContain('next')
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('rejected'))
+    expect(ran).not.toContain('next')
   })
 
   it('lässt eine schon geltende Freigabe einen weiteren Lauf nicht freigeben, erst eine neue Antwort', async () => {

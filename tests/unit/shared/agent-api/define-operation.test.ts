@@ -178,6 +178,11 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'access.pre-grant',
       'client-tokens.create',
       'client-tokens.revoke',
+      'devices.set-rights',
+      'devices.revoke',
+      'devices.revoke-all',
+      'devices.accept-certificate',
+      'devices.activity',
       'events.subscribe',
       'project-kit.status',
       'project-kit.preview',
@@ -201,7 +206,10 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'native.folder-files',
       'native.folder-skills',
       'native.folders',
-      'sessions.rename'
+      'sessions.rename',
+      'remote.screen',
+      'remote.input',
+      'remote.projects'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -214,12 +222,18 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     ])
   })
 
-  it('nur core.status, der Katalog und die Installation von Git (git/08) gelten für das ganze Profil (E80)', () => {
+  it('nur core.status, der Katalog, die gekoppelten Geräte, offene Projekte und die Installation von Git (git/08) gelten für das ganze Profil (E80, E148)', () => {
     // Bewusst wörtlich: Jede antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist.
     expect(AGENT_OPERATIONS.filter(({ wholeProfile }) => wholeProfile).map(({ id }) => id)).toEqual([
       'core.status',
       'catalog.list',
       'catalog.describe',
+      'devices.set-rights',
+      'devices.revoke',
+      'devices.revoke-all',
+      'devices.accept-certificate',
+      'devices.activity',
+      'remote.projects',
       'git.watch-requirement'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)
@@ -308,6 +322,11 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'access.pre-grant',
       'client-tokens.create',
       'client-tokens.revoke',
+      'devices.set-rights',
+      'devices.revoke',
+      'devices.revoke-all',
+      'devices.accept-certificate',
+      'devices.activity',
       'project-kit.preview',
       'project-kit.write',
       'project-kit.remove'

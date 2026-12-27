@@ -11,6 +11,7 @@ import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
 import { holds, type HeldLines } from '../../shared/util/async-iterable'
 import {
   agentApiHandlers,
+  probeOperations,
   createAgentApiGate,
   minimapMcpServer,
   type AccessRegister,
@@ -66,7 +67,9 @@ interface AgentApiWiring {
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
   grants?: AgentApiHandlerParts['grants']
   /** Erteilen und die Client-Tokens, was nur der Mensch am Fenster auslöst (agenten-zugriff/44). */
-  deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens'>
+  deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
+  paired?: Pick<import('../ports/remote-control').PairedDevices, 'recognize' | 'onChange'> | undefined
+  deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens' | 'devices' | 'remoteCertificate'>
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -176,6 +179,8 @@ export function gateWhileOn(gate: AgentApiGate, state: GateSwitch): AgentApiGate
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
   const gate: AgentApiGate = createAgentApiGate({
+    deviceJournal: parts.deviceJournal,
+    devices: parts.paired,
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       sessionReaders: parts.sessionReaders && {
@@ -194,6 +199,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       ticketCopies: parts.ticketCopies,
       boardRoot: parts.boardRoot,
       grants: parts.grants,
+      deviceJournal: parts.deviceJournal,
       catalog: { available: (caller) => gate.available(caller) },
       ...parts.deciding,
       ...parts.show
@@ -211,4 +217,15 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     server: minimapMcpServer({ gate, callerOf: parts.callerOf })
   })
   return { gate, dispose: () => mounted.dispose() }
+}
+
+/** Die Paketprobe benutzt nur den Geräteeingang. Kein Fenster, keine lokalen Clients oder Profile. */
+export function composeProbeGate(devices: NonNullable<AgentApiWiring['paired']>): AgentApiGate['forDevice'] {
+  const deny = () => ({ reason: 'no-access', askable: false }) as const
+  return createAgentApiGate({
+    devices,
+    operations: probeOperations,
+    handlers: agentApiHandlers({ probe: true }),
+    access: { check: deny, peek: deny, onChange: () => ({ dispose: () => {} }) }
+  }).forDevice
 }

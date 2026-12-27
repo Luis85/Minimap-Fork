@@ -50,4 +50,15 @@ describe.each([
     expect(await store.readProject(project)).toEqual({ values: { 'core.a': 4, 'core.tief.b': { c: null } } })
     expect(await store.readProject({ folder, owner: 'probe' })).toEqual({ values: {} })
   })
+
+  it('zieht einen Schritt einmal um und lässt vorhandene Werte stehen (app-rahmen/120)', () => {
+    const store = open()
+    store.write(appPlace, 'core.a', 1)
+    expect(store.move({ version: 3, values: { 'core.a': 9, 'core.b': null } })).toBeUndefined()
+    expect(store.read(appPlace)).toEqual({ values: { 'core.a': 1, 'core.b': null }, moved: [3] })
+    expect(store.move({ version: 3, values: { 'core.c': 1 } })).toEqual({ reason: 'moved' })
+    store.write(appPlace, 'core.a', 2)
+    expect(store.move({ version: 1, values: { 'core.c': 1 } })).toBeUndefined()
+    expect(store.read(appPlace)).toEqual({ values: { 'core.a': 2, 'core.b': null, 'core.c': 1 }, moved: [3, 1] })
+  })
 })

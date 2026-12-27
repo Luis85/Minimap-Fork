@@ -57,13 +57,9 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     },
     { member: 'previewFields', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' },
     {
-      member: 'unattendedAccount',
+      member: 'commitTurns',
       reason:
-        'Das Standardkonto des Ordners für den Commit-Vorschlag (mehrere-konten/08); die API v1 kennt keine Konten.'
-    },
-    {
-      member: 'claudeCalls',
-      reason: 'Der Startdienst für den Commit-Vorschlag mit Claude (cli-aufrufe/02); die API v1 kennt keine Aufrufe.'
+        'Nur der Commit-Vorschlag im erlaubten Standardkonto des Ordners (agent-harness/14); die API v1 kennt keine Modellaufrufe.'
     },
     {
       member: 'prompts',
@@ -350,6 +346,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'settings',
       reason: 'Abstand der Abfragen mit `onSet` (workflows/86); `api.settings` meldet keine Änderung.'
     },
+    { member: 'agentGate', reason: 'Das Tor für die Operationen des Fensters (git/14, E84); die API v1 hat keins.' },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
   ],
   // Azure DevOps (azure-devops/02): Verbindung eines Ordners mit einem Projekt, gelesen über `az`.

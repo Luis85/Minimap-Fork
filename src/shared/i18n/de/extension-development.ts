@@ -15,6 +15,8 @@ export const extensionDevelopment = {
     notExtensionFolder:
       'Das ist kein Ordner einer Erweiterung. Wähle einen Ordner mit extension.json, etwa .minimap/extensions/<kennung>.',
     failed: 'Der Entwicklermodus ließ sich nicht speichern',
+    /** Das Register der Werkzeuge für Sessions ist unlesbar (app-rahmen/143). */
+    grantsUnreadable: 'Freigaben der Werkzeuge nicht lesbar. Keine Session darf sie benutzen.',
     /** Das Fenster zeigt keinen Ordner: keine neue Erweiterung von hier. */
     notHere: 'Neue Erweiterungen entstehen im Fenster eines Ordners.',
     /** Die Vorlage „Neue Erweiterung“ (Q25). */

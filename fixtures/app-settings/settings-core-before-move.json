@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "markdownSelection": false,
+  "markdownLinkPreview": false,
+  "markdownShortCode": false,
+  "markdownDoubleClick": false,
+  "markdownHistory": { "enabled": false, "days": 7, "perFile": 5, "mib": 100 },
+  "markdownReader": {
+    "font": "serif",
+    "size": 18,
+    "width": "narrow",
+    "leading": "relaxed",
+    "metadata": true,
+    "theme": "paper"
+  },
+  "autoSave": true,
+  "language": "en",
+  "ribbonExpanded": true,
+  "ribbonOrder": ["features", "worktrees", "notizen.seite", "workspace"],
+  "ribbonHidden": ["projectMap"],
+  "defaultProvider": "gemini",
+  "preferredSessionKind": "native",
+  "providerActions": {
+    "provider-first": { "instanceId": "claude:arbeit", "kind": "native" },
+    "provider-third": "dialog"
+  },
+  "claudeSafeMode": true,
+  "setupAutoOffer": false,
+  "contextThresholds": [50, 60, 99],
+  "closeButton": "quit",
+  "mcpEndpointPort": 50123,
+  "ollamaPort": 11500,
+  "ollamaModel": "qwen3:1.7b",
+  "ollamaContexts": { "qwen3:1.7b": 16384, "llama3.2:1b": 512 },
+  "workflowLayout": "list",
+  "sidebarWidth": 320,
+  "agentApiAccess": { "/projekte/a": { "client:a": "see" } },
+  "disabledPlugins": ["canvas"],
+  "ausDerZukunft": { "bleibt": true }
+}

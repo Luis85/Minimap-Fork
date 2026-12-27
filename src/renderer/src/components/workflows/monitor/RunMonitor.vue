@@ -3,6 +3,7 @@ import { computed, ref, useTemplateRef, onMounted } from 'vue'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useViewOpenStore } from '../../../stores/view-open'
 import { useMessages } from '../../../composables/use-i18n'
+import { refusedByDeadline } from '../../../../../shared/workflows/journal'
 import { nodeStatuses } from '../../../workflows/run-report'
 import WorkflowCanvas from '../WorkflowCanvas.vue'
 import RunBar from './RunBar.vue'
@@ -21,6 +22,8 @@ const snapshot = ref<number>()
 const item = computed(() => store.items.find((entry) => entry.run.runId === props.runId))
 const run = computed(() => item.value?.run)
 const point = computed(() => run.value?.checkpoints.at(snapshot.value ? snapshot.value - 1 : -1))
+/** Die Frist der Frage lehnte den Schritt ab (workflow-board/94, E332). */
+const deadline = computed(() => !!run.value && !!point.value && refusedByDeadline(run.value, point.value))
 const history = computed(() => run.value && { present: run.value.definition, past: [], future: [] })
 const statuses = computed(() => (point.value ? nodeStatuses(point.value.state, t.value.workflows) : {}))
 function openPane() {
@@ -46,6 +49,7 @@ onMounted(() => {
     <div class="bar" v-if="run && point"><RunControls :run="run" :point="point" /></div>
     <p role="alert" v-if="store.problem">{{ l.errors[store.problem] }}</p>
     <p role="alert" v-if="point?.blockedBy">{{ l.errors[point.blockedBy] }}</p>
+    <p role="alert" v-if="deadline">{{ l.deadlinePassed }}</p>
     <WorkflowCanvas
       v-if="history && point && item"
       ref="canvas"

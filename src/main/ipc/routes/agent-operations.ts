@@ -9,12 +9,13 @@
  * Vertrauen (`src/main/ipc/plugins/user-extensions.ts`).
  */
 import * as v from 'valibot'
-import type { AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
+import type { AgentApiReason, AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
 import { operationStreams } from '../../../shared/contract/operation-streams'
+import { Failed } from '../../../shared/failure'
 import { holds } from '../../../shared/util/async-iterable'
 import { untilAborted } from '../../../shared/util/until-aborted'
 import type { AgentApiGate, StreamElement } from '../../agent-api'
@@ -57,17 +58,22 @@ function whileOpen(scope: ConnectionScope): { signal: AbortSignal } & Disposable
   return { signal: gone.signal, dispose: () => scope.disown(ending) }
 }
 
-/** Fragt eine Operation als `owner` am Tor, bis das Fenster fort ist; ein Grund kommt in den Worten des Fensters. */
+/**
+ * Fragt eine Operation als `owner` am Tor, bis das Fenster fort ist oder den Aufruf mit `until` abbricht; ein Grund kommt
+ * in den Worten des Fensters.
+ */
 export async function askAsWindow(
   parts: AgentOperationParts,
   operation: string,
   input: unknown,
-  sender: WindowConnection
+  sender: WindowConnection,
+  until?: AbortSignal
 ) {
   const caller = windowCaller(parts, sender)
   const open = whileOpen(parts.scopeOf(sender))
+  const signal = until ? AbortSignal.any([open.signal, until]) : open.signal
   try {
-    const answer = await parts.gate.answer({ operation, caller, input, signal: open.signal })
+    const answer = await parts.gate.answer({ operation, caller, input, signal })
     return 'reason' in answer ? { ...answer, reason: inWindowWords(caller, answer.reason) } : answer
   } finally {
     open.dispose()
@@ -98,10 +104,33 @@ export async function snapshotAsWindow(
 
 /** Die Route eines Eintrags aus `operationRequest`: ruft seine Operation als `owner` am Tor. */
 export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry: OperationRequestEntry<Op>) {
-  return async (input: v.InferOutput<Op['input']>, sender: WindowConnection): Promise<OperationAnswer<Op>> => {
-    const read = v.safeParse(entry.output, await askAsWindow(parts, entry.operation, input, sender))
+  return async (
+    input: v.InferOutput<Op['input']>,
+    sender: WindowConnection,
+    until?: AbortSignal
+  ): Promise<OperationAnswer<Op>> => {
+    const read = v.safeParse(entry.output, await askAsWindow(parts, entry.operation, input, sender, until))
     return read.success ? read.output : failed
   }
+}
+
+/** Gründe, die nur sagen, dass mit dem Fenster auch endete, was es fragte. */
+const END_REASONS: readonly string[] = [
+  'extension-off',
+  'environment-not-open',
+  noEnvironment.reason,
+  'no-window'
+] satisfies readonly (AgentApiReason | typeof noEnvironment.reason)[]
+
+/**
+ * Der Fehler, mit dem ein Eintrag eine Anfrage ablehnt, wenn das Tor einen Grund nennt, den er nicht kennt. Ist das Fenster
+ * inzwischen fort und nennt der Grund nur dieses Ende (`END_REASONS`), ist es `gone` und kein Eintrag im Protokoll. Jeder
+ * andere bleibt ein Fehler, etwa ein gescheitertes Schreiben: Davon erführe sonst niemand. Vor der Frage geholt: Lädt die Seite neu, ist ihr Bereich ein anderer.
+ */
+export function unknownReasonFor({ scopeOf }: Pick<AgentOperationParts, 'scopeOf'>, sender: WindowConnection) {
+  const scope = scopeOf(sender)
+  return (reason: string): Failed =>
+    new Failed(!scope.alive && END_REASONS.includes(reason) ? 'gone' : 'unexpected', reason)
 }
 
 // Die vollständige Antwort des Composers bleibt im Hauptprozess bis zur Antwort der IPC-Route.

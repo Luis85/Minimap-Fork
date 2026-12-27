@@ -50,7 +50,17 @@ export interface CallerRun {
   readonly runId: string
 }
 
+/** Die Kopplung gilt dem Profil. Nur das Tor bestimmt das Ziel aus der Kennung im einzelnen Aufruf. */
+export interface DeviceCaller {
+  kind: 'device'
+  id: string
+  control: boolean
+  start: boolean
+  environment?: AbsolutePath | undefined
+}
+
 export type Caller =
+  | DeviceCaller
   | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath; run?: CallerRun }
   | { kind: 'external'; client: ClientId; connection: string; environment: AbsolutePath }
   | { kind: 'owner'; environment?: AbsolutePath | undefined }
@@ -66,7 +76,7 @@ export type PluginCaller = Extract<Caller, { kind: 'plugin' }>
 export type CallerInEnvironment = Caller & { environment: AbsolutePath }
 
 /** Ein Aufrufer mit Halter im Register: ein Agent oder ein Client, erkannt an einem Token. */
-export type HeldCaller = Exclude<Caller, Owner | PluginCaller>
+export type HeldCaller = Extract<Caller, { kind: 'minimap-agent' | 'external' }>
 
 /**
  * Ist es der Nutzer an einem Fenster? Auch für Fragen, die weitere Arten kennen (`ports/data-folder.ts`). Der Vergleich

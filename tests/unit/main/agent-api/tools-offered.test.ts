@@ -162,6 +162,11 @@ const WITHOUT_TOOL = [
   'access.pre-grant',
   'client-tokens.create',
   'client-tokens.revoke',
+  'devices.set-rights',
+  'devices.revoke',
+  'devices.revoke-all',
+  'devices.accept-certificate',
+  'devices.activity',
   'project-kit.status',
   'project-kit.preview',
   'project-kit.write',
@@ -183,6 +188,8 @@ const WITHOUT_TOOL = [
   'native.folder-skills',
   'native.folders',
   'sessions.rename',
+  'remote.input',
+  'remote.projects',
   'git.working-state',
   'git.history',
   'git.show-commit',
@@ -205,7 +212,12 @@ const WITHOUT_TOOL = [
   'git.setup-approval',
   'git.clean-up-preview',
   'git.remove-entries-preview',
-  'git.show-worktree-file'
+  'git.show-worktree-file',
+  'pull-requests.list',
+  'pull-requests.inspect',
+  'pull-requests.workflow-runs',
+  'pull-requests.workflow-logs',
+  'pull-requests.claim'
 ]
 
 const ownRun: Caller = {

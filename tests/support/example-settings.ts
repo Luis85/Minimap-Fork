@@ -56,6 +56,7 @@ export const exampleSettings = defineSettings({
   'core.exampleFolder': { kind: 'folder', scope: 'folder', default: 'docs', title: 'menu.file.autoSave' },
   'core.exampleColor': { kind: 'color', scope: 'app', default: '#336699', title: 'menu.file.autoSave' },
   'core.exampleSecret': { kind: 'secret', scope: 'app', title: 'menu.file.autoSave' },
+  'core.exampleLocalSecret': { kind: 'secret', scope: 'folder', local: true, title: 'menu.file.autoSave' },
   'core.exampleGroup': {
     kind: 'group',
     scope: 'app',

@@ -7,6 +7,7 @@ import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { accountTurns } from '../providers'
 import type { AppCommands } from '../ports/menu-host'
+import { commitTurns } from '../sessions'
 import { rememberedAgentSessions } from './agent-sessions'
 import type { AppParts } from './app-parts'
 import { explorerParts } from './explorer-parts'
@@ -113,6 +114,7 @@ export function routeRequests(built: Built): void {
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
+    commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount),
     preview: built.preview,
     cli: core.session.cli,
     data: core.session.data,
@@ -127,7 +129,10 @@ export function routeRequests(built: Built): void {
     agentAccess: window.agentApi.agentAccess,
     // Das nackte Tor: Der Schalter `mcpServerMinimap` gilt Tür und Server, nicht dem Fenster (agenten-zugriff/43).
     agentGate: window.agentApi.gate.forWindow,
+    deviceGate: window.agentApi.gate.forDevice,
     clientTokens: window.agentApi.clientTokens,
+    devices: window.agentApi.devices,
+    remoteCertificate: window.agentApi.remoteCertificate,
     connectProposals: window.agentApi.connectProposals,
     previewFields: window.previewFields,
     connectExtensions: window.connectExtensions,

@@ -121,6 +121,10 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
+      onDefaultChange: (listener) =>
+        parts.settings.onSet((key) => {
+          if (key === 'interactionsDefault') listener()
+        }),
       library
     }
   )
@@ -200,7 +204,11 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
-    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
+    workflowDecisions: createWorkflowDecisions({
+      interactionsOf: (id) => composed.controller.interactionsOf(id),
+      answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
+      awaited: composed.awaited
+    })
   }
 }
 

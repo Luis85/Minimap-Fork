@@ -14,6 +14,7 @@ import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from '@src/shared/agent-api/operations/read-sessions'
 import { absolutePath } from '@src/shared/brands'
+import type { SessionRecord } from '@src/shared/sessions/session-record'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
 import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
@@ -33,14 +34,14 @@ function setup(hidden = new Set<ReturnType<typeof sid>>()) {
     }
   })
   const call = (operation: string, input: unknown) => gate.answer({ operation, input, caller: codex, folder: U })
-  const start = (id: string, environment = U) =>
+  const start = (id: string, environment = U, origin: SessionRecord['origin'] = { source: 'app' }) =>
     register.start({
       handle: sid(id),
       place: { environment, cwd: environment },
       provider: 'claude',
       kind: 'native',
       holder: 'core',
-      origin: { source: 'app' }
+      origin
     })
   return { register, history, gate, call, start, readHidden }
 }
@@ -57,6 +58,37 @@ it('grenzt Liste, Kennung und Verlauf auf den Ordner ein und blättert nach dem 
   for (const operation of ['sessions.get', 'sessions.read'])
     expect(await call(operation, { session: 'foreign' })).toEqual({ reason: 'not-found' })
   expect(history).not.toHaveBeenCalled()
+})
+
+it('nimmt Einzelturns vor dem Blättern aus der Liste und behält automatische Gespräche', async () => {
+  const { start, register, call } = setup()
+  start('a', U, { automatic: true, singleTurn: 'review' })
+  start('b', U, { automatic: true, singleTurn: 'inbox' })
+  register.finish(sid('b'), 'exited')
+  start('c', U, { automatic: true })
+  const list = await call('sessions.list', { kind: 'native', limit: 1 })
+  expect(list).toMatchObject({ value: { sessions: [{ id: 'c', automatic: true }] } })
+  expect(list).not.toHaveProperty('value.cursor')
+  expect(register.snapshot().records).toHaveLength(3)
+})
+
+it('lässt Einzelturns aus Stand und Änderungen des Sessionstroms heraus', async () => {
+  const { start, register, gate } = setup()
+  start('vorher', U, { automatic: true, singleTurn: 'autopilot' })
+  start('chat')
+  const stream = await gate.subscribe({ operation: 'sessions.watch', input: {}, caller: codex, folder: U })
+  if ('reason' in stream) throw new Error(stream.reason)
+  const reader = stream[Symbol.asyncIterator]()
+  try {
+    expect.soft(await reader.next()).toMatchObject({ value: { snapshot: [{ id: 'chat' }] } })
+    register.finish(sid('vorher'), 'exited')
+    start('neu', U, { automatic: true, singleTurn: 'thought' })
+    register.finish(sid('neu'), 'failed')
+    register.finish(sid('chat'), 'closed')
+    expect(await reader.next()).toMatchObject({ value: { change: { id: 'chat', lifecycle: 'ended' } } })
+  } finally {
+    await reader.return?.()
+  }
 })
 
 it('liefert erst den Stand und dann Start und Ende nur aus dem eigenen Ordner', async () => {

@@ -12,12 +12,14 @@ import { interactionEventIdSchema, interactionIdSchema } from '../../../../share
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
 import type { AppFiles } from '../../../host'
 import {
+  createAwaitedAnswers,
   createFileGrants,
   createGuestCopies,
   createInteractionFrame,
   createInteractionPins,
   createLiveGrants,
   createNetworkGrants,
+  type AwaitedAnswers,
   type InteractionFrame,
   type InteractionPins,
   type LiveGrants,
@@ -35,11 +37,13 @@ import {
   createDocs,
   createLiveState,
   createStoredController,
+  type DeliveryGrant,
   type Publication,
   type StoredController,
   type TemplateLibrary
 } from '../../../interaction-mcp'
 import type { LiveRun } from '../../../agent-api'
+import { createStateSource } from '../../../page/state-source'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { BrowserHost } from '../../../ports/browser-host'
@@ -51,7 +55,6 @@ import type {
   InteractionPackages,
   PackageDrafts
 } from '../../../ports/interaction-packages'
-import { NO_REACH } from '../../../ports/interaction-reach'
 import type { ExportFiles, ExportRenderer } from '../../../ports/interaction-export'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
@@ -112,6 +115,8 @@ export function composeInteractions(
     own,
     runs,
     globalDefault,
+    onDefaultChange,
+    deliveryGrant,
     library
   }: {
     /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
@@ -123,6 +128,9 @@ export function composeInteractions(
     runs: () => readonly LiveRun[]
     /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
     globalDefault?: () => boolean
+    onDefaultChange?: (listener: () => void) => () => void
+    /** Keine Freigabe durch den Schalter der Umgebung (Q28, #343). */
+    deliveryGrant?: DeliveryGrant
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
     library?: TemplateLibrary
   }
@@ -138,13 +146,30 @@ export function composeInteractions(
       profile.questions((stored, asked) => sameFolder(stored, asked, platform))
     )
   )
-  // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend; mit
-  // `NO_REACH` hört sie darum gar nicht erst zu.
+  const settings = createInteractionSettings(profile.settings, globalDefault)
+  // Bis zur ausdrücklichen Erlaubnis (#343) bleibt die Antwort ohne offenes Warten ausstehend.
   const following = followDeliveries({
     deliveries: (id) => controller.deliveries(id),
-    reach: NO_REACH,
+    grant: deliveryGrant,
+    enabled: settings.enabled,
     log,
-    onChange: (listener) => controller.onChange((interaction) => listener(interaction.owner.environmentId))
+    onChange(listener) {
+      const offChange = controller.onChange((interaction) => listener(interaction.owner.environmentId))
+      const offWait = controller.onWait(({ kind, interaction }) => {
+        if (kind === 'waiting') listener(interaction.owner.environmentId, interaction.id)
+      })
+      const recheck = () => {
+        if (deliveryGrant) listener(deliveryGrant.environment)
+      }
+      const choice = profile.settings.onChange(recheck)
+      const offDefault = onDefaultChange?.(recheck)
+      return () => {
+        offChange()
+        offWait()
+        choice.dispose()
+        offDefault?.()
+      }
+    }
   })
   own({ dispose: following })
   // Ein Stand der Pakete je Erweiterung: Veröffentlichung und Rahmen teilen ihn, damit ein Öffnen auf das Binden
@@ -153,7 +178,6 @@ export function composeInteractions(
   void packages?.sweep(Date.now()).catch((error: unknown) => log.error('Interaktionspakete aufräumen', error))
   const publication =
     packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
-  const settings = createInteractionSettings(profile.settings, globalDefault)
   // Eigene Komponenten (Ticket 59): je Umgebung in den App-Daten, nur über define_component geschrieben.
   const components = createComponentLibrary({
     stored: profile.components,
@@ -188,6 +212,8 @@ export function composeInteractions(
   const networkGrants = transport && createNetworkGrants(transport)
   // Angeheftete Favoriten und Werkzeuge (Ticket 23): bleiben auch geschlossen in der Liste des Rahmens.
   const pins = createInteractionPins(profile.pins)
+  // Worauf Workflow-Läufe warten (workflow-board/94), nur im Speicher: Der Port der Läufe schreibt, der Rahmen liest.
+  const awaited = createAwaitedAnswers(createStateSource())
   /** Der App-Rahmen mit den Bereichen der Fenster; `changed` meldet `interactions.changed`. */
   function frame({ scopeOf, changed }: Pick<FrameSources, 'scopeOf' | 'changed'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
@@ -203,7 +229,8 @@ export function composeInteractions(
       changed,
       publication,
       live,
-      pins
+      pins,
+      awaited
     })
   }
   return {
@@ -217,6 +244,7 @@ export function composeInteractions(
     publication,
     live,
     pins,
+    awaited,
     components
   }
 }
@@ -240,6 +268,8 @@ interface FrameSources {
   live?: LiveGrants | undefined
   /** Die angehefteten Interaktionen (Ticket 23). */
   pins?: InteractionPins | undefined
+  /** Auf welche neuen Antworten Workflow-Läufe warten (workflow-board/94). */
+  awaited: AwaitedAnswers
 }
 
 type GuestProvision = Pick<NonNullable<FrameSources['copies']>, 'provide' | 'released'>
@@ -266,7 +296,8 @@ export const CHANGE_BATCH_MS = 100
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, packages, copies, networkGrants, publication, live, pins } = sources
+  const { parts, controller, log, scopeOf, own, packages, copies, networkGrants, publication, live, pins, awaited } =
+    sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host: BrowserHost | undefined = parts.interactionGuests?.(
     log,
@@ -295,6 +326,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       ...(publication && { publication }),
       ...(live && { live }),
       ...(pins && { pinned: (id: string) => pins.has(id) }),
+      awaited,
       newInstance: () => fresh('g'),
       opened: track
     })

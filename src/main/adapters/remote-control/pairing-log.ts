@@ -44,9 +44,6 @@ export function pairingLog(log?: RemoteLog) {
       if (refusals.has(sender)) return
       refusals.set(sender, now)
       log?.warn(UNLIMITED_ATTEMPT, { reason: 'no-invitation', sender })
-    },
-    unsaved(error: unknown) {
-      log?.error('remote-control.devices.write', error)
     }
   }
 }

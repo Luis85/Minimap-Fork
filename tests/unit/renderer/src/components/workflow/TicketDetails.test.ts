@@ -1,3 +1,4 @@
+import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
 import { openDetails, button, path } from './ticket-details.testutil'
 import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
@@ -366,4 +367,9 @@ describe('TicketDetails: Schalter „Worktree“ neben dem Start (worktree-manag
     expect(toggle.attributes('aria-pressed')).toBe('false')
     expect(toggle.text()).toBe('Worktree')
   })
+})
+
+it('meldet die Ticketdetails mit ihren Referenzen als zusätzliche Fläche bei Aufnahmen', async () => {
+  await openDetails('02')
+  expect(useShownSurfacesStore().surfaces.size).toBeGreaterThan(0)
 })

@@ -14,6 +14,7 @@ import { independentMaterialBudget } from '@src/shared/workflow/independent-revi
 import { catalogueTexts, type PromptTextOf } from '@src/shared/prompts/text-of'
 import { createPrompts } from '@src/main/prompts'
 import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
+import { createSessionRegister } from '@src/main/sessions'
 import { fakeAppData } from '@tests/fakes/app-data'
 
 const root = absolutePath('/app')
@@ -24,6 +25,10 @@ function setup(promptText?: PromptTextOf) {
   const files = memoryFiles(fixture)
   const provider = fakeNativeProvider()
   const permit = vi.fn(() => true)
+  const book = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
   const sessions = createNativeSessions(
     jsonNativeHistory(nativeAppData()),
     provider,
@@ -32,7 +37,7 @@ function setup(promptText?: PromptTextOf) {
     permit,
     undefined,
     [],
-    { promptText }
+    { promptText, sessionRegister: book }
   )
   const input = {
     providerId: provider.id,
@@ -50,13 +55,14 @@ function setup(promptText?: PromptTextOf) {
     observations: ['ready'],
     unchecked: []
   })
-  return { run, input, files, permit, provider, reply }
+  return { run, input, files, permit, provider, reply, book }
 }
 it('lehnt ein bloßes Leseprofil ohne technisch getrennte Review ab', async () => {
-  const { run, provider } = setup()
+  const { run, provider, book } = setup()
   const start = vi.spyOn(provider, 'start')
   expect(await run()).toEqual({ reason: 'unsupported' })
   expect(start).not.toHaveBeenCalled()
+  expect(book.snapshot().records).toEqual([])
 })
 it('übergibt nur die erlaubte Fassung und validiert die Empfehlung getrennt', async () => {
   const { run, files, provider, reply } = setup()
@@ -169,4 +175,77 @@ it('weist eine Abweichung ohne Urteilswörter ab; die Antwort wird weiter nach i
   const { run, provider, reply } = setup((id) => service.filled(id))
   provider.review = async () => ({ value: reply.replace('Review: abnehmen', 'Review: passt') })
   expect(await run()).toEqual({ reason: 'invalid-result' })
+})
+
+it('führt genau einen Turn unter der Prüfkennung und speichert weder Material noch Urteil im Register', async () => {
+  const { book, run, provider, reply, input } = setup()
+  const records = () => book.snapshot().records
+  const send = vi.fn(async () => ({ value: reply }))
+  const observed = vi.fn()
+  provider.review = (request) => {
+    observed(request, book.get(request.sessionId))
+    return send()
+  }
+  const answer = await run()
+  if ('reason' in answer) throw Error(answer.reason)
+  expect(send).toHaveBeenCalledOnce()
+  expect(observed).toHaveBeenCalledExactlyOnceWith(
+    expect.not.objectContaining({ cwd: expect.anything() }),
+    expect.objectContaining({
+      kind: 'native',
+      source: 'harness',
+      lifecycle: 'live',
+      activity: 'running',
+      origin: { singleTurn: 'review', automatic: true },
+      place: { environment: root, cwd: root },
+      backend: { provider: provider.id, handles: [answer.value.sessionId] }
+    })
+  )
+  expect(records()).toMatchObject([
+    {
+      id: answer.value.sessionId,
+      lifecycle: 'ended',
+      activity: 'free',
+      reason: 'exited',
+      origin: { singleTurn: 'review' }
+    }
+  ])
+  for (const text of [input.brief, original, 'Geprüft']) expect(JSON.stringify(records())).not.toContain(text)
+})
+
+it.each([
+  ['Anbieter lehnt ab', 'offline', 'failed'],
+  ['Anbieter wirft', 'unavailable', 'failed'],
+  ['falsche Fassung', 'invalid-result', 'failed'],
+  ['Anbieter bricht ab', 'canceled', 'stopped'],
+  ['Aufrufer bricht ab', 'permission-required', 'stopped'],
+  ['Erlaubnis entzogen', 'permission-required', 'stopped']
+] as const)('schließt das Register auch ohne gültiges Urteil: %s', async (cause, reason, end) => {
+  const { book, run, provider, reply, input } = setup()
+  const stop = new AbortController()
+  input.signal = stop.signal
+  provider.review = async () => {
+    if (cause === 'Anbieter lehnt ab') return { reason: 'offline' }
+    if (cause === 'Anbieter wirft') throw Error('offline')
+    if (cause === 'falsche Fassung') return { value: reply.replace('head', 'other') }
+    if (cause === 'Anbieter bricht ab') return { reason: 'canceled' }
+    if (cause === 'Aufrufer bricht ab') stop.abort()
+    else input.allowed.mockReturnValue(false)
+    return { value: reply }
+  }
+  expect(await run()).toEqual({ reason })
+  expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason: end, activity: 'free' }])
+})
+
+it('stoppt bei Widerruf schon beim Eintrag im Register vor der Übergabe des Materials', async () => {
+  const { book, run, provider, input, reply } = setup()
+  const send = vi.fn(async () => ({ value: reply }))
+  provider.review = send
+  const stop = book.subscribe(({ lifecycle }) => {
+    if (lifecycle === 'live') input.allowed.mockReturnValue(false)
+  })
+  expect(await run()).toEqual({ reason: 'permission-required' })
+  stop.dispose()
+  expect(send).not.toHaveBeenCalled()
+  expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason: 'stopped' }])
 })

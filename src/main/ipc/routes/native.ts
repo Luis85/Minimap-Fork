@@ -1,8 +1,10 @@
 import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
-import { remoteShares, type RemoteSources } from '../../remote-control'
+import { remoteShares } from '../../remote-control'
+import { shareSources, type RemoteSources } from '../../device-sessions'
 import { verifyPreview } from '../../sessions'
+import type { DeviceAdminOf } from './paired-devices'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs } from '../../sessions'
@@ -40,7 +42,7 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  remote?: RemoteSources & { operations?: AgentOperationParts },
+  remote?: RemoteSources & { operations?: AgentOperationParts; admin: DeviceAdminOf },
   glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
@@ -50,7 +52,7 @@ export function routeNative(
   const gate = gates.length > 0 ? chainGates(gates) : undefined
   const reads = remote?.operations && nativePreflight(remote.operations)
   const commands = remote?.operations && nativeCommands(remote.operations)
-  const shares = remoteShares(remote?.host, sessions, remote, gate)
+  const shares = remoteShares(remote && shareSources(sessions, remote, gate))
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
@@ -206,7 +208,9 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
   const nativeRoutes = router.area(native, {
-    remote: (input, page) => (page.isClosed() ? ({ reason: 'unavailable' } as const) : shares.change(input)),
+    deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
+    remote: (input, page) =>
+      page.isClosed() || !remote ? ({ reason: 'unavailable' } as const) : shares.change(input, remote.admin(page)),
     mail: (id, page) => run(page, id, (item) => mail.state(item, mailOwner(page, item))),
     mailCommand: (input, page) =>
       write(page, input.sessionId, (item) =>

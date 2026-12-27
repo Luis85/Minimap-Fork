@@ -2,7 +2,7 @@
 // nach Rechner ein echtes Ollama. Ohne `MINIMAP_E2E_OLLAMA=1` gibt es darum weder den Anbieter noch die Probe
 // („nicht installiert“); mit ihr spielt der Ersatz aus `tests/fakes/ollama-server.ts` auf einem freien Port: Die
 // erste Anfrage legt `notiz.md` mit `write_file` an (eine Freigabe), danach antwortet die Aufzeichnung.
-import type { Settings } from '../../../src/main/settings'
+import type { OpenedSettings, Settings } from '../../../src/main/settings'
 import { chatLines, startOllamaServer } from '../../fakes/ollama-server'
 
 export const ollamaE2E = process.env['MINIMAP_E2E_OLLAMA'] === '1'
@@ -26,12 +26,12 @@ if (ollamaE2E)
   }).then((server) => (port = server.port))
 
 /** Die Einstellungen mit dem Port des Ersatzes statt `ollamaPort`. */
-export function withFakeOllamaPort(settings?: () => Pick<Settings, 'get'>) {
+export function withFakeOllamaPort(settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers'>) {
   if (!settings) return undefined
-  return (): Pick<Settings, 'get'> => {
+  return (): Pick<OpenedSettings, 'get' | 'ollamaServers'> => {
     const real = settings()
     const get = ((key: Parameters<Settings['get']>[0]) =>
       key === 'ollamaPort' ? port : real.get(key)) as Settings['get']
-    return { get }
+    return { get, ollamaServers: (folder) => real.ollamaServers(folder) }
   }
 }

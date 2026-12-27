@@ -2,6 +2,7 @@
 /** Remote Control auf dem Handy: oben die Reiter, darunter links bzw. zuerst der gewählte, daneben oder darüber das Geöffnete. */
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
+import { useOrders } from './composables/use-orders'
 import { useNewSession } from './composables/use-new-session'
 import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
@@ -50,6 +51,11 @@ const news = ref<string>()
 const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: 'all', project: '' })
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
 const drafts = reactive(new Map<string, string>())
+// Die Session kann nach dem Wiedereinschalten bereits eine andere Kennung haben.
+const orderNotice = ref<string>()
+const orders = useOrders(clearDraft, (reason) => {
+  orderNotice.value = reason && (reason === 'expired' ? t.value.orderExpired : t.value.refused)
+})
 const draftOf = (id: string): string => drafts.get(id) ?? ''
 /** Der Text kam an. Was man inzwischen weiterschrieb, bleibt. */
 function clearDraft(id: string, sent: string): void {
@@ -96,6 +102,7 @@ function go(next: Route, from?: string): void {
   if (problemHere.value) start.problem.value = undefined
   route.value = next
   news.value = undefined
+  orderNotice.value = undefined
   void settleFocus(from)
 }
 /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
@@ -109,7 +116,9 @@ function closeForm(): void {
   go({ ...origin(), ...(continued && { session: continued }) })
 }
 function leave(): void {
+  const notice = orderNotice.value
   go(origin())
+  orderNotice.value = notice
   news.value = t.value.gone
 }
 function leavePull(): void {
@@ -131,6 +140,7 @@ watch(paired, (now) => {
   go({ tab: 'sessions' })
   rows.value = undefined
   pulls.reset()
+  orders.reset()
   drafts.clear()
   start.reset()
 })
@@ -142,6 +152,7 @@ watch(paired, (now) => {
     <template v-else>
       <TabBar :tab="route.tab" :waiting="waiting.length" :pulls="device.pulls" @select="go({ tab: $event })" />
       <DisconnectedBanner />
+      <p v-if="orderNotice" class="notice" role="alert">{{ orderNotice }}</p>
       <NoticeLine :text="banner" />
       <div ref="panes" class="panes" :class="{ detail }">
         <div class="master">
@@ -186,6 +197,7 @@ watch(paired, (now) => {
           :session="session"
           :draft="draftOf(session.id)"
           :delivered="clearDraft"
+          :orders="orders"
           @update:draft="drafts.set(session.id, $event)"
           @back="go(origin(), session.id)"
           @device="go({ tab: 'device' })"

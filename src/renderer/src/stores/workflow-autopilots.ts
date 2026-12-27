@@ -7,8 +7,9 @@ import { defineStore } from 'pinia'
 import { followValue } from '../../../shared/contract/follow-value'
 import type { DiscardReason } from '../../../shared/contract/autopilot-proposals'
 import type { AutopilotProposal } from '../../../shared/workflows/autopilots/proposal'
-import type { PrWatchState } from '../../../shared/pull-request-watch'
+import type { PrWatchState, PrWatchStream } from '../../../shared/pull-request-watch'
 import { api } from '../app/api'
+import { followStream } from '../app/follow-stream'
 import { followOnce } from '../composables/use-followers'
 import { requestClient } from '../pull-requests/client'
 import type { AutopilotForm } from '../../../shared/workflows/autopilots/form'
@@ -56,14 +57,28 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
     }
   }
 
-  const readWatch = async () => {
-    const reply = await requestClient(api).watchState()
-    return 'value' in reply ? reply.value : UNREAD
-  }
+  /**
+   * Ein Schritt an einem eingerichteten Autopiloten, mit seiner Aktivierung frisch aus dem Register. Lässt es sich nicht
+   * lesen, geschieht nichts: Sonst verschwände ein entfernter aus der Liste und bliebe doch eingeschaltet (app-rahmen/143).
+   */
+  const known = (autopilot: Autopilot, step: (current: Autopilot) => Promise<SetupOutcome>) =>
+    run(async () => {
+      const { id } = autopilot
+      const state = await runs.loadTriggers()
+      if (!state) return { ok: false, problem: { kind: 'run', reason: 'unavailable' }, id }
+      return step({ ...autopilot, activation: state.entries.find((row) => row.id === id) })
+    }, autopilot.id)
+
   const follow = followOnce(() => [
-    followValue(requestClient(api).onWatchChanged, readWatch, (state) => (watched.value = state), {
-      onError: () => (watched.value = UNREAD)
-    }),
+    followStream<PrWatchStream>(
+      'pull-requests.watch-state',
+      {},
+      {
+        snapshot: (state) => (watched.value = state),
+        change: (state) => (watched.value = state),
+        failed: () => (watched.value = UNREAD)
+      }
+    ),
     followValue(api.autopilotProposals.onChanged, api.autopilotProposals.list, (list) => (proposals.value = list))
   ])
 
@@ -92,8 +107,8 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
     readNow,
     create: (form: AutopilotForm, shown: readonly ShownRight[]) => run(() => createAutopilot(api, form, shown)),
     change: (autopilot: Autopilot, form: AutopilotForm, shown: readonly ShownRight[]) =>
-      run(() => changeAutopilot(api, autopilot, library.listing.items, form, shown), autopilot.id),
-    disable: (autopilot: Autopilot) => run(() => disableAutopilot(api, autopilot), autopilot.id),
-    remove: (autopilot: Autopilot) => run(() => removeAutopilot(api, autopilot), autopilot.id)
+      known(autopilot, (current) => changeAutopilot(api, current, library.listing.items, form, shown)),
+    disable: (autopilot: Autopilot) => known(autopilot, (current) => disableAutopilot(api, current)),
+    remove: (autopilot: Autopilot) => known(autopilot, (current) => removeAutopilot(api, current))
   }
 })

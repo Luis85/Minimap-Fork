@@ -19,4 +19,6 @@ export interface RealPlaces {
    * `undefined`, wenn es sich nicht feststellen lässt (fehlende Rechte, Verweise im Kreis).
    */
   placeOf(path: string, options?: { follow?: boolean }): Promise<RealPlace | undefined>
+  /** Die Namen der Verweise in `folder`, keine, wenn es ihn nicht gibt; `undefined`, wenn er sich nicht lesen lässt. */
+  linksIn(folder: string): Promise<readonly string[] | undefined>
 }

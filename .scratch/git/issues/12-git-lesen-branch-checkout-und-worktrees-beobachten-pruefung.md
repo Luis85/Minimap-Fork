@@ -52,6 +52,8 @@ Einträge (13): `git.fileReview`, `git.worktreeText`, `git.reviewDiff`, `git.wor
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe · manual
   - Beleg: test · `ipc/plugins/git/data-folder.platform.test.ts` mit `git-worktree-rows.ts`: je Operation Zeilen mit Probe, über dem Datenordner, darin und mit Verweis · 63f89a36
   - Beleg: test · `worktree-reading.real-git.test.ts`: im Worktree committet, geändert, neu und umbenannt; hier mit Git 2.43 und einer Hülle ohne `--no-lazy-fetch` · 63f89a36
+  - Beleg: test · `git-folders.platform.test.ts`, „git.worktree-diff“: kein Git-Ordner, gleich wie er heißt, und nichts bei einem Tausch gegen einen Verweis nach jeder Frage · f0e500bb9
+  - Beleg: test · `git-folders.platform.test.ts`, „git.worktree-diff“: auch wenn der Git-Ordner selbst getauscht wird · 5f71a12371
 
 ## Comments
 
@@ -74,3 +76,7 @@ Einträge (13): `git.fileReview`, `git.worktreeText`, `git.reviewDiff`, `git.wor
   - Die Grenze „Umgebung im Unterordner“ oben gilt weiter nur für Fragen zu verknüpften Worktrees.
 - 2026-12-26, **Entscheidung des Nutzers** zu Frage 1 (E323): Die Einträge in `core-glieder-erlaubt.ts` sind erlaubt, nur diese.
 - 2026-12-27, Prüfung der Leitung, behoben: `git.watch-worktrees` endete mit `git-failed`, solange Git nicht antwortete; darum zeigte der Reiter „Worktrees“ seinen Satz dazu nie. Der Strom beginnt jetzt mit `silent` und einer leeren Liste und nennt die Worktrees, sobald Git antwortet. Der Grund `git-failed` entfällt für ihn.
+- 2026-12-27, Nachprüfung von Paket 08 (369016128f), dieselben Befunde wie in git/08 hier behoben: Eine neue Datei in `git.worktree-diff` las der Kern für Agenten ohne die Tür des Datenordners. Sie und die Dateien der Prüfung (`git.worktree-text`, `git.review-diff`) gehen jetzt durch sie, und ein Git-Ordner oder ein Ort außerhalb des Worktrees ist dort zu.
+  - **`git.show-worktree-file`:** nichts zu ändern. Sie gibt keinen Inhalt heraus; ein anderer als der Besitzer lässt nur neu lesen, was das Feld schon zeigt, und das Gelesene geht an das Fenster. Ein Pfad in einen Git-Ordner des Checkouts ist jetzt auch hier `outside-scope`.
+  - Grenzen und nicht Geprüftes wie im letzten Kommentar von git/08.
+- 2026-12-27, zweite Nachprüfung, ein Befund wie in git/08 bestätigt und behoben: `git.worktree-diff` gab eine Datei aus dem Git-Ordner heraus, wenn jemand diesen selbst während der Frage gegen einen Verweis tauschte. `git.worktree-text` und `git.review-diff` lesen durch dieselbe Sperre. Test, Nachbarstellen und Grenze stehen im letzten Kommentar von git/08.

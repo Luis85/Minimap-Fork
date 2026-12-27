@@ -28,3 +28,16 @@ it('beendet gh mit dem Signal und meldet den Abbruch als fehlende Antwort', asyn
   stop.abort()
   expect(await answer).toBeUndefined()
 })
+
+it.each([
+  ['gh: API rate limit exceeded for user ID 1. (HTTP 403)', 'rate-limit'],
+  ['error connecting to api.github.com', 'offline'],
+  ['gh: Server Error (HTTP 500)', 'unavailable']
+])('nennt neben der fehlenden Antwort den Grund: %s', async (stderr, reason) => {
+  vi.stubEnv('ProgramFiles', 'C:\\Programme')
+  execFile.mockRejectedValue(Object.assign(new Error('gh'), { code: 1, stderr }))
+  const { systemGh } = await import('@src/main/adapters/github-cli/command')
+  const failed = vi.fn()
+  expect(await systemGh(['api', 'user'], undefined, failed)).toBeUndefined()
+  expect(failed.mock.calls).toEqual([[reason]])
+})

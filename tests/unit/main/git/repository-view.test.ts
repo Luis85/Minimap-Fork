@@ -2,7 +2,7 @@
  * Was ein anderer als der Besitzer von einem Repository sieht (git/08): nur seine Umgebung, und eine Datei zählt auch an
  * ihrem Ort im Hauptordner und unter ihrem alten Namen.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { repositoryView } from '@src/main/git/repository-view'
 import type { DataFolder, PathCaller } from '@src/main/ports/data-folder'
 import type { GitFiles } from '@src/main/ports/git-files'
@@ -14,7 +14,9 @@ function files(folders: readonly string[], texts: Record<string, string>, closed
   const inside = (path: string) => path === closed || path.startsWith(`${closed}/`)
   const dataFolder = {
     closed: async (path: string) => inside(path),
-    closedInRepository: async (main: string, path: string) => inside(`${main}/${path}`)
+    closedInRepository: async (main: string, path: string) => inside(`${main}/${path}`),
+    closedInRepositoryFolder: async (main: string, folder: string) => (name: string) =>
+      inside([main, folder, name].filter((part) => part !== '').join('/'))
   } as unknown as DataFolder
   return {
     kind: async (path) => (folders.includes(path) ? 'directory' : path in texts ? 'file' : undefined),
@@ -95,6 +97,32 @@ describe('repositoryView', () => {
     const view = await viewOn('/p', files(['/p/.git'], {}, '/p/daten'))
     const rows = Array.from({ length: 200 }, (_, at) => ({ path: at % 2 ? `daten/${at}` : `src/${at}` }))
     expect(await view?.open(rows)).toEqual(rows.filter((_, at) => at % 2 === 0))
+  })
+
+  it('fragt für 20.000 neue Dateien einmal je Ordner, nicht einmal je Datei', async () => {
+    const given = files(['/p/.git'], {}, '/p/daten')
+    const rule = given.dataFolder!
+    const folder = vi.spyOn(rule, 'closedInRepositoryFolder')
+    const single = [vi.spyOn(rule, 'closedInRepository'), vi.spyOn(rule, 'closed')]
+    const view = await viewOn('/p', given)
+    for (const one of single) one.mockClear()
+    const rows = Array.from({ length: 20_000 }, (_, at) => ({ path: `neu/${at % 4}/${at}.txt` }))
+    expect(await view?.open(rows)).toHaveLength(20_000)
+    expect(folder.mock.calls.map(([, name]) => name)).toEqual(['neu/0', 'neu/1', 'neu/2', 'neu/3'])
+    for (const one of single) expect(one).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['einer .git-Datei auf ./.bare', 'gitdir: ./.bare\n', '.bare'],
+    ['einem getrennten Git-Ordner im Arbeitsordner', 'gitdir: /p/ablage/sep\n', 'ablage/sep']
+  ])('der Git-Ordner bleibt zu, auch wenn er nicht .git heißt: bei %s', async (_case, text, folder) => {
+    const view = await viewOn('/p', files([], { '/p/.git': text }, '/daten'))
+    const rows = [{ path: `${folder}/config` }, { path: 'neu', from: `${folder}/HEAD` }, { path: 'a.ts' }]
+    expect(await view?.shut(`${folder}/config`)).toBe(true)
+    expect(await view?.shutEntry(`${folder}/config`)).toBe(true)
+    expect(await view?.shut(`${folder}-neben/config`)).toBe(false)
+    expect(await view?.open(rows)).toEqual([{ path: 'a.ts' }])
+    expect(await (await view?.at(null))?.open(rows)).toEqual([{ path: 'a.ts' }])
   })
 
   it('ein Eintrag der Umgebung zählt ab ihr, auch wenn sie nur ein Unterordner des Repositorys ist', async () => {

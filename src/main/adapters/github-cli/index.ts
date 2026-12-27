@@ -19,7 +19,7 @@ function askVia(gh: GitHubCall): GitHubAsk {
 
 /** Jeder Aufruf eines Abrufs endet mit ihm; nach dem Abbruch beginnt keiner mehr. */
 function until(gh: GitHubCall, signal: AbortSignal | undefined): GitHubCall {
-  return signal ? async (args) => (signal.aborted ? undefined : gh(args, signal)) : gh
+  return signal ? async (args, _own, failed) => (signal.aborted ? undefined : gh(args, signal, failed)) : gh
 }
 
 /** Eine Instanz pro App. Die Anmeldung wird bei jedem Zugriff neu ermittelt. */
@@ -35,7 +35,7 @@ export function createGitHubClient(
       const login = await loginOf(until(gh, signal))
       return login ? { value: { login } } : { reason: 'forbidden' }
     },
-    workflows: (repository, input) => workflows(gh, repository, input),
+    workflows: (repository, input, signal) => workflows(until(gh, signal), repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),
     nativeAction: (status, input, baseHash, allowed) => githubAction(gh, status, input, baseHash, allowed),
