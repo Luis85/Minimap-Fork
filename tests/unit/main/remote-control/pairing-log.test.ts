@@ -4,8 +4,9 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { pairing } from '@src/main/adapters/remote-control/identity'
+import { pairing } from '@src/main/adapters/remote-control/pairing'
 import { folderLog } from '@src/main/diagnostics'
+import { deviceStock } from '@tests/support/device-stock'
 
 let folder: string
 beforeEach(async () => {
@@ -19,7 +20,7 @@ it('behält bei einer Flut ohne Code die übrigen Zeilen und die falschen Codes,
   const logs = join(folder, 'logs')
   const log = folderLog(logs, { stdout: false })
   log.error('Vorher', new Error('kaputt'))
-  const devices = await pairing(folder, 'profil', log)
+  const devices = pairing(deviceStock().devices, 'profil', log)
   const code = devices.invitation()
   const wrong = code === '000000' ? '000001' : '000000'
   await devices.exchange(wrong, '', '192.168.1.7')
@@ -56,8 +57,8 @@ it('behält bei vielen Absendern ohne offene Einladung die übrigen Zeilen, je A
   const logs = join(folder, 'logs')
   const log = folderLog(logs, { stdout: false })
   log.error('Vorher', new Error('kaputt'))
-  const devices = await pairing(folder, 'profil', log)
-  await devices.forget()
+  const devices = pairing(deviceStock().devices, 'profil', log)
+  devices.close('forgotten')
   const read = (name: string) => readFile(join(logs, name), 'utf8')
   const before = await read('main.log')
   const refused = async (sender: string) =>

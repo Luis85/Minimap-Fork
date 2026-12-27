@@ -285,6 +285,7 @@
       "tests/unit/renderer/src/agent-inbox/**",
       "tests/unit/renderer/src/components/agent-inbox/**",
       "tests/unit/renderer/src/composables/use-inbox-*.ts",
+      "tests/unit/renderer/src/stores/inbox-action-drafts.node.test.ts",
       "tests/unit/renderer/src/stores/inbox-chat-open.node.test.ts",
       "tests/unit/renderer/src/stores/inbox-drafts.node.test.ts",
       "tests/unit/renderer/src/stores/inbox-ipc.node.test.ts",

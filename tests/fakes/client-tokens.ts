@@ -22,7 +22,7 @@ export function memoryClientTokenFile(initial: readonly StoredClientToken[] = []
       return stored === undefined ? [] : structuredClone(stored)
     },
     async write(entries) {
-      if (file.failWrites) return { reason: 'write-failed' }
+      if (file.failWrites) return { reason: 'write-failed', code: 'ENOSPC' }
       stored = structuredClone([...entries])
       return { ok: true }
     }
