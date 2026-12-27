@@ -68,12 +68,9 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     }
   })
   const terminal = terminalAccess(sources, async () => readOnly)
-  const access = terminal(
-    { id: sid('a'), providerId, cwd: '/repo', archived: false, lastActivity: 1 },
-    environment,
-    () => true
-  )
-  return { access, state, write, readOnly, pasted: pasted.promise }
+  const device = (id = 'a') =>
+    terminal({ id: sid(id), providerId, cwd: '/repo', archived: false, lastActivity: 1 }, environment, () => true)
+  return { access: device(), device, state, write, readOnly, pasted: pasted.promise }
 }
 
 it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Eingaben ab', async () => {
@@ -150,6 +147,37 @@ describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {
     state.revision++
     if (readBetween) expect((await access.read())!.sequence).not.toBe(sequence)
     expect(await press(access, 'interrupt', sequence)).toEqual({ value: true })
+    expect(write.mock.calls).toEqual([['\x03']])
+  })
+
+  it.each([false, true])(
+    'behält nach der Taste eines anderen Geräts nur Strg+C für den Lauf (Zwischenlesen: %s)',
+    async (readBetween) => {
+      const { access, device, state, write } = connected('running')
+      state.runningSince = 10
+      const { sequence } = (await access.read())!
+      const second = device()
+      const arrow = { id: 'a', sequence, decision: 'key', key: 'left' } as const
+      expect(await second.act(arrow)).toEqual({ value: true })
+      expect(await second.act(arrow)).toEqual({ reason: 'changed' })
+      if (readBetween) expect((await second.read())!.sequence).not.toBe(sequence)
+      expect(await press(access, 'interrupt', sequence)).toEqual({ value: true })
+      expect(await press(access, 'interrupt', sequence)).toEqual({ reason: 'changed' })
+      await second.read()
+      expect(await press(access, 'interrupt', sequence)).toEqual({ reason: 'changed' })
+      expect(write.mock.calls).toEqual([['\x1b[D'], ['\x03']])
+    }
+  )
+
+  it('nimmt keine dazwischen gelesene Fassung einer anderen Session zum Unterbrechen', async () => {
+    const { access, device, state, write } = connected('running')
+    state.runningSince = 10
+    const first = (await access.read())!
+    const other = (await device('b').read())!
+    state.value = 'Fortschritt'
+    await access.read()
+    expect(await press(access, 'interrupt', other.sequence)).toEqual({ reason: 'changed' })
+    expect(await press(access, 'interrupt', first.sequence)).toEqual({ value: true })
     expect(write.mock.calls).toEqual([['\x03']])
   })
 
