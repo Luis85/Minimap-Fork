@@ -257,3 +257,8 @@ it('meldet den fremden Arbeitsordner einer zusätzlich sichtbaren Fläche auch n
   surfaces.delete(key)
   expect(await ask(true)).toMatchObject({ other: true, companionRoots: ['D:/extern'], entries: ['D:/extern/file.ts'] })
 })
+
+it('betrachtet eine Review mit zusätzlichen Änderungen nicht als vollständig erfasst', async () => {
+  await useViewStore().navigate({ type: 'review', path: '.scratch/alpha/issues/02-t.md' })
+  expect((await ask(false)).other).toBe(true)
+})
