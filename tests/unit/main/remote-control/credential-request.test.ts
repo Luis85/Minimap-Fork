@@ -182,7 +182,7 @@ it('fragt die Liste des Rechners mit dem vollen Pfad der Session und als Gerät'
   const { requests, sequence } = (await chat.read(id))!
   expect(requests).toMatchObject([{ subject: '.env', canApprove: false }])
   expect(requests![0]).not.toHaveProperty('change')
-  expect(credentials).toHaveBeenCalledWith(resolve(root, '.env'), { kind: 'device' })
+  expect(credentials).toHaveBeenCalledWith(resolve(root, '.env'), { kind: 'device' }, { projects: [root, root] })
   const approve = { id, sequence, runId, requestId: '1', actionId: 'a', decision: 'approve' } as const
   expect(await chat.act(approve, () => true)).toEqual({ reason: 'unsuited' })
 })
