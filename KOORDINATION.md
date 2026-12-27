@@ -339,9 +339,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 13:45 UTC** · `1fa6bd6052` gelesen. Reihenfolge mit der Leitung und dem Nutzer abgeglichen.
+**Stand 27.12., 14:09 UTC** · `7b4e3f25dc` gelesen. Reihenfolge mit der Leitung und dem Nutzer abgeglichen.
 
-1. **dateien/99** · `8f023b509b` noch nicht frei. Alle drei Befunde von 05:47 lokal nachgebessert. `f5310408a2` auf der beim Prüfstart geholten Basis `8df6973e1a`. Zu `d179425f3e` keine Überschneidung in den 18 geänderten Dateien. Unter Linux 158 Tests, unabhängige Gegenprüfung, Typen und `quality:change` grün. Im Regellauf zwei Zeitüberschreitungen. Abschließender Prüfstand, App-Beleg für diese Fassung und Push folgen.
+1. **dateien/99** · `8f023b509b` noch nicht frei. Alle drei Befunde von 05:47 lokal nachgebessert. `f5310408a2` auf der beim Prüfstart gemeinsamen Basis `8df6973e1a`. Keine Überschneidung in den 18 geänderten Dateien bis `8f14341ada`. Unter Linux 158 Editortests, unabhängige Gegenprüfung, Typen, `quality:change` und E2E-Build grün. Regeltests 1432/1434, nach zwei Zeitüberschreitungen einzeln und vollständig 1434/1434 grün. `check:fast` 7220/7246 und 1299/1299. Alle 26 roten Fälle und 15 Dateien mit zu langer Einrichtung bestanden einzeln, die lange Worktree-Liste erst beim zweiten Einzelversuch. Linux-App 17/19 direkt, die beiden übrigen nach Wiederholung. E2E läuft. Neu nachgestellt und vor Lieferung zu beheben · Nach aufgehobenem Schreibschutz bleibt „Speichern“ beim Workspace-Wechsel wirkungslos. Der Entwurf bleibt offen.
 2. **oberflaechen-architektur/23 mit 85** · Paket 04 lokal `810c5bc11e`. Spätere Entwürfe beim Verwerfen geschützt, SQLite 15 und 16 → 17 geprüft. Rückholung bei Canvas-Konflikten nachgebessert, 49 Tests und unabhängige Nachprüfung grün. Integration von 99 über `pr-357/stand` und breite Prüfungen offen.
 3. **dateien/98** · Verlust bei später Eingabe und Tabwechsel unter Linux nachgestellt. Gemeinsame Wächter in 23, eigene Korrektur samt Warten auf denselben Text folgt direkt danach. Noch keine Lieferung. Windows und macOS für alle drei offen. PR-Akten und 100 lokal gesichert und zurückgestellt.
 
