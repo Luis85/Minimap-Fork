@@ -40,6 +40,10 @@ async function computer() {
     return 'value' in found ? { value: [{ id: glance.id, ...found.value }] } : { reason: 'unavailable' }
   })
   const link = vi.fn<Source['link']>(async () => ({ value: true }))
+  const rest: Pick<Source, 'known' | 'unlink'> = {
+    known: async () => ({ value: [] }),
+    unlink: async () => ({ value: true })
+  }
   const state = { on: true }
   const views: ImplOf<'pull-request-view', 'main'> = {
     refresh: async () => ({ value: {} }),
@@ -50,7 +54,7 @@ async function computer() {
     folders,
     sources: {
       pulls: () => (state.on ? views : undefined),
-      pullSessions: () => (state.on ? { place, places, link } : undefined)
+      pullSessions: () => (state.on ? { place, places, link, ...rest } : undefined)
     }
   })
   const { sources, sessions, provider, chat } = parts

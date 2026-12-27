@@ -3,6 +3,7 @@
  * annimmt. Den Weg dorthin baut `src/main/adapters/remote-control`, die Form der Daten steht in `src/shared/remote`.
  */
 export type { AskForPages } from './agent-pages'
+export type { LinkOwnChat } from './chat-links'
 export { offerToAgents } from './agent-ways'
 export { remoteShares } from './shares'
 export type { AgentBranches, RemoteSources } from './sources'

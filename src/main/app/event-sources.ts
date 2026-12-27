@@ -19,7 +19,7 @@ interface EventSourceParts {
   files: EnvironmentFiles
   boardConfig: BoardConfig
   events: Pick<EventSink, 'publish'>
-  board: Pick<Board, 'watch'>
+  board: Pick<Board, 'watch'> & { state: Pick<Board['state'], 'linked'> }
   log: Pick<Logger, 'error'>
 }
 

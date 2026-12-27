@@ -74,7 +74,7 @@ export function linkedChats(
 ) {
   const { places, marks, serially } = sources.links
   const ask = askOnce('links', sources)
-  const words = () => remoteText(processLanguage()).links
+  const words = () => remoteText(processLanguage()).linked
 
   function idsOf(item: NativeItem): SessionId[] {
     const { sessionId } = item.snapshot

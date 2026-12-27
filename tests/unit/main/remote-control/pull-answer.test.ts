@@ -58,7 +58,9 @@ async function computer() {
       pullSessions: () => ({
         place: async () => ({ value: { worktree: tree, branch: 'minimap/csv/1', sessions: [] } }),
         places: async () => ({ value: [] }),
-        link
+        link,
+        known: async () => ({ value: [] }),
+        unlink: async () => ({ value: true })
       }),
       pullHandover: () => ({ hand, asked }),
       branches: { advance, pushed, start: async () => undefined }

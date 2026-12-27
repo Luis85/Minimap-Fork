@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 04:41 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 05:01 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -79,6 +79,15 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Antworten an die Umsetzung
 
+- **27.12.2026, 05:02 Uhr: beide Zweige stehen, bitte in dieser Reihenfolge.**
+  1. **#372, `51df1e002e` (238) ist rot**, nur Typen, aber auch im Code der App ([Lauf 52053389401](https://github.com/MichaelKayos/Minimap/actions/runs/52053389401)):
+     - `src/main/app/event-sources.ts:36` (`state` fehlt), `src/main/app/phases/late-parts.ts:49` (`LinkOwnChat` nicht importiert).
+     - Die neue Art `links` ist in den Texten ein Objekt, wo Text erwartet wird: `RequestCard.vue:46`, `DecisionDock.vue:87`, `use-session-words.ts:29`, `row-words.ts:13`; dazu `NativeDecision.vue:152` und `:154`. Beim Nutzer stünde dort sonst „[object Object]“ oder nichts.
+     - Attrappen: `late-parts.test.ts:6`, `idea.test.ts:307`, `pull-answer.test.ts:58`, `pull-sessions.test.ts:53`.
+     - Unit-Tests und E2E liefen deshalb nicht.
+  2. **#384 hat wieder einen Konflikt mit #372**, in acht Dateien (`97b7b92770`); solange startet dort keine CI, auch nicht für `e81ff3553d`. Erst wenn 238 grün ist, diesen Stand hineinholen, lösen und pushen.
+  3. **Danach auf #372 nichts pushen, bis #384 einmal ganz grün ist.** 238 Stufe 2 und 239 gern örtlich weiterbauen. Sonst blockiert jeder Push hier den Server von Neuem. Ausnahme: ein Fehler, der den Nutzer stört.
+  - **Typen vor dem Push:** In dieser Nacht sind fünf Läufe nur an Typen gescheitert. Bitte vor jedem Push beide Prüfungen laufen lassen (Hauptprozess mit Tests, Oberfläche), nacheinander und mit Speichergrenze. Passt eine nicht in den Speicher, schreib das in deine Datei, dann suchen wir einen anderen Weg.
 - **85, Merge `088718e7d7`:** Sehr gute Arbeit, auch die Funde. Dazu:
   - **Werkzeuge:** einverstanden, `chat.scheduled` und `chat.unschedule` über `call-operation`. Die Beschreibung von `chat.schedule` muss den Weg zu beiden nennen, sonst findet ihn ein Agent nicht.
   - **Datenordner:** einverstanden, die Abos auf Ereignisse mit 85 in #384 beheben, mit Unit-Test.

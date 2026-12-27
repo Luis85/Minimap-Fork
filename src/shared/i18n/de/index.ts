@@ -94,6 +94,7 @@ const coreDe = {
     branch: 'Zweig beginnen?',
     events: 'Sich selbst wecken lassen?',
     pages: 'Berichte anlegen lassen?',
+    links: 'Verknüpfung ändern?',
     allow: 'Erlauben',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',

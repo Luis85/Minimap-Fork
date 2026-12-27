@@ -21,7 +21,7 @@ const isNumber = (id: string) => /^\d+$/.test(id)
 const rows = computed(() =>
   props.links.map((link) => {
     const { kind, id, title, state, was, by } = link
-    const words = t.value.links
+    const words = t.value.linked
     const pull = kind === 'pull-request'
     return {
       link,
@@ -49,8 +49,8 @@ async function remove(link: ChatLink): Promise<void> {
 </script>
 
 <template>
-  <section ref="section" tabindex="-1" :aria-label="t.links.title">
-    <h3>{{ t.links.title }}</h3>
+  <section ref="section" tabindex="-1" :aria-label="t.linked.title">
+    <h3>{{ t.linked.title }}</h3>
     <ul>
       <li v-for="row in rows" :key="row.key">
         <component
@@ -67,7 +67,7 @@ async function remove(link: ChatLink): Promise<void> {
           v-if="control"
           type="button"
           class="button quiet"
-          :aria-label="t.links.release(row.name)"
+          :aria-label="t.linked.release(row.name)"
           :disabled="locked"
           @click="remove(row.link)"
         >
