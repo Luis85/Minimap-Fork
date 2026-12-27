@@ -191,6 +191,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'sessions.list',
       'sessions.get',
       'sessions.read',
+      'sessions.evaluations',
       'sessions.watch',
       'sessions.start',
       'sessions.end',

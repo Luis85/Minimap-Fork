@@ -4,6 +4,9 @@
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { afterRestart, endedOrigin, excessSessions, retentionFloor, savedFence } from './session-retention'
+import { publishEvaluation } from './session-events'
+import type { EventSink } from '../ports/event-sink'
+import { evaluation, type Evaluation } from '../../shared/harness/evaluation'
 import { runJournal } from './run-journal'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
@@ -45,7 +48,12 @@ type Change = Partial<
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
-export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'error'>, now = Date.now) {
+export function createSessionRegister(
+  file: SessionFile,
+  log: Pick<Logger, 'error'>,
+  now = Date.now,
+  events?: EventSink
+) {
   const journal = runJournal(schedule)
   const read = file.read()
   const data = read.ok ? read.value : undefined
@@ -377,12 +385,23 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     })
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
+  function evaluations(row: SessionRecord, recover = true) {
+    const saved = file.read()
+    const previous = saved.ok && saved.value?.['format'] === FORMAT ? saved.value['runJournal'] : undefined
+    return journal.rows(asObject(previous)[row.place.environment], row, recover)
+  }
+  function evaluate(id: SessionId, item: Evaluation) {
+    const row = get(id)
+    if (!row || !v.is(evaluation, item) || evaluations(row, false).some((entry) => entry.runId === item.runId)) return
+    if (journal.note(row.id, item) && events) publishEvaluation(events, row, item)
+  }
   function subscribe(listener: (row: SessionRecord) => void) {
     return changes.on(listener)
   }
   return {
     start,
-    evaluate: journal.note,
+    evaluate,
+    evaluations,
     forgetRuns: journal.forget,
     markWriter,
     project,

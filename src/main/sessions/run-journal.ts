@@ -2,22 +2,11 @@
  * Vorversionen erhalten unbekannte Schlüssel. Die Bereinigung folgt der Session und ihrem Ordner. */
 import * as v from 'valibot'
 import type { SessionId } from '../../shared/brands'
-import { sequence } from '../../shared/sessions/native-values'
+import { evaluation, type Evaluation } from '../../shared/harness/evaluation'
+export type { Evaluation } from '../../shared/harness/evaluation'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { logLimit } from '../../shared/harness/turns'
-
-const evaluation = v.strictObject({
-  runId: v.pipe(v.string(), v.uuid()),
-  result: v.picklist(['completed', 'interrupted', 'failed', 'unknown']),
-  durationMs: v.nullable(sequence),
-  inputTokens: v.nullable(sequence),
-  outputTokens: v.nullable(sequence),
-  costUSD: v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))),
-  interventions: v.array(v.picklist(['steered', 'resolved'])),
-  limits: v.array(v.picklist(['steps', 'time', 'cost']))
-})
-export type Evaluation = v.InferOutput<typeof evaluation>
 
 function history(value: unknown): Evaluation[] {
   return Array.isArray(value) ? value.slice(-logLimit).filter((row) => v.is(evaluation, row)) : []
@@ -37,17 +26,19 @@ export function runJournal(schedule: () => void) {
   }
   const pending = new Map<SessionId, Evaluation[]>()
   function note(id: SessionId, item: Evaluation) {
-    if (forgotten.has(id) || !v.is(evaluation, item)) return
+    if (forgotten.has(id) || !v.is(evaluation, item)) return false
     const entries = pending.get(id) ?? []
     append(entries, item)
     pending.set(id, entries)
     schedule()
+    return true
   }
-  function rows(saved: unknown, row: SessionRecord) {
+  function rows(saved: unknown, row: SessionRecord, recover = true) {
     if (forgotten.has(row.id)) return []
     const entries = history(asObject(saved)[row.id])
     for (const item of pending.get(row.id) ?? []) append(entries, item)
     if (
+      recover &&
       !entries.length &&
       row.origin.singleTurn &&
       row.reason === 'connection-lost' &&
@@ -82,5 +73,5 @@ export function runJournal(schedule: () => void) {
     pending.clear()
     forgotten.clear()
   }
-  return { note, merge, forget, clear, dirty: () => pending.size > 0 || forgotten.size > 0 }
+  return { rows, note, merge, forget, clear, dirty: () => pending.size > 0 || forgotten.size > 0 }
 }

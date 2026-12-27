@@ -12,7 +12,13 @@ import { sessionHandlers, type SessionReaders } from '@src/main/agent-api/sessio
 import { createSessionRegister } from '@src/main/sessions'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from '@src/shared/agent-api/operations/read-sessions'
+import {
+  sessionsList,
+  sessionsGet,
+  sessionsRead,
+  sessionsEvaluations,
+  sessionsWatch
+} from '@src/shared/agent-api/operations/read-sessions'
 import { absolutePath } from '@src/shared/brands'
 import type { SessionRecord } from '@src/shared/sessions/session-record'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -25,7 +31,7 @@ function setup(hidden = new Set<ReturnType<typeof sid>>()) {
   const history = vi.fn<SessionReaders['history']>().mockResolvedValue([])
   const readHidden = vi.fn(async () => hidden)
   const gate = createAgentApiGate({
-    operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
+    operations: [sessionsList, sessionsGet, sessionsRead, sessionsEvaluations, sessionsWatch] as const,
     handlers: sessionHandlers({ register, history, hidden: readHidden, refresh: async () => {} }),
     access: {
       check: () => ({ ok: true, level: 'see' }),
@@ -194,7 +200,7 @@ it('liefert lokale Listen und ungekürzte Einträge nur an das Fenster der Umgeb
   const list = vi.fn(async () => ({ revision: 17, sessions: [] }))
   const history = async () => [{ kind: 'message' as const, role: 'user' as const, text: 'Hallo' }]
   const gate = createAgentApiGate({
-    operations: [sessionsList, sessionsRead, sessionsWatch, sessionsGet] as const,
+    operations: [sessionsList, sessionsRead, sessionsEvaluations, sessionsWatch, sessionsGet] as const,
     handlers: sessionHandlers({ register, list, history, refresh: async () => {} }),
     access: { check: () => ({ ok: true, level: 'see' }) }
   })
@@ -240,7 +246,7 @@ it('liefert einer Erweiterung keine Fensterdaten, fremden Ordner oder geschützt
     files,
     overviews: async () => ({ '/fremd': { count: 4 } })
   }
-  const operations = [sessionsList, sessionsRead, sessionsWatch, nativeFolderFiles] as const
+  const operations = [sessionsList, sessionsRead, sessionsEvaluations, sessionsWatch, nativeFolderFiles] as const
   const gate = createAgentApiGate({
     operations,
     ...pluginCalls(...operations.map((op) => op.id)),
@@ -291,7 +297,7 @@ it('gibt nur dem Fenster das ganze Gespräch und kennt für eine Shell keinen Ve
   const found = vi.fn((): unknown => ({ value: { entry: { conversation } } }))
   const parts = { ...readers, native: () => ({ ...readers.native(), find: found }) } as unknown as SessionReaders
   const gate = createAgentApiGate({
-    operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
+    operations: [sessionsList, sessionsGet, sessionsRead, sessionsEvaluations, sessionsWatch] as const,
     handlers: sessionHandlers(parts),
     access: { check: () => ({ ok: true, level: 'see' }), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
   })
@@ -308,4 +314,28 @@ it('gibt nur dem Fenster das ganze Gespräch und kennt für eine Shell keinen Ve
   expect(
     await gate.answer({ operation: 'sessions.read', caller: codex, folder: U, input: { session: 'konsole' } })
   ).toEqual({ reason: 'no-history' })
+})
+
+it('liest nur die Auswertungen der eigenen Umgebung, ohne Chattext und ohne unbekannte Werte zu schätzen', async () => {
+  const { register, start, call, history } = setup()
+  const row = start('here')
+  const other = start('elsewhere', absolutePath('/other'))
+  const item = {
+    runId: '00000000-0000-4000-8000-000000000001',
+    result: 'completed' as const,
+    durationMs: 120,
+    inputTokens: 0,
+    outputTokens: null,
+    costUSD: null,
+    interventions: [],
+    limits: []
+  }
+  register.evaluate(row.id, item)
+  register.evaluate(row.id, item)
+  const read = () => call('sessions.evaluations', { session: row.id })
+  expect(await read()).toMatchObject({ value: { runs: [item], more: false } })
+  register.shutdown()
+  expect(await read()).toMatchObject({ value: { runs: [item], more: false } })
+  expect(await call('sessions.evaluations', { session: other.id })).toMatchObject({ reason: 'not-found' })
+  expect(history).not.toHaveBeenCalled()
 })

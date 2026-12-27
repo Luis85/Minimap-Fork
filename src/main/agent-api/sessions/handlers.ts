@@ -4,6 +4,7 @@ import type {
   sessionsGet,
   sessionsList,
   sessionsRead,
+  sessionsEvaluations,
   sessionsWatch
 } from '../../../shared/agent-api/operations/read-sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
@@ -27,6 +28,7 @@ export interface SessionReaders {
   hidden?(): Promise<ReadonlySet<SessionId>>
   commands?: SessionCommands
   register: {
+    evaluations?(row: SessionRecord): import('../../../shared/harness/evaluation').Evaluation[]
     get(id: SessionId): SessionRecord | undefined
     snapshot(): { seq: number; records: SessionRecord[] }
     subscribe(listener: (row: SessionRecord) => void): Disposable
@@ -229,5 +231,21 @@ export function sessionHandlers(parts?: SessionReaders) {
       }
     }
   }
-  return { 'sessions.list': list, 'sessions.get': get, 'sessions.watch': watch, 'sessions.read': read }
+  const evaluations: OperationHandler<typeof sessionsEvaluations> = {
+    scope: callerScope,
+    async run({ caller, input }) {
+      if (!parts?.register.evaluations) return unavailable
+      const row = parts.register.get(input.session)
+      if (!row || row.place.environment !== caller.environment) return missing
+      const runs = parts.register.evaluations(row)
+      return { ok: true, value: { runs: runs.slice(-input.limit), more: runs.length > input.limit } }
+    }
+  }
+  return {
+    'sessions.evaluations': evaluations,
+    'sessions.list': list,
+    'sessions.get': get,
+    'sessions.watch': watch,
+    'sessions.read': read
+  }
 }
