@@ -84,14 +84,12 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
   }
 
   /** Merkt sich, was für diesen Pull Request jetzt gilt. */
-  function remember(root: AbsolutePath, number: number, found: RemoteClaim | undefined): PullClaim | undefined {
-    const [claim] = viewsOf(found ? [found] : [])
+  function remember(root: AbsolutePath, number: number, claim: PullClaim | undefined): void {
     for (const state of sharing(root)) {
       state.claims = [...state.claims.filter((entry) => entry.number !== number), ...(claim ? [claim] : [])]
       state.problems.delete(number)
     }
     changed?.()
-    return claim
   }
 
   /** Derselbe Pull Request heißt in jeder Umgebung gleich; ist das Repository noch nicht gelesen, in jeder anders. */
@@ -124,25 +122,29 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
     return pull && !counts(pull) ? 'free' : places.ask(keyOf(root, number), rank)
   }
 
-  async function using<T>(
-    root: AbsolutePath,
-    work: (store: ClaimRemote) => Promise<ClaimReply<T>>
-  ): Promise<ClaimReply<T>> {
+  type Work<T> = (store: ClaimRemote) => Promise<ClaimReply<T>>
+
+  /** Der Weg zu GitHub, ohne sich etwas zu merken. */
+  async function reached<T>(root: AbsolutePath, work: Work<T>): Promise<ClaimReply<T>> {
     try {
       const store = await remote(root)
-      if ('reason' in store) return store
-      stateOf(root).repository = store.value.repository.toLowerCase()
-      return await work(store.value)
+      return 'reason' in store ? store : await work(store.value)
     } catch {
       return { reason: 'unavailable' }
     }
   }
 
-  /** Wie `using`, aber nur im gezeigten Repository: Dieselbe Nummer meint in einem anderen einen anderen Pull Request. */
-  const at = <T>(root: AbsolutePath, repository: string, work: (store: ClaimRemote) => Promise<ClaimReply<T>>) =>
-    using(root, async (store) =>
-      store.repository.toLowerCase() === repository.toLowerCase() ? work(store) : { reason: 'no-repository' as const }
-    )
+  const using = <T>(root: AbsolutePath, work: Work<T>): Promise<ClaimReply<T>> =>
+    reached(root, (store) => {
+      stateOf(root).repository = store.repository.toLowerCase()
+      return work(store)
+    })
+
+  /** Nur im gezeigten Repository: Dieselbe Nummer meint in einem anderen einen anderen Pull Request. */
+  const within =
+    <T>(repository: string, work: Work<T>): Work<T> =>
+    async (store) =>
+      store.repository.toLowerCase() === repository.toLowerCase() ? work(store) : { reason: 'no-repository' }
 
   /** Der Anspruch, der nach diesem Versuch auf GitHub steht: der eigene oder ein fremder. */
   async function acquire(store: ClaimRemote, number: number): Promise<ClaimReply<RemoteClaim>> {
@@ -175,7 +177,11 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
 
   async function claim(root: AbsolutePath, number: number): Promise<boolean> {
     const reply = await using(root, (store) => acquire(store, number))
-    if ('value' in reply) return !!remember(root, number, reply.value)?.own
+    if ('value' in reply) {
+      const [taken] = viewsOf([reply.value])
+      remember(root, number, taken)
+      return !!taken?.own
+    }
     const state = stateOf(root)
     // `unavailable` kann an diesem einen liegen, jeder andere Grund gilt für alle.
     if (reply.reason === 'unavailable') state.problems.set(number, reply.reason)
@@ -203,15 +209,45 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
     changed?.()
   }
 
-  /** Der Anspruch eines Pull Requests, frisch gelesen für seine Ansicht; `signal` beendet auch das Lesen bei GitHub. */
-  async function read(
+  /** Was für diesen Pull Request gerade gemerkt ist, in jeder Umgebung an diesem Repository. */
+  const noted = (repository: string, number: number) =>
+    [...known.values()].flatMap((state) =>
+      state.repository === repository.toLowerCase() ? state.claims.filter((claim) => claim.number === number) : []
+    )
+
+  /**
+   * Der Anspruch eines Pull Requests, frisch gelesen, ohne ihn sich zu merken: Womit die Autopiloten rechnen, ändert nur
+   * dieser Rechner selbst oder sein Mensch. `signal` beendet auch das Lesen bei GitHub.
+   */
+  async function look(
     root: AbsolutePath,
     { repository, number }: ClaimTarget,
     signal?: AbortSignal
   ): Promise<ClaimReply<PullClaim | null>> {
-    const reply = await at(root, repository, (store) => store.read(number, signal))
+    const reply = await reached(
+      root,
+      within(repository, (store) => store.read(number, signal))
+    )
+    return 'reason' in reply ? reply : { value: viewsOf(reply.value ? [reply.value] : [])[0] ?? null }
+  }
+
+  /** Wie `look`, für die Ansicht im Fenster: Der Mensch hat nachgesehen, also gilt es auch für die Autopiloten. */
+  async function read(
+    root: AbsolutePath,
+    target: ClaimTarget,
+    signal?: AbortSignal
+  ): Promise<ClaimReply<PullClaim | null>> {
+    const { repository, number } = target
+    const before = noted(repository, number)
+    const reply = await look(root, target, signal)
     if ('reason' in reply) return reply
-    return { value: remember(root, number, reply.value) ?? null }
+    const after = noted(repository, number)
+    // Nahm dieser Rechner ihn während des Lesens oder gab ihn frei, kennt die Antwort das vielleicht noch nicht.
+    const same = after.length === before.length && after.every((claim, index) => claim === before[index])
+    if (!same) return { value: after[0] ?? null }
+    stateOf(root).repository = repository.toLowerCase()
+    remember(root, number, reply.value ?? undefined)
+    return reply
   }
 
   /**
@@ -222,16 +258,19 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
     root: AbsolutePath,
     { repository, number, tag }: ClaimRelease
   ): Promise<{ value: null } | { reason: ClaimReason | 'stale' }> {
-    const reply = await at(root, repository, async (store) => {
+    const clear = async (
+      store: ClaimRemote
+    ): Promise<ClaimReply<{ stale: boolean; claim: RemoteClaim | undefined }>> => {
       const found = await store.read(number)
       if ('reason' in found) return found
       if (found.value?.tag !== tag) return { value: { stale: true, claim: found.value } }
       const removed = await store.remove(number)
       return 'reason' in removed ? removed : { value: { stale: false, claim: undefined } }
-    })
+    }
+    const reply = await using(root, within(repository, clear))
     if ('reason' in reply) return reply
     const { stale, claim } = reply.value
-    remember(root, number, claim)
+    remember(root, number, claim && viewsOf([claim])[0])
     return stale ? { reason: 'stale' } : { value: null }
   }
 
@@ -273,5 +312,5 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
     })
 
   const port: PullRequestClaims = { keyOf, latest: (root) => known.get(root), place, take }
-  return { port, stands, refresh, read, release, tidy }
+  return { port, stands, refresh, look, read, release, tidy }
 }

@@ -9,8 +9,9 @@ import { createPullRequestClaims } from '@src/main/pull-requests'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { commitOf, repository } from '@tests/fakes/watched-pulls'
-import { describe, expect, it } from 'vitest'
+import { commitOf, pull, repository } from '@tests/fakes/watched-pulls'
+import { describe, expect, it, vi } from 'vitest'
+import { stackRank } from '@src/shared/workflows/autopilots/stack'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import { codex, ownAgent, U } from '@tests/support/agent-api-example'
@@ -28,7 +29,7 @@ import {
 
 type World = ReturnType<typeof pullRequestWorld>
 const claim = { number: 7, tag: commitOf('c'), machine: 'Büro', since: 1, own: true }
-const claims = { read: async () => ({ value: claim }) }
+const claims = { look: async () => ({ value: claim }), read: async () => ({ value: claim }) }
 const stands = [{ environment: U, claims: [{ ...claim, key: 'acme/shop#7' }], fastlane: [] }]
 const gateOf = ({ given, service }: World, access?: Parameters<typeof gateOfPullRequests>[1]) =>
   gateOfPullRequests({ ...given, claims, stands }, access, service)
@@ -293,6 +294,68 @@ describe('local und Abbrechen', () => {
     expect(await gate.answer({ ...call, signal: gone.signal })).toEqual({ reason: 'unavailable' })
     expect(seen.map((signal) => signal?.aborted)).toEqual([true])
   })
+})
+
+describe('Der Anspruch und die Autopiloten', () => {
+  const [one, two] = [pull(1), pull(2)]
+  const rank = stackRank([], 0)
+
+  /** Echte Ansprüche über einem GitHub im Speicher; ein Pull Request zugleich. */
+  async function autopilots() {
+    const github = fakeGitHubClaims()
+    const remote = github.remote()
+    const told = vi.fn()
+    const real = createPullRequestClaims({
+      remote: async () => ({ value: remote }),
+      machine: () => ({ machineId: 'id-1', label: 'Büro' }),
+      readings: () => [[U, [one, two], 0]],
+      ...{ limit: () => 1, changed: told, now: () => 0 }
+    })
+    await real.refresh(U)
+    const { given, service } = pullRequestWorld()
+    const { window, cli } = await facesOf(
+      (access) => gateOfPullRequests({ ...given, claims: real }, access, service),
+      'see'
+    )
+    const ask = (number: number) => ({ repository, number })
+    told.mockClear()
+    return { github, real, told, window, cli, ask }
+  }
+
+  it('wer mit „Sehen“ nachsieht, löscht keine gemerkte Pause und meldet nichts; der Mensch am Fenster schon', async () => {
+    const { github, real, told, window, cli, ask } = await autopilots()
+    github.world.fails = ({ method }) => (method === 'POST' ? 'unavailable' : undefined)
+    expect(await real.port.take(U, 1, rank)).toBe(false)
+    expect(await cli('pull-requests.claim', ask(1))).toEqual({ claim: null })
+    expect(real.port.latest(U)?.problems).toEqual(new Map([[1, 'unavailable']]))
+    expect(told).not.toHaveBeenCalled()
+    expect(await window('pull-requests.claim', ask(1))).toEqual({ claim: null })
+    expect(real.port.latest(U)?.problems.size).toBe(0)
+  })
+
+  it.each(['cli', 'window'] as const)(
+    'bei „ein Pull Request zugleich“ gelingt nur ein Anspruch, auch wenn %s währenddessen nachsieht',
+    async (face) => {
+      const { github, real, ask, ...faces } = await autopilots()
+      let answered = (): void => undefined
+      const taken = new Promise<void>((done) => (answered = done))
+      let first = true
+      // Die Frage ist gestellt, als noch niemand ihn beansprucht; ihre Antwort kommt erst nach dem Anspruch.
+      github.world.before = async () => {
+        if (!first) return
+        first = false
+        await taken
+      }
+      const looking = faces[face]('pull-requests.claim', ask(1))
+      await expect.poll(() => first).toBe(false)
+      expect(await real.port.take(U, 1, rank)).toBe(true)
+      github.drop(1)
+      answered()
+      await looking
+      expect(await real.port.take(U, 2, rank)).toBe(false)
+      expect(real.port.latest(U)?.claims).toMatchObject([{ number: 1, own: true }])
+    }
+  )
 })
 
 describe('CI-Läufe eines bestimmten Stands', () => {

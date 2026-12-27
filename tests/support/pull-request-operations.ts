@@ -38,7 +38,7 @@ export interface GivenPullRequests {
   remote?: Partial<PullRequestGit>
   /** Wo Branches ausgecheckt sind und was der Aufrufer davon sieht. */
   git?: { worktrees?: Readonly<Record<string, AbsolutePath>>; view?: Git['view'] }
-  claims?: PullRequestHandlerParts['claims']
+  claims?: Partial<PullRequestHandlerParts['claims']>
   /** Pull Requests mit privatem Stand, etwa Notizen, im Projekt dieses Ordners. */
   personal?: { root: AbsolutePath; items: readonly PullRequest[] }
   /** Was in jedem Ordner beansprucht ist. */
@@ -87,6 +87,7 @@ export function pullRequestService({ files, remote = {}, git: given = {}, person
   })
 }
 
+const offline = async () => ({ reason: 'offline' }) as const
 const everyone: Pick<AccessRegister, 'check' | 'peek' | 'onChange'> = {
   check: () => ({ ok: true, level: 'control' }),
   peek: () => ({ ok: true, level: 'control' }),
@@ -99,7 +100,7 @@ export const gateOfPullRequests = (given: GivenPullRequests, access = everyone, 
     operations: pullRequestOperations,
     handlers: pullRequestHandlers({
       readingFor: service.readingFor,
-      claims: given.claims ?? { read: async () => ({ reason: 'offline' }) },
+      claims: { look: offline, read: offline, ...given.claims },
       streams: createPullRequestStreams({
         state: () => ({ on: true, at: 1_700_000_000_000 }),
         stands: () => given.stands ?? [],
