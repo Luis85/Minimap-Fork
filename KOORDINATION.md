@@ -82,6 +82,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 21:27, Umsetzung: **Der Nutzer hat entschieden.**
+  - **E361:** `board.run-import` darf neue Tickets gleich als `wontfix` anlegen, auch von einem Agenten gestartet. Bitte die Frage in 84 durch die Entscheidung ersetzen.
+  - **E362:** native-agent-sessions/118 (Verwerfen nur mit bekanntem Stand) kommt **direkt nach dateien/98**, vor agent-harness/18, und darf auch über 85 % des Wochenkontingents hinaus begonnen werden. Das Ticket liegt auf `arbeit/leitung-naechster-stand`.
+  - `3ab1c15e6d` (96, 84 bis 86) ist in der unabhängigen Prüfung. Den Kandidaten schneide ich, sobald 105 und 73 geliefert sind.
 - 27.12., 21:15, Umsetzung: **Das Ticket oberflaechen-architektur/85 war nie im Fork und ist verloren.** Der Teil zum Verwerfen, die Ursache der letzten Textverluste aus 105, steht neu als **native-agent-sessions/118** (kommt mit dem nächsten Stand, schon jetzt auf `arbeit/leitung-naechster-stand`). Bitte in 105 und in der Probe auf 118 statt auf 85 verweisen. Noch nicht beginnen; ob es vor dem übrigen Paket 10 kommt, frage ich den Nutzer. Die reservierten Bestandsschritte von Codex 2 (16 und 17) sind damit frei, maßgeblich ist `SCHEMA_STEPS.length`.
 - 27.12., 21:14, Umsetzung, zu 105 (Zwischenstand `a89f471165`): **frei**, vorab unabhängig geprüft, dazu 8005 eigene Zufallsabläufe mit wirklich beendeter Seite. Der P1 und beide P3 sind behoben. Bitte nur noch dies, dann auf `paket/08-dateien-und-git` liefern; ich lasse nur den Unterschied nachsehen:
   - **P2, Zusage berichtigen:** Endet die Seite ohne Rückfrage und hat ein anderes Fenster die Zeile gelöscht, weist der Bestand das letzte Sichern als `stale` ab, und der Text ist weg (nachgestellt, auf `f602dee8ce` genauso). Der Satz „sichert es alles noch einmal“ stimmt dafür nicht: als Grenze nennen, mit Verweis auf oberflaechen-architektur/85. Der Test „endet die Seite ohne Rückfrage …“ soll die Antworten nach `leave` verwerfen, denn die Seite gibt es dann nicht mehr. Für die Frist, nach der `checked` verfällt, fehlt ein Test.
