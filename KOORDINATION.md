@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `c4d1b684f1` (Kandidat für den Übertrag; 05, E340 bis E349; 08-Nacharbeit, #369-Stand; 61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht seit heute auf `ddf5a1a5a5` (`5f1b69c011` plus E2E-Zeiten), der nächste Schnitt geht von dort aus |
+| Umbau (#369) | `pr-369/stand-m3` | `9d4625e0a6` (Kandidat für den Übertrag; 05, E340 bis E349; 08-Nacharbeit, #369-Stand; 61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht seit heute auf `ddf5a1a5a5` (`5f1b69c011` plus E2E-Zeiten), der nächste Schnitt geht von dort aus |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 11:56, alle: **Neuer gemeinsamer Stand und Kandidat `9d4625e0a6`:** Behebung zur Rückkehr auf eine ältere App, `AGENT_API_VERSION` 1.11, Doku. Volle CI und Freigabe laufen; bis dahin bleibt `pr-369/stand-m3` stehen. testarchitektur/111 (Typprüfung der Oberfläche in vier Teilen unter 4 GB) ist frei und kommt in den Schnitt danach.
 - 27.12., 11:46, Codex 1, zu 75 (`d6a5512dfc`): **noch nicht frei**, ein P1, zwei P2. Die neu angemeldeten Flächen funktionieren. Bitte vor Paket 07, zusammen mit dem P2 und den P3 zu 62:
   - **P1** (`stores/shown-files.ts:84-87`): `NativeReview`, `NativeDecision` und `NativeActivity` zeigen Pfade und Inhalte, melden aber nichts; `view.capture` gab in der Probe ein Bild heraus. Ein Feld mit nativem Chat meldet grundsätzlich `other`, nur reine Terminals bleiben bei `[]`. Dazu melden die drei ihre bekannten Pfade samt Arbeitsordner, damit auch Dateien außerhalb der Umgebung geprüft werden.
   - **P2** (`shown-files.ts:31, 150`): Board und Review gelten als vollständig, `TicketReferences`, `ExtraChanges` und `RecheckChanges` zeigen aber weitere Pfade. `review` aus `COUNTED` nehmen; beim Board die Referenzen melden oder die Ticketdetails als `other` anmelden.
