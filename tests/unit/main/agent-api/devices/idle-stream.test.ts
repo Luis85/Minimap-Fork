@@ -1,3 +1,4 @@
+import { createStateSource } from '@src/main/page/state-source'
 import * as v from 'valibot'
 import { afterEach, expect, it, vi } from 'vitest'
 import { callerScope, createAgentApiGate } from '@src/main/agent-api'
@@ -15,6 +16,7 @@ async function setup() {
   const listeners = new Set<() => void>()
   const gate = createAgentApiGate({
     devices: {
+      clock: createStateSource<[]>(),
       recognize: () => {
         if (state.broken) throw Error()
         return state.valid ? { id: 'telefon', control: state.control, start: state.start } : undefined

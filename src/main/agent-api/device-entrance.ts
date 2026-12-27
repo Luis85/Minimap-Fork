@@ -8,7 +8,6 @@ import {
   type OperationCatalog
 } from '../../shared/agent-api/define-operation'
 import type { OperationRequest } from './operation-handler'
-import type { PairedDevices } from '../ports/remote-control'
 import type { Onward } from './onward'
 import { createAdmission, type Admission, type DeviceTargets } from './device-admission'
 
@@ -24,7 +23,7 @@ interface Routes {
   subscribe(operation: AgentStream, request: OperationRequest, pass: DevicePass): ReturnType<Onward['subscribe']>
 }
 
-export type DeviceRegister = Pick<PairedDevices, 'recognize' | 'onChange'>
+export type DeviceRegister = Parameters<typeof createAdmission>[0]
 
 export function deviceEntrance(devices: DeviceRegister | undefined, routes: Routes) {
   const admit = devices && createAdmission(devices, () => performance.now())

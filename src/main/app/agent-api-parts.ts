@@ -1,3 +1,4 @@
+import { createStateSource } from '../page/state-source'
 /**
  * Die Agenten-API im Zusammenbau (agenten-zugriff/14): das Tor aus Katalog, Handlern und dem Register der Zugriffe,
  * und der Server `minimap` unter `/mcp/minimap`, solange sein Schalter `mcpServerMinimap` an ist. Aus hängt ihn aus:
@@ -176,9 +177,14 @@ export function gateWhileOn(gate: AgentApiGate, state: GateSwitch): AgentApiGate
 
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
+  const { paired } = parts
   // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
   const gate: AgentApiGate = createAgentApiGate({
-    devices: parts.paired,
+    devices: paired && {
+      recognize: (token) => paired.recognize(token),
+      onChange: (listener) => paired.onChange(listener),
+      clock: createStateSource<[]>()
+    },
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       sessionReaders: parts.sessionReaders && {

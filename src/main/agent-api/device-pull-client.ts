@@ -4,12 +4,12 @@ import { remoteProjects } from '../../shared/remote'
 import { remotePullList, remoteInspection } from '../../shared/remote/pulls'
 import type { RemotePulls } from '../ports/remote-control'
 import type { AgentApiGate } from './gate'
-import type { createPullBackend } from '../device-sessions/pull-backend'
+import type { DevicePulls } from '../ports/device-pulls'
 
 export function pullClient(
   gate: ReturnType<AgentApiGate['forDevice']> | undefined,
   available: () => boolean,
-  backend: Pick<ReturnType<typeof createPullBackend>, 'project' | 'combine'>
+  backend: Pick<DevicePulls, 'project' | 'combine'>
 ): RemotePulls {
   async function read<S extends v.GenericSchema>(
     name: string,
