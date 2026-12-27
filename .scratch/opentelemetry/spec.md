@@ -6,7 +6,11 @@ epic: "integrations"
 
 # OpenTelemetry
 
-Stand 27. Dezember 2026: nur eine Frage, noch kein Vorhaben. Die erste Runde der Research empfiehlt vorläufig, es zurückzustellen ([Ergebnis](research/nutzen-und-eignung/README.md)). Ob etwas gebaut wird, entscheidet der Nutzer nach der Research ([01](issues/01-nutzen-und-eignung.md)). „Nein“ ist ein gültiges Ergebnis.
+Stand 27. Dezember 2026: nur eine Frage, noch kein Vorhaben. Die erste Runde der Research empfiehlt vorläufig, es zurückzustellen ([Ergebnis](research/nutzen-und-eignung/README.md)). Ticket: [01](issues/01-nutzen-und-eignung.md).
+
+## Entscheidungen
+
+1. **Zurückgestellt** (Nutzer, 27. Dezember 2026): Minimap baut vorerst nichts mit OpenTelemetry (K0). Neu bewerten, wenn im Alltag Daten fehlen, die Transkripte, Kosten und Systemmonitor nicht liefern, zum Beispiel Wartezeiten auf Freigaben.
 
 ## Frage
 

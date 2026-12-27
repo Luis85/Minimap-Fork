@@ -46,3 +46,5 @@ Stand 27. Dezember 2026, erste Runde. Ausführlich mit Vergleichstabelle, Versuc
 - **Sicherheit:** hoch bei K2, mittel bei K1 und K3. Unbekannt bleiben unter anderem der Bedarf im Alltag, der Speicherbedarf und wie andere Werkzeuge es nutzen.
 
 ## Comments
+
+27.12.2026 · Der Nutzer folgt der Empfehlung: OpenTelemetry ist zurückgestellt ([spec.md](../spec.md), Entscheidung 1).

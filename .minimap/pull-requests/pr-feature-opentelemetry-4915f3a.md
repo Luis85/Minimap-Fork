@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-opentelemetry-4915f3a"
 title: "OpenTelemetry: herausfinden, ob und wofür es Minimap nützt"
-stage: "ideation"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-27T19:45:01.570Z"
@@ -13,7 +13,7 @@ branch: "feature/opentelemetry"
 base: "main"
 worktree: ".claude/worktrees/feature-opentelemetry"
 created_at: "2026-12-27T19:45:01.570Z"
-updated_at: "2026-12-27T19:46:42.901Z"
+updated_at: "2026-12-27T21:05:00.521Z"
 github:
   number: 398
   url: "https://github.com/MichaelKayos/Minimap/pull/398"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:ideation"
+    - "stage:in-review"
   milestone: null
-  head_sha: "c64e7f29194cb5b0fb498d7399880feb44603c28"
+  head_sha: "32b981078b6326da1744679342524276763f5ffb"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,34 +38,34 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 2
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 21
     failing_names: []
-  additions: 138
+  additions: 353
   deletions: 0
-  changed_files: 3
-  commits: 1
+  changed_files: 4
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-27T19:46:39Z"
-  updated_at: "2026-12-27T19:46:41Z"
+  updated_at: "2026-12-27T21:04:56Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-27T19:46:42.901Z"
+  synced_at: "2026-12-27T21:05:00.521Z"
 ---
 
 # OpenTelemetry: herausfinden, ob und wofür es Minimap nützt
 
-`pr-feature-opentelemetry-4915f3a` · [#398](https://github.com/MichaelKayos/Minimap/pull/398) · Stufe: ideation
+`pr-feature-opentelemetry-4915f3a` · [#398](https://github.com/MichaelKayos/Minimap/pull/398) · Stufe: in-review
 
 ## Worum es geht
 
 **Was:** Eine Research, ob der offene Standard OpenTelemetry zu Minimap passt: um Messwerte der Agenten zu empfangen, eigene Abläufe zu messen oder Daten auf Wunsch weiterzugeben. Gebaut wird noch nichts. Die erste Runde liegt vor.
 
-**Vorläufige Empfehlung:** zurückstellen. Echten Mehrwert gäbe es vor allem bei Wartezeiten; Tokens, Kosten und Werkzeugfehler von Claude Code kennt Minimap schon. Die Entscheidung trifft der Nutzer.
+**Entscheidung des Nutzers (27.12.2026):** zurückgestellt. Echten Mehrwert gäbe es vor allem bei Wartezeiten; Tokens, Kosten und Werkzeugfehler von Claude Code kennt Minimap schon.
 
 **Nutzen:** Wir entscheiden mit Belegen statt aus dem Bauch und bauen nichts doppelt, was Kosten und Systemmonitor schon können.
 
@@ -79,7 +79,7 @@ github:
 
 ## Von Hand prüfen
 
-- [ ] Empfehlung und Vergleich in `.scratch/opentelemetry/research/nutzen-und-eignung/README.md` lesen und entscheiden: bauen, kleiner anfangen, zurückstellen oder lassen.
+nichts; der Nutzer hat entschieden.
 
 ## Offen
 
