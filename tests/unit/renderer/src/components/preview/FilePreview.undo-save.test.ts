@@ -36,8 +36,9 @@ async function undoDuringWrite(autoSave: boolean) {
   const disk = { text: 'x', hash: 'h1' }
   const first = deferred<boolean>()
   api.preview.save.mockImplementation(async (request) => {
+    const allowed = disk.hash !== 'h1' || (await first.promise)
     if (request.expectedHash !== disk.hash) return { ok: false, reason: 'changed', message: 'Geändert' }
-    if (disk.hash === 'h1' && !(await first.promise)) return { ok: false, reason: 'failed', message: 'Fehler' }
+    if (!allowed) return { ok: false, reason: 'failed', message: 'Fehler' }
     disk.text = request.text
     disk.hash = disk.hash === 'h1' ? 'h2' : 'h3'
     return { ok: true, hash: disk.hash }
@@ -197,4 +198,20 @@ it('überschreibt einen fremden Stand nach der Rückkehr ins Feld auch mit weite
   expect(wrapper.get('textarea').element.value).toBe('x DREI')
   expect(editing.hasUnsaved()).toBe(true)
   expect(wrapper.text()).toContain('außerhalb')
+})
+
+it('behält nach abgelehntem Überschreiben die Rücknahme bis zur Meldung der fremden Änderung', async () => {
+  const { editing, wrapper, api, disk, pane, finish } = await undoDuringWrite(false)
+  disk.text = 'FREMD'
+  disk.hash = 'h3'
+  await finish()
+  expect(editing.asking?.choices.map((choice) => choice.id)).toEqual(['overwrite', 'cancel'])
+  editing.asking!.resolve('cancel')
+  await flushPromises()
+  expect(editing.hasUnsaved()).toBe(true)
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  expect(disk.text).toBe('FREMD')
+  expect(wrapper.get('textarea').element.value).toBe('x')
+  expect(editing.hasUnsaved()).toBe(true)
 })

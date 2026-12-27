@@ -142,7 +142,9 @@ export function useMarkdownDraft(
 
   // Erste Änderung und Speichern sofort. Weitere Eingaben bündeln, ohne eine Schreibpause abzuwarten.
   watch([model.draft, model.base, model.dirty], () => {
-    if (!model.dirty.value || !stored || closingRevision === stored.revision) void flush()
+    // Auch eine Rücknahme während des Schreibens braucht sofort eine neue Sicherung.
+    const undone = model.saving.value && model.base.value?.text === model.draft.value
+    if (undone || !model.dirty.value || !stored || closingRevision === stored.revision) void flush()
     else if (timer === undefined)
       timer = setTimeout(() => {
         timer = undefined

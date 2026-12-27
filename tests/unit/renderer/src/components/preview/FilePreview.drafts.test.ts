@@ -170,6 +170,8 @@ async function undoInMarkdown() {
   await flushPromises()
   expect(first.api.preview.save).toHaveBeenCalledOnce()
   await input('x')
+  // Die alte Sicherung enthält ausgerechnet den Text, den der Nutzer gerade zurückgenommen hat.
+  expect(stored).toMatchObject({ text: 'x', baseHash: 'h1' })
   await vi.advanceTimersByTimeAsync(300)
   expect(stored).toMatchObject({ text: 'x', baseHash: 'h1' })
   return { wrapper: first.wrapper, saving, stored: () => stored }

@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { describe, expect, it, vi } from 'vitest'
 import { usePreviewFeed, type PreviewFeedServices } from '@src/renderer/src/composables/use-preview-feed'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
@@ -279,3 +280,30 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     })
   })
 })
+
+it.each(['x', 'EINS'])(
+  'prüft den alten Lesestand nach der Schreibantwort erneut, auf der Platte steht %s',
+  async (disk) => {
+    const { feed, services, send } = setup()
+    const write = deferred<{ ok: boolean; hash: string }>()
+    services.edits.savePreview.mockReturnValueOnce(write.promise)
+    feed.start()
+    const receive = (value: string) => send({ slot: pane, path: 'Plan.md', preview: text(value) })
+    receive('x')
+    feed.session.input('EINS')
+    const saved = feed.session.saveNow()
+    await Promise.resolve()
+    feed.session.input('x')
+    receive('x')
+    expect(services.preview.show).toHaveBeenCalledOnce()
+    // Dasselbe Ereignis kann von vor dem Ersetzen oder von einer späteren fremden Änderung stammen.
+    services.preview.show.mockImplementationOnce(() => receive(disk))
+    write.resolve({ ok: true, hash: 'EINS' })
+    expect(await saved).toBe(true)
+    expect(services.preview.show).toHaveBeenCalledTimes(2)
+    expect(feed.session.model.base.value?.text).toBe(disk)
+    expect(feed.session.model.draft.value).toBe('x')
+    expect(feed.session.model.dirty.value).toBe(disk !== 'x')
+    feed.stop()
+  }
+)

@@ -75,6 +75,7 @@ export function createEditModel(options: EditModelOptions) {
   const latest = shallowRef<FilePreview>()
   /** Ein Stand kam, während gespeichert wurde. Er gilt erst danach. */
   let deferred = false
+  let sawWritten = false
   // Bei der Übergabe an ein anderes Feld zählt zunächst nur die Antwort auf den eigenen Auftrag.
   let receipt: WriteReceipt
   let chain: Promise<unknown> = Promise.resolve()
@@ -106,15 +107,23 @@ export function createEditModel(options: EditModelOptions) {
     return true
   }
 
+  function deferUpdate(preview: FilePreview): void {
+    // Ein Wechsel des Zeitstempels kann den alten Stand erneut melden, noch bevor die Datei ersetzt ist.
+    // War der geschriebene Text schon zu sehen, ist die Rückkehr zum alten Stand eine echte Änderung.
+    if (!isEditable(preview)) {
+      deferred = true
+      return
+    }
+    sawWritten ||= toLf(preview.text) === writing.value
+    deferred = sawWritten || preview.hash !== base.value?.hash
+  }
+
   function acceptState(preview: FilePreview): void {
-    const first = !latest.value
     latest.value = preview
     // Beim Speichern ändert sich der Stand der Datei selbst. Erst danach lässt
     // sich sagen, ob ein Stand von außen kommt.
     if (saving.value) {
-      // Nur beim ersten Lesen nach einem Feldwechsel kann hier noch der alte Grundstand stehen.
-      // Eine spätere Rückkehr zu genau diesem Stand zählt als Änderung von außen.
-      deferred = !first || !isEditable(preview) || preview.hash !== base.value?.hash
+      deferUpdate(preview)
       return
     }
     const current = base.value
@@ -197,11 +206,10 @@ export function createEditModel(options: EditModelOptions) {
     const result = await options.save(options.path, text, hash, false)
     if (result.ok || result.reason !== 'changed') return result
     // Ein veralteter Vergleich und die Automatik dürfen nie still überschreiben.
-    if (!ask) {
+    if (!ask || !(await options.confirmOverwrite())) {
       notice.value = 'changed'
       return undefined
     }
-    if (!(await options.confirmOverwrite())) return undefined
     return options.save(options.path, text, hash, true)
   }
 
@@ -224,6 +232,7 @@ export function createEditModel(options: EditModelOptions) {
     }
     writing.value = undefined
     deferred = false
+    sawWritten = false
     if (update) acceptState(update)
   }
 
@@ -288,8 +297,8 @@ export function createEditModel(options: EditModelOptions) {
       historyFailed.value = saved.historyFailed
       if (saved.conflict) notice.value = 'changed'
       // Meldungen gehören zum gerade sichtbaren Entwurf. Die jüngste des neuen Feldes hat Vorrang.
-      if (saved.update) {
-        latest.value ??= saved.update
+      if (saved.update && !latest.value) {
+        latest.value = saved.update
         deferred = true
       }
       finishSaving()

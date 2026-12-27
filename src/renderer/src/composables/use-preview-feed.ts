@@ -108,7 +108,11 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     (on) => session.autoSaveChanged(on)
   )
 
+  // Derselbe Inhalt kann noch vor dem Schreiben oder erst nach einer fremden Rücknahme gelesen worden sein.
+  // Nur bei diesem Gleichstand den tatsächlichen Inhalt nach der Schreibantwort erneut anfordern.
+  let checkAfterSave = false
   function received(update: FilePreview): void {
+    if (model.saving.value) checkAfterSave = update.kind === 'text' && update.hash === model.base.value?.hash
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
@@ -140,6 +144,11 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),
+      watch(model.saving, (saving) => {
+        if (saving || !checkAfterSave) return
+        checkAfterSave = false
+        reload()
+      }),
       services.preview.onUpdate((update) => {
         // Kann noch zur vorigen Datei gehören oder zu einem anderen Feld.
         if (isOwnUpdate(update, { pane: inputs.pane, path: inputs.path })) received(update.preview)
