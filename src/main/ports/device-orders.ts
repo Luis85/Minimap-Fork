@@ -6,6 +6,8 @@ import type { RemoteStarts } from './remote-control'
 /** Eine Kopplung gilt nach Annahme auch ohne Verbindung und ohne Fenster, bis sie endet. */
 export interface DeviceOrder {
   id: string
+  /** Endet nur beim Ausschalten dieser Freigabe, nicht bei Fenster- oder Verbindungsverlust. */
+  stopped?: AbortSignal
   valid(): boolean
   expired(): void
 }

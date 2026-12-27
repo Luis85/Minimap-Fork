@@ -30,7 +30,8 @@ export function directory(
   sources: RemoteSources,
   current: () => boolean,
   steering: WeakSet<NativeItem>,
-  gate?: ContextGate
+  gate?: ContextGate,
+  stopped?: AbortSignal
 ): RemoteChat {
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
@@ -155,7 +156,7 @@ export function directory(
       },
       sources.promptText,
       gate,
-      order,
+      order && stopped ? {...order, stopped} : order,
       async () =>
         (await remote.allowed(target)) &&
         found.value.entry.environment === environment.path &&

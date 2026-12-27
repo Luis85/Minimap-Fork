@@ -13,6 +13,7 @@ interface NativeStartOptions {
   by?: string
   /** Ein Folgeauftrag vom Gerät übernimmt das Profil ohne selbst eines zu wählen. */
   profileSource?: 'device' | 'preserve'
+  onHandover?: () => void
   checkReferences?: () => Promise<boolean>
   /** Der Grundkontext der Arbeitsstände; ohne geht der Auftrag, wie er ist. */
   gate?: ContextGate | undefined
@@ -36,6 +37,7 @@ export async function startNative(
     attended = !input.after,
     by = 'interactive',
     profileSource,
+    onHandover,
     checkReferences
   }: NativeStartOptions
 ) {
@@ -56,6 +58,7 @@ export async function startNative(
   try {
     const handover = () => {
       handedOver = true
+      onHandover?.()
     }
     reply = await item.start(
       prepared.draft,
