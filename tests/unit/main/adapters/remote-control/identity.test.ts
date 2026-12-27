@@ -70,12 +70,14 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy und widerruft den Zugan
       expect(devices.recognize(result.data)?.control).toBe(false)
       const first = devices.list()[0]!
       const token = result.data
-      const message = { id: crypto.randomUUID(), sequence: 1, prompt: 'Weiter' }
+      const legacy = { id: crypto.randomUUID(), sequence: 1, prompt: 'Weiter' }
+      const message = { ...legacy, commandId: crypto.randomUUID() }
       const key = { id: message.id, sequence: 1, decision: 'key', key: 'up' }
       for (const path of ['/', '/manifest.webmanifest', '/worker.js', '/chat/' + message.id])
         expect((await call(path, token)).status).toBe(200)
+      expect((await call('/prompt', token, serverUrl, JSON.stringify(legacy))).status).toBe(400)
       expect((await call('/prompt', token, serverUrl, JSON.stringify(message))).status).toBe(204)
-      const late = JSON.stringify({ ...message, prompt: 'Zu spät' })
+      const late = JSON.stringify({ ...message, commandId: crypto.randomUUID(), prompt: 'Zu spät' })
       expect(await call('/prompt', token, serverUrl, late)).toEqual({ status: 409, data: '{"reason":"changed"}' })
       expect((await call('/prompt', token, serverUrl, '{')).status).toBe(400)
       expect((await call('/action', token, serverUrl, JSON.stringify(key))).status).toBe(403)

@@ -39,7 +39,13 @@ export interface RemotePulls {
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
 }
+/** Nur im Speicher eines Profils. Kein Token und kein Auftragstext. */
+export interface CommandReceipt {
+  fingerprint: string
+  result?: RemoteReceipt | 'expired'
+}
 export interface RemoteChat {
+  receipts?: Map<string, CommandReceipt>
   withToken(token: string): RemoteChat
   /** Bereits vom Server abgewiesen. Das Tor protokolliert den Versuch ohne Ausführung. */
   refused(input: RemoteStart | RemoteAction): Promise<void>
@@ -49,7 +55,14 @@ export interface RemoteChat {
   read(id: string): Promise<RemoteView | undefined>
   /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
   earlier(id: string, before: number): Promise<RemoteHistory | undefined>
-  send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<RemoteReceipt>
+  /** Nur der Server erhält die Ablaufmeldung eines vorgemerkten Chat-Auftrags (E336). */
+  send(
+    id: string,
+    prompt: string,
+    sequence: number,
+    authorized?: () => boolean,
+    expired?: () => void
+  ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts
   pulls: RemotePulls

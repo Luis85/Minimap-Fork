@@ -215,6 +215,14 @@ export function composeAgentApiWiring(
     createDevices({ file: api.deviceFile, journal, now, log: api.log, changes: createStateSource() })
   // Nach dem Abgleich der Stufen: Er liest das Journal zuerst.
   void devices?.start()
+  // Nach dem Ende der nativen Sessions auch die letzten Zeilen des Geräteprotokolls abwarten.
+  const deviceJournal = api.deviceJournal
+  if (deviceJournal)
+    sources.own<Shutdown & Disposable>({
+      name: 'device-journal.save',
+      shutdown: () => deviceJournal.save?.(),
+      dispose() {}
+    })
   // Letzte Gelegenheit für einen Entzug, der sich bisher nicht speichern ließ; ohne einen geschieht nichts.
   if (devices)
     sources.own<Shutdown & Disposable>({ name: 'devices.save', shutdown: () => devices.save(), dispose() {} })

@@ -8,6 +8,7 @@ import {
   type OperationCatalog
 } from '../../shared/agent-api/define-operation'
 import type { DeviceJournal } from '../ports/device-journal'
+import { deviceStartAudits } from './device-start-audits'
 import { deviceAudit } from './device-audit'
 import type { OperationRequest } from './operation-handler'
 import type { Onward } from './onward'
@@ -35,6 +36,7 @@ export interface DeviceParts {
 }
 
 export function deviceEntrance(devices: DeviceRegister | undefined, routes: Routes) {
+  const startAudit = deviceStartAudits()
   const admit = devices && createAdmission(devices, () => performance.now())
   return (token: string, targets: DeviceTargets): Onward => {
     // Auch ein vor der ersten Operation abgewiesener HTTPS-Aufruf zeigt das gültige Gerät.
@@ -49,16 +51,34 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
     }
     async function enter<T extends object>(
       args: Parameters<Onward['call']>,
-      go: (operation: string, request: OperationRequest, pass: DevicePass) => Promise<T>
+      go: (
+        operation: string,
+        request: OperationRequest,
+        pass: DevicePass,
+        observed: (result: object) => void
+      ) => Promise<T>
     ) {
       const [operation, given, options] = args
       const id = journal && devices?.recognize(token)?.id
       if (id && id !== opening) journal?.seen(id)
       opening = undefined
       const audit = deviceAudit(journal, id, operation, targets)
+      // Lenken kann auf einen vorgemerkten Folgeauftrag zurückfallen. Die Quittung
+      // muss auch ohne Geräteprotokoll schon beim Ausschalten der Freigabe ankommen.
+      const queued = operation === 'sessions.send' || operation === 'sessions.steer'
+      function expired() {
+        audit?.expired()
+        options?.deviceExpired?.()
+      }
+      let report: ReturnType<typeof startAudit>
+      let actual: object | undefined
+      function observed(result: object) {
+        actual = result
+      }
       async function invoke() {
         try {
           const input: unknown = structuredClone(given)
+          if (id && operation === 'sessions.start') report = startAudit(id, input)
           audit?.capture(input)
           const pass = admit?.(token, targets, operation, input)
           if (!pass) return { reason: 'no-caller' }
@@ -74,23 +94,26 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
               ...pass,
               targets,
               current: options?.deviceCurrent,
-              ...(audit && { expired: audit.expired })
-            }
+              ...(queued && { expired })
+            },
+            observed
           )
         } catch {
           return { reason: 'operation-failed' }
         }
       }
       const answer = await invoke()
-      audit?.finish(answer)
+      const result = actual ?? answer
+      const logged = report ? report(result) : result
+      if (logged) audit?.finish(logged)
       return answer
     }
     return {
       call: (...args) =>
-        enter(args, async (id, request, pass) => {
+        enter(args, async (id, request, pass, observed) => {
           const operation = findOperation(routes.operations, id)
           if (!operation || !isCall(operation)) return { reason: 'no-access' }
-          return guarded(operation, request, pass, (active) => routes.call(operation, active, pass))
+          return guarded(operation, request, pass, observed, (active) => routes.call(operation, active, pass))
         }),
       subscribe: (...args) =>
         enter(args, async (id, request, pass) => {
@@ -141,6 +164,7 @@ async function guarded(
   operation: AgentCall,
   request: OperationRequest,
   pass: DevicePass,
+  observed: (result: object) => void,
   run: (request: OperationRequest) => ReturnType<Routes['call']>
 ) {
   const lost = new AbortController()
@@ -152,6 +176,8 @@ async function guarded(
     check()
     if (!lost.signal.aborted) {
       const result = await run({ ...request, signal: AbortSignal.any([request.signal, lost.signal]) })
+      // Nur die Antwort an das Gerät verliert nach Entzug den Inhalt.
+      observed(result)
       check()
       if (!lost.signal.aborted) return result
       // Eine zugestellte Eingabe darf bei späterem Rechteverlust nicht erneut gesendet werden.

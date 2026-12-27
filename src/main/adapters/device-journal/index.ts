@@ -13,12 +13,13 @@ import { remoteRefused, remoteStarted } from '../../../shared/remote'
 import { DEVICE_OPERATIONS, type DeviceJournal } from '../../ports/device-journal'
 import type { Logger } from '../../ports/logger'
 import { textOf } from '../app-data/kept-file'
-import { writePrivateFile } from '../private-file'
+import { systemCode, writePrivateFile } from '../private-file'
+import { recentActions } from './recent'
+import { generation, pruneGenerations } from './generations'
+import { MINUTE, refusals } from './refusals'
 
-const MINUTE = 60_000
 const FILE_BYTES = 1024 * 1024
-const FILE = /^device-actions-(\d{4,9})\.jsonl$/
-const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8_640_000_000_000_000))
 const visit = v.strictObject({ v: v.literal(1), seen: time })
 const operation = v.picklist(DEVICE_OPERATIONS)
 const sessionId = v.pipe(v.string(), v.uuid())
@@ -38,7 +39,8 @@ const action = v.strictObject({
   device: deviceIdSchema,
   operation,
   session: v.nullable(sessionId),
-  result: outcome
+  result: outcome,
+  count: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(2)))
 })
 type Entry = v.InferOutput<typeof action>
 interface Visit {
@@ -63,16 +65,29 @@ export function fileDeviceJournal(
 ): DeviceJournal {
   let pending = Promise.resolve()
   const visits = new Map<string, Visit>()
+  const recent = recentActions()
   const acted = new Map<string, number>()
-  const limited = new Map<string, number>()
+  const failed = new Set<string>()
+  let warned = false
+  const groups = refusals<Entry>((entry) => {
+    void enqueue(() => append(entry), 'actions')
+  })
   let last: { number: number; bytes: number; path: string; modified: number } | undefined
 
-  function enqueue(work: () => Promise<void>) {
+  function enqueue(work: () => Promise<void>, target?: string) {
     const result = pending.then(work)
-    pending = result.catch(() => {
-      // Der Systemfehler könnte Pfade oder Teile einer Eingabe enthalten.
-      log.warn('device-journal.unavailable', {})
-    })
+    pending = result.then(
+      () => {
+        if (target) failed.delete(target)
+      },
+      (error: unknown) => {
+        if (target) failed.add(target)
+        if (warned) return
+        warned = true
+        // Nur der Systemcode: Die Meldung könnte Pfade oder Teile einer Eingabe enthalten.
+        log.warn('device-journal.unavailable', { code: systemCode(error).code ?? 'unknown' })
+      }
+    )
     return result
   }
 
@@ -81,7 +96,7 @@ export function fileDeviceJournal(
     const known = visits.get(id)
     if (known && !refresh) return known
     const text = await textOf(visitPath(id))
-    if (typeof text === 'object') throw new Error()
+    if (typeof text === 'object') throw Object.assign(new Error(), { code: text.code })
     const entry = typeof text === 'string' ? parse(visit, text) : undefined
     const state = entry ? { seen: entry.seen, saved: entry.seen } : text === undefined ? {} : { blocked: true as const }
     visits.set(id, state)
@@ -89,8 +104,9 @@ export function fileDeviceJournal(
   }
 
   function remember(entry: Entry) {
-    const times = entry.result === 'ok' ? acted : entry.result === 'rate-limited' ? limited : undefined
-    if (times) times.set(entry.device, Math.max(entry.at, times.get(entry.device) ?? 0))
+    recent.add(entry)
+    if (entry.result === 'ok') acted.set(entry.device, Math.max(entry.at, acted.get(entry.device) ?? 0))
+    else groups.remember(entry)
   }
 
   function generations() {
@@ -102,7 +118,7 @@ export function fileDeviceJournal(
 
   async function scan(path: string) {
     const meta = await lstat(path)
-    const text = meta.isFile() && meta.size <= FILE_BYTES ? await readFile(path, 'utf8') : undefined
+    const text = meta.isFile() && meta.nlink === 1 && meta.size <= FILE_BYTES ? await readFile(path, 'utf8') : undefined
     let bytes = text?.endsWith('\n') ? Buffer.byteLength(text) : maxBytes
     for (const line of text?.split('\n') ?? []) {
       if (!line) continue
@@ -113,15 +129,38 @@ export function fileDeviceJournal(
     return { bytes, modified: meta.mtimeMs }
   }
 
-  /** Einmal einlesen, auch die Drosselung übersteht einen Neustart. Im Speicher bleiben nur Zeitpunkte. */
+  // Nur vollständig lesbare Dateien unserer Fassung fallen unter die Obergrenze.
+  const validated = new Map<string, string>()
+  async function valid(path: string) {
+    const meta = await lstat(path, { bigint: true })
+    if (!meta.isFile() || meta.nlink !== 1n || meta.size > BigInt(FILE_BYTES)) return false
+    const stamp = [meta.dev, meta.ino, meta.size, meta.mtimeNs, meta.ctimeNs].join(':')
+    if (validated.get(path) === stamp) return true
+    const text = await readFile(path, 'utf8')
+    if (
+      !text.endsWith('\n') ||
+      !text
+        .slice(0, -1)
+        .split('\n')
+        .every((line) => !!parse(action, line))
+    )
+      return false
+    if (validated.size >= 40) validated.clear()
+    validated.set(path, stamp)
+    return true
+  }
+
+  /** Einmal einlesen. Nur die letzten Handlungen je Gerät bleiben für die Anzeige im Speicher. */
   async function load() {
     if (last) return last
+    await pruneGenerations(folder, valid)
     const names = await generations()
+    recent.clear()
+    acted.clear()
     let tail = { number: 0, bytes: maxBytes, path: '', modified: 0 }
-    for (const file of names) {
-      const match = FILE.exec(file)
-      if (!match) continue
-      const number = Number(match[1])
+    for (const file of names.sort((a, b) => generation(a) - generation(b))) {
+      const number = generation(file)
+      if (!number) continue
       const path = join(folder, file)
       const state = await scan(path)
       if (number > tail.number) tail = { number, path, ...state }
@@ -133,23 +172,22 @@ export function fileDeviceJournal(
   async function refresh() {
     if (!last) return
     const current = last
-    const newer = (await generations()).some((name) => Number(FILE.exec(name)?.[1]) > current.number)
+    const newer = (await generations()).some((name) => generation(name) > current.number)
     const file = current.number && !newer ? await lstat(current.path).catch(() => undefined) : undefined
-    if (!file?.isFile() || file.size !== current.bytes || file.mtimeMs !== current.modified) last = undefined
+    if (!file?.isFile() || file.nlink !== 1 || file.size !== current.bytes || file.mtimeMs !== current.modified)
+      last = undefined
   }
   async function append(entry: Entry, retry = true): Promise<void> {
     // Ein anderer Build kann eine neue Generation begonnen oder die letzte Datei ersetzt haben (A28).
     await refresh()
     const tail = await load()
-    if (entry.result === 'rate-limited') {
-      const previous = limited.get(entry.device)
-      if (previous !== undefined && entry.at - previous < MINUTE) return
-    }
+    if (groups.alreadySaved(entry)) return
     const line = JSON.stringify(entry) + '\n'
     const bytes = Buffer.byteLength(line)
     if (bytes > maxBytes) throw new RangeError()
     const rotate = tail.bytes + bytes > maxBytes
     const number = rotate ? tail.number + 1 : tail.number
+    if (!Number.isSafeInteger(number)) throw new RangeError()
     const path = rotate ? join(folder, `device-actions-${String(number).padStart(4, '0')}.jsonl`) : tail.path
     await mkdir(folder, { recursive: true, mode: 0o700 })
     // Nach einem abgebrochenen Schreiben vor der nächsten Zeile das Ende erneut prüfen.
@@ -162,6 +200,8 @@ export function fileDeviceJournal(
     }
     last = { number, path, bytes: (rotate ? 0 : tail.bytes) + bytes, modified: (await lstat(path)).mtimeMs }
     remember(entry)
+    // Nach dem Entfernen sind auch letzte Handlung und Verlauf aus den verbliebenen Dateien neu zu ermitteln.
+    if (rotate && (await pruneGenerations(folder, valid)).length) last = undefined
   }
 
   return {
@@ -176,9 +216,9 @@ export function fileDeviceJournal(
         state.seen = Math.max(at, state.seen ?? 0)
         if (state.blocked || (state.saved !== undefined && at - state.saved < MINUTE)) return
         const result = await writePrivateFile(visitPath(id), JSON.stringify({ v: 1, seen: at }))
-        if ('reason' in result) throw new Error('Besuch')
+        if ('reason' in result) throw Object.assign(new Error(), { code: result.code })
         state.saved = at
-      })
+      }, id)
     },
     record(device, name, session, result) {
       const entry = {
@@ -189,15 +229,26 @@ export function fileDeviceJournal(
         session: v.is(sessionId, session) ? session : null,
         result: v.is(outcome, result) ? result : 'failed'
       }
-      if (v.is(action, entry)) void enqueue(() => append(entry))
+      if (v.is(action, entry)) groups.record(entry)
+    },
+    save() {
+      groups.save()
+      return pending
     },
     async read(id) {
       if (!v.is(deviceIdSchema, id)) return {}
-      const answer: { seen?: number; acted?: number } = {}
+      const answer: Awaited<ReturnType<DeviceJournal['read']>> = {}
       await enqueue(async () => {
-        const { seen } = await lastVisit(id)
-        if (seen !== undefined) answer.seen = seen
-        await load()
+        if (failed.has(id) || failed.has('actions')) answer.unavailable = true
+        try {
+          const { seen } = await lastVisit(id)
+          if (seen !== undefined) answer.seen = seen
+          await load()
+        } catch (error) {
+          if (!answer.unavailable) throw error
+        }
+        const actions = recent.forDevice(id, groups.pending(id))
+        if (actions.length) answer.actions = actions
         const at = acted.get(id)
         if (at !== undefined) answer.acted = at
       })

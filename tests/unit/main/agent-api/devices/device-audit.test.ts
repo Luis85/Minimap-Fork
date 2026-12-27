@@ -31,6 +31,7 @@ function setup() {
   )
   const connect = (token: string) =>
     open(token, {
+      sessionId: (id) => (sharing && id === session ? 'dauerhaft' : undefined),
       session: (id) => (sharing && id === session ? absolutePath('/a') : undefined),
       project: () => undefined,
       hasWindow: () => sharing
@@ -68,7 +69,7 @@ it('eine Vormerkung verlängert die Sichtung nicht und behält die zuvor geprüf
   stop()
   finish()
   expect(await writing).toEqual({ ok: true, value: {} })
-  expect(journal.record.mock.calls).toEqual([['Gerät', 'sessions.send', session, 'ok']])
+  expect(journal.record.mock.calls).toEqual([['Gerät', 'sessions.send', 'dauerhaft', 'ok']])
 })
 
 it('eine nicht zugeordnete Kennung gelangt bei Ablehnung nicht ins Protokoll', async () => {
