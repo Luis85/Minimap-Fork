@@ -8,6 +8,7 @@ import type { TurnRow } from '../../../../shared/harness/turns'
 import { pricesFor } from '../../../../shared/harness/metrics'
 import { priceTableOf } from '../../costs/money'
 import { useCostPricesStore } from '../../stores/cost-prices'
+import RedactionNotice from '../ui/RedactionNotice.vue'
 import RunMetrics from './RunMetrics.vue'
 import HarnessFlow from './HarnessFlow.vue'
 import RunFiles from './RunFiles.vue'
@@ -72,6 +73,7 @@ function remember() {
   <article class="run-explorer">
     <div class="meta">{{ turn.provider }} · {{ c.turn }} {{ turn.ordinal }} · {{ date }}</div>
     <h2>{{ name }}</h2>
+    <RedactionNotice :provider="turn.provider" />
     <RunMetrics :turn="turn" :estimate="estimate?.total" />
     <nav class="views" :aria-label="c.title">
       <button v-for="item in tabs" :key="item" :aria-pressed="tab === item" @click="show(item)">{{ c[item] }}</button>
