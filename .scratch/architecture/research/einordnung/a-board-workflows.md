@@ -425,7 +425,7 @@ Stand: 26. Dezember 2026 (workflow-board/84), vor dem Bau am Dienst gelesen (`sr
 | `workflowImport.run` | `board.run-import` | schreibend, `control` | Ein Strom: erst der Fortschritt, als Letztes das Ergebnis, dann endet er von selbst. `workflowImport.progress` übersetzt nur noch die Route für ihr Fenster, denn die Oberfläche bekommt nie einen Pfad. |
 | `workflowImport.release` | – | fensterprivat | – |
 
-Alle vier nehmen einen Pfad außerhalb der Umgebung und ihrer Worktrees nur vom Besitzer; jeder andere bekommt `outside-scope`, auch wenn es den Ordner nicht gibt oder ein Verweis nach außen führt. Alle Anfragen des Fensters behalten Kennung und Form.
+Alle vier nehmen einen Pfad außerhalb der Umgebung und ihrer Worktrees nur vom Besitzer; jeder andere bekommt `outside-scope`, auch wenn es den Ordner nicht gibt oder ein Verweis nach außen führt. Nachgeführt am 27. Dezember 2026: Zwischen den Aufrufen hält der Dienst die Quelle nur für ein Fenster; für jeden anderen liest jeder Aufruf neu. Alle Anfragen des Fensters behalten Kennung und Form.
 
 ## Nachtrag: Umzug der Gruppe B7
 

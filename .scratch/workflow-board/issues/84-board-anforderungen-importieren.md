@@ -18,28 +18,28 @@ Einträge (4): `workflowImport.choose`, `workflowImport.survey`, `workflowImport
 
 - [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-  - Beleg: test · `board-import-parity.test.ts`, `board-parity.test.ts`, `face-parity.test.ts` und `serve-core.board-import.test.ts` (`tests/unit/main/app/`) grün: dieselbe Übersicht, derselbe Plan und dieselben Dateien über Fenster und CLI · 2c93ea43
+  - Beleg: test · `board-import-parity.test.ts`, `board-parity.test.ts`, `face-parity.test.ts` und `serve-core.board-import.test.ts` (`tests/unit/main/app/`) grün: dieselbe Übersicht, derselbe Plan und dieselben Dateien über Fenster und CLI · 13786790
 - [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-  - Beleg: commit · Einordnung in Commit 72b11f88 vor dem Bau: Kommentar im Ticket und Nachtrag in der Tabelle · 72b11f88
+  - Beleg: commit · Einordnung in Commit 72b11f88 vor dem Bau: Kommentar im Ticket und Nachtrag in der Tabelle; am 27.12. nach dem Merge am Dienst nachgelesen, Wirkung und Stufe gelten weiter · 72b11f88
 - [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-  - Beleg: test · `serve-core.board-import.test.ts` grün: zwei Ordner, kein Fenster, der fremde Ordner bleibt Byte für Byte gleich · 2c93ea43
+  - Beleg: test · `serve-core.board-import.test.ts` grün: zwei Ordner, kein Fenster, der fremde Ordner bleibt Byte für Byte gleich · 13786790
 - [x] Lesende Operationen verlangen die Stufe der Tabelle, schreibende `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
   - Prüfung: critical · Test je Art von Aufrufer und Stufe; Test mit einem Abbruch mitten im Schreiben · manual
-  - Beleg: test · `board-import-parity.test.ts` grün: „Ansicht“, „Sehen“, „Steuern“, eigener Agent; Abbruch vor und mitten im Schreiben, eine Datei ohne Platz; dazu `entries.platform.test.ts` · 2c93ea43
+  - Beleg: test · `board-import-parity.test.ts` grün: „Ansicht“, „Sehen“, „Steuern“, eigener Agent; Abbruch vor und mitten im Schreiben, eine Datei ohne Platz; dazu `entries.platform.test.ts` · 13786790
 - [x] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
-  - Beleg: test · `board-import-parity.test.ts` „legen dieselben Dateien an“ und `work-stream.test.ts` (`tests/unit/main/agent-api/`) grün: Stand, Änderungen, Ergebnis, Ende · 2c93ea43
+  - Beleg: test · `board-import-parity.test.ts` „legen dieselben Dateien an“ und `work-stream.test.ts` (`tests/unit/main/agent-api/`) grün: Stand, Änderungen, Ergebnis, Ende · 13786790
 - [x] `workflowImport.choose` wird geteilt: Der Ordnerdialog bleibt beim Fenster, eine lesende Operation öffnet die Quelle nach ihrem Pfad (76). `survey`, `preview` und `run` nehmen den Pfad statt eines Tokens; `workflowImport.release` bleibt beim Fenster.
   - Prüfung: standard · Test: gleiche Übersicht und gleicher Plan über Fenster und CLI · manual
-  - Beleg: test · `board-import-parity.test.ts` „dieselbe Übersicht und derselbe Plan“ sowie `workflow-import.test.ts` und `workflow-import-windows.test.ts` (`tests/unit/main/ipc/routes/`) grün · 2c93ea43
+  - Beleg: test · `board-import-parity.test.ts` „dieselbe Übersicht und derselbe Plan“ sowie `workflow-import.test.ts` und `workflow-import-windows.test.ts` (`tests/unit/main/ipc/routes/`) grün · 13786790
 - [x] Einen Pfad außerhalb der Umgebung und ihrer Worktrees nimmt die Operation nur von `owner` an (die Antwort seines Dialogs, wie E138 für `files`); jeder andere Aufrufer bekommt einen geschlossenen Grund.
   - Prüfung: critical · Test je Art von Aufrufer mit einem Pfad außerhalb · manual
-  - Beleg: test · `import-service.test.ts` (`tests/unit/main/workflow/`), `board-import-parity.test.ts` und `serve-core.board-import.test.ts` grün: Client, Agent, Erweiterung; fehlender Ordner, Verweis nach draußen, Worktree · 2c93ea43
+  - Beleg: test · `import-service.test.ts` (`tests/unit/main/workflow/`), `board-import-parity.test.ts` und `serve-core.board-import.test.ts` grün: Client, Agent, Erweiterung; fehlender Ordner, Verweis nach draußen, Worktree; jeder Aufruf liest neu und hält nichts · 13786790
 - [x] `workflowImport.run` antwortet als Strom mit dem Fortschritt (heute `workflowImport.progress`) und endet mit dem Ergebnis. Je Umgebung läuft ein Import; ein zweiter bekommt `busy`.
   - Prüfung: critical · Test: Fortschritt im Strom, zweiter Start `busy`, Abbruch mitten im Lauf · manual
-  - Beleg: test · `board-import-parity.test.ts` „ein Import je Umgebung“ grün: Fortschritt im Strom, zweiter Start `busy` über Fenster und CLI, Abbruch mitten im Lauf · 2c93ea43
+  - Beleg: test · `board-import-parity.test.ts` „ein Import je Umgebung“ grün: Fortschritt im Strom, zweiter Start `busy` über Fenster und CLI, Abbruch mitten im Lauf · 13786790
 
 ## Comments
 
@@ -56,3 +56,9 @@ Einträge (4): `workflowImport.choose`, `workflowImport.survey`, `workflowImport
   - Liest ein anderer als der Besitzer eine Quelle, in der Minimaps Datenordner liegt, fehlen dessen Dateien, ungezählt.
 - Grenze: Zwischen Prüfen und Lesen des Pfads kann jemand mit Schreibrecht in der Umgebung einen Ordner darüber gegen einen Verweis tauschen. Gelesen wird der aufgelöste Pfad; ganz schließt das erst ein Port, der in einem Griff auflöst und liest.
 - Nicht geprüft: E2E, die laufende App, `npm run budget`, Windows und macOS. Rot blieben `package-sources`, `open-environment.platform` (dieser Container: altes Git, läuft als root) und `tests/lint/wege-in-den-auftrag.test.ts` wie bei 82.
+- 2026-12-27, auf den gemeinsamen Stand (`bfbdef87c6`) gehoben, alle Kriterien dort neu belegt (`13786790`). Angepasst: `busy` hat im Katalog die Klasse `other`, weil ein Grund überall dieselbe hat. Der Strom, der von selbst endet, läuft durch die heutige Prüfung der Geräte. Ein gekoppeltes Gerät erreicht den Import nicht: Es bekommt nur Operationen mit eigener Sicht für Geräte. Am Tor geändert: `src/main/agent-api/operation-stream.ts` (Ende `finished` und `failed`) und `handlers.ts` (Eintrag der Handler).
+- 2026-12-27, zwei Befunde behoben (`13786790`), je mit Test in `import-service.test.ts`, der ohne die Änderung scheitert:
+  - Die Quelle eines Clients, Agenten oder einer Erweiterung blieb gehalten, bis die Umgebung schloss, und wurde nur beim ersten Aufruf gelesen. Jetzt hält der Dienst nur für ein Fenster, das sie selbst freigibt; für jeden anderen liest jeder Aufruf neu und gibt danach frei. Damit ist der Punkt „hält der Dienst je Aufrufer“ vom 26.12. überholt. Folge: Ändert sich eine Datei zwischen `board.preview-import` und `board.run-import`, gilt für sie der neue Stand; die Beschreibung der Operationen sagt es.
+  - Der Befund nannte `templateFiles` als Lesen ohne Prüfung. Im Dienst stand das Feld gar nicht: Beim Speichern neuer Epics entschieden die Vorlagen, die der Aufrufer sieht, ob alte Prompts in `.minimap/workflow.json` bleiben. Ein Agent sieht die lokalen Vorlagen im Datenordner nicht und schrieb darum eine andere Datei als das Fenster. Der Import nimmt jetzt denselben Weg wie `board.save-config` (workflow-board/81): Minimap fragt die Vorlagen für sich. Kein Name und kein Text einer Vorlage geht an den Aufrufer.
+- Frage (27.12.): Darf ein anderer als der Mensch mit `board.run-import` ein neues Ticket gleich mit `wontfix` anlegen? Die Zuordnung `statuses` lässt es zu, `board.move-ticket` nicht. Empfehlung: ja, so lassen. Der Import ändert kein vorhandenes Ticket, und ein in der Quelle abgelehntes Ticket käme sonst als offenes an. Gebaut ist es so.
+- Nicht geprüft am 27.12.: E2E, die laufende App, `npm run budget`, Windows und macOS.
