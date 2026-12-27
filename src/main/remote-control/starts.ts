@@ -74,7 +74,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     providers,
     worktrees,
     platform: sources.pathPlatform,
-    pageOf: (root) => (current() ? remote.pageOf(root) : undefined),
+    ownerOf: (root) => (current() && remote.isOpen(root) ? sources.ownerOf(root) : undefined),
     gate,
     promptText: sources.promptText,
     log: sources.log

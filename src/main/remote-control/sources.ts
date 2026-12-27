@@ -16,7 +16,7 @@ import type { CoreEvent } from '../../shared/contract/events'
 import type { LinkMarks, LinkPlaces } from '../ports/chat-links'
 import type { ChatWakes } from '../ports/chat-wakes'
 import type { EventJournal } from '../ports/event-journal'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { HandedPulls } from '../ports/handed-pulls'
@@ -57,7 +57,7 @@ export interface PullBranch {
 }
 
 /**
- * Neue Worktrees für Starts ohne Dialog; gebunden an ein Fenster des Projekts, das der Aufrufer nennt. Der einer Idee
+ * Neue Worktrees für Starts ohne Dialog; sie gehören dem, den der Aufrufer nennt. Der einer Idee
  * (`idea`) heißt nach ihrem Bereich und beginnt beim Hauptbranch, der eines Pull Requests (`pull`) checkt dessen Branch aus.
  */
 export interface ChatWorktrees {
@@ -66,7 +66,7 @@ export interface ChatWorktrees {
     root: AbsolutePath,
     start: {
       providerId: string
-      page: WindowConnection
+      owner: Connection
       current: () => boolean
       idea?: NativeIdea | undefined
       pull?: PullBranch
@@ -151,6 +151,13 @@ export interface RemoteSources {
   autoStart?: boolean
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentPages'>
+  /**
+   * Wem ein Start im Projekt gehört: seinem Fenster, oder dem Kern, wenn es ohne Fenster offen ist (145). Ist es zu,
+   * beginnt dort nichts.
+   */
+  ownerOf(root: AbsolutePath): Connection | undefined
+  /** Die Projekte, auf die sich die Freigabe beschränkt (`served.ts`); fehlt es, gelten die Fenster. */
+  served?: (() => readonly OpenEnvironment[]) | undefined
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly (OpenEnvironment & Pick<RecentEnvironment, 'missing'>)[]
   /** Öffnet ein zuletzt geöffnetes Projekt in seinem Fenster; ob es gelang, sagt danach das Register der Fenster. */

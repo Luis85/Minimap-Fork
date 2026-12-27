@@ -90,7 +90,7 @@ export function chatWorktrees(
   }
   return {
     available: async (root) => !!(await shown(root)),
-    async create(root, { providerId, page, current, idea, pull }) {
+    async create(root, { providerId, owner, current, idea, pull }) {
       const key = slot(root, idea, pull)
       const allowed = (folder: string) => current() && !!parts.chatAllowed?.(root, folder, providerId)
       const earlier = await resumed(root, key, allowed)
@@ -105,7 +105,7 @@ export function chatWorktrees(
       if (!form.dirty && (await needsApproval(root))) return { reason: 'setup' }
       const result = await provisionShown(parts, root, {
         ...orderOf(form, idea, pull),
-        page,
+        owner,
         signal: new AbortController().signal,
         permitted
       })

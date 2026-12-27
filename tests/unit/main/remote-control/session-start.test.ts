@@ -246,7 +246,7 @@ describe('Neuer Worktree', () => {
     const create = vi.fn(async () => ({ path: tree, branch: 'minimap/session-a' }))
     sources.start.worktrees.create = create
     expect(await begin({ folder: 'worktree' })).toHaveProperty('row')
-    expect(create).toHaveBeenCalledWith(root, expect.objectContaining({ providerId: 'fake', page: a }))
+    expect(create).toHaveBeenCalledWith(root, expect.objectContaining({ providerId: 'fake', owner: a }))
     const found = sessions.find(root, chats()[0]!.sessionId)
     expect('value' in found && found.value.entry.cwd).toBe(tree)
   })

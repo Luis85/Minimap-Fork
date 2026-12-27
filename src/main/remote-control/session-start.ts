@@ -14,7 +14,7 @@ import type { NativeOrigin } from '../../shared/sessions/native-branch'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
 import { originsOf, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
@@ -61,8 +61,8 @@ interface StartParts {
   providers: ReturnType<typeof remoteProviders>
   worktrees: ChatWorktrees
   platform: PathPlatform
-  /** Das Fenster des Projekts; ohne ist es nicht offen. */
-  pageOf(root: AbsolutePath): WindowConnection | undefined
+  /** Wem der Start gehört; ohne ist das Projekt nicht offen. */
+  ownerOf(root: AbsolutePath): Connection | undefined
   gate?: ContextGate | undefined
   promptText: PromptTextOf
   log: Pick<Logger, 'error'>
@@ -97,7 +97,7 @@ export function sessionStarter({
   providers,
   worktrees,
   platform,
-  pageOf,
+  ownerOf,
   gate,
   promptText,
   log
@@ -125,7 +125,7 @@ export function sessionStarter({
 
   async function placeFor(
     { root, place }: SessionStart,
-    start: { providerId: string; page: WindowConnection; current: () => boolean }
+    start: { providerId: string; owner: Connection; current: () => boolean }
   ): Promise<Opened | RemoteStartRefusal> {
     if (place.kind === 'main') return { key: undefined }
     if (place.kind === 'existing') {
@@ -206,12 +206,12 @@ export function sessionStarter({
     const { root } = input
     const stopped = (): RemoteStartRefusal | undefined => {
       if (!authorized()) return { reason: 'right' }
-      return pageOf(root) ? undefined : { reason: 'closed' }
+      return ownerOf(root) ? undefined : { reason: 'closed' }
     }
     const valid = () => !stopped()
-    const page = pageOf(root)
+    const owner = ownerOf(root)
     const before = stopped()
-    if (before || !page) return before ?? { reason: 'closed' }
+    if (before || !owner) return before ?? { reason: 'closed' }
     const known = alreadyStarted(root, input.request)
     if (known) return { value: known }
     const provider = await providers.find(root, input.provider)
@@ -222,7 +222,7 @@ export function sessionStarter({
     const halted = stopped()
     if (halted) return halted
     if ('reason' in text) return text
-    const place = await placeFor(input, { providerId: provider.instance, page, current: valid })
+    const place = await placeFor(input, { providerId: provider.instance, owner, current: valid })
     if ('reason' in place) return stopped() ? { ...place, ...stopped() } : place
     const result =
       stopped() ??

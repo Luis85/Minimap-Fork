@@ -61,7 +61,8 @@ function setup(platform: PullRequest['platform'] = null) {
     ports: { pullRequestGit: remote },
     autopilot: { touch: vi.fn() },
     settings: { get: () => 5, onSet: () => () => {} },
-    registry: { environmentOf: () => null }
+    registry: { environmentOf: () => null },
+    opener: { openEnvironments: () => [] }
   }
   const capabilities = createCapabilities(() => ['pull-requests'])
   let running = new Map() as ReturnType<typeof startSwitched>

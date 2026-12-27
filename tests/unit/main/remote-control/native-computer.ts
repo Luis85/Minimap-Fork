@@ -82,6 +82,7 @@ export function nativeComputer({
     order: jsonChatOrder(memoryAppData().appData),
     profile: 'test',
     pathPlatform: 'posix',
+    ownerOf: (root) => windows.find((page) => registry.environmentOf(page)?.path === root),
     recentEnvironments: () => [],
     openProject: async () => {},
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },

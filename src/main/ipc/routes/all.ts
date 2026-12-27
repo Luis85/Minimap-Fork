@@ -33,7 +33,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees, openToAgents } from '../../remote-control'
+import { chatWorktrees, openToAgents, startOwner } from '../../remote-control'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -256,6 +256,7 @@ export function routeAll(
           },
           pathPlatform: pathPlatformFor(platform.id),
           registry,
+          ownerOf: startOwner(registry, parts.opener),
           recentEnvironments: parts.opener.recentEnvironments,
           openProject: (path) => parts.opener.openRecentEnvironment(path, null),
           list,

@@ -6,7 +6,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { ChatWorktreeRequest } from '../../shared/contract/new-session'
 import { messages } from '../../shared/i18n/current'
 import type { WorktreeForm } from '../../shared/new-session'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection } from '../ports/connection'
 import type { WorktreeSubject } from '../ports/git-worktrees'
 import { provisionChatWorktree, type NewSessionDependencies } from './new-session'
 
@@ -24,8 +24,8 @@ interface Provision {
   pullRequestBranch?: string
   /** Den Branch gibt es schon; der Worktree checkt ihn aus, wie er ist. */
   existingBranch?: boolean
-  /** Das Fenster, dem der Start gehört. */
-  page: WindowConnection
+  /** Wem der Start gehört: das Fenster, oder ohne Fenster der Kern. */
+  owner: Connection
   signal: AbortSignal
   permitted: (path: string) => boolean
 }
@@ -36,7 +36,7 @@ const invalid = (message: string) => ({ ok: false as const, failure: { kind: 'in
 export async function provisionShown(
   parts: ChatWorktreeParts,
   root: AbsolutePath,
-  { worktree, fromMain, pullRequestBranch, existingBranch, page, signal, permitted }: Provision
+  { worktree, fromMain, pullRequestBranch, existingBranch, owner, signal, permitted }: Provision
 ) {
   if (!permitted(worktree.expected.path)) return invalid(messages().failures.common.executionDenied)
   const form = await parts.worktrees.form(root, { ticket: worktree.ticket, feature: worktree.feature, fromMain })
@@ -46,5 +46,5 @@ export async function provisionShown(
     return invalid(worktreeFailed(worktreeReasons.unavailable))
   }
   const request = { ...worktree, ...(pullRequestBranch !== undefined && { pullRequestBranch, existingBranch }) }
-  return provisionChatWorktree(parts, root, request, page, signal, permitted)
+  return provisionChatWorktree(parts, root, request, owner, signal, permitted)
 }

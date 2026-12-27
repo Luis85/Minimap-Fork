@@ -1,6 +1,6 @@
 /**
  * Welche Sessions das Handy sieht (remote-control/08): jede laufende dieses Rechners, die der offenen Projekte und,
- * nur lesbar, die der übrigen. Jede steht einmal da, auch wenn mehrere offene Projekte sie enthalten.
+ * nur lesbar, die der übrigen; am Server nur die der gewählten Projekte (145). Jede steht einmal da, auch wenn mehrere offene Projekte sie enthalten.
  */
 import type { GoesOn } from './resting'
 import { basename } from 'node:path'
@@ -39,14 +39,15 @@ export interface RemoteTarget {
 
 export function remoteSessions(sessions: NativeSessions, sources: RemoteSources, goesOn: GoesOn) {
   const pages = () => sources.registry.environmentPages().filter(({ page }) => !page.isClosed())
-  const isOpen = (path: string): boolean => pages().some(({ environment }) => environment.path === path)
+  /** Die Projekte, in denen das Handy arbeiten darf. */
+  const environments = (): readonly OpenEnvironment[] =>
+    sources.served?.() ?? pages().map(({ environment }) => environment)
+  const isOpen = (path: string): boolean => environments().some((environment) => environment.path === path)
   /** Die offenen Projekte, jedes einmal, nach dem Namen. */
   const openProjects = (): OpenEnvironment[] =>
-    [...new Map(pages().map(({ environment }) => [environment.path, environment])).values()].sort((a, b) =>
+    [...new Map(environments().map((environment) => [environment.path, environment])).values()].sort((a, b) =>
       a.name.localeCompare(b.name)
     )
-  /** Ein Fenster des Projekts; ohne ist es nicht offen. */
-  const pageOf = (path: string) => pages().find(({ environment }) => environment.path === path)?.page
 
   function projectAt(path: AbsolutePath): OpenEnvironment {
     const known = sources.recentEnvironments().find((recent) => recent.path === path)
@@ -90,6 +91,16 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources,
     return containsPath(before.environment.path, next.environment.path, sources.pathPlatform)
   }
 
+  /** Was außerhalb der offenen Projekte läuft, nur lesbar. */
+  async function collectElsewhere(offer: (target: RemoteTarget) => void): Promise<void> {
+    const elsewhere = await sources.list.runningElsewhere().catch(() => [])
+    for (const { project, session } of elsewhere) offer({ environment: projectAt(project), open: false, session })
+    for (const root of sessions.overview.roots()) {
+      if (isOpen(root)) continue
+      for (const session of sessions.overview.list(root).sessions) offer(chatOf(projectAt(root), false, session))
+    }
+  }
+
   /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
   async function collect(): Promise<Map<string, RemoteTarget>> {
     const found = new Map<string, RemoteTarget>()
@@ -105,19 +116,13 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources,
       if (!before || closer(target, before)) found.set(identity, target)
     }
 
-    const environments = new Map(pages().map(({ environment }) => [environment.path, environment]))
-    for (const environment of environments.values()) {
+    for (const environment of openProjects()) {
       const other = await sources.list.environmentList(environment.path).catch(() => undefined)
       if (!isOpen(environment.path)) continue
       for (const session of sessions.overview.list(environment.path).sessions) offer(chatOf(environment, true, session))
       for (const session of other?.sessions ?? []) offer({ environment, open: true, session })
     }
-    const elsewhere = await sources.list.runningElsewhere().catch(() => [])
-    for (const { project, session } of elsewhere) offer({ environment: projectAt(project), open: false, session })
-    for (const root of sessions.overview.roots()) {
-      if (isOpen(root)) continue
-      for (const session of sessions.overview.list(root).sessions) offer(chatOf(projectAt(root), false, session))
-    }
+    if (!sources.served) await collectElsewhere(offer)
     await Promise.all([...found].map(async ([key, target]) => found.set(key, await withDraft(target))))
     return found
   }
@@ -135,5 +140,5 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources,
     return session && visible(session) ? session : undefined
   }
 
-  return { collect, isOpen, openProjects, pageOf, latest, chatOf }
+  return { collect, isOpen, openProjects, latest, chatOf }
 }

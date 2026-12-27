@@ -35,7 +35,7 @@ const requestOf = ({ session, task }: BranchOrder): string =>
 
 export function agentBranches(
   sessions: NativeSessions,
-  sources: Pick<RemoteSources, 'registry' | 'start' | 'pathPlatform' | 'promptText' | 'log' | 'clock'>,
+  sources: Pick<RemoteSources, 'ownerOf' | 'start' | 'pathPlatform' | 'promptText' | 'log' | 'clock'>,
   gate?: ContextGate
 ): AgentBranches {
   /** Begonnene Aufrufe; ein beendeter bleibt, bis ein Aufruf sein Ergebnis bekam. */
@@ -78,7 +78,7 @@ export function agentBranches(
       providers,
       worktrees: sources.start.worktrees,
       platform: sources.pathPlatform,
-      pageOf: (path) => sources.registry.environmentPages().find(({ environment }) => environment.path === path)?.page,
+      ownerOf: sources.ownerOf,
       gate,
       promptText: sources.promptText,
       log: sources.log

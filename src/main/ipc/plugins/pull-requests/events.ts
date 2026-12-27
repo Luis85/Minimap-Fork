@@ -35,6 +35,8 @@ interface EventParts {
   workflows: WorkflowProfile
   ports: { pullRequestGit: Pick<PullRequestGit, 'watched'> }
   registry: Pick<WindowRegistry, 'environmentPages'>
+  /** Jede offene Umgebung, auch ohne Fenster (remote-control/145). */
+  opener: { openEnvironments(): readonly AbsolutePath[] }
   settings: Pick<Settings, 'get'>
   chatWakes: Pick<ChatWakes, 'of' | 'sessions' | 'onSaved'>
 }
@@ -142,8 +144,7 @@ export function createPullRequestEvents(
     })
   scope.own(
     core.chatWakes.onSaved(() => {
-      for (const root of new Set(core.registry.environmentPages().map(({ environment }) => environment.path)))
-        watch.wake(root)
+      for (const root of core.opener.openEnvironments()) watch.wake(root)
     })
   )
   return watch

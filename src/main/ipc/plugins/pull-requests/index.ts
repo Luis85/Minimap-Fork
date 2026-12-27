@@ -47,6 +47,7 @@ interface PullRequestsCore {
   /** Wer dieser Rechner ist (workflows/85). */
   machine: Pick<MachineLabels, 'identity'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
+  opener: { openEnvironments(): readonly AbsolutePath[] }
   /** „Pull Requests zugleich“ und der Abstand der Abfragen (workflows/86). */
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Was Chats abonniert haben (remote-control/138). */
@@ -80,6 +81,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     capabilities: { get: true },
     machine: { identity: true },
     registry: { environmentOf: true, environmentPages: true },
+    opener: { openEnvironments: true },
     settings: { get: true, onSet: true },
     chatWakes: { of: true, sessions: true, onSaved: true }
   } satisfies CoreFields<PullRequestsCore>,

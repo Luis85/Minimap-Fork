@@ -61,6 +61,7 @@ export function setUp(listed: PullRequest[] = []) {
     },
     autopilot: { touch },
     scopes: createConnectionScopes(vi.fn()),
+    opener: { openEnvironments: () => [root, absolutePath('/projects/other')] },
     registry: {
       environmentOf: ({ id }: { id: string }) =>
         id === other.id ? { path: absolutePath('/projects/other'), name: 'other' } : { path: root, name: 'demo' },

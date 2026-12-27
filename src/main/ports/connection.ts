@@ -76,3 +76,11 @@ export function windowConnectionId(pageId: number): ConnectionId {
 export function streamConnectionId(kind: Exclude<ConnectionKind, 'window'> | 'core', n: number): ConnectionId {
   return v.parse(connectionIdSchema, `${kind}-${n}`)
 }
+
+/**
+ * Der Halter eines Starts ohne Fenster: Die Reservierung einer neuen Session (`beginStart`) gehört immer einer
+ * Verbindung, sonst den Fenstern. Board, Worktrees und Wächter hängen nicht daran, sondern an der Umgebung.
+ */
+export function localOwner(alive: () => boolean): Connection {
+  return { id: streamConnectionId('local', 1), kind: 'local', send() {}, isClosed: () => !alive() }
+}
