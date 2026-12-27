@@ -5,7 +5,8 @@ import { absolutePathSchema } from '../../shared/brands'
 import type { remoteText } from '../../shared/i18n/remote'
 import { createStateSource } from '../page/state-source'
 import { createDevices, sessionClient, writeClient, startClient, pullClient, type AgentApiGate } from '../agent-api'
-import type { RemoteChat, RemoteReceipt } from '../ports/remote-control'
+import type { RemoteReceipt } from '../../shared/remote'
+import type { RemoteChat } from '../ports/remote-control'
 import { composeProbeGate } from './agent-api-parts'
 
 /** Die Geräte der Probe, nur im Speicher: Sie enden mit ihr, und der Bestand der App bleibt unberührt. */
