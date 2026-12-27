@@ -21,6 +21,7 @@ import {
   withDescription,
   withoutMirror
 } from '../../src/shared/record-body.ts'
+import { linksHere, protectQuotes, unmarkedLink } from '../../src/shared/record-legacy.ts'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
 
 export { changeSections }
@@ -568,8 +569,6 @@ export function addLine(sections, section, line, body) {
   return recordLayout(sections).lines.includes(line) ? sections : appendUnder(sections, `## ${section}`, line, body)
 }
 
-const LEGACY =
-  /^- \d{4}-\d{2}-\d{2} · [^·]+ · .* \(\[Link\]\((https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+))#issuecomment-\d+\)\)$/
 /** Die Prüfsumme gilt nur für diese Akte und genau diesen Pull Request, auch bei Kommentaren ohne Link. */
 function stampFor(id, pr) {
   const source = JSON.stringify([id, pr.url, pr.number])
@@ -637,12 +636,6 @@ function traced(lines, mirrors, stamp) {
   return { comments, markers }
 }
 
-/** Nur die alte Form mit Verweis auf diesen Pull Request käme als unmarkierter Kommentar infrage. */
-function linksHere(line, pr) {
-  const match = LEGACY.exec(line)
-  return match && match[1] === pr.url && Number(match[2]) === pr.number
-}
-
 /** Ohne Marke zählt nur die alte Form mit Verweis auf denselben Pull Request im selben Abschnitt. */
 function legacy(lines, { content, end }, pr) {
   const comments = new Set()
@@ -704,29 +697,6 @@ function mirrorTarget({ lines, sections }, pr, stamp) {
   return { ...(linked ?? fallback), ...proof }
 }
 
-/** Die letzte eigene Zeile in der alten Linkform, die nach dem Erneuern keine Marke mehr schützen würde. */
-function unmarkedLink(visible, target, { content, end } = target) {
-  const { comments, markers, pr } = target
-  let link
-  for (let i = content; i < end; i++) {
-    if (!markers.has(i) && mirrorStamps(visible[i])) return
-    if (!comments.has(i) && linksHere(visible[i], pr)) link = i
-  }
-  return link
-}
-
-/** Schutz außerhalb der erneuerten Liste. Wenn erst die neue Beschreibung einen Verweis auflöst,
- * darf der nächste Abgleich die bisherigen eigenen Zeilen nicht als alte GitHub-Liste lesen. */
-function protectSplit(lines, layout, target, updating, current) {
-  for (const [index, section] of layout.sections.entries()) {
-    if (updating && section.start === target.start) continue
-    const newlyLinked = section.unresolvedMirror && current.sections[index].name === MIRROR
-    if (!newlyLinked && !(updating && section.name === MIRROR)) continue
-    const at = unmarkedLink(layout.lines, target, section)
-    if (at !== undefined) lines[at] += '\n<!-- minimap: GitHub -->'
-  }
-}
-
 /** Ersetzt nur erkannte Kommentarzeilen. Eigene Zeilen davor, dazwischen und dahinter behalten ihre Reihenfolge. */
 function replaceLines(lines, visible, target, fresh, mark) {
   const { content, end, comments, markers } = target
@@ -742,7 +712,12 @@ function replaceLines(lines, visible, target, fresh, mark) {
     }
   }
   if (!fresh.length && !next.some((line) => line.trim())) return []
-  if (!fresh.length && (!markers.size || unmarkedLink(visible, target) === undefined)) return next
+  if (
+    !fresh.length &&
+    (!markers.size ||
+      unmarkedLink(visible, target, { pr: target.pr, stamps: mirrorStamps, updating: target }) === undefined)
+  )
+    return next
   // Neue Kommentare folgen den lokalen Zeilen. Dann bleiben diese auch als gemeinsamer Anfang erkennbar.
   at ??= next.findLastIndex((line) => line.trim()) + 1
   return [...next.slice(0, at), ...fresh.slice(used), mark, ...next.slice(at)]
@@ -759,7 +734,11 @@ function withMirror(rest, pr, body, previous = body) {
   const updating = Array.isArray(pr.comments) && Boolean(fresh.length || target?.comments.size)
   if (target) {
     const changed = previous.description !== body.description && layout.sections.some((s) => s.unresolvedMirror)
-    protectSplit(lines, layout, target, updating, changed ? recordLayout(rest, body) : layout)
+    protectQuotes(lines, layout, changed ? recordLayout(rest, body) : layout, MIRROR, {
+      pr,
+      stamps: mirrorStamps,
+      updating: updating ? target : undefined
+    })
   }
   if (!updating) return lines.join('\n')
   const mark = `<!-- minimap: GitHub${fresh.map((line) => ' ' + stamp(line)).join('')} -->`
