@@ -9,31 +9,11 @@
  * dort derselbe wie in einer neu geholten Beschreibung, steht er nur einmal da. Der Zusatz `auch lokal` gibt
  * ihn beim nächsten Austausch der Beschreibung an die eigenen Abschnitte zurück.
  *
- * Rein, ohne Node und ohne Importe: Die Skripte laden das Modul direkt.
+ * Rein, ohne Node und nur mit Typimporten: Die Skripte laden das Modul direkt.
  */
 
-export interface RecordBody {
-  /** Die Kennung der Akte, zu der die Marken gehören. */
-  id?: string | undefined
-  /** Die ganze Beschreibung, wie sie in der Akte steht. */
-  description: string
-  /** Alles darunter, auch der Spiegel. */
-  rest: string
-  /** Die Prüfsumme aus der Zeile am Ende der Beschreibung; stimmt sie nicht, hat jemand darin von Hand geändert. */
-  mark?: string | undefined
-  /** Der Teil ab der ersten mehrdeutigen Überschrift stand zuvor auch bei den eigenen Abschnitten. */
-  alsoLocal?: boolean | undefined
-  /** Wenn der erneuerte Spiegel nun früher abweicht, bleibt nur dieser Anfang gemeinsam. */
-  localLength?: number | undefined
-  /** Der ursprüngliche Abstand zur nächsten eigenen Zeile, solange die Beschreibung den Teil davor mitbenutzt. */
-  localBreak?: string | undefined
-  /** Ein nachträglicher Einschub, gegebenenfalls neben einer erneuerten Liste. Er bleibt an Ort und Stelle, solange die Beschreibung dieselbe ist. */
-  edit?: { original: string; heading: string; text: string } | undefined
-  /** Alles vor der Kennung einschließlich der ersten Überschrift. */
-  intro?: string | undefined
-  /** Der Titel, zu dem die Überschrift beim Lesen gehörte. */
-  title?: string | undefined
-}
+import type { RecordBody, RecordSection } from './record-parts'
+export type { RecordBody } from './record-parts'
 
 /** Die Überschrift des Spiegels; schreiben kann ihn nur das Skript (`scripts/lib/pr-record.mjs`). */
 export const MIRROR = '## Kommentare auf GitHub'
@@ -122,8 +102,6 @@ function headingAt(lines: string[], at: number) {
 
 const reference = (label: string) => label.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase()
 
-type Section = { name: string; start: number; content: number; end: number; offset: number }
-
 /** Klammern im Ziel bilden Paare, in einem zitierten Linktitel sind sie Text. Wie MarkdownIt
  * höchstens 32 Ebenen suchen. Auch ein unklarer Titel darf einen alten Abschnitt nicht freigeben. */
 function linkEnd(line: string, at: number) {
@@ -140,13 +118,15 @@ function linkEnd(line: string, at: number) {
 }
 
 /** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
-function sectionName(line: string, references: Set<string>) {
-  const links = /\[([^[\]]+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g
+function sectionName(line: string, references: Set<string>, local: boolean) {
+  const links = /\[((?:[^[\]]|\[[^[\]]*\])+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g
   let text = ''
   let start = 0
   for (let match; (match = links.exec(line));) {
     const label = match[1]!
-    if (!match[2] && !references.has(reference(label))) continue
+    // Unter der bereits abgetrennten Beschreibung gehört der Spiegel weiter zur Akte,
+    // auch wenn eine neue Beschreibung die Definition des Verweises nicht mehr mitbringt.
+    if (!match[2] && !local && !references.has(reference(label))) continue
     let end = match[2]?.startsWith('(') ? linkEnd(line, links.lastIndex) : links.lastIndex
     if (!end && references.has(reference(label))) end = match.index + label.length + 2
     if (!end) break
@@ -160,11 +140,16 @@ function sectionName(line: string, references: Set<string>) {
 
 /** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser.
  * `openFrom` ist der Zeilenanfang eines nicht geschlossenen Codebeispiels. */
-export function recordLayout(text: string) {
+export function recordLayout(text: string, before?: Partial<RecordBody>) {
   const { visible, lines, openFrom } = outsideCode(text)
-  const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g)
+  // Ein Kurzverweis kann im Vorwort, in der Beschreibung oder weiter unten definiert sein.
+  // Nur zum Auflösen nach vorn schauen. Alle Positionen zählen weiterhin ab dem Anfang von `text`.
+  const leading = [before?.intro, before?.description].map((s) => (s ? outsideCode(s).visible : ''))
+  const source = [...leading, visible].join('\n\n')
+  const labels = source.replace(/^ {0,3}(?:> {0,3}|(?:[-+*]|\d{1,9}[.)])[ \t] {0,3})+/gm, '')
+  const definitions = labels.matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g)
   const references = new Set(Array.from(definitions, ([, key]) => (/\n[ \t]*\n/.test(key!) ? '' : reference(key!))))
-  const sections: Section[] = []
+  const sections: RecordSection[] = []
   let title: { offset: number; end: number; name: string; at: number } | undefined
   let next = 0
   let own = text.length
@@ -180,7 +165,7 @@ export function recordLayout(text: string) {
       title ??= { offset, end: next - 1, name, at: offset + indent }
       continue
     }
-    const normalized = sectionName(name, references)
+    const normalized = sectionName(name, references, before?.description !== undefined)
     const previous = sections.at(-1)
     if (previous) previous.end = start
     sections.push({ name: normalized, start, content: row + 1, end: lines.length, offset })
@@ -209,8 +194,8 @@ function checksum(text: string): string {
 }
 
 /** Gibt es keine verlässliche Grenze, bleiben die fraglichen Abschnitte privat, auch eine kopierte Endezeile. */
-function unmarked(content: string, suspect?: number): RecordBody {
-  const layout = recordLayout(content)
+function unmarked(content: string, intro?: string, suspect?: number): RecordBody {
+  const layout = recordLayout(content, { intro })
   let at = layout.own
   if (suspect !== undefined) {
     const first = layout.sections[0]?.offset ?? content.length
@@ -274,15 +259,15 @@ function marked(content: string, prefix: string, mark: string): RecordBody {
   return uncertain(content, prefix, last)
 }
 
-function readContent(content: string, id = ''): RecordBody {
+function readContent(content: string, id = '', intro?: string): RecordBody {
   const { visible } = outsideCode(content)
   const start = BEGIN.exec(visible)
   if (!start) {
     const end = visible.search(END)
-    return unmarked(content, end === -1 ? undefined : end)
+    return unmarked(content, intro, end === -1 ? undefined : end)
   }
   if (start.index > 0) {
-    const before = unmarked(content.slice(0, start.index))
+    const before = unmarked(content.slice(0, start.index), intro)
     return { ...before, rest: joined(before.rest, content.slice(start.index)) }
   }
   const body = stripped(content.slice(start[0].length))
@@ -307,7 +292,7 @@ export function readBody(text: string, title?: string, id?: string): RecordBody 
   const end = valid ? valid.index + valid[0].length : heading && heading.offset < own ? heading.end : 0
   if (!end) return { ...readContent(source, id), id }
   const intro = stripped(source.slice(0, valid?.index ?? end))
-  return { ...readContent(stripped(source.slice(end)), owner), id: owner, intro, title }
+  return { ...readContent(stripped(source.slice(end)), owner, intro), id: owner, intro, title }
 }
 
 /** Nur eine Überschrift, die dem bisherigen Titel gleicht, folgt dem neuen Titel (E306). */
@@ -330,7 +315,7 @@ export function bodyText(body: RecordBody): string {
   // Auch eine erst später lokal ergänzte Codezeile kann einen offenen Block der Beschreibung schließen.
   // Deshalb bekommt er die Grenze schon beim ersten Schreiben, solange die eigenen Abschnitte noch erkennbar sind.
   const layout = recordLayout(description)
-  const read = mark === undefined && !layout.open ? readContent(plain, id) : undefined
+  const read = mark === undefined && !layout.open ? readContent(plain, id, body.intro) : undefined
   if (read && !read.mark && read.description === description && read.rest === below) return plain
   const tail = description.slice(layout.own)
   const prefix = description.slice(0, description.length - tail.length)
@@ -343,9 +328,9 @@ export function bodyText(body: RecordBody): string {
 }
 
 /** Fügt Text am Ende des Abschnitts `heading` an und legt ihn bei Bedarf darunter an. */
-export function appendUnder(sections: string, heading: string, text: string): string {
+export function appendUnder(sections: string, heading: string, text: string, body?: RecordBody): string {
   const name = recordLayout(heading).sections[0]?.name
-  const section = recordLayout(sections).sections.find((s) => s.name === name)
+  const section = recordLayout(sections, body).sections.find((s) => s.name === name)
   if (!section) return joined(sections, heading + '\n' + text)
   const lines = sections.split('\n')
   lines.splice(section.end, 0, text)
@@ -353,8 +338,8 @@ export function appendUnder(sections: string, heading: string, text: string): st
 }
 
 /** Alles unter der Beschreibung ohne den Spiegel der GitHub-Kommentare. */
-export function withoutMirror(rest: string): string {
-  const sections = recordLayout(rest).sections
+export function withoutMirror(rest: string, body?: RecordBody): string {
+  const sections = recordLayout(rest, body).sections
   let at = 0
   let skip = false
   const kept = rest.split('\n').filter((_, row) => {
@@ -510,7 +495,7 @@ export function withDescription(body: RecordBody, next: string): RecordBody {
   const tail = ambiguous(description)
   const own = localSections(body)
   const separate = body.edit && (!body.alsoLocal || body.localLength !== undefined) ? body.edit : undefined
-  const kept = separate ? appendUnder(own, separate.heading, separate.text) : own
+  const kept = separate ? appendUnder(own, separate.heading, separate.text, body) : own
   // Gleichlautender Text belegt keine Herkunft. Der Zusatz an der Endezeile bewahrt den lokalen Anteil.
   const shared = sharedWithInsertions(kept, description)
   return {

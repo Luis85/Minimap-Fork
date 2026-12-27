@@ -25,3 +25,17 @@ it.each([
   expect(await service.now()).toContain(own)
   expect((await service.shown()).item.description).toBe('Neu')
 })
+
+it('übernimmt beim Bearbeiten mit einem Verweis im Vorwort nur die Beschreibung', async () => {
+  const service = await setup('eigen: x')
+  const link = '[Kommentare auf GitHub]: https://github.com/o/r/pull/42'
+  const own = '## [Kommentare auf GitHub]\n\nNur intern'
+  await service.write(service.text.replace('# CSV', link + '\n\n# CSV').replace('## Kommentare', own))
+  expect((await service.shown()).item.description).toBe('Export')
+  expect(parseRecordFile((await service.now())!)?.description).toBe('Export')
+  const change = { kind: 'edit' as const, id, title: 'Neu', description: 'Neu', tickets: [], copyPackageTickets: [] }
+  expect(await service.change(change)).toHaveProperty('value')
+  expect(await service.now()).toContain(link + '\n\n# Neu')
+  expect(await service.now()).toContain(own)
+  expect((await service.shown()).item.description).toBe('Neu')
+})

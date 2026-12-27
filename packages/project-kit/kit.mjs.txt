@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: cebf453cc2197287cd0615c89684b1d51a5d8c5ab5b80f32bf53646eef82a3a8
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: b76c59fa232dd5f92f7c84f9fe83d4292abd39cb0aac690674b91189ac27e019
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11983,13 +11983,13 @@ function linkEnd(line, at) {
 	}
 }
 /** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
-function sectionName(line, references) {
-	const links = /\[([^[\]]+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g;
+function sectionName(line, references, local) {
+	const links = /\[((?:[^[\]]|\[[^[\]]*\])+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g;
 	let text = "";
 	let start = 0;
 	for (let match; match = links.exec(line);) {
 		const label = match[1];
-		if (!match[2] && !references.has(reference(label))) continue;
+		if (!match[2] && !local && !references.has(reference(label))) continue;
 		let end = match[2]?.startsWith("(") ? linkEnd(line, links.lastIndex) : links.lastIndex;
 		if (!end && references.has(reference(label))) end = match.index + label.length + 2;
 		if (!end) break;
@@ -12000,9 +12000,9 @@ function sectionName(line, references) {
 }
 /** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser.
 * `openFrom` ist der Zeilenanfang eines nicht geschlossenen Codebeispiels. */
-function recordLayout(text) {
+function recordLayout(text, before) {
 	const { visible, lines, openFrom } = outsideCode(text);
-	const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g);
+	const definitions = [...[before?.intro, before?.description].map((s) => s ? outsideCode(s).visible : ""), visible].join("\n\n").replace(/^ {0,3}(?:> {0,3}|(?:[-+*]|\d{1,9}[.)])[ \t] {0,3})+/gm, "").matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g);
 	const references = new Set(Array.from(definitions, ([, key]) => /\n[ \t]*\n/.test(key) ? "" : reference(key)));
 	const sections = [];
 	let title;
@@ -12025,7 +12025,7 @@ function recordLayout(text) {
 			};
 			continue;
 		}
-		const normalized = sectionName(name, references);
+		const normalized = sectionName(name, references, before?.description !== void 0);
 		const previous = sections.at(-1);
 		if (previous) previous.end = start;
 		sections.push({
@@ -12063,8 +12063,8 @@ function checksum(text) {
 	return `${text.length}-${(hash >>> 0).toString(16).padStart(8, "0")}`;
 }
 /** Gibt es keine verlässliche Grenze, bleiben die fraglichen Abschnitte privat, auch eine kopierte Endezeile. */
-function unmarked(content, suspect) {
-	const layout = recordLayout(content);
+function unmarked(content, intro, suspect) {
+	const layout = recordLayout(content, { intro });
 	let at = layout.own;
 	if (suspect !== void 0) {
 		const first = layout.sections[0]?.offset ?? content.length;
@@ -12135,15 +12135,15 @@ function marked(content, prefix, mark) {
 	if (edited?.description.startsWith(prefix) && checksum(edited.description.slice(prefix.length)) === mark) return edited;
 	return uncertain(content, prefix, last);
 }
-function readContent(content, id = "") {
+function readContent(content, id = "", intro) {
 	const { visible } = outsideCode(content);
 	const start = BEGIN.exec(visible);
 	if (!start) {
 		const end = visible.search(END);
-		return unmarked(content, end === -1 ? void 0 : end);
+		return unmarked(content, intro, end === -1 ? void 0 : end);
 	}
 	if (start.index > 0) {
-		const before = unmarked(content.slice(0, start.index));
+		const before = unmarked(content.slice(0, start.index), intro);
 		return {
 			...before,
 			rest: joined(before.rest, content.slice(start.index))
@@ -12175,7 +12175,7 @@ function readBody(text, title, id) {
 	};
 	const intro = stripped(source.slice(0, valid?.index ?? end));
 	return {
-		...readContent(stripped(source.slice(end)), owner),
+		...readContent(stripped(source.slice(end)), owner, intro),
 		id: owner,
 		intro,
 		title

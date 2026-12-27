@@ -59,3 +59,18 @@ it('erkennt einen definierten Verweis auch vor einer offenen Klammer', () => {
   const rest = '## [Kommentare auf GitHub](intern\n\nPrivat\n\n[Kommentare auf GitHub]: #ziel'
   expect(readBody('Text\n\n' + rest)).toMatchObject({ description: 'Text', rest })
 })
+
+it.each([
+  ['Liste', '- [' + label + ']: ' + url],
+  ['Nummer', '1. [' + label + ']: ' + url],
+  ['Zitat', '> [' + label + ']: ' + url],
+  ['Liste im Zitat', '> - [' + label + ']: ' + url]
+])('berücksichtigt beim Lesen auch die Verweisdefinition in %s', (_kind, definition) => {
+  const rest = '## [' + label + ']\n\nNur intern\n\n' + definition
+  expect(readBody('Text\n\n' + rest)).toMatchObject({ description: 'Text', rest })
+})
+
+it('erkennt einen verlinkten eigenen Abschnitt mit eckigen Klammern im Text', () => {
+  const rest = '## [Kommentare auf GitHub [#42]](' + url + ')\n\nNur intern'
+  expect(readBody('Text\n\n' + rest)).toMatchObject({ description: 'Text', rest })
+})
