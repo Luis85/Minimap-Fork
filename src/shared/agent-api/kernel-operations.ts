@@ -13,6 +13,22 @@
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
+import {
+  sessionsAnswer,
+  sessionsSend,
+  sessionsSteer,
+  sessionsInterrupt,
+  sessionsTimeline
+} from './operations/native-turns'
+import {
+  providersConnection,
+  providersRuntime,
+  providersCapabilities,
+  nativeDiscover,
+  nativeFolderFiles,
+  nativeFolderSkills,
+  nativeFolders
+} from './operations/native-preflight'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
@@ -309,6 +325,18 @@ export const KERNEL_OPERATIONS = [
   sessionsWatch,
   sessionsStart,
   sessionsEnd,
+  sessionsSend,
+  sessionsSteer,
+  sessionsInterrupt,
+  sessionsTimeline,
+  sessionsAnswer,
+  providersConnection,
+  providersRuntime,
+  providersCapabilities,
+  nativeDiscover,
+  nativeFolderFiles,
+  nativeFolderSkills,
+  nativeFolders,
   sessionsRename
 ] as const satisfies readonly AgentOperation[]
 

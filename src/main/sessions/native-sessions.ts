@@ -18,6 +18,9 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
+import { availableDecisions } from './native-recovery'
+import { fileContent } from './native-context'
+import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { nativeFolderWork } from './native-folder-work'
@@ -52,7 +55,8 @@ export function createNativeSessions(
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
-  const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountStop, () => disposed)
+  const access = nativeAccess(allows, accountStop, () => disposed, providerFor)
+  const { accessFor, refusalFor, accessOf, permittedOptions, gitAllowed } = access
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
 
@@ -71,7 +75,11 @@ export function createNativeSessions(
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
     conversationOf(
-      restored(entry),
+      entry.conversation.snapshot.phase === 'active' &&
+        entry.conversation.snapshot.pending.length &&
+        providerFor(entry.conversation.snapshot.providerId)?.recover
+        ? entry
+        : restored(entry),
       providerFor(entry.conversation.snapshot.providerId) ?? primary,
       save,
       folders,
@@ -128,20 +136,6 @@ export function createNativeSessions(
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
   }
 
-  function gitAllowed(item: NativeConversation, writing: boolean) {
-    const { environment, cwd } = item.entry
-    const instanceId = item.snapshot.providerId
-    if (disposed || !providerFor(instanceId)) return false
-    return (
-      !allows ||
-      allows(
-        environment,
-        // Git braucht das Konto nicht: Es geht auch in einem ausgeschalteten (D20).
-        { instanceId, kind: 'native', git: true, profile: writing ? 'approval' : 'read-only', existing: true },
-        cwd
-      )
-    )
-  }
   async function inventory(item: NativeConversation): Promise<NativeReply<Inventory>> {
     const id = item.snapshot.providerId
     if (!readInventory || !is(inventoryProvider, id) || !providerFor(id)) return { reason: 'unsupported' }
@@ -366,6 +360,16 @@ export function createNativeSessions(
   }
   return {
     name: 'native.stop',
+    availableDecisions,
+    fileContent,
+    async sendTurn(
+      root: AbsolutePath,
+      draft: Parameters<typeof startNative>[1],
+      options: Parameters<typeof startNative>[2]
+    ) {
+      const found = find(root, draft.sessionId)
+      return 'reason' in found ? found : startNative(found.value, draft, options)
+    },
     observe: observers.observe,
     review: independentReview(
       providerFor,

@@ -40,7 +40,10 @@ export interface StreamSource<State = unknown, Change = unknown> {
   /** Der Stand jetzt. Er enthält jede Änderung, die vor diesem Aufruf gemeldet wurde. */
   snapshot(): Snapshot<State> | Promise<Snapshot<State>>
   /** Meldet jede Änderung mit steigender Folgenummer, bis zum Abmelden. */
-  subscribe(listener: (change: Numbered<Change>) => void): Disposable
+  subscribe(
+    listener: (change: Numbered<Change> & { prepare?: () => Promise<Change> }) => void,
+    fail?: () => void
+  ): Disposable
   /**
    * Meldet, dass hinter der Quelle nichts mehr kommt, weil die Umgebung schloss; der Strom endet dann mit
    * `environment-not-open` statt still offen zu bleiben (workflow-board/71). Ohne sie endet die Quelle nie von selbst.
@@ -98,7 +101,11 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   const { operation, signal, bufferBytes, snapshotBytes } = parts
   const life = new AbortController()
   const watched: Disposable[] = []
-  const queue: { element: { seq: number; change: unknown }; bytes: number }[] = []
+  const queue: {
+    element: { seq: number; change: unknown }
+    bytes: number
+    prepare?: (() => Promise<unknown>) | undefined
+  }[] = []
   let queued = 0
   let seen = Number.NEGATIVE_INFINITY
   /** Vor dem nächsten Element fehlt eine Momentaufnahme: am Anfang, oder weil Änderungen wegfielen. */
@@ -136,7 +143,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   }
 
   /** Nimmt eine Änderung der Quelle an. Fehlt noch eine Momentaufnahme, enthält diese sie schon. */
-  function report({ seq, value }: Numbered<unknown>): void {
+  function report({ seq, value, prepare }: Numbered<unknown> & { prepare?: () => Promise<unknown> }): void {
     if (state.end || behind || seq <= seen) return
     seen = seq
     const change = v.safeParse(operation.change, value)
@@ -147,16 +154,29 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
       discard()
       behind = 'missed'
     } else {
-      queue.push({ element, bytes })
+      queue.push({ element, bytes, prepare })
       queued += bytes
     }
     wake()
   }
 
-  function nextChange(): StreamElement | undefined {
+  function take() {
     const first = queue.shift()
     queued -= first?.bytes ?? 0
-    return first?.element
+    return first
+  }
+
+  /** Erst beim Abruf sensible Felder nach aktueller Berechtigung ergänzen. Der Puffer
+   * enthält nur die öffentliche Änderung und bleibt auch bei langsamer Pfadprüfung begrenzt. */
+  async function nextChange(): Promise<StreamElement | undefined> {
+    const first = take()
+    if (!first?.prepare) return first?.element
+    const raw = await untilAborted(first.prepare(), life.signal, undefined)
+    const value = v.safeParse(operation.change, raw)
+    if (!value.success) return void end(failed)
+    const element = { seq: first.element.seq, change: value.output }
+    if ((bytesOf(element) ?? Infinity) > bufferBytes) return void end({ reason: 'reply-too-large' })
+    return element
   }
 
   async function nextSnapshot(source: StreamSource): Promise<StreamElement | undefined> {
@@ -176,13 +196,13 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
       if (bytes > snapshotBytes) return void end({ reason: 'reply-too-large' })
     }
     seen = Math.max(seen, read.seq)
-    while (queue[0] && queue[0].element.seq <= read.seq) nextChange()
+    while (queue[0] && queue[0].element.seq <= read.seq) take()
     return element
   }
 
   async function* elements(source: StreamSource): AsyncGenerator<StreamElement> {
     for (;;) {
-      const element = behind ? await nextSnapshot(source) : nextChange()
+      const element = behind ? await nextSnapshot(source) : queue.length ? await nextChange() : undefined
       if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
       check()
       if (state.end) {
@@ -211,7 +231,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   }
   try {
     if (source.onEnd) watched.push(source.onEnd(() => end(environmentClosed)))
-    watched.push(source.subscribe(report))
+    watched.push(source.subscribe(report, () => end(failed)))
   } catch {
     end(failed)
     return failed

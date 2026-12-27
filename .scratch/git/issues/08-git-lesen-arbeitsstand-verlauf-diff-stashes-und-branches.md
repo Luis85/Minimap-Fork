@@ -33,6 +33,7 @@ Einträge (13): `gitActions.discardPreview`, `gitActions.requirement`, `gitActio
 - [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
   - Beleg: test · `git-parity.test.ts`: ohne Stufe und mit „Ansicht“ `access-pending` je Operation; das Reflog ohne Anmeldedaten · 563fa50a
+  - Beleg: test · `git-reading.real-git.test.ts`, „als neu gibt git.diff einem Agenten nur, was `git status` neu nennt“: `.git/config` mit Zugangsdaten, Reflog, ignorierte und unveränderte Datei und Verweise in den Git-Ordner kommen nicht heraus, bestanden (Git 2.43 mit Hülle) · 6f2310a03
 - [x] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
   - Beleg: test · `operations.test.ts`: `git.watch-requirement` mit Momentaufnahme und Änderung, danach kein Abonnent; ein Paar aus Beobachten und Abbestellen gibt es in dieser Gruppe nicht · 563fa50a
@@ -75,3 +76,7 @@ Einträge (13): `gitActions.discardPreview`, `gitActions.requirement`, `gitActio
   - **Grenze:** Heißt der getrennte Git-Ordner selbst `.git` (`git init --separate-git-dir /x/.git`), sieht er für einen Worktree aus wie der eines gewöhnlichen Repositorys in `/x`; Git hinterlegt den wirklichen Hauptordner nirgends. Dort bleibt der Ort im Hauptordner ungefragt.
 - 2026-12-26 (Frage 4, zu bestätigen): In einem Worktree eines nackten Repositorys liest ein Agent damit über `git.*` gar nichts, obwohl es dort keinen Hauptordner gibt. **Empfehlung:** so lassen. Der Datenordner könnte in einem anderen Worktree liegen; öffnen ließe es sich nur, wenn die Regel den Ort in jedem Worktree prüfte.
 - 2026-12-26, **Entscheidung des Nutzers** zu Frage 1 (E323): Die Einträge in `core-glieder-erlaubt.ts` sind erlaubt, nur diese.
+- 2026-12-27, Prüfung der Leitung (78a4c3ecec), wichtiger Befund behoben: `git.diff` mit `kind: 'untracked'` gab mit „Sehen“ jede Datei im Ordner heraus, auch `.git/config` mit Zugangsdaten.
+  - Für jeden außer dem Besitzer muss `git status` die Datei als neu nennen, sonst `not-found`. Einen Pfad in den Git-Ordner weist schon das Schema ab.
+  - Beim Nachsehen an den übrigen Operationen mit Pfad: `git.inspect` mit `working` folgte einem Verweis im Ordner bis in den Git-Ordner (`verweis/config`). Auch das ist für andere zu, unter Windows ebenso für kurze Namen (`GIT~1`, nur gelesen). Die übrigen lesen nur, was Git selbst als geändert oder in einem Commit nennt; `git.show-worktree-file` gibt keinen Inhalt.
+  - Offen, von der Leitung vermerkt: `git.inspect` mit `working` liest weiter jede andere Datei des Ordners, auch eine ignorierte `.env`. Kein Ticket sagt, ob „Sehen“ das umfassen soll. **Empfehlung:** so lassen, solange „Sehen“ auch sonst Dateien des Projekts liest; `explorer`-Operationen (dateien/93 bis 97) sollten es einheitlich entscheiden.

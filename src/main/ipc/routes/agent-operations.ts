@@ -113,6 +113,25 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
   }
 }
 
+// Die vollständige Antwort des Composers bleibt im Hauptprozess bis zur Antwort der IPC-Route.
+export async function sendWindowTurn(
+  parts: AgentOperationParts,
+  sender: WindowConnection,
+  windowTurn: import('../../ports/session-turns').WindowTurn
+) {
+  const caller = windowCaller(parts, sender)
+  if (!caller.environment) return { reason: 'missing' as const }
+  const open = whileOpen(parts.scopeOf(sender))
+  try {
+    const { sessionId, commandId, prompt, expectedSequence } = windowTurn.draft
+    const input = { session: sessionId, commandId, prompt, ...(expectedSequence !== undefined && { expectedSequence }) }
+    await parts.gate.answer({ operation: 'sessions.send', caller, input, signal: open.signal, windowTurn })
+    return windowTurn.reply ?? { reason: 'unavailable' as const }
+  } finally {
+    open.dispose()
+  }
+}
+
 /**
  * Der Grund einer Operation, wenn er zu den Gründen eines Eintrags mit eigener Antwortform gehört
  * (`client-tokens.*`, `agent-access.*`, agenten-zugriff/44); sonst `undefined`, etwa für `operation-failed`.
@@ -277,6 +296,18 @@ async function passOn(
   } finally {
     stream.release()
   }
+}
+
+export async function windowStream(
+  parts: AgentOperationParts,
+  sender: WindowConnection,
+  operation: string,
+  input: unknown,
+  signal: AbortSignal
+) {
+  const caller = windowCaller(parts, sender)
+  if ('reason' in caller) return caller
+  return parts.gate.subscribe({ operation, caller, input, signal })
 }
 
 /** Die Ströme des Katalogs für Fenster (`operationStreams`), jeder als `owner` am Tor. */

@@ -14,12 +14,12 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 
 const root = absolutePath('/repo')
-function setup() {
+function setup(mode: 'complete' | 'wait' = 'complete') {
   const book = createSessionRegister(
     { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
     { error: vi.fn() }
   )
-  const provider = fakeNativeProvider('complete')
+  const provider = fakeNativeProvider(mode)
   const folders = createNativeFolders({
     platform: 'posix',
     linked: async () => ['/tree'],
@@ -89,7 +89,21 @@ function setup() {
       parse(sessionsStart.input, { kind: 'native', provider: 'fake', prompt: 'Hallo', source, ...extra }),
       new AbortController().signal
     )
-  return { needsApproval, stop, create, commands, book, launch, start, accountStop, sessionHistory, prepare, link, run }
+  return {
+    provider,
+    needsApproval,
+    stop,
+    create,
+    commands,
+    book,
+    launch,
+    start,
+    accountStop,
+    sessionHistory,
+    prepare,
+    link,
+    run
+  }
 }
 
 it('startet ohne Fenster, führt das Gespräch im Register, benennt es um und beendet es', async () => {
@@ -176,4 +190,46 @@ it('beendet ein über den Katalog gestartetes Hintergrundterminal über den Stop
   expect(row.origin.catalogStart).toBe(true)
   expect(await commands.edit(root, row)).toHaveProperty('value')
   expect(stop).toHaveBeenCalledWith(row.id)
+  book.background(row.id, root, root)
+  expect(book.get(row.id)?.origin.catalogStart).toBeUndefined()
+  expect(await commands.edit(root, row)).toHaveProperty('reason')
+  expect(stop).toHaveBeenCalledOnce()
+})
+
+it('wartet auf die spätere Bestätigung des Abbruchs und erlaubt erneutes Beenden', async () => {
+  const { provider, launch, commands, book } = setup('wait')
+  const interrupt = provider.interrupt.bind(provider)
+  vi.spyOn(provider, 'interrupt').mockImplementation(async (input) => {
+    setTimeout(() => void interrupt(input), 10)
+    return { value: true }
+  })
+  const reply = await launch()
+  if ('reason' in reply) throw Error(reply.reason)
+  const { session } = parse(sessionsStart.output, reply.value)
+  const end = () => commands.edit(root, book.get(session)!)
+  expect(await end()).toMatchObject({ value: { session } })
+  expect(await end()).toMatchObject({ value: { session } })
+  expect(provider.interrupt).toHaveBeenCalledOnce()
+})
+
+it('weist einen anderen Auftrag unter derselben Kennung während und nach dem Start ab', async () => {
+  const { launch, start } = setup()
+  const first = launch(undefined, { request: 'gleich' })
+  const changed = () => launch(undefined, { request: 'gleich', prompt: 'Anderer Auftrag' })
+  expect(await changed()).toEqual({ reason: 'conflict' })
+  expect(await first).toHaveProperty('value.session')
+  expect(await changed()).toEqual({ reason: 'conflict' })
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('lässt die Wiederholung weiterlaufen, wenn der erste Aufrufer weg ist', async () => {
+  const { commands, start } = setup()
+  const input = parse(sessionsStart.input, { kind: 'native', provider: 'fake', prompt: 'Hallo', request: 'eins' })
+  const first = new AbortController()
+  const one = commands.start(root, input, first.signal)
+  const two = commands.start(root, input, new AbortController().signal)
+  first.abort()
+  expect(await one).toEqual({ reason: 'unavailable' })
+  expect(await two).toHaveProperty('value.session')
+  expect(start).toHaveBeenCalledOnce()
 })

@@ -1,3 +1,8 @@
+import { sessionReaders, pluginCalls } from '@tests/fakes/session-readers'
+import { dataFolderWorld } from '@tests/files/data-folder-world'
+import { firstOf } from '@tests/support/stream-reader'
+import { nativeFolderFiles } from '@src/shared/agent-api/operations/native-preflight'
+import { preflightHandlers } from '@src/main/agent-api/sessions/preflight'
 /** Das echte Register hinter dem Tor ohne Fenster, mit zwei Umgebungen. */
 import { sessionCommands } from '@src/main/agent-api/sessions/commands'
 import { sessionsStart, sessionsEnd, sessionsRename } from '@src/shared/agent-api/operations/manage-sessions'
@@ -11,15 +16,16 @@ import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from '@src/sha
 import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
-import { codex, ownAgent, U } from '@tests/support/agent-api-example'
+import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
-function setup() {
+function setup(hidden = new Set<ReturnType<typeof sid>>()) {
   const { appData } = memoryAppData()
   const register = createSessionRegister(storedFile(appData, APP_FILES.sessionRegister), { error: vi.fn() })
   const history = vi.fn<SessionReaders['history']>().mockResolvedValue([])
+  const readHidden = vi.fn(async () => hidden)
   const gate = createAgentApiGate({
     operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
-    handlers: sessionHandlers({ register, history, refresh: async () => {} }),
+    handlers: sessionHandlers({ register, history, hidden: readHidden, refresh: async () => {} }),
     access: {
       check: () => ({ ok: true, level: 'see' }),
       peek: () => ({ ok: true, level: 'see' }),
@@ -36,7 +42,7 @@ function setup() {
       holder: 'core',
       origin: { source: 'app' }
     })
-  return { register, history, gate, call, start }
+  return { register, history, gate, call, start, readHidden }
 }
 
 it('grenzt Liste, Kennung und Verlauf auf den Ordner ein und blättert nach dem Filter', async () => {
@@ -129,3 +135,109 @@ it.each([codex, ownAgent])(
     expect(commands.edit).toHaveBeenCalledOnce()
   }
 )
+
+it('liefert von zuletzt geöffneten Ordnern nur die mit Leserecht und keine fremden Zähler', async () => {
+  const { register } = setup()
+  const gate = createAgentApiGate({
+    operations: [sessionsList] as const,
+    handlers: {
+      'sessions.list': sessionHandlers({
+        register,
+        history: async () => [],
+        refresh: async () => {},
+        overviews: async () => ({ [U]: { count: 1 }, '/privat': { count: 999 } }),
+        sees: (_, path) => path === U
+      })['sessions.list']
+    },
+    access: { check: () => ({ ok: true, level: 'see' }) }
+  })
+  const result = await gate.answer({ operation: 'sessions.list', input: { overviews: true }, caller: codex, folder: U })
+  expect(result).toMatchObject({ value: { overviews: [{ folder: U, count: 1 }] } })
+  expect(JSON.stringify(result)).not.toContain('privat')
+})
+
+it('liefert lokale Listen und ungekürzte Einträge nur an das Fenster der Umgebung', async () => {
+  const { register, start } = setup()
+  start('test')
+  const list = vi.fn(async () => ({ revision: 17, sessions: [] }))
+  const history = async () => [{ kind: 'message' as const, role: 'user' as const, text: 'Hallo' }]
+  const gate = createAgentApiGate({
+    operations: [sessionsList, sessionsRead, sessionsWatch, sessionsGet] as const,
+    handlers: sessionHandlers({ register, list, history, refresh: async () => {} }),
+    access: { check: () => ({ ok: true, level: 'see' }) }
+  })
+  const input = { details: true, limit: 1 }
+  expect(await gate.answer({ operation: 'sessions.list', input, caller: codex })).not.toHaveProperty('value.list')
+  expect(list).not.toHaveBeenCalled()
+  expect(await gate.forWindow.answer({ operation: 'sessions.list', input, caller: owner })).toHaveProperty(
+    'value.list.revision',
+    17
+  )
+  expect(list).toHaveBeenCalledWith(U)
+  const read = { operation: 'sessions.read', input: { ...input, session: 'test', length: 1 } }
+  const brief = await gate.answer({ ...read, caller: codex })
+  expect(brief).toMatchObject({ value: { entries: [{ text: 'H', truncated: true }] } })
+  expect(brief).not.toHaveProperty('value.history')
+  expect(await gate.forWindow.answer({ ...read, caller: owner })).toHaveProperty('value.history', await history())
+})
+
+it('blendet fremd verwaltete Terminals in Liste, Stand und Änderungen gleich aus', async () => {
+  const hidden = new Set([sid('alt')])
+  const { gate, register, start, call } = setup(hidden)
+  register.background(sid('alt'), U, U)
+  expect(await call('sessions.list', {})).toMatchObject({ value: { sessions: [] } })
+  const stream = await gate.subscribe({ operation: 'sessions.watch', input: {}, caller: codex, folder: U })
+  if ('reason' in stream) throw new Error(stream.reason)
+  const reader = stream[Symbol.asyncIterator]()
+  expect(await reader.next()).toMatchObject({ value: { snapshot: [] } })
+  hidden.add(sid('neu'))
+  register.background(sid('neu'), U, U)
+  start('sichtbar')
+  expect(await reader.next()).toMatchObject({ value: { change: { id: 'sichtbar' } } })
+  await reader.return?.()
+})
+
+it('liefert einer Erweiterung keine Fensterdaten, fremden Ordner oder geschützten Dateien', async ({
+  onTestFinished
+}) => {
+  const world = await dataFolderWorld('above', { 'privat.md': 'Inhalt' })
+  onTestFinished(() => world.dispose())
+  const { environment, files } = world
+  const parts = {
+    ...sessionReaders(environment, [world.entry('privat.md')]),
+    files,
+    overviews: async () => ({ '/fremd': { count: 4 } })
+  }
+  const operations = [sessionsList, sessionsRead, sessionsWatch, nativeFolderFiles] as const
+  const gate = createAgentApiGate({
+    operations,
+    ...pluginCalls(...operations.map((op) => op.id)),
+    handlers: { ...sessionHandlers(parts), ...preflightHandlers(parts) },
+    access: { check: vi.fn(), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
+  })
+  const plugin = gate.forExtension('demo')
+  const call = (op: string, input: object) => plugin.call(op, input, { environment })
+  expect(await call('native.folder-files', { provider: 'codex' })).toMatchObject({ value: { result: [] } })
+  expect(await call('sessions.read', { session: 's1', snapshot: true })).toHaveProperty('reason', 'not-found')
+  const history = await call('sessions.read', { session: 's1', details: true })
+  expect(history).toHaveProperty('value.entries')
+  expect(history).not.toHaveProperty('value.history')
+  const list = await call('sessions.list', { details: true, overviews: true })
+  expect(list).toMatchObject({ value: { overviews: [] } })
+  const watched = await firstOf((signal) =>
+    plugin.subscribe('sessions.watch', { native: true, details: true }, { environment, signal })
+  )
+  expect(watched).toMatchObject({ snapshot: [{ kind: 'native' }] })
+})
+
+it('beendet den Strom sichtbar, wenn eine Änderung nicht auf Ausblendung geprüft werden kann', async () => {
+  const { gate, register, readHidden } = setup()
+  const stream = await gate.subscribe({ operation: 'sessions.watch', input: {}, caller: codex, folder: U })
+  if ('reason' in stream) throw Error(stream.reason)
+  const reader = stream[Symbol.asyncIterator]()
+  await reader.next()
+  readHidden.mockRejectedValueOnce(Error('offline'))
+  register.background(sid('neu'), U, U)
+  expect(await reader.next()).toMatchObject({ value: { reason: 'operation-failed' } })
+  await reader.return?.()
+})

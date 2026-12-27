@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
 import { stripVTControlCharacters } from 'node:util'
 import { expect } from '@playwright/test'
 import { bundleProgram } from '../../../scripts/lib/node-sea.mjs'
@@ -302,6 +303,19 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
     )
   }
 
+  /** Erste vollständige Antwort eines CLI-Stroms, danach wie bei Strg+C abbestellen. @param {...string} args */
+  async function firstLine(...args) {
+    const child = spawn(process.execPath, [cli, ...args], { env, stdio: 'pipe', timeout: 30000 })
+    const lines = createInterface({ input: child.stdout })
+    try {
+      for await (const line of lines) return JSON.parse(line)
+      throw Error('Der CLI-Strom endete vor der ersten Antwort')
+    } finally {
+      lines.close()
+      child.kill('SIGINT')
+    }
+  }
+
   /** Jeder weitere Befehl der CLI ruft mit diesem Client-Token. @param {string} token */
   const callWith = (token) => void (env.MINIMAP_CLIENT_TOKEN = token)
 
@@ -376,6 +390,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
   return {
     run,
     runInTerminal,
+    firstLine,
     serve,
     servePiped,
     grant,

@@ -25,4 +25,4 @@ type Watch<
 > = AgentStream<Id, typeof nothingAsked, State, State, Reason>
 export type GitBranchStream = Watch<'git.watch-branch', typeof watchedBranch, never>
 export type GitCheckoutStream = Watch<'git.watch-checkout', typeof watchedCheckout, never>
-export type GitWorktreesStream = Watch<'git.watch-worktrees', typeof watchedWorktrees, 'git-failed'>
+export type GitWorktreesStream = Watch<'git.watch-worktrees', typeof watchedWorktrees, never>

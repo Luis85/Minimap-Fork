@@ -8,6 +8,7 @@ import type { NativeCapabilities } from '../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import type { NativeConversation } from './native-conversation'
 import type { NativeEntry } from './native-store'
 
 type Id = NativeSnapshot['providerId']
@@ -24,7 +25,8 @@ export interface NativeAccess {
 export function nativeAccess(
   allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
   accountStop: ((root: string, instanceId: string, cwd?: string) => ProjectStop | undefined) | undefined,
-  disposed: () => boolean
+  disposed: () => boolean,
+  providerFor: (id: Id) => NativeAgentProvider | undefined
 ) {
   function accessFor(instanceId: Id): NativeAccess['allows'] {
     return (root, cwd, options) =>
@@ -42,7 +44,22 @@ export function nativeAccess(
     )
     return { ...data, models, profiles }
   }
+  function gitAllowed(item: NativeConversation, writing: boolean) {
+    const { environment, cwd } = item.entry
+    const instanceId = item.snapshot.providerId
+    if (disposed() || !providerFor(instanceId)) return false
+    return (
+      !allows ||
+      allows(
+        environment,
+        // Git braucht das Konto nicht: Es geht auch in einem ausgeschalteten (D20).
+        { instanceId, kind: 'native', git: true, profile: writing ? 'approval' : 'read-only', existing: true },
+        cwd
+      )
+    )
+  }
   return {
+    gitAllowed,
     accessFor,
     refusalFor,
     accessOf: (id: Id): NativeAccess => ({ allows: accessFor(id), refusal: refusalFor(id) }),

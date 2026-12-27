@@ -7,12 +7,22 @@ import type {
   sessionsWatch
 } from '../../../shared/agent-api/operations/read-sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import type { HistoryEntry } from '../../../shared/session'
+import type { HeldCaller } from '../../../shared/agent-api/caller'
+import { hasHolder, isOwner } from '../../../shared/agent-api/caller'
+import { absolutePathSchema } from '../../../shared/brands'
+import { safeParse } from 'valibot'
+import type { HistoryEntry, SessionOverviews } from '../../../shared/session'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
 import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
+  onList?(root: AbsolutePath, notify: (list: import('../../../shared/session').SessionList) => void): Disposable
+  list?(root: AbsolutePath): Promise<import('../../../shared/session').SessionList>
+  overviews?(): Promise<SessionOverviews>
+  sees?(caller: HeldCaller, environment: AbsolutePath): boolean
+  native?(): import('../../ports/session-turns').SessionTurns
+  files?: Pick<import('../../ports/environment-files').EnvironmentFiles, 'dataFolder' | 'readText'>
   lookup?(root: AbsolutePath, id: SessionId): Promise<SessionRecord | undefined>
   hidden?(): Promise<ReadonlySet<SessionId>>
   commands?: SessionCommands
@@ -23,6 +33,10 @@ export interface SessionReaders {
   }
   refresh(environment: AbsolutePath): Promise<void>
   history(environment: AbsolutePath, id: SessionId, kind: SessionRecord['kind']): Promise<readonly HistoryEntry[]>
+}
+
+function visible(row: SessionRecord, hidden?: ReadonlySet<SessionId>) {
+  return row.kind !== 'terminal' || !row.backend.handles.some((handle) => hidden?.has(handle))
 }
 
 function summary(row: SessionRecord) {
@@ -53,18 +67,43 @@ export function sessionHandlers(parts?: SessionReaders) {
     const row = parts?.register.get(id)
     return row?.place.environment === environment ? row : undefined
   }
+  const windowList: OperationHandler<typeof sessionsList>['run'] = async ({ caller, input }) => {
+    if (!parts) return unavailable
+    const root = caller.environment
+    if (input.kind === 'native') {
+      const native = parts.native?.()
+      if (!native) return unavailable
+      if (input.overviews) return { ok: true, value: { sessions: [], overview: native.overview.list(root) } }
+      const snapshots = native.list(root)
+      return 'reason' in snapshots ? unavailable : { ok: true, value: { sessions: [], snapshots: snapshots.value } }
+    }
+    if (!parts.list) return unavailable
+    return { ok: true, value: { sessions: [], list: await parts.list(root) } }
+  }
   const list: OperationHandler<typeof sessionsList> = {
     scope: callerScope,
-    async run({ caller, input }) {
+    async run(request) {
+      const { caller, input } = request
       if (!parts) return unavailable
+      // Nur das Fenster braucht Revision, lokale Pfade und den Zustand der nativen Ansicht.
+      if (input.details && isOwner(caller)) return windowList(request)
       await parts.refresh(caller.environment)
+      const all = input.overviews ? await parts.overviews?.() : undefined
+      const overviews =
+        all &&
+        Object.entries(all).flatMap(([folder, summary]) => {
+          const path = safeParse(absolutePathSchema, folder)
+          if (!path.success) return []
+          if (!isOwner(caller) && (!hasHolder(caller) || !parts.sees?.(caller, path.output))) return []
+          return [{ folder, count: summary.count, ...(summary.status && { status: summary.status }) }]
+        })
       const hidden = await parts.hidden?.()
       const rows = parts.register
         .snapshot()
         .records.filter(
           (row) =>
             row.place.environment === caller.environment &&
-            (row.kind !== 'terminal' || !row.backend.handles.some((handle) => hidden?.has(handle))) &&
+            visible(row, hidden) &&
             (input.cursor === undefined || row.id > input.cursor) &&
             (input.kind === undefined || row.kind === input.kind) &&
             (input.provider === undefined || row.backend.provider === input.provider) &&
@@ -72,7 +111,14 @@ export function sessionHandlers(parts?: SessionReaders) {
         )
         .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       const sessions = rows.slice(0, input.limit).map(summary)
-      return { ok: true, value: { sessions, ...(rows.length > input.limit && { cursor: sessions.at(-1)?.id }) } }
+      return {
+        ok: true,
+        value: {
+          sessions,
+          ...(overviews && { overviews }),
+          ...(rows.length > input.limit && { cursor: sessions.at(-1)?.id })
+        }
+      }
     }
   }
   const get: OperationHandler<typeof sessionsGet> = {
@@ -85,19 +131,65 @@ export function sessionHandlers(parts?: SessionReaders) {
   }
   const watch: StreamHandler<typeof sessionsWatch> = {
     scope: callerScope,
-    async open({ caller }) {
+    async open({ caller, input }) {
       if (!parts) return unavailable
+      if (input.details && isOwner(caller)) {
+        const root = caller.environment
+        if (input.native) {
+          const native = parts.native?.()
+          if (!native) return unavailable
+          return {
+            snapshot() {
+              const value = native.overview.list(root)
+              return { seq: value.revision, value }
+            },
+            subscribe(listener) {
+              return native.overview.follow(root, (value) => listener({ seq: value.revision, value }))
+            }
+          }
+        }
+        const { list, onList } = parts
+        if (!list || !onList) return unavailable
+        return {
+          async snapshot() {
+            const value = await list(root)
+            return { seq: value.revision, value }
+          },
+          subscribe(listener) {
+            return onList(root, (value) => listener({ seq: value.revision, value }))
+          }
+        }
+      }
       await parts.refresh(caller.environment)
-      const visible = (row: SessionRecord) => row.place.environment === caller.environment
+      const local = (row: SessionRecord) => row.place.environment === caller.environment
       return {
-        snapshot() {
+        async snapshot() {
+          const hidden = await parts.hidden?.()
           const { seq, records } = parts.register.snapshot()
-          return { seq, value: records.filter(visible).map(summary) }
+          return { seq, value: records.filter((row) => local(row) && visible(row, hidden)).map(summary) }
         },
-        subscribe(listener) {
-          return parts.register.subscribe((row) => {
-            if (visible(row)) listener({ seq: row.seq, value: summary(row) })
+        subscribe(listener, fail) {
+          let closed = false
+          let pending = Promise.resolve()
+          const subscription = parts.register.subscribe((row) => {
+            if (!local(row)) return
+            // Auch nach einer Änderung der ausgeblendeten Kennungen bleibt die Reihenfolge der Revisionen erhalten.
+            pending = pending
+              .then(async () => {
+                if (closed) return
+                const hidden = row.kind === 'terminal' ? await parts.hidden?.() : undefined
+                if (!closed && visible(row, hidden)) listener({ seq: row.seq, value: summary(row) })
+              })
+              .catch(() => {
+                if (!closed) fail?.()
+              })
           })
+          return {
+            dispose() {
+              closed = true
+              subscription.dispose()
+            }
+          }
         }
       }
     }
@@ -106,6 +198,12 @@ export function sessionHandlers(parts?: SessionReaders) {
     scope: callerScope,
     async run({ caller, input }) {
       if (!parts) return unavailable
+      if (input.snapshot && !isOwner(caller)) return { reason: 'not-found' }
+      if (input.snapshot) {
+        const native = parts.native?.().find(caller.environment, input.session)
+        if (!native || 'reason' in native) return missing
+        return { ok: true, value: { entries: [], more: false, conversation: native.value.entry.conversation } }
+      }
       const row = await find(caller.environment, input.session)
       if (!row) return missing
       const handle = row.backend.catalogueId ?? row.backend.handles.at(-1)
@@ -114,6 +212,7 @@ export function sessionHandlers(parts?: SessionReaders) {
       return {
         ok: true,
         value: {
+          ...(input.details && isOwner(caller) && { history: [...entries] }),
           entries: entries.slice(-input.limit).map((entry) => shorten(entry, input.length)),
           more: entries.length > input.limit
         }

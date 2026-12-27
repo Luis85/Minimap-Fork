@@ -1,3 +1,8 @@
+import { followSessionList } from './session-list-stream'
+import { WindowPart } from '../../page/connection-scope'
+import { askGate, type AgentOperationParts } from './agent-operations'
+import { operationRequest } from '../../../shared/contract/operation-request'
+import { sessionsList, sessionsRead } from '../../../shared/agent-api/operations/read-sessions'
 /** Anfragen des Bereichs Sessions. */
 import { sessions } from '../../../shared/contract/sessions'
 import type { ResumeSessionResult } from '../../../shared/session'
@@ -31,6 +36,7 @@ import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 export interface SessionsDependencies {
+  operations?: AgentOperationParts
   checkout?: ManualCheckout
   nativeSessions?: Pick<NativeSessions, 'find'> | undefined
   /** Die Prompttexte aus dem einen Dienst, für die erste Nachricht aus einer fremden Session. */
@@ -104,6 +110,7 @@ async function resumeFrom(
 }
 
 export function routeSessions(router: AppRouter, dependencies: SessionsDependencies): Disposable {
+  const streams = new WindowPart<Disposable>()
   const { list, registry, log } = dependencies
   const environmentPathOf = environmentPathIn(registry)
   const historyParts = () => ({
@@ -117,6 +124,14 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       // Ohne Umgebung leer; jeder echte Stand ist neuer.
       if (!environment) return { revision: 0, sessions: [] }
       try {
+        const operations = dependencies.operations
+        if (operations) {
+          streams.of(operations.scopeOf(sender), () => followSessionList(operations, sender, false))
+          const answer = await askGate(operations, operationRequest(sessionsList))({ details: true, limit: 1 }, sender)
+          if ('value' in answer && answer.value.list) return answer.value.list
+          log.error('sessions:list', new Error('reason' in answer ? answer.reason : 'unavailable'))
+          return { revision: 0, sessions: [], unavailable: true as const }
+        }
         return await timeOperation('sessions:list', () => list.environmentList(environment.path))
       } catch (error) {
         log.error('sessions:list', error)
@@ -126,6 +141,15 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     // Nur aus der Umgebung dieses Fensters (A17).
     history: (sessionId, sender) =>
       timeOperation('sessions:history', async () => {
+        if (dependencies.operations) {
+          const reply = await askGate(dependencies.operations, operationRequest(sessionsRead))(
+            { session: sessionId, details: true, limit: 1, length: 1 },
+            sender
+          )
+          if ('value' in reply) return reply.value.history ?? []
+          if (reply.reason === 'no-history') return []
+          throw new Failed('gone', messages().failures.resume.noHistory)
+        }
         const read = await historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
         if ('value' in read) return read.value
         if (read.reason === 'denied') throw new Failed('gone', messages().failures.resume.noHistory)
@@ -133,7 +157,17 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       }),
     handover: (input, sender) =>
       sessionHandover({ ...historyParts(), promptText: dependencies.promptText }, environmentPathOf(sender), input),
-    overviews: () => list.sessionOverviews(),
+    async overviews(_, sender) {
+      // Die Startseite hat keine Umgebung, aus der das Tor einen Aufrufer bilden könnte.
+      if (!dependencies.operations || !registry.environmentOf(sender)) return list.sessionOverviews()
+      const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
+        { overviews: true, limit: 1 },
+        sender
+      )
+      return 'value' in answer
+        ? Object.fromEntries((answer.value.overviews ?? []).map(({ folder, ...summary }) => [folder, summary]))
+        : {}
+    },
     resume: (sessionId, sender) => resumeFrom(dependencies.resume, dependencies, sessionId, sender),
     answerStop: ({ requestId, confirmed }, sender) =>
       dependencies.quit.stopAnswerReceived(requestId, confirmed, sender),
