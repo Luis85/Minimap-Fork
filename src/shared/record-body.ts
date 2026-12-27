@@ -40,32 +40,61 @@ export const MIRROR = '## Kommentare auf GitHub'
 /** Steht unter der Beschreibung, wenn es darunter noch nichts gibt. */
 export const EMPTY_REST = '## Kommentare'
 
-// `$` und `^` gälten mit `m` auch an anderen Zeichen als `\n`; hier zählt eine ganze Zeile.
+/** Am Listenanfang zählt der Einzug bis zum Inhalt des Eintrags, auch bei verschachtelten Listen. */
+function listContent(line: string, at: number, indents: number[]) {
+  while (at < indents.at(-1)! + 4) {
+    const marker = /^(?:[-+*]|\d{1,9}[.)])(?: {1,4}(?=[^ ]|$)| )/.exec(line.slice(at))
+    if (!marker) break
+    at += marker[0].length
+    indents.push(at)
+  }
+  return at
+}
+
 /**
- * Nur geschlossene Codeblöcke verdecken Aktenzeilen. Ein offener Block aus der Beschreibung darf
- * die eigenen Abschnitte darunter nicht verschlucken. Die unsichtbaren Zeichen behalten ihre Position.
+ * Ein eingerücktes Beispiel kann keinen Absatz unterbrechen. Ein Zaun in einer Liste endet spätestens
+ * beim Ausrücken. Ein sonst offener Zaun darf die eigenen Abschnitte darunter nicht verschlucken.
+ * Beim Maskieren bleiben alle Zeilen- und Zeichenpositionen erhalten.
  */
 function outsideCode(text: string) {
-  const parts: string[] = []
-  let from = 0
-  let open: { index: number; fence: string } | undefined
-  for (const match of text.matchAll(/(?<![^\n]) {0,3}(`{3,}|~{3,})([^\n]*)/g)) {
+  const lines = text.split('\n')
+  const indents = [0]
+  let open: { row: number; fence: string; indent: number } | undefined
+  let paragraph = false
+  function hide(start: number, end: number) {
+    for (let i = start; i < end; i++) lines[i] = ' '.repeat(lines[i]!.length)
+    paragraph = false
+    open = undefined
+  }
+  for (const [row, line] of lines.entries()) {
+    const expanded = line.split('\t').reduce((s, part) => s + ' '.repeat(4 - (s.length % 4)) + part)
+    let at = expanded.search(/[^ ]/)
+    if (at < 0) {
+      paragraph = false
+      continue
+    }
+    if (open && at < open.indent) hide(open.row, row)
+    while (at < indents.at(-1)!) indents.pop()
+    if (!open) at = listContent(expanded, at, indents)
+    const indent = indents.at(-1)!
+    if (at >= indent + 4) {
+      if (!open && !paragraph) hide(row, row + 1)
+      continue
+    }
+    const content = expanded.slice(at)
+    const match = /^(`{3,}|~{3,})([^\n]*)$/.exec(content)
+    if (!match) {
+      paragraph = !/^#{1,6}(?: |$)/.test(content)
+      continue
+    }
     const fence = match[1]!
     const info = match[2]!
     if (!open) {
-      if (fence[0] !== '`' || !info.includes('`')) open = { index: match.index, fence }
-    } else if (fence.startsWith(open.fence) && /^[ \t]*$/.test(info)) {
-      const end = match.index + match[0].length
-      parts.push(
-        text.slice(from, open.index),
-        text.slice(open.index, end).replace(/[^\n]+/g, (s) => ' '.repeat(s.length))
-      )
-      from = end
-      open = undefined
-    }
+      if (fence[0] !== '`' || !info.includes('`')) open = { row, fence, indent }
+    } else if (fence.startsWith(open.fence) && /^ *$/.test(info)) hide(open.row, row + 1)
   }
-  const visible = parts.length ? parts.join('') + text.slice(from) : text
-  return { visible, open: open !== undefined }
+  const openFrom = open && lines.slice(0, open.row).reduce((sum, line) => sum + line.length + 1, 0)
+  return { visible: lines.join('\n'), lines, openFrom }
 }
 
 const ATX = /^( {0,3}(#{1,2})(?:\s+|$))([^\n]*)$/u
@@ -90,12 +119,16 @@ function headingAt(lines: string[], at: number) {
   }
 }
 
+const reference = (label: string) => label.trim().replace(/\s+/gu, ' ').toLowerCase()
+
 type Section = { name: string; start: number; content: number; end: number; offset: number }
 
-/** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser. */
+/** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser.
+ * `openFrom` ist der Zeilenanfang eines nicht geschlossenen Codebeispiels. */
 export function recordLayout(text: string) {
-  const { visible, open } = outsideCode(text)
-  const lines = visible.split('\n')
+  const { visible, lines, openFrom } = outsideCode(text)
+  const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]\n]+)\]:[ \t]*\S/g)
+  const references = new Set(Array.from(definitions, (match) => reference(match[1]!)))
   const sections: Section[] = []
   let title: { offset: number; end: number; name: string; at: number } | undefined
   let next = 0
@@ -115,10 +148,13 @@ export function recordLayout(text: string) {
       title ??= { offset, end: next - 1, name, at: offset + indent }
       continue
     }
+    // Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte.
     const normalized =
       '## ' +
       name
         .normalize('NFC')
+        .replace(/\[([^[\]]+)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\])/g, '$1')
+        .replace(/\[([^[\]]+)\]/g, (original, label: string) => (references.has(reference(label)) ? label : original))
         .replace(/[*_`~]/g, '')
         .trim()
         .replace(/\s+/gu, ' ')
@@ -127,7 +163,7 @@ export function recordLayout(text: string) {
     sections.push({ name: normalized, start, content: row + 1, end: lines.length, offset })
     if (own === text.length && OWN.test(normalized)) own = offset
   }
-  return { visible, lines, title, sections, own, open }
+  return { visible, lines, title, sections, own, open: openFrom !== undefined, openFrom }
 }
 
 const BEGIN = /(?<![^\n])<!-- minimap: Beschreibung (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) -->(?![^\n])/

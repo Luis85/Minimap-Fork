@@ -1,6 +1,14 @@
 /** E306: Nur echte Überschriften und Marken grenzen Beschreibung und lokale Abschnitte ab. */
 import { expect, it } from 'vitest'
-import { appendUnder, bodyHeading, bodyText, readBody, withDescription, withoutMirror } from '@src/shared/record-body'
+import {
+  appendUnder,
+  bodyHeading,
+  bodyText,
+  readBody,
+  recordLayout,
+  withDescription,
+  withoutMirror
+} from '@src/shared/record-body'
 
 const label = '`hier` · Stufe: design'
 const intro = '# Titel\n\n' + label + '\n\n'
@@ -92,4 +100,60 @@ it('ignoriert kopierte Endezeilen im Code auch bei einer geänderten Beschreibun
 
 it.each([' # **Titel** ##', '  __Titel__\n  ====='])('bewahrt die Formatierung beim Umbenennen von „%s“', (first) => {
   expect(bodyHeading(read(first + '\n\nText'), 'Neu')).toBe(first.replace('Titel', 'Neu'))
+})
+
+it('trennt das Beispiel im Listenpunkt vom späteren Protokoll im privaten Spiegel', () => {
+  const local = '## Kommentare auf GitHub\n\nPrivat\n\n~~~log\nEigene Information\n~~~'
+  for (const example of [
+    '- ~~~md\n  ## Kommentare\n  ~~~',
+    '+ ~~~\n  ~~~',
+    '1) ~~~sh\n   echo Beispiel\n   ~~~~',
+    '- Aufruf\n\n    ~~~\n  ~~~',
+    '- Aufruf\n\n  ~~~\n    ~~~',
+    '- Aufruf\n\n  ~~~md\n  Text',
+    '- ~~~md\n  Text\n- ~~~md\n  Text\n  ~~~',
+    '- ~~~md\n  Text',
+    '1. Liste\n   * ~~~md\n     Text\n     ~~~'
+  ]) {
+    const description = 'Export\n\n' + example
+    const body = read(intro + description + '\n\n' + local)
+    expect(body, example).toMatchObject({ description, rest: local })
+    expect(bodyText(withDescription(body, 'Neu')), example).toBe('Neu\n\n' + local)
+  }
+})
+
+it('erkennt den Namen bei verlinkten Überschriften und erhält die ursprünglichen Zeilen', () => {
+  for (const section of [
+    '## [Kommentare auf GitHub](https://github.com/o/r/pull/42)',
+    '## **[Kommentare](https://example.org/a_(b) "Übersicht") auf GitHub** ##',
+    'Kommentare [auf GitHub](#hier)\n---',
+    '## [Kommentare auf GitHub]\n\n[Kommentare auf GitHub]: https://github.com/o/r/pull/42',
+    '## [Kommentare auf GitHub][gh]\n\n[gh]: https://github.com/o/r/pull/42'
+  ]) {
+    const local = section + '\n\n' + note
+    const body = read(intro + 'Export\n\n' + local)
+    expect(body, section).toMatchObject({ description: 'Export', rest: local })
+    expect(withoutMirror(local)).toBe('')
+    const description = 'Veröffentlichen\n\n' + section + '\n\nVom Anbieter'
+    expect(read(intro + bodyText(withDescription(body, description)))).toMatchObject({ description, rest: local })
+  }
+})
+
+it('unterscheidet Verweise im Absatz oder im Linkziel vom Namen des Abschnitts', () => {
+  const description =
+    '## [Beginn](#Kommentare)\n\n[Kommentare auf GitHub](#hier) in einem Satz.\n\n## [Kommentare auf GitHub]'
+  expect(read(intro + description + '\n\n## Kommentare').description).toBe(description)
+})
+
+it('maskiert eingerückten Code positionsgetreu, lässt Absatzfortsetzungen und Unterpunkte stehen', () => {
+  const text = '## Tickets\n\nAbsatz\n    Fortsetzung\n\n    Code\n\tBeispiel\n\n- Eins\n    - Zwei'
+  expect(recordLayout(text).visible).toBe(text.replace('Code', '    ').replace('\tBeispiel', '         '))
+})
+
+it('meldet den Zeilenanfang eines offenen Beispiels und lässt die eigene Überschrift sichtbar', () => {
+  const prefix = '## Tickets\n\n- Eins\n\n'
+  const open = prefix + '  ~~~md\n  Beispiel'
+  expect(recordLayout(open).openFrom).toBe(prefix.length)
+  expect(recordLayout(open + '\n  ~~~').openFrom).toBeUndefined()
+  expect(recordLayout(open + '\n\n## Kommentare').own).toBe(open.length + 2)
 })
