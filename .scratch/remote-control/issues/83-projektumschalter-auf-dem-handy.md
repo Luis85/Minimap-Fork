@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 83: Projekt auf dem Handy wählen und öffnen
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** 82
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 95, 96
 
@@ -31,4 +30,3 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 95, 
 ## Comments
 
 **2026-12-26:** Gebaut. `Entwurf grün` für `ad3bf257b3` ([Lauf 51946226315](https://github.com/MichaelKayos/Minimap/actions/runs/51946226315)). Der Nachweis für Inbox, Backlog und Agenten kam danach dazu, lokal grün. Die neue Journey war vorher zweimal rot, beide Male wegen ihrer eigenen Prüfung: Sie suchte die Gruppe „Nicht geöffnet“ falsch und vertrug keine Projekte früherer Fälle. Von Hand zu prüfen: am iPhone.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

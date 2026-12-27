@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 96: Chats gruppieren, sortieren und favorisieren
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** —
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 97, 98, 99
 
@@ -32,4 +31,3 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 97, 
 ## Comments
 
 **2026-12-26:** Gebaut. `Entwurf grün` für `ad2d501b77` ([Lauf 51952768157](https://github.com/MichaelKayos/Minimap/actions/runs/51952768157)). Bei 390, 320 und 1180 px angesehen, mit Beispieldaten. Von Hand zu prüfen: am iPhone. Eigene, selbst benannte Gruppen sind nicht enthalten.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

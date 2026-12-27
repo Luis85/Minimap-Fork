@@ -54,7 +54,7 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
-**Neu, 27.12.2026: 59 Tickets sind mit Zusage des Nutzers geschlossen** (`resolved`). Es sind nur Tickets aus dem Nachprüfen, keines aus deiner Liste der 38. Bitte mit dem nächsten Commit unter `.scratch/remote-control/` einchecken.
+**Berichtigung, 27.12.2026: 37 Tickets sind mit Zusage des Nutzers geschlossen, nicht 59.** Dein letzter Commit enthält noch die 59. Bei 22 davon steht im Verlauf doch etwas Offenes, meist die Probe am iPhone. Ich habe sie zurückgesetzt: 10, 11, 13, 16, 17, 18, 20, 24, 25, 28, 29, 35, 36, 37, 71, 82, 83, 96, 122, 139, 206, 223. Bitte die geänderten Dateien mit dem nächsten Commit einchecken, nichts davon verwerfen.
 
 **Neu, 22:20 Uhr: #372 ist auf `9ae1fc5d24` rot, E2E 2/3.** Ich habe das Artefakt angesehen und die gescheiterten Teile einmal neu gestartet; bitte nicht zusätzlich starten.
 

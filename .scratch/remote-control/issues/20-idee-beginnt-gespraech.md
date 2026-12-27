@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 20: Eine Idee beginnt ein Gespräch im eigenen Worktree
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** 17
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 2, 4, 5, 10, 11
 
@@ -48,4 +47,3 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 2, 4
 - 25.12.2026, nach Prüfung des ganzen Vorhabens und Behebung der Befunde: `Entwurf grün` für `c932bac28` ([CI-Lauf 51699601835](https://github.com/MichaelKayos/Minimap/actions/runs/51699601835)). `quality:change` lief wegen des knappen Speichers nicht; Komplexität und CRAP misst der volle Lauf auf dem fertigen Pull Request.
 - Ein Gespräch mit einem echten Anbieter ist ungeprüft.
 - Nach ihrem Ende geht eine Idee nur mit dem Recht „Sessions starten“ weiter.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

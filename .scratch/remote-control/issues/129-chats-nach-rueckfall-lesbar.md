@@ -34,4 +34,4 @@ Vom Nutzer entschieden am 26.12.2026 („alles ja“ zur Empfehlung der Umsetzun
 - Gelingt die Kopie nicht, startet der alte Stand wieder. Die App wird erst erneut zum Beenden gebeten, wenn eine Probe der Kopie gelingt; sonst beendete sie sich alle zwei Minuten umsonst.
 - „Entfernen“ des Dienstes löscht die Kopien nicht mehr mit.
 - 26.12.2026, Umsetzung: `Entwurf grün` auf `1d81957885` ([Lauf 51987757849](https://github.com/MichaelKayos/Minimap/actions/runs/51987757849)).
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

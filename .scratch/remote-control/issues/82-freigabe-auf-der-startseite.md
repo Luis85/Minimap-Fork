@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 82: Remote Control auf der Startseite freigeben
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** None
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 94
 
@@ -25,4 +24,3 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 94
 ## Comments
 
 **2026-12-26:** Gebaut. `Entwurf grün` für `ad3bf257b3` ([Lauf 51946226315](https://github.com/MichaelKayos/Minimap/actions/runs/51946226315)). Der Nachweis zum Laden und im Projekt kam danach dazu, lokal grün. Von Hand zu prüfen: am iPhone.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

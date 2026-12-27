@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 28: Chat am Handy: sehen, was der Agent tut, und sicher antworten
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** None
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 17 bis 19
 
@@ -38,4 +37,3 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 17 b
 - Gemessen in Chromium, vorher und nachher, Anteil des Verlaufs an der Höhe: 390×844 67 % und 72 %, neben der Tastatur (390×430) 36 % und 72 %, 320×568 51 % und 59 %, quer (844×390) 29 % und 58 %.
 - Am echten iPhone offen: Tastatur in Safari und VoiceOver.
 - Beleg: „Entwurf grün“ für `7296677a7` ([Lauf 51766594171](https://github.com/MichaelKayos/Minimap/actions/runs/51766594171)), mit den betroffenen Unit- und E2E-Tests. `quality:change` lief nicht; Komplexität und CRAP misst erst der volle Lauf.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

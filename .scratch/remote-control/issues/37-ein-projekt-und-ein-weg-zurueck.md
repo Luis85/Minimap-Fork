@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 37: Ein Projekt, dieselben Wörter, ein Weg zurück
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** None
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 35, 36
 
@@ -33,4 +32,3 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 35, 
 - Gebaut in PR #372.
 - Eine unabhängige Durchsicht fand acht Punkte; sieben sind mit Test behoben, der achte (ein Git-Aufruf, der nie endet) kann nicht eintreten, weil jeder nach einer Frist abbricht.
 - Beleg: „Entwurf grün“ für `c12bd2d00` ([Lauf 51796341475](https://github.com/MichaelKayos/Minimap/actions/runs/51796341475)), mit den betroffenen Unit- und E2E-Tests. Ansichten bei 320 und 390 px im Browser mit Beispieldaten angesehen, nicht am iPhone. `quality:change` lief nicht; Komplexität und CRAP misst erst der volle Lauf.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

@@ -48,4 +48,4 @@ Der Nutzer am 27.12.2026: „wenn ich eine neuen nachricht schreibe während der
 - 27.12.2026, Projektleitung: Angenommen, zusammen mit 244. „Braucht dich“ bei einer festhängenden Nachricht gilt wie vorgeschlagen.
 - 27.12.2026, Umsetzung: Gebaut mit 244. Der gezeigte Status kommt aus Lauf und Warteschlange, was sich am Chat tun lässt, weiter nur aus dem Lauf. Der Status der App am Rechner bleibt, wie er ist; Mitteilungen gibt es dort und am Handy nur für „braucht dich“, keine für „fertig“.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `f055a72546` (https://github.com/MichaelKayos/Minimap/actions/runs/52039077735). Alle Kriterien belegt.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

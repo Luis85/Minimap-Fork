@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 17: Der Composer der App an jedem unteren Rand der Handyseite
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** None
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 10, 11
 
@@ -42,4 +41,3 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 10, 
 - Am 25.12.2026 die gebaute Seite mit nachgestelltem Rechner gemessen, acht Ansichten bei 320×640, 360×640, 390×844 und 320×300: kein Knopf und kein Feld unter 44 px, nichts rollt seitlich. Bei 320×300 fielen am Pull Request Feld und Sendeknopf aus dem Bild; der untere Rand wird jetzt kleiner und rollt. Bei 320 px war der Reiter „Gerät“ angeschnitten; Zeichen und Wort stehen dort jetzt untereinander.
 - 25.12.2026, nach Prüfung des ganzen Vorhabens und Behebung der Befunde: `Entwurf grün` für `c932bac28` ([CI-Lauf 51699601835](https://github.com/MichaelKayos/Minimap/actions/runs/51699601835)). `quality:change` lief wegen des knappen Speichers nicht; Komplexität und CRAP misst der volle Lauf auf dem fertigen Pull Request.
 - Tastatur und Screenreader eines echten iPhones sind ungeprüft.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

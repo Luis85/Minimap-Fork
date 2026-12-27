@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 10: Native Session vom Handy starten
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** 03
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 3, 4
 
@@ -52,4 +51,3 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 3, 4
 
 - Gebaut in Welle 2 (5e88d1643, 8dbd35e5e, 12177c54b, d7f8468f9, c685b33f9, 63b011e82), Prüfung am Ende. Von Hand offen: ein Start vom Handy in der echten App.
 - 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847). Der E2E-Ablauf nutzt einen Ersatz-Anbieter; Start mit echtem Anbieter und Unterbrechen in der App sind von Hand offen.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

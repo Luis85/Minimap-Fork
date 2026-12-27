@@ -106,4 +106,4 @@ Jede Stufe ist für sich nützlich und kann ein eigener Push sein.
   - **Eigenes:** `gh pr comment` und `gh pr review` des Chats wecken ihn nicht; jeder eigene Kommentar erklärt genau einen.
   - **Verbrauch, an GitHub gemessen** (28 offene Pull Requests, 27.12.2026): 6 statt 4 Punkte je Lesen, bei 5 Minuten Abstand 24 Punkte je Stunde mehr, von 5000. Dazu ein Punkt je Lesen mit neuen Kommentaren von Mitwirkenden. Ohne Abo und ohne Autopilot entsteht keine Anfrage.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `845a6fc5f4` (https://github.com/MichaelKayos/Minimap/actions/runs/52047347723). Stufe 1 und 2 sind damit vollständig, alle Kriterien durch Unit-Tests und die Messungen oben belegt. Stufe 3 (neue Version oder neuer Tag) ist nicht gebaut, wie vereinbart.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

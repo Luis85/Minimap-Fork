@@ -34,4 +34,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 16
 
 - Gebaut in PR #372. Der Anbieter läuft im fragenden Profil; Minimap antwortet selbst, nach denselben Prüfungen von Konto, Ordner und Ausgangsstand wie bei einem Klick.
 - Belege: CI-Lauf 51752904323 für `7e230a058`, „Entwurf grün“. Der Nutzer meldet am 25.12.2026 aus der laufenden App, dass alles funktioniert.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

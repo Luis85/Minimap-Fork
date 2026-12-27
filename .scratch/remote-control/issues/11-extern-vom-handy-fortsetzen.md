@@ -1,6 +1,5 @@
 ---
 stage: verify
-resolved_from: ready-for-agent
 ---
 
 # 11: Vom Handy in neuem Chat fortsetzen
@@ -11,7 +10,7 @@ resolved_from: ready-for-agent
 
 **Blocked by:** 07, 09, 10
 
-**Status:** resolved
+**Status:** ready-for-agent
 
 Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 2, 3, 4
 
@@ -39,4 +38,3 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 2, 3, 4
 
 - Gebaut in Welle 5 (4643686ce, 7057015a0, 51b39f68e, f8bf9f8b9), Prüfung am Ende. Von Hand offen: ein echter Start aus einer externen Session in der App.
 - 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847). Der E2E-Ablauf nutzt einen Ersatz-Anbieter und ein Projekt ohne Git; der neue Worktree ist durch Unit-Tests belegt.
-- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.
