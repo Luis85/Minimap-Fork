@@ -196,6 +196,8 @@ describe('typecheck-part.mjs', () => {
       import { route } from '../route'
       import type { CliCalls } from '../ports/agent-cli'
       declare const calls: CliCalls
+      const { start: execute } = calls
+      execute(route)
       calls.start(route)
       calls.start('codex.probe')
       interface Special extends Model {}
@@ -212,6 +214,7 @@ describe('typecheck-part.mjs', () => {
       let next: Model
       next = get()
       const { start: launch } = next
+      const { 'start': run } = next
       const alias = next.start
       const other = { start(x: string) { return x } }
       other.start('ok')
@@ -225,9 +228,9 @@ describe('typecheck-part.mjs', () => {
     `
     )
     const result = check('quellen')
-    expect(result.out.match(/NativeAgentProvider\.(?:start|review)/g), result.out).toHaveLength(7)
-    expect(result.out).toContain('CliCalls.claude.turn')
-    expect(result.files).toEqual(Array(8).fill('src/main/app/model.ts'))
+    expect(result.out.match(/NativeAgentProvider\.(?:start|review)/g), result.out).toHaveLength(8)
+    expect(result.out.match(/CliCalls\.claude\.turn/g)).toHaveLength(2)
+    expect(result.files).toEqual(Array(10).fill('src/main/app/model.ts'))
   })
 
   it('meldet in jedem Teil nur dessen Fehler, auch in einer Testdatei an einem neuen Ort', () => {

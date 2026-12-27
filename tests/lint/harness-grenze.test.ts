@@ -55,6 +55,14 @@ it.each([
   expect(bypasses(file, code)).toEqual([])
 })
 
-it('jeder Modelllauf im Hauptprozess nutzt den Harness (agent-harness/18)', { timeout: 30000 }, () => {
-  expect(sources.flatMap(({ file, text }) => bypasses(file, text))).toEqual([])
-})
+// Gleich große Gruppen halten die Laufzeit je Gegenprobe auch auf kleinen Rechnern kurz.
+const main = sources.filter(({ file }) => file.startsWith('src/main/'))
+const parts = 8
+it.each(Array.from({ length: parts }, (_, index) => index))(
+  'jeder Modelllauf im Hauptprozess nutzt den Harness (agent-harness/18), Teil %i',
+  { timeout: 30000 },
+  (part) => {
+    const files = main.filter((_, index) => index % parts === part)
+    expect(files.flatMap(({ file, text }) => bypasses(file, text))).toEqual([])
+  }
+)
