@@ -45,6 +45,9 @@ export function refusals<T extends Entry>(write: (entry: T) => void) {
       timer.unref()
       groups.set(id, { entry, timer })
     },
+    pending(device: string) {
+      return Array.from(groups.values(), (group) => group.entry).filter((entry) => entry.device === device)
+    },
     save() {
       for (const id of groups.keys()) flush(id)
     },

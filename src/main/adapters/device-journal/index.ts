@@ -14,6 +14,8 @@ import { DEVICE_OPERATIONS, type DeviceJournal } from '../../ports/device-journa
 import type { Logger } from '../../ports/logger'
 import { textOf } from '../app-data/kept-file'
 import { systemCode, writePrivateFile } from '../private-file'
+import { recentActions } from './recent'
+import { pruneGenerations } from './generations'
 import { MINUTE, refusals } from './refusals'
 
 const FILE_BYTES = 1024 * 1024
@@ -64,6 +66,7 @@ export function fileDeviceJournal(
 ): DeviceJournal {
   let pending = Promise.resolve()
   const visits = new Map<string, Visit>()
+  const recent = recentActions()
   const acted = new Map<string, number>()
   const failed = new Set<string>()
   let warned = false
@@ -102,6 +105,7 @@ export function fileDeviceJournal(
   }
 
   function remember(entry: Entry) {
+    recent.add(entry)
     if (entry.result === 'ok') acted.set(entry.device, Math.max(entry.at, acted.get(entry.device) ?? 0))
     else groups.remember(entry)
   }
@@ -126,12 +130,27 @@ export function fileDeviceJournal(
     return { bytes, modified: meta.mtimeMs }
   }
 
-  /** Einmal einlesen, auch die Drosselung übersteht einen Neustart. Im Speicher bleiben nur Zeitpunkte. */
+  // Nur vollständig lesbare Dateien unserer Fassung fallen unter die Obergrenze.
+  async function valid(path: string) {
+    const text = await readFile(path, 'utf8')
+    return (
+      text.endsWith('\n') &&
+      text
+        .slice(0, -1)
+        .split('\n')
+        .every((line) => !!parse(action, line))
+    )
+  }
+
+  /** Einmal einlesen. Nur die letzten Handlungen je Gerät bleiben für die Anzeige im Speicher. */
   async function load() {
     if (last) return last
+    await pruneGenerations(folder, valid)
     const names = await generations()
+    recent.clear()
+    acted.clear()
     let tail = { number: 0, bytes: maxBytes, path: '', modified: 0 }
-    for (const file of names) {
+    for (const file of names.sort((a, b) => Number(FILE.exec(a)?.[1] ?? 0) - Number(FILE.exec(b)?.[1] ?? 0))) {
       const match = FILE.exec(file)
       if (!match) continue
       const number = Number(match[1])
@@ -172,6 +191,8 @@ export function fileDeviceJournal(
     }
     last = { number, path, bytes: (rotate ? 0 : tail.bytes) + bytes, modified: (await lstat(path)).mtimeMs }
     remember(entry)
+    // Nach dem Entfernen sind auch letzte Handlung und Verlauf aus den verbliebenen Dateien neu zu ermitteln.
+    if (rotate && (await pruneGenerations(folder, valid)).length) last = undefined
   }
 
   return {
@@ -207,11 +228,13 @@ export function fileDeviceJournal(
     },
     async read(id) {
       if (!v.is(deviceIdSchema, id)) return {}
-      const answer: { seen?: number; acted?: number; unavailable?: true } = {}
+      const answer: Awaited<ReturnType<DeviceJournal['read']>> = {}
       await enqueue(async () => {
         const { seen } = await lastVisit(id)
         if (seen !== undefined) answer.seen = seen
         await load()
+        const actions = recent.forDevice(id, groups.pending(id))
+        if (actions.length) answer.actions = actions
         const at = acted.get(id)
         if (at !== undefined) answer.acted = at
         if (failed.has(id) || failed.has('actions')) answer.unavailable = true

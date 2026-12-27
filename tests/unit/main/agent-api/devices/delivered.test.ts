@@ -209,6 +209,7 @@ it.each(['sessions.send', 'sessions.steer'] as const)(
     const queued = deferred<() => void>()
     const reply = deferred<RemoteReceipt>()
     const phone = gate.forDevice(token, {
+      sessionId: () => session,
       session: () => absolutePath('/a'),
       project: () => undefined,
       hasWindow: () => true,

@@ -42,7 +42,7 @@ it('schreibt genau die sechs Handlungen und nur ihre Kennungen und Ergebniswört
     DEVICE_OPERATIONS.map((operation) => JSON.stringify({ v: 1, at: 10, device: id, operation, session, result: 'ok' }))
   )
   if (process.platform !== 'win32') expect((await stat(path())).mode & 0o777).toBe(0o600)
-  expect(await open().read(id)).toEqual({ acted: 10 })
+  expect(await open().read(id)).toEqual({ acted: 10, actions: expect.any(Array) })
 })
 
 it('übernimmt aus einer ungültigen Eingabe weder Text noch Taste oder Token', async () => {
@@ -53,7 +53,7 @@ it('übernimmt aus einer ungültigen Eingabe weder Text noch Taste oder Token', 
   journal.record(id, 'remote.input', 'enter', 'Mein Auftrag')
   journal.record(id, 'sessions.send', undefined, 'expired')
   journal.record(token, 'sessions.start', undefined, 'ok')
-  expect(await journal.read(id)).toEqual({})
+  expect((await journal.read(id)).actions).toHaveLength(3)
   await journal.save?.()
   const saved = await text()
   expect(saved).not.toContain(token)
@@ -74,7 +74,7 @@ it('fasst nur gleiche Ablehnungen je Gerät, Operation und Ergebnis zusammen und
   journal.record(id, 'sessions.send', session, 'rate-limited')
   journal.record(other, 'sessions.steer', session, 'rate-limited')
   journal.record(id, 'sessions.steer', session, 'no-access')
-  expect(await journal.read(id)).toEqual({ acted: 10 })
+  expect(await journal.read(id)).toEqual({ acted: 10, actions: expect.any(Array) })
   expect((await text()).trim().split('\n')).toHaveLength(1)
   clock(60_099)
   journal.record(id, 'sessions.steer', crypto.randomUUID(), 'no-access')
@@ -100,7 +100,7 @@ it('fasst nur gleiche Ablehnungen je Gerät, Operation und Ergebnis zusammen und
   await next.save?.()
   expect((await text()).trim().split('\n')).toHaveLength(6)
   expect(await text()).toContain('"at":60100')
-  expect(await open().read(id)).toEqual({ acted: 10 })
+  expect(await open().read(id)).toEqual({ acted: 10, actions: expect.any(Array) })
 })
 
 it('schreibt Ablehnungen nach einer Minute auch ohne weiteren Aufruf und zählt Verfall einzeln', async () => {
@@ -152,12 +152,12 @@ it('dreht vor der Grenze und erhält die ältere Datei auch nach Neustart unver�
   const first = await text()
   clock(30)
   journal.record(id, 'sessions.start', session, 'no-access')
-  expect(await journal.read(id)).toEqual({ acted: 10 })
+  expect(await journal.read(id)).toEqual({ acted: 10, actions: expect.any(Array) })
   expect(await text()).toBe(first)
   await journal.save?.()
   expect(await text(2)).toContain('"at":30')
   expect(await readdir(folder)).toHaveLength(2)
-  expect(await open(220).read(id)).toEqual({ acted: 10 })
+  expect(await open(220).read(id)).toEqual({ acted: 10, actions: expect.any(Array) })
 })
 
 it.each(['{"v":2,"neuer":true}\n', '{"abgerissen"'])(
@@ -190,7 +190,7 @@ it('lässt eine während des Betriebs erschienene neuere Fassung beider Dateien 
   clock(61_000)
   journal.seen(id)
   journal.record(id, 'sessions.steer', undefined, 'ok')
-  expect(await journal.read(id)).toEqual({ seen: 61_000, acted: 61_000 })
+  expect(await journal.read(id)).toEqual({ seen: 61_000, acted: 61_000, actions: expect.any(Array) })
   expect(await readFile(last, 'utf8')).toBe(newer)
   expect(await text()).toBe(newer)
   expect(await text(2)).toContain('sessions.steer')
@@ -205,7 +205,7 @@ it('unterscheidet einen Lesefehler von fehlender Aktivität und arbeitet danach 
   expect(log.warn).toHaveBeenCalledWith('device-journal.unavailable', { code: expect.stringMatching(/^E[A-Z0-9]+$/) })
   await rm(folder)
   journal.record(id, 'sessions.answer', undefined, 'ok')
-  await expect(journal.read(id)).resolves.toEqual({ acted: 10 })
+  await expect(journal.read(id)).resolves.toEqual({ acted: 10, actions: expect.any(Array) })
 })
 
 it('versucht nach einem Lesefehler der Besuchsdatei die nächste Sichtung erneut', async () => {
@@ -275,7 +275,7 @@ it('meldet wiederholte Schreibfehler einmal mit Code und ohne fremde Inhalte', a
   journal.seen(id)
   journal.record(id, 'sessions.send', undefined, 'ok')
   await journal.save?.()
-  expect(await journal.read(id)).toEqual({ seen: 10, acted: 10, unavailable: true })
+  expect(await journal.read(id)).toEqual({ seen: 10, acted: 10, unavailable: true, actions: expect.any(Array) })
   expect(log.warn).toHaveBeenCalledExactlyOnceWith('device-journal.unavailable', { code: 'ENOSPC' })
 })
 
@@ -299,4 +299,46 @@ it('übernimmt weder fremde Fehlermeldungen noch Pfade aus einem Fehlercode', as
   journal.seen(id)
   expect(await journal.read(id)).toEqual({ seen: 10, unavailable: true })
   expect(log.warn).toHaveBeenCalledExactlyOnceWith('device-journal.unavailable', { code: 'unknown' })
+})
+
+it('behält die letzten zwanzig Generationen und zeigt nur die eigenen Handlungen, neueste zuerst', async () => {
+  const { id, session, open, folder, clock } = await setup()
+  const journal = open(220)
+  const second = crypto.randomUUID()
+  journal.record(second, 'sessions.send', session, 'ok')
+  for (let n = 1; n <= 22; n++) {
+    clock(100 + n)
+    journal.record(id, 'sessions.send', session, 'ok')
+  }
+  await journal.save?.()
+  const files = await readdir(folder)
+  expect(files).toHaveLength(20)
+  expect(files).not.toContain('device-actions-0001.jsonl')
+  expect(files).toContain('device-actions-0023.jsonl')
+  const actions = Array.from({ length: 20 }, (_, i) => ({
+    at: 122 - i,
+    session,
+    operation: 'sessions.send',
+    result: 'ok'
+  }))
+  expect(await journal.read(id)).toEqual({ acted: 122, actions })
+  expect(await open(220).read(id)).toEqual({ acted: 122, actions })
+  expect(await journal.read(second)).toEqual({})
+})
+
+it('zeigt eine noch nicht abgeschlossene Ablehnungsgruppe und Verfall vor und nach dem Schreiben', async () => {
+  const { id, open, session, clock } = await setup()
+  const journal = open()
+  journal.record(id, 'sessions.send', session, 'expired')
+  clock(20)
+  journal.record(id, 'remote.input', session, 'no-access')
+  journal.record(id, 'remote.input', session, 'no-access')
+  const actions = [
+    { at: 20, operation: 'remote.input', session, result: 'no-access', count: 2 },
+    { at: 10, operation: 'sessions.send', session, result: 'expired' }
+  ]
+  expect(await journal.read(id)).toEqual({ actions })
+  await journal.save?.()
+  expect(await journal.read(id)).toEqual({ actions })
+  expect(await open().read(id)).toEqual({ actions })
 })
