@@ -22,7 +22,7 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 
 - [ ] Kopf, Verlauf, Rückfrage, Freigabe, Terminal, neuer Chat und Entwurf einer Idee sehen aus wie in `#C3`, `#C3=terminal`, `#C4` und `#C5`.
   - Prüfung: review · Bilder · manual
-- [ ] Der Kopf zeigt höchstens zwei Aktionen. Umbenennen, belegter Kontext, „Bei Änderung wecken“ und Archivieren stehen unter „Mehr“; Archivieren fragt nach.
+- [ ] Der Kopf zeigt höchstens zwei Aktionen, mit dem Knopf zur Mindmap (274) drei. Umbenennen, belegter Kontext, „Bei Änderung wecken“ und Archivieren stehen unter „Mehr“; Archivieren fragt nach.
   - Prüfung: standard · Komponententest · manual
 - [x] „Mehr zum Chat“ nennt auch den verknüpften Pull Request (aus 221).
   - Prüfung: standard · Komponententest
@@ -55,3 +55,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Kontrast** in denselben Ansichten, dunkel: niedrigster Wert 7,46 zu 1. Nicht gemessen: Platzhalter in Feldern, gesperrte Knöpfe, Rückfrage und Freigabe.
   - **Offen:** Alte Stile in `phone.css` brauchen noch Ansichten aus 135 bis 137; sie gehen mit dem letzten dieser Tickets.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4 belegt. Offen: 8: Alte Stile stehen noch in `phone.css`. 7: Kontrast von Rückfrage, Freigabe und Platzhaltern nicht gemessen. 2: Mit der Mindmap stehen drei Aktionen im Kopf; das ist in 274 erlaubt, das Kriterium nennt noch zwei. 5: am iPhone. 1, 6: Bilder, Liste der E2E.
+- 27.12.2026, Projektleitung: Kriterium zum Kopf an die Zusage zu 274 angepasst.

@@ -50,9 +50,13 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 22:22 Uhr:** #385 ist auf `3752eaef5d` grün, der Eintrag von 22:00 Uhr ist erledigt. Als Nächstes der Abgleich A1 bis A10; schreib den Stand bitte in `ausbau.md`, auch einen Zwischenstand.
+
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 22:22 Uhr:** Sehr gründlich, danke. 134 und 137 sind angepasst. **Dein Paket „Reste und fehlende Tests“ nach 288 gilt.** Was nur der Nutzer am iPhone sehen kann, gehört nicht hinein; daraus mache ich eine gemeinsame Liste. 275 zu Ende zu bauen war richtig, es bleibt an dritter Stelle. Die Folge 306 mit 155 und 157, dann 156, dann 275 gilt, jeder Push erst, wenn der vorige grün ist und in der App läuft.
 
 **Berichtigung, 27.12.2026: 37 Tickets sind mit Zusage des Nutzers geschlossen, nicht 59.** Dein letzter Commit enthält noch die 59. Bei 22 davon steht im Verlauf doch etwas Offenes, meist die Probe am iPhone. Ich habe sie zurückgesetzt: 10, 11, 13, 16, 17, 18, 20, 24, 25, 28, 29, 35, 36, 37, 71, 82, 83, 96, 122, 139, 206, 223. Bitte die geänderten Dateien mit dem nächsten Commit einchecken, nichts davon verwerfen.
 
