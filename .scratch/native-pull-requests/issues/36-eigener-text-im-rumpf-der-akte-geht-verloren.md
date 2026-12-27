@@ -175,3 +175,19 @@ AssertionError: expected '## Kommentare auf GitHub\n\n  Notiz' to be '  ## Komme
 Eine eingefügte Liste darf jetzt zwischen den beiden Abschnitten stehen bleiben, wenn die Prüfsumme der Beschreibung den Einschub eindeutig abgrenzt. Beim Lesen und Übernehmen bleibt auch die erste Zeile eingerückt.
 
 Abschließend bestanden mit `npx vitest run --maxWorkers=1` unter Linux 123 Prüfungen in zehn Dateien, alle 17 Dienstproben der Gegenprüfung und die Skriptproben aus 36c. Alle 24 zuvor roten Fälle bestanden nach der jeweiligen Behebung auch einzeln. Dazu kamen die 3.216 Vergleiche, die 648, 800 und 32 früheren Abgleiche und zwei Migrationen mit je 68 unveränderten Rümpfen. Format, gezieltes ESLint, Kit-Bau und Vergleich der Prüfsumme bestanden. Die 67 Fälle in `pr-record-rumpf.test.ts` liefen im ersten Satz von 188 Tests, nach den beiden zusätzlichen Korrekturen nicht nochmals vollständig. Git und Plattformdienst sind in den Dienstproben nachgebildet. Keine Gesamtprüfung, Typprüfung, Prüfung am Fenster, gegen echtes GitHub oder unter Windows oder macOS in diesem Schritt.
+
+27.12.2026 · Gegenprüfung 36d auf `fd3e8a696b`. Die sieben roten Proben zu Überschriften und unterbrochenen Listen, zwei zu Codebeispielen sowie die zehn Dienstfälle mit Holen und Formular waren unter Linux auch einzeln mit Exit 1 rot. Der Leser nahm einen privaten Abschnitt in die Beschreibung auf. Beim Abgleich gingen die Notiz, eine eigene Überschrift oder Zeilen aus dem Codebeispiel verloren. Eine zweite Spiegelüberschrift vor dem zweiten Kommentar ließ den ersten bis zum nächsten Abgleich stehen. Die eigene Notiz im gemeinsam genutzten Abschnitt blieb privat, aber die Folgezeile erschien doppelt. Zusätzlich ließ sich der letzte Fehler mit zwei Leerzeichen vor dem Umbruch nachstellen, der vorletzte mit alten Linkzeilen ohne Prüfmarke.
+
+```text
+Tests  10 failed (10)
+AssertionError: expected 'Export\n\nKommentare auf GitHub\n----…' not to contain 'Privat'
+AssertionError: expected '```\n\n# Eigener Titel\n\nExport' not to contain 'Eigener Titel'
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+2 !== 1
+```
+
+Der gemeinsame Leser von Skript, Minimap und Projekt-Kit erkennt Titel und Abschnitte mit Rauten oder einer Unterstreichung. Bei den Namen zählen Hervorhebungen und verschiedene Leerzeichen gleich. In geschlossenen Codeblöcken bleiben Überschriften, Kennungen, Prüfmarken und Kommentarzeilen Beispiele. Ein offener Codeblock aus der Beschreibung darf die Grenze zu privaten Abschnitten nicht verschlucken. Bei der Suche nach belegten Kommentarzeilen gilt eine weitere eigene Überschrift nicht als Ende des Nachweises. Eine eigene Zeile und eine erneuerte Liste dürfen die gemeinsamen Zeilen an zwei Stellen trennen, wenn der übrige Text wieder die belegte Beschreibung ergibt.
+
+Unter Linux bestanden mit `npx vitest run --maxWorkers=1` alle 217 Prüfungen in 14 Dateien, darunter 67 bisherige Fälle am echten Skript, drei neue dazu und 37 Dienstfälle. Die Skriptproben aus 36d, die 1.134 Varianten der geteilten Abschnitte und die früheren Reihen mit 3.216, 648, 800 und 32 Vergleichen waren grün. Das erzeugte Kit las in allen fünf Markdown-Proben nur „Text“. Formatierung, gezieltes ESLint, Kit-Bau und Vergleich der Prüfsumme bestanden. In einer ersten Prüfreihe bestanden außerdem alle 24 Kit-Tests und zwei Migrationen mit je 68 unveränderten Rümpfen. Danach wurden noch zwei Schleifen vereinfacht.
+
+Die Erkennung folgt dem Aktenformat mit einer ersten H1 und H2 für die Abschnitte. Unterstrichene Überschriften haben eine Textzeile. Bei mehreren nicht eindeutig zuordenbaren Änderungen bleibt eine eigene Fassung vorsorglich lokal erhalten, dadurch können einzelne Zeilen zweimal erscheinen. In den Dienstfällen sind Git und Plattformdienst nachgebildet. Keine Gesamtprüfung, Typprüfung, Prüfung am Fenster, gegen echtes GitHub oder Azure, unter Windows oder macOS in diesem Schritt.

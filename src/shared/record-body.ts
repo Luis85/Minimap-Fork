@@ -27,7 +27,7 @@ export interface RecordBody {
   localLength?: number | undefined
   /** Der ursprüngliche Abstand zur nächsten eigenen Zeile, solange die Beschreibung den Teil davor mitbenutzt. */
   localBreak?: string | undefined
-  /** Ein einziger nachträglicher Einschub. Er bleibt an Ort und Stelle, solange die Beschreibung dieselbe ist. */
+  /** Ein nachträglicher Einschub, gegebenenfalls neben einer erneuerten Liste. Er bleibt an Ort und Stelle, solange die Beschreibung dieselbe ist. */
   edit?: { original: string; heading: string; text: string } | undefined
   /** Alles vor der Kennung einschließlich der ersten Überschrift. */
   intro?: string | undefined
@@ -41,27 +41,105 @@ export const MIRROR = '## Kommentare auf GitHub'
 export const EMPTY_REST = '## Kommentare'
 
 // `$` und `^` gälten mit `m` auch an anderen Zeichen als `\n`; hier zählt eine ganze Zeile.
-/** Hier endet die Beschreibung einer Akte ohne Endezeile. */
-const OWN_SECTION = /(?<![^\n]) {0,3}##[ \t]+(?:Kommentare|Übergaben|Mitarbeit)(?![^ \t\n])/
+/**
+ * Nur geschlossene Codeblöcke verdecken Aktenzeilen. Ein offener Block aus der Beschreibung darf
+ * die eigenen Abschnitte darunter nicht verschlucken. Die unsichtbaren Zeichen behalten ihre Position.
+ */
+function outsideCode(text: string): string {
+  const parts: string[] = []
+  let from = 0
+  let open: { index: number; fence: string } | undefined
+  for (const match of text.matchAll(/(?<![^\n]) {0,3}(`{3,}|~{3,})([^\n]*)/g)) {
+    const fence = match[1]!
+    const info = match[2]!
+    if (!open) {
+      if (fence[0] !== '`' || !info.includes('`')) open = { index: match.index, fence }
+    } else if (fence.startsWith(open.fence) && /^[ \t]*$/.test(info)) {
+      const end = match.index + match[0].length
+      parts.push(
+        text.slice(from, open.index),
+        text.slice(open.index, end).replace(/[^\n]+/g, (s) => ' '.repeat(s.length))
+      )
+      from = end
+      open = undefined
+    }
+  }
+  return parts.length ? parts.join('') + text.slice(from) : text
+}
+
+const ATX = /^( {0,3}(#{1,2})(?:\s+|$))([^\n]*)$/u
+const UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/
+const OWN = /^## (Kommentare|Übergaben|Mitarbeit)\b/iu
+
+/** ATX- und unterstrichene Überschriften. Nur die Suche nutzt die vereinheitlichte Schreibweise. */
+function headingAt(lines: string[], at: number) {
+  const line = lines[at]!
+  const atx = ATX.exec(line)
+  if (atx) {
+    const name = atx[3]!.trimEnd().replace(/(?<![ \t])[ \t]+#+$/, '')
+    return { level: atx[2]!.length, name, indent: atx[1]!.length, rows: 1 }
+  }
+  const bar = UNDERLINE.exec(lines[at + 1] ?? '')
+  if (!bar || !line.trim() || /^(?: {4}| {0,3}\t| {0,3}(?:#|>|[-+*] |<!--))/.test(line)) return
+  return {
+    level: bar[1]![0] === '=' ? 1 : 2,
+    name: line.trim(),
+    indent: line.length - line.trimStart().length,
+    rows: 2
+  }
+}
+
+type Section = { name: string; start: number; content: number; end: number; offset: number }
+
+/** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser. */
+export function recordLayout(text: string) {
+  const visible = outsideCode(text)
+  const lines = visible.split('\n')
+  const sections: Section[] = []
+  let title: { offset: number; end: number; name: string; at: number } | undefined
+  let next = 0
+  let own = text.length
+  for (let row = 0; row < lines.length; row++) {
+    const start = row
+    const offset = next
+    const heading = headingAt(lines, row)
+    next += lines[row]!.length + 1
+    if (!heading) continue
+    const { level, name, indent, rows } = heading
+    if (rows === 2) {
+      row++
+      next += lines[row]!.length + 1
+    }
+    if (level === 1) {
+      title ??= { offset, end: next - 1, name, at: offset + indent }
+      continue
+    }
+    const normalized =
+      '## ' +
+      name
+        .normalize('NFC')
+        .replace(/[*_`~]/g, '')
+        .trim()
+        .replace(/\s+/gu, ' ')
+    const previous = sections.at(-1)
+    if (previous) previous.end = start
+    sections.push({ name: normalized, start, content: row + 1, end: lines.length, offset })
+    if (own === text.length && OWN.test(normalized)) own = offset
+  }
+  return { visible, lines, title, sections, own }
+}
+
 const BEGIN = /(?<![^\n])<!-- minimap: Beschreibung (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) -->(?![^\n])/
-const SECTION = /(?<![^\n]) {0,3}##(?=[ \t\n]|$)/
 const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8})( auch lokal(?: (\d+))?)? -->(?![^\n])/g
-/** So viele Endezeilen prüft der Leser; Minimap schreibt eine, weitere kommen nur mit kopiertem Text hinein. */
-const MAX_ENDS = 16
 /** An so vielen Zeilen sucht der Leser eigenen Text, den jemand in die Beschreibung schrieb. */
 const MAX_PLACES = 2000
 
-function cutAt(text: string, heading: RegExp): number {
-  const at = text.search(heading)
-  return at < 0 ? text.length : at
-}
-
 /** Ohne äußere Leerzeilen. Einrückung und Leerzeichen am Zeilenende bleiben, etwa für Markdown-Umbrüche. */
-const stripped = (text: string): string => text.replace(/^(?:[ \t]*\n)+/, '').replace(/\n+$/, '')
+const stripped = (text: string): string => text.replace(/^(?:[ \t]*\n)+/, '').replace(/(?<!\n)\n+$/, '')
 const joined = (...parts: readonly string[]): string => parts.filter(Boolean).join('\n\n')
 
 /** Der Teil der Beschreibung, der sich ohne Endezeile wie eigene Abschnitte läse. */
-const ambiguous = (text: string): string => text.slice(cutAt(text, OWN_SECTION))
+const ambiguous = (text: string): string => text.slice(recordLayout(text).own)
 
 /** Länge und FNV-1a: Sie erkennt einen geänderten Text wieder, sie schützt nichts. */
 function checksum(text: string): string {
@@ -72,20 +150,22 @@ function checksum(text: string): string {
 
 /** Gibt es keine verlässliche Grenze, bleiben die fraglichen Abschnitte privat, auch eine kopierte Endezeile. */
 function unmarked(content: string, suspect?: number): RecordBody {
-  let at = cutAt(content, OWN_SECTION)
+  const layout = recordLayout(content)
+  let at = layout.own
   if (suspect !== undefined) {
-    const first = cutAt(content, SECTION)
+    const first = layout.sections[0]?.offset ?? content.length
     at = first < suspect ? first : 0
   }
   return { description: content.slice(0, at).trimEnd(), rest: stripped(content.slice(at)) }
 }
 
-/** Eine einzelne Ergänzung ist erkennbar, wenn der übrige Text wieder genau zur Endezeile passt. */
+/** Nur wenn der übrige Text genau zur Endezeile passt, lässt sich eine Ergänzung vom PR-Text trennen. */
 function recovered(body: RecordBody): RecordBody | undefined {
   const { description, mark } = body
   const tail = ambiguous(description)
   if (!mark || !tail) return
-  const extra = insertedIn(tail, mark)
+  const shared = body.alsoLocal && body.localLength === undefined
+  const extra = insertedIn(tail, mark) ?? (shared && insertedBesideMirror(tail, mark))
   if (!extra) return
   const { before, heading, text } = extra
   return {
@@ -102,34 +182,46 @@ function uncertain(content: string, prefix: string, end?: RegExpMatchArray): Rec
   return { description: prefix.trimEnd(), rest: joined(stripped(part), stripped(rest)) }
 }
 
+function toEnd(content: string, match: RegExpExecArray): RecordBody {
+  const above = content.slice(0, match.index)
+  const description = above.trimEnd()
+  return {
+    description,
+    mark: match[1]!,
+    alsoLocal: Boolean(match[2]),
+    localLength: match[3] ? Number(match[3]) : undefined,
+    localBreak: match[2] ? above.slice(description.length) : undefined,
+    rest: stripped(content.slice(match.index + match[0].length))
+  }
+}
+
+/**
+ * Auch bei vielen kopierten Endezeilen prüfen wir höchstens einen Text der richtigen Länge
+ * und eine nachträgliche Ergänzung. Eine unveränderte Beschreibung mit offenem Codeblock kann
+ * die echte Endezeile verdecken, aber nur sie passt in Länge und Prüfsumme zur Anfangsmarke.
+ */
 function marked(content: string, prefix: string, mark: string): RecordBody {
-  const matches = Array.from(content.matchAll(END)).filter((match) => match[1] === mark)
-  const ends = matches.slice(-MAX_ENDS).map((match) => {
-    const above = content.slice(0, match.index)
-    return {
-      description: above.trimEnd(),
-      mark,
-      alsoLocal: Boolean(match[2]),
-      localLength: match[3] ? Number(match[3]) : undefined,
-      localBreak: match[2] ? above.slice(above.trimEnd().length) : undefined,
-      rest: stripped(content.slice(match.index + match[0].length))
-    }
-  })
-  const exact = ends.findLast(
-    ({ description }) => description.startsWith(prefix) && checksum(description.slice(prefix.length)) === mark
-  )
-  if (exact) return exact
-  const last = ends.at(-1)
-  const edited = last && recovered(last)
+  const visible = outsideCode(content)
+  const length = prefix.length + Number.parseInt(mark, 10)
+  let last: RegExpExecArray | undefined
+  for (const match of content.matchAll(END)) {
+    if (match[1] !== mark) continue
+    const above = content.slice(0, match.index).trimEnd()
+    if (above.length === length && above.startsWith(prefix) && checksum(above.slice(prefix.length)) === mark)
+      return toEnd(content, match)
+    if (visible[match.index] === '<') last = match
+  }
+  const edited = last && recovered(toEnd(content, last))
   if (edited?.description.startsWith(prefix) && checksum(edited.description.slice(prefix.length)) === mark)
     return edited
-  return uncertain(content, prefix, matches.at(-1))
+  return uncertain(content, prefix, last)
 }
 
 function readContent(content: string, id = ''): RecordBody {
-  const start = BEGIN.exec(content)
+  const visible = outsideCode(content)
+  const start = BEGIN.exec(visible)
   if (!start) {
-    const end = content.search(END)
+    const end = visible.search(END)
     return unmarked(content, end === -1 ? undefined : end)
   }
   if (start.index > 0) {
@@ -142,19 +234,6 @@ function readContent(content: string, id = ''): RecordBody {
   return marked(body, prefix, start[3]!)
 }
 
-/** Eine ATX-Überschrift darf bis zu drei Leerzeichen vor den Rauten haben. Vier leiten Code ein. */
-const HEADING = /(?<![^\n])( {0,3}#(?:[ \t]+|(?=\n|$)))([^\n]*)/
-
-/** Der Name einer Überschrift zweiter Ebene, einschließlich der Rauten wie bei `EMPTY_REST`. */
-export function sectionHeading(line: string): string | undefined {
-  if (!SECTION.test(line)) return
-  const name = line
-    .trimEnd()
-    .replace(/(?<![ \t])[ \t]+#+$/, '')
-    .replace(/^ {0,3}##[ \t]*/, '')
-  return '## ' + name
-}
-
 const LABEL = /(?<![^\n])`([a-zA-Z0-9._-]+)` · (?:[^\n]* · )?Stufe: [^\n]*/
 const titleLine = (title: string) => '# ' + String(title).replace(/[\r\n]+/g, ' ')
 
@@ -164,24 +243,26 @@ const titleLine = (title: string) => '# ' + String(title).replace(/[\r\n]+/g, ' 
  */
 export function readBody(text: string, title?: string, id?: string): RecordBody {
   const source = stripped(text.replaceAll('\r\n', '\n'))
-  const start = source.slice(0, cutAt(source, OWN_SECTION))
-  const label = LABEL.exec(start)
-  const heading = HEADING.exec(start)
-  const at = label && (!id || id === label[1]) ? label : heading
-  const owner = id ?? label?.[1]
-  if (!at) return { ...readContent(source, id), id }
-  const end = at.index + at[0].length
-  const intro = stripped(source.slice(0, at === label ? at.index : end))
+  const { visible, own, title: heading } = recordLayout(source)
+  const label = LABEL.exec(visible.slice(0, own))
+  const valid = label && (!id || id === label[1]) ? label : undefined
+  const owner = id ?? valid?.[1]
+  const end = valid ? valid.index + valid[0].length : heading && heading.offset < own ? heading.end : 0
+  if (!end) return { ...readContent(source, id), id }
+  const intro = stripped(source.slice(0, valid?.index ?? end))
   return { ...readContent(stripped(source.slice(end)), owner), id: owner, intro, title }
 }
 
 /** Nur eine Überschrift, die dem bisherigen Titel gleicht, folgt dem neuen Titel (E306). */
 export function bodyHeading({ intro = '', title: previous }: RecordBody, title: string): string {
-  const heading = HEADING.exec(intro)
+  const heading = recordLayout(intro).title
   if (!heading) return joined(intro, titleLine(title))
-  const name = heading[2]!.trimEnd().replace(/(?<![ \t])[ \t]+#+$/, '')
-  if (previous === undefined || !name || name !== previous) return intro
-  return intro.replace(HEADING, () => heading[1] + titleLine(title).slice(2) + heading[2]!.slice(name.length))
+  const { name, at } = heading
+  if (!name || !previous) return intro
+  const wrapper = ['', '**', '__'].find((edge) => name === edge + previous + edge)
+  if (wrapper === undefined) return intro
+  const start = at + wrapper.length
+  return intro.slice(0, start) + titleLine(title).slice(2) + intro.slice(start + previous.length)
 }
 
 /** Der Rumpf als Text; ohne `mark` mit Endezeile nur, wenn er sich ohne sie anders läse. */
@@ -211,33 +292,36 @@ export function bodyText({
 
 /** Fügt Text am Ende des Abschnitts `heading` an und legt ihn bei Bedarf darunter an. */
 export function appendUnder(sections: string, heading: string, text: string): string {
+  const name = recordLayout(heading).sections[0]?.name
+  const section = recordLayout(sections).sections.find((s) => s.name === name)
+  if (!section) return joined(sections, heading + '\n' + text)
   const lines = sections.split('\n')
-  const name = sectionHeading(heading)
-  const at = lines.findIndex((line) => sectionHeading(line) === name)
-  if (at < 0) return joined(sections, `${heading}\n${text}`)
-  const end = lines.findIndex((line, index) => index > at && SECTION.test(line))
-  lines.splice(end < 0 ? lines.length : end, 0, text)
+  lines.splice(section.end, 0, text)
   return lines.join('\n')
 }
 
-/** Alles unter der Beschreibung ohne den Spiegel der GitHub-Kommentare; sein Abschnitt reicht bis zur nächsten Überschrift. */
+/** Alles unter der Beschreibung ohne den Spiegel der GitHub-Kommentare. */
 export function withoutMirror(rest: string): string {
-  let isKept = true
-  const kept = rest.split('\n').filter((line) => {
-    const heading = sectionHeading(line)
-    if (heading) isKept = heading !== MIRROR
-    return isKept
+  const sections = recordLayout(rest).sections
+  let at = 0
+  let skip = false
+  const kept = rest.split('\n').filter((_, row) => {
+    if (sections[at]?.start === row) skip = sections[at++]!.name === MIRROR
+    return !skip
   })
   return stripped(kept.join('\n'))
 }
 
-/** Wo in `text` eine Zeile beginnt, höchstens `MAX_PLACES`. */
-function lineStarts(text: string): number[] {
+/** Kandidaten für einen Einschub. Er beginnt an einer Zeile oder endet vor einem Umbruch,
+ * etwa wenn jemand Leerzeichen für den Markdown-Umbruch an die vorige Zeile gesetzt hat. */
+function lineStarts(text: string, extra: number): number[] {
   // Beim Lesen fremder Akten begrenzen wir auch die insgesamt geprüfte Textmenge.
   const limit = Math.min(MAX_PLACES, Math.floor(8_000_000 / text.length))
   const starts = [0]
-  for (let at = text.indexOf('\n'); at >= 0 && starts.length < limit; at = text.indexOf('\n', at + 1))
-    starts.push(at + 1)
+  for (let at = text.indexOf('\n'); at >= 0 && starts.length < limit; at = text.indexOf('\n', at + 1)) {
+    if (text[at + extra] === '\n') starts.push(at + 1)
+    if (at >= extra && /[ \t]/.test(text[at - extra]!)) starts.push(at - extra)
+  }
   return starts
 }
 
@@ -249,22 +333,43 @@ function insertedIn(tail: string, mark: string) {
   const length = Number.parseInt(mark, 10)
   const extra = tail.length - length
   if (extra <= 0 || !length) return undefined
-  const at = [length, ...lineStarts(tail)].find(
-    (start) =>
-      (start === length || tail[start + extra - 1] === '\n') &&
-      checksum(tail.slice(0, start) + tail.slice(start + extra)) === mark
+  const at = [length, ...lineStarts(tail, extra)].find(
+    (start) => checksum(tail.slice(0, start) + tail.slice(start + extra)) === mark
   )
   if (at === undefined) return undefined
-  const heading = tail
-    .slice(0, at)
-    .split('\n')
-    .findLast((line) => SECTION.test(line))
+  const heading = recordLayout(tail).sections.findLast((s) => s.offset < at)
+  const local =
+    heading && heading.name !== MIRROR
+      ? tail
+          .slice(heading.offset)
+          .split('\n', heading.content - heading.start)
+          .join('\n')
+      : EMPTY_REST
   // Ein Einschub unter einem Spiegel der Beschreibung gehört zu den eigenen Kommentaren.
   return {
     before: tail.slice(0, at) + tail.slice(at + extra),
-    heading: !heading || sectionHeading(heading) === MIRROR ? EMPTY_REST : heading,
+    heading: local,
     text: stripped(tail.slice(at, at + extra))
   }
+}
+
+/** Eine Marke für die Kommentarzeilen. Ihre Zuordnung zur Akte und zum Pull Request prüft das Skript. */
+export function mirrorStamps(line: string): string[] | undefined {
+  return /^<!-- minimap: GitHub((?: [0-9a-f]{24})*) -->$/.exec(line)?.[1]?.split(' ').slice(1)
+}
+
+/** Nur in einer ohnehin mitbenutzten Passage kann neben der Liste eine zweite, eigene Ergänzung stehen.
+ * Die Liste ist ein Kandidat, kein Beleg. Erst die Prüfsumme über den Text ohne beide Einschübe zählt.
+ */
+function insertedBesideMirror(tail: string, mark: string) {
+  const { lines } = recordLayout(tail)
+  const end = lines.findIndex((line) => mirrorStamps(line)?.length)
+  if (end < 0) return
+  const start = end - mirrorStamps(lines[end]!)!.length
+  if (start < 1 || !lines.slice(start, end).every((line) => line.startsWith('- '))) return
+  const raw = tail.split('\n')
+  raw.splice(start, end - start + 1)
+  return insertedIn(raw.join('\n'), mark)
 }
 
 /** Die Zeilen der Beschreibung, die zugleich zur Akte gehören. */
@@ -293,24 +398,26 @@ function sharedLines(kept: string, tail: string) {
   return { localBreak, rest: suffix.slice(localBreak?.length) }
 }
 
-/** Eine neu gespiegelte Liste kann zwischen zwei mitbenutzten Abschnitten stehen.
- * Sie bleibt an Ort und Stelle, wenn die Leseregel sie eindeutig als Einschub erkennt. */
-function sharedWithMirror(kept: string, description: string) {
+/** Ein eigener Einschub und eine erneuerte Liste dürfen die gemeinsamen Zeilen trennen.
+ * Nur wenn der Leser aus dem Ergebnis genau die Beschreibung zurückgewinnt, bleiben die Zeilen geteilt.
+ */
+function sharedWithInsertions(kept: string, description: string) {
   const tail = ambiguous(description)
   const plain = sharedLines(kept, tail)
-  if (plain || !tail || !kept) return plain && { ...plain, edit: undefined }
-  let at = 0
-  while (at < tail.length && tail[at] === kept[at]) at++
-  const start = kept.lastIndexOf('\n', at - 1) + 1
-  const mark = kept.indexOf('\n<!-- minimap: GitHub ', start)
-  if (mark < 0 || !start) return
-  const end = kept.indexOf('\n', mark + 1)
-  if (end < 0 || !kept.startsWith(tail.slice(start), end + 1)) return
-  const raw = kept.slice(0, tail.length + end + 1 - start)
+  if (plain || !tail.includes('\n') || !kept) return plain && { ...plain, edit: undefined }
+  const lines = kept.split('\n')
+  let end = 0
+  for (const needed of tail.split('\n')) {
+    const name = needed.trimEnd()
+    while (end < lines.length && lines[end]!.trimEnd() !== name) end++
+    if (end >= lines.length) return
+    end++
+  }
+  const raw = lines.slice(0, end).join('\n').trimEnd()
   const split = sharedLines(kept, raw)
   if (!split) return
   const original = description.slice(0, -tail.length) + raw
-  const part = recovered({ description: original, mark: checksum(tail), rest: split.rest })
+  const part = recovered({ description: original, mark: checksum(tail), rest: split.rest, alsoLocal: true })
   if (part?.description === description) return { ...split, edit: part.edit }
 }
 
@@ -325,7 +432,7 @@ export function changeSections(body: RecordBody, update: (sections: string) => s
   if (local === changed) return body
   if (!body.alsoLocal) return { ...body, rest: changed }
   const tail = ambiguous(body.description)
-  const shared = sharedWithMirror(changed, body.description)
+  const shared = sharedWithInsertions(changed, body.description)
   if (shared) return { ...body, ...shared, localLength: undefined }
   let at = 0
   while (at < tail.length && tail[at] === changed[at]) at++
@@ -353,7 +460,7 @@ export function withDescription(body: RecordBody, next: string): RecordBody {
   const separate = body.edit && (!body.alsoLocal || body.localLength !== undefined) ? body.edit : undefined
   const kept = separate ? appendUnder(own, separate.heading, separate.text) : own
   // Gleichlautender Text belegt keine Herkunft. Der Zusatz an der Endezeile bewahrt den lokalen Anteil.
-  const shared = sharedWithMirror(kept, description)
+  const shared = sharedWithInsertions(kept, description)
   return {
     ...body,
     description,

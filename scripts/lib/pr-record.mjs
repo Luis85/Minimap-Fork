@@ -14,8 +14,9 @@ import {
   bodyHeading,
   bodyText,
   changeSections,
+  mirrorStamps,
   readBody,
-  sectionHeading,
+  recordLayout,
   sharedPart,
   withDescription,
   withoutMirror
@@ -563,11 +564,10 @@ export function parseRecordFile(text) {
 
 /** Fügt eine Zeile unter `## <section>` an, legt den Abschnitt bei Bedarf an; eine vorhandene Zeile bleibt einmal. */
 export function addLine(sections, section, line, body) {
-  if (body && sharedPart(body).split('\n').includes(line)) return sections
-  return sections.split('\n').includes(line) ? sections : appendUnder(sections, `## ${section}`, line)
+  if (body && recordLayout(sharedPart(body)).lines.includes(line)) return sections
+  return recordLayout(sections).lines.includes(line) ? sections : appendUnder(sections, `## ${section}`, line)
 }
 
-const STAMP = /^<!-- minimap: GitHub((?: [0-9a-f]{24})*) -->$/
 const LEGACY =
   /^- \d{4}-\d{2}-\d{2} · [^·]+ · .* \(\[Link\]\((https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+))#issuecomment-\d+\)\)$/
 /** Die Prüfsumme gilt nur für diese Akte und genau diesen Pull Request, auch bei Kommentaren ohne Link. */
@@ -587,14 +587,14 @@ export function mirrorOf(comments) {
 }
 
 /**
- * Die Prüfsumme nennt jede gespiegelte Zeile, auch mehrfach gleiche. Eine eigene Überschrift kann die
- * Liste unterbrechen. Der Beleg muss im Spiegel beginnen und darf über dessen Grenze hinausreichen.
+ * Die Prüfsumme nennt jede gespiegelte Zeile, auch mehrfach gleiche. Überschriften vor und mitten
+ * in einer Liste unterbrechen diesen Nachweis nicht, auch keine zweite Spiegelüberschrift.
  */
-function traced(lines, { start, end }, limit, stamp) {
+function traced(lines, start, stamp) {
   const keys = new Map()
   const comments = new Set()
   const markers = new Set()
-  for (let i = start + 1; i < limit; i++) {
+  for (let i = start; i < lines.length; i++) {
     const line = lines[i]
     if (line.startsWith('- ')) {
       const key = stamp(line)
@@ -602,25 +602,23 @@ function traced(lines, { start, end }, limit, stamp) {
       keys.get(key).push(i)
       continue
     }
-    const match = STAMP.exec(line)
+    const match = mirrorStamps(line)
     if (!match) continue
-    const hits = []
-    for (const key of match[1].split(' ').slice(1)) {
+    for (const key of match) {
       const at = keys.get(key)?.pop()
-      if (at !== undefined) hits.push(at)
+      if (at === undefined) continue
+      comments.add(at)
+      markers.add(i)
     }
-    if (!hits.some((at) => at < end)) continue
-    markers.add(i)
-    for (const at of hits) comments.add(at)
   }
   return { comments, markers }
 }
 
 /** Ohne Marke zählt nur die alte Form mit Verweis auf denselben Pull Request im selben Abschnitt. */
-function legacy(lines, { start, end }, pr) {
+function legacy(lines, { content, end }, pr) {
   const comments = new Set()
-  for (let i = start + 1; i < end; i++) {
-    if (STAMP.test(lines[i])) return new Set()
+  for (let i = content; i < end; i++) {
+    if (mirrorStamps(lines[i])) return new Set()
     const match = LEGACY.exec(lines[i])
     if (match && match[1] === pr.url && Number(match[2]) === pr.number) comments.add(i)
   }
@@ -628,42 +626,51 @@ function legacy(lines, { start, end }, pr) {
 }
 
 /** Eine fremde Kopie kann auch ihre eigene Überschrift mitbringen. Dann zählt der belegte Spiegel der Akte. */
-function mirrorTarget(lines, pr, stamp) {
-  const headings = lines.map(sectionHeading)
-  const sections = []
-  for (const [at, heading] of headings.entries()) {
-    if (!heading) continue
-    const last = sections.at(-1)
-    if (last && last.end === lines.length) last.end = at
-    if (heading === MIRROR) sections.push({ start: at, end: lines.length })
+function mirrorTarget({ lines, sections }, pr, stamp) {
+  const mirrors = sections.filter((section) => section.name === MIRROR)
+  if (!mirrors.length) return
+  const proof = traced(lines, mirrors[0].content, stamp)
+  if (proof.comments.size) {
+    let first = lines.length
+    for (const at of proof.comments) first = Math.min(first, at)
+    return { ...mirrors.findLast((s) => s.content <= first), ...proof }
   }
+  // Auch eine alte Liste ohne Marke kann sich über mehrere gleichnamige Abschnitte verteilen.
   let linked
-  for (const [index, section] of sections.entries()) {
-    const proof = traced(lines, section, sections[index + 1]?.start ?? lines.length, stamp)
-    if (proof.comments.size) return { ...section, ...proof }
+  for (const section of mirrors) {
     const comments = legacy(lines, section, pr)
-    if (comments.size) linked ??= { ...section, comments, markers: new Set() }
+    if (comments.size) linked ??= section
+    for (const at of comments) proof.comments.add(at)
   }
-  return linked ?? (sections.length ? { ...sections[0], comments: new Set(), markers: new Set() } : undefined)
+  return { ...(linked ?? mirrors[0]), ...proof }
+}
+
+/** Eine leere Marke schützt eine eigene Zeile in der alten Linkform beim nächsten Lesen. */
+function needsEmptyMark(visible, { content, end, comments }, mark) {
+  let protect = false
+  for (let index = content; index < end; index++) {
+    if (visible[index] === mark) return false
+    if (!comments.has(index) && LEGACY.test(visible[index])) protect = true
+  }
+  return protect
 }
 
 /** Ersetzt nur erkannte Kommentarzeilen. Eigene Zeilen davor, dazwischen und dahinter behalten ihre Reihenfolge. */
-function replaceLines(lines, { start, end, comments, markers }, fresh, mark) {
+function replaceLines(lines, visible, target, fresh, mark) {
+  const { content, end, comments, markers } = target
   const next = []
   let used = 0
   let at
-  for (let index = start + 1; index < end; index++) {
-    const line = lines[index]
+  for (let index = content; index < end; index++) {
     if (markers.has(index)) continue
-    if (!comments.has(index)) next.push(line)
+    if (!comments.has(index)) next.push(lines[index])
     else {
       if (used < fresh.length) next.push(fresh[used++])
       at = next.length
     }
   }
   if (!fresh.length && !next.some((line) => line.trim())) return []
-  // Eine leere Marke braucht nur die alte Linkform als Schutz vor einer späteren falschen Zuordnung.
-  if (!fresh.length && (!markers.size || !next.some((line) => LEGACY.test(line)) || next.includes(mark))) return next
+  if (!fresh.length && (!markers.size || !needsEmptyMark(visible, target, mark))) return next
   // Neue Kommentare folgen den lokalen Zeilen. Dann bleiben diese auch als gemeinsamer Anfang erkennbar.
   at ??= next.findLastIndex((line) => line.trim()) + 1
   return [...next.slice(0, at), ...fresh.slice(used), mark, ...next.slice(at)]
@@ -673,17 +680,16 @@ function replaceLines(lines, { start, end, comments, markers }, fresh, mark) {
 function withMirror(rest, pr, id) {
   const stamp = stampFor(id, pr)
   const lines = rest.split('\n')
-  const target = mirrorTarget(lines, pr, stamp)
+  const layout = recordLayout(rest)
+  const target = mirrorTarget(layout, pr, stamp)
   const fresh = pr.comments.map(commentLine)
   if (!fresh.length && !target?.comments.size) return rest
   const mark = `<!-- minimap: GitHub${fresh.map((line) => ' ' + stamp(line)).join('')} -->`
   if (!target) return [...(rest ? [rest, ''] : []), MIRROR, '', ...fresh, mark].join('\n')
-  const { start, end, comments, markers } = target
-  const inside = replaceLines(lines, target, fresh, mark)
+  const { start, content, end, comments, markers } = target
+  const inside = replaceLines(lines, layout.lines, target, fresh, mark)
   const after = lines.slice(end).filter((_, i) => !comments.has(i + end) && !markers.has(i + end))
-  return [...lines.slice(0, start), ...(inside.length ? [lines[start], ...inside] : []), ...after]
-    .join('\n')
-    .replace(/\n+$/, '')
+  return [...lines.slice(0, inside.length ? content : start), ...inside, ...after].join('\n').replace(/(?<!\n)\n+$/, '')
 }
 
 /** Der Rumpf nach dem Abgleich. `change` ergänzt gegebenenfalls die Mitarbeit in den eigenen Abschnitten. */

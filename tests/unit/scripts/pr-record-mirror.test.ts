@@ -210,3 +210,56 @@ it('teilt die lokalen Abschnitte auch über neu hinzugekommene Kommentare hinweg
   expect(sync(two, ['Geändert'], target, both)).toBe(two)
   expect(sync(two, [])).toBe(local)
 })
+
+it.each([
+  ['vor der Liste', '## Notizen', '- 2026-12-22'],
+  ['zwischen Kommentaren', mirror, '- 2026-12-22 · kim · Zwei'],
+  ['vor der Marke', mirror, '<!-- minimap: GitHub ']
+])('findet die ganze belegte Liste bei einer zusätzlichen Überschrift %s', (_place, heading, at) => {
+  const note = heading + '\n\nPrivat'
+  const original = sync(origin, ['Eins', 'Zwei'])
+  const edited = original.replace(at, note + '\n\n' + at)
+  for (const comments of [[], ['Neu']]) {
+    const changed = sync(edited, comments)
+    expect(changed).toContain(note)
+    expect(changed).not.toContain('Eins')
+    expect(changed).not.toContain('Zwei')
+    expect(countOf(changed, ' · Neu')).toBe(comments.length)
+    expect(sync(changed, comments)).toBe(changed)
+  }
+})
+
+it.each(['', '  '])('teilt bei Zeilenende „%s“ beide Abschnitte trotz eigener Notiz und erneuerter Liste', (ending) => {
+  const common = mirror + '\n\nA1\nB2\n\n## Danach\n\nC3'
+  const local = common.replace('A1', 'A1' + ending + '\nNotiz')
+  let text = sync(common, [], target, common).replace('A1', 'A1' + ending + '\nNotiz')
+  for (const comments of [['Neu'], ['Änderung'], []]) {
+    text = sync(text, comments, target, common)
+    expect(readBody(text, undefined, target.id).description).toBe(common)
+    for (const phrase of ['Notiz', 'A1', 'B2', 'C3']) expect(countOf(text, phrase)).toBe(1)
+    expect(sync(text, comments, target, common)).toBe(text)
+  }
+  expect(sync(text, [])).toContain(local)
+})
+
+it('erneuert auch eine alte Liste mit passenden Links unter zwei Spiegelüberschriften ganz', () => {
+  const line = (n: number) => `- 2026-12-22 · kim · Original${n} ([Link](${target.url}#issuecomment-${n}))`
+  const original = [origin, mirror, line(1), mirror, 'Notiz', line(2)].join('\n\n')
+  for (const comments of [[], ['Neu']]) {
+    const once = sync(original, comments)
+    expect(once).toContain('Notiz')
+    expect(once).not.toContain('Original')
+    expect(sync(once, comments)).toBe(once)
+  }
+})
+
+it.each(['## Nur Beispiel', '- 2026-12-22 · kim · Beispiel ([Link](' + target.url + '#issuecomment-1))'])(
+  'zählt im Codeblock ohne Marke die Beispielzeile „%s“ nicht zum Spiegel',
+  (sample) => {
+    const original = origin + '\n\n' + mirror + '\n\n~~~md\n' + sample + '\n~~~'
+    const changed = sync(original, ['Neu'])
+    expect(changed).toContain(original)
+    expect(sync(changed, ['Neu'])).toBe(changed)
+    expect(sync(changed, [])).toBe(original)
+  }
+)
