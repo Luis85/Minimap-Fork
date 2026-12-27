@@ -7,7 +7,7 @@ import { holderFromKey } from '../../../shared/agent-api/caller'
 import type { GrantEntry } from '../../../shared/agent-api/grant-journal'
 import type { ClientTokenRow } from '../../../shared/contract/client-tokens'
 import { m } from '../composables/use-i18n'
-import { visibleName } from '../terminal/mention'
+import { visibleName } from '../../../shared/search/visible-name'
 
 /** Ein Eintrag, wie ihn der Abschnitt zeigt. */
 export interface JournalRow {
