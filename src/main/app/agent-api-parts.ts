@@ -11,7 +11,6 @@ import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
 import { holds, type HeldLines } from '../../shared/util/async-iterable'
 import {
   agentApiHandlers,
-  probeHandlers,
   probeOperations,
   createAgentApiGate,
   minimapMcpServer,
@@ -226,7 +225,7 @@ export function composeProbeGate(devices: NonNullable<AgentApiWiring['paired']>)
   return createAgentApiGate({
     devices,
     operations: probeOperations,
-    handlers: probeHandlers(),
+    handlers: agentApiHandlers({ probe: true }),
     access: { check: deny, peek: deny, onChange: () => ({ dispose: () => {} }) }
   }).forDevice
 }
