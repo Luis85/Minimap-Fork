@@ -58,10 +58,16 @@ it('ergänzt, ändert und entfernt je Liste, sofort gespeichert; die andere blei
 })
 
 it.each([
-  ['config/.env', 'Nur ein Dateiname, ohne Ordner'],
+  ['/etc/geheim', 'Nur ein Pfad ab dem Projektordner'],
+  ['../secrets/', 'Kein „.“ oder „..“ als Ordner'],
+  ['app//secrets', 'Zwei Schrägstriche hintereinander'],
   ['*', 'Trifft jede Datei'],
   ['.env:x', 'Kein Doppelpunkt'],
   ['a.', 'Kein Leerzeichen am Rand, kein Punkt am Ende'],
+  [
+    '**/secrets/',
+    '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“'
+  ],
   ['.env', 'Steht schon in der Liste']
 ])('%s nennt seinen Grund und wird nicht gespeichert', async (pattern, word) => {
   const { field, stored, wrapper, api } = await shown()
@@ -81,6 +87,35 @@ it('ein geleertes Muster bleibt gespeichert und sagt, dass etwas fehlt', async (
   await field('patterns', 0).trigger('change')
   expect(stored()).toEqual(credentialFilesDefault())
   expect(wrapper.get('.credential-name .state.error').text()).toBe('Fehlt')
+})
+
+it('ein schon gespeichertes `**` nennt seinen Grund, gilt weiter und hält andere Änderungen nicht auf', async () => {
+  const { field, stored, wrapper } = await shown({ patterns: ['**/secrets/', '.env'], exceptions: [] })
+  expect(wrapper.findAll('.credential-name .state.error').map((one) => one.text())).toEqual([
+    '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“'
+  ])
+  await field('patterns', 2).setValue('*.pem')
+  await field('patterns', 2).trigger('change')
+  expect(stored().patterns).toEqual(['**/secrets/', '.env', '*.pem'])
+  await field('patterns', 0).setValue('*/secrets/')
+  await field('patterns', 0).trigger('change')
+  expect(stored().patterns).toEqual(['*/secrets/', '.env', '*.pem'])
+  expect(wrapper.find('.credential-name .state.error').exists()).toBe(false)
+})
+
+it('nimmt auch Ordner und Pfade; die Hilfe nennt je ein Beispiel', async () => {
+  const { field, stored, wrapper } = await shown({ patterns: ['secrets/'], exceptions: [] })
+  expect(wrapper.get('p.settings-line').text()).toBe(
+    'Ein Name wie „.env“ gilt in jedem Ordner. Ein Ordner wie „secrets/“ gilt ab dem Projektordner und sperrt alles darin. „*“ steht für einen Teil eines Namens oder einen Ordner. Tiefere Ordner brauchen je Ebene ein Muster, etwa „*/secrets/“.'
+  )
+  await field('patterns', 1).setValue('secrets\\')
+  await field('patterns', 1).trigger('change')
+  expect(wrapper.get('.credential-name .state.error').text()).toBe('Steht schon in der Liste')
+  await field('patterns', 1).setValue('.aws/credentials')
+  await field('patterns', 1).trigger('change')
+  await field('exceptions', 0).setValue('secrets/beispiel.json')
+  await field('exceptions', 0).trigger('change')
+  expect(stored()).toEqual({ patterns: ['secrets/', '.aws/credentials'], exceptions: ['secrets/beispiel.json'] })
 })
 
 describe('Vorgabe wiederherstellen', () => {

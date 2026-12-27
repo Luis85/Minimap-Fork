@@ -5,7 +5,8 @@ import * as v from 'valibot'
 import { approvals } from '@src/main/adapters/codex/approvals'
 import { createToolStream } from '@src/main/adapters/codex/tool-stream'
 import { nativeAccess } from '@src/main/device-sessions/native-chat'
-import { CREDENTIAL_FILES, credentialMatcher } from '@src/shared/credential-files'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { nativeStart } from '@src/shared/sessions/native-provider'
@@ -18,6 +19,8 @@ const config = { cwd: 'C:/projekt', model: 'm', effort: null, profile: 'approval
 const change = { operation: 'write' as const, preview: '+ TOKEN=GEHEIM' }
 const request = (requestId: string, subject: string) => ({ requestId, actionId: 'a', kind: 'file' as const, subject, change }) // prettier-ignore
 
+const held = (...files: string[]) => ({ reason: 'credential-file', files })
+
 /** Der Chat mit diesen Anfragen, wie ihn ein Gerät sieht. */
 function chatWith(pending: object[]) {
   const answer = vi.fn(async () => ({ value: true }))
@@ -27,7 +30,7 @@ function chatWith(pending: object[]) {
     writer: () => 'interactive',
     answer
   }
-  const isCredential = credentialMatcher(CREDENTIAL_FILES)
+  const isCredential = credentialList(CREDENTIAL_FILES).isListed
   const chat = nativeAccess(
     new WeakSet(),
     { providerFor: () => undefined } as never,
@@ -46,7 +49,7 @@ function chatWith(pending: object[]) {
  * Verlauf behält davon keinen Diff (`display`).
  */
 async function fromCodex(changes: { path: string; diff: string; kind?: object }[]) {
-  const isCredential = credentialMatcher(CREDENTIAL_FILES)
+  const isCredential = credentialList(CREDENTIAL_FILES).isListed
   const parts = await deviceChat({ isCredential: async (path) => isCredential(path) })
   const { phone, provider, sessionId, begin } = parts
   const runId = await begin('approval')
@@ -68,22 +71,22 @@ it('nennt die Datei ohne ihre Änderung und lässt sie nicht blind freigeben; an
   const { chat } = chatWith([request('1', '.env'), request('2', 'src/a.ts')])
   const view = await chat.read()
   expect(view?.requests).toEqual([
-    { ...request('1', '.env'), change: undefined, runId: 'r', canApprove: false },
+    { ...request('1', '.env'), change: undefined, runId: 'r', canApprove: false, held: held('.env') },
     { ...request('2', 'src/a.ts'), runId: 'r', canApprove: true }
   ])
   expect(JSON.stringify(view?.requests?.[0])).not.toContain('GEHEIM')
 })
 
 it.each([
-  ['geändert', [{ path: '.env', diff: '@@ -1 +1 @@\n-TOKEN=ALT\n+TOKEN=GEHEIM' }], '.env'],
+  ['geändert', [{ path: '.env', diff: '@@ -1 +1 @@\n-TOKEN=ALT\n+TOKEN=GEHEIM' }], '.env', '.env'],
   // Den Inhalt einer neuen Datei schickt Codex ohne Vorzeichen; `prod.key` darin ist kein Name.
-  ['neu, neben einer anderen', [{ path: 'a.ts', diff: 'x' }, { path: 'sub/.env', diff: 'TOKEN=GEHEIM\nprod.key' }], 'a.ts\nsub/.env'], // prettier-ignore
-  ['umbenannt, alter Name', [{ path: '.env', diff: 'GEHEIM', kind: { type: 'update', move_path: 'b.txt' } }], '.env → b.txt'], // prettier-ignore
-  ['umbenannt, neuer Name', [{ path: 'b.txt', diff: 'GEHEIM', kind: { type: 'update', move_path: '.env' } }], 'b.txt → .env'] // prettier-ignore
-])('zeigt von einem Diff aus Codex nur die Namen: %s', async (_case, changes, names) => {
+  ['neu, neben einer anderen', [{ path: 'a.ts', diff: 'x' }, { path: 'sub/.env', diff: 'TOKEN=GEHEIM\nprod.key' }], 'a.ts\nsub/.env', 'sub/.env'], // prettier-ignore
+  ['umbenannt, alter Name', [{ path: '.env', diff: 'GEHEIM', kind: { type: 'update', move_path: 'b.txt' } }], '.env → b.txt', '.env → b.txt'], // prettier-ignore
+  ['umbenannt, neuer Name', [{ path: 'b.txt', diff: 'GEHEIM', kind: { type: 'update', move_path: '.env' } }], 'b.txt → .env', 'b.txt → .env'] // prettier-ignore
+])('zeigt von einem Diff aus Codex nur die Namen: %s', async (_case, changes, names, closed) => {
   const { view, answer, approve } = await fromCodex(changes)
   const [seen] = view.requests ?? []
-  expect(seen).toMatchObject({ subject: names, canApprove: false })
+  expect(seen).toMatchObject({ subject: names, canApprove: false, held: held(closed) })
   expect(JSON.stringify(seen)).not.toMatch(/GEHEIM|ALT|prod/)
   expect(await approve()).toEqual({ reason: 'unsuited' })
   expect(answer).not.toHaveBeenCalled()
@@ -111,7 +114,9 @@ it('speichert die Dateien der Anfrage nicht: eine ältere App hielte sonst alle 
 
 it('hält einen Diff zurück, dessen Dateien nicht feststehen', async () => {
   const { chat, decide } = chatWith([{ requestId: '7', actionId: 'a', kind: 'file', subject: 'a.ts\nx\n.env\nGEHEIM' }]) // prettier-ignore
-  expect((await chat.read())?.requests).toMatchObject([{ subject: 'a.ts', canApprove: false }])
+  expect((await chat.read())?.requests).toMatchObject([
+    { subject: 'a.ts', canApprove: false, held: { reason: 'unclear-files', files: [] } }
+  ])
   expect(await decide('7', 'approve')).toEqual({ reason: 'unsuited' })
 })
 
@@ -125,7 +130,7 @@ it('nimmt die Freigabe auch von einem Gerät nicht an, das die Anzeige umgeht; a
 
 it('sperrt am Tor auch im Lauf eines vorgemerkten Auftrags, bei jedem Versuch', async () => {
   const seen: string[] = []
-  const isCredential = async (path: string) => (seen.push(path), credentialMatcher(CREDENTIAL_FILES)(path))
+  const isCredential = async (path: string) => (seen.push(path), credentialList(CREDENTIAL_FILES).isListed(path))
   const { connection, phone, provider, item, sessionId, ownership, begin, finish } = await deviceChat({
     isCredential,
     control: true
@@ -177,7 +182,7 @@ it('fragt die Liste des Rechners mit dem vollen Pfad der Session und als Gerät'
   const { requests, sequence } = (await chat.read(id))!
   expect(requests).toMatchObject([{ subject: '.env', canApprove: false }])
   expect(requests![0]).not.toHaveProperty('change')
-  expect(credentials).toHaveBeenCalledWith(resolve(root, '.env'), { kind: 'device' })
+  expect(credentials).toHaveBeenCalledWith(resolve(root, '.env'), { kind: 'device' }, { projects: [root, root] })
   const approve = { id, sequence, runId, requestId: '1', actionId: 'a', decision: 'approve' } as const
   expect(await chat.act(approve, () => true)).toEqual({ reason: 'unsuited' })
 })

@@ -23,7 +23,7 @@ import { readImportExisting } from './import-existing'
 import { IMPORT_SOURCE_LIMITS } from './import-limits'
 import { importOverlap } from './import-overlap'
 import { importTexts } from './import-texts'
-import { writeImport } from './requirements-import'
+import { filesOf, writeImport } from './requirements-import'
 
 /** Was die Schritte brauchen: Datei-Port und Board-Stand der Umgebung, die Quelle und den Planer. */
 export type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
@@ -67,16 +67,20 @@ function fitting(survey: ImportSurvey | Refused<'failed'>): Counted {
 /** Warum keine Quelle geöffnet wurde (siehe `IMPORT_CHOOSE_REASONS`). */
 type OpenReason = MarkdownSourceReason | 'overlaps' | 'no-files' | 'too-many-values'
 
-/** Prüft, liest und öffnet die gewählte Quelle; scheitert ein Schritt, ist nichts mehr geöffnet. */
+/**
+ * Prüft, liest und öffnet die gewählte Quelle; scheitert ein Schritt, ist nichts mehr geöffnet. `closed` nimmt aus, was
+ * der Aufrufer nicht sehen darf.
+ */
 export async function openImportSource(
   parts: ImportStepParts,
   environment: AbsolutePath,
   source: string,
-  platform: PathPlatform
+  platform: PathPlatform,
+  closed?: (entry: string) => boolean
 ): Promise<OpenedImportSource | Refused<OpenReason>> {
   const overlap = await overlapRefusal(parts, environment, source, platform)
   if (overlap) return overlap
-  const read = await parts.markdownSource.readMarkdown(source, IMPORT_SOURCE_LIMITS)
+  const read = await parts.markdownSource.readMarkdown(source, IMPORT_SOURCE_LIMITS, closed)
   if ('reason' in read) return read
   if (!read.files.length) return { reason: 'no-files' as const }
   const planned = await parts.importPlanner.open(read.files)
@@ -138,14 +142,22 @@ interface ImportRunSource {
 
 /**
  * Prüft die Überschneidung noch einmal (der Basisordner kann sich geändert
- * haben), plant neu und schreibt. `written` mit dem Stand, damit die Route den
+ * haben), plant neu und schreibt. Hört vor dem Schreiben schon niemand mehr zu
+ * (`signal`), bleibt es bei `failed`, und nichts ist geschrieben. `written` mit dem Stand, damit die Route den
  * Wächter auf einen eben angelegten Basisordner setzt.
  */
 export async function runImport(
   parts: ImportStepParts,
   selection: ImportRunSource,
   mapping: ImportMapping,
-  options: { platform: PathPlatform; language: Language; progress: (done: number, total: number) => void }
+  options: {
+    platform: PathPlatform
+    language: Language
+    signal?: AbortSignal | undefined
+    /** Der Plan steht, gleich wird geschrieben: so viele Dateien. */
+    planned?: ((total: number) => void) | undefined
+    progress: (done: number, total: number) => void
+  }
 ) {
   const { environment, source, planned } = selection
   const overlap = await overlapRefusal(parts, environment, source, options.platform)
@@ -155,6 +167,8 @@ export async function runImport(
   if ('reason' in args) return args
   const plan = await planned.plan(args)
   if ('reason' in plan) return plan
+  if (options.signal?.aborted) return { reason: 'failed' as const }
+  options.planned?.(filesOf(plan))
   const result = await writeImport(write, plan, importTexts(options.language).file, {
     saveEpics: (epics) => saveImportEpics(parts, environment, epics),
     progress: options.progress

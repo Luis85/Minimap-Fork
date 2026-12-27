@@ -342,7 +342,7 @@ describe('Eine genutzte Freigabe gilt für ihren Lauf weiter', () => {
     expect(world.sessions.resume).toHaveBeenCalledTimes(2)
   })
 
-  it('korrigierte der Mensch sie vor der Frist, zählt die neuere, auf die der Lauf wartete', async () => {
+  it('gab der Mensch vor der Frist noch einmal frei, bleibt der Lauf bei seiner genutzten Freigabe', async () => {
     const world = setup()
     await world.make().wait(root, requestOf(first, 'release-1'))
     world.free(first)
@@ -354,7 +354,28 @@ describe('Eine genutzte Freigabe gilt für ihren Lauf weiter', () => {
     world.book('release-1').correct('yes')
     world.book('release-1').expire()
     await world.make().tick(root)
-    expect(runOf(world, first)).toMatchObject({ phase: 'resumed', released: { eventId: 'e2' } })
+    expect(runOf(world, first)).toMatchObject({ phase: 'resumed', released: { eventId: 'e1' } })
+  })
+
+  it.each([false, true])('die neue Freigabe gehört dem anderen Wartenden, nach der Frist: %s', async (isLate) => {
+    const world = setup()
+    const service = world.make()
+    for (const id of [first, second]) {
+      await service.wait(root, requestOf(id, 'release-1'))
+      world.free(id)
+    }
+    await untilWaiting(service, 4)
+    vi.mocked(world.sessions.resume).mockResolvedValueOnce({ reason: 'not-sent' })
+    world.clock.now += 10
+    world.book('release-1').answer('yes')
+    await service.tick(root)
+    expect(runOf(world, first)).toMatchObject({ phase: 'waiting', released: { eventId: 'e1' } })
+    world.clock.now += 10
+    world.book('release-1').correct('yes')
+    if (isLate) world.book('release-1').expire()
+    for (let i = 0; i < 2; i++) await world.make().tick(root)
+    expect(runOf(world, first)).toMatchObject({ phase: 'resumed', released: { eventId: 'e1' } })
+    expect(runOf(world, second)).toMatchObject({ phase: 'resumed', released: { eventId: 'e2' } })
   })
 
   it('auch wenn vor der Frist noch eine neue Fassung kam', async () => {

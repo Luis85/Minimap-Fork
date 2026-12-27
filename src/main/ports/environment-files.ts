@@ -400,5 +400,5 @@ export interface EnvironmentFiles extends KnowsDataFolder {
   readTextAt(target: AbsolutePath, maxBytes: number, options?: { follow?: boolean }): Promise<string | undefined>
   /** Ob an einem Pfad außerhalb der Umgebung ein Ordner liegt, auch über einen Verweis (Arbeitsordner einer Session). */
   folderAt(path: AbsolutePath): Promise<boolean>
-  guarded?(closed: ClosedAt): EnvironmentFiles
+  guarded?(closed: ClosedAt, projects?: readonly string[]): EnvironmentFiles
 }

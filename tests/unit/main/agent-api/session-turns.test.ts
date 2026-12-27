@@ -1,7 +1,9 @@
 import { sessionReaders, pluginCalls } from '@tests/fakes/session-readers'
 import { dataFolderWorld } from '@tests/files/data-folder-world'
 import { firstOf, readStream } from '@tests/support/stream-reader'
+import { dirname, join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
 import {
@@ -109,6 +111,33 @@ it('schickt eine Datei mit Zugangsdaten nicht mit (agenten-zugriff/73)', async (
   const caller = { ...codex, environment }
   const input = { session: 's1', prompt: 'Hi', references: [{ path: 'app/.env' }] }
   expect(await gate.answer({ operation: 'sessions.send', input, caller })).toEqual({ reason: 'credential-file' })
+})
+it('misst eine Datei zum Mitschicken ab dem Ordner der Session und ab der Umgebung (agenten-zugriff/73)', async () => {
+  const { native, register, session } = await setup()
+  const row = register.get(sid(session))!
+  const environment = absolutePath(dirname(row.place.cwd))
+  const credentials = vi.fn(async () => true)
+  const caller = { ...codex, environment }
+  const files = { dataFolder: { closed: async () => false, credentials } } as never
+  const inFolder = { ...row, place: { ...row.place, environment } }
+  const gate = createAgentApiGate({
+    operations: [sessionsSend] as const,
+    handlers: turnHandlers({
+      ...sessionReaders(environment),
+      files,
+      native: () => ({ ...native, find: () => native.find(U, sid(session)) }),
+      register: { ...register, get: () => inFolder }
+    } as never),
+    access: {
+      check: () => ({ ok: true, level: 'control' }),
+      peek: () => ({ ok: true, level: 'control' }),
+      onChange: () => ({ dispose() {} })
+    }
+  })
+  const input = { session, prompt: 'Hi', references: [{ path: 'fixtures/.env' }] }
+  expect(await gate.answer({ operation: 'sessions.send', input, caller })).toEqual({ reason: 'credential-file' })
+  const projects = [row.place.cwd, environment]
+  expect(credentials).toHaveBeenCalledWith(join(row.place.cwd, 'fixtures/.env'), caller, { projects })
 })
 it('verweigert Verweise ohne Schutzprüfung und alle vier Operationen für ein Terminal', async () => {
   const { call, gate, register, provider } = await setup()
