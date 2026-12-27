@@ -54,6 +54,22 @@ describe('Branch löschen', () => {
   })
 })
 
+describe('Die Pflege, die Git selbst anstößt', () => {
+  it('nimmt nach einem Abruf den Eintrag nicht mit, dessen `gitdir` gerade nicht lesbar ist', async () => {
+    const { repo, git, hide, show, branches, cli, path } = await hiddenWorktreeRepo()
+    await git('clone', '--bare', repo, repo + '-origin.git')
+    await git('remote', 'add', 'origin', repo + '-origin.git')
+    // Neues Git stößt sie dann nach jedem Abruf an, sofort statt im Hintergrund.
+    await git('config', 'maintenance.autoDetach', 'false')
+    await git('config', 'maintenance.strategy', 'geometric')
+    await hide()
+    await git('fetch', 'origin')
+    await show()
+    expect(await cli.listWorktrees(repo)).toMatchObject({ stdout: expect.stringContaining(path) })
+    expect(await branches()).toContain('test')
+  })
+})
+
 describe('Einträge entfernen', () => {
   async function orphaned() {
     const world = await hiddenWorktreeRepo()
