@@ -44,10 +44,10 @@ function changes<T>(
   let pending: Promise<unknown> = Promise.resolve()
   function snapshot() {
     const frame = pending.then(async () => {
-      if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error('access-revoked')
+      if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error()
       const value = await read()
       if (value === undefined || signal.aborted || !(await device.allowed()) || device.recheck())
-        throw new Error('not-found')
+        throw new Error()
       return { seq: ++seq, value }
     })
     pending = frame
