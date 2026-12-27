@@ -3,6 +3,7 @@ import { computed, ref, useId, defineAsyncComponent } from 'vue'
 import NativeChangeHeading from './NativeChangeHeading.vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChanges } from '../../composables/use-native-changes'
+import { useShownChanges } from '../../composables/use-shown-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { fileKey } from '../../sessions/native-changes'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -10,7 +11,7 @@ import NativeChangeList from './NativeChangeList.vue'
 import NativeChangeDetail from './NativeChangeDetail.vue'
 import NativeChangeFooter from './NativeChangeFooter.vue'
 
-const props = defineProps<{ docked?: boolean; snapshot: NativeSnapshot; disabled: boolean }>()
+const props = defineProps<{ hidden?: boolean; docked?: boolean; snapshot: NativeSnapshot; disabled: boolean }>()
 const emit = defineEmits<{ close: [focus: boolean] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChanges)
@@ -47,6 +48,7 @@ const checked = computed(() => files.value.filter(marked).length)
 const editorDisabled = computed(() => !canWrite.value || fixed.value)
 const canComment = computed(() => canDraft.value && !locked.value)
 const fileId = computed(() => (file.value ? JSON.stringify([fileKey(file.value), file.value.version]) : ''))
+useShownChanges(() => (props.docked && !props.hidden ? result.value : undefined))
 </script>
 <template>
   <ModalDialog
