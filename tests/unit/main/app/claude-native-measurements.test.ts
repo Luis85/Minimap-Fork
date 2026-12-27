@@ -12,7 +12,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { testNativeSessions } from '@tests/fakes/native-registry'
-import { help, probe } from './test-protocol'
+import { help, probe } from '../adapters/claude-native/test-protocol'
 
 const auth = {
   loggedIn: true,

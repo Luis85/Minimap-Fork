@@ -212,9 +212,10 @@ export function nativeTurns({
     // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
     handover?.()
     const result = await harness.start({
-      ...(provider.supportsMeasurements && measured && {
-        measured: (value: ReviewMeasurement) => measured(expected, value)
-      }),
+      ...(provider.supportsMeasurements &&
+        measured && {
+          measured: (value: ReviewMeasurement) => measured(expected, value)
+        }),
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },
