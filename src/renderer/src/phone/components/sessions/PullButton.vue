@@ -30,11 +30,11 @@ const t = useRemoteText()
   color: var(--accent);
 }
 
-/* Oben rechts neben dem Zeichen: Es bleibt mittig und frei. */
+/* Über dem Zeichen und nie breiter als der Knopf: Zeichen und „Senden“ daneben bleiben frei. */
 .count {
   position: absolute;
-  top: 2px;
-  left: calc(50% + 4px);
+  top: -4px;
+  right: 0;
   box-sizing: border-box;
   min-width: 16px;
   padding: 0 4px;
