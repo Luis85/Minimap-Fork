@@ -136,8 +136,8 @@ export function directory(
           return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
         },
         sources.promptText,
-        async (subject) =>
-          (await sources.dataFolder?.credentials(resolve(session.cwd, subject), { kind: 'device' })) === true,
+        async (path) =>
+          (await sources.dataFolder?.credentials(resolve(session.cwd, path), { kind: 'device' })) === true,
         gate
       )
     }

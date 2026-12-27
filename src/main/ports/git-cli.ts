@@ -64,26 +64,26 @@ export interface GitBarCli {
   /** `git show -s --no-color --no-show-signature -z --format=<MESSAGE_FORMAT> <hash> --`: Nachricht, Autor, Zeit. */
   commitMessage(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git -c log.diffMerges=separate show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -z --raw --numstat -M --format= <hash> --`:
+   * `git -c log.diffMerges=separate show --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ --no-show-signature --root -m --first-parent -z --raw --numstat -M --format= <hash> --`:
    * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts,
    * auch wenn `log.diffMerges`, `log.showRoot` oder `log.showSignature` anderes einstellen.
    */
   commitFiles(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git -c log.diffMerges=separate --literal-pathspecs show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -M --format= <hash> -- <paths…>`:
+   * `git -c log.diffMerges=separate --literal-pathspecs show --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ --no-show-signature --root -m --first-parent -M --format= <hash> -- <paths…>`:
    * der Diff einer Datei des Commits; bei Umbenennung beide Pfade.
    */
   commitPatch(repo: string, hash: string, paths: readonly string[]): Promise<GitRun>
-  /** `git diff [--cached] --no-color --no-ext-diff --no-textconv -z --raw --numstat -M --`: die Zeilen je Datei im Arbeitsordner. */
+  /** `git diff [--cached] --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ -z --raw --numstat -M --`: die Zeilen je Datei im Arbeitsordner. */
   workingFiles(repo: string, staged: boolean): Promise<GitRun>
-  /** `git --literal-pathspecs diff [--cached] --no-color --no-ext-diff --no-textconv -M -- <paths…>`: der Diff einer Datei im Arbeitsordner. */
+  /** `git --literal-pathspecs diff [--cached] --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ -M -- <paths…>`: der Diff einer Datei im Arbeitsordner. */
   workingPatch(repo: string, staged: boolean, paths: readonly string[]): Promise<GitRun>
-  /** `git diff --cached --no-color --no-ext-diff --no-textconv -M --`: der gesamte vorgemerkte Diff für den Nachrichtenvorschlag (git-integration/07). */
+  /** `git diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ -M --`: der gesamte vorgemerkte Diff für den Nachrichtenvorschlag (git-integration/07). */
   stagedDiff(repo: string): Promise<GitRun>
   /** `git stash list -z --no-color --format=<STASH_LIST_FORMAT>`: die Stashes, neueste zuerst (git-integration/10). */
   stashList(repo: string): Promise<GitRun>
   /**
-   * `git stash show --no-color --no-ext-diff --no-textconv -z --raw --numstat -M <hash>`:
+   * `git stash show --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ -z --raw --numstat -M <hash>`:
    * die verfolgten Dateien eines Stashes; die nicht verfolgten liest `commitFiles`
    * an seinem dritten Elter, den Diff einer Datei `commitPatch`.
    */

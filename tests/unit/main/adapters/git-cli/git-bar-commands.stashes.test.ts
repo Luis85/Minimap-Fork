@@ -39,6 +39,8 @@ describe('gitCliOn: Stashes lesen (git-integration/10, ADR 0022)', () => {
       '--no-color',
       '--no-ext-diff',
       '--no-textconv',
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
       '-z',
       '--raw',
       '--numstat',

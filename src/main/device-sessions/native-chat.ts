@@ -11,7 +11,10 @@ import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import { requestFiles } from './request-files'
 import type { NativeItem } from './sources'
+
+type Pending = Extract<NativeItem['snapshot'], { phase: 'active' }>['pending'][number]
 
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
   const state = item.snapshot
@@ -53,7 +56,7 @@ export function nativeAccess(
   current: () => boolean,
   promptText: PromptTextOf,
   /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
-  isCredential: (subject: string) => Promise<boolean>,
+  isCredential: (path: string) => Promise<boolean>,
   gate?: ContextGate
 ) {
   const status = () => nativeStatus(item.snapshot)
@@ -63,21 +66,33 @@ export function nativeAccess(
       item.snapshot.phase === 'active' &&
       !item.snapshot.control &&
       !!sessions.providerFor(item.snapshot.providerId)?.steer)
-  /** Die Anfragen; ohne die Änderung an Zugangsdaten, und dann auch ohne Freigabe: Sie wäre blind. */
-  async function requestsSeen(requests: RemoteRequest[]): Promise<RemoteRequest[]> {
-    return Promise.all(
-      requests.map(async ({ change, ...request }) => {
-        if (!change) return request
-        return (await isCredential(request.subject)) ? { ...request, canApprove: false } : { ...request, change }
-      })
-    )
+  /**
+   * Die Namen der Dateien, wenn eine davon Zugangsdaten enthält oder sich nicht sagen lässt, welche es sind; sonst
+   * `undefined`. Dann bekommt das Gerät keinen Inhalt und gibt die Änderung nicht frei: Das wäre blind.
+   */
+  async function withheld(request: Pending): Promise<string | undefined> {
+    const files = requestFiles(request, item.entry.conversation.history.at(-1)?.events ?? [])
+    if (!files) return undefined
+    if (!files.paths) return files.names
+    return (await Promise.all(files.paths.map(isCredential))).includes(true) ? files.names : undefined
+  }
+  async function requestsSeen(pending: Pending[], requests: RemoteRequest[]): Promise<RemoteRequest[]> {
+    const names = await Promise.all(pending.map(withheld))
+    return requests.map((request, index) => {
+      const subject = names[index]
+      if (subject === undefined) return request
+      const { change: _change, ...rest } = request
+      return { ...rest, subject, canApprove: false }
+    })
   }
   return {
     async read(): Promise<RemoteView | undefined> {
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
-      const running = runningState(item.snapshot)
-      const requests = running.requests && (await requestsSeen(running.requests))
+      const state = item.snapshot
+      const running = runningState(state)
+      const requests =
+        running.requests && state.phase === 'active' && (await requestsSeen(state.pending, running.requests))
       if (!current()) return
       return {
         sequence: before,
@@ -101,6 +116,9 @@ export function nativeAccess(
         (value) => value.requestId === input.requestId && value.actionId === input.actionId
       )
       if (!request) return { reason: 'changed' }
+      // Auch wenn ein Gerät die Anzeige umgeht: Was es nicht sah, gibt es nicht frei.
+      if (input.decision === 'approve' && (await withheld(request)) !== undefined) return { reason: 'unsuited' }
+      if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
       const { subject, actionId, requestId } = request
       const target = { sessionId: state.sessionId, runId: state.runId, subject, actionId, requestId }
       const answer = await item.answer(
