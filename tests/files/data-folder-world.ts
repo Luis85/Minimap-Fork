@@ -35,6 +35,7 @@ type OtherCallers = Exclude<PathCaller['kind'], 'owner'>
 
 /** Je Art von Aufrufer außer dem Besitzer einer; eine neue Art ohne Eintrag scheitert beim Übersetzen. */
 const callers: { [Kind in OtherCallers]: (world: { data: string }) => Extract<PathCaller, { kind: string }> } = {
+  device: () => ({ kind: 'device' }),
   recipient: () => ({ kind: 'recipient' }),
   extension: () => ({ kind: 'extension' }),
   'minimap-agent': () => ({ kind: 'minimap-agent' }),

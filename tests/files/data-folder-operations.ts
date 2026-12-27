@@ -3,6 +3,7 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { deviceRows, deviceAnswer, probeDevices } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
 import { expect, vi } from 'vitest'
@@ -98,6 +99,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
   const readers = sessionReaders(environment)
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
+    devices: probeDevices,
     handlers: agentApiHandlers({
       views: view.views,
       capture: fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } }).capture,
@@ -140,12 +142,17 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     access: { check: allowed, peek: allowed, onChange: () => ({ dispose: () => {} }) }
   })
   const streams = new Set<string>(KERNEL_OPERATIONS.filter(isStream).map(({ id }) => id))
+  const onlyDevice = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'device' ? [id] : [])))
   const onlyHuman = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'human' ? [id] : [])))
   const answer = async (operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number] = 'external') => {
     // „Nur der Mensch“ antwortet allein dem Fenster; ein Agent käme gar nicht bis zu einer Datei.
     if (onlyHuman.has(operation)) {
       const owner = { kind: 'owner', environment } as const
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
+    }
+    if (onlyDevice.has(operation)) {
+      const reply = await deviceAnswer(gate, environment, operation, input, streams.has(operation))
+      return { answer: reply, shown }
     }
     const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
     readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: holderKey(holderOf(caller)) } })
@@ -344,10 +351,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
-  'devices.set-rights': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }),
-  'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
-  'devices.revoke-all': none(),
-  'devices.accept-certificate': none({ fingerprint: 'AB:'.repeat(31) + 'AB' }),
+  ...deviceRows(none),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS
 }

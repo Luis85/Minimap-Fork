@@ -10,7 +10,7 @@ import type { HistoryEntry, Session } from '@src/shared/session'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import { fakeRemoteShare } from '@tests/fakes/remote-share'
 import { sid } from '@tests/fakes/session-id'
-import { pairedDevice } from '../adapters/remote-control/paired-device'
+import { directDevice, pairedDevice } from '../adapters/remote-control/paired-device'
 import { nativeComputer, type NativeComputer } from './native-computer'
 
 const cleanups: (() => unknown)[] = []
@@ -58,8 +58,10 @@ export function shareable({ sources: own, ...options }: NativeComputer & { sourc
 /** Ein Rechner mit laufender Freigabe; `chat` ist, was sein Server dem Handy anbietet. */
 export async function shared(options: Parameters<typeof shareable>[0] = {}) {
   const parts = shareable(options)
+  await parts.stock.devices.start()
   await parts.shares.change({ enabled: true })
-  return { ...parts, chat: parts.host.mock.calls[0]![0] }
+  const chat = await directDevice(parts.host.mock.calls[0]![0], parts.stock)
+  return { ...parts, chat }
 }
 
 export const inTerminal = (id: string, part: Partial<Session> = {}): Session => ({
@@ -98,10 +100,10 @@ export async function computer(options: Parameters<typeof shareable>[0] = {}) {
 
 /** Die Route des lokalen Servers mit einem gekoppelten Gerät, das alles darf. */
 export async function route(chat: RemoteChat) {
-  const { call, devices } = await pairedDevice(chat, cleanups, { control: true, start: true })
+  const { call, devices, id } = await pairedDevice(chat, cleanups, { control: true, start: true })
   return {
     /** Entzieht dem Gerät den Zugang. */
-    remove: () => devices.revoke(devices.list()[0]!.id),
+    remove: () => devices.revoke(id),
     get: (path: string) => call(path),
     rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions')).data),
     read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id)).data),

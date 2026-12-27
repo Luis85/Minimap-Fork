@@ -87,6 +87,7 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
       endPrompt: () => {}
     })
     sources.list.listedNow = async () => ({ location: 'background', status: 'free' })
+    sources.list.listedAfresh = (id) => sources.list.listedNow(id)
     rows.push(inTerminal('a'))
     const phone = await route(chat)
     const { id } = (await phone.rows()).find((row) => row.kind === 'terminal')!
@@ -103,6 +104,8 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     }
     expect(write).not.toHaveBeenCalled()
     windows.push(other)
+    if ('key' in action && action.key === 'interrupt')
+      sources.list.listedNow = async () => ({ location: 'background', status: 'running' })
     const again = await phone.read(id)
     expect(await phone.post('/action', { id, sequence: again.sequence, ...action })).toBe(204)
     expect(write).toHaveBeenCalledOnce()

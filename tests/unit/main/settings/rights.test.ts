@@ -94,6 +94,7 @@ describe.each(fixture.good)('$form mit Rechten', (one) => {
     'minimap-agent': true,
     external: true,
     plugin: true,
+    device: true,
     core: true
   }
   it.each(Object.keys(CALLERS) as (keyof typeof CALLERS)[])(

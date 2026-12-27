@@ -335,7 +335,16 @@ export function watchActivity(
     const listed = snapshot.get(sessionId)
     if (!listed) return undefined
     const { status, location, hostApp, name, attachId, hasProcess, endedAsking, cwd } = listed
-    const known = { status, location, hostApp, name, attachId, hasProcess }
+    const { runningSince } = listed
+    const known = {
+      status,
+      location,
+      hostApp,
+      name,
+      attachId,
+      hasProcess,
+      ...(runningSince !== undefined && { runningSince })
+    }
     return { ...known, ...(endedAsking && { endedAsking }), ...(cwd && { cwd }) }
   }
 
