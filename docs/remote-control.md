@@ -121,7 +121,7 @@ Beim ersten Mal fragt der Agent im Chat, ob er Berichte anlegen darf. Das Ja gil
 
 ## Chats und Zweige
 
-Unten wechselst du zwischen **Projekte**, **Chats**, **Backlog**, **Inbox** und **Einstellungen**; beim Tippen weicht die Leiste der Tastatur. Unter **Chats** stehen alle Sessions, darunter das Eingabefeld. Die erste Nachricht beginnt einen neuen Chat im Arbeitsordner. Endet ein Chat, geht er mit der nächsten Nachricht weiter.
+Unten wechselst du zwischen **Projekte**, **Backlog**, **Chats**, **Inbox** und **Einstellungen**; beim Tippen weicht die Leiste der Tastatur. Unter **Chats** stehen alle Sessions, darunter das Eingabefeld. Die erste Nachricht beginnt einen neuen Chat im Arbeitsordner. Endet ein Chat, geht er mit der nächsten Nachricht weiter.
 
 Über den Chats stellst du ein, wonach sie gruppiert sind (Status, Projekt, Pull Request oder ohne Gruppen), wie sie sortiert sind (zuletzt aktiv, am längsten ruhig, nach Titel) und welches Projekt du siehst. Die Wahl bleibt im Browser des Geräts. Der Stern an einer Zeile macht das Gespräch mit seinen Zweigen zum Favoriten; Favoriten stehen ganz oben. Sie liegen am Rechner und gelten auf allen gekoppelten Geräten; setzen darf sie ein Gerät mit **Freigaben und Terminaleingaben erlauben**.
 

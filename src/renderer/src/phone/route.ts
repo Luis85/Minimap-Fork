@@ -5,7 +5,7 @@ import type { RemotePull } from '../../../shared/remote/pulls'
 import type { LinkRef } from '../../../shared/sessions/chat-links'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
-export const tabs = ['home', 'chats', 'pulls', 'inbox', 'device'] as const
+export const tabs = ['home', 'pulls', 'chats', 'inbox', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
 export const home = (): Route => ({ tab: 'home' })

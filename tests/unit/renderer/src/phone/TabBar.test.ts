@@ -26,13 +26,13 @@ const tabs = (page: VueWrapper) => page.findAll('nav.tabs button').map((item) =>
 it.each([
   ['schmal', true],
   ['breit', false]
-])('stehen in einer Folge, Backlog neben den Chats: %s', async (_width, small) => {
+])('stehen in einer Folge, Backlog vor den Chats (271): %s', async (_width, small) => {
   if (small) narrow()
-  expect(tabs(await pairedPage())).toEqual(['Projekte', 'Chats', 'Backlog', 'Inbox', 'Einstellungen'])
+  expect(tabs(await pairedPage())).toEqual(['Projekte', 'Backlog', 'Chats', 'Inbox', 'Einstellungen'])
 })
 
 it.each([
-  [{ inbox: false }, ['Projekte', 'Chats', 'Backlog', 'Einstellungen']],
+  [{ inbox: false }, ['Projekte', 'Backlog', 'Chats', 'Einstellungen']],
   [{ pulls: false }, ['Projekte', 'Chats', 'Inbox', 'Einstellungen']],
   [{ inbox: false, pulls: false }, ['Projekte', 'Chats', 'Einstellungen']]
 ])('behalten ihre Folge, wenn am Rechner etwas aus ist: %o', async (off, left) => {
@@ -48,7 +48,7 @@ it('zeigen nur Zeichen, haben aber jeder einen Namen; den gewählten erkennt man
   for (const item of all) expect(item.get('.sr-only').text()).not.toBe('')
   const strokes = all.map((item) => Number(item.get('svg').attributes('stroke-width')))
   const chosen = all.findIndex((item) => item.attributes('aria-current') === 'page')
-  expect(chosen).toBe(1)
+  expect(chosen).toBe(2)
   for (const [at, stroke] of strokes.entries()) if (at !== chosen) expect(stroke).toBeLessThan(strokes[chosen]!)
 })
 
@@ -57,7 +57,7 @@ it('zählen und öffnen das Eigene', async () => {
   computer.inbox.add(crypto.randomUUID(), { row: { title: 'Migration', asks: 'decision' } })
   computer.addPull({ id: 'pull', title: 'Export planen' })
   const page = await pairedPage()
-  expect(tabs(page)).toEqual(['Projekte', 'Chats', 'Backlog', 'Inbox1 braucht dich', 'Einstellungen'])
+  expect(tabs(page)).toEqual(['Projekte', 'Backlog', 'Chats', 'Inbox1 braucht dich', 'Einstellungen'])
   await openTab(page, 'Backlog')
   expect(page.get('.master').text()).toContain('Export planen')
   await openTab(page, 'Inbox')
@@ -66,7 +66,8 @@ it('zählen und öffnen das Eigene', async () => {
 
 it.each([
   ['inbox', 'Inbox'],
-  ['pulls', 'Backlog']
+  ['pulls', 'Backlog'],
+  ['chats', 'Chats']
 ])('öffnen nach dem Neuladen, was vor dem Tausch gemerkt wurde: %s', async (tab, name) => {
   const before = await pairedPage()
   before.unmount()
