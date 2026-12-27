@@ -46,8 +46,7 @@ function changes<T>(
     const frame = pending.then(async () => {
       if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error()
       const value = await read()
-      if (value === undefined || signal.aborted || !(await device.allowed()) || device.recheck())
-        throw new Error()
+      if (value === undefined || signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error()
       return { seq: ++seq, value }
     })
     pending = frame
