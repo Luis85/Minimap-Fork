@@ -1,14 +1,10 @@
----
-stage: verify
----
-
 # 234: Der Kopierknopf steht rechts unter der eigenen Nachricht
 
 **What to build:** Das Zeichen zum Kopieren steht bei eigenen Nachrichten unter der Blase, bündig mit ihrem rechten Rand, statt links daneben.
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Meldung: FB-038 · Verwandt: 205 (Kopieren), 217 (Statuszeile nach dem Senden), 218 (Verlauf bleibt ruhig), 227 (Bilder im Verlauf), 134 (Chat nach dem Zielbild)
 
@@ -42,3 +38,5 @@ Der Nutzer am 27.12.2026: „der Clipboard button im chatverlauf von meinen prom
 - 27.12.2026, Feedback: Annahme: „Unten rechts vom Prompt“ heißt unter der Blase am rechten Rand, nicht rechts neben ihr; dort ist kein Platz.
 - 27.12.2026, Projektleitung: Angenommen, zusammen mit 233.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `b0d2c70f12` (https://github.com/MichaelKayos/Minimap/actions/runs/52027134511). Offen: Lage, Breite, Abstand und Ruhe beim Senden. Sie sind an Bildern und im Browser angesehen, haben aber keinen Test in der CI, der misst; dazu das iPhone.
+- 27.12.2026, Projektleitung: Der Nutzer hat `b0d2c70f12` am Handy angesehen: „passt alles“. Maße und Ruhe beim Senden hat er nicht eigens genannt.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen. Bewusst ungeprüft geblieben: Maße, Abstand und Ruhe beim Senden haben keinen messenden Test.

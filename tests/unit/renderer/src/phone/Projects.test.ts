@@ -36,7 +36,12 @@ const offer = {
 }
 /** Eine Zeile der Auswahl; an ihr kann noch stehen, wie viele Chats dich brauchen. */
 const project = (name: string) => page.findAll('.master [data-slot="row"]').find((row) => row.text().startsWith(name))!
-const names = () => page.findAll('.master :is([data-slot="row-title"], .row-title)').map((title) => title.text())
+/** Ohne die Zeile „Berichte“, die unter den Projekten steht (remote-control/143). */
+const names = () =>
+  page
+    .findAll('.master :is([data-slot="row-title"], .row-title)')
+    .map((title) => title.text())
+    .filter((name) => name !== 'Berichte')
 const chosen = () => page.findAll('.master [aria-current] [data-slot="row-title"]').map((title) => title.text())
 const tab = () => page.get('nav.tabs [aria-current]').text()
 async function pick(name: string): Promise<void> {

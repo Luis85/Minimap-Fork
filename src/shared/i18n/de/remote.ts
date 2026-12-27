@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
+import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -16,6 +17,8 @@ export const remote = {
   tool: 'Werkzeug',
   branch: 'Zweig beginnen',
   events: 'Sich selbst wecken lassen',
+  /** Als `events` eine Bitte des Agenten; `reports` ist die Ansicht dazu. */
+  pages: 'Berichte anlegen',
   notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
@@ -202,6 +205,7 @@ export const remote = {
   update: remoteUpdateText,
   verdict: remoteVerdict,
   wake: remoteWake,
+  reports: remotePages,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
   marker: 'Kennung',

@@ -2,6 +2,7 @@
 import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
+import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { AgentPlace, Continuation, Route } from '../route'
 import type { useRoute } from './use-route'
@@ -56,11 +57,11 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     if (pull) go({ tab: 'pulls', pull }, undefined, true)
     else go({ tab: 'pulls' })
   }
-  /** Zurück ins Gespräch, aus dem er aufging, sonst in die Liste. */
+  /** Zurück in das Gespräch oder den Bericht, aus dem er aufging, sonst in die Liste. */
   function closePull(id: string): void {
     const { routes, index } = trail.value
     const under = routes[index - 1]
-    if (under?.session && !under.pull) go(under)
+    if (under?.page || (under?.session && !under.pull)) go(under, under.page && `#${route.value.pull?.number}`)
     else go({ tab: 'pulls' }, id)
   }
   /** Wartet die Session auf eine Antwort, ist ihr Eingabefeld dafür da, nicht für den Vorschlag. */
@@ -82,6 +83,19 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Die Agenten stehen unter den Einstellungen. */
   const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
   const openAgent = (agent: AgentPlace): void => go({ tab: 'device', agents: true, agent })
+  const openPages = (): void => go({ tab: 'home', pages: true })
+  /** Ein Bericht über dem Gespräch oder der Liste, aus der er aufgeht. */
+  const openPage = (page: RemotePageRow): void => go({ ...route.value, page })
+  /** Zurück zu dem, worüber er liegt. */
+  function closePage(): void {
+    const { page, ticket: _ticket, ...under } = route.value
+    go(under, page?.id)
+  }
+  const openTicket = (ticket: string): void => go({ ...route.value, ticket })
+  function closeTicket(): void {
+    const { ticket, ...under } = route.value
+    go(under, ticket)
+  }
   useNotice({
     rows,
     pulls,
@@ -107,6 +121,11 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     openInbox,
     openAgents,
     openAgent,
+    openPages,
+    openPage,
+    closePage,
+    openTicket,
+    closeTicket,
     withdraw
   }
 }

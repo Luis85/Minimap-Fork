@@ -1,14 +1,10 @@
----
-stage: verify
----
-
 # 233: Ein Ereignis steht im Verlauf wie ein Werkzeugaufruf
 
 **What to build:** Weckt ein abonniertes Ereignis den Chat, steht im Verlauf eine schmale Zeile „Ereignis empfangen“ wie bei einem Werkzeugaufruf statt einer Nachricht, die aussieht, als hätte der Nutzer sie geschrieben.
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Meldung: FB-037 · Verwandt: 138 (Ereignisse abonnieren), 139 (Wecken nach Zeit), 142 (neue Ereignisse), 124 (Wecken bei einer Datei), 134 (Chat nach dem Zielbild)
 
@@ -52,3 +48,5 @@ Der Nutzer am 27.12.2026: „Wenn den Chat ein Event erreicht auf das er subscri
 - 27.12.2026, Feedback: Annahmen: Der Wunsch gilt für jedes Wecken, nicht nur für Abos. Der Verlauf am Rechner sollte dieselbe Zeile zeigen; ist das zu groß, genügt zuerst das Handy.
 - 27.12.2026, Projektleitung: Angenommen, vor 133. Zuerst das Handy; der Verlauf am Rechner darf folgen.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `b0d2c70f12` (https://github.com/MichaelKayos/Minimap/actions/runs/52027134511). Offen: das Aussehen und das Vorlesen am iPhone, und dass Antwort, Daumen und Abzweigen nach einer Weckung gehen, hat keinen eigenen Test. Am Rechner steht die Weckung noch wie eine Nachricht.
+- 27.12.2026, Projektleitung: Der Nutzer hat `b0d2c70f12` am Handy angesehen: „passt alles“. Vorlesen und die Knöpfe nach einer Weckung hat er nicht eigens genannt.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen. Bewusst ungeprüft geblieben: Vorlesen am iPhone, die Knöpfe nach einer Weckung ohne eigenen Test, und am Rechner steht die Weckung noch wie eine Nachricht.

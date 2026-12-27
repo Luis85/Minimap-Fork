@@ -14,6 +14,7 @@ import { providerShortName } from '../../../sessions/session-identity'
 import type { Message } from '../../api/sessions'
 import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
+import { pagesIn } from '../../chat/chat-pages'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import { useRemoteText } from '../../composables/use-remote-text'
 import BranchOff from './BranchOff.vue'
@@ -24,6 +25,7 @@ import ChatOrigins from './ChatOrigins.vue'
 import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
 import WakeLine from './WakeLine.vue'
+import PageCard from './PageCard.vue'
 
 const props = defineProps<{
   view: RemoteView
@@ -84,6 +86,12 @@ const placed = computed(() =>
     props.tree.branches
   )
 )
+const cards = computed(() =>
+  pagesIn(
+    rows.value.map(({ key }) => key),
+    props.history?.pages
+  )
+)
 /** Vor dieser Zeile beginnt das Eigene; ohne bekannte Stelle steht der Ursprung ganz oben. */
 const begins = computed(
   () => props.history?.own ?? (props.history?.from === 0 && props.tree.origins.length > 0 ? 0 : -1)
@@ -140,6 +148,7 @@ const afterwards = computed(() => {
         :rows="placed.after.get(row.key) ?? []"
         @open="$emit('open', $event)"
       />
+      <PageCard v-for="page in cards.get(row.key) ?? []" :key="page.id" :page="page" />
     </template>
     <ChatMessage
       v-if="joins"

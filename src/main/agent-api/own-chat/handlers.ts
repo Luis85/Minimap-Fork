@@ -1,11 +1,13 @@
 /**
  * Die Handler von „Den eigenen Chat benennen“ (remote-control/127) und „Aus dem eigenen Chat abzweigen“ (211) und
- * „Den eigenen Chat wecken lassen“ (138), auch nach Zeit (139). Welcher Chat gemeint ist, sagt allein das Token des Aufrufers (Umgebung und
+ * „Den eigenen Chat wecken lassen“ (138), auch nach Zeit (139),
+ * und „Berichte anlegen dürfen“ (143). Welcher Chat gemeint ist, sagt allein das Token des Aufrufers (Umgebung und
  * Session), nie die Eingabe.
  */
 import type * as v from 'valibot'
 import type { Caller } from '../../../shared/agent-api/caller'
 import type { AgentOperation } from '../../../shared/agent-api/define-operation'
+import type { chatRequestPages, RequestPagesRefusal } from '../../../shared/agent-api/operations/ask-to-publish-pages'
 import type { BranchRefusal, chatBranch } from '../../../shared/agent-api/operations/branch-your-own-chat'
 import type { chatRename } from '../../../shared/agent-api/operations/name-your-own-chat'
 import type {
@@ -58,6 +60,8 @@ export interface OwnChatHandlerParts {
     task: string
     name?: string | undefined
   }): Promise<{ value: { chat: string; name?: string } } | { reason: BranchRefusal }>
+  /** Bittet den Menschen, den Chats dieses Projekts das Anlegen von Berichten zu erlauben. */
+  requestPages(chat: OwnChat): Promise<Answer<typeof chatRequestPages, RequestPagesRefusal>>
   /** Ohne Fenster gibt es keine. */
   wakes(): OwnChatWakes | undefined
 }
@@ -78,6 +82,14 @@ export function ownChatHandlers(chats: OwnChatHandlerParts) {
     async run({ caller, input }) {
       if (caller.kind !== 'minimap-agent' || !caller.sessionId) return { reason: 'no-own-chat' }
       const done = await chats.branch({ environment: caller.environment, session: caller.sessionId, ...input })
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
+  const requestPages: OperationHandler<typeof chatRequestPages> = {
+    scope: callerScope,
+    async run({ caller }) {
+      if (caller.kind !== 'minimap-agent' || !caller.sessionId) return { reason: 'no-own-chat' }
+      const done = await chats.requestPages({ environment: caller.environment, session: caller.sessionId })
       return 'value' in done ? { ok: true, value: done.value } : done
     }
   }
@@ -142,6 +154,7 @@ export function ownChatHandlers(chats: OwnChatHandlerParts) {
     'chat.unsubscribe': unsubscribe,
     'chat.schedule': schedule,
     'chat.scheduled': scheduled,
-    'chat.unschedule': unschedule
+    'chat.unschedule': unschedule,
+    'chat.request-pages': requestPages
   } as const
 }

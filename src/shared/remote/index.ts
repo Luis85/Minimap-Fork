@@ -6,6 +6,7 @@
 import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
+import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
@@ -46,7 +47,9 @@ export const remotePaths = {
   /** Ebenso die Agenten der Projekte. */
   agents: '/agents',
   /** Messwerte zur Tastatur (`./motion`), nur zum Schreiben. */
-  motion: '/motion'
+  motion: '/motion',
+  /** Die Berichte der Projekte lesen (`./pages`); ob ihre Chats welche anlegen dürfen, geht an dieselbe Adresse. */
+  pages: '/pages'
 } as const
 
 /** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
@@ -68,7 +71,10 @@ export const remoteItems = {
   pullSessions: '/pull-sessions/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
-  agent: '/agent/'
+  agent: '/agent/',
+  page: '/page/',
+  /** Ein Ticket, das ein Bericht nennt, wie `pageTicketPath` es schreibt. */
+  pageTicket: '/page-ticket/'
 } as const
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
@@ -260,7 +266,7 @@ const sessionState = {
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
 const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
-const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events'])
+const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),
@@ -332,6 +338,8 @@ export const remoteHistory = v.object({
   turns: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Bei einem Zweig: Bis hierher ist der Verlauf der seines Vorgängers, ab hier sein eigener. */
   own: v.optional(v.number()),
+  /** Berichte und Fragen, die sein Agent angelegt hat (remote-control/143): Die Karte steht nach dem Eintrag `at`. */
+  pages: v.optional(v.array(v.object({ at: v.number(), page: remotePageRow }))),
   /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */
   arrived: v.optional(v.array(v.string()))
 })

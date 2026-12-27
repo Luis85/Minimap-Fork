@@ -16,6 +16,7 @@ import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
 import { remoteInboxOrder } from '../../../shared/remote/inbox'
 import { remoteMotion } from '../../../shared/remote/motion'
+import { remotePageOrder } from '../../../shared/remote/pages'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteWorkOrder } from '../../../shared/remote/work'
@@ -126,6 +127,15 @@ function measure(input: unknown, { chat, finish }: RequestScope) {
   finish(chat.measured(motion.output) ? 204 : 429)
 }
 
+/** Ob die Chats eines Projekts Berichte anlegen dürfen: eine Freigabe, wie sie sonst im Chat erteilt wird. */
+async function allowPages(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remotePageOrder, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, await scope.chat.pages.allow(order.output, authorized))
+}
+
 export async function post(request: IncomingMessage, scope: RequestScope) {
   const { chat, allowed, finish } = scope
   if (request.headers['content-type'] !== 'application/json') return finish(403)
@@ -139,6 +149,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.action) return act(input, scope)
   if (request.url === remotePaths.groups) return orderGroups(input, scope)
   if (request.url === remotePaths.motion) return measure(input, scope)
+  if (request.url === remotePaths.pages) return allowPages(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)

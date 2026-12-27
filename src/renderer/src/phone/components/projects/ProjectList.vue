@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Der Anfang der Seite (remote-control/208): in welchem Projekt es weitergeht. Ein geschlossenes öffnet der Rechner. */
 import UEmpty from '@nuxt/ui/components/Empty.vue'
-import { Folder, FolderOpen, Layers } from '@lucide/vue'
+import { FileText, Folder, FolderOpen, Layers } from '@lucide/vue'
 import { computed } from 'vue'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
@@ -12,6 +12,7 @@ import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import RowButton from '../ui/RowButton.vue'
 import ProjectRow from './ProjectRow.vue'
 import ResumeButton from './ResumeButton.vue'
 
@@ -77,6 +78,9 @@ async function pick(id: string): Promise<void> {
           />
         </ul>
       </section>
+      <div v-if="open.length" class="-mx-2 mt-4">
+        <RowButton :title="t.reports.title" :icon="FileText" @click="navigation.openPages()" />
+      </div>
       <section v-if="closed.length" class="-mx-2" aria-labelledby="closed-projects">
         <GroupTitle id="closed-projects">{{ t.projects.closed }}</GroupTitle>
         <ul class="m-0 list-none p-0">

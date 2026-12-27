@@ -12,7 +12,6 @@ import {
 import {
   MOST_DAYS,
   MOST_SUBSCRIPTIONS,
-  PERMISSION_WAIT_MS,
   type SubscribeRefusal
 } from '../../shared/agent-api/operations/wake-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -24,6 +23,7 @@ import type { WhereData } from '../../shared/contract/events/where'
 import { isCoreName } from '../../shared/workflows/trigger-events'
 import type { EventWakes, SubscribedTo } from '../ports/chat-wakes'
 import type { NativeSessions } from '../sessions'
+import { askOnce } from './ask-once'
 import type { NativeItem, RemoteSources } from './sources'
 import { markOf, withinProject } from './wake-file'
 import type { Wakes } from './wakes'
@@ -80,10 +80,7 @@ export function agentWakes(
   /** Das Wecken der laufenden Freigabe; ohne sie nichts. */
   running: () => Wakes | undefined
 ): AgentWakes {
-  /** Offene Rückfragen je Chat; eine beantwortete bleibt nicht stehen. */
-  const asking = new Map<SessionId, Promise<'approved' | Denied>>()
-  /** In welchem Auftrag der Mensch ablehnte: Darin fragt der Agent nicht noch einmal. */
-  const declined = new Map<SessionId, string>()
+  const ask = askOnce('events', { clock, log })
 
   function chatOf({ environment, session }: OwnChat): { item: NativeItem; wakes: Wakes } | Missing {
     const found = sessions.find(environment, session)
@@ -114,35 +111,14 @@ export function agentWakes(
     return path && seen ? { file: path, seen } : 'no-file'
   }
 
-  async function ask(item: NativeItem, subject: string): Promise<'approved' | Denied> {
-    const { snapshot } = item
-    const { sessionId } = snapshot
-    if (snapshot.phase !== 'active') return 'unavailable'
-    if (declined.get(sessionId) === snapshot.runId) return 'declined'
-    const answer = await item.ask('events', subject)
-    if (answer === 'declined') declined.set(sessionId, snapshot.runId)
-    if (answer !== 'approved') return answer === 'declined' ? 'declined' : 'pending'
-    const wakes = running()
-    if (!wakes) return 'unavailable'
-    const saved = wakes.setEvents(item, { ...eventsOf({ item, wakes }), allowed: true })
-    return 'value' in saved ? 'approved' : 'unavailable'
-  }
   /** Fragt einmal je Chat; ein zweiter Aufruf wartet auf dieselbe Antwort. */
   async function permission(item: NativeItem, wakes: Wakes, subject: string): Promise<'approved' | Denied> {
-    const { sessionId } = item.snapshot
-    const kept = wakes.store.of(sessionId)?.events
+    const kept = wakes.store.of(item.snapshot.sessionId)?.events
     if (kept) return kept.allowed ? 'approved' : 'not-allowed'
-    let open = asking.get(sessionId)
-    if (!open) {
-      open = ask(item, subject)
-        .catch((error: unknown): Denied => {
-          log.error('remote-control.agent-wakes', error)
-          return 'unavailable'
-        })
-        .finally(() => asking.delete(sessionId))
-      asking.set(sessionId, open)
-    }
-    return (await Promise.race([open, clock.wait(PERMISSION_WAIT_MS)])) ?? 'pending'
+    return ask(item, subject, () => {
+      const now = running()
+      return !!now && 'value' in now.setEvents(item, { ...eventsOf({ item, wakes: now }), allowed: true })
+    })
   }
 
   /** Der Chat mit seinem Stand, sobald der Mensch zugestimmt hat. */

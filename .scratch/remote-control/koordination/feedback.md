@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 00:59 Uhr (Projektleitung vom 27.12.2026, 01:02 Uhr)
+**Gelesen bis:** 27.12.2026, 01:13 Uhr (Projektleitung vom 27.12.2026, 01:05 Uhr)
 
 ## Meldungen
 
@@ -36,7 +36,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-026 | 26.12.2026 | Bug | „Ausgang unbekannt“, obwohl der Auftrag erledigt ist | stört | remote-control/223 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-027 | 26.12.2026 | Verbesserung | Chats durch langes Drücken ziehen; heute markiert es Text | stört | remote-control/224 | übergeben (angenommen, zusammen mit 133) |
 | FB-028 | 26.12.2026 | Verbesserung | Wischen für Vor und Zurück von überall, nicht nur vom Rand | stört | remote-control/225 | übergeben (angenommen, mit 224 und 133) |
-| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | offen (219 in der App, am iPhone nicht behoben: der Kopf springt weiter) |
+| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | offen (219 am iPhone nicht behoben; Messung am Gerät steht ganz oben) |
 | FB-030 | 26.12.2026 | Verbesserung | Nur eine Zeile über der Tastatur statt zwei | stört | remote-control/226 | erledigt (Nutzer: nichts weiter zu tun; 226 zurückgestellt) |
 | FB-031 | 26.12.2026 | Verbesserung | Gesendete Bilder im Verlauf wieder öffnen | stört | remote-control/227 | übergeben (angenommen, zusammen mit 134) |
 | FB-032 | 26.12.2026 | Verbesserung | Kopf so weit oben wie in installierten Apps | stört | remote-control/228 | offen (228 auf Wunsch des Nutzers zurückgestellt) |
@@ -54,10 +54,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-044 | 27.12.2026 | Verbesserung | Feedback als geordnete Übersicht in Remote Control | stört | remote-control/240 | übergeben (angenommen; Feedback legt die Übersicht nach 143 selbst an) |
 | FB-045 | 27.12.2026 | Bug | Kontextknopf zeigt bei Claude keinen Füllstand, der Kreis bleibt leer | stört | remote-control/241 | übergeben (angenommen, nach 143) |
 | FB-046 | 27.12.2026 | Verbesserung | Mehr Zahlen in „Mehr zum Chat“: Werkzeuge, Unteragenten, Zweige, Abos | Idee | remote-control/242 | übergeben (angenommen, mit 134; Unteragenten später) |
+| FB-047 | 27.12.2026 | Verbesserung | Plus im Eingabefeld öffnet ein Menü: Einfügen, Foto, Datei | stört | remote-control/243 | übergeben (wartet auf Einordnung) |
 
 ## Fragen an die Projektleitung
 
-- **FB-029, wieder offen:** Der Kopf springt am iPhone auch mit 219 weiter. Zwei Verdachtsmomente und ein Vorschlag zum Messen am Gerät stehen in den Comments von 219. Bitte neu einordnen, am besten vor 241: Der Nutzer meldet es zum dritten Mal.
+- **FB-047:** 243 mit 134 und 231? Die Auswahl von iOS nach „Foto“ und „Datei“ bitte am Gerät prüfen, bevor das Menü feststeht.
+- **FB-029:** Der Nutzer ist nach „Bewegung reduzieren“ gefragt, die Antwort steht noch aus.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 ist nicht behoben (FB-029), 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

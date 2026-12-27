@@ -1,7 +1,7 @@
 /** Ein Agent zweigt aus seinem eigenen Chat ab (remote-control/211): Frage, Worktree, Grenzen und Wiederholung. */
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentBranches } from '@src/main/remote-control'
-import { agentBranches } from '@src/main/remote-control'
+import { agentBranches } from '@src/main/remote-control/agent-branches'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { openRequests } from '@src/shared/sessions/native-session'
 import { nativeAppData } from '@tests/fakes/native-app-data'

@@ -10,8 +10,8 @@ import { useRemoteText } from '../../composables/use-remote-text'
 defineProps<{
   locked: boolean
   busy?: boolean
-  /** Schon die einfache Freigabe gilt für die ganze Session. */
-  lasting?: boolean
+  /** Schon die einfache Freigabe gilt weiter: für diese Session oder für das ganze Projekt. */
+  lasting?: 'session' | 'allow' | undefined
   forSession: boolean
   allowable: boolean
   interruptible: boolean
@@ -34,7 +34,7 @@ function pickWider(event: Event): void {
 <template>
   <div class="split-button">
     <button type="button" class="button primary main" :disabled="locked" :aria-busy="busy" @click="$emit('approve')">
-      {{ lasting ? messages.nativeDecision.session : t.approve }}
+      {{ lasting ? messages.nativeDecision[lasting] : t.approve }}
     </button>
     <span v-if="forSession || allowable || interruptible" class="button primary split-arrow" :aria-disabled="locked">
       <ChevronDown aria-hidden="true" />

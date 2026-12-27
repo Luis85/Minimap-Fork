@@ -30,6 +30,7 @@ import type {
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '@src/shared/remote/projects'
 import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeInbox } from './fake-inbox'
+import { fakePages } from './fake-pages'
 
 export interface Sent {
   path: string
@@ -44,8 +45,8 @@ export function fakeComputer() {
   const views = new Map<string, RemoteView>()
   /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
   const histories = new Map<string, RemoteHistory['entries']>()
-  /** Fertige Aufträge und das Eigene eines Zweigs je Session, mit Stellen im ganzen Verlauf. */
-  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own'>>()
+  /** Fertige Aufträge, das Eigene eines Zweigs und die Berichte je Session, mit Stellen im ganzen Verlauf. */
+  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages'>>()
   /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
   const arrived = new Map<string, string[]>()
   /** Angaben zu einem Chat: was er schon weiß, und was er nach dem Lesen weiß (`fresh`; ohne ihn 404). */
@@ -68,6 +69,7 @@ export function fakeComputer() {
     update: {} as RemoteUpdate
   }
   const inbox = fakeInbox()
+  const pages = fakePages()
   const projects: RemoteProject[] = []
   /** Zuletzt geöffnete Projekte ohne Fenster, und was der Rechner auf das Öffnen antwortet. */
   const closed: RemoteProject[] = []
@@ -203,6 +205,8 @@ export function fakeComputer() {
     if (path === remotePaths.outcome) return new Response('', { status: 404 })
     if (path === remotePaths.groups) return group(body as RemoteGroupOrder)
     if (path === remotePaths.switcher) return openProject(body as RemoteProjectOpen)
+    const access = pages.receive(path, body)
+    if (access) return state.control ? access : new Response('', { status: 403 })
     const taken = inbox.receive(path, body)
     if (taken) return state.start ? taken : new Response('', { status: 403 })
     if (path === remotePaths.sync) return sync()
@@ -240,11 +244,12 @@ export function fakeComputer() {
     if (!all) return undefined
     const end = before ?? all.length
     const from = Math.max(0, end - PAGE)
-    const { turns, own } = marks.get(id) ?? {}
+    const { turns, own, pages: cards } = marks.get(id) ?? {}
     return {
       from,
       entries: all.slice(from, end),
       ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
+      ...(cards && { pages: cards.filter(({ at }) => at > from && at <= end) }),
       ...(own !== undefined && own >= from && own < end && { own }),
       ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) })
     }
@@ -283,6 +288,8 @@ export function fakeComputer() {
     if (idea !== undefined) return found(state.start && places.get(idea), 403)
     const work = idIn(remoteItems.work, path)
     if (work !== undefined) return found(state.start && (works.get(work) ?? { reason: 'empty' }), 403)
+    const ofPages = pages.read(path)
+    if (ofPages) return ofPages
     const ofInbox = state.inbox ? inbox.read(path) : undefined
     if (ofInbox) return ofInbox
     const sheet = idIn(remoteItems.aboutAtOnce, path)
@@ -324,6 +331,7 @@ export function fakeComputer() {
     sent,
     state,
     inbox,
+    pages,
     projects,
     closed,
     open,

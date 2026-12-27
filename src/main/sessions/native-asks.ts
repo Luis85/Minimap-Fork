@@ -1,6 +1,6 @@
 /**
  * Fragen, die Minimap selbst in einem laufenden Auftrag stellt, unabhängig vom Anbieter: ob sein Agent einen Zweig
- * beginnen (remote-control/211) oder den Chat von Ereignissen wecken lassen darf (138). Sie stehen neben denen des
+ * beginnen (remote-control/211), den Chat von Ereignissen wecken lassen (138) oder Berichte anlegen darf (143). Sie stehen neben denen des
  * Anbieters in `pending` und sehen am Rechner und auf dem Handy gleich aus. Sie leben nur im Speicher und enden mit dem
  * Auftrag.
  */
@@ -10,8 +10,8 @@ import type { NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { actionId, nativeRequestId } from '../../shared/sessions/native-values'
 
-/** Worum es geht: `branch` ein Zweig, `events` das Abonnieren von Ereignissen. */
-export type OwnAsk = 'branch' | 'events'
+/** Worum es geht: `branch` ein Zweig, `events` das Abonnieren von Ereignissen, `pages` das Anlegen von Berichten. */
+export type OwnAsk = 'branch' | 'events' | 'pages'
 
 type Request = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 /** `gone`: Der Auftrag endete ohne Antwort. */

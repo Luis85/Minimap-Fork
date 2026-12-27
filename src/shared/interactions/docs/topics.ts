@@ -63,7 +63,7 @@ export const COMPONENT_DOCS = {
   },
   report: {
     intent:
-      'Publish findings of one revision as an informational report; each finding names a source or is marked unverified, checks name their test. In a newer version list earlier findings you rechecked and no longer found under rechecked:[{id,check?}]; only a named check with result passed proves a fix, a missing finding proves nothing. ticket names issues/NN-name.md for a follow-up the user may write from picked findings after a preview.',
+      'Publish findings of one revision as an informational report; each finding names a source or is marked unverified, checks name their test. Optional tables:[{id,title,columns:[{key,label,kind:"text"|"number",unit?}],rows:[{rowId,cells}]}] show an overview per title, above the findings; a table with one row reads as key figures. With a table findings may be []. A ticket (area/NN or its path) or a pull request (#NN) named in any text opens from the page in Remote Control. In a newer version list earlier findings you rechecked and no longer found under rechecked:[{id,check?}]; only a named check with result passed proves a fix, a missing finding proves nothing. ticket names issues/NN-name.md for a follow-up the user may write from picked findings after a preview.',
     returns:
       'no answer; request {action:"report_ticket",data:{revision,path,findings:[{id,revision,note?}]}} after the user confirmed a follow-up ticket draft, once per selection'
   },

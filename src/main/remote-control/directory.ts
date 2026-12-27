@@ -3,7 +3,7 @@
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { RemoteRow, RemoteView } from '../../shared/remote'
+import type { RemoteHistory, RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
 import type { Disposable } from '../ports/disposable'
 import type { RemoteChat } from '../ports/remote-control'
@@ -30,6 +30,8 @@ import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
 import { motionLog } from './motion-log'
+import { withPages } from './page-cards'
+import { remotePages } from './pages'
 import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
 import type { NativeItem, RemoteSources } from './sources'
@@ -194,6 +196,16 @@ export function directory(
     platform: sources.pathPlatform,
     now
   })
+  const pages = remotePages({
+    ...{ source: sources.agentPages, files: sources.files, events: sources.events },
+    ...{ remote, projects, pullsIn: pulls.rowsIn, current, now }
+  })
+  /** Der Verlauf mit den Karten der Berichte, die der Agent dieses Chats anlegte (143). */
+  async function carded(target: RemoteTarget, history: RemoteHistory): Promise<RemoteHistory> {
+    const item = target.open ? chatAt(target) : undefined
+    if (!item) return history
+    return withPages(history, item, await pages.ofChat(target.environment, target.session.id), sources.promptText)
+  }
   const pullSessions = pullSessionAccess({
     sources,
     sessions,
@@ -250,6 +262,7 @@ export function directory(
   async function readNow(id: string): Promise<RemoteView | undefined> {
     const target = targetOf(id)
     const view = await (target?.open === false ? reading.read(target) : readable(id)?.read())
+    if (target && view?.history) view.history = await carded(target, view.history)
     if (!target || !view || !continuable(target, view)) return view
     const project = projects.idOf(target.environment.path)
     return project === undefined ? view : { ...view, continueIn: project }
@@ -271,8 +284,9 @@ export function directory(
     async earlier(id, before) {
       const target = targetOf(id)
       const page = target && current() ? await reading.earlier(target, before) : undefined
+      const shown = target && page && (await carded(target, page))
       // Trennen oder Ausblenden gilt auch, während gelesen wird.
-      return current() && targetOf(id) ? page : undefined
+      return current() && targetOf(id) ? shown : undefined
     },
     projects: projectSwitcher({ sources, remote, projects, current }),
     groups: groups.access,
@@ -300,6 +314,7 @@ export function directory(
     inbox: remoteInbox({ source: sources.inboxChats, remote, projects, current, now }),
     agents: remoteAgents({ source: sources.agentProfiles, remote, projects, current }),
     measured: motionLog(sources.log),
+    pages,
     dispose() {
       projectsChanged.dispose()
       wakes.dispose()
@@ -314,7 +329,8 @@ export function directory(
               found.value.subscribe(changed, changed),
               publisher.onChanged(changed),
               waiting.onChanged(changed),
-              wakes.onChanged(changed)
+              wakes.onChanged(changed),
+              pages.onChanged(changed)
             ]
             return { dispose: () => parts.forEach((part) => part.dispose()) }
           }

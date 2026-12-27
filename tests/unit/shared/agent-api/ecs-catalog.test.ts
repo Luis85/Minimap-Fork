@@ -39,7 +39,7 @@ describe('ecs.* im Katalog', () => {
     const own = AGENT_OPERATIONS.filter(({ callers }) => callers === 'own-runs')
     for (const { id } of own)
       expect(id).toMatch(
-        /^interactions\.|^chat\.(rename|branch|subscribe|unsubscribe|subscriptions|schedule|scheduled|unschedule)$/
+        /^interactions\.|^chat\.(rename|branch|subscribe|unsubscribe|subscriptions|schedule|scheduled|unschedule|request-pages)$/
       )
     const writing = AGENT_OPERATIONS.filter((operation) => operation.effect === 'write' && !own.includes(operation))
     expect(writing.map(({ id }) => id)).toContain('ecs.edit')

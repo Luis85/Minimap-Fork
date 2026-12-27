@@ -8,6 +8,9 @@ import OpenAgent from '../components/agents/OpenAgent.vue'
 import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
 import ProjectList from '../components/projects/ProjectList.vue'
+import OpenPage from '../components/pages/OpenPage.vue'
+import OpenTicket from '../components/pages/OpenTicket.vue'
+import PageList from '../components/pages/PageList.vue'
 import OpenPull from '../components/pulls/OpenPull.vue'
 import PullList from '../components/pulls/PullList.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
@@ -31,6 +34,14 @@ type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened'>
 
 /** Von oben nach unten: Es gilt die erste, die etwas zu zeigen hat. `key`: Wechselt er, beginnt die Ansicht neu. */
 const details: { view: Component; key: (place: Place) => string | undefined }[] = [
+  {
+    view: OpenTicket,
+    key: ({ navigation }) => {
+      const { page, ticket } = navigation.route.value
+      return page && ticket && `${page.id} ${ticket}`
+    }
+  },
+  { view: OpenPage, key: ({ navigation }) => navigation.route.value.page?.id },
   { view: OpenForm, key: ({ opened }) => opened.form.value },
   {
     view: OpenMap,
@@ -49,7 +60,8 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
       return agent && agentKey(agent)
     }
   },
-  { view: AgentList, key: ({ navigation }) => (navigation.route.value.agents ? 'agents' : undefined) }
+  { view: AgentList, key: ({ navigation }) => (navigation.route.value.agents ? 'agents' : undefined) },
+  { view: PageList, key: ({ navigation }) => (navigation.route.value.pages ? 'pages' : undefined) }
 ]
 
 export function useViews(place: Place) {

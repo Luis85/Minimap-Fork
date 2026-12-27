@@ -49,6 +49,7 @@ import type { CoreFields } from '../core-fields'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, type InteractionPorts } from './parts'
+import { agentPagesOf } from './agent-pages'
 import { interactionHandlers, interactionsOn } from './operations'
 import { studioExchangeOf } from './studio-exchange'
 
@@ -196,6 +197,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
+    agentPages: agentPagesOf(composed.controller, access),
     workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
   }
 }
@@ -298,6 +300,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
   }),
   operations: ({ provided }) => interactionHandlers(provided.agentController),
   operationsOn: interactionsOn,
+  capabilities: { 'agent-pages': ({ provided }) => provided.agentPages },
   contributes: {
     isGuest: ({ provided }, page) => provided.frame.isGuest(page),
     // Wartende Workflow-Zweige lesen benannte Entscheidungen, nie den Speicher (Ticket 22).

@@ -129,6 +129,13 @@ async function readEarlier(rest: string, scope: RequestScope) {
   reply(scope, await scope.chat.earlier(id, Number(before)))
 }
 
+/** `rest`: Seite und Ticket, wie `pageTicketPath` sie schreibt. */
+async function readTicket(rest: string, scope: RequestScope) {
+  const [, page, ticket] = rest.match(/^([\w-]{1,100})\/([a-z0-9][a-z0-9-]*\/\d{1,5})$/) ?? []
+  if (!page || !ticket) return scope.finish(400)
+  return readSlowly(scope, scope.chat.pages.ticket(page, ticket))
+}
+
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
   const { chat: chatOf } = scope
   const {
@@ -144,7 +151,9 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
     pullAtOnce,
     pullSessions,
     inboxChat,
-    agent
+    agent,
+    page,
+    pageTicket
   } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
@@ -168,6 +177,10 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (thread !== undefined) return readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(thread))
   const profile = idIn(agent, url)
   if (profile !== undefined) return readAgent(profile, scope)
+  const report = idIn(page, url)
+  if (report !== undefined) return readSlowly(scope, scope.chat.pages.read(report))
+  const named = idIn(pageTicket, url)
+  if (named !== undefined) return readTicket(named, scope)
   const atOnce = idIn(pullAtOnce, url)
   if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
   const id = idIn(pull, url)
@@ -185,6 +198,7 @@ export async function read(url: string, response: ServerResponse, scope: Request
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)
   if (url === remotePaths.waiting) return readOffered(scope, pulls, pulls.waiting)
   if (url === remotePaths.inbox) return readOffered(scope, inbox, inbox.list)
+  if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list())
   if (url === remotePaths.agents) return readOffered(scope, agents, agents.list)
   return readItem(url, response, scope)
 }

@@ -100,6 +100,12 @@ Der Reiter **Inbox** zeigt die Unterhaltungen mit den Agenten der offenen Projek
 - Ein neuer oder geänderter Agent steht als **Nicht freigegeben** da und beginnt nichts, bis du ihn mit **Freigeben** freigibst, am Handy oder am Rechner. Die Freigabe gilt genau der gezeigten Fassung und auch Aufträgen, die schon auf ihn warten.
 - Zeichen und Farbe eines Agenten ändern und einen Agenten löschen geht nur am Rechner.
 
+## Berichte
+
+Legt ein Agent einen Bericht an, erscheint im Chat eine Karte, die ihn öffnet. Alle Berichte der offenen Projekte stehen unter **Projekte**, **Berichte**, die neuesten zuerst, auch die beendeter Chats. Ändert der Agent den Bericht, zeigt die offene Ansicht den neuen Stand mit Uhrzeit. Nennt der Text ein Ticket des Projekts (`remote-control/143`) oder einen Pull Request aus dem Backlog (`#372`), öffnet ihn ein Tipp; alles andere bleibt Text. Fragen und Quiz beantwortest du am Rechner.
+
+Beim ersten Mal fragt der Agent im Chat, ob er Berichte anlegen darf. Das Ja gilt für alle Chats dieses Projekts und nur für ihre Berichte und Fragen. Zurücknehmen kannst du es unter **Berichte** auf dem Handy oder am Rechner unter **Einstellungen**, **Entscheidungen in diesem Ordner**. Auf dem Handy braucht beides das Recht **Freigaben und Terminaleingaben erlauben**.
+
 ## Chats und Zweige
 
 Unten wechselst du zwischen **Projekte**, **Chats**, **Backlog**, **Inbox** und **Einstellungen**; beim Tippen weicht die Leiste der Tastatur. Unter **Chats** stehen alle Sessions, darunter das Eingabefeld. Die erste Nachricht beginnt einen neuen Chat im Arbeitsordner. Endet ein Chat, geht er mit der nächsten Nachricht weiter.

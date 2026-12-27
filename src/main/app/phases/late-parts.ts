@@ -9,7 +9,7 @@ import type { AppCommands } from '../../ports/menu-host'
 import type { EventSink } from '../../ports/event-sink'
 import type { Git } from '../../ports/git'
 import type { NativeSessions, Sessions } from '../../sessions'
-import type { AgentBranches, AgentWakes } from '../../remote-control'
+import type { AgentBranches, AgentWakes, AskForPages } from '../../remote-control'
 import type { AppWindows } from '../../windows'
 import type { composeAgentApiWiring } from '../agent-api-wiring'
 import type { AppParts } from '../app-parts'
@@ -43,6 +43,8 @@ export interface LateParts {
   chatBranches: AgentBranches
   /** Ebenso lässt sie einen Chat von Ereignissen wecken. Nur mit Fenstern. */
   chatWakes: AgentWakes
+  /** Ebenso bittet sie darin um das Anlegen von Berichten. Nur mit Fenstern. */
+  chatPages: AskForPages
   /** Eine Sandbox beendet Sessions vor dem Löschen; die Sessions brauchen „Zuletzt geöffnet“ vom Öffnen. */
   actions: Pick<ReturnType<typeof wireSessions>['actions'], 'stop'>
   /** Eine gelöschte Sandbox verlässt das Kostenbuch; das Kostenbuch braucht die Worktrees. */

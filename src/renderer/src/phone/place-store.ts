@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import { MESSAGE_LIMIT, remoteRow } from '../../../shared/remote'
 import { remoteInboxRow } from '../../../shared/remote/inbox'
+import { remotePageRow } from '../../../shared/remote/page-row'
 import { remotePull } from '../../../shared/remote/pulls'
 import { pullTabs, tabs } from './route'
 
@@ -26,7 +27,10 @@ const place = v.object({
         part: v.exactOptional(v.picklist(pullTabs)),
         inbox: v.exactOptional(remoteInboxRow),
         agents: v.exactOptional(v.literal(true)),
-        agent: v.exactOptional(v.object({ project: v.string(), id: v.exactOptional(v.string()) }))
+        agent: v.exactOptional(v.object({ project: v.string(), id: v.exactOptional(v.string()) })),
+        pages: v.exactOptional(v.literal(true)),
+        page: v.exactOptional(remotePageRow),
+        ticket: v.exactOptional(v.string())
       })
     ),
     []

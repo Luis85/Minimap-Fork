@@ -1,0 +1,148 @@
+/** Berichte auf dem Handy (remote-control/143): was der Hauptprozess selbst prüft. Die Erweiterung ist nachgestellt. */
+import { describe, expect, it, vi } from 'vitest'
+import type { ImplOf } from '@src/shared/capabilities'
+import { absolutePath, type SessionId } from '@src/shared/brands'
+import { remotePages } from '@src/main/remote-control/pages'
+import { fakeClock } from '@tests/fakes/clock'
+
+type Pages = ImplOf<'agent-pages', 'main'>
+const session = crypto.randomUUID() as SessionId
+const root = absolutePath('/shop')
+const tree = absolutePath('/shop-tree')
+const glance = {
+  ...{ id: 'stand', title: 'Stand', purpose: 'report' as const, session },
+  ...{ createdAt: 900_000, changedAt: 940_000, revised: true }
+}
+const older = { ...glance, id: 'alt', title: 'Alt', changedAt: 910_000, revised: false, session: 'andere' }
+const report = {
+  ...{ title: 'Stand', revision: 'r1' },
+  summary: 'shop/7 und #12, dazu shop/8, #99 und https://example.org/shop/7',
+  findings: []
+}
+
+function computer() {
+  const open = [{ name: 'shop', path: root }]
+  const id = crypto.randomUUID() as string
+  const state = { current: true, on: true, folder: tree }
+  const list = vi.fn<Pages['list']>(async () => ({ value: { access: 'on', pages: [older, glance] } }))
+  const read = vi.fn<Pages['read']>(async ({ id: page }) =>
+    page === 'stand' ? { value: { page: glance, folder: state.folder, report } } : { reason: 'missing' }
+  )
+  const allow = vi.fn<Pages['allow']>(async ({ on }) => ({ value: { access: on ? 'on' : 'off' } }))
+  /** Je Ordner die Tickets im Bereich `shop`. */
+  const tickets = new Map<string, string[]>([[tree, ['07-kasse.md']]])
+  const files = {
+    list: vi.fn(async (folder: string, entry: string) =>
+      entry === '.scratch/shop/issues'
+        ? (tickets.get(folder) ?? []).map((name) => ({ name, kind: 'file' }))
+        : { reason: 'missing' }
+    ),
+    readText: vi.fn(async (_folder: string, _entry: string) => ({
+      text: '---\nstage: build\n---\n\n# 07: Kasse\n\nInhalt',
+      version: 'v'
+    }))
+  }
+  const pull = { id: 'p12', number: 12, project: 'shop' }
+  const emit = { changed: (_event: { name: string }) => {} }
+  const pages = remotePages({
+    source: () => (state.on ? { list, read, allow } : undefined),
+    files,
+    events: { every: (heard: typeof emit.changed) => ((emit.changed = heard), () => {}) },
+    remote: { openProjects: () => [...open], isOpen: (path: string) => open.some((one) => one.path === path) },
+    projects: { idOf: () => id, projectOf: (asked: string) => (asked === id ? open[0] : undefined) },
+    pullsIn: async () => new Map([['p12', pull]]),
+    current: () => state.current,
+    now: fakeClock(1_000_000).now
+  } as unknown as Parameters<typeof remotePages>[0])
+  return { pages, open, state, id, list, read, allow, files, tickets, emit }
+}
+
+describe('Berichte', () => {
+  it('nennt alle eines Projekts, die zuletzt geänderten zuerst, ohne Pfade', async () => {
+    const { pages, id } = computer()
+    const list = await pages.list()
+    expect(list).toEqual({
+      rows: [
+        { id: 'stand', title: 'Stand', purpose: 'report', project: 'shop', changedMs: 60_000, revised: true },
+        { id: 'alt', title: 'Alt', purpose: 'report', project: 'shop', changedMs: 90_000 }
+      ],
+      projects: [{ id, name: 'shop', access: 'on' }]
+    })
+    expect(JSON.stringify(list)).not.toContain('/shop')
+  })
+
+  it('gibt nur aus offenen Projekten und nur bei laufender Freigabe etwas her', async () => {
+    const { pages, open, state } = computer()
+    state.current = false
+    expect(await pages.list()).toEqual({ rows: [], projects: [] })
+    expect(await pages.read('stand')).toBeUndefined()
+    state.current = true
+    open.length = 0
+    expect(await pages.list()).toEqual({ rows: [], projects: [] })
+    expect(await pages.read('stand')).toBeUndefined()
+  })
+
+  it('schickt nichts, wenn das Projekt während des Lesens schließt', async () => {
+    const { pages, open, files } = computer()
+    files.list.mockImplementationOnce(async () => {
+      open.length = 0
+      return []
+    })
+    expect(await pages.read('stand')).toBeUndefined()
+  })
+
+  it('verweist nur auf Tickets und Pull Requests, die es im Projekt gibt', async () => {
+    const { pages } = computer()
+    const page = await pages.read('stand')
+    expect(page).toMatchObject({ report })
+    expect(page && 'links' in page && page.links).toEqual({
+      'shop/7': { kind: 'ticket', ticket: 'shop/7' },
+      '#12': { kind: 'pull', pull: { id: 'p12', number: 12, project: 'shop' } }
+    })
+  })
+
+  it('liest ein genanntes Ticket, zuerst im Ordner des Laufs, dann im Projekt', async () => {
+    const { pages, files, tickets } = computer()
+    expect(await pages.ticket('stand', 'shop/7')).toEqual({ ticket: 'shop/7', title: '07: Kasse', text: 'Inhalt' })
+    expect(files.readText.mock.calls[0]?.slice(0, 2)).toEqual([tree, '.scratch/shop/issues/07-kasse.md'])
+    tickets.set(root, ['07-kasse.md'])
+    tickets.delete(tree)
+    await pages.ticket('stand', 'shop/7')
+    expect(files.readText.mock.calls[1]?.slice(0, 2)).toEqual([root, '.scratch/shop/issues/07-kasse.md'])
+  })
+
+  it('liest kein Ticket, das der Bericht nicht nennt', async () => {
+    const { pages, files, tickets } = computer()
+    tickets.set(tree, ['07-kasse.md', '09-geheim.md'])
+    expect(await pages.ticket('stand', 'shop/9')).toBeUndefined()
+    expect(await pages.ticket('alt', 'shop/7')).toBeUndefined()
+    expect(files.readText).not.toHaveBeenCalled()
+  })
+
+  it('ändert die Erlaubnis nur für ein offenes Projekt und mit dem Recht dazu', async () => {
+    const { pages, id, allow } = computer()
+    expect(await pages.allow({ project: id, on: false }, () => false)).toEqual({ reason: 'missing' })
+    expect(await pages.allow({ project: crypto.randomUUID(), on: false }, () => true)).toEqual({ reason: 'missing' })
+    expect(allow).not.toHaveBeenCalled()
+    expect(await pages.allow({ project: id, on: false }, () => true)).toEqual({})
+    expect(allow).toHaveBeenCalledExactlyOnceWith({ root, on: false })
+  })
+
+  it('sagt, wenn die Erweiterung fehlt', async () => {
+    const { pages, id, state } = computer()
+    state.on = false
+    expect(await pages.read('stand')).toEqual({ reason: 'unavailable' })
+    expect(await pages.allow({ project: id, on: true }, () => true)).toEqual({ reason: 'unavailable' })
+  })
+
+  it('kennt die Seiten eines Chats und meldet Änderungen', async () => {
+    const { pages, emit } = computer()
+    const own = await pages.ofChat({ path: root, name: 'shop' }, session)
+    expect(own).toMatchObject([{ createdAt: 900_000, page: { id: 'stand' } }])
+    const changed = vi.fn()
+    pages.onChanged(changed)
+    emit.changed({ name: 'interactions.changed' })
+    emit.changed({ name: 'git.head-moved' })
+    expect(changed).toHaveBeenCalledOnce()
+  })
+})

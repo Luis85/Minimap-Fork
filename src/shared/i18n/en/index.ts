@@ -93,6 +93,8 @@ export const en: Messages = {
     tool: 'Run tool?',
     branch: 'Start a branch?',
     events: 'Let this chat wake itself?',
+    pages: 'Let chats publish reports?',
+    allow: 'Allow',
     approve: 'Allow once',
     session: 'Allow for this session',
     all: 'Allow everything',

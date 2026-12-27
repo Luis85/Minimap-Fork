@@ -1,5 +1,6 @@
 import type { RemoteRow } from '../../../shared/remote'
 import type { RemoteInboxRow } from '../../../shared/remote/inbox'
+import type { RemotePageRow } from '../../../shared/remote/page-row'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
@@ -38,6 +39,12 @@ export interface Route {
   agents?: true
   /** Darüber einer von ihnen; ohne `id` ein neuer. */
   agent?: AgentPlace
+  /** Die Berichte der offenen Projekte. */
+  pages?: true
+  /** Darüber, oder über der Session, aus der er kommt, einer von ihnen. */
+  page?: RemotePageRow
+  /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
+  ticket?: string
 }
 
 /** Ein Agent und die Kennung seines Projekts. */
@@ -68,7 +75,10 @@ export const depthOf = (route: Route): number =>
     route.about,
     route.inbox,
     route.agents,
-    route.agent
+    route.agent,
+    route.pages,
+    route.page,
+    route.ticket
   ].filter(Boolean).length
 
 /** Ob über den Listen etwas offen ist. */
@@ -86,7 +96,10 @@ export function samePlace(one: Route, other: Route): boolean {
       route.about,
       route.inbox?.id,
       route.agents,
-      route.agent
+      route.agent,
+      route.pages,
+      route.page?.id,
+      route.ticket
     ])
   return key(one) === key(other)
 }

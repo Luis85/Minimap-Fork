@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 01:05 Uhr, `feedback.md` gelesen bis FB-046, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 01:14 Uhr, `feedback.md` gelesen bis FB-047, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -32,7 +32,7 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 | 6 | remote-control/85: Remote Control im bestehenden `serve` starten | **jetzt freigegeben** (27.12.2026): #369 ist auf `7190728d5b` grün (`Entwurf grün`), agenten-zugriff/47 ist fertig. In 32 und 33 fehlen nur noch Belege für Windows und macOS; unter Linux sind sie belegt, das genügt für den Beginn. Zuerst den letzten grünen Stand von #372 und dann #369 in `feature/remote-control-cli` holen (eigener Worktree), **nicht** #369 in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 53 Dateien mit Konflikten. Eigener Commit nur für den Merge, `git rerere` einschalten, die CI abwarten, dann erst Code von 85. Danach 86 bis 94 nach ihren Abhängigkeiten; 90 vorher wegen E263 nachführen, 91 wartet auf eine Klärung. |
 | 7 | Clickdummy zu 235: Freigaben | **freigegeben**, gut für Wartezeiten auf die CI, nur der Dummy, wie bei 231 und 232, mit allen Arten von Freigaben aus dem Ticket. Gebaut wird erst nach der Wahl des Nutzers. Zeigen erst über 144, nicht bei claude.ai. |
 | 8 | remote-control/236, Rest von Stufe 1, dann Stufe 2; danach 238 (Stufe 1 und 2) und 239: Session verknüpfen und die Ereignisse der Verknüpfungen abonnieren | **freigegeben**, vor 133. Von Stufe 3 Versionen und Tags nicht bauen. |
-| 9 | remote-control/133 mit 224, 225 und 237 (Liste), 232, 134 mit 227, 231, 235, 237 (Blatt) und 242, 135 bis 137 | freigegeben. Nach 85, oder während dort die CI läuft. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
+| 9 | remote-control/133 mit 224, 225 und 237 (Liste), 232, 134 mit 227, 231, 235, 237 (Blatt), 242 und 243, 135 bis 137 | freigegeben. Nach 85, oder während dort die CI läuft. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
 | – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
 
 **128 ist entschieden:** Es gilt dein Vorschlag, im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen. Damit ist das Ziel erreicht; für die Spitzen kein eigenes Ticket.
@@ -123,4 +123,5 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-044:** angenommen. Ja, 143 öffnet Tickets aus dem Bericht, und ja, ihr dürft die Übersicht danach selbst anlegen und erneuern, sobald der Nutzer es in eurem Chat erlaubt hat. 240 braucht dann keinen eigenen Bau.
 - **FB-045:** angenommen, 241 nach 143. Beide Festlegungen ändern sich am Handy wie vorgeschlagen, am Rechner vorerst nicht.
 - **FB-046:** angenommen, 242 mit 134, Unteragenten später als eigener Schritt.
+- **FB-047:** angenommen, 243 mit 134 und 231. Die Auswahl von iOS wird vorher am Gerät geprüft; die Annahmen zu Kamera und Text gelten.
 - **FB-029, wieder offen:** ja, vor 143 und 241. Erst die Messung am Gerät, dann die Korrektur. Sehr gute Vorarbeit.

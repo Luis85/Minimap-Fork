@@ -30,6 +30,7 @@ import { root, shared, startable } from '../../remote-control/computer'
 
 async function setup() {
   const branch = vi.fn<AgentApiHandlerParts['chats']['branch']>(async () => ({ value: { chat: 'neu' } }))
+  const requestPages = vi.fn<AgentApiHandlerParts['chats']['requestPages']>(async () => ({ value: { allowed: true } }))
   const wakes = {
     subscribe: vi.fn(async () => ({ value: { subscription: 'abo', until: 'bald' } })),
     list: () => ({ value: { allowed: true, subscriptions: [] } }),
@@ -64,7 +65,13 @@ async function setup() {
       capture: fakeWindowCapture().capture,
       ecsModel: () => undefined,
       autopilots: noProposals,
-      chats: { ...noChats, rename: (...asked) => sessions.overview.rename(...asked), branch, wakes: () => wakes },
+      chats: {
+        ...noChats,
+        rename: (...asked) => sessions.overview.rename(...asked),
+        branch,
+        requestPages,
+        wakes: () => wakes
+      },
       steering: { steer: async () => 'shown' },
       files: memoryFiles({}),
       nameOf: () => 'Claude'
@@ -86,7 +93,7 @@ async function setup() {
   /** Die Namen am Rechner und auf dem Handy. */
   const computer = () => sessions.overview.list(root).sessions.map(({ id, title }) => [id, title] as const)
   const phone = async () => (await chat.list()).map(({ title }) => title).sort()
-  return { access, ask, begin, branch, callerIn, computer, gate, granted, phone, sessions, wakes }
+  return { access, ask, begin, branch, callerIn, computer, gate, granted, phone, requestPages, sessions, wakes }
 }
 
 const idOf = (rows: readonly (readonly [SessionId, string | undefined])[], title: string) =>
@@ -236,5 +243,22 @@ describe('chat.schedule', () => {
     expect(await ask(callerIn(own), {}, 'chat.scheduled')).toEqual({ ok: true, value: { allowed: true } })
     expect(await ask(callerIn(own), {}, 'chat.unschedule')).toEqual({ ok: true, value: { ended: false } })
     expect(await ask(callerIn(), order, 'chat.schedule')).toMatchObject({ reason: 'no-own-chat' })
+  })
+})
+
+describe('chat.request-pages', () => {
+  it('bittet nur im Chat aus dem Token, nimmt keine Angaben an und nennt den Grund der Ablehnung', async () => {
+    const { ask, begin, callerIn, computer, requestPages } = await setup()
+    await begin('Plane die Woche')
+    const own = computer()[0]![0]
+    expect(await ask(callerIn(own), {}, 'chat.request-pages')).toEqual({ ok: true, value: { allowed: true } })
+    expect(requestPages).toHaveBeenCalledExactlyOnceWith({ environment: root, session: own })
+    expect(await ask(callerIn(own), { project: 'fremd' }, 'chat.request-pages')).toMatchObject({
+      reason: 'invalid-input'
+    })
+    requestPages.mockResolvedValueOnce({ reason: 'declined' })
+    expect(await ask(callerIn(own), {}, 'chat.request-pages')).toEqual({ reason: 'declined' })
+    expect(await ask(callerIn(), {}, 'chat.request-pages')).toMatchObject({ reason: 'no-own-chat' })
+    expect(requestPages).toHaveBeenCalledTimes(2)
   })
 })

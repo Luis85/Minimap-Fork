@@ -2,6 +2,7 @@
 /** Worauf der Agent wartet. Die Knöpfe und das Feld für eine eigene Antwort stehen am unteren Rand (`DecisionDock`). */
 import { computed } from 'vue'
 import type { RemoteRequest } from '../../../../../shared/remote'
+import { lastingAsk } from '../../../../../shared/sessions/native-grants'
 import { questionParts } from '../../../../../shared/sessions/native-question'
 import DiffTable from '../../../components/ui/DiffTable.vue'
 import { useMessages } from '../../../composables/use-i18n'
@@ -24,7 +25,7 @@ const title = computed(() => (question.value && props.heading) ?? t.value[props.
 const subject = computed(() => {
   if (question.value) return { text: question.value.question, look: 'asked' }
   // Was Minimap selbst fragt, ist ein Satz und kein Code.
-  const own = props.request.kind === 'branch' || props.request.kind === 'events'
+  const own = props.request.kind === 'branch' || lastingAsk(props.request.kind)
   return { text: props.request.subject, look: own ? 'task' : 'code' }
 })
 const change = computed(() => {

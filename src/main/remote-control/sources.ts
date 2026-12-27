@@ -29,6 +29,7 @@ import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { WorkPublish } from '../ports/work-publish'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
+import type { AskForPages } from './agent-pages'
 import type { AgentWakes } from './wake-subscribe'
 
 /** Ein nativer Chat, wie der Session-Manager ihn führt. */
@@ -39,6 +40,7 @@ export type PullSessions = ImplOf<'pull-request-sessions', 'main'>
 export type PullHandover = ImplOf<'pull-request-handover', 'main'>
 export type InboxChats = ImplOf<'inbox-chats', 'main'>
 export type AgentProfiles = ImplOf<'agent-profiles', 'main'>
+export type AgentPages = ImplOf<'agent-pages', 'main'>
 
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
@@ -132,6 +134,8 @@ export interface RemoteSources {
   agentBranches?: ((branch: AgentBranches) => void) | undefined
   /** Nimmt entgegen, womit ein Agent seinen eigenen Chat wecken lässt (138). */
   agentWakes?: ((wakes: AgentWakes) => void) | undefined
+  /** Nimmt entgegen, womit ein Agent um das Anlegen von Berichten bittet (143); unabhängig von der Freigabe. */
+  askForPages?: ((ask: AskForPages) => void) | undefined
   /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
   updateNews?: (() => RemoteUpdate) | undefined
   /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */
@@ -160,6 +164,8 @@ export interface RemoteSources {
   /** Wer die Unterhaltungen der Inbox (remote-control/80) und ihre Agenten (81) kennt, ebenso. */
   inboxChats: () => InboxChats | undefined
   agentProfiles: () => AgentProfiles | undefined
+  /** Wer die Berichte der Projekte kennt (remote-control/143), ebenso. */
+  agentPages: () => AgentPages | undefined
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */

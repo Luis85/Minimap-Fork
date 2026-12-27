@@ -31,7 +31,7 @@ const binding = { sessionId, providerId, accountId, threadId }
 const request = v.strictObject({
   requestId,
   actionId,
-  kind: v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events']),
+  kind: v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages']),
   subject: requestSubject,
   tool: v.optional(identifier),
   serverEntry: v.optional(identifier),

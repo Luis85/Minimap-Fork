@@ -92,6 +92,8 @@ const coreDe = {
     tool: 'Werkzeug ausführen?',
     branch: 'Zweig beginnen?',
     events: 'Sich selbst wecken lassen?',
+    pages: 'Berichte anlegen lassen?',
+    allow: 'Erlauben',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
     all: 'Alles erlauben',

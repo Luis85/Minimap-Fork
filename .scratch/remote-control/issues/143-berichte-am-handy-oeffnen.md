@@ -50,3 +50,8 @@ Der Nutzer am 27.12.2026: „ich habe hier keinen Zugriff auf die artefakte in c
 
 - 27.12.2026, Projektleitung: Vom Nutzer gewünscht, darum vor 85 eingereiht.
 - 27.12.2026, Projektleitung: Verweis auf Tickets ergänzt, für 240 (Übersicht des Feedbacks). Jeder Chat mit Erlaubnis darf Berichte anlegen, nicht nur die Projektleitung.
+- 27.12.2026, Umsetzung: Gebaut. Was dabei entschieden wurde:
+  - **Bericht:** Der vorhandene Kurztyp `report` trägt jetzt auch Übersichten (Tabellen mit Titel). Einen zweiten Typ gibt es nicht.
+  - **Bitte um Erlaubnis:** Operation `chat.request-pages`. Ohne Erlaubnis fehlen einem Lauf die Werkzeuge zum Anlegen; die Bitte nennt den Grund, wenn sie abgelehnt, noch offen oder am Rechner ausgeschaltet ist. Das Ja gilt je Projekt, wie mit der Projektleitung vereinbart.
+  - **Grenzen:** Der Speicher behält nicht jede Fassung; ist die erste weg, steht die Karte dort, wo die älteste entstand. Fragen und Quiz öffnet nur der Rechner. Ob Codex die neuen Werkzeuge noch im selben Auftrag sieht, ist nicht geprüft; spätestens mit dem nächsten sind sie da.
+  - **Leseposition:** im Browser gemessen, nach Ticket und „Zurück“ und nach dem nächsten Lesen unverändert.

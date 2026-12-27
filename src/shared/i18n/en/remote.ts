@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
+import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -16,6 +17,7 @@ export const remote = {
   tool: 'Tool',
   branch: 'Start a branch',
   events: 'Let this chat wake itself',
+  pages: 'Publish reports',
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',
@@ -192,6 +194,7 @@ export const remote = {
   update: remoteUpdateText,
   verdict: remoteVerdict,
   wake: remoteWake,
+  reports: remotePages,
   signOut: 'Sign out',
   confirmSignOut: 'Sign this device out?',
   marker: 'ID',

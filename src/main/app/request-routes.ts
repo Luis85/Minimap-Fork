@@ -39,6 +39,7 @@ interface Built {
   aroundUpdate: RouteDependencies['aroundUpdate']
   agentBranches: RouteDependencies['agentBranches']
   agentWakes: RouteDependencies['agentWakes']
+  askForPages: RouteDependencies['askForPages']
 }
 
 /** Was eine Route unter demselben Namen bekommt, wie der Zusammenbau es hält. */
@@ -123,6 +124,7 @@ export function routeRequests(built: Built): void {
     aroundUpdate: built.aroundUpdate,
     agentBranches: built.agentBranches,
     agentWakes: built.agentWakes,
+    askForPages: built.askForPages,
     windows: {
       showStartPage: window.windows.showStartWindow,
       showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

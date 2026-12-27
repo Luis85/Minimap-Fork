@@ -24,6 +24,13 @@ import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOr
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '../../shared/remote/projects'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
 import type { RemoteMotion } from '../../shared/remote/motion'
+import type {
+  RemotePageAnswer,
+  RemotePageDone,
+  RemotePageList,
+  RemotePageOrder,
+  RemotePageTicket
+} from '../../shared/remote/pages'
 import type { RemoteWork, RemoteWorkDone, RemoteWorkOrder } from '../../shared/remote/work'
 import type {
   RemoteHanded,
@@ -73,6 +80,16 @@ export interface RemoteIdeas {
 export interface RemoteWorks {
   look(id: string): Promise<RemoteWork>
   publish(input: RemoteWorkOrder, authorized: () => boolean): Promise<RemoteWorkDone>
+}
+/** Die Berichte der offenen Projekte (remote-control/143). Lesen darf sie jedes gekoppelte Gerät. */
+export interface RemotePages {
+  list(): Promise<RemotePageList>
+  /** Ohne diese Seite in einem offenen Projekt nichts. */
+  read(id: string): Promise<RemotePageAnswer | undefined>
+  /** Ein Ticket, das die Seite nennt. */
+  ticket(id: string, ticket: string): Promise<RemotePageTicket | undefined>
+  /** Ob die Chats eines Projekts welche anlegen dürfen; braucht das Recht, Freigaben zu erteilen. */
+  allow(order: RemotePageOrder, authorized: () => boolean): Promise<RemotePageDone>
 }
 /** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lässt sich nur die Übergabe an den Autopiloten. */
 export interface RemotePulls {
@@ -152,6 +169,7 @@ export interface RemoteChat {
   agents: RemoteAgents
   /** Schreibt Messwerte des Handys ins Protokoll; `false`, wenn es dafür zu viele sind. */
   measured(motion: RemoteMotion): boolean
+  pages: RemotePages
   watch(id: string, changed: () => void): { dispose(): void }
 }
 export interface RemoteShare {

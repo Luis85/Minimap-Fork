@@ -78,7 +78,7 @@ describe('Lokale Tür der Agenten-API', () => {
 
   it('eine neuere Nebennummer geht durch', async () => {
     const { door } = setup()
-    expect(await door(frame({ apiVersion: '1.10' }))).toMatchObject({ ok: true })
+    expect(await door(frame({ apiVersion: '1.11' }))).toMatchObject({ ok: true })
   })
 
   it('kein Rahmen oder ein kaputter ergibt invalid-input', async () => {

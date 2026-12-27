@@ -1,0 +1,52 @@
+# 243: Das Plus im Eingabefeld öffnet ein Menü
+
+**What to build:** Ein Tipp auf das Plus öffnet nur ein kleines Menü mit „Einfügen“, „Foto“ und „Datei“. Jeder Weg steht genau einmal da und führt ohne zweite, gleiche Auswahl ans Ziel.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Meldung: FB-047 · Verwandt: 51 (Bilder vom Handy), 52 (Eingabefeld auf jeder Seite), 134 und 231 (Eingabefeld nach dem Zielbild), 219 (Kopf bleibt ruhig), 227 (Bilder im Verlauf öffnen)
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Der Nutzer am 27.12.2026: „der plus button im composer soll nur ein menu öffnen, paste, photo, file, hier müssen wir darauf achten keine redundanz herzustellen“
+
+**Nutzen:** Anhängen geht mit zwei Tipps, und das Eingabefeld bleibt dabei, wie es ist.
+
+## Befund
+
+**Belegt** (Code gelesen):
+
+- Das Plus öffnet kein Menü, sondern klappt im Eingabefeld eine Reihe mit drei Knöpfen auf (`.ways` in `ComposerImages.vue`). Das Feld wächst dabei, und der Verlauf rückt.
+- Die drei Wege gibt es schon: Zwischenablage, Fotos, Dateien. „Foto“ ist eine Dateiauswahl mit `accept="image/*"`, „Datei“ eine ohne Einschränkung.
+- „Einfügen“ nimmt nur Bilder (`copiedImages`). Liegt Text in der Zwischenablage, meldet es, dass kein Bild da ist. Text fügt man über das Textfeld ein.
+- Angenommen werden Bilder und Textdateien.
+
+**Vermutet** (bekanntes Verhalten von iOS, hier nicht am Gerät geprüft): Eine Dateiauswahl ohne Einschränkung oder mit `image/*` öffnet in iOS erst ein eigenes Menü mit Fotomediathek, Kamera und Dateien. Nach „Datei“ stünden also noch einmal Fotos zur Wahl und nach „Foto“ noch einmal Dateien. Das ist vermutlich die Redundanz, die der Nutzer meint. Beschränkt `accept` auf andere Arten als Bilder, geht die Dateien-App direkt auf. Für Fotos lässt sich das Menü von iOS vermutlich nicht vermeiden.
+
+## Abnahmekriterien
+
+- [ ] Das Plus öffnet ein Menü am Knopf mit genau drei Einträgen, jeweils Zeichen und Wort: Einfügen, Foto, Datei. Das Eingabefeld wächst nicht, und weder Verlauf noch Kopf bewegen sich.
+  - Prüfung: critical · Test im Browser, der die Lage misst, dazu am iPhone · Nutzer
+- [ ] Die heutige Reihe mit Knöpfen im Eingabefeld entfällt. Kein Weg steht an zwei Stellen von Minimap.
+  - Prüfung: standard · Komponententest
+- [ ] „Datei“ führt am iPhone direkt in die Dateien, ohne noch einmal Fotos anzubieten. Alle Textdateien, die Minimap heute annimmt, bleiben wählbar.
+  - Prüfung: standard · Unit-Test · am iPhone · manual
+- [ ] „Foto“ führt so direkt zu den Fotos, wie iOS es zulässt. Was davon nicht vermeidbar ist, steht nach der Probe am Gerät in den Comments.
+  - Prüfung: review · am iPhone · manual
+- [ ] „Einfügen“ übernimmt, was in der Zwischenablage liegt: ein Bild als Anhang, Text an der Schreibmarke. Kann der Browser das nicht, fehlt der Eintrag. Ein Nein zur Rückfrage von iOS ist kein Fehler.
+  - Prüfung: standard · Unit-Test je Fall
+- [ ] Ein Tipp daneben, „Zurück“, Esc und die Wahl schließen das Menü. Angefangener Text, Schreibmarke und Tastatur bleiben, wie sie waren.
+  - Prüfung: critical · Komponententest
+- [ ] Nimmt das Feld nur Text, ist das Modell ohne Bilder oder sind schon genug Anhänge da, nennt das Menü den Grund, statt einen Weg anzubieten, der scheitert.
+  - Prüfung: standard · Komponententest
+- [ ] Das Menü ist auf jeder Seite mit Eingabefeld gleich, liegt auch neben der Tastatur und bei 320 px ganz im Bild, und jeder Eintrag ist mindestens 44 px hoch. Es ist mit Tastatur und VoiceOver bedienbar.
+  - Prüfung: standard · E2E
+
+## Comments
+
+- 27.12.2026, Feedback: Annahmen: Mit „nur ein menu“ ist gemeint, dass das Plus nichts im Eingabefeld aufklappt. Die Kamera bekommt keinen eigenen Eintrag, weil iOS sie unter „Foto“ vermutlich selbst anbietet. Dass „Einfügen“ auch Text nimmt, ist mein Vorschlag: Sonst bietet das Menü einen Weg an, der bei kopiertem Text scheitert. Vorschlag: mit 134 und 231 bauen, weil sich dort das Eingabefeld ohnehin ändert.
+- 27.12.2026, Projektleitung: Angenommen mit 134 und 231, samt der Annahmen zu Kamera und Text. Bevor das Menü feststeht, wird am iPhone des Nutzers geprüft, was iOS nach „Foto“ und „Datei“ selbst anzeigt. Bis dahin ist die Ursache der Doppelung nur vermutet.

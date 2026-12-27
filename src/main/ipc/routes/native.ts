@@ -1,5 +1,5 @@
 import { isClaudeInstance } from '../../../shared/accounts/instance'
-import { agentBranches, remoteShares, type RemoteSources } from '../../remote-control'
+import { offerToAgents, remoteShares, type RemoteSources } from '../../remote-control'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs, verifyPreview } from '../../sessions'
@@ -59,7 +59,7 @@ export function routeNative(
 ) {
   const gate = gates.length > 0 ? chainGates(gates) : undefined
   const shares = remoteShares(remote?.host, sessions, remote, gate)
-  remote?.agentBranches?.(agentBranches(sessions, remote, gate))
+  offerToAgents(sessions, remote, gate)
   if (remote?.autoStart)
     void shares.launch().catch((error: unknown) => remote.log.error('remote-control.launch', error))
   const transfers = createHandoffs(sessions)

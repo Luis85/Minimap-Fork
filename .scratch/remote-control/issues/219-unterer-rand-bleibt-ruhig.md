@@ -82,7 +82,7 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
   - **Unterscheiden ohne Bau:** Mit „Bewegung reduzieren“ in iOS entfällt das Gleiten. Bleibt der Kopf dann ruhig, spricht das für Verdacht 1. Der Nutzer ist gefragt.
   - **Vorschlag:** Vor der nächsten Korrektur am Gerät messen statt schätzen. Für einen Ablauf je Bild festhalten: `pageTop`, `offsetTop` und Höhe von `visualViewport`, `innerHeight`, `scrollY`, `safe-area-inset-top`, Lage von Kopf und Eingabefeld. Nur Zahlen, keine Inhalte, vom Nutzer ausgelöst und am Rechner lesbar. Eine mögliche Korrektur für Verdacht 1: Das fokussierte Feld steht sofort an seinem Ziel, und nur der Verlauf gleitet.
 - 27.12.2026, Projektleitung: Wieder in Arbeit, dem Vorschlag folgend: **zuerst messen, dann eine Korrektur, die aus der Messung folgt.** Die Messung schaltet der Nutzer unter Einstellungen ein, sie läuft höchstens 10 Minuten, hält nur Zahlen fest und schickt sie an den Rechner; danach ist sie aus. Ist der Fehler behoben, kommt sie wieder heraus.
-- 27.12.2026, Umsetzung: Die Messung ist gebaut (`0b10704878`), wartet auf die CI.
+- 27.12.2026, Umsetzung: Die Messung ist gebaut (`0b10704878`, `a62e02cdf0`), wartet auf die CI.
   - **Einschalten:** Handy, Einstellungen, unter „App“: „Tastatur messen, 10 Minuten“. Dann im Chat das Eingabefeld ein paarmal öffnen und schließen. Der Schalter nennt, wie viele Abläufe am Rechner ankamen, und geht nach zehn Minuten oder beim Neuladen aus.
   - **Lesen:** im Protokoll der App, Zeilen `remote-control.motion`. Je Bild steht dort eine Reihe mit den Werten aus dem Vorschlag, dazu, wann Safari `resize`, eine Verschiebung oder ein Rollen meldete.
   - **Inhalte:** Der Rechner nimmt nur Zahlen an; Text lehnt er ab (Test).
