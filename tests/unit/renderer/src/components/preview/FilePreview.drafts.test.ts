@@ -1,3 +1,5 @@
+import type { PaneId } from '@src/shared/pane'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import type { StoredDraft } from '@src/shared/markdown-draft'
 import { deferred } from '@tests/support/deferred'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
@@ -149,8 +151,14 @@ it('entfernt beim Verwerfen für einen Feldwechsel weiterhin die Sicherung', asy
 async function undoInMarkdown() {
   const first = await open(text('x'), { path })
   let stored: StoredDraft | null = null
-  first.api.preview.writeMarkdownDraft.mockImplementation(async ({ draft }) => {
-    stored = draft && { ...draft, revision: 'r1' }
+  let revision = 0
+  first.api.preview.readMarkdownDraft.mockImplementation(async () => ({ draft: stored }))
+  const removing = deferred<void>()
+  let pause = false
+  first.api.preview.writeMarkdownDraft.mockImplementation(async ({ draft, expected }) => {
+    if (pause && !draft) await removing.promise
+    if (expected !== (stored?.revision ?? null)) return { reason: 'changed' }
+    stored = draft && { ...draft, revision: String(++revision) }
     return { revision: stored?.revision ?? null }
   })
   const saving = deferred<boolean>()
@@ -174,7 +182,15 @@ async function undoInMarkdown() {
   expect(stored).toMatchObject({ text: 'x', baseHash: 'h1' })
   await vi.advanceTimersByTimeAsync(300)
   expect(stored).toMatchObject({ text: 'x', baseHash: 'h1' })
-  return { wrapper: first.wrapper, saving, stored: () => stored }
+  return {
+    ...first,
+    saving,
+    stored: () => stored,
+    pauseRemoval: () => {
+      pause = true
+      return removing.resolve
+    }
+  }
 }
 
 it('stellt die Rücknahme auch dann wieder her, wenn die Schreibantwort erst nach dem Abbau kam', async () => {
@@ -201,4 +217,123 @@ it('entfernt die Sicherung der Rücknahme nach fehlgeschlagenem Schreiben des er
   saving.resolve(false)
   await flushPromises()
   expect(stored()).toBeNull()
+})
+
+it.each(['Neustart', 'Tab-Rückkehr'])(
+  'sichert nach Schreibfehler im Hintergrund und %s die nächste Eingabe',
+  async (way) => {
+    const first = await undoInMarkdown()
+    vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+    first.wrapper.unmount()
+    expect(first.stored()?.text).toBe('x')
+    first.saving.resolve(false)
+    await flushPromises()
+    vi.useRealTimers()
+    const { wrapper } = await open(text('x'), {
+      path,
+      api: first.api,
+      ...(way === 'Tab-Rückkehr' && { pinia: first.pinia })
+    })
+    expect(wrapper.find('.recover-draft').exists()).toBe(false)
+    expect(wrapper.find('.dirty').exists()).toBe(false)
+    await wrapper.get('[data-mode=source]').trigger('click')
+    await vi.dynamicImportSettled()
+    const editor = await sourceEditor(wrapper)
+    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'NEU' } })
+    await flushPromises()
+    expect(first.stored()).toMatchObject({ text: 'NEU', baseHash: 'h1' })
+  }
+)
+
+it('lässt eine neuere lokale Revision nach dem Schreibfehler im Hintergrund stehen', async () => {
+  const first = await undoInMarkdown()
+  first.wrapper.unmount()
+  await first.api.preview.writeMarkdownDraft({
+    path,
+    expected: first.stored()!.revision,
+    draft: { text: 'FREMD', baseHash: 'h1' }
+  })
+  first.saving.resolve(false)
+  await flushPromises()
+  expect(first.stored()?.text).toBe('FREMD')
+})
+
+it.each([
+  { stand: 'fremdem', preview: text('FREMD', 'h3') },
+  { stand: 'fehlendem', preview: { kind: 'unavailable', reason: 'missing' } },
+  { stand: 'unlesbarem', preview: { kind: 'unavailable', reason: 'unreadable' } },
+  { stand: 'gekürztem', preview: text('x', 'h1', true) }
+] as const)('bewahrt die Rücknahme bei $stand Dateistand und Schreibfehler im Hintergrund', async ({ preview }) => {
+  const first = await undoInMarkdown()
+  await first.send(preview)
+  first.wrapper.unmount()
+  first.saving.resolve(false)
+  await flushPromises()
+  expect(first.stored()?.text).toBe('x')
+})
+
+it('lässt beim Öffnen die Rücknahme einer anderen Ansicht bis zu deren Schreibantwort stehen', async () => {
+  const first = await undoInMarkdown()
+  vi.useRealTimers()
+  const { wrapper } = await open(text('x'), { path, api: first.api })
+  expect(wrapper.find('.recover-draft').exists()).toBe(true)
+  wrapper.unmount()
+  first.saving.resolve(true)
+  await flushPromises()
+  expect(first.stored()?.text).toBe('x')
+})
+
+it('räumt bei Rückkehr vor dem Fehler nur im neuen Feld auf', async () => {
+  const first = await undoInMarkdown()
+  vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+  first.wrapper.unmount()
+  vi.useRealTimers()
+  const { wrapper } = await open(text('x'), { path, api: first.api, pinia: first.pinia })
+  expect(first.stored()?.text).toBe('x')
+  first.saving.resolve(false)
+  await flushPromises()
+  expect(first.stored()).toBeNull()
+  expect(wrapper.find('.draft-failure').exists()).toBe(false)
+  expect(first.api.preview.writeMarkdownDraft.mock.calls.filter(([change]) => !change.draft)).toHaveLength(1)
+})
+
+it('liest den Entwurf bei Rückkehr während des Aufräumens erst nach dem Löschen', async () => {
+  const first = await undoInMarkdown()
+  vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+  first.wrapper.unmount()
+  const finish = first.pauseRemoval()
+  first.saving.resolve(false)
+  await flushPromises()
+  vi.useRealTimers()
+  const { wrapper } = await open(text('x'), { path, api: first.api, pinia: first.pinia })
+  expect(first.stored()?.text).toBe('x')
+  finish()
+  await flushPromises()
+  expect(first.stored()).toBeNull()
+  expect(wrapper.find('.recover-draft').exists()).toBe(false)
+})
+
+it('erhält bei früher Rückkehr die Eingabe vor der Schreibantwort auch über den Neustart', async () => {
+  const first = await undoInMarkdown()
+  vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+  first.wrapper.unmount()
+  vi.useRealTimers()
+  const { wrapper } = await open(text('x'), { path, api: first.api, pinia: first.pinia })
+  await wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  const editor = await sourceEditor(wrapper)
+  vi.useFakeTimers()
+  editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'NEU' } })
+  await flushPromises()
+  first.saving.resolve(false)
+  await vi.advanceTimersByTimeAsync(300)
+  expect(wrapper.find('.draft-failure').exists()).toBe(false)
+  expect(first.stored()?.text).toBe('NEU')
+  wrapper.unmount()
+  vi.useRealTimers()
+  const reopened = await open(text('x'), { path, api: first.api })
+  await reopened.wrapper.get('.recover-draft').trigger('click')
+  await reopened.wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  expect((await sourceEditor(reopened.wrapper)).state.doc.toString()).toBe('NEU')
 })
