@@ -26,6 +26,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 | 26.12. | In `docs/architecture.md` neue Themen als eigener Punkt, keine Aufzählung „Bisher: …“ verlängern. | Fast jeder Merge hatte dort einen Konflikt, weil ein Absatz eine Zeile ist (Umsetzung). | offen |
 | 26.12. | Vor jeder Lieferung einmal alle Regeltests: `npx vitest run --project lint` (rund vier Minuten). `check:push` führt nur fünf davon aus. | Drei Regeltests waren über mehrere Lieferungen rot (Umsetzung). | offen |
 | 26.12. | Arbeiten mehrere Schreiber in einem Container mit 16 GB, `MINIMAP_KLEINER_RECHNER=1` setzen, dann laufen die Schritte nacheinander. | `check:push` brach zweimal am Speicher ab (Umsetzung), bei der Leitung ebenso. | offen |
+| 27.12. | Der gemeinsame Stand, der beim Start der Vorab-Prüfung geholt ist, bleibt die Basis dieser Lieferung. Kommt währenddessen etwas Neues dazu, wird geliefert und beim nächsten Ticket gemergt; nur bei Konflikten im eigenen Bereich vorher. Die Lieferung nennt ihre Basis. Den Rest führt die Leitung zusammen. | Dreimal änderte sich der Stand während einer Prüfung von zehn Minuten (Codex 1). | offen |
 
 ## Offene Einträge
 
@@ -46,7 +47,6 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
-- 27.12.: Dreimal änderte sich der gemeinsame Stand während der rund zehnminütigen Vorab-Prüfung von 60, zweimal nur Inbox und Doku. Vorschlag: Den vor dem jeweiligen Prüflauf geholten Stand als Basis der Lieferung festhalten und rein fachfremde Änderungen beim nächsten Ticket nachziehen. Die Prüfung bleibt vollständig.
 - 27.12.: Ein leeres .git im temporären Stamm der Cloud führte zu falschen Inbox-Konflikten. Unter Linux TMPDIR für die Tests außerhalb aller Git-Bäume anlegen.
 
 - 26.12.: Beim Absturzfall war die Chatkomponente grün, der Weg dorthin blieb im Baum gesperrt. Wiederanlauf nach SIGKILL mit demselben Profil über den sichtbaren Einstieg prüfen, bevor der Befund als behoben gilt.

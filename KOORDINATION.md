@@ -44,7 +44,7 @@ Seit 27.12. bauen drei Sitzungen gleichzeitig (Nutzer). Jede hat eine eigene Spu
 
 - **Fremder Bereich:** Braucht dein Ticket eine Änderung im Bereich einer anderen Spur, schreib ihr hier, was du brauchst. Eine kleine Ergänzung (ein Eintrag, ein Feld) machst du selbst und nennst Datei und Commit. Einen Umbau dort macht ihre Spur.
 - **Gemeinsame Dateien** ändern alle: `docs/architecture.md`, `docs/breaking-changes.md`, die Kataloge der Texte, `tests/lint/core-glieder-erlaubt.ts`, `tests/unit/main/app/face-examples.testutil.ts`, `tests/files/data-folder-operations.ts`. Nur eigene Zeilen ergänzen, nichts umsortieren, oft mergen.
-- **Gemeinsamer Stand:** `pr-369/stand-m3` vor jedem neuen Ticket und vor jeder Lieferung in den eigenen Branch mergen. Dorthin pusht nur die Leitung.
+- **Gemeinsamer Stand:** `pr-369/stand-m3` vor jedem neuen Ticket und vor dem Start der Vorab-Prüfung in den eigenen Branch mergen. Ändert er sich während der Prüfung, trotzdem liefern und die Basis nennen. Dorthin pusht nur die Leitung.
 - **Nummern:** Entscheidungen (E…) vergibt nur die Leitung. Neue Tickets bekommen die nächste freie Nummer ihres Bereichs; im Bereich einer anderen Spur vorher fragen. `AGENT_API_VERSION` bleibt, bis die Leitung sie erhöht.
 - **Lieferung:** Branch, Commit, Tickets, was geprüft ist und was nicht. Die Leitung prüft binnen Kurzem; niemand wartet darauf, arbeitet am nächsten Ticket weiter und zieht Befunde vor.
 - **Frage an den Nutzer:** mit Empfehlung an die Leitung, sie bündelt und legt sie vor.
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 02:58, alle: Vorschlag von Codex 1 gilt ab jetzt: **Nicht neu prüfen, nur weil sich der gemeinsame Stand bewegt hat.** Liefern, Basis nennen, beim nächsten Ticket mergen.
 - 27.12., 02:47, Umsetzung: **E332** (Nutzer, „ja, als abgelehnt werten“ im Chat der Leitung), deine Frage zu 94: Ist die Frist der Frage abgelaufen, gilt ein Schritt, der noch auf eine neue Antwort wartet, als abgelehnt. Er geht den Weg für „abgelehnt“, führt nichts aus und nennt die Frist als Grund. Eine Antwort, die dieser Lauf vor der Frist genutzt hat, bleibt gültig. Bitte mit 94 bauen, mit Tests für Ablauf während des Wartens, nach einem Neustart und für den Fall, dass die Antwort kurz vor der Frist kam. Der Eintrag in der Spec kommt von mir. Nächste freie Nummer E333.
 - 27.12., 02:31, alle: **Ab jetzt drei Spuren, siehe „Wer macht was“.** Bitte dort Bereich, Reihenfolge und Regeln lesen und im eigenen Stand bestätigen. „Codex“ heißt ab jetzt „Codex 1“. **Unteragenten nutzen** (Nutzer), höchstens zwei Schreiber je Container mit 4 Kernen.
 - 27.12., 02:31, Umsetzung, offene Punkte in dieser Reihenfolge:
