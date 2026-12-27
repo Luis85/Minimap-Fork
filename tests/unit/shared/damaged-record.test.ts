@@ -233,3 +233,40 @@ describe('geschlossener Flow-Kopf mit doppeltem Schlüssel', () => {
     expect(readAll(text)).toEqual({ branch: '0042', cut: [], doubtful: [], numbers: [7], ids: ['1.10'] })
   })
 })
+
+const yamlRecord = (head: string) => `---\n${head}\n---\n\n# Alt\n`
+const duplicateMap =
+  '{schema_version: 3, title: Alt, title: Neu, branch: feature/csv, id: 1.10, github: {number: 7}, extra: {branch: falsch, id: falsch, github: {number: 88}}}'
+const duplicateBlock = (branch: string) =>
+  `schema_version: 3\ntitle: Alt\n${branch}\nid: 1.10\ngithub: {number: 7}\nextra: {branch: falsch, id: falsch, github: {number: 88}}\ntitle: Neu`
+
+describe('geschlossener YAML-Kopf mit doppeltem Schlüssel und anderer Schreibweise', () => {
+  it.each([
+    ['Tag !!map', `!!map ${duplicateMap}`],
+    ['Tag !!map auf eigener Zeile', `!!map\n${duplicateMap}`],
+    ['Anker &root', `&root ${duplicateMap}`],
+    ['Kommentar nach ...', `${duplicateMap}\n...\n# branch: falsch`],
+    ['maskierter Blockschlüssel', duplicateBlock(String.raw`"br\x61nch": feature/csv`)],
+    ['eingerückte Blockzuordnung', duplicateBlock('branch: feature/csv').replace(/^/gm, '  ')],
+    ['expliziter Blockschlüssel', duplicateBlock('? branch\n: feature/csv')]
+  ])('liest die direkten Felder bei %s', (_, head) => {
+    expect(readAll(yamlRecord(head))).toEqual({
+      branch: 'feature/csv',
+      cut: [],
+      doubtful: [],
+      numbers: [7],
+      ids: ['1.10']
+    })
+  })
+
+  it('übernimmt aus einem verschachtelten Doppelschlüssel keinen Branch der Akte', () => {
+    const head =
+      '!!map {schema_version: 3, title: Alt, id: 1.10, github: {number: 7}, extra: {branch: falsch, branch: noch-falsch, id: falsch, github: {number: 88}}} # branch: kommentar'
+    expect(readAll(yamlRecord(head))).toEqual({ branch: undefined, cut: [], doubtful: [], numbers: [7], ids: ['1.10'] })
+  })
+
+  it('verwendet auch vor einem echten zweiten YAML-Dokument keine Flusszuordnung als vollständigen Kopf', () => {
+    const head = `${duplicateMap}\n...\n--- {branch: zweites, id: zweites, github: {number: 99}}`
+    expect(readAll(yamlRecord(head))).toEqual({ branch: undefined, cut: [], doubtful: [], numbers: [], ids: [] })
+  })
+})

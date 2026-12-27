@@ -33,3 +33,34 @@ it.each([
   expect.soft(assign).not.toHaveBeenCalled()
   expect(createWorktree).not.toHaveBeenCalled()
 })
+
+const appHead = (head: string) => `---\n${head}\n---\n\n# Alt\n`
+const appMap = String.raw`{schema_version: 3, id: pr-alt, title: Alt, title: Neu, branch: "feat\U00000075re/csv", stage: design, base: main, extra: {branch: fremd}}`
+const appBlock = [
+  'schema_version: 3',
+  'id: pr-alt',
+  'title: Alt',
+  String.raw`"br\x61nch": "feat\U00000075re/csv"`,
+  'stage: design',
+  'base: main',
+  'title: Neu',
+  'extra: {branch: fremd}'
+].join('\n')
+
+it.each([
+  ['Tag !!map', `!!map ${appMap}`],
+  ['maskierter Blockschlüssel', appBlock],
+  ['Kommentar nach ...', `${appMap}\n...\n# branch: fremd`]
+])('sperrt den Branch im anders geschriebenen YAML-Kopf bei %s (E298)', async (_, head) => {
+  const { service, create, stored, assign, createWorktree } = project({ [file]: appHead(head) })
+  const before = stored()
+  const branch = 'feature/csv'
+  const refusal = { reason: 'damaged', damage: { file, kind: 'duplicate-key' } }
+  expect.soft(await service.list(root)).toMatchObject({ value: { lockedBranches: [branch] } })
+  expect.soft(await service.permits(root, 'fremd')).toHaveProperty('value')
+  expect.soft(await service.permits(root, branch)).toMatchObject(refusal)
+  expect.soft(await create(branch)).toMatchObject(refusal)
+  expect.soft(stored()).toBe(before)
+  expect.soft(assign).not.toHaveBeenCalled()
+  expect(createWorktree).not.toHaveBeenCalled()
+})
