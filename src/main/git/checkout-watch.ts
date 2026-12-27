@@ -31,7 +31,7 @@ import type { GitFiles } from '../ports/git-files'
 import type { Connection } from '../ports/connection'
 import { createEnvironmentWatch, type EnvironmentWatcher, type FollowEnvironment } from './environment-watch'
 import { createNextLooks } from './next-look'
-import type { OpenRows } from './repository-view'
+import type { OpenRows } from '../ports/repository-view'
 
 /** Der Grundabstand; ohne Änderung wächst er bis aufs Vierfache (`poll`). */
 const CHECK_MS = 2_000

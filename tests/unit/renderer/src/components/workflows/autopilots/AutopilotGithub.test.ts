@@ -12,7 +12,7 @@ it('zeigt GitHub nur, solange ein eingeschalteter Autopilot auf Pull Requests h√
     value: { on: true, at: Date.now() }
   }))
   api.answer(pullRequests.readNow, read)
-  api.emit('pullRequests.watchChanged', { on: true, at: null, reason: 'signed-out' })
+  api.streams.change('pull-requests.watch-state', { on: true, at: null, reason: 'signed-out' })
   await flushPromises()
   expect(wrapper.text()).not.toContain('GitHub')
   await click(row('a').get('[role=switch]'))

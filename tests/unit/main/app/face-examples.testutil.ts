@@ -195,6 +195,8 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'client-tokens.revoke': [{ clientId: 'codex' }],
   'devices.set-rights': [{ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }],
   'devices.revoke': [{ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }],
+  'remote.projects': [{}],
+  'remote.input': [{ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }],
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],
   'project-kit.status': [{}],

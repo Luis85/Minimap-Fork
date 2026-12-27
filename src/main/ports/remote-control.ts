@@ -24,7 +24,7 @@ export const UNLIMITED_ATTEMPT = 'remote-control.pairing.unlimited'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
-  projects(): RemoteProject[]
+  projects(): RemoteProject[] | Promise<RemoteProject[]>
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
   start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
@@ -40,6 +40,7 @@ export interface RemotePulls {
   sessions(id: string): Promise<RemotePullSessions | undefined>
 }
 export interface RemoteChat {
+  withToken?(token: string): RemoteChat
   id: string
   current(): boolean
   list(): Promise<RemoteRow[]>
@@ -50,7 +51,7 @@ export interface RemoteChat {
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts
   pulls: RemotePulls
-  watch(id: string, changed: () => void): { dispose(): void }
+  watch(id: string, changed: () => void, ended?: () => void): { dispose(): void }
 }
 /** Ein Gerät, das der Rechner an seinem Token erkennt, mit den Rechten von jetzt. */
 export interface PairedDevice extends DeviceRights {

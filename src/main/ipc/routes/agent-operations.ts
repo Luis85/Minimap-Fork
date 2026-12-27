@@ -57,17 +57,22 @@ function whileOpen(scope: ConnectionScope): { signal: AbortSignal } & Disposable
   return { signal: gone.signal, dispose: () => scope.disown(ending) }
 }
 
-/** Fragt eine Operation als `owner` am Tor, bis das Fenster fort ist; ein Grund kommt in den Worten des Fensters. */
+/**
+ * Fragt eine Operation als `owner` am Tor, bis das Fenster fort ist oder den Aufruf mit `until` abbricht; ein Grund kommt
+ * in den Worten des Fensters.
+ */
 export async function askAsWindow(
   parts: AgentOperationParts,
   operation: string,
   input: unknown,
-  sender: WindowConnection
+  sender: WindowConnection,
+  until?: AbortSignal
 ) {
   const caller = windowCaller(parts, sender)
   const open = whileOpen(parts.scopeOf(sender))
+  const signal = until ? AbortSignal.any([open.signal, until]) : open.signal
   try {
-    const answer = await parts.gate.answer({ operation, caller, input, signal: open.signal })
+    const answer = await parts.gate.answer({ operation, caller, input, signal })
     return 'reason' in answer ? { ...answer, reason: inWindowWords(caller, answer.reason) } : answer
   } finally {
     open.dispose()
@@ -98,8 +103,12 @@ export async function snapshotAsWindow(
 
 /** Die Route eines Eintrags aus `operationRequest`: ruft seine Operation als `owner` am Tor. */
 export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry: OperationRequestEntry<Op>) {
-  return async (input: v.InferOutput<Op['input']>, sender: WindowConnection): Promise<OperationAnswer<Op>> => {
-    const read = v.safeParse(entry.output, await askAsWindow(parts, entry.operation, input, sender))
+  return async (
+    input: v.InferOutput<Op['input']>,
+    sender: WindowConnection,
+    until?: AbortSignal
+  ): Promise<OperationAnswer<Op>> => {
+    const read = v.safeParse(entry.output, await askAsWindow(parts, entry.operation, input, sender, until))
     return read.success ? read.output : failed
   }
 }

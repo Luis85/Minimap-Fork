@@ -18,6 +18,29 @@ async function pair() {
   return { ...stock, lost, kept, id: first!.id, other: second!.id, kinds }
 }
 
+it('meldet den Ablauf jeder Kopplung, wenn er eintritt, und danach nichts mehr', async () => {
+  vi.useFakeTimers()
+  try {
+    const { devices } = deviceStock()
+    await devices.start()
+    const first = await pairOne(devices)
+    await vi.advanceTimersByTimeAsync(90 * 60_000)
+    const second = await pairOne(devices, 'Pixel')
+    const changed = vi.fn(() => [first, second].map((token) => !!devices.recognize(token)))
+    devices.onChange(changed)
+    await vi.advanceTimersByTimeAsync(DEVICE_LIFETIME_MS - 90 * 60_000 - 1)
+    expect(changed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(changed.mock.results.map(({ value }) => value)).toEqual([[false, true]])
+    await vi.advanceTimersByTimeAsync(90 * 60_000)
+    expect(changed.mock.results.at(-1)!.value).toEqual([false, false])
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 describe('Bestand und Journal', () => {
   it('hält je Gerät Kennung, Hash, Zeit der Kopplung, Ablauf und beide Rechte, nie das Token', async () => {
     const stock = deviceStock({ now: () => 1_000 })

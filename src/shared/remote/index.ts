@@ -112,6 +112,23 @@ const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minVa
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
 export const remoteCommand = v.strictObject({ ...target, prompt: text })
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
+export const remoteTerminalKey = v.picklist([
+  'up',
+  'down',
+  'left',
+  'right',
+  'enter',
+  'escape',
+  'tab',
+  'backspace',
+  'interrupt'
+])
+export const remoteTerminalText = v.pipe(
+  v.string(),
+  v.nonEmpty(),
+  v.maxLength(1000),
+  v.check((value) => !/[\p{Cc}]/u.test(value))
+)
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
   v.strictObject({ ...target, decision: v.literal('interrupt'), runId: v.string() }),
@@ -120,17 +137,12 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({
     ...target,
     decision: v.literal('key'),
-    key: v.picklist(['up', 'down', 'left', 'right', 'enter', 'escape', 'tab', 'backspace', 'interrupt'])
+    key: remoteTerminalKey
   }),
   v.strictObject({
     ...target,
     decision: v.literal('type'),
-    text: v.pipe(
-      v.string(),
-      v.nonEmpty(),
-      v.maxLength(1000),
-      v.check((value) => !/[\p{Cc}]/u.test(value))
-    )
+    text: remoteTerminalText
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>

@@ -4,4 +4,4 @@
  */
 export { remoteShares } from './shares'
 export type { DeviceAdmin, RemoteCertificateStock, RemoteDeviceStock, RemoteSources } from './sources'
-export { chatWorktrees } from './worktrees'
+export { chatWorktrees } from '../device-sessions'

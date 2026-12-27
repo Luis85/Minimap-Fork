@@ -12,20 +12,15 @@ Diese Pakete müssen in `pr-369/stand-m3` gemergt sein: 05 Einstellungen, 06 Ses
 
 ## Umfang
 
-11 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
+Sechs Tickets; 49, 53 und 60 bis 62 stehen jetzt in [Paket 14](14-geraete.md). Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
 
 | Ticket | Titel | Braucht zuerst |
 | --- | --- | --- |
-| [agenten-zugriff/49](../../agenten-zugriff/issues/49-art-device-am-tor-fuer-ein-gekoppeltes-geraet.md) | Art `device` am Tor für ein gekoppeltes Gerät | 59, Paket 12 |
 | [agenten-zugriff/52](../../agenten-zugriff/issues/52-http-gesicht-als-reine-funktion.md) | HTTP-Gesicht als reine Funktion | nichts |
-| [agenten-zugriff/53](../../agenten-zugriff/issues/53-remote-control-liest-durch-das-tor.md) | Remote Control liest durch das Tor | 49, 60, Paket 06, Paket 07, Paket 08 |
 | [agenten-zugriff/55](../../agenten-zugriff/issues/55-loopback-listener-mit-zwei-pfadfamilien-und-eigenem-schalter.md) | Loopback-Listener mit zwei Pfadfamilien und eigenem Schalter | 52, Paket 05 |
 | [agenten-zugriff/56](../../agenten-zugriff/issues/56-stroeme-ueber-http-als-zeilenweises-json.md) | Ströme über HTTP als zeilenweises JSON | 55 |
 | [agenten-zugriff/57](../../agenten-zugriff/issues/57-durchstich-und-rezept-curl-gegen-minimap-serve-http.md) | Durchstich und Rezept: `curl` gegen `minimap serve --http` | 56 |
 | [agenten-zugriff/59](../../agenten-zugriff/issues/59-geraetetokens-als-teil-des-kerns-mit-bestand-im-profil.md) | Gerätetokens als Teil des Kerns, mit Bestand im Profil | Paket 05 |
-| [agenten-zugriff/60](../../agenten-zugriff/issues/60-remote-screen-und-remote-input-terminal-nur-fuer-geraete.md) | `remote.screen` und `remote.input`: Terminal nur für Geräte | 49, Paket 06 |
-| [agenten-zugriff/61](../../agenten-zugriff/issues/61-remote-control-schreibt-durch-das-tor.md) | Remote Control schreibt durch das Tor | 53, 60, Paket 06, Paket 07, Paket 12 |
-| [agenten-zugriff/62](../../agenten-zugriff/issues/62-protokoll-der-handlungen-eines-geraets.md) | Protokoll der Handlungen eines Geräts | 49, 60, 61 |
 | [agenten-zugriff/63](../../agenten-zugriff/issues/63-zertifikat-von-remote-control-ein-fremder-wechsel-faellt-auf.md) | Zertifikat von Remote Control: Ein fremder Wechsel fällt auf | 59 |
 
 ## Auftrag

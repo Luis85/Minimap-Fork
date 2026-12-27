@@ -96,6 +96,13 @@ export const interactions = {
   sendOwn: 'Eigene Antwort senden',
   cancel: 'Abbrechen',
   sent: 'Gesendet',
+  /** Eine beantwortete Frage, auf deren neue Antwort ein Workflow-Lauf wartet (workflow-board/94). */
+  again: {
+    status: 'Lauf wartet',
+    waits:
+      'Ein Workflow-Lauf wartet auf eine neue Antwort. Die bisherige geht noch einmal an ihn, als Korrektur auch an die Session.',
+    release: 'Noch einmal freigeben'
+  },
   notSent: 'Nicht gesendet',
   outdated: 'Veraltet',
   /** Eine Grenze der Frage ist erreicht, etwa die Zahl der Markierungen (Ticket 18). */

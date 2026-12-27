@@ -231,7 +231,9 @@ it(
     const untracked = (path: string) => agent.diff({ kind: 'untracked', path, from: null })
     expect(await untracked('neu/tief/a.txt')).toMatchObject({ ok: true, patch: expect.stringContaining('neu') })
     const none = { ok: false, reason: 'unknown' }
-    for (const path of ['.git/config', '.git/logs/HEAD', '.env', 'alt.txt', 'neu', 'verweis/config', 'datei', 'fehlt'])
+    for (const path of ['.git/config', '.git/logs/HEAD'])
+      expect(await untracked(path), path).toEqual({ ok: false, reason: 'outside-scope' })
+    for (const path of ['.env', 'alt.txt', 'neu', 'verweis/config', 'datei', 'fehlt'])
       expect(await untracked(path), path).toEqual(none)
     for (const path of ['verweis/config', 'verweis/logs/HEAD', 'datei'])
       expect(await agent.inspect({ kind: 'working', path }), path).toEqual(none)
@@ -239,3 +241,22 @@ it(
     expect(await owner.diff({ kind: 'untracked', path: 'alt.txt', from: null })).toMatchObject({ ok: true })
   }
 )
+
+it('ein getrennter Git-Ordner im Arbeitsordner bleibt zu, neu und vorgemerkt', { timeout: 60_000 }, async () => {
+  const { repo, git, agent, owner } = await repository()
+  await writeFile(join(repo, 'a.txt'), 'neu\n')
+  await git('init', '-q', '--separate-git-dir', 'sep')
+  await git('remote', 'add', 'origin', 'https://ada:GEHEIM@example.invalid/x.git')
+  const path = 'sep/config'
+  const refused = { ok: false, reason: 'outside-scope' }
+  expect(await owner.inspect({ kind: 'working', path })).toMatchObject({ text: expect.stringContaining('GEHEIM') })
+  expect(await agent.inspect({ kind: 'working', path })).toEqual(refused)
+  expect(await agent.workingState()).toMatchObject({ ok: true, changes: [{ path: 'a.txt' }] })
+  expect(await agent.diff({ kind: 'untracked', path, from: null })).toEqual(refused)
+  await git('add', path)
+  expect(await owner.diff({ kind: 'staged', path, from: null })).toMatchObject({
+    patch: expect.stringContaining('GEHEIM')
+  })
+  expect(await agent.diff({ kind: 'staged', path, from: null })).toEqual(refused)
+  expect(await agent.workingState()).toMatchObject({ ok: true, changes: [{ path: 'a.txt' }] })
+})

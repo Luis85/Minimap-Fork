@@ -1,4 +1,10 @@
-import { workflowRequest, workflowReport } from '../pr-actions'
+/**
+ * Die Pull Requests im Vertrag mit dem Fenster: lesen, abgleichen, ändern. `list`, `inspect`, `claim` und das Lesen in
+ * `workflows` fragen ihre Operation `pull-requests.*` am Tor und behalten hier ihre Antwortform (git/14). Den Stand des
+ * regelmäßigen Lesens und die Ansprüche der Rechner gibt je ein Strom des Katalogs: `pull-requests.watch-state` und
+ * `pull-requests.watch-claims`.
+ */
+import { windowWorkflowRequest, workflowReport } from '../pr-actions'
 import * as v from 'valibot'
 import {
   personalTargetSchema,
@@ -10,16 +16,9 @@ import {
   prSnapshotSchema,
   pullRequestSchema
 } from '../pull-requests'
-import {
-  CLAIM_REASONS,
-  claimRelease,
-  claimStands,
-  claimTarget,
-  fastlaneTarget,
-  pullClaimSchema
-} from '../pull-request-claim'
+import { CLAIM_REASONS, claimRelease, claimTarget, fastlaneTarget, pullClaimSchema } from '../pull-request-claim'
 import { prWatchStateSchema } from '../pull-request-watch'
-import { event, none, nothing, request } from './define'
+import { none, nothing, request } from './define'
 
 const refusal = v.object({ reason: v.picklist(prReasons) })
 /** Beim Anlegen nennt `damage` die beschädigte Akte, neben der für denselben Branch keine zweite entsteht (E298). */
@@ -30,7 +29,7 @@ const watchState = v.union([v.object({ value: prWatchStateSchema }), refusal])
 const call = v.pipe(v.number(), v.safeInteger())
 export const pullRequests = {
   workflows: request('pull-requests.workflows', {
-    in: workflowRequest,
+    in: windowWorkflowRequest,
     out: v.union([v.object({ value: workflowReport }), refusal])
   }),
   personal: request('pull-requests.personal', {
@@ -38,10 +37,6 @@ export const pullRequests = {
     out: v.union([v.object({ value: personalTargetSchema }), notCreated])
   }),
   list: request('pull-requests.list', { in: none, out: snapshot, reads: true }),
-  /** Der Stand des regelmäßigen Lesens für die Autopiloten (workflows/71). */
-  watchState: request('pull-requests.watch-state', { in: none, out: watchState, reads: true }),
-  /** Derselbe Stand, wenn er sich ändert, an die Fenster der Umgebung (workflows/76). */
-  watchChanged: event('pull-requests.watch-changed', prWatchStateSchema, { role: 'state' }),
   /** Jetzt lesen statt im Takt; hört nichts auf Pull Requests, liest es nicht. */
   readNow: request('pull-requests.read-now', { in: none, out: watchState }),
   /** Welcher Rechner den Pull Request beansprucht (workflows/85), frisch von GitHub; `null`: keiner. */
@@ -55,10 +50,6 @@ export const pullRequests = {
     in: claimRelease,
     out: v.union([v.object({ value: v.null() }), v.object({ reason: v.picklist([...CLAIM_REASONS, 'stale']) })])
   }),
-  /** Die bekannten Ansprüche aller offenen Ordner, ohne GitHub neu zu lesen (workflows/90). */
-  claims: request('pull-requests.claims', { in: none, out: claimStands, reads: true }),
-  /** Derselbe Stand, wenn er sich ändert, an jedes Fenster. */
-  claimsChanged: event('pull-requests.claims-changed', claimStands, { role: 'state' }),
   /** Fastlane an einem Pull Request des eigenen Ordners; danach liest Minimap GitHub neu. */
   setFastlane: request('pull-requests.set-fastlane', {
     in: fastlaneTarget,
