@@ -29,7 +29,7 @@ Schon gebaut: 296 · 287, 284, 293, 299 · 306, 155, 157 · 156. Danach: 288, 28
 | --- | --- | --- | --- |
 | 1 | #385 Chatbaum | Chats und Pull Requests in einem Baum, Liste und Karte; vom Pull Request abzweigen | 286, 281, 248, 309, 249, 250 |
 | 2 | #383 Watcher | Ein Ereignis startet eine Session mit Agent und Prompt, am Handy eingerichtet | 272, 298, 311, 253; 290 prüfen |
-| 3 | #387 Backlog | Epics, Features, Tickets und Planung am Handy, ohne Anbieter | 279, 280, Ergebnis der Session „Backlog-Konzept“ |
+| 3 | #387 Backlog | Epics, Features, Tickets und Planung am Handy, ohne Anbieter | 279, 280, 314, Ergebnis der Session „Backlog-Konzept“ |
 | 4 | #390 User Feedback | Aus einem eigenen Chat ein Issue für Minimap anlegen | 240 |
 | 5 | #388 Inbox über Git, #389 Sessions im Projekt | Mit anderen teilen; braucht zuerst Entscheidungen zu Datenschutz und Rücknahme | keine |
 | 6 | #386 Sitemap | Zielbild auf den gebauten Stand bringen, Abweichungen entscheiden, Handyseite angleichen | was bis dahin offen ist |

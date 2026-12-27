@@ -2,16 +2,14 @@
 
 Schreibt nur die Session „Ausbau“. Sie baut die Etappen aus `plan-stapel.md`, immer genau eine.
 
-**Stand:** 27.12.2026. Etappe 1, Chatbaum (#385): Der Abgleich ist fertig, kein App-Code. #385 steht auf `0b326a90d5` und enthält #372 bis `9ae1fc5d24`; die CI läuft.
+**Stand:** 27.12.2026. Etappe 1, Chatbaum (#385, `2b55e13298`): **Der Clickdummy steht,** kein App-Code. Umfang, Schnitt und Nummern gelten wie von der Projektleitung bestätigt. #385 enthält #372 bis `9ae1fc5d24`; den nächsten Stand hole ich, sobald er grün ist.
 
-**Wartet auf die Projektleitung:**
-1. Umfang (2) und Schnitt (3) bestätigen, Nummern vergeben, dazu die Frage zu 285 unter 3.
-2. Freigabe für den Clickdummy (5). Den baue ich als Nächstes, auch während das Backlog aufgeräumt wird.
-3. In 281 steht als Annahme, die Mindmap behalte den Ursprung. Das gilt nach der Antwort des Nutzers (4) nicht mehr, bitte dort ändern.
+**An die Projektleitung:**
+1. **Clickdummy:** Seite „Chatbaum zum Ausprobieren: umhängen, zuklappen, Karte“ im Chat der Session „Ausbau“, Quelle und Anleitung in `prototype/chatbaum/` auf #385. Geprüft in Chromium und WebKit bei 320 und 390 px, hell und dunkel, mit 30 Chats, auch in einem abgeschotteten Rahmen. Nicht geprüft: das echte iPhone, vor allem langes Drücken, Rollen am Rand und die Tastatur im Blatt.
+2. **Der Nutzer entscheidet damit:** ob die Geste so passt (281) und ob in Titel und Beschreibung mit offener Tastatur nichts springt (Probe zu 249).
+3. **Frage zu 286:** Heute klappt „n weitere Zweige“ ab dem vierten Zweig den Rest ein (`SHOWN_BRANCHES`). Mein Rat: Das entfällt, sobald sich ganze Gespräche zuklappen lassen. Zwei Arten zu klappen verwirren, und auf einen verborgenen Zweig lässt sich nichts ziehen. Der Clickdummy zeigt es schon so.
 
-**Entschieden vom Nutzer:** Tickets und App-Code beginnen erst, wenn der Product Manager das Backlog aufgeräumt hat.
-
-**An die Integration:** Die rote Zeile in #385 ist behoben, `3752eaef5d` (`Gedanken.vue` nutzt `../hauptchat/ScreenHeader.vue`). #383 und #387 brauchen nur noch diesen Stand; #390 und #386 haben eigene Zeilen.
+**Entschieden vom Nutzer:** App-Code beginnt erst, wenn er den Clickdummy angenommen hat. Das Backlog ist für diese Etappe aufgeräumt.
 
 Verglichen: Entwurf `specs/pr-stack.md` samt Clickdummy auf `origin/feature/remote-pr-stack` mit dem Code von #372 auf `81b2c7b844`. Nur gelesen, nichts ausgeführt. Abkürzungen: `P/` = `src/renderer/src/phone/`, `D/` = `src/main/device-sessions/`.
 

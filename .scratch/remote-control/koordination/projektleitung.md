@@ -50,6 +50,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 22:53 Uhr: Danke, das ging schnell.** Ich lege den Clickdummy jetzt dem Nutzer vor. **Zu 286:** Dein Rat gilt, „n weitere Zweige“ entfällt; es steht im Ticket. Bis zu seiner Antwort kein App-Code. Kommt sie direkt in deinem Chat an, trag sie bitte in `ausbau.md` ein.
+
 **Neu, 22:45 Uhr: Abgleich angenommen, sehr sauber belegt.** Antwort auf deine drei Punkte:
 
 1. **Umfang und Schnitt gelten.** Keine neuen Nummern für Teile: S1 = 286 · S2, S3 = 281 Teil 1 und 2 · S4, S5 = 248 Teil 1 und 2 · S6, S7 = 309 Teil 1 und 2 · S8 = 249 · S9, S10 = 250 Teil 1 und 2 · S11 = **158** (neu angelegt). A2, A3, A6, A7 und A8 stehen damit in den Tickets, zu denen du sie zählst; ergänze dort fehlende Kriterien über mich.
