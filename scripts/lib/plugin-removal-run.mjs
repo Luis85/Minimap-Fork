@@ -1,6 +1,6 @@
 // Probe „Entfernen“ (erweiterungen/22), der Lauf: In einer Wegwerf-Kopie des letzten Commits (`git worktree add`) nimmt
 // er eine Kern-Erweiterung und jede, die sie über `uses` nutzt, aus den drei Listen, löscht ihre eigenen Dateien und die
-// bis zu einem Folgeticket geduldeten und lässt die drei Typprüfungen nacheinander laufen: Nebeneinander scheitern sie
+// bis zu einem Folgeticket geduldeten und lässt die Typprüfungen der drei Projekte nacheinander laufen: Nebeneinander scheitern sie
 // bei wenig Speicher ohne Exit-Code. Am Ende ist die Kopie weg; die Junction `node_modules` löst er vorher, nie
 // rekursiv, sonst löschte git unter Windows ihr Ziel.
 //
@@ -74,14 +74,15 @@ function removeFrom(copy, removed, list) {
   return { tolerated }
 }
 
-/** Die drei Prüfungen nacheinander in `copy`, die Programme aus `tools`. */
+/** Die Prüfungen der drei Projekte (der Hauptprozess in Teilen) nacheinander in `copy`, die Programme aus `tools`. */
 async function runChecks(copy, tools, log) {
   const byCheck = []
   for (const step of projectChecks(process.execPath, tools, { incremental: false })) {
-    log(`… ${step.project}\n`)
+    log(`… ${step.project} (${step.name})\n`)
     const { code, out } = await runChild(step.file, [...step.args, '--pretty', 'false'], { cwd: copy })
     const files = foreignErrors(out)
-    if (code !== 0 && files.length === 0) return { reason: 'check-aborted', check: step.project, out }
+    if (code !== 0 && files.length === 0)
+      return { reason: 'check-aborted', check: `${step.project} (${step.name})`, out }
     if (files.length > 0) byCheck.push({ check: step.project, name: step.name, files })
   }
   return byCheck.length > 0 ? { reason: 'foreign-errors', byCheck } : { ok: true }
