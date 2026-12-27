@@ -130,3 +130,17 @@ it('meldet das Zeitlimit und übernimmt keine unbestätigten Messwerte', async (
     { result: 'failed', inputTokens: null, outputTokens: null, costUSD: null, limits: ['time'] }
   ])
 })
+
+it.each([
+  { usage: { input_tokens: 0 }, inputTokens: 0, outputTokens: null },
+  { usage: { output_tokens: 9 }, inputTokens: null, outputTokens: 9 },
+  { usage: { input_tokens: -1, output_tokens: 0 }, inputTokens: null, outputTokens: 0 },
+  { usage: { input_tokens: 15, output_tokens: '2' }, inputTokens: 15, outputTokens: null }
+])('prüft die Zähler der isolierten Prüfung einzeln bei $usage', async ({ usage, inputTokens, outputTokens }) => {
+  const { evaluations } = await evaluate(async (_args, options, stdout) => {
+    await options.beforeInput?.(1, Promise.resolve())
+    stdout(line(init) + line({ ...result, usage, total_cost_usd: 0 }))
+    return { exitCode: 0, stderr: '' }
+  })
+  expect(evaluations).toMatchObject([{ result: 'completed', inputTokens, outputTokens, costUSD: 0 }])
+})
