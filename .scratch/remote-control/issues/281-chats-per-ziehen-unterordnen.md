@@ -57,6 +57,8 @@ Die Beziehung ist reine Ordnung. Loslassen zwischen zwei Zeilen sortiert wie bis
   - Prüfung: standard · Komponententest, dazu VoiceOver · manual
 - [ ] Bei 320 px bleiben auch tief liegende Kinder lesbar.
   - Prüfung: standard · Test im Browser · manual
+- [ ] Anheben und Loslassen ohne Bewegung ändert nichts, auch nicht beim letzten Kind einer Gruppe.
+  - Prüfung: critical · Unit- und Komponententest
 
 ## Comments
 
@@ -68,3 +70,4 @@ Die Beziehung ist reine Ordnung. Loslassen zwischen zwei Zeilen sortiert wie bis
 - 27.12.2026, Projektleitung: **Geändert durch den Nutzer:** Die Mindmap folgt dem neuen Platz, Liste und Karte zeigen denselben Baum. Die frühere Annahme, sie behalte den Ursprung, gilt nicht mehr. Woraus der Chat entstand, bleibt unter „Mehr zum Chat“. Gebaut in zwei Teilen: zuerst über das Menü, dann per Ziehen.
 - 27.12.2026, Feedback: Der Nutzer hat die Ziehgeste im Clickdummy des Backlog-Konzepts ausprobiert und bestätigt. 318 beschreibt sie genau: Die Karte behält ihren Inhalt, die Zeilen rutschen auseinander, Unterordnen braucht eine Pause von etwa einer halben Sekunde. Sie gilt auch hier und wird nur einmal gebaut. Zu klären durch die Projektleitung: ob es für die Chats noch eine eigene Probe braucht.
 - 27.12.2026, Projektleitung: Die bestätigte Geste gilt auch hier, 318 beschreibt sie. **281 baut sie einmal, wiederverwendbar;** 318 nutzt sie. Keine eigene Grundsatzprobe mehr: Der Clickdummy zum Chatbaum übernimmt diese Geste, dort prüft der Nutzer nur noch, ob sie am iPhone auch bei Chats sauber läuft.
+- 27.12.2026, Projektleitung: Kriterium zum Loslassen ohne Bewegung ergänzt (Befund von Ausbau: In der Vorlage löste sich dabei das letzte Kind heraus).

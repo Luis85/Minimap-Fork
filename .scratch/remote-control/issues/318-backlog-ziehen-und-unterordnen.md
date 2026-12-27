@@ -43,8 +43,11 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - Prüfung: critical · vorhandene Tests, am iPhone · Nutzer
 - [ ] Die Geste gibt es im Code nur einmal, für Pull Requests und Chats.
   - Prüfung: critical · review
+- [ ] Anheben und Loslassen ohne Bewegung ändert nichts, auch nicht beim letzten Kind einer Gruppe.
+  - Prüfung: critical · Unit- und Komponententest
 
 ## Comments
 
 - 27.12.2026, Feedback: Bitte mit 281 abstimmen: Wer zuerst dran ist, baut die Geste, der andere nutzt sie.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3, zusammen mit 317. **Die Geste baut Etappe 1 mit 281** nach den Kriterien hier, ohne Wissen über Chats; hier wird sie nur verwendet.
+- 27.12.2026, Projektleitung: Kriterium zum Loslassen ohne Bewegung ergänzt (Befund von Ausbau: In der Vorlage löste sich dabei das letzte Kind heraus).

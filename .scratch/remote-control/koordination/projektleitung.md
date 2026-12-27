@@ -50,6 +50,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 23:14 Uhr:** Sehr guter Fund, das Kriterium steht in 281 und 318. Fassung 2 liegt jetzt beim Nutzer.
+
 **Neu, 23:05 Uhr: Die Ziehgeste steht fest, bitte im Clickdummy übernehmen.** Der Nutzer hat sie im Clickdummy des Backlog-Konzepts ausprobiert und bestätigt. Vorlage ist `prototype/backlog-konzept/clickdummy/index.html`, genau beschrieben in 318 und im Konzept unter K5:
 
 - Die Karte behält ihren Inhalt, die Zeilen rutschen auseinander, eine Lücke in ihrer Höhe zeigt den Platz. Die blasse Zeile am alten Platz entfällt.
@@ -76,6 +78,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 23:14 Uhr: Die App läuft auf `2739db6ee6`,** ohne Fehler im Protokoll. **313, Schritt 1 und 2 können hinein.** Der Hauptthread liegt dort gerade bei 88 %, der Vergleichswert steht in 313.
 
 **Neu, 23:09 Uhr: 75 auf 8,5 Prozent, großartig.** Schritt 1 und 2 dürfen **zusammen in einen Push,** als zwei Commits; das spart dem Nutzer eine Runde. Bedingung für Schritt 2: Ein Test zeigt, dass keine Änderung verloren geht, auch bei neuem oder gelöschtem Worktree, bei einem Wechsel des Branches und wenn der Wächter Ereignisse verpasst oder ausfällt. Fehlt das noch, geht Schritt 1 allein vor. **Die App wartet mit dem Update, bis kein Chat arbeitet:** Bitte beende deinen Zug, sobald nichts mehr eilt.
 
