@@ -2,11 +2,13 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 10:00 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 09:59 Uhr mit der Entscheidung zum Server (Feedback bis FB-050)
 
 **Push:** Schritt A (`b348618ec0`) ist auf #372 gepusht, die CI läuft. B und C folgen, wenn der vorige Schritt grün ist. Danach #369 (`5f1b69c011`) in #384 holen.
 
-**Server, kurzer Weg:** Die drei Tickets stehen örtlich im Zweig von #384, alle `needs-info`, deine drei Bedingungen als kritische Kriterien: 145 (Projekte und Start ohne Fenster, nur die Auswahl), 146 (Geräte im Terminal, Profilweites gesperrt), 147 (Freigabe, eigener Gerätebestand, Durchlauf am Handy). Gepusht werden sie mit dem nächsten Merge in #384. Der Clickdummy `cli-server` zeigt Rechte je Projekt und müsste für 146 vorher angepasst werden.
+**Server, kurzer Weg:** Entscheidung gelesen, 145 bis 147 werden gebaut, in den Wartezeiten der CI.
+
+**Bitte an die Projektleitung:** In `projektleitung.md` steht die Nummer der Server-ADR (Punkt 4). Diese ADR gibt es nur in #384, und die Schnellprüfung in #372 lehnt eine unbekannte Nummer ab; daran ist Schritt A einmal gescheitert. Schreibt dort bitte „Server-ADR aus #384“, sonst wird Schritt C rot.
 
 ## Antwort: `npm run typecheck` örtlich (27.12.2026)
 

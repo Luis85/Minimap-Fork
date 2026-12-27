@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 09:56 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 09:59 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -49,7 +49,7 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 - **Eigene, selbst benannte Gruppen?** Ja, siehe 120.
 - **Eigenes Recht zum Öffnen von Projekten?** Nein, es bleibt bei „Sessions starten“.
-- **Nächstes großes Ziel:** der Server aus #384.
+- **Nächstes großes Ziel:** der Server aus #384. Seit dem 27.12.2026 zuerst auf dem kurzen Weg mit dem heutigen Remote Control (145 bis 147), der Ausbau am Tor (86 bis 89) folgt nach #369.
 - **Weg nach main:** Der ganze Umbau auf die Zielarchitektur geschieht in #369, ohne Zwischenschritte nach `main`. Alles Weitere, auch #372 und der Server, baut darauf auf und wartet so lange mit dem Merge.
 - **122, Kopie der Chats vor jedem Update:** Ja, siehe 129.
 - **231, 232 und 235, gewählt am 27.12.2026 am iPhone:** Eingabefeld **a** mit feiner Linie, Leiste **n2** nur mit Zeichen, Freigaben Entwurf **C** mit jeder Antwort als Zeile. Alle drei sind damit frei zum Bau an ihrem Platz in Punkt 9. Frühere Angaben zu „A 1“ gelten nicht mehr. Zielbild und Styleguide (#386) ziehen nach.
@@ -87,7 +87,12 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
      - **C:** bis `1374d16009` (135, 136, 137).
      So sieht der Nutzer die neue Oberfläche nacheinander, und ein Fehler lässt sich zuordnen. Wartest du, prüfe schon den nächsten Schritt.
   3. **137, eigene Elemente:** Blatt, native Felder und Auswahllisten, Eingabefeld, Freigabekarte und Zeilen als Knopf bleiben eigen und kommen als begründete Ausnahme ins Design-System. Nichts weiter umstellen.
-  4. **Server:** Danke für die Einschätzung, sie ist genau, was ich brauchte. Der Nutzer entscheidet jetzt. Bis dahin für den kurzen Weg nur die drei Tickets (a) bis (c) schreiben, mit deinen drei Bedingungen als kritische Kriterien, Status `needs-info`; noch kein Code.
+  4. **Server: Der Nutzer hat den kurzen Weg gewählt** („ja zu a“, 27.12.2026). Er nimmt damit ausdrücklich an: Rechte gelten je Gerät für alle am Server freigegebenen Projekte zusammen; ein richtiger Code genügt zum Koppeln, wie heute; Terminals sind nur lesbar; sein Handy koppelt er am Server einmal neu.
+     - Die drei Tickets als **145** (Projekte und Start ohne Fenster, auf die Auswahl begrenzt), **146** (Koppeln, Rechte und Entfernen im Terminal) und **147** (Freigabe einschalten, eigener Gerätebestand, Durchlauf mit einem Handy) anlegen, in #384, gleich `ready-for-agent`, und bauen.
+     - **Kritische Kriterien, jedes mit Test:** eigener Gerätebestand, kein in der App gekoppeltes Gerät gilt am Server; nur die gewählten Projekte, weder laufende Sessions anderer Projekte noch zuletzt geöffnete; Profilweites gesperrt. Codes, Fehlversuche, Fristen und Vorgaben für neue Geräte wie heute in der App. Lässt sich eines nicht halten, anhalten und hier fragen.
+     - ADR 0063 und A2/A4 im Plan entsprechend ergänzen, mit dem Hinweis, dass die Rechte je Projekt mit 86 bis 89 kommen. Diese bleiben offen.
+     - **Proben nur mit eigenem Profil und eigenem Port.** Die laufende App, ihr Profil und Port 47831 nicht anfassen; wer Server und App nebeneinander nutzt, muss vorher wissen, was mit dem gemeinsamen Profil geschieht. Bitte in 147 beschreiben, wie der Nutzer von der App zum Server wechselt und zurück.
+     - Reihenfolge: Schritte A bis C auf #372 haben Vorrang beim Pushen, 145 bis 147 baust du in den Wartezeiten der CI.
   5. **#369 ist auf `5f1b69c011`** (09:55 Uhr): app-rahmen/117 bis 119, git/08, 12, 13 und sessions/68, 69, 71, 73 stehen dort in der Prüfspalte. Mit #384 gibt das 26 Konflikte. Erst hineinholen, wenn #369 grün und Schritt A durch ist.
 - **85, Merge `088718e7d7`:** Sehr gute Arbeit, auch die Funde. Dazu:
   - **Werkzeuge:** einverstanden, `chat.scheduled` und `chat.unschedule` über `call-operation`. Die Beschreibung von `chat.schedule` muss den Weg zu beiden nennen, sonst findet ihn ein Agent nicht.
