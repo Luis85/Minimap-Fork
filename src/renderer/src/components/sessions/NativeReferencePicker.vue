@@ -6,6 +6,7 @@ import NativePopover from './NativePopover.vue'
 import type { Tab } from '../../sessions/native-references'
 const props = defineProps<{
   tab: Tab
+  cwd?: string | undefined
   matches: string[]
   /** Skills, deren Kopf sich nicht lesen lässt. */
   unavailable?: string[]
@@ -20,6 +21,9 @@ defineExpose({ focus: () => search.value?.focus({ preventScroll: true }) })
 defineEmits<{ navigate: [event: KeyboardEvent]; open: [tab: Tab]; choose: [index: number]; dismiss: []; browse: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
+const paths = computed(() =>
+  props.tab === 'files' ? props.matches.map((entry) => (props.cwd ? props.cwd + '/' + entry : entry)) : []
+)
 const list = useTemplateRef('list')
 
 watch(
@@ -29,7 +33,7 @@ watch(
 )
 </script>
 <template>
-  <NativePopover :width="460" class="picker" @keydown.esc.stop.prevent="$emit('dismiss')">
+  <NativePopover :paths="paths" :width="460" class="picker" @keydown.esc.stop.prevent="$emit('dismiss')">
     <div class="tabs" @mousedown.prevent>
       <button type="button" class="button quiet" :aria-pressed="tab === 'files'" @click="$emit('open', 'files')">
         {{ t.files }}
