@@ -52,6 +52,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 const ioSuites = [
   'scripts/pr-image',
   'scripts/typecheck-parts',
+  'scripts/typecheck-vue',
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
   'adapters/agent-api-door/door.platform',

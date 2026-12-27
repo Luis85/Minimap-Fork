@@ -1,7 +1,7 @@
 /**
  * Ein Gedanke (agents-actors-and-personas/71, E27, E41): ein Turn eines Anbieters in der Session des Chats. Hier
  * entstehen seine Eingabe und sein Zugang zur Agenten-API; ausgeführt wird er vom Port `AgentTurns`. Er liest nur
- * (`read-only`). Der Umzug an Harness und Session-Register folgt mit agents-actors-and-personas/78.
+ * (`read-only`). Der Harness erfasst den Turn im Session-Register.
  */
 import { harnessTurn } from '../ports/harness-turn'
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'

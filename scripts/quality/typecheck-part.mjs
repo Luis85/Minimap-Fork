@@ -4,8 +4,8 @@
 // mit `--extendedDiagnostics` Dateien, Typen und Speicher wie `tsc`. Exit 1 bei Typfehlern, 2 bei falschem Aufruf.
 import { dirname } from 'node:path'
 import ts from 'typescript'
-import { globalTypeErrors } from '../lib/global-types.mjs'
-import { PARTS, limitNotice, partFiles } from '../lib/typecheck-parts.mjs'
+import { globalTypeErrors, isFromPackage, packageTypeErrors } from '../lib/global-types.mjs'
+import { PROJECTS, limitNotice, partFiles, projectOf } from '../lib/typecheck-parts.mjs'
 
 /** @param {readonly ts.Diagnostic[]} diagnostics */
 function report(diagnostics) {
@@ -24,43 +24,54 @@ function report(diagnostics) {
  * Die Konfiguration des Projekts samt der Optionen aus dem Aufruf, oder nichts, wenn sie sich nicht lesen lässt (gemeldet).
  * @param {string} project
  * @param {ts.CompilerOptions} options
+ * @param {ts.FileExtensionInfo[]} [extensions]
  */
-const readConfig = (project, options) =>
-  ts.getParsedCommandLineOfConfigFile(ts.sys.resolvePath(project), options, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: (diagnostic) => report([diagnostic])
-  })
+const readConfig = (project, options, extensions) =>
+  ts.getParsedCommandLineOfConfigFile(
+    ts.sys.resolvePath(project),
+    options,
+    { ...ts.sys, onUnRecoverableConfigFileDiagnostic: (diagnostic) => report([diagnostic]) },
+    undefined,
+    undefined,
+    extensions
+  )
+
+/** @typedef {ReturnType<typeof import('../lib/vue-program.mjs').vueSupport>} VueSupport */
 
 /**
- * Das Programm des Teils; `mine` sind die Dateien, die er prüft, `strict` die ohne Recht auf globale Typen.
- * @param {string} id
+ * Das Programm des Teils; `mine` sind die Dateien, die er prüft, `strict` die ohne Recht auf globale Typen. `everywhere` sind die
+ * Dateien, die jeder Teil lädt; nur mit `.vue`, denn nur dort gilt die Regel für Pakete.
+ * @param {{ id: string, parts: import('../lib/typecheck-parts.d.mts').Part[] }} part
  * @param {ts.ParsedCommandLine} config
+ * @param {VueSupport} [vue]
  */
-function load(id, config) {
+function load({ id, parts }, config, vue) {
   const { fileNames, options } = config
-  const { roots, checks } = partFiles(id, fileNames, dirname(String(options.configFilePath)))
+  const { roots, checks } = partFiles(parts, id, fileNames, dirname(String(options.configFilePath)))
   const host = ts.createIncrementalCompilerHost(options)
   // Wie `tsc`: Doc-Kommentare nur lesen, wo ein Typfehler sie braucht. Das spart Speicher.
   host.jsDocParsingMode = ts.JSDocParsingMode.ParseForTypeErrors
+  const declarations = [...roots.filter((file) => file.endsWith('.d.ts')), ...(vue?.globalTypes ?? [])]
   const builder = ts.createIncrementalProgram({
-    rootNames: roots,
-    options,
+    rootNames: [...roots, ...(vue?.globalTypes ?? [])],
+    options: vue ? vue.withVue(options) : options,
     configFileParsingDiagnostics: ts.getConfigFileParsingDiagnostics(config),
     host,
-    createProgram: ts.createSemanticDiagnosticsBuilderProgram
+    createProgram: vue ? vue.createBuilder : ts.createSemanticDiagnosticsBuilderProgram
   })
+  const everywhere = vue && ts.createProgram({ rootNames: declarations, options, host }).getSourceFiles()
   const mine = builder.getSourceFiles().filter(({ fileName }) => checks(fileName))
   // Was jeder Teil lädt, darf globale Typen enthalten; Pakete prüft das Projekt nicht (`skipLibCheck`).
-  const shared = new Set(roots.filter((file) => file.endsWith('.d.ts')))
-  const strict = mine.filter(({ fileName }) => !shared.has(fileName) && !fileName.includes('/node_modules/'))
-  return { builder, mine, strict }
+  const shared = new Set(declarations)
+  const strict = mine.filter(({ fileName }) => !shared.has(fileName) && !isFromPackage(fileName))
+  return { builder, mine, strict, everywhere: everywhere && new Set(everywhere.map(({ fileName }) => fileName)) }
 }
 
 /**
  * Die Diagnosen in der Reihenfolge von `tsc`: Typfehler erst, wenn Konfiguration, Syntax und globale Typen stimmen.
  * @param {ReturnType<typeof load>} loaded
  */
-function diagnose({ builder, mine, strict }) {
+function diagnose({ builder, mine, strict, everywhere }) {
   const early = [...builder.getConfigFileParsingDiagnostics(), ...builder.getSyntacticDiagnostics()]
   if (early.length > 0) return early
   const general = [...builder.getOptionsDiagnostics(), ...builder.getGlobalDiagnostics()]
@@ -71,21 +82,26 @@ function diagnose({ builder, mine, strict }) {
   while (builder.getSemanticDiagnosticsOfNextAffectedFile(undefined, (file) => !own.has(file))) {
     // Die Ergebnisse merkt sich `builder`.
   }
-  return [...strict.flatMap(globalTypeErrors), ...mine.flatMap((file) => [...builder.getSemanticDiagnostics(file)])]
+  const packages = everywhere ? packageTypeErrors(builder.getSourceFiles(), everywhere) : []
+  return [
+    ...packages,
+    ...strict.flatMap(globalTypeErrors),
+    ...mine.flatMap((file) => [...builder.getSemanticDiagnostics(file)])
+  ]
 }
 
 /**
  * Speicher und Umfang nach der Prüfung: ausführlich auf Wunsch, sonst nur die Meldung über der Grenze.
- * @param {string} id
+ * @param {{ id: string, limitGb: number }} part
  * @param {ts.Program} program
  */
-function reportUse(id, program) {
+function reportUse({ id, limitGb }, program) {
   const used = process.memoryUsage().heapUsed
   if (program.getCompilerOptions().extendedDiagnostics) {
     console.log(`Files: ${program.getSourceFiles().length}\nTypes: ${program.getTypeCount()}`)
     console.log(`Memory used: ${Math.round(used / 1024)}K\nTotal time: ${process.uptime().toFixed(2)}s`)
   }
-  process.stdout.write(limitNotice(id, used, Boolean(process.env['GITHUB_ACTIONS'])))
+  process.stdout.write(limitNotice(id, used, limitGb, Boolean(process.env['GITHUB_ACTIONS'])))
 }
 
 /**
@@ -94,20 +110,22 @@ function reportUse(id, program) {
  */
 function parseCall([id = '', ...args]) {
   const { options, errors } = ts.parseCommandLine(args)
-  const known = PARTS.some((part) => part.id === id)
-  return known && options.project && errors.length === 0 ? { id, project: options.project, options } : undefined
+  const project = projectOf(id)
+  return project && options.project && errors.length === 0
+    ? { ...project, id, path: options.project, options }
+    : undefined
 }
 
 /**
  * Prüft den Teil und schreibt seinen Stand; ergibt den Exit-Code.
- * @param {string} id
+ * @param {{ id: string, limitGb: number }} part
  * @param {ReturnType<typeof load>} loaded
  */
-function check(id, loaded) {
+function check(part, loaded) {
   const found = diagnose(loaded)
   // Schreibt nur den Stand; scheitert das, steht der Grund in den Diagnosen.
   const errors = report([...found, ...loaded.builder.emit().diagnostics])
-  reportUse(id, loaded.builder.getProgram())
+  reportUse(part, loaded.builder.getProgram())
   return errors > 0 ? 1 : 0
 }
 
@@ -115,19 +133,21 @@ function check(id, loaded) {
  * Der Exit-Code des Laufs. Kein `process.exit`: Es schnitte eine lange Ausgabe in eine Pipe ab.
  * @param {string[]} argv
  */
-function main(argv) {
+async function main(argv) {
   const call = parseCall(argv)
   if (!call) {
-    const ids = PARTS.map((part) => part.id).join('|')
-    console.error(`Aufruf: typecheck-part.mjs <${ids}> -p <tsconfig> [--incremental …]`)
+    const ids = Object.values(PROJECTS).flatMap(({ parts }) => parts.map((part) => part.id))
+    console.error(`Aufruf: typecheck-part.mjs <${ids.join('|')}> -p <tsconfig> [--incremental …]`)
     return 2
   }
-  const config = readConfig(call.project, call.options)
+  // Nur die Teile der Oberfläche laden die Übersetzer von Vue.
+  const vue = call.vue ? (await import('../lib/vue-program.mjs')).vueSupport(ts.sys.resolvePath(call.path)) : undefined
+  const config = readConfig(call.path, call.options, vue?.fileExtensions)
   if (!config) return 1
-  const loaded = load(call.id, config)
-  if (!config.options.listFilesOnly) return check(call.id, loaded)
+  const loaded = load(call, config, vue)
+  if (!config.options.listFilesOnly) return check(call, loaded)
   process.stdout.write(loaded.mine.map(({ fileName }) => `${fileName}\n`).join(''))
   return 0
 }
 
-process.exitCode = main(process.argv.slice(2))
+process.exitCode = await main(process.argv.slice(2))

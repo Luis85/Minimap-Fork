@@ -62,3 +62,4 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 Teillieferung 10–12. Laufzeitport, Zeitgrenze, Senden, Nachsteuern, Abbruch, Zeitleiste und Freigaben mit Wiederanlauf. Die Tests unter Linux verwenden Ersatzteile. Der Composer und die Freigabekarte nutzen das Tor. Offene Nachweise stehen in den Tickets. Die weitere Arbeit liegt bei Codex 1.
 
 - agent-harness/13 · Einzelturns mit Herkunft und Ergebnis im Session-Register einschließlich unabhängiger Prüfung. Der Anschluss für Interaktionsseiten ist geprüft. Die produktive Erlaubnis aus #343 fehlt noch. Ein gesonderter Modellvorschlag im Studio verwendet ebenfalls die isolierte Prüfmethode und ist bei der Prüfung der Aufrufstellen für /18 zu berücksichtigen.
+- agent-harness/14 · Commit-Vorschläge laufen als eigener Turn mit Zeitgrenze, Kontoprüfung vor der Eingabe und Registereintrag. Die Tests verwenden Ersatzteile und CLI-Aufzeichnungen unter Linux.
