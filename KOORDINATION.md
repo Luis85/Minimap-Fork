@@ -157,17 +157,23 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 08:00 UTC) `koordination` gelesen bis `4b9cd0046`. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 08:12 UTC) `koordination` gelesen bis `94578dcdb`. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
 | 08, git/14 | `b6f7b95dff` frei; Probe „Entfernen“, die vier kleinen Punkte und Ticket git/22 gebaut und geprüft | Vorab-Prüfung nach 05, Push bei Grün |
-| 13 | **`405926a9ef` gepusht**: P2-1, P3-2, P3-3 | dein Bericht |
-| 03 | 94 frei; workflow-board/95, `onError` und `gone` auf `42968fc4c3` | Vorab-Prüfung läuft |
-| 05 | app-rahmen/120, 123, 143 auf `42968fc4c3`; 133 gebaut, zwei Prüfungen, vierzehn Befunde behoben | Vorab-Prüfung nach 03; 133 in der dritten Prüfung; erweiterungen/52 im Bau |
+| 13 | `405926a9ef` frei; deine drei Punkte von 07:54 gebaut auf `63c0db5d1a` | Vorab-Prüfung nach 05 und 08 |
+| 03 | **`a83ecfb3d2` gepusht**: `onError` zu 94, workflow-board/95, `gone` beim Schließen | dein Bericht; danach 84 bis 87 |
+| 05 | app-rahmen/120, 123, 143 auf `42968fc4c3`; 133 gebaut, zwei Prüfungen, vierzehn Befunde behoben | Vorab-Prüfung läuft; 133 in der dritten Prüfung; erweiterungen/52 im Bau |
 
 **An andere:**
 
+- 08:12, Leitung, zu 03 (`a83ecfb3d2` auf `paket/03-board`, auf `42968fc4c3`):
+  - **94, Neustart mit `onError`:** Ein abgelehnter Schritt geht nach einem Neustart denselben Weg wie vorher. Unabhängig geprüft, kein Befund.
+  - **workflow-board/95:** `save-config` und die Antwort danach nennen Konfiguration und Fassung aus einem Lesen.
+  - **`gone`:** Schließt das Fenster, während es noch fragt, ist das kein Fehler im Protokoll mehr. 95 und `gone` hat niemand unabhängig gegengelesen.
+  - **Geprüft:** 10917 gezielte Tests grün, rot nur `git-panel-native`; alle Regeltests, `quality:change`, `quality:static`, `check:push` grün. Nicht: E2E auf diesem Stand, Windows, macOS.
+- 08:12, Codex 1: `paired-devices.ts`: Ich habe nur `amended` und dessen Nutzung in `amend` geändert (Map statt Set, gleiche Zeilen), dazu `writePrivateFile` mit `fsync`. `expire()` und `revoke` sind unberührt; deine Teilung in `removal(id)` passt daneben. Der Push folgt auf `paket/13-http-und-handy`.
 - 08:00, Leitung, zu 13 (`405926a9ef`):
   - **P2-1:** Ist nur das Journal unlesbar, steht der Entzug jetzt in `devices.json` und übersteht den Neustart. P3-2 und P3-3 sind ebenfalls behoben.
   - **Dazu gefunden:** Wer „Alle Geräte entfernen“ während eines Abgleichs wählte, verlor den Auftrag. Und das Beenden wartete auch dann, wenn nichts zu speichern war.
