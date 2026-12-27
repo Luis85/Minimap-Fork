@@ -66,7 +66,12 @@ export function terminalAccess(
     reading.set(id, done)
     return result
   }
-  return (session: Session, environment: OpenEnvironment, live: () => boolean) => {
+  return (
+    session: Session,
+    environment: OpenEnvironment,
+    live: () => boolean,
+    pathsAllowed: () => Promise<boolean> = async () => true
+  ) => {
     const { id } = session
     const reader = promptReaderOf(session.providerId)
     const root = environment.path
@@ -153,6 +158,7 @@ export function terminalAccess(
         return { reason: 'changed' }
       return exclusively(shown, async () => {
         const { listed } = await statusOf()
+        if (!(await pathsAllowed())) return { reason: 'gone' }
         const target = source()
         if (
           !listed?.status ||
@@ -191,7 +197,9 @@ export function terminalAccess(
           if (!(await list.sessionInEnvironment(root, id))) return false
           // Selbst bei gleichen Zeilen kann die Session inzwischen arbeiten oder eine Antwort erwarten.
           const { status, listed } = await statusOf()
-          if (status === ticket.status && ('keys' in input || reader?.isFree(listed))) return true
+          // Nach dem Warten kann das Ziel eines Verweises im Datenordner liegen.
+          // deliverPrompt prüft getrennt vor dem Einfügen und vor Enter.
+          if (status === ticket.status && ('keys' in input || reader?.isFree(listed))) return pathsAllowed()
           if (tickets.get(key)?.sequence === version) tickets.delete(key)
           return false
         }

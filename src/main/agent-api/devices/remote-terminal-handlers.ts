@@ -15,14 +15,14 @@ export function remoteTerminalHandlers() {
       access = terminalService(...ports)
       shares.set(ports, access)
     }
-    return access(id, () => !signal.aborted && !device.recheck())
+    return access(id, () => !signal.aborted && !device.recheck(), device.allowed)
   }
   const screen: StreamHandler<typeof remoteScreen> = {
     device: true,
     scope: callerScope,
     async open({ device, input, signal }) {
       const terminal = target(device, input.session, signal)
-      return terminal?.screen(device?.allowed) ?? { reason: 'gone' }
+      return terminal?.screen() ?? { reason: 'gone' }
     }
   }
   const write: OperationHandler<typeof remoteInput> = {
