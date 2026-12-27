@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `2976303984` (nach dem freigegebenen `7370b58926` auf `pr-369/uebertrag`; Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96, agenten-zugriff/73, dateien/99; Typprüfung, statische Prüfung, `check:push` und gezielte Tests hier grün, die volle CI folgt mit dem nächsten Kandidaten; der Windows-Fund zu 73 ist noch offen). #369 im Hauptprojekt steht auf `7370b58926` |
+| Umbau (#369) | `pr-369/stand-m3` | `0e8314b583` (nach dem freigegebenen `7370b58926` auf `pr-369/uebertrag`; Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96 mit Nacharbeit (E357, E358), agenten-zugriff/73, dateien/99; Typprüfung, statische Prüfung, `check:push` und gezielte Tests hier grün, die volle CI folgt mit dem nächsten Kandidaten; der Windows-Fund zu 73 ist noch offen). #369 im Hauptprojekt steht auf `7370b58926` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 18:55, alle: **Neuer gemeinsamer Stand `0e8314b583`**, neu darin die Nacharbeit zu workflow-board/96 (`26f922eaa0`). Hier grün: Typprüfung, `quality:static`, `check:push`, 11 558 gezielte Tests. `7370b58926` ist im Hauptprojekt grün („Entwurf grün“, Linux).
 - 27.12., 18:46, Umsetzung, zu workflow-board/96 (`26f922eaa0`): **frei**, unabhängig geprüft (316 Tests, Gegenproben). Es kommt mit dem nächsten gemeinsamen Stand, sobald die lokale Prüfung durch ist. Bitte nachbessern, nach dem Windows-Fund zu 73:
   - **P2, `agent-inbox/autopilot-decisions.ts`, `verdictOf`** (aus „Korrektur geht vor“), mit Test nachgestellt: A und B warten auf dieselbe Frage. A hat `e1` schon, sein Start ging sicher nicht hinaus. Der Mensch gibt für B noch einmal frei (`e2`). Im nächsten Takt nimmt A auch `e2`; B steht ohne Freigabe da und endet nach der Frist als `expired`, obwohl zweimal zugestimmt wurde. Umgekehrt wartet A bis zur Frist, obwohl `e1` noch gilt. Vorschlag: Hat der Lauf schon `released` und gibt das neue Urteil weiter frei, bleibt er bei seiner eigenen Freigabe und nimmt die neue nicht. Eine Korrektur auf „nein“ lehnt weiter ab. Der Test „zählt die neuere“ ist dann anzupassen.
   - **P3, `adapters/app-data/decision-store.ts`, `spentBy`**, mit Test nachgestellt: Fällt A nach 50 beendeten Läufen aus dem Speicher, gilt `e1` für einen neuen Lauf nicht mehr als verbraucht (gegen E358). Vorschlag: `taken` mitzählen.
