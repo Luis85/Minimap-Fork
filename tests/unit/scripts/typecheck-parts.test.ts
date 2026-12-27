@@ -227,7 +227,7 @@ describe('typecheck-part.mjs', () => {
       export function run(engine: Engine) { engine.start('ok') }
     `
     )
-    const result = check('quellen')
+    const result = check('quellen', '--lib', 'es2015')
     expect(result.out.match(/NativeAgentProvider\.(?:start|review)/g), result.out).toHaveLength(8)
     expect(result.out.match(/CliCalls\.claude\.turn/g)).toHaveLength(2)
     expect(result.files).toEqual(Array(10).fill('src/main/app/model.ts'))
