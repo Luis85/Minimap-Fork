@@ -39,3 +39,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Feedback: Annahme: Es geht um das Backlog samt geöffneter Arbeit. Chat, Mindmap und Rechner behalten ihre Wörter, bis der Nutzer es anders will.
 - 27.12.2026, Feedback: Vorschlag: noch vor dem Push von 279, 280 und 315 einarbeiten oder direkt danach.
 - 27.12.2026, Projektleitung: Freigegeben, **vor dem Push von 279, 280 und 315**, damit sich keine Beschriftung zweimal ändert. Es bleibt beim Backlog samt geöffneter Arbeit; Chat, Mindmap und Rechner behalten ihre Wörter.
+- 27.12.2026, Projektleitung: Der Nutzer will „Arbeit“ auch in Chat und Mindmap. Das bleibt aus diesem Ticket heraus und kommt mit 249 in Etappe 1, weil er den Wortlaut zuerst im Clickdummy sehen soll. Der Umfang hier ändert sich nicht.

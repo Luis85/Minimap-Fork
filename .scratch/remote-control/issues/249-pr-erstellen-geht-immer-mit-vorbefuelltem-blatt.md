@@ -72,3 +72,4 @@ Blatt:
 - 27.12.2026, Projektleitung: freigegeben. Zuerst die Probe am iPhone, erst danach bauen.
 - 27.12.2026, Entscheidung des Nutzers (FB-075): Hat der Chat schon einen offenen Pull Request, fehlt der Knopf im Eingabefeld (270). Annahme von Feedback: „Immer möglich“ bleibt über das Menü „⋯“ erhalten.
 - 27.12.2026, Entscheidung des Nutzers (FB-085): Der Knopf im Eingabefeld erscheint nur bei Änderungen im Branch des Chats (277). „Immer möglich“ gilt damit für das Menü „⋯“.
+- 27.12.2026, Projektleitung: **Sprache, vom Nutzer entschieden:** Auch in Chat und Mindmap heißt es „Arbeit“ statt „PR“ oder „Pull Request“, wie im Backlog (323). Das gilt für alle Beschriftungen aus diesem Ticket; Wörter in Anführungszeichen oben sind entsprechend zu lesen. Den genauen Wortlaut zeigt der Clickdummy. Dieses Ticket stellt auch die schon vorhandenen Texte in Chat und Mindmap um.
