@@ -2,6 +2,8 @@
 export interface LeaveDecision {
   save?: () => Promise<boolean>
   finish?: () => void
+  /** Der letzte Blick vor dem Wechsel, wenn alles gesichert ist: Ginge doch noch etwas verloren, bleibt alles. */
+  holds?: () => boolean
 }
 
 /** Was eine offene Datei dem Fenster für die Rückfragen verrät. */
@@ -14,7 +16,10 @@ export interface EditGuard {
   isDirty(): boolean
   /** Die Automatik wartet bei einem Konflikt oder einem Schreibfehler zu diesem Entwurf. */
   canAutoSave(): boolean
-  /** `true`: Nichts ist mehr ungespeichert. Meldungen zeigt die Datei selbst. */
+  /**
+   * `true`: Nichts ist mehr ungespeichert, auch kein Text, der während des Schreibens kam. Meldungen zeigt die Datei
+   * selbst.
+   */
   save(): Promise<boolean>
   /** Wie `save`, doch ohne Rückfrage: Hat sich die Datei geändert, bleibt es beim Hinweis. */
   autoSave(): Promise<boolean>

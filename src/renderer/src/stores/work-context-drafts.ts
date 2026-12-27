@@ -7,13 +7,13 @@ import { m } from '../composables/use-i18n'
 import { isEmpty, rebase, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
 import { localDraftOf } from '../work-contexts/editor'
 import { useDomEvent } from '../composables/use-dom-event'
+import { LEAVE_SAVE_MS } from '../explorer/leave-wait'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
 
 type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
 
-/** Wie lange das Sichern beim Schließen höchstens dauern darf, bevor die Rückfrage kommt. */
-export const LEAVE_SAVE_MS = 3_000
+export { LEAVE_SAVE_MS }
 /** Verzögerung, mit der Eingaben als Entwurf gesichert werden. */
 export const DRAFT_DELAY_MS = 300
 /** Ausgang offen: Die Änderung kann geschrieben sein, die Antwort fehlt. Dann mit derselben ID abgleichen. */
