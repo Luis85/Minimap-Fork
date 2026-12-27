@@ -6,13 +6,15 @@ import type { NativeHistory } from '../ports/native-history'
 import { retainTimings, type NativeEntry } from './native-store'
 import { readablePatterns, redact } from './harness-redaction'
 import type { RulesFor } from './harness-native'
+import { rulesFor } from './harness-scope'
+import { afterTurn } from './harness-interceptors'
 
 type Mask = (text: string) => string
 
 /** Nach mehreren Änderungen kann die Session mehr Muster kennen als eine einzelne Einstellung.
  * Treffer aller Gruppen am Original bestimmen, damit auch überlappende Treffer erhalten bleiben. */
 function journalMask(patterns: string[]): Mask {
-  if (patterns.length <= 64) return (text) => redact(text, patterns)
+  if (patterns.length <= 64) return (text) => afterTurn(text, patterns).journal
   const groups: string[][] = []
   for (let i = 0; i < patterns.length; i += 64) groups.push(patterns.slice(i, i + 64))
   const used = new Set(patterns.join('').split(''))
@@ -123,7 +125,22 @@ function maskMail(entry: NativeEntry, mask: Mask) {
   }
 }
 
-function journalCopy(entry: NativeEntry, patterns: string[]) {
+function maskTurn(turn: NativeEntry['conversation']['history'][number], mask: Mask) {
+  turn.prompt = mask(turn.prompt)
+  if (turn.promptPrefix) turn.promptPrefix = mask(turn.promptPrefix)
+  for (const ref of turn.references ?? []) if ('text' in ref) ref.text = mask(ref.text)
+  maskChunks(
+    turn.events.filter((e) => e.kind === 'text-delta'),
+    mask
+  )
+  maskChunks(
+    turn.events.filter((e) => e.kind === 'reasoning'),
+    mask
+  )
+  for (const event of turn.events) maskEvent(event, mask)
+}
+
+function journalCopy(entry: NativeEntry, patterns: string[], hidden: WeakSet<object>) {
   if (!patterns.length) return entry
   const mask = journalMask(patterns)
   const copy = structuredClone(entry)
@@ -137,20 +154,13 @@ function journalCopy(entry: NativeEntry, patterns: string[]) {
       file.path = mask(file.path)
     }
   }
-  for (const turn of history) {
-    turn.prompt = mask(turn.prompt)
-    if (turn.promptPrefix) turn.promptPrefix = mask(turn.promptPrefix)
-    for (const ref of turn.references ?? []) if ('text' in ref) ref.text = mask(ref.text)
-    maskChunks(
-      turn.events.filter((e) => e.kind === 'text-delta'),
-      mask
-    )
-    maskChunks(
-      turn.events.filter((e) => e.kind === 'reasoning'),
-      mask
-    )
-    for (const event of turn.events) maskEvent(event, mask)
-  }
+  history.forEach((turn, index) => {
+    maskTurn(turn, (text) => {
+      const result = mask(text)
+      if (text !== result) hidden.add(entry.conversation.history[index]!)
+      return result
+    })
+  })
   return copy
 }
 
@@ -169,10 +179,10 @@ function empty(entry: NativeEntry) {
 
 /** Das Register schreibt bei jeder Sicherung auch alle anderen Gespräche neu. Einmal angewandte Muster
  * bleiben an den ungeschwärzten Eintrag im Arbeitsspeicher gebunden, auch nach einer Einstellungsänderung. */
-export function createJournalWriter(store: NativeHistory, rules?: RulesFor) {
+export function createJournalWriter(store: NativeHistory, rules?: RulesFor, hidden = new WeakSet<object>()) {
   const seen = new WeakMap<NativeEntry, string[]>()
   function remember(entry: NativeEntry) {
-    const patterns = rules ? rules(entry.environment).patterns : []
+    const patterns = rulesFor(rules, entry.environment, entry.cwd).patterns
     if (!readablePatterns(patterns)) return empty(entry)
     if (patterns.length) seen.set(entry, [...new Set([...(seen.get(entry) ?? []), ...patterns])])
     return true
@@ -180,7 +190,9 @@ export function createJournalWriter(store: NativeHistory, rules?: RulesFor) {
   return (entries: NativeEntry[], keep: boolean): ReturnType<NativeHistory['replace']> => {
     try {
       if (entries.map(remember).includes(false)) return { reason: 'storage' }
-      return store.replace(entries.map((entry) => journalCopy(retainTimings(entry, keep), seen.get(entry) ?? [])))
+      return store.replace(
+        entries.map((entry) => journalCopy(retainTimings(entry, keep), seen.get(entry) ?? [], hidden))
+      )
     } catch {
       return { reason: 'storage' }
     }

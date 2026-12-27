@@ -21,9 +21,19 @@ export function expiredEvent(event: NativeEvent): NativeEvent {
   }
 }
 
-export function nativeGuard(entry: NativeEntry, provider: NativeAgentProvider, rules?: RulesFor) {
+export function nativeGuard(
+  entry: NativeEntry,
+  provider: NativeAgentProvider,
+  rules?: RulesFor,
+  hidden?: WeakSet<object>
+) {
   let observed: { run: string; actions: Set<Intervention> } | undefined
-  const actionsFor = (run: string) => (observed?.run === run ? [...observed.actions] : [])
+  function actionsFor(run: string): Intervention[] {
+    const actions = observed?.run === run ? observed.actions : new Set<Intervention>()
+    const last = entry.conversation.history.at(-1)
+    if (last && hidden?.has(last)) actions.add('redacted')
+    return [...actions]
+  }
   const read = () => rulesFor(rules, entry.environment, entry.cwd)
   const allowed = provider.supportsStepLimit ? (['steps', 'time'] as const) : (['time'] as const)
   function text(value: string) {

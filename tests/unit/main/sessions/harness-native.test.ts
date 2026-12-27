@@ -9,6 +9,7 @@ import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { createSessionEvents } from '@src/main/sessions/session-events'
 import { createSessionRegister } from '@src/main/sessions/session-register'
 import type { HarnessRules } from '@src/main/sessions/harness-interceptors'
 
@@ -34,7 +35,8 @@ async function setup(
   const folders = fakeNativeFolders()
   folders.claim = async () => ({ value: { path: cwd, key: 'root', dispose: () => undefined } })
   const sessions = testNativeSessions(history, provider, folders, undefined, undefined, undefined, [], {
-    sessionRegister
+    sessionRegister,
+    sessions: createSessionEvents({ sessionRegister, environments: () => [], sink: undefined })
   })
   const opened = await sessions.open(root)
   if ('reason' in opened) throw Error(opened.reason)
@@ -43,7 +45,7 @@ async function setup(
   if ('reason' in found) throw Error(found.reason)
   const run = () =>
     found.value.start({ commandId: 'one', sessionId, prompt: 'Bitte privat prüfen', references: [], options })
-  return { run, start, history, item: found.value, provider, sessionId }
+  return { run, start, history, sessionRegister, item: found.value, provider, sessionId }
 }
 
 it.each(['claude', 'codex', 'ollama'])('weist nicht bindende Kosten vor der Übergabe an %s zurück', async (name) => {
@@ -94,7 +96,7 @@ it('beendet bei einer kürzeren Zeitgrenze mit dem Grund der Grenze', async () =
 })
 
 it('schwärzt einen Treffer aus zwei Stücken nur im gespeicherten Gespräch', async () => {
-  const { run, provider, sessionId, item, history } = await setup(
+  const { run, provider, sessionId, item, history, sessionRegister } = await setup(
     { patterns: ['Hallo Welt'], limits: {} },
     'codex',
     'wait'
@@ -114,6 +116,8 @@ it('schwärzt einen Treffer aus zwei Stücken nur im gespeicherten Gespräch', a
   const saved = history.load()
   expect(saved).toHaveProperty('value')
   expect(JSON.stringify(saved)).not.toMatch(/Hallo|Welt/)
+  const row = sessionRegister.get(sessionId)!
+  expect(sessionRegister.evaluations(row)?.at(-1)?.interventions).toEqual(['redacted'])
 })
 
 it('setzt die strengere Regel der Arbeitskopie auch vor einem nativen Start durch', async () => {

@@ -34,7 +34,7 @@ function setup(rules: HarnessRules, local = rules) {
     path === root ? rules : local
   )
   const policy = createProviderPolicy(
-    () => new Map(),
+    () => [],
     'posix',
     'claude',
     undefined,

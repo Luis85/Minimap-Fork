@@ -23,8 +23,7 @@ export type PrepareTurn = (
 
 /** Der Zeitgeber erfasst auch die Vorbereitung im Adapter. Eine bestehende Frist bleibt die Obergrenze. */
 export function turnWindow(signal: AbortSignal, timeMs: number | undefined, deadline = Infinity, now = Date.now()) {
-  if (timeMs === undefined || now + timeMs >= deadline)
-    return { signal, deadline, expired: () => false, dispose() {} }
+  if (timeMs === undefined || now + timeMs >= deadline) return { signal, deadline, expired: () => false, dispose() {} }
   const end = now + timeMs
   const late = new AbortController()
   const timer = setTimeout(() => late.abort(), Math.min(timeMs, 2_147_483_647))

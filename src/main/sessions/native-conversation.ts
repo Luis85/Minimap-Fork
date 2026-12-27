@@ -41,7 +41,7 @@ export function createNativeConversation(
   access?: NativeAccess,
   observe?: NativeObserver,
   sessions?: Pick<SessionEventSource, 'watchNative'>,
-  rules?: RulesFor
+  protection?: { rules: RulesFor | undefined; hidden: WeakSet<object> }
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
   const events = nativeEvents(entry, sessions)
@@ -60,7 +60,7 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
-  const guard = nativeGuard(entry, provider, rules)
+  const guard = nativeGuard(entry, provider, protection?.rules, protection?.hidden)
   const harness = harnessRuntime(provider, () => lost())
   const writer = nativeWriter(ownership, current)
   const first = nativeFirstMessage(

@@ -64,11 +64,16 @@ export function createNativeSessions(
 
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
-  const persist = createJournalWriter(store, sessionRegister?.rules)
+  const hidden = new WeakSet<object>()
+  const protection = { rules: sessionRegister?.rules, hidden }
+  const persist = createJournalWriter(store, protection.rules, hidden)
   observers.observe(logs.observe)
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    return persist(Array.from(loaded.value.values(), (item) => item.entry), logs.enabled())
+    return persist(
+      Array.from(loaded.value.values(), (item) => item.entry),
+      logs.enabled()
+    )
   }
 
   const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
@@ -89,7 +94,7 @@ export function createNativeSessions(
         accessOf(entry.conversation.snapshot.providerId),
         observers.notify,
         sessions,
-        sessionRegister?.rules
+        protection
       )
     )
   function registry(): NativeReply<Registry> {
@@ -288,7 +293,7 @@ export function createNativeSessions(
       observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
       sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') },
-      sessionRegister?.rules
+      protection
     )
     if (!item.attach(snapshot)) {
       await abandon(provider, snapshot)
