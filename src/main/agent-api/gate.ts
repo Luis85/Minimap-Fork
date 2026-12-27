@@ -183,6 +183,7 @@ type AnyCall = GateCall<RecognizedCaller | NoCaller | Owner>
 function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refused | undefined {
   if (callers === undefined) return undefined
   const known = 'kind' in caller ? caller : undefined
+  if (callers === 'device') return known?.kind === 'device' ? undefined : notYours
   if (callers === 'human') return known?.kind === 'owner' ? undefined : humanOnly
   return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
 }
@@ -414,7 +415,11 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       return refusalFields({ ...refused, detail: explained(operation, given, refused) })
     }
     if (passage.device && !passage.device.reserve()) return { reason: 'rate-limited' }
-    const answer = await go(operation, { caller, input: input.output, signal, ...extra }, passage)
+    const answer = await go(
+      operation,
+      { caller, input: input.output, signal, device: passage.device, ...extra },
+      passage
+    )
     if (passage.ended?.aborted) return revoked
     if (!isRefused(answer)) return answer
     if (!known(operation, answer.reason)) return failed
@@ -508,7 +513,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   function available(caller: Caller | NoCaller): OperationCatalog {
     const environment = 'reason' in caller ? undefined : caller.environment
     return operations.filter(
-      (operation) => !closedTo(operation, caller) && handlerFor(operation.id, environment) !== undefined
+      (operation) =>
+        (operation.callers === 'device' ? 'kind' in caller && caller.kind === 'owner' : !closedTo(operation, caller)) &&
+        handlerFor(operation.id, environment) !== undefined
     )
   }
 

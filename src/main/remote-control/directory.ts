@@ -17,7 +17,8 @@ import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
-import { terminalAccess } from './terminal'
+import { terminalService, type AgentApiGate } from '../agent-api'
+import { terminalClient } from './terminal-client'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
 export function directory(
@@ -29,9 +30,19 @@ export function directory(
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
-  const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
+  const terminal = terminalService(sources, targetOf)
+  function withToken(token: string): RemoteChat {
+    return connected(
+      sources.deviceGate?.(token, {
+        session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
+        project: (id) => projects.projectOf(id)?.path,
+        hasWindow: (root) => current() && remote.isOpen(root),
+        terminal
+      })
+    )
+  }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
@@ -48,36 +59,6 @@ export function directory(
     if (!current()) return []
     forgetMissing(found)
     return inOrder([...found.values()]).map((target) => rowOf(idOf(target), target, now()))
-  }
-  /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
-  function select(id: string, authorized = () => true) {
-    const target = targetOf(id)
-    if (!target) return { reason: 'gone' } as const
-    if (!writable(target)) return { reason: current() ? 'closed' : 'gone' } as const
-    const { session, environment } = target
-    function valid() {
-      const latest = targetOf(id)
-      return authorized() && !!latest && writable(latest) && latest.environment.path === environment.path
-    }
-    if (session.kind !== 'native') return terminal(session, environment, valid)
-    const find = () => sessions.find(environment.path, session.id)
-    const found = find()
-    if ('reason' in found || found.value.snapshot.phase === 'ended') return { reason: 'gone' } as const
-    return nativeAccess(
-      sessions,
-      found.value,
-      () => {
-        if (!valid()) return false
-        const latest = find()
-        return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
-      },
-      sources.promptText,
-      gate
-    )
-  }
-  function readable(id: string) {
-    const chosen = select(id)
-    return 'reason' in chosen ? undefined : chosen
   }
   const pulls = remotePulls({ source: sources.pulls, remote, current, now })
   const pullSessions = pullSessionAccess({
@@ -100,61 +81,95 @@ export function directory(
     continued: remoteContinuation(sources, remote, targetOf),
     inPull: pullSessions.startIn
   })
-  async function readNow(id: string): Promise<RemoteView | undefined> {
-    const target = targetOf(id)
-    const view = await (target?.open === false ? reading.read(target) : readable(id)?.read())
-    if (!target || !view || !continuable(target, view)) return view
-    const project = projects.idOf(target.environment.path)
-    return project === undefined ? view : { ...view, continueIn: project }
-  }
-  async function read(id: string) {
-    if (!current()) return
-    const view = await readNow(id)
-    if (view || !targetOf(id)) return current() ? view : undefined
-    // Das Projekt kann inzwischen auf- oder zugegangen sein: Die Session behält ihre Kennung.
-    await list()
-    return current() ? readNow(id) : undefined
-  }
-  return {
-    id: remoteProfileId(sources.profile),
-    current,
-    list,
-    read,
-    async earlier(id, before) {
+  return connected()
+  function connected(connection?: ReturnType<AgentApiGate['forDevice']>): RemoteChat {
+    /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
+    function select(id: string, authorized = () => true) {
       const target = targetOf(id)
-      const page = target && current() ? await reading.earlier(target, before) : undefined
-      // Trennen oder Ausblenden gilt auch, während gelesen wird.
-      return current() && targetOf(id) ? page : undefined
-    },
-    starts,
-    pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
-    watch(id, changed) {
+      if (!target) return { reason: 'gone' } as const
+      if (!writable(target)) return { reason: current() ? 'closed' : 'gone' } as const
+      const { session, environment } = target
+      function valid() {
+        const latest = targetOf(id)
+        return authorized() && !!latest && writable(latest) && latest.environment.path === environment.path
+      }
+      if (session.kind !== 'native') return terminalClient(connection, id, valid)
+      const find = () => sessions.find(environment.path, session.id)
+      const found = find()
+      if ('reason' in found || found.value.snapshot.phase === 'ended') return { reason: 'gone' } as const
+      return nativeAccess(
+        sessions,
+        found.value,
+        () => {
+          if (!valid()) return false
+          const latest = find()
+          return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
+        },
+        sources.promptText,
+        gate
+      )
+    }
+    function readable(id: string) {
+      const chosen = select(id)
+      return 'reason' in chosen ? undefined : chosen
+    }
+    async function readNow(id: string): Promise<RemoteView | undefined> {
       const target = targetOf(id)
-      if (target) {
-        if (target.session.kind === 'native') {
-          const found = sessions.find(target.environment.path, target.session.id)
-          if ('value' in found) return found.value.subscribe(changed, changed)
-        } else {
-          const listener = sources.terminals.observeOutput(target.session.id, changed)
-          if (listener) return listener
+      const view = target?.open === false ? await reading.read(target) : await readable(id)?.read()
+      if (!view && target?.open && target.session.kind !== 'native' && current()) return reading.read(target)
+      if (!target || !view || !continuable(target, view)) return view
+      const project = projects.idOf(target.environment.path)
+      return project === undefined ? view : { ...view, continueIn: project }
+    }
+    async function read(id: string) {
+      if (!current()) return
+      const view = await readNow(id)
+      if (view || !targetOf(id)) return current() ? view : undefined
+      // Das Projekt kann inzwischen auf- oder zugegangen sein: Die Session behält ihre Kennung.
+      await list()
+      return current() ? readNow(id) : undefined
+    }
+    return {
+      withToken,
+      id: remoteProfileId(sources.profile),
+      current,
+      list,
+      read,
+      async earlier(id, before) {
+        const target = targetOf(id)
+        const page = target && current() ? await reading.earlier(target, before) : undefined
+        // Trennen oder Ausblenden gilt auch, während gelesen wird.
+        return current() && targetOf(id) ? page : undefined
+      },
+      starts,
+      pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
+      watch(id, changed) {
+        const target = targetOf(id)
+        if (target) {
+          if (target.session.kind === 'native') {
+            const found = sessions.find(target.environment.path, target.session.id)
+            if ('value' in found) return found.value.subscribe(changed, changed)
+          } else {
+            return terminalClient(connection, id, current).watch(changed)
+          }
         }
-      }
-      const native = sessions.overview.onChanged(changed)
-      const other = sources.list.onListed(changed)
-      return {
-        dispose() {
-          native.dispose()
-          other.dispose()
+        const native = sessions.overview.onChanged(changed)
+        const other = sources.list.onListed(changed)
+        return {
+          dispose() {
+            native.dispose()
+            other.dispose()
+          }
         }
+      },
+      async act(input, authorized) {
+        const chosen = select(input.id, authorized)
+        return 'reason' in chosen ? chosen : chosen.act(input)
+      },
+      async send(id, prompt, sequence, authorized) {
+        const chosen = select(id, authorized)
+        return 'reason' in chosen ? chosen : chosen.send(prompt, sequence)
       }
-    },
-    async act(input, authorized) {
-      const chosen = select(input.id, authorized)
-      return 'reason' in chosen ? chosen : chosen.act(input)
-    },
-    async send(id, prompt, sequence, authorized) {
-      const chosen = select(id, authorized)
-      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence)
     }
   }
 }

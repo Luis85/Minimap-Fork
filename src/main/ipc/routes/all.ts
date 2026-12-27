@@ -262,6 +262,7 @@ export function routeAll(
           promptText,
           log,
           host: parts.remote,
+          deviceGate: parts.deviceGate,
           devices: parts.devices,
           certificate: parts.remoteCertificate,
           admin: deviceAdminOf(operations)

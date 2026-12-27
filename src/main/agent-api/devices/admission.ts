@@ -9,6 +9,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { PairedDevices } from '../../ports/remote-control'
 
 export interface DeviceTargets {
+  terminal?: ReturnType<typeof import('./screen').terminalService>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

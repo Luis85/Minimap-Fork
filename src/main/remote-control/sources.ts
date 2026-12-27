@@ -83,6 +83,7 @@ export interface RemoteSources {
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   /** Fehlen sie, lässt sich nichts freigeben. */
+  deviceGate?: import('../agent-api').AgentApiGate['forDevice'] | undefined
   devices?: RemoteDeviceStock | undefined
   /** Fehlt es, lässt sich nichts freigeben. */
   certificate?: RemoteCertificateStock | undefined
@@ -116,5 +117,6 @@ export interface RemoteSources {
   terminals: Pick<
     Terminals,
     'observeOutput' | 'terminalForInput' | 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isChanging'
-  >
+  > &
+    Partial<Pick<Terminals, 'inputRevision' | 'currentWriter'>>
 }

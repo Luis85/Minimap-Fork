@@ -39,6 +39,7 @@ export interface RemotePulls {
   sessions(id: string): Promise<RemotePullSessions | undefined>
 }
 export interface RemoteChat {
+  withToken?(token: string): RemoteChat
   id: string
   current(): boolean
   list(): Promise<RemoteRow[]>
