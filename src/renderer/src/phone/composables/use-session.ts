@@ -1,5 +1,5 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
-import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import { mentionKey, type RemoteMentionRef } from '../../../../shared/remote/mentions'
@@ -18,9 +18,7 @@ import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
 import { useOpenProjects } from './use-projects'
 import { useSeen } from './use-seen'
-
-/** So lange nach einem „gibt es nicht“ fragt das Handy noch einmal: Der Rechner startet vielleicht gerade neu. */
-export const SURE_MS = 2_000
+import { useSureGone } from './use-sure-gone'
 
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
@@ -59,22 +57,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   /** Er liegt im Archiv; dass es ihn hier dann nicht mehr gibt, ist kein Verlust. */
   let archived = false
 
-  let asking: ReturnType<typeof setTimeout> | undefined
-  /** Schon einmal gab es ihn nicht, und seitdem verging `SURE_MS`. */
-  let sure = false
-  function missing(): void {
-    if (sure) return gone()
-    asking ??= setTimeout(() => {
-      sure = true
-      void refresh()
-    }, SURE_MS)
-  }
-  function found(): void {
-    clearTimeout(asking)
-    asking = undefined
-    sure = false
-  }
-  onScopeDispose(() => clearTimeout(asking))
+  const { missing, found } = useSureGone(gone, () => refresh())
 
   const { refresh } = useLive(id, async () => {
     const settles = handed

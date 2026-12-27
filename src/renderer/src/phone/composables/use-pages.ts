@@ -8,6 +8,7 @@ import { readLinked } from '../api/about'
 import type { Send, Unread } from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useRepeat } from './use-repeat'
+import { useSureGone } from './use-sure-gone'
 
 const EVERY_MS = 10_000
 
@@ -27,11 +28,15 @@ function useReading<T extends object>(
     async () => {
       const read = await ask(send, left.signal)
       if (left.signal.aborted) return
-      failed.value = 'reason' in read
-      if (!('reason' in read)) value.value = read as T
-      else if (read.reason === 'gone') gone?.()
+      const lost = !!gone && 'reason' in read && read.reason === 'gone'
+      failed.value = 'reason' in read && !lost
+      if (lost) return missing()
+      if ('reason' in read) return
+      found()
+      value.value = read as T
     }
   )
+  const { missing, found } = useSureGone(() => gone?.(), refresh)
   onScopeDispose(() => left.abort())
   return { value, failed, refresh }
 }

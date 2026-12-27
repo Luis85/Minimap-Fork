@@ -106,7 +106,7 @@ const cases: Case[] = [
     },
     kept: () => ({ store: computer.inbox.agents, id: PROJECT + '/reviewer' }),
     title: 'Reviewer',
-    lost: 'Agent nicht mehr verfügbar.'
+    lost: 'Dieser Agent ist nicht mehr verfügbar.'
   },
   {
     view: 'Pull Request',
@@ -121,7 +121,7 @@ const cases: Case[] = [
     },
     kept: () => ({ store: computer.pullViews, id: 'p' }),
     title: 'CSV-Export',
-    lost: 'Pull Request nicht mehr verfügbar.'
+    lost: 'Dieser Pull Request ist nicht mehr verfügbar.'
   }
 ]
 const heading = (page: VueWrapper) => page.findAll('h1').at(-1)!.text()
