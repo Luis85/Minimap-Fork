@@ -115,6 +115,79 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     const last = vi.mocked(api.workContexts.saveDraft).mock.lastCall![0].draft
     expect(last).toMatchObject({ known: later, changes: [{ ...edit('c'), base: 2 }] })
   })
+  it('zweimal bestätigt und dazwischen getippt: Der eben bestätigte neue Eintrag bleibt', async () => {
+    const drafts = useWorkContextDraftsStore()
+    const added = (text: string) =>
+      ({ kind: 'add', entry: { id: crypto.randomUUID(), section: 'notes', text } }) as const
+    const answers: (() => void)[] = []
+    let revision = 1
+    api.answer(
+      contract.workContexts.update,
+      () => new Promise((resolve) => answers.push(() => resolve({ value: { ...context, revision: ++revision } })))
+    )
+    const [one, two] = [added('erster'), added('zweiter')]
+    drafts.change(id, 1, one)
+    const first = drafts.commit(id)
+    await vi.advanceTimersByTimeAsync(0)
+    drafts.change(id, 1, two)
+    const second = drafts.commit(id)
+    await vi.advanceTimersByTimeAsync(0)
+    while (answers.length > 0) {
+      answers.shift()!()
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    await Promise.all([first, second])
+    const sent = vi.mocked(api.workContexts.update).mock.calls.map(([call]) => call.changes)
+    expect(sent).toEqual([[one], [one], [two]])
+    expect(drafts.drafts[id]).toBeUndefined()
+  })
+  it('schreibt Verworfenes nach unklarem Ausgang nicht doch noch', async () => {
+    const drafts = useWorkContextDraftsStore()
+    api.answer(contract.workContexts.update, () => ({ reason: 'storage' }))
+    api.answer(contract.workContexts.discardDraft, () => ({ value: true }))
+    drafts.change(id, 1, edit('verworfen'))
+    await drafts.commit(id)
+    await drafts.discard(id)
+    api.answer(contract.workContexts.update, () => ({ value: { ...context, revision: 2 } }))
+    drafts.change(id, 1, edit('neu'))
+    await drafts.commit(id)
+    const sent = vi.mocked(api.workContexts.update).mock.calls.map(([call]) => call.changes)
+    expect(sent.slice(1)).toEqual([[{ ...edit('neu'), base: 1 }]])
+  })
+  it('lässt nach dem Abgleich einen inzwischen übernommenen anderen Entwurf und dessen spätere Zeile, wie sie sind', async () => {
+    const drafts = useWorkContextDraftsStore()
+    const added = { kind: 'add', entry: { id: crypto.randomUUID(), section: 'notes', text: 'X-neu' } } as const
+    const other = {
+      id: crypto.randomUUID(),
+      base: 1,
+      operationId: crypto.randomUUID(),
+      changes: [edit('Y')],
+      saved: 90
+    }
+    const rows = new Map<string, { id: string; saved: number }>([[other.id, other]])
+    let saved = 0
+    api.answer(contract.workContexts.saveDraft, ({ draft: { known: _known, ...draft } }) => {
+      const row = { ...draft, saved: ++saved }
+      rows.set(draft.id, row)
+      return { value: row }
+    })
+    api.answer(contract.workContexts.drafts, () => ({ value: [...rows.values()] as never }))
+    api.answer(contract.workContexts.update, () => ({ reason: 'storage' }))
+    drafts.change(id, 1, added)
+    const mine = drafts.drafts[id]!.id
+    await drafts.commit(id)
+    // Späteres steht in der eigenen Zeile; dann hin und her zwischen beiden Entwürfen.
+    drafts.change(id, 1, edit('später'))
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+    await drafts.loadStored(id)
+    for (const next of [other.id, mine, other.id]) expect(await drafts.adopt(id, next)).toBe(true)
+    api.answer(contract.workContexts.update, () => ({ value: { ...context, revision: 2 } }))
+    await drafts.commit(id)
+    const [, retried, last] = vi.mocked(api.workContexts.update).mock.calls.map(([call]) => call)
+    expect(retried).toMatchObject({ draftId: mine, changes: [added] })
+    expect(retried).not.toHaveProperty('draftSaved')
+    expect(last).toMatchObject({ draftId: other.id, changes: [edit('Y')] })
+  })
   it('behält den Entwurf bei endgültiger Ablehnung', async () => {
     const drafts = useWorkContextDraftsStore()
     drafts.change(id, 1, edit('b'))
