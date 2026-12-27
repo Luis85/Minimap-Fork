@@ -1,5 +1,9 @@
 /** Die PTY hat einen eigenen Weg. Hier schreibt das Gerät als Besitzer in eine native Session (agenten-zugriff/61). */
 import { expect, it, vi } from 'vitest'
+import { createAgentApiGate } from '@src/main/agent-api'
+import { deviceWriteOperations, deviceWriteHandlers } from '@src/main/agent-api/devices/write-sessions'
+import { writeClient } from '@src/main/agent-api/device-write-client'
+import { absolutePath } from '@src/shared/brands'
 import { nativeAccess, type DeviceOrder } from '@src/main/device-sessions/native-chat'
 import { startNative } from '@src/main/sessions'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -40,7 +44,19 @@ async function chat() {
     if (item.snapshot.phase !== 'active') throw Error('Kein Lauf')
     provider.report(sessionId, { kind: 'completed', runId: item.snapshot.runId })
   }
-  return { ...parts, access, expired, phone: device('eins'), second: device('zwei'), begin, finish }
+  const gate = createAgentApiGate({
+    devices: { recognize: (id) => ({ id, control: false, start: false }), onChange: () => () => {} },
+    operations: deviceWriteOperations,
+    handlers: deviceWriteHandlers,
+    access: { check: vi.fn() }
+  })
+  const connection = gate.forDevice('eins', {
+    session: () => absolutePath('/a'),
+    project: () => undefined,
+    hasWindow: () => true,
+    writer: (_id, current, order) => nativeAccess(registry, item, current, catalogueTexts('de'), undefined, order)
+  })
+  return { ...parts, connection, access, expired, phone: device('eins'), second: device('zwei'), begin, finish }
 }
 
 it('startet den ersten Auftrag im Lesemodus, selbst wenn ein anderes Profil zuerst angeboten wird', async () => {
@@ -54,11 +70,16 @@ it('startet den ersten Auftrag im Lesemodus, selbst wenn ein anderes Profil zuer
 it.each(['read-only', 'approval', 'workspace', 'full'] as const)(
   'übernimmt nach %s nur ein beaufsichtigtes Rechnerprofil',
   async (profile) => {
-    const { phone, start, begin, finish } = await chat()
+    const { phone, start, begin, finish, connection } = await chat()
     await begin(profile)
     finish()
     const { sequence } = (await phone.read())!
-    expect(await phone.send('Weiter', sequence)).toEqual({ value: true })
+    const message = { session: 's', sequence, prompt: 'Weiter' }
+    expect(await connection.call('sessions.send', { ...message, profile: 'full' })).toHaveProperty(
+      'reason',
+      'invalid-input'
+    )
+    expect(await connection.call('sessions.send', message)).toHaveProperty('ok', true)
     expect(start.mock.calls[1]![0].config.profile).toBe(profile === 'approval' ? 'approval' : 'read-only')
   }
 )
@@ -214,11 +235,11 @@ it('behält beim Unterbrechen des eigenen Laufs einen bereits angenommenen Auftr
 })
 
 it('merkt bei einem Adapter ohne Unterstützung in dieser Version den Auftrag vor', async () => {
-  const { phone, begin, ownership, provider, finish, start } = await chat()
+  const { phone, begin, ownership, provider, finish, start, connection } = await chat()
   await begin()
   provider.steer = async () => ({ reason: 'unsupported' })
   const reserve = vi.spyOn(ownership, 'request')
-  const waiting = phone.send('Danach', (await phone.read())!.sequence)
+  const waiting = writeClient(connection, () => 'sessions.steer').send('s', 'Danach', (await phone.read())!.sequence)
   await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
   finish()
   expect(await waiting).toEqual({ value: true })

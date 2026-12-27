@@ -88,18 +88,20 @@ export function nativeAccess(
     if (!options || !item.permits(options)) return { reason: 'unsuited' }
     const state = item.snapshot
     const { sessionId } = state
+    if (steerOnly && !canSteer()) return { reason: 'unsuited' }
     if (state.phase === 'active' && canSteer()) {
       steering.add(item)
       try {
         const answer = await item.steer({ sessionId, runId: state.runId, text: prompt })
         // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
         if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
+        if (!current() || (order && !order.valid())) return { reason: 'gone' }
         if (messageVersion(item) !== sequence) return { reason: 'changed' }
       } finally {
         steering.delete(item)
       }
     }
-    if (steerOnly) return { reason: 'unsuited' }
+
     const queued = state.phase === 'active'
     // Die gemeinsame Reservierung des Besitzers hält die Nachricht im Speicher bis zur Übergabe.
     // Nur ein Start aus dem Leerlauf muss noch gegen einen gleichzeitigen Start abgesichert werden.

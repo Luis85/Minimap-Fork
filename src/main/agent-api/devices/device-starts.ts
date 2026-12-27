@@ -1,19 +1,17 @@
 /** Geräteansichten des Angebots und des nativen Starts (agenten-zugriff/61). */
-import * as v from 'valibot'
+import { deviceInputs } from '../../../shared/agent-api/device-inputs'
 import { sessionsStart } from '../../../shared/agent-api/operations/manage-sessions'
 import { providersCapabilities, providersConnection } from '../../../shared/agent-api/operations/native-preflight'
 import { deviceConnections } from '../../../shared/agent-api/operations/remote-projects'
-import { remoteOffer, remoteStart, remoteStarted } from '../../../shared/remote'
+import { remoteOffer, remoteStarted } from '../../../shared/remote'
 import { callerScope, type OperationHandlers } from '../gate'
 
-const project = v.strictObject({ project: remoteStart.entries.project })
-
 export const deviceStartOperations = [
-  { ...providersConnection, input: project, output: deviceConnections },
-  { ...providersCapabilities, input: project, output: remoteOffer.entries.providers },
+  { ...providersConnection, input: deviceInputs['providers.connection'], output: deviceConnections },
+  { ...providersCapabilities, input: deviceInputs['providers.capabilities'], output: remoteOffer.entries.providers },
   {
     ...sessionsStart,
-    input: v.strictObject({ ...remoteStart.entries, kind: v.literal('native') }),
+    input: deviceInputs['sessions.start'],
     output: remoteStarted
   }
 ] as const
