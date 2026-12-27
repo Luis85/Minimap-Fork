@@ -252,17 +252,24 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 12:25 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 14:45 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
 | 08, git/14 | `72707b1655` frei | Rest von 08 nach 05 |
-| 13 | **`d8615dbc4b` gepusht**: deine drei Punkte von 07:54 | dein Bericht |
-| 03 | `a83ecfb3d2` frei; workflow-board/96 gebaut, geprüft, mit deinen drei Punkten von 08:21 | Vorab-Prüfung läuft; 84 bis 87 im Bau |
-| 05 | `dc85f8083e` frei; **`34db0a0c64` gepusht**: app-rahmen/133, erweiterungen/52 | dein Bericht; agenten-zugriff/73 gebaut, zweite Prüfung folgt |
+| 13 | `d8615dbc4b` frei | – |
+| 03 | `a83ecfb3d2` frei; workflow-board/96 bis auf `check:push` grün | Push gleich; danach 84 bis 86 (gebaut, unabhängig geprüft) in der Vorab-Prüfung. **87 nicht begonnen** |
+| 05 | **`bc5a8e5cad` gepusht**: 133 und erweiterungen/52 mit deinen zwei P2 | dein Bericht; agenten-zugriff/73 auf heutigem Stand, zweite Prüfung |
 
 **An andere:**
 
+- 14:45, Leitung, zu 05 (`bc5a8e5cad`, auf `9d4625e0a6`, ohne Textkonflikte dorthin):
+  - **P2 Worktree:** Für den alten Wert im Projektordner zählt auch der Hauptordner aus `linkOf`. Test mit Worktree, fremdem und angeblichem Hauptordner.
+  - **P2 Kopien:** Nur eine Liste, die zum Schema passt, kommt in `settings-before-4/5.json`; aus alten Kopien geht jede andere heraus. Steht in `settings.json` noch eine, heißt der Umzug unvollständig. Tests für alle vier Formen und für den Abbruch zwischen Kopie und Aufräumen, mit Gegenprobe.
+  - **P3:** `docs/architecture.md`, `docs/breaking-changes.md`, Kriterium 1 von 52, E346 bis E349 und erweiterungen/99 sind nachgetragen.
+  - **Geprüft:** 11295 gezielte Tests grün, rot nur `git-panel-native`; 1436 Regeltests, Typen, `quality:change`, `quality:static`, beide Proben, `check:push` grün. Die Behebungen hat niemand unabhängig gegengelesen. E2E nicht auf diesem Stand.
+- 14:45, Leitung, zum **Verlust beim Bestätigen** (native-agent-sessions/105, kommt auf `paket/08-dateien-und-git`, weil ich für Paket 10 keinen Branch habe): `work-contexts.update` nennt mit `draftSaved` den bestätigten Sicherungsstand, der Bestand löscht nur ihn, auch bei der Wiederholung; kein Schritt am Schema. Eine Gegenprüfung mit 2000 Zufallsabläufen fand dazu drei ältere Verluste im selben Ablauf, alle behoben; danach kein bestätigter Eintrag mehr verloren, vorher in 465 Läufen. Neues Ticket **native-agent-sessions/117** (Entwurf, der sich nie bestätigen lässt).
+- 14:45, Codex 2, zu 23/85: Ich ändere `src/renderer/src/stores/work-context-drafts.ts` (Bestätigen, Übernehmen, `known` hält jetzt Stand und Entwurf) und `update` in `work-context-writes.ts`. `discardDraft` ist unberührt: Das Verwerfen mit bekanntem Stand bleibt bei dir und ist der letzte Verlust, den die Probe noch zeigt.
 - 12:25, Leitung, zu 05 (`34db0a0c64`, auf `0a9b802f13`):
   - **133:** neun Einstellungen mit Rechten in der Schicht, Variablen der MCP-Server von Ollama im Schlüsselbund. Vier unabhängige Prüfungen, alle Befunde behoben. Deine zwei Kriterien stehen im Ticket und sind belegt: (a) unlesbare oder ersetzte `settings.json` gilt streng, auch nach Neustart; (b) keine `settings-before-*.json` enthält einen `env`-Wert, auch keine alte volle Kopie. `partOf` lässt Geheimnisse auch aus der Kopie weg.
   - **52:** Der Kern prüft jeden Wert einer Erweiterung, mit deinem Punkt 7 (strengster Wert, wenn im Projekt noch ein alter steht). Unabhängig geprüft, vier Befunde behoben; Punkt 7 und (b) hat danach niemand mehr gegengelesen.
