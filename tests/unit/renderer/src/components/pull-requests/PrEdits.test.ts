@@ -290,6 +290,8 @@ describe('Späte Antwort auf Speichern', () => {
     await view.text().setValue('Neuer Entwurf')
     ready.resolve()
     await saving
+    await flushPromises()
+    expect(view.store.saving).toBe(false)
     expect(view.text().element.value).toBe('Neuer Entwurf')
     expect(view.cards()).toHaveLength(1)
     const card = view.cards()[0]!
@@ -317,6 +319,8 @@ describe('Späte Antwort auf Speichern', () => {
     const other = drafts.editsOf(pr.id)
     ready.resolve()
     await saving
+    await flushPromises()
+    expect(view.store.saving).toBe(false)
     expect(drafts.editsOf(pr.id)).toBe(other)
     folders.environment = { name: 'A', path: '/a' }
     expect(drafts.editsOf(pr.id).description).toMatchObject({ from: 'Aus A', to: 'Weiter in A' })
