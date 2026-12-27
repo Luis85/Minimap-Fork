@@ -92,3 +92,8 @@ it('erkennt den Listenanfang auch bei einem Umbruch in der Beschriftung', async 
   const both = annotated + '\n' + row(other)
   await select(both, [ticket, other], [ticket, next, other], annotated + '\n' + row(next) + '\n' + row(other))
 })
+
+it('setzt eine neu gewählte Ticketzeile mit Abstand vor die mehrzeilige Definition', async () => {
+  const section = '[csv\n Datei]: <' + ticket + '>\n\n[CSV][csv Datei]'
+  await select(section, [], [ticket], row(ticket) + '\n\n' + section)
+})

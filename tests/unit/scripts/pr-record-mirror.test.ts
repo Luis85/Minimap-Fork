@@ -373,3 +373,22 @@ it('nutzt bei der Definition in der Beschreibung denselben Spiegel für den näc
   expect(next).not.toContain(mirror)
   expect(sync(next, ['Erste'], target, text)).toBe(next)
 })
+
+it.each(['ersetzen', 'leeren'])('kann nach Entfall der Definition in der Beschreibung den Spiegel %s', (action) => {
+  for (const label of ['Kommentare auf GitHub', 'Kommentare', 'GitHub']) {
+    const text = 'Text\n\n[' + label + ']: ' + target.url
+    const own = mirror.replace(label, '[' + label + ']') + '\n\nNur intern'
+    const first = sync(text + '\n\n' + own, ['ALT'], target, text)
+    const comments = action === 'ersetzen' ? ['NEU'] : []
+    const next = sync(first, comments, target, 'Neu')
+    expect(next, label).toContain(own)
+    expect(next, label).not.toContain('ALT')
+    expect(next, label).not.toContain(mirror)
+    expect(countOf(next, ' · NEU')).toBe(comments.length)
+    expect(sync(next, comments, target, 'Neu')).toBe(next)
+    const cleared = sync(next, [], target, 'Weiter')
+    expect(cleared).not.toContain('ALT')
+    expect(cleared).not.toContain('NEU')
+    expect(readBody(cleared, undefined, target.id)).toMatchObject({ description: 'Weiter', rest: own })
+  }
+})

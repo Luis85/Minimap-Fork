@@ -118,13 +118,15 @@ function linkEnd(line: string, at: number) {
 }
 
 /** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
-function sectionName(line: string, references: Set<string>) {
+function sectionName(line: string, references: Set<string>, local: boolean) {
   const links = /\[((?:[^[\]]|\[[^[\]]*\])+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g
   let text = ''
   let start = 0
   for (let match; (match = links.exec(line));) {
     const label = match[1]!
-    if (!match[2] && !references.has(reference(label))) continue
+    // Unter der bereits abgetrennten Beschreibung gehört der Spiegel weiter zur Akte,
+    // auch wenn eine neue Beschreibung die Definition des Verweises nicht mehr mitbringt.
+    if (!match[2] && !local && !references.has(reference(label))) continue
     let end = match[2]?.startsWith('(') ? linkEnd(line, links.lastIndex) : links.lastIndex
     if (!end && references.has(reference(label))) end = match.index + label.length + 2
     if (!end) break
@@ -163,7 +165,7 @@ export function recordLayout(text: string, before?: Partial<RecordBody>) {
       title ??= { offset, end: next - 1, name, at: offset + indent }
       continue
     }
-    const normalized = sectionName(name, references)
+    const normalized = sectionName(name, references, before?.description !== undefined)
     const previous = sections.at(-1)
     if (previous) previous.end = start
     sections.push({ name: normalized, start, content: row + 1, end: lines.length, offset })

@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 773dc90210d7187e6575fd0fc07bcc79720ed719e728f245bab063e7a80cef64
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: fa18f033da8c4f9099059087ff8e02bd10f7817db719d70e366680d3a7051370
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11966,13 +11966,13 @@ function linkEnd(line, at) {
 	}
 }
 /** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
-function sectionName(line, references) {
+function sectionName(line, references, local) {
 	const links = /\[((?:[^[\]]|\[[^[\]]*\])+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g;
 	let text = "";
 	let start = 0;
 	for (let match; match = links.exec(line);) {
 		const label = match[1];
-		if (!match[2] && !references.has(reference(label))) continue;
+		if (!match[2] && !local && !references.has(reference(label))) continue;
 		let end = match[2]?.startsWith("(") ? linkEnd(line, links.lastIndex) : links.lastIndex;
 		if (!end && references.has(reference(label))) end = match.index + label.length + 2;
 		if (!end) break;
@@ -12008,7 +12008,7 @@ function recordLayout(text, before) {
 			};
 			continue;
 		}
-		const normalized = sectionName(name, references);
+		const normalized = sectionName(name, references, before?.description !== void 0);
 		const previous = sections.at(-1);
 		if (previous) previous.end = start;
 		sections.push({

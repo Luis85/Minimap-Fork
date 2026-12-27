@@ -200,7 +200,8 @@ function inOrder(blocks: TicketBlock[], tickets: string[], order: Map<string, nu
     const missing = tickets.slice(next, until).map(ticketRow)
     for (const row of missing) added.add(row)
     // Direkt nach einem Listenpunkt würde Markdown die Definition zu dessen Absatz zählen.
-    if (missing.length && /^ {0,3}\[(?:\\.|[^\]\\])+\]:/.test(result[insert] ?? upcoming)) missing.push('')
+    // Auch ein Name, der erst in der nächsten Zeile endet, kann eine Definition einleiten.
+    if (missing.length && /^ {0,3}\[(?:\\.|[^\]\\])*(?:\]:|$)/.test(result[insert] ?? upcoming)) missing.push('')
     result.splice(insert, 0, ...missing)
   }
   for (const { text, paths } of blocks) {
