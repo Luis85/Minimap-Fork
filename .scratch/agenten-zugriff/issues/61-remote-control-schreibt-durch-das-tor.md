@@ -62,3 +62,7 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
 ## Comments
 
 - 2026-12-27: E329 (Nutzer): Aufträge und Starts vom Gerät laufen mit dem Profil, das am Rechner für die Session gewählt ist, wie heute; ein Profil ohne Aufsicht wird auf `read-only` begrenzt, und bei einem eigenen Start wählt das Gerät nur zwischen „Nur lesen“ und „Mit Freigabe“ (`remoteProfiles`). Bitte je Profil und für den Versuch, ein anderes zu wählen, einen Test an `sessions.send` und `sessions.start`.
+
+## Nachprüfung
+
+- E329 · `device-orders.test.ts`, `session-turns.test.ts`, `workflow-session-delivery.test.ts` · Die Besitzerwahl bleibt über Fremdaufträge und Neustart erhalten. Prüfung und Versand verwenden dasselbe Modell. Bei Altdaten ist nur die letzte Laufkonfiguration rekonstruierbar. · 9636f59871
