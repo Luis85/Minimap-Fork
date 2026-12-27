@@ -309,7 +309,7 @@ async function respond(
   const { patienceMs = PATIENCE_MS } = serving
   const scope = {
     token,
-    chat: chat.withToken?.(token) ?? chat,
+    chat: chat.withToken(token),
     devices,
     finish,
     patienceMs,

@@ -27,7 +27,6 @@ async function identify({ devices }: Stock, token: string, rights?: Partial<Devi
 export async function directDevice(host: RemoteChat, stock: Stock) {
   const token = await pairOne(stock.devices)
   await identify(stock, token, { control: true, start: true })
-  if (!host.withToken) throw new Error('Der Testrechner braucht den Zugang für Geräte.')
   const chat = host.withToken(token)
   computers.set(chat, { host, stock })
   return chat

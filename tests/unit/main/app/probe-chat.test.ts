@@ -6,7 +6,7 @@ const t = remoteText('de')
 async function probe() {
   const { chat, devices, received } = await probeChat(() => true, t)
   const paired = await devices.pair('Telefon')
-  if ('reason' in paired || !chat.withToken) throw new Error('Kopplung fehlgeschlagen')
+  if ('reason' in paired) throw new Error('Kopplung fehlgeschlagen')
   const phone = chat.withToken(paired.token)
   const [row] = await phone.list()
   if (!row) throw new Error('Testchat fehlt')
@@ -39,7 +39,7 @@ it('Die Paketprobe stellt der gekoppelten Seite einen Testchat samt Änderungen 
 it('Ohne Kopplung, bei Trennung und nach Widerruf bleibt der Testchat gesperrt', async () => {
   const { chat, phone, devices, id, received } = await probe()
   expect(await chat.list()).toEqual([])
-  expect(await chat.withToken?.('fremd').read(id)).toBeUndefined()
+  expect(await chat.withToken('fremd').read(id)).toBeUndefined()
   expect(await phone.send(id, 'Abgebrochen', 0, () => false)).toEqual({ reason: 'gone' })
   await devices.revokeAll()
   expect(await phone.read(id)).toBeUndefined()
