@@ -66,6 +66,7 @@ export function createClientTokens(parts: ClientTokenParts) {
   const random = parts.random ?? (() => randomBytes(32).toString('base64url'))
   const newClientId = parts.newClientId ?? (() => randomBytes(12).toString('base64url'))
   let entries: StoredClientToken[] | undefined
+  let unreadable = false
   /** Widerrufen, aber noch in der Datei: Ihr Schreiben scheiterte. Das nächste gelungene nimmt sie mit. */
   const unsaved = new Map<ClientId, StoredClientToken>()
   /**
@@ -94,6 +95,7 @@ export function createClientTokens(parts: ClientTokenParts) {
     /** Liest die Liste einmal; eine unlesbare Datei lässt die Tokens ungültig, bis sie lesbar ist. */
     async load(): Promise<{ ok: true } | { reason: 'unreadable' }> {
       const read = await parts.file.read()
+      unreadable = 'reason' in read
       if ('reason' in read) return read
       entries = [...read]
       return { ok: true }
@@ -128,6 +130,9 @@ export function createClientTokens(parts: ClientTokenParts) {
       }
       return { token, entry: withoutHash(stored) }
     },
+
+    /** Die Liste ließ sich nicht lesen: Kein Token gilt, und `list` ist leer, ohne dass es keine gäbe (app-rahmen/143). */
+    unreadable: (): boolean => unreadable,
 
     /** Alle Tokens für die Oberfläche, ohne Hash. */
     list(): ClientTokenEntry[] {
@@ -173,7 +178,7 @@ type NamingWay<Change extends (...given: never[]) => unknown> = (
 ) => ReturnType<Change>
 
 /** Die Client-Tokens für die, die sie verwalten: Jeder nennt den Weg, wie bei `GrantingRegister` (agenten-zugriff/45). */
-export interface ManagedClientTokens extends Pick<ClientTokens, 'list' | 'unsavedRevocation'> {
+export interface ManagedClientTokens extends Pick<ClientTokens, 'list' | 'unreadable' | 'unsavedRevocation'> {
   create: NamingWay<ClientTokens['create']>
   revoke: NamingWay<ClientTokens['revoke']>
 }

@@ -1,6 +1,6 @@
 /**
- * Die Einstellungen der App im Hauptprozess (app-rahmen/50): der einzige Schreiber
- * der gespeicherten Einstellungen. Welche es gibt, mit Schema und Vorgabe, sagt die
+ * Die Einstellungen der App im Hauptprozess (app-rahmen/50): die Tür, durch die Fenster und
+ * Fachmodule sie lesen und setzen; wo ein Schlüssel liegt, weiß sein Speicher (`./layered-store.ts`). Welche es gibt, mit Schema und Vorgabe, sagt die
  * Liste `SETTINGS` (`src/shared/settings.ts`). Gilt für alle Fenster und bleibt
  * über einen Neustart; jede Änderung geht als `settings.changed` an alle Fenster.
  */
@@ -43,7 +43,7 @@ export function createSettings({
     if ('reason' in read) {
       log.error('settings.read', read.reason)
       unread = 'all'
-      current = settingDefaults()
+      current = { ...settingDefaults(), ...read.kept }
     } else {
       if (read.invalid.length > 0) log.info('settings.invalid', { keys: read.invalid })
       unread = read.invalid
@@ -79,6 +79,15 @@ export function createSettings({
     for (const listener of [...listeners]) listener(next.key)
     if (changed) broadcast(settingsContract.changed, next)
   }
+
+  /** Eine Änderung, die an dieser Tür vorbeikam: Fenster und Zuhörer erfahren sie, geschrieben ist sie schon. */
+  function adopt(next: SettingChange): void {
+    if (same(values()[next.key], next.value)) return
+    current = { ...values(), [next.key]: next.value }
+    for (const listener of [...listeners]) listener(next.key)
+    broadcast(settingsContract.changed, next)
+  }
+  store.follow?.(adopt)
 
   function set<K extends SettingKey>(key: K, value: SettingValue<K>): void {
     change({ key, value } as SettingChange)

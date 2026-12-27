@@ -28,6 +28,7 @@ export const mcpServer: McpServerMessages = {
     port: 'Port',
     portRange: 'Port between 1024 and 65535',
     token: 'Token',
+    tokenUnreadable: 'Unreadable. Until you renew it, no client gets through.',
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Not copied',

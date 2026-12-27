@@ -55,7 +55,8 @@ export function harness(
   directory: string,
   trigger: Record<string, unknown>,
   wait?: Record<string, unknown>,
-  extra?: WorkflowNode
+  extra?: WorkflowNode,
+  place = environment
 ) {
   const document = {
     definition: definition(trigger, wait, extra),
@@ -129,6 +130,7 @@ export function harness(
       record()
     }) as EventSink['publish']
   }
+  const changed = vi.fn()
   const lane = {
     turnOf: () => source.turn,
     beside: () => [],
@@ -143,7 +145,7 @@ export function harness(
     createRunMonitor({
       lane,
       data: profile(),
-      environment,
+      environment: place,
       library: {
         version: async () => (source.broken ? { reason: 'binding', entry: '.minimap/workflows' } : document),
         list: async () => ({
@@ -156,7 +158,7 @@ export function harness(
       executors: [actor],
       events,
       authority: () => ({ allowed: true, level: 'full', connected: source.connected, fingerprint: source.fingerprint }),
-      changed: vi.fn(),
+      changed,
       claimTicket: (ticket) => claims.claim(ticket),
       triggers: {
         now: () => source.now,
@@ -193,5 +195,20 @@ export function harness(
     return event
   }
   const list = () => ok(monitor.list()).items
-  return { monitor, fresh, claims, source, actor, document, plan, activate, list, sink, journal, happen, deliver }
+  return {
+    monitor,
+    fresh,
+    changed,
+    claims,
+    source,
+    actor,
+    document,
+    plan,
+    activate,
+    list,
+    sink,
+    journal,
+    happen,
+    deliver
+  }
 }

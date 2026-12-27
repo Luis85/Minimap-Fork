@@ -11,6 +11,8 @@ export const APP_FILES = {
   /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
   settingValues: 'setting-values.json',
   folderSettings: 'folder-settings.json',
+  /** Die Werte der Geheimnisse, vom System verschlüsselt, je Verweis (app-rahmen/123); nur ihr Adapter liest sie. */
+  secrets: 'secrets.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
   newSession: 'new-session.json',
@@ -133,6 +135,8 @@ export type AppFile =
   /** Das Kostenbuch einer Umgebung (kosten/05): eine Datei je Umgebung, damit ein großer Ordner nicht alle anderen neu schreibt. */
   | `cost-book-${string}.json`
   | ExtensionFile
+  /** `settings.json` vor dem Schritt eines Umzugs in die Einstellungsschicht (app-rahmen/120). */
+  | `settings-before-${number}.json`
 /** Einstellungen und Daten einer Erweiterung, in ihrem eigenen Ordner (erweiterungen/09, Q18). */
 type ExtensionFile = `extension-data/${string}/settings.json` | `extension-data/${string}/data.json`
 export type HistoryFile = `markdown-history/${string}/v-${string}.json`
@@ -140,7 +144,7 @@ export type HistoryIndex = `markdown-history/${string}/index.json`
 
 /**
  * Die Dateien, die mehrere Prozesse zugleich ändern: App und Autopilot ohne Fenster, dazu die Werte der
- * Einstellungsschicht (app-rahmen/118). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
+ * Einstellungsschicht (app-rahmen/118) und ihre Geheimnisse (app-rahmen/123). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
  * vergeben, antwortet er mit `io`, statt den Wert des anderen zu überschreiben.
  */
 export const SHARED_FILES: readonly AppFile[] = [
@@ -150,7 +154,8 @@ export const SHARED_FILES: readonly AppFile[] = [
   APP_FILES.sessionRegister,
   APP_FILES.worktrees,
   APP_FILES.settingValues,
-  APP_FILES.folderSettings
+  APP_FILES.folderSettings,
+  APP_FILES.secrets
 ]
 
 /**

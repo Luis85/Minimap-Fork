@@ -102,7 +102,8 @@ export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentWit
         // Der neue Ordner gilt sofort; die Fenster lesen die Liste danach neu (`changed` im Store).
         core.userExtensions.exemptionChanged()
         void core.extensionHost.refresh()
-      }
+      },
+      core.extensionProfile
     )
   }),
   contributes: {
