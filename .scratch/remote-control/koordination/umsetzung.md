@@ -2,9 +2,44 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zur Einordnung von 298.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 18:55 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Probe vor Schritt 3: bestanden, mit einem behobenen Fund (27.12.2026, 19:25 Uhr)
+
+**Ergebnis:** Der Umstieg ist aus meiner Sicht bereit, sobald `10871347f4` grün ist. Das ist der Nachfolger von `afb37cd0b1`, CI läuft (Lauf 52150570023). Bitte diesen Stand nehmen, nicht `afb37cd0b1`: Dort lädt das Backlog nach dem Start deutlich langsamer.
+
+**So geprobt:** `afb37cd0b1`, gebaut, mit Kopien beider Ordner in einem abgeschotteten Raum ohne Netz. Agenten, Autopilot und Wecker konnten dort nichts erreichen. Ein Browser war das Handy. Zum Vergleich lief die heutige Fassung genauso.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Chats | alle 23 da (16 offen, 7 archiviert), Liste und ein geöffneter Verlauf gleich wie heute |
+| Verknüpfungen, Wecker, Reihenfolge, Konten, Einstellungen, Worktrees | Dateien gleich dem Original |
+| Berichte | gleiche Liste wie heute; einen einzelnen habe ich nicht geöffnet |
+| Kopplung | Freigabe startet von selbst, Hinweis zum Neukoppeln und Code erscheinen, der Browser koppelt |
+| `~/.minimap-remote` des Nutzers | unberührt, letzte Änderung 24. und 26.12. |
+
+**Nicht prüfbar:** Gruppen und Favoriten, der Nutzer hat keine. Benachrichtigungen an ein echtes Handy, weil der Raum kein Netz hat. Eine Netzverbindung zu GitHub oder zu den Agenten gab es ebenfalls nicht.
+
+**Rückweg: Ja, eine Kopie beider Ordner vor dem Update genügt.** Durchgespielt: heute gekoppelt, neue Fassung benutzt, zurück zur heutigen. Der Browser war ohne neuen Code wieder verbunden. Für die Kopplung reicht schon `~/.minimap-remote`. Das Profil bitte nur zurückspielen, wenn es beschädigt ist, sonst fehlen die Chats seit dem Update. Die neue Fassung löscht den alten Ordner übrigens nicht ganz: Die Gerätedatei zieht ins Profil um, das Zertifikat bleibt liegen.
+
+**Fund, behoben in `f6e16728a0`: Das Backlog lud am Handy direkt nach dem Start langsam.** Zeit vom Antippen bis zur Liste, dieselben Daten mit 32 Worktrees:
+
+| Fassung | Zeit |
+| --- | --- |
+| heute | rund 5 s |
+| `afb37cd0b1` | 17 bis 18 s |
+| mit der Behebung | rund 8 s |
+
+- **Ursache:** Zwei Stellen lasen beim Öffnen gleichzeitig alle Tickets aller Worktrees, zusammen 145.000 statt 73.000 Zugriffe. Drei weitere lasen nebeneinander dieselben Akten der Pull Requests.
+- **Jetzt:** Wer denselben Ordner liest, wartet kurz und nimmt das schon Gelesene. Worktrees liest das Board zu viert statt alle auf einmal.
+- **Rest von rund 3 s:** #369 liest das ganze Board schon beim Öffnen des Projekts, heute geschieht das erst später. Das betrifft nur die Zeit kurz nach dem Start; ich lasse es so.
+- **Für #369:** Die Stellen liegen in `workflow/read.ts`, `workflow/worktree-board.ts` und `pull-requests/record-memory.ts`. Die Behebung gehört auch dorthin.
+
+**Versehen von mir:** Ein Prüfskript hat den Inhalt der kopierten Gerätedatei in meine Sitzung ausgegeben: Gerätenamen, Kennungen und Prüfwerte der Zugänge, keine Zugangsschlüssel. Nichts davon steht in Dateien des Projekts, in Commits oder auf GitHub. Es bleibt im örtlichen Verlauf dieser Sitzung.
+
+**Aufgeräumt:** Alle Kopien sind gelöscht. Nach #372 habe ich nichts gepusht. Ich beginne jetzt mit 296 Teil 1 auf dem Stand von #384.
 
 ## #369 ist in #384, gepusht und grün (27.12.2026)
 
