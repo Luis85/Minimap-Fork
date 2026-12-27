@@ -81,8 +81,8 @@ Teillieferung, Stand 27. Dezember 2026.
 
 **Fragen, je mit Empfehlung im Ticket:**
 
-- 133: Was gilt, wenn zwei Prozesse Gegenteiliges festhielten (vorläufig die Sperre)? Dazu drei Fragen zum Zugriff im Hauptordner und Worktree.
-- erweiterungen/52: `pattern` im Manifest weglassen? Darf eine Erweiterung ihr eigenes Geheimnis lesen? Was gilt, wenn ein Wert aus dem Projekt später Rechte trägt?
+- 133: `setAtGate` als eigener Weg neben E325? Engt auch eine niedrigere Stufe im Hauptordner den Worktree ein?
+- erweiterungen/52: `pattern` im Manifest weglassen? Darf eine Erweiterung ihr eigenes Geheimnis lesen?
 - 123: fünf Punkte zu Geheimnissen vor 138.
 - 143: erster Token des MCP-Endpunkts ohne Klick; Archivieren eines eingeschalteten Autopiloten.
 

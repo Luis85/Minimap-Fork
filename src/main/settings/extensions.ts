@@ -10,6 +10,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { missingSetting, ownSettingKey } from '../../shared/extension-api/manifest-settings'
 import type { SettingDefinition } from '../../shared/setting-definitions/definition'
+import { readSetting } from '../../shared/setting-definitions/read'
 import type { PathCaller } from '../ports/data-folder'
 import type { SettingCaller } from '../ports/settings-store'
 import { createSettingsLayer } from './layer'
@@ -48,22 +49,55 @@ export function createExtensionSettings({
   ...parts
 }: Omit<LayerParts, 'definitions' | 'store'> & { stores: ExtensionStores }) {
   /** Je `id` die Schicht zum zuletzt gefragten Manifest: Zwei Fassungen teilen sich so nie einen veralteten Stand. */
-  const layers = new Map<string, { shape: string; layer: ReturnType<typeof createSettingsLayer> }>()
+  const layers = new Map<
+    string,
+    { shape: string; layer: ReturnType<typeof createSettingsLayer>; store: LayerParts['store'] }
+  >()
 
   function layerOf(instance: ExtensionInstance) {
     const definitions = definitionsOf(instance)
     const fromProject = instance.root !== undefined
     const shape = JSON.stringify([fromProject, definitions])
     const known = layers.get(instance.id)
-    if (known?.shape === shape) return known.layer
+    if (known?.shape === shape) return known
     const store = stores({
       id: instance.id,
       isOwned: (key) => isOwned(definitions[key as keyof typeof definitions]),
       fromProject
     })
     const layer = createSettingsLayer({ ...parts, definitions, store })
-    layers.set(instance.id, { shape, layer })
-    return layer
+    const made = { shape, layer, store }
+    layers.set(instance.id, made)
+    return made
+  }
+
+  /**
+   * Steht zu `key` im Projektordner noch etwas von vor den Rechten? Der Wert selbst gilt nie (E88). Aber vielleicht
+   * hatte der Nutzer dort abgeschaltet; darum gilt dann der strengste statt der Vorgabe (E133), wie bei einer Datei, die
+   * sich nicht lesen lässt.
+   */
+  async function isLeftInProject(store: LayerParts['store'], id: string, folder: AbsolutePath, key: string) {
+    const stored = await store.readProject({ folder, owner: id })
+    return 'reason' in stored || Object.hasOwn(stored.values, key)
+  }
+
+  /** Was für eine Einstellung gilt; `undefined`, wenn ihr Ort `viewer` nicht offen steht. */
+  async function valueOf(
+    instance: ExtensionInstance,
+    name: string,
+    one: SettingDefinition,
+    folder: AbsolutePath | undefined,
+    viewer: PathCaller | undefined
+  ): Promise<{ value: unknown } | undefined> {
+    const { layer, store } = layerOf(instance)
+    const key = ownSettingKey(instance.id, name)
+    const at = instance.root ?? folder
+    const found = await layer.get(key, at, viewer)
+    if ('reason' in found) return undefined
+    if ('secret' in found || one.kind === 'secret') return { value: found }
+    const isUnchosen = found.source === 'default' && one.scope === 'folder' && one.rights === true && at !== undefined
+    if (isUnchosen && (await isLeftInProject(store, instance.id, at, key))) return readSetting(one, 'unreadable')
+    return found
   }
 
   return {
@@ -72,13 +106,12 @@ export function createExtensionSettings({
      * offen steht, fehlt. Von einem Geheimnis kommt nur, ob es gesetzt ist.
      */
     async read(instance: ExtensionInstance, folder: AbsolutePath | undefined, viewer?: PathCaller) {
-      const layer = layerOf(instance)
       const values = { app: {} as Record<string, unknown>, folder: {} as Record<string, unknown> }
       await Promise.all(
         Object.entries(instance.settings).map(async ([name, one]) => {
           if (one.scope === 'folder' && folder === undefined) return
-          const found = await layer.get(ownSettingKey(instance.id, name), instance.root ?? folder, viewer)
-          if (!('reason' in found)) values[one.scope][name] = 'secret' in found ? found : found.value
+          const found = await valueOf(instance, name, one, folder, viewer)
+          if (found) values[one.scope][name] = found.value
         })
       )
       return values
@@ -95,7 +128,7 @@ export function createExtensionSettings({
       const one = Object.hasOwn(settings, name) ? settings[name] : undefined
       if (!one) return { reason: missingSetting(id, name) }
       if ((one.scope === 'folder') !== (folder !== undefined)) return { reason: 'invalid' } as const
-      const answer = await layerOf(instance).set(ownSettingKey(id, name), value, {
+      const answer = await layerOf(instance).layer.set(ownSettingKey(id, name), value, {
         caller,
         folder: root ?? folder,
         viewer
