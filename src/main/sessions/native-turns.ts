@@ -16,6 +16,22 @@ import type { conversationAccess } from './native-access'
 import { startAllowed } from './native-recovery'
 
 type Conversation = NativeEntry['conversation']
+interface Turn {
+  fence: number
+  owner: NativeDraft['options']
+}
+
+/** Nur der Besitzer legt das Profil fest. Ohne bisherige Wahl bleiben Folgeaufträge im Lesemodus. */
+function turnOptions(
+  entry: NativeEntry,
+  draft: NativeDraft,
+  by: string | undefined,
+  inheritProfile: boolean
+): NativeDraft['options'] {
+  if (by === 'interactive' && !inheritProfile && !draft.after && !draft.planAction) return draft.options
+  return ownerOptions(entry) ?? { model: draft.options.model, effort: null, profile: 'read-only' }
+}
+
 interface Parts extends ReturnType<typeof conversationAccess> {
   entry: NativeEntry
   harness: HarnessRuntime
@@ -100,8 +116,8 @@ export function nativeTurns({
       const repeated = checkCommand(entry, draft)
       if (repeated) return repeated
       if (!ready()) return { reason: 'busy' }
-      const chosen = by === 'interactive' && !inheritProfile && !draft.after && !draft.planAction
-      return await dispatch(draft, { fence: turn.fence, chosen }, guard, attended, currentPermission, handover, glance)
+      const owner = turnOptions(entry, draft, by, inheritProfile)
+      return await dispatch(draft, { fence: turn.fence, owner }, guard, attended, currentPermission, handover, glance)
     } finally {
       finishIdle(turn.fence)
     }
@@ -109,7 +125,7 @@ export function nativeTurns({
 
   async function dispatch(
     draft: NativeDraft,
-    turn: { fence: number; chosen: boolean },
+    turn: Turn,
     guard: (() => Promise<boolean>) | undefined,
     attended: boolean,
     currentPermission?: () => boolean,
@@ -135,7 +151,7 @@ export function nativeTurns({
   }
   async function send(
     draft: NativeDraft,
-    { fence, chosen }: { fence: number; chosen: boolean },
+    { fence, owner }: Turn,
     currentPermission?: () => boolean,
     handover?: () => void,
     glance?: GlanceSource
@@ -165,9 +181,7 @@ export function nativeTurns({
     expectRun(expected)
     const sent = recordPrompt(history, draft)
     const previous = entry.ownerOptions
-    entry.ownerOptions = chosen
-      ? options
-      : (ownerOptions(entry) ?? { model: options.model, effort: null, profile: 'read-only' })
+    entry.ownerOptions = owner
     const saved = save()
     if ('reason' in saved) {
       entry.ownerOptions = previous

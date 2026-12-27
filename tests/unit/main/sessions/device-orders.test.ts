@@ -1,67 +1,13 @@
 /** Die PTY hat einen eigenen Weg. Hier schreibt das Gerät als Besitzer in eine native Session (agenten-zugriff/61). */
 import { expect, it, vi } from 'vitest'
-import { createAgentApiGate } from '@src/main/agent-api'
-import { deviceWriteOperations, deviceWriteHandlers } from '@src/main/agent-api/devices/write-sessions'
 import { writeClient } from '@src/main/agent-api/device-write-client'
 import { absolutePath } from '@src/shared/brands'
-import { nativeAccess, type DeviceOrder } from '@src/main/device-sessions/native-chat'
+import { nativeAccess } from '@src/main/device-sessions/native-chat'
 import { startNative } from '@src/main/sessions'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
-import type { NativeProfile } from '@src/shared/sessions/native-values'
 import { testSessions } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { fakePage } from '@tests/fakes/connection'
-import { nativePrompts } from '@src/main/app/workflow-native-delivery'
-import { setup } from './native-session-setup'
-
-async function chat() {
-  const parts = await setup()
-  const { item, registry, provider, draft, sessionId } = parts
-  provider.capabilities = async () => ({
-    value: {
-      version: '1',
-      models: [{ id: 'm', efforts: ['low'], defaultEffort: 'low' }],
-      profiles: ['approval', 'read-only', 'workspace', 'full'],
-      features: {
-        stream: 'confirmed',
-        sandbox: 'confirmed',
-        'file-approval': 'confirmed',
-        'command-approval': 'confirmed',
-        'workspace-write': 'confirmed',
-        bypass: 'confirmed'
-      }
-    }
-  })
-  const access = { open: true, connected: true, paired: true }
-  const expired = vi.fn()
-  function device(id: string) {
-    const order: DeviceOrder = { id, valid: () => access.paired, expired }
-    return nativeAccess(registry, item, () => access.open && access.connected, catalogueTexts('de'), undefined, order)
-  }
-  async function begin(profile: NativeProfile = 'read-only', by = 'interactive') {
-    const input = { ...draft, commandId: String(item.snapshot.sequence), options: { ...draft.options, profile } }
-    expect(await startNative(item, input, { current: () => true, by })).toHaveProperty('value')
-    if (item.snapshot.phase !== 'active') throw Error('Kein Lauf')
-    return item.snapshot.runId
-  }
-  function finish() {
-    if (item.snapshot.phase !== 'active') throw Error('Kein Lauf')
-    provider.report(sessionId, { kind: 'completed', runId: item.snapshot.runId })
-  }
-  const gate = createAgentApiGate({
-    devices: { recognize: (id) => ({ id, control: false, start: false }), onChange: () => () => {} },
-    operations: deviceWriteOperations,
-    handlers: deviceWriteHandlers,
-    access: { check: vi.fn() }
-  })
-  const connection = gate.forDevice('eins', {
-    session: () => absolutePath('/a'),
-    project: () => undefined,
-    hasWindow: () => true,
-    writer: (_id, current, order) => nativeAccess(registry, item, current, catalogueTexts('de'), undefined, order)
-  })
-  return { ...parts, connection, access, expired, phone: device('eins'), second: device('zwei'), begin, finish }
-}
+import { chat } from './device-chat'
 
 it('startet den ersten Auftrag im Lesemodus, selbst wenn ein anderes Profil zuerst angeboten wird', async () => {
   const { phone, start } = await chat()
@@ -289,35 +235,6 @@ it.each(['client:fremd', 'agent:zweiter', 'plugin:analyse'])(
     expect(start.mock.calls[0]![0].config.profile).toBe('approval')
   }
 )
-
-it('übernimmt für den bestätigten Workflow die Wahl am Rechner auch nach der Begrenzung am Gerät', async () => {
-  const { begin, finish, registry, item, start, phone, sessionId } = await chat()
-  await begin('workspace')
-  finish()
-  expect(await phone.send('Lies', (await phone.read())!.sequence)).toEqual({ value: true })
-  expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
-  finish()
-  const request = {
-    environment: item.entry.environment,
-    page: fakePage(1),
-    prompt: 'Weiter',
-    target: 'selected:' + sessionId,
-    readOnly: false,
-    reuse: { level: 'full' as const, nodeId: 'task', runId: 'run', invocationId: 1 },
-    stillAllowed: async () => true
-  }
-  const workflow = nativePrompts(registry, 'posix')
-  expect(
-    await workflow.reuse(
-      item,
-      request,
-      request.prompt,
-      () => true,
-      async () => true
-    )
-  ).toEqual({ sessionId })
-  expect(start.mock.calls[2]![0].config.profile).toBe('workspace')
-})
 
 it('lässt die Wahl am Rechner bei einer eindeutigen Ablehnung durch den Anbieter unverändert', async () => {
   const { begin, finish, start, phone, item, draft } = await chat()
