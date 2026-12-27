@@ -15,11 +15,12 @@ import { fakeApi } from '../../../api-module'
 /**
  * Startwerte, bei denen Verwerfen Text verliert: Es löscht die Zeile auch, wenn darin inzwischen mehr steht, als dieses Fenster
  * offen hatte (oberflaechen-architektur/85). `randomDrafts` nennt ihn unter `discarded`, sonst wäre er unter `lost`.
+ * Ist der Fehler behoben, verlangt der Test, dass die Liste leer wird.
  */
 export const LOST_BY_DISCARD = [31543, 32187, 32895, 33574, 50358, 51638, 52487, 52934, 53511] as const
 
 /** Startwerte, bei denen frühere Fassungen des Stores bestätigten Text wieder entfernten. */
-export const REMOVED_BEFORE = [32569] as const
+export const REMOVED_BEFORE = [31038, 31654, 32569, 32942] as const
 
 const STEPS = 32
 /** Jeder Ablauf beginnt zur selben Zeit. */

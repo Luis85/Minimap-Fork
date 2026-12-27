@@ -246,7 +246,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     }
     sent.delete(id)
     // Die Bestätigung nahm die gesicherte Zeile mit; ein Rest beginnt eine neue. Steht schon Späteres darin, sichert er sie.
-    if (draftSaved !== undefined) known.delete(draft.id)
+    if (draftSaved !== undefined) {
+      known.delete(draft.id)
+      unlist(id, draft.id, draftSaved)
+    }
     const context = contexts.show(contexts.settle(reply))
     const rest = advance(id, draft, reply.value)
     return retry && rest ? commit(id) : context
@@ -304,6 +307,14 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return draft
   }
 
+  /** Nimmt eine bestätigte Zeile aus der gelesenen Liste: Im Bestand gibt es sie nicht mehr. Eine neuere Fassung bleibt. */
+  function unlist(id: string, draftId: string, saved: number) {
+    const rows = storedDrafts.value[id]
+    if (!rows?.some((row) => row.id === draftId && row.saved === saved)) return
+    const others = rows.filter((row) => row.id !== draftId || row.saved !== saved)
+    storedDrafts.value = { ...storedDrafts.value, [id]: others }
+  }
+
   /** Liest die gesicherten Entwürfe eines Stands, auch die anderer Fenster. */
   async function loadStored(id: string) {
     const stored = contexts.settle(await api.workContexts.drafts({ id }).catch(() => ({ reason: 'storage' as const })))
@@ -326,9 +337,14 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return true
   }
 
-  /** Sichert alle Entwürfe, höchstens `LEAVE_SAVE_MS` lang. */
+  /**
+   * Sichert, was noch nicht gesichert ist, höchstens `LEAVE_SAVE_MS` lang. Gesichertes nicht noch einmal: Bestätigte es
+   * inzwischen ein anderes Fenster, stünde es unter neuer ID wieder da.
+   */
   async function saveAll(): Promise<boolean> {
-    const all = Promise.all(Object.keys(drafts.value).map(persist)).then((results) => results.every(Boolean))
+    const all = Promise.all(unsaved.value.filter((id) => drafts.value[id]).map(persist)).then((results) =>
+      results.every(Boolean)
+    )
     let timer: ReturnType<typeof setTimeout> | undefined
     // Ohne Antwort gilt ein Sichern als aufgegeben: Ein erneuter Versuch wartet nicht darauf.
     const giveUp = (resolve: (value: false) => void) => {
@@ -373,14 +389,15 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   editing.addLeaveCheck(confirmLeave, () => unsaved.value.length > 0)
 
   /**
-   * Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. Auf eine Antwort wartet hier nichts
+   * Das Fenster geht: Verworfenes ausdrücklich löschen, Ungesichertes noch sichern. Auf eine Antwort wartet hier nichts
    * mehr: Was gesichert und zur Bestätigung unterwegs ist, bleibt so; was nicht gesichert ist, geht gleich hinaus.
    */
   function leave() {
     for (const id of Object.keys(drafts.value)) {
       if (discarded.has(id)) void discard(id)
+      else if (!unsaved.value.includes(id)) continue
       else if (!isConfirming(id)) void persist(id)
-      else if (unsaved.value.includes(id)) {
+      else {
         confirming.delete(id)
         void save(id)
       }
