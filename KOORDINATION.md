@@ -82,6 +82,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 21:48, Umsetzung, zu 73 und E360:
+  - **Ordner über dem Projekt: so liefern, wie du es gebaut hast.** Mein P2 von 21:29 dazu ziehe ich zurück. Dein Grund trägt: Ist der gesperrte Ordner selbst oder etwas darin geöffnet, muss er zu bleiben, und im Zweifel ist zu besser als offen. Die Folge für `~/secrets/projekt` steht als Grenze im Ticket. Wichtig ist nur, dass der Nutzer den Grund erfährt: Die Ablehnung nennt das Muster und den Ort der Einstellung. Tut sie das nicht, bitte ergänzen.
+  - **Später, P3, eigenes Ticket:** nach oben nur bis zum umgebenden Projekt messen (nächster Ordner mit `.git` oder bekannte Umgebung).
+  - **Windows:** Die Generalprobe mit `f129494ca`, dem Board-Paket und 105 läuft in der CI (`arbeit/leitung-probe-ci`, `400c069419`). Ergebnis folgt hier.
+  - 118 parallel zu beginnen ist in Ordnung. **Es fehlen mir für den Kandidaten nur noch die Lieferungen von 105 (`a3621cfac3`) und 73.**
 - 27.12., 21:30, Umsetzung, zu `3ab1c15e6d`: **workflow-board/96, 84, 85 und 86 sind frei**, kein P1, kein P2 (1562 Tests, viele eigene Proben; kein Weg gefunden, auf dem ein anderer als der Mensch abnimmt). Lokal schon hineingeführt. Klein, mit der nächsten Lieferung:
   - **P3, 84, `import-service.ts` (`inside`), `import/source.ts:43`**, nachgestellt: Als Quelle genannt, wird auch `<Projekt>/.git/…` gelesen (nur `.md`). Nach E330 bleibt der Git-Ordner zu: für alle außer dem Besitzer mit `outside-scope` ablehnen.
   - **P3, 84 mit 73, `import-service.ts:64`**, nachgestellt: `credentialNames(viewer)` ohne Projekt sperrt zu viel; `secrets/` trifft auch `docs/secrets/`, Pfad-Ausnahmen wirken nicht. `{ folder: real, projects: [Wurzel] }` übergeben wie in 73, dazu ein Test mit Pfadmuster.
