@@ -12,7 +12,7 @@ import {
   type NativeInterrupt
 } from '../../../shared/sessions/native-provider'
 import { providerId, threadId } from '../../../shared/sessions/native-values'
-import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeReply, NativeRunInput } from '../../ports/native-agent-provider'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Disposable } from '../../ports/disposable'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
@@ -50,6 +50,7 @@ interface Session {
 }
 interface Active {
   input: NativeStart
+  measured: NativeRunInput['measured']
   stop: AbortController
   done: Promise<void>
   answers: ReturnType<typeof decisions>
@@ -181,7 +182,7 @@ async function run(
   )
   // Ohne Belegung wurde keine Eingabe zugelassen. Der Auftrag bleibt wiederholbar.
   if (denied) return { kind: 'busy' } as const
-  const outcome = output.end(result)
+  const outcome = output.end(result, active.measured)
   if (answers.waiting() && outcome.kind === 'completed') return { kind: 'connection-lost' } as const
   return outcome
 }
@@ -233,7 +234,13 @@ export function nativeClaudeProvider(
     sessions.set(key, session)
     return { value: { ...session.state } }
   }
-  function launch(calls: CliCalls, session: Session, input: NativeStart, stdin: ComposedInput): Promise<Result> {
+  function launch(
+    calls: CliCalls,
+    session: Session,
+    input: NativeStart,
+    stdin: ComposedInput,
+    measured: NativeRunInput['measured']
+  ): Promise<Result> {
     const { runId, sessionId } = input
     session.previous = runId
     const stop = new AbortController()
@@ -264,6 +271,7 @@ export function nativeClaudeProvider(
     const missing = server && agentApi?.missing?.bind(agentApi)
     const active: Active = {
       input,
+      measured,
       stop,
       answers,
       done: Promise.resolve(),
@@ -303,7 +311,7 @@ export function nativeClaudeProvider(
     if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
     return verify({ ...session.state, cwd: input.config.cwd }, signal)
   }
-  async function start(input: NativeStart): Promise<Result> {
+  async function start({ measured, ...input }: NativeRunInput): Promise<Result> {
     const session = sessions.get(input.sessionId)
     if (!session) return { reason: 'wrong-session' }
     if (session.active || session.pending) return { reason: 'busy' }
@@ -320,7 +328,7 @@ export function nativeClaudeProvider(
       const result = await authorize(session, input, AbortSignal.any([signal, pending.signal]))
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
-      return await launch(turns, session, input, stdin)
+      return await launch(turns, session, input, stdin, measured)
     } finally {
       session.pending = undefined
     }
@@ -353,6 +361,7 @@ export function nativeClaudeProvider(
     quota: reports.read,
     limit: reports.limit,
     inspectRuntime,
+    supportsMeasurements: true,
     review: sealedReview(calls, available, signal),
     connection,
     open,

@@ -4,7 +4,7 @@ import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
 import { isUnattended, runId } from '../../shared/sessions/native-values'
 import type { NativeInterrupt } from '../../shared/sessions/native-provider'
-import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeReply, ReviewMeasurement } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { acceptsPlan, recordPrompt, checkCommand, refusedStart } from './native-commands'
@@ -43,6 +43,7 @@ function deliveryDraft(
 
 interface Parts extends ReturnType<typeof conversationAccess> {
   entry: NativeEntry
+  measured: ((runId: string, value: ReviewMeasurement) => void) | undefined
   harness: HarnessRuntime
   provider: NativeAgentProvider
   writer: ReturnType<typeof nativeWriter>
@@ -66,6 +67,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
 
 /** Vor und nach dem Warten prüfen: Ein anderer Turn kann den Auftrag bereits erledigt haben. */
 export function nativeTurns({
+  measured,
   entry,
   harness,
   provider,
@@ -210,6 +212,9 @@ export function nativeTurns({
     // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
     handover?.()
     const result = await harness.start({
+      ...(provider.supportsMeasurements && measured && {
+        measured: (value: ReviewMeasurement) => measured(expected, value)
+      }),
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },

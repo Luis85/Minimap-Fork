@@ -71,6 +71,7 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
     return interim || event.kind === 'text-delta' || event.kind === 'reasoning'
   }
   return {
+    measured: watch?.measured,
     subscribe,
     observed: () => listeners.size > 0,
     refresh,

@@ -3,6 +3,7 @@ import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeEntry } from './native-store'
 
 import type { Evaluation } from './run-journal'
+import type { ReviewMeasurement } from '../ports/native-agent-provider'
 
 function outcome(
   entry: Pick<NativeEntry, 'conversation'>,
@@ -38,13 +39,17 @@ function duration(turn: NativeEntry['conversation']['history'][number] | undefin
   return at != null && start != null && at >= start ? at - start : null
 }
 
-export function nativeEvaluation(entry: Pick<NativeEntry, 'conversation'>, event: NativeEvent): Evaluation | undefined {
+export function nativeEvaluation(
+  entry: Pick<NativeEntry, 'conversation'>,
+  event: NativeEvent,
+  measurement?: ReviewMeasurement
+): Evaluation | undefined {
   const end = outcome(entry, event)
   if (!end) return
   const turn = entry.conversation.history.at(-1)
   const durationMs = duration(turn, event)
   const interventions: Evaluation['interventions'] = []
-  let usage: Extract<NativeEvent, { kind: 'usage' }> | undefined
+  let usage: ReviewMeasurement | Extract<NativeEvent, { kind: 'usage' }> | undefined = measurement
   for (const item of turn?.events ?? []) {
     if (!('runId' in item) || item.runId !== end.runId) continue
     if (item.kind === 'usage') usage = item

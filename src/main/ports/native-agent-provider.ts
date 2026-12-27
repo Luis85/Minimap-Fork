@@ -22,6 +22,10 @@ export type SkillCatalog = NativeReply<string[]> & {
   /** Skills des Projekts, deren Kopf sich nicht lesen lässt: sichtbar, aber nicht wählbar (workflows/69). */
   unreadable?: string[]
 }
+export type NativeRunInput = NativeStart & {
+  /** Zahlen für die Auswertung, auch wenn sie für das vollständige Verbrauchsereignis nicht ausreichen. */
+  measured?(value: ReviewMeasurement): void
+}
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
 
@@ -41,7 +45,7 @@ export type MailToolHandler = (input: {
   action: MailToolAction
 }) => Promise<NativeReply<string>>
 
-/** Aus dem isolierten Prozess kommen nur bestätigte Zahlen und das Erreichen der Zeitgrenze. */
+/** Aus dem Prozess kommen nur bestätigte Zahlen und das Erreichen der Zeitgrenze. */
 export interface ReviewMeasurement {
   inputTokens?: number
   outputTokens?: number
@@ -87,7 +91,8 @@ export interface NativeAgentProvider {
    * Anbieter ihn ersetzen. Fehlt bei Anbietern, deren leerer Thread jeden Prozess überdauert.
    */
   ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
-  start(input: NativeStart): Acknowledgement
+  readonly supportsMeasurements?: boolean
+  start(input: NativeRunInput): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
   /**
