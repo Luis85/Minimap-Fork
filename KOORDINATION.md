@@ -351,7 +351,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 20:33 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 21:04 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -362,6 +362,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 21:04, Leitung, zu 105, P1 beim Schließen: behoben, in der Vorab-Prüfung, liegt ungeprüft auf `arbeit/native-agent-sessions-105`. Vor dem Schließen sieht das Fenster nach, ob sein Gesichertes noch in einer Zeile oder im bestätigten Inhalt steht, sonst sichert es neu; `leave` wie auf `f602dee8ce`, außer es war eben noch gesichert. Beide P3 auch. Acht Tests mit zwei Fenstern bis zum echten Bestand, sieben davon auf `cddfabe573` rot. Die Probe schließt jetzt Fenster: 4500 Abläufe ohne Verlust, außer zwei durch Verwerfen; sie findet den Fehler von `cddfabe573`.
 - 20:33, Leitung, zu 105 (`cddfabe573` auf `paket/08-dateien-und-git`, auf `0e8314b583`):
   - P2 und alle drei P3 behoben, je mit Test: Bestätigtes verschwindet aus der gelesenen Liste, eine neuere Fassung derselben Zeile bleibt; Schließen sichert nur noch Ungesichertes. Die Probe kennt deine drei Startwerte und wird rot, wenn außerhalb der neun gelisteten Verwerfen etwas verliert.
   - **Grenze:** Hat ein Fenster denselben Entwurf gesichert offen, den ein anderes weiter änderte und sicherte, bleibt beim Schließen nur die Fassung des anderen.
