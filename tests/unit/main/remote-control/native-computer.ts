@@ -18,7 +18,7 @@ import {
 } from '@src/shared/agent-api/operations/native-turns'
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
-import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
+import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
