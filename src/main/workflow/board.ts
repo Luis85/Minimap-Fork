@@ -22,6 +22,7 @@ import { workflowConfigOf } from './follow'
 import type { createAssignments } from './assignment'
 import { linkedOnly } from './linked-only'
 import { readBoard } from './worktree-board'
+import { createWorktreeCopies } from './worktree-copies'
 import { createSerially, type Serially } from '../../shared/util/serially'
 
 /**
@@ -153,14 +154,20 @@ export function createBoard({
   const inFiles = (
     environmentPath: AbsolutePath,
     root: string,
-    seen: EnvironmentFiles = files
-  ): Promise<WorkflowSnapshot> =>
-    readBoard(state.readWorkflow, seen, environmentPath, root, active(environmentPath), log)
+    seen: EnvironmentFiles = files,
+    { follows = false }: { follows?: boolean } = {}
+  ): Promise<WorkflowSnapshot> => {
+    const worktrees = active(environmentPath)
+    const paths = worktrees.map(({ path }) => path)
+    const copy = follows ? copies.pass(seen, environmentPath, root, paths) : undefined
+    return readBoard(state.readWorkflow, seen, environmentPath, root, worktrees, log, copy)
+  }
   const watch = createBoardWatch({
     ...{ files, watcher, log, localTemplates, worktreesOf: active },
     rootOf: async (environment) =>
       boardConfig ? (await workflowConfigOf({ boardConfig, files }, environment)).root : DEFAULT_ROOT
   })
+  const copies = createWorktreeCopies(watch.markOf)
   sessions?.onSaved((environmentPath) => watch.refresh(environmentPath))
   return {
     state,
@@ -173,14 +180,16 @@ export function createBoard({
      * Der Stand des Boards einer Umgebung ohne Fenster dazu, wie die Fenster ihn bekommen: mit den
      * geltenden Fassungen aus den aktiven Worktrees und demselben Gedächtnis (always-on-agents/04). `seen`: der
      * Datei-Port, wie ein Aufrufer ihn sieht (`agent-board.ts`). Das Gedächtnis verrät ihm nichts: Es antwortet nur für
-     * Dateien, die seine eigene Auflistung nennt.
+     * Dateien, die seine eigene Auflistung nennt. `follows`: Der Aufrufer hört auf `watch.onBoard` und liest nach jeder
+     * Meldung wieder; unberührte Worktrees liest er dann nicht noch einmal (`worktree-copies.ts`).
      */
     read: async (
       environmentPath: AbsolutePath,
       root: string,
-      seen: EnvironmentFiles = files
+      seen: EnvironmentFiles = files,
+      options: { follows?: boolean } = {}
     ): Promise<WorkflowSnapshot> =>
-      withBoardSessions(await inFiles(environmentPath, root, seen), sessions?.of(environmentPath) ?? [])
+      withBoardSessions(await inFiles(environmentPath, root, seen, options), sessions?.of(environmentPath) ?? [])
   }
 }
 

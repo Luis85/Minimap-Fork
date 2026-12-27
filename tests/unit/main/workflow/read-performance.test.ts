@@ -146,4 +146,41 @@ describe('Leistungsvertrag des Boards: Aufrufe am Port der Dateien', () => {
     expect(port.calls()['readText'] ?? 0).toBe(0)
     expect(port.total()).toBeLessThanOrEqual(4 * (FEATURES * 3 + 3))
   })
+
+  /** Liest ein kleines Board aus dem Hauptordner und `count` Worktrees und zählt das Lesen von Dateien. */
+  function manyWorktrees(count: number) {
+    const port = counted({ '.scratch/a/spec.md': '# Alpha', '.scratch/a/issues/01-eins.md': ticketText(1) })
+    const read = createWorkflowReader()
+    const worktrees: BoardWorktree[] = Array.from({ length: count }, (_, index) => ({
+      path: `/wt/${index}`,
+      owner: { kind: 'none' },
+      changed: [],
+      committed: []
+    }))
+    return {
+      async reads(only = worktrees): Promise<number> {
+        port.reset()
+        await readBoard(read, port.files, absolutePath('/env'), '.scratch', only, { error: () => undefined })
+        return port.calls()['readText'] ?? 0
+      }
+    }
+  }
+
+  it('erneutes Lesen mit sechzig Worktrees liest keine Datei noch einmal (remote-control/313)', async () => {
+    const board = manyWorktrees(60)
+    expect(await board.reads()).toBe(61 * 2)
+    expect(await board.reads()).toBe(0)
+  })
+
+  it('vergisst Worktrees, die lange niemand mehr las, und liest sie danach einmal neu (remote-control/313)', async () => {
+    const board = manyWorktrees(60)
+    await board.reads()
+    // Nur noch der Hauptordner wird gelesen; die Worktrees sind entfernt oder fertig.
+    for (let pass = 0; pass < 10; pass++) expect(await board.reads([])).toBe(0)
+    expect(await board.reads()).toBe(0)
+    for (let pass = 0; pass < 61 * 20; pass++) await board.reads([])
+    // Was herausfiel, liest der nächste Durchgang einmal neu, danach gilt es wieder.
+    expect(await board.reads()).toBeGreaterThanOrEqual((61 - 32) * 2)
+    expect(await board.reads()).toBe(0)
+  })
 })

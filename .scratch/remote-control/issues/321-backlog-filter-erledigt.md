@@ -1,0 +1,41 @@
+# 321: Backlog: Filter „Erledigt“
+
+**What to build:** Gemergte und geschlossene Pull Requests stehen unter einem eigenen Filter, die neuesten zuerst.
+
+**Type:** task
+
+**Blocked by:** 315
+
+**Status:** ready-for-agent
+
+Meldung: FB-117 · Verwandt: 279 (Symbole für Gemergt und Geschlossen), 315, 317
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.2026 nach dem Clickdummy bestätigt.
+
+**Nutzen:** Man findet Fertiges wieder, ohne dass es die tägliche Liste füllt.
+
+## Befund
+
+- Konzept K9, Entscheidung E8. Heute zeigt das Backlog am Handy nur Offenes.
+
+## Abnahmekriterien
+
+- [ ] Der Filter der Stufen hat zusätzlich „Erledigt“: gemergte und geschlossene Pull Requests, die neuesten zuerst, mit eigenem Symbol.
+  - Prüfung: standard · Komponententest · Nutzer
+- [ ] Ohne diesen Filter erscheint Erledigtes nirgends in der Liste, auch nicht in einem Baum.
+  - Prüfung: standard · Unit-Test
+- [ ] Hier gibt es weder Baum noch Ziehen, und „Braucht dich“ zählt nichts davon.
+  - Prüfung: standard · Komponententest
+- [ ] Es lädt zuerst die neuesten und den Rest beim Rollen; das Öffnen des Backlogs wird dadurch nicht langsamer.
+  - Prüfung: standard · Messung
+- [ ] Antippen öffnet den Pull Request zum Lesen, ohne Aktionen, die nicht mehr gehen.
+  - Prüfung: standard · Komponententest
+
+## Comments
+
+- 27.12.2026, Feedback: Das Nachladen habe ich ergänzt.
+- 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2.

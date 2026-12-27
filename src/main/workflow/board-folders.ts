@@ -11,6 +11,7 @@ import type { FileWatch, FileWatcher, WatchEvent } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import { resolveRoot } from './read'
 import type { BoardWorktreesOf } from './worktree-board'
+import type { FolderMark } from './worktree-copies'
 
 /**
  * Was am Board geschah. `touched`: Es kann sich etwas geändert haben. `ready`: Ein Wächter ist angeschlossen; was
@@ -43,6 +44,8 @@ export class BoardFolders implements Disposable {
   private watching: FileWatch | undefined
   /** Je aktivem Worktree der Wächter seines Basisordners; `undefined`, solange er aufgelöst wird. */
   private readonly worktrees = new Map<string, FileWatch | undefined>()
+  /** Je Worktree, dessen Wächter angeschlossen ist, der Stand seines Basisordners (`markOf`). */
+  private readonly marks = new Map<string, object>()
   private closed = false
 
   constructor(parts: BoardFolderParts, environment: AbsolutePath, tell: (touch: BoardTouch) => void) {
@@ -91,6 +94,7 @@ export class BoardFolders implements Disposable {
       if (active.has(path)) continue
       watch?.close()
       this.worktrees.delete(path)
+      this.marks.delete(path)
     }
     for (const path of active) {
       if (this.worktrees.has(path)) continue
@@ -105,7 +109,7 @@ export class BoardFolders implements Disposable {
             return
           }
           const target = resolved.path
-          this.worktrees.set(path, watcher.watch(target, { depth: 2 }, this.events(root, target)))
+          this.worktrees.set(path, watcher.watch(target, { depth: 2 }, this.events(root, target, path)))
         },
         (error: unknown) => {
           if (root === this.root && this.worktrees.get(path) === undefined) this.worktrees.delete(path)
@@ -115,10 +119,28 @@ export class BoardFolders implements Disposable {
     }
   }
 
-  private events(root: string, target: string) {
+  /** Der Stand des Basisordners im Worktree; ein anderer, sobald sich darin etwas getan haben kann. */
+  markOf(worktree: string): FolderMark {
+    return this.marks.get(worktree)
+  }
+
+  /** Kein Stand gilt mehr: Die App schrieb selbst, und die Meldung des Wächters steht noch aus. */
+  forgetMarks(): void {
+    for (const path of this.marks.keys()) this.marks.set(path, {})
+  }
+
+  /** Nach einem Fehler hängt der Wächter neu an; bis er das meldet, ist nichts bekannt. */
+  private mark(worktree: string | undefined, { kind }: WatchEvent): void {
+    if (worktree === undefined || !this.worktrees.has(worktree)) return
+    if (kind === 'error') this.marks.delete(worktree)
+    else if (kind !== 'touched' || this.marks.has(worktree)) this.marks.set(worktree, {})
+  }
+
+  private events(root: string, target: string, worktree?: string) {
     const changed = changedOn(target, () => this.tell('touched'), this.parts.log)
     return (event: WatchEvent) => {
       if (this.closed || root !== this.root) return
+      this.mark(worktree, event)
       if (event.kind === 'ready') this.tell('ready')
       else changed(event)
     }
@@ -129,6 +151,7 @@ export class BoardFolders implements Disposable {
     this.watching = undefined
     for (const watch of this.worktrees.values()) watch?.close()
     this.worktrees.clear()
+    this.marks.clear()
   }
 
   dispose(): void {

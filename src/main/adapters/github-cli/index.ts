@@ -53,7 +53,7 @@ export function createGitHubClient(
     watched: (repository, known, branches) => readPulls(ask, repository, known, branches),
     claims: createClaimRemotes(request),
     fastlane: createFastlaneWriter(request),
-    inspect: (repository, pr, local, signal) => online(until(gh, signal), repository, pr, local),
+    inspect: (repository, pr, known, signal) => online(until(gh, signal), repository, pr, known),
     publish: (repository, pr, action) => publish(gh, repository, pr, action),
     merge: (repository, pr, action) => mergeRemote(gh, repository, pr, action),
     pair: (pr, input) => pairRemote(gh, pr, input),

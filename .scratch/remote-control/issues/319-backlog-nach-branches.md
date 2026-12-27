@@ -1,0 +1,46 @@
+# 319: Backlog: Ansicht „Nach Branches“
+
+**What to build:** Eine dritte Sortierung zeigt den Baum aus Git: Jeder Pull Request steht unter dem, in dessen Branch er geht. Sie ist nur zum Lesen.
+
+**Type:** task
+
+**Blocked by:** 317
+
+**Status:** ready-for-agent
+
+Meldung: FB-117 · Verwandt: 317, #385 (Stapel), 312 (veralteter lokaler Stand)
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.2026 nach dem Clickdummy bestätigt.
+
+**Nutzen:** Man sieht, was worauf aufbaut, ohne die eigene Ordnung zu verlieren.
+
+## Befund
+
+- Konzept K10, Entscheidung E9. Der Baum entspricht dem Stapel aus #385 und soll dieselben Daten nutzen.
+- Befund des Konzepts vom 27.12.2026: 68 von 70 Datensätzen nennen „main“ als Ziel, auf GitHub zielt nur einer der 28 offenen Pull Requests auf main.
+
+## Abnahmekriterien
+
+- [ ] Jeder Pull Request steht unter dem offenen Pull Request, dessen Quell-Branch sein Ziel-Branch ist.
+  - Prüfung: critical · Unit-Test
+- [ ] Wer in einen Branch ohne offenen Pull Request geht, steht oben unter dem Namen dieses Branches, etwa „main“. Ein Kreis führt nicht zu einer Endlosschleife oder fehlenden Einträgen.
+  - Prüfung: critical · Unit-Test
+- [ ] Die zweite Zeile nennt statt der Aktivität das Ziel: „auf #372“ oder „auf main“. Ab der sechsten Ebene wächst der Einzug nicht weiter.
+  - Prüfung: standard · Komponententest · Nutzer
+- [ ] Geschwister stehen nach letzter Aktivität. Auf- und Zugeklapptes merkt sich diese Ansicht getrennt vom eigenen Baum.
+  - Prüfung: standard · Komponententest
+- [ ] Kein Ziehen und kein Unterordnen; langes Drücken sagt, warum. Nichts hier ändert Ziel oder Branch.
+  - Prüfung: critical · Komponententest
+- [ ] Eigener Baum und eigene Reihenfolge bleiben beim Wechseln unverändert.
+  - Prüfung: standard · Komponententest
+- [ ] Weichen Datensatz und GitHub ab, gilt GitHub. Ändert sich ein Ziel, stimmt der Baum nach dem nächsten Abgleich.
+  - Prüfung: critical · Unit-Test
+
+## Comments
+
+- 27.12.2026, Feedback: Dass GitHub bei Abweichung gilt, ist eine Annahme aus dem Konzept. Den Kreis habe ich ergänzt.
+- 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2.

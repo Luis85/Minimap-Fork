@@ -130,7 +130,7 @@ describe('Einzelheiten', () => {
   it('nennt Gründe, die nur Azure DevOps kennt, als nicht verfügbar', () => {
     expect(viewOf(pull(), [], config, { reason: 'not-connected' })).toMatchObject({ problem: 'unavailable' })
     expect(view({ remoteProblem: 'timeout' })).toMatchObject({ problem: 'unavailable' })
-    expect(view({ remoteProblem: 'differs' })).toMatchObject({ problem: 'differs' })
+    expect(view({ apart: { ahead: 2 } })).toMatchObject({ apart: { ahead: 2 } })
   })
   it('zeigt ohne Diff keine leere Dateiliste', () => {
     const shown = view({ diffMissing: true, commits: [], messages: [] })

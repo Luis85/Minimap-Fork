@@ -9,6 +9,29 @@ export interface PrAccount {
   account?: string
 }
 
+/** Änderungen und Commits zwischen zwei Commits. */
+export type LocalChanges = Pick<PrInspection, 'diff' | 'commits'>
+
+/** Was von einem Pull Request schon auf dem Rechner liegt. */
+export interface KnownChanges {
+  /** Der Vergleich mit dem zuletzt geholten Stand; fehlt, wenn der Branch hier nicht vorkommt. */
+  own?: PrInspection | undefined
+  /** Dasselbe zwischen zwei beliebigen Commits; `undefined`, wenn einer fehlt. */
+  between?(head: string, base: string): Promise<LocalChanges | undefined>
+}
+
+/** Die Änderungen genau dieses Stands, soweit sie auf dem Rechner liegen: nie die eines anderen (remote-control/312). */
+export async function changesAt(
+  { own, between }: KnownChanges,
+  head: string,
+  base: string
+): Promise<(Partial<PrInspection> & LocalChanges) | undefined> {
+  if (own?.head === head && own.base === base) return own
+  const changes = await between?.(head, base)
+  // Offene Änderungen in der Arbeitskopie sperren eine Freigabe auch dann.
+  return changes && { ...changes, dirty: own?.dirty ?? false }
+}
+
 /**
  * Was eine Plattform für Pull Requests kann (ADR 0058). Der Git-Adapter prüft vorher den lokalen Stand und `origin`;
  * die Plattform prüft unmittelbar vor dem Schreiben Konto, Repository und Commit. Aufrufer kennen weder Programmaufrufe
@@ -33,10 +56,11 @@ export interface PullRequestPlatform {
     signal?: AbortSignal,
     numbers?: readonly number[]
   ): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
+  /** Der Stand bei der Plattform. `known`: was davon schon auf dem Rechner liegt. */
   inspect(
     repository: string,
     pr: PullRequest,
-    local?: PrInspection,
+    known?: KnownChanges,
     signal?: AbortSignal
   ): Promise<PrReply<PrInspection>>
   /** Legt aus dem gepushten Branch einen Entwurf an. */
