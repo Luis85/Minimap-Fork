@@ -73,9 +73,7 @@ it('liest jeden Skill dieses Projekts wie der native Chat', async () => {
   for (const id of ['live-check', 'pr-retro', 'prove-pr-done', 'start-pr']) expect(result.value).toContain(id)
 })
 
-it('sendet Anweisungen als Text über stdin, lässt die CLI-Rechte unverändert und sperrt unterschobene Inhalte', async ({
-  onTestFinished
-}) => {
+it.for([false, true])('übergibt geprüfte Skills über stdin, Schwärzung: %s', async (protect, { onTestFinished }) => {
   const { write, cwd } = await setup(onTestFinished)
   const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
   await write('plan', 'Prüfe den Quelltext.')
@@ -136,11 +134,13 @@ it('sendet Anweisungen als Text über stdin, lässt die CLI-Rechte unverändert 
     'reason',
     'unsupported'
   )
-  expect(await provider.start(start)).toEqual({ value: true })
+  const harness = protect ? { redact: (text: string) => text.replace('Quelltext', '█████████') } : undefined
+  expect(await provider.start({ ...start, harness })).toEqual({ value: true })
   const [args, options] = print.mock.calls.at(-1)!
   expect(args).toContain('--disable-slash-commands')
   expect(args).toContain('Bash,Edit,Write')
-  expect(options.stdin).toContain('Prüfe den Quelltext.')
+  expect(options.stdin).toContain(protect ? 'Prüfe den █████████.' : 'Prüfe den Quelltext.')
+  if (protect) expect(options.stdin).not.toContain('Quelltext')
   expect(args.join(' ')).not.toContain('Prüfe den Quelltext.')
   provider.dispose()
 })

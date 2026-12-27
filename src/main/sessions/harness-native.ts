@@ -56,6 +56,8 @@ export function nativeGuard(
     }
     const { steps, timeMs } = checked.limits
     const protect = !!policy.patterns?.length
+    // E359: Auch nach der Vorbereitung lädt Minimap noch Text, etwa die gewählte SKILL.md.
+    const lateText = provider.supportsStepLimit || input.references.some((ref) => ref.kind === 'skill')
     const value: NativeRunInput = {
       ...input,
       prompt: checked.prompt,
@@ -68,8 +70,7 @@ export function nativeGuard(
           })
         })
       }),
-      ...(provider.supportsStepLimit &&
-        (protect || steps !== undefined) && { harness: { steps, ...(protect && { redact: mask }) } })
+      ...(lateText && (protect || steps !== undefined) && { harness: { steps, ...(protect && { redact: mask }) } })
     }
     return { value, timeMs }
   }

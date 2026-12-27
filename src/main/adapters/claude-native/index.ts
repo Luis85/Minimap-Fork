@@ -320,14 +320,14 @@ export function nativeClaudeProvider(
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
     return session
   }
-  async function start({ preparing, measured, ...input }: NativeRunInput): Promise<Result> {
+  async function start({ preparing, measured, harness, ...input }: NativeRunInput): Promise<Result> {
     const session = availableSession(input)
     if ('reason' in session) return session
     if (!turns) return { reason: 'unsupported' }
     const pending = new AbortController()
     session.pending = pending
     try {
-      const skills = await session.skills.resolve(input.references)
+      const skills = await session.skills.resolve(input.references, harness?.redact)
       if (preparing?.aborted) return { reason: 'time-limit' }
       const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }

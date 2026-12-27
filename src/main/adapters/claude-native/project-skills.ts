@@ -77,14 +77,14 @@ export function projectSkills(cwd: AbsolutePath, given: SkillFiles | undefined) 
       ...(unreadable.length ? { unreadable: unreadable.sort() } : {})
     }
   }
-  async function resolve(refs: NativeStart['references']) {
+  async function resolve(refs: NativeStart['references'], redact?: (text: string) => string) {
     const result = new Map<string, string>()
     for (const ref of refs) {
       if (ref.kind !== 'skill') continue
       if (!files || !ref.version || !is(skillId, ref.id)) return
       const current = await read(files, cwd, ref.id)
       if (current?.kind !== 'text' || ref.version !== current.version) return
-      result.set(ref.id, current.body)
+      result.set(ref.id, redact ? redact(current.body) : current.body)
     }
     return result
   }

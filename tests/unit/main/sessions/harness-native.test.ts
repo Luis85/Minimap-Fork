@@ -167,3 +167,27 @@ it('behält geprüfte Bilddaten bei und schwärzt nur den Textanhang', async () 
   expect(result.value.contents?.[0]?.text).toBe(image)
   expect(result.value.contents?.[1]?.text).not.toContain('data')
 })
+
+it('vermerkt eine erst beim Laden der Skill-Anweisungen nötige Schwärzung in der Auswertung', async () => {
+  const { item, provider, sessionId, sessionRegister, start } = await setup(
+    { patterns: ['Quelltext'], limits: {} },
+    'claude',
+    'wait'
+  )
+  const capabilities = await provider.capabilities()
+  if ('reason' in capabilities) throw Error(capabilities.reason)
+  capabilities.value.features.skills = 'confirmed'
+  vi.spyOn(provider, 'capabilities').mockResolvedValue(capabilities)
+  const reply = await item.start({
+    commandId: 'one',
+    sessionId,
+    prompt: 'Bitte prüfen',
+    references: [{ kind: 'skill', id: 'plan' }],
+    options
+  })
+  expect(reply).toHaveProperty('value')
+  const input = start.mock.calls[0]![0]
+  expect(input.harness?.redact?.('Prüfe den Quelltext.')).toBe('Prüfe den █████████.')
+  provider.report(sessionId, { kind: 'completed', runId: input.runId })
+  expect(sessionRegister.evaluations(sessionRegister.get(sessionId)!)?.at(-1)?.interventions).toEqual(['redacted'])
+})
