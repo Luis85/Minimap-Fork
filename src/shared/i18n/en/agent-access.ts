@@ -75,6 +75,8 @@ export const agentAccess: Messages['agentAccess'] = {
       blocked: 'set to “Off”',
       unblocked: '“Off” removed',
       declined: (level) => `request for “${level}” declined`,
+      'agent-activated': (level: string) => `activated with “${level}”`,
+      'agent-deactivated': 'activation withdrawn',
       'token-created': 'client token created',
       'device-paired': 'paired',
       'device-removed': 'removed',

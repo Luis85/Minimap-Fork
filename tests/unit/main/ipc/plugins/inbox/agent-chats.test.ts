@@ -211,6 +211,13 @@ describe('Chats des mitgelieferten Agenten', () => {
     const text = `---\nschema_version: 1\nid: ${id}\nname: ${id}\ndescription: Prüft\n${fields}\n${rest}\n---\nPrüfe.\n`
     await writeFile(join(root, '.minimap', 'agents', `${id}.md`), text)
   }
+  it('unterscheidet die Herkunft der Adresse auch bei gleicher Kennung', async () => {
+    expect(await chats().rootOf(root, SHIPPED_AGENT_ID, 'project')).toBeUndefined()
+    await addProfile(SHIPPED_AGENT_ID)
+    expect(await chats().rootOf(root, SHIPPED_AGENT_ID, 'project')).toBe(root)
+    expect(await chats().rootOf(root, SHIPPED_AGENT_ID, 'shipped')).toBeUndefined()
+  })
+
   /** Wen die Zustellung der Inbox im Projekt starten würde. */
   const started = async () => {
     const resolved = await coordinator.resolve(root)

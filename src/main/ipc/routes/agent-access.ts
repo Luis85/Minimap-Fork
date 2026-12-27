@@ -38,6 +38,9 @@ export function routeAgentAccess(router: AppRouter, parts: AgentAccessRouteParts
   const askGrant = askGate(operations, operationRequest(accessGrant))
   const askPreGrant = askGate(operations, operationRequest(accessPreGrant))
   return router.area(agentAccess, {
+    previewActivation: askGate(operations, agentAccess.previewActivation),
+    activateAgent: askGate(operations, agentAccess.activateAgent),
+    revokeActivation: askGate(operations, agentAccess.revokeActivation),
     list: (_input, sender) => {
       const environment = environmentOf(sender)
       return environment ? parts.window.list(environment) : { grants: [], requests: [] }

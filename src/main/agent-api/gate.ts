@@ -113,7 +113,8 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
    * `peek` und `onChange` bewachen einen Strom, `peek` prüft auch eine Operation, die nie anfragt (`asksForAccess`);
    * ohne sie antwortet das Tor dort `operation-failed`.
    */
-  access: Pick<AccessRegister, 'check'> & Partial<Pick<AccessRegister, 'peek' | 'onChange'>>
+  access: Pick<AccessRegister, 'check'> &
+    Partial<Pick<AccessRegister, 'peek' | 'onChange'>> & { prepare?(root: AbsolutePath, id: string): Promise<void> }
   /** Die Operationen der Kern-Erweiterungen (`./contributed-operations.ts`); ohne nur die des Kerns. */
   contributed?:
     | (Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange' | 'instructionsFor'> &
@@ -294,6 +295,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     { onward = false }: Passage
   ): Promise<{ handler: AnyOperationHandler; scope: AccessScope<AbsolutePath | undefined> } | Refused> {
     const { caller, signal } = request
+    if (caller.kind === 'minimap-agent') await parts.access.prepare?.(caller.environment, caller.agentId)
     const ask = askFor(operation, onward)
     if (!kernel[operation.id]) {
       const reason = denied(ask, operation, caller, await callerScope({ caller }))

@@ -34,7 +34,9 @@ interface AgentApiWiring {
   endpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** `peek` und `onChange` bewachen einen Strom (agenten-zugriff/38). */
-  access: Pick<AccessRegister, 'check' | 'peek' | 'onChange'>
+  access: Pick<AccessRegister, 'check' | 'peek' | 'onChange'> & {
+    prepare?(root: AbsolutePath, id: string): Promise<void>
+  }
   callerOf: CallerOf
   /** Die Operationen der Kern-Erweiterungen (agenten-zugriff/24); ohne nur die des Kerns. */
   operations?: ContributedOperations | undefined
@@ -69,7 +71,7 @@ interface AgentApiWiring {
   /** Erteilen und die Client-Tokens, was nur der Mensch am Fenster auslöst (agenten-zugriff/44). */
   deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
   paired?: Pick<import('../ports/remote-control').PairedDevices, 'recognize' | 'onChange'> | undefined
-  deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens' | 'devices' | 'remoteCertificate'>
+  deciding?: Pick<AgentApiHandlerParts, 'activations' | 'granting' | 'clientTokens' | 'devices' | 'remoteCertificate'>
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */

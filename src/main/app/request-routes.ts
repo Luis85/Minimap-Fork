@@ -89,6 +89,7 @@ function minimapAgentsOf({ parts, base, core, window }: Built) {
       agentOf: (id) => core.providers.agent(id),
       policy: core.policy,
       ownership,
+      activations: window.agentApi.activations,
       gate: window.agentApi.gate
     })
   )

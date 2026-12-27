@@ -112,6 +112,9 @@ export const grantEntrySchema = v.variant('kind', [
   v.object({ kind: v.literal('unblocked'), ...switched }),
   /** Die Anfrage nach `level` ist abgelehnt. */
   v.object({ kind: v.literal('declined'), ...stamp, ...about, level }),
+  /** Aktivierungen liegen je Ordner im Profil und gehören nicht zum Abgleich mit agentApiAccess. */
+  v.object({ kind: v.literal('agent-activated'), ...stamp, ...about, level }),
+  v.object({ kind: v.literal('agent-deactivated'), ...stamp, ...about }),
   v.object({ kind: v.literal('token-created'), ...stamp, ...about, name: clientTokenNameSchema }),
   v.object({ kind: v.literal('token-revoked'), ...stamp, ...about }),
   /** Ein Gerät von Remote Control ist gekoppelt; seine Frist zählt ab `at` (agenten-zugriff/59). */

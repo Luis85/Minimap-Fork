@@ -4,6 +4,7 @@
  */
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
+import type { GrantLevel } from '../../../shared/agent-api/access'
 import { minimapAgents, type AgentOverview, type AgentThoughtRef } from '../../../shared/contract/minimap-agents'
 import { shippedAgentProfile } from '../../../shared/agent-profiles/shipped-agent'
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
@@ -63,5 +64,20 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
     if (request === revision && value) agents.value = value
   }
 
-  return { agents, profiles, of, follow, stop, refresh }
+  async function previewActivation(agent: string) {
+    const reply = await api.agentAccess.previewActivation({ agent }).catch(() => undefined)
+    return reply && 'ok' in reply ? reply.value : undefined
+  }
+
+  async function updated(request: Promise<{ ok: true } | { reason: string }>): Promise<boolean> {
+    const reply = await request.catch(() => undefined)
+    await refresh()
+    return !!reply && 'ok' in reply
+  }
+
+  const activate = (agent: string, revision: string, level: GrantLevel) =>
+    updated(api.agentAccess.activateAgent({ agent, revision, level }))
+  const revokeActivation = (agent: string) => updated(api.agentAccess.revokeActivation({ agent }))
+
+  return { agents, profiles, of, follow, stop, refresh, previewActivation, activate, revokeActivation }
 })

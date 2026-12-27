@@ -56,12 +56,14 @@ function whatOf(entry: GrantEntry): string {
       return did[entry.kind](levels[entry.level], levels[entry.before])
     case 'granted':
     case 'ended':
+    case 'agent-activated':
     case 'declined':
       return did[entry.kind](levels[entry.level])
     case 'began':
     case 'resumed':
     case 'blocked':
     case 'unblocked':
+    case 'agent-deactivated':
     case 'token-created':
     case 'token-revoked':
     case 'device-paired':

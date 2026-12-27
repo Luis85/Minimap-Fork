@@ -8,6 +8,7 @@
  */
 import * as v from 'valibot'
 import { turnFailureReasonSchema } from '../agent-provider'
+import { GRANT_LEVELS } from '../agent-api/access'
 import { profileIdSchema } from '../agent-profiles/model'
 import { event, none, request } from './define'
 
@@ -118,6 +119,14 @@ const agentOverviewSchema = v.object({
   id: profileIdSchema,
   name: v.pipe(v.string(), v.maxLength(1_000)),
   status: v.picklist(AGENT_STATUSES),
+  activation: v.optional(
+    v.object({
+      state: v.picklist(['active', 'changed', 'inactive']),
+      effective: v.picklist(GRANT_LEVELS),
+      canActivate: v.boolean(),
+      canRevoke: v.boolean()
+    })
+  ),
   /** Nur die Herkunft oder der Grund, warum die Projektdefinition fehlt; nie der Text oder Baum. */
   project: v.optional(v.picklist(['file', 'folder', 'duplicate', 'profile-invalid'])),
   /** Nur bei `brain-failed` und `delivery-failed`. */

@@ -85,6 +85,8 @@ export const agentAccess = {
       blocked: 'auf „Aus“ gestellt',
       unblocked: '„Aus“ aufgehoben',
       declined: (level: string) => `Anfrage nach „${level}“ abgelehnt`,
+      'agent-activated': (level: string) => `mit „${level}“ aktiviert`,
+      'agent-deactivated': 'Aktivierung widerrufen',
       'token-created': 'Client-Token angelegt',
       'token-revoked': 'Client-Token widerrufen',
       'device-paired': 'gekoppelt',

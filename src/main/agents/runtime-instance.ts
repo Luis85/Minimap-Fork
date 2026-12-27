@@ -283,7 +283,7 @@ export function createInstance(
       await waiting.look()
       resume(paused)
       if (agent.origin === 'project' && !(await current())) return
-      const open = (await parts.chats()?.open(root, agent.id)) ?? []
+      const open = (await parts.chats()?.open(root, agent.id, agent.origin)) ?? []
       if ('reason' in open) return unsure()
       retry.reset()
       const fresh = open.flatMap(({ environment = at, ...message }) =>

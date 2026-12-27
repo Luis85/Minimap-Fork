@@ -62,13 +62,21 @@ export interface AgentChats {
    * schreibt und die Adresse des Agenten nicht schon einem Profil des Projekts gehört. `undefined` ist also eine
    * Antwort, `unavailable` keine.
    */
-  rootOf(environment: AbsolutePath, agentId: string): Promise<AbsolutePath | undefined | AgentChatsUnsure>
+  rootOf(
+    environment: AbsolutePath,
+    agentId: string,
+    origin?: 'shipped' | 'project'
+  ): Promise<AbsolutePath | undefined | AgentChatsUnsure>
   /**
    * Die Nachrichten des Menschen an den Agenten, die noch keine Antwort haben, auch schlichte. Nur belegte: Was ein
    * anderer als Datei ablegt, etwa mit einem geklonten Ordner, ist nie dabei, auch wenn es den Menschen als Absender
    * nennt.
    */
-  open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[] | AgentChatsUnsure>
+  open(
+    root: AbsolutePath,
+    agentId: string,
+    origin?: 'shipped' | 'project'
+  ): Promise<readonly AgentChatMessage[] | AgentChatsUnsure>
   /**
    * Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. Steht dort unter der Adresse des Agenten
    * schon eine, die nicht von ihm ist, bleibt es bei dieser einen (`ok`): Ein Profil des Projekts war inzwischen da.

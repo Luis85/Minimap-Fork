@@ -1,4 +1,5 @@
 import { processExited } from '../process-exit'
+import { jsonAgentActivations } from './agent-activations'
 import { sessionLinks } from './session-links'
 import { jsonPullRequests } from './pull-request-profile'
 import { jsonReviews } from './review-profile'
@@ -44,6 +45,7 @@ export function jsonProfile(
 ): Profile {
   const linked = sessionLinks(data, paths)
   return {
+    agentActivations: jsonAgentActivations(data, paths),
     pullRequests: jsonPullRequests(data),
     extensions: jsonExtensions(data, log),
     reviews: jsonReviews(data),

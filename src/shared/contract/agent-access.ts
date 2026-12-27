@@ -5,6 +5,8 @@
  * Hauptprozess (`src/main/agent-api/`). Jede Änderung kommt über `changed` mit dem neuen Stand.
  */
 import * as v from 'valibot'
+import { previewActivation, activateAgent, revokeActivation } from '../agent-api/operations/agent-activation'
+import { operationRequest } from './operation-request'
 import { ACCESS_LEVELS } from '../agent-api/access'
 import {
   accessHolderSchema,
@@ -18,6 +20,9 @@ import { event, none, nothing, request } from './define'
 const holderInput = v.object({ holder: accessHolderSchema })
 
 export const agentAccess = {
+  previewActivation: operationRequest(previewActivation),
+  activateAgent: operationRequest(activateAgent),
+  revokeActivation: operationRequest(revokeActivation),
   /** Der Stand der Umgebung dieses Fensters; danach kommt jede Änderung über `changed`. */
   list: request('agent-access.list', { in: none, out: windowAccessSchema, reads: true }),
   changed: event('agent-access.changed', windowAccessSchema, { role: 'state' }),

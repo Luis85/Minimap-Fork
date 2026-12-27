@@ -36,7 +36,10 @@ import { withCode, type WriteFailure } from '../ports/write-failure'
 import type { Prompts } from '../prompts'
 import { accountTurns, type ProviderPolicy, type SessionOwnership } from '../providers'
 
+import type { Activations } from './agent-activation-parts'
+
 interface MinimapAgentsSources {
+  activations?: Activations | undefined
   files: EnvironmentFiles
   log: Pick<Logger, 'error'>
   /** Das Geheimnis dieses Rechners für die Namen der Journale (`src/main/agents/journal.ts`). */
@@ -47,7 +50,7 @@ interface MinimapAgentsSources {
   /** Der Server `minimap` für die Session eines Gedankens, solange `mcpServerMinimap` an ist. */
   server(): SessionServerCommand | undefined
   /** Das Token je Session, gebunden an den genannten Agenten; ohne offene Umgebung keins. */
-  tokenOfAgent(agentId: AgentId): SessionVariables
+  tokenOfAgent(agentId: AgentId, agentRevision?: string): SessionVariables
   accounts: Pick<UnattendedAccount, 'of' | 'hold'>
   /** Wartet auf die Prüfung von Git beim Start der App; bis dahin gibt die Freigabe nichts frei. */
   gitChecked(): Promise<void>
@@ -70,10 +73,14 @@ const humanMessage = v.object({ environment: absolutePathSchema, from: v.literal
 /** Das Mini-Brain am Tor: Aufrufer ist der Agent selbst, ohne Session und ohne Token. Das Tor prüft den Zugriff. */
 function operationsAt(gate: MinimapAgentsSources['gate']): AgentOperations {
   return {
-    async read(id, environment, operation) {
+    async read(id, environment, operation, agentRevision) {
       const agent = v.safeParse(profileAgentId, id)
       if (!agent.success) return { reason: 'no-caller' }
-      const answer = await gate.answer({ operation, caller: minimapAgentCaller(agent.output, environment), input: {} })
+      const answer = await gate.answer({
+        operation,
+        caller: minimapAgentCaller(agent.output, environment, agentRevision),
+        input: {}
+      })
       return 'reason' in answer ? answer : { text: answer.text ?? JSON.stringify(answer.value) }
     }
   }
@@ -90,7 +97,7 @@ const journalSecretSchema = v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
 export function journalNames(
   key: McpTokenFile,
   log: Pick<Logger, 'error'>
-): (root: AbsolutePath, agentId: string) => Promise<string | undefined> {
+): (root: AbsolutePath, agentId: string, origin?: 'shipped' | 'project') => Promise<string | undefined> {
   type Loaded = { value: string } | { reason: 'unreadable' | 'malformed' } | WriteFailure
   let secret: Promise<Loaded> | undefined
   let told: string | undefined
@@ -102,7 +109,7 @@ export function journalNames(
     const written = await key.write(value)
     return 'ok' in written ? { value } : written
   }
-  return async (root, agentId) => {
+  return async (root, agentId, origin) => {
     const loaded = await (secret ??= load())
     if ('reason' in loaded) {
       secret = undefined
@@ -111,7 +118,10 @@ export function journalNames(
       told = cause
       return undefined
     }
-    return createHmac('sha256', loaded.value).update(`${agentId}\0${root}`).digest('hex').slice(0, 32)
+    return createHmac('sha256', loaded.value)
+      .update(`${origin === 'project' ? 'project\0' : ''}${agentId}\0${root}`)
+      .digest('hex')
+      .slice(0, 32)
   }
 }
 
@@ -144,18 +154,21 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
         const lease = sources.ownership.reserve(session, 'minimap-agent')
         return lease && { dispose: () => lease.release(true) }
       },
-      access({ cwd, sessionId, agentId }) {
+      access({ cwd, sessionId, agentId, agentRevision }) {
         const server = sources.server()
         const agent = v.safeParse(profileAgentId, agentId)
         if (!server || !agent.success) return undefined
-        const issued = sources.tokenOfAgent(agent.output)({ cwd, sessionId })
+        const issued = sources.tokenOfAgent(agent.output, agentRevision)({ cwd, sessionId })
         return issued && { server, variables: issued.variables, end: () => issued.end() }
       },
       promptText: (id) => sources.prompts.filled(id)
     },
-    definitions: () => [shippedAgent],
-    // Ablage und Oberfläche der Aktivierung baut agents-actors-and-personas/77; bis dahin ist kein Agent aktiviert.
-    activation: () => undefined,
+    definitions: async (root) => [shippedAgent, ...((await sources.activations?.definitions(root)) ?? [])],
+    activation: (root, id) => sources.activations?.activation(root, id),
+    ...(sources.activations && {
+      validate: sources.activations.validate,
+      activationStatus: sources.activations.activationStatus
+    }),
     changed: () => changes.emit(),
     now: Date.now,
     uuid: () => randomUUID(),
@@ -163,6 +176,14 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
   })
 
   const held: Disposable[] = [
+    ...(sources.activations
+      ? [
+          sources.activations.onChange((root) => {
+            changes.emit()
+            runtime.messageReceived(root)
+          })
+        ]
+      : []),
     ...sources.loginChanged.map((follow) => follow(() => runtime.brainChanged())),
     contributions.add('minimap-agents', {
       running: () => runtime.running(),

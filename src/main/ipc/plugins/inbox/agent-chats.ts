@@ -32,7 +32,14 @@ import type { EnvironmentFiles } from '../../../ports/environment-files'
 interface ChatSources {
   coordinator: Pick<
     InboxCoordinator,
-    'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
+    | 'owned'
+    | 'resolve'
+    | 'inspectCurrent'
+    | 'publish'
+    | 'published'
+    | 'acknowledge'
+    | 'environmentsOf'
+    | 'startedMessages'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
   delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed' | 'waits' | 'arrived'>
@@ -165,7 +172,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
   }
 
   return {
-    async rootOf(environment, agentId) {
+    async rootOf(environment, agentId, origin) {
       const found = await coordinator.owned(environment)
       if ('reason' in found) return found.reason === 'unavailable' ? unavailable : undefined
       const root = found.value
@@ -173,13 +180,25 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       delivery.arrived(environment, root)
       // Ein Profil mit dieser Kennung, auch ein unlesbares, gehört dem Projekt: Dann ruht der mitgelieferte Agent.
       const own = await readAgentProfile(files, root, agentId)
+      if (origin === 'project') return root === environment && !('reason' in own) ? root : undefined
       return 'reason' in own && own.reason === 'missing' ? root : undefined
     },
-    async open(root, agentId) {
+    async open(root, agentId, origin) {
       const state = await threadsOf(root)
       if ('reason' in state) return unavailable
       const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
       const actor = address(agentId)
+      // Ein Altauftrag kann bereits Modellkosten verursacht haben, auch wenn keine Antwort ankam.
+      if (origin === 'project') {
+        const previous = await delivery.read(root)
+        if (!previous.journalAvailable) return unavailable
+        const claims = await coordinator.startedMessages(state.inbox, actor)
+        if ('reason' in claims) return unavailable
+        for (const id of claims.value) verified.delete(id)
+        for (const row of previous.deliveries) {
+          if (row.recipient === agentId && (row.attempt > 0 || row.bundle)) verified.delete(row.messageId)
+        }
+      }
       const open: AgentChatMessage[] = state.inventory.threads.flatMap(({ id: chat, messages }) => {
         const answered = new Set(messages.flatMap(({ from, replyTo }) => (from === actor && replyTo ? [replyTo] : [])))
         const waits = ({ id, from, to }: Message) =>

@@ -77,6 +77,8 @@ async function readOne(files: Files, root: AbsolutePath, id: string): Promise<Pr
   if (!source || !profile || 'reason' in profile || (folder && profile.schemaVersion !== 2)) {
     return { id, name: id, project: 'profile-invalid', status: 'inactive' }
   }
+  // Externe Postfächer holen ihre Post selbst ab. Eine lokale Modellfreigabe gilt dafür nie.
+  if (profile.provider === 'mailbox') return
   return definition(files, root, folder, id, profile.name, source)
 }
 

@@ -1,3 +1,4 @@
+import type { AgentActivationFiles } from './agent-activations'
 import type { SessionFile } from './session-file'
 import type { ReviewProfile } from './review-profile'
 import type { ExtensionProfile } from './extension-profile'
@@ -26,6 +27,7 @@ import type { ProfileDocument } from './profile-document'
 
 /** Nur für den Zusammenbau. Fachmodule erhalten jeweils ihre eigenen Ausschnitte. */
 export interface Profile {
+  agentActivations: AgentActivationFiles
   pullRequests: PullRequestProfile
   extensions: ExtensionProfile
   reviews: ReviewProfile

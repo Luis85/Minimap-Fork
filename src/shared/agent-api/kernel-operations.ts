@@ -41,6 +41,7 @@ import {
   workflowsRevoke,
   workflowsSaveSecret
 } from './operations/decide-what-workflows-may-do'
+import { previewActivation, activateAgent, revokeActivation } from './operations/agent-activation'
 import { accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke } from './operations/decide-who-has-access'
 import {
   devicesAcceptCertificate,
@@ -322,6 +323,9 @@ export const KERNEL_OPERATIONS = [
   accessJournal,
   accessGrant,
   accessPreGrant,
+  previewActivation,
+  activateAgent,
+  revokeActivation,
   clientTokensCreate,
   clientTokensRevoke,
   devicesSetRights,

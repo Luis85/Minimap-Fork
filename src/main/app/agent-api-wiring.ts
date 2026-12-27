@@ -19,6 +19,9 @@
  *
  * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg), die Geräte und das Tor.
  */
+import type { AgentActivationFiles } from '../ports/agent-activations'
+import { createAgentActivations } from '../agents'
+import { composeActivations, type Activations } from './agent-activation-parts'
 import { createStateSource } from '../page/state-source'
 import * as v from 'valibot'
 import {
@@ -66,10 +69,11 @@ import { composeAgentDoor } from './agent-door-parts'
 
 type ShowParts = Parameters<typeof composeAgentApi>[0]['show']
 type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn' | 'journal'> & {
-  files: ShowParts['files'] & Pick<EnvironmentFiles, 'folderAt'>
+  files: ShowParts['files'] & Pick<EnvironmentFiles, 'folderAt' | 'hash'>
 }
 
 interface AgentApiSources {
+  activationFiles?: AgentActivationFiles | undefined
   sessionReaders?: Parameters<typeof composeAgentApi>[0]['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
@@ -171,6 +175,7 @@ export function composeAgentApiWiring(
   api: AgentApiSources
 ): ReturnType<typeof composeAccess> & {
   gate: AgentApiGate
+  activations: Activations | undefined
   clientTokens: ClientTokens
   /** Die gekoppelten Geräte von Remote Control; ohne Journal keine. */
   devices: Devices | undefined
@@ -246,6 +251,15 @@ export function composeAgentApiWiring(
     const folder = v.safeParse(absolutePathSchema, await api.canonicalPath(path))
     return folder.success && (await sources.files.folderAt(folder.output)) ? folder.output : undefined
   }
+  const activations =
+    api.activationFiles &&
+    composeActivations({
+      files: sources.files,
+      store: createAgentActivations(api.activationFiles),
+      platform,
+      journal,
+      changed: composed.access.preGrantsChanged
+    })
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
   const { openWithoutWindow } = api
   const isOpen = (environment: AbsolutePath): boolean =>
@@ -263,7 +277,14 @@ export function composeAgentApiWiring(
       sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,
-      access: composed.access,
+      access: activations
+        ? {
+            onChange: composed.access.onChange,
+            prepare: activations.prepare,
+            check: (question) => activations.check(question) ?? composed.access.check(question),
+            peek: (question) => activations.check(question) ?? composed.access.peek(question)
+          }
+        : composed.access,
       callerOf,
       environmentOpen,
       isOpen,
@@ -279,6 +300,7 @@ export function composeAgentApiWiring(
       deviceJournal: api.deviceJournal,
       paired: devices && { recognize: devices.recognize, onChange: changesOf(devices, api.onWindowClosed) },
       deciding: {
+        activations,
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
         clientTokens: { tokens: clientTokens, platform },
         devices,
@@ -320,6 +342,7 @@ export function composeAgentApiWiring(
     )
   return {
     ...composed,
+    activations,
     gate,
     accessRequests: () => createAccessRequests({ register: composed.access, nameOf }),
     connectProposals: (service) => void (proposals = service),
