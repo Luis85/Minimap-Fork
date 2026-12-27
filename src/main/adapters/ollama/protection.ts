@@ -3,11 +3,10 @@
  * echten Vorschlag. Die Session sieht die Antwort unverändert, auch bei der Entscheidung eines Einzelturns.
  */
 import type { NativeRunInput } from '../../ports/native-agent-provider'
-import type { OllamaApi, OllamaMessage, OllamaTool } from '../../ports/ollama-api'
+import type { OllamaMessage, OllamaTool } from '../../ports/ollama-api'
 import { isRecord } from '../../../shared/util/as-object'
 
 type Redact = (text: string) => string
-type Chat = Pick<OllamaApi, 'chat'>
 
 export function redactor(harness: NativeRunInput['harness']) {
   return harness?.redact?.bind(harness)
@@ -54,8 +53,7 @@ export function protectedTools(tools: OllamaTool[], redact?: Redact): OllamaTool
     }))
 }
 
-export function protectOllama(api: Chat, harness: NativeRunInput['harness']) {
-  const redact = redactor(harness)
+export function protectedMessages(redact?: Redact) {
   // Die Nachrichten werden nur angehängt. Schon geprüfte bei der nächsten Runde nicht noch einmal durchsuchen.
   const copies = new WeakMap<OllamaMessage, OllamaMessage>()
   function messages(items: OllamaMessage[]) {
@@ -69,8 +67,5 @@ export function protectOllama(api: Chat, harness: NativeRunInput['harness']) {
       return copy
     })
   }
-  const guarded: Chat = {
-    chat: (request, signal, part) => api.chat({ ...request, messages: messages(request.messages) }, signal, part)
-  }
-  return { api: redact ? guarded : api, messages, harness }
+  return messages
 }
