@@ -88,8 +88,8 @@ describe('selbst erneuert', () => {
 })
 
 describe('ein eben erzeugtes Zertifikat wird erst bekannt, wenn es abgelegt ist', () => {
-  const kept = { keep: async () => true }
-  const failed = { keep: async () => false }
+  const kept = { keep: async () => ({ ok: true }) as const }
+  const failed = { keep: async () => ({ reason: 'write-failed', code: 'EBUSY' }) as const }
   const certificateFailed = { reason: 'certificate' }
 
   it.each([

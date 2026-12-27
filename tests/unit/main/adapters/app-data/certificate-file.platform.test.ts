@@ -56,7 +56,7 @@ it('eine Datei neuerer Fassung und eine, die sich nicht lesen lässt, bleiben st
   await rm(file)
   await mkdir(file)
   expect(await open().read()).toEqual({ reason: 'unreadable' })
-  expect(await open().write(fingerprint)).toEqual({ reason: 'write-failed' })
+  expect(await open().write(fingerprint)).toEqual({ reason: 'write-failed', code: expect.stringMatching(/^E[A-Z]+$/) })
 })
 
 it.skipIf(process.platform === 'win32')('Datei 0600 im Ordner 0700', async () => {

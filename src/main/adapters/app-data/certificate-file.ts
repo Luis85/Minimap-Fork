@@ -6,8 +6,8 @@
 import * as v from 'valibot'
 import { fingerprintSchema } from '../../../shared/agent-api/remote-certificate'
 import type { CertificateFile } from '../../ports/certificate-file'
-import { tightenPrivateFile, writePrivateFile } from '../private-file'
-import { contentOf, makeWay } from './kept-file'
+import { tightenPrivateFile } from '../private-file'
+import { contentOf, replaceKept } from './kept-file'
 
 const VERSION = 1
 
@@ -45,8 +45,7 @@ export function nodeCertificateFile(file: string): CertificateFile {
     },
     async write(fingerprint, pending) {
       const text = JSON.stringify({ version: VERSION, fingerprint, pending }, null, 2) + '\n'
-      const written = (await makeWay(file, await contentOf(file, parsed))) && (await writePrivateFile(file, text))
-      return written ? { ok: true } : { reason: 'write-failed' }
+      return replaceKept(file, await contentOf(file, parsed), text)
     }
   }
 }

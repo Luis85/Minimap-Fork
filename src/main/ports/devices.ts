@@ -4,6 +4,7 @@
  * entscheidet das Register (`src/main/agent-api/paired-devices.ts`) am Journal der Erteilungen.
  */
 import type { DeviceRights } from '../../shared/agent-api/devices'
+import type { WriteFailure } from './write-failure'
 
 /** Ein Gerät, wie es gespeichert steht. */
 export interface StoredDevice extends DeviceRights {
@@ -21,7 +22,7 @@ export interface StoredDevice extends DeviceRights {
  * Der Bestand von vor dem Umzug: `none`, es gab keinen; `now`, gerade gesichert und am alten Ort gelöscht; `earlier`, die
  * Sicherung liegt schon im Profil; `failed`, er ließ sich nicht sichern oder löschen und liegt noch am alten Ort.
  */
-export type OldDevices = 'none' | 'now' | 'earlier' | 'failed'
+export type OldDevices = 'none' | 'now' | 'earlier' | { readonly reason: 'failed'; readonly code?: string }
 
 export interface DeviceFile {
   /**
@@ -33,7 +34,7 @@ export interface DeviceFile {
    * Ersetzt die ganze Liste. Eine kaputte Datei bleibt als Sicherung daneben; eine neuerer Fassung und eine, die sich
    * nicht lesen lässt, ersetzt es nie (A28).
    */
-  write(entries: readonly StoredDevice[]): Promise<{ ok: true } | { reason: 'write-failed' }>
+  write(entries: readonly StoredDevice[]): Promise<{ ok: true } | WriteFailure>
   /** Sichert die Datei aus `~/.minimap-remote/` im Profil und löscht sie dort (E187); gelesen wird daraus kein Gerät. */
   moveOld(): Promise<OldDevices>
 }
