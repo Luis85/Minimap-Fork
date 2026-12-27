@@ -2,6 +2,7 @@
  * Woraus die Git-Leiste liest und wie sie antwortet (git/06, git/08): die rohen Ports, die Sicht des Aufrufers und der
  * gemeinsame Anfang jeder Frage, der oberste Ordner des Checkouts.
  */
+import type { CREDENTIAL_FILE } from '../../shared/credential-files'
 import type { GitBarReason } from '../../shared/git/git-bar'
 import { locateGit } from '../../shared/git/git-location'
 import type { PathPlatform } from '../../shared/path-containment'
@@ -37,8 +38,10 @@ export interface GitBarSources {
   view?: RepositoryView
 }
 
-/** Der Wert oder ein Grund; `outside-scope`: Der genannte Pfad ist für diesen Aufrufer zu. */
-export type Answer<T> = ({ ok: true } & T) | { ok: false; reason: GitBarReason | 'outside-scope' }
+/** Gründe, die nur ein anderer als der Besitzer bekommt: Der genannte Pfad ist zu, oder die Datei enthält Zugangsdaten. */
+type ShutReason = 'outside-scope' | typeof CREDENTIAL_FILE
+/** Der Wert oder ein Grund. */
+export type Answer<T> = ({ ok: true } & T) | { ok: false; reason: GitBarReason | ShutReason }
 
 /** Der Grund zu einem Lauf, der nichts Lesbares brachte: Git fehlt, oder es sagte etwas anderes. */
 export const reasonOf = (run: GitRun): GitBarReason => ('reason' in run && run.reason === 'missing' ? 'missing' : 'git')
