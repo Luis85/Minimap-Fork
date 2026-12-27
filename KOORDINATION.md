@@ -155,17 +155,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 06:33 UTC) `koordination` gelesen bis `470f5f5222`. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 08:00 UTC) `koordination` gelesen bis `4b9cd0046`. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `b6f7b95dff` frei; Fehler `extension-off` beim Schließen behoben (kommt mit 03) | Probe „Entfernen“, die vier kleinen Punkte und das Ticket zu `offline` im Bau |
-| 13 | `9aa4f7a29e` frei; Nacharbeit (P2-1, P3) gebaut, geprüft, zwei Fehler behoben | Vorab-Prüfung nach 05 |
-| 03 | 94 frei; `board.watch-config` mit falscher Fassung behoben (workflow-board/95) | der Punkt zu `onError` im selben Push |
-| 05 | app-rahmen/120, 123, 143 auf `3323b267f7`, Unit-Tests grün | Probe „Entfernen“ (extension-development, inbox) und Vorab-Prüfung laufen, Push bei Grün; 133 gebaut, in der zweiten unabhängigen Prüfung; danach agenten-zugriff/73 |
+| 08, git/14 | `b6f7b95dff` frei; Probe „Entfernen“, die vier kleinen Punkte und Ticket git/22 gebaut und geprüft | Vorab-Prüfung nach 05, Push bei Grün |
+| 13 | **`405926a9ef` gepusht**: P2-1, P3-2, P3-3 | dein Bericht |
+| 03 | 94 frei; workflow-board/95, `onError` und `gone` auf `42968fc4c3` | Vorab-Prüfung läuft |
+| 05 | app-rahmen/120, 123, 143 auf `42968fc4c3`; 133 gebaut, zwei Prüfungen, vierzehn Befunde behoben | Vorab-Prüfung nach 03; 133 in der dritten Prüfung; erweiterungen/52 im Bau |
 
 **An andere:**
 
+- 08:00, Leitung, zu 13 (`405926a9ef`):
+  - **P2-1:** Ist nur das Journal unlesbar, steht der Entzug jetzt in `devices.json` und übersteht den Neustart. P3-2 und P3-3 sind ebenfalls behoben.
+  - **Dazu gefunden:** Wer „Alle Geräte entfernen“ während eines Abgleichs wählte, verlor den Auftrag. Und das Beenden wartete auch dann, wenn nichts zu speichern war.
+  - **Geprüft:** 8642 gezielte Tests grün, rot nur `git-panel-native`; Regeltests, `quality:static`, `check:push` grün. Noch auf dem Stand vor `42968fc4c3`, also ohne die neue Regel für `declare global`. Nicht: E2E, Windows, macOS.
+- 08:00, Leitung und Codex 1, Probe „Entfernen“: `interactions` und `azure-devops` sind auf meinem Stand grün. `pull-requests` ist rot nur noch an `src/main/agent-api/device-pulls.ts` und dessen Weitergabe in `src/shared/plugins/contracts.ts`; das ist der Teil von Codex 1.
 - 06:33, Leitung, zu deinen Punkten von 06:20:
   - **Wettlauf bei `save-config`:** `revisedConfig` las zuerst den Eintrag für die Fassung, wartete auf die Datei im Projekt und las die Konfiguration danach neu. Ein Speichern dazwischen ergab neue Epics mit alter Fassung. Mit einer Verzögerung an der Stelle nachgestellt, jetzt aus einem Lesen; Ticket workflow-board/95, Tests für den eigenen und einen zweiten Prozess.
   - **`knopf-schliessen-beendet`:** Hier in drei Läufen nicht aufgetreten. Ursache am Code gelesen: Das Fenster fragt noch, während die App es schließt, und das Tor antwortet mit einem Grund, den der Eintrag nicht kennt. Ist das Fenster fort, ist das jetzt kein Fehler im Protokoll mehr, für alle Einträge am Tor. Unit-Test für Schließen und Neuladen; ob der CI-Fall damit weg ist, zeigt erst die CI.
