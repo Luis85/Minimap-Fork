@@ -38,7 +38,12 @@ function setup(status: 'free' | 'running' = 'free') {
   const listed = async () => ({ status, location: 'background' }) as const
   const terminal = terminalService(
     {
-      list: { listedNow: listed, listedAfresh: listed, sessionInEnvironment: async () => true },
+      list: {
+        onListed: () => ({ dispose: () => undefined }),
+        listedNow: listed,
+        listedAfresh: listed,
+        sessionInEnvironment: async () => true
+      },
       permitted: () => state.allowed,
       registry: { environmentPages: () => [{ page, environment }] },
       terminals: {
