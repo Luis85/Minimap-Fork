@@ -99,8 +99,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   const { model, guard } = session
   const cleanups: (() => void)[] = []
   /** Die lokale Sicherung des aufgenommenen Entwurfs ist geschrieben (`use-markdown-draft.ts` liest erst danach). */
-  let settle: (done: Promise<void>) => void = () => undefined
-  const settled = new Promise<void>((resolve) => (settle = resolve))
+  let settle: (done: ParkedDraft['settled']) => void = () => undefined
+  const settled = new Promise<string | undefined>((resolve) => (settle = resolve))
 
   // Wird es eingeschaltet, während es Änderungen gibt, speichert es auch diese.
   watch(
@@ -150,7 +150,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     // (app-rahmen/100), und die Darstellung des Markdown folgt nur einer Änderung des Textes.
     const parked = edits.takeParked(inputs.path)
     if (parked) resume(parked)
-    else settle(Promise.resolve())
+    else settle(Promise.resolve(undefined))
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),

@@ -3,11 +3,9 @@ import type { EditGuard, HeldDraft } from './edit-guard'
 
 /** Was ein Feld beim Zurückkehren seines Tabs wieder aufnimmt: Entwurf, Stand darunter und das Ende der Sicherung. */
 export interface ParkedDraft extends HeldDraft {
-  /** Die lokale Sicherung (Markdown) ist geschrieben; erst dann liest das neue Feld sie, ohne sie anzubieten. */
-  settled: Promise<void>
+  /** Die Revision der eigenen lokalen Sicherung (Markdown). Eine fremde Sicherung bleibt zur Auswahl. */
+  settled: Promise<string | undefined>
 }
-
-const ignore = (): void => undefined
 
 interface Parked {
   pane: PaneId
@@ -48,8 +46,8 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
   function draftOf(origin: EditGuard): ParkedDraft | undefined {
     const held = origin.snapshot()
     if (!held) return undefined
-    const revision = origin.draftRevision?.()
-    return { ...held, settled: revision ? revision.then(ignore, ignore) : Promise.resolve() }
+    const revision = origin.draftRevision?.('transfer')
+    return { ...held, settled: revision?.catch(() => undefined) ?? Promise.resolve(undefined) }
   }
 
   function remove(path: string, entry: Parked): void {

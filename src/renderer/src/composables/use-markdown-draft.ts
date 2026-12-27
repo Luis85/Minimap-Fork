@@ -10,13 +10,13 @@ type Session = ReturnType<typeof createEditorSession>
 /**
  * Getrennt von der Speicherautomatik der Projektdatei. Pro Ansicht schreibt nur ein Auftrag zugleich. `settled`: Kam
  * der Entwurf aus einem Feld, dessen Tab hinten stand (app-rahmen/94), wartet das Lesen, bis dessen Sicherung steht;
- * dann gleicht sie dem Entwurf und wird nicht angeboten.
+ * nur die übergebene Revision gehört diesem Feld, selbst wenn Text und Grundstand inzwischen anders sind.
  */
 export function useMarkdownDraft(
   path: string,
   session: Session,
   preview: Readonly<Ref<FilePreview | undefined>>,
-  settled: Promise<void> = Promise.resolve()
+  settled: Promise<string | undefined> = Promise.resolve(undefined)
 ) {
   const { model, guard } = session
   const editing = useEditingStore()
@@ -38,9 +38,9 @@ export function useMarkdownDraft(
   let discarded = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let queued = false
-  let pending: Promise<unknown> | undefined
+  let pending: Promise<void> | undefined
   let closingRevision: string | undefined
-  let finishing: Promise<void> | undefined
+  let transferred = false
 
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
@@ -77,13 +77,16 @@ export function useMarkdownDraft(
       return
     }
     queued = false
-    pending = write(draft)
-    if ((await pending) && queued) await flush()
+    // Die Übergabe wartet auch auf eine inzwischen vorgemerkte Eingabe.
+    pending = write(draft).then(async (written) => {
+      if (written && queued) await flush()
+    })
+    await pending
   }
 
   async function load(): Promise<void> {
     busy.value = true
-    await settled
+    const revision = await settled
     const response = await api.preview.readMarkdownDraft(path).catch(() => undefined)
     busy.value = false
     if (!response || 'reason' in response) {
@@ -93,8 +96,7 @@ export function useMarkdownDraft(
     failure.value = undefined
     offer.value = undefined
     stored = response.draft
-    const current = wanted()
-    if (stored && (stored.text !== current?.text || stored.baseHash !== current?.baseHash)) offer.value = stored
+    if (stored && stored.revision !== revision) offer.value = stored
     else await flush()
   }
 
@@ -119,23 +121,24 @@ export function useMarkdownDraft(
   }
 
   function retry(): void {
-    if (stored === undefined || failure.value === 'changed') void load()
+    if (stored === undefined || failure.value === 'changed') pending = load()
     else if (offer.value) void discardOffer()
     else void flush()
   }
 
   // Das Fenster bleibt bis zur letzten Rückfrage bedienbar. Eine spätere Änderung
   // bekommt sofort eine neue Revision, auf die sich das Verwerfen nicht bezieht.
-  guard.draftRevision = async () => {
+  guard.draftRevision = async (purpose) => {
     const current = wanted()
-    if (!current || offer.value) {
-      // Bei der Rückkehr eines inzwischen sauberen Tabs erst nach dem Aufräumen lesen.
-      if (!current) await finishing
-      return undefined
-    }
+    if (purpose === 'transfer') transferred = true
+    else if (!current) return undefined
     await pending
     await flush()
-    if (stored?.text !== current.text || stored.baseHash !== current.baseHash || offer.value) return undefined
+    if (!stored || offer.value) return undefined
+    // Beim Feldwechsel zählt die tatsächlich gesicherte Fassung. Bis zum Lesen können
+    // Schreibantwort und weitere Eingaben den Text oder den Grundstand geändert haben.
+    if (purpose === 'transfer') return stored.revision
+    if (stored.text !== current?.text || stored.baseHash !== current.baseHash) return undefined
     closingRevision = stored.revision
     return closingRevision
   }
@@ -168,13 +171,11 @@ export function useMarkdownDraft(
     const saved = await held.pending.done
     if (!saved.failure || model.dirty.value || model.base.value !== held.base) return
     await pending
-    if (!stored || stored.revision === closingRevision) return
+    if (!stored || transferred) return
     if (stored.text === held.draft && stored.baseHash === held.base.hash) await flush()
   }
 
-  onScopeDispose(() => {
-    finishing = finishBackup()
-  })
+  onScopeDispose(() => void finishBackup())
 
   return { offer, failure, busy, readOnly, canRestore, restore, discardOffer, retry }
 }

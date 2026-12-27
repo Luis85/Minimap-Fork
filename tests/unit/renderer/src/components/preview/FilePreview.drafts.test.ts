@@ -148,7 +148,7 @@ it('entfernt beim Verwerfen für einen Feldwechsel weiterhin die Sicherung', asy
   expect(api.preview.writeMarkdownDraft).toHaveBeenCalledWith({ path, draft: null, expected: 'alt' })
 })
 
-async function undoInMarkdown() {
+async function undoInMarkdown(waitForWrite?: Promise<void>) {
   const first = await open(text('x'), { path })
   let stored: StoredDraft | null = null
   let revision = 0
@@ -156,6 +156,7 @@ async function undoInMarkdown() {
   const removing = deferred<void>()
   let pause = false
   first.api.preview.writeMarkdownDraft.mockImplementation(async ({ draft, expected }) => {
+    if (waitForWrite && draft) await waitForWrite
     if (pause && !draft) await removing.promise
     if (expected !== (stored?.revision ?? null)) return { reason: 'changed' }
     stored = draft && { ...draft, revision: String(++revision) }
@@ -178,10 +179,11 @@ async function undoInMarkdown() {
   await flushPromises()
   expect(first.api.preview.save).toHaveBeenCalledOnce()
   await input('x')
-  // Die alte Sicherung enthält ausgerechnet den Text, den der Nutzer gerade zurückgenommen hat.
-  expect(stored).toMatchObject({ text: 'x', baseHash: 'h1' })
+  // Nur beim angehaltenen ersten Auftrag steht die Rücknahme noch aus.
+  const expected = waitForWrite ? null : expect.objectContaining({ text: 'x', baseHash: 'h1' })
+  expect(stored).toEqual(expected)
   await vi.advanceTimersByTimeAsync(300)
-  expect(stored).toMatchObject({ text: 'x', baseHash: 'h1' })
+  expect(stored).toEqual(expected)
   return {
     ...first,
     saving,
@@ -336,4 +338,108 @@ it('erhält bei früher Rückkehr die Eingabe vor der Schreibantwort auch über 
   await reopened.wrapper.get('[data-mode=source]').trigger('click')
   await vi.dynamicImportSettled()
   expect((await sourceEditor(reopened.wrapper)).state.doc.toString()).toBe('NEU')
+})
+
+async function parkedUndo(waitForWrite?: Promise<void>) {
+  const first = await undoInMarkdown(waitForWrite)
+  vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+  first.wrapper.unmount()
+  vi.useRealTimers()
+  return first
+}
+
+it('schützt bei Übernahme eine gleichlautende fremde Revision', async () => {
+  const first = await parkedUndo()
+  // Auch eine andere Ansicht kann beim Schreiben auf denselben Grundstand zurückgegangen sein.
+  await first.api.preview.writeMarkdownDraft({
+    path,
+    expected: first.stored()!.revision,
+    draft: { text: 'x', baseText: 'x', baseHash: 'h1' }
+  })
+  const foreign = first.stored()
+  const { wrapper } = await open(text('x'), { path, api: first.api, pinia: first.pinia })
+  first.saving.resolve(false)
+  await flushPromises()
+  expect(first.stored()).toEqual(foreign)
+  expect(wrapper.find('.recover-draft').exists()).toBe(true)
+  wrapper.unmount()
+  const reopened = await open(text('ZWEI', 'h2'), { path, api: first.api })
+  await reopened.wrapper.get('.recover-draft').trigger('click')
+  expect(reopened.wrapper.find('.dirty').exists()).toBe(true)
+  expect(reopened.wrapper.text()).toContain('außerhalb')
+})
+
+it.each([
+  { name: 'Fehler ohne Eingabe', edit: false, success: false, switchAgain: false },
+  { name: 'Fehler mit Eingabe', edit: true, success: false, switchAgain: false },
+  { name: 'Erfolg mit Eingabe', edit: true, success: true, switchAgain: false },
+  { name: 'zweitem Wechsel', edit: true, success: true, switchAgain: true }
+])('übernimmt die eigene Sicherung bei spätem Lesen nach $name', async ({ edit, success, switchAgain }) => {
+  const first = await parkedUndo()
+  const reading = deferred<void>()
+  const snapshot = first.stored()
+  first.api.preview.readMarkdownDraft.mockImplementationOnce(async () => {
+    await reading.promise
+    return { draft: snapshot }
+  })
+  const options = { path, api: first.api, pinia: first.pinia }
+  let { wrapper } = await open(text('x'), options)
+  await wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  if (edit) {
+    const editor = await sourceEditor(wrapper)
+    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'NEU' } })
+    await flushPromises()
+  }
+  if (switchAgain) {
+    wrapper.unmount()
+    wrapper = (await open(text('x'), options)).wrapper
+  }
+  first.saving.resolve(success)
+  await flushPromises()
+  reading.resolve()
+  await flushPromises()
+  expect(wrapper.find('.recover-draft').exists()).toBe(false)
+  expect(wrapper.find('.draft-failure').exists()).toBe(false)
+  if (edit) expect(first.stored()).toMatchObject({ text: 'NEU', baseHash: success ? 'h2' : 'h1' })
+  else expect(first.stored()).toBeNull()
+})
+
+it('unterscheidet abgebrochenes Beenden von der Übergabe an ein anderes Feld', async () => {
+  const first = await undoInMarkdown()
+  const editing = useEditingStore()
+  editing.follow()
+  first.api.emit('app.leaveRequested', 1)
+  await flushPromises()
+  editing.asking!.resolve('discard')
+  await flushPromises()
+  expect(first.api.app.answerLeave).toHaveBeenCalledWith({
+    requestId: 1,
+    allowed: true,
+    drafts: [{ path, revision: first.stored()!.revision }]
+  })
+  // Ein anderes Fenster hat das Beenden abgebrochen. Jetzt erst wechselt der Tab.
+  vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+  first.wrapper.unmount()
+  first.saving.resolve(false)
+  await flushPromises()
+  expect(first.stored()).toBeNull()
+})
+
+it('übergibt auch bei verzögertem ersten Schreiben die letzte Revision', async () => {
+  const writing = deferred<void>()
+  const first = await parkedUndo(writing.promise)
+  const { wrapper } = await open(text('x'), { path, api: first.api, pinia: first.pinia })
+  await wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  const editor = await sourceEditor(wrapper)
+  editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'NEU' } })
+  await flushPromises()
+  first.saving.resolve(true)
+  await flushPromises()
+  expect(first.stored()).toBeNull()
+  writing.resolve()
+  await flushPromises()
+  expect(wrapper.find('.recover-draft').exists()).toBe(false)
+  expect(first.stored()).toMatchObject({ text: 'NEU', baseHash: 'h2' })
 })
