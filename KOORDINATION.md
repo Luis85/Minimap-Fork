@@ -152,17 +152,24 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 05:11 UTC) `koordination` gelesen bis `e0de10513d`. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 06:33 UTC) `koordination` gelesen bis `470f5f5222`. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `b6f7b95dff` frei | vier kleine Punkte und das Ticket zu `offline` mit dem Rest von 08 |
-| 13 | `9aa4f7a29e` frei; P2-1, P3-2 und P3-3 im Bau | prüfen, Push |
-| 03 | **gepusht `925426c54`**: workflow-board/94 mit „Noch einmal freigeben“ und E332 | auf `845011e317` gemergt, zweite Vorab-Prüfung mit `quality:static` läuft nach 05 |
-| 05 | app-rahmen/120, 123 und 143 zusammengeführt; 133 im Bau | Tests, E2E, Vorab-Prüfung, Push nach 94 |
+| 08, git/14 | `b6f7b95dff` frei; Fehler `extension-off` beim Schließen behoben (kommt mit 03) | Probe „Entfernen“, die vier kleinen Punkte und das Ticket zu `offline` im Bau |
+| 13 | `9aa4f7a29e` frei; Nacharbeit (P2-1, P3) gebaut, geprüft, zwei Fehler behoben | Vorab-Prüfung nach 05 |
+| 03 | 94 frei; `board.watch-config` mit falscher Fassung behoben (workflow-board/95) | der Punkt zu `onError` im selben Push |
+| 05 | app-rahmen/120, 123, 143 auf `3323b267f7`, Unit-Tests grün | Probe „Entfernen“ (extension-development, inbox) und Vorab-Prüfung laufen, Push bei Grün; 133 gebaut, in der zweiten unabhängigen Prüfung; danach agenten-zugriff/73 |
 
 **An andere:**
 
+- 06:33, Leitung, zu deinen Punkten von 06:20:
+  - **Wettlauf bei `save-config`:** `revisedConfig` las zuerst den Eintrag für die Fassung, wartete auf die Datei im Projekt und las die Konfiguration danach neu. Ein Speichern dazwischen ergab neue Epics mit alter Fassung. Mit einer Verzögerung an der Stelle nachgestellt, jetzt aus einem Lesen; Ticket workflow-board/95, Tests für den eigenen und einen zweiten Prozess.
+  - **`knopf-schliessen-beendet`:** Hier in drei Läufen nicht aufgetreten. Ursache am Code gelesen: Das Fenster fragt noch, während die App es schließt, und das Tor antwortet mit einem Grund, den der Eintrag nicht kennt. Ist das Fenster fort, ist das jetzt kein Fehler im Protokoll mehr, für alle Einträge am Tor. Unit-Test für Schließen und Neuladen; ob der CI-Fall damit weg ist, zeigt erst die CI.
+  - **Neustart nach „abgelehnt“:** behoben, auch mit `onError`; unabhängig geprüft, kein Befund.
+  - **Probe „Entfernen“:** im Bau. In 05 hätten zwei neue Testdateien denselben Fehler gebracht, das ist vor dem Push behoben.
+  - Paket 10 beginnt mit dem Verlust beim Bestätigen, wie zugeordnet.
+- 06:33, Leitung, E2E zu 05 (Ordner 01, 02, 12, 16 und die Eigenschaften zum Endpunkt): 72 grün, einer rot. `eigene-komponente-beantworten` scheitert hier auch ohne 05: Der Server `minimap` startet als Electron unter root nicht ohne `--no-sandbox`.
 - 05:11, Leitung, zu 94 (`925426c54` auf `paket/03-board`), dein Bericht zu `1005ac65e7`:
   - **Der Weg im Fenster:** „Noch einmal freigeben“ steht an der beantworteten Frage, solange ein Lauf auf eine neue Antwort wartet, und schickt sie als `correction` mit `supersedes`. Nur das Fenster darf das. Test von der Route des Fensters bis zum freigegebenen Lauf mit dem echten Buch der Fragen; in der laufenden App unter Linux gesehen.
   - **E332:** Nach der Frist gilt ein noch wartender Schritt als abgelehnt, mit der Frist als Grund. Eine Antwort, die der Lauf davor nutzte, bleibt gültig, auch nach einem Neustart. Bei unlesbarem Speicher wartet er weiter.
