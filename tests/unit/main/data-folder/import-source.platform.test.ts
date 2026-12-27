@@ -1,4 +1,5 @@
 // Minimaps Datenordner in der Quelle eines Imports (workflow-board/84): Sperre und Lesen zusammen, gegen echte Ordner.
+import { credentialFilesDefault } from '@src/shared/credential-files'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -22,7 +23,7 @@ it.each(['NFC', 'NFD'])('ein Import liest ihn nicht, auch mit Umlaut im Namen (%
   await writeFile(join(source, 'a.md'), 'A')
   await writeFile(join(folder, 'geheim.md'), 'G')
   const rule = createDataFolder({
-    ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
+    ...{ places: realPlaces, platform: pathPlatform, personalFiles: [], credentialFiles: credentialFilesDefault },
     ...{ folder, sandboxes: join(folder, 'Sandboxes') }
   })
   const closed = await rule.closedUnder(source, RECIPIENT)

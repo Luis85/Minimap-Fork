@@ -2,6 +2,7 @@
  * Der Dienst „Anforderungen importieren“ (workflow-board/76) über dem echten Auflöser, ohne Fenster: Wer hält eine
  * Quelle, wann ist sie frei, und wer darf schreiben. Quelle im Speicher, Basisordner echt im Temp-Ordner.
  */
+import { credentialFilesDefault } from '@src/shared/credential-files'
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -384,7 +385,12 @@ it('mit neuen Epics schreibt jeder Aufrufer dieselbe Konfiguration, auch wer die
   await mkdir(join(profile, LOCAL_TEMPLATES_FOLDER), { recursive: true })
   await writeFile(join(profile, LOCAL_TEMPLATES_FOLDER, 'eigen.md'), serializeTemplate(template))
   const dataFolder = createDataFolder({
-    ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
+    ...{
+      places: realPlaces,
+      platform: pathPlatformFor(process.platform),
+      personalFiles: [],
+      credentialFiles: credentialFilesDefault
+    },
     ...{ folder: profile as AbsolutePath, sandboxes: join(profile, 'Sandboxes') as AbsolutePath }
   })
   const docs = join(environment, 'docs')
@@ -421,15 +427,17 @@ it('Port, Dienst und Schritte kennen weder Verbindung noch Fenster', async () =>
   }
 })
 
-it('liegt Minimaps Datenordner in der Quelle, liest nur der Besitzer daraus', async () => {
+it('Minimaps Datenordner und Dateien mit Zugangsdaten in der Quelle liest nur der Besitzer', async () => {
   const { parts, as } = setup(undefined, {
     [join(environment, 'docs/Suche.md')]: feature('Suche'),
-    [join(environment, 'docs/profil/geheim.md')]: feature('Geheim')
+    [join(environment, 'docs/profil/geheim.md')]: feature('Geheim'),
+    [join(environment, 'docs/tief/Tresor-1.md')]: feature('Tresor')
   })
   const folder = join(environment, 'docs/profil') as AbsolutePath
   await mkdir(folder, { recursive: true })
   const dataFolder = createDataFolder({
     ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
+    credentialFiles: () => ({ patterns: ['tresor*.md'], exceptions: [] }),
     ...{ folder, sandboxes: join(folder, 'Sandboxes') as AbsolutePath }
   })
   parts.files = { ...environmentFiles, dataFolder }
@@ -438,7 +446,7 @@ it('liegt Minimaps Datenordner in der Quelle, liest nur der Besitzer daraus', as
     return 'reason' in answer ? answer.reason : answer.read.files.map(({ path }) => path)
   }
   const docs = join(environment, 'docs')
-  expect(await read(OWNER, docs)).toEqual(['Suche.md', 'profil/geheim.md'])
+  expect(await read(OWNER, docs)).toEqual(['Suche.md', 'profil/geheim.md', 'tief/Tresor-1.md'])
   for (const other of others) {
     expect(await read(other, docs), other.kind).toEqual(['Suche.md'])
     expect(await read(other, folder)).toBe('outside-scope')

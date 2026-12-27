@@ -59,7 +59,10 @@ export function createRequirementsImports(
     const roots = [environment, ...(await parts.worktreesOf(environment))]
     const realRoots = await Promise.all(roots.map((root) => markdownSource.realFolder(root)))
     if (!realRoots.some((root) => root !== undefined && containsPath(root, real, pathPlatform))) return outside
-    return { source: real, closed: await dataFolder?.closedUnder(real, viewer) }
+    if (!dataFolder) return { source: real }
+    // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73).
+    const [hidden, isListed] = [await dataFolder.closedUnder(real, viewer), dataFolder.credentialNames(viewer)]
+    return { source: real, closed: (entry) => hidden(entry) || isListed(`${real}/${entry}`) }
   }
 
   return (environment) => {
