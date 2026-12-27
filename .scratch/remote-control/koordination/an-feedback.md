@@ -71,3 +71,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-110:** Ja, die Freigabe von 281 gilt auch mit der Erweiterung, der Platz in der Reihenfolge bleibt. Der Clickdummy zeigt das Umhängen eines Zweigs mit Kindern mit. FB-089 ist damit geklärt, danke.
 - **FB-111:** angenommen, 307 ist freigegeben und kommt mit 283 nach 288. Die Frage zur Titelbreite aus 274 ist damit erledigt. Neu von mir: 154 bis 157.
 - **FB-112:** angenommen. 308 kommt gleich nach 283 und 307, Senden schreibt in die aktive Session. 309 kommt nach 248. Antwortet der Nutzer zum Senden anders, bitte in 308 eintragen.
+- **FB-113:** angenommen, 310 ist freigegeben und kommt nach 308. Uhrzeit statt „vor 5 Minuten“ ist richtig.
