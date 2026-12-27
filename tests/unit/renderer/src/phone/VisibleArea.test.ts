@@ -306,3 +306,48 @@ describe('Eine Bewegung mit der Tastatur (remote-control/219)', () => {
     })
   })
 })
+
+describe('Das Feld liegt beim Antippen in der Mitte (remote-control/219)', () => {
+  /** Ein Feld, das wie das Eingabefeld unten im Rahmen steht: `under` Pixel über dessen Kante, `tall` hoch. */
+  function placed(phone: ReturnType<typeof iphone>, under: number, tall: number) {
+    vi.spyOn(phone.field, 'getBoundingClientRect').mockImplementation(() => {
+      const shift = Number.parseFloat(phone.field.style.translate.split(' ')[1] ?? '0')
+      return new DOMRect(0, phone.height() - under - tall + shift, 300, tall)
+    })
+    return () => {
+      const { top, bottom } = phone.field.getBoundingClientRect()
+      return (top + bottom) / 2
+    }
+  }
+
+  it.each([
+    ['einer Zeile', 44],
+    ['mehreren Zeilen', 190]
+  ])('mit %s: iOS findet es dort, wo es das Feld hinrückte, und gleich danach steht es wieder unten', (_, tall) => {
+    const phone = iphone()
+    try {
+      const middle = placed(phone, 58, tall)
+      phone.field.focus()
+      expect(middle()).toBeCloseTo(phone.height() / 2)
+      vi.advanceTimersToNextFrame()
+      expect(phone.field.style.translate).toBe('')
+      expect(middle()).toBe(phone.height() - 58 - tall / 2)
+    } finally {
+      phone.end()
+    }
+  })
+
+  it.each([
+    ['oben im Bild', 300],
+    ['noch unter der Tastatur', -60]
+  ])('lässt ein Feld in Ruhe, das %s liegt', (_, under) => {
+    const phone = iphone()
+    try {
+      placed(phone, under, 44)
+      phone.field.focus()
+      expect(phone.field.style.translate).toBe('')
+    } finally {
+      phone.end()
+    }
+  })
+})

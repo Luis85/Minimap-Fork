@@ -2,13 +2,14 @@
  * Der Teil des Bildschirms, den die Tastatur frei lässt (remote-control/28, 74). Safari verkleinert für sie nur das
  * sichtbare Fenster, nicht die Seite, und meldet es erst, wenn sie offen ist. Läge das Feld bis dahin dort, wo sie
  * hinkommt, schöbe es vorher die ganze Seite hoch. Darum macht der Rahmen auf iOS schon beim Fokussieren Platz, noch
- * bevor Safari nachsieht, und übernimmt danach die gemessene Höhe. Beim Schließen wartet er ebenso wenig. Beides geschieht
- * in einer Bewegung mit der Tastatur (`frame/glide.ts`, 219). Nach dem Schließen bleibt oft ein Rest der Verschiebung
- * (WebKit 297779): Der Kopf folgt ihm darum immer. Maße und Zustand stehen am Wurzelelement, `PhoneFrame.vue` richtet
- * sich danach.
+ * bevor Safari nachsieht, und stellt das Feld für diesen Moment in die Mitte (`frame/centred-field.ts`). Danach übernimmt
+ * er die gemessene Höhe. Beim Schließen wartet er ebenso wenig. Beides geschieht in einer Bewegung mit der Tastatur
+ * (`frame/glide.ts`, 219). Nach dem Schließen bleibt oft ein Rest der Verschiebung (WebKit 297779): Der Kopf folgt ihm
+ * darum immer. Maße und Zustand stehen am Wurzelelement, `PhoneFrame.vue` richtet sich danach.
  */
 import { onScopeDispose } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
+import { centreField } from '../frame/centred-field'
 import { glider, type Moved } from '../frame/glide'
 import { keyboardSizes } from '../frame/keyboard'
 import { canPan } from '../frame/pan'
@@ -100,6 +101,7 @@ export function useVisibleArea(
     if (height === undefined) return
     letGo()
     show(height, true, false)
+    centreField(document.activeElement, height)
     opening = setTimeout(() => {
       sizes.absent(area)
       arrived()
