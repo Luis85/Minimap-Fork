@@ -166,6 +166,55 @@ describe('typecheck-part.mjs', () => {
   })
   afterEach(() => rmSync(root, { recursive: true, force: true }))
 
+  it('erkennt Modellmethoden an ihrer Deklaration auch hinter Alias und später Zuweisung', () => {
+    write(
+      'src/main/ports/native-agent-provider.ts',
+      'export interface NativeAgentProvider { start(x: string): void; review?(): void }'
+    )
+    write('src/main/ports/agent-cli.ts', 'export interface CliCalls { start(route: string): void }')
+    write('src/main/route.ts', "export const route = 'claude.turn'")
+    write('src/main/alias.ts', "export type { NativeAgentProvider as Engine } from './ports/native-agent-provider'")
+    write(
+      'src/main/app/model.ts',
+      `
+      import type { Engine as Model } from '../alias'
+      import { route } from '../route'
+      import type { CliCalls } from '../ports/agent-cli'
+      declare const calls: CliCalls
+      calls.start(route)
+      calls.start('codex.probe')
+      interface Special extends Model {}
+      declare const sessions: { providerFor(id: string): Special }
+      declare function get(): Model
+      declare const cache: Map<string, Model>
+      const engine = sessions.providerFor('one')
+      engine.start('a')
+      get().start('b')
+      cache.get('two')?.review?.()
+      for (const one of cache.values()) one.start('c')
+      const awaited = await Promise.resolve(engine)
+      awaited['start']('d')
+      let next: Model
+      next = get()
+      const { start: launch } = next
+      const alias = next.start
+      const other = { start(x: string) { return x } }
+      other.start('ok')
+    `
+    )
+    write(
+      'src/main/sessions/harness-runtime.ts',
+      `
+      import type { Engine } from '../alias'
+      export function run(engine: Engine) { engine.start('ok') }
+    `
+    )
+    const result = check('quellen')
+    expect(result.out.match(/NativeAgentProvider\.(?:start|review)/g), result.out).toHaveLength(7)
+    expect(result.out).toContain('CliCalls.claude.turn')
+    expect(result.files).toEqual(Array(8).fill('src/main/app/model.ts'))
+  })
+
   it('meldet in jedem Teil nur dessen Fehler, auch in einer Testdatei an einem neuen Ort', () => {
     write('tests/unit/main/neu/broken.test.ts', broken)
     write('tests/neu/broken.test.ts', broken)

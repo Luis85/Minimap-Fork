@@ -4,6 +4,8 @@ import { bypasses } from './harness-grenze'
 
 const probe = 'src/main/studio/probe.ts'
 it.each([
+  'const provider = sessions.providerFor(id); provider.start(input)',
+  "import type { NativeAgentProvider as P } from '../ports/native-agent-provider'; function ask(model: P) { model.start(input) }",
   'const model = x as NativeAgentProvider; model.start(input)',
   'function ask({ engine: model }: { engine: NativeAgentProvider }) { model.start(input) }',
   'function ask(x: unknown) { (x as NativeAgentProvider).start(input) }',
