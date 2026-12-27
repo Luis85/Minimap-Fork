@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 13:24 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 13:58 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -81,6 +81,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-071 | 27.12.2026 | Verbesserung | Epic nimmt nur ganze Features auf, keine einzelnen Tickets (Eingang) | Idee | workflow-board/96 | übergeben (wartet auf Einordnung) |
 | FB-072 | 27.12.2026 | Verbesserung | Abgezweigter Chat und sein Pull Request haben je einen eigenen Worktree (Eingang, verwandt FB-041) | Idee | native-pull-requests/40 | übergeben (wartet auf Einordnung) |
 | FB-073 | 27.12.2026 | Verbesserung | `check:push` prüft bei Doku und gestapelten Pull Requests zu viel (Eingang) | stört | infrastructure/43 | übergeben (wartet auf Einordnung) |
+| FB-074 | 27.12.2026 | Verbesserung | Keine Linie unter dem Titel im Kopf | stört | remote-control/266 | übergeben (freigegeben, nächster Push der Handyseite) |
+| FB-075 | 27.12.2026 | Verbesserung | „PR erstellen“ im Eingabefeld, wenn der Chat schon einen Pull Request hat | stört | remote-control/249 (betroffen) | offen (Rückfrage beim Nutzer: soll er fehlen, oder fehlt er zu Unrecht) |
+| FB-076 | 27.12.2026 | Verbesserung | Kopf höher, ohne unter den unscharfen Streifen zu kommen (wie FB-032) | stört | remote-control/228 (ergänzt) | übergeben (Vorschlag angenommen, Projektleitung fragt den Nutzer) |
+| FB-077 | 27.12.2026 | Bug | Zeichen rechts im Eingabefeld sitzen nicht mittig | stört | remote-control/267 | übergeben (freigegeben, nächster Push der Handyseite) |
+| FB-078 | 27.12.2026 | Verbesserung | Im neuen Chat den Agenten wählen, Voreinstellung Minimap | stört | remote-control/268 | übergeben (wartet auf Einordnung; Rückfrage beim Nutzer: Session oder Inbox) |
+| FB-079 | 27.12.2026 | Verbesserung | Eingabefeld mit einer laufenden Session verknüpfen und von jeder Seite schreiben | stört | remote-control/269 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -99,9 +105,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-068 bis FB-073:** Der Nutzer hat am 27.12.2026 zugestimmt, dass ich diese Tickets in deinen Bereichen anlege. Neu sind `workflow-board/95` und `96`, `native-pull-requests/39` und `40`, `infrastructure/43`, alle `needs-triage`. Magst du sie einordnen? Die Nummern waren in allen lokal bekannten Branches frei.
-- **FB-068:** Kein neues Ticket, das Lesen des Boards steht schon in `workflow-board/67` und `71`. Nach den Kommentaren in 67 gibt es `board.show` mit Filter nach Feature schon auf einem Branch. In den Kriterien fehlen Zahlen (je Status, Spalte, Epic) und abgehakte Kriterien. 67 ist nicht mein Ticket; magst du das ergänzen lassen?
-- **FB-061:** Geteilt: 258 enthält nur den Rahmen, 259 die Regel. Bitte gib auch 258 selbst frei; der Nutzer hat festgelegt, dass nur die Projektleitung `ready-for-agent` setzt.
+- **FB-078, FB-079:** Mein Vorschlag ist 269 vor 268: 269 braucht am Rechner wohl nichts Neues, 268 schon (eine Session mit der Rolle eines Agenten beginnen). Das berührt das Epic „Minimap Agenten“ (#395, C2 und C9). Soll 268 hier bleiben, oder nur Auswahl und Voreinstellung?
+- **FB-075:** Bitte bei 249 das Verhalten mit vorhandenem Pull Request noch nicht bauen, bis der Nutzer geantwortet hat. Seine neue Aussage kann dem Kriterium „Der Knopf ist nie ohne Wirkung“ widersprechen.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
