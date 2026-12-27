@@ -15,7 +15,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { pruneGenerations } from '@src/main/adapters/device-journal/generations'
+import { generation, pruneGenerations } from '@src/main/adapters/device-journal/generations'
 
 const line = '{"v":1}\n'
 const name = (number: number) => `device-actions-${String(number).padStart(4, '0')}.jsonl`
@@ -28,16 +28,16 @@ async function setup() {
   return { folder, path, add, valid }
 }
 
-it('behält die höchsten zwanzig Nummern und liest nur ältere Generationen', async () => {
+it('behält die höchsten zwanzig Nummern und überspringt danach die Prüfung', async () => {
   const { folder, add, valid, path } = await setup()
   for (let n = 10019; n >= 9998; n--) await add(n)
   expect((await pruneGenerations(folder, valid)).sort()).toEqual([name(9998), name(9999)])
-  expect(valid).toHaveBeenCalledTimes(2)
+  expect(valid).toHaveBeenCalledTimes(22)
   expect(valid).toHaveBeenCalledWith(path(9998))
   expect(valid).toHaveBeenCalledWith(path(9999))
   expect(await readdir(folder)).toHaveLength(20)
   expect(await pruneGenerations(folder, valid)).toEqual([])
-  expect(valid).toHaveBeenCalledTimes(2)
+  expect(valid).toHaveBeenCalledTimes(22)
 })
 
 it('erhält fremde, abgerissene und neuere Dateien sowie Verweise und Ordner', async () => {
@@ -64,7 +64,7 @@ it('erhält fremde, abgerissene und neuere Dateien sowie Verweise und Ordner', a
   expect(await pruneGenerations(folder, valid, 1)).toEqual([name(1)])
   expect((await readdir(folder)).sort()).toEqual(before.filter((file) => file !== name(1)).sort())
   expect((await lstat(path(10))).isSymbolicLink()).toBe(true)
-  expect(valid).toHaveBeenCalledTimes(3)
+  expect(valid).toHaveBeenCalledTimes(4)
 })
 
 it('lässt eine ausgetauschte oder verlängerte Datei stehen und verträgt gleichzeitiges Aufräumen', async () => {
@@ -98,4 +98,43 @@ it('folgt weder einem Verweis auf das Profil noch benötigt es einen vorhandenen
   await symlink(folder, alias, process.platform === 'win32' ? 'junction' : 'dir')
   expect(await pruneGenerations(alias, valid, 1)).toEqual([])
   expect(valid).not.toHaveBeenCalled()
+})
+
+it('zählt nur kanonische positive sichere Nummern bis einschließlich 16 Stellen', () => {
+  for (const n of [1, 9999, 10000, 1_000_000_000, Number.MAX_SAFE_INTEGER]) expect(generation(name(n))).toBe(n)
+  for (const file of [
+    name(0),
+    name(Number.MAX_SAFE_INTEGER + 1),
+    'device-actions-00001.jsonl',
+    'device-actions-0123456789.jsonl',
+    'device-actions-9999999999999999.jsonl',
+    'device-actions-1.jsonl'
+  ])
+    expect(generation(file)).toBe(0)
+})
+
+it('lässt zwanzig neuere unbekannte oder abgerissene Generationen nicht die einzige lesbare verdrängen', async () => {
+  const { folder, add, path, valid } = await setup()
+  await add(1)
+  for (let n = 2; n <= 21; n++) await add(n, n % 2 ? '{"v":2}\n' : line + '{"v":1')
+  expect(await pruneGenerations(folder, valid)).toEqual([])
+  expect(await readFile(path(1), 'utf8')).toBe(line)
+  expect(await readdir(folder)).toHaveLength(21)
+})
+
+it('zählt eine während der Prüfung ersetzte jüngere Datei nicht als gültige Generation', async () => {
+  const { folder, add, path } = await setup()
+  await add(1)
+  await add(Number.MAX_SAFE_INTEGER)
+  expect(
+    await pruneGenerations(
+      folder,
+      async (file) => {
+        if (file === path(Number.MAX_SAFE_INTEGER)) await writeFile(file, line + '{"v":2}\n')
+        return true
+      },
+      1
+    )
+  ).toEqual([])
+  expect(await readFile(path(1), 'utf8')).toBe(line)
 })

@@ -2,9 +2,13 @@
 import { lstat, readdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
-function generation(name: string) {
-  const number = Number(/^device-actions-(\d{4,9})\.jsonl$/.exec(name)?.[1])
-  return number > 0 && name === `device-actions-${String(number).padStart(4, '0')}.jsonl` ? number : 0
+export function generation(name: string) {
+  const number = Number(/^device-actions-(\d{4,16})\.jsonl$/.exec(name)?.[1])
+  return Number.isSafeInteger(number) &&
+    number > 0 &&
+    name === `device-actions-${String(number).padStart(4, '0')}.jsonl`
+    ? number
+    : 0
 }
 
 function missing(error: unknown): undefined {
@@ -17,7 +21,13 @@ async function stamp(path: string) {
   return [file.dev, file.ino, file.size, file.mtimeNs, file.ctimeNs].join(':')
 }
 
-/** Nur ältere Kandidaten inhaltlich prüfen. Bei einem Wechsel während der Prüfung bleibt die Datei stehen. */
+async function stable(folder: string, path: string, valid: (path: string) => Promise<boolean>) {
+  const before = await stamp(path)
+  if (!before || !(await valid(path))) return false
+  return (await lstat(folder)).isDirectory() && (await stamp(path)) === before
+}
+
+/** Nur bekannte, vollständige Generationen zählen. Ein Wechsel während der Prüfung schützt auch ältere Dateien. */
 export async function pruneGenerations(
   folder: string,
   valid: (path: string) => Promise<boolean>,
@@ -38,11 +48,9 @@ export async function pruneGenerations(
   for (const { name } of files) {
     const path = join(folder, name)
     try {
-      const before = await stamp(path)
-      if (!before) continue
+      if (!(await stable(folder, path, valid))) continue
       kept++
-      if (kept <= limit || !(await valid(path))) continue
-      if (!(await lstat(folder)).isDirectory() || (await stamp(path)) !== before) continue
+      if (kept <= limit) continue
       await unlink(path)
       removed.push(name)
     } catch (error) {
