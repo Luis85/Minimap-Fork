@@ -123,3 +123,23 @@ it.each(['# Eigen', 'Vorwort\n\n# Eigen', 'Vorwort\n\n# CSV', '# CSV', ''])(
     await check('Anderer Titel')
   }
 )
+
+describe.each(['pull', 'form'] as const)('Schutz der eigenen Abschnitte bei %s', (way) => {
+  it('sichert den umbenannten Abschnitt und übernimmt die Beschreibung vollständig', async () => {
+    const service = await open()
+    const text = 'Text\n\n## Kommentare\n\nAus dem PR'
+    await service[way](text)
+    await service.write(
+      (await service.now())!.replace('## Kommentare\n\nAus dem PR', '## Notizen\n\nAus dem PR\n\nMeine Notiz')
+    )
+    await service[way](text)
+    expect(await service.body()).toContain('Meine Notiz')
+    expect((await service.shown()).item.description).toBe(text)
+  })
+  it('schützt alte längere Überschriften unbekannter Herkunft', async () => {
+    const service = await open('## Kommentare zum Code\n\n- Meine Notiz\n\n' + own)
+    await service[way]('Neu')
+    expect(await service.body()).toContain('- Meine Notiz')
+    expect((await service.shown()).item.description).toBe('Neu')
+  })
+})

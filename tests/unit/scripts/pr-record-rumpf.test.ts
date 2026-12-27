@@ -244,3 +244,89 @@ it('benennt beim Migrieren auch einen fremden Namen mit der ID am Ende um', () =
   expect(readdirSync(folder)).toEqual(['0042.md'])
   expect(bodyOf(get('0042'))).toBe(bodyOf(prior))
 })
+
+describe('Schutz der eigenen Abschnitte', () => {
+  const sync = (text: string, comments: unknown[] = []) => run(['--sync'], pull(text, comments))
+
+  it.each(['## Notizen', '## Kommentare zum Code'])(
+    'behält eine umbenannte Überschrift %s und ergänzt die Beschreibung',
+    (heading) => {
+      const text = 'Text\n\n## Kommentare\n\nAus dem PR'
+      put(id, record(ownSections, linked))
+      sync(text)
+      put(id, get().replace('## Kommentare\n\nAus dem PR', heading + '\n\nAus dem PR\n\nEigene Ergänzung'))
+      expect(parseRecord(get())?.item.description).not.toContain('Eigene Ergänzung')
+      sync(text)
+      expect(parseRecordFile(get())?.description).toBe(text)
+      expect(countOf(get(), 'Eigene Ergänzung')).toBe(1)
+      sync('Neu')
+      expect(get()).toContain(heading + '\n\nAus dem PR\n\nEigene Ergänzung')
+      expect(get()).toContain(ownSections)
+    }
+  )
+
+  it('bewahrt längere alte Überschriften unbekannter Herkunft', () => {
+    const rest = '## Kommentare zum Code\n\n- Meine Notiz\n\n' + ownSections
+    put(id, record(rest, linked))
+    sync('Neu')
+    expect(get()).toContain(rest)
+    expect(parseRecordFile(get())?.description).toBe('Neu')
+  })
+
+  it('bewahrt Links zu einer anderen Nummer oder einem anderen Projekt', () => {
+    const notes = ['x/y/pull/999', 'o/r/pull/9', 'x/y/pull/7']
+      .map((path) => `- 2026-12-21 · kim · Eigen ([Link](https://github.com/${path}#issuecomment-123))`)
+      .join('\n')
+    put(id, record('## Kommentare auf GitHub\n\n' + notes, linked))
+    sync('Neu')
+    expect(get()).toContain(notes)
+  })
+
+  it('nimmt bei einer kopierten Endezeile keine privaten Abschnitte in die Beschreibung auf', () => {
+    const rest = mirror + '\n\n<!-- minimap: Ende der Beschreibung 5-00000000 -->\n\n' + ownSections
+    put(id, record(rest, linked))
+    expect(parseRecord(get())?.item.description).toBe('Text')
+    expect(parseRecordFile(get())?.description).toBe('Text')
+    sync('Neu')
+    expect(get()).toContain(rest)
+  })
+
+  it('vertraut bei mehreren Spiegelmarken der belegten Liste', () => {
+    const input = (body: string) => [
+      { author: { login: 'kim' }, body, createdAt: '2026-12-22', url: 'https://github.com/o/r/pull/7#issuecomment-123' }
+    ]
+    put(id, record(ownSections, linked))
+    sync('Text', input('Erster Stand'))
+    const extra = 'Privat\n<!-- minimap: GitHub -->'
+    put(id, get() + extra + '\n')
+    sync('Text', input('Erster Stand'))
+    expect(countOf(get(), 'Erster Stand')).toBe(1)
+    sync('Text', input('Zweiter Stand'))
+    expect(get()).not.toContain('Erster Stand')
+    sync('Text')
+    expect(get()).not.toContain('Zweiter Stand')
+    expect(get()).toContain(extra)
+  })
+
+  it('erhält denselben Text auch beim späteren Austausch der Beschreibung', () => {
+    const common = '## Kommentare auf GitHub\n\n- Meine Zeile'
+    put(id, record(common + '\n\n## Übergaben\n\n- Bleibt', linked))
+    sync('Text')
+    sync('Text\n\n' + common)
+    expect(countOf(get(), '- Meine Zeile')).toBe(1)
+    sync('Neu')
+    expect(get()).toContain(common)
+    expect(get()).toContain('- Bleibt')
+  })
+})
+
+it('behält eine kopierte Spiegelmarke ohne passende Kommentarzeile auch nach neuen Kommentaren', () => {
+  const localNote = 'Eigene Notiz\n<!-- minimap: GitHub aaaaaaaaaaaaaaaaaaaaaaaa -->'
+  put(id, record('## Kommentare auf GitHub\n\n' + localNote, linked))
+  const comments = [{ author: { login: 'kim' }, body: 'Nur auf GitHub', createdAt: '2026-12-22' }]
+  for (const list of [comments, comments, [], [], comments]) {
+    run(['--sync'], pull('Text', list))
+    expect(countOf(get(), localNote)).toBe(1)
+    expect(countOf(get(), 'Nur auf GitHub')).toBe(list.length)
+  }
+})

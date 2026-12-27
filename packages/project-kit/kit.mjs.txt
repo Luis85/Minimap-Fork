@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 8afd63b56a2685f31e7572d041a15e8e828bece587d2b1a34498282a6e211e89
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 441bba208217d5676327dbf9894edf3373cac95f7048ec41770cde55e7e82ba1
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11850,9 +11850,15 @@ const prActionSchema = union([
 	})
 ]);
 
+/** Die Überschrift des Spiegels; schreiben kann ihn nur das Skript (`scripts/lib/pr-record.mjs`). */
+const MIRROR = /^## Kommentare auf GitHub[ \t]*$/;
+/** Steht unter der Beschreibung, wenn es darunter noch nichts gibt. */
+const EMPTY_REST = "## Kommentare";
 /** Hier endet die Beschreibung einer Akte ohne Endezeile. */
-const OWN_SECTION = /(?<![^\n])## (?:Kommentare(?: auf GitHub)?|Übergaben|Mitarbeit)[ \t]*(?![^\n])/;
-const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8}) -->(?![^\n])/g;
+const OWN_SECTION = /(?<![^\n])## (?:Kommentare|Übergaben|Mitarbeit)(?![^ \t\n])/;
+const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8})( auch lokal)? -->(?![^\n])/g;
+/** An so vielen Zeilen sucht der Leser eigenen Text, den jemand in die Beschreibung schrieb. */
+const MAX_PLACES = 2e3;
 function cutAt(text, heading) {
 	const at = text.search(heading);
 	return at < 0 ? text.length : at;
@@ -11867,23 +11873,42 @@ function checksum(text) {
 	for (let at = 0; at < text.length; at++) hash = Math.imul(hash ^ text.charCodeAt(at), 16777619);
 	return `${text.length}-${(hash >>> 0).toString(16).padStart(8, "0")}`;
 }
-/** Die Endezeile, die zum Text davor passt; hat jemand ihn geändert, die letzte. */
-function endIn(content) {
-	const ends = Array.from(content.matchAll(END)).slice(-16).map((match) => ({
-		description: content.slice(0, match.index).trim(),
-		mark: match[1],
-		rest: stripped(content.slice(match.index + match[0].length))
-	}));
-	return ends.findLast(({ description, mark }) => checksum(ambiguous(description)) === mark) ?? ends.at(-1);
-}
-function readContent(content) {
-	const marked = endIn(content);
-	if (marked) return marked;
-	const at = cutAt(content, OWN_SECTION);
+/** Gibt es keine verlässliche Grenze, bleiben die fraglichen Abschnitte privat, auch eine kopierte Endezeile. */
+function unmarked(content, suspect) {
+	const at = suspect === void 0 ? cutAt(content, OWN_SECTION) : Math.min(suspect, cutAt(content, /(?<![^\n])## /));
 	return {
 		description: content.slice(0, at).trim(),
 		rest: stripped(content.slice(at))
 	};
+}
+/** Eine einzelne Ergänzung ist erkennbar, wenn der übrige Text wieder genau zur Endezeile passt. */
+function recovered(body) {
+	const { description, mark } = body;
+	const tail = ambiguous(description);
+	if (!mark || !tail) return;
+	const extra = insertedIn(tail, mark);
+	if (!extra) return;
+	const { before, heading, text } = extra;
+	return {
+		...body,
+		description: description.slice(0, -tail.length) + before,
+		edit: {
+			original: description,
+			heading,
+			text
+		}
+	};
+}
+function readContent(content) {
+	const matches = Array.from(content.matchAll(END));
+	if (!matches.length) return unmarked(content);
+	const ends = matches.slice(-16).map((match) => ({
+		description: content.slice(0, match.index).trim(),
+		mark: match[1],
+		alsoLocal: Boolean(match[2]),
+		rest: stripped(content.slice(match.index + match[0].length))
+	}));
+	return ends.findLast(({ description, mark }) => checksum(ambiguous(description)) === mark) ?? recovered(ends.at(-1)) ?? unmarked(content, matches[0].index);
 }
 const HEADING = /(?<![^\n])# [^\n]*/;
 const LABEL = /(?<![^\n])`([a-zA-Z0-9._-]+)` · (?:[^\n]* · )?Stufe: [^\n]*/;
@@ -11904,6 +11929,30 @@ function readBody(text, title, id) {
 		...readContent(stripped(source.slice(end))),
 		intro,
 		title
+	};
+}
+/** Wo in `text` eine Zeile beginnt, höchstens `MAX_PLACES`. */
+function lineStarts(text) {
+	const limit = Math.min(MAX_PLACES, Math.floor(8e6 / text.length));
+	const starts = [0];
+	for (let at = text.indexOf("\n"); at >= 0 && starts.length < limit; at = text.indexOf("\n", at + 1)) starts.push(at + 1);
+	return starts;
+}
+/**
+* Der zusammenhängende Text, den jemand in den Teil mit der Prüfsumme `mark` geschrieben hat, mit der Überschrift
+* darüber; `undefined`, wenn mehr als das geändert ist.
+*/
+function insertedIn(tail, mark) {
+	const length = Number.parseInt(mark, 10);
+	const extra = tail.length - length;
+	if (extra <= 0 || !length) return void 0;
+	const at = [length, ...lineStarts(tail)].find((start) => (start === length || tail[start + extra - 1] === "\n") && checksum(tail.slice(0, start) + tail.slice(start + extra)) === mark);
+	if (at === void 0) return void 0;
+	const heading = tail.slice(0, at).split("\n").findLast((line) => line.startsWith("## "));
+	return {
+		before: tail.slice(0, at) + tail.slice(at + extra),
+		heading: !heading || MIRROR.test(heading) ? EMPTY_REST : heading,
+		text: stripped(tail.slice(at, at + extra))
 	};
 }
 
