@@ -94,14 +94,24 @@ function ticketSpans(lines: string[], list: TicketList) {
 }
 
 /** Ein eingerückter Prüfvermerk gehört zum Listeneintrag davor, auch über eine Leerzeile hinweg. */
-function afterItem(lines: string[], { start, after }: TicketSpan, end: number, spans: Map<number, TicketSpan>) {
+function afterItem(
+  lines: string[],
+  { start, after, entries }: TicketSpan,
+  end: number,
+  spans: Map<number, TicketSpan>
+) {
   const marker = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]+/.exec(lines[start]!)
   if (!marker) return after
-  for (let i = after; i < end && !spans.has(i); i++) {
+  for (let i = after; i < end; i++) {
     const next = lines[i]!
     if (!next.trim()) continue
     if (next.search(/\S/) <= marker[1]!.length) break
-    after = i + 1
+    // Ein gewählter Unterpunkt braucht auch nach der Abwahl des Elternpunkts
+    // dessen Einrückung. Sonst kann der Unterpunkt zum Codebeispiel werden.
+    const nested = spans.get(i)
+    for (const entry of nested?.entries ?? []) entries.push({ ...entry, line: entry.line + i - start })
+    after = nested?.after ?? i + 1
+    i = after - 1
   }
   return after
 }
@@ -129,16 +139,27 @@ function selectedBlock(lines: string[], { entries }: TicketSpan, selected: Set<s
 function ticketBlocks(lines: string[], list: TicketList, order: Map<string, number>) {
   const blocks: TicketBlock[] = []
   const group: TicketBlock[] = []
+  const gaps: string[] = []
   function flush() {
     group.sort((a, b) => order.get(a.paths[0]!)! - order.get(b.paths[0]!)!)
-    for (const block of group) blocks.push(block)
+    for (const [i, block] of group.entries()) {
+      blocks.push(block)
+      if (gaps[i]) blocks.push({ text: gaps[i]!.slice(1), paths: [] })
+    }
     group.length = 0
+    gaps.length = 0
   }
   const selected = new Set(order.keys())
   const spans = ticketSpans(lines, list)
   for (let i = 0; i < lines.length;) {
     const span = spans.get(i)
     if (!span) {
+      // Leerzeilen trennen die Einträge einer lockeren Liste, bleiben beim Sortieren aber am Platz.
+      if (group.length && !lines[i]!.trim()) {
+        const last = group.length - 1
+        gaps[last] = (gaps[last] ?? '') + '\n' + lines[i++]!
+        continue
+      }
       flush()
       blocks.push({ text: lines[i++]!, paths: [] })
       continue
@@ -146,7 +167,7 @@ function ticketBlocks(lines: string[], list: TicketList, order: Map<string, numb
     const after = afterItem(lines, span, list.end, spans)
     const block = selectedBlock(lines.slice(i, after), span, selected)
     i = after
-    if (block.paths.length && /^\s*[-+*]\s+/.test(block.text)) group.push(block)
+    if (block.paths.length && /^\s*(?:[-+*]|\d{1,9}[.)])\s+/.test(block.text)) group.push(block)
     else {
       flush()
       if (block.text) blocks.push(block)
@@ -169,9 +190,12 @@ function inOrder(blocks: TicketBlock[], tickets: string[], order: Map<string, nu
   function include(until: number, upcoming = '') {
     const missing = tickets.slice(next, until).map(ticketRow)
     for (const row of missing) added.add(row)
-    // Direkt nach einem Listenpunkt würde Markdown die Definition zu dessen Absatz zählen.
-    // Auch ein Name, der erst in der nächsten Zeile endet, kann eine Definition einleiten.
-    if (missing.length && /^ {0,3}\[(?:\\.|[^\]\\])*(?:\]:|$)/.test(result[insert] ?? upcoming)) missing.push('')
+    // Ein Absatz oder eine Definition unmittelbar hinter einem neuen Listenpunkt
+    // würde in Markdown zu dessen Text gehören.
+    const following = result[insert] ?? upcoming
+    if (missing.length && following.trim() && !/^ {0,3}(?:[-+*][ \t]|>|#{1,6}[ \t]|~{3,}|`{3,})/.test(following)) {
+      missing.push('')
+    }
     result.splice(insert, 0, ...missing)
   }
   for (const { text, paths } of blocks) {
@@ -207,9 +231,5 @@ export function withTickets({ description, tickets }: Pick<PullRequest, 'descrip
   }
 
   const order = new Map(tickets.map((path, i) => [path, i]))
-  // Vor dem Entfernen abgewählter Zeilen bestimmen. Die Leerzeile vor der nächsten
-  // Überschrift gehört nicht vor deren Ersatz.
-  let start = list.start
-  while (start < list.end && !lines[start]!.trim()) start++
-  return inOrder(ticketBlocks(lines, list, order), tickets, order, start)
+  return inOrder(ticketBlocks(lines, list, order), tickets, order, list.insert)
 }
