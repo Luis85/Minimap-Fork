@@ -8,9 +8,8 @@ import InboxMessageBody from './InboxMessageBody.vue'
 import { useSessionsStore } from '../../stores/sessions'
 import { api } from '../../app/api'
 import { useOpenFile } from '../../composables/use-open-file'
-import { useInboxReferences } from '../../composables/use-inbox-references'
+import { useInboxLink } from '../../composables/use-inbox-references'
 import { useInboxPopover } from '../../composables/use-inbox-popover'
-import { relativePath } from '../../../../shared/workflow/paths'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxAgentMark from './InboxAgentMark.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -28,7 +27,10 @@ const t = useMessages()
 const emit = defineEmits<{ respond: [message: InboxMessage, forward: boolean]; jump: [id: string] }>()
 const words = computed(() => t.value.inbox.chatWrites)
 const openFile = useOpenFile()
-const references = useInboxReferences()
+const { follow, linkFailed } = useInboxLink(() => props.message.references, {
+  threadId: () => props.message.threadId,
+  to: (id) => emit('jump', id)
+})
 const delivery = useInboxDelivery()
 const { id, triggerStyle, panelStyle, trigger, close, escape, move, opened } = useInboxPopover('bottom span-left')
 const element = useTemplateRef('element')
@@ -67,30 +69,6 @@ function showDelivery() {
   close()
   element.value?.querySelector<HTMLButtonElement>('.delivery-button')?.click()
 }
-function follow(event: MouseEvent) {
-  if (!(event.target instanceof Element)) return
-  const link = event.target.closest('a:not([href])')
-  if (!link) return
-  event.preventDefault()
-  event.stopPropagation()
-  const target = link.getAttribute('title') ?? ''
-  const ref = props.message.references.find((r) => (r.kind === 'epic' ? target === 'epic:' + r.id : r.path === target))
-  if (ref) {
-    references.open(ref)
-    return
-  }
-  const path = relativePath(target)
-  if (!path) {
-    failed.value = true
-    return
-  }
-  const prefix = '.minimap/chats/' + props.message.threadId + '/'
-  if (path.startsWith(prefix) && path.endsWith('.md')) {
-    emit('jump', path.slice(prefix.length, -3))
-    return
-  }
-  void openFile(path)
-}
 const sessions = useSessionsStore()
 const linked = computed(() => sessions.sessions?.find(({ id }) => id === props.message.sessionId))
 const links = computed(() => (props.referencesInCard ? [] : props.message.references))
@@ -100,7 +78,7 @@ const role = computed(() => sender.value?.description)
 const recipients = computed(() =>
   t.value.inbox.recipients(props.message.to.map((id) => (id === INBOX_OWNER ? t.value.inbox.you : name(id))).join(', '))
 )
-const unavailable = computed(() => failed.value || (props.message.replyTo && !props.reply))
+const unavailable = computed(() => failed.value || linkFailed.value || (props.message.replyTo && !props.reply))
 
 function name(participant: string): string {
   return nameOf(participant, props.profiles, t.value.inbox.owner)

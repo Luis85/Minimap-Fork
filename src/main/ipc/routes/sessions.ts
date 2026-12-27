@@ -109,6 +109,25 @@ async function resumeFrom(
   return result
 }
 
+/** Die Liste des Fensters durch das Tor; scheitert sie, gilt sie als nicht erreichbar und steht im Protokoll. */
+async function gateList(operations: AgentOperationParts, sender: WindowConnection, log: SessionsDependencies['log']) {
+  const answer = await askGate(operations, operationRequest(sessionsList))({ details: true, limit: 1 }, sender)
+  if ('value' in answer && answer.value.list) return answer.value.list
+  log.error('sessions:list', new Error('reason' in answer ? answer.reason : 'unavailable'))
+  return { revision: 0, sessions: [], unavailable: true as const }
+}
+
+/** Der Verlauf durch das Tor: ohne Verlauf leer, sonst wirft es den Grund für das Fenster. */
+async function gateHistory(operations: AgentOperationParts, sender: WindowConnection, session: SessionId) {
+  const reply = await askGate(operations, operationRequest(sessionsRead))(
+    { session, details: true, limit: 1, length: 1 },
+    sender
+  )
+  if ('value' in reply) return reply.value.history ?? []
+  if (reply.reason === 'no-history') return []
+  throw new Failed('gone', messages().failures.resume.noHistory)
+}
+
 export function routeSessions(router: AppRouter, dependencies: SessionsDependencies): Disposable {
   const streams = new WindowPart<Disposable>()
   const { list, registry, log } = dependencies
@@ -124,15 +143,12 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       // Ohne Umgebung leer; jeder echte Stand ist neuer.
       if (!environment) return { revision: 0, sessions: [] }
       try {
-        const operations = dependencies.operations
-        if (operations) {
-          streams.of(operations.scopeOf(sender), () => followSessionList(operations, sender, false))
-          const answer = await askGate(operations, operationRequest(sessionsList))({ details: true, limit: 1 }, sender)
-          if ('value' in answer && answer.value.list) return answer.value.list
-          log.error('sessions:list', new Error('reason' in answer ? answer.reason : 'unavailable'))
-          return { revision: 0, sessions: [], unavailable: true as const }
-        }
-        return await timeOperation('sessions:list', () => list.environmentList(environment.path))
+        const { operations } = dependencies
+        if (operations) streams.of(operations.scopeOf(sender), () => followSessionList(operations, sender, false))
+        // Beide Wege unter derselben Messung: Die Diagnoseaufzeichnung zeigt damit, wie lange das Fenster wartet.
+        return await timeOperation('sessions:list', () =>
+          operations ? gateList(operations, sender, log) : list.environmentList(environment.path)
+        )
       } catch (error) {
         log.error('sessions:list', error)
         throw error
@@ -141,15 +157,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     // Nur aus der Umgebung dieses Fensters (A17).
     history: (sessionId, sender) =>
       timeOperation('sessions:history', async () => {
-        if (dependencies.operations) {
-          const reply = await askGate(dependencies.operations, operationRequest(sessionsRead))(
-            { session: sessionId, details: true, limit: 1, length: 1 },
-            sender
-          )
-          if ('value' in reply) return reply.value.history ?? []
-          if (reply.reason === 'no-history') return []
-          throw new Failed('gone', messages().failures.resume.noHistory)
-        }
+        if (dependencies.operations) return gateHistory(dependencies.operations, sender, sessionId)
         const read = await historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
         if ('value' in read) return read.value
         if (read.reason === 'denied') throw new Failed('gone', messages().failures.resume.noHistory)

@@ -125,7 +125,7 @@ export const GIT_ROWS: Readonly<Record<string, Row>> = {
   'git.diff#commit': { input: target({ kind: 'commit', hash: HASH }) },
   'git.diff#staged': { input: target({ kind: 'staged' }) },
   'git.diff#unstaged': { input: target({ kind: 'unstaged' }) },
-  'git.diff#untracked': { input: target({ kind: 'untracked' }) },
+  'git.diff#untracked': { input: target({ kind: 'untracked' }), world: () => ({ untracked: true }) },
   'git.diff#stash': { input: target({ kind: 'stash', index: 0, hash: STASH.hash }) },
   'git.diff#renamed': {
     input: (path) => ({ target: { kind: 'staged', path: 'offen.txt', from: path } }),
