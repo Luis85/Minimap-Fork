@@ -48,7 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
-import { isOwner, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
+import { hasHolder, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -356,7 +356,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
-      snapshotBytes: isOwner(caller) ? undefined : MCP_REPLY_MAX_BYTES,
+      snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,
       allowed: passage.device?.allowed,
       open: (until) =>
         handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
