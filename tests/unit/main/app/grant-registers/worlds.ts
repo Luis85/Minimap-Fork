@@ -11,16 +11,19 @@ import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { nodeMcpTokenFile } from '@src/main/adapters/mcp-http/token-file'
 import { createClientTokens } from '@src/main/agent-api'
-import { createAccessStore, type InboxChannel } from '@src/main/agent-inbox/access'
-import { mcpTokenPath } from '@src/main/app/mcp-endpoint-parts'
+import { createInboxAccess, type InboxChannel } from '@src/main/agent-inbox/access'
+import { composeMcpEndpoint, mcpTokenPath } from '@src/main/app/mcp-endpoint-parts'
 import { createExtensionToolAnswers } from '@src/main/ipc/plugins/extension-tool-answers'
 import { createToolsGateway } from '@src/main/ipc/plugins/extension-development/tools-gateway'
-import { createMcpEndpoint } from '@src/main/mcp-endpoint'
+import type { AppFiles } from '@src/main/host'
 import { stored } from '@src/main/ports/automation-store'
+import type { PtyPort, PtySpawnRequest } from '@src/main/ports/pty'
 import { createNativeAutomations } from '@src/main/sessions/native-automations'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { settingDefaults } from '@src/shared/settings'
 import type { EffectPlan } from '@src/shared/workflows/effects'
 import * as v from 'valibot'
+import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { emptyToolServer, fakeMcpHttpHost } from '@tests/fakes/mcp-endpoint'
 import { harness } from '../../workflows/triggers/trigger-harness'
@@ -130,21 +133,30 @@ const extensionTools = (project: AbsolutePath): RegisterWorld => {
   }
 }
 
-const inbox = (): RegisterWorld => {
-  const channel: InboxChannel = {
+/** Die Inbox des Projekts: Kanal und Koordinator nennen es, wie im Betrieb. */
+const inbox = (project: AbsolutePath): RegisterWorld => {
+  const channel: InboxChannel & { context: AbsolutePath } = {
+    ...{ context: project },
     ...{ inboxId: INBOX_ID, connectionId: 'c1', principalId: 'p1', client: 'Bau', scope: ['read', 'send'] }
   }
   const rules = { provider: 'mailbox', role: 'manual', rights: channel.scope, targets: ['agent:pruefer'] } as const
   const scope = { actor: 'agent:bau', name: 'Bau', rights: ['read'], targets: ['agent:pruefer'] }
-  const store = (profile: string) => createAccessStore(jsonInbox(appData(profile)))
+  const root = { context: project, root: project, id: INBOX_ID, checkout: null }
+  const access = (profile: string) =>
+    createInboxAccess(jsonInbox(appData(profile)), {
+      run: async (_context, work) => work(root),
+      resolve: async () => ({ value: root })
+    })
   let generation = ''
   return {
     async grant(profile) {
-      const asked = given(store(profile).request(channel, scope, rules)).value
-      const decided = given(store(profile).decide(INBOX_ID, { kind: 'always', generation: asked.generation }))
+      const asked = given(await access(profile).request(channel, scope, rules)).value
+      const decided = given(
+        await access(profile).review(project, () => true, { kind: 'always', generation: asked.generation })
+      )
       generation = decided.value.grants[0]!.generation
     },
-    takesEffect: async (profile) => 'value' in store(profile).authorize(channel, generation, rules, 'read')
+    takesEffect: async (profile) => 'value' in access(profile).authorize(channel, generation, rules, 'read')
   }
 }
 
@@ -168,13 +180,41 @@ const clientTokens = (project: AbsolutePath): RegisterWorld => {
   }
 }
 
-const endpointToken = (): RegisterWorld => {
+/** Der Endpunkt im Zusammenbau der App, mit dem Projekt als offener Umgebung und einem Terminal darin. */
+const endpointToken = (project: AbsolutePath): RegisterWorld => {
   let token = ''
   function endpoint(profile: string) {
     const http = fakeMcpHttpHost()
-    const path = mcpTokenPath({ file: (...parts) => absolutePath(join(profile, ...parts)) })
-    const parts = { http, tokenFile: nodeMcpTokenFile(path), log: silent, port: () => 47615, autoStart: () => false }
-    return { http, made: createMcpEndpoint(parts) }
+    const spawned: PtySpawnRequest[] = []
+    const rawPty = {
+      spawn: (request: PtySpawnRequest) => (spawned.push(request), { onExit: () => undefined }),
+      shutdown: () => {}
+    } as unknown as PtyPort
+    const appFiles = { file: (...parts: string[]) => absolutePath(join(profile, ...parts)) } as AppFiles
+    const { mcpEndpoint: made, pty } = composeMcpEndpoint(
+      {
+        platform: { id: 'linux' },
+        canonicalPath: async (path) => path,
+        canonicalPathNow: (path) => path,
+        pty: () => rawPty,
+        mcpEndpoint: (files) => ({ http, tokenFile: nodeMcpTokenFile(mcpTokenPath(files)) })
+      },
+      { appFiles, log: { ...silent, warn: () => {}, debug: () => {} }, own: () => undefined },
+      () => ({
+        settings: { get: (key) => settingDefaults()[key] },
+        broadcast: () => {},
+        events: recordingEvents(),
+        places: () => ({ environments: [project], rootsOf: () => [project] }),
+        doorVariables: () => ({}),
+        operationsIn: () => []
+      })
+    )
+    /** Was ein Terminal im Projekt als Token bekommt. */
+    const inTerminal = () => {
+      pty.spawn({ file: 'sh', args: [], cwd: project, env: {}, cols: 80, rows: 24, tree: 'descendants' })
+      return spawned.at(-1)?.env['MINIMAP_MCP_TOKEN']
+    }
+    return { http, made, inTerminal }
   }
   return {
     async grant(profile) {
@@ -183,11 +223,12 @@ const endpointToken = (): RegisterWorld => {
       token = given(await made.token()).token
     },
     async takesEffect(profile) {
-      const { http, made } = endpoint(profile)
+      const { http, made, inTerminal } = endpoint(profile)
       made.mount('inbox', emptyToolServer())
       await made.start()
       const headers = { host: '127.0.0.1:47615', origin: undefined, authorization: `Bearer ${token}` }
-      return 'server' in http.handlers()!.admit({ method: 'POST', path: '/mcp/inbox', ...headers })
+      const admitted = 'server' in http.handlers()!.admit({ method: 'POST', path: '/mcp/inbox', ...headers })
+      return admitted || inTerminal() === token
     }
   }
 }

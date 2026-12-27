@@ -3,8 +3,11 @@ export const workflowMonitor = {
   no: 'Nein',
   triggers: {
     title: 'Automatik',
-    /** Das Register der Auslöser ist unlesbar (app-rahmen/143). */
-    unreadable: 'Auslöser nicht lesbar. Kein Autopilot startet von selbst.',
+    /** Das Register der Auslöser ist unlesbar (app-rahmen/143). Der Autopilot der Tickets hängt nicht daran. */
+    unreadable: 'Auslöser der Workflows nicht lesbar. Keiner löst aus.',
+    unreadableShort: 'Nicht lesbar',
+    /** Das Register der Freigaben ist unlesbar (app-rahmen/143). */
+    grantsUnreadable: 'Freigaben der Workflows nicht lesbar. Keine gilt, kein Workflow startet.',
     start: 'Startauslöser',
     wait: 'Ohne Session warten',
     path: 'Projektpfad',

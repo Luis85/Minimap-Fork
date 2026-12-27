@@ -3,7 +3,9 @@ export const workflowMonitor = {
   no: 'No',
   triggers: {
     title: 'Automation',
-    unreadable: 'Triggers unreadable. No autopilot starts on its own.',
+    unreadable: 'Workflow triggers unreadable. None of them fires.',
+    unreadableShort: 'Unreadable',
+    grantsUnreadable: 'Workflow permissions unreadable. None applies, no workflow starts.',
     start: 'Start trigger',
     wait: 'Wait without a session',
     path: 'Project path',

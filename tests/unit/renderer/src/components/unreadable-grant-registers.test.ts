@@ -10,6 +10,8 @@ import InboxCommunicationSettings from '@src/renderer/src/components/agent-inbox
 import ExtensionDevelopmentSection from '@src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue'
 import NativeAutomations from '@src/renderer/src/components/sessions/NativeAutomations.vue'
 import SettingsMcpServerGroup from '@src/renderer/src/components/settings/SettingsMcpServerGroup.vue'
+import RunHistory from '@src/renderer/src/components/workflows/monitor/RunHistory.vue'
+import TriggerActivation from '@src/renderer/src/components/workflows/triggers/TriggerActivation.vue'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import { useNativeAutomations } from '@src/renderer/src/stores/native-automations'
 import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
@@ -38,13 +40,56 @@ describe('Ein unlesbares Register steht im Fenster als Wort', () => {
     await click(row('a').get('[role=switch]'))
     await click(primary())
     await vi.waitFor(() => expect(shown()).toBe('true'))
-    const word = 'Auslöser nicht lesbar. Kein Autopilot startet von selbst.'
+    // Der Satz gilt nur den Workflows: Der Autopilot der Tickets steht in derselben Liste und startet weiter.
+    const word = 'Auslöser der Workflows nicht lesbar. Keiner löst aus.'
     expect(wrapper.text()).not.toContain(word)
     api.answer(contract.workflowRuns.triggers, () => ({ reason: 'unavailable' }))
     await useWorkflowRunsStore().loadTriggers()
     await flushPromises()
     expect(wrapper.get('p[role=status]').text()).toBe(word)
     expect(shown()).toBe('false')
+  })
+
+  it('Freigaben der Workflows: Auch ohne einen Klick steht da, dass kein eingeschalteter Autopilot startet', async () => {
+    const { api, wrapper, state } = await setup([workflow('A', event('ticket.moved'))])
+    const word = 'Freigaben der Workflows nicht lesbar. Keine gilt, kein Workflow startet.'
+    const read = async (grantsUnreadable?: true) => {
+      const answer = { actor: 'human:a', entries: state.entries, ...(grantsUnreadable && { grantsUnreadable }) }
+      api.answer(contract.workflowRuns.triggers, () => answer)
+      await useWorkflowRunsStore().loadTriggers()
+      await flushPromises()
+    }
+    await read(true)
+    expect(wrapper.get('p[role=status]').text()).toBe(word)
+    await read()
+    expect(wrapper.text()).not.toContain(word)
+  })
+
+  it.each([
+    [{ reason: 'unavailable' as const }, 'Auslöser der Workflows nicht lesbar. Keiner löst aus.'],
+    [
+      { actor: 'human:a', entries: [], grantsUnreadable: true as const },
+      'Freigaben der Workflows nicht lesbar. Keine gilt, kein Workflow startet.'
+    ]
+  ])('Auslöser und Freigaben: auch über der Bibliothek und im Dialog der Definition (%o)', async (answer, word) => {
+    const api = createFakeApi()
+    api.answer(contract.workflowRuns.list, () => ({ items: [] }))
+    api.answer(contract.workflowRuns.triggers, () => answer)
+    api.answer(contract.workflowRuns.preview, () => ({ reason: 'unavailable' }))
+    const history = mountWithApp(RunHistory, { api }).wrapper
+    await flushPromises()
+    expect(history.get('[role=status]').text()).toBe(word)
+    const definition = { ...workflow('A', event('ticket.moved')), version: '1' }
+    const props = { definition, disabled: false, file: 'a' }
+    const { wrapper } = mountWithApp(TriggerActivation, { api, props, attach: true })
+    await flushPromises()
+    const button = wrapper.get('[data-action=activate]')
+    if ('reason' in answer) expect(button.text()).toBe('Automatik · Nicht lesbar')
+    await button.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role=status]').text()).toBe(word)
+    wrapper.unmount()
+    history.unmount()
   })
 
   it.each(['storage', 'corrupt'] as const)('Automationen nativer Sessions (%s)', async (reason) => {

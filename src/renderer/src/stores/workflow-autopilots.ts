@@ -56,6 +56,18 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
     }
   }
 
+  /**
+   * Ein Schritt an einem eingerichteten Autopiloten, mit seiner Aktivierung frisch aus dem Register. Lässt es sich nicht
+   * lesen, geschieht nichts: Sonst verschwände ein entfernter aus der Liste und bliebe doch eingeschaltet (app-rahmen/143).
+   */
+  const known = (autopilot: Autopilot, step: (current: Autopilot) => Promise<SetupOutcome>) =>
+    run(async () => {
+      const { id } = autopilot
+      const state = await runs.loadTriggers()
+      if (!state) return { ok: false, problem: { kind: 'run', reason: 'unavailable' }, id }
+      return step({ ...autopilot, activation: state.entries.find((row) => row.id === id) })
+    }, autopilot.id)
+
   const readWatch = async () => {
     const reply = await requestClient(api).watchState()
     return 'value' in reply ? reply.value : UNREAD
@@ -92,8 +104,8 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
     readNow,
     create: (form: AutopilotForm, shown: readonly ShownRight[]) => run(() => createAutopilot(api, form, shown)),
     change: (autopilot: Autopilot, form: AutopilotForm, shown: readonly ShownRight[]) =>
-      run(() => changeAutopilot(api, autopilot, library.listing.items, form, shown), autopilot.id),
-    disable: (autopilot: Autopilot) => run(() => disableAutopilot(api, autopilot), autopilot.id),
-    remove: (autopilot: Autopilot) => run(() => removeAutopilot(api, autopilot), autopilot.id)
+      known(autopilot, (current) => changeAutopilot(api, current, library.listing.items, form, shown)),
+    disable: (autopilot: Autopilot) => known(autopilot, (current) => disableAutopilot(api, current)),
+    remove: (autopilot: Autopilot) => known(autopilot, (current) => removeAutopilot(api, current))
   }
 })

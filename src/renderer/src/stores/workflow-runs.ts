@@ -33,7 +33,10 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   const automation = shallowRef<TriggerStatus>()
   /** Das Register der Auslöser ließ sich nicht lesen: Keiner löst aus, und keiner steht als aktiv da (app-rahmen/143). */
   const triggersUnreadable = ref(false)
-  async function loadTriggers() {
+  /** Das Register der Freigaben ließ sich nicht lesen: Keine gilt, und kein Workflow startet. */
+  const grantsUnreadable = computed(() => !!automation.value?.grantsUnreadable)
+  /** Liest den Stand der Auslöser neu; `undefined`, wenn er nicht zu lesen ist. */
+  async function loadTriggers(): Promise<TriggerStatus | undefined> {
     try {
       const response = await api.workflowRuns.triggers()
       triggersUnreadable.value = 'reason' in response
@@ -42,6 +45,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     } catch {
       automation.value = undefined
     }
+    return automation.value
   }
   /** Erteilt zuerst, was der Mensch wählte, und ruft dann (workflow-board/89); ohne Erteilung geschieht nichts weiter. */
   async function granting<T>(grant: RunGrant | undefined, run: () => Promise<T>) {
@@ -191,6 +195,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     },
     automation,
     triggersUnreadable,
+    grantsUnreadable,
     loadTriggers,
     configure,
     items,
