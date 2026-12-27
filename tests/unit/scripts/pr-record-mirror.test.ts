@@ -295,3 +295,56 @@ it.each(['erste', 'letzte', 'alle', 'mittlere'])(
     }
   }
 )
+
+function linkedSync(text: string, lines: string[]) {
+  const comments = lines.map((body, i) => ({
+    author: { login: 'kim' },
+    body,
+    createdAt: '2026-12-22',
+    url: target.url + '#issuecomment-' + String(i + 1)
+  }))
+  return bodyText(
+    syncedBody(readBody(text, undefined, target.id), { ...target, body: 'Text', comments }, (rest) => rest)
+  )
+}
+
+it.each(['Einzug', 'Umbruch'])('erkennt die Spiegelmarke auch mit %s', (kind) => {
+  const real = linkedSync(origin, ['Alt', 'Zwei'])
+  const edited = real
+    .replace(' · Alt ', ' · Eigene Fassung ')
+    .replace(/^<!-- minimap: GitHub .*$/m, (mark) => (kind === 'Einzug' ? '  ' + mark : mark + '  '))
+  const cleared = linkedSync(edited, [])
+  expect(countOf(cleared, 'Eigene Fassung')).toBe(1)
+  expect(cleared).not.toContain('Zwei')
+  expect(linkedSync(cleared, [])).toBe(cleared)
+})
+
+it.each(['vor der Marke', 'vor der Liste', 'vor einem Umbruch', 'vor zwei geänderten Zeilen'])(
+  'lässt ein eigenes Zitat aus der Übergabe %s unverändert',
+  (where) => {
+    const real = linkedSync(origin, ['Alt', 'Zwei'])
+    const [a, b] = real.match(/^- 2026.*$/gm)!
+    const both = where === 'vor zwei geänderten Zeilen'
+    const note = '## Übergaben\n\nFür später aufheben\n\n' + a + (both ? '\n' + b : '') + '\n\nEnde des Auszugs'
+    const edited =
+      where === 'vor der Marke'
+        ? real.replace('<!-- minimap: GitHub', note + '\n\n<!-- minimap: GitHub')
+        : real.replace(
+            a! + '\n' + b,
+            note +
+              '\n\n' +
+              mirror +
+              '\n\n' +
+              (where === 'vor einem Umbruch' ? a + '  ' : '  ' + a) +
+              '\n' +
+              b +
+              (both ? '  ' : '')
+          )
+    const cleared = linkedSync(edited, [])
+    expect(countOf(cleared, note)).toBe(1)
+    if (!both) expect(cleared).not.toContain('Zwei')
+    if (where === 'vor der Marke') expect(countOf(cleared, ' · Alt ')).toBe(1)
+    else expect(countOf(cleared, ' · Alt ')).toBe(2)
+    expect(linkedSync(cleared, [])).toBe(cleared)
+  }
+)

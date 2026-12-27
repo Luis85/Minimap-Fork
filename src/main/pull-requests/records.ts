@@ -64,7 +64,7 @@ function selectedBlock(lines: string[], entries: { path: string; at: number }[],
     const after = text.slice(at + path.length)
     // Ein Linkziel darf durch die Abwahl nicht kaputtgehen. Der geklammerte Markdown-Verweis
     // bleibt erreichbar, zählt aber wie andere geklammerte Ziele nicht zur Liste der freien Pfade.
-    if (before.endsWith('](') && /^[)\s]/.test(after)) {
+    if (/(?:\]\(|^ {0,3}\[[^\]]+\]:)[ \t]*$/.test(before) && (!after || /^[)\s]/.test(after))) {
       text = before + '<' + path + '>' + after
       continue
     }
@@ -75,25 +75,70 @@ function selectedBlock(lines: string[], entries: { path: string; at: number }[],
   return { paths, text: [text, ...lines.slice(1)].join('\n') }
 }
 
+/** Nur unmittelbar benachbarte Listeneinträge dürfen zusammen umziehen, jeder mit seinem Prüfvermerk. */
+function ticketBlocks(lines: string[], list: TicketList, order: Map<string, number>) {
+  const blocks: TicketBlock[] = []
+  const group: TicketBlock[] = []
+  function flush() {
+    group.sort((a, b) => order.get(a.paths[0]!)! - order.get(b.paths[0]!)!)
+    for (const block of group) blocks.push(block)
+    group.length = 0
+  }
+  const selected = new Set(order.keys())
+  for (let i = 0; i < lines.length;) {
+    const entries = list.rows.get(i)
+    if (!entries) {
+      flush()
+      blocks.push({ text: lines[i++]!, paths: [] })
+      continue
+    }
+    const after = afterItem(lines, i, list)
+    const block = selectedBlock(lines.slice(i, after), entries, selected)
+    i = after
+    if (block.paths.length && /^\s*[-+*]\s+/.test(block.text)) group.push(block)
+    else {
+      flush()
+      if (block.text) blocks.push(block)
+    }
+  }
+  flush()
+  return blocks
+}
+
 /**
- * Jeder Verweis zählt beim ersten Vorkommen. Legt ein Satz eine andere Reihenfolge fest, stellen wir nur
- * den nötigen Anfang der Auswahl voran. Die Aussage „A hängt von B ab“ darf sich beim Ordnen nicht umkehren.
+ * Jeder Verweis zählt beim ersten Vorkommen. Fehlt vor einem Satz ein Ticket oder nennt der Satz
+ * mehrere in anderer Folge, setzen wir die nötigen Zeilen davor. Die Aussage „A hängt von B ab“
+ * bleibt in ihrem Abschnitt, auch wenn der Nutzer B zuerst auswählt.
  */
-function inOrder(blocks: TicketBlock[], tickets: string[]): string[] {
-  const byPath = new Map<string, TicketBlock[]>()
-  for (const block of blocks) {
-    for (const path of block.paths) if (!byPath.has(path)) byPath.set(path, [])
-    byPath.get(block.paths[0]!)!.push(block)
+function inOrder(blocks: TicketBlock[], tickets: string[], order: Map<string, number>, start: number) {
+  const result: string[] = []
+  let insert = start
+  const added = new Set<string>()
+  let next = 0
+  function include(until: number) {
+    const missing = tickets.slice(next, until).map(ticketRow)
+    for (const row of missing) added.add(row)
+    result.splice(insert, 0, ...missing)
   }
-  const ordered = tickets.flatMap((path) => byPath.get(path) ?? [{ paths: [path], text: ticketRow(path) }])
-  const actual = [...new Set(ordered.flatMap(({ paths }) => paths))]
-  const position = new Map(actual.map((path, i) => [path, i]))
-  let prefix = 0
-  for (let i = 1; i < tickets.length; i++) {
-    if (position.get(tickets[i - 1]!)! > position.get(tickets[i]!)!) prefix = i
+  for (const { text, paths } of blocks) {
+    if (!paths.length) {
+      result.push(text)
+      continue
+    }
+    let before = next
+    let after = next
+    for (const path of paths) {
+      const index = order.get(path)!
+      if (index > after) before = index
+      after = Math.max(index + 1, after)
+    }
+    include(before)
+    next = after
+    if (!added.has(text)) result.push(text)
+    insert = result.length
   }
-  const first = new Set(tickets.slice(0, prefix).map(ticketRow))
-  return [...first, ...ordered.map(({ text }) => text).filter((text) => !first.has(text))]
+  include(tickets.length)
+  return result.join('\n')
 }
 
 /** Nur die Auswahl ändern. Andere Absätze, Beispiele und die Überschrift bleiben stehen. */
@@ -107,32 +152,12 @@ function withTickets({ description, tickets }: PullRequest) {
     return [before, '## Tickets', tickets.map(ticketRow).join('\n'), after].filter(Boolean).join('\n\n')
   }
 
-  const selected = new Set(tickets)
-  const blocks: TicketBlock[] = []
-  const places: string[][] = []
-  const kept: (string | string[])[] = []
-  for (let i = 0; i < lines.length;) {
-    const entries = list.rows.get(i)
-    if (!entries) {
-      kept.push(lines[i++]!)
-      continue
-    }
-    const after = afterItem(lines, i, list)
-    const block = selectedBlock(lines.slice(i, after), entries, selected)
-    i = after
-    if (block.paths.length) blocks.push(block)
-    if (block.paths.length || !block.text) {
-      // Andere Absätze bleiben zwischen den Einträgen. Weitere Tickets folgen am letzten Platz.
-      const place: string[] = []
-      places.push(place)
-      kept.push(place)
-    } else kept.push(block.text)
-  }
-  const next = inOrder(blocks, tickets)
-  const last = places.at(-1)
-  if (last) next.forEach((text, i) => (places[i] ?? last).push(text))
-  else if (next.length) kept.splice(list.start, 0, ['', ...next])
-  return kept.flat().join('\n')
+  const order = new Map(tickets.map((path, i) => [path, i]))
+  // Vor dem Entfernen abgewählter Zeilen bestimmen. Die Leerzeile vor der nächsten
+  // Überschrift gehört nicht vor deren Ersatz.
+  let start = list.start
+  while (start < list.end && !lines[start]!.trim()) start++
+  return inOrder(ticketBlocks(lines, list, order), tickets, order, start)
 }
 
 /** Bei reinen Änderungen am Kopf bleibt die Beschreibung einschließlich eigener Ergänzungen unverändert. */

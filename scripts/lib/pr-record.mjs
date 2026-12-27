@@ -587,16 +587,31 @@ export function mirrorOf(comments) {
 }
 
 /**
- * Die Prüfsumme nennt jede gespiegelte Zeile, auch mehrfach gleiche. Überschriften vor und mitten
- * in einer Liste unterbrechen diesen Nachweis nicht, auch keine zweite Spiegelüberschrift.
+ * Wird eine eigene Überschrift mitten in die Liste eingefügt, kann ihr Ende außerhalb des Spiegels
+ * liegen. Dann muss die belegte Liste genau an dieser Überschrift abbrechen und ihr ganzer übriger
+ * Teil direkt vor der Marke stehen. Ein einzelnes Zitat irgendwo im eigenen Text genügt nicht.
  */
-function traced(lines, start, stamp) {
+function afterHeading(lines, section, row, keys, found, stamp) {
+  const last = found.findLastIndex((at) => at !== undefined)
+  if (last < 0 || found[last] + 1 !== section.end || row < section.end) return
+  const rest = keys.slice(last + 1)
+  const start = row - rest.length
+  if (start <= section.end) return
+  if (rest.every((key, i) => lines[start + i].startsWith('- ') && stamp(lines[start + i]) === key))
+    for (let i = 0; i < rest.length; i++) found[last + 1 + i] = start + i
+}
+
+/** Nur Zeilen aus einem Spiegel vormerken. Ein Zitat in der Übergabe kann denselben Wortlaut haben. */
+function traced(lines, mirrors, stamp) {
   const keys = new Map()
   const comments = new Set()
   const markers = new Set()
-  for (let i = start; i < lines.length; i++) {
+  let owner = 0
+  for (let i = mirrors[0].content; i < lines.length; i++) {
+    if (mirrors[owner + 1]?.content === i) owner++
+    const section = mirrors[owner]
     const line = lines[i]
-    if (line.startsWith('- ')) {
+    if (i < section.end && line.startsWith('- ')) {
       const key = stamp(line)
       if (!keys.has(key)) keys.set(key, [])
       keys.get(key).push(i)
@@ -604,8 +619,9 @@ function traced(lines, start, stamp) {
     }
     const match = mirrorStamps(line)
     if (!match) continue
-    for (const key of match) {
-      const at = keys.get(key)?.pop()
+    const found = match.map((key) => keys.get(key)?.pop())
+    afterHeading(lines, section, i, match, found, stamp)
+    for (const at of found) {
       if (at === undefined) continue
       comments.add(at)
       markers.add(i)
@@ -634,7 +650,7 @@ function legacy(lines, { content, end }, pr) {
 function mirrorTarget({ lines, sections }, pr, stamp) {
   const mirrors = sections.filter((section) => section.name === MIRROR)
   if (!mirrors.length) return
-  const proof = { pr, ...traced(lines, mirrors[0].content, stamp) }
+  const proof = { pr, ...traced(lines, mirrors, stamp) }
   if (proof.comments.size) {
     let first = lines.length
     for (const at of proof.comments) first = Math.min(first, at)

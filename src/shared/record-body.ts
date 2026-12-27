@@ -407,7 +407,7 @@ function insertedIn(tail: string, mark: string) {
 
 /** Eine Marke für die Kommentarzeilen. Ihre Zuordnung zur Akte und zum Pull Request prüft das Skript. */
 export function mirrorStamps(line: string): string[] | undefined {
-  return /^<!-- minimap: GitHub((?: [0-9a-f]{24})*) -->$/.exec(line)?.[1]?.split(' ').slice(1)
+  return /^ {0,3}<!-- minimap: GitHub((?: [0-9a-f]{24})*) -->[ \t]*$/.exec(line)?.[1]?.split(' ').slice(1)
 }
 
 /** Nur in einer ohnehin mitbenutzten Passage kann neben der Liste eine zweite, eigene Ergänzung stehen.

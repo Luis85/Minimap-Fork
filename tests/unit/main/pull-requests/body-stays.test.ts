@@ -346,3 +346,63 @@ it('lässt beim Abwählen das Ziel eines erklärenden Markdown-Links erreichbar'
   expect(item.tickets).toEqual([])
   expect(item.description).toBe(original.replace(ticket, '<' + ticket + '>'))
 })
+
+describe('Ticketverweise im eigenen Text', () => {
+  const b = '.scratch/a/issues/02-neu.md'
+  const c = '.scratch/a/issues/03-neu.md'
+  const row = (path: string) => '- `' + path + '`'
+  const list = '## Tickets\n\n'
+
+  it.each([
+    ['mit Abstand', '- [CSV]( ' + ticket + ' ) · Prüfung'],
+    ['als Referenz', '- [CSV][csv] · Prüfung\n\n[csv]: ' + ticket],
+    ['mit Titel', 'Siehe [CSV](  ' + ticket + ' "Aufgabe" ) für die Eingabe.']
+  ])('lässt beim Abwählen die Adresse %s erhalten', async (_kind, link) => {
+    const { pull, form, shown } = await open()
+    const original = list + link
+    await pull(original)
+    expect((await shown()).item.tickets).toEqual([ticket])
+    await form(original, [])
+    expect((await shown()).item).toMatchObject({
+      tickets: [],
+      description: original.replace(ticket, '<' + ticket + '>')
+    })
+  })
+
+  it('lässt den zweiten Verweis unter der Unterüberschrift', async () => {
+    const { pull, form, shown, now } = await open()
+    const sentence = 'Siehe `' + ticket + '` für CSV.'
+    const original = list + row(ticket) + '\n' + row(b) + '\n\n### Noch offen\n\n' + sentence
+    await pull(original)
+    const selected = [ticket, b, c]
+    await form(original, selected)
+    const first = (await shown()).item
+    expect(first.tickets).toEqual(selected)
+    expect(first.description).toBe(original + '\n' + row(c))
+    await form(first.description, selected)
+    expect(parseRecordFile((await now())!)?.description).toBe(first.description)
+  })
+
+  it('ordnet eine Anmerkung beim Abwählen nicht dem vorangehenden Unterabschnitt zu', async () => {
+    const { pull, form, shown } = await open()
+    const remaining = '### Noch offen\n\n' + row(b) + ' · hier erst prüfen'
+    const original = list + row(ticket) + '\n\n' + remaining
+    await pull(original)
+    await form(original, [b])
+    const edited = (await shown()).item
+    expect(edited.tickets).toEqual([b])
+    expect(edited.description).toContain(remaining)
+  })
+
+  it('verschiebt beim Umordnen keine Begründung aus ihrem Absatz', async () => {
+    const { pull, form, shown } = await open()
+    const reason = '### Für CSV\n\nSiehe `' + ticket + '` für die Ausgabe.'
+    const issue = '### Für die Eingabe\n\nSiehe `' + b + '` zum Einlesen.'
+    const original = list + reason + '\n\n' + issue
+    await pull(original)
+    await form(original, [b, ticket])
+    const edited = (await shown()).item
+    expect(edited.tickets).toEqual([b, ticket])
+    expect(edited.description).toContain(reason + '\n\n' + issue)
+  })
+})

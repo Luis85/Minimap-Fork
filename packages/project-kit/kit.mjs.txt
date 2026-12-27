@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 43ecee9a9d018cab48efe4084c8b255d7abd26424505efd8625bc86ea5544601
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 2909c79a7e16bc1fc8cb6f4f73185ce71e9e240b07b86e72e242999a69d4a87a
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11856,12 +11856,18 @@ const prActionSchema = union([
 const MIRROR = "## Kommentare auf GitHub";
 /** Steht unter der Beschreibung, wenn es darunter noch nichts gibt. */
 const EMPTY_REST = "## Kommentare";
-/** Am Listenanfang zählt der Einzug bis zum Inhalt des Eintrags, auch bei verschachtelten Listen. */
-function listContent(line, at, indents) {
+/** Ein leerer Listenpunkt setzt den Einzug um genau eine Spalte hinter die Marke, auch ohne Leerzeichen.
+* Er unterbricht keinen Absatz und endet bereits vor einer Leerzeile. */
+function listContent(line, at, indents, paragraph, next) {
+	const sibling = at < indents.at(-1);
+	while (at < indents.at(-1)) indents.pop();
 	while (at < indents.at(-1) + 4) {
-		const marker = /^(?:[-+*]|\d{1,9}[.)])(?: {1,4}(?=[^ ]|$)| )/.exec(line.slice(at));
+		const marker = /^([-+*]|\d{1,9}[.)])( +|$)/.exec(line.slice(at));
 		if (!marker) break;
-		at += marker[0].length;
+		const empty = at + marker[0].length === line.length;
+		if (empty && (!sibling && paragraph || !next?.trim())) break;
+		const spaces = marker[2].length;
+		at += marker[1].length + (empty || spaces > 4 ? 1 : spaces);
 		indents.push(at);
 	}
 	return at;
@@ -11889,8 +11895,7 @@ function outsideCode(text) {
 			continue;
 		}
 		if (open && at < open.indent) hide(open.row, row);
-		while (at < indents.at(-1)) indents.pop();
-		if (!open) at = listContent(expanded, at, indents);
+		if (!open) at = listContent(expanded, at, indents, paragraph, lines[row + 1]);
 		const indent = indents.at(-1);
 		if (at >= indent + 4) {
 			if (!open && !paragraph) hide(row, row + 1);
@@ -11937,20 +11942,51 @@ function headingAt(lines, at) {
 	}
 	const bar = UNDERLINE.exec(lines[at + 1] ?? "");
 	if (!bar || !line.trim() || /^(?: {4}| {0,3}\t| {0,3}(?:#|>|[-+*] |<!--))/.test(line)) return;
+	const indent = line.length - line.trimStart().length;
 	return {
 		level: bar[1][0] === "=" ? 1 : 2,
 		name: line.trim(),
-		indent: line.length - line.trimStart().length,
+		indent,
 		rows: 2
 	};
 }
-const reference = (label) => label.trim().replace(/\s+/gu, " ").toLowerCase();
+const reference = (label) => label.normalize("NFC").trim().replace(/\s+/gu, " ").toLowerCase();
+/** Klammern im Ziel bilden Paare, in einem zitierten Linktitel sind sie Text. Wie MarkdownIt
+* höchstens 32 Ebenen suchen. Auch ein unklarer Titel darf einen alten Abschnitt nicht freigeben. */
+function linkEnd(line, at) {
+	const title = /(?<=[ \t])(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')[ \t]*\)/y;
+	let depth = 0;
+	for (; at < line.length; at++) {
+		const c = line[at];
+		title.lastIndex = at;
+		if (!depth && title.test(line)) return title.lastIndex;
+		if (c === "\\") at++;
+		else if (c === "(" && ++depth > 32) return;
+		else if (c === ")" && depth-- === 0) return at + 1;
+	}
+}
+/** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
+function sectionName(line, references) {
+	const links = /\[([^[\]]+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g;
+	let text = "";
+	let start = 0;
+	for (let match; match = links.exec(line);) {
+		const label = match[1];
+		if (!match[2] && !references.has(reference(label))) continue;
+		let end = match[2]?.startsWith("(") ? linkEnd(line, links.lastIndex) : links.lastIndex;
+		if (!end && references.has(reference(label))) end = match.index + label.length + 2;
+		if (!end) break;
+		text += line.slice(start, match.index) + label;
+		start = links.lastIndex = end;
+	}
+	return "## " + (text + line.slice(start)).replace(/<\/?a(?:[ \t][^<>]*)?>/gi, "").normalize("NFC").replace(/[*_`~]/g, "").trim().replace(/\s+/gu, " ");
+}
 /** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser.
 * `openFrom` ist der Zeilenanfang eines nicht geschlossenen Codebeispiels. */
 function recordLayout(text) {
 	const { visible, lines, openFrom } = outsideCode(text);
-	const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]\n]+)\]:[ \t]*\S/g);
-	const references = new Set(Array.from(definitions, (match) => reference(match[1])));
+	const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g);
+	const references = new Set(Array.from(definitions, ([, key]) => /\n[ \t]*\n/.test(key) ? "" : reference(key)));
 	const sections = [];
 	let title;
 	let next = 0;
@@ -11962,10 +11998,7 @@ function recordLayout(text) {
 		next += lines[row].length + 1;
 		if (!heading) continue;
 		const { level, name, indent, rows } = heading;
-		if (rows === 2) {
-			row++;
-			next += lines[row].length + 1;
-		}
+		if (rows === 2) next += lines[++row].length + 1;
 		if (level === 1) {
 			title ??= {
 				offset,
@@ -11975,7 +12008,7 @@ function recordLayout(text) {
 			};
 			continue;
 		}
-		const normalized = "## " + name.normalize("NFC").replace(/\[([^[\]]+)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\])/g, "$1").replace(/\[([^[\]]+)\]/g, (original, label) => references.has(reference(label)) ? label : original).replace(/[*_`~]/g, "").trim().replace(/\s+/gu, " ");
+		const normalized = sectionName(name, references);
 		const previous = sections.at(-1);
 		if (previous) previous.end = start;
 		sections.push({
@@ -12034,14 +12067,15 @@ function recovered(body) {
 	const extra = insertedIn(tail, mark) ?? (shared && insertedBesideMirror(tail, mark));
 	if (!extra) return;
 	const { before, heading, text } = extra;
+	const edit = {
+		original: description,
+		heading,
+		text
+	};
 	return {
 		...body,
 		description: description.slice(0, -tail.length) + before,
-		edit: {
-			original: description,
-			heading,
-			text
-		}
+		edit
 	};
 }
 /** Nur der nachgewiesene Anfang bleibt öffentlich, auch wenn die Rauten der Überschrift fehlen. */
@@ -12161,7 +12195,7 @@ function insertedIn(tail, mark) {
 }
 /** Eine Marke für die Kommentarzeilen. Ihre Zuordnung zur Akte und zum Pull Request prüft das Skript. */
 function mirrorStamps(line) {
-	return /^<!-- minimap: GitHub((?: [0-9a-f]{24})*) -->$/.exec(line)?.[1]?.split(" ").slice(1);
+	return /^ {0,3}<!-- minimap: GitHub((?: [0-9a-f]{24})*) -->[ \t]*$/.exec(line)?.[1]?.split(" ").slice(1);
 }
 /** Nur in einer ohnehin mitbenutzten Passage kann neben der Liste eine zweite, eigene Ergänzung stehen.
 * Die Liste ist ein Kandidat, kein Beleg. Erst die Prüfsumme über den Text ohne beide Einschübe zählt.
