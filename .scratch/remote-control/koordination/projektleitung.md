@@ -56,6 +56,14 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
+**Neu, 22:28 Uhr, zu 288: Ja, es darf mit 88 Codezeilen mehr hinein.** Anhalten und fragen war richtig. Ziel war ein einziger Ort für diese Angaben, weniger Zeilen waren nur das Zeichen dafür. Bitte vorher:
+
+- Bilder vorher und nachher bei 390 und 320 px sowie E2E, ohne sichtbaren Unterschied.
+- Die Zeilenbilanz ehrlich ins Ticket, ohne die Annahme, dass sie später sinkt.
+- **Probe an 283 mit 307:** Danach kurz melden, ob die Angaben wirklich nur in der Tabelle zu ändern waren. Wenn nicht, sehen wir uns die Hülle noch einmal an.
+
+288 bleibt ein eigener Push ohne Verhaltensänderung, an seinem Platz nach 275. **#372 ist auf `9ae1fc5d24` im zweiten Versuch grün;** der Dienst holt es, sobald kein Chat arbeitet. Danach darf 306 mit 155 und 157 folgen.
+
 **Neu, 22:22 Uhr:** Sehr gründlich, danke. 134 und 137 sind angepasst. **Dein Paket „Reste und fehlende Tests“ nach 288 gilt.** Was nur der Nutzer am iPhone sehen kann, gehört nicht hinein; daraus mache ich eine gemeinsame Liste. 275 zu Ende zu bauen war richtig, es bleibt an dritter Stelle. Die Folge 306 mit 155 und 157, dann 156, dann 275 gilt, jeder Push erst, wenn der vorige grün ist und in der App läuft.
 
 **Berichtigung, 27.12.2026: 37 Tickets sind mit Zusage des Nutzers geschlossen, nicht 59.** Dein letzter Commit enthält noch die 59. Bei 22 davon steht im Verlauf doch etwas Offenes, meist die Probe am iPhone. Ich habe sie zurückgesetzt: 10, 11, 13, 16, 17, 18, 20, 24, 25, 28, 29, 35, 36, 37, 71, 82, 83, 96, 122, 139, 206, 223. Bitte die geänderten Dateien mit dem nächsten Commit einchecken, nichts davon verwerfen.
