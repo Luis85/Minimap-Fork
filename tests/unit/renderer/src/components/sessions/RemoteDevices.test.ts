@@ -63,7 +63,7 @@ it('trennt je Gerät das letzte Lesen von der letzten Aktion, auch bei ausgescha
   expect(deviceActivity).toHaveBeenCalledWith({ id: tablet.id })
   const first = wrapper.get('.device:first-of-type dl')
   const second = wrapper.get('.device:last-of-type dl')
-  expect(first.findAll('dt').map((label) => label.text())).toEqual(['Zuletzt gesehen', 'Letzte Aktion'])
+  expect(first.findAll('dt').map((label) => label.text())).toEqual(['Zuletzt gesehen', 'Letzte erfolgreiche Aktion'])
   expect(first.get('dd').text()).toContain('25.03.2027, 16:20')
   expect(first.get('dd:last-child').text()).toBe('Noch nie')
   expect(second.get('dd:last-child').text()).toContain('25.03.2027, 09:15')
@@ -72,7 +72,7 @@ it('trennt je Gerät das letzte Lesen von der letzten Aktion, auch bei ausgescha
   expect(first.get('dt').text()).toBe('Last seen')
   expect(first.get('dd').text()).toContain('Mar 25, 2027')
   expect(first.get('dd:last-child').text()).toBe('Never')
-  expect(second.text()).toContain('Last action')
+  expect(second.text()).toContain('Last successful action')
 })
 
 it('unterscheidet Lesefehler von fehlender Aktivität und aktualisiert im Minutentakt bis zum Entzug', async () => {
@@ -110,7 +110,7 @@ it('meldet beim Ausschalten einen Schreibfehler auch während einer offenen Abfr
   const deviceActivity = vi
     .fn()
     .mockReturnValueOnce(first.promise)
-    .mockResolvedValueOnce({ reason: 'write-failed' })
+    .mockResolvedValueOnce({ ok: true, value: { unavailable: true } })
     .mockResolvedValue({ ok: true, value: {} })
   const { wrapper } = mountWithApp(RemoteDevices, {
     props: { stock: { devices: [phone] }, pending: false, sharing: true },
@@ -120,10 +120,78 @@ it('meldet beim Ausschalten einen Schreibfehler auch während einer offenen Abfr
   expect(deviceActivity).toHaveBeenCalledOnce()
   first.resolve({ ok: true, value: {} })
   await flushPromises()
-  expect(wrapper.get('[role="alert"]').text()).toBe('Geräteaktivität konnte nicht gespeichert werden.')
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    'Derzeit wird nichts protokolliert. Aufträge sind weiterhin möglich.'
+  )
   expect(wrapper.find('dl').exists()).toBe(false)
   await wrapper.setProps({ sharing: true })
   await flushPromises()
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   expect(wrapper.find('dl').exists()).toBe(true)
+})
+
+it('zeigt den Verlauf je Gerät aufklappbar, mit Zeitpunkt, Session, Ergebnis und Anzahl trotz Schreibfehler', async () => {
+  const phone = { id: crypto.randomUUID(), name: 'Telefon', until: 0, control: false, start: false }
+  const tablet = { ...phone, id: crypto.randomUUID(), name: 'Tablet' }
+  const at = new Date(2027, 2, 25, 16, 20, 6)
+  const session = crypto.randomUUID()
+  const actions = [
+    { operation: 'sessions.send', result: 'expired', session },
+    { operation: 'sessions.start', result: 'rate-limited', session: null, count: 3 },
+    { operation: 'remote.input', result: 'ok', session },
+    { operation: 'sessions.steer', result: 'operation-failed', session },
+    { operation: 'sessions.answer', result: 'ok', session },
+    { operation: 'sessions.interrupt', result: 'ok', session }
+  ].map((action, index) => ({ ...action, at: at.getTime() - index * 1000 }))
+  const deviceActivity = vi.fn().mockImplementation(async ({ id }: { id: string }) => ({
+    ok: true,
+    value: id === phone.id ? { unavailable: true, actions, seen: at.getTime() } : { actions: [] }
+  }))
+  const { wrapper } = mountWithApp(RemoteDevices, {
+    attach: true,
+    props: { stock: { devices: [phone, tablet] }, pending: false, sharing: false },
+    api: { native: { deviceActivity } }
+  })
+  await flushPromises()
+  expect(wrapper.findAll('details')).toHaveLength(1)
+  expect(wrapper.get('.device:first-of-type dd:last-child').text()).toBe('Aktivität nicht verfügbar')
+  expect(wrapper.get('[role="alert"]').text()).toContain('Aufträge sind weiterhin möglich')
+  const details = wrapper.get<HTMLDetailsElement>('details')
+  const summary = details.get<HTMLElement>('summary')
+  expect(summary.text()).toContain('Letzte Aktionen (6)')
+  expect(summary.text()).toContain(phone.id.slice(0, 6))
+  expect(details.element.open).toBe(false)
+  summary.element.focus()
+  expect(document.activeElement).toBe(summary.element)
+  summary.element.click()
+  expect(details.element.open).toBe(true)
+  const list = details.get<HTMLOListElement>('ol')
+  list.element.focus()
+  expect(document.activeElement).toBe(list.element)
+  expect(list.element.tabIndex).toBe(0)
+  const rows = details.findAll('li')
+  expect(rows.map((item) => item.get('strong').text())).toEqual([
+    'Auftrag senden',
+    'Session starten',
+    'Terminaleingabe',
+    'Auftrag lenken',
+    'Anfrage beantworten',
+    'Lauf unterbrechen'
+  ])
+  expect(rows[0]!.get('time').attributes('datetime')).toBe(at.toISOString())
+  expect(rows[0]!.get('time').text()).toContain('16:20:06')
+  expect(rows[0]!.get('code').text()).toBe(session)
+  expect(rows[0]!.text()).toContain('Verfallen')
+  expect(rows[1]!.text()).toContain('Abgewiesen')
+  expect(rows[1]!.text()).toContain('Ohne Session')
+  expect(rows[1]!.text()).toContain('3-mal')
+  expect(rows[2]!.text()).toContain('Ausgeführt')
+  expect(rows[3]!.text()).toContain('Fehlgeschlagen')
+  setLanguage('en')
+  await flushPromises()
+  expect(details.element.open).toBe(true)
+  expect(summary.text()).toContain('Recent actions')
+  expect(rows[0]!.text()).toContain('Expired')
+  expect(rows[1]!.text()).toContain('3 times')
+  expect(wrapper.get('[role="alert"]').text()).toContain('You can still send prompts')
 })
