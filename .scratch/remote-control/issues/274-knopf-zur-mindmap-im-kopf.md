@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 274: Ein Knopf zur Mindmap im Kopf, wenn es eine gibt
 
 **What to build:** Gehört ein Chat zu einem Gespräch mit mehreren Chats, steht im Kopf ein Knopf zur Mindmap. Auch ein Pull Request oder Ticket, das mit einem solchen Chat verknüpft ist, führt dorthin.
@@ -32,15 +36,15 @@ Der Knopf erscheint nur, wenn es etwas zu sehen gibt, also ab zwei Chats im Gesp
 
 ## Abnahmekriterien
 
-- [ ] Gehört der Chat zu einem Gespräch mit mindestens zwei Chats, steht der Knopf im Kopf und öffnet die Mindmap bei diesem Chat. Zurück führt in den Chat.
+- [x] Gehört der Chat zu einem Gespräch mit mindestens zwei Chats, steht der Knopf im Kopf und öffnet die Mindmap bei diesem Chat. Zurück führt in den Chat.
   - Prüfung: standard · Komponententest
-- [ ] Ist der Chat allein, fehlt der Knopf ohne Lücke. Entsteht ein Zweig, erscheint er ohne Neuladen.
+- [x] Ist der Chat allein, fehlt der Knopf ohne Lücke. Entsteht ein Zweig, erscheint er ohne Neuladen.
   - Prüfung: standard · Komponententest
-- [ ] Ist ein Pull Request oder Ticket mit einem solchen Chat verknüpft, hat seine Ansicht denselben Knopf. Bei mehreren Gesprächen wählt der Nutzer.
+- [x] Ist ein Pull Request oder Ticket mit einem solchen Chat verknüpft, hat seine Ansicht denselben Knopf. Bei mehreren Gesprächen wählt der Nutzer.
   - Prüfung: standard · Komponententest je Ansicht
 - [ ] Der Titel bleibt bei 320 und 390 Pixel mit allen drei Knöpfen lesbar, und jedes Ziel ist 44 Pixel groß.
   - Prüfung: review · Bilder bei beiden Breiten · Nutzer
-- [ ] Der Knopf hat für Vorleser einen Namen mit der Zahl der Chats.
+- [x] Der Knopf hat für Vorleser einen Namen mit der Zahl der Chats.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -51,3 +55,4 @@ Der Knopf erscheint nur, wenn es etwas zu sehen gibt, also ab zwei Chats im Gesp
 - 27.12.2026, Umsetzung: Gebaut. Der Knopf steht im Kopf von Chat, Pull Request und Ticket (auch Feature und Epic), sobald ein Chat dazu zu einem Gespräch aus mehreren gehört; bei mehreren Gesprächen öffnet er eine Wahl. Vom Pull Request und Ticket führt „Zurück“ wieder dorthin, vom Chat in den Chat. Der Eintrag im Menü „⋯“ bleibt.
   - Gemessen: Alle Ziele 44 Pixel; für den Titel bleiben bei 320 Pixel 120 Pixel in zwei Zeilen, bei 390 Pixel 190. Ob das bei 320 Pixel genügt, entscheidet der Nutzer an den Bildern.
   - Den Knopf am Ticket sieht heute, wer es aus einem Chat oder Bericht öffnet; andere Wege zu einem Ticket hat das Handy noch nicht.
+- 27.12.2026, Umsetzung: CI von `a915f23496` ist grün (Lauf 52123978025, `Entwurf grün`). Offen: ob der Titel bei 320 Pixel mit drei Knöpfen genügt; das entscheidet der Nutzer.
