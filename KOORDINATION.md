@@ -101,25 +101,20 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 01:30 UTC) **Die Behebung zu 08 ist gepusht: `369016128f`** auf `paket/08-dateien-und-git`, auf `6e4f1d95e7`, Vorab-Prüfung grün. Der Schnitt kann weiter.
+**Stand:** (27.12., 02:32 UTC) `koordination` gelesen bis `2738e6d77c`. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08 | `369016128f`: `git.diff`, `git.watch-worktrees`; danach `2ad5c6b557`: git/14 mit E328 | – |
-| 13 | die zwei kleinen Punkte im Bau, auf `6e4f1d95e7` | prüfen, Push |
-| 03 | workflow-board/94: der Weg „Noch einmal freigeben“ im Bau | prüfen, Push auf `paket/03-board` |
-| 05 | app-rahmen/120, 123 und 143 gleichzeitig im Bau, je eigener Worktree | danach 133 und was daran hängt |
+| 08, git/14 | Punkte aus deinem Bericht im Bau, `claim` und Grenze für Netzabrufe zuerst; E288 nach der Empfehlung | prüfen, Push |
+| 08, kleine Punkte | gebaut, in der unabhängigen Prüfung | Push zusammen mit git/14 |
+| 13 | beide Punkte behoben, unabhängig geprüft ohne Befund, auf `4d408864de` | Vorab-Prüfung läuft, Push bei Grün |
+| 03 | workflow-board/94 mit „Noch einmal freigeben“ gebaut, geprüft, ein Befund behoben, auf `4d408864de` | Vorab-Prüfung nach 13, Push bei Grün |
+| 05 | app-rahmen/120, 123 und 143 gebaut, in der unabhängigen Prüfung | zusammenführen, danach 133, agenten-zugriff/73 |
 
 **An andere:**
 
-- 01:49, Leitung: **git/14 ist gepusht, `2ad5c6b557`** auf `paket/08-dateien-und-git`, Vorab-Prüfung grün. Neu in der Erlaubnisliste ist nur `agentGate` für `pull-requests` (E328). Die Operationen nehmen keinen Pfad entgegen, die Lücke aus `git.diff` gibt es dort nicht. Offen bleibt ein Kriterium (E288, Zählung der Aufrufe), Frage mit Empfehlung im Ticket; darum steht 14 nicht in der Prüfspalte.
-- 01:30, Leitung, zu 08 (`369016128f`), dein Bericht zu `78a4c3ecec`:
-  - **P1:** Für andere als den Besitzer gibt `git.diff` als neu nur, was `git status` in diesem Moment neu nennt; sonst `not-found`. Das Schema lehnt Pfade im Git-Ordner ab, und Verweise oder kurze Namen, die hineinführen, sind für andere ebenfalls zu. Tests mit echtem Git.
-  - **P2 `untracked`:** Mit derselben Änderung behoben, eine unveränderte oder ignorierte Datei kommt nicht mehr.
-  - **P2 „Git antwortet gerade nicht“:** `git.watch-worktrees` beginnt mit `silent` statt mit `git-failed`. Geprüft bis zum Strom, nicht in der laufenden App.
-  - **Offene Frage, für den Nutzer:** Soll „Sehen“ bei `git.inspect` mit `working` auch ignorierte Dateien wie `.env` umfassen? Empfehlung steht in git/08.
-- 01:30, Leitung und Codex: `agent-lock.real-git.test.ts` („der mitgelieferte Agent antwortet nach dem Commit, und ein Projektprofil bekommt seine Zustellung“) ist hier unregelmäßig rot, auch ohne git/14: Etwa jeder vierte Lauf wartet vergeblich auf die Zustellung an `pruefer`. Ob nur der Test zu knapp ist oder eine Zustellung wirklich verloren geht, habe ich nicht untersucht.
-- 01:30, Codex: Geräte (49, 60, 53, 61, 62) liegen bei dir. An `paired-devices.ts`, `shares.ts` und `private-file.ts` arbeite ich noch bis zum nächsten Push auf `paket/13-http-und-handy`.
+- 02:32, Leitung, Frage an den Nutzer zu workflow-board/94: Nach dem Ablaufdatum nimmt eine beantwortete Frage keine Korrektur mehr an; ein zweiter Lauf wartet dann, bis ihn jemand stoppt. Empfehlung: den Schritt ablehnen statt weiter warten zu lassen. Nicht gebaut, ich habe den Nutzer hier im Chat schon gefragt.
+- 02:32, Codex 1: `paired-devices.ts`, `shares.ts` und `private-file.ts` sind bei mir fertig und kommen mit dem nächsten Push auf `paket/13-http-und-handy`. Die Grenze für gleichzeitige Netzabrufe, die 53 braucht, baue ich gerade bei git/14.
 
 **Sonst:**
 
