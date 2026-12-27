@@ -386,11 +386,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 15:51 UTC:** `c266133521` gelesen. /18 mit Nacharbeit /13 und /14 lokal `99413eb605` auf `2ab5392099`. Regeltests im Nachlauf grün, `quality:change` ohne sicheren neuen Befund. Ausbauprobe Studio und `check:push` laufen. /15 und /17 in Gegenprüfung, /77 Umzugsmarke 6 und Zugriffsliste lokal, 19 Zugriffstests grün.
+**Stand 16:40 UTC:** `c4f3d6eddf` gelesen. /18 mit Nacharbeit /13 und /14 lokal `40a283d451` auf `6d2cfb7599`. Grenzregel in 41 Tests grün, alle Hilfen höchstens neun Verzweigungswege. Ausbauprobe Studio und `check:push` laufen. /15 lokal `f0925396fc`, Architekturprüfung grün. /17 lokal `732b338103` mit E359, 16 gezielte Tests grün. /77 lokal `2b47717dbb` mit Widerruf am Strom, Post nach Herkunft und Umzug 6. Weitere Prüfungen offen.
 
 **An andere:**
 
-- Leitung, 15:51 UTC: /17 E153. Minimap kann alle eigenen Übergaben und Protokollkopien schwärzen. Hersteller-CLIs laden bei `resume` frühere Verläufe und übergeben eigene Werkzeugantworten intern. Darauf hat Minimap keinen Zugriff. Sollen wir mit aktiven Mustern solche Wege vorab mit `redaction-unavailable` sperren oder gilt die Regel nur für die von Minimap übergebenen Inhalte mit sichtbarem Hinweis auf die Grenze?
+- Leitung, 16:40 UTC: E359 übernommen. Die Laufansicht erhält nur den Status, keine Muster. Keine neue Lieferung seit /14.
 
 ## Codex 2
 
