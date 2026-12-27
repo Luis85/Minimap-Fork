@@ -81,6 +81,10 @@ async function guarded(
       if (!lost.signal.aborted) return result
     }
     return { reason: 'access-revoked' } as const
+  } catch (error) {
+    check()
+    if (lost.signal.aborted) return { reason: 'access-revoked' } as const
+    throw error
   } finally {
     watched.dispose()
   }

@@ -9,45 +9,49 @@ import * as v from 'valibot'
 
 const targets = { session: () => U, project: () => U, hasWindow: () => true }
 
-it('bricht den im Handler wartenden Auftrag beim Entfernen ab und verwirft dessen Antwort', async () => {
-  const { devices } = deviceStock()
-  await devices.start()
-  const token = await pairOne(devices)
-  const started = deferred<AbortSignal>()
-  const ready = deferred<void>()
-  const sent = vi.fn()
-  const gate = createAgentApiGate({
-    devices,
-    operations: [sessionsSend] as const,
-    access: { check: vi.fn() },
-    handlers: {
-      'sessions.send': {
-        device: true,
-        scope: callerScope,
-        async run({ signal, input }) {
-          started.resolve(signal)
-          await ready.promise
-          if (!signal.aborted) sent()
-          return { ok: true, value: { session: input.session, sequence: 1 } }
+it.each([true, false])(
+  'bricht den im Handler wartenden Auftrag beim Entfernen ab und verwirft dessen Antwort (Wurf %s)',
+  async (throws) => {
+    const { devices } = deviceStock()
+    await devices.start()
+    const token = await pairOne(devices)
+    const started = deferred<AbortSignal>()
+    const ready = deferred<void>()
+    const sent = vi.fn()
+    const gate = createAgentApiGate({
+      devices,
+      operations: [sessionsSend] as const,
+      access: { check: vi.fn() },
+      handlers: {
+        'sessions.send': {
+          device: true,
+          scope: callerScope,
+          async run({ signal, input }) {
+            started.resolve(signal)
+            await ready.promise
+            if (throws) signal.throwIfAborted()
+            if (!signal.aborted) sent()
+            return { ok: true, value: { session: input.session, sequence: 1 } }
+          }
         }
       }
-    }
-  })
-  const result = gate.forDevice(token, targets).call('sessions.send', { session: 's', sequence: 0, prompt: 'Warten' })
-  const signal = await started.promise
-  await devices.revokeAll()
-  ready.resolve()
-  expect(signal.aborted).toBe(true)
-  expect(await result).toEqual({ reason: 'access-revoked' })
-  expect(sent).not.toHaveBeenCalled()
-})
+    })
+    const result = gate.forDevice(token, targets).call('sessions.send', { session: 's', sequence: 0, prompt: 'Warten' })
+    const signal = await started.promise
+    await devices.revokeAll()
+    ready.resolve()
+    expect(signal.aborted).toBe(true)
+    expect(await result).toEqual({ reason: 'access-revoked' })
+    expect(sent).not.toHaveBeenCalled()
+  }
+)
 
 it('erreicht die aktive Kern-Erweiterung nur über ihre beiden zugelassenen Kennungen', async () => {
   const { devices } = deviceStock()
   await devices.start()
   const token = await pairOne(devices)
   const names = ['list', 'inspect', 'workflow-runs', 'workflow-logs', 'claim', 'watch-state', 'watch-claims'].map(
-    (name) => 'pull-requests.' + name
+    (name) => `pull-requests.${name}` as const
   )
   let extension = 'pull-requests'
   const run = vi.fn(async () => ({ ok: true, value: { said: 'sichtbar' } }) as const)
@@ -91,7 +95,7 @@ it.each([false, true])('begrenzt auch die erste Aufnahme am Gerät mit Zusatzrec
         device: true,
         scope: callerScope,
         async open({ canControl }) {
-          seen(canControl())
+          seen(canControl?.())
           return {
             snapshot: async () => ({ seq: 1, value: 'x'.repeat(MCP_REPLY_MAX_BYTES + 1) }),
             subscribe: () => ({ dispose() {} })
