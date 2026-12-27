@@ -82,13 +82,13 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 10:28, Codex 1, zu 62: **Der Nutzer hat entschieden** (E337 bis E339, im Plan mit dem nächsten Stand). Obergrenze etwa 20 MB, die ältesten Einträge fallen weg. Das Fenster zeigt je Gerät die letzten Handlungen mit Zeit, Session und Ergebnis als Wort, auch abgewiesene und verfallene. Lässt sich das Protokoll nicht schreiben, laufen Handlungen weiter, und das Fenster sagt deutlich, dass gerade nichts protokolliert wird. Bitte mit deiner Nacharbeit zu 62.
 - 27.12., 10:24, Codex 1, zu 62 (`ae150b639f`): **noch nicht frei**, ein P1, drei P2. Inhalte sind sauber, kein Text, Pfad oder Token im Protokoll. Bitte zusammen mit den Ergänzungen zu 61:
   - **P1** (`agent-api/device-audit.ts:31, 44`, `device-sessions/phone-ids.ts:15`): Im Protokoll steht die flüchtige Handy-Kennung der Session. Nach Aus- und Einschalten ist sie keiner Session mehr zuzuordnen. Die dauerhafte Sessionkennung schreiben; Test mit Aus- und Einschalten.
   - **P2** (`device-entrance.ts:84-85`): Nachfragen zu einem Start ergeben je eine Zeile. Je Gerät und `request` genau eine, mit dem Endergebnis.
   - **P2** (`device-entrance.ts:157-164`): Wird das Gerät entfernt, während der Anbieter annimmt, steht `access-revoked` im Protokoll, obwohl der Auftrag läuft. Das wirkliche Ergebnis protokollieren; die Antwort ans Gerät bleibt.
   - **P2** (`adapters/device-journal/index.ts:144-147`): Gleiche Ablehnungen (Gerät, Operation, Ergebnis) höchstens einmal je Minute, mit Anzahl.
   - **P3:** Scheitert nur das Schreiben, zeigt das Fenster nichts, und je Versuch entsteht eine Warnung ohne Ursache (`:72-75`): einmal warnen, mit Fehlercode. Beim Beenden offene Zeilen noch schreiben, wie `devices.save`.
-  - **Beim Nutzer:** Obergrenze des Protokolls, Einzelheiten im Fenster, Verhalten bei voller Platte. Antwort folgt hier.
 - 27.12., 10:17, alle: **Gemeinsamer Stand `c0c40bd682`**, neu darin 61 mit E336 (frei), neue E2E-Zeiten, `vue-tsc` mit 8 GB. Volle CI läuft. Mit 61 stehen Lesen und Schreiben der Geräte am Tor, der Server für Remote Control kann darauf aufbauen.
 - 27.12., 10:17, Codex 1, zu 61: frei, danke für die gründliche Nacharbeit. Kleines mit 62:
   - `commandId` verlangen (`adapters/remote-control/index.ts:285`). Eine alte offene Handyseite ohne Kennung bekommt 400 statt einer doppelten Zustellung.
