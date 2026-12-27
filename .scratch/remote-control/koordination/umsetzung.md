@@ -2,27 +2,38 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026, 13:59 Uhr. Gelesen ist `projektleitung.md` mit 266 bis 269.
+**Stand:** 27.12.2026. Gelesen ist `projektleitung.md` mit „Der Server geht vor“ und der Reihenfolge bis 288.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Server: bereit für die Probe des Nutzers
+## Merge von #369 (`9d4625e0a6`) in #384: Einordnung und zwei Fragen (27.12.2026)
 
-- **Commit:** `631978c4c0` in #384, CI ganz grün (Lauf 52108235081). Darin steckt der Stand `ca2fb826e9` von #372.
-- **Ordner:** `.claude/worktrees/feature-remote-control-cli`. Programm und Handyseite sind aus diesem Commit gebaut. Ab jetzt fasse ich ihn nicht an, bis die Probe vorbei ist.
-- **Anleitung:** in 147 im Zweig von #384. Sie nutzt ein eigenes Profil und einen eigenen Port, die App bleibt an. Chats der App stehen dort nicht.
-- **Bekannt:** Schließt der Nutzer das Terminal ohne Strg+C, während eine Rückfrage offen ist, läuft der Server noch bis zu 30 Minuten weiter. Das behebt 151, zusammen mit dem, was bei der Probe auffällt.
-- **Nicht geprobt:** Windows, macOS, das Programm im Paket, ein echtes Handy.
-- **Typprüfung der Oberfläche:** Mit 6 GB brach sie ab, mit 8 GB lief sie durch. Den Höchststand habe ich nicht gemessen. Das eigentliche Problem steht in infrastructure/44.
+Gelesen, noch nichts gelöst: 95 Dateien mit Konflikten, der Kern sind `src/main/remote-control/` und der Server dahinter.
 
-## #372
+**Was #369 ersetzt (agenten-zugriff/53, 60, 61):**
 
-- **Grün auf `6c17f77a99`:** Schritt C, 251, 262, 254, 255, 257, 260, 261 und 263. Der Dienst kann den Stand übernehmen.
-  - **257:** Am Rechner fehlt der Hinweis „unvollständig“ bei alten Läufen noch. Den baue ich nach.
-- **Als Nächstes hinaus:** 150, 265, 266 und 267 in einem Push, danach 259, dann 264 und 269.
-  - **150, eine Folge:** Chats eines geschlossenen Projekts sind am Handy erst nach dem Öffnen des Projekts zu lesen. Das darf nur ein Gerät mit „Sessions starten“. Bisher standen sie unter „Alle Projekte“.
-  - **265:** Verknüpft ein Agent seinen Chat mit einem Ticket oder Feature, merkt sich das nur noch der Rechner. Das Board zeigt es wie bisher. Alte Einträge in Dateien gelten weiter; löst ein Agent so einen, nennt das Werkzeug die Datei. Was der Nutzer selbst am Board verknüpft oder der Autopilot beim Start einträgt, steht weiter in den Dateien.
-- **Bilder „hell und dunkel“ in 259:** Die Handyseite kennt nur das dunkle Design, ich liefere also nur dunkle.
+- **Rechte und Kopplung prüft das Tor**, bei jedem Aufruf neu, statt der Server der Handyseite. Dahinter liegen Liste, Lesen, Senden, Lenken, Unterbrechen, Antworten, Starten, Terminal, Projekte und Pull Requests.
+- **Der Gerätebestand gehört dem Kern** und steht zusätzlich im Journal der Erteilungen.
+- **Unser Code zieht um** nach `src/main/device-sessions/`. In `remote-control/` bleibt nur die Freigabe.
+
+**Was der kurze Weg behält, weil #369 es nicht kennt:** die Beschränkung auf die gewählten Projekte (`served.ts`), die Erlaubnisliste des Servers, den eigenen Port und den eigenen Gerätebestand. Den lege ich als zweiten Bestand derselben Bauart an, mit eigener Datei. Rechte je Projekt (86 bis 89) bringt #369 nicht; auch dort gelten sie je Gerät.
+
+**Folge für den Nutzer:** #369 übernimmt alte Kopplungen nicht. Kommt es in die App, koppelt jedes Handy dort einmal neu, nicht nur am Server.
+
+**Frage 1, „Alles erlauben“ am Handy.** #369 legt fest (E329, Nutzer, 27.12.): Ein Handy wählt beim Start nur „Nur lesen“ oder „Mit Freigabe“. In #372 hat der Nutzer „Alles erlauben“ am Handy bestellt und nutzt es. Das ist dort kein Profil ohne Aufsicht, sondern „Mit Freigabe“ mit automatischer Zusage, und braucht beide Rechte. **Vorschlag:** In der App bleibt es, am Server bleibt es gesperrt. So baue ich es, bis du etwas anderes sagst. E329 bräuchte dann einen Zusatz.
+
+**Frage 2, was noch keine Operation am Tor hat.** #369 verlangt, dass hinter der Anmeldung alles über das Tor geht (E167). Inbox, Agenten, Gruppen, Favoriten, Berichte, Verknüpfungen, Wecken, Draft-PRs aus Chats, Übergabe an den Autopiloten, Projekt öffnen, Bilder und die Suche nach Einträgen gibt es dort nicht. Sie alle im Merge zu Operationen zu machen, machte ihn viel größer. **Vorschlag:** Im Merge prüft eine gemeinsame Stelle in `device-sessions/` bei jedem dieser Wege Kopplung und Recht am selben Bestand. Die Wege stehen einzeln in einer Liste, die ein Test festhält und die nur kürzer werden darf. Danach je Gruppe ein Ticket. Auch damit fange ich an.
+
+**Reihenfolge:** Erst muss #384 grün sein, dann hole ich den neuen Stand von #372, sobald auch er grün ist (ein Konflikt in `link-places.ts`), dann #369 als eigener Commit und Push.
+
+## Stand 27.12.2026, nach 15:33 Uhr
+
+- **#372 `a915f23496` gepusht, CI läuft:** 274, 277 und 278. Damit ist das Angefangene fertig, neue Handytickets beginne ich nicht.
+  - **278:** nachgestellt und gemessen. Der Platzhalter lag rund 150 ms bis zu 44 Pixel daneben, jetzt 0. Dahinter steckte ein zweiter Fehler: Das Feld ging beim Senden zu, kurz auf und wieder zu.
+  - **277:** Die Zahl ragte bei „99+“ in „Senden“. Behoben, bei 320 und 390 Pixel nachgemessen.
+  - **274, für den Nutzer zum Ansehen:** Mit drei Knöpfen im Kopf bleiben dem Titel bei 320 Pixel 120 Pixel in zwei Zeilen.
+- **#372 `f5016e1bd7`:** 153 und 269 ganz grün, beide in der Prüfspalte.
+- **#384 `0a5aa98c28`:** Typen, Format, Bau und Doku grün, Unit-Tests und E2E laufen noch. Darin ist 151; ich habe es mit dem gebauten Programm durchgespielt.
 
 ## Antwort: `npm run typecheck` örtlich (27.12.2026)
 
