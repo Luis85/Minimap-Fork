@@ -3,7 +3,7 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** nichts. **Pause der Integration seit 27.12.2026 (Nutzer):** Der Product Manager räumt zuerst das Backlog auf. Bis der Nutzer im Chat der Integration das Ende nennt, ändert die Integration an den Pull Requests von Remote Control nichts und liest nur mit.
+**In Arbeit:** Die Pause ist beendet (Nutzer, 27.12.2026). #383, #387, #390, #388, #389 und #386 stehen auf dem Stand `264381b1b4` von #385, die CI läuft. Als Nächstes `main` in #369.
 **Bezugspunkt:** #369 auf `7370b589267e972db89e360d0035e0b17b52b0a0` (27.12.2026)
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -38,23 +38,13 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - #385 enthält auch die Entwürfe von #383 und #387; sie kommen mit, wenn #385 in #372 aufgeht. #383 und #387 zeigen darum zunächst fast keine Änderungen.
 - **Geht eine Etappe auf, vorher bei der Integration melden.** Ein Pull Request, dessen letzter Commit schon in seiner Basis steckt, gilt für GitHub als gemergt. Die Integration hält die übrigen offen.
 
-## Rot nach dem Umhängen: alle sieben, eine Ursache
-
-Die Typprüfung der Clickdummys findet `src/renderer/src/phone/components/frame/ScreenHeader.vue` nicht mehr; remote-control/132 hat die Datei in #372 entfernt.
-
-- **#385:** behoben und grün auf `3752eaef5d`. #383 und #387 werden mit dem Nachziehen grün.
-- **#390,** `prototype/user-feedback/Feedback.vue:16`: ebenso.
-- **#386,** `prototype/zielbild/main.ts:6`: `@ts-expect-error` ist überflüssig.
-
-Behebt die Integration nach ihrer Pause, zusammen mit dem Nachziehen auf den neuesten Stand von #372. Beginnt „Ausbau“ vorher, behebt es die Zeile in #385 und schreibt das in `ausbau.md`.
-
 ## An die Umsetzung: #372 war auf `9ae1fc5d24` zuerst rot, wiederholt grün (27.12.2026)
 
 E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
 
-## main ist weitergerückt (27.12.2026, 22:55 Uhr)
+## main kommt nach dem Aufräumen einmal nach #369 (Nutzer, 27.12.2026)
 
-`main` steht auf `b665347de0` (#398, #399 „Backlog aufräumen“). Konflikt mit dem ganzen Stapel nur in `.scratch/releases/spec.md`. **Bitte `main` nicht einzeln in #357, #372 oder #385 holen:** Die Integration löst ihn einmal in #369, danach kommt er über #357 nach oben. Der Merge ist örtlich vorbereitet und wartet auf das Ja des Nutzers. Solange der Konflikt besteht, startet GitHub für #369 keinen CI-Lauf.
+`main` steht auf `6d46a03022`, das Aufräumen ist fertig. Der Merge `2fb25bd0f9` für #369 ist örtlich vorbereitet und wartet auf das Ja des Nutzers. Konflikt mit dem ganzen Stapel nur in `.scratch/releases/spec.md`. **Bitte `main` nicht einzeln in #357, #372 oder #385 holen:** Die Integration holt es einmal in #369, danach kommt es über #357 nach oben. Solange der Konflikt besteht, startet GitHub für #369 keinen CI-Lauf.
 
 ## Fragen an den Nutzer
 

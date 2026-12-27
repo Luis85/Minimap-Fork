@@ -25,7 +25,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - [ ] Markiert ist ein Pull Request genau dann, wenn einer dieser Gründe gilt; der erste in dieser Folge steht da: (1) Autopilot oder Session wartet auf Antwort oder Freigabe, (2) CI rot und niemand arbeitet daran, (3) Konflikt mit der Basis und niemand arbeitet daran, (4) fertig: Stufe Review, CI grün, kein Konflikt, nicht blockiert, niemand arbeitet daran.
   - Prüfung: critical · Unit-Test je Grund und Vorrang
-- [ ] Bei Grund 4 heißt ein Entwurf „Bereit zur Prüfung“, sonst „Bereit zum Merge“.
+- [ ] Bei Grund 4 heißt ein Entwurf „Bereit zur Prüfung“, sonst „Fertig zum Übernehmen“.
   - Prüfung: standard · Unit-Test · Nutzer
 - [ ] Ist unbekannt, ob ein Konflikt besteht, steht nichts davon da, und „fertig“ gilt nicht.
   - Prüfung: critical · Unit-Test
@@ -41,3 +41,5 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Feedback: Annahmen aus dem Konzept: die genaue Regel für „fertig“. Von mir ergänzt: Ein unbekannter Konflikt verhindert „fertig“, und der Schalter geht aus, wenn nichts mehr wartet.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2.
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
+- 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): Grund 4 heißt „Fertig zum Übernehmen“, die übrigen Wörter regelt 323.
+- 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
