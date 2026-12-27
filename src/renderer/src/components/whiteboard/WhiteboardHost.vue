@@ -48,6 +48,7 @@ async function close(): Promise<void> {
     :editor="store.blank && !!slots.boardEditor"
     :locked="opening"
     @save="files.save()"
+    @typing="files.typing"
     @edit="openInEditor"
     @close="close"
   />

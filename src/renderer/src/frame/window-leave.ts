@@ -54,7 +54,8 @@ interface Round {
 
 export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }: WindowLeaveParts) {
   const checks = new Map<LeaveCheck, { unsaved: () => boolean; later: LaterInput | undefined }>()
-  const reloadChecks = new Set<() => Promise<boolean>>()
+  const reloadChecks = new Set<(withdraw: () => void) => Promise<boolean>>()
+  let invalidate: (() => void) | undefined
   let announcedReload: number | undefined
   let views: Pick<ViewLeaving, 'atWindow' | 'answered' | 'queued' | 'fail'> | undefined
   const answered = (): ReadonlySet<PaneId> => views?.answered() ?? new Set()
@@ -146,12 +147,20 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
     reload(requestId: number): void {
       announcedReload = requestId
     },
-    addReloadCheck(check: () => Promise<boolean>): () => void {
+    /** Neue Bereiche und Eingaben nach der Antwort sind von der Zustimmung nicht gedeckt. */
+    addReloadCheck(check: (withdraw: () => void) => Promise<boolean>): () => void {
+      invalidate?.()
       reloadChecks.add(check)
       return () => reloadChecks.delete(check)
     },
-    async confirmReload(): Promise<boolean> {
-      for (const check of reloadChecks) if (!(await check())) return false
+    async confirmReload(revoke: () => void): Promise<boolean> {
+      const withdraw = (): void => {
+        if (invalidate !== withdraw) return
+        invalidate = undefined
+        revoke()
+      }
+      invalidate = withdraw
+      for (const check of reloadChecks) if (!(await check(withdraw)) || invalidate !== withdraw) return false
       return true
     },
     connectViews(connected: NonNullable<typeof views>): void {

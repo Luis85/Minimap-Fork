@@ -140,6 +140,7 @@ export function useWhiteboardFiles(page: WhiteboardPageAccess, commitNote: () =>
     naming: computed(() => naming.value && { problem: naming.value.drawing.problem, busy: busy.value }),
     save,
     saveNamed,
+    typing: saves.typing,
     cancelNaming,
     confirmShown,
     confirmLeave

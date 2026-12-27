@@ -55,14 +55,24 @@ const EnvironmentView = defineAsyncComponent({
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
 const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
-// Das Whiteboard ebenso (app-whiteboards/02).
+// Ohne die Fläche oder deren Rückfrage käme niemand mehr aus der gesperrten App heraus.
+function boardFailed(_error: Error, _retry: () => void, fail: () => void): void {
+  whiteboard.close()
+  fail()
+}
 const WhiteboardHost = defineAsyncComponent({
   loader: () => import('./components/whiteboard/WhiteboardHost.vue'),
-  // Ohne die Fläche käme niemand mehr aus der gesperrten App heraus.
-  onError(_error, _retry, fail) {
-    whiteboard.close()
-    fail()
-  }
+  onError: boardFailed
+})
+// Erst mit dem Whiteboard laden die Wächter und die übrigen Texte (performance/11).
+const questionsLoaded = shallowRef(false)
+const StartQuestions = defineAsyncComponent({
+  async loader() {
+    const questions = await import('./components/start/StartQuestions.vue')
+    questionsLoaded.value = true
+    return questions
+  },
+  onError: boardFailed
 })
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 
@@ -143,7 +153,10 @@ const { rows, retry } = useWindowStart()
   </div>
   <BackgroundStatus :inert="locked" />
   <!-- Nach der App im Dokument: Beim Schließen ist sie schon wieder bedienbar, wenn der Fokus zurückkehrt. -->
-  <WhiteboardHost v-if="whiteboard.shown" />
+  <StartQuestions v-if="view !== 'environment' && (whiteboard.shown || questionsLoaded)">
+    <WhiteboardHost v-if="whiteboard.shown" />
+  </StartQuestions>
+  <WhiteboardHost v-else-if="whiteboard.shown" />
   <ClaudeTroubleshootDialog
     v-if="startup.troubleshooting && startup.problem"
     :problem="startup.problem"

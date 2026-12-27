@@ -48,7 +48,7 @@ const { page, storage, editor, locked } = defineProps<{
   /** Solange der Editor öffnet, nimmt die Fläche nichts an: Was jetzt noch dazukäme, stünde nicht in der Datei. */
   locked: boolean
 }>()
-const emit = defineEmits<{ open: []; save: []; edit: []; close: [] }>()
+const emit = defineEmits<{ open: []; save: []; edit: []; close: []; typing: [] }>()
 
 const t = useMessages()
 const store = useWhiteboardStore()
@@ -164,6 +164,7 @@ onUnmounted(() => returning && store.returnFocus())
       :page="page"
       :inert="pointing"
       @change="changeOn"
+      @input="emit('typing')"
       @focus-lost="focus"
     />
     <!-- Striche liegen über den Notizen, nehmen aber keine Klicks. -->

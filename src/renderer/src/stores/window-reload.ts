@@ -15,16 +15,25 @@ export const useWindowReloadStore = defineStore('window-reload', () => {
   const guards = useLeaveGuardsStore()
 
   /** Dieses Fenster hat gerade selbst gefragt; der Hauptprozess fragt es gleich nach dem Rest. */
-  let confirmed = false
+  let confirmed: { current: boolean; revoke?: () => void } | undefined
+  let asking = false
 
   /** Stellt die angemeldeten Fragen und ruft dann `call`; nach „Abbrechen“ nicht und `undefined`. */
   async function afterQuestions<T>(call: () => Promise<T>): Promise<T | undefined> {
-    if (!(await guards.confirmReload())) return undefined
-    confirmed = true
+    if (asking) return undefined
+    asking = true
+    const approval: NonNullable<typeof confirmed> = { current: true }
+    const withdraw = (): void => {
+      approval.current = false
+      approval.revoke?.()
+    }
     try {
+      if (!(await guards.confirmReload(withdraw)) || !approval.current) return undefined
+      confirmed = approval
       return await call()
     } finally {
-      confirmed = false
+      confirmed = undefined
+      asking = false
     }
   }
 
@@ -38,13 +47,20 @@ export const useWindowReloadStore = defineStore('window-reload', () => {
   /** Fragt vor einem Neuladen, das ein anderes Fenster auslöste. */
   const follow = followOnce(() => [
     guards.addLeaveCheck(
-      async (_revoke, acknowledge, reloads) => {
-        if (!reloads || confirmed) return true
+      async (revoke, acknowledge, reloads) => {
+        if (!reloads) return true
+        if (confirmed) {
+          confirmed.revoke = revoke
+          return confirmed.current
+        }
+        // Solange die eigene Frage noch steht, darf ein anderer Auftrag ihr nicht vorgreifen.
+        if (asking) return false
         acknowledge()
-        return guards.confirmReload()
+        return guards.confirmReload(revoke)
       },
       // Beim Schließen fragt danach niemand, etwa nach Zeichnungen auf Seiten (app-whiteboards, Entscheidung 8).
-      () => false
+      () => false,
+      'revokes'
     )
   ])
 

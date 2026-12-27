@@ -156,8 +156,39 @@ describe('Whiteboard im Fenster (app-whiteboards/02)', () => {
     expect(wrapper.get('section.whiteboard').text()).toContain('Gerade getippt')
   })
 
+  it('widerruft die Zustimmung zum Neuladen, wenn noch eine Notiz dazukommt', async () => {
+    const { api, wrapper, click } = await mountApp(null)
+    await click()
+    await wrapper.get('button[aria-label="Stift"]').trigger('click')
+    useWhiteboardStore().draw('grid', { strokes: [], notes: [{ id: 'vorher', x: 1, y: 1, text: 'Vorher' }] })
+    api.emit('app.leaveForReload', 5)
+    api.emit('app.leaveRequested', 5)
+    await flushPromises()
+    const dialog = wrapper.get('dialog.ask-dialog')
+    await dialog
+      .findAll('button')
+      .find((button) => button.text() === 'Verwerfen')!
+      .trigger('click')
+    await flushPromises()
+    expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 5, allowed: true })
+
+    await wrapper.get('section.whiteboard').trigger('dblclick', { clientX: 9, clientY: 9 })
+    await flushPromises()
+    const note = wrapper.get<HTMLTextAreaElement>('textarea[aria-label="Notiz"]')
+    await note.setValue('Nach der Zustimmung')
+    expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 5, allowed: false })
+    note.element.blur()
+    await flushPromises()
+    expect(wrapper.get('section.whiteboard').text()).toContain('Nach der Zustimmung')
+    expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 5, allowed: false })
+  })
+
   it('lässt die Startseite ohne eigene Zeichnung ohne Rückfrage neu laden', async () => {
-    const { api, wrapper } = await mountApp(null)
+    const { api, wrapper, click } = await mountApp(null)
+    // Vor der ersten Benutzung braucht es keine Wächter. Der Client beantwortet die Frage selbst.
+    expect(api.listeners('app.leaveRequested')).toBe(0)
+    await click()
+    await click()
     api.emit('app.leaveForReload', 3)
     api.emit('app.leaveRequested', 3)
     await flushPromises()

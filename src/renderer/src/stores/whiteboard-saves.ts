@@ -164,12 +164,17 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
    * Vor dem Neuladen des Fensters (erweiterungen/96, E273), auch mit ausgeschaltetem Whiteboard: Zeichnungen auf Seiten
    * lässt das Schließen ohne Frage gehen (app-whiteboards, Entscheidung 8), beim Neuladen will der Nutzer aber bleiben.
    */
-  editing.addReloadCheck(async () => {
+  let withdrawPages: (() => void) | undefined
+  function unsavedPages(): Drawing[] {
+    const blank = store.drawingOf(BLANK_PAGE)
+    return store.everyDrawing().filter((drawing) => drawing !== blank && isUnsaved(drawing))
+  }
+  editing.addReloadCheck(async (invalidate) => {
     // Die letzte Notiz gehört erst beim Verlassen ihres Textfelds zur Zeichnung.
     surface?.commitNote()
     // Über die leere Fläche entscheidet der Nutzer, bevor sie schließt; danach steht nur noch ihr Rest da.
-    const blank = store.drawingOf(BLANK_PAGE)
-    if (!store.everyDrawing().some((drawing) => drawing !== blank && isUnsaved(drawing))) return true
+    withdrawPages = invalidate
+    if (!unsavedPages().length) return true
     const { discard, cancel } = m().files.editing
     const { message, detail } = m().whiteboard.reloadQuestion
     const choice = await editing.ask({
@@ -186,5 +191,19 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   })
   watch(() => store.boardOf(BLANK_PAGE), withdraw, { flush: 'sync' })
 
-  return { write, merge, save, confirm, askBeforeLeaving }
+  watch(
+    () => new Map(unsavedPages().map((drawing) => [drawing, drawing.board])),
+    (now, before) => {
+      for (const [drawing, board] of now) if (before.get(drawing) !== board) withdrawPages?.()
+    },
+    { flush: 'sync' }
+  )
+
+  /** Bis das Textfeld den Fokus verliert, ist die Eingabe noch nicht in der Zeichnung. */
+  function typing(): void {
+    if (store.blank) withdraw()
+    else withdrawPages?.()
+  }
+
+  return { write, merge, save, confirm, askBeforeLeaving, typing }
 })

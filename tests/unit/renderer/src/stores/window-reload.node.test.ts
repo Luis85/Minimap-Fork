@@ -110,4 +110,40 @@ describe('Neuladen, das ein anderes Fenster auslöste (erweiterungen/97)', () =>
     expect(useEditingStore().asking).toBeUndefined()
     expect(api.userExtensions.reloadWindow).toHaveBeenCalledOnce()
   })
+
+  it('eine neue Zeichnung nach der eigenen Frage hält den Auftrag des Hauptprozesses auf', async () => {
+    const store = useWhiteboardStore()
+    api.answer(contract.userExtensions.reloadWindow, async () => {
+      store.draw('grid', { strokes: [], notes: [{ id: 'n2', text: 'Später', x: 1, y: 1 }] })
+      leaveAsked(4, true)
+      await vi.waitFor(() => expect(answered()).toHaveLength(1))
+      return { reloaded: true }
+    })
+    await answer('discard')
+    await vi.waitFor(() => expect(answered()).toHaveLength(1))
+    expect(answered()).toEqual([{ requestId: 4, allowed: false }])
+    expect(store.boardOf('grid')?.notes[0]?.text).toBe('Später')
+  })
+
+  it('nach einer Zustimmung gilt eine neue Eingabe als Widerruf, auch bei geschlossenem Whiteboard', async () => {
+    leaveAsked(5, true)
+    await vi.waitFor(() => expect(asksDrawings()).toBe(true))
+    useEditingStore().asking?.resolve('discard')
+    await vi.waitFor(() => expect(answered()).toEqual([{ requestId: 5, allowed: true }]))
+    useWhiteboardStore().draw('start', drawn)
+    expect(answered().at(-1)).toEqual({ requestId: 5, allowed: false })
+  })
+
+  it('verwendet die Antwort auf eine Frage zum Schließen nicht zugleich für das Neuladen', async () => {
+    let finish!: (allowed: boolean) => void
+    const asked = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)))
+    useEditingStore().addLeaveCheck(asked, () => false)
+    leaveAsked(6, false)
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledOnce())
+    leaveAsked(7, true)
+    finish(true)
+    await vi.waitFor(() => expect(answered()).toHaveLength(2))
+    expect(answered()).toContainEqual({ requestId: 7, allowed: false })
+    expect(answered()).toContainEqual({ requestId: 6, allowed: true })
+  })
 })
