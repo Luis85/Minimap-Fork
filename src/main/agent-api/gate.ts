@@ -81,7 +81,7 @@ import {
   type WithOnward
 } from './onward'
 import { deviceCatalog } from './device-views'
-import { deviceEntrance, type DevicePass, type DeviceRegister } from './device-entrance'
+import { deviceEntrance, type DevicePass, type DeviceParts } from './device-entrance'
 import type {
   AnyOperationHandler,
   CallRefusal,
@@ -106,8 +106,7 @@ export { callerScope } from './caller-scope'
 /** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
 
-interface GateParts<C extends OperationCatalog> {
-  devices?: DeviceRegister | undefined
+interface GateParts<C extends OperationCatalog> extends DeviceParts {
   operations: C
   handlers: OperationHandlers<C>
   /**
@@ -536,6 +535,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
 
   return {
     forDevice: deviceEntrance(parts.devices, {
+      journal: parts.deviceJournal,
       operations: views.operations,
       call: (operation, request, device) => passed<AgentCall, AgentApiAnswer>(operation, request, { device }, run),
       subscribe: (operation, request, device) =>

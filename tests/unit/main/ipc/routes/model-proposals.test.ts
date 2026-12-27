@@ -1,6 +1,7 @@
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { createTurns } from '@src/main/ipc/plugins/studio-assistants/turns'
 import { it, expect, vi } from 'vitest'
+import { createSessionRegister, isolatedAssistants } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { ideation } from '@src/shared/contract/ideation'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -23,6 +24,10 @@ const entry = {
   fields: [{ title: 'Ende', kind: 'date' }]
 }
 function setup() {
+  const register = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
   const turns = createTurns()
   const page = fakePage(1)
   const scope = new ConnectionScope(vi.fn())
@@ -43,14 +48,33 @@ function setup() {
       files: environmentFiles,
       lease: async (_id, action) => action(),
       provider: undefined,
-      providers: { resolve: () => ({ instanceId: 'claude', native }) },
+      isolatedAssistants: isolatedAssistants(register, () => native),
       policy: { allows: allowed }
     })
   )
-  return { turns, request: () => call(ideation.proposals, input, page), env, scope, dialog, review, allowed }
+  return {
+    register,
+    native,
+    turns,
+    request: () => call(ideation.proposals, input, page),
+    env,
+    scope,
+    dialog,
+    review,
+    allowed
+  }
 }
 it('zeigt den genauen Kontext und sendet weder Projektordner noch Dateiinhalte an die isolierte Sitzung', async () => {
-  const { request, dialog, review } = setup()
+  const { request, dialog, review, register } = setup()
+  review.mockImplementationOnce(async ({ sessionId }) => {
+    expect(register.get(sessionId)).toMatchObject({
+      place: { environment: root },
+      lifecycle: 'live',
+      activity: 'running',
+      origin: { singleTurn: 'assistant' }
+    })
+    return { value: JSON.stringify([entry, entry]) }
+  })
   const result = await request()
   expect(result).toHaveProperty('body')
   const data = JSON.stringify({ idea: input.idea, revision: 4, types: input.types })
@@ -62,6 +86,9 @@ it('zeigt den genauen Kontext und sendet weder Projektordner noch Dateiinhalte a
   expect(params?.prompt).toContain(data)
   expect(params?.prompt).not.toContain(root)
   expect(params).not.toHaveProperty('cwd')
+  const { records } = register.snapshot()
+  expect(records).toMatchObject([{ id: params?.sessionId, lifecycle: 'ended', reason: 'exited' }])
+  expect(JSON.stringify(records)).not.toMatch(/Eine Anfrage|Bestellung|Lieferung/)
 })
 it('verlangt eine ausdrückliche Freigabe und prüft die Umgebung danach erneut', async () => {
   const { request, dialog, review, env, allowed } = setup()
@@ -90,7 +117,7 @@ it('weist ungültige Antworten ab und bricht beim Schließen des Fensters ab', a
 })
 
 it('zählt Vorschläge als laufende Arbeit und verwirft die Antwort beim Abschalten', async () => {
-  const { request, turns, review } = setup()
+  const { request, turns, review, register } = setup()
   review.mockImplementationOnce(async ({ signal }) => {
     expect(turns.count()).toBe(1)
     turns.dispose()
@@ -99,4 +126,35 @@ it('zählt Vorschläge als laufende Arbeit und verwirft die Antwort beim Abschal
   })
   expect(await request()).toEqual({ reason: 'cancelled' })
   expect(turns.count()).toBe(0)
+  expect(register.snapshot().records).toMatchObject([{ reason: 'stopped' }])
+})
+
+it('verweigert den Wechsel der isolierten Funktion während der Einwilligung', async () => {
+  const { request, native, register, dialog, review } = setup()
+  const replacement = vi.fn<NonNullable<NativeAgentProvider['review']>>(async () => ({ value: '[]' }))
+  dialog.mockImplementationOnce(async () => {
+    native.review = replacement
+    return 1
+  })
+  expect(await request()).toEqual({ reason: 'denied' })
+  expect(review).not.toHaveBeenCalled()
+  expect(replacement).not.toHaveBeenCalled()
+  expect(register.snapshot().records).toEqual([])
+})
+
+it('prüft die Einwilligung nach der Anmeldung im Register vor dem Modellaufruf erneut', async () => {
+  const { request, register, allowed, review } = setup()
+  register.subscribe(() => allowed.mockReturnValue(false))
+  expect(await request()).toEqual({ reason: 'cancelled' })
+  expect(review).not.toHaveBeenCalled()
+  expect(register.snapshot().records).toMatchObject([{ reason: 'stopped' }])
+})
+
+it('unterscheidet sensible Antworten von Anbieterfehlern und beendet beide als Fehler', async () => {
+  const { request, register, review } = setup()
+  review.mockResolvedValueOnce({ value: 'Bearer test' })
+  expect(await request()).toEqual({ reason: 'sensitive' })
+  review.mockResolvedValueOnce({ reason: 'invalid' })
+  expect(await request()).toEqual({ reason: 'unavailable' })
+  expect(register.snapshot().records).toMatchObject([{ reason: 'failed' }, { reason: 'failed' }])
 })

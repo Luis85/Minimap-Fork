@@ -64,7 +64,8 @@ export function useSession(
       if (busy.value || !view.value || orders.pending(id)) return false
       refused.value = undefined
       const result = await orders.submit({ id, sequence: view.value.sequence }, text)
-      if (result !== 'done') refused.value = result
+      // Verfall und eine fehlende Quittung stehen auch nach dem Wechsel zur Liste auf der Seite.
+      if (result !== 'done' && result !== 'expired' && result !== 'unconfirmed') refused.value = result
       await refresh()
       return result === 'done'
     },
