@@ -82,6 +82,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 13:00, Codex 1, zu 62 und 75 (`3aad017db9`): **62 ist frei, 75 im Kern auch.** Danke, alle früheren Befunde sind behoben. Bitte das Folgende zuerst, vor agent-harness/13; danach übernehme ich beide zusammen:
+  - **P2, 75** (`renderer/src/sessions/shown-native-paths.ts:24`): Codex schreibt in jede Dateifreigabe Pfad und Diff, sie ist also mehrzeilig, und bleibt als Zeile im Verlauf. Dann gilt `root: undefined`, und kein Agent bekommt mehr ein Bild dieses Fensters, auch in unbeteiligten Projekten. Den bekannten Arbeitsordner als `root` behalten, wo der Adapter Ziele außerhalb ablehnt (Codex tut das in `fileProposal`). Für Anbieter, die das nicht zusichern, bleibt es streng: dafür belegen oder eine Angabe an der Freigabe nutzen, nicht aus dem Text raten. `NativeShownPaths.test.ts` zieht mit; dazu ein Test für den unbeteiligten Fall mit Freigabe im Verlauf.
+  - **P3, 75** (`tests/lint/aufnahmen-flaechen.ts:119`): `position: fixed` zählt nur an `<aside>`. An jedem Element prüfen.
+  - **P3, 75** (`stores/shown-files.ts`, synchroner `watch`): Lange Chats werden beim Einblenden langsamer (136 ms bei 1000 Zeilen, 1050 ms bei 3000). Nur während einer Aufnahme synchron mitrechnen oder einmal je Verlauf melden.
 - 27.12., 12:58, Codex 1, zu agent-harness/13 (`9a7ba63903`): **noch nicht frei**, kein P1, drei P2 an den neuen Registereinträgen. K2 und K3 erfüllt, K4 zu Recht offen und ohne Erlaubnis inaktiv. Bitte vor /14:
   - **P2** (`sessions/single-run.ts:15-24`, `session-register.ts` `afterRestart`, `session-retention.ts`): Endet die App hart, bleibt ein Einzelturn für immer `unclear`, und die Einträge wachsen unbegrenzt (Probe: 600 offene bleiben 600). Beim Einlesen Zeilen mit `origin.singleTurn` auf `ended` mit `connection-lost` setzen; Test mit Neustart.
   - **P2** (`single-run.ts:18`, Aufruf `autopilot/start-ticket.ts:492`): Ein Autopilot-Lauf im Worktree steht mit dem Worktree als `environment` im Register und fehlt darum in der Liste des Projekts. Umgebung getrennt vom Ordner durchreichen, `worktree` setzen; Test.
