@@ -81,6 +81,9 @@ export interface SettingsSource {
   put(key: string, value: unknown): Failure | undefined
   /** Die alte Datei und jede Kopie aus `versions`, die es gibt. Lässt sich eine nicht lesen, weiß niemand, was darin steht. */
   contents(versions: readonly number[]): readonly Content[] | Failure
-  /** Ändert die alte Datei und jede Kopie aus `versions`; `undefined` lässt eine, wie sie ist. */
-  rewrite(versions: readonly number[], change: (content: Content) => Content | undefined): Failure | undefined
+  /** Ändert die alte Datei und jede Kopie aus `versions` (`isCopy`); `undefined` lässt eine, wie sie ist. */
+  rewrite(
+    versions: readonly number[],
+    change: (content: Content, isCopy: boolean) => Content | undefined
+  ): Failure | undefined
 }

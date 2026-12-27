@@ -65,8 +65,10 @@ export function jsonSettings(data: Pick<AppData, 'read' | 'update'>): SettingsSt
       return found
     },
     rewrite(versions, change) {
-      const kept = (current: unknown) => (isRecord(current) ? change(current) : undefined)
-      const reasons = filesOf(versions).flatMap((one) => writeFailure(data.update(one, kept, { onCorrupt: 'preserve' })) ?? []) // prettier-ignore
+      const reasons = filesOf(versions).flatMap((one) => {
+        const kept = (current: unknown) => (isRecord(current) ? change(current, one !== file) : undefined)
+        return writeFailure(data.update(one, kept, { onCorrupt: 'preserve' })) ?? []
+      })
       return reasons[0] && { reason: reasons[0] }
     }
   }
