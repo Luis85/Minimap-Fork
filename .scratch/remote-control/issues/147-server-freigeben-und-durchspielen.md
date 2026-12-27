@@ -36,3 +36,5 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
 ## Comments
 
 - 27.12.2026, Umsetzung: Auf Wunsch der Projektleitung geschnitten, noch kein Code.
+- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht, CI steht aus. Port 47832 (App: 47831), Gerätebestand und Zertifikat im Profil unter `remote-server`. Tests am echten Server mit Dateien: `serve-share.test.ts` (getrennter Bestand auch nach Neustart, Entzug bei offenem Strom, fünf Fehlversuche, Code in keinem Protokoll, Ende trennt). Anleitung in `docs/remote-control.md`, „Ohne Fenster freigeben“.
+- **Offen:** eine Probe mit dem gebauten Programm und eigenem Profil, das Handy des Nutzers, und die Anpassung der Seite aus 146.

@@ -36,3 +36,5 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
 ## Comments
 
 - 27.12.2026, Umsetzung: Auf Wunsch der Projektleitung geschnitten, noch kein Code.
+- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht, CI steht aus. `served.ts` begrenzt die Quellen auf die Auswahl, `start-owner.ts` gibt einem Start ohne Fenster den Kern als Besitzer. Tests: `served.test.ts` (nur die Auswahl in Listen, Projekten und Suche; fremde Sessions und Projekte auch mit bekannter Kennung nicht; Fenster am selben Kern zählt nicht; Chatstart im Projektordner und im neuen Worktree; Terminal nur lesbar), `start-owner.test.ts`.
+- **Abweichung:** Die Inbox kommt am Server nicht an, weil 146 sie dort sperrt; live kommen die Pull Requests. **Offen:** Pfadtausch während des Laufs ist nur beim Start geprüft (`serve-start.ts`).
