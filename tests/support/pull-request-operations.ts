@@ -42,7 +42,12 @@ export interface GivenPullRequests {
   /** Pull Requests mit privatem Stand, etwa Notizen, im Projekt dieses Ordners. */
   personal?: { root: AbsolutePath; items: readonly PullRequest[] }
   /** Was in jedem Ordner beansprucht ist. */
-  stands?: { environment: AbsolutePath; claims: (PullClaim & { key: string })[]; fastlane: string[] }[]
+  stands?: {
+    environment: AbsolutePath
+    repository?: string
+    claims: (PullClaim & { key: string })[]
+    fastlane: string[]
+  }[]
 }
 
 /** Der Dienst über diesen Teilen; was ein Test nicht nennt, antwortet nicht. */

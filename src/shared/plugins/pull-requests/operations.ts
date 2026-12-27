@@ -156,7 +156,7 @@ export const pullRequestsClaim = defineOperation({
     'Which computer has claimed a pull request on GitHub for its autopilots, read from GitHub now; "claim" is null if ' +
     'none has. "repository" and "number" are those of the pull request in pull-requests.list. "own": this computer. ' +
     'no-repository: origin is not this repository on GitHub. ' +
-    `forbidden, unavailable: no access, or no readable answer. ${ACCOUNT_WORDS}${LIMIT_WORDS}`,
+    `forbidden, unavailable: no access, or no readable answer. ${ACCOUNT_WORDS}${LIMIT_WORDS}${SHUT}`,
   example: { repository: 'acme/shop', number: 12 }
 })
 

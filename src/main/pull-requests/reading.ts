@@ -37,6 +37,8 @@ interface LogsQuery extends RunsQuery {
 
 /** Die Fragen für einen Aufrufer in einer Umgebung. */
 interface PullRequestReading {
+  /** Ist die ganze Umgebung für den Aufrufer zu? Für Fragen, die nichts aus ihr lesen, etwa nach einem Anspruch. */
+  shut(): Promise<boolean>
   list(): Promise<PrResult<PrSnapshot> | Shut>
   /** `local`: nur der Vergleich aus lokalen Commits, ohne die Plattform zu fragen. */
   inspect(id: string, local: boolean, signal: AbortSignal): Promise<PrResult<PrInspection> | Shut>
@@ -166,6 +168,7 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     const first = isOwner(viewer)
     const sources = first ? parts : { ...parts, files: agentView(parts.files, viewer) }
     return {
+      shut: async () => !(await parts.git.view(root, viewer)),
       async list() {
         const view = await parts.git.view(root, viewer)
         if (!view) return outside

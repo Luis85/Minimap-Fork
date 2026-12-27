@@ -64,7 +64,11 @@ export function pullRequestHandlers(parts: PullRequestHandlerParts): HandlersOf<
     },
     'pull-requests.claim': {
       scope,
-      async run({ caller, input, scope: { environment }, signal }) {
+      async run(call) {
+        const { caller, input, signal } = call
+        const { environment } = call.scope
+        // Der Dienst fragt nur GitHub, aber über das `origin` dieses Ordners.
+        if (await reading(call).shut()) return { reason: 'outside-scope' }
         // Nur was der Mensch nachsieht, gilt danach auch für die Autopiloten.
         const answer = await (isOwner(caller) ? claims.read : claims.look)(environment, input, signal)
         return 'reason' in answer ? answer : { ok: true, value: { claim: answer.value } }
