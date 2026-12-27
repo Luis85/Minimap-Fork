@@ -26,3 +26,15 @@ export function agentStatusText(
   if (status === 'waiting' && brainStop && brainStop !== 'signed-out') return replies.unavailable(brainStop)
   return fault ? words.step(words.status[status], faults[fault]) : words.status[status]
 }
+
+/** Bei einem fehlerhaften Projektprofil erklärt der Grund, warum der Agent ruht. */
+export function projectState(agent: AgentOverview, { project, status }: Words) {
+  if (agent.project === 'duplicate' || agent.project === 'profile-invalid')
+    return { state: agent.project, statusText: project[agent.project] }
+  return { state: agent.status, statusText: status[agent.status] }
+}
+
+export function profileForm({ project }: AgentOverview, words: Words) {
+  if (project === 'file' || project === 'folder') return words.project[project]
+  return undefined
+}
