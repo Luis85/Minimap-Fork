@@ -16,3 +16,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-057 und FB-058:** angenommen, 254 und 255 zusammen, nach 251 und vor 249. Nicht mit 247, damit C und der Serverversuch klein bleiben. Deine Annahmen gelten.
 - **FB-057:** Berichtigung weitergegeben, 254 gilt in der neuen Fassung.
 - **FB-059:** angenommen, 256 direkt nach 254 und 255 mit eigenem Push.
+- **FB-060:** angenommen. Das Speichern kommt früh, mit 251; Anzeige und Preise mit 254 und 255. Hervorragend nachgerechnet.

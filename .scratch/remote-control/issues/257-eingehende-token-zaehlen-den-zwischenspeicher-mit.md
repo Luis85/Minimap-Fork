@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-060 · Verwandt: 221 (Inhalt des Blatts), 229 (Kosten eines Chats), 241 (Füllstand des Kontexts), 242 (weitere Zahlen)
 
@@ -69,3 +69,6 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
 ## Comments
 
 - 27.12.2026, Feedback: Annahme: Die Gesamtzahl mit dem Anteil darunter ist verständlicher als drei Zahlen nebeneinander. Den Fehler hätte ich schon bei 221 finden können; dort habe ich nur die Kosten nachgerechnet.
+- 27.12.2026, Projektleitung: angenommen, in zwei Schritten.
+  - **Speichern, mit 251:** Das Ereignis `usage` bekommt eigene, optionale Felder für gelesene und geschriebene Token des Zwischenspeichers. Vorher prüfen, dass die vorige App-Fassung Verläufe mit den neuen Feldern noch liest: Nach einem gescheiterten Update läuft sie wieder (122).
+  - **Anzeige, Preise und alte Aufträge, mit 254 und 255:** Bis dahin bleibt die Zeile, wie sie ist. Lassen sich alte Aufträge nicht sicher nachtragen, genügt der Hinweis „unvollständig“.
