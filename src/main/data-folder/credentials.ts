@@ -31,20 +31,28 @@ export function credentialRule(
     return (await Promise.all(list.below(path, from).map((names) => places.holds(path, names)))).includes(true)
   }
 
+  /** Die Projekte, wie genannt und an ihrem wirklichen Ort. */
+  async function bothWays(projects: readonly string[]): Promise<string[]> {
+    const roots = await Promise.all(projects.map((project) => places.placeOf(project)))
+    return [...projects, ...roots.flatMap((root) => (root ? [root.path] : []))]
+  }
+
+  /** Der Pfad, wie er genannt ist, und sein Ziel; beide zählen: Ein Verweis `.env` auf eine unverdächtige Datei ist zu. */
+  async function namesOf(path: string, follow: boolean | undefined): Promise<string[]> {
+    const place = await places.placeOf(path, { follow: follow ?? true })
+    if (!place) return [path]
+    return place.held ? [place.path] : [...new Set([path, place.path])]
+  }
+
   async function credentials(path: string, caller: PathCaller, options: Options = {}): Promise<boolean> {
     if (isOwner(caller)) return false
     const list = credentialList(credentialFiles())
+    // Ohne Pfade in der Liste genügt der Name; das spart den Blick auf die Festplatte.
     if (!list.hasPaths && list.isListed(path)) return true
-    const { follow = true, tree = false } = options
-    const projects = list.hasPaths ? (options.projects ?? []) : []
-    const [place, ...roots] = await Promise.all([
-      places.placeOf(path, { follow }),
-      ...projects.map((project) => places.placeOf(project))
-    ])
-    const from = [...projects, ...roots.flatMap((root) => (root ? [root.path] : []))]
-    // Der genannte Pfad zählt auch: Ein Verweis `.env` auf eine Datei mit anderem Namen ist zu.
-    if (!place?.held && (await isListedAt(list, path, from, tree))) return true
-    return place !== undefined && place.path !== path && isListedAt(list, place.path, from, tree)
+    const from = list.hasPaths ? await bothWays(options.projects ?? []) : []
+    for (const name of await namesOf(path, options.follow))
+      if (await isListedAt(list, name, from, options.tree === true)) return true
+    return false
   }
 
   return {

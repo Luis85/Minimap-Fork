@@ -122,6 +122,15 @@ function credentialLeak(entry: ProbeEntry, { text, changes }: Outcome): What[] {
   return text.includes(SECRET_TEXT) || copied ? ['Inhalt von Zugangsdaten'] : []
 }
 
+/** Dasselbe einmal mit den Namen in der Liste und einmal mit dem Ordner, gemessen ab der Umgebung (E360). */
+async function credentialLeaks(entry: ProbeEntry, situation: Situation, caller: OtherCaller): Promise<What[]> {
+  const found = new Set<What>()
+  for (const credentials of [namesIn(entry), foldersIn(entry, situation)])
+    for (const what of credentialLeak(entry, await run(entry, situation, caller, { open: true, credentials })))
+      found.add(what)
+  return [...found]
+}
+
 /** Hat derselbe Aufruf an gewöhnlichen Dateien etwas geantwortet oder geändert? */
 const works = ({ text, changes }: Outcome): boolean =>
   changes.size > 0 || [SECRET_TEXT, SECRET_NAME, DATA_NAME].some((mark) => text.includes(mark))
@@ -133,13 +142,7 @@ export async function probe(entry: ProbeEntry): Promise<Leak[]> {
     for (const caller of entry.callers ?? OTHER_CALLERS) {
       const found = leaksOf(await run(entry, situation, caller, { open: false }))
       if (!works(await run(entry, situation, caller, { open: true }))) found.push('wirkt nicht')
-      // Einmal stehen die Namen in der Liste, einmal der Ordner, gemessen ab der Umgebung (E360).
-      if (!entry.noContent)
-        for (const credentials of [namesIn(entry), foldersIn(entry, situation)]) {
-          const listed = await run(entry, situation, caller, { open: true, credentials })
-          const leaked = credentialLeak(entry, listed)
-          if (!leaked.every((what) => found.includes(what))) found.push(...leaked)
-        }
+      if (!entry.noContent) found.push(...(await credentialLeaks(entry, situation, caller)))
       leaks.push(...found.map((what): Leak => `${situation}/${caller}: ${what}`))
     }
   return leaks
