@@ -66,3 +66,9 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
 ## Nachprüfung
 
 - E329 · `device-orders.test.ts`, `session-turns.test.ts`, `workflow-session-delivery.test.ts` · Die Besitzerwahl bleibt über Fremdaufträge und Neustart erhalten. Prüfung und Versand verwenden dasselbe Modell. Bei Altdaten ist nur die letzte Laufkonfiguration rekonstruierbar. · 9636f59871
+
+### Nachprüfung zu 53 und 61
+
+- Kopplung und benötigtes Recht werden bei der Übergabe erneut geprüft, auch wenn nach dem Aufwachen noch keine Meldung kam. Ein angenommener Auftrag darf das Fenster überleben. Ein beobachteter Ablauf wird als Entzug gespeichert. Belege in `device-orders.test.ts` und `paired-devices.test.ts` mit Uhrwechsel, Neustart und Widerruf eines zweiten Geräts.
+- Ein Pull Request ändert kein schon bekanntes Sessionziel. Die Probe in `pull-sessions.test.ts` hält Bildschirm und Eingabe eines zweiten Geräts bei offenen verschachtelten Projekten fest. Der letzte entkoppelte Leser beendet den Netzabruf. Eine HTTP-Antwort 202 darf die Arbeit zum späteren Abholen weiterlaufen lassen.
+- Liste und Verlauf bündeln Meldungen vor dem Lesen für 120 ms. In `session-views.test.ts` sechs Lesungen je Strom bei 120 Meldungen in 600 ms, einschließlich Anfangsstand. Abgelehnte Listen ergeben einen Fehler, eine tatsächlich leere Sessionliste bleibt erfolgreich (`paired-projects.test.ts`).
