@@ -15,6 +15,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'invalid-input': 'Eingabe ungültig',
   'no-caller': 'Aufrufer unbekannt',
   'no-access': 'kein Zugriff',
+  'no-profile': 'Profil fehlt',
+  'profile-changed': 'Profil geändert',
   'access-pending': 'Zugriff angefragt',
   'access-expired': 'Zugriff abgelaufen',
   'access-revoked': 'Zugriff beendet',
