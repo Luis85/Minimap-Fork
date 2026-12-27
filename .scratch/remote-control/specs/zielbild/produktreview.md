@@ -70,6 +70,28 @@ Verglichen mit dem [Stand vor der Produktprüfung](https://github.com/Luis85/Min
 
 Die [Produktproben](../../prototype/zielbild/check-product.mjs) und die [weiteren Zustandsprüfungen](../../prototype/zielbild/check-states.mjs) testen Berechtigungen, Wechsel des Projekts, Abbruch, Rückweg und Wiederholung anhand der sichtbaren Oberfläche. Der [Abgleich der Anleitung](../../prototype/zielbild/check-flow-docs.mjs) vergleicht auch die 13 Prüffragen mit dem Text in diesem Dokument.
 
+## Was die Gegenprüfung noch aufgedeckt hat
+
+**27.12.2026 · Zehn Befunde am [zweiten Entwurf](https://github.com/Luis85/Minimap-Fork/tree/b9d39cbe40374584a7b31c2112d611c495239660/.scratch/remote-control/prototype/zielbild).** Zwei unabhängige Durchsichten aus Gestaltung und Technik. Alle zehn ließen sich in Chromium nachstellen. Sechs Befunde hatten hohe Priorität. Dazu gehören die ersten fünf und der fälschlich erreichte Schritt in UC5. Die vier weiteren betrafen die Verständlichkeit der Rückmeldung und den Zugang zu den Aktionen. Die Zahlen ergänzen die [erste Prüfung](review.md). Sie gehen nicht erneut in deren Bewertung ein.
+
+### Rechte, Herkunft und Zugang
+
+1. **C3 · Freigabe und neuer Zweig.** „Alles erlauben“ oder eine Ausnahme galt unbemerkt auch im Zweig. Bereits vor dem Senden gilt dort „Erst fragen“. „Nur lesen“ bleibt erhalten. Der Rückweg zeigt die ursprüngliche Freigabe.
+2. **C2 und C6 · Fehlende Zwischenstation.** Ohne Git lagen die erste Idee und der Folgechat übereinander. Im Pfad wirkten die Nachbarn des PR direkt verbunden. Die Karte ordnet die erreichbaren Stationen neu. Der Pfad benennt die Lücke, bis der PR wieder erreichbar ist.
+3. **C1 und H1 · Offene Prüfung.** Im Prüfchat stand „frei“, obwohl eine Person noch entscheiden musste. Jetzt zählt der Chat unter „Braucht dich“. Die Frage nennt den Stand und öffnet die Prüfung auch nach einer Überarbeitung direkt.
+4. **C2 · Wechsel des Projekts.** „Startseite kürzen“ ließ sich nach dem Archivieren und einem Besuch in „Shop“ nicht mehr öffnen. „Website“ kennt jetzt seinen zuletzt geöffneten Baum. In „Shop“ bleibt er unsichtbar. Ein Entzug der Projektfreigabe löscht den Verweis.
+5. **B2 → C3 · Bereich abgeschaltet.** Der Rückweg aus dem Chat endete an einem nicht erreichbaren PR. Leiste, Verlauf und direkter Einstieg prüfen dieselben Voraussetzungen. Ohne Backlog führt der Weg zur Chatliste.
+
+### Aussagekraft und Bedienung
+
+6. **I2 · Verbindung verloren.** Die Antwort des Agenten erschien, während die Nachricht auf den Versand wartete. „Ausstehend“ bleibt bis zum Abgleich stehen. Nach der Rückkehr erscheint eine einzige Antwort.
+7. **UC5 · Falscher Fortschritt.** Ein einzelnes Gespräch reichte für die Aufgabe mit zwei Quellen. Der Prüfweg verlangt jetzt beide und die passende Antwort. Eine andere Wahl bleibt nutzbar und lässt sich gezielt wiederholen.
+8. **C5 und Studio · Eigene Idee.** Die eigene Idee versprach dieselbe interaktive Prüfung wie die Leseliste. Die Feldhilfe nennt bereits vor der Übergabe die externe Prüfung. Der Prüfchat nimmt die Beobachtung auf.
+9. **Studio, B2, B6 und C6 · Übergabe.** „Von dir bestätigt“ schrieb die Entscheidung auch der später lesenden Person zu. Wo eine Person nicht verlässlich bekannt ist, nennen die Ansichten nur Stand, Frage und Antwort.
+10. **C2 · Große Schrift.** Bei 320 px und doppelter Standardschrift verdeckte der verschiebbare Ausschnitt den Weg zum Verlauf. Die vorhandenen Aktionen stehen jetzt gemeinsam im `ScreenDock`. Die erste Aktion und „Pfad lesen“ bleiben über der Leiste erreichbar.
+
+**So lässt es sich nachprüfen.** Die [Produktproben](../../prototype/zielbild/check-product.mjs) öffnen Zweig, Archiv und Inbox und wechseln Projekt und Berechtigungen. Der [Erststart](../../prototype/zielbild/check-start.mjs) vergleicht zwei Ziele, zwei Prüfstände und beide PR-Ausgänge. Der [Test der Prüfhilfe](../../prototype/zielbild/check-review.mjs) wählt in UC5 absichtlich den anderen Weg.
+
 ## Welche Bausteine reichen?
 
 Das [Design-System](design-system.md#was-aus-dem-bestand-kommt) unterscheidet die vorhandenen Handykomponenten, Nuxt UI und die begründeten Ausnahmen. Gezählt sind die öffnenden Tags im Quelltext von `Phone.vue` sowie unter `parts/` und `views/`, inklusive bedingter Alternativen. Die Prüfhilfe, ihre Werkbank und die beiden Musterseiten zählen hier nicht. Die Zahlen sagen, wo dieselbe Lösung wiederkehrt. Sie messen keine Bedienqualität.

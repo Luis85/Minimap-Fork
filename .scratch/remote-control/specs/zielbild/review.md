@@ -623,6 +623,8 @@ Die 75 Aufgaben in UC1 bis UC12 bleiben erhalten. Der [Erststart](../../prototyp
 
 Die [Produktproben](../../prototype/zielbild/check-product.mjs) ergänzen die zwölf ursprünglichen Wege um Fehler bei Berechtigungen, falsche Projektbezüge und unterbrochene Veröffentlichungen. Die Änderungen an der Oberfläche verwenden die vorhandenen Bausteine. [Welche Komponenten wiederkehren](produktreview.md#welche-bausteine-reichen) lässt sich getrennt von den Ergebnissen der Bedienprüfung nachvollziehen.
 
+**[Zehn weitere Gegenproben](produktreview.md#was-die-gegenprüfung-noch-aufgedeckt-hat).** Die unabhängige Nachprüfung fand unter anderem eine übernommene Session-Freigabe im neuen Zweig, eine unsichtbare Studio-Aufgabe und einen falschen Erfolg in UC5. Der Bericht enthält die Auslöser, die jeweiligen Korrekturen und die wiederholbaren Prüfwege.
+
 [Prüfung wiederholen](../../prototype/zielbild/README.md#prüfen) · [Jeden Ablauf einzeln durchgehen](user-flows.md) · [Quellen für die Gestaltung](recherche.md)
 
 **Offen für die Abnahme.** Auf einem iPhone mit VoiceOver, Systemtastatur und Datei- bzw. Kameraauswahl testen. Die ersten Tipps bei n2 ohne Anleitung beobachten. Eine echte Person die Wirkung von „Für diese Session erlauben“ und „Öffentlich“ vor dem Tippen erklären lassen. Die Simulation bestätigt weder eine echte Veröffentlichung noch die Ausführung eines Befehls.
