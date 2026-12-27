@@ -4,7 +4,13 @@
  * (app-rahmen/81), PTY und Systemmonitor mit derselben Prozessliste, eigene MCP-Server mit dem PATH der Login-Shell
  * (ollama-integration/11).
  */
-import { describe, expect, it, vi } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { pathPlatform } from '@src/main/adapters/platform'
+import { MAIN_PART } from '@src/main/ports/data-folder'
+import { absolutePath } from '@src/shared/brands'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import type { AppFiles } from '@src/main/host'
 import type { Logger } from '@src/main/ports/logger'
@@ -49,7 +55,7 @@ vi.mock('@src/main/adapters/codex/terminal', () => ({ codexTerminal: fake.codexT
 vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
 vi.mock('@src/main/adapters/mcp-client', () => ({ mcpClients: fake.mcpClients }))
 
-const { directTerminalOn, ptyOn, systemProcessesOn, trayOn } = await import('@src/main/app/host-parts')
+const { directTerminalOn, ptyOn, settingStoresOn, systemProcessesOn, trayOn } = await import('@src/main/app/host-parts')
 const { localAgentEnd, mcpClientsOn, ollamaParts } = await import('@src/main/app/ollama-host-parts')
 const { noSystemProcesses } = await import('@src/main/adapters/node-pty/process-list')
 
@@ -164,5 +170,28 @@ describe('Bausteine je Plattform', () => {
     expect(foreign.dispose).not.toHaveBeenCalled()
     closed()
     await vi.waitFor(() => expect(order).toEqual(['ollama', 'server']))
+  })
+
+  it('die Speicher der Einstellungen kennen den Datenordner: dem Haupt-Teil einer Erweiterung ist er zu (erweiterungen/52)', async () => {
+    const data = mkdtempSync(join(tmpdir(), 'minimap-host-parts-'))
+    onTestFinished(() => rmSync(data, { recursive: true, force: true }))
+    const folder = absolutePath(join(data, 'extensions', 'offen'))
+    mkdirSync(join(folder, '.minimap', 'extension-settings'), { recursive: true })
+    writeFileSync(join(folder, '.minimap', 'extension-settings', 'probe.json'), '{"wert":1}')
+    const platform = {
+      id: process.platform,
+      defaultProfileDirs: () => ({ userData: join(data, 'anderswo'), sandboxes: join(data, 'sandkasten') })
+    } as unknown as HostPlatform
+    const file = (...parts: string[]) => absolutePath(join(data, ...parts))
+    const { store } = settingStoresOn(platform, {} as never)(
+      file,
+      { error: vi.fn() } as unknown as Logger,
+      pathPlatform
+    )
+    expect(await store.readProject({ folder, owner: 'probe' })).toEqual({ values: { 'probe.wert': 1 } })
+    const place = { folder, owner: 'probe', viewer: MAIN_PART }
+    expect(await store.readProject(place)).toEqual({ reason: 'outside' })
+    expect(await store.writeProject(place, 'probe.wert', 2)).toEqual({ reason: 'outside' })
+    expect(await store.readProject({ folder, owner: 'probe' })).toEqual({ values: { 'probe.wert': 1 } })
   })
 })

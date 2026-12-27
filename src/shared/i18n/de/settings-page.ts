@@ -78,6 +78,15 @@ export const settingsPage = {
   noLimit: 'Ohne Grenze',
   /** Der gespeicherte Wert ließ sich nicht lesen; daneben steht, was darum gilt (`SettingRightsState.vue`). */
   unreadable: 'Nicht lesbar',
+  /** Was statt eines unlesbaren Werts mit Rechten gilt (E133, app-rahmen/133). */
+  strictest: {
+    server: 'Server aus',
+    endpoint: 'Startet nicht mit der App',
+    extensions: 'Eigene Erweiterungen aus',
+    images: 'Kein Host erlaubt',
+    access: 'Nichts vorab erteilt',
+    ollamaServers: 'Keine eigenen Server'
+  },
   /** Ein Geheimnis, das nicht in den Schlüsselbund umzog, und warum (`SecretMoveState.vue`, app-rahmen/123). */
   secretMove: {
     plain: 'Im Klartext',
