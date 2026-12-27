@@ -176,12 +176,18 @@
         "app-rahmen/119"
       ],
       "started": true,
-      "commit": "7ce4045a0c1abb98a983b529ba5fad351cc4e328",
+      "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
       "review": {
         "verdict": "frei",
-        "commit": "7ce4045a0c1abb98a983b529ba5fad351cc4e328"
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
       },
-      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+      "release": {
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
     },
     {
       "id": "paket-06",
@@ -198,12 +204,18 @@
         "agenten-zugriff/64"
       ],
       "started": true,
-      "commit": "621149f342a2ad3fc8919e0ae49b169af7e416ef",
+      "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
       "review": {
         "verdict": "frei",
-        "commit": "621149f342a2ad3fc8919e0ae49b169af7e416ef"
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
       },
-      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+      "release": {
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
     },
     {
       "id": "paket-07",
@@ -215,12 +227,18 @@
         "agent-harness/12"
       ],
       "started": true,
-      "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987",
+      "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
       "review": {
         "verdict": "frei",
-        "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987"
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
       },
-      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+      "release": {
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
     },
     {
       "id": "paket-08",
@@ -232,10 +250,16 @@
         "git/13"
       ],
       "started": true,
-      "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0",
+      "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
       "review": {
         "verdict": "frei",
-        "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0"
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8"
+      },
+      "release": {
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
       }
     },
     {
@@ -246,10 +270,16 @@
         "git/14"
       ],
       "started": true,
-      "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0",
+      "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
       "review": {
         "verdict": "frei",
-        "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0"
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8"
+      },
+      "release": {
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
       }
     },
     {
@@ -325,12 +355,18 @@
         "sessions/81"
       ],
       "started": true,
-      "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987",
+      "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
       "review": {
         "verdict": "frei",
-        "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987"
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
       },
-      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+      "release": {
+        "commit": "5f1b69c011578ec1bfa70f05e227f936bf9de96e",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
     },
     {
       "id": "paket-13",
@@ -341,10 +377,16 @@
         "agenten-zugriff/63"
       ],
       "started": true,
-      "commit": "405926a9efa59414de30ef6fbc948555cf2c3b17",
+      "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
       "review": {
         "verdict": "frei",
-        "commit": "405926a9efa59414de30ef6fbc948555cf2c3b17"
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8"
+      },
+      "release": {
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
       }
     },
     {
@@ -358,10 +400,16 @@
         "agenten-zugriff/61"
       ],
       "started": true,
-      "commit": "6ab6b01529b10f24471625ff8527383da88dd292",
+      "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
       "review": {
         "verdict": "frei",
-        "commit": "6ab6b01529b10f24471625ff8527383da88dd292"
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8"
+      },
+      "release": {
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
       }
     },
     {
@@ -383,10 +431,16 @@
         "workflow-board/95"
       ],
       "started": true,
-      "commit": "a83ecfb3d2c0cbe1a780361d7e59ab70ebe30378",
+      "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
       "review": {
         "verdict": "frei",
-        "commit": "a83ecfb3d2c0cbe1a780361d7e59ab70ebe30378"
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8"
+      },
+      "release": {
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
       }
     },
     {
@@ -556,10 +610,16 @@
         "app-rahmen/143"
       ],
       "started": true,
-      "commit": "dc85f8083ecfdea913afb09bc1fec76b1d7b8544",
+      "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
       "review": {
         "verdict": "frei",
-        "commit": "dc85f8083ecfdea913afb09bc1fec76b1d7b8544"
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8"
+      },
+      "release": {
+        "commit": "9d4625e0a6217400af632ee64442cf7672c493d8",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
       }
     },
     {
