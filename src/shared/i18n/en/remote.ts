@@ -221,7 +221,7 @@ export const remote = {
       missing: 'Branch not found on the PC',
       conflict: 'Conflicting records on the PC',
       copies: 'Unclear which record version applies',
-      damaged: 'The record is damaged',
+      damaged: 'This record cannot be edited',
       busy: 'Another action is running',
       unsupported: 'Repository not supported'
     }

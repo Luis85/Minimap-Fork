@@ -33,7 +33,7 @@ const csv = () =>
     contextId: 'a'
   })
 
-function setup() {
+function setup(text?: string) {
   const pr = csv()
   const without = { ...pr, id: 'pr-ohne', branch: 'ohne' }
   const done = { ...pr, id: 'pr-alt', branch: 'alt', merged: true }
@@ -52,7 +52,7 @@ function setup() {
   const core = {
     git,
     files: memoryFiles({
-      '.minimap/pull-requests/pr-csv.md': writeRecord(pr),
+      '.minimap/pull-requests/pr-csv.md': text ?? writeRecord(pr),
       '.minimap/pull-requests/pr-ohne.md': writeRecord(without),
       '.minimap/pull-requests/pr-alt.md': writeRecord(done),
       [ticket]: '# 04: CSV schreiben\n\n**Status:** resolved\n'
@@ -180,6 +180,18 @@ const localReasons = ['copies', 'damaged'] as const
 const selected = { root, id: 'pr-csv' }
 const session = { ...selected, session: 's1' }
 const current = () => ({ value: { items: [csv()], login: null, syncedAt: null, invalid: 0, revision: 1 } })
+
+it('unterscheidet auch bei der Schreibsperre eine intakte Akte in neuerer Fassung', async () => {
+  const text = writeRecord(csv()).replace('schema_version: 3', 'schema_version: 99')
+  const { view, sessions, remote } = setup(text)
+  const answer = await view()!.read(selected)
+  expect(answer).toMatchObject({
+    value: { glance: { damage: 'newer-version' }, view: { problem: 'damaged' } }
+  })
+  expect(await sessions()!.place(selected)).toEqual({ reason: 'damaged' })
+  expect(JSON.stringify(answer)).not.toContain('pr-csv.md')
+  expect(remote.inspect).not.toHaveBeenCalled()
+})
 
 it.each(localReasons)('place gibt den lokalen Grund ohne Datei und Ordner durch den Vertrag: %s', async (reason) => {
   const place = vi.fn(async () => ({ reason, damage }))

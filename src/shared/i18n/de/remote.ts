@@ -232,7 +232,7 @@ export const remote = {
       missing: 'Branch auf dem Rechner nicht gefunden',
       conflict: 'Angaben auf dem Rechner widersprechen sich',
       copies: 'Maßgebliche Fassung der Akte unklar',
-      damaged: 'Die Akte ist beschädigt',
+      damaged: 'Dieser Datensatz lässt sich nicht ändern',
       busy: 'Eine andere Aktion läuft',
       unsupported: 'Repository nicht unterstützt'
     }
