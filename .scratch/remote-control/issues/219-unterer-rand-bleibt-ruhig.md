@@ -1,5 +1,5 @@
 ---
-stage: verify
+stage: build
 ---
 
 # 219: Der untere Rand des Chats bewegt den Verlauf nur einmal
@@ -74,3 +74,16 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
   - **Gemessen** in Chromium und WebKit bei 390 und 320 px, je Bild, mit nachgestellter Tastatur: Der Kopf stand in allen 40 Abläufen still. Vorher sprang er beim Öffnen und Schließen zwischen 78 und 51 px. Das Feld ging vorher in ein bis zwei Sprüngen von bis zu 358 px an seinen Platz, jetzt in Schritten von höchstens 61 px. Wer am Ende liest, bleibt in jedem Bild am Ende; wer weiter oben liest, behält seine Zeile auf den Punkt genau. Mit „Bewegung reduzieren“ wechselt die Lage ohne Übergang.
   - **Nicht geprüft:** iPhone und Film. Der Browser hat keine echte Tastatur; ob Dauer und Beginn zu ihr passen, zeigt nur das Gerät.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Offen bleibt, was der Film oder das iPhone zeigen muss.
+- 27.12.2026, Feedback: **Am iPhone nicht behoben.** Der Nutzer, vom Homescreen, iPhone 14 mit iOS 27.2, mit `b3b2c38cbc`: „der kopf verschiebt/springt immernoch“. Dass er die neue Fassung hat, ist sehr wahrscheinlich: Die mit 230 geänderte Lage von „Mehr zum Chat“ sieht er. Die Kriterien zum Kopf und „Safari verschiebt die Seite nicht“ sind damit am Gerät nicht erfüllt.
+  - **Belegt** (Code gelesen): Der Kopf wird nicht mehr niedriger. Er hängt aber über `top: var(--visible-top)` an `visualViewport.pageTop` (`PhoneFrame.vue`, `use-visible-area.ts`). Verschiebt iOS die Seite, wandert er zuerst mit und wird erst nach der Meldung zurückgesetzt. Das sähe wie ein Sprung aus.
+  - **Belegt:** Seit diesem Ticket gilt die neue Höhe beim Antippen nur bis zum nächsten Bild. Dann beginnt `begin()` in `frame/glide.ts` wieder bei der alten Höhe, und das Eingabefeld steht zu Beginn der 250 ms noch dort, wo die Tastatur hinkommt.
+  - **Vermutet, Verdacht 1:** iOS prüft die Lage des Felds nicht nur im Moment des Antippens, sondern auch danach. Dann verschiebt es die Seite gerade wegen der Bewegung. Die Tests im Browser können das nicht zeigen, weil dort keine echte Tastatur die Seite verschiebt. Allein erklärt es den Fehler nicht sicher, denn er bestand schon vorher; damals schrumpfte aber zusätzlich der Kopf.
+  - **Vermutet, Verdacht 2:** iOS meldet mit offener Tastatur eine andere `innerHeight` oder einen anderen `safe-area-inset-top`. Beide bestimmen den Abstand über dem Kopf (`leastTop`, `border-top`), und der Kopf rückt.
+  - **Unterscheiden ohne Bau:** Mit „Bewegung reduzieren“ in iOS entfällt das Gleiten. Bleibt der Kopf dann ruhig, spricht das für Verdacht 1. Der Nutzer ist gefragt.
+  - **Vorschlag:** Vor der nächsten Korrektur am Gerät messen statt schätzen. Für einen Ablauf je Bild festhalten: `pageTop`, `offsetTop` und Höhe von `visualViewport`, `innerHeight`, `scrollY`, `safe-area-inset-top`, Lage von Kopf und Eingabefeld. Nur Zahlen, keine Inhalte, vom Nutzer ausgelöst und am Rechner lesbar. Eine mögliche Korrektur für Verdacht 1: Das fokussierte Feld steht sofort an seinem Ziel, und nur der Verlauf gleitet.
+- 27.12.2026, Projektleitung: Wieder in Arbeit, dem Vorschlag folgend: **zuerst messen, dann eine Korrektur, die aus der Messung folgt.** Die Messung schaltet der Nutzer unter Einstellungen ein, sie läuft höchstens 10 Minuten, hält nur Zahlen fest und schickt sie an den Rechner; danach ist sie aus. Ist der Fehler behoben, kommt sie wieder heraus.
+- 27.12.2026, Umsetzung: Die Messung ist gebaut (`0b10704878`), wartet auf die CI.
+  - **Einschalten:** Handy, Einstellungen, unter „App“: „Tastatur messen, 10 Minuten“. Dann im Chat das Eingabefeld ein paarmal öffnen und schließen. Der Schalter nennt, wie viele Abläufe am Rechner ankamen, und geht nach zehn Minuten oder beim Neuladen aus.
+  - **Lesen:** im Protokoll der App, Zeilen `remote-control.motion`. Je Bild steht dort eine Reihe mit den Werten aus dem Vorschlag, dazu, wann Safari `resize`, eine Verschiebung oder ein Rollen meldete.
+  - **Inhalte:** Der Rechner nimmt nur Zahlen an; Text lehnt er ab (Test).
+  - Eine Korrektur gibt es noch nicht; sie folgt aus den Zahlen.

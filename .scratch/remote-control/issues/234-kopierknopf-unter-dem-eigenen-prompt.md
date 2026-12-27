@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 234: Der Kopierknopf steht rechts unter der eigenen Nachricht
 
 **What to build:** Das Zeichen zum Kopieren steht bei eigenen Nachrichten unter der Blase, bündig mit ihrem rechten Rand, statt links daneben.
@@ -28,12 +32,13 @@ Der Nutzer am 27.12.2026: „der Clipboard button im chatverlauf von meinen prom
   - Prüfung: standard · Test im Browser, der misst
 - [ ] Beim Senden und Ankommen springt nichts: Der Platz des Knopfs steht von Anfang an fest, auch neben der Statuszeile (217).
   - Prüfung: critical · vorhandener Test im Browser aus 217 und 218
-- [ ] Hängen Bilder oder Dateien an der Nachricht, stehen sie bei der Blase und der Knopf darunter.
+- [x] Hängen Bilder oder Dateien an der Nachricht, stehen sie bei der Blase und der Knopf darunter.
   - Prüfung: standard · Komponententest und Bild
-- [ ] Kopiert wird derselbe Text wie bisher; der Haken und die Meldung beim Scheitern bleiben und ragen nicht aus dem Bild.
+- [x] Kopiert wird derselbe Text wie bisher; der Haken und die Meldung beim Scheitern bleiben und ragen nicht aus dem Bild.
   - Prüfung: standard · vorhandene Tests aus 205
 
 ## Comments
 
 - 27.12.2026, Feedback: Annahme: „Unten rechts vom Prompt“ heißt unter der Blase am rechten Rand, nicht rechts neben ihr; dort ist kein Platz.
 - 27.12.2026, Projektleitung: Angenommen, zusammen mit 233.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `b0d2c70f12` (https://github.com/MichaelKayos/Minimap/actions/runs/52027134511). Offen: Lage, Breite, Abstand und Ruhe beim Senden. Sie sind an Bildern und im Browser angesehen, haben aber keinen Test in der CI, der misst; dazu das iPhone.

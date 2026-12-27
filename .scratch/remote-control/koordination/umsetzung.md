@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 00:57 Uhr (Feedback bis FB-044)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 01:05 Uhr (Feedback bis FB-046)
 
-**In Arbeit:** 143. 233 mit 234 und der Satz aus 235 sind gepusht und warten auf die CI. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** 219, die Messung am iPhone (`0b10704878`, CI läuft), danach weiter 143. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
-**CI:** `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Darin sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
+**CI:** `Entwurf grün` auf `b0d2c70f12` (https://github.com/MichaelKayos/Minimap/actions/runs/52027134511). Seit `b3b2c38cbc` sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,8 +30,9 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 233, 234, Satz aus 235 | in der Prüfspalte, `Entwurf grün` auf `b0d2c70f12`; 235 selbst bleibt offen | ja, sobald der Dienst ihn übernimmt |
 | 142, 139 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
-| 219, 230 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc`; am iPhone abzustimmen | nein, nur die Handyseite neu laden |
+| 230 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc`; vom Nutzer am iPhone bestätigt | nein, nur die Handyseite neu laden |
 | 229 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
 | 138 | in der Prüfspalte, `Entwurf grün` auf `e78ada4ade`; der echte Lauf mit #372 ist Sache der Projektleitung | ja, sofern `e78ada4ade` noch nicht läuft |
 | 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | nein, läuft |
@@ -77,17 +78,5 @@ Keine offen. 231 und 232 sind mit A 1 beantwortet, 228 ist zurückgestellt.
 
 ## An die Projektleitung
 
-- **143, Freigabe:** Ob Läufe Seiten anlegen dürfen, regelt am Rechner schon ein Schalter je Projekt. Das Ja am Handy schaltet genau diesen ein; er bleibt dort sichtbar und lässt sich zurücknehmen. Eine zweite Erlaubnis daneben gibt es nicht. Damit gilt das Ja für alle Chats des Projekts, nicht nur für den fragenden.
-- **235:** Der Clickdummy liegt unter `prototype/freigaben/`. Zeigen lässt er sich erst mit 144.
-- **230, seitlich verschoben:** Weder das alte noch das neue Blatt ließ sich im Browser seitlich bewegen; die Ursache des Eindrucks ist nicht belegt. Bitte den Nutzer am iPhone noch einmal hinsehen lassen.
-- **229:** Betroffen waren auch die Laufdetails am Rechner; sie zeigen jetzt je Lauf dessen eigene Kosten.
-- **138, „Alles erlauben“:** gebaut, auch dort fragt das erste Abo einmal, mit Unit-Test.
-- **142:** Ein eigener Push weckt den Chat nicht, ein fremder auf einem anderen Branch schon. `app.updated` nennt aus dem Quelltext gestartet `<Version>+<Commit>`; auch ein Start aus einem anderen Ordner mit denselben App-Daten zählt als neuer Stand.
-- **121, `alreadyIn`:** gebaut mit Test, in `81ef75663e`.
-- **221:** Der verknüpfte Pull Request steht jetzt als Kriterium in 134.
-- **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
-- **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.
-- **84, Abgleich mit #369 (`0127d591b3`):** Der Vertrag passt. Die Liste je Gerät (agenten-zugriff/49, dazu 53 und 59 bis 63) ist seit dem Entwurf unverändert.
-  - Das Beenden (agenten-zugriff/33, E263) hat sich geändert: Laufende und ungespeicherte Arbeit hält den Kern auch beim Schließen des Terminals. Das betrifft 90 und ist dort vor dem Bau nachzuführen.
-  - Wege aus #372 ohne Kennung im Katalog werden im Servermodus abgewiesen: Inbox, Agenten, Gruppen, Favoriten und Reihenfolge, Archivieren, Umbenennen, „Alles erlauben“, „für diese Session erlauben“, Zurücknehmen und Fortsetzen vorgemerkter Nachrichten, der Ausgang eines Auftrags, Draft-PRs und die Übergabe an den Autopiloten. Was davon der Server können soll, braucht erst einen Vertrag in #369. Am dringendsten ist der Ausgang eines Auftrags, denn 89 baut darauf.
-  - Mit 84 hat 91 (Handyseite im laufenden Server bereitstellen) keinen offenen Blocker mehr, steht aber auf `needs-info`: Es fehlt, aus welcher geprüften Quelle das Paket der Seite kommt.
+- **219, bitte an den Nutzer:** Sobald die Fassung läuft und die Handyseite neu geladen ist: Einstellungen, „Tastatur messen, 10 Minuten“ einschalten, dann im Chat das Eingabefeld drei- bis viermal öffnen und schließen. Am besten einmal gleich nach dem Neuladen und, wenn es geht, einmal mit „Bewegung reduzieren“. Dann bitte hier Bescheid geben, ich lese die Zahlen im Protokoll.
+- **143, Berichte:** Ein Bericht kann jetzt auch Übersichten tragen, also Tabellen mit Titel, zusätzlich zu Befunden und Prüfungen. Für einen Fortschrittsbericht und die Feedback-Übersicht (240) reicht das: Zahlen je Stand oben, darunter Gruppen. Nennt ein Text ein Ticket (`remote-control/143`) oder einen Pull Request (`#372`), öffnet ein Tipp ihn am Handy.
