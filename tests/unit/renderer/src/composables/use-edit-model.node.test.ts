@@ -334,17 +334,20 @@ describe('Speichern', () => {
     expect(model.base.value?.text).toBe(ok ? 'EINS' : 'x')
   })
 
-  it('ein unveränderter Lesestand darf nach der Rücknahme die Antwort des Schreibens nicht ersetzen', async () => {
+  it('das erste Lesen nach der Rückkehr darf nach der Rücknahme die Schreibantwort nicht ersetzen', async () => {
     const write = deferred<FileSaveResult>()
-    const { model } = setup(() => write.promise)
-    model.accept(text('x', 'h1'))
-    model.draft.value = 'EINS'
-    const saved = model.save()
+    const { model: first } = setup(() => write.promise)
+    first.accept(text('x', 'h1'))
+    first.draft.value = 'EINS'
+    const saved = first.save()
     await Promise.resolve()
-    model.draft.value = 'x'
+    first.draft.value = 'x'
+    const { model } = setup()
+    model.restore(first.snapshot()!)
     model.accept(text('x', 'h1'))
     write.resolve({ ok: true, hash: 'h2' })
     expect(await saved).toBe(true)
+    await vi.waitFor(() => expect(model.saving.value).toBe(false))
     expect(model.dirty.value).toBe(true)
     expect(model.base.value).toEqual({ text: 'EINS', hash: 'h2' })
     expect(model.notice.value).toBeUndefined()
@@ -369,6 +372,39 @@ describe('Speichern', () => {
     expect(next.draft.value).toBe('drei')
     expect(next.dirty.value).toBe(true)
     expect(next.notice.value).toBe('changed')
+  })
+
+  it('berücksichtigt eine fremde Rückkehr zum alten Text vor der Schreibantwort', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    const saved = model.save()
+    await Promise.resolve()
+    model.accept(text('EINS', 'h2'))
+    model.accept(text('x', 'h1'))
+    write.resolve({ ok: true, hash: 'h2' })
+    expect(await saved).toBe(true)
+    expect(model.draft.value).toBe('x')
+    expect(model.base.value).toEqual({ text: 'x', hash: 'h1' })
+    expect(model.dirty.value).toBe(false)
+  })
+
+  it('behält beim gescheiterten Zusammenführen die Rücknahme vor einem weiteren fremden Stand', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    model.accept(text('fremd', 'h2'))
+    const saved = model.save({ merge: { mine: 'EINS', text: 'beide', hash: 'h2' } })
+    await Promise.resolve()
+    model.draft.value = 'x'
+    model.accept(text('fremd 2', 'h3'))
+    write.resolve({ ok: false, reason: 'changed', message: 'Konflikt' })
+    expect(await saved).toBe(false)
+    expect(model.draft.value).toBe('x')
+    expect(model.dirty.value).toBe(true)
+    expect(model.notice.value).toBe('changed')
   })
 
   it('verschwindet das * auch, wenn man die Änderung von Hand rückgängig macht', () => {

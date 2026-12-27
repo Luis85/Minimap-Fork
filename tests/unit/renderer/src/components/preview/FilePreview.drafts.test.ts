@@ -1,3 +1,5 @@
+import type { StoredDraft } from '@src/shared/markdown-draft'
+import { deferred } from '@tests/support/deferred'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { flushPromises } from '@vue/test-utils'
 import { it, expect, vi } from 'vitest'
@@ -142,4 +144,59 @@ it('entfernt beim Verwerfen für einen Feldwechsel weiterhin die Sicherung', asy
   editing.asking!.resolve('discard')
   expect(await allowed).toBe(true)
   expect(api.preview.writeMarkdownDraft).toHaveBeenCalledWith({ path, draft: null, expected: 'alt' })
+})
+
+async function undoInMarkdown() {
+  const first = await open(text('x'), { path })
+  let stored: StoredDraft | null = null
+  first.api.preview.writeMarkdownDraft.mockImplementation(async ({ draft }) => {
+    stored = draft && { ...draft, revision: 'r1' }
+    return { revision: stored?.revision ?? null }
+  })
+  const saving = deferred<boolean>()
+  first.api.preview.save.mockImplementation(async () =>
+    (await saving.promise) ? { ok: true, hash: 'h2' } : { ok: false, reason: 'failed', message: 'Fehler' }
+  )
+  await first.wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  const editor = await sourceEditor(first.wrapper)
+  vi.useFakeTimers()
+  const input = async (insert: string) => {
+    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert } })
+    await flushPromises()
+  }
+  await input('EINS')
+  first.api.emit('app.commandRequested', 'save')
+  await flushPromises()
+  expect(first.api.preview.save).toHaveBeenCalledOnce()
+  await input('x')
+  await vi.advanceTimersByTimeAsync(300)
+  expect(stored).toMatchObject({ text: 'x', baseHash: 'h1' })
+  return { wrapper: first.wrapper, saving, stored: () => stored }
+}
+
+it('stellt die Rücknahme auch dann wieder her, wenn die Schreibantwort erst nach dem Abbau kam', async () => {
+  const first = await undoInMarkdown()
+  first.wrapper.unmount()
+  first.saving.resolve(true)
+  await flushPromises()
+  vi.useRealTimers()
+  const { wrapper, api } = await open(text('EINS', 'h2'), {
+    path,
+    api: { preview: { readMarkdownDraft: async () => ({ draft: first.stored() }) } }
+  })
+  await wrapper.get('.recover-draft').trigger('click')
+  await flushPromises()
+  await wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  expect((await sourceEditor(wrapper)).state.doc.toString()).toBe('x')
+  expect(wrapper.text()).toContain('außerhalb')
+  expect(api.preview.writeMarkdownDraft).not.toHaveBeenCalled()
+})
+
+it('entfernt die Sicherung der Rücknahme nach fehlgeschlagenem Schreiben des ersten Texts', async () => {
+  const { saving, stored } = await undoInMarkdown()
+  saving.resolve(false)
+  await flushPromises()
+  expect(stored()).toBeNull()
 })

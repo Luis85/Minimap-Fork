@@ -73,7 +73,7 @@ async function undoDuringWrite(autoSave: boolean) {
     api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
     await flushPromises()
   }
-  return { wrapper, editing, disk, finish, leave, api, behind, showAgain }
+  return { wrapper, editing, disk, finish, leave, api, behind, showAgain, pane }
 }
 
 it.each(exits)('Automatik sichert die Rücknahme ohne Frage beim Verlassen über %s', async (exit) => {
@@ -158,4 +158,43 @@ it('wartet nach zweifachem Zurückwechseln mit dem manuellen Sichern und lässt 
   expect(wrapper.get('textarea').element.value).toBe('x')
   expect(api.preview.save).toHaveBeenCalledOnce()
   expect(disk.text).toBe('x')
+})
+
+it('sichert die Rücknahme auch nach der Rückkehr in den inzwischen fertig geschriebenen Tab', async () => {
+  const { behind, showAgain, disk, wrapper } = await undoDuringWrite(true)
+  await behind()
+  await showAgain()
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS)
+  expect(wrapper.get('textarea').element.value).toBe('x')
+  expect(disk.text).toBe('x')
+})
+
+it('beendet das Fenster erst nach dem Nachsichern', async () => {
+  const { editing, api, finish, disk } = await undoDuringWrite(true)
+  editing.follow()
+  api.emit('app.leaveRequested', 42)
+  await flushPromises()
+  expect(api.app.answerLeave).not.toHaveBeenCalled()
+  await finish()
+  expect(api.app.answerLeave).toHaveBeenCalledWith({ requestId: 42, allowed: true })
+  expect(disk.text).toBe('x')
+})
+
+it('überschreibt einen fremden Stand nach der Rückkehr ins Feld auch mit weiterer Eingabe nicht', async () => {
+  const { behind, showAgain, disk, wrapper, api, pane, finish, editing } = await undoDuringWrite(true)
+  disk.text = 'FREMD'
+  disk.hash = 'h3'
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  await behind(false)
+  await showAgain()
+  expect(wrapper.get('textarea').element.value).toBe('x')
+  await wrapper.get('textarea').setValue('x DREI')
+  await finish(false)
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS)
+  expect(disk.text).toBe('FREMD')
+  expect(api.preview.save).toHaveBeenCalledOnce()
+  expect(wrapper.get('textarea').element.value).toBe('x DREI')
+  expect(editing.hasUnsaved()).toBe(true)
+  expect(wrapper.text()).toContain('außerhalb')
 })

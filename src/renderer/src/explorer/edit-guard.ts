@@ -1,3 +1,5 @@
+import type { FilePreview } from '../../../shared/explorer'
+
 /** Eine bestätigte Entscheidung, deren Wirkung bis zum Wechsel warten kann. */
 export interface LeaveDecision {
   save?: () => Promise<boolean>
@@ -31,13 +33,15 @@ export interface HeldDraft {
   draft: string
   base: { text: string | undefined; hash: string | null }
   /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
-  pending?: {
-    text: string
-    done: Promise<{
-      base: HeldDraft['base'] | undefined
-      draft: string
-      failure: string
-      historyFailed: boolean
-    }>
-  }
+  pending?: { text: string; done: Promise<WriteReceipt> }
+}
+
+/** Die Schreibantwort des früheren Feldes, bevor es Meldungen der Dateibeobachtung auswertet. */
+export interface WriteReceipt {
+  base: HeldDraft['base'] | undefined
+  draft: string
+  failure: string
+  historyFailed: boolean
+  conflict: boolean
+  update: FilePreview | undefined
 }

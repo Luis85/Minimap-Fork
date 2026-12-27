@@ -118,10 +118,10 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     restoreCaret()
   }
 
-  /** Der Wechsel hat die Frist der alten Ansicht beendet. Ein laufendes Schreiben kann Nachsichern erfordern. */
+  /** Der Wechsel hat die Frist der alten Ansicht beendet. Bei der Rückkehr beginnt sie für offene Änderungen neu. */
   function resume(draft: ParkedDraft): void {
     model.restore(draft)
-    if (draft.pending) session.autoSaveChanged(edits.autoSave)
+    session.autoSaveChanged(edits.autoSave)
     settle(draft.settled)
   }
 
