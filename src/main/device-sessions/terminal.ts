@@ -75,7 +75,8 @@ export function terminalAccess(
   type Reading = {
     stamp: string
     stale: boolean
-    result: Promise<{ screen: TerminalScreen | undefined; listed: ListedNow | undefined }>
+    terminal: string
+    result: Promise<TerminalScreen | undefined>
   }
   const reading = new Map<string, Reading>()
   function invalidate(key: string) {
@@ -104,54 +105,54 @@ export function terminalAccess(
       return { connection, terminal: JSON.stringify([owner.id, connection.identity]), stamp: stampOf(), stampOf }
     }
     const statusOf = async () => {
-      const listed = await list.listedNow(id)
+      const listed = await list.listedAfresh(id)
       return { listed, status: listed?.status ?? session.status ?? 'running' }
     }
     function ask(target: NonNullable<ReturnType<typeof source>>): Reading {
       const current = reading.get(key)
-      if (current) {
+      if (current?.terminal === target.terminal) {
         if (current.stamp !== target.stamp) current.stale = true
         return current
       }
       const pending: Reading = {
         stamp: target.stamp,
         stale: false,
-        result: target.connection.screen().then(async (screen) => ({ screen, listed: await list.listedNow(id) }))
+        terminal: target.terminal,
+        result: target.connection.screen()
       }
       reading.set(key, pending)
       return pending
     }
     async function read(): Promise<RemoteView | undefined> {
       if (!allowed() || !(await list.sessionInEnvironment(root, id))) return
-      for (let attempt = 0; attempt < 3; attempt++) {
-        if (!allowed()) return
+      if (!allowed()) return
+      const original = source()
+      if (!original) return disconnected()
+      // Die ggf. langsame CLI-Abfrage teilen sich die Leser in listedNow. Nur die
+      // kurze Abfrage des Bildes selbst verlangt eine Pause in den Eingaben.
+      const listed = await list.listedNow(id)
+      const status = listed?.status ?? session.status ?? 'running'
+      if (status === 'ended') {
+        if (source()?.terminal === original.terminal) tickets.delete(key)
+        return
+      }
+      for (let attempt = 1; attempt <= 3; attempt++) {
         const target = source()
-        if (!target) return disconnected()
+        if (target?.terminal !== original.terminal) return
         const pending = ask(target)
         try {
-          const { screen, listed } = await pending.result
-          if (!allowed()) return
-          // Ein verspätetes Bild vor einer Eingabe darf keine gültige Fassung mehr erzeugen.
-          if (pending.stale || target.stamp !== source()?.stamp) continue
-          return present(target, screen, listed)
+          const screen = await pending.result
+          const latest = source()
+          if (latest?.terminal !== original.terminal) return
+          if (!screen) return disconnected()
+          if (!pending.stale && target.stamp === latest.stamp) return present(target, screen, status, listed)
+          // Null liegt außerhalb aller gültigen Fassungen, auch für Strg+C in
+          // einem weiterlaufenden Terminal und nach dem nächsten stabilen Bild.
+          if (attempt === 3) return view(screen, status, false, 0)
         } finally {
           if (reading.get(key) === pending) reading.delete(key)
         }
       }
-    }
-    function present(
-      target: NonNullable<ReturnType<typeof source>>,
-      screen: TerminalScreen | undefined,
-      listed: ListedNow | undefined
-    ) {
-      const status = listed?.status ?? session.status ?? 'running'
-      if (status === 'ended') {
-        tickets.delete(key)
-        return
-      }
-      if (!screen) return disconnected()
-      const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
-      return rendered(screen, target, writable, status, listed?.runningSince)
     }
     async function disconnected() {
       tickets.delete(key)
@@ -165,13 +166,14 @@ export function terminalAccess(
       invalidate(key)
       consumed?.(id)
     }
-    function rendered(
-      screen: TerminalScreen,
+    function present(
       { stamp, terminal }: NonNullable<ReturnType<typeof source>>,
-      writable: boolean,
+      screen: TerminalScreen,
       status: RemoteView['status'],
-      runningSince: number | undefined
+      listed: ListedNow | undefined
     ): RemoteView {
+      const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
+      const runningSince = listed?.runningSince
       const signature = frame(screen)
       const previous = tickets.get(key)
       const sameRun =
@@ -195,6 +197,14 @@ export function terminalAccess(
         status,
         since
       })
+      return view(screen, status, writable, version)
+    }
+    function view(
+      screen: TerminalScreen,
+      status: RemoteView['status'],
+      writable: boolean,
+      version: number
+    ): RemoteView {
       return {
         sequence: version,
         status,
@@ -204,7 +214,7 @@ export function terminalAccess(
           lines: screen.rows.map((row) => row.text),
           row: screen.cursorRow,
           column: screen.cursorColumn,
-          interactive: true
+          interactive: version !== 0
         }
       }
     }
@@ -272,7 +282,8 @@ export function terminalAccess(
           if (tickets.get(key)?.sequence === version) tickets.delete(key)
           return false
         }
-        const shown = (screen: TerminalScreen) => frame(screen) === ticket.frame
+        const shown = (screen: TerminalScreen, pasted?: TerminalScreen) =>
+          frame(screen) === (pasted ? frame(pasted) : ticket.frame)
         let stamp = ticket.source
         let started = false
         const current = () =>
@@ -287,8 +298,12 @@ export function terminalAccess(
           return true
         }
         if ('keys' in input) {
-          const screen = await checkScreen()
-          if (!screen || !shown(screen) || !(await verifyTarget()) || !current()) return { reason: 'changed' }
+          // Eine schon veraltete Fassung scheidet sofort aus. Auch während der
+          // frischen Statusabfrage kann sich die Ausgabe ohne Tastendruck ändern.
+          const before = await checkScreen()
+          if (!before || !shown(before) || !(await verifyTarget())) return { reason: 'changed' }
+          const latest = await checkScreen()
+          if (!latest || !shown(latest)) return { reason: 'changed' }
           return written(write(input.keys))
         }
         if (!reader || !ticket.writable) return { reason: 'unsuited' }
