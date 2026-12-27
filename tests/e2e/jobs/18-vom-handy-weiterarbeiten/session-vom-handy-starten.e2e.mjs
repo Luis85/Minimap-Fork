@@ -103,6 +103,10 @@ nordlicht(({ restartAndOpenProject }) => {
         await byRole('button', 'Senden', phone.page).click()
         // Dieselbe Antwort steht noch einmal in der Ansage für Bildschirmleser.
         await expect(phone.page.getByText(answer).first()).toBeVisible()
+        // Dorthin geht der Fokus nur von der Seite aus: ohne Rahmen, auch nach dem Tippen (remote-control/258).
+        const title = phone.page.getByRole('heading', { level: 1 })
+        const outline = await title.evaluate((heading) => (heading.focus(), getComputedStyle(heading).outlineStyle))
+        expect(outline).toBe('none')
       })
 
       await test.step('Noch eine Nachricht: Bis zur Antwort steht immer eine Statuszeile da, und nichts springt', async () => {

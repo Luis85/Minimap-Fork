@@ -63,3 +63,10 @@ Der Nutzer am 27.12.2026: „Nachrichten die onhold sind sollen automatisch gese
 
 - 27.12.2026, Feedback: Annahmen: „Turn beendet“ heißt jedes Ende, auch „Unterbrechen“ durch den Nutzer. Wer nach dem Unterbrechen nichts mehr senden will, nimmt die Nachricht zurück. Gemeint sind Nachrichten vom Handy; die Warteschlange am Rechner hat eigene Regeln und bleibt hier, wie sie ist.
 - 27.12.2026, Projektleitung: angenommen, die Annahmen gelten. Kriterium zum Unterbrechen ergänzt: Wer anhält, soll nicht davon überrascht werden, dass sofort der nächste Lauf beginnt. Bauen vor 249, eigener Push nach Schritt C. Die Warteschlange am Rechner bleibt, wie sie ist.
+- 27.12.2026, Umsetzung: gebaut am Rechner (`waiting-messages.ts`, `waiting-start.ts`) und am Handy (`use-halt.ts`, `HaltDock.vue`). Jedes kritische Kriterium hat seinen Test in `tests/unit/main/remote-control/waiting-after-run.test.ts`, vorher rot; der fehlende Eintrag in `mentions.test.ts`, die Rückfrage in `tests/unit/renderer/src/phone/Halt.test.ts`. Festgelegt habe ich:
+  - Zwei Fehler nacheinander zählt der Verlauf des Chats, nicht die Warteschlange. So hält auch an, was erst im zweiten scheiternden Lauf dazukam. Nach „Jetzt senden“ genügt wieder ein Fehler, um anzuhalten.
+  - Nimmt der Chat sie nicht an, sieht Minimap alle 15 Sekunden nach. Lehnt der Anbieter ab (etwa abgemeldet), wartet es eine Minute und dann länger, höchstens 15 Minuten, weil jeder Versuch dort eine Spur hinterlässt. Lehnt er sie grundsätzlich ab (etwa eine Bildart), bleibt sie liegen.
+  - Beendete ein Fehler den ganzen Chat, setzt ihn die nächste Nachricht fort, nur wenn das Gerät Chats beginnen darf. Schloss ihn jemand oder riss die Verbindung ab, wartet sie, bis er wieder offen ist.
+  - „Unterbrechen“ fragt nur nach, solange eine Nachricht wartet, die danach abginge. Sonst gilt der Tipp sofort wie bisher.
+  - Die Gründe „Freigabe abgelehnt“, „Freigabe offen“ und „unterbrochen“ gibt es nicht mehr.
+  - Offen: am iPhone.

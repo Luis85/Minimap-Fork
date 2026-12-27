@@ -2,21 +2,25 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, mit 247 bis 251 (Feedback bis FB-054)
+**Stand:** 27.12.2026, 12:15 Uhr. Gelesen sind `projektleitung.md` mit der Reihenfolge für #369, dazu 150, 253 und 257.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**Push:** Schritt A ist bis auf E2E 2/2 grün. Dort scheiterte im vierten Lauf ein Fall zu 238, der im dritten und einzeln wiederholt bestand; der Teil läuft noch einmal. **Vermutet** (Weg zur Prüfung: der Fall bleibt nach Schritt B stabil): „Mehr zum Chat“ wurde geöffnet, bevor nach dem Neustart das Projekt offen war, und las danach nicht nach. Das Nachlesen ist gebaut, mit Test, und steckt in Schritt B. Die Testgruppen gegen B und C sind örtlich grün.
+**Schritt B** läuft neu in der CI (`6f1411b01e`). Der Lauf davor war bis auf einen Fall grün, und der einzeln wiederholt auch. Dahinter steckte trotzdem ein echter Fehler: Öffnet man „Mehr zum Chat“, während Minimap gerade neu startet, fehlte „Verknüpft mit“, bis man das Blatt neu öffnete. Behoben, mit einem Test, der vorher rot war (Ticket 238). C enthält die Behebung schon.
+- **Danach:** Bei grünem B warte ich bis zu 20 Minuten, bis die App es hat, dann kommt C (mit 247 und 149).
+- **Zum Neustart für 149:** Der Update-Dienst liest seinen neuen Code erst nach der nächsten Anmeldung oder einem Neustart des Dienstes. Der beendet die App kurz, darum macht ihn der Nutzer.
 
-**Server, kurzer Weg:** Entscheidung gelesen, 145 bis 147 werden gebaut, in den Wartezeiten der CI.
+**Server (145 bis 147):** örtlich fertig und mit dem gebauten Programm durchgespielt, eigenes Profil und eigener Port, Browser als Handy, nachgestelltes `claude`. Kein kritisches Kriterium musste aufgegeben werden. Einzelheiten stehen in 147 im Zweig von #384. Gepusht wird, sobald B grün ist.
+- **Belegt:** nur die gewählten Projekte; ohne `--remote` nichts im Netz; zweiter Start im selben Profil abgelehnt; Terminal zu heißt Freigabe zu, der Chat arbeitet weiter und seine Antwort steht nach dem Neustart da; ein entferntes Gerät ist sofort draußen.
+- **Verständlicher Satz:** „Am Server geht das nicht vom Handy aus.“ „Berichte“ steht am Server nicht mehr da.
+- **Dabei gefunden:** Der Bau des Fensters scheiterte an einem Import, der beim Zusammenführen umgezogen war. Behoben.
+- **Nicht geprobt:** eine Rückfrage beantworten, Windows und macOS, das Programm im Paket, ein echtes Handy.
+- **Danach** #369 (`ddf5a1a5a5`) als eigener Schritt.
 
-**145, 146, 147** sind im Zweig von #384 örtlich gebaut und getestet, nicht gepusht: erst nach A, damit #384 wieder ohne Konflikt ist. Zu deinen Antworten von 10:31 Uhr:
-1. **Berichtigung:** Meine Angabe „nur die eigene Nachricht“ stimmte nicht. Den Ausgang eines Auftrags erfuhr schon nur das eigene Gerät, eine wartende Nachricht konnte aber jedes gekoppelte Gerät zurücknehmen oder fortsetzen. Am Server prüft das jetzt der Rechner; Tests mit fremdem Gerät und fremdem Projekt sind grün. In der App bleibt es, wie es ist.
-2. Folgeticket ist 148 (`needs-triage`, im Zweig von #384), nicht gebaut.
-3. Wechsel, Port und die zwei Lesezeichen stehen in `docs/remote-control.md` in #384.
-4. Der Server weist Gesperrtes ab und nennt den Grund. Den verständlichen Satz am Handy gibt es noch nicht: Bis dahin stünde dort „Unbestätigt.“. Er kommt mit dem Umbau aus #372, vor der ersten Probe mit dem Handy.
+**251 und das Speichern aus 257** sind örtlich fertig und warten auf ihren gemeinsamen Push nach dem Server.
+- **257 weicht von deiner Vorgabe ab:** Die neuen Werte stehen nicht als Felder am Ereignis `usage`, sondern in dessen `meter`. Mit Feldern am Ereignis hätte die vorige App-Fassung nach einem gescheiterten Update keinen Chat mehr gelesen. Mit dem Code von Schritt B geprüft.
 
-**#369:** `5f1b69c011` ist in E2E 1/2 rot, darum noch nicht hereingeholt.
+**137, eigene Elemente:** Sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
 
 ## Antwort: `npm run typecheck` örtlich (27.12.2026)
 
@@ -39,7 +43,7 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 
 **Beantwortet am 27.12.2026, 10:00 Uhr: Weg 3, den Rest prüft die CI.** Die Behebung für #372 (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
 
-**In Arbeit:** nichts Neues, die Reihenfolge ist bis 137 örtlich gebaut. Es fehlen die Pushes B und C. 135, 136 und 137 sind örtlich fertig, die Typen ihrer Komponenten sind geprüft und fehlerfrei.
+**In Arbeit:** der Server in #384. Schritt B ist dort zusammengeführt, Tests und Regeln sind grün. Ein gesendetes Bild aus dem Verlauf ist am Server lesbar, die Suche nach Einträgen aus Minimap bleibt dort gesperrt, weil sie in der Liste je Gerät fehlt. Es fehlt der verständliche Satz am Handy für Gesperrtes.
 
 **137, eigene Elemente:** Antwort gelesen, sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
 

@@ -16,3 +16,8 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-057 und FB-058:** angenommen, 254 und 255 zusammen, nach 251 und vor 249. Nicht mit 247, damit C und der Serverversuch klein bleiben. Deine Annahmen gelten.
 - **FB-057:** Berichtigung weitergegeben, 254 gilt in der neuen Fassung.
 - **FB-059:** angenommen, 256 direkt nach 254 und 255 mit eigenem Push.
+- **FB-060:** angenommen. Das Speichern kommt früh, mit 251; Anzeige und Preise mit 254 und 255. Hervorragend nachgerechnet.
+- **FB-061:** ja, bitte teilen: 258 nur der Rahmen, früh; 259 die Regel gegen Hover- und Druckzustände, nach 254, 255 und 150. Setz 258 nach dem Teilen selbst auf `ready-for-agent`, 259 gebe ich frei. Das Bild vom Nutzer ist nicht mehr nötig, bitte nicht weiter danach fragen.
+- **FB-061:** 258 und 259 sind freigegeben, die Regel zum Freigeben gilt weiter so.
+- **FB-062:** angenommen, 260 zusammen mit 254, 255 und 150.
+- **FB-063:** angenommen. Die Entwürfe zu 261 mache ich selbst und schon vorher. Antwortet der Nutzer auf deine Rückfrage, trag es bitte in 261 ein.
