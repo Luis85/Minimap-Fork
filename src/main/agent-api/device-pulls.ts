@@ -6,7 +6,9 @@ import type { OperationHandlers, AnyOperationHandler } from './operation-handler
 import type { DeviceView } from './device-views'
 import { callerScope } from './caller-scope'
 
-const [pullRequestsList, pullRequestsInspect] = pullRequestOperations
+const pullRequestsList = pullRequestOperations.find((op) => op.id === 'pull-requests.list')
+const pullRequestsInspect = pullRequestOperations.find((op) => op.id === 'pull-requests.inspect')
+if (!pullRequestsList || !pullRequestsInspect) throw new Error()
 const operations = [
   { ...pullRequestsList, input: deviceInputs['pull-requests.list'], output: remotePullList },
   { ...pullRequestsInspect, input: deviceInputs['pull-requests.inspect'], output: remoteInspection }
