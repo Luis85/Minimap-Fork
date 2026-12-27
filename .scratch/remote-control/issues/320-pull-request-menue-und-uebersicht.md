@@ -1,0 +1,44 @@
+# 320: Pull Request: Menü „⋯“ an der Zeile und neu geordnete Übersicht
+
+**What to build:** Jede Zeile im Backlog hat ein Menü mit den wichtigsten Aktionen. Der geöffnete Pull Request beginnt mit dem, was den Nutzer braucht, und zeigt den vollen Titel.
+
+**Type:** task
+
+**Blocked by:** 316, 317
+
+**Status:** ready-for-agent
+
+Meldung: FB-117 · Verwandt: 299 (Knopf „Zur Session“ entfällt), 214, 316, 317, 322
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.2026 nach dem Clickdummy bestätigt.
+
+**Nutzen:** Häufiges geht ohne Umweg, und der geöffnete Pull Request sagt zuerst, was zu tun ist.
+
+## Befund
+
+- Konzept K6 und K7. Die gleich bleibende Höhe des Kopfes aus 279 gilt damit nicht mehr.
+- 299 nimmt den großen Knopf unten weg; dabei bleibt es.
+
+## Abnahmekriterien
+
+- [ ] „⋯“ bietet: Chat öffnen oder beginnen, an den Autopiloten geben oder zurücknehmen, nach ganz oben, unterordnen, herauslösen, auf GitHub ansehen. Was gerade nicht geht, fehlt; in „Nach Branches“ fehlt alles zum Ordnen. Mergen steht nicht darin.
+  - Prüfung: standard · Komponententest je Fall
+- [ ] Ein Tipp auf die Zeile öffnet den Pull Request; das Menü öffnet nur über „⋯“.
+  - Prüfung: standard · Komponententest
+- [ ] Folge der Übersicht: was den Nutzer braucht mit passendem Knopf, Chats, übergeordneter und untergeordnete Pull Requests, Tickets, Beschreibung, Details mit CI und Git-Basis.
+  - Prüfung: standard · Komponententest · Nutzer
+- [ ] Der volle Titel ist im Kopf zu lesen, auch wenn er dadurch höher wird. Beim Nachladen springt nichts.
+  - Prüfung: standard · Test im Browser · Nutzer
+- [ ] Führt „Bereit zum Merge“ noch nicht zum Merge am Handy (322), öffnet der Knopf GitHub.
+  - Prüfung: standard · Komponententest
+- [ ] Die übrigen Reiter bleiben, wie sie sind.
+  - Prüfung: standard · vorhandene Tests
+
+## Comments
+
+- 27.12.2026, Feedback: Einträge zum Ordnen kommen erst mit 318.
+- 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2.
