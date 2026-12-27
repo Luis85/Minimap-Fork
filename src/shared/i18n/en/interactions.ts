@@ -83,7 +83,7 @@ export const interactions: InteractionMessages = {
   again: {
     status: 'Run waiting',
     waits:
-      'A workflow run is waiting for a new answer. It receives the previous one again, and the session receives it as a correction.',
+      'A run is waiting for a new answer. It receives the previous one again, and the session receives it as a correction.',
     release: 'Release again'
   },
   notSent: 'Not sent',
