@@ -106,7 +106,7 @@ export const settingsPage = {
     patterns: 'Schwärzmuster',
     lines: 'Ein Text pro Zeile, bis zu 64 Einträge mit je 1 bis 256 Zeichen',
     redactionScope:
-      'Minimap schwärzt Treffer in den eigenen Übergaben, im Journal und in den Protokollen. Auf frühere Chatverläufe und Werkzeugergebnisse, die Anbieterprogramme intern an das Modell senden, hat Minimap keinen Zugriff.',
+      'Minimap schwärzt Treffer in den eigenen Übergaben, im Journal und in den Protokollen. Die Muster gelten nicht für Dateien, frühere Chatverläufe oder Werkzeugergebnisse, die Anbieterprogramme selbst lesen.',
     effective: 'Wirksam',
     save: 'Speichern',
     saved: 'Gespeichert',

@@ -63,8 +63,22 @@ it.each(['de', 'en'] as const)(
     const { wrapper } = await setup(language)
     const patterns = wrapper.get('[data-harness="patterns"]')
     const note = patterns.get('[role=note]').text()
+    expect(note).toContain(language === 'de' ? 'Dateien' : 'files')
     expect(note).toContain(language === 'de' ? 'Werkzeugergebnisse' : 'tool results')
     expect(note).toContain(language === 'de' ? 'Anbieterprogramme' : 'provider CLIs')
     expect(note).not.toContain('secret')
   }
 )
+
+it('behält bei Schreibfehlern den Entwurf und zeigt nur den neutralen Fehler an', async () => {
+  const { wrapper, api } = await setup('en')
+  api.settings.saveHarness.mockRejectedValueOnce(new Error('secret'))
+  const patterns = wrapper.get('[data-harness="patterns"]')
+  const field = patterns.get('textarea')
+  await field.setValue('draft')
+  await patterns.trigger('submit')
+  await flushPromises()
+  expect(patterns.get('[role=status]').text()).toBe('Not saved')
+  expect(field.element.value).toBe('draft')
+  expect(api.settings.harness).toHaveBeenCalledTimes(1)
+})

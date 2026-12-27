@@ -79,7 +79,7 @@ export const settingsPage: SettingsPageMessages = {
     patterns: 'Redaction patterns',
     lines: 'One literal per line, up to 64 entries of 1 to 256 characters each',
     redactionScope:
-      'Minimap redacts matches in the data it sends, in the journal and in logs. It cannot redact chat history or tool results that provider CLIs send directly to the model.',
+      'Minimap redacts matches in the data it sends, in the journal and in logs. The patterns do not apply to files, chat history or tool results that provider CLIs read directly.',
     effective: 'Effective',
     save: 'Save',
     saved: 'Saved',

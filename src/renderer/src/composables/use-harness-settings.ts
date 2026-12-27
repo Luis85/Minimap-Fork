@@ -5,9 +5,9 @@ import { stricterLimits, type RunLimits } from '../../../shared/sessions/harness
 import { harnessChange, type HarnessValues } from '../../../shared/sessions/harness-settings'
 import { api } from '../app/api'
 import { useEnvironmentStore } from '../stores/environment'
+import { useSettingsStore } from '../stores/settings'
 
-export const limitFields = ['steps', 'timeMs', 'costUSD'] as const
-type Draft = Record<keyof RunLimits, string | number>
+export type Draft = Record<keyof RunLimits, string | number>
 type Scope = 'all' | 'folder' | 'patterns'
 type State = 'invalid' | 'stale' | 'saved' | 'failed'
 
@@ -15,8 +15,14 @@ function draft(limits?: RunLimits | null): Draft {
   return { steps: limits?.steps ?? '', timeMs: limits?.timeMs ?? '', costUSD: limits?.costUSD ?? '' }
 }
 
+function draftValue(input: Draft | string) {
+  if (typeof input === 'string') return input ? input.split('\n') : []
+  return Object.fromEntries(Object.entries(input).filter(([, number]) => number !== ''))
+}
+
 export function useHarnessSettings() {
   const environment = useEnvironmentStore()
+  const settings = useSettingsStore()
   const values = shallowRef<HarnessValues>()
   const edits = ref({ all: draft(), folder: draft(), patterns: '' })
   const states = ref<Partial<Record<Scope, State>>>({})
@@ -45,15 +51,18 @@ export function useHarnessSettings() {
 
   watch(() => environment.environment?.path, load, { immediate: true })
 
+  // Nur den gerade gespeicherten Entwurf ersetzen, damit die anderen ihren Vergleichsstand behalten.
+  function accept(scope: Scope, read: HarnessValues) {
+    if (!values.value) return
+    values.value = { ...values.value, [scope]: read[scope] }
+    if (scope === 'patterns') edits.value.patterns = read.patterns?.join('\n') ?? ''
+    else edits.value[scope] = draft(read[scope])
+    states.value[scope] = 'saved'
+  }
+
   async function save(scope: Scope) {
     if (!values.value || busy.value) return
-    const input = edits.value[scope]
-    const value =
-      typeof input === 'string'
-        ? input
-          ? input.split('\n')
-          : []
-        : Object.fromEntries(Object.entries(input).filter(([, number]) => number !== ''))
+    const value = draftValue(edits.value[scope])
     const change = v.safeParse(harnessChange, { scope, value, seen: values.value[scope] })
     if (!change.success) {
       states.value[scope] = 'invalid'
@@ -62,7 +71,7 @@ export function useHarnessSettings() {
     const current = generation
     busy.value = true
     try {
-      const result = await api.settings.saveHarness(change.output)
+      const result = await settings.saveHarness(change.output)
       if (current !== generation) return
       if ('reason' in result) {
         states.value[scope] = result.reason === 'stale' ? 'stale' : 'failed'
@@ -70,11 +79,7 @@ export function useHarnessSettings() {
       }
       const read = await api.settings.harness()
       if (current !== generation) return
-      // Nur den gerade gespeicherten Entwurf ersetzen, damit die anderen ihren Vergleichsstand behalten.
-      values.value = { ...values.value, [scope]: read[scope] }
-      if (scope === 'patterns') edits.value.patterns = read.patterns?.join('\n') ?? ''
-      else edits.value[scope] = draft(read[scope])
-      states.value[scope] = 'saved'
+      accept(scope, read)
     } catch {
       if (current === generation) states.value[scope] = 'failed'
     } finally {
