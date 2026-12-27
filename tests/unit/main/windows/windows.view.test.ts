@@ -2,9 +2,11 @@
  * Die Ansicht je Fenster (agenten-zugriff/05) über den echten Fenstern (`windows/windows.ts`) und einem
  * nachgebauten `BrowserWindow`: melden, Sichtbarkeit, Fokusfolge und Ende mit dem Fensterbereich.
  */
+import { electronWindowCapture } from '@src/main/adapters/electron/window-capture'
 import { absolutePath } from '@src/shared/brands'
 import type { ViewReport } from '@src/shared/agent-api/view'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { glanceOver } from '@tests/support/window-glance'
 import type { FakeWindow } from '../../fake-window'
 import { type Windows, environment, loaderFor, mayCloseShells, scopes } from './windows.testutil'
 
@@ -24,7 +26,12 @@ const state = vi.hoisted(() => ({ windowStateOf: vi.fn(), rememberWindowState: v
 vi.mock('@src/main/windows/window-state-store', () => state)
 
 let windows: Windows
-const load = loaderFor(electron, () => false)
+/** Mit Tray: Schließen verbirgt das Fenster. */
+const load = loaderFor(
+  electron,
+  () => false,
+  () => true
+)
 const created = (): FakeWindow[] => electron.created as FakeWindow[]
 const windowOf = (page: { pageId: number }): FakeWindow =>
   created().find((window) => window.webContents.id === page.pageId)!
@@ -58,8 +65,21 @@ describe('Ansicht je Fenster (agenten-zugriff/05)', () => {
     Object.assign(window, { minimized: true })
     expect(windows.views.snapshotOf(page.id)?.visibility).toBe('minimized')
     Object.assign(window, { minimized: false })
-    window.hide()
+    window.emit('close', { preventDefault: vi.fn() })
     expect(windows.views.snapshotOf(page.id)?.visibility).toBe('tray')
+  })
+
+  it('mit Cmd+H ausgeblendet (macOS) heißt es unfocused, nicht tray; der Blick bleibt window-hidden (STATUS-3)', async () => {
+    const { page } = windows.showEnvironmentWindow(environment)
+    const window = windowOf(page)
+    windows.registry.reportView(page, report)
+    Object.assign(window, { visible: false, focused: false })
+    window.emit('hide')
+    expect(windows.views.snapshotOf(page.id)?.visibility).toBe('unfocused')
+    // Die Aufnahme fragt das System selbst: Ein ausgeblendetes Fenster nimmt sie nicht auf.
+    const { views, registry } = windows
+    const { glance } = glanceOver({ views, capture: electronWindowCapture(), registry })
+    await expect(glance(page)).resolves.toEqual({ reason: 'window-hidden' })
   })
 
   it('merkt sich das zuletzt fokussierte Fenster je Umgebung', () => {

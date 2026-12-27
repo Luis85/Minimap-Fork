@@ -128,6 +128,32 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
   })
 
   it.each([
+    ['de', 'inbox-paused', 'Die Inbox ist pausiert.'],
+    ['de', 'agent-paused', 'Der Agent ist pausiert.'],
+    ['de', 'chat-paused', 'Der Chat ist pausiert.'],
+    ['de', 'window-closed', 'Das Fenster, aus dem die Nachricht kommt, ist geschlossen.'],
+    ['en', 'inbox-paused', 'The inbox is paused.'],
+    ['en', 'agent-paused', 'The agent is paused.'],
+    ['en', 'chat-paused', 'The chat is paused.'],
+    ['en', 'window-closed', 'The window this message came from is closed.']
+  ] as const)('nennt an einer einzelnen Nachricht, warum sie ruht (%s, %s)', async (language, halted, reason) => {
+    const { under } = await chat(agent({ work: [{ ...work(first, 'queued'), halted }] }), { language })
+    expect(under(first).text()).toBe(`Minimap${language === 'de' ? 'angehalten' : 'halted'}${reason}`)
+    expect(under(second).exists()).toBe(false)
+    expect(liveText.value).toContain(reason)
+  })
+
+  it('bietet „Stoppen“ auch an, wenn ihr Gedanke nur auf ein geschlossenes Fenster wartet (X5)', async () => {
+    const stop = vi.fn().mockResolvedValue({ ok: true })
+    const waits = { ...work(first, 'queued'), halted: 'window-closed' as const }
+    const { under, change } = await chat(agent({ work: [waits] }), { stop })
+    expect(under(first).find('button').exists()).toBe(false)
+    await change(agent({ work: [{ ...waits, stoppable: true }] }))
+    await under(first).get('button').trigger('click')
+    expect(stop).toHaveBeenCalledExactlyOnceWith({ agent: 'assistant', chat: thread.id, message: first.id })
+  })
+
+  it.each([
     ['folgt dem Ende, wenn darunter ein Stand dazukommt', 700, 1_040],
     ['bewegt niemanden, der hochgescrollt hat, auch vor dem nächsten Ereignis des Scrollens', 300, 300]
   ])('%s (AGENT-17)', async (_name, top, after) => {

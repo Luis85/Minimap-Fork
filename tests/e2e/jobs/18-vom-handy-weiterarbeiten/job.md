@@ -14,7 +14,7 @@ Das Handy ist ein zweiter Electron-Prozess mit eigenem Profil, 390 × 844 (`test
 
 Ersatzteile: Chats beantwortet ein Ersatz (`MINIMAP_E2E_KONTEN=1`, `tests/e2e/build/account-chat.ts`). Echt sind HTTPS-Server, Zertifikat, Inhaltsrichtlinie, Kopplung, Rechte und die gebaute Handyseite.
 
-Getrennt vom Rechner des Entwicklers: Die Testbuilds legen Kopplungen in das Testprofil statt nach `~/.minimap-remote` und lauschen auf `127.0.0.1` mit freiem Port statt auf der Netzadresse mit Port 47831 (`tests/e2e/build/remote-host.ts`). So läuft der Fall auch ohne privates Netz und neben einer laufenden Freigabe. Nicht geprüft sind darum die Wahl der Netzadresse, der feste Port, die Firewall und die Erreichbarkeit von einem anderen Gerät; dafür gibt es den Verbindungstest (`--test-remote-control`).
+Getrennt vom Rechner des Entwicklers: Die Testbuilds legen das Zertifikat in das Testprofil statt nach `~/.minimap-remote` (die Kopplungen liegen immer im Profil) und lauschen auf `127.0.0.1` mit freiem Port statt auf der Netzadresse mit Port 47831 (`tests/e2e/build/remote-host.ts`). So läuft der Fall auch ohne privates Netz und neben einer laufenden Freigabe. Nicht geprüft sind darum die Wahl der Netzadresse, der feste Port, die Firewall und die Erreichbarkeit von einem anderen Gerät; dafür gibt es den Verbindungstest (`--test-remote-control`).
 
 ## 1. Eine Session vom Handy starten
 

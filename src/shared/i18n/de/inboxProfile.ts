@@ -76,12 +76,16 @@ export const inboxProfile = {
       halted: 'Angehalten',
       'journal-unavailable': 'Journal nicht verfügbar'
     } satisfies Record<AgentStatus, string>,
-    /** Warum die Inbox ihn anhält und was dagegen hilft (AGENT-25, AGENT-35): nach dem Status und unter der Nachricht. */
+    /** Warum er oder eine Nachricht an ihn ruht und was dagegen hilft (AGENT-25, AGENT-28, AGENT-35): nach dem Status und unter der Nachricht. */
     halts: {
       'delivery-journal-unavailable':
         'Das Journal der Zustellung ist nicht verfügbar. Starte Minimap neu. Bleibt es dabei, steht der Zustand des Journals in den Einstellungen unter „Verbindungen und Diagnose“.',
       'delivery-waiting':
-        'Der Ordner ist gerade gesperrt, etwa während eines Commits. Minimap versucht es von selbst erneut.'
+        'Der Ordner ist gerade gesperrt, etwa während eines Commits. Minimap versucht es von selbst erneut.',
+      'inbox-paused': 'Die Inbox ist pausiert.',
+      'agent-paused': 'Der Agent ist pausiert.',
+      'chat-paused': 'Der Chat ist pausiert.',
+      'window-closed': 'Das Fenster, aus dem die Nachricht kommt, ist geschlossen.'
     } satisfies Record<AgentHalt, string>,
     step: (what: string, outcome: string) => `${what}: ${outcome}`,
     holds: { yes: 'ja', no: 'nein' },

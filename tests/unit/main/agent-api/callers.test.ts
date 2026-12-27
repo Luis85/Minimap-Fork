@@ -76,7 +76,8 @@ describe('Token je Session', () => {
       kind: 'minimap-agent',
       agentId: SESSION_AGENT_ID,
       sessionId: 's1',
-      environment: U
+      environment: U,
+      hold: expect.anything()
     })
   })
 
@@ -130,7 +131,7 @@ describe('Token je Session', () => {
       agentId: SESSION_AGENT_ID,
       environment: U
     })
-    expect(inSession).toEqual(minimapAgentCaller(SESSION_AGENT_ID, U))
+    expect(inSession).toEqual({ ...minimapAgentCaller(SESSION_AGENT_ID, U), hold: expect.anything() })
   })
 })
 
@@ -193,6 +194,40 @@ describe('Client-Token und Vorrang', () => {
       Authorization: 'Bearer ${MINIMAP_MCP_TOKEN}',
       'X-Minimap-Client': '${MINIMAP_CLIENT_TOKEN}'
     })
+  })
+})
+
+describe('Kein Token ergibt das Fenster (agenten-zugriff/43)', () => {
+  it('gültig, beendet, fremd, leer, unerweitert und jedes Paar davon: nie `owner`', async () => {
+    const { clients, sessions, callerOf } = parts()
+    const live = sessions.issue({ agentId: SESSION_AGENT_ID, environment: U, sessionId: sid('s1') })
+    const gone = sessions.issue({ agentId: SESSION_AGENT_ID, environment: U, sessionId: sid('s2') })
+    gone.end()
+    await clients.load()
+    const created = await clients.create('Codex', U)
+    if (!('token' in created)) throw new Error(created.reason)
+    const words = ['owner', 'window', 'window-1', '{"kind":"owner"}']
+    const texts = [undefined, '', '${MINIMAP_AGENT_TOKEN}', MACHINE, live.token, gone.token, created.token, ...words]
+    const kinds = texts.flatMap((agentToken) =>
+      texts.map((clientToken) => {
+        const presented = {
+          ...(agentToken !== undefined && { agentToken }),
+          ...(clientToken !== undefined && { clientToken })
+        }
+        const caller = callerOf(call(presented))
+        expect(callerOfTokens({ sessions, clients }, presented, 'owner')).toEqual(
+          'reason' in caller || caller.kind !== 'external' ? caller : { ...caller, connection: 'owner' }
+        )
+        return 'reason' in caller ? caller.reason : caller.kind
+      })
+    )
+    expect(new Set(kinds)).toEqual(new Set(['minimap-agent', 'external', 'no-caller', 'access-revoked']))
+  })
+
+  it('Typ: wer Tokens erkennt, kann das Fenster nicht nennen', () => {
+    // @ts-expect-error `owner` hat kein Token
+    const forged: ReturnType<typeof createCallerOf> = () => ({ kind: 'owner' as const, environment: U })
+    expect(forged).toBeTypeOf('function')
   })
 })
 

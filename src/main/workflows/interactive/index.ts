@@ -218,6 +218,8 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
 export function createInteractiveExecutor(port: Port): WorkflowExecutor {
   return {
     available: (node) => node.kind === 'prompt' || node.kind === 'human',
+    // Der Auftrag geht in eine Session, die das Fenster zeigt; eine Antwort liest nur das Journal.
+    needsWindow: (node, { kind }) => node.kind === 'prompt' && kind === 'execute',
     execute: async (input) => ({ value: await execute(port, input) })
   }
 }

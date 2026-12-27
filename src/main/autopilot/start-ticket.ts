@@ -489,7 +489,7 @@ async function launchSession(
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {
-    const turn = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
+    const turn = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch, environmentPath)
     if ('failure' in turn) return { reason: 'start-failed', failure: turn.failure, worktree: place.path }
     return linkStarted(deps, environmentPath, plan, turn.sessionId, place.path)
   }

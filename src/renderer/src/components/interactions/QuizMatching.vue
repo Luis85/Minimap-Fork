@@ -6,6 +6,7 @@
 import { computed, useId } from 'vue'
 import type { QuizFrameTask } from '../../../../shared/interactions/quick/quiz'
 import { useMessages } from '../../composables/use-i18n'
+import { entryOf } from '../../interactions/quiz-kinds-view'
 import type { QuizValue } from '../../interactions/quiz-view'
 
 const props = defineProps<{
@@ -35,7 +36,7 @@ function pick(promptId: string, event: Event): void {
     <legend class="visually-hidden">{{ task.question }}</legend>
     <div v-for="prompt in task.prompts ?? []" :key="prompt.id" class="pair" :data-prompt="prompt.id">
       <label :for="`${base}-${prompt.id}`" dir="auto">{{ prompt.label }}</label>
-      <select :id="`${base}-${prompt.id}`" :value="pairs[prompt.id] ?? ''" @change="pick(prompt.id, $event)">
+      <select :id="`${base}-${prompt.id}`" :value="entryOf(pairs, prompt.id) ?? ''" @change="pick(prompt.id, $event)">
         <option value="">{{ t.interactions.quizKinds.unassigned }}</option>
         <option v-for="option in task.options ?? []" :key="option.id" :value="option.id">{{ option.label }}</option>
       </select>

@@ -1,8 +1,9 @@
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, onTestFinished } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { SHARED_FILES } from '@src/main/ports/app-data'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -20,15 +21,14 @@ describe.each(['Datei', 'Speicherersatz'])('Profil über %s', (backend) => {
       jsonProfile(backend === 'Datei' ? createAppData((name) => join(folder, name)) : memory.appData, log, 'posix')
     const first = open()
     const second = open()
-    expect(first.extensions.setSetting('probe', 'farbe', 'rot')).toEqual({ saved: true })
-    expect(second.extensions.setSetting('probe', 'breite', 30)).toEqual({ saved: true })
     expect(first.extensions.saveData('probe', { version: 9 })).toEqual({ saved: true })
+    expect(second.extensions.saveData('zweite', { breite: 30 })).toEqual({ saved: true })
     expect(first.costs.saveMachine({ label: 'Lokal', machineId: 'workstation' })).toBe(true)
     first.windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })
     expect(first.reviews.saveTimes(root, '.scratch', { a: 25 })).toBe(true)
     const fresh = open()
-    expect(fresh.extensions.settings('probe')).toEqual({ farbe: 'rot', breite: 30 })
     expect(fresh.extensions.loadData('probe')).toEqual({ data: { version: 9 } })
+    expect(fresh.extensions.loadData('zweite')).toEqual({ data: { breite: 30 } })
     expect(fresh.extensions.loadData('andere')).toEqual({ data: {} })
     expect(fresh.extensions.saveData('../fremd', {})).toEqual({ reason: 'failed' })
     expect(fresh.costs.machine()).toEqual({ ok: true, value: { label: 'Lokal', machineId: 'workstation' } })
@@ -75,4 +75,37 @@ it('lässt accounts.json einer neueren Fassung unverändert (mehrere-konten/02)'
   writeFileSync(file, '{"version":1,"accounts":[]}')
   accounts.update(() => undefined)
   expect(readFileSync(file, 'utf8')).toBe('{"version":1,"accounts":[]}')
+})
+
+it.each(['epic-sessions.json', 'session-register.json'])(
+  'sichert %s bei Lesefehler separat und übernimmt die übrigen Verweise',
+  (name) => {
+    const folder = mkdtempSync(join(tmpdir(), 'minimap-register-'))
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
+    const messages = { debug: vi.fn(), info: vi.fn(), error: vi.fn(), warn: vi.fn() }
+    writeFileSync(join(folder, name), '{ kaputt')
+    writeFileSync(join(folder, 'started-from.json'), '{"version":1,"kind":"eltern"}')
+    const data = createAppData((file) => join(folder, file), messages)
+    const profile = jsonProfile(data, log, 'posix')
+    expect(profile.origins.startedFrom.pairs()).toEqual({ kind: 'eltern' })
+    const backup = readdirSync(folder).find((file) => file.startsWith(name + '.corrupt-'))
+    expect(readFileSync(join(folder, backup!), 'utf8')).toBe('{ kaputt')
+    expect(messages.info).toHaveBeenCalledWith(
+      'app-data.corrupt',
+      expect.objectContaining({ file: join(folder, name) })
+    )
+  }
+)
+
+it('sperrt jede Datei, die App und Autopilot ohne Fenster zugleich ändern', () => {
+  expect(SHARED_FILES.toSorted()).toEqual([
+    'autopilot-run-counts.json',
+    'autopilot-runs.json',
+    'autopilot.json',
+    'folder-settings.json',
+    'secrets.json',
+    'session-register.json',
+    'setting-values.json',
+    'worktrees.json'
+  ])
 })

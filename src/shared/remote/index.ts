@@ -4,6 +4,8 @@
  * Tests lesen dieselben; Pull Requests stehen in `./pulls`.
  */
 import * as v from 'valibot'
+import { deviceNoticeSchema } from '../agent-api/devices'
+import { certificateChangeSchema, fingerprintSchema } from '../agent-api/remote-certificate'
 import { sessionHistorySchema } from '../contract/session-history'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -47,13 +49,14 @@ export const remoteHeaders = {
 } as const
 
 const uuid = v.pipe(v.string(), v.uuid())
-const device = v.strictObject({
+const pairedDevice = v.strictObject({
   id: uuid,
   name: v.string(),
   until: v.number(),
   control: v.boolean(),
   start: v.boolean()
 })
+export type RemoteDevice = v.InferOutput<typeof pairedDevice>
 export const remoteSettings = v.strictObject({
   enabled: v.boolean(),
   inspect: v.optional(v.boolean()),
@@ -61,14 +64,15 @@ export const remoteSettings = v.strictObject({
   invite: v.optional(v.boolean()),
   /** Schreibt den Entzug, der noch nicht gespeichert ist, und ändert sonst nichts; geht auch ohne laufende Freigabe. */
   save: v.optional(v.boolean()),
-  /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht. */
+  /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht; geht auch ohne laufende Freigabe. */
   device: v.optional(uuid),
   control: v.optional(v.boolean()),
-  start: v.optional(v.boolean())
+  start: v.optional(v.boolean()),
+  /** Übernimmt das Zertifikat mit diesem Fingerabdruck, wenn der Start darauf wartet, und schaltet ein (agenten-zugriff/63). */
+  certificate: v.optional(fingerprintSchema)
 })
 export type RemoteSettings = v.InferOutput<typeof remoteSettings>
 const remoteDetails = v.strictObject({
-  devices: v.array(device),
   fingerprint: v.string(),
   custom: v.boolean(),
   firewall: v.picklist(['blocked', 'unknown', 'no-match']),
@@ -77,17 +81,24 @@ const remoteDetails = v.strictObject({
 export type RemoteDetails = v.InferOutput<typeof remoteDetails>
 
 /**
- * Ein Entzug, der gilt, sich aber nicht speichern ließ: Nach einem Neustart gälte wieder, was in der Datei steht.
+ * Ein Entzug, der gilt, aber weder im Journal noch im Bestand steht: Nach einem Neustart gälte wieder der alte Stand.
  * `removal-unsaved`: Das Gerät oder alle Geräte sind getrennt. `right-unsaved`: Nur ein Recht ist weg.
  */
 const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
 /**
- * In jeder Antwort der Freigabe: der Entzug, der noch nicht in der Datei steht, auch ein früherer und auch ohne laufende
- * Freigabe. Fehlt er, ist alles gespeichert.
+ * In jeder Antwort der Freigabe, auch ohne laufende Freigabe (agenten-zugriff/59): die gekoppelten Geräte, was im Bestand
+ * steht und nicht gilt, und der Entzug, der noch nicht gespeichert ist, auch ein früherer. Was fehlt, gibt es nicht.
  */
-export const remotePending = { unsaved: v.optional(withdrawal) }
+export const remoteStock = {
+  devices: v.optional(v.array(pairedDevice)),
+  notices: v.optional(v.array(deviceNoticeSchema)),
+  unsaved: v.optional(withdrawal),
+  /** Ein Zertifikat, mit dem der Server erst nach der Bestätigung des Besitzers startet (agenten-zugriff/63). */
+  certificate: v.optional(certificateChangeSchema)
+}
+export type RemoteStock = v.InferOutput<v.StrictObjectSchema<typeof remoteStock, undefined>>
 export const remoteInfo = v.strictObject({
-  ...remotePending,
+  ...remoteStock,
   url: v.string(),
   code: v.string(),
   remembered: v.boolean(),
@@ -95,12 +106,34 @@ export const remoteInfo = v.strictObject({
 })
 export type RemoteInfo = v.InferOutput<typeof remoteInfo>
 /** Die Antwort auf einen Entzug, der gilt, aber nicht gespeichert ist. */
-export const remoteUnsaved = v.strictObject({ ...remotePending, reason: withdrawal })
+export const remoteUnsaved = v.strictObject({ ...remoteStock, reason: withdrawal })
 export type RemoteUnsaved = v.InferOutput<typeof remoteUnsaved>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
-export const remoteCommand = v.strictObject({ ...target, prompt: text })
+export const remoteCommand = v.strictObject({
+  ...target,
+  prompt: text,
+  commandId: uuid,
+  lookup: v.optional(v.literal(true))
+})
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
+export const remoteTerminalKey = v.picklist([
+  'up',
+  'down',
+  'left',
+  'right',
+  'enter',
+  'escape',
+  'tab',
+  'backspace',
+  'interrupt'
+])
+export const remoteTerminalText = v.pipe(
+  v.string(),
+  v.nonEmpty(),
+  v.maxLength(1000),
+  v.check((value) => !/[\p{Cc}]/u.test(value))
+)
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
   v.strictObject({ ...target, decision: v.literal('interrupt'), runId: v.string() }),
@@ -109,17 +142,12 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({
     ...target,
     decision: v.literal('key'),
-    key: v.picklist(['up', 'down', 'left', 'right', 'enter', 'escape', 'tab', 'backspace', 'interrupt'])
+    key: remoteTerminalKey
   }),
   v.strictObject({
     ...target,
     decision: v.literal('type'),
-    text: v.pipe(
-      v.string(),
-      v.nonEmpty(),
-      v.maxLength(1000),
-      v.check((value) => !/[\p{Cc}]/u.test(value))
-    )
+    text: remoteTerminalText
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>

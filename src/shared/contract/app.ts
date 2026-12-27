@@ -250,6 +250,11 @@ export const app = {
    * nicht angemeldet ist, hat nichts zu verlieren.
    */
   leaveRequested: event('app.leave-requested', v.number(), { role: 'command' }),
+  /**
+   * Kommt vor `leaveRequested` mit derselben Nummer, wenn das Fenster danach neu lädt (erweiterungen/96, 97): Dann
+   * fragt es auch nach Zeichnungen auf Seiten, die das Schließen ohne Frage gehen lässt.
+   */
+  leaveForReload: event('app.leave-for-reload', v.number(), { role: 'command' }),
   /** Das Studio wartet auf die Entscheidung. Keine parallele native Rückfrage. */
   checkingLeave: message('app.checking-leave', { in: v.object({ requestId }) }),
   /** Bei neuer Eingabe darf das Fenster seine vorherige Zustimmung widerrufen. */
@@ -260,6 +265,13 @@ export const app = {
       drafts: v.exactOptional(v.pipe(v.array(draftReference), v.maxLength(MAX_STORED_PANES)))
     })
   }),
+  /**
+   * Der Kern aus `minimap serve` will wissen, ob das Fenster Ungespeichertes hat, bevor er endet (E263,
+   * agenten-zugriff/33). Anders als bei `leaveRequested` sieht der Nutzer nichts: Das Fenster fragt nicht, speichert
+   * nicht und antwortet gleich mit `answerUnsaved`. Ohne Antwort gilt es als möglich.
+   */
+  unsavedQuestion: event('app.unsaved-question', v.number(), { role: 'command' }),
+  answerUnsaved: message('app.answer-unsaved', { in: v.object({ requestId, unsaved: v.boolean() }) }),
   /**
    * Vor dem Abschalten einer Kern-Erweiterung (erweiterungen/07, 08): Jedes Fenster eines Ordners schließt erst
    * ihre Felder, wie beim Schließen einer geänderten Datei, eines nach dem anderen; dann fragt das schaltende Fenster

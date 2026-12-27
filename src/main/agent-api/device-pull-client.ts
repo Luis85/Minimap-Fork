@@ -1,0 +1,48 @@
+/** Eine Liste je offenem Projekt; beide Detailadressen lesen dieselbe Geräteansicht. */
+import * as v from 'valibot'
+import { deviceList } from './device-list'
+import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
+import { remoteProjects, type RemoteProject } from '../../shared/remote'
+import { remotePullList, remoteInspection, type RemotePullList } from '../../shared/remote/pulls'
+import type { RemotePulls } from '../ports/remote-control'
+import type { DeviceConnection } from '../ports/device-gate'
+import type { DevicePulls } from '../ports/device-pulls'
+
+type ProjectResult = { project: string; value: RemotePullList } | { name: string; problem: 'unavailable' }
+
+function read<S extends v.GenericSchema>(reply: AgentApiAnswer | undefined, schema: S): v.InferOutput<S> | undefined {
+  if (!reply || 'reason' in reply) return
+  const parsed = v.safeParse(schema, reply.value)
+  if (parsed.success) return parsed.output
+}
+
+export function pullClient(
+  gate: DeviceConnection | undefined,
+  available: () => boolean,
+  backend: Pick<DevicePulls, 'project' | 'combine'>
+): RemotePulls {
+  async function listAt({ id: project, name }: RemoteProject): Promise<ProjectResult> {
+    const reply = await gate?.call('pull-requests.list', { project })
+    if (reply && 'reason' in reply && (reply.reason === 'outside-scope' || reply.reason === 'no-window')) {
+      return { name, problem: 'unavailable' }
+    }
+    return { project, value: deviceList(read(reply, remotePullList)) }
+  }
+  async function inspect(id: string) {
+    const project = backend.project(id)
+    if (project) return read(await gate?.call('pull-requests.inspect', { project, id }), remoteInspection)
+  }
+  return {
+    available,
+    async list() {
+      const projects = deviceList(read(await gate?.call('remote.projects', {}), remoteProjects))
+      const lists = await Promise.all(projects.map(listAt))
+      // Der Abgleich der Arbeitskopien berücksichtigt nur noch offene Projekte.
+      const result = backend.combine(lists.filter((part) => 'value' in part))
+      for (const part of lists) if ('problem' in part) result.projects.push(part)
+      return result
+    },
+    read: async (id) => (await inspect(id))?.details,
+    sessions: async (id) => (await inspect(id))?.sessions
+  }
+}

@@ -14,6 +14,7 @@ import { useReaderReset } from '../../composables/use-reader-reset'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
 import ReaderFields from '../preview/ReaderFields.vue'
+import SettingRightsState from './SettingRightsState.vue'
 import SettingsNumber from './SettingsNumber.vue'
 import SettingsRow from './SettingsRow.vue'
 
@@ -51,6 +52,7 @@ function writePolicy(change: Partial<typeof policy.value>): void {
 }
 
 const folder = computed(() => environment.environment?.path)
+const imagesUnreadable = computed(() => settings.isUnreadable('markdownImageAccess', folder.value))
 const grants = computed(() => (folder.value ? imageGrants(settings.values.markdownImageAccess, folder.value) : []))
 /** Wie „Widerrufen“ am Bild: Ein danach geladenes Bild fragt wieder; der letzte Host nimmt den Ordner heraus. */
 function remove(host: string): void {
@@ -102,7 +104,9 @@ function remove(host: string): void {
   />
 
   <h2 class="with-action" data-setting="images">
-    {{ words.images }}<span class="scope">{{ words.folderScope }}</span>
+    {{ words.images }}
+    <SettingRightsState v-if="imagesUnreadable" source="strictest" :effect="words.strictest.images" />
+    <span class="scope">{{ words.folderScope }}</span>
   </h2>
   <p v-if="!grants.length" class="settings-empty">{{ words.noImages }}</p>
   <SettingsRow v-for="grant in grants" :key="grant.host" :label="grant.host" :setting="`image-${grant.host}`" group>

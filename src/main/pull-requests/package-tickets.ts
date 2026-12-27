@@ -2,6 +2,7 @@ import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { relativePath } from '../../shared/workflow/paths'
 import { ticketLocation } from '../../shared/workflow/markdown'
 import type { PrReason, PullRequest } from '../../shared/pull-requests'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { PrParts } from './index'
 
@@ -12,12 +13,14 @@ const maxBytes = 1024 * 1024
 /** Die Kopie bleibt uncommittet. Ein bestehender Eintrag gehört dem Ziel, auch wenn seine
  * Fassung abweicht. Vor dem Autopilot-Start wird die Fassung erneut verglichen. */
 async function copyMissing(
-  files: EnvironmentFiles,
+  given: EnvironmentFiles,
   source: AbsolutePath,
   target: AbsolutePath,
   path: EntryPath,
   hash: string
 ) {
+  // Ein Ticket in Minimaps Datenordner liest sich wie eins, das fehlt (agenten-zugriff/65).
+  const files = agentView(given)
   const kind = await files.kind(target, path, { follow: false })
   if (kind === 'file') {
     const current = await files.readText(target, path, { maxBytes })

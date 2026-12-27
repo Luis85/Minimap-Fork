@@ -21,7 +21,7 @@ export async function steerTurn(
 }
 /** Unterbricht den laufenden Auftrag; eine Ablehnung hebt die Markierung wieder auf, ein Verlust beendet. */
 export async function interruptRun(
-  provider: NativeAgentProvider,
+  provider: Pick<NativeAgentProvider, 'interrupt'>,
   current: () => Conversation['snapshot'],
   refresh: (state: Conversation['snapshot']) => void,
   lost: () => void,

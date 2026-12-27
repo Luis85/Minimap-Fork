@@ -144,6 +144,7 @@ defineExpose({ focusList })
 <template>
   <div class="worktree-list">
     <p v-if="store.support === 'none'" class="empty">{{ t.sidebar.worktreeList.noGit }}</p>
+    <p v-else-if="store.support === 'silent'" class="empty">{{ t.sidebar.worktreeList.silent }}</p>
     <template v-else-if="store.support === 'git'">
       <div class="scroller">
         <div

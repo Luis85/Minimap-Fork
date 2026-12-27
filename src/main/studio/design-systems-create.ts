@@ -14,7 +14,7 @@ import { linkText } from '../../shared/studio/design-system-files'
 import { designSystemPrototype } from '../../shared/studio/design-system-link'
 import type { StudioWriteReason } from '../../shared/studio/model'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { MAX_DESIGN_BYTES, readDesignText, renameDesignText } from './design-system-text'
+import { MAX_DESIGN_BYTES, renameDesignText } from './design-system-text'
 import { DESIGN_SYSTEMS_FOLDER, designSource } from './design-systems-read'
 import { createPrototype } from './write'
 
@@ -107,13 +107,6 @@ async function createWith(
   return written
 }
 
-/** Der Text mit `name` im Frontmatter; steht er schon so da, unverändert. */
-function named(text: string, name: string): { text: string } | Refused<'conflicted' | 'invalid-format'> {
-  const read = readDesignText(text)
-  const current = 'reason' in read ? read.name : read.tokens.name
-  return current === name ? { text } : renameDesignText(text, name)
-}
-
 /** „DESIGN.md importieren“ und „Als Kopie importieren“ (D8, D13): eine Kopie von `text`. */
 export async function importDesignSystem(
   files: EnvironmentFiles,
@@ -121,7 +114,7 @@ export async function importDesignSystem(
   system: NewDesignSystem,
   text: string
 ): Promise<Created> {
-  const design = named(text, system.name)
+  const design = renameDesignText(text, system.name)
   if ('reason' in design) return design
   return createWith(files, environment, system, [[DESIGN_FILE, design.text]])
 }
@@ -154,7 +147,7 @@ export async function duplicateDesignSystem(
   if ('invalid' in source) return { reason: source.invalid === 'newer-version' ? 'newer-version' : 'missing' }
   const read = await files.readText(environment, source.entry, { maxBytes: MAX_DESIGN_BYTES })
   if ('reason' in read) return read
-  const design = named(read.text, system.name)
+  const design = renameDesignText(read.text, system.name)
   if ('reason' in design) return design
   const preview = await files.readText(environment, childEntry(folder, PREVIEW_FILE), { maxBytes: MAX_PREVIEW_BYTES })
   if ('reason' in preview && preview.reason !== 'missing') return preview

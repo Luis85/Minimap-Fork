@@ -7,6 +7,8 @@ import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { accountTurns } from '../providers'
 import type { AppCommands } from '../ports/menu-host'
+import { commitTurns } from '../sessions'
+import { rememberedAgentSessions } from './agent-sessions'
 import type { AppParts } from './app-parts'
 import { explorerParts } from './explorer-parts'
 import { composeMinimapAgents } from './minimap-agents-parts'
@@ -45,7 +47,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
   const { providers, preferences, policy, ownership, agentProvider, accounts, claudeCalls, unattendedAccount } = core
   const { terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events } = core
   const { userExtensions, startReport, tray, contributions, guests, capabilities } = core
-  const { registry, images, opener } = window
+  const { registry, images, opener, services, connectWorkflowRuns } = window
   const { git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady } = work
   return {
     ...{ platform, files, watcher, gitFiles },
@@ -53,7 +55,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
     ...{ providers, preferences, policy, ownership, accounts, claudeCalls, unattendedAccount, agentProvider },
     ...{ terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events },
     ...{ userExtensions, startReport, tray, contributions, guests, capabilities },
-    ...{ registry, images, opener },
+    ...{ registry, images, opener, services, connectWorkflowRuns },
     ...{ git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady }
   }
 }
@@ -62,6 +64,12 @@ function sameNames({ parts, base, core, window, work }: Built) {
 function minimapAgentsOf({ parts, base, core, window }: Built) {
   const { appFiles, log, own, prompts, settings, endpointParts } = base
   const server = parts.agentApiServer?.(appFiles)
+  const { gitSupport } = parts.platform
+  const { ownership, ...remembered } = rememberedAgentSessions({
+    store: base.profile.origins.agents,
+    ...{ ownership: core.ownership, contributions: core.contributions, log }
+  })
+  own(remembered)
   return own(
     composeMinimapAgents({
       files: parts.files,
@@ -73,9 +81,14 @@ function minimapAgentsOf({ parts, base, core, window }: Built) {
       server: () => (settings.get('mcpServerMinimap') ? server : undefined),
       tokenOfAgent: endpointParts.tokenOfAgent,
       accounts: core.unattendedAccount,
+      gitChecked: async () => void (await gitSupport?.check()),
+      loginChanged: [
+        core.accounts.onChanged,
+        (listener) => gitSupport?.onChange?.(() => listener()) ?? { dispose: () => undefined }
+      ],
       agentOf: (id) => core.providers.agent(id),
       policy: core.policy,
-      ownership: core.ownership,
+      ownership,
       gate: window.agentApi.gate
     })
   )
@@ -89,8 +102,19 @@ export function routeRequests(built: Built): void {
   const { files, nativeSessions, registry, board, git, events, agentProvider, policy, capabilities } = direct
   const { reviewProfile, boardConfig } = core
   const reviewer = direct.unattendedAccount.of
+  const explorer = explorerParts({
+    files,
+    watcher: direct.watcher,
+    scopeOf: core.scopeOf,
+    log,
+    images: direct.images,
+    previewTickets: core.previewTickets,
+    textSearch: parts.textSearch
+  })
+  window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
+    commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount),
     preview: built.preview,
     cli: core.session.cli,
     data: core.session.data,
@@ -103,8 +127,17 @@ export function routeRequests(built: Built): void {
     list: work.sessions,
     sandboxes: window.sandboxes.routes,
     agentAccess: window.agentApi.agentAccess,
+    // Das nackte Tor: Der Schalter `mcpServerMinimap` gilt Tür und Server, nicht dem Fenster (agenten-zugriff/43).
+    agentGate: window.agentApi.gate.forWindow,
+    deviceGate: window.agentApi.gate.forDevice,
     clientTokens: window.agentApi.clientTokens,
+    devices: window.agentApi.devices,
+    remoteCertificate: window.agentApi.remoteCertificate,
     connectProposals: window.agentApi.connectProposals,
+    previewFields: window.previewFields,
+    connectExtensions: window.connectExtensions,
+    connectReview: window.connectReview,
+    connectAssistant: window.connectAssistant,
     agentDoor: window.agentApi.agentDoor,
     minimapAgents: minimapAgentsOf(built),
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
@@ -128,16 +161,8 @@ export function routeRequests(built: Built): void {
     worktrees: git.worktrees,
     ...hosted.routes,
     // Dateien, Vorschau, Suche und Checkout je Fenster.
-    ...explorerParts({
-      files,
-      watcher: direct.watcher,
-      scopeOf: core.scopeOf,
-      log,
-      images: direct.images,
-      previewTickets: core.previewTickets,
-      textSearch: parts.textSearch
-    }),
-    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und mit jedem Stand, den es einem Fenster zeigt.
+    ...explorer,
+    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und einen Wechsel meldet die Umgebung, auch ohne Fenster.
     releases: own(
       createReleases({
         files,
@@ -145,7 +170,7 @@ export function routeRequests(built: Built): void {
         scopeOf: core.scopeOf,
         log,
         rootOf: async (environment) => (await workflowConfigOf({ boardConfig, files }, environment)).root,
-        onBoard: board.watch.onSnapshot
+        onRoot: board.watch.onRoot
       })
     ),
     assistantProvider: agentProvider.turns

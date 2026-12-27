@@ -7,6 +7,8 @@
  * Zusagen (Konformitätssuite `tests/agent-door/conformance.ts`):
  * - Was auf einer Verbindung nacheinander oder nebeneinander läuft, sagt `doorConnection`
  *   (`src/shared/agent-api/door-connection.ts`): ohne `id` in der Reihenfolge der Anfragen, mit `id` nebeneinander.
+ * - Ein Strom (agenten-zugriff/38) kommt Zeile für Zeile in Folge. Wer langsam liest, bremst ihn: Die App zieht die
+ *   nächste Zeile erst, wenn die Verbindung wieder Platz hat. Die Frist des Clients gilt nur bis zur ersten Zeile.
  * - Schließt der Client die Verbindung (Abbruch, Frist), bricht das `signal` des offenen Aufrufs ab (agenten-zugriff/30).
  * - Eine Zeile, die kein JSON ist, kommt als `undefined` bei `answer` an; eine zu lange beendet die Verbindung.
  * - Lauscht keine App (nie geöffnet, beendet, abgestürzt), antwortet der Client sofort `app-not-running`. Er startet
@@ -17,10 +19,10 @@ import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
 
 /**
- * Was die Tür mit einer gelesenen Zeile tut: ihre Antwort als Objekt, das als Zeile zurückgeht. `signal` bricht ab,
- * wenn niemand mehr darauf wartet.
+ * Was die Tür mit einer gelesenen Zeile tut: ihre Antwort als Objekt, das als Zeile zurückgeht, oder bei einem Strom
+ * mehrere nacheinander. `signal` bricht ab, wenn niemand mehr darauf wartet.
  */
-export type AgentDoorAnswer = (frame: unknown, signal: AbortSignal) => Promise<object>
+export type AgentDoorAnswer = (frame: unknown, signal: AbortSignal) => Promise<object | AsyncIterable<object>>
 
 /** Die Tür, solange sie lauscht. `address`: wie die CLI sie erreicht (Pipe oder Socket). */
 export interface AgentDoorListener extends Disposable {
@@ -54,4 +56,16 @@ interface AgentDoorAsk {
 export interface AgentDoorClient {
   /** Schickt eine Zeile und liest die eine Antwort; was sie bedeutet, prüft der Aufrufer. */
   ask(frame: object, options?: AgentDoorAsk): Promise<{ reply: unknown } | Refused<AgentDoorClientReason>>
+}
+
+/** Ein Element eines abonnierten Stroms: eine rohe Zeile, oder zuletzt der Grund, warum keine mehr kommt. */
+export type AgentDoorStreamed = { reply: unknown } | Refused<AgentDoorClientReason>
+
+export interface AgentDoorStreams {
+  /**
+   * Abonniert einen Strom über eine eigene Verbindung (agenten-zugriff/38). Die Zeilen enden mit der letzten des Stroms
+   * (`doorStreamGoesOn`) oder mit dem Grund, wenn die Verbindung vorher wegfällt. `signal` bestellt ab: Die Verbindung
+   * schließt, die App meldet den Abonnenten ab, und es kommt nichts mehr.
+   */
+  subscribe(frame: object, options?: Pick<AgentDoorAsk, 'signal'>): AsyncIterable<AgentDoorStreamed>
 }

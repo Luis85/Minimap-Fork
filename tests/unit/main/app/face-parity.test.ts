@@ -1,73 +1,84 @@
 /**
  * Dieselbe Antwort über alle Zugänge der Agenten-API (studio-ecs/35): Tor, CLI `minimap` und der Server `minimap` über
- * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` verlangt je Operation des Kerns
+ * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` (`face-examples.testutil.ts`) verlangt je Operation des Kerns
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { join } from 'node:path'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
+import { pathPlatform } from '@src/main/adapters/platform'
+import { createDataFolder } from '@src/main/data-folder'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import {
   agentApiHandlers,
   createAccessRegister,
   createAgentApiGate,
   createClientTokens,
-  createSessionTokens
+  createSessionTokens,
+  type AgentApiGate
 } from '@src/main/agent-api'
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_API_VERSION, type OperationIdOf } from '@src/shared/agent-api/define-operation'
-import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
-import { absolutePath } from '@src/shared/brands'
-import { recordMarking } from '@src/shared/studio/marking-replay'
+import { AGENT_API_VERSION, findOperation, traitsOf } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
+import { withoutWorktrees } from '@tests/support/reviewed-ticket'
+import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { kitService } from '@tests/fakes/project-kit'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { sessionReaders } from '@tests/fakes/session-readers'
+import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
-import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from '@tests/support/agent-api-faces'
+import { allRefuse, FACES, facesOfOperation, facesOver, flagsOf, refused } from '@tests/support/agent-api-faces'
+import {
+  type Id,
+  CALLS,
+  U,
+  TICKET,
+  REVIEWED,
+  WORKFLOWS,
+  PNG,
+  OPEN,
+  DONE,
+  CRITERIA,
+  CLOSABLE,
+  OWN_TEMPLATE,
+  probe,
+  model,
+  record,
+  examples,
+  begunRuns
+} from './face-examples.testutil'
 
-type Id = OperationIdOf<KernelOperations>
+// Die Kennung eines Belegs und das Token einer Abnahme sind zufällig; für zwei gleiche Antworten sind sie hier fest.
+vi.mock('node:crypto', async (original) => ({
+  ...(await original<object>()),
+  randomUUID: () => '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
+}))
 
-const U = absolutePath('/u')
-const TICKET = '.scratch/alpha/issues/01-a.md'
-const probe = { top: 95, second: null, keyed: true }
-const model = { id: 'studio:model' }
-/** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
-const recorded = recordMarking([95, 64, true], 30)
-const record = 'value' in recorded ? recorded.value : ''
-const examples: Record<Id, readonly [Input, ...Input[]]> = {
-  'view.windows': [{}],
-  'view.show': [{}, { window: 'window-1' }],
-  'view.capture': [{}],
-  'open.view': [{ view: 'grid' }, { view: 'board', feature: 'alpha' }],
-  'open.file': [{ file: 'README.md', line: 2 }],
-  'open.session': [{ session: sid('s1') }],
-  'open.ticket': [{ ticket: TICKET }],
-  'go.back': [{}],
-  'view.highlight': [{ file: 'README.md', line: 2 }, { ticket: TICKET }],
-  'ecs.list': [{}, { version: 1 }],
-  'ecs.inspect': [{}, { id: 'studio:candidate' }, model],
-  'ecs.edit': [{ expected: null, gap: 32 }],
-  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }],
-  'ecs.explain': [{ ...probe, second: 64 }],
-  'ecs.replay': [{ record }],
-  'autopilots.events': [{}],
-  'autopilots.list': [{}],
-  'autopilots.propose': [
-    { name: 'Prüfen', template: 'pruefen' },
-    { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
-  ],
-  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }]
-}
-const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+/** Ein Feld, das die Kopie jedes Tickets schon zeigt (workflow-board/83). */
+const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, show: () => {}, showAgain: () => {} }
+const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+/** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
+const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
+const forDevices = (id: Id) => findOperation(CALLS, id)?.callers === 'device'
+const answered = cases.filter(([id]) => !forHumans(id) && !forDevices(id))
 
 const ending: (() => unknown)[] = []
+// Der Auftrag von jetzt nennt seine Zeit; für zwei gleiche Antworten steht die Uhr.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: 1_000 }))
 afterEach(async () => {
   for (const end of ending.splice(0).reverse()) await end()
+  vi.useRealTimers()
 })
 
 /** Eine App mit dem Tor des Kerns und seinen vier Zugängen. */
@@ -88,15 +99,51 @@ async function setup() {
   })
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
-  const gate = createAgentApiGate({
+  const files = memoryFiles({
+    ...{
+      'README.md': 'a',
+      [TICKET]: '# A',
+      [CRITERIA.ticket]: OPEN,
+      [CLOSABLE.ticket]: DONE,
+      ...FINISHED_FILES,
+      '.scratch/alpha/issues/assets/01-a-1.png': PNG,
+      '.minimap/templates/eigen.md': OWN_TEMPLATE
+    },
+    ...REVIEWED.files,
+    ...WORKFLOWS.files
+  })
+  const board = boardParts(files, [], [])
+  REVIEWED.save(board.reviewProfile, U)
+  const services = servicesOf(
+    {
+      ...boardServicesOver({ ...board, review: withoutWorktrees(), assistant: fakeAssistant(draftReply()).runtime }),
+      ...begunRuns(files),
+      projectKit: kitService(files)
+    },
+    () => [U]
+  )
+  ending.push(() => services.dispose())
+  await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
+  const openFolder = createDataFolder({
+    ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
+    ...{ folder: import.meta.dirname, sandboxes: join(import.meta.dirname, 'Sandboxes') }
+  })
+  const readers = sessionReaders(U)
+  const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
+      sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
       autopilots: oneProposal('vorschlag-1'),
+      core: windowlessCore(() => access.current()),
+      catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
-      files: memoryFiles({ 'README.md': 'a', [TICKET]: '# A' }),
+      files,
+      services,
+      ticketCopies: { field: () => shownCopy },
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),
@@ -108,6 +155,7 @@ async function setup() {
     const created = await clients.create('Codex', U)
     if ('reason' in created) throw new Error(created.reason)
     const { clientId } = created.entry
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: 'client:' + clientId } })
     if (level) access.grant({ kind: 'client', clientId }, U, level)
     return { clientId, token: created.token, faces: await facesOf({ clientToken: created.token }) }
   }
@@ -121,9 +169,9 @@ async function setup() {
 }
 
 describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
-  it.each(cases)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
+  it.each(answered)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
     const answers = await Promise.all(
-      FACES.map(async (face) => {
+      facesOfOperation(id).map(async (face) => {
         // Je Zugang eine frische App: Auch eine schreibende Operation trifft überall denselben Stand.
         const app = await setup()
         app.openWindow()
@@ -131,11 +179,11 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
       })
     )
     expect(answers[0]).toMatchObject({ apiVersion: AGENT_API_VERSION, ok: true })
-    for (const [at, face] of FACES.entries()) expect(answers[at], face).toEqual(answers[0])
+    for (const [at, face] of facesOfOperation(id).entries()) expect(answers[at], face).toEqual(answers[0])
   })
 
-  it.each(cases)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
-    const image = KERNEL_OPERATIONS.some((operation) => operation.id === id && operation.image)
+  it.each(answered)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
+    const image = CALLS.some((operation) => operation.id === id && operation.image)
     const fixed = [...(image ? ['--out', 'blick.png'] : []), '--json']
     const answers = await Promise.all(
       [flagsOf(input), [JSON.stringify(input)]].map(async (said) => {
@@ -151,8 +199,28 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    await allRefuse((await app.client()).faces, id, input, 'access-pending')
+    const quiet = forDevices(id) || findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    await allRefuse((await app.client()).faces, id, input, forHumans(id) ? 'human-only' : quiet)
   })
+
+  it.each(cases.filter(([id]) => forDevices(id)))(
+    '%s bleibt auch mit Steuern einem Gerät vorbehalten',
+    async (id, input) => {
+      const app = await setup()
+      await allRefuse((await app.client('control')).faces, id, input, 'no-access')
+      expect(app.access.overview(U).requests).toEqual([])
+    }
+  )
+
+  it.each(cases.filter(([id]) => forHumans(id)))(
+    '%s %j: nur der Mensch, überall human-only mit jeder Stufe',
+    async (id, input) => {
+      const app = await setup()
+      for (const level of ['view', 'see', 'control'] as const)
+        await allRefuse((await app.client(level)).faces, id, input, 'human-only')
+      expect(app.access.overview(U).requests).toEqual([])
+    }
+  )
 
   it('eine Session von Minimap bekommt mit ihrem Token überall dieselben Werte', async () => {
     const app = await setup()
@@ -188,6 +256,21 @@ describe('Rechte und Widerruf über alle Zugänge', () => {
     }
   })
 
+  it('minimap token gibt es nur als Rahmen der Tür: Über Tor, HTTP und stdio ist er keine Operation (agenten-zugriff/35)', async () => {
+    const app = await setup()
+    const { clientId, faces } = await app.client('control')
+    const inputs = {
+      'token.create': { name: 'Zweites', folder: U },
+      'token.list': {},
+      'token.revoke': { client: clientId },
+      'token.grant': { client: clientId }
+    }
+    for (const [id, input] of Object.entries(inputs))
+      for (const face of ['gate', 'http', 'stdio'] as const)
+        expect(await faces[face](id, input), `${face} ${id}`).toEqual(refused('unknown-operation'))
+    expect(app.clients.list().map((entry) => entry.clientId)).toEqual([clientId])
+  })
+
   it('Widerruf zwischen Abfrage und Aktion: offene Verbindungen bekommen no-caller, geschrieben wird nichts', async () => {
     const app = await setup()
     const { clientId, faces } = await app.client('control')
@@ -217,7 +300,8 @@ describe('minimap ecs auf der Kommandozeile', () => {
     const env = { MINIMAP_CLIENT_TOKEN: token }
     expect(await app.cli(['ecs', 'inspect'], env)).toMatchObject({
       stdout: '',
-      stderr: 'Zugriff angefragt (access-pending)\n',
+      stderr:
+        'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n',
       exitCode: 3
     })
     expect(await app.cli(['ecs', 'edit', '--json'], env)).toEqual({
@@ -251,7 +335,11 @@ describe('minimap ecs auf der Kommandozeile', () => {
       expect(await app.cli(args, {}), args.join(' ')).toMatchObject({ stdout: '', exitCode: 3 })
     }
     expect(await app.cli(['ecs', 'explain', JSON.stringify(probe)], viewer)).toMatchObject({ exitCode: 0 })
-    expect(await app.cli(edit, viewer)).toMatchObject({ stderr: 'Zugriff angefragt (access-pending)\n', exitCode: 3 })
+    expect(await app.cli(edit, viewer)).toMatchObject({
+      stderr:
+        'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n',
+      exitCode: 3
+    })
     expect(await app.ecsModel.read(U)).toMatchObject({ expected: null })
     expect(await app.cli(edit, writer)).toMatchObject({ exitCode: 0 })
     expect(await app.ecsModel.read(U)).toMatchObject({ model: { copy: { gap: 32 } } })

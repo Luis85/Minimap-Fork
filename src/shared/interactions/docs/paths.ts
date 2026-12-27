@@ -21,8 +21,9 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * 24: der Verweis `link` aus create_interaction im Einstieg (34); content.network noch nicht verfügbar in security (35).
  * 25: `minimap.file` nennt auch `too-large` und `not-text` (Review B34).
  * 26: architecture mit Beleg `source` an Beziehungen (77).
+ * 27: Regel für Kennungen von Quizfragen, Rundenfragen, Blättern und Fragen eigener Seiten (82, 83).
  */
-export const DOCS_VERSION = 26
+export const DOCS_VERSION = 27
 
 export const DOC_TOPICS = [
   'index',

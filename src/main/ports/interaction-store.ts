@@ -135,6 +135,8 @@ export interface InteractionStore {
   versions(environment: string, id: InteractionId): StoredVersion[] | Refused<ReadReason | 'missing'>
   /** Die Aufträge im Zustand `stored`, in der Folge ihrer Speicherung. */
   pending(environment: string): PendingDelivery[] | Refused<ReadReason>
+  /** Wann `commit` dieses Ereignis speicherte, in ms; `undefined`, wenn der Speicher seinen Auftrag nicht kennt. */
+  answeredAt(environment: string, id: InteractionId, eventId: string): number | undefined
   /** Speichert einen Stand ohne Zustellauftrag. Ereignisse dürfen nur angehängt werden. */
   save(environment: string, write: CheckpointWrite): { savedAt: number } | Refused<InteractionStoreReason>
   /**

@@ -79,6 +79,8 @@ export interface FrameItem {
   mainAction?: string
   /** Die Folgeaktion, die der Gast vorschlägt; erst eine Bestätigung im Rahmen sendet sie. */
   proposal?: GuestRequest
+  /** Feldnamen, die der Gast meldete und die nicht erlaubt sind (Ticket 83); ihr Wert kam nicht an. Fehlt ohne. */
+  dropped?: DroppedFields
   /** Ob der Gast dieser Frage gerade in diesem Fenster liegt; fehlt, wenn ihn kein Fenster zeigt. */
   shownHere?: boolean
   /** Ob das Dokument des Gastes fertig geladen ist; fehlt ohne Gast. */
@@ -102,6 +104,11 @@ export interface FrameItem {
   annotations?: Annotation[]
   /** Die Felder der gezeigten Fassung, die der Agent live liest (Ticket 18); fehlt ohne Freigabe. */
   live?: string[]
+  /**
+   * Die geltende Antwort, wenn ein Workflow-Lauf auf eine neue wartet (workflow-board/94): Der Rahmen bietet „Noch einmal
+   * freigeben“ an. Fehlt sonst.
+   */
+  releaseAgain?: string
   /** Die Option dieser Custom-Seite wählt der Rahmen, nicht ihr Gast (Ticket 20, Studio-Stand); fehlt sonst. */
   frameAnswer?: true
 }
@@ -123,10 +130,17 @@ export interface GuestRequest {
   data: Record<string, string | number | boolean | null>
 }
 
+/** Nicht erlaubte Feldnamen einer eigenen Seite, gekürzt zum Zeigen; `more`, wenn es weitere gab (Ticket 83). */
+export interface DroppedFields {
+  names: string[]
+  more?: true
+}
+
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
 type LocalParts = Pick<
   FrameItem,
   | 'proposal'
+  | 'dropped'
   | 'shownHere'
   | 'guestReady'
   | 'changedAt'
@@ -140,6 +154,7 @@ type LocalParts = Pick<
   | 'recheck'
   | 'annotations'
   | 'live'
+  | 'releaseAgain'
 >
 
 /** Was die gezeigte Frage an Baustein, Baum und Inhalt mitbringt; Fehlendes entfällt. */
@@ -246,7 +261,8 @@ export function draftOfView(view: CheckpointView | undefined, questionId: string
     const step = view.step === undefined ? {} : { step: view.step }
     return { version, round: { branches: view.branches, skipped, ...step, ...(overview && { overview }) } }
   }
-  const branch = view?.branches.active[questionId]
+  const active = view?.branches.active ?? {}
+  const branch = Object.hasOwn(active, questionId) ? active[questionId] : undefined
   const read = v.safeParse(draftAnswersSchema, branch?.answers)
   if (!read.success || branch?.confirmed) return undefined
   const { version, option, values, recheck } = read.output

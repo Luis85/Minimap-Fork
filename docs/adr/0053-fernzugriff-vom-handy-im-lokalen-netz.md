@@ -22,9 +22,11 @@
 - **Dieselben Berechtigungen wie am Rechner:** Ein Lauf ohne Rückfragen braucht jemanden, der davor sitzt.
 - **Die Seite als Zeichenkette im Hauptprozess** (vorher): eigene Farben und Texte, von keinem Werkzeug geprüft.
 
-**Offen.** Das Handy spricht heute ein eigenes, schmales Protokoll, nicht die Agenten-API, die [Ebene 2](../architecture.md#ebene-2-prozesse) für lokale Clients vorsieht. Ob das so bleibt, ist nicht entschieden. Empfehlung: ja, solange die Handyseite mit der App ausgeliefert wird und beide immer dieselbe Fassung haben. Die Fachregeln liegen im Hauptprozess getrennt vom Protokoll, ein späterer Wechsel träfe nur den Anschluss.
+**Offen.** Die Protokollfrage ist mit E149 entschieden. Das Handy behält sein schmales HTTPS-Protokoll. Hinter der Anmeldung laufen alle fachlichen Aufrufe mit der Kennung des Geräts durch das gemeinsame Tor. Nach E208 beschreibt [ADR 0054](0054-http-auf-loopback-als-gesicht-des-katalogs.md) die Seite des Tors. Diese Entscheidung beschreibt Server, Kopplung und Adressen.
 
 **Folgen.**
+
+- Ein Auftrag in einer Terminal-Session ohne Rückfragen kann Befehle im Konto des Nutzers ausführen. Er zählt als Eingabe des Nutzers. Den Zugang schützen der Einmalcode beim Koppeln und danach das Gerätetoken. Das ist kein autonomer Lauf (E167).
 
 - Wer im selben Netz den Code sieht, solange er gilt, kann koppeln. Der kurze Code lässt sich abtippen; erraten lässt er sich höchstens mit 5 zu 1 000 000 je Einladung. Dafür kann jemand im Netz eine Einladung mit falschen Codes beenden; am Rechner gibt es dann eine neue. Ohne eigenes Zertifikat muss der Nutzer den Fingerabdruck selbst vergleichen.
 - Eine neue Fähigkeit des Handys braucht ein Recht oder die Aussage, dass Lesen genügt, und einen Test, der sie ohne dieses Recht direkt aufruft.

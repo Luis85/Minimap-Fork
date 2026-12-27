@@ -44,7 +44,7 @@ function stores() {
 type Stores = ReturnType<typeof stores>
 
 /** Was über einen Zugang des Profils in den Speicher kommt, für eine Umgebung. */
-function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
+function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string) {
   const { reviews, windows, extensions, worktrees, studio, inbox, editor } = profile
   profile.recents.environments.remember(root, 1)
   profile.recents.items.remember(root, { kind: 'file', id: 'a.md' }, 1)
@@ -52,6 +52,8 @@ function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   reviews.saveTimes(root, '.scratch', { a: 1 })
   reviews.independent(() => 1).setEnabled(root, true)
   profile.costs.saveBook(root, { sessions: {}, links: {} })
+  // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
+  data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
   profile.interactions.settings.update(root, () => ({ enabled: true }))
   windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })
@@ -68,6 +70,7 @@ function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   inbox.setView(root, inbox.view(root))
   inbox.setDeferrals(root, {})
   inbox.setBackground(`inbox-${name}`, true)
+  inbox.setStopped(root, true)
   const history = editor.history(root)
   history.store([], '00000000-0000-4000-8000-000000000001', 'alt')
   editor.confirm(root, 'notiz', 'v1')
@@ -91,7 +94,14 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.pullRequestWatch, root, { a: 1 })
   for (const target of [f.windowState, f.newSession, f.workflow, f.layouts, f.providerPolicy, f.studioHandoffs])
     data.setKey(target, root, { a: 1 })
-  for (const target of [f.autopilot, f.autopilotRuns, f.autopilotRunCounts, f.autopilotDecisions, f.autopilotQuestions])
+  for (const target of [
+    f.autopilot,
+    f.autopilotRuns,
+    f.autopilotRunCounts,
+    f.autopilotDecisions,
+    f.autopilotQuestions,
+    f.folderSettings
+  ])
     data.setKey(target, key, { a: 1 })
   data.setKey(f.workspaceLibrary, `folder:${root}`, { a: 1 })
   data.setKey(f.providerSettings, `folder:${root}`, { a: 1 })

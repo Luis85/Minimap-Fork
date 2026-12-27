@@ -1,15 +1,22 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { AGENT_API_VERSION, toolNameOf } from '@src/shared/agent-api/define-operation'
 import { agentApiReply, agentApiTools, envelopeOf, operationOfTool } from '@src/shared/agent-api/mcp-face'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
-import { echo, EXAMPLE_OPERATIONS, peek } from '@tests/support/agent-api-example'
+import { echo, EXAMPLE_OPERATIONS, follow, peek } from '@tests/support/agent-api-example'
 
 describe('MCP-Gesicht der Agenten-API (agenten-zugriff/14)', () => {
   it('Werkzeugname aus der Kennung: Punkt wird Unterstrich, und zurück', () => {
     expect(toolNameOf('view.show')).toBe('view_show')
     expect(operationOfTool(EXAMPLE_OPERATIONS, 'demo_peek')).toBe(peek)
     expect(operationOfTool(EXAMPLE_OPERATIONS, 'demo.peek')).toBeUndefined()
+  })
+
+  it('ein Strom ist kein Werkzeug: nicht in der Liste, und sein Name ist unbekannt (agenten-zugriff/38)', () => {
+    const catalog = [echo, follow, peek]
+    expect(agentApiTools(catalog).map(({ name }) => name)).toEqual(['demo_echo', 'demo_peek'])
+    expect(operationOfTool(catalog, 'demo_follow')).toBeUndefined()
   })
 
   it('Werkzeuge mit Schemas aus Valibot und Annotationen aus der Wirkung', () => {
@@ -28,6 +35,35 @@ describe('MCP-Gesicht der Agenten-API (agenten-zugriff/14)', () => {
       openWorldHint: false
     })
     expect(JSON.stringify(echoTool?.inputSchema)).not.toContain('$schema')
+  })
+
+  it('ohne das Merkmal ist ein Aufruf kein Werkzeug: nicht in der Liste, und sein Name ist unbekannt (agenten-zugriff/40)', () => {
+    const { mcpTool: _, ...plain } = echo
+    expect(agentApiTools([plain, peek]).map(({ name }) => name)).toEqual(['demo_peek'])
+    expect(operationOfTool([plain, peek], 'demo_echo')).toBeUndefined()
+  })
+
+  it('destructiveHint kommt aus dem Merkmal, nicht aus der Wirkung (agenten-zugriff/40)', () => {
+    const [writing] = agentApiTools([{ ...echo, effect: 'write' }])
+    const [deleting] = agentApiTools([{ ...echo, effect: 'write', destructive: true }])
+    const hints = { readOnlyHint: false, idempotentHint: false, openWorldHint: false }
+    expect(writing?.annotations).toEqual({ ...hints, destructiveHint: false })
+    expect(deleting?.annotations).toEqual({ ...hints, destructiveHint: true })
+  })
+
+  it('keine der schreibenden Operationen des Katalogs löscht endgültig (E186)', () => {
+    const writing = agentApiTools(AGENT_OPERATIONS.filter(({ effect }) => effect === 'write'))
+    expect(writing.map(({ name, annotations }) => [name, annotations.destructiveHint])).toEqual([
+      ['ecs_edit', false],
+      ['autopilots_propose', false],
+      ['autopilots_withdraw', false],
+      ['interactions_create', false],
+      ['interactions_update', false],
+      ['interactions_responses', false],
+      ['interactions_close', false],
+      ['interactions_create-from-template', false],
+      ['interactions_define-component', false]
+    ])
   })
 
   it('ein eigenes veröffentlichtes Schema steht in tools/list, das Ausgabeschema bleibt (agenten-zugriff/30)', () => {

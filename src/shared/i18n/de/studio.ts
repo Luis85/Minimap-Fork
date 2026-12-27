@@ -313,6 +313,7 @@ export const studio = {
     gone: 'Inzwischen gelöscht',
     exists: 'Gibt es schon',
     'newer-version': 'Mit neuerer Version gespeichert',
+    'too-large': 'Datei zu groß',
     locked: 'Gesperrt',
     'unsupported-session': sessionDialogs.newSession.unsupportedStudio,
     'invalid-source': 'Quelle abgewiesen',

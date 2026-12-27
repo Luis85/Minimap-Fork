@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Die Vertrauensfrage je Ordner (erweiterungen/11, Q7; Entwurf aus dem Clickdummy 06): beim Öffnen eines Ordners mit Erweiterungen
- * unter `.minimap/extensions/` und erneut, wenn sich eine geändert hat. Je Erweiterung Name, Kennung mit Version, ob
+ * Die Vertrauensfrage je Ort (erweiterungen/11, 97, Q7; Entwurf aus dem Clickdummy 06): beim Öffnen eines Ordners mit
+ * Erweiterungen unter `.minimap/extensions/` oder in den Nutzerdaten und erneut, wenn sich eine geändert hat. Der Kopf
+ * sagt, woher sie kommen; bei denen aus den Nutzerdaten auch, dass das Vertrauen für alle Ordner gilt. Je Erweiterung Name, Kennung mit Version, ob
  * sie neu oder geändert ist, und welche Teile sie mitbringt. Der Fokus steht auf „Nicht starten“: Enter startet nichts.
  * Esc, ✕ und das Verschwinden zählen als Nein; der Ordner öffnet trotzdem, nur ohne Code aus ihm. Bringt eine
  * Erweiterung einen Node-Teil mit, sagt eine ruhige Zeile das Risiko (Abnahme 06).
@@ -12,20 +13,34 @@ import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import { localized, type ExtensionEntry } from '../../extensions/extension-view'
 
-const props = defineProps<{ folder: string; entries: readonly ExtensionEntry[] }>()
+const props = defineProps<{
+  /** Der Name des Ordners; für die Nutzerdaten ohne Bedeutung. */
+  folder: string
+  /** Alle von einem Ort (`origin`). */
+  entries: readonly ExtensionEntry[]
+}>()
 const emit = defineEmits<{ answer: [trust: boolean] }>()
 
 const t = useMessages()
 const texts = computed(() => t.value.extensions)
+const fromUserData = computed(() => props.entries.some((entry) => entry.origin === 'user'))
 /** Fragt Minimap erneut, weil etwas neu ist oder sich änderte, sagt das der Titel; beim ersten Mal ist alles neu. */
 const title = computed(() =>
   props.entries.some((entry) => entry.change)
     ? texts.value.trustDialog.retitle
-    : texts.value.trustDialog.title(props.folder)
+    : fromUserData.value
+      ? texts.value.trustDialog.userTitle
+      : texts.value.trustDialog.title(props.folder)
 )
 const name = (entry: ExtensionEntry) => localized(entry.name, currentLanguage())
 /** Die Zeile zum Risiko nur, wenn eine Erweiterung Node braucht (Abnahme 06). */
 const risky = computed(() => props.entries.some((entry) => entry.parts === 'main'))
+/** Was ein Vorleser zum Titel dazusagt: für wen das Vertrauen gilt und das Risiko. */
+const description = computed(
+  () =>
+    [fromUserData.value && 'trust-dialog-origin', risky.value && 'trust-dialog-risk'].filter(Boolean).join(' ') ||
+    undefined
+)
 </script>
 
 <template>
@@ -36,13 +51,14 @@ const risky = computed(() => props.entries.some((entry) => entry.parts === 'main
     class="modal-dialog question-dialog trust-dialog"
     role="alertdialog"
     aria-labelledby="trust-dialog-title"
-    :aria-describedby="risky ? 'trust-dialog-risk' : undefined"
+    :aria-describedby="description"
     @close="emit('answer', false)"
   >
     <header class="dialog-heading">
       <div>
         <h1 id="trust-dialog-title">{{ title }}</h1>
-        <p class="subtitle"><code>.minimap/extensions/</code></p>
+        <p v-if="fromUserData" id="trust-dialog-origin" class="subtitle">{{ texts.trustDialog.userOrigin }}</p>
+        <p v-else class="subtitle"><code>.minimap/extensions/</code></p>
       </div>
       <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="close">
         <AppIcon name="close" />

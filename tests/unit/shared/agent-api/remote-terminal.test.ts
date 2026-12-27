@@ -1,0 +1,60 @@
+import * as v from 'valibot'
+import { expect, it } from 'vitest'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
+import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
+import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
+import { remoteRefused, remoteView } from '@src/shared/remote'
+
+const target = { session: 's', sequence: 10 }
+const send = (input: unknown) => v.safeParse(remoteInput.input, input)
+
+it('beschränkt Terminal und offene Projekte auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
+  expect(AGENT_OPERATIONS.filter((operation) => operation.callers === 'device')).toEqual([
+    remoteScreen,
+    remoteInput,
+    remoteProjects
+  ])
+  for (const operation of [remoteScreen, remoteInput, remoteProjects]) {
+    expect(isMcpTool(operation)).toBe(false)
+    expect(traitsOf(operation).stability).toBe('experimental')
+    if (operation !== remoteProjects)
+      expect(Object.keys(operation.reasons)).toEqual(remoteRefused.entries.reason.options)
+  }
+})
+
+it('liefert für die genannte Session denselben Vertrag für Stand und Änderungen', () => {
+  expect(remoteScreen.kind).toBe('stream')
+  expect(remoteScreen.snapshot).toBe(remoteView)
+  expect(remoteScreen.change).toBe(remoteView)
+  expect(v.is(remoteScreen.input, { session: 's' })).toBe(true)
+  expect(v.is(remoteScreen.input, { session: 's', environment: '/a' })).toBe(false)
+})
+
+it('trimmt Aufträge, erhält getippten Text und nimmt Strg+C nur als Taste', () => {
+  const prompt = 'p'.repeat(4000)
+  expect(send({ ...target, kind: 'prompt', prompt: ' ' + prompt + ' ' }).output).toEqual({
+    ...target,
+    kind: 'prompt',
+    prompt
+  })
+  const raw = { ...target, kind: 'text', text: ' hallo ' }
+  expect(send(raw).output).toEqual(raw)
+  expect(send({ ...target, kind: 'key', key: 'interrupt' }).success).toBe(true)
+  expect(v.is(remoteInput.output, {})).toBe(true)
+})
+
+it.each([
+  { kind: 'prompt', prompt: '  ' },
+  { kind: 'prompt', prompt: 'p'.repeat(4001) },
+  { kind: 'prompt', prompt: 'ja', key: 'enter' },
+  { kind: 'text', text: 'x'.repeat(1001) },
+  { kind: 'text', text: '\u0003' },
+  { kind: 'key', key: 'unbekannt' },
+  { kind: 'key', key: 'enter', sequence: -1 },
+  { kind: 'key', key: 'enter', sequence: 1.5 },
+  { kind: 'key', key: 'enter', sequence: undefined },
+  { kind: 'key', key: 'enter', session: '' }
+])('verwirft ungültige Eingaben (Fall %#)', (input) => {
+  expect(send({ ...target, ...input }).success).toBe(false)
+})

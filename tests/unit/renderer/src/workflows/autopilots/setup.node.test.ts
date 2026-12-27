@@ -8,6 +8,7 @@ import {
   disableAutopilot,
   removeAutopilot
 } from '@src/renderer/src/workflows/autopilots/setup'
+import type { RunGrant } from '@src/shared/contract/workflow-runs'
 import type { AutopilotForm } from '@src/shared/workflows/autopilots/form'
 import type { Trigger } from '@src/shared/workflows/triggers'
 import { autopilotWorld, done, workflow, type ActivateInput } from '@tests/support/autopilot-world'
@@ -98,12 +99,17 @@ describe('Aufgerufene Workflows', () => {
     const { plan } = done(await ports.workflowRuns.preview({ id: called.definition.id, version: '1' }))
     const calls = [{ plan, definition: called.definition, granted: false }]
     const activated: ActivateInput[] = []
+    const granted: RunGrant[] = []
     const workflowRuns = {
       ...ports.workflowRuns,
       preview: async (target: { id: string; version: string }) => ({
         ...done(await ports.workflowRuns.preview(target)),
         calls
       }),
+      grant: async (input: RunGrant) => {
+        granted.push(input)
+        return { ok: true as const }
+      },
       activate: async (input: ActivateInput) => {
         activated.push(input)
         return { ok: true as const }
@@ -114,9 +120,11 @@ describe('Aufgerufene Workflows', () => {
     if (outcome.ok || outcome.problem.kind !== 'rights') throw new Error('Rechte erwartet')
     expect(outcome.problem.rights).toMatchObject([{ right: 'human' }, { right: 'human', workflow: 'Helfer' }])
     expect(activated).toEqual([])
+    expect(granted).toEqual([])
     const again = await createAutopilot({ ...ports, workflowRuns }, { ...next, name: 'Neuer' }, outcome.problem.rights)
     expect(again).toMatchObject({ ok: true })
-    expect(activated).toMatchObject([{ calls: [{ plan, keys: plan.permissions.map(({ key }) => key) }] }])
+    expect(granted).toMatchObject([{ calls: [{ file: plan.file, keys: plan.permissions.map(({ key }) => key) }] }])
+    expect(activated).toHaveLength(1)
   })
 })
 
