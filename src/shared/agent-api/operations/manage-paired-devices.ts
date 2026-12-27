@@ -84,8 +84,9 @@ export const devicesActivity = defineOperation({
   effect: 'read',
   input: v.strictObject({ id: deviceIdSchema }),
   output: v.strictObject({ seen: v.optional(timestamp), acted: v.optional(timestamp) }),
-  reasons: { 'not-loaded': 'other' },
+  reasons: { 'not-loaded': 'other', 'write-failed': 'other' },
   description:
     `${FOR_THE_HUMAN}shows when this device last connected ("seen") and last acted successfully ("acted"), ` +
-    'in milliseconds since the Unix epoch. Missing times have not been recorded. not-loaded: no device journal.'
+    'in milliseconds since the Unix epoch. Missing times have not been recorded. not-loaded: no device journal. ' +
+    'write-failed: the device journal could not be saved.'
 })

@@ -13,7 +13,10 @@ it('liest auf der Startseite die Geräteaktivität über das Tor, auch bei ausge
   const { sessions, registry, sources } = nativeComputer()
   const { scopeOf } = createConnectionScopes(vi.fn())
   const id = crypto.randomUUID()
-  const read = vi.fn(async (_id: string) => ({ seen: 123 }))
+  const read = vi
+    .fn<import('@src/main/ports/device-journal').DeviceJournal['read']>()
+    .mockResolvedValueOnce({ seen: 123, unavailable: true })
+    .mockResolvedValue({ seen: 123 })
   const { forWindow: gate } = createAgentApiGate({
     operations: DEVICE_OPERATIONS,
     handlers: deviceHandlers({ deviceJournal: { read } }),
@@ -25,6 +28,7 @@ it('liest auf der Startseite die Geräteaktivität über das Tor, auch bei ausge
       operations: { gate, registry, scopeOf }
     })
   )
+  expect(await call(native.deviceActivity, { id }, page(0))).toEqual({ reason: 'write-failed' })
   expect(await call(native.deviceActivity, { id }, page(0))).toEqual({ ok: true, value: { seen: 123 } })
   expect(read).toHaveBeenCalledWith(id)
 })

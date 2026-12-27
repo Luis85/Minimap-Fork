@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { api } from '../../app/api'
 import { useNow } from '../../composables/use-now'
@@ -9,23 +9,34 @@ import { currentLanguage, currentLocale } from '../../composables/use-i18n'
 const props = defineProps<{ id: string; sharing: boolean }>()
 const t = computed(() => remoteText(currentLanguage()))
 const date = computed(() => new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' }))
-const activity = shallowRef<{ seen?: number | undefined; acted?: number | undefined } | null>()
+const activity = shallowRef<{ seen?: number | undefined; acted?: number | undefined } | 'write-failed' | null>()
 let pending = false
+let again = false
 
 async function refresh() {
-  if (pending) return
+  if (pending) {
+    again = true
+    return
+  }
+  again = false
   pending = true
   try {
     const answer = await api.native.deviceActivity({ id: props.id })
-    activity.value = 'ok' in answer ? answer.value : null
+    if ('ok' in answer) activity.value = answer.value
+    else activity.value = answer.reason === 'write-failed' ? 'write-failed' : null
   } catch {
     activity.value = null
   } finally {
     pending = false
+    if (again) void refresh()
   }
 }
 
 onMounted(refresh)
+onBeforeUnmount(() => {
+  again = false
+})
+watch(() => props.sharing, refresh)
 const clock = useNow()
 watch(
   () => Math.floor(clock.value / 60_000),
@@ -35,7 +46,8 @@ watch(
 )
 </script>
 <template>
-  <dl v-if="activity">
+  <small v-if="activity === 'write-failed'" role="alert">{{ t.activityWriteFailed }}</small>
+  <dl v-else-if="activity">
     <dt>{{ t.lastSeen }}</dt>
     <dd>{{ activity.seen === undefined ? t.never : date.format(activity.seen) }}</dd>
     <dt>{{ t.lastAction }}</dt>

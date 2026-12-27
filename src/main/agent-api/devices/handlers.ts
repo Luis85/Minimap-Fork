@@ -62,7 +62,9 @@ export function deviceHandlers({ devices, remoteCertificate, deviceJournal }: De
     scope: callerScope,
     async run({ input: { id } }) {
       if (!deviceJournal) return { reason: 'not-loaded' }
-      return { ok: true, value: await deviceJournal.read(id) }
+      const value = await deviceJournal.read(id)
+      if (value.unavailable) return { reason: 'write-failed' }
+      return { ok: true, value }
     }
   }
   return {

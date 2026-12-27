@@ -35,6 +35,7 @@ export const remote = {
   lastSeen: 'Last seen',
   lastAction: 'Last action',
   never: 'Never',
+  activityWriteFailed: 'Device activity could not be saved.',
   activityUnavailable: 'Activity unavailable',
   expires: 'Expires',
   limit: 'Remove a device before pairing another.',

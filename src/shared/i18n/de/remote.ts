@@ -35,6 +35,7 @@ export const remote = {
   lastSeen: 'Zuletzt gesehen',
   lastAction: 'Letzte Aktion',
   never: 'Noch nie',
+  activityWriteFailed: 'Geräteaktivität konnte nicht gespeichert werden.',
   activityUnavailable: 'Aktivität nicht verfügbar',
   expires: 'Gültig bis',
   limit: 'Vor dem Koppeln ein Gerät entfernen.',

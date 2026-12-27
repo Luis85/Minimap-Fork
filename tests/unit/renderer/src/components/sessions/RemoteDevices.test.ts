@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
+import { deferred } from '@tests/support/deferred'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import RemoteDevices from '@src/renderer/src/components/sessions/RemoteDevices.vue'
 
@@ -101,4 +102,28 @@ it('unterscheidet Lesefehler von fehlender Aktivität und aktualisiert im Minute
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('meldet beim Ausschalten einen Schreibfehler auch während einer offenen Abfrage', async () => {
+  const phone = { id: crypto.randomUUID(), name: 'Telefon', until: 0, control: false, start: false }
+  const first = deferred<{ ok: true; value: object }>()
+  const deviceActivity = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce({ reason: 'write-failed' })
+    .mockResolvedValue({ ok: true, value: {} })
+  const { wrapper } = mountWithApp(RemoteDevices, {
+    props: { stock: { devices: [phone] }, pending: false, sharing: true },
+    api: { native: { deviceActivity } }
+  })
+  await wrapper.setProps({ sharing: false })
+  expect(deviceActivity).toHaveBeenCalledOnce()
+  first.resolve({ ok: true, value: {} })
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toBe('Geräteaktivität konnte nicht gespeichert werden.')
+  expect(wrapper.find('dl').exists()).toBe(false)
+  await wrapper.setProps({ sharing: true })
+  await flushPromises()
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  expect(wrapper.find('dl').exists()).toBe(true)
 })
