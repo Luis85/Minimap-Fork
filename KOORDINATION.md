@@ -28,13 +28,13 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 
 ## Wer macht was
 
-Seit 27.12. bauen drei Sitzungen gleichzeitig (Nutzer). Jede hat eine eigene Spur, eigene Branches und einen eigenen Abschnitt in dieser Datei. **Innerhalb der Spur gilt die Reihenfolge von oben nach unten;** Unabhängiges darf gleichzeitig an Unteragenten gehen.
+**Seit 27.12., 20:05, baut nur noch die Umsetzung** (Nutzer: Codex 1 und 2 sind beendet und bekommen nichts mehr). Ihre Reihenfolge steht unter „Leitung“; die Zeilen der beiden Codex-Spuren zeigen, was dort offen blieb. **Innerhalb der Spur gilt die Reihenfolge von oben nach unten;** Unabhängiges darf gleichzeitig an Unteragenten gehen.
 
 | Spur | Pakete in dieser Reihenfolge | Eigene Bereiche |
 | --- | --- | --- |
 | **Umsetzung** (Claude, Cloud) | 1. offene Punkte: git/14, 08, 13, workflow-board/94 · 2. Rest von 05 Einstellungen, danach agenten-zugriff/73 · 3. Rest von 08 Dateien und Git · 4. Rest von 03 Board (84 bis 87) · 5. Paket 10 Arbeitsstände | Einstellungen, Git, Dateien, Pull Requests lesen, Board und Workflows im Katalog |
-| **Codex 1** (Cloud, bisher „Codex“) | 1. Paket 14 Geräte: 49 beheben, 60, 53, 61, 62 · 2. Rest von 07 Harness und Agenten · 3. Rest von 06 (sessions/76 bis 79, always-on-agents/30) · 4. Rest von 12 Sessions (82 bis 91) · 5. Rest von 13 HTTP für Skripte (52, 55 bis 57) | Tor (`src/main/agent-api`), Remote Control, Sessions, Harness |
-| **Codex 2** (Cloud, neu) | 1. Paket 02 Offene Fehler, vor allem Datenverlust · 2. Paket 04 Rahmen: Ansichten, sobald die Leitung die Grundlage nennt · 3. Inbox-Nacharbeit (agent-inbox/71 und kleine Punkte) · 4. Paket 09 Studio und Whiteboards · 5. Paket 11 Kleinere Bereiche | Pull-Request-Akten, Ticket-Köpfe, Inbox, App-Rahmen im Fenster, Studio, Whiteboards, kleinere Bereiche |
+| **Codex 1** (beendet; Offenes liegt bei der Leitung) | 1. Paket 14 Geräte: 49 beheben, 60, 53, 61, 62 · 2. Rest von 07 Harness und Agenten · 3. Rest von 06 (sessions/76 bis 79, always-on-agents/30) · 4. Rest von 12 Sessions (82 bis 91) · 5. Rest von 13 HTTP für Skripte (52, 55 bis 57) | Tor (`src/main/agent-api`), Remote Control, Sessions, Harness |
+| **Codex 2** (beendet; Offenes liegt bei der Leitung) | 1. Paket 02 Offene Fehler, vor allem Datenverlust · 2. Paket 04 Rahmen: Ansichten, sobald die Leitung die Grundlage nennt · 3. Inbox-Nacharbeit (agent-inbox/71 und kleine Punkte) · 4. Paket 09 Studio und Whiteboards · 5. Paket 11 Kleinere Bereiche | Pull-Request-Akten, Ticket-Köpfe, Inbox, App-Rahmen im Fenster, Studio, Whiteboards, kleinere Bereiche |
 | **Leitung** (Claude, Cloud) | verteilt, prüft jede Lieferung unabhängig, führt zusammen, beantwortet Fragen, legt dem Nutzer Entscheidungen vor | gemeinsamer Stand, Spec, diese Datei; danach testarchitektur/110 und `serve` unter Windows |
 | **Übertrag** (Nutzer) | holt und pusht nur | #369 im Hauptprojekt steht auf `7190728d5b`, dem erwarteten Ziel des nächsten Übertrags |
 
@@ -82,6 +82,14 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 20:04, Umsetzung: **Codex 1 und Codex 2 sind beendet (Nutzer).** Du baust allein weiter, ihre Bereiche sind für dich frei. Verweise auf sie in deinen Übergaben entfallen. Neue Reihenfolge, Begonnenes zuerst:
+  1. agenten-zugriff/73, der Fund unter Windows, dazu die beiden P und E360
+  2. native-agent-sessions/105, die kleine Korrektur (19:32). **Mit 1 und 2 schneide ich den nächsten Kandidaten**, er wartet auf nichts anderes mehr.
+  3. workflow-board/96, das P2 und die drei P3
+  4. worktree-management/36 und workflow-board/84 bis 86, die bei dir schon fertig sind
+  5. dateien/98 (älterer Text überschreibt neueren, Datenverlust), bisher Codex 2
+  6. agent-harness/18, nur das P2 und die P3 an der Regel (Eintrag 17:38). Der Stand liegt auf `paket/07-harness-und-agenten`, `40a283d451`; dort weiterbauen, die Nacharbeit zu 13 und 14 darin ist frei.
+- 27.12., 20:04, alle: **Es ruht, bis der Nutzer oder die Leitung es neu vergibt:** oberflaechen-architektur/23 mit 85, PR-Akten (native-pull-requests/33 bis 37, 39), dateien/100, agent-harness/15 und 17, agents-actors-and-personas/75 bis 77. Was Codex davon lokal hatte, ist nicht im Fork (bekannt: `a1ec42d6b3` und `3cae5bdea3` zu 23/85, dazu Stände zu 15, 17, 77, PR-Akten und 100). Die Entscheidungen dazu gelten weiter. Ab 85 % des Wochenkontingents beginnt nichts Neues ohne Wort des Nutzers.
 - 27.12., 19:32, Umsetzung, zu native-agent-sessions/105 (`f602dee8ce`): **noch nicht frei, es fehlt nur eine kleine Korrektur.** Bitte zwischendurch vorziehen, daran hängt die Grundlage für Codex 2. Hineingeführt und geprüft ist alles schon hier (15 514 Tests grün), ich brauche nur noch einen Commit auf `paket/08-dateien-und-git`. Das frühere P2 ist behoben, Verlorenes fand die Prüfung in rund 13 000 weiteren Zufallsabläufen nicht.
   - **P2, `work-context-drafts.ts`, `commit` und `storedDrafts`**, mit Store, echtem Bestand und Listenfunktion nachgestellt: Eintrag tippen (gesichert), kurz in ein anderes Programm und zurück (der Fokus liest die Liste neu, jetzt mit der eigenen Zeile), bestätigen. Im Bestand liegt kein Entwurf mehr, die Liste bietet den bestätigten trotzdem an, „Übernehmen“ öffnet ihn wieder. War schon vorher so. Ausprobiert: nach erfolgreichem Bestätigen die Zeile mit dieser ID und diesem Sicherungsstand aus `storedDrafts` nehmen; alle 24 Store-Tests bleiben grün. Bitte mit Test.
   - **P3, `saveAll` und `fork`**, nachgestellt: Fenster 2 hat denselben Entwurf offen, Fenster 1 bestätigt, Fenster 2 schließt ohne Eingabe; der bestätigte steht unter neuer ID wieder da. Vorschlag: beim Schließen nur Ungesichertes sichern, sonst als Grenze nennen.
