@@ -45,6 +45,8 @@ Entschieden mit E188; Abwägung in der [Erhebung](../../architecture/research/ei
 
 ## Comments
 
+27.12.2026 · Entscheidungen des Nutzers: Obergrenze etwa 20 MB, die ältesten Einträge fallen weg (E337). Das Fenster zeigt je Gerät die letzten Handlungen mit Ergebnis (E338). Ist das Protokoll nicht zu schreiben, laufen Handlungen weiter, mit deutlichem Hinweis im Fenster (E339).
+
 ### Nacharbeit vom 27.12.2026
 
 - `d53d1e00cf` · Die Protokollzeile behält beim Aus- und Einschalten dieselbe Sessionkennung des Rechners. Die flüchtige Kennung der Handyseite kommt nicht in die Datei. Die Tests in `device-audit.platform.test.ts` prüfen beide Freigaben.

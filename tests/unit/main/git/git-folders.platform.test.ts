@@ -2,7 +2,7 @@
  * Was ein anderer als der Besitzer aus der Arbeitskopie liest (git/08): kein Git-Ordner, gleich wie er heißt, und nichts
  * davon, wenn jemand während der Frage einen Ordner gegen einen Verweis tauscht. An echten Ordnern.
  */
-import { mkdir, mkdtemp, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
@@ -162,7 +162,7 @@ describe.each(readers)('%s', (name, read, door) => {
       }
       const watched = (given: Files): Files => ({
         ...given,
-        kind: (at) => after(given.kind(at)),
+        sureKind: (at) => after(given.sureKind!(at)),
         realPath: (at) => after(given.realPath(at)),
         directoryId: (at) => after(given.directoryId(at)),
         guarded: (closed: ClosedAt) =>
@@ -183,4 +183,55 @@ describe.each(readers)('%s', (name, read, door) => {
         }
     }
   )
+})
+
+describe('was sich nicht feststellen lässt', () => {
+  const bare = { ...gitFolder('.git'), ...gitFolder('ablage/x.git'), 'src/tief/config': 'offen\n' }
+  const read = READERS['git.inspect working']
+  const said = async (repo: string, files: Files, path: string) => JSON.stringify(await read(repo, files, path))
+  /** `files` mit diesen Antworten, auch hinter seiner Tür. */
+  const answering = (files: Files, own: Partial<Files>): Files => ({
+    ...files,
+    ...own,
+    guarded: (closed) => answering(files.guarded!(closed) as Files, own)
+  })
+
+  it.each([['HEAD'], ['objects'], ['refs'], ['HEAD', 'objects', 'refs']])(
+    'ein nacktes Repository bleibt zu, auch wenn %s nicht festzustellen ist',
+    async (...names) => {
+      const { repo, files } = await project(bare)
+      const sureKind: NonNullable<Files['sureKind']> = async (at) =>
+        names.includes(basename(at)) ? 'unknown' : nodeGitFiles.sureKind!(at)
+      expect(await said(repo, answering(files, { sureKind }), 'ablage/x.git/config')).not.toMatch(/GEHEIM|"ok":true/)
+    }
+  )
+
+  it('ein gewöhnlicher Ordner bleibt lesbar, solange eines sicher fehlt', async () => {
+    const { repo, files } = await project(bare)
+    const sureKind: NonNullable<Files['sureKind']> = async (at) =>
+      basename(at) === 'refs' ? 'unknown' : nodeGitFiles.sureKind!(at)
+    expect(await said(repo, answering(files, { sureKind }), 'src/tief/config')).toContain('offen')
+  })
+
+  it('ein Ordner ohne feststellbare Kennung ist zu', async () => {
+    const { repo, files } = await project(bare)
+    let asked = 0
+    const directoryId: Files['directoryId'] = async (at) => {
+      // Nur der Ordner über dem geöffneten, hier `src`.
+      if (!at.endsWith('/../.') || at.endsWith('/../../.')) return nodeGitFiles.directoryId(at)
+      asked += 1
+      return undefined
+    }
+    expect(await said(repo, answering(files, { directoryId }), 'src/tief/config')).not.toContain('offen')
+    expect(asked).toBeGreaterThan(0)
+  })
+
+  it('auch mit HEAD als Verweis auf einen Branch ohne Commit', async ({ skip }) => {
+    skip(process.platform === 'win32', 'nicht unter Windows: Verweise auf Dateien brauchen dort besondere Rechte')
+    const { repo, files } = await project(bare)
+    const head = join(repo, 'ablage/x.git/HEAD')
+    await unlink(head)
+    await symlink('refs/heads/main', head)
+    expect(await said(repo, files, 'ablage/x.git/config')).not.toMatch(/GEHEIM|"ok":true/)
+  })
 })

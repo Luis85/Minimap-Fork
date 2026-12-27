@@ -452,6 +452,9 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E334 | Eine vor der Frist gegebene Zustimmung, die bis zur Frist kein Lauf genutzt hat, verfällt mit ihr: Ein neuer Lauf danach fragt neu (workflow-board/96). | Nutzer, 27.12. (im Chat der Leitung, „alle ja“) | ergänzt E332 |
 | E335 | Auch eine Zahl, die nicht nur aus Ziffern besteht, etwa `title: 1.10` oder `branch: 1234e5`, gilt in einem bekannten Textfeld der Akte ohne Anführungszeichen als Text, in Skript und App gleich (native-pull-requests/37). | Nutzer, 27.12. (im Chat der Leitung, „alle ja“) | erweitert E307 |
 | E336 | Schaltet der Nutzer Remote Control aus, verfallen vorgemerkte Aufträge aller Geräte, wie beim Entfernen eines Geräts, und stehen im Protokoll der Geräte. Ein Auftrag, der schon läuft, läuft zu Ende (agenten-zugriff/61). | Nutzer, 27.12. (im Chat der Leitung, „alle ja“) | ergänzt E234 |
+| E337 | Das Protokoll der Geräte ist auf etwa 20 MB begrenzt: Darüber fallen die ältesten Einträge weg (agenten-zugriff/62). | Nutzer, 27.12. (im Chat der Leitung, „ja“) | ergänzt E207 |
+| E338 | Das Fenster zeigt je Gerät neben „zuletzt gesehen“ auch die letzten Handlungen mit Zeit, Session und Ergebnis als Wort, auch abgewiesene und verfallene (agenten-zugriff/62). | Nutzer, 27.12. (im Chat der Leitung, „ja“) | ergänzt E337 |
+| E339 | Lässt sich das Protokoll der Geräte nicht schreiben, laufen Handlungen der Geräte weiter, und das Fenster sagt deutlich, dass gerade nichts protokolliert wird (agenten-zugriff/62). | Nutzer, 27.12. (im Chat der Leitung, „ja“) | ergänzt E337 |
 
 ## Schichten
 
