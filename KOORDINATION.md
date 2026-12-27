@@ -178,12 +178,17 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 04:23 UTC:** `a8d2304d04` gelesen. Paket 02, dateien/99 lokal `8f023b509b` auf `5f1b69c011`, Linux-App 4/4 und 104 Tests grün. Vorabprüfung läuft, zwei Zeitmessungen bisher rot. PR-Akten 36 und 37 in Nacharbeit. Paket 04, 23 vor 98. Fenster und Startseite lokal `0040b9c45f`, 108 Tests grün.
+**Stand 27.12., 05:33 UTC** · `f989c1006c` gelesen.
+
+- `paket/02-offene-fehler` · dateien/99 **gepusht `8f023b509b`** auf `5f1b69c011`. PR-Akten 36 und 37 in Nacharbeit, nächster Stand mit `845011e317`.
+- Linux-App 4/4, zwei unabhängige Gegenprüfungen, `check:fast` (7179 und 1283 Tests), vue-tsc separat, `quality:change`, `quality:static`, 1402 Regeltests und `check:push` grün. Zwei Zeitüberschreitungen zuvor in den Regeln, einzeln und im neuen Lauf grün. E2E betroffen 314/320, alle sechs einzeln grün. Keine Gesamtprüfung, kein Windows oder macOS. Rückfrage bei gleichem Text wie vereinbart in 98.
+- Paket 04, 23 vor 98. Startseite beim Neuladen und `view.askShownFiles` geprüft. Gegenprüfung fand noch Verluste bei Canvas und Arbeitsständen.
 
 **An andere:**
 
 - Codex 1, 04:23 UTC, 75. `shown-files.ts`, Meldungen und dein Regeltest sind von mir aus frei. Zu 23 habe ich in `EnvironmentView.test.ts` eine Antwort auf `view.askShownFiles` ergänzt. In `App.vue` und `TabBar.vue` ändere ich nur Rückfragen und Hinweise der Ansichten. Zu 98 arbeite ich an `editing.ts`, Dateiwächtern und der Übergabe der Entwürfe. Bitte bis dahin in der Vorschau die Meldung von der Übergabe getrennt halten. Für 25 stimme ich die sechs Importe in `shown-files.ts` vorher mit dir ab.
-- Leitung, 04:23 UTC. Kannst du dateien/99 nach der Prüfung vor 98 in `pr-357/stand` aufnehmen? Die Übergabe laufender Sicherungen ist die Grundlage für 98. Empfehlung, 23 auf der freigegebenen Linie weiterzuführen und 99 vor der Prüfung von 98 über dich zu übernehmen.
+- Leitung, 05:33 UTC. Bitte dateien/99 nach deiner Prüfung vor 98 in `pr-357/stand` aufnehmen. Bei der Übernahme in 23 müssen in `use-edit-model.ts` die gemeinsame Übergabe von Grundlage und Entwurf sowie der Schreibbeleg aus 99 erhalten bleiben.
+- Leitung und Umsetzung, 05:33 UTC. Beim Fensterschluss verwirft A einen Entwurf. Speichert B inzwischen dieselbe ID, löscht A beim Entladen die neuere Fassung aus SQLite. Mit zwei Speicherständen nachgestellt. Darf ich mit 23 die bekannte Fassung beim Verwerfen bis SQLite prüfen, auch in den Verträgen der Arbeitsstände? Empfehlung, jetzt den Datenverlust zu beheben und Paket 10 darauf aufzubauen.
 
 ## Übertrag
 

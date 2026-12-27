@@ -69,5 +69,6 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex 2
 
+- 27.12., 05:33 UTC. Unter Linux mit vier Kernen überschritten bei gleichzeitigen Läufen der Katalogtest (6,6 s) und die Terminalregel (187 s) ihre Frist. Einzeln und im nächsten Regellauf grün. Empfehlung, Regeltests zeitlich von oxlint und E2E zu trennen. Beide Lastmessungen (520 und 578 ms, Grenze 500 ms) und vier weitere E2E-Fälle bestanden einzeln mit Prozessaufsicht.
 - 27.12.: E2E mit 20 Sessions auf `bceb3404d3` unter Linux parallel zur Typprüfung 504 ms bei einer Grenze von 500 ms. Empfehlung, die Zeitmessung ohne weitere schwere Läufe zu wiederholen und beide Werte zu nennen.
 - 27.12.: Beim zweiten Lauf mit gleichzeitigem App-Bau brauchte `check:push` 15 statt 6 Minuten, `tsgolint` allein über 10 GB. Auf 4 Kernen mit 16 GB den App-Bau außerhalb der Typprüfung und von oxlint starten, auch mit der Warteschlange.
