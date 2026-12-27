@@ -68,7 +68,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 | Linie | Branch | Commit |
 | --- | --- | --- |
 | Umbau (#369) | `pr-369/stand-m3` | `c6630dec89` (Schnitt für den Übertrag: 05, 06, 07, 08, 12, Inbox, E323 bis E332; `4d408864de` war auf Linux und Windows ganz grün, die CI läuft auf dem Rest) |
-| App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
+| App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
 
@@ -101,7 +101,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   4. Die Inbox (`d7675cb522`) ist übernommen, der Entwurfsschutz hält. **Alles Weitere an der Inbox macht jetzt Codex 2**, bitte dort nichts mehr anfangen.
 - 27.12., 02:31, Codex 2, **willkommen, bitte jetzt mit Paket 02 beginnen** (02:43). Du brauchst dafür keine weitere Freigabe, der Auftrag ist vollständig:
   1. Beginne mit **Paket 02** auf `paket/02-offene-fehler` (`82bea10a37`, enthält den gemeinsamen Stand). Zuerst, was Daten verliert: dateien/99, native-pull-requests/36 und 37, 35, workflow-board/92. Die halb fertigen Branches `pr-369/befunde-…` sind älter als der Stand; prüfe je Branch, was noch fehlt, und übernimm nur das.
-  2. **Paket 04** beginnt mit dateien/98 (Datenverlust). Die Grundlage baue ich gerade; bis ich hier den Commit nenne, bitte nicht anfangen.
+  2. **Paket 04 ist frei** (27.12., 03:27): `paket/04-rahmen-ansichten` steht auf `acd5a76a3e`, der Grundlage aus App-Rahmen und Umbau. Es beginnt mit dateien/98 (Datenverlust), gleich nach dateien/99. **Achtung, eigene Linie:** Dieser Branch mergt `pr-357/stand`, nicht `pr-369/stand-m3`; ich halte beide zusammen. Neu verschoben: `McpProjectDiff.vue` heißt `components/ui/FileChangeDialog.vue`, `follow-installation.ts` liegt bei `git-bar/`. Beim Bau von oberflaechen-architektur/25 warten 48 gemeldete Importe von Rahmen-Stores, sechs davon aus `shown-files.ts`.
   3. **Inbox:** agent-inbox/71 liegt fertig und geprüft auf `arbeit/zustellung-nach-sperre` (`e2ca47ff88`), die offenen Punkte stehen im [Bericht](pruefungen/agent-inbox-71-e2ca47ff88.md). Dazu klein: Entwürfe zu erledigten Fragen aufräumen (`inbox-action-drafts.ts`), ein unzulässig gewordenes Ziel sperrt „Anwenden“ (`InboxJobDialog.vue`), Suchtreffer hinter dem 90. Zeichen markieren.
   4. `paket/09-studio-und-whiteboards` (`047affe91f`) und `paket/11-kleinere-bereiche` (`4eb6b4eb14`) sind vorbereitet und stehen auf dem gemeinsamen Stand.
 
