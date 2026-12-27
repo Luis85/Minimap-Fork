@@ -1,6 +1,6 @@
 /**
- * Pfade in den Texten eines Pull Requests (git/14, agenten-zugriff/65): Beschreibung, Blocker und Notizen nennen Dateien
- * als freien Text, als Markdown-Link oder als Adresse. Was für den Aufrufer zu ist, fehlt dort samt seiner Zeile.
+ * Pfade in den Texten eines Pull Requests (git/14, agenten-zugriff/65): Titel, Beschreibung, Commits, Kommentare, Blocker
+ * und Notizen nennen Dateien als freien Text, als Markdown-Link oder als Adresse. Was für den Aufrufer zu ist, fehlt dort samt seiner Zeile.
  */
 export type Shut = (path: string) => Promise<boolean>
 /** Die Pfade, die eine Zeile nennt. */
@@ -30,6 +30,9 @@ export function ticketPathsIn(row: string): string[] {
   })
   return [...new Set([...pathsIn(row).filter((path) => path.includes('/issues/')), ...bracketed])]
 }
+
+/** Jeder Pfad, den eine Zeile nennt, auch ein Ticket. */
+export const namesIn: NamesIn = (row) => [...pathsIn(row), ...ticketPathsIn(row)]
 
 /** Voller Pfad oder Adresse: Welcher Teil davon im Repository zählt, steht nicht da. */
 const isRooted = (path: string): boolean => path.startsWith('/') || /^[a-z][a-z+.-]*:/i.test(path)
@@ -62,12 +65,18 @@ export const anyShut = async (paths: readonly string[], shut: Shut): Promise<boo
   (await Promise.all(paths.map(shut))).includes(true)
 
 /** Je Zeile, ob sie etwas nennt, das zu ist. */
-export const shutRows = (rows: readonly string[], names: NamesIn, shut: Shut): Promise<boolean[]> =>
-  Promise.all(rows.map((row) => anyShut(names(row), shut)))
+export const shutRows = (rows: readonly string[], shut: Shut): Promise<boolean[]> =>
+  Promise.all(rows.map((row) => anyShut(namesIn(row), shut)))
 
 /** Der Text ohne die Zeilen, die etwas nennen, das zu ist. */
-export async function textSeen(text: string, names: NamesIn, shut: Shut): Promise<string> {
+export async function textSeen(text: string, shut: Shut): Promise<string> {
   const rows = text.split('\n')
-  const closed = await shutRows(rows, names, shut)
+  const closed = await shutRows(rows, shut)
   return closed.includes(true) ? rows.filter((_, index) => !closed[index]).join('\n') : text
+}
+
+/** Wie `textSeen` für einen Text, dessen erste Zeile ihn benennt: Fehlt sie, fehlt er ganz. */
+export async function headedSeen(text: string, shut: Shut): Promise<string | undefined> {
+  const [head = ''] = text.split('\n', 1)
+  return (await anyShut(namesIn(head), shut)) ? undefined : textSeen(text, shut)
 }

@@ -167,6 +167,20 @@ const ROWS: Record<string, Row> = {
     operation: 'pull-requests.list',
     more: (path) => ({ blockers: [path, `wartet auf ${path}`] })
   },
+  'pull-requests.list#title': { operation: 'pull-requests.list', more: (path) => ({ title: `${path} umbauen` }) },
+  'pull-requests.inspect#commit': {
+    inspected: (path) => ({ commits: [`1234abcd ${path}`, `1234abcd Text\n\nsiehe ${path}`] })
+  },
+  'pull-requests.inspect#comment-text': {
+    inspected: (path) => ({
+      messages: [{ author: 'Ada', body: `siehe ${path}` }],
+      comments: [`Ada · siehe ${path}`],
+      discussion: {
+        ...{ repository: 'a/b', number: 1, login: 'Ada', head: HEAD, description: '' },
+        threads: [{ id: 1, title: `#1 · Ada · siehe ${path}` }]
+      }
+    })
+  },
   'pull-requests.list#ticket': { operation: 'pull-requests.list', tickets: (path) => [path] },
   'pull-requests.inspect#check': { tickets: (path) => [path] },
   'pull-requests.inspect#diff': { inspected: (path) => ({ diff: gitDiff(path) }) },
