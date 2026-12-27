@@ -5,6 +5,14 @@ import { id, setup } from './unsavable.testutil'
 
 it.each([
   ['Listenbeispiel', 'Export\n\n- ```md\n  Ein Beispiel\n  ```', '## Kommentare auf GitHub'],
+  ['leerem Listenpunkt', 'Export\n\n-\n  ```md\n    Beispiel\n    ```', '## Kommentare auf GitHub'],
+  ['leerer Nummer', 'Export\n\n1.\n   ```md\n    Beispiel\n    ```', '## Kommentare auf GitHub'],
+  [
+    'mehrzeiligem Verweis',
+    'Export',
+    '## [Kommentare auf GitHub]\n\n[Kommentare auf GitHub]:\n  https://github.com/o/r/pull/42'
+  ],
+  ['Klammer im Linktitel', 'Export', '## [Kommentare auf GitHub](https://github.com/o/r/pull/42 "Review (noch offen")'],
   ['Link', 'Export', '## [Kommentare auf GitHub](https://github.com/o/r/pull/42)']
 ])('behält beim Speichern den privaten Spiegel mit %s', async (_name, description, heading) => {
   const service = await setup('eigen: x')

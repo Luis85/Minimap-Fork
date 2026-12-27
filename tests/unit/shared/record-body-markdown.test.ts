@@ -157,3 +157,33 @@ it('meldet den Zeilenanfang eines offenen Beispiels und lässt die eigene Übers
   expect(recordLayout(open + '\n  ~~~').openFrom).toBeUndefined()
   expect(recordLayout(open + '\n\n## Kommentare').own).toBe(open.length + 2)
 })
+
+it('erkennt den Einzug eines leeren Listenpunkts bis zur eigenen Überschrift', () => {
+  for (const [marker, indent] of [
+    ['-', 2],
+    ['+   ', 2],
+    ['*\t', 2],
+    ['1.', 3],
+    ['12)', 4],
+    ['- Text\n-', 2],
+    ['- Text\n\n  -', 4],
+    ['1. Text\n\n   *', 5]
+  ] as const) {
+    for (const fence of ['~~~', '```']) {
+      const prefix = ' '.repeat(indent)
+      const block = marker + '\n' + prefix + fence + 'md\n' + prefix + '## Kommentare\n' + prefix + '  ' + fence
+      const description = 'Export\n\n' + block
+      const rest = '## Kommentare auf GitHub\n\nPrivat\n\n' + fence + 'log\nLog\n' + fence
+      const body = read(intro + description + '\n\n' + rest)
+      expect(body, block).toMatchObject({ description, rest })
+      expect(bodyText(withDescription(body, 'Neu')), block).toBe('Neu\n\n' + rest)
+    }
+  }
+})
+
+it('beendet leere Punkte vor einer Leerzeile und unterscheidet sie von einer Unterstreichung', () => {
+  for (const start of ['-\n\n', '1.\n\n', 'Text\n-\n', 'Text\n*\n']) {
+    const description = start + '   ~~~md\n    ~~~\n\n## Kommentare\nBeispiel\n~~~'
+    expect(read(intro + description + '\n\n## Übergaben'), start).toMatchObject({ description, rest: '## Übergaben' })
+  }
+})

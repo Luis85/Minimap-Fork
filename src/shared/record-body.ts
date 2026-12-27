@@ -40,12 +40,18 @@ export const MIRROR = '## Kommentare auf GitHub'
 /** Steht unter der Beschreibung, wenn es darunter noch nichts gibt. */
 export const EMPTY_REST = '## Kommentare'
 
-/** Am Listenanfang zählt der Einzug bis zum Inhalt des Eintrags, auch bei verschachtelten Listen. */
-function listContent(line: string, at: number, indents: number[]) {
+/** Ein leerer Listenpunkt setzt den Einzug um genau eine Spalte hinter die Marke, auch ohne Leerzeichen.
+ * Er unterbricht keinen Absatz und endet bereits vor einer Leerzeile. */
+function listContent(line: string, at: number, indents: number[], paragraph: boolean, next?: string) {
+  const sibling = at < indents.at(-1)!
+  while (at < indents.at(-1)!) indents.pop()
   while (at < indents.at(-1)! + 4) {
-    const marker = /^(?:[-+*]|\d{1,9}[.)])(?: {1,4}(?=[^ ]|$)| )/.exec(line.slice(at))
+    const marker = /^([-+*]|\d{1,9}[.)])( +|$)/.exec(line.slice(at))
     if (!marker) break
-    at += marker[0].length
+    const empty = at + marker[0].length === line.length
+    if (empty && ((!sibling && paragraph) || !next?.trim())) break
+    const spaces = marker[2]!.length
+    at += marker[1]!.length + (empty || spaces > 4 ? 1 : spaces)
     indents.push(at)
   }
   return at
@@ -74,8 +80,7 @@ function outsideCode(text: string) {
       continue
     }
     if (open && at < open.indent) hide(open.row, row)
-    while (at < indents.at(-1)!) indents.pop()
-    if (!open) at = listContent(expanded, at, indents)
+    if (!open) at = listContent(expanded, at, indents, paragraph, lines[row + 1])
     const indent = indents.at(-1)!
     if (at >= indent + 4) {
       if (!open && !paragraph) hide(row, row + 1)
@@ -111,24 +116,54 @@ function headingAt(lines: string[], at: number) {
   }
   const bar = UNDERLINE.exec(lines[at + 1] ?? '')
   if (!bar || !line.trim() || /^(?: {4}| {0,3}\t| {0,3}(?:#|>|[-+*] |<!--))/.test(line)) return
-  return {
-    level: bar[1]![0] === '=' ? 1 : 2,
-    name: line.trim(),
-    indent: line.length - line.trimStart().length,
-    rows: 2
+  const indent = line.length - line.trimStart().length
+  return { level: bar[1]![0] === '=' ? 1 : 2, name: line.trim(), indent, rows: 2 }
+}
+
+const reference = (label: string) => label.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase()
+
+type Section = { name: string; start: number; content: number; end: number; offset: number }
+
+/** Klammern im Ziel bilden Paare, in einem zitierten Linktitel sind sie Text. Wie MarkdownIt
+ * höchstens 32 Ebenen suchen. Auch ein unklarer Titel darf einen alten Abschnitt nicht freigeben. */
+function linkEnd(line: string, at: number) {
+  const title = /(?<=[ \t])(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')[ \t]*\)/y
+  let depth = 0
+  for (; at < line.length; at++) {
+    const c = line[at]
+    title.lastIndex = at
+    if (!depth && title.test(line)) return title.lastIndex
+    if (c === '\\') at++
+    else if (c === '(' && ++depth > 32) return
+    else if (c === ')' && depth-- === 0) return at + 1
   }
 }
 
-const reference = (label: string) => label.trim().replace(/\s+/gu, ' ').toLowerCase()
-
-type Section = { name: string; start: number; content: number; end: number; offset: number }
+/** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
+function sectionName(line: string, references: Set<string>) {
+  const links = /\[([^[\]]+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g
+  let text = ''
+  let start = 0
+  for (let match; (match = links.exec(line));) {
+    const label = match[1]!
+    if (!match[2] && !references.has(reference(label))) continue
+    let end = match[2]?.startsWith('(') ? linkEnd(line, links.lastIndex) : links.lastIndex
+    if (!end && references.has(reference(label))) end = match.index + label.length + 2
+    if (!end) break
+    text += line.slice(start, match.index) + label
+    start = links.lastIndex = end
+  }
+  const visible = (text + line.slice(start)).replace(/<\/?a(?:[ \t][^<>]*)?>/gi, '')
+  const name = visible.normalize('NFC').replace(/[*_`~]/g, '')
+  return '## ' + name.trim().replace(/\s+/gu, ' ')
+}
 
 /** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser.
  * `openFrom` ist der Zeilenanfang eines nicht geschlossenen Codebeispiels. */
 export function recordLayout(text: string) {
   const { visible, lines, openFrom } = outsideCode(text)
-  const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]\n]+)\]:[ \t]*\S/g)
-  const references = new Set(Array.from(definitions, (match) => reference(match[1]!)))
+  const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g)
+  const references = new Set(Array.from(definitions, ([, key]) => (/\n[ \t]*\n/.test(key!) ? '' : reference(key!))))
   const sections: Section[] = []
   let title: { offset: number; end: number; name: string; at: number } | undefined
   let next = 0
@@ -140,24 +175,12 @@ export function recordLayout(text: string) {
     next += lines[row]!.length + 1
     if (!heading) continue
     const { level, name, indent, rows } = heading
-    if (rows === 2) {
-      row++
-      next += lines[row]!.length + 1
-    }
+    if (rows === 2) next += lines[++row]!.length + 1
     if (level === 1) {
       title ??= { offset, end: next - 1, name, at: offset + indent }
       continue
     }
-    // Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte.
-    const normalized =
-      '## ' +
-      name
-        .normalize('NFC')
-        .replace(/\[([^[\]]+)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\])/g, '$1')
-        .replace(/\[([^[\]]+)\]/g, (original, label: string) => (references.has(reference(label)) ? label : original))
-        .replace(/[*_`~]/g, '')
-        .trim()
-        .replace(/\s+/gu, ' ')
+    const normalized = sectionName(name, references)
     const previous = sections.at(-1)
     if (previous) previous.end = start
     sections.push({ name: normalized, start, content: row + 1, end: lines.length, offset })
@@ -205,11 +228,8 @@ function recovered(body: RecordBody): RecordBody | undefined {
   const extra = insertedIn(tail, mark) ?? (shared && insertedBesideMirror(tail, mark))
   if (!extra) return
   const { before, heading, text } = extra
-  return {
-    ...body,
-    description: description.slice(0, -tail.length) + before,
-    edit: { original: description, heading, text }
-  }
+  const edit = { original: description, heading, text }
+  return { ...body, description: description.slice(0, -tail.length) + before, edit }
 }
 
 /** Nur der nachgewiesene Anfang bleibt öffentlich, auch wenn die Rauten der Überschrift fehlen. */
@@ -303,16 +323,8 @@ export function bodyHeading({ intro = '', title: previous }: RecordBody, title: 
 }
 
 /** Der Rumpf als Text; ohne `mark` mit Endezeile nur, wenn er sich ohne sie anders läse. */
-export function bodyText({
-  description,
-  rest,
-  mark,
-  alsoLocal,
-  localLength,
-  localBreak,
-  edit,
-  id = ''
-}: RecordBody): string {
+export function bodyText(body: RecordBody): string {
+  const { description, rest, mark, alsoLocal, localLength, localBreak, edit, id = '' } = body
   const below = rest || (alsoLocal ? '' : EMPTY_REST)
   const plain = joined(description, below)
   // Auch eine erst später lokal ergänzte Codezeile kann einen offenen Block der Beschreibung schließen.
