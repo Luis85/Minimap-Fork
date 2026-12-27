@@ -96,7 +96,8 @@
         "agent-driven-interactions/84",
         "dateien/99",
         "workflow-board/92"
-      ]
+      ],
+      "started": true
     },
     {
       "id": "paket-03",
@@ -172,7 +173,8 @@
       "review": {
         "verdict": "frei",
         "commit": "7ce4045a0c1abb98a983b529ba5fad351cc4e328"
-      }
+      },
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
     },
     {
       "id": "paket-06",
@@ -193,7 +195,8 @@
       "review": {
         "verdict": "frei",
         "commit": "621149f342a2ad3fc8919e0ae49b169af7e416ef"
-      }
+      },
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
     },
     {
       "id": "paket-07",
@@ -209,7 +212,8 @@
       "review": {
         "verdict": "frei",
         "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987"
-      }
+      },
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
     },
     {
       "id": "paket-08",
@@ -221,7 +225,11 @@
         "git/13"
       ],
       "started": true,
-      "commit": "78a4c3ececd0702704db67be789ce91074e51fdb"
+      "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0",
+      "review": {
+        "verdict": "frei",
+        "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0"
+      }
     },
     {
       "id": "paket-git14",
@@ -230,7 +238,12 @@
       "tickets": [
         "git/14"
       ],
-      "started": true
+      "started": true,
+      "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0",
+      "review": {
+        "verdict": "frei",
+        "commit": "72707b165526791d89eec1b6b20d16139bd0ffa0"
+      }
     },
     {
       "id": "paket-09",
@@ -309,7 +322,8 @@
       "review": {
         "verdict": "frei",
         "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987"
-      }
+      },
+      "delivered": "5f1b69c011578ec1bfa70f05e227f936bf9de96e"
     },
     {
       "id": "paket-13",
@@ -320,10 +334,10 @@
         "agenten-zugriff/63"
       ],
       "started": true,
-      "commit": "bd0f0648cde6c9d09e9426c6f9edaffc7e9be4e5",
+      "commit": "405926a9efa59414de30ef6fbc948555cf2c3b17",
       "review": {
         "verdict": "frei",
-        "commit": "bd0f0648cde6c9d09e9426c6f9edaffc7e9be4e5"
+        "commit": "405926a9efa59414de30ef6fbc948555cf2c3b17"
       }
     },
     {
@@ -334,10 +348,39 @@
         "agenten-zugriff/49",
         "agenten-zugriff/60",
         "agenten-zugriff/53",
-        "agenten-zugriff/61",
-        "agenten-zugriff/62"
+        "agenten-zugriff/61"
+      ],
+      "started": true,
+      "commit": "6ab6b01529b10f24471625ff8527383da88dd292",
+      "review": {
+        "verdict": "frei",
+        "commit": "6ab6b01529b10f24471625ff8527383da88dd292"
+      }
+    },
+    {
+      "id": "paket-geraete-rest",
+      "title": "Geräte am Tor, Rest: Protokoll und Aufnahmen",
+      "benefit": "Der Nutzer sieht, was welches Handy tat, und Aufnahmen für Agenten zeigen keine privaten Dateien.",
+      "tickets": [
+        "agenten-zugriff/62",
+        "agenten-zugriff/75"
       ],
       "started": true
+    },
+    {
+      "id": "paket-03-nachzug",
+      "title": "Paket 03, Nachzug: Freigaben und Fristen",
+      "benefit": "Eine Freigabe gilt nur für einen Lauf, abgelaufene Fragen gelten als abgelehnt.",
+      "tickets": [
+        "workflow-board/94",
+        "workflow-board/95"
+      ],
+      "started": true,
+      "commit": "a83ecfb3d2c0cbe1a780361d7e59ab70ebe30378",
+      "review": {
+        "verdict": "frei",
+        "commit": "a83ecfb3d2c0cbe1a780361d7e59ab70ebe30378"
+      }
     },
     {
       "id": "paket-14",
@@ -488,6 +531,7 @@
       "title": "Paket 03, Rest: Board",
       "benefit": "Board und Workflows sind über den Katalog lesbar und änderbar, für das Fenster, die CLI und Agenten auf demselben Weg.",
       "tickets": [
+        "workflow-board/96",
         "workflow-board/84",
         "workflow-board/85",
         "workflow-board/86",
@@ -516,8 +560,10 @@
         "app-rahmen/142",
         "app-rahmen/143",
         "erweiterungen/52",
-        "erweiterungen/94"
-      ]
+        "erweiterungen/94",
+        "agenten-zugriff/73"
+      ],
+      "started": true
     },
     {
       "id": "paket-06-rest",
@@ -2086,8 +2132,8 @@
         {
           "title": "4 · Alle übrigen Bereiche über dieselbe Tür",
           "total": 104,
-          "built": 7,
-          "proven": 3,
+          "built": 12,
+          "proven": 8,
           "delivered": 0,
           "tickets": [
             "agenten-zugriff/49",
@@ -2248,9 +2294,9 @@
       "metrics": {
         "next": "Der Weg zum Server für Remote Control geht vor; die übrigen Pakete folgen danach",
         "yours": 0,
-        "ready": 25,
+        "ready": 22,
         "criteria": {
-          "done": 383,
+          "done": 435,
           "total": 1558
         },
         "areas": [
@@ -2264,7 +2310,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 26
+            "built": 30
           },
           {
             "id": "sessions",
@@ -2288,7 +2334,7 @@
             "id": "git",
             "title": "Git",
             "total": 14,
-            "built": 3
+            "built": 4
           },
           {
             "id": "design-studio",
@@ -2566,6 +2612,10 @@
         "next": "Folgt nach dem Vorrang für den Server",
         "yours": 2,
         "ready": 2,
+        "criteria": {
+          "done": 15,
+          "total": 210
+        },
         "areas": [
           {
             "id": "oberflaechen-architektur",
@@ -3208,7 +3258,7 @@
             "id": "cli",
             "title": "Kommandozeile und MCP",
             "target": "Rufen nur Operationen des Katalogs, ohne eigenen Code je Operation.",
-            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster. Board, Workflows, Sessions und Git lesen sind dazugekommen.",
+            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster: Board, Workflows, Sessions starten und lenken, Git und Pull Requests lesen.",
             "tickets": [
               "agenten-zugriff/41",
               "mcp-server/18",
@@ -3268,7 +3318,7 @@
             "id": "handy",
             "title": "Handy",
             "target": "Geht durch dasselbe Tor, mit Rechten je Gerät.",
-            "actual": "Gerätetokens und Zertifikat sind gebaut und geprüft, noch nicht im gemeinsamen Stand. Der Weg durch das Tor ist im Bau.",
+            "actual": "Lesen und Schreiben gehen durch das Tor: Sessions, Aufträge, Antworten, Terminal, Pull Requests. Das Protokoll der Geräte ist gebaut und in der Nachbesserung.",
             "tickets": [
               "agenten-zugriff/49",
               "agenten-zugriff/53",
@@ -3278,12 +3328,12 @@
               {
                 "id": "agenten-zugriff/49",
                 "title": "Art device am Tor für ein gekoppeltes Gerät",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/53",
                 "title": "Remote Control liest durch das Tor",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/58",
@@ -3298,12 +3348,12 @@
               {
                 "id": "agenten-zugriff/60",
                 "title": "remote.screen und remote.input: Terminal nur für Geräte",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/61",
                 "title": "Remote Control schreibt durch das Tor",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/62",
@@ -3984,7 +4034,7 @@
               {
                 "id": "git/14",
                 "title": "Pull Requests lesen: Liste, Einzelheiten und CI-Läufe",
-                "built": false
+                "built": true
               },
               {
                 "id": "git/15",
@@ -4170,7 +4220,7 @@
               },
               {
                 "id": "dateien/98",
-                "title": "",
+                "title": "Beim Schließen geht Text verloren, der während des Sicherns entstand",
                 "built": false
               },
               {
@@ -4574,7 +4624,7 @@
             "id": "einstellungen",
             "title": "Einstellungen",
             "target": "Eine geprüfte Schicht mit einem Format für alle.",
-            "actual": "Definitionen und eine sichere Schicht zum Lesen und Schreiben stehen. Umgezogen ist noch kein Bereich.",
+            "actual": "Definitionen und eine sichere Schicht zum Lesen und Schreiben stehen. Der erste Umzug, Schlüsselbund und Erteilungen sind gebaut und in der Prüfung.",
             "tickets": [
               "app-rahmen/117..124",
               "app-rahmen/133..143",
