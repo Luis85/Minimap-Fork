@@ -63,7 +63,7 @@ Beide Fälle fand die Prüfung von 94. Der Nutzer hat sie am 27. Dezember 2026 e
 - 27.12.2026 (Grenzen der Nacharbeit):
   - Nach der Frist zählt die genutzte Antwort, nicht ein späterer eigener Text (E332).
   - Läufe, die eine ältere App anmeldete, kennen weder `waitingSince` noch `dueAt`: Für sie gilt die Regel von vorher, und eine vergessene Frage beendet ihr Warten nicht.
-  - Vergisst der Speicher die Frage eines **Workflow-Schritts**, wartet der weiter; ihn kann nur ein Mensch stoppen. Seine Frage steht in einem streng gelesenen Text im Laufjournal, ein neues Feld dort könnte eine ältere App nicht mehr lesen.
+  - Vergisst der Speicher die Frage eines **Workflow-Schritts**, wartet der weiter; ihn kann nur ein Mensch stoppen: Ticket [97](97-workflow-schritt-an-einer-vergessenen-frage.md). Seine Frage steht in einem streng gelesenen Text im Laufjournal, ein neues Feld dort könnte eine ältere App nicht mehr lesen.
   - Verschiebt eine neue Fassung die Frist, kennt der Lauf weiter die erste. Das zählt nur, wenn der Speicher die Frage schon vergessen hat.
   - Springt die Uhr zwischen Antwort und Anmeldung zurück, kann die Antwort als später gelten; dann gibt sie auch einen Lauf frei, der erst nach ihr begann.
   - Ein Workflow-Lauf und ein Ticketlauf wissen nichts voneinander: Warten beide auf dieselbe Frage, setzt eine Freigabe je einen fort.
