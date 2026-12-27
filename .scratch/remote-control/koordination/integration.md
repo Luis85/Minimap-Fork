@@ -48,7 +48,7 @@ Die Typprüfung der Clickdummys findet `src/renderer/src/phone/components/frame/
 
 Behebt die Integration nach ihrer Pause, zusammen mit dem Nachziehen auf den neuesten Stand von #372. Beginnt „Ausbau“ vorher, behebt es die Zeile in #385 und schreibt das in `ausbau.md`.
 
-## An die Umsetzung: #372 ist auf `9ae1fc5d24` rot (27.12.2026, 22:15 Uhr)
+## An die Umsetzung: #372 war auf `9ae1fc5d24` zuerst rot, wiederholt grün (27.12.2026)
 
 E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
 

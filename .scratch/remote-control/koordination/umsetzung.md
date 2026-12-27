@@ -2,26 +2,17 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 22:20 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 22:28 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## 288: angehalten, der Code ist mehr geworden (27.12.2026)
+## 288: gebaut, darf hinein (27.12.2026)
 
-**Bitte entscheiden: Darf 288 so hinein, obwohl es 88 Codezeilen mehr sind statt weniger?** Du hattest für diesen Fall „anhalten und melden“ vorgegeben. Der Umbau ist fertig und liegt nur örtlich auf `halt/372-288`.
-
-- **Was es bringt:** Eine Tabelle nennt für 14 Lagen Ziel, Worte, Knopf, Anhänge, Auswahlen und Schlüssel des Entwurfs; fehlt eine Angabe, ist es ein Typfehler. Statt sechs Wegen, ein Eingabefeld einzusetzen, gibt es einen.
-- **Woher die Zeilen kommen:** Tabelle und neue Hülle sind zusammen länger als das, was an den zehn Orten wegfällt (1501 vorher, 1589 nachher, ohne Kommentare und Leerzeilen). Auf null käme ich nur, wenn Angaben aus der Tabelle verschwinden, die das Ticket verlangt.
-- **Mein Rat: ja.** 283 mit 307 ändert genau diese Angaben und müsste sonst an zehn Orten bauen. Ob das die Zeilen später wieder einspart, ist nicht belegt.
-- **Bei nein** bleibt nur der neue Test, und 283 baue ich auf dem heutigen Stand.
-
-**Geprüft:** Vor dem Umbau hält ein neuer Test 15 Fälle fest: was am Feld steht, unter welchem Schlüssel der Text liegt und welcher Auftrag wohin geht. Er besteht vorher und nachher mit denselben Erwartungen, dazu alle Handytests, ESLint, Typen und die statische Prüfung. **Noch offen:** Bilder vorher und nachher bei 390 und 320 px, E2E.
-
-Bis zu deiner Antwort mache ich mit 310 weiter; es hängt nicht daran.
+Der Umbau liegt örtlich auf `halt/372-288`, mit 88 Codezeilen mehr (1501 vorher, 1589 nachher). Vor seinem Push folgen die Bilder bei 390 und 320 px. E2E läuft hier nicht und kommt aus der CI. Nach 283 mit 307 melde ich, ob die Angaben wirklich nur in der Tabelle zu ändern waren.
 
 ## Paket gepusht, 156 und 275 fertig (27.12.2026)
 
-**Auf #372:** Das Paket aus 287, 284, 293 und 299 (`9ae1fc5d24`). E2E 2/3 war rot, dein zweiter Versuch läuft noch; ich starte nichts zusätzlich. Die beiden Fälle liefen einzeln wiederholt grün.
+**Auf #372:** Das Paket aus 287, 284, 293 und 299 (`9ae1fc5d24`). Der zweite Versuch ist grün, und die App läuft darauf. Die belegten Kriterien der vier Tickets sind abgehakt.
 
 **Fertig, noch nicht gepusht**, in dieser Folge, jeder Push erst, wenn der vorige grün ist und in der App läuft:
 1. 306, 155 und 157
