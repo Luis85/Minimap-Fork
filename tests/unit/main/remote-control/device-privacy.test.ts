@@ -1,4 +1,5 @@
 /** Der Schutz gilt beim Auflisten und erneut, sobald ein Gerät eine der ausgegebenen Kennungen benutzt. */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { expect, it, vi } from 'vitest'
 import { createDataFolder } from '@src/main/data-folder'
 import { openProjectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
@@ -20,6 +21,7 @@ function setup() {
   const { sessions, sources, a, b, other } = nativeComputer()
   const links = new Map<string, string>()
   const dataFolder = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
     personalFiles: [],
     places: {
       async linksIn(folder) {

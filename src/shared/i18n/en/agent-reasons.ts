@@ -14,6 +14,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'outside-scope': 'other environment',
   'user-active': 'user is working',
   'human-only': 'human only',
+  'credential-file': 'contains credentials',
   'app-not-running': 'Minimap is not running',
   'server-disabled': 'server minimap off',
   'extension-off': 'extension off',

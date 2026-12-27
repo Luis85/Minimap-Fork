@@ -6,11 +6,15 @@
  *
  * Verglichen wird wie im Dateisystem: an den Kennungen der Ordner (`ports/real-places.ts`), nicht an der Schreibung.
  * Nur was es noch nicht gibt, hat keine; dort zählt der Name, im Zweifel als gesperrt.
+ *
+ * Daneben steht die zweite Frage: Enthält eine Datei Zugangsdaten (agenten-zugriff/73, E331)? Welche das sind, sagt die
+ * Liste des Nutzers, bei jeder Frage neu gelesen. Hier hat nur der Besitzer eine Ausnahme.
  */
 import { basename, dirname, join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
+import { credentialMatcher, type CredentialFiles } from '../../shared/credential-files'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
-import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
+import type { ClosedOptions, CredentialNames, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
 import { namedIn } from './named'
 import { viewOf } from './view'
@@ -24,6 +28,8 @@ interface DataFolderParts {
   folder: string
   /** Der Ordner der Sandboxes (`SandboxPlace.root`), im Datenordner oder daneben. */
   sandboxes: string
+  /** Welche Dateien Zugangsdaten enthalten, wie es jetzt gespeichert ist; unlesbar heißt: die Vorgabe. */
+  credentialFiles(): CredentialFiles
 }
 
 /** Die Whiteboards, die nur der Nutzer sieht: Ordner, Index und Ansichten; eine Sicherung hängt ihren Namen an. */
@@ -44,7 +50,14 @@ const lastNames = (path: string, count: number): string[] =>
         .filter((name) => name !== '')
         .slice(-count)
 
-export function createDataFolder({ places, platform, folder, sandboxes, personalFiles }: DataFolderParts): DataFolder {
+export function createDataFolder({
+  places,
+  platform,
+  folder,
+  sandboxes,
+  personalFiles,
+  credentialFiles
+}: DataFolderParts): DataFolder {
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
   const plain = (name: string): string =>
     platform === 'posix' ? name : (platform === 'darwin' ? name.normalize('NFC') : name).toLowerCase()
@@ -134,8 +147,22 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
     return namedIn({ full: [folder, data.path], entries: under.flatMap((root) => inside(root, data)), open }, plain)
   }
 
+  const nothing: CredentialNames = () => false
+  const credentialNames = (caller: PathCaller): CredentialNames =>
+    isOwner(caller) ? nothing : credentialMatcher(credentialFiles())
+
+  async function credentials(path: string, caller: PathCaller, options: ClosedOptions = {}): Promise<boolean> {
+    const isListed = credentialNames(caller)
+    if (isListed === nothing) return false
+    if (isListed(path)) return true
+    const place = await places.placeOf(path, { follow: options.follow ?? true })
+    return place !== undefined && isListed(place.path)
+  }
+
   const rule: DataFolder = {
     closed,
+    credentials,
+    credentialNames,
     closedUnder,
     namedIn: namedUnder,
     async closedInRepository(mainFolder, path, caller) {

@@ -85,7 +85,8 @@ export const settingsPage = {
     extensions: 'Eigene Erweiterungen aus',
     images: 'Kein Host erlaubt',
     access: 'Nichts vorab erteilt',
-    ollamaServers: 'Keine eigenen Server'
+    ollamaServers: 'Keine eigenen Server',
+    credentials: 'Vorgabe gilt'
   },
   /** Ein Geheimnis, das nicht in den Schlüsselbund umzog, und warum (`SecretMoveState.vue`, app-rahmen/123). */
   secretMove: {
@@ -130,6 +131,33 @@ export const settingsPage = {
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
   noImages: 'Keine Freigaben',
+  /** Dateien, deren Inhalt nur der Nutzer bekommt (agenten-zugriff/73). */
+  credentials: {
+    title: 'Dateien mit Zugangsdaten',
+    keywords: 'Zugangsdaten Geheimnis Schlüssel Passwort .env',
+    description: 'Den Inhalt dieser Dateien gibt Minimap keinem Agenten, Client, Gerät und keiner Erweiterung.',
+    patterns: 'Muster',
+    exceptions: 'Ausnahmen',
+    none: { patterns: 'Keine Muster: Jede Datei ist lesbar', exceptions: 'Keine Ausnahmen' },
+    newName: { patterns: 'Neues Muster', exceptions: 'Neue Ausnahme' },
+    add: 'Hinzufügen',
+    removeName: (name: string) => `${name} entfernen`,
+    isDefault: 'Vorgabe',
+    isChanged: 'Angepasst',
+    restore: 'Vorgabe wiederherstellen',
+    preset: (names: string) => `Vorgabe: ${names}`,
+    /** Warum ein Muster nicht gespeichert ist. */
+    problems: {
+      empty: 'Fehlt',
+      'too-long': 'Zu lang',
+      folder: 'Nur ein Dateiname, ohne Ordner',
+      character: 'Kein Doppelpunkt',
+      'only-wildcards': 'Trifft jede Datei',
+      edge: 'Kein Leerzeichen am Rand, kein Punkt am Ende',
+      duplicate: 'Steht schon in der Liste',
+      full: 'Liste voll'
+    }
+  },
   contextHints: 'Kontexthinweise',
   contextHint: { 0: 'Dezent (%)', 1: 'Übergabe anbieten (%)', 2: 'Deutlich (%)' }
 }

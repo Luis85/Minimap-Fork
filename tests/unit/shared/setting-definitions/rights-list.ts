@@ -1,3 +1,5 @@
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+
 /**
  * Welche Einstellungen Rechte tragen (app-rahmen/119): E88 und E132, Fundstellen in
  * `.scratch/architecture/research/einordnung/d-profildateien.md`. Wer eine davon als Definition bringt (`ticket`), trägt
@@ -28,8 +30,14 @@ export const RIGHTS: readonly RightsEntry[] = [
   { file: 'extension-development.json', ticket: 'app-rahmen/140' },
   // Fernzugriff: die gekoppelten Geräte (E149).
   { file: 'remote-control/<SHA-256>.json', ticket: 'agenten-zugriff/59' },
+  // E153: Ohne lesbare Grenzen und Schwärzmuster darf der Harness nichts übergeben.
+  { name: 'harnessLimits', ticket: 'agent-harness/17', strictest: null },
+  { name: 'harnessFolderLimits', ticket: 'agent-harness/17', strictest: null },
+  { name: 'harnessPatterns', ticket: 'agent-harness/17', strictest: null },
   // E132
   { name: 'ollamaFolderMcpServers', ticket: 'app-rahmen/133', strictest: [] },
+  // E331: Der strengste Wert ist die Vorgabe, denn jede kürzere Liste öffnete etwas.
+  { name: 'credentialFiles', ticket: 'agenten-zugriff/73', strictest: CREDENTIAL_FILES },
   { name: 'mcpEndpointAutoStart', ticket: 'app-rahmen/133', strictest: false },
   { name: 'markdownImageAccess', ticket: 'app-rahmen/133', strictest: {} },
   { name: 'interactionsDefault', ticket: 'erweiterungen/94', strictest: false },

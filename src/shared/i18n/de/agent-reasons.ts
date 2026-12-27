@@ -21,6 +21,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'outside-scope': 'andere Umgebung',
   'user-active': 'Nutzer arbeitet',
   'human-only': 'nur für den Menschen',
+  'credential-file': 'enthält Zugangsdaten',
   'app-not-running': 'Minimap läuft nicht',
   'server-disabled': 'Server minimap aus',
   'extension-off': 'Erweiterung aus',
