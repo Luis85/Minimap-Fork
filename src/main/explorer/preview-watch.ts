@@ -190,17 +190,26 @@ export function watchPreview(
     if (update) show(update)
   }
 
+  async function checkFile(stamp: number): Promise<PreviewCheck> {
+    const found = await files.stat(environmentPath, entry)
+    return 'reason' in found
+      ? { state: found.reason, stamp }
+      : { state: found.stamp, stamp, identity: renameIdentity(found), writable: found.writable }
+  }
+
   const poller = poll<PreviewCheck>({
     // Ein eigenes Schreiben vor oder während des Lesens macht den Versuch ungültig.
     async look() {
       const { busy, stamp } = files.writing(environmentPath)
       if (busy) return undefined
-      const found = await files.stat(environmentPath, entry)
-      const next =
-        'reason' in found
-          ? { state: found.reason, stamp }
-          : { state: found.stamp, stamp, identity: renameIdentity(found), writable: found.writable }
-      return retry ? retry(next) : next
+      const check = await checkFile(stamp)
+      if (!retry) return check
+      const next = await retry(check)
+      if (!markdown || next?.recovered?.kind !== 'text' || next.identity === undefined) return next
+      // Beim Ende einer Lesesperre kann schon eine andere Datei am Pfad liegen.
+      // Nur bei gleicher Kennung und gleichen Rechten gehört der gelesene Text zum geprüften Stand.
+      const current = await checkFile(stamp)
+      return sameCheck(next, current) ? next : current
     },
     same: (last, next) => !next.recovered && !next.search && sameCheck(last, next),
     async apply(check, live) {

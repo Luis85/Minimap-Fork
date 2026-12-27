@@ -212,3 +212,26 @@ it('behält eine bestätigte neue Eingabe bei anhaltendem stat-Fehler ohne Dauer
   await vi.advanceTimersByTimeAsync(2_000)
   expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
 })
+
+it.each([true, false])(
+  'prüft beim Ende der Lesesperre erneut die Kennung und Rechte (schreibbar %s)',
+  async (writable) => {
+    const { shown, stat, readBytes, rename, disk } = await watch()
+    const old = { ...replacement, identity: path, stamp: 'g1' }
+    stat
+      .mockResolvedValueOnce(old)
+      .mockResolvedValueOnce(old)
+      .mockResolvedValue({ ...replacement, writable })
+    readBytes.mockResolvedValueOnce(failed).mockResolvedValue(bytes('Ersatz'))
+    await vi.advanceTimersByTimeAsync(500)
+    expect(shown.at(-1)).toMatchObject({ reason: 'unreadable' })
+    // Beim Nachlesen wird die bisherige Datei verschoben und eine andere an ihren Platz gesetzt.
+    await vi.advanceTimersByTimeAsync(500)
+    expect(shown.at(-1)).toMatchObject({ text: 'Ersatz' })
+    if (!writable) expect(shown.at(-1)).toMatchObject({ readOnly: true })
+    await rename()
+    await disk.createExclusive(root, other, bytes('Ersatz').data)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
+  }
+)
