@@ -44,3 +44,4 @@ Der Nutzer: „Im gleichen zuge sollten wir eventuell den composer refactoren in
 - 27.12.2026, Feedback: Vorschlag zur Reihenfolge: nach 284 und **vor** 283, dann muss die Symbolregel nur einmal gebaut werden. Der Nutzer schrieb „eventuell“; ob und wann, entscheidet die Projektleitung.
 - 27.12.2026, Feedback: Das Eingabefeld der App am Rechner gehört nicht dazu.
 - 27.12.2026, Projektleitung: Freigegeben, nach 284 und vor 283, mit eigenem Push. Nur die getypte Tabelle der Orte, keine allgemeine Formularsprache. Wird der Code dabei mehr statt weniger, anhalten und melden.
+- 27.12.2026, Umsetzung: Gebaut auf `halt/372-288`, nicht gepusht und **angehalten**: 88 Codezeilen mehr (1501 vorher, 1589 nachher). Frage dazu in `umsetzung.md`. Der Test je Ort (`ComposerPlaces.test.ts`, 15 Fälle) entstand vor dem Umbau und besteht vorher und nachher unverändert. Offen: Bilder vorher und nachher, E2E.
