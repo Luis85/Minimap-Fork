@@ -52,7 +52,7 @@ Die Auswahl gilt dem ganzen Diff des Pull Requests gegen die Basis, nicht dem ei
 Gemessen kostet ein Push auf einen Entwurf rund 90 Runner-Minuten, ein bereiter PR 133 bis 157. Der Nutzer hat darum gestufte Suites beschlossen; Plan, Messwerte und Tickets stehen in [Teststufen](../../.scratch/testarchitektur/specs/teststufen.md). Umgesetzt mit testarchitektur/99 bis 106; wo der Stand darüber anderes sagt, gilt dieser Nachtrag.
 
 - Ein Entwurf fährt das erste Tor samt ESLint für geänderte Dateien, Build und PTY, die betroffenen Unit-Tests ohne Coverage und die betroffene E2E in höchstens zwei Teilen. Sein Tor heißt „Entwurf grün“ und gibt keinen Merge frei; Kriterien eines Tickets darf es belegen.
-- Seit dem 27.12.2026 sind es drei Teile, wenn einer von zweien mehr als 480 s gemessene Zeit bekäme: In #384 lief ein Teil in die Grenze des Schritts von zwölf Minuten.
+- Seit dem 27.12.2026 sind es drei Teile, wenn einer von zweien mehr als 480 s gemessene Zeit bekäme: In #369 und #384 lief ein Teil in die Grenze des Schritts von zwölf Minuten.
 - Ein PR nur mit Doku prüft Format und die Tests, die Doku, Tickets oder Akten lesen, sonst nichts.
 - Ein bereiter PR läuft nur unter Linux. Windows und macOS starten bei Änderungen an Abhängigkeiten, Paketbau, nativem Code oder Terminal, und dann nur mit den Tests, die vom System abhängen, PTY und Paket.
 - Ein geplanter Lauf je Nacht (electron-e2e.yml), nur bei neuem Stand von `main`, ersetzt die drei bisherigen. Ein Push auf `main` fährt weder die Probe „Entfernen“ noch Node 26; beide laufen nachts.
