@@ -20,6 +20,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.useFakeTimers()
   useEnvironmentStore().environment = { path: 'C:/repo', name: 'repo' }
+  useSidebarStore().setArea('C:/repo', 'explorer')
   scope = effectScope()
   scope.run(() => useShownFilesStore().follow())
 })
@@ -110,13 +111,32 @@ describe('Welche Dateien das Fenster zeigt', () => {
     expect(useOverlaysStore().covered).toBe(false)
     second()
     expect((await ask(true)).companionRoots).toEqual(['C:/anderer'])
-    expect(await ask(false, 2)).toEqual({ entries: [], other: false })
+    expect(await ask(false, 2)).toEqual({ entries: [], other: false, environment: 'C:/repo' })
   })
 
   it('merkt einen unbekannten Arbeitsordner auch nach dem Schließen', async () => {
     await ask(false)
     useShownFilesStore().showCompanion(undefined)()
     expect((await ask(true)).companionRoots).toBeNull()
+  })
+
+  it('verwirft eine Aufnahme auch beim sofortigen Wechsel zurück in die erste Umgebung', async () => {
+    const store = useEnvironmentStore()
+    expect((await ask(false)).environment).toBe('C:/repo')
+    store.environment = { path: 'C:/fremd', name: 'fremd' }
+    store.environment = { path: 'C:/repo', name: 'repo' }
+    expect((await ask(false, 2)).environment).toBe('C:/repo')
+    expect((await ask(true)).environment).toBeNull()
+    expect((await ask(true, 2)).environment).toBe('C:/repo')
+  })
+
+  it('verwirft den Wechsel während des Wartens auf das erste Bild', async () => {
+    const store = useEnvironmentStore()
+    const before = ask(false)
+    store.environment = null
+    store.environment = { path: 'C:/repo', name: 'repo' }
+    expect((await before).environment).toBeNull()
+    expect((await ask(true)).environment).toBeNull()
   })
 
   it('eine zweite Frage ohne die erste ist nicht belegt', async () => {
