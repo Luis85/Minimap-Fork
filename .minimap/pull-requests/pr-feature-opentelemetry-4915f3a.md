@@ -63,7 +63,9 @@ github:
 
 ## Worum es geht
 
-**Was:** Eine Research, ob der offene Standard OpenTelemetry zu Minimap passt: um Messwerte der Agenten zu empfangen, eigene Abläufe zu messen oder Daten auf Wunsch weiterzugeben. Gebaut wird noch nichts.
+**Was:** Eine Research, ob der offene Standard OpenTelemetry zu Minimap passt: um Messwerte der Agenten zu empfangen, eigene Abläufe zu messen oder Daten auf Wunsch weiterzugeben. Gebaut wird noch nichts. Die erste Runde liegt vor.
+
+**Vorläufige Empfehlung:** zurückstellen. Echten Mehrwert gäbe es vor allem bei Wartezeiten; Tokens, Kosten und Werkzeugfehler von Claude Code kennt Minimap schon. Die Entscheidung trifft der Nutzer.
 
 **Nutzen:** Wir entscheiden mit Belegen statt aus dem Bauch und bauen nichts doppelt, was Kosten und Systemmonitor schon können.
 
@@ -73,15 +75,16 @@ github:
 
 ## Tickets
 
-- `.scratch/opentelemetry/issues/01-nutzen-und-eignung.md` · offen
+- `.scratch/opentelemetry/issues/01-nutzen-und-eignung.md` · im Nachprüfen
 
 ## Von Hand prüfen
 
-nichts
+- [ ] Empfehlung und Vergleich in `.scratch/opentelemetry/research/nutzen-und-eignung/README.md` lesen und entscheiden: bauen, kleiner anfangen, zurückstellen oder lassen.
 
 ## Offen
 
-- Die Research ist noch nicht begonnen.
+- Unbekannt: der Bedarf im Alltag, die Telemetrie von Antigravity (`agy`), der Speicherbedarf und wie vergleichbare Werkzeuge OpenTelemetry nutzen.
+- Zu klären, falls Empfangen (K1) gewünscht ist: Gilt das Verbot der Konfiguration auch für Umgebungsvariablen in Sessions, die Minimap selbst startet?
 - Bestehende Entscheidungen begrenzen den Spielraum: keine OpenTelemetry-Konfiguration in Claude Code (`kosten`), kein Netzwerkexport der Diagnose (`systemmonitor`).
 - Die Zuordnung zum Epic „Integrations“ ist ein Vorschlag.
 
@@ -90,7 +93,7 @@ nichts
 <details>
 <summary>Für Reviewer</summary>
 
-- Neuer Bereich `.scratch/opentelemetry/` mit Spec und einem Research-Ticket; kein Code.
+- Neuer Bereich `.scratch/opentelemetry/` mit Spec, einem Research-Ticket und dem Ergebnis der ersten Runde (Vergleich K0 bis K3, Versuch mit Claude Code, Quellen); kein Code.
 
 </details>
 
