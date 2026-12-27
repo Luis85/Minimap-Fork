@@ -161,3 +161,34 @@ it('liest keinen verlinkten Baum und ersetzt ihn auch nicht durch den Standardba
   ])
   expect(read.mock.calls.map(([, entry]) => entry)).toEqual([own])
 })
+
+it.each([
+  { link: 'helper', single: false },
+  { link: 'helper', single: true },
+  { link: 'helper.md', single: true },
+  { link: 'helper/profile.md', single: true }
+])(
+  'sperrt einen Verweis auf $link auch neben einer gültigen Profilform (Einzeldatei: $single)',
+  async ({ link, single }) => {
+    const files = memoryFiles({ [own]: profile, ...(single && { [dir + '/helper.md']: profile }) })
+    const kind = files.kind
+    const list = files.list
+    vi.spyOn(files, 'kind').mockImplementation((root, path, options) =>
+      path === dir + '/' + link && options?.follow === false
+        ? Promise.resolve('link' as const)
+        : kind(root, path, options)
+    )
+    vi.spyOn(files, 'list').mockImplementation(async (root, path, options) => {
+      const entries = await list(root, path, options)
+      if (!Array.isArray(entries)) return entries
+      return entries.map((item) =>
+        path + '/' + item.name === dir + '/' + link ? { ...item, kind: 'link' as const } : item
+      )
+    })
+    const read = vi.spyOn(files, 'readText')
+    expect(await projectAgents(files, ROOT)).toEqual([
+      { id: 'helper', name: 'helper', project: 'profile-invalid', status: 'inactive' }
+    ])
+    expect(read).not.toHaveBeenCalled()
+  }
+)

@@ -15,12 +15,18 @@ type Files = Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'dataFolder' 
 const direct = { follow: false }
 const maxBytes = 65_536
 
-/** Ein reiner Journalordner (insbesondere assistant) ist kein Projektprofil. */
-async function hasProfile(files: Files, root: AbsolutePath, folder: EntryPath) {
+async function profileState(files: Files, root: AbsolutePath, entry: EntryPath) {
+  const kind = await files.kind(root, entry, direct)
+  if (typeof kind !== 'string' && kind.reason === 'missing') return 'missing'
+  return kind === 'file' ? 'present' : 'invalid'
+}
+
+/** Ein reiner Journalordner belegt keine Adresse. Verweise sperren wie beim Öffnen beide Formen. */
+async function folderState(files: Files, root: AbsolutePath, folder: EntryPath) {
   const kind = await files.kind(root, folder, direct)
-  if (kind !== 'folder') return false
-  const profile = await files.kind(root, childEntry(folder, 'profile.md'), direct)
-  return typeof profile === 'string' || profile.reason !== 'missing'
+  if (kind === 'folder') return profileState(files, root, childEntry(folder, 'profile.md'))
+  if (kind === 'link' || (typeof kind !== 'string' && kind.reason !== 'missing')) return 'invalid'
+  return 'missing'
 }
 
 async function text(files: Files, root: AbsolutePath, entry: EntryPath) {
@@ -51,14 +57,18 @@ async function names(files: Files, root: AbsolutePath, folder: EntryPath, area: 
     .sort(compareText)
 }
 
-async function readOne(files: Files, root: AbsolutePath, id: string, flat: boolean): Promise<ProjectAgent | undefined> {
+async function readOne(files: Files, root: AbsolutePath, id: string): Promise<ProjectAgent | undefined> {
   const own = childEntry(agentProfileDir, id)
-  if (!own) return
-  const folder = (await hasProfile(files, root, own)) ? own : undefined
-  if (!flat && !folder) return
-  if (flat && folder) return { id, name: id, project: 'duplicate', status: 'inactive' }
-  const entry = folder ? childEntry(folder, 'profile.md') : agentProfileFile(id)
-  const source = entry && (await text(files, root, entry))
+  const file = agentProfileFile(id)
+  if (!own || !file) return
+  const flat = await profileState(files, root, file)
+  const nested = await folderState(files, root, own)
+  if (flat === 'invalid' || nested === 'invalid')
+    return { id, name: id, project: 'profile-invalid', status: 'inactive' }
+  if (flat === 'missing' && nested === 'missing') return
+  if (flat === 'present' && nested === 'present') return { id, name: id, project: 'duplicate', status: 'inactive' }
+  const folder = nested === 'present' ? own : undefined
+  const source = await text(files, root, folder ? childEntry(folder, 'profile.md') : file)
   const profile = source && readProfileFile(id + '.md', source)
   if (!source || !profile || 'reason' in profile || (folder && profile.schemaVersion !== 2)) {
     return { id, name: id, project: 'profile-invalid', status: 'inactive' }
@@ -89,13 +99,13 @@ async function definition(
 }
 
 function candidates(entries: FolderEntry[]) {
-  const ids = new Map<string, boolean>()
+  const ids = new Set<string>()
   for (const { name, kind } of entries) {
     const id = profileIdOf(name)
-    if (id) ids.set(id, true)
-    else if (kind === 'folder' && v.is(profileIdSchema, name) && !ids.has(name)) ids.set(name, false)
+    if (id) ids.add(id)
+    else if ((kind === 'folder' || kind === 'link') && v.is(profileIdSchema, name)) ids.add(name)
   }
-  return [...ids].sort(([a], [b]) => compareText(a, b))
+  return [...ids].sort(compareText)
 }
 
 export async function projectAgents(given: Files, root: AbsolutePath): Promise<ProjectAgent[]> {
@@ -105,8 +115,8 @@ export async function projectAgents(given: Files, root: AbsolutePath): Promise<P
   const entries = await files.list(root, agentProfileDir)
   if (!Array.isArray(entries)) return []
   const result: ProjectAgent[] = []
-  for (const [id, flat] of candidates(entries)) {
-    const row = await readOne(files, root, id, flat)
+  for (const id of candidates(entries)) {
+    const row = await readOne(files, root, id)
     if (row) result.push(row)
     if (result.length >= MAX_AGENT_OVERVIEWS) break
   }
