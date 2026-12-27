@@ -71,9 +71,11 @@ async function worktreesOf(root: AbsolutePath, git: Git) {
   const branches = new Map<string, AbsolutePath>()
   const hidden = new Set<string>()
   for (const { path: folder, branch, prunable, bare } of entries ?? []) {
-    if (!branch || prunable || bare) continue
+    if (!branch || bare) continue
     const path = available.find((p) => p.replaceAll('\\', '/') === folder.replaceAll('\\', '/'))
-    if (path) branches.set(branch, path)
+    // Git kann auch einen vorübergehend unzugänglichen Ordner als verwaist melden (M2-91).
+    // Erst wenn die Arbeitskopie zweifelsfrei fehlt, darf eine andere Fassung für sie gelten.
+    if (path && !prunable) branches.set(branch, path)
     else hidden.add(branch)
   }
   return { branches, hidden }
@@ -186,9 +188,11 @@ function settleReadable(catalog: Catalog, copies: readonly Copy[], named: readon
   item.worktree = (item.branch && branches.get(item.branch)) || null
   if (item.damage) item.damage = damageAt(source, opened)
   records.set(item.id, source)
-  if (source !== leader) lock(catalog, source, copies, leader && brokenOf([leader]))
-  const damage = item.damage
-  if (damage?.kind === 'copies') rememberBranches(catalog.copyConflicts, named, damage)
+  if (source === leader) return
+  lock(catalog, source, copies, leader && brokenOf([leader]))
+  // Der konkrete Schaden hat in der Anzeige Vorrang. Er gibt keinen anderen beteiligten Branch frei.
+  const conflict = item.damage?.kind === 'copies' ? item.damage : lockOf(source, undefined, copies, opened)
+  rememberBranches(catalog.copyConflicts, named, conflict)
 }
 
 /** Nennt dieselbe Datei, auch wenn mehrere Akten für einen Branch streiten. */
@@ -275,6 +279,11 @@ async function readerAt(files: Files, root: AbsolutePath, { catalog, hidden }: R
   const scope = await scopeAt(catalog, root)
   const reader = scope?.closed ? files.guarded?.(scope.closed) : files
   if (scope && reader) return { reader, scope }
+  hideBranches(root, { catalog, hidden })
+}
+
+/** Wo sich der Bestand nicht prüfen ließ, darf keine andere Kopie an seine Stelle treten. */
+function hideBranches(root: AbsolutePath, { catalog, hidden }: Pick<Reading, 'catalog' | 'hidden'>) {
   for (const [branch, path] of catalog.branches) {
     if (path !== root) continue
     catalog.branches.delete(branch)
@@ -289,7 +298,10 @@ async function collect(files: Files, root: AbsolutePath, reading: Reading) {
   const { catalog, copies } = reading
   const list = await agentView(reader).list(root, directory)
   if ('reason' in list) {
-    if (list.reason !== 'missing') catalog.invalid++
+    if (list.reason !== 'missing') {
+      catalog.invalid++
+      hideBranches(root, reading)
+    }
     return
   }
   for (const file of list) {

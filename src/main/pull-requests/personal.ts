@@ -84,8 +84,10 @@ function matches(saved: Binding, path: AbsolutePath, pr: PullRequest) {
 }
 async function advance(scope: Scope, path: AbsolutePath, saved: Binding, pr: PullRequest): Promise<Result> {
   const { parts, root } = scope
-  // Eine unlesbare Akte trägt keine Zuordnungsdaten. Für diese gespeicherte ID gilt zuerst der Schaden.
-  if (pr.damage?.unread) return { reason: 'damaged', damage: pr.damage }
+  // Auch eine lesbare Ersatzkopie kann gesperrt sein. Zur gespeicherten ID gilt vor den
+  // Zuordnungsdaten der Grund, den die Liste für die maßgebliche Fassung nennt.
+  if (pr.damage?.kind === 'copies') return { reason: 'copies' }
+  if (pr.damage) return { reason: 'damaged', damage: pr.damage }
   if (!matches(saved, path, pr)) return conflict
   if (pr.closed || pr.merged || !pr.local) return { reason: 'blocked' }
   const target = await parts.workContexts.as({ kind: 'user' }).read(root, saved.contextId)

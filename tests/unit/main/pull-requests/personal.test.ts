@@ -276,29 +276,52 @@ it('behält nach Neustart den eingerichteten Stand auch bei geändertem Login un
   }
 }, 90000)
 
-it('nennt die beschädigte Akte des gespeicherten Ziels und behält die Zuordnung bis zur Reparatur', async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-workspace-')))
-  try {
-    const { parts, ensure } = await repo(folder)
-    const { pr } = ok(await ensure())
-    const file = `.minimap/pull-requests/${pr.id}.md`
-    const path = join(pr.worktree!, file)
-    const profile = parts.prProfile.records.read()
-    const before = await readFile(path)
-    const damaged = Buffer.from(before.toString().replace(/^title: .*$/m, 'title: [\n'))
-    await writeFile(path, damaged)
-    expect(await ensure()).toEqual({
-      reason: 'damaged',
-      damage: { kind: 'syntax', file, folder: pr.worktree, line: expect.any(Number), unread: true }
-    })
-    expect(await readFile(path)).toEqual(damaged)
-    expect(parts.prProfile.records.read()).toEqual(profile)
-    await writeFile(path, before)
-    expect(ok(await ensure()).pr).toMatchObject({ id: pr.id, contextId: pr.contextId, worktree: pr.worktree })
-  } finally {
-    await rm(folder, { recursive: true, force: true })
-  }
-}, 60000)
+it.each(['einzeln', 'beschädigte führende Kopie', 'abweichender Branch'])(
+  'nennt den Grund beim gespeicherten Ziel und behält die Zuordnung bis zur Reparatur: %s',
+  async (kind) => {
+    const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-workspace-')))
+    try {
+      const { root, parts, ensure } = await repo(folder)
+      const { pr } = ok(await ensure())
+      const file = `.minimap/pull-requests/${pr.id}.md`
+      const path = join(pr.worktree!, file)
+      const profile = parts.prProfile.records.read()
+      const before = await readFile(path)
+      if (kind !== 'einzeln') {
+        await mkdir(join(root, '.minimap/pull-requests'), { recursive: true })
+        const other =
+          kind === 'abweichender Branch' ? before.toString().replace(/^branch: .*$/m, 'branch: main') : before
+        await writeFile(join(root, file), other)
+      }
+      const damaged =
+        kind === 'einzeln'
+          ? Buffer.from(before.toString().replace(/^title: .*$/m, 'title: [\n'))
+          : kind === 'abweichender Branch'
+            ? before
+            : Buffer.from(before.toString().replace(/^stage: .*$/m, 'stage: kaputt'))
+      await writeFile(path, damaged)
+      if (kind === 'abweichender Branch') expect(await ensure()).toEqual({ reason: 'copies' })
+      else if (kind === 'beschädigte führende Kopie')
+        expect(await ensure()).toMatchObject({
+          reason: 'damaged',
+          damage: { kind: 'not-valid', file, folder: pr.worktree }
+        })
+      else
+        expect(await ensure()).toEqual({
+          reason: 'damaged',
+          damage: { kind: 'syntax', file, folder: pr.worktree, line: expect.any(Number), unread: true }
+        })
+      expect(await readFile(path)).toEqual(damaged)
+      expect(parts.prProfile.records.read()).toEqual(profile)
+      if (kind !== 'einzeln') await rm(join(root, file))
+      await writeFile(path, before)
+      expect(ok(await ensure()).pr).toMatchObject({ id: pr.id, contextId: pr.contextId, worktree: pr.worktree })
+    } finally {
+      await rm(folder, { recursive: true, force: true })
+    }
+  },
+  60000
+)
 
 it('verweigert ungültige Branch-Namen, fehlendes main und ein fremd belegtes Hauptverzeichnis', async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-no-main-')))

@@ -161,3 +161,97 @@ it.each([1, 2])(
     expect(await readFile(join(root, file), 'utf8')).toBe(text)
   }
 )
+
+it.each(['denied', 'failed', 'outside'] as const)(
+  'M2-91 schützt die sichtbare Fassung bei Listenfehler %s im Branchordner',
+  async (reason) => {
+    const { root, second, git, open } = await project()
+    const own = record('neu')
+    const foreign = own.replace('title: CSV', 'title: Andere Fassung')
+    await writeFile(join(root, file), own)
+    await writeFile(join(second, file), foreign)
+    const list: typeof environmentFiles.list = async (path, entry, options) =>
+      path === second ? { reason } : environmentFiles.list(path, entry, options)
+    const blocked = await scan({ ...environmentFiles, list }, root, git)
+    const shown = blocked.records.get(id)!
+    expect(blocked.invalid).toBe(1)
+    expect(lockedBy(blocked, shown.item)).toBe('copies')
+    expect(blocked.branches.has('neu')).toBe(false)
+    expect(await lockedBranches(environmentFiles, blocked)).toEqual(['neu'])
+    expect(await persist(environmentFiles, root, { ...shown.item, stage: 'in-review' }, shown)).toEqual({
+      reason: 'copies'
+    })
+    expect(await readFile(join(root, file), 'utf8')).toBe(own)
+    expect(await readFile(join(second, file), 'utf8')).toBe(foreign)
+    const restored = await open()
+    expect(restored.records.get(id)).toMatchObject({ root: second, item: { title: 'Andere Fassung' } })
+    expect(restored.records.get(id)!.item.damage).toBeUndefined()
+  }
+)
+
+it('M2-91 sperrt eine als prunable gemeldete Arbeitskopie trotz nativ bestätigtem Ordner', async () => {
+  const { root, second, git, open } = await project()
+  const text = record('neu')
+  await writeFile(join(root, file), text)
+  await writeFile(join(second, file), text.replace('title: CSV', 'title: Nicht öffnen'))
+  const visible = git.workflow.listWorktrees
+  const entries = await visible(root)
+  if ('reason' in entries) throw Error(entries.reason)
+  git.workflow.listWorktrees = async () => ({
+    value: entries.value.replace(
+      'refs/heads/neu\n',
+      'refs/heads/neu\nprunable gitdir file points to non-existent location\n'
+    )
+  })
+  const read: string[] = []
+  const list: typeof environmentFiles.list = async (path, entry, options) => {
+    read.push(path)
+    return environmentFiles.list(path, entry, options)
+  }
+  const blocked = await scan({ ...environmentFiles, list }, root, git)
+  expect(read).not.toContain(second)
+  expect(blocked.records.get(id)?.item.title).toBe('CSV')
+  expect(blocked.records.get(id)?.item.damage).toEqual({ kind: 'copies', file })
+  expect(await lockedBranches(environmentFiles, blocked)).toEqual(['neu'])
+  expect(blocked.branches.has('neu')).toBe(false)
+  git.workflow.listWorktrees = visible
+  expect((await open()).records.get(id)?.root).toBe(second)
+})
+
+it('lässt die geöffnete Fassung gelten, wenn nachweislich nur das Aktenverzeichnis fehlt', async () => {
+  const { root, second, open } = await project()
+  await writeFile(join(root, file), record('neu'))
+  await rm(join(second, '.minimap/pull-requests'), { recursive: true })
+  const catalog = await open()
+  expect(catalog.invalid).toBe(0)
+  expect(catalog.branches.get('neu')).toBe(second)
+  expect(catalog.records.get(id)?.root).toBe(root)
+  expect(catalog.records.get(id)?.item.damage).toBeUndefined()
+  expect(await lockedBranches(environmentFiles, catalog)).toEqual([])
+})
+
+it.each([2, 3])('M2-90 behält bei %i Fassungen die Sperre neben einem Schaden bei', async (count) => {
+  const { root, second, hidden, confirmed, open } = await project()
+  const original = record('eins')
+  const broken =
+    count === 2
+      ? original.replace('base: main', 'base: main\nfoo: a\nfoo: a')
+      : record('csv').replace('design', 'kaputt')
+  await writeFile(join(root, file), count === 2 ? broken : original)
+  await writeFile(join(second, file), record('neu'))
+  if (count === 3) {
+    confirmed.add(hidden)
+    await writeFile(join(hidden, file), broken)
+  }
+  const catalog = await open()
+  const item = catalog.records.get(id)!.item
+  expect(lockedBy(catalog, item)).toBe('damaged')
+  const damaged = count === 2 ? 'eins' : 'csv'
+  expect(await damagedFor(environmentFiles, catalog, damaged)).toMatchObject({ file })
+  expect(await damagedFor(environmentFiles, catalog, 'neu')).toBeUndefined()
+  expect(copiesFor(catalog, 'neu')).toMatchObject({ kind: 'copies', file })
+  expect(await lockedBranches(environmentFiles, catalog)).toEqual(
+    count === 2 ? ['eins', 'neu'] : ['csv', 'eins', 'neu']
+  )
+  expect(copiesFor(catalog, 'frei')).toBeUndefined()
+})
