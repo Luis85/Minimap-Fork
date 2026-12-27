@@ -37,12 +37,13 @@ export function memorySettingValues(app: Readonly<Record<string, unknown>> = {})
   function write(place: Place, key: string, value: unknown) {
     const before = read(place)
     if (failure) return { reason: failure }
-    const isKept = 'reason' in before && (before.reason !== 'corrupt' || 'owner' in place)
-    if (isKept) return before
-    const replaced = 'reason' in before || before.replaced === true
-    const values = { ...('values' in before && before.values), [key]: structuredClone(value) }
-    const moved = 'values' in before && before.moved && { moved: before.moved }
-    places.set(nameOf(place), { values, ...(replaced && { replaced }), ...moved })
+    const added = { [key]: structuredClone(value) }
+    if ('reason' in before) {
+      if (before.reason !== 'corrupt' || 'owner' in place) return before
+      places.set(nameOf(place), { values: added, replaced: true })
+      return undefined
+    }
+    places.set(nameOf(place), { ...before, values: { ...before.values, ...added } })
     return undefined
   }
 

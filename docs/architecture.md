@@ -211,7 +211,7 @@ flowchart LR
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
-| Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen und laufen in der App mit 22 Schlüsseln des Kerns; die übrigen Schlüssel in `settings.json` und die Einstellungen der Nutzer-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 bis 120 gebaut; app-rahmen/121 bis 123, 133 bis 140 |
+| Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen und laufen in der App mit 22 Schlüsseln des Kerns; die übrigen Schlüssel in `settings.json` und die Einstellungen der Nutzer-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 bis 120 und 123 gebaut; app-rahmen/121, 122, 133 bis 140 |
 
 ### Offen
 

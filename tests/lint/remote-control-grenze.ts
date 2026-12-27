@@ -5,7 +5,7 @@ import ts from 'typescript'
 
 const own = /^src\/main\/(?:adapters\/)?remote-control\//
 const ports = new Set(
-  ['remote-control', 'host-platform', 'logger', 'disposable', 'device-journal'].map((name) => 'src/main/ports/' + name)
+  ['remote-control', 'host-platform', 'logger', 'disposable'].map((name) => 'src/main/ports/' + name)
 )
 
 const exceptions = [
