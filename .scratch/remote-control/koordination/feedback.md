@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 11:05 Uhr (`an-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 11:08 Uhr (`an-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -62,8 +62,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-052 | 27.12.2026 | Verbesserung | Mindmap behält beendete und archivierte Sessions, ausgegraut | stört | remote-control/248 | übergeben (angenommen, nach 247 und dem ersten Serverversuch) |
 | FB-053 | 27.12.2026 | Verbesserung | „PR erstellen“ öffnet immer ein vorbefülltes, bearbeitbares Blatt | stört | remote-control/249, 250 | übergeben (beide freigegeben; 249 nach 251, dann 250) |
 | FB-054 | 27.12.2026 | Verbesserung | Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab | stört | remote-control/251 | übergeben (freigegeben, vor 249) |
-| FB-055 | 27.12.2026 | Verbesserung | Agent sieht, in welcher Session der Nutzer gerade ist, auch am Handy | Idee | remote-control/252 | übergeben (wartet auf Einordnung) |
-| FB-056 | 27.12.2026 | Verbesserung | Agent schreibt gezielt einer anderen Session | Idee | remote-control/253 | übergeben (wartet auf Einordnung) |
+| FB-055 | 27.12.2026 | Verbesserung | Agent sieht, in welcher Session der Nutzer gerade ist, auch am Handy | Idee | remote-control/252 | übergeben (freigegeben, nach 248) |
+| FB-056 | 27.12.2026 | Verbesserung | Agent schreibt gezielt einer anderen Session | Idee | remote-control/253 | übergeben (freigegeben, nach 252) |
+| FB-057 | 27.12.2026 | Verbesserung | Bericht als kleines Zeichen am Ende der Nachricht statt Karte darüber | stört | remote-control/254 | übergeben (wartet auf Einordnung) |
+| FB-058 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ listet dauerhaft, was der Agent erstellt hat | stört | remote-control/255 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -82,7 +84,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-055, FB-056:** Der Nutzer nennt es eine Ergänzung zur geplanten Kommunikation zwischen Sessions. Gefunden habe ich dazu sessions/86, agents-actors-and-personas/84 und E50. Ist das die Planung, die er meint? Soll 253 auf den Kern von 86 warten oder ihn vorziehen, und passt mein Vorschlag zu E50 im Ticket? 252 geht unabhängig davon.
+- **FB-057, FB-058:** 254 ist nur Gestaltung und berührt die Reihe unter der Antwort. 255 ergänzt das Blatt und ändert für Berichte die Frist von 30 Tagen im Speicher. Zusammen bauen, und passt es zu 247 nach Schritt B, weil beide im Verlauf arbeiten?
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

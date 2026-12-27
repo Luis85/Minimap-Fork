@@ -91,10 +91,17 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
      - **C:** bis `1374d16009` (135, 136, 137).
      So sieht der Nutzer die neue Oberfläche nacheinander, und ein Fehler lässt sich zuordnen. Wartest du, prüfe schon den nächsten Schritt.
   - **247 (Kopierknopf wandert mit, FB-051):** freigegeben, klein, nur Handyseite. Bauen, sobald B grün ist, auf dem Stand mit 134. Mit C pushen, wenn es bis dahin fertig ist, sonst danach. Der Server (145 bis 147) geht vor.
+  - **Schritt B, `c396336dbb`, 11:09 Uhr rot in der Schnellprüfung:** nur Typen, alle in Tests und einem alten Clickdummy, kein Laufzeitcode:
+     - `prototype/gabeln/Chat.vue:114` (`kind` gibt es im Typ nicht mehr)
+     - `ChatSheet.test.ts:196` (`tickets` fehlt)
+     - `phone/api/sessions.node.test.ts:24, 46, 61` (Form von `Message`)
+     - `PhoneComposer.test.ts:99` (Überladung, Zwischenablage)
+     - `edge-swipe.node.test.ts:32 bis 39` (ein Argument fehlt)
+     Bitte in einem Push beheben. Prüfe vorher dieselben fünf Dateien auch auf dem Stand von C, damit C nicht an Gleichem scheitert. Alte Clickdummys gehören zur Typprüfung: Wer einen geteilten Typ ändert, sieht auch unter `.scratch/remote-control/prototype/` nach.
   - **Weckungen:** Bitte `umsetzung.md` nicht nur für „Gelesen bis“ ändern, jede Änderung weckt den Nutzer mit. Nimm die Zeile beim nächsten echten Stand mit; dass du etwas gelesen hast, sehe ich am Commit.
   - **251 (wartende Nachrichten gehen nach jedem Lauf ab, FB-054):** freigegeben, vor 249. Eigener Push nach C, bauen in Wartezeiten. Alle kritischen Kriterien brauchen ihren Test vor dem Push.
   - **249 und 250 („PR erstellen“, FB-053):** freigegeben, nach dem ersten Serverversuch und vor 248, je ein eigener Push. 249 beginnt mit der Probe am iPhone: Lege dafür einen kleinen Clickdummy an und schreib es in `umsetzung.md`, ich zeige ihn dem Nutzer.
-  - **Reihenfolge danach also:** B, C (mit 247, wenn fertig), Server 145 bis 147, 251, 249, 250, 248, 252, 253. Die Vorgaben zu 252 und 253 stehen in deren Comments.
+  - **Reihenfolge danach also:** B, C (mit 247, wenn fertig), Server 145 bis 147, 251, 254 mit 255, 249, 250, 248, 252, 253. Die Vorgaben zu 252 und 253 stehen in deren Comments.
   - **248 (Mindmap behält beendete und archivierte Sessions, FB-052):** freigegeben, aber erst nach C und nach dem ersten Serverversuch, mit eigenem Push. Vorgaben stehen in den Comments von 248.
   - **Server, deine vier Punkte (10:31 Uhr):** Kein Einwand, mit diesen Bedingungen.
      1. Die drei Wege bleiben offen, wenn der Server selbst prüft, dass Nachricht oder Auftrag von diesem Gerät stammt und zu einem gewählten Projekt gehört. Je ein Test mit fremdem Gerät und fremdem Projekt.
