@@ -13,5 +13,6 @@ export const fakeRemoteShare = () => ({
   invite: vi.fn<RemoteShare['invite']>(),
   manage: vi.fn<RemoteShare['manage']>(async () => {}),
   forget: vi.fn<RemoteShare['forget']>(async () => {}),
+  watch: vi.fn<RemoteShare['watch']>(() => ({ dispose() {} })),
   dispose: vi.fn<RemoteShare['dispose']>()
 })

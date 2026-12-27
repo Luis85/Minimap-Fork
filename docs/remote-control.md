@@ -24,6 +24,27 @@ Eine Kopplung gilt 90 Tage für das jeweilige Browserprofil. Das Handy speichert
 - Im Protokoll der App (**Hilfe → Protokoll-Ordner öffnen**) steht mit Zeit und Adresse des Absenders jeder Fehlversuch bei offener Einladung, nie der Code: falsche Codes in `main.log`, Anfragen ohne Code oder bei schon 16 Geräten in `pairing.log`. Beide Dateien beginnen ab 1 MiB neu und behalten die vorige; bei einer Flut fallen die ältesten Zeilen von `pairing.log` weg, `main.log` bleibt. Ohne offene Einladung ist es je Absender höchstens eine Zeile je Minute, auch sie in `pairing.log`. Jedes Ende einer Einladung steht in `main.log`: durch falsche Codes, eine Kopplung, ein Gerät, das sich nicht speichern ließ, Ablauf, einen neuen Code, das Entfernen aller Geräte oder das Ausschalten der Freigabe; eine Adresse nur, wo eine Anfrage sie beendete.
 - Eine Adresse hält höchstens 8 der 64 Verbindungen des Servers; jede weitere schließt Minimap.
 
+## Ohne Fenster freigeben: `minimap serve --remote`
+
+Auf einem Rechner ohne offenes Fenster gibt das Terminal genau die genannten Projekte frei:
+
+```bash
+minimap serve --folder ~/projekte/website --folder ~/projekte/shop --remote --pair
+```
+
+`--remote` geht nur an einem interaktiven Terminal und nur mit `--folder`. `--pair` zeigt gleich Adresse, QR-Code, sechsstelligen Code und den Fingerabdruck des Zertifikats. Danach nimmt dasselbe Terminal Befehle an: `koppeln`, `geräte`, `erlaube 1 antworten`, `erlaube 1 starten`, `verbiete 1 starten`, `entferne 1`, `hilfe`. Die Nummer eines Geräts gilt, bis der Kern endet. Fragt gleichzeitig ein Agent nach Zugriff, geht die Eingabe zuerst an diese Frage.
+
+- **Eigene Geräte.** Der Server führt seinen eigenen Bestand im Profil (`remote-server`) und lauscht auf TCP-Port 47832. Ein in der App gekoppeltes Handy hat hier keinen Zugriff und umgekehrt; es koppelt am Server einmal neu und bekommt dort eigene Rechte. Sie gelten für alle freigegebenen Projekte zusammen. Code, Fehlversuche, Frist und Höchstzahl sind wie in der App.
+- **Nur die Auswahl.** Das Handy sieht und bedient Chats der genannten Projekte. Sessions anderer Projekte und zuletzt geöffnete Projekte sieht es nicht. Terminals sind nur lesbar.
+- **Nicht am Server:** Inbox, Agenten, Berichte, eigene Gruppen, Umbenennen, Archiv, Favoriten, „Alles erlauben“, gemerkte Freigaben, Wecken, Draft-PRs anlegen und Übergaben an den Autopiloten.
+- **Ende.** Strg+C beendet den Kern, wenn ihn nichts hält; ein Chat, der noch arbeitet, hält ihn. Schließt das Terminal, endet die Freigabe sofort, und begonnene Arbeit läuft zu Ende.
+
+Zwischen App und Server wechseln: Beide benutzen dasselbe Profil mit denselben Chats, und je Profil läuft nur ein Kern.
+
+1. Von der App zum Server: Minimap ganz beenden (**Beenden** im Menü oder im Tray, nicht nur das Fenster schließen), dann `minimap serve … --remote` starten. Läuft die App noch, endet der Befehl mit `core-running` und gibt nichts frei.
+2. Vom Server zur App: im Terminal Strg+C, bis der Befehl endet, dann Minimap starten. Startet jemand Minimap vorher, öffnet sich ein Fenster am laufenden Server; er bleibt an seinem Terminal.
+3. Am Handy je Rechneradresse ein eigenes Lesezeichen verwenden: Port 47831 ist die App, Port 47832 der Server.
+
 ## Installation und Benachrichtigungen
 
 Beides steht auf dem Handy unter **Einstellungen**. **Installieren** öffnet den Installationsdialog, wenn der Browser ihn anbietet. Andernfalls im Browsermenü „Zum Home-Bildschirm“ verwenden. Bei getrenntem Speicher den Zugangscode aus dem Kopplungsdialog in der installierten App eingeben. Je nach Browser ist ein vertrauenswürdiges Zertifikat erforderlich. Der Service Worker dient nur den Benachrichtigungen; er speichert keine Sitzungsdaten und fängt keine Anfragen ab. Ohne Verbindung oder bei abgelehntem Zertifikat zeigt deshalb der Browser seine eigene Meldung.

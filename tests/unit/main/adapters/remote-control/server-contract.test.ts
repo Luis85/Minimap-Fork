@@ -101,7 +101,8 @@ describe('Wege des Servers', () => {
       pulls: { ...none.pulls, available: () => true, read: some, readAtOnce: some, sessions: some },
       inbox: { ...none.inbox, available: () => true, read: some },
       agents: { ...none.agents, available: () => true, read: some },
-      pages: { ...none.pages, read: some, ticket: some }
+      pages: { ...none.pages, read: some, ticket: some },
+      abouts: { ...none.abouts, read: some, readAtOnce: some }
     })
     device = await pairedDevice(chat, cleanups, { control: true, start: true })
   })

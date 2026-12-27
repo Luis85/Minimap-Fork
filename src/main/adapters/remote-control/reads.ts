@@ -16,7 +16,7 @@ const hasInbox = ({ inbox }: RemoteChat) => inbox.available()
 function changes(
   response: ServerResponse,
   id: string,
-  { devices, token, finish, chat, allowed, version }: RequestScope
+  { devices, token, finish, chat, allowed, version, served }: RequestScope
 ) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
   response.setHeader(remoteHeaders.page, version)
@@ -28,9 +28,9 @@ function changes(
   response.setHeader(remoteHeaders.start, String(start))
   const pulls = hasPulls(chat)
   response.setHeader(remoteHeaders.pulls, String(pulls))
-  const inbox = hasInbox(chat)
+  const inbox = !served && hasInbox(chat)
   response.setHeader(remoteHeaders.inbox, String(inbox))
-  const same = () => hasPulls(chat) === pulls && hasInbox(chat) === inbox
+  const same = () => hasPulls(chat) === pulls && (served || hasInbox(chat) === inbox)
   const unchanged = () => devices.controls(token) === control && devices.starts(token) === start && same()
   return stream(response, chat, id, { allowed: () => allowed() && unchanged(), onChange: devices.onChange })
 }
@@ -67,7 +67,7 @@ async function readStarts(scope: RequestScope, project?: string) {
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
-  reply(scope, offer.value && (devices.controls(token) ? offer.value : asking(offer.value)))
+  reply(scope, offer.value && (devices.controls(token) && !scope.served ? offer.value : asking(offer.value)))
 }
 
 /** Die Projekte zur Wahl; die geschlossenen erfährt nur, wer sie auch öffnen darf. */

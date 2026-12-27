@@ -39,6 +39,7 @@ interface Built {
   appMenu: () => AppCommands
   aroundUpdate: RouteDependencies['aroundUpdate']
   sharesAtStart: RouteDependencies['sharesAtStart']
+  serving?: RouteDependencies['serving']
   agentBranches: RouteDependencies['agentBranches']
   agentWakes: RouteDependencies['agentWakes']
   askForPages: RouteDependencies['askForPages']
@@ -152,6 +153,7 @@ export function routeRequests(built: Built): void {
     ...nativeTools(parts),
     aroundUpdate: built.aroundUpdate,
     sharesAtStart: built.sharesAtStart,
+    serving: built.serving,
     agentBranches: built.agentBranches,
     agentWakes: built.agentWakes,
     askForPages: built.askForPages,

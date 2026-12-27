@@ -23,7 +23,13 @@ useComposeFolder()
 
 const pathOf = (name: string): string => join(run.folder, name)
 const freed = vi.fn()
-const sharing = () => vi.fn<ServeShare>(async () => ({ dispose: freed }))
+const sharing = () =>
+  vi.fn<ServeShare>(async () => ({
+    dispose: freed,
+    state: () => undefined,
+    order: async () => undefined,
+    watch: () => ({ dispose() {} })
+  }))
 
 function served(
   folders: readonly string[],

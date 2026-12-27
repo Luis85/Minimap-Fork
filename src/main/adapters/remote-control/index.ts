@@ -10,6 +10,7 @@ import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
 import type { Devices, Finish, RequestScope } from './scope'
+import { servedWay } from './served-ways'
 import { limitPerSender } from './sender-limit'
 import { addresses, identity, pairing, privateAddress } from './identity'
 import { createServer } from 'node:https'
@@ -63,6 +64,8 @@ interface Serving {
   icons?: Icons | undefined
   /** Ohne Angabe `PATIENCE_MS`. */
   patienceMs?: number | undefined
+  /** Für `minimap serve --remote`: Nur was `served-ways.ts` nennt, gibt es. */
+  served?: boolean | undefined
 }
 /** Dazu, was für die ganze Freigabe gleich bleibt. */
 interface Served extends Serving {
@@ -118,8 +121,8 @@ async function respond(
   )
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
-  const { patienceMs = PATIENCE_MS, outcomes: kept, cards, version } = serving
-  if (method === 'GET' && drawn) return readDraft(url, { cards, chat, devices, finish })
+  const { patienceMs = PATIENCE_MS, outcomes: kept, cards, version, served = false } = serving
+  if (method === 'GET' && drawn && !served) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
   const scope = {
@@ -131,10 +134,12 @@ async function respond(
     outcomes: kept,
     cards,
     version,
+    served,
     allowed: () => chat.current() && devices.allows(token)
   }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
+  if (served && !servedWay(method, url)) return finish(404)
   if (method === 'GET') return read(url, response, scope)
   if (method === 'POST') return post(request, scope)
   finish(405)
@@ -148,6 +153,8 @@ export interface RemotePlace {
   /** Die Adressen zur Wahl, die beste zuerst. */
   addresses: string[]
   port: number
+  /** Die Freigabe von `minimap serve --remote`; die App lässt es weg. */
+  served: boolean
 }
 
 export async function serveRemote(
@@ -168,7 +175,7 @@ export async function serveRemote(
     const credentials = await identity(folder, ips)
     if (!credentials) return { reason: 'certificate' }
     devices = await pairing(folder, chat.id, log, invites)
-    return await listen(chat, credentials, devices, { icons, page }, port, platform)
+    return await listen(chat, credentials, devices, { icons, page, served: place.served }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.
     devices?.close()
@@ -235,6 +242,7 @@ export function listen(
             forget: devices.forget,
             unsaved: devices.unsaved,
             save: devices.save,
+            watch: (changed) => ({ dispose: devices.onChange(changed) }),
             dispose
           })
         },

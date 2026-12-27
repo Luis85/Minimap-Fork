@@ -23,6 +23,9 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { GitHubClient } from '../ports/github-client'
 import type { AppParts } from './app-parts'
 
+/** Neben dem Port der App (47831): Beide können zugleich laufen, etwa in zwei Profilen. */
+const SERVED_PORT = 47832
+
 export function nativeHostParts(
   platform: HostPlatform,
   github: GitHubClient,
@@ -34,6 +37,8 @@ export function nativeHostParts(
   const files = { ...platform, claudeDir }
   return {
     remote: (chat, log, invites) => remoteHost(chat, log, undefined, invites),
+    servedRemote: (folder) => (chat, log, invites) =>
+      remoteHost(chat, log, { folder, port: SERVED_PORT, served: true }, invites),
     ideaPublish: ideaPublish(platform, github),
     workPublish: workPublish(platform, github),
     inventory: nativeInventory(files, environmentFiles),

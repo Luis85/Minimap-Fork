@@ -38,6 +38,7 @@ import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
 import type { TerminalInput } from '../ports/terminal-input'
 import { ownRefusal, shown, type Words } from './own-command'
 import { openableFolders, openFolders, serveArguments, type ServeChoice } from './serve-folders'
+import { createServeDevices } from './serve-devices'
 import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
@@ -79,6 +80,7 @@ interface Watched {
   stopping: boolean
   failed?: 'start-timeout' | AgentDoorClosedReason | RemoteServeReason
   questions?: ReturnType<typeof createServeQuestions>
+  devices?: ReturnType<typeof createServeDevices>
 }
 
 /** Sagt ein Ereignis des Kerns als Wort und merkt sich, was am Ende zählt. */
@@ -96,7 +98,10 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
     const reason = words.reasons[event.reason] ?? event.reason
     say.error(`${words.serve.busy(event.cause ? `${reason} (${words.causes[event.cause]})` : reason)}\n`)
   } else if (event?.event === 'closed' || event?.event === 'remote-closed') watched.failed = event.reason
-  else if (event) watched.questions?.heard(event)
+  else if (event?.event === 'remote-state') {
+    watched.devices?.heard(event)
+    watched.questions?.rest()
+  } else if (event) watched.questions?.heard(event)
 }
 
 /** Bittet den Kern um sein Ende, je Strg+C einmal. */
@@ -108,7 +113,12 @@ const stopper = (core: Pick<CoreProcess, 'send'>, watched: Watched) => () => {
 /** Die Rückfragen an diesem Terminal; der Kern entsteht erst danach. */
 function questionsFor(watched: Watched, { input, say }: ServeParts, words: Words, send: CoreProcess['send']): void {
   if (!input) return
-  watched.questions = createServeQuestions({ input, words, send, say: say.out, interrupt: stopper({ send }, watched) })
+  const devices = createServeDevices({ words, send, say: say.out })
+  watched.devices = devices
+  watched.questions = createServeQuestions({
+    ...{ input, words, send, say: say.out, idle: devices.line },
+    interrupt: stopper({ send }, watched)
+  })
 }
 
 /** Wartet auf das Ende des Kerns; wird er nicht rechtzeitig bereit, bittet sie ihn darum und setzt es dann durch. */

@@ -448,7 +448,7 @@ function fixedLines(words: CliWords, { body = false, image = false, stream = fal
 /** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
 export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
   name === 'serve'
-    ? `${words.usage}: minimap serve [--folder <path>]…\n\n${words.serve.help}\n\n${words.options}:\n  --folder <path>  ${words.serve.folder}\n`
+    ? `${words.usage}: minimap serve [--folder <path>]… [--remote [--pair]]\n\n${words.serve.help}\n\n${words.options}:\n  --folder <path>  ${words.serve.folder}\n  --remote         ${words.serve.remoteFlag}\n  --pair           ${words.serve.pairFlag}\n`
     : `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
 
 /** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. `own`: die eigenen Befehle, die dieses Programm kann. */

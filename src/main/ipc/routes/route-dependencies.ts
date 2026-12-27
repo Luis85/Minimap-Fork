@@ -110,6 +110,8 @@ export interface RouteDependencies
   handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
   /** Darf die Freigabe mit der App beginnen (`remoteControlAutoStart`)? Nicht mit `serve --remote` (remote-control/85). */
   sharesAtStart: boolean
+  /** Bei `minimap serve --remote`: der eigene Server (`RemoteSources.serving`). */
+  serving?: import('../../remote-control').RemoteSources['serving']
   /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
   aroundUpdate?:
     | Pick<import('../../remote-control').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>

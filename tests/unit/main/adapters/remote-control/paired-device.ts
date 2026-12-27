@@ -12,19 +12,20 @@ interface Reply {
   data: string
 }
 
-/** `patienceMs`: wie lange der Server auf ein Angebot oder einen Start wartet. `cleanups` räumt der Aufrufer nach dem Test in umgekehrter Reihenfolge ab. */
+/** `patienceMs`: wie lange der Server auf ein Angebot oder einen Start wartet. `cleanups` räumt der Aufrufer nach dem Test in umgekehrter Reihenfolge ab. `served`: wie an `minimap serve --remote`. */
 export async function pairedDevice(
   chat: RemoteChat,
   cleanups: (() => unknown)[],
   rights?: Partial<RemoteRights>,
-  patienceMs?: number
+  patienceMs?: number,
+  served?: boolean
 ) {
   const folder = await mkdtemp(join(tmpdir(), 'minimap-device-'))
   cleanups.push(() => rm(folder, { recursive: true, force: true }))
   const devices = await pairing(folder, chat.id)
   const keys = await identity(folder, ['127.0.0.1'])
   if (!keys) throw Error()
-  const server = await listen(chat, keys, devices, { page: new Map(), patienceMs }, 0)
+  const server = await listen(chat, keys, devices, { page: new Map(), patienceMs, served }, 0)
   if ('reason' in server) throw Error()
   cleanups.push(() => server.dispose())
   const { url } = server

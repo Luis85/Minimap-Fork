@@ -16,6 +16,8 @@ export interface RequestScope {
   cards: DraftCards
   /** Die Fassung der Seite, die der Server ausliefert. */
   version: string
+  /** Am Server gilt die Erlaubnisliste aus `served-ways.ts`. */
+  served: boolean
   allowed(): boolean
 }
 

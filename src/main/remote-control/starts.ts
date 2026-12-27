@@ -26,7 +26,7 @@ import { sessionStarter, type FirstMessage } from './session-start'
 interface StartsParts {
   sessions: NativeSessions
   sources: RemoteSources
-  remote: Pick<ReturnType<typeof remoteSessions>, 'pageOf'>
+  remote: Pick<ReturnType<typeof remoteSessions>, 'isOpen'>
   projects: ReturnType<typeof projectIds>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean

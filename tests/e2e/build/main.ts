@@ -7,7 +7,7 @@ import './profile'
 import { azurePortsE2E } from './azure-cli'
 import { observableBrowserHost } from './browser-host'
 import { emptyProviders } from './empty-provider'
-import { isolatedRemote } from './remote-host'
+import { isolatedRemote, isolatedServed } from './remote-host'
 import { accountChat } from './account-chat'
 import { mailProvider } from './mail-provider'
 import { ollamaE2E, withFakeOllamaPort } from './ollama'
@@ -34,7 +34,7 @@ const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
 const chats = process.env['MINIMAP_E2E_KONTEN'] === '1'
 const providers = mail ? { codex: mailProvider } : chats ? { codex: mailProvider, claude: accountChat } : parts.native
 // Nie die Fernsteuerung des Nutzers: Sie hätte denselben Port und dieselben Kopplungen (`remote-host.ts`).
-const native = { ...providers, remote: isolatedRemote }
+const native = { ...providers, remote: isolatedRemote, servedRemote: isolatedServed }
 // Eigene Dateien für Sessions und Layouts: Was diese Läufe anlegen, sehen die anderen Journeys nicht.
 const isolated = mail ? 'mail-' : chats ? 'konten-' : ollamaE2E ? 'ollama-' : undefined
 const files = { ...parts.files }

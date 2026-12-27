@@ -7,6 +7,7 @@ import type {
   StopRefusal
 } from '../../shared/agent-api/own-commands'
 import type { AccessRequests } from '../agent-api'
+import type { ServedShare } from '../ports/served-share'
 import type { CoreHeld } from '../quit'
 
 /** Der laufende Kern, sobald der Start durch ist. */
@@ -22,6 +23,8 @@ export interface RunningCore {
   waiting?: boolean
   /** Mit `--remote`: warum es keine Freigabe gibt. Der Kern meldet sich dann nie bereit und endet. */
   notShared?: RemoteServeReason | undefined
+  /** Mit `--remote`: die laufende Freigabe, für das Terminal (remote-control/146). */
+  share?: ServedShare | undefined
   /** Nur am Mac. Ohne ausdrückliche Zustimmung bleibt der Kern offen. */
   confirmLogout?(reason: CoreHeldReason): Promise<boolean>
   /** Die offenen Anfragen auf eine Stufe, für die Rückfrage im Terminal (agenten-zugriff/46). */

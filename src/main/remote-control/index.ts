@@ -5,6 +5,7 @@
 export type { AskForPages } from './agent-pages'
 export type { LinkOwnChat } from './chat-links'
 export { offerToAgents } from './agent-ways'
+export { serveShare } from './serve-share'
 export { remoteShares } from './shares'
 export { startOwner } from './start-owner'
 export type { AgentBranches, RemoteSources } from './sources'

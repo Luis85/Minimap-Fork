@@ -16,4 +16,10 @@ const place = {
   port: Number(process.env['MINIMAP_E2E_REMOTE_PORT'] ?? 0)
 }
 
+/** Ebenso der Server zu `minimap serve --remote`, mit eigenem Ordner und freiem Port. */
+export const isolatedServed = (folder: string): RemoteControl => {
+  const { addresses } = place
+  return (chat, log, invites) => remoteHost(chat, log, { folder, addresses, port: 0, served: true }, invites)
+}
+
 export const isolatedRemote: RemoteControl = (chat, log, invites) => remoteHost(chat, log, place, invites)

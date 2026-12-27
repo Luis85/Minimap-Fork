@@ -10,7 +10,7 @@ import { absolutePath, type AbsolutePath } from '../../shared/brands'
 import type { EnvironmentOpener } from '../environment'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
-import type { ServeShare } from '../ports/served-share'
+import type { ServedShare, ServeShare } from '../ports/served-share'
 import type { ServeRun } from './serve-run'
 
 interface ServeStart {
@@ -22,14 +22,19 @@ interface ServeStart {
   log: Pick<Logger, 'error'>
 }
 
-/** Der Grund, warum es keine Freigabe gibt; ohne Grund ist alles, was verlangt war, offen. */
+/** `notShared`: der Grund, warum es keine Freigabe gibt; ohne Grund ist alles, was verlangt war, offen. */
+interface Started {
+  notShared?: RemoteServeReason
+  share?: ServedShare
+}
+
 export async function startServed({
   serve: { folders, remote },
   opener,
   share,
   own,
   log
-}: ServeStart): Promise<RemoteServeReason | undefined> {
+}: ServeStart): Promise<Started> {
   const open = async (folder: string): Promise<boolean> => {
     const opened = await opener.openWithoutWindow(folder)
     if ('reason' in opened) log.error('serve.folder', opened.reason)
@@ -37,23 +42,23 @@ export async function startServed({
   }
   if (!remote) {
     await Promise.all(folders.map(open))
-    return undefined
+    return {}
   }
-  if (!share) return 'remote-unavailable'
+  if (!share) return { notShared: 'remote-unavailable' }
   const projects: AbsolutePath[] = [...new Set(folders)].map(absolutePath)
   const all = await Promise.all(projects.map(open))
   // Wurde ein Ordner seit der Prüfung gegen einen Verweis getauscht, ist ein anderer offen als der gewählte.
   const chosen = projects.every((folder) => opener.openEnvironments().includes(folder))
-  if (projects.length === 0 || all.includes(false) || !chosen) return 'folder-not-found'
+  if (projects.length === 0 || all.includes(false) || !chosen) return { notShared: 'folder-not-found' }
   // Bleibt die lokale Tür zu, endet der Kern gleich: Dann beginnt auch keine Freigabe.
-  if (!(await remote.doorOpen)) return undefined
+  if (!(await remote.doorOpen)) return {}
   try {
     const shared = await share({ projects, pair: remote.pair })
-    if ('reason' in shared) return shared.reason
+    if ('reason' in shared) return { notShared: shared.reason }
     own(shared)
-    return undefined
+    return { share: shared }
   } catch (error) {
     log.error('serve.remote', error)
-    return 'remote-failed'
+    return { notShared: 'remote-failed' }
   }
 }

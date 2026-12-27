@@ -20,6 +20,7 @@ import { startServed } from '../serve-start'
 import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
+import type { ServeShare } from '../../ports/served-share'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 import type { WindowPhase } from './windows'
@@ -108,6 +109,12 @@ export function composeSurface(
     windows.bringAppToFront()
   })
 
+  const servedRemote = serve?.remote && parts.native.servedRemote?.(appFiles.file('remote-server'))
+  const serving = servedRemote && {
+    host: servedRemote,
+    offer: (serveShare: ServeShare) => late.bind({ serveShare })
+  }
+
   const appMenu = () => late.get('menu')
   let share: () => { messageWaits(): boolean } | undefined = () => undefined
   const request = parts.updateRequest
@@ -130,13 +137,14 @@ export function composeSurface(
           if (platform.id !== 'darwin' && shell.watchSessionEnd)
             own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
           void Promise.all([
-            startServed({ serve, opener, share: parts.serveShare, own, log }),
+            startServed({ serve, opener, share: parts.serveShare ?? (serving && late.get('serveShare')), own, log }),
             hosted.waitingForTrust()
-          ]).then(([notShared, waiting]) =>
+          ]).then(([{ notShared, share: served }, waiting]) =>
             serve.ready({
               held,
               waiting,
               notShared,
+              share: served,
               ...(platform.id === 'darwin' && { confirmLogout: confirmLogout(base.sessionDialog, log) }),
               sessionEnd: quitting.sessionEnd,
               end: quitting.end,
@@ -165,7 +173,8 @@ export function composeSurface(
             hosted,
             appMenu,
             aroundUpdate,
-            sharesAtStart: !serve?.remote
+            sharesAtStart: !serve?.remote,
+            serving
           },
           agentBranches: (chatBranches) => late.bind({ chatBranches }),
           agentWakes: (chatWakes) => late.bind({ chatWakes }),

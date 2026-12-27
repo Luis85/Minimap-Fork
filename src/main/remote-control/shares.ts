@@ -144,7 +144,13 @@ export function remoteShares(
   sources?.agentWakes?.(agentWakes(sessions, sources, () => slot?.chat?.wakes))
   return {
     change,
-    launch,
+    /** Ein Fehler dabei steht nur im Protokoll. */
+    launch: () => launch().catch((error: unknown) => sources?.log.error('remote-control.launch', error)),
+    /** Beginnt die Freigabe ohne Einladung. */
+    begin: () => start(false),
+    inspect,
+    /** Meldet jede Änderung an Geräten und Rechten der laufenden Freigabe. */
+    watch: (changed: () => void): Disposable => slot?.share?.watch(changed) ?? { dispose() {} },
     dispose() {
       launching = false
       stop()

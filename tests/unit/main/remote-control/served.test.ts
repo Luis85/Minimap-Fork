@@ -17,7 +17,7 @@ import { nativeComputer } from './native-computer'
 const other = absolutePath('/other')
 const third = absolutePath('/third')
 const nameOf = phoneNames('schluessel')
-const idOf = (session: Pick<Session, 'id' | 'kind'>) => nameOf('session', identityOf(session))
+const idOf = (session: Pick<Session, 'id' | 'kind'>) => nameOf('session', identityOf(session as Session))
 
 /**
  * Der Kern hat `/root` und `/other` offen, auch mit Fenstern; gewählt ist nur `/root`. In beiden steht ein Chat und eine

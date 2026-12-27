@@ -213,6 +213,8 @@ export interface AppParts {
   agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
     remote?: import('../ports/remote-control').RemoteControl
+    /** Der Server zu `minimap serve --remote`, mit eigenem Port; `folder`: sein Zertifikat und seine Geräte (remote-control/147). */
+    servedRemote?(folder: string): import('../ports/remote-control').RemoteControl
     /** Der Draft-PR einer Idee vom Handy (remote-control/22). */
     ideaPublish?: import('../ports/idea-publish').IdeaPublish | undefined
     workPublish?: import('../ports/work-publish').WorkPublish | undefined
@@ -302,7 +304,7 @@ export interface AppParts {
   env?: EnvReading
   /** Das Update, das der Dienst beim Entwickeln vormerkt (remote-control/121); ohne ihn fehlt es. */
   updateRequest?: import('../ports/app-update').UpdateRequest | undefined
-  /** Die Freigabe zu `minimap serve --remote`; bis remote-control/88 gibt es sie nur in Tests. */
+  /** Die Freigabe zu `minimap serve --remote`, nur in Tests; sonst entsteht sie mit den Routen. */
   serveShare?: import('../ports/served-share').ServeShare | undefined
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']

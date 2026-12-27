@@ -8,6 +8,7 @@
 import type { AppCommands } from '../../ports/menu-host'
 import type { EventSink } from '../../ports/event-sink'
 import type { Git } from '../../ports/git'
+import type { ServeShare } from '../../ports/served-share'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { AgentBranches, AgentWakes, AskForPages, LinkOwnChat } from '../../remote-control'
 import type { AppWindows } from '../../windows'
@@ -51,6 +52,8 @@ export interface LateParts {
   chatPages: AskForPages
   /** Ebenso verknüpft sie ihn mit dem, woran er arbeitet. Nur mit Fenstern. */
   chatLinks: LinkOwnChat
+  /** `minimap serve --remote` gibt nach „bereit“ frei; der Weg entsteht mit den Routen (remote-control/147). */
+  serveShare: ServeShare
   /** Eine Sandbox beendet Sessions vor dem Löschen; die Sessions brauchen „Zuletzt geöffnet“ vom Öffnen. */
   actions: Pick<ReturnType<typeof wireSessions>['actions'], 'stop'>
   /** Eine gelöschte Sandbox verlässt das Kostenbuch; das Kostenbuch braucht die Worktrees. */

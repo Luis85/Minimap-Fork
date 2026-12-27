@@ -294,7 +294,8 @@ export function routeAll(
           branchOf: async (cwd) => currentBranchOf(await parts.gitCli.currentBranch(cwd)),
           branches: parts.handedPulls,
           log,
-          host: parts.remote
+          host: parts.remote,
+          serving: parts.serving
         },
         windowGlance({ gate: parts.agentGate, registry }),
         promptText,

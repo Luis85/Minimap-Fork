@@ -26,6 +26,7 @@ import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
 import type { ChatOrder } from '../ports/chat-order'
+import type { ServeShare } from '../ports/served-share'
 import type { SessionFavorites } from '../ports/session-favorites'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { WorkPublish } from '../ports/work-publish'
@@ -130,6 +131,8 @@ export interface RemoteSources {
   events?: WakeFeed | undefined
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
+  /** Bei `minimap serve --remote` (147): der eigene Server und wer die Freigabe entgegennimmt, sobald es sie geben kann. */
+  serving?: { host: RemoteControl; offer(share: ServeShare): void } | undefined
   profile: string
   /** Nimmt entgegen, wo die laufende Freigabe steht und ob in ihr Nachrichten warten (64); die jüngste gilt. */
   shared?: ((current: () => { messageWaits(): boolean } | undefined) => void) | undefined

@@ -34,6 +34,8 @@ export const agentCli = {
     running: 'Kern läuft schon',
     busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`,
     folder: 'Umgebung in diesem Ordner öffnen, mehrfach möglich',
+    remoteFlag: 'Genau diese Ordner fürs Handy freigeben, nur an einem Terminal',
+    pairFlag: 'Mit „--remote“: gleich einen Code zum Koppeln zeigen',
     /** Läuft der Kern schon, je Ordner eine Zeile; dahinter steht sein Pfad. */
     folderOpen: 'Ordner schon offen',
     folderClosed: 'Ordner nicht geöffnet, „--folder“ gilt nur beim Start des Kerns',
@@ -60,6 +62,39 @@ export const agentCli = {
       'not-recorded': 'Nichts erteilt, Journal der Erteilungen nicht beschreibbar',
       'access-higher': 'Schon mehr erlaubt, nichts geändert',
       'access-off': 'Zugriff steht in den Einstellungen auf „Aus“, nichts geändert'
+    },
+    /** Geräte des Servers am Terminal (remote-control/146). */
+    remote: {
+      commands: {
+        pair: 'koppeln',
+        show: 'geräte',
+        allow: 'erlaube',
+        forbid: 'verbiete',
+        remove: 'entferne',
+        help: 'hilfe'
+      },
+      /** Die Wörter hinter „erlaube“ und „verbiete“. */
+      rights: { answer: 'antworten', start: 'starten' },
+      rightNames: { answer: 'Freigaben beantworten', start: 'Sessions starten' },
+      always: 'lesen und Nachrichten senden',
+      help: (names: Record<string, string>, rights: Record<string, string>) =>
+        `Befehle: ${names['pair']}, ${names['show']}, ${names['allow']} oder ${names['forbid']} <Nummer> <${rights['answer']}|${rights['start']}>, ${names['remove']} <Nummer>, ${names['help']}`,
+      devices: 'Geräte',
+      none: 'Kein Gerät gekoppelt',
+      unnamed: 'Gerät',
+      paired: 'Gerät gekoppelt',
+      address: 'Adresse',
+      code: 'Code',
+      /** Zum Vergleichen mit dem Zertifikat, das der Browser am Handy zeigt. */
+      fingerprint: 'Zertifikat · SHA-256',
+      lasts: 'gilt 30 Minuten für ein Gerät',
+      unclear: 'Nichts geändert',
+      problems: {
+        gone: 'Kein Gerät mit dieser Nummer, nichts geändert',
+        closed: 'Freigabe beendet, nichts geändert',
+        'not-granted': 'Nicht gespeichert, Recht nicht erteilt',
+        'not-saved': 'Entzogen, aber nicht gespeichert: nach einem Neustart gilt es wieder'
+      }
     }
   },
   /** `minimap stop` (agenten-zugriff/33). */

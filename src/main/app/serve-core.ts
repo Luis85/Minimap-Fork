@@ -35,6 +35,7 @@ import {
   CORE_STOP_LINE,
   coreEventLine,
   readAccessAnswer,
+  readServedOrder,
   type AccessAnswer,
   type CoreEvent
 } from '../../shared/agent-api/core-events'
@@ -47,6 +48,7 @@ import type { Disposable } from '../ports/disposable'
 import type { AppParts } from './app-parts'
 import { foldersFrom, remoteFrom, type RemoteChoice } from './serve-folders'
 import { compose } from './compose'
+import { remoteTerminal, type RemoteTerminal } from './serve-remote'
 import type { RunningCore } from './serve-run'
 
 /** So oft sieht der Kern ohne CLI nach, ob ihn noch etwas hält. */
@@ -96,6 +98,7 @@ export function serveCore(
   let doorSettled: (open: boolean) => void = () => {}
   const doorOpen = new Promise<boolean>((resolve) => (doorSettled = resolve))
   let core: RunningCore | undefined
+  let devices: RemoteTerminal | undefined
   /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
   let early: 'asked' | 'forced' | undefined
   /** Niemand hält den Kern mehr offen: Er endet, sobald ihn nichts mehr hält. */
@@ -210,12 +213,14 @@ export function serveCore(
   }
 
   /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
-  function opened({ serverOn, waiting, requests }: RunningCore): void {
+  function opened({ serverOn, waiting, requests, share }: RunningCore): void {
     say({ event: 'ready', server: serverOn ? 'on' : 'off', ...(waiting && { waiting }) })
     requests.watch({
       asked: (asked) => say({ event: 'access-asked', ...asked }),
       closed: (request) => say({ event: 'access-closed', request })
     })
+    devices = share && remoteTerminal(share, say)
+    if (alone) devices?.end()
   }
 
   /** Der Start ist durch, und die Tür ist offen oder bleibt zu: Das hört die CLI einmal; dann gilt, was vorher kam. */
@@ -246,10 +251,13 @@ export function serveCore(
     if (line === SERVICE_STOP_LINE) return stopService()
     if (line === CORE_STOP_LINE) return press()
     const answer = readAccessAnswer(line)
-    if (answer) answered(answer)
+    if (answer) return answered(answer)
+    const order = readServedOrder(line)
+    if (order) devices?.order(order)
   })
   channel.onEnd(() => {
     alone = true
+    devices?.end()
     leave()
   })
   let disposed = false

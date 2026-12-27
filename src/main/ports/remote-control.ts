@@ -41,6 +41,7 @@ import type {
   RemoteWaiting
 } from '../../shared/remote/pulls'
 import type { RemoteUpdate } from '../../shared/remote/update'
+import type { Disposable } from './disposable'
 import type { Logger } from './logger'
 
 /**
@@ -195,6 +196,8 @@ export interface RemoteShare {
   unsaved(): RemoteUnsaved['reason'] | undefined
   /** Schreibt diesen Entzug noch einmal und ändert sonst nichts; geht auch nach `dispose`. */
   save(): Promise<void>
+  /** Meldet jede Änderung an Geräten und Rechten, sobald sie gilt. */
+  watch(changed: () => void): Disposable
   dispose(): void
 }
 

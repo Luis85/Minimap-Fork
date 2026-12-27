@@ -23,6 +23,7 @@ import { remoteHandover } from '../../../shared/remote/pulls'
 import { withoutRequest } from './device-rights'
 import type { Outcome } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
+import { servedDecision, servedStart } from './served-ways'
 
 /** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768
@@ -105,6 +106,7 @@ async function act(input: unknown, scope: RequestScope) {
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
+  if (scope.served && !servedDecision(decision)) return finish(404)
   const authorized = () => allowed() && mayAct(decision, scope)
   if (!authorized()) return finish(403)
   received(scope, await chat.act(action.output, authorized))
@@ -146,7 +148,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.start)
     return begin(remoteStart, input, scope, async (order, authorized) => {
       if (!attachesFew(order)) return { reason: 'changed' }
-      const approves = () => order.profile !== 'allow-all' || scope.devices.controls(scope.token)
+      const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
       const started = await chat.starts.start(order, () => authorized() && approves())
       return 'row' in started && !scope.devices.controls(scope.token)
         ? { ...started, row: withoutRequest(started.row) }

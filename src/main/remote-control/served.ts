@@ -16,6 +16,11 @@ export function servedSources(sources: RemoteSources, open: () => readonly Absol
     recentEnvironments: () => [],
     // Die Auswahl steht mit dem Start fest: Vom Handy geht nichts weiter auf.
     openProject: async () => {},
-    autoStart: false
+    autoStart: false,
+    // Nur die Freigabe der App führt Draft-PRs nach und nimmt Wünsche der Agenten an: Zwei täten es doppelt.
+    publish: undefined,
+    publishWork: undefined,
+    agentWakes: undefined,
+    shared: undefined
   }
 }
