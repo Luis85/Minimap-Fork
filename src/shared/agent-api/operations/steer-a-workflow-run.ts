@@ -155,7 +155,7 @@ export const workflowsReconcile = defineOperation({
     'Settles a step of a workflow run whose result is unknown, for example after Minimap was closed: "completed" lets ' +
     'the run go on as if it had finished, "failed" as if it had not. Look first what the step really did. ' +
     `${REFERENCE}${REFUSED}${EFFECTS}stale: this step is not unknown. denied: only the decision it waits for can ` +
-    'complete it, or it may need an approval (a question to the human, a prompt, a call of another workflow, a confirmed effect). Then only the human, in the Minimap window, may say "completed", or "failed" where the step has a path for errors.',
+    'complete it, that decision was a refusal (Minimap then ends the step as rejected by itself), or it may need an approval (a question to the human, a prompt, a call of another workflow, a confirmed effect). Then only the human, in the Minimap window, may say "completed", or "failed" where the step has a path for errors.',
   example: { ...example, invocationId: 2, outcome: 'completed' }
 })
 
