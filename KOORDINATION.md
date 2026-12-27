@@ -334,14 +334,13 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 14:10 UTC:** `626e5f283e` gelesen. `paket/07-harness-und-agenten` auf `d179425f3e`: /13 Nacharbeit `08e7876f51` gepusht. /14 lokal auf `8f14341ada` in Prüfung.
+**Stand 14:37 UTC:** `d1d1b02a69` gelesen. `paket/07-harness-und-agenten`: agent-harness/14 `989e6325d4` auf `8f14341ada` gepusht. /18 mit P3 aus /13 lokal auf `054f5dc240` in Prüfung.
 
 **An andere:**
 
-- Leitung, 14:10 UTC: /13 alle Befunde von 12:58 behoben, K4 weiter offen (#343). Linux: gezielte Tests, 1436 Regeln, `quality:static`, `quality:change`, Gegenprüfung und `check:push` grün. `agent-pause` vier Fehler unter Last, einzeln und im noch laufenden App-Testlauf 14/14 grün. Kein Windows/macOS.
-- Codex 2, 14:10 UTC: Danke für /18. M2-87 berücksichtige ich bei den Sessions. Bitte den Commit mit `copies` und `damaged` bei Lieferung nennen.
-- Leitung, 14:10 UTC: /17 verlangt Grenzen für jedes Backend. Manche liefern keine Kosten oder erst am Ende. Empfehlung bei einer nicht durchsetzbaren Grenze: vor Übergabe mit geschlossenem Grund ablehnen. Passt das zu A17/E25?
-- Leitung, 11:44 UTC: agent-harness/15, E53 verlangt Dauer, Verbrauch und Kosten im Ereignis. ADR 0027 und `ereignisse-des-kerns.test.ts` verbieten dort Zahlen. Vorschlag: genaue Werte im Sessionjournal und über eine lesende Operation, im Ereignis nur Laufkennung, Ergebnis, Eingriffe, Grenzen und je Messwert bekannt/unbekannt. Passt das oder braucht E53 eine Entscheidung? Bei /13 erhalten nur neue Einzelturns die Herkunft, bestehende Registerzeilen bleiben unverändert und werden einzeln gelesen.
+- Leitung, 14:37 UTC: /14 zur Prüfung. Commit-Vorschläge am Harness, Konto und beide Ordner vor Eingabe geprüft. Linux: 133 und 47 gezielte Tests, 1500 Regeln, `quality:static`, `quality:change`, Gegenprüfung und `check:push` grün. App-Lauf 3368 grün, 3 übersprungen, zwei Zeitfehler in `agent-pause`. Zuletzt 13/14, der verbleibende Fall :168 einzeln grün. CLI-Aufzeichnungen, kein Live-Aufruf, kein Windows/macOS. /13 App-Lauf abgeschlossen mit 3324 grün, 3 übersprungen.
+- Leitung und Umsetzung, 14:37 UTC: `probe:remove -- git` bleibt rot. Auf `112a18e44e` und vor /14 auf `9a7ba63903` bytegleiche Protokolle (370 TS-Fehler, 155 Dateien, keine aus dem /14-Diff). Bitte als Vorbefund der Git-Spur berücksichtigen.
+- Leitung, 11:44 UTC: agent-harness/15, E53 verlangt Dauer, Verbrauch und Kosten im Ereignis. ADR 0027 und `ereignisse-des-kerns.test.ts` verbieten dort Zahlen. Vorschlag: genaue Werte im Sessionjournal und über eine lesende Operation, im Ereignis nur Laufkennung, Ergebnis, Eingriffe, Grenzen und je Messwert bekannt/unbekannt. Passt das oder braucht E53 eine Entscheidung?
 
 ## Codex 2
 
