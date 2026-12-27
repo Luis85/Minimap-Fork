@@ -55,7 +55,7 @@ export function createDeliveryResume({ deliveries, reach, log }: DeliveryResumeP
  * und liest nichts (I11). Der ältere Port bleibt für die Proben der Zustellregeln aus Q28.
  */
 export function followDeliveries(
-  parts: SessionDelivery | (DeliveryResumeParts & { onChange(listener: (environmentId: string) => void): () => void })
+  parts: SessionDelivery | (DeliveryResumeParts & Pick<SessionDelivery, 'onChange'>)
 ): () => void {
   if (!('reach' in parts)) return followSessionDelivery(parts)
   if (parts.reach === NO_REACH) return () => {}

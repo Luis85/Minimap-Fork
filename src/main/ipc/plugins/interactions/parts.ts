@@ -153,7 +153,7 @@ export function composeInteractions(
     grant: deliveryGrant,
     enabled: settings.enabled,
     log,
-    onChange(listener: (environment: string, waiting?: DeliveryGrant['interactionId']) => void) {
+    onChange(listener) {
       const offChange = controller.onChange((interaction) => listener(interaction.owner.environmentId))
       const offWait = controller.onWait(({ kind, interaction }) => {
         if (kind === 'waiting') listener(interaction.owner.environmentId, interaction.id)
