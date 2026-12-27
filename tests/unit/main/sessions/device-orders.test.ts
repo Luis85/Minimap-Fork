@@ -8,6 +8,10 @@ import { nativeAccess, type DeviceOrder } from '@src/main/device-sessions/native
 import { startNative } from '@src/main/sessions'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { NativeProfile } from '@src/shared/sessions/native-values'
+import { testSessions } from '@tests/fakes/native-app-data'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { fakePage } from '@tests/fakes/connection'
+import { nativePrompts } from '@src/main/app/workflow-native-delivery'
 import { setup } from './native-session-setup'
 
 async function chat() {
@@ -35,7 +39,7 @@ async function chat() {
     return nativeAccess(registry, item, () => access.open && access.connected, catalogueTexts('de'), undefined, order)
   }
   async function begin(profile: NativeProfile = 'read-only', by = 'interactive') {
-    const input = { ...draft, options: { ...draft.options, profile } }
+    const input = { ...draft, commandId: String(item.snapshot.sequence), options: { ...draft.options, profile } }
     expect(await startNative(item, input, { current: () => true, by })).toHaveProperty('value')
     if (item.snapshot.phase !== 'active') throw Error('Kein Lauf')
     return item.snapshot.runId
@@ -259,4 +263,79 @@ it('prüft vor dem letzten Versand den Zugang erneut und behält die Reservierun
   finish()
   expect(item.writer()).toBeUndefined()
   expect(start).toHaveBeenCalledTimes(2)
+})
+
+it.each(['client:fremd', 'agent:zweiter', 'plugin:analyse'])(
+  'behält nach einem Leselauf von %s und einem Neustart die letzte Wahl am Rechner',
+  async (by) => {
+    const { begin, finish, registry, provider, folders, data, sessionId } = await chat()
+    await begin('read-only')
+    finish()
+    await begin('approval')
+    finish()
+    await begin('read-only', by)
+    finish()
+    await registry.shutdown()
+    registry.dispose()
+    const next = fakeNativeProvider()
+    next.capabilities = provider.capabilities
+    const resumed = testSessions(data, next, folders)
+    const found = resumed.find(absolutePath('/a'), sessionId)
+    if ('reason' in found) throw Error(found.reason)
+    expect(await found.value.resume()).toHaveProperty('value')
+    const start = vi.spyOn(next, 'start')
+    const phone = nativeAccess(resumed, found.value, () => true, catalogueTexts('de'))
+    expect(await phone.send('Weiter', (await phone.read())!.sequence)).toEqual({ value: true })
+    expect(start.mock.calls[0]![0].config.profile).toBe('approval')
+  }
+)
+
+it('übernimmt für den bestätigten Workflow die Wahl am Rechner auch nach der Begrenzung am Gerät', async () => {
+  const { begin, finish, registry, item, start, phone, sessionId } = await chat()
+  await begin('workspace')
+  finish()
+  expect(await phone.send('Lies', (await phone.read())!.sequence)).toEqual({ value: true })
+  expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
+  finish()
+  const request = {
+    environment: item.entry.environment,
+    page: fakePage(1),
+    prompt: 'Weiter',
+    target: 'selected:' + sessionId,
+    readOnly: false,
+    reuse: { level: 'full' as const, nodeId: 'task', runId: 'run', invocationId: 1 },
+    stillAllowed: async () => true
+  }
+  const workflow = nativePrompts(registry, 'posix')
+  expect(
+    await workflow.reuse(
+      item,
+      request,
+      request.prompt,
+      () => true,
+      async () => true
+    )
+  ).toEqual({ sessionId })
+  expect(start.mock.calls[2]![0].config.profile).toBe('workspace')
+})
+
+it('lässt die Wahl am Rechner bei einer eindeutigen Ablehnung durch den Anbieter unverändert', async () => {
+  const { begin, finish, start, phone, item, draft } = await chat()
+  await begin('approval')
+  finish()
+  start.mockResolvedValueOnce({ reason: 'unsupported' })
+  expect(await startNative(item, draft, { current: () => true })).toHaveProperty('reason', 'unsupported')
+  expect(await phone.send('Weiter', (await phone.read())!.sequence)).toEqual({ value: true })
+  expect(start.mock.calls[2]![0].config.profile).toBe('approval')
+})
+
+it('sichert bei einem älteren Stand die bisherige Wahl vor dem ersten fremden Auftrag', async () => {
+  const { begin, finish, item, phone, start } = await chat()
+  await begin('approval')
+  finish()
+  delete item.entry.ownerOptions
+  await begin('read-only', 'client:fremd')
+  finish()
+  expect(await phone.send('Weiter', (await phone.read())!.sequence)).toEqual({ value: true })
+  expect(start.mock.calls[2]![0].config.profile).toBe('approval')
 })
