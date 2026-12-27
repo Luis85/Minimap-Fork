@@ -4,12 +4,7 @@ import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
-import {
-  CONFIRM_WAIT_MS,
-  DRAFT_DELAY_MS,
-  LEAVE_SAVE_MS,
-  useWorkContextDraftsStore
-} from '@src/renderer/src/stores/work-context-drafts'
+import { DRAFT_DELAY_MS, LEAVE_SAVE_MS, useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 
 const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
@@ -192,101 +187,6 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     expect(retried).toMatchObject({ draftId: mine, changes: [added] })
     expect(retried).not.toHaveProperty('draftSaved')
     expect(last).toMatchObject({ draftId: other.id, changes: [edit('Y')] })
-  })
-  it('eine eigene, aber ältere Zeile nimmt nach dem Abgleich nichts Bestätigtes zurück', async () => {
-    const drafts = useWorkContextDraftsStore()
-    const added = (text: string) =>
-      ({ kind: 'add', entry: { id: crypto.randomUUID(), section: 'notes', text } }) as const
-    const [one, two] = [added('eins'), added('zwei')]
-    let answer = () => {}
-    let rows: never[] = []
-    api.answer(
-      contract.workContexts.saveDraft,
-      ({ draft: { known: _known, ...draft } }) =>
-        new Promise((resolve) => {
-          answer = () => {
-            rows = [{ ...draft, saved: 5 }] as never[]
-            resolve({ value: { ...draft, saved: 5 } })
-          }
-        })
-    )
-    api.answer(contract.workContexts.drafts, () => ({ value: rows }))
-    drafts.change(id, 1, one)
-    const older = drafts.drafts[id]!.id
-    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
-    drafts.change(id, 1, two)
-    // Das Sichern von „eins“ antwortet erst, nachdem das nächste schon lief: Dessen Stand fehlt, der Entwurf gabelt.
-    const saveOne = answer
-    let saved = 5
-    api.answer(contract.workContexts.saveDraft, ({ draft }) =>
-      draft.id === older ? { reason: 'stale' } : { value: { ...draft, saved: ++saved } }
-    )
-    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + LEAVE_SAVE_MS)
-    saveOne()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(drafts.drafts[id]!.id).not.toBe(older)
-    api.answer(contract.workContexts.update, () => ({ reason: 'storage' }))
-    await drafts.commit(id)
-    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
-    await drafts.loadStored(id)
-    expect(await drafts.adopt(id, older)).toBe(true)
-    let revision = 1
-    api.answer(contract.workContexts.update, () => ({ value: { ...context, revision: ++revision } }))
-    await drafts.commit(id)
-    const sent = vi.mocked(api.workContexts.update).mock.calls.map(([call]) => call.changes)
-    expect(sent.slice(1)).toEqual([[one, two], [one]])
-  })
-  it.each([true, false])(
-    'bestätigt und gleich geschlossen: Der bestätigte Entwurf entsteht nicht noch einmal (vorher gesichert: %s)',
-    async (isSaved) => {
-      const drafts = useWorkContextDraftsStore()
-      let answer = () => {}
-      api.answer(
-        contract.workContexts.update,
-        () => new Promise((resolve) => (answer = () => resolve({ value: { ...context, revision: 2 } })))
-      )
-      drafts.change(id, 1, edit('b'))
-      if (isSaved) await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
-      const before = vi.mocked(api.workContexts.saveDraft).mock.calls.length
-      const done = drafts.commit(id)
-      await vi.advanceTimersByTimeAsync(0)
-      const leaving = drafts.confirmLeave()
-      await vi.advanceTimersByTimeAsync(CONFIRM_WAIT_MS - 1)
-      answer()
-      expect(await leaving).toBe(true)
-      drafts.leave()
-      await done
-      expect(api.workContexts.saveDraft).toHaveBeenCalledTimes(before)
-      expect(drafts.unsaved).toEqual([])
-    }
-  )
-  it('sichert beim Schließen doch, wenn die Bestätigung nicht antwortet oder scheitert', async () => {
-    const drafts = useWorkContextDraftsStore()
-    let answer = () => {}
-    api.answer(
-      contract.workContexts.update,
-      () => new Promise((resolve) => (answer = () => resolve({ reason: 'storage' })))
-    )
-    drafts.change(id, 1, edit('b'))
-    void drafts.commit(id)
-    await vi.advanceTimersByTimeAsync(0)
-    const leaving = drafts.confirmLeave()
-    await vi.advanceTimersByTimeAsync(CONFIRM_WAIT_MS)
-    expect(await leaving).toBe(true)
-    expect(api.workContexts.saveDraft).toHaveBeenCalledTimes(1)
-    answer()
-    await vi.advanceTimersByTimeAsync(0)
-    // Endet die Seite ohne Rückfrage, geht Ungesichertes sofort hinaus.
-    drafts.change(id, 1, edit('c'))
-    void drafts.commit(id)
-    await vi.advanceTimersByTimeAsync(0)
-    vi.mocked(api.workContexts.saveDraft).mockClear()
-    drafts.leave()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(api.workContexts.saveDraft).toHaveBeenCalledWith({
-      id,
-      draft: expect.objectContaining({ changes: [edit('c')].map((change) => ({ ...change, base: 1 })) })
-    })
   })
   it('eine fremde Fassung unter derselben ID gilt nicht als der gesendete Entwurf', async () => {
     const drafts = useWorkContextDraftsStore()

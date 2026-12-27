@@ -10,6 +10,13 @@ import { useDomEvent } from '../composables/use-dom-event'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
 
+/** Ein Entwurf in der Kette seiner Vorgänger; derselbe Inhalt, neu geöffnet, ist derselbe. */
+interface Ancestry {
+  from?: Ancestry | undefined
+  /** Der Rest nach einer Bestätigung: Was ihm gegenüber `from` fehlt, ist bestätigt, nicht entfernt. */
+  isRest?: boolean
+}
+
 type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
 
 /** Wie lange das Sichern beim Schließen höchstens dauern darf, bevor die Rückfrage kommt. */
@@ -48,26 +55,34 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   /** Die Folge der Entwürfe dieses Fensters: Eine Bestätigung nimmt nie eine Zeile mit, in der schon Späteres steht. */
   const order = new WeakMap<LocalDraft, number>()
   let changes = 0
-  /** Woraus ein Entwurf hervorging. Die ID genügt nicht: In ihrer Zeile kann die Fassung eines anderen Fensters stehen. */
-  const origins = new WeakMap<LocalDraft, object>()
+  /**
+   * Woraus ein Entwurf hervorging. Weder die ID genügt (in ihrer Zeile kann die Fassung eines anderen Fensters stehen) noch,
+   * dass er jünger ist: Auch eine ältere Zeile lässt sich weiter bearbeiten.
+   */
+  const lineage = new WeakMap<LocalDraft, Ancestry>()
   /** Merkt `draft` als jüngsten; mit `from` geht er aus diesem hervor, sonst steht er für sich. */
   const inOrder = (draft: LocalDraft, from?: LocalDraft): LocalDraft => {
     order.set(draft, ++changes)
-    origins.set(draft, (from && origins.get(from)) ?? {})
+    lineage.set(draft, { from: from && lineage.get(from) })
     return draft
   }
-  const isFrom = (now: LocalDraft, draft: LocalDraft) => origins.get(now) === origins.get(draft)
   /**
-   * Ein gesicherter Entwurf als offener: Sicherte ihn dieses Fenster selbst so, zählt er wie zuvor. Ist er älter als ein noch
-   * offener Vorgang, steht er für sich: Was ihm gegenüber dem gesendeten fehlt, hat der Nutzer nicht entfernt.
+   * Ist `now` der Entwurf `draft` selbst oder ging aus ihm hervor? `edited`: nur durch Bearbeiten, nicht als Rest nach einer
+   * Bestätigung; allein dann hat der Nutzer entfernt, was ihm gegenüber `draft` fehlt.
    */
-  function opened(id: string, stored: WorkContextDraftState): LocalDraft {
+  function isFrom(now: LocalDraft, draft: LocalDraft, edited = false): boolean {
+    const wanted = lineage.get(draft)
+    for (let one = lineage.get(now); one; one = edited && one.isRest ? undefined : one.from)
+      if (one === wanted) return true
+    return false
+  }
+  /** Ein gesicherter Entwurf als offener: Sicherte ihn dieses Fenster selbst so, zählt er wie zuvor. */
+  function opened(stored: WorkContextDraftState): LocalDraft {
     const draft = inOrder(localDraftOf(stored))
     const own = known.get(stored.id)
     if (own?.saved === stored.saved) {
-      const [place, pending] = [order.get(own.draft) ?? 0, sent.get(id)]
-      order.set(draft, place)
-      if (!pending || place >= (order.get(pending) ?? 0)) origins.set(draft, origins.get(own.draft) ?? {})
+      order.set(draft, order.get(own.draft) ?? 0)
+      lineage.set(draft, lineage.get(own.draft) ?? {})
     }
     known.set(stored.id, { saved: stored.saved, draft })
     return draft
@@ -167,6 +182,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return run
   }
   async function save(id: string): Promise<boolean> {
+    // Schon so gesichert und zur Bestätigung unterwegs: Dem fügt ein weiteres Sichern nichts hinzu.
+    if (isConfirming(id) && !unsaved.value.includes(id)) return true
     await answered(id)
     const draft = drafts.value[id]
     if (!draft) return true
@@ -178,7 +195,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const saved = 'value' in reply
     if (saved) known.set(draft.id, { saved: reply.value.saved, draft })
     if (drafts.value[id] === draft) mark(id, saved)
-    return saved && drafts.value[id] === draft
+    // Inzwischen bestätigt oder verworfen: Dann ist nichts mehr offen.
+    return !drafts.value[id] || (saved && drafts.value[id] === draft)
   }
   /** Ein anderes Fenster sicherte dieselbe Zeile: Dieser Entwurf geht unter eigener ID weiter. */
   function fork(id: string, draft: LocalDraft): Promise<boolean> {
@@ -252,7 +270,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    */
   function advance(id: string, draft: LocalDraft, { revision, conflicts }: WorkContext) {
     const now = drafts.value[id]
-    if (now && !isFrom(now, draft)) return true
+    if (now && !isFrom(now, draft, true)) return true
     const conflicted = new Set(conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId))
     const next = now && rebase(now, draft, { revision, conflicts: conflicted }, crypto.randomUUID())
     if (!next || isEmpty(next)) {
@@ -260,6 +278,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       return false
     }
     put(id, next)
+    lineage.set(next, { from: lineage.get(now), isRest: true })
     return true
   }
 
@@ -280,7 +299,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const stored = await loadStored(id)
     const latest = stored?.at(-1)
     if (!latest || drafts.value[id]) return drafts.value[id]
-    const draft = opened(id, latest)
+    const draft = opened(latest)
     drafts.value = { ...drafts.value, [id]: draft }
     return draft
   }
@@ -301,7 +320,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!chosen) return false
     if (drafts.value[id] && !(await persist(id))) return false
     clearTimeout(timers.get(id))
-    drafts.value = { ...drafts.value, [id]: opened(id, chosen) }
+    drafts.value = { ...drafts.value, [id]: opened(chosen) }
     mark(id, true)
     await loadStored(id)
     return true
@@ -360,9 +379,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   function leave() {
     for (const id of Object.keys(drafts.value)) {
       if (discarded.has(id)) void discard(id)
-      else if (!isConfirming(id) || unsaved.value.includes(id)) {
+      else if (!isConfirming(id)) void persist(id)
+      else if (unsaved.value.includes(id)) {
         confirming.delete(id)
-        void persist(id)
+        void save(id)
       }
     }
   }
