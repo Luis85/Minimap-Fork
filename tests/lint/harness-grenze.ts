@@ -69,6 +69,7 @@ function unwrap(node: ts.Node): ts.Node {
   while (
     ts.isParenthesizedExpression(node) ||
     ts.isNonNullExpression(node) ||
+    ts.isTypeAssertionExpression(node) ||
     ts.isAsExpression(node) ||
     ts.isSatisfiesExpression(node)
   )
@@ -146,8 +147,22 @@ function namedPort(typed: Map<string, string>, name: string | undefined) {
   if (['native', 'backend'].includes(name)) return 'NativeAgentProvider'
 }
 
+function assertedPort(typed: Map<string, string>, node: ts.Node) {
+  while (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) node = node.expression
+  if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node))
+    return typed.get(node.getText())
+}
+
+function bindAlias(typed: Map<string, string>, node: ts.Node) {
+  if (!ts.isBindingElement(node) || !ts.isIdentifier(node.name) || !node.propertyName) return
+  const port = namedPort(typed, member(node)?.name)
+  if (port) typed.set(node.name.text, port)
+}
+
 /** Die Auswahl eines Kontos ändert den Port nicht. Auch der Rückfall aufs erste Konto läuft darüber. */
 function ownerPort(typed: Map<string, string>, owner: ts.Node): string | undefined {
+  const assertion = assertedPort(typed, owner)
+  if (assertion) return assertion
   const value = unwrap(owner)
   if (ts.isIdentifier(value) || ts.isObjectBindingPattern(value)) return namedPort(typed, value.getText())
   if (
@@ -164,9 +179,11 @@ function ownerPort(typed: Map<string, string>, owner: ts.Node): string | undefin
   return namedPort(typed, member(value)?.name)
 }
 
-function inferredPort(typed: Map<string, string>, node: ts.Node) {
+function bindReceiver(typed: Map<string, string>, node: ts.Node) {
+  bindAlias(typed, node)
   if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isIdentifier(node.name)) return
-  return ownerPort(typed, node.initializer)
+  const port = ownerPort(typed, node.initializer)
+  if (port && !typed.has(node.name.text)) typed.set(node.name.text, port)
 }
 
 /** Lokale Typnamen, Parameter und Felder, auch hinter Pick, einer Umbenennung oder einem Alias. */
@@ -181,6 +198,10 @@ function receivers(source: ts.SourceFile) {
       .find(Boolean)
   }
   function visit(node: ts.Node) {
+    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node)) {
+      const port = portOf(node.type)
+      if (port) typed.set(node.getText(), port)
+    }
     if (ts.isImportSpecifier(node) && node.propertyName && ports.includes(node.propertyName.text))
       aliases.set(node.name.text, node.propertyName.text)
     if (ts.isTypeAliasDeclaration(node)) {
@@ -193,7 +214,7 @@ function receivers(source: ts.SourceFile) {
       ts.isVariableDeclaration(node) ||
       ts.isPropertyDeclaration(node)
     ) {
-      const port = portOf(node.type) ?? inferredPort(typed, node)
+      const port = portOf(node.type)
       if (port) typed.set(node.name.getText(), port)
     }
     ts.forEachChild(node, visit)
@@ -292,6 +313,7 @@ export function bypasses(file: string, text: string) {
   const typed = receivers(source)
   const found: string[] = []
   function visit(node: ts.Node) {
+    bindReceiver(typed, node)
     const target = imported(node)
     const issue =
       target && ts.isStringLiteralLike(target) ? adapter(relative, target.text) : access(relative, typed, node)

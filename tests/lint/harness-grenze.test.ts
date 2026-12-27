@@ -4,6 +4,11 @@ import { bypasses } from './harness-grenze'
 
 const probe = 'src/main/studio/probe.ts'
 it.each([
+  'const model = x as NativeAgentProvider; model.start(input)',
+  'function ask({ engine: model }: { engine: NativeAgentProvider }) { model.start(input) }',
+  'function ask(x: unknown) { (x as NativeAgentProvider).start(input) }',
+  'function ask({ native: model }: { native: NativeAgentProvider }) { model.start(input) }',
+  'const { native: model } = registry.resolve(id)!; model?.review?.(input)',
   "import type { CliCalls as C } from '../ports/agent-cli'; function ask(c: C) { c.start(route, input, options, read) }",
   "import type { NativeAgentProvider } from '../ports/native-agent-provider'; declare const model: NativeAgentProvider; const ask = model['start']",
   "import type { OllamaApi } from '../ports/ollama-api'; declare const local: OllamaApi; const {chat: ask} = local",
