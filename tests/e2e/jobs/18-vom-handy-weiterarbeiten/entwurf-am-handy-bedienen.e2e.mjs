@@ -80,7 +80,7 @@ nordlicht(({ restartAndOpenProject }) => {
       const { page, port } = await chatWithAgent(restartAndOpenProject)
       let place = 0
       const card = page.getByRole('button', { name: /^Neue Kasse/ })
-      const frame = page.frameLocator('iframe[title="Neue Kasse"]')
+      const frame = page.frameLocator('iframe[title="Neue Kasse"]').locator('body')
 
       await test.step('Der Agent veröffentlicht den Clickdummy: Die Karte öffnet ihn', async () => {
         await publishInChat(restartAndOpenProject, port, async (session) => ({ entwurf: await draft(session) }))

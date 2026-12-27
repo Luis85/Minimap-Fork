@@ -19,6 +19,7 @@ async function setup(profile: 'ask-first' | 'allow-all' = 'ask-first', before: P
   sources.agentPages = () => ({
     list: async () => ({ value: { access: state.access, pages: [] } }),
     read: async () => ({ reason: 'missing' }),
+    file: async () => ({ reason: 'missing' }),
     allow
   })
   let giveUp = () => {}

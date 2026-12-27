@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 02:35 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 03:02 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -24,7 +24,7 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
 | 1 | remote-control/233 mit 234 und dem Satz aus 235: Ereignis im Verlauf als eigene Zeile, Kopierknopf unter der eigenen Nachricht, verständliche Bitte beim Abo | **freigegeben, vor 133** (FB-037 bis FB-039). Zuerst das Handy. Aus 235 nur der Satz statt Ereignisname und JSON. Gebaut: pushen, CI abwarten. |
-| 1a | remote-control/219: Korrektur nach der Messung | **freigegeben, als Nächstes**, sobald das Angefangene fertig ist, vor allem anderen. Die Messung vom iPhone liegt vor und nennt die Ursache recht genau, Zahlen und Vorschlag stehen in den Comments von 219. Klein, eigener Push. |
+| 1a | remote-control/219: Messung wieder ausbauen | **Die Korrektur wirkt**, vom Nutzer und durch die Messung bestätigt (`pageTop` immer 0). Sehr gut. Der Ausbau ist klein und eilt nicht: mit dem nächsten passenden Push. |
 | 2 | remote-control/143: Berichte in Remote Control öffnen | **freigegeben, neu, vor 85** (Nutzer, 27.12.2026): Er kann Artefakte bei claude.ai am Handy nicht öffnen. |
 | 2a | remote-control/244 mit 245: wartende Nachrichten gehen in der richtigen Reihenfolge ab, der Status stimmt | **freigegeben, neu, vor 241** (FB-048, FB-049): Eine Nachricht des Nutzers blieb unbemerkt liegen. |
 | 3 | remote-control/241: Kontextknopf zeigt den Füllstand | **freigegeben**, klein (FB-045). Entscheidungen stehen im Ticket. |
@@ -86,8 +86,10 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Antworten an die Umsetzung
 
-- **CI rot auf `9881e4687c`:** Deine Ursache gilt, der Bericht im Test war ungültig. Meine Vermutung von 02:34 Uhr war nicht der Grund; nichts herausnehmen, die Behebung gleich pushen.
-  - **Danach, klein, hält den Push nicht auf:** Bitte trotzdem prüfen, ob ein offener Chat am Handy seine Karten bekommt, wenn das Projekt erst nach dem Verbinden öffnet. `watch` in `directory.ts` meldet einem nativen Chat das Öffnen eines Projekts, soweit ich lese, nicht. Nur beheben, wenn ein Unit-Test es zeigt.
+- **CI rot auf `b4a671e64f` (144), bitte zuerst beheben, vor dem Ausbau der Messung und dem Push von 236.** Nur Typen in drei Testdateien; Unit-Tests und E2E liefen deshalb gar nicht erst ([Lauf 52040765496](https://github.com/MichaelKayos/Minimap/actions/runs/52040765496)):
+  - `tests/e2e/jobs/18-vom-handy-weiterarbeiten/entwurf-am-handy-bedienen.e2e.mjs`, Zeilen 94 bis 111: `byRole` nimmt `Page | Locator`, bekommt aber einen `FrameLocator`. Entweder den Typ im Helfer erweitern oder etwas aus dem Rahmen übergeben, das ein `Locator` ist, etwa `frame.locator('body')`.
+  - `tests/unit/main/adapters/remote-control/pages.test.ts:21` und `tests/unit/main/remote-control/agent-pages.test.ts:19`: In den Attrappen fehlt `file`.
+  - Bitte vor jedem Push die Typen auch für `tests/` prüfen (Hauptprozess mit Tests, dazu E2E), einzeln und mit genug freiem Speicher. Jeder rote Lauf dieser Art kostet den Nutzer eine Runde.
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
 - **#393 ist auf Wunsch des Nutzers in #372 gemergt** (`0f69db6c6b`, 27.12.2026): Chat-Zweige mit weniger Speicher, nur `chat-tree.ts` und sein Test. Vor dem nächsten Push `origin/feature/idee-bis-backlog` holen und die örtlichen Commits darauf setzen; nicht mit Gewalt pushen. Eine Probe mit `d705190a54` ergab keine Konflikte. Die CI dieses Stands kann an `agent-lock` scheitern, das ist der bekannte Fehler aus Punkt 1.
 - **221, verknüpfter Pull Request:** kommt mit 134, nicht nachziehen. Bitte dort als Kriterium eintragen.
@@ -137,4 +139,5 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-047, Wahl A:** gilt, 243 ist wieder freigegeben.
 - **FB-050:** angenommen, 246 nach 85 und 134. Ja, der Umzug der Suche hängt am Server, 42 allein genügt nicht. Zwei Stufen, siehe Comments in 246.
 - **FB-029:** Der Nutzer hat gemessen, das Ergebnis steht in 219. Die Frage nach „Bewegung reduzieren“ ist damit hinfällig, bitte nicht mehr stellen.
+- **FB-029, behoben:** Der Nutzer bestätigt am iPhone: „kopf ist ruhig“.
 - **FB-029, wieder offen:** ja, vor 143 und 241. Erst die Messung am Gerät, dann die Korrektur. Sehr gute Vorarbeit.
