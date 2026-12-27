@@ -40,6 +40,7 @@ interface Built {
   agentBranches: RouteDependencies['agentBranches']
   agentWakes: RouteDependencies['agentWakes']
   askForPages: RouteDependencies['askForPages']
+  linkOwnChat: RouteDependencies['linkOwnChat']
 }
 
 /** Was eine Route unter demselben Namen bekommt, wie der Zusammenbau es hält. */
@@ -125,6 +126,7 @@ export function routeRequests(built: Built): void {
     agentBranches: built.agentBranches,
     agentWakes: built.agentWakes,
     askForPages: built.askForPages,
+    linkOwnChat: built.linkOwnChat,
     windows: {
       showStartPage: window.windows.showStartWindow,
       showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

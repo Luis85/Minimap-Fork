@@ -118,6 +118,8 @@ export interface RouteDependencies
   agentWakes?: import('../../remote-control').RemoteSources['agentWakes']
   /** Ebenso den, auf dem er um das Anlegen von Berichten bittet (remote-control/143). */
   askForPages?: import('../../remote-control').RemoteSources['askForPages']
+  /** Ebenso den, auf dem er seinen Chat verknüpft (remote-control/238). */
+  linkOwnChat?: import('../../remote-control').RemoteSources['linkOwnChat']
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

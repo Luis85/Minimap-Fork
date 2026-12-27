@@ -6,8 +6,8 @@
  * (remote-control/127), „Aus dem eigenen Chat abzweigen“ mit `chat.branch` (remote-control/211),
  * „Den eigenen Chat wecken lassen“ mit `chat.subscribe`, `chat.subscriptions` und `chat.unsubscribe` (remote-control/138),
  * „Den eigenen Chat wieder vorlegen“ mit `chat.schedule`, `chat.scheduled` und `chat.unschedule` (remote-control/139) und
- * „Berichte anlegen dürfen“ mit `chat.request-pages` (remote-control/143). Den Handler je Operation verlangt das Register im
- * Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ * „Berichte anlegen dürfen“ mit `chat.request-pages` (remote-control/143) und „Den eigenen Chat verknüpfen“ mit `chat.links`
+ * (remote-control/238). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
@@ -25,6 +25,7 @@ import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decisi
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
 import { chatRequestPages } from './operations/ask-to-publish-pages'
 import { chatBranch } from './operations/branch-your-own-chat'
+import { chatLinks } from './operations/link-your-own-chat'
 import { chatRename } from './operations/name-your-own-chat'
 import { chatSchedule, chatScheduled, chatUnschedule } from './operations/schedule-your-own-chat'
 import { chatSubscribe, chatSubscriptions, chatUnsubscribe } from './operations/wake-your-own-chat'
@@ -59,7 +60,8 @@ export const KERNEL_OPERATIONS = [
   chatSchedule,
   chatScheduled,
   chatUnschedule,
-  chatRequestPages
+  chatRequestPages,
+  chatLinks
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

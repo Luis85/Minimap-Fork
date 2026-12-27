@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
+import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
@@ -197,6 +198,7 @@ export const remote = {
   verdict: remoteVerdict,
   wake: remoteWake,
   reports: remotePages,
+  links: remoteLinks,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
   marker: 'Kennung',

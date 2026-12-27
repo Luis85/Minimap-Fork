@@ -43,6 +43,8 @@ export const APP_FILES = {
   remoteIds: 'remote-ids.json',
   /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
   chatWakes: 'chat-wakes.json',
+  /** Was Agenten an ihren Chats verknüpft haben (remote-control/238). */
+  chatLinks: 'chat-links.json',
   prices: 'prices.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',

@@ -17,6 +17,7 @@ import { reviewClock } from './review-times'
 import type { ReviewProfile } from '../ports/review-profile'
 import { createBoardWatch } from './watch'
 import type { createAssignments } from './assignment'
+import { linkedOnly } from './linked-only'
 import { readBoard } from './worktree-board'
 import { createSerially, type Serially } from '../../shared/util/serially'
 
@@ -29,6 +30,8 @@ export interface BoardState {
   assignments?: ReturnType<typeof createAssignments> | undefined
   readWorkflow: ReadWorkflow
   serially: Serially
+  /** Schreibungen, die nur eine Session verknüpften oder lösten; `ticket-events.ts` meldet sie nicht (remote-control/238). */
+  linked?: ReturnType<typeof linkedOnly> | undefined
   /**
    * Die aktiven Worktrees einer Umgebung (worktree-management/12): Ein Ticket, dessen Fassung aus einem
    * Worktree gilt, schreibt die App dorthin. Ohne gilt nur der Hauptordner.
@@ -91,6 +94,7 @@ export function createBoard({
     assignments,
     readWorkflow: createWorkflowReader(),
     serially: createSerially(),
+    linked: linkedOnly(),
     worktreesOf: active
   }
   return {

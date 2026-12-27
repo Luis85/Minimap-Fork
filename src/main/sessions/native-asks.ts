@@ -11,7 +11,7 @@ import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { actionId, nativeRequestId } from '../../shared/sessions/native-values'
 
 /** Worum es geht: `branch` ein Zweig, `events` das Abonnieren von Ereignissen, `pages` das Anlegen von Berichten. */
-export type OwnAsk = 'branch' | 'events' | 'pages'
+export type OwnAsk = 'branch' | 'events' | 'pages' | 'links'
 
 type Request = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 /** `gone`: Der Auftrag endete ohne Antwort. */

@@ -50,6 +50,7 @@ export interface Profile {
   chatOrder: import('./chat-order').ChatOrder
   phoneKey: import('./phone-key').PhoneKey
   chatWakes: import('./chat-wakes').ChatWakes
+  chatLinks: import('./chat-links').LinkMarks
   origins: OriginStores
   bindings: SessionBindings
   history: NativeHistory

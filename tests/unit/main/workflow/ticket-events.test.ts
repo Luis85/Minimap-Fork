@@ -6,6 +6,7 @@ import { absolutePath } from '@src/shared/brands'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket, WorkflowSnapshot } from '@src/shared/workflow/model'
 import { describe, expect, it, vi } from 'vitest'
+import { linkedOnly } from '@src/main/workflow/linked-only'
 import { createTicketEventSource } from '@src/main/workflow/ticket-events'
 import { expectEvent, expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { ticket } from '../../builders'
@@ -23,10 +24,10 @@ const snapshotOf = (...tickets: Ticket[]): WorkflowSnapshot => ({
 })
 const one = (fields: Parameters<typeof ticket>[0] = {}) => ticket({ hash: 'h1', ...fields })
 
-function source(configOf = vi.fn(async () => config)) {
+function source(configOf = vi.fn(async () => config), linked = linkedOnly()) {
   const events = recordingEvents()
   const log = { error: vi.fn() }
-  const tickets = createTicketEventSource({ events, configOf, log })
+  const tickets = createTicketEventSource({ events, configOf, log, linked })
   return { events, tickets, log, configOf }
 }
 
@@ -58,6 +59,18 @@ describe('Ereignisse der Tickets aus dem Stand des Boards', () => {
     expectEvent(events, 'ticket.moved', { environment, ticket: before.path, from: 'ready', to: 'build' })
     expectNoEvent(events, 'ticket.changed')
     expect(events.names()).toEqual(['ticket.moved'])
+  })
+
+  it('eine nur verknüpfte Session meldet nichts, die nächste Änderung danach schon (remote-control/238)', async () => {
+    const linked = linkedOnly()
+    const { tickets, events } = source(undefined, linked)
+    const { path } = one()
+    await tickets.observe(environment, snapshotOf(one()))
+    linked.note(path, 'h1', 'h2')
+    await tickets.observe(environment, snapshotOf(one({ hash: 'h2' })))
+    expect(events.names()).toEqual([])
+    await tickets.observe(environment, snapshotOf(one({ hash: 'h3' })))
+    expect(events.names()).toEqual(['ticket.changed'])
   })
 
   it('anderer Inhalt in derselben Spalte meldet ticket.changed', async () => {

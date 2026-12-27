@@ -204,6 +204,7 @@ export const prActionSchema = v.union([
   v.object({ kind: v.literal('rank'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
   v.object({ kind: v.literal('favorite'), id: short }),
   v.object({ kind: v.literal('link-session'), id: short, session: short }),
+  v.object({ kind: v.literal('unlink-session'), id: short, sessions: v.array(short) }),
   v.object({
     ...evidence,
     kind: v.literal('note'),

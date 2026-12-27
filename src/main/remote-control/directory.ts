@@ -13,6 +13,7 @@ import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteAbouts } from './about'
 import { remoteAgents } from './agents'
+import { linkedChats } from './chat-links'
 import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
 import { remoteInbox } from './inbox'
@@ -60,6 +61,7 @@ export function directory(
   const projects = projectIds(remote, current, nameOf)
   const readsImages = imageModels(sources.clock)
   const arrivals = remoteArrivals()
+  const links = linkedChats(sessions, sources)
   sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
   const sessionOf = (id: string) => targetOf(id)?.session
   const favorites = remoteFavorites(sources.favorites, sessionOf, current)
@@ -154,6 +156,7 @@ export function directory(
         arrivals,
         waiting,
         wakes,
+        links,
         goesOn: stays,
         held: () => pullSessions.isHeld(target),
         authorized: () => current() && authorized()
@@ -304,7 +307,7 @@ export function directory(
       // Der Abgleich verknüpft ihn über seinen Branch mit dem Chat.
       created: () => void pulls.sync()
     }),
-    abouts: remoteAbouts({ sources, targetOf, chatAt, current, now }),
+    abouts: remoteAbouts({ sources, targetOf, chatAt, links, current, now }),
     pulls: {
       available: pulls.available,
       list: pulls.list,

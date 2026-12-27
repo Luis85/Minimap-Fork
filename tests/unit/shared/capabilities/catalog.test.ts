@@ -79,7 +79,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     const spec = capabilities['pull-request-sessions'] as CapabilitySpec
     expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
     expect(OFFERED_BY['pull-request-sessions']).toBe('core')
-    expect(Object.values(spec.main!.methods).map(({ sync }) => sync)).toEqual([false, false, false])
+    expect(Object.values(spec.main!.methods).map(({ sync }) => sync)).toEqual([false, false, false, false, false])
   })
 
   it('pull-request-handover: nur Kern, ein Anbieter, asynchron (remote-control/23)', () => {
@@ -152,6 +152,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.fromEntries(writing)).toEqual({
       'message-delivery.deliver': 'uncertain',
       'pull-request-sessions.link': 'uncertain',
+      'pull-request-sessions.unlink': 'uncertain',
       'pull-request-handover.hand': 'uncertain',
       'inbox-chats.act': 'uncertain',
       'agent-profiles.save': 'uncertain',

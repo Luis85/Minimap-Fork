@@ -11,7 +11,8 @@ import type {
   RemoteUnsaved,
   RemoteView
 } from '../../shared/remote'
-import type { RemoteAbout } from '../../shared/remote/about'
+import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
+import type { LinkRef } from '../../shared/sessions/chat-links'
 import type { RemoteAttached } from '../../shared/remote/images'
 import type {
   RemoteAgentAnswer,
@@ -144,6 +145,8 @@ export interface RemoteAbouts {
   readAtOnce(id: string): Promise<RemoteAbout | undefined>
   /** Dasselbe mit frisch gelesenem Kontingent; das kann viele Sekunden dauern. */
   read(id: string): Promise<RemoteAbout | undefined>
+  /** Was dieser Chat verknüpft hat, zum Lesen (remote-control/238); nichts anderes aus dem Projekt. */
+  linked(id: string, link: LinkRef): Promise<RemoteLinked | undefined>
 }
 export interface RemoteChat {
   id: string

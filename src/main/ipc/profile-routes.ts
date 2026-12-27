@@ -10,6 +10,7 @@ export interface ProfileRoutes extends Pick<
   | 'chatOrder'
   | 'phoneKey'
   | 'chatWakes'
+  | 'chatLinks'
   | 'boardConfig'
   | 'workflows'
   | 'research'

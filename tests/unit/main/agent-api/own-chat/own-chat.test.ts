@@ -31,6 +31,7 @@ import { root, shared, startable } from '../../remote-control/computer'
 async function setup() {
   const branch = vi.fn<AgentApiHandlerParts['chats']['branch']>(async () => ({ value: { chat: 'neu' } }))
   const requestPages = vi.fn<AgentApiHandlerParts['chats']['requestPages']>(async () => ({ value: { allowed: true } }))
+  const links = vi.fn<AgentApiHandlerParts['chats']['links']>(async () => ({ value: { links: [] } }))
   const wakes = {
     subscribe: vi.fn(async () => ({ value: { subscription: 'abo', until: 'bald' } })),
     list: () => ({ value: { allowed: true, subscriptions: [] } }),
@@ -70,6 +71,7 @@ async function setup() {
         rename: (...asked) => sessions.overview.rename(...asked),
         branch,
         requestPages,
+        links,
         wakes: () => wakes
       },
       steering: { steer: async () => 'shown' },
@@ -93,7 +95,7 @@ async function setup() {
   /** Die Namen am Rechner und auf dem Handy. */
   const computer = () => sessions.overview.list(root).sessions.map(({ id, title }) => [id, title] as const)
   const phone = async () => (await chat.list()).map(({ title }) => title).sort()
-  return { access, ask, begin, branch, callerIn, computer, gate, granted, phone, requestPages, sessions, wakes }
+  return { access, ask, begin, branch, callerIn, computer, gate, granted, links, phone, requestPages, sessions, wakes }
 }
 
 const idOf = (rows: readonly (readonly [SessionId, string | undefined])[], title: string) =>
@@ -260,5 +262,24 @@ describe('chat.request-pages', () => {
     expect(await ask(callerIn(own), {}, 'chat.request-pages')).toEqual({ reason: 'declined' })
     expect(await ask(callerIn(), {}, 'chat.request-pages')).toMatchObject({ reason: 'no-own-chat' })
     expect(requestPages).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('chat.links', () => {
+  it('verknüpft nur den Chat aus dem Token und nimmt keine fremde Session an', async () => {
+    const { ask, begin, callerIn, computer, links } = await setup()
+    await begin('Plane die Woche')
+    const own = computer()[0]![0]
+    const link = { kind: 'ticket', id: 'chat/01' }
+    expect(await ask(callerIn(own), { link }, 'chat.links')).toEqual({ ok: true, value: { links: [] } })
+    expect(links).toHaveBeenCalledExactlyOnceWith({ environment: root, session: own, link })
+    for (const input of [
+      { link, session: 'fremd' },
+      { link: { kind: 'branch', id: 'x' } },
+      { link: { kind: 'epic', id: ' ' } }
+    ])
+      expect(await ask(callerIn(own), input, 'chat.links')).toMatchObject({ reason: 'invalid-input' })
+    expect(await ask(callerIn(), {}, 'chat.links')).toMatchObject({ reason: 'no-own-chat' })
+    expect(links).toHaveBeenCalledOnce()
   })
 })

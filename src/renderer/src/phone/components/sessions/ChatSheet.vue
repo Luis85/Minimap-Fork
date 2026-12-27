@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue'
 import { MAX_NAME } from '../../../../../shared/contract/values'
 import type { RemoteRow, RemoteView } from '../../../../../shared/remote'
+import type { ChatLink } from '../../../../../shared/sessions/chat-links'
 import { useRemoteText } from '../../composables/use-remote-text'
 import BottomSheet from '../frame/BottomSheet.vue'
 import ChatFacts from './ChatFacts.vue'
@@ -32,6 +33,8 @@ const props = defineProps<{
   setDaily: (on: { time: string; text: string } | undefined) => Promise<boolean>
   /** Ändert, was seinen Agenten wecken darf (138). */
   setEvents: (change: 'allow' | 'forbid' | 'end', subscription?: string) => Promise<boolean>
+  /** Löst eine Verknüpfung (238). */
+  unlink: (link: ChatLink) => Promise<boolean>
   /** Eine Eingabe ist unterwegs oder die Verbindung fehlt. */
   offline: boolean
   /** Gerade nicht, etwa solange der Agent arbeitet. */
@@ -39,6 +42,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; archive: [] }>()
 const t = useRemoteText()
+/** Ein nativer Chat eines offenen Projekts, den dieses Gerät ändern darf. */
+const native = computed(() => !!props.view?.control && !props.view.closed && props.session.kind === 'native')
 /** Vom Handy führt aus dem Archiv kein Weg zurück; darum fragt es nach und nennt die Zweige. */
 const step = ref<'name' | 'wake' | 'daily' | 'events' | 'archive'>()
 const title = computed(() => {
@@ -110,14 +115,17 @@ async function save(work: Promise<boolean>): Promise<void> {
         :context="view?.context"
         :allows-all="!!view?.allowsAll"
         :pull="pull"
+        :control="native"
+        :locked="offline"
+        :unlink="unlink"
       />
       <div class="ways">
         <!-- Umbenennen (remote-control/204) und wecken lässt sich ein nativer Chat eines offenen Projekts. -->
-        <template v-if="view?.control && !view.closed && session.kind === 'native'">
+        <template v-if="native">
           <button type="button" class="button" @click="step = 'name'">{{ t.rename }}</button>
           <button type="button" class="button" @click="step = 'wake'">{{ t.wake.title }}</button>
           <button type="button" class="button" @click="step = 'daily'">{{ t.wake.daily }}</button>
-          <button v-if="view.events" type="button" class="button" @click="step = 'events'">{{ t.wake.events }}</button>
+          <button v-if="view?.events" type="button" class="button" @click="step = 'events'">{{ t.wake.events }}</button>
         </template>
         <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="step = 'archive'">
           {{ t.tree.archive(branches) }}

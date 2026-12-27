@@ -54,6 +54,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'is-branch': 'Zweig eines Agenten',
   'too-many-branches': 'zu viele Zweige',
   'not-allowed': 'vom Menschen entzogen',
+  'one-at-a-time': 'Verknüpfen und Lösen nicht in einem Aufruf',
   'no-file': 'keine Textdatei im Projekt',
   'needs-branch': 'der Filter muss einen Branch nennen',
   'needs-branch-or-checkout': 'der Filter muss einen Branch oder eine Arbeitskopie nennen',

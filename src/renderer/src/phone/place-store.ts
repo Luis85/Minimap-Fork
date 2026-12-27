@@ -7,6 +7,7 @@ import { MESSAGE_LIMIT, remoteRow } from '../../../shared/remote'
 import { remoteInboxRow } from '../../../shared/remote/inbox'
 import { remotePageRow } from '../../../shared/remote/page-row'
 import { remotePull } from '../../../shared/remote/pulls'
+import { linkRef } from '../../../shared/sessions/chat-links'
 import { pullTabs, tabs } from './route'
 
 const drafts = v.array(v.tuple([v.string(), v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT))]))
@@ -30,7 +31,8 @@ const place = v.object({
         agent: v.exactOptional(v.object({ project: v.string(), id: v.exactOptional(v.string()) })),
         pages: v.exactOptional(v.literal(true)),
         page: v.exactOptional(remotePageRow),
-        ticket: v.exactOptional(v.string())
+        ticket: v.exactOptional(v.string()),
+        link: v.exactOptional(v.object(linkRef))
       })
     ),
     []

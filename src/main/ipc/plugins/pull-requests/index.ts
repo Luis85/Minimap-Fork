@@ -204,7 +204,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if (!path) return absent
           const outcome = await service.change(path, revision, action)
           if ('reason' in outcome) return outcome
-          if (action.kind !== 'link-session') core.autopilot.touch(path)
+          if (action.kind !== 'link-session' && action.kind !== 'unlink-session') core.autopilot.touch(path)
           if (action.kind === 'fastlane') void service.watch.readNow(path)
           return outcome
         }

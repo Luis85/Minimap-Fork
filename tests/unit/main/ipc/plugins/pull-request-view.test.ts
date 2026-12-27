@@ -445,6 +445,20 @@ it('verknüpft eine Session einmal, auch bei zwei Aufrufen, und keine mit einem 
   expect(await link('fremd', 's1')).toEqual({ reason: 'missing' })
 })
 
+it('nennt alle mit Stand und verknüpften Sessions und löst nur die genannten (remote-control/238)', async () => {
+  const offer = setup().sessions()!
+  for (const session of ['s1', 's2']) await offer.link({ root, id: 'pr-csv', session })
+  const unlink = (id: string) => offer.unlink({ root, id, sessions: ['s1', 'nie-verknuepft'] })
+  expect(await unlink('pr-csv')).toEqual({ value: true })
+  expect(await unlink('pr-csv')).toEqual({ value: true })
+  expect(await unlink('fremd')).toEqual({ reason: 'missing' })
+  const known = await offer.known({ root })
+  expect('value' in known && known.value.find(({ id }) => id === 'pr-csv')).toMatchObject({
+    state: 'open',
+    sessions: ['s2']
+  })
+})
+
 it('wartet mit der Verknüpfung, solange eine andere Aktion läuft, aber nicht endlos', async () => {
   const list = vi.fn(async () => ({ reason: 'busy' as const }))
   const wait = vi.fn(async () => undefined)

@@ -11,6 +11,10 @@ export function localChange(p: PullRequest, action: PrAction): PrReason | undefi
     p.sessions = [...new Set([...(p.sessions ?? []), action.session])]
     return
   }
+  if (action.kind === 'unlink-session') {
+    p.sessions = (p.sessions ?? []).filter((one) => !action.sessions.includes(one))
+    return
+  }
   if (action.kind === 'favorite') {
     p.favorite = !p.favorite
     return

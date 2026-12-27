@@ -8,6 +8,7 @@ import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
 import { chatCost } from '../../shared/sessions/native-cost'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { RemoteAbouts } from '../ports/remote-control'
+import type { ChatLinks } from './chat-links'
 import type { NativeItem, RemoteSources } from './sources'
 import type { RemoteTarget } from './visible-sessions'
 
@@ -16,6 +17,7 @@ interface AboutParts {
   targetOf: (id: string) => RemoteTarget | undefined
   /** Der native Chat dahinter, auch wenn sein Projekt zu ist. */
   chatAt: (target: RemoteTarget) => NativeItem | undefined
+  links: Pick<ChatLinks, 'of' | 'look'>
   current: () => boolean
   now: () => number
 }
@@ -71,7 +73,7 @@ function folderOf({ session, environment }: RemoteTarget): RemoteAbout['folder']
   return session.kind === 'native' ? 'worktree' : undefined
 }
 
-export function remoteAbouts({ sources, targetOf, chatAt, current, now }: AboutParts): RemoteAbouts {
+export function remoteAbouts({ sources, targetOf, chatAt, links, current, now }: AboutParts): RemoteAbouts {
   /** Das Konto des Chats. Ein nativer von Codex hat eine eigene Anmeldung neben der CLI. */
   function accountOf(target: RemoteTarget) {
     const { session } = target
@@ -82,7 +84,10 @@ export function remoteAbouts({ sources, targetOf, chatAt, current, now }: AboutP
     const target = targetOf(id)
     if (!target || !current()) return undefined
     const item = chatAt(target)
-    const branch = await sources.branchOf?.(target.session.cwd)
+    const [branch, linked] = await Promise.all([
+      sources.branchOf?.(target.session.cwd),
+      item && target.open ? links.of(item) : undefined
+    ])
     const folder = folderOf(target)
     const { windows, limit } = sources.quota?.known(accountOf(target)) ?? { windows: [] }
     if (!current() || !targetOf(id)) return undefined
@@ -92,7 +97,8 @@ export function remoteAbouts({ sources, targetOf, chatAt, current, now }: AboutP
       ...(item && { usage: usageOf(item, now()), ...configOf(item) }),
       project: target.environment.name,
       ...(branch && { branch }),
-      ...(folder && { folder })
+      ...(folder && { folder }),
+      ...(linked && { links: linked })
     }
   }
   return {
@@ -101,6 +107,13 @@ export function remoteAbouts({ sources, targetOf, chatAt, current, now }: AboutP
       const target = targetOf(id)
       if (target && current()) await sources.quota?.renew(accountOf(target))
       return known(id)
+    },
+    async linked(id, link) {
+      const target = targetOf(id)
+      const item = target?.open && current() ? chatAt(target) : undefined
+      const found = item && (await links.look(item, link))
+      // Das Projekt kann inzwischen zugegangen sein.
+      return found && current() && targetOf(id)?.open ? found : undefined
     }
   }
 }

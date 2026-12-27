@@ -1,5 +1,5 @@
 /**
- * Bittet den Menschen im Chat um etwas, das über diesen Aufruf hinaus gilt (remote-control/138, 143): je Chat steht eine
+ * Bittet den Menschen im Chat um etwas, das über diesen Aufruf hinaus gilt (remote-control/138, 143, 238): je Chat steht eine
  * Bitte offen, auch wenn der Agent mehrmals fragt, und nach einem Nein fragt derselbe Auftrag nicht noch einmal.
  */
 import { PERMISSION_WAIT_MS } from '../../shared/agent-api/operations/wake-your-own-chat'
@@ -8,7 +8,7 @@ import type { NativeItem, RemoteSources } from './sources'
 
 type AskDenied = 'declined' | 'pending' | 'unavailable'
 
-export function askOnce(kind: 'events' | 'pages', { clock, log }: Pick<RemoteSources, 'clock' | 'log'>) {
+export function askOnce(kind: 'events' | 'pages' | 'links', { clock, log }: Pick<RemoteSources, 'clock' | 'log'>) {
   /** Offene Bitten je Chat; eine beantwortete bleibt nicht stehen. */
   const asking = new Map<SessionId, Promise<'approved' | AskDenied>>()
   /** In welchem Auftrag der Mensch ablehnte. */

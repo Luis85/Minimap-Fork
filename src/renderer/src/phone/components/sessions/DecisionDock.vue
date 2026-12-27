@@ -39,7 +39,7 @@ const messages = useMessages()
 const confirming = ref(false)
 const lasting = computed(() => {
   const { kind } = props.request
-  return lastingAsk(kind) ? (kind === 'pages' ? 'allow' : 'session') : undefined
+  return lastingAsk(kind) ? (kind === 'events' ? 'session' : 'allow') : undefined
 })
 const waiting = useTapGuard()
 const pressed = usePressed<'deny' | 'approve'>(() => props.locked)

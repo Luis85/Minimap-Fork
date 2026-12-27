@@ -9,6 +9,7 @@ import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
 import ProjectList from '../components/projects/ProjectList.vue'
 import OpenPage from '../components/pages/OpenPage.vue'
+import OpenLink from '../components/pages/OpenLink.vue'
 import OpenTicket from '../components/pages/OpenTicket.vue'
 import PageList from '../components/pages/PageList.vue'
 import OpenPull from '../components/pulls/OpenPull.vue'
@@ -18,6 +19,7 @@ import OpenSession from '../components/sessions/OpenSession.vue'
 import SessionList from '../components/sessions/SessionList.vue'
 import SettingsView from '../components/settings/SettingsView.vue'
 import OpenForm from '../components/start/OpenForm.vue'
+import { linkKey } from '../../../../shared/sessions/chat-links'
 import type { Tab } from '../route'
 import { agentKey } from './use-agents'
 import type { usePhone } from './use-phone'
@@ -34,6 +36,14 @@ type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened'>
 
 /** Von oben nach unten: Es gilt die erste, die etwas zu zeigen hat. `key`: Wechselt er, beginnt die Ansicht neu. */
 const details: { view: Component; key: (place: Place) => string | undefined }[] = [
+  {
+    view: OpenLink,
+    key: ({ navigation, opened }) => {
+      const { link } = navigation.route.value
+      const id = opened.session.value?.id
+      return link && id && `${id} ${linkKey(link)}`
+    }
+  },
   {
     view: OpenTicket,
     key: ({ navigation }) => {

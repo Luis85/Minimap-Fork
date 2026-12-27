@@ -23,16 +23,20 @@ export async function chatWithAgent(restartAndOpenProject) {
   return { page, port: new URL(share.url).port }
 }
 
-/**
- * Der Agent des einen Chats veröffentlicht: `records` bekommt seine Session und gibt die Einträge des Speichers. Seiten
- * gibt es nur aus offenen Projekten, und nach dem Neustart ist zunächst keines offen.
- */
-export async function publishInChat(restartAndOpenProject, port, records) {
+/** Startet die App neu; dazwischen schreibt `change` mit der Session des einen Chats, was sein Agent geschrieben hätte. */
+export async function changeWhileClosed(restartAndOpenProject, port, change) {
   await restartAndOpenProject({
     env: { ...environment.env, MINIMAP_E2E_REMOTE_PORT: port },
     whileClosed: async () => {
       const text = await readFile(join(e2eRoot, 'profile', 'konten-native-sessions.json'), 'utf8')
-      await writeDecisions(await records(/"sessionId":\s*"([^"]+)"/.exec(text)?.[1] ?? ''))
+      await change(/"sessionId":\s*"([^"]+)"/.exec(text)?.[1] ?? '')
     }
   })
 }
+
+/**
+ * Der Agent des einen Chats veröffentlicht: `records` bekommt seine Session und gibt die Einträge des Speichers. Seiten
+ * gibt es nur aus offenen Projekten, und nach dem Neustart ist zunächst keines offen.
+ */
+export const publishInChat = (restartAndOpenProject, port, records) =>
+  changeWhileClosed(restartAndOpenProject, port, async (session) => writeDecisions(await records(session)))

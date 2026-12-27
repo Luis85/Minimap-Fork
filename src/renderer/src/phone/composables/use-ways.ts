@@ -4,6 +4,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
+import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import type { AgentPlace, Continuation, Route } from '../route'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
@@ -96,6 +97,12 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     const { ticket, ...under } = route.value
     go(under, ticket)
   }
+  const openLink = (link: LinkRef): void => go({ ...route.value, link })
+  /** Darunter liegt wieder das Blatt; den Fokus setzt es selbst. */
+  function closeLink(): void {
+    const { link: _link, ...under } = route.value
+    move(under)
+  }
   useNotice({
     rows,
     pulls,
@@ -126,6 +133,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     closePage,
     openTicket,
     closeTicket,
+    openLink,
+    closeLink,
     withdraw
   }
 }

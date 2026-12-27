@@ -178,7 +178,7 @@ function rejected(decision: string, reason: NativeReason) {
         >
           {{
             lasting
-              ? t.nativeDecision[request.kind === 'pages' ? 'allow' : 'session']
+              ? t.nativeDecision[request.kind === 'events' ? 'session' : 'allow']
               : t.nativeDecision[primary.decision]
           }}
         </button>

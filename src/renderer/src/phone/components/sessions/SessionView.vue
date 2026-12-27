@@ -275,6 +275,7 @@ watch(showsDraft, async (shown) => {
         :set-wake="orders.wake"
         :set-daily="orders.daily"
         :set-events="orders.events"
+        :unlink="orders.unlink"
         :offline="locked"
         :locked="locked || occupied"
         @close="about = false"

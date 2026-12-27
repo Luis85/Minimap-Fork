@@ -32,7 +32,8 @@ export function environmentEventSources(parts: EventSourceParts, sessions: () =>
   const tickets = createTicketEventSource({
     events,
     configOf: (environment) => workflowConfigOf({ boardConfig, files }, environment),
-    log
+    log,
+    linked: board.state.linked
   })
   const snapshots = board.watch.onSnapshot(
     (environment, _page, snapshot) => void tickets.observe(environment, snapshot)

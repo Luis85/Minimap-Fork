@@ -28,7 +28,6 @@ import {
   resolveRoot,
   writeRepoConfig,
   type Board,
-  type BoardWrite,
   deleteTemplate,
   planBuiltinTemplates,
   readTemplateLists,
@@ -67,6 +66,7 @@ import type { ScopeOf } from '../../page/connection-scope'
 import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import { quickRoutes } from './quick-accept'
+import { boardWriteOf } from './link-places'
 import { reviewAssetRoutes } from './review-assets'
 import { featureMarkRoutes } from './feature-marks'
 import type { Connection } from '../../ports/connection'
@@ -114,15 +114,6 @@ async function seedSet(
 ): Promise<ReturnType<typeof builtinTemplates>> {
   return builtinTemplates(processLanguage(), await workflowConfigOf(parts, environmentPath))
 }
-
-/** Was ein Schreiber des Boards braucht, einmal je Anfrage gebaut (architecture/98). */
-const boardWriteOf = async (parts: WorkflowParts, environmentPath: AbsolutePath): Promise<BoardWrite> => ({
-  state: parts.board.state,
-  files: parts.files,
-  environmentPath,
-  config: await workflowConfigOf(parts, environmentPath),
-  language: processLanguage()
-})
 
 /**
  * Was am Ordner der Tickets nicht geht, wenn man ihn speichern will. Ein unbrauchbarer Pfad fällt beim

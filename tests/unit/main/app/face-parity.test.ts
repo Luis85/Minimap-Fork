@@ -74,7 +74,12 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'chat.schedule': [{ minutes: 30, reason: 'Nachsehen' }],
   'chat.scheduled': [{}],
   'chat.unschedule': [{}],
-  'chat.request-pages': [{}]
+  'chat.request-pages': [{}],
+  'chat.links': [
+    {},
+    { link: { kind: 'ticket', id: 'alpha/01' }, replace: true },
+    { unlink: { kind: 'epic', id: 'handy' } }
+  ]
 }
 /** Ohne die Operationen nur für eigene Läufe: Ein Client-Token bekommt sie nie, auch nicht mit „Steuern“. */
 const OPEN = KERNEL_OPERATIONS.filter((operation) => !('callers' in operation && operation.callers))

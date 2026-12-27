@@ -67,7 +67,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'chat.schedule',
       'chat.scheduled',
       'chat.unschedule',
-      'chat.request-pages'
+      'chat.request-pages',
+      'chat.links'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
