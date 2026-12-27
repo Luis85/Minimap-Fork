@@ -11,31 +11,31 @@
       "id": "leitung",
       "title": "Leitung",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T17:04:16Z",
+      "updated": "2026-12-27T01:20:02Z",
       "state": "arbeitet",
-      "doing": "prüft den Session-Kern nach und beobachtet die CI im Hauptprojekt"
+      "doing": "bereitet den nächsten Schnitt für #369 vor; die CI prüft ihn gerade"
     },
     {
       "id": "umsetzung",
       "title": "Umsetzung (Claude)",
       "session": "https://claude.ai/code/session_012v81oXv8r57UcjMcqmqFvP",
-      "updated": "2026-12-26T17:04:16Z",
+      "updated": "2026-12-27T01:20:02Z",
       "state": "arbeitet",
-      "doing": "behebt zwei schwere Befunde in Paket 03: Board und Workflows"
+      "doing": "behebt den schweren Fehler im Git-Paket, danach Pull Requests lesen und die Punkte zu Paket 13"
     },
     {
       "id": "codex",
       "title": "Codex",
-      "updated": "2026-12-26T17:04:16Z",
+      "updated": "2026-12-27T01:20:02Z",
       "state": "arbeitet",
-      "doing": "baut Paket 06 weiter: Session-Kern, in der Cloud"
+      "doing": "baut die Geräte am Tor und schützt Eingetipptes in der Inbox"
     },
     {
       "id": "uebertrag",
       "title": "Übertrag ins Hauptprojekt",
-      "updated": "2026-12-26T17:04:16Z",
+      "updated": "2026-12-27T01:20:02Z",
       "state": "wartet",
-      "doing": "überträgt fertige Commits auf Zuruf; beide Überträge von heute sind angekommen"
+      "doing": "wartet auf den nächsten Schnitt; der letzte ist im Hauptprojekt angekommen"
     }
   ],
   "packages": [
@@ -68,11 +68,18 @@
         "agenten-zugriff/70"
       ],
       "started": true,
-      "commit": "24a345c104517701eec057614974eef650d47ce5",
+      "commit": "7190728d5b4e73c09df1b61ebb5670b1fcbae799",
       "review": {
         "verdict": "frei",
-        "commit": "24a345c104517701eec057614974eef650d47ce5"
-      }
+        "commit": "7190728d5b4e73c09df1b61ebb5670b1fcbae799"
+      },
+      "release": {
+        "commit": "7190728d5b4e73c09df1b61ebb5670b1fcbae799",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      },
+      "delivered": "7190728d5b4e73c09df1b61ebb5670b1fcbae799"
     },
     {
       "id": "paket-02",
@@ -110,17 +117,25 @@
         "workflow-board/81",
         "workflow-board/82",
         "workflow-board/83",
-        "workflow-board/84",
-        "workflow-board/85",
-        "workflow-board/86",
-        "workflow-board/87",
         "workflow-board/88",
         "workflow-board/89",
         "workflow-board/90",
         "workflow-board/91",
         "geteilte-domaene/11"
       ],
-      "started": true
+      "started": true,
+      "commit": "7190728d5b4e73c09df1b61ebb5670b1fcbae799",
+      "review": {
+        "verdict": "frei",
+        "commit": "7190728d5b4e73c09df1b61ebb5670b1fcbae799"
+      },
+      "release": {
+        "commit": "7190728d5b4e73c09df1b61ebb5670b1fcbae799",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      },
+      "delivered": "7190728d5b4e73c09df1b61ebb5670b1fcbae799"
     },
     {
       "id": "paket-04",
@@ -150,26 +165,14 @@
       "tickets": [
         "app-rahmen/117",
         "app-rahmen/118",
-        "app-rahmen/119",
-        "app-rahmen/120",
-        "app-rahmen/121",
-        "app-rahmen/122",
-        "app-rahmen/123",
-        "app-rahmen/124",
-        "app-rahmen/133",
-        "app-rahmen/134",
-        "app-rahmen/135",
-        "app-rahmen/136",
-        "app-rahmen/137",
-        "app-rahmen/138",
-        "app-rahmen/139",
-        "app-rahmen/140",
-        "app-rahmen/141",
-        "app-rahmen/142",
-        "app-rahmen/143",
-        "erweiterungen/52",
-        "erweiterungen/94"
-      ]
+        "app-rahmen/119"
+      ],
+      "started": true,
+      "commit": "7ce4045a0c1abb98a983b529ba5fad351cc4e328",
+      "review": {
+        "verdict": "frei",
+        "commit": "7ce4045a0c1abb98a983b529ba5fad351cc4e328"
+      }
     },
     {
       "id": "paket-06",
@@ -183,14 +186,14 @@
         "sessions/72",
         "sessions/73",
         "sessions/74",
-        "sessions/76",
-        "sessions/77",
-        "sessions/78",
-        "sessions/79",
-        "always-on-agents/30",
         "agenten-zugriff/64"
       ],
-      "started": true
+      "started": true,
+      "commit": "621149f342a2ad3fc8919e0ae49b169af7e416ef",
+      "review": {
+        "verdict": "frei",
+        "commit": "621149f342a2ad3fc8919e0ae49b169af7e416ef"
+      }
     },
     {
       "id": "paket-07",
@@ -199,46 +202,35 @@
       "tickets": [
         "agent-harness/10",
         "agent-harness/11",
-        "agent-harness/12",
-        "agent-harness/13",
-        "agent-harness/14",
-        "agent-harness/15",
-        "agent-harness/17",
-        "agent-harness/18",
-        "agents-actors-and-personas/75",
-        "agents-actors-and-personas/76",
-        "agents-actors-and-personas/77",
-        "agents-actors-and-personas/78",
-        "agent-providers/44",
-        "agent-providers/45",
-        "agent-providers/46"
-      ]
+        "agent-harness/12"
+      ],
+      "started": true,
+      "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987",
+      "review": {
+        "verdict": "frei",
+        "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987"
+      }
     },
     {
       "id": "paket-08",
       "title": "Paket 08: Dateien und Git",
       "benefit": "Dateien, Git und Pull Requests sind über den Katalog lesbar und änderbar und hängen an der Umgebung statt am Fenster.",
       "tickets": [
-        "dateien/93",
-        "dateien/94",
-        "dateien/95",
-        "dateien/96",
-        "dateien/97",
         "git/08",
-        "git/09",
-        "git/10",
-        "git/11",
         "git/12",
-        "git/13",
-        "git/14",
-        "git/15",
-        "git/16",
-        "git/17",
-        "git/18",
-        "git/19",
-        "git/20",
-        "git/21"
-      ]
+        "git/13"
+      ],
+      "started": true,
+      "commit": "78a4c3ececd0702704db67be789ce91074e51fdb"
+    },
+    {
+      "id": "paket-git14",
+      "title": "Paket 08, Pull Requests lesen",
+      "benefit": "Agenten und das Handy sehen Pull Requests und ihre Prüfungen.",
+      "tickets": [
+        "git/14"
+      ],
+      "started": true
     },
     {
       "id": "paket-09",
@@ -310,36 +302,42 @@
       "benefit": "Alles, was das Fenster heute mit Sessions tut, geht über den Katalog: lesen, fortsetzen, übergeben, importieren, abzweigen, löschen.",
       "tickets": [
         "sessions/80",
-        "sessions/81",
-        "sessions/82",
-        "sessions/83",
-        "sessions/84",
-        "sessions/85",
-        "sessions/86",
-        "sessions/87",
-        "sessions/88",
-        "sessions/89",
-        "sessions/90",
-        "sessions/91"
-      ]
+        "sessions/81"
+      ],
+      "started": true,
+      "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987",
+      "review": {
+        "verdict": "frei",
+        "commit": "61233a2cbaabcd448d50eba631de1dfc73aad987"
+      }
     },
     {
       "id": "paket-13",
-      "title": "Paket 13: HTTP und Handy",
+      "title": "Paket 13: Gerätetokens und Zertifikat",
       "benefit": "Der Katalog ist über HTTP auf dem eigenen Rechner erreichbar, und Remote Control vom Handy liest und schreibt durch dasselbe Tor.",
       "tickets": [
-        "agenten-zugriff/49",
-        "agenten-zugriff/52",
-        "agenten-zugriff/53",
-        "agenten-zugriff/55",
-        "agenten-zugriff/56",
-        "agenten-zugriff/57",
         "agenten-zugriff/59",
-        "agenten-zugriff/60",
-        "agenten-zugriff/61",
-        "agenten-zugriff/62",
         "agenten-zugriff/63"
-      ]
+      ],
+      "started": true,
+      "commit": "bd0f0648cde6c9d09e9426c6f9edaffc7e9be4e5",
+      "review": {
+        "verdict": "frei",
+        "commit": "bd0f0648cde6c9d09e9426c6f9edaffc7e9be4e5"
+      }
+    },
+    {
+      "id": "paket-geraete",
+      "title": "Geräte am Tor",
+      "benefit": "Das Handy liest und schreibt durch dasselbe Tor wie alle anderen. Darauf baut der Server für Remote Control auf.",
+      "tickets": [
+        "agenten-zugriff/49",
+        "agenten-zugriff/60",
+        "agenten-zugriff/53",
+        "agenten-zugriff/61",
+        "agenten-zugriff/62"
+      ],
+      "started": true
     },
     {
       "id": "paket-14",
@@ -484,9 +482,152 @@
         "oberflaechen-architektur/82",
         "oberflaechen-architektur/84"
       ]
+    },
+    {
+      "id": "paket-03-rest",
+      "title": "Paket 03, Rest: Board",
+      "benefit": "Board und Workflows sind über den Katalog lesbar und änderbar, für das Fenster, die CLI und Agenten auf demselben Weg.",
+      "tickets": [
+        "workflow-board/84",
+        "workflow-board/85",
+        "workflow-board/86",
+        "workflow-board/87"
+      ]
+    },
+    {
+      "id": "paket-05-rest",
+      "title": "Paket 05, Rest: Einstellungen",
+      "benefit": "Es gibt eine Einstellungsschicht im Kern: ein Format für alle Definitionen, eine Quelle für Seite und Suche, und Einstellungen, die Rechte tragen, ändert nur der Mensch.",
+      "tickets": [
+        "app-rahmen/120",
+        "app-rahmen/121",
+        "app-rahmen/122",
+        "app-rahmen/123",
+        "app-rahmen/124",
+        "app-rahmen/133",
+        "app-rahmen/134",
+        "app-rahmen/135",
+        "app-rahmen/136",
+        "app-rahmen/137",
+        "app-rahmen/138",
+        "app-rahmen/139",
+        "app-rahmen/140",
+        "app-rahmen/141",
+        "app-rahmen/142",
+        "app-rahmen/143",
+        "erweiterungen/52",
+        "erweiterungen/94"
+      ]
+    },
+    {
+      "id": "paket-06-rest",
+      "title": "Paket 06, Rest: Session-Kern",
+      "benefit": "Der Kern kennt alle Sessions in einem Register.",
+      "tickets": [
+        "sessions/76",
+        "sessions/77",
+        "sessions/78",
+        "sessions/79",
+        "always-on-agents/30"
+      ]
+    },
+    {
+      "id": "paket-07-rest",
+      "title": "Paket 07, Rest: Harness und Agenten",
+      "benefit": "Jeder Lauf zu einem Modell geht durch den Harness, kein Weg führt daran vorbei.",
+      "tickets": [
+        "agent-harness/13",
+        "agent-harness/14",
+        "agent-harness/15",
+        "agent-harness/17",
+        "agent-harness/18",
+        "agents-actors-and-personas/75",
+        "agents-actors-and-personas/76",
+        "agents-actors-and-personas/77",
+        "agents-actors-and-personas/78",
+        "agent-providers/44",
+        "agent-providers/45",
+        "agent-providers/46"
+      ]
+    },
+    {
+      "id": "paket-08-rest",
+      "title": "Paket 08, Rest: Dateien und Git",
+      "benefit": "Dateien, Git und Pull Requests sind über den Katalog lesbar und änderbar und hängen an der Umgebung statt am Fenster.",
+      "tickets": [
+        "dateien/93",
+        "dateien/94",
+        "dateien/95",
+        "dateien/96",
+        "dateien/97",
+        "git/09",
+        "git/10",
+        "git/11",
+        "git/15",
+        "git/16",
+        "git/17",
+        "git/18",
+        "git/19",
+        "git/20",
+        "git/21"
+      ]
+    },
+    {
+      "id": "paket-12-rest",
+      "title": "Paket 12, Rest: Sessions im Katalog",
+      "benefit": "Alles, was das Fenster heute mit Sessions tut, geht über den Katalog: lesen, fortsetzen, übergeben, importieren, abzweigen, löschen.",
+      "tickets": [
+        "sessions/82",
+        "sessions/83",
+        "sessions/84",
+        "sessions/85",
+        "sessions/86",
+        "sessions/87",
+        "sessions/88",
+        "sessions/89",
+        "sessions/90",
+        "sessions/91"
+      ]
+    },
+    {
+      "id": "paket-13-rest",
+      "title": "Paket 13, HTTP für Skripte",
+      "benefit": "Der Katalog ist über HTTP auf dem eigenen Rechner erreichbar, und Remote Control vom Handy liest und schreibt durch dasselbe Tor.",
+      "tickets": [
+        "agenten-zugriff/52",
+        "agenten-zugriff/55",
+        "agenten-zugriff/56",
+        "agenten-zugriff/57"
+      ]
     }
   ],
   "findings": [
+    {
+      "id": "GIT08-1",
+      "severity": "P1",
+      "title": "Mit „Sehen“ lässt sich über den Vergleich neuer Dateien jede Datei im Ordner lesen, auch Zugangsdaten von Git",
+      "state": "in Arbeit",
+      "rule": "„Sehen“ gibt keine geschützten Dateien frei",
+      "owner": "umsetzung",
+      "package": "paket-08"
+    },
+    {
+      "id": "BOARD94-1",
+      "severity": "P1",
+      "title": "Ein zweiter Workflow-Lauf wartet auf eine neue Freigabe, die man in der App noch nicht geben kann",
+      "state": "offen",
+      "rule": "Kein Lauf hängt ohne Ausweg",
+      "owner": "umsetzung",
+      "package": "paket-03"
+    },
+    {
+      "id": "INBOX-1",
+      "severity": "P2",
+      "title": "Ein Klick auf einen Verweis in der Inbox verwirft, was man gerade tippt",
+      "state": "in Arbeit",
+      "rule": "Ungespeicherte Arbeit ist immer geschützt",
+      "owner": "codex"
+    },
     {
       "id": "BERICHT-1",
       "severity": "P2",
@@ -1787,15 +1928,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T17:04:16Z",
-    "headline": "„Minimap läuft ohne Fenster“ ist im Hauptprojekt angekommen; dort läuft jetzt die CI.",
+    "updated": "2026-12-27T01:20:02Z",
+    "headline": "Der nächste Schnitt für den Server von Remote Control ist fast fertig, es fehlen eine Behebung im Git-Paket und die grüne CI.",
     "where": [
-      "Der Umbau-Pull-Request im Hauptprojekt trägt den freigegebenen Stand, nach main geht damit noch nichts.",
-      "Paket 03 „Board und Workflows“ ist geprüft und kommt, sobald zwei schwere Fehler behoben sind.",
-      "Paket 06 „Session-Kern“: Codex hat die Befunde bearbeitet, die Nachprüfung läuft.",
-      "Vier Agenten für Produkt, Support, Lieferung und Umsetzung liegen als eigener Pull Request im Hauptprojekt."
+      "Im Hauptprojekt (#369) liegen „Minimap ohne Fenster“ und „Board und Workflows“; der letzte Übertrag ist grün.",
+      "Im Fork liegen geprüft: Einstellungen, Session-Kern, Harness, Sessions im Katalog und die neue Inbox.",
+      "Gerätetokens und Zertifikat für das Handy sind geprüft, zwei kleine Punkte fehlen noch.",
+      "Codex baut jetzt die Geräte am Tor, das letzte Glied vor dem Server für Remote Control."
     ],
     "stuck": [
+      "Im Git-Paket gibt „Sehen“ zu viele Dateien frei. Die Behebung ist beauftragt, der Übertrag wartet darauf.",
       "macOS hat noch niemand geprüft, dafür fehlt ein Rechner. Windows prüft die CI im Fork."
     ]
   },
@@ -1834,8 +1976,8 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 41,
-          "built": 24,
-          "proven": 11,
+          "built": 37,
+          "proven": 24,
           "delivered": 0,
           "tickets": [
             "agenten-zugriff/32",
@@ -1884,8 +2026,8 @@
         {
           "title": "3 · Sessions und Einstellungen neu geordnet",
           "total": 51,
-          "built": 0,
-          "proven": 0,
+          "built": 19,
+          "proven": 14,
           "delivered": 0,
           "tickets": [
             "workflow-board/77",
@@ -1944,8 +2086,8 @@
         {
           "title": "4 · Alle übrigen Bereiche über dieselbe Tür",
           "total": 104,
-          "built": 0,
-          "proven": 0,
+          "built": 7,
+          "proven": 3,
           "delivered": 0,
           "tickets": [
             "agenten-zugriff/49",
@@ -2104,12 +2246,12 @@
         }
       ],
       "metrics": {
-        "next": "Paket 03 und Paket 06 sind im Bau; danach werden Einstellungen, Dateien und Git frei",
+        "next": "Der Weg zum Server für Remote Control geht vor; die übrigen Pakete folgen danach",
         "yours": 0,
-        "ready": 15,
+        "ready": 25,
         "criteria": {
-          "done": 146,
-          "total": 1547
+          "done": 383,
+          "total": 1558
         },
         "areas": [
           {
@@ -2122,31 +2264,31 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 21
+            "built": 26
           },
           {
             "id": "sessions",
             "title": "Sessions",
             "total": 27,
-            "built": 1
+            "built": 10
           },
           {
             "id": "app-rahmen",
             "title": "Einstellungen und App",
             "total": 26,
-            "built": 0
+            "built": 3
           },
           {
             "id": "workflow-board",
             "title": "Board",
             "total": 24,
-            "built": 4
+            "built": 19
           },
           {
             "id": "git",
             "title": "Git",
             "total": 14,
-            "built": 0
+            "built": 3
           },
           {
             "id": "design-studio",
@@ -2170,13 +2312,13 @@
             "id": "agent-harness",
             "title": "Agent Harness",
             "total": 8,
-            "built": 0
+            "built": 3
           },
           {
             "id": "geteilte-domaene",
             "title": "Projekt-Kit und geteilte Regeln",
             "total": 8,
-            "built": 7
+            "built": 8
           },
           {
             "id": "agent-inbox",
@@ -2351,7 +2493,7 @@
       ],
       "metrics": {
         "yours": 2,
-        "next": "Paket 04 „Ansichten“ ist frei und kann sofort beginnen",
+        "next": "Paket 04 „Ansichten“ ruht, bis der Server versorgt ist",
         "ready": 3,
         "criteria": {
           "done": 61,
@@ -2394,7 +2536,7 @@
             "azure-devops/19"
           ],
           "total": 23,
-          "built": 3,
+          "built": 4,
           "proven": 1,
           "delivered": 0
         },
@@ -2421,9 +2563,9 @@
         }
       ],
       "metrics": {
-        "next": "Paket 02 und Paket 04 sind frei",
+        "next": "Folgt nach dem Vorrang für den Server",
         "yours": 2,
-        "ready": 1,
+        "ready": 2,
         "areas": [
           {
             "id": "oberflaechen-architektur",
@@ -2435,7 +2577,7 @@
             "id": "agenten-zugriff",
             "title": "Agenten sehen und steuern Minimap",
             "total": 5,
-            "built": 3
+            "built": 4
           },
           {
             "id": "native-pull-requests",
@@ -2508,12 +2650,12 @@
     }
   ],
   "recent": [
-    "„Minimap läuft ohne Fenster“ ist ins Hauptprojekt übertragen.",
-    "Vier Agenten für die tägliche Arbeit sind gebaut und übertragen.",
-    "Paket 03 ist unabhängig geprüft, die früheren Befunde sind behoben.",
-    "Minimap läuft unter Windows ohne Fenster, die Tests dazu sind grün.",
-    "Paket 01 „Alle Systeme“ ist geprüft und übernommen.",
-    "Der neue Schnitt für das Hauptprojekt ist freigegeben: Produkt, UX und Architektur sagen ja."
+    "Die Inbox zeigt Markdown, Titel und Übergaben jetzt vollständig.",
+    "Aufträge vom Handy laufen mit den Rechten, die am Rechner gewählt sind.",
+    "Sessions starten, lenken und beantworten geht jetzt über das gemeinsame Tor.",
+    "Der Session-Kern mit einem Register für alle Sessions ist übernommen.",
+    "„Board und Workflows“ ist ins Hauptprojekt übertragen.",
+    "Drei Fehler aus der letzten CI sind behoben."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -2529,18 +2671,12 @@
     "agenten-zugriff/40": "2026-12-25T15:07:38Z",
     "agenten-zugriff/41": "2026-12-25T18:03:38Z",
     "agenten-zugriff/43": "2026-12-25T23:36:04Z",
-    "agenten-zugriff/45": "2026-12-26T06:07:58Z",
-    "agenten-zugriff/46": "2026-12-26T03:12:44Z",
-    "agenten-zugriff/47": "2026-12-26T01:51:35Z",
     "agenten-zugriff/50": "2026-12-25T23:36:04Z",
-    "agenten-zugriff/54": "2026-12-26T07:39:49Z",
     "agenten-zugriff/58": "2026-12-25T10:46:03Z",
-    "agenten-zugriff/65": "2026-12-26T01:51:43Z",
     "agenten-zugriff/68": "2026-12-25T23:04:15Z",
     "agents-actors-and-personas/71": "2026-12-25T11:05:06Z",
     "erweiterungen/63": "2026-12-25T11:05:11Z",
     "erweiterungen/96": "2026-12-25T23:04:15Z",
-    "erweiterungen/97": "2026-12-26T01:51:43Z",
     "geteilte-domaene/10": "2026-12-25T10:37:10Z",
     "geteilte-domaene/12": "2026-12-25T10:46:42Z",
     "geteilte-domaene/13": "2026-12-25T10:46:54Z",
@@ -2567,9 +2703,7 @@
     "sessions/94": "2026-12-25T11:05:10Z",
     "studio-ecs/33": "2026-12-25T11:24:59Z",
     "studio-ecs/35": "2026-12-25T11:24:59Z",
-    "workflow-board/67": "2026-12-25T21:36:33Z",
-    "workflow-board/68": "2026-12-26T04:20:33Z",
-    "workflow-board/74": "2026-12-26T08:34:24Z"
+    "workflow-board/67": "2026-12-25T21:36:33Z"
   },
   "quota": {
     "version": 1,
@@ -3159,7 +3293,7 @@
               {
                 "id": "agenten-zugriff/59",
                 "title": "Gerätetokens als Teil des Kerns, mit Bestand im Profil",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/60",
@@ -3179,7 +3313,7 @@
               {
                 "id": "agenten-zugriff/63",
                 "title": "Zertifikat von Remote Control: Ein fremder Wechsel fällt auf",
-                "built": false
+                "built": true
               }
             ]
           },
@@ -3199,7 +3333,7 @@
               {
                 "id": "agenten-zugriff/48",
                 "title": "Erweiterungen am Tor: Art plugin, Aufrufer einer Kern-Erweiterung, Feld calls",
-                "built": false
+                "built": true
               },
               {
                 "id": "always-on-agents/35",
@@ -3439,7 +3573,7 @@
               {
                 "id": "agenten-zugriff/44",
                 "title": "Was nur der Mensch auslöst: Abweisung am Tor",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/45",
@@ -3491,7 +3625,7 @@
               {
                 "id": "agenten-zugriff/42",
                 "title": "Ereignisse abonnieren für Aufrufer des Katalogs",
-                "built": false
+                "built": true
               }
             ]
           },
@@ -3516,17 +3650,17 @@
               {
                 "id": "workflow-board/71",
                 "title": "Board lesen: Board, Konfiguration, Vorlagen und Projektkarte",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/72",
                 "title": "Board schreiben: Tickets ändern",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/73",
                 "title": "Workflows lesen: Bibliothek, Fassungen, Export und Zustand als Skill",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/74",
@@ -3536,7 +3670,7 @@
               {
                 "id": "workflow-board/75",
                 "title": "Die Rücknahme der schnellen Abnahme hängt an der Umgebung, nicht an der Verbindung",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/76",
@@ -3546,37 +3680,37 @@
               {
                 "id": "workflow-board/77",
                 "title": "Der Monitor der Workflow-Läufe lebt mit der Umgebung, nicht mit einem Fenster",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/78",
                 "title": "Start und Steuerung der Workflow-Läufe nehmen Umgebung und Aufrufer, kein Fenster",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/79",
                 "title": "Board lesen: Belege, Rückgaben, Prüfablauf und Auftrag eines Tickets",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/80",
                 "title": "Board schreiben: Features und Epics",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/81",
                 "title": "Board schreiben: Konfiguration, Session-Vorlagen und Prüfverlauf",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/82",
                 "title": "Board schreiben: Belege, Prüfablauf, Prüfnotizen und Rücknahme",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/83",
                 "title": "Board und Workflows: Ticketdatei eines Worktrees zeigen, Assistent der Workflows fragen",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/84",
@@ -3601,22 +3735,22 @@
               {
                 "id": "workflow-board/88",
                 "title": "Workflow-Läufe lesen: Läufe, Auslöser, Wirkungsplan und Belegbasis",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/89",
                 "title": "Workflow-Läufe: Rechte erteilen und entziehen, Geheimnis speichern, Auslöser aktivieren, nur der Mensch",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/90",
                 "title": "Workflow-Läufe schreiben: starten, wiederholen, Probelauf und Auslöser",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/91",
                 "title": "Workflow-Läufe schreiben: einen Lauf steuern",
-                "built": false
+                "built": true
               },
               {
                 "id": "workflow-board/92",
@@ -3740,12 +3874,12 @@
               {
                 "id": "sessions/80",
                 "title": "Sessions lesen: Routen des Fensters auf dem Session-Kern und Übersicht über mehrere Ordner",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/81",
                 "title": "Sessions lesen: Anbieter und Ordner vor dem Start einer nativen Session",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/82",
@@ -3820,7 +3954,7 @@
               {
                 "id": "git/08",
                 "title": "Git lesen: Arbeitsstand, Verlauf, Diff, Stashes und Branches",
-                "built": false
+                "built": true
               },
               {
                 "id": "git/09",
@@ -3840,12 +3974,12 @@
               {
                 "id": "git/12",
                 "title": "Git lesen: Branch, Checkout und Worktrees beobachten, Prüfung lesen",
-                "built": false
+                "built": true
               },
               {
                 "id": "git/13",
                 "title": "Git: Datei eines Worktrees in der Vorschau zeigen",
-                "built": false
+                "built": true
               },
               {
                 "id": "git/14",
@@ -4335,7 +4469,7 @@
               {
                 "id": "agenten-zugriff/64",
                 "title": "Hinweis, wenn der Kern das Abmelden am Mac aufhält",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/66",
@@ -4382,37 +4516,37 @@
               {
                 "id": "sessions/68",
                 "title": "Session-Eintrag und Register im Kern",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/69",
                 "title": "Terminals und native Sessions melden an das Register",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/70",
                 "title": "Sessions aus den Listen der Anbieter und die Nebenablagen als Felder",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/71",
                 "title": "Ein Schreiber je Session mit Zaun",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/72",
                 "title": "sessions.list, get, watch und read im Katalog",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/73",
                 "title": "sessions.start, end und rename im Katalog",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/74",
                 "title": "Abgleich der Sessions nach einem Absturz des Kerns",
-                "built": false
+                "built": true
               },
               {
                 "id": "sessions/76",
@@ -4451,17 +4585,17 @@
               {
                 "id": "app-rahmen/117",
                 "title": "Ein Format für Definitionen von Einstellungen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/118",
                 "title": "Die Einstellungsschicht im Kern",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/119",
                 "title": "Einstellungen, die Rechte tragen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/120",
@@ -4663,17 +4797,17 @@
               {
                 "id": "agent-harness/10",
                 "title": "Harness-Laufzeit als Port über den heutigen Adaptern",
-                "built": false
+                "built": true
               },
               {
                 "id": "agent-harness/11",
                 "title": "sessions.send, steer, interrupt und timeline im Katalog",
-                "built": false
+                "built": true
               },
               {
                 "id": "agent-harness/12",
                 "title": "sessions.answer: Freigaben als gespeicherte Unterbrechung",
-                "built": false
+                "built": true
               },
               {
                 "id": "agent-harness/13",
@@ -4750,7 +4884,7 @@
               {
                 "id": "geteilte-domaene/11",
                 "title": "Minimap schreibt das Projekt-Kit auf Klick ins Projekt",
-                "built": false
+                "built": true
               },
               {
                 "id": "geteilte-domaene/12",
