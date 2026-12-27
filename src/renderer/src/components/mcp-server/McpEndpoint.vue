@@ -11,12 +11,15 @@ import { MCP_ENDPOINT_HOST, type McpEndpointState } from '../../../../shared/mcp
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { endpointAction, portDraftValid, shownTokenLine, tokenLine } from '../../settings/mcp-server-rows'
+import SettingRightsState from '../settings/SettingRightsState.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
   endpoint: McpEndpointState
   withApp: boolean
+  /** „Mit der App starten“ ist unlesbar gespeichert: Er startet nicht, und das steht als Wort da (app-rahmen/133). */
+  withAppUnreadable?: boolean
   port: number
   /** Noch nicht gelesen: Die Zeile steht ganz gekürzt da, „Kopieren“ wartet. */
   token: string | undefined
@@ -103,6 +106,7 @@ async function copy(): Promise<void> {
         @change="emit('update:withApp', ($event.target as HTMLInputElement).checked)"
       />{{ words.endpoint.withApp }}</label
     >
+    <SettingRightsState v-if="withAppUnreadable" source="strictest" :effect="t.settingsPage.strictest.endpoint" />
     <div class="settings-line" data-setting="mcp-port">
       <label :for="portId">{{ words.endpoint.port }}</label>
       <input

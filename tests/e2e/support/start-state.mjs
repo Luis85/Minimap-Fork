@@ -95,6 +95,9 @@ export function setSettings(values) {
 export const storedInLayer = async (key) =>
   JSON.parse(await readFile(layerFile, 'utf8').catch(() => '{}'))[`core.${key}`]
 
+/** Liegt nicht unter seinem Namen in `setting-values.json` (app-rahmen/133). */
+const BY_FOLDER = ['agentApiAccess', 'markdownImageAccess', 'ollamaMcpServers', 'ollamaFolderMcpServers']
+
 /**
  * Setzt Einstellungen auf der Platte, in `settings.json` und, sobald es sie gibt, unter dem neuen Namen in der Datei der
  * Einstellungsschicht: Von dort liest die App, was umgezogen ist; einen Namen ohne Definition übergeht sie. Die laufende App merkt das nicht; ein neuer Start
@@ -102,6 +105,8 @@ export const storedInLayer = async (key) =>
  * in beiden.
  */
 export async function writeSettingsFile(values) {
+  const own = Object.keys(values).filter((key) => BY_FOLDER.includes(key))
+  if (own.length > 0) throw new Error(`${own.join(', ')} liegt je Ordner oder im Schlüsselbund: über die App setzen.`)
   const stored = JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}'))
   await writeFile(settingsFile, JSON.stringify({ ...stored, ...values }))
   const layered = await readFile(layerFile, 'utf8').catch(() => undefined)

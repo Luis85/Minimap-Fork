@@ -1,5 +1,6 @@
 // Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine wartet, gilt als abgelehnt, mit
-// der Frist als Grund (E332, workflow-board/94). Den Weg vom Fenster prüft tests/unit/main/app/workflow-release-again.test.ts.
+// der Frist als Grund (E332, workflow-board/94). Auch eine Freigabe von davor, die kein Lauf nutzte, gilt dann nicht mehr (E334,
+// workflow-board/96). Den Weg vom Fenster prüft tests/unit/main/app/workflow-release-again.test.ts.
 import { describe, expect, it, vi } from 'vitest'
 import type { FakeDecisions } from '@tests/fakes/workflow-decisions'
 import { chain, human, next, ok, setup, wait } from './decision-runs.testutil'
@@ -86,10 +87,11 @@ describe('Nach der Frist der Frage wartet kein Schritt mehr auf eine neue Antwor
     expect(ran).toHaveLength(1)
   })
 
-  it('eine Korrektur kurz vor der Frist gibt noch frei, auch wenn der Monitor sie erst danach liest', async () => {
+  it('eine Korrektur kurz vor der Frist gibt frei, wenn der Lauf sie bis dahin nutzt; danach gilt sie für ihn weiter', async () => {
     const world = await oneLeft()
     const { decisions, ran, first, second, usedBy, completed, ticks } = world
     decisions.correct('yes')
+    await world.monitor.tick()
     decisions.expire()
     await ticks(world.open())
     await completed(second)
@@ -97,15 +99,38 @@ describe('Nach der Frist der Frage wartet kein Schritt mehr auf eine neue Antwor
     expect(new Set(usedBy(second))).toEqual(new Set(['e2']))
   })
 
-  it('von zwei wartenden Läufen nimmt einer die Antwort von vor der Frist, der andere ist abgelehnt', async () => {
+  it('eine Korrektur von vor der Frist, die bis dahin kein Lauf nutzte, gibt danach nichts frei', async () => {
+    const world = await oneLeft()
+    world.decisions.correct('yes')
+    world.decisions.expire()
+    await world.ticks(world.open())
+    await refusedByDeadline(world, world.second)
+    expect(world.ran).toHaveLength(1)
+  })
+
+  it('ein neuer Lauf nach der Frist bekommt eine ungenutzte Freigabe nicht, auch nicht mit fester ID', async () => {
+    const fixed = human('gate', { completion: 'result', wait: { ...wait, interactionId: 'release-1' } })
+    for (const node of [undefined, fixed]) {
+      const world = setup(node && [chain('def', [node, next])])
+      world.decisions.answer('yes')
+      world.decisions.expire()
+      const runId = await world.start()
+      await world.waits(runId)
+      await world.ticks()
+      await refusedByDeadline(world, runId)
+      expect(world.ran).toEqual([])
+    }
+  })
+
+  it('von zwei wartenden Läufen behält der eine seine genutzte Antwort, der andere ist abgelehnt, mit zwei Fenstern', async () => {
     const world = setup()
     const { decisions, monitor, open, ran, start, waits, ticks, completed } = world
     const both = [await start(), await start()]
     for (const runId of both) await waits(runId)
     decisions.answer('yes')
-    decisions.expire()
     const second = open()
     await Promise.all([monitor.tick(), second.tick()])
+    decisions.expire()
     await ticks()
     await ticks(second)
     expect(ran).toHaveLength(1)
@@ -114,6 +139,23 @@ describe('Nach der Frist der Frage wartet kein Schritt mehr auf eine neue Antwor
       world,
       both.find((runId) => runId !== ran[0]!.runId)!
     )
+  })
+
+  it('geht die Uhr danach zurück, gibt die verfallene Antwort weiter nichts frei', async () => {
+    const world = setup()
+    const { decisions, start, waits, ticks, ran } = world
+    decisions.answer('yes')
+    decisions.expire()
+    const early = await start()
+    await waits(early)
+    await ticks()
+    await refusedByDeadline(world, early)
+    decisions.turnBack()
+    const late = await start()
+    await waits(late)
+    await ticks()
+    await refusedByDeadline(world, late)
+    expect(ran).toEqual([])
   })
 
   it('warten zwei auf eine neue Antwort, sind nach der Frist beide abgelehnt', async () => {
@@ -224,9 +266,9 @@ describe('Was ein Lauf vor der Frist genutzt hat, bleibt gültig, auch wenn zur 
 })
 
 describe('Ist es nicht sicher, wartet der Schritt weiter, statt abgelehnt zu sein', () => {
-  it('solange der Speicher der Fragen nicht zu lesen ist; danach zählt, was vor der Frist gespeichert wurde', async () => {
+  it('solange der Speicher der Fragen nicht zu lesen ist; danach lehnt die Frist ab', async () => {
     const world = await oneLeft()
-    const { decisions, second, step, ticks, completed } = world
+    const { decisions, second, step, ticks } = world
     decisions.correct('yes')
     decisions.expire()
     decisions.readable = false
@@ -234,7 +276,7 @@ describe('Ist es nicht sicher, wartet der Schritt weiter, statt abgelehnt zu sei
     expect(step(second)?.status).toBe('waiting')
     decisions.readable = true
     await ticks()
-    await completed(second)
+    await refusedByDeadline(world, second)
   })
 
   it('solange das Laufjournal beim Ablehnen nicht zu lesen ist', async () => {
@@ -258,40 +300,32 @@ describe('Ist es nicht sicher, wartet der Schritt weiter, statt abgelehnt zu sei
     await world.ticks()
     await refusedByDeadline(world, second)
   })
+})
 
-  /** Ein älteres Journal nennt nicht, welche Antwort sein Lauf nutzte; `e2` kam danach, vor der Frist. */
-  async function unclear() {
+describe('Ein ungeklärter Schritt aus einem älteren Journal, das die genutzte Antwort nicht nennt', () => {
+  /** `later`: Die Freigabe kam erst nach dem Absturz, der Schritt kann sie nicht genutzt haben. */
+  async function crashed(later: boolean) {
     const world = setup(undefined, true)
-    const [first, second] = [await world.start(), await world.start()]
-    for (const runId of [first, second]) await world.waits(runId)
-    world.decisions.answer('yes')
-    world.passUnnamed(first)
+    const runId = await world.start()
+    await world.waits(runId)
+    if (!later) world.decisions.answer('yes')
+    world.crashAfterAnswer(runId)
     world.tick()
-    world.decisions.correct('yes')
-    const { port } = world.decisions
-    /** Der Stand der Frage ist bekannt, die Zeit ihrer Antwort nicht. */
-    const timeless: typeof port = {
-      ...port,
-      async verdict(...args) {
-        const verdict = await port.verdict(...args)
-        if (verdict.kind !== 'released') return verdict
-        const { at: _at, ...rest } = verdict
-        return rest
-      }
-    }
-    world.decisions.port = timeless
-    return { ...world, port, second }
+    if (later) world.decisions.answer('yes')
+    world.decisions.expire()
+    await world.ticks(world.open())
+    return { ...world, runId }
   }
 
-  it('solange unbekannt ist, wann die Antwort kam und ob ein älteres Journal sie nutzte; ist es bekannt, gibt sie frei', async () => {
-    const { decisions, port, second, step, ticks, completed, usedBy } = await unclear()
-    decisions.expire()
-    await ticks()
-    await ticks()
-    expect(step(second)).toMatchObject({ status: 'waiting', questionId: expect.stringContaining('"spent":"e2"') })
-    decisions.port = port
-    await ticks()
-    await completed(second)
-    expect(new Set(usedBy(second))).toEqual(new Set(['e2']))
+  it('behält sie nach der Frist, wenn sie vor seinem Prüfpunkt kam', async () => {
+    const { runId, completed, usedBy } = await crashed(false)
+    await completed(runId)
+    expect(new Set(usedBy(runId))).toEqual(new Set(['e1']))
+  })
+
+  it('bekommt eine spätere nach der Frist nicht mehr', async () => {
+    const { runId, last, ran } = await crashed(true)
+    expect(last(runId)).toMatchObject({ kind: 'reconcile', outcome: 'failed' })
+    expect(ran).toEqual([])
   })
 })
