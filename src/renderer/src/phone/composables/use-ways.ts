@@ -5,7 +5,7 @@ import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
-import type { AgentPlace, Continuation, MenuStep, Picture, Route } from '../route'
+import type { AgentPlace, MenuStep, Picture, Route } from '../route'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -99,12 +99,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     if (under?.ticket || under?.link || (under?.pull && !under.session)) go(under)
     else go({ ...origin(), ...(session && { session }) })
   }
-  /** Ein neuer Chat im geöffneten Pull Request. */
-  function openForm(from: Continuation, suggested?: string): void {
-    const { pull } = route.value
-    go({ ...origin(), form: true, from })
-    if (pull) suggest(orders, pull.id, suggested)
-  }
+  /** Ein Vorschlag für das Eingabefeld eines Pull Requests. */
+  const suggestStart = (pull: string, text: string): void => suggest(orders, pull, text)
   const openInbox = (row: RemoteInboxRow): void => go({ tab: 'inbox', inbox: row })
   /** Die Agenten stehen unter den Einstellungen. */
   const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
@@ -160,7 +156,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     openNext,
     openMap,
     closeMap,
-    openForm,
+    suggestStart,
     openInbox,
     openAgents,
     openAgent,

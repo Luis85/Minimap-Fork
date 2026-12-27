@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 264: Verknüpfen scheitert, ohne dass der Agent erfährt, warum
 
 **What to build:** Lehnt `chat_links` eine Verknüpfung ab, nennt es einen Grund, mit dem der Agent etwas anfangen kann. Ein Epic, das erst in einem Worktree des Projekts steht, lässt sich verknüpfen oder wird verständlich abgelehnt.
@@ -39,16 +43,17 @@ Die Verknüpfung klappt. Wenn nicht, steht in der Antwort, woran es liegt und wa
 
 ## Abnahmekriterien
 
-- [ ] Die Ursache bei #369 ist gefunden und behoben, oder die Antwort nennt sie.
+- [x] Die Ursache bei #369 ist gefunden und behoben, oder die Antwort nennt sie.
   - Prüfung: standard · Test mit dem gefundenen Fall
-- [ ] Scheitert das Speichern, unterscheidet die Antwort mindestens: gerade beschäftigt, Konflikt im Datensatz, nicht lesbar. Bei „beschäftigt“ sagt sie, dass ein neuer Versuch hilft.
+- [x] Scheitert das Speichern, unterscheidet die Antwort mindestens: gerade beschäftigt, Konflikt im Datensatz, nicht lesbar. Bei „beschäftigt“ sagt sie, dass ein neuer Versuch hilft.
   - Prüfung: standard · Unit-Test je Grund
-- [ ] Ein Epic, Feature oder Ticket aus einem Worktree des Projekts lässt sich verknüpfen, oder die Antwort sagt, dass es erst nach dem Merge geht.
+- [x] Ein Epic, Feature oder Ticket aus einem Worktree des Projekts lässt sich verknüpfen, oder die Antwort sagt, dass es erst nach dem Merge geht.
   - Prüfung: standard · Unit-Test
-- [ ] Die Gründe verraten nichts über Ziele außerhalb des eigenen Projekts.
+- [x] Die Gründe verraten nichts über Ziele außerhalb des eigenen Projekts.
   - Prüfung: critical · Unit-Test
 
 ## Comments
 
 - 27.12.2026, Feedback: Aus dem Eingang anderer Sessions, am Code geprüft, nicht nachgestellt.
 - 27.12.2026, Projektleitung: Freigegeben, nach 265. Zuerst die Ursache bei #369 suchen.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4 belegt. Ursache bei #369: Mehrere Kopien der Akte wurden zugleich gelesen, die des Branches erst danach. Wichen zwei fremde voneinander ab, blieb ihr Konflikt stehen, obwohl die maßgebliche Fassung danach gefunden war (`649305023e`).

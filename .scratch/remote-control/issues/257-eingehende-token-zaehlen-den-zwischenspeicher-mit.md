@@ -51,13 +51,13 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
 
 ## Abnahmekriterien
 
-- [ ] „Token ein“ ist bei Claude die Summe aus neuen, geschriebenen und gelesenen Token aller Aufträge. Eine Probe mit bekannten Werten stimmt genau.
+- [x] „Token ein“ ist bei Claude die Summe aus neuen, geschriebenen und gelesenen Token aller Aufträge. Eine Probe mit bekannten Werten stimmt genau.
   - Prüfung: critical · Unit-Test mit echter Ausgabe der CLI
-- [ ] Der Anteil aus dem Zwischenspeicher steht getrennt dabei, weil er viel weniger kostet. Meldet ein Anbieter ihn nicht, fehlt die Angabe; es steht nie 0 da.
+- [x] Der Anteil aus dem Zwischenspeicher steht getrennt dabei, weil er viel weniger kostet. Meldet ein Anbieter ihn nicht, fehlt die Angabe; es steht nie 0 da.
   - Prüfung: critical · Unit-Test je Anbieter
 - [ ] Kein Anbieter zählt dieselben Token doppelt, auch nicht bei mehreren Modellaufrufen in einem Auftrag.
   - Prüfung: critical · Unit-Test je Anbieter
-- [ ] Enthält ein Chat ältere Aufträge ohne diese Werte, werden sie nachgetragen, oder das Blatt sagt, dass die Zahl unvollständig ist. Die alte, viel zu kleine Zahl steht nicht mehr ohne Hinweis da.
+- [x] Enthält ein Chat ältere Aufträge ohne diese Werte, werden sie nachgetragen, oder das Blatt sagt, dass die Zahl unvollständig ist. Die alte, viel zu kleine Zahl steht nicht mehr ohne Hinweis da.
   - Prüfung: standard · Unit-Test
 - [x] Gespeicherte Verläufe ohne die neuen Felder bleiben lesbar.
   - Prüfung: critical · Unit-Test
@@ -81,3 +81,4 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
   - Unter „Verbrauch aller Aufträge“ stehen „Token ein“ und darunter „davon Zwischenspeicher“ als eigene Zeile. Meldet ein Anbieter ihn nicht, fehlt die Zeile.
   - Alte Aufträge lassen sich nicht sicher nachtragen; dann steht „Ältere Aufträge unvollständig“ an der Zahl.
   - Die Laufansicht am Rechner rechnet mit denselben Summen und jeden Teil mit seinem Preis. **Offen:** Bei alten Läufen steht dort kein Hinweis, dass die Zahl zu klein ist.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 4, 5 belegt. Offen: 6: Die Laufansicht am Rechner zeigt bei alten Läufen keinen Hinweis. 3: Codex-Test mit mehreren Modellaufrufen. 7: Nutzer.

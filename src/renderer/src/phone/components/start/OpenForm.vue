@@ -5,7 +5,7 @@ import NewSession from './NewSession.vue'
 
 const { navigation, opened, starts } = usePhone()
 const { route } = navigation
-const { form, source, inPull } = opened
+const { form, source } = opened
 const { starting, named, problem } = starts
 </script>
 
@@ -14,7 +14,6 @@ const { starting, named, problem } = starts
     v-if="form !== undefined"
     :model-value="starts.written(form)"
     :source="source"
-    :pull="inPull"
     :named="named"
     :idea="!!route.idea"
     :starting="starting"

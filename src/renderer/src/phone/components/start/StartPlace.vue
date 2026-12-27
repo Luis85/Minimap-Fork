@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Wo eine neue Session arbeitet: Projekt und Ordner, über dem Eingabefeld. */
+/** Wo eine neue Idee entsteht: Projekt und Ordner, über dem Eingabefeld. */
 import { Folder, GitBranch } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteProject } from '../../../../../shared/remote'
@@ -11,10 +11,6 @@ const props = defineProps<{
   /** Leer, solange keines zur Wahl steht. */
   projects: RemoteProject[]
   project: string
-  /** Projekt der Session oder des Pull Requests, von dem der Chat ausgeht. */
-  fixed?: boolean
-  /** Im Worktree eines Pull Requests: Der Ordner steht fest. */
-  inPull?: boolean
   /** Ob sich hier ein neuer Worktree anlegen lässt, und einer für eine Idee. */
   worktree?: boolean
   drafts?: boolean
@@ -25,7 +21,6 @@ const props = defineProps<{
 const emit = defineEmits<{ choose: [project: string]; pick: [part: Pick<StartChoice, 'folder'>] }>()
 const t = useRemoteText()
 const projectName = computed(() => props.projects.find(({ id }) => id === props.project)?.name ?? '')
-const place = computed(() => (props.inPull ? 'pull' : props.folder))
 const mainWord = computed(() => (props.shared ? t.value.sharedFolder(t.value.folders.main) : t.value.folders.main))
 const pickFolder = (value: string): void =>
   emit('pick', { folder: value === 'worktree' || value === 'idea' ? value : 'main' })
@@ -37,26 +32,21 @@ const pickFolder = (value: string): void =>
     :label="t.project"
     :value="project"
     :shown="projectName"
-    :disabled="fixed"
     @pick="$emit('choose', $event)"
   >
     <template #icon><Folder aria-hidden="true" /></template>
     <option v-for="item in projects" :key="item.id" :value="item.id">{{ item.name }}</option>
   </ComposerChoice>
   <ComposerChoice
-    v-if="place"
+    v-if="folder"
     :label="t.folder"
-    :value="place"
-    :shown="place === 'main' ? mainWord : t.folders[place]"
-    :disabled="inPull"
+    :value="folder"
+    :shown="folder === 'main' ? mainWord : t.folders[folder]"
     @pick="pickFolder"
   >
     <template #icon><GitBranch aria-hidden="true" /></template>
-    <option v-if="inPull" value="pull">{{ t.folders.pull }}</option>
-    <template v-else>
-      <option value="main">{{ mainWord }}</option>
-      <option v-if="worktree" value="worktree">{{ t.folders.worktree }}</option>
-      <option v-if="drafts" value="idea">{{ t.folders.idea }}</option>
-    </template>
+    <option value="main">{{ mainWord }}</option>
+    <option v-if="worktree" value="worktree">{{ t.folders.worktree }}</option>
+    <option v-if="drafts" value="idea">{{ t.folders.idea }}</option>
   </ComposerChoice>
 </template>

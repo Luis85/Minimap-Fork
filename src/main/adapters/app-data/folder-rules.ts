@@ -68,6 +68,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   chatGroups: BY_SESSION,
   chatOrder: BY_SESSION,
   remoteIds: GLOBAL,
+  heldMessages: BY_SESSION,
   /** Die Datei darin steht ab dem Projekt des Chats. */
   chatWakes: BY_SESSION,
   agentSessions: BY_SESSION,

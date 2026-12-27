@@ -6,12 +6,12 @@ import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { remoteFavorites } from './favorites'
 import type { groupAccess } from './groups'
+import type { MessageQueue } from './message-queue'
 import type { remoteOrder } from './order'
 import type { projectIds, sessionIds } from './phone-ids'
 import type { pullLinks } from './pull-links'
 import type { NativeItem } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
-import type { waitingMessages } from './waiting-messages'
 
 interface RowParts {
   sessions: Pick<NativeSessions, 'overview' | 'relations'>
@@ -21,7 +21,7 @@ interface RowParts {
   favorites: Pick<ReturnType<typeof remoteFavorites>, 'has'>
   groups: Pick<ReturnType<typeof groupAccess>, 'of'>
   order: Pick<ReturnType<typeof remoteOrder>, 'placesOf'>
-  waiting: Pick<ReturnType<typeof waitingMessages>, 'countOf' | 'statusOf'>
+  waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
   pullsOf: ReturnType<typeof pullLinks>
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   writable: (target: RemoteTarget) => boolean

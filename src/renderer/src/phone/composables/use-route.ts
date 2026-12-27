@@ -82,6 +82,20 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     }
     route.value = next
   }
+  /** Öffnet `next` gleich über der Liste `under`, wo man auch steht; gelesen wird an `place` weiter. */
+  function reopen(under: Route, next: Route, place: ScrollPlace): void {
+    const { routes, index } = trail.value
+    const at = 2
+    forgetFrom(routes[1] && samePlace(routes[1], under) ? at : 1)
+    reading.set(at, place)
+    trail.value = { routes: [home(), under, next], index: at }
+    if (index > at) {
+      history.go(at - index)
+      settleAt(at, route.value.page ? MOST_JUMPS : 0)
+    }
+    for (let step = index + 1; step <= at; step++) history.pushState({ place: step }, '')
+    route.value = next
+  }
   function onPop({ state }: PopStateEvent): void {
     const { routes, index } = trail.value
     const at = Math.min(indexIn(state), routes.length - 1)
@@ -115,5 +129,5 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     clearTimeout(stepping)
     removeEventListener('popstate', onPop)
   })
-  return { route, trail, go, reset, wayBack, wayForward, reading: () => placeOf(trail.value.index) }
+  return { route, trail, go, reopen, reset, wayBack, wayForward, reading: () => placeOf(trail.value.index) }
 }

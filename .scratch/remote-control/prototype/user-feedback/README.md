@@ -1,6 +1,6 @@
 # User Feedback ausprobieren
 
-Dieser Entwurf für Remote Control verwendet die Minimap-Werkbank, den echten `ScreenHeader` und `ScreenNotice` sowie Nuxt UI (`UButton`, `UTextarea`). Er übernimmt die Farb- und Schriftwerte der App. Die im Browser sichtbaren Chatnachrichten, Agentenantworten und das Issue sind simuliert. Kein Netzwerkzugriff, kein echter GitHub-Auftrag. Änderungen bleiben bis zum Neuladen im Speicher.
+Dieser Entwurf für Remote Control verwendet die Minimap-Werkbank, den früheren Kopf der Handyseite (`../hauptchat/ScreenHeader.vue`), den echten `ScreenNotice` sowie Nuxt UI (`UButton`, `UTextarea`). Er übernimmt die Farb- und Schriftwerte der App. Die im Browser sichtbaren Chatnachrichten, Agentenantworten und das Issue sind simuliert. Kein Netzwerkzugriff, kein echter GitHub-Auftrag. Änderungen bleiben bis zum Neuladen im Speicher.
 
 ## Lokaler Build
 

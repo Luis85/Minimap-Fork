@@ -18,7 +18,7 @@ defineProps<{
   field?: boolean
 }>()
 defineEmits<{ pick: [value: string] }>()
-defineSlots<{ default(): unknown; icon?(): unknown }>()
+defineSlots<{ default?(): unknown; icon?(): unknown }>()
 </script>
 
 <template>

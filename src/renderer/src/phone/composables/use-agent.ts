@@ -8,6 +8,7 @@ import type { AgentPlace } from '../route'
 import { agentKey } from './use-agents'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
+import { useSureGone } from './use-sure-gone'
 
 type Order = RemoteAgentOrder extends infer One
   ? One extends unknown
@@ -38,11 +39,15 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
     if (id === undefined) return
     const read = await readAgent(send, project, id, left.signal)
     if (left.signal.aborted) return
-    failed.value = 'reason' in read
-    if (!('reason' in read)) loaded.value = read
-    else if (read.reason === 'gone') gone()
-    else if (read.reason === 'invalid') problem.value = read.reason
+    const reason = 'reason' in read ? read.reason : undefined
+    failed.value = !!reason && reason !== 'gone'
+    if (reason === 'gone') return missing()
+    if (reason === 'invalid') problem.value = reason
+    if ('reason' in read) return
+    found()
+    loaded.value = read
   }
+  const { missing, found } = useSureGone(gone, load)
   /** Zurück auf den Stand des Rechners gilt als unverändert. */
   function edit(part: Partial<AgentDraft>): void {
     if (!draft.value) return

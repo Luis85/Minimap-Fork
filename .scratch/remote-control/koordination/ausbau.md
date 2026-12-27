@@ -1,0 +1,98 @@
+# Ausbau
+
+Schreibt nur die Session „Ausbau“. Sie baut die Etappen aus `plan-stapel.md`, immer genau eine.
+
+**Stand:** 27.12.2026. Etappe 1, Chatbaum (#385): Der Abgleich ist fertig, kein App-Code. #385 steht auf `0b326a90d5` und enthält #372 bis `9ae1fc5d24`; die CI läuft.
+
+**Wartet auf die Projektleitung:**
+1. Umfang (2) und Schnitt (3) bestätigen, Nummern vergeben, dazu die Frage zu 285 unter 3.
+2. Freigabe für den Clickdummy (5). Den baue ich als Nächstes, auch während das Backlog aufgeräumt wird.
+3. In 281 steht als Annahme, die Mindmap behalte den Ursprung. Das gilt nach der Antwort des Nutzers (4) nicht mehr, bitte dort ändern.
+
+**Entschieden vom Nutzer:** Tickets und App-Code beginnen erst, wenn der Product Manager das Backlog aufgeräumt hat.
+
+**An die Integration:** Die rote Zeile in #385 ist behoben, `3752eaef5d` (`Gedanken.vue` nutzt `../hauptchat/ScreenHeader.vue`). #383 und #387 brauchen nur noch diesen Stand; #390 und #386 haben eigene Zeilen.
+
+Verglichen: Entwurf `specs/pr-stack.md` samt Clickdummy auf `origin/feature/remote-pr-stack` mit dem Code von #372 auf `81b2c7b844`. Nur gelesen, nichts ausgeführt. Abkürzungen: `P/` = `src/renderer/src/phone/`, `D/` = `src/main/device-sessions/`.
+
+## 1. Anforderungen A1 bis A10
+
+| | Anforderung | Ergebnis | Beleg und Lücke |
+| --- | --- | --- | --- |
+| A1 | „PR erstellen“ neben „Abzweigen“, auch an einer Antwort | **Teils da, teils überholt** | „PR erstellen“ sitzt im Eingabefeld (`P/components/sessions/PullButton.vue`), „Abzweigen“ an jeder fertigen Antwort (`P/components/chat/BranchOff.vue`). Zielbild, Frage 3: neben „Senden“ nur „PR erstellen“. Ein Pull Request ab einer älteren Antwort entfällt: Er entsteht heute aus Dateien, nicht aus dem Gespräch. |
+| A2 | Blatt vor dem Anlegen, Titel und Text bearbeitbar | **Zu bauen, mit 249** | Heute stehen Titel, Ziel und Dateien nur zum Lesen da (`P/components/sessions/WorkBar.vue`), die Beschreibung ist leer (`body: ''` in `src/main/adapters/git-cli/work-publish.ts`). **Überholt:** der Draft-PR mit einem ersten Commit nur für den Entwurf. Nach 250 entsteht ohne Änderungen keiner. Für reine Ideen gibt es den Weg schon (`D/idea-publisher.ts`). |
+| A3 | Pull Request als eigener Knoten | **Zu bauen, mit 309** | Knoten sind nur Chats; die Nummer steht als Zusatz am Chat (`P/components/sessions/MapNode.vue`, `P/sessions/tree.ts`). |
+| A4 | Vom Pull Request abzweigen | **Zu bauen, neu** | Eine Session am Pull Request arbeitet in dessen eigenem Branch (`D/pull-sessions.ts`, `startIn`). Einen neuen Branch darauf gibt es nicht. Branches mit Commits von vor dem Worktree, die der Hauptbranch nicht hat, lehnt der Rechner als `foreign` ab (`ownCommits` in `work-publish.ts`). |
+| A5 | Schmale Anzeige, Liste und Karte | **Weitgehend da** | Die Liste ist die Übersicht (`P/components/sessions/SessionGroup.vue`), die Karte die Mindmap (`MindMap.vue`). Lücken: Zweige ab Ebene 2 sind alle gleich weit eingerückt (`depth > 1`), ganz zuklappen geht nicht (286). Zoomen und „Alles zeigen“ gibt es nicht. |
+| A6 | Vorschau und Bestätigung | **Teils da** | Kennung des gezeigten Stands (`version`), Repository und Sichtbarkeit werden vor dem Schreiben erneut geprüft (`src/shared/remote/work.ts`, `work-publish.ts`). Die Basis ist immer der Hauptbranch; wählbar wird sie mit 249 und 250. |
+| A7 | Kein zweiter Pull Request nach Abbruch | **Teils da** | Doppelte Aufträge fängt `D/answered-once.ts` ab, vor dem Anlegen wird nach dem Branch gesucht (`pulls.find`). Beides hängt am festen Branch, und die Aufträge stehen nur im Arbeitsspeicher. Bei neu benannten Branches (250) muss der Auftrag einen Neustart überstehen. |
+| A8 | Stack pflegen, Herkunft bleibt | **Teils überholt, Rest zu bauen** | Die Basis kennt nur die geöffnete Ansicht (`base` in `src/shared/pull-request-view.ts`), nicht die Zeile der Liste. Für die Karte genügt „baut auf #n auf“ zum Lesen. Automatisches Umhängen bleibt ausgeschlossen. |
+| A9 | Querverweise zwischen Zetteln | **Überholt** | Verknüpfungen von Chat zu Ticket, Feature, Epic und Pull Request gibt es (238, `D/chat-links.ts`). Chat zu Chat fehlt; in den Wünschen dieser Etappe kommt es nicht vor. |
+| A10 | Weg zum aktuellen Gedanken | **Im Kern da** | Die Karte hebt den Weg vom ersten Chat hervor (`pathTo` in `P/sessions/tree.ts`), im Zweig führt „aus …“ zurück (`P/components/chat/ChatOrigins.vue`). Es fehlen die eigene Ansicht „Pfad“ und „Nur Pfad“. |
+
+### Die sechs Wünsche
+
+| Ticket | Was fehlt | Zu beachten |
+| --- | --- | --- |
+| 286 | alles; heute klappt nur der Rest ab dem vierten Zweig, und nur solange die Liste offen ist (`unfolded`) | Das Zeilenmenü erscheint nur mit dem Recht zum Steuern (`RowMenu` in `SessionGroup.vue`). Zuklappen soll ohne dieses Recht gehen. |
+| 281 | alles; Ziehen kennt nur Stellen zwischen Gesprächen einer Gruppe, einzelne Zweige nicht (`P/composables/use-row-drag.ts`, `P/sessions/reorder.ts`) | Der Platz gehört in einen eigenen Speicher wie `D/order.ts`, nie in die Herkunft. Welche Chats mit ins Archiv gehen, wird doppelt berechnet: `withBranches` in `src/main/sessions/native-branches.ts` und in `P/sessions/tree.ts`. Beide müssen gleich bleiben. |
+| 248 | alles; Archivierte kommen nicht aufs Handy (`visible` in `src/shared/remote/rows.ts`), Beendete sind auf der Karte nicht als beendet erkennbar (Befund in 248) | Eigene Abfrage des ganzen Baums. 309 nutzt dieselbe. |
+| 309 | alles | **Antwort auf die offene Frage:** Pull Requests können heute nicht als Eintrag mitgehen, erlaubt sind Session, Ticket, Feature, Epic und Datei (`src/shared/sessions/minimap-item.ts`). Nötig sind eine neue Art und ihre Prüfung beim Senden. Wartet auf 308 aus der schnellen Spur. |
+| 249 | Bearbeiten, Vorbefüllen, Öffnen in jedem Fall | Zuerst die Probe mit der Tastatur am iPhone, sie passt auf die Seite des Clickdummys. |
+| 250 | alles | Der schwerste Teil: Git-Verhalten am Rechner, überwiegend `critical`. |
+
+## 2. Vorschlag für den Umfang
+
+**Zwei Lieferungen, jede geht für sich in #372 auf.** So bekommt der Nutzer den Baum, ohne auf das Git-Verhalten zu warten.
+
+- **1a, der Baum:** 286, 281, 248, 309.
+- **1b, der Weg zum Pull Request:** 249, 250, dazu neu „Vom Pull Request abzweigen“ (A4) in kleiner Form: Ein Chat beginnt in einem neuen Branch auf dem Stand des Pull Requests. Der neue Pull Request entsteht erst mit Änderungen, über das Blatt aus 249, mit dem vorigen als Basis.
+
+**Fällt weg:** eigener Gedankenbaum neben Übersicht und Mindmap · Draft-PR ohne Änderungen · Pull Request ab einer älteren Antwort · Querverweise von Hand · eigene Ansicht „Pfad“ · Zoomen der Karte. Was davon doch fehlt, kommt auf die Liste für #386.
+
+## 3. Ticketschnitt und Reihenfolge
+
+Nummern vergibt die Projektleitung. S2/S3, S4/S5, S6/S7 und S9/S10 teilen je ein vorhandenes Ticket.
+
+| | Schnitt | Zu | Braucht |
+| --- | --- | --- | --- |
+| **1a** | | | |
+| S1 | Gespräch zuklappen, Zustand am Gerät, Hinweis auf verborgene Rückfragen | 286 | – |
+| S2 | Unterordnen, Lösen und „An den Ursprung zurück“ über das Menü; Speicher, Schutz vor Kreisen und Archivieren am Rechner; tiefere Ebenen in der Liste erkennbar | 281 | S1 |
+| S3 | Dasselbe per Ziehen, mit Sortieren in einer Geste und Rückgängig | 281 | S2, Clickdummy angenommen |
+| S4 | Abfrage des ganzen Baums; Beendete und Archivierte ausgegraut auf der Karte | 248 | S2 |
+| S5 | Archivierten Chat nur zum Lesen öffnen, „Wiederherstellen“ | 248 | S4 |
+| S6 | Pull Requests, Tickets, Features und Epics als Knoten, ausblendbar, mit „baut auf #n auf“ | 309, A3, A8 | S4 |
+| S7 | Tipp hängt den Knoten als Kontext an; neue Art „Pull Request“ | 309 | S6, 308 |
+| **1b** | | | |
+| S8 | Blatt für den Pull Request, vorbefüllt und bearbeitbar | 249 | Probe am iPhone |
+| S9 | Gewählte Dateien auf einen neuen Branch, auch aus dem Hauptordner; Auftrag übersteht einen Neustart | 250, A7 | S8 |
+| S10 | Weiterer Pull Request eines Chats, vorhandener als Basis wählbar | 250, A6 | S9 |
+| S11 | Vom Pull Request abzweigen, auch aus dem Backlog | neu, A4 | S10 |
+
+**Frage an die Projektleitung:** 285 (Zeilenmenü) liegt in der schnellen Spur erst nach 310 und fasst dasselbe Menü an wie S1. Ich rate: S1 legt nur seinen Eintrag an, 285 baut darauf auf.
+
+## 4. Entscheidungen des Nutzers (27.12.2026)
+
+Er hat alle vier Empfehlungen angenommen. Offen ist gerade nichts.
+
+1. **Die Karte folgt dem neuen Platz,** wenn ein Chat umgehängt ist: ein Baum, Liste und Karte gleich. Woraus der Chat entstand, bleibt unter „Mehr zum Chat“.
+2. **Pull Requests bekommen nur auf der Karte eigene Knoten.** Die Liste nennt die Nummer am Chat und kann nach Pull Request gruppieren.
+3. **Zwei Lieferungen:** zuerst der Baum (1a), dann der Weg zum Pull Request (1b).
+4. **Keine eigene Ansicht „Pfad“:** Es genügen der hervorgehobene Weg auf der Karte und „aus …“ im Chat.
+
+Ohne Rückfrage nehme ich an: Ein untergeordneter Chat steht in Gruppe und Favoriten seines neuen obersten Chats und kehrt nach dem Lösen in seine eigene Gruppe zurück. Unterordnen geht nur innerhalb eines Projekts (281).
+
+## 5. Clickdummy fürs iPhone
+
+Eine Seite mit Beispieldaten in der echten Übersicht und der heutigen Mindmap, nicht der alte „Gedankenbaum“.
+
+1. **Umhängen:** einen Zweig mit zwei Ebenen Kindern unter einen anderen Chat ziehen, herauslösen, „An den Ursprung zurück“, „Rückgängig“.
+2. **Sortieren und Unterordnen in einer Liste:** zwischen zwei Zeilen sortiert; kurz auf der Mitte einer Zeile bleiben ordnet unter. Vor dem Loslassen steht da, was passiert. Verbotene Ziele (er selbst, eigene Kinder) sind schon beim Ziehen erkennbar. Rollen, Tippen und Wischen gehen weiter.
+3. **Zuklappen:** mit Zahl der verborgenen Chats und Hinweis, wenn einer darunter den Nutzer braucht.
+4. **Karte:** Pull Requests und Tickets als kleinere Knoten, einer davon von zwei Chats geteilt, ein- und ausblendbar; Beendetes und Archiviertes ausgegraut. Nach dem Umhängen zeigt die Karte den neuen Platz.
+5. **Kontext von der Karte:** Chat wählen (308), Pull Request antippen, er steht am Eingabefeld; zweiter Tipp nimmt ihn heraus.
+6. **Blatt „PR erstellen“:** Titel und mehrzeilige Beschreibung bei offener Tastatur, das ist zugleich die Probe zu 249.
+7. **Prüfen bei** 320 und 390 Pixel, hell und dunkel, mit einem langen Titel und einem Baum aus 30 Chats.
+
+Die Proben zu Weblinks (276), Bildschirmfoto (292) und Wischen (295) gehören zur schnellen Spur und stehen hier nicht.

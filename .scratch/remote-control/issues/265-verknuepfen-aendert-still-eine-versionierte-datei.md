@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 265: Verknüpfen mit einem Feature ändert still eine Datei im Hauptordner
 
 **What to build:** Verknüpft ein Agent seinen Chat, bleibt der Arbeitsstand des Hauptordners sauber. Wo eine Datei geändert werden muss, sagt das Werkzeug es vorher.
@@ -31,13 +35,13 @@ Ein Agent verändert den Hauptordner nicht nebenbei. Kennungen von Sessions gera
 
 ## Abnahmekriterien
 
-- [ ] Setzt ein Agent eine Verknüpfung mit einem Ticket oder Feature, ändert sich keine versionierte Datei. Gemerkt wird sie auf dem Rechner, wie bei Branch und Worktree.
+- [x] Setzt ein Agent eine Verknüpfung mit einem Ticket oder Feature, ändert sich keine versionierte Datei. Gemerkt wird sie auf dem Rechner, wie bei Branch und Worktree.
   - Prüfung: critical · Unit-Test, `git status` danach leer
-- [ ] Handy, Board und „Mehr zum Chat“ zeigen solche Verknüpfungen wie bisher, auch nach Neustart.
+- [x] Handy, Board und „Mehr zum Chat“ zeigen solche Verknüpfungen wie bisher, auch nach Neustart.
   - Prüfung: standard · Integrationstest
-- [ ] Verknüpfungen, die schon in Dateien stehen, gelten weiter und lassen sich lösen.
+- [x] Verknüpfungen, die schon in Dateien stehen, gelten weiter und lassen sich lösen.
   - Prüfung: critical · Unit-Test
-- [ ] Wird doch eine Datei geändert, nennt die Antwort sie mit ihrem Pfad im Projekt.
+- [x] Wird doch eine Datei geändert, nennt die Antwort sie mit ihrem Pfad im Projekt.
   - Prüfung: standard · Unit-Test
 
 ## Comments
@@ -50,3 +54,4 @@ Ein Agent verändert den Hauptordner nicht nebenbei. Kennungen von Sessions gera
   - Neu möglich: Ein Chat, der nur lesen darf, kann sich mit Tickets und Features verknüpfen, denn dabei ändert sich keine Datei. Lösen darf er weiter nichts, was in einer Datei steht.
   - Nebenbei behoben: Eine Verknüpfung unter einer früheren Kennung der Session ließ sich nicht lösen.
   - **Nicht geändert:** Was der Mensch am Board verknüpft und was der Autopilot beim Start einträgt, steht weiter in den Dateien.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4 belegt.

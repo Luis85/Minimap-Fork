@@ -278,6 +278,8 @@ export const remoteRow = v.object({
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
   /** So viele Nachrichten vom Handy warten noch; bei `needs-you` hängen sie fest (remote-control/245). */
   waits: v.optional(v.number()),
+  /** So viele sind verfallen, bevor sie hinausgingen (remote-control/157). */
+  lapsed: v.optional(v.number()),
   /** Ein Favorit; er steht in der Übersicht oben. */
   favorite: v.optional(v.literal(true)),
   /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
@@ -385,22 +387,33 @@ export type RemoteContext = v.InferOutput<typeof remoteContext>
 const remotePause = v.picklist(['failed', 'blocked', 'missing'])
 export type RemotePause = v.InferOutput<typeof remotePause>
 
+const waitingMessage = v.object({
+  id: v.string(),
+  text: v.string(),
+  images: v.optional(v.number()),
+  files: v.optional(v.array(v.string())),
+  mentions: v.optional(v.array(v.object({ ...remoteMention.entries, gone: v.optional(v.literal(true)) })))
+})
+
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */
 const remoteWaiting = v.object({
-  messages: v.array(
-    v.object({
-      id: v.string(),
-      text: v.string(),
-      images: v.optional(v.number()),
-      files: v.optional(v.array(v.string())),
-      mentions: v.optional(v.array(v.object({ ...remoteMention.entries, gone: v.optional(v.literal(true)) })))
-    })
-  ),
+  messages: v.array(waitingMessage),
   paused: v.optional(v.literal(true)),
   why: v.optional(remotePause),
   unclear: v.optional(v.literal(true))
 })
 export type RemoteQueued = v.InferOutput<typeof remoteWaiting>
+
+/**
+ * Eine Nachricht, die nicht mehr von selbst hinausgeht (remote-control/157). `off`: Die Freigabe endete. `restart`: Minimap
+ * startete neu. `unclear`: Dabei ging sie gerade hinaus. `bare`: Ihre Bilder und Dateien sind weg, nur der Text ist noch da.
+ */
+const remoteLapsed = v.object({
+  ...waitingMessage.entries,
+  why: v.picklist(['off', 'restart', 'unclear']),
+  bare: v.optional(v.literal(true))
+})
+export type RemoteLapsed = v.InferOutput<typeof remoteLapsed>
 
 export const remoteView = v.object({
   sequence: v.number(),
@@ -409,6 +422,7 @@ export const remoteView = v.object({
   /** Der Anbieter nimmt im Lauf nichts an; eine Nachricht wartet am Rechner auf sein Ende. */
   queues: v.optional(v.literal(true)),
   waiting: v.optional(remoteWaiting),
+  lapsed: v.optional(v.array(remoteLapsed)),
   /**
    * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines
    * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.

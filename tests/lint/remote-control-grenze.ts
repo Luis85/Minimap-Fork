@@ -89,6 +89,8 @@ const fields: Readonly<Record<string, readonly string[]>> = {
   RemoteDeviceStock: [
     'extends PairedDevices',
     'list(): RemoteDevice[]',
+    // Liest nur, ob ein Gerät fort ist: Dann verfallen seine wartenden Nachrichten (remote-control/157).
+    'isGone(id:string):boolean',
     'notices(): readonly DeviceNotice[]',
     "unsaved(): RemoteUnsaved['reason'] | undefined",
     'save(): Promise<void> | undefined',

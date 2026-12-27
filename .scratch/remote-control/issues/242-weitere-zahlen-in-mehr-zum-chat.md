@@ -31,7 +31,7 @@ Der Nutzer am 27.12.2026: „Im modal selber möchte ich nur weitere metriken er
 
 ## Abnahmekriterien
 
-- [ ] Ein Abschnitt „Aktivität“ nennt Werkzeugaufrufe gesamt und je Art, davon gescheitert oder abgelehnt, dazu Unteragenten, abgezweigte Sessions, Freigaben, Verdichtungen, aktive Abos und Weckungen.
+- [x] Ein Abschnitt „Aktivität“ nennt Werkzeugaufrufe gesamt und je Art, davon gescheitert oder abgelehnt, dazu Unteragenten, abgezweigte Sessions, Freigaben, Verdichtungen, aktive Abos und Weckungen.
   - Prüfung: standard · Unit-Test je Zahl
 - [ ] Jeder Werkzeugaufruf zählt einmal, auch solange er läuft und nach Neustart oder Fortsetzen.
   - Prüfung: critical · Unit-Test
@@ -41,7 +41,7 @@ Der Nutzer am 27.12.2026: „Im modal selber möchte ich nur weitere metriken er
   - Prüfung: critical · Unit-Test je Anbieter
 - [ ] Ein Tipp auf abgezweigte Sessions oder Abos führt dorthin. Sessions, die dieses Gerät nicht sehen darf, werden nicht geöffnet und nicht benannt.
   - Prüfung: critical · Unit-Test
-- [ ] Ans Handy gehen nur Zahlen und feste Arten, keine Befehle, Pfade oder Eingaben.
+- [x] Ans Handy gehen nur Zahlen und feste Arten, keine Befehle, Pfade oder Eingaben.
   - Prüfung: critical · Unit-Test
 - [ ] Kontingent und Kontext bleiben oben und bei 390 × 844 px ohne Rollen sichtbar. Lage und Aussehen des Blatts bleiben, wie sie sind.
   - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
@@ -57,3 +57,4 @@ Der Nutzer am 27.12.2026: „Im modal selber möchte ich nur weitere metriken er
   - Unteragenten stehen fest als „unbekannt“ da, kein Anbieter meldet sie als solche.
   - „Abgezweigte Chats“ zählt nur, was der Agent begann, auch archivierte. Der Tipp öffnet die Mindmap des Gesprächs, die nur zeigt, was dieses Gerät sehen darf. „Aktive Abos“ führt zu den Abos; das Wecken bei einer Datei oder täglich zählt dort nicht mit.
   - 4000 Ereignisse zählt der Rechner im Unit-Test in weniger als 200 ms. Das Öffnen des Blatts am Gerät habe ich nicht gemessen.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 6 belegt. Offen: 2: Test für Neustart und Fortsetzen. 3: geerbter Verlauf. 4: je Anbieter. 5: Tipp und Berechtigung. 8: Zeit beim Öffnen. 7: Nutzer.
