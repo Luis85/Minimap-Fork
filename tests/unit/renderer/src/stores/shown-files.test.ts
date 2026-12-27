@@ -2,6 +2,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MAX_SHOWN_FILES } from '@src/shared/agent-api/view'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { useShownFilesStore } from '@src/renderer/src/stores/shown-files'
@@ -86,6 +87,17 @@ describe('Welche Dateien das Fenster zeigt', () => {
     await open('C:/repo/kurz.md')
     await useViewStore().navigate({ type: 'show', content: { kind: 'file', path: 'C:/repo/c.md' } as never })
     expect((await ask(true)).entries).toEqual(expect.arrayContaining(['C:/repo/kurz.md']))
+  })
+
+  it('behält bekannte Arbeitsordner auch bei mehr Dateien als die Antwort fasst', async () => {
+    const files = useShownFilesStore()
+    const paths = Array.from({ length: MAX_SHOWN_FILES + 1 }, (_, index) => 'C:/anderer/' + index)
+    const close = files.showCompanion('C:/anderer', paths)
+    const first = await ask(false)
+    expect(first.entries).toHaveLength(MAX_SHOWN_FILES)
+    expect(first).toMatchObject({ other: true, companionRoots: ['C:/anderer'] })
+    close()
+    expect((await ask(true)).companionRoots).toEqual(['C:/anderer'])
   })
 
   it('behält kurz geöffnete Begleiter und trennt mehrere Felder mit demselben Arbeitsordner', async () => {
