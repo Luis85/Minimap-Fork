@@ -2,7 +2,7 @@
  * Git lesen mit echtem `git` für einen Agenten (git/08): dieselbe Datei im Datenordner nicht verfolgt, geändert,
  * vorgemerkt, umbenannt, in einem Commit und in einem Stash fehlt in jeder Antwort; die daneben steht darin.
  */
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
@@ -211,3 +211,31 @@ it('Klammern im Autor oder im früheren Namen täuschen die Herkunft nicht', { t
   })
   expect(await app.inspect({ kind: 'blame', hash, path: 'app/b.txt' })).toEqual({ ok: false, reason: 'outside-scope' })
 })
+
+it(
+  'als neu gibt git.diff einem Agenten nur, was `git status` neu nennt, und nie etwas aus dem Git-Ordner',
+  { timeout: 60_000 },
+  async () => {
+    const { repo, git, agent, owner } = await repository()
+    const put = (name: string, text: string) => writeFile(join(repo, name), text)
+    await put('.gitignore', '.env\n')
+    await put('alt.txt', 'unverändert\n')
+    await git('add', '.')
+    await git('commit', '-qm', 'Erster')
+    await git('remote', 'add', 'origin', 'https://ada:GEHEIM@example.invalid/x.git')
+    await put('.env', 'TOKEN=GEHEIM\n')
+    await mkdir(join(repo, 'neu', 'tief'), { recursive: true })
+    await put('neu/tief/a.txt', 'neu\n')
+    await symlink('.git', join(repo, 'verweis'))
+    await symlink('.git/config', join(repo, 'datei'))
+    const untracked = (path: string) => agent.diff({ kind: 'untracked', path, from: null })
+    expect(await untracked('neu/tief/a.txt')).toMatchObject({ ok: true, patch: expect.stringContaining('neu') })
+    const none = { ok: false, reason: 'unknown' }
+    for (const path of ['.git/config', '.git/logs/HEAD', '.env', 'alt.txt', 'neu', 'verweis/config', 'datei', 'fehlt'])
+      expect(await untracked(path), path).toEqual(none)
+    for (const path of ['verweis/config', 'verweis/logs/HEAD', 'datei'])
+      expect(await agent.inspect({ kind: 'working', path }), path).toEqual(none)
+    // Der Besitzer liest wie bisher, was in seinem Ordner liegt.
+    expect(await owner.diff({ kind: 'untracked', path: 'alt.txt', from: null })).toMatchObject({ ok: true })
+  }
+)

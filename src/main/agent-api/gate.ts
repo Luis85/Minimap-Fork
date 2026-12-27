@@ -81,7 +81,7 @@ import {
   type OnwardOptions,
   type WithOnward
 } from './onward'
-import { deviceHandler } from './device-views'
+import { deviceHandler, deviceCatalog } from './device-views'
 import { deviceEntrance, type DevicePass, type DeviceRegister } from './device-entrance'
 import type {
   AnyOperationHandler,
@@ -102,16 +102,8 @@ export type RecognizedCaller = HeldCaller & { readonly hold?: TokenHold }
 /** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
 export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 
-/** Das Ziel einer Operation ohne Fenster: die Umgebung des Aufrufers. */
-export const callerScope = async <By extends Caller>({
-  caller
-}: {
-  caller: By
-}): Promise<AccessScope<By['environment']>> => ({
-  environment: caller.environment,
-  pageIncluded: true
-})
-
+import { callerScope } from './caller-scope'
+export { callerScope } from './caller-scope'
 /** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
 
@@ -231,7 +223,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
   const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) =>
-    deviceHandler(kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+    deviceHandler(id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
 
   const known = (operation: AgentOperation, reason: string): boolean =>
     Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
@@ -386,7 +378,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
     const closed = closedTo(operation, caller)
     if (closed) return closed
-    if (caller.kind === 'device') return kernel[operation.id]?.device ? undefined : notYours
+    if (caller.kind === 'device') return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
     if (caller.environment === undefined) return operation.wholeProfile ? undefined : notOpen
     const opened = (await parts.environmentOpen?.(caller)) ?? true
     return opened || operation.wholeProfile ? undefined : notOpen
@@ -538,10 +530,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
 
   return {
     forDevice: deviceEntrance(parts.devices, {
-      operations: parts.operations.map((operation) => {
-        const view = kernel[operation.id]?.device
-        return view && view !== true ? view.operation : operation
-      }),
+      operations: deviceCatalog(operations, kernel),
       call: (operation, request, device) => passed<AgentCall, AgentApiAnswer>(operation, request, { device }, run),
       subscribe: (operation, request, device) =>
         passed<AgentStream, AsyncIterable<StreamElement>>(operation, request, { device }, follow)

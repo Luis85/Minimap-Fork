@@ -35,3 +35,4 @@ export { createWindowAccess, holderId, type WindowAccessService } from './access
 export { sessionClient } from './device-session-client'
 export { writeClient } from './device-write-client'
 export { startClient } from './device-start-client'
+export { pullClient } from './device-pull-client'

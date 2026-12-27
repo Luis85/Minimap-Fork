@@ -1,4 +1,5 @@
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
+import { pullRequestsList, pullRequestsInspect } from '@src/shared/plugins/pull-requests/operations'
 import { withViews } from '@src/main/agent-api/device-views'
 import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
@@ -115,6 +116,20 @@ export function nativeComputer({
   const gate = createAgentApiGate({
     devices: stock.devices,
     operations,
+    contributed: {
+      operations: [pullRequestsList, pullRequestsInspect],
+      instructionsFor: () => [],
+      onChange: () => ({ dispose() {} }),
+      handlerFor: () =>
+        sources.pulls()
+          ? {
+              scope: async ({ caller }) => ({ environment: caller.environment, pageIncluded: true }),
+              run: async () => {
+                throw Error('Das Handy sieht niemals die vollständige Ansicht des Fensters.')
+              }
+            }
+          : undefined
+    },
     handlers,
     access: {
       peek: () => {

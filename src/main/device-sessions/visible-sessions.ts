@@ -62,7 +62,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
   }
 
   /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
-  async function collect(): Promise<Map<string, RemoteTarget>> {
+  async function collect(only?: AbsolutePath): Promise<Map<string, RemoteTarget>> {
     const found = new Map<string, RemoteTarget>()
     const listed = new Set<string>()
     // Nur innerhalb derselben Liste teilen Sessions die Prüfung ihres Projektordners.
@@ -85,12 +85,15 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
 
     const environments = new Map(pages().map(({ environment }) => [environment.path, environment]))
     for (const environment of environments.values()) {
+      if (only !== undefined && environment.path !== only) continue
       if (!(await check(environment.path))) continue
       const other = await sources.list.environmentList(environment.path).catch(() => undefined)
       if (!isOpen(environment.path)) continue
       const own = [...sessions.overview.list(environment.path).sessions, ...(other?.sessions ?? [])]
       for (const session of own) await offer({ environment, open: true, session })
     }
+    // Die Prüfung eines Pull Requests gilt nur für die gewählte offene Umgebung.
+    if (only !== undefined) return found
     const elsewhere = await sources.list.runningElsewhere().catch(() => [])
     for (const { project, session } of elsewhere) await offer({ environment: projectAt(project), open: false, session })
     for (const root of sessions.overview.roots()) {

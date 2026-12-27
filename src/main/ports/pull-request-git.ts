@@ -29,7 +29,8 @@ interface LabelledPull {
 }
 
 export interface PullRequestGit {
-  workflows?(env: string, input: WorkflowRequest): Promise<PrReply<WorkflowReport>>
+  /** CI-Läufe, nur bei GitHub; `signal` beendet auch das Programm der Plattform. */
+  workflows?(env: string, input: WorkflowRequest, signal?: AbortSignal): Promise<PrReply<WorkflowReport>>
   interact?(env: string, pr: PullRequest, request: PrRemote): Promise<PrReply<PullRequest>>
   /** `signal` beendet auch das Programm der Plattform. */
   inspect(env: string, pr: PullRequest, signal?: AbortSignal): Promise<PrReply<PrInspection>>

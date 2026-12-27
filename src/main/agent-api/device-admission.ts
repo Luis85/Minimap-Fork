@@ -15,6 +15,7 @@ export interface DeviceTargets {
     order: import('../device-sessions/native-chat').DeviceOrder
   ) => ReturnType<typeof import('../device-sessions/native-chat').nativeAccess> | undefined
   starts?: import('../device-sessions/starts').DeviceStarts
+  pulls?: Pick<ReturnType<typeof import('../device-sessions/pull-backend').createPullBackend>, 'list' | 'inspect'>
   sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
   isTerminal?: (id: string) => boolean
   projects?: () =>
@@ -54,8 +55,8 @@ const rules = Object.freeze<Record<string, Rule>>({
   'sessions.timeline': { target: 'session', window: false, right: 'paired' },
   'sessions.send': { target: 'session', window: true, right: 'paired', prompt: true },
   'sessions.steer': { target: 'session', window: true, right: 'paired', prompt: true },
-  'pullRequests.list': { target: 'project', window: true, right: 'paired' },
-  'pullRequests.inspect': { target: 'project', window: true, right: 'paired' },
+  'pull-requests.list': { target: 'project', window: true, right: 'paired' },
+  'pull-requests.inspect': { target: 'project', window: true, right: 'paired' },
   'remote.screen': { target: 'session', window: true, right: 'paired' },
   'remote.input': { target: 'session', window: true, right: 'input' },
   'sessions.answer': { target: 'session', window: true, right: 'control' },

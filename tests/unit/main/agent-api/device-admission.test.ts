@@ -43,7 +43,7 @@ describe('Zulassung am Gerätetor', () => {
     'sessions.rename',
     'catalog.list',
     'core.status',
-    'pullRequests.workflows',
+    'pull-requests.workflows',
     'native.discover',
     'providers.runtime',
     'native.folder-files',
@@ -64,7 +64,7 @@ describe('Zulassung am Gerätetor', () => {
     expect(admit('A', targets, 'sessions.get', { session: 'weg', environment: '/s' })).toEqual({
       reason: 'outside-scope'
     })
-    expect(admit('A', targets, 'pullRequests.list', { environment: '/p' })).toEqual({ reason: 'invalid-input' })
+    expect(admit('A', targets, 'pull-requests.list', { environment: '/p' })).toEqual({ reason: 'invalid-input' })
     expect(targets.hasWindow).not.toHaveBeenCalled()
   })
 

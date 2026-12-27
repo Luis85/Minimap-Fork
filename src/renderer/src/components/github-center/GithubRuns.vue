@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue'
 import type { PrPlatform } from '../../../../shared/pr-platform'
-import type { WorkflowRequest, WorkflowRun } from '../../../../shared/pr-actions'
+import type { WindowWorkflowRequest, WorkflowRun } from '../../../../shared/pr-actions'
 import { useGithubMessages } from '../../composables/use-github-messages'
 import { useDialogsStore } from '../../stores/dialogs'
 import { requestClient } from '../../pull-requests/client'
 import { api } from '../../app/api'
-const props = defineProps<{ remote: PrPlatform; login: string }>()
+const props = defineProps<{ pr: string; remote: PrPlatform; login: string }>()
 const dialogs = useDialogsStore()
 const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)
@@ -26,9 +26,9 @@ function title(run: WorkflowRun) {
 }
 function target() {
   const { repository, number, head } = props.remote
-  return { repository, number, head, login: props.login }
+  return { pr: props.pr, repository, number, head, login: props.login }
 }
-async function send(input: WorkflowRequest) {
+async function send(input: WindowWorkflowRequest) {
   if (busy.value || !alive) return
   busy.value = true
   notice.value = ''

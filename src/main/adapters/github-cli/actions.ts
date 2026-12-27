@@ -4,7 +4,7 @@ import { maskText } from '../../../shared/util/mask-secrets'
 import { workflowRequest, workflowRun, type WorkflowRequest, type WorkflowReport } from '../../../shared/pr-actions'
 import type { PrReply } from '../../ports/pull-request-git'
 import type { GitHubCall } from './command'
-import { api, loginOf, readPull } from './pr-remote'
+import { api, loginOf, readPull, unreachable } from './pr-remote'
 const list = v.object({ workflow_runs: v.array(workflowRun), total_count: v.number() })
 const limit = 64000
 type Command = Exclude<WorkflowRequest, { op: 'list' }>
@@ -37,14 +37,19 @@ async function runCommand(gh: GitHubCall, root: string, input: Command): Promise
   const ok = await api(gh, path + route, '--method', 'POST', '--silent')
   return ok === true ? { value: { kind: 'queued' } } : { reason: 'unavailable' }
 }
-/** Jeder Abruf und jede Wiederholung bindet Konto, PR-Kopf und Repository erneut. */
+/**
+ * Jeder Abruf und jede Wiederholung bindet Konto, PR-Kopf und Repository erneut; beim Lesen das Konto nur, wenn der
+ * Aufrufer eins nennt. Ohne Netz ist das Konto nicht zu lesen: Dann ist der Grund `offline`, nicht `forbidden`.
+ */
 export async function workflows(
   gh: GitHubCall,
   repository: string,
   input: WorkflowRequest
 ): Promise<PrReply<WorkflowReport>> {
-  if (!v.is(workflowRequest, input) || input.repository !== repository || (await loginOf(gh)) !== input.login)
-    return { reason: 'forbidden' }
+  if (!v.is(workflowRequest, input) || input.repository !== repository) return { reason: 'forbidden' }
+  const login = await loginOf(gh)
+  if (login === undefined) return { reason: await unreachable(gh) }
+  if (input.login !== undefined && input.login !== login) return { reason: 'forbidden' }
   const pr = await readPull(gh, repository, input.number)
   if (!pr || pr.head.sha !== input.head) return { reason: 'stale' }
   const path = 'repos/' + repository + '/actions/runs'

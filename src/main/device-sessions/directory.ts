@@ -14,6 +14,8 @@ import { nativeAccess } from './native-chat'
 import { openProjectIds, sessionIds } from './phone-ids'
 import { pullSessionAccess } from './pull-sessions'
 import { remotePulls } from './pulls'
+import { createPullBackend } from './pull-backend'
+import { pullClient } from '../agent-api'
 import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
@@ -59,6 +61,7 @@ export function directory(
       terminal,
       starts,
       writer: readable,
+      pulls: pullBackend,
       isTerminal: (id) => targetOf(id)?.session.kind !== 'native',
       allowed: async (type, id) =>
         type === 'session' ? !!(await checked(id, remote.allowed)) : !!(await projects.checked(id)),
@@ -94,6 +97,7 @@ export function directory(
     idOf,
     projectOf: projects.idOf
   })
+  const pullBackend = createPullBackend(pulls, pullSessions, projects)
   const starts = remoteStarts({
     sessions,
     sources,
@@ -192,7 +196,7 @@ export function directory(
         id: remoteProfileId(sources.profile),
         current,
         starts: startClient(connection),
-        pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
+        pulls: pullClient(connection, pulls.available, pullBackend),
         ...writeClient(connection, (id) => {
           const target = targetOf(id)
           if (target && target.session.kind !== 'native') return 'remote.input'
