@@ -241,6 +241,18 @@ const flowRecord = (fields: string, version = 3, id = 'pr-alt') =>
 
 describe('geschlossener Flow-Kopf mit doppeltem Schlüssel (E295/E296)', () => {
   it.each([
+    ['"feat\\U00000075re/csv"', 'feature/csv'],
+    ['"\\U00000030042"', '0042']
+  ])('sperrt im Flow-Kopf auch den als Escape geschriebenen Branch %s', (source, branch) => {
+    const text = flowRecord(`branch: ${source}`)
+    put('pr-alt.md', text)
+    const result = fresh(branch)
+    expect(result).toMatchObject({ status: 1, stdout: '' })
+    expect(result.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+    expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+  })
+
+  it.each([
     [3, 'branch', '0042'],
     [3, 'branch', '1.10'],
     [3, 'branch', '1234e5'],

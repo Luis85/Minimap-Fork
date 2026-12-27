@@ -1,0 +1,35 @@
+/**
+ * Geschlossene YAML-Flusszuordnungen mit einem doppelten Schlüssel (E298). Die wirklichen
+ * Branches bleiben gesperrt, auch wenn ein Name im Quelltext nur als Escape vorkommt.
+ */
+import { expect, it } from 'vitest'
+import { file, project, root } from './second-record-project.testutil'
+
+const flow = (fields: string) =>
+  `---\n{schema_version: 3, id: pr-alt, title: Alt, title: Neu, ${fields}, base: main, extra: {branch: fremd}} # branch: fremd\n---\n\n# Alt\n`
+
+it.each([
+  ['branch: 0042', ['0042']],
+  ['branch: 1.10', ['1.10']],
+  ['branch: 1234e5', ['1234e5']],
+  ['branch: !!int 0042', ['0042']],
+  ['branch: !!str 0042', ['0042']],
+  ['branch: feature/csv', ['feature/csv']],
+  ['branch: "feat\\U00000075re/csv"', ['feature/csv']],
+  ['branch: "\\U00000030042"', ['0042']],
+  ['branch: 0042, branch: 1234e5', ['0042', '1234e5']]
+] as const)('sperrt im Flow-Kopf nur direkt genannte Branches bei %s', async (fields, names) => {
+  const { service, create, stored, assign, createWorktree } = project({ [file]: flow(fields) })
+  const before = stored()
+  expect.soft(await service.list(root)).toMatchObject({ value: { lockedBranches: [...names] } })
+  expect.soft(await service.permits(root, 'fremd')).toHaveProperty('value')
+  for (const name of names) {
+    const refusal = { reason: 'damaged', damage: { file, kind: 'duplicate-key' } }
+    expect.soft(await service.permits(root, name)).toMatchObject(refusal)
+    expect.soft(await create(name)).toMatchObject(refusal)
+    expect.soft(await create(name, { reuse: true })).toMatchObject(refusal)
+  }
+  expect.soft(stored()).toBe(before)
+  expect.soft(assign).not.toHaveBeenCalled()
+  expect(createWorktree).not.toHaveBeenCalled()
+})
