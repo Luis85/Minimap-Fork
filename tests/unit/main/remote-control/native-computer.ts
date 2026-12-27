@@ -1,3 +1,4 @@
+import { createStateSource } from '@src/main/page/state-source'
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
 import { pullRequestOperations } from '@src/shared/plugins/contracts'
 import { pullView } from '@src/main/agent-api/device-pulls'
@@ -149,6 +150,7 @@ export function nativeComputer({
   })
   const deviceGate = vi.fn(gate.forDevice)
   const sources: RemoteSources & { admin: () => DeviceAdmin } = {
+    screenChanges: createStateSource<[]>,
     devices: stock.devices,
     deviceGate,
     certificate: stock.certificate,
