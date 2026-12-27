@@ -13,7 +13,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
-import { nativeAccess } from './native-access'
+import { checkBinding, nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
@@ -248,25 +248,12 @@ export function createNativeSessions(
     )
     if ('reason' in reply) return reply
     const snapshot = reply.value
-    const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
+    const refused = checkBinding(snapshot, id, access.accountId, provider.id, disposed, allowed(root, cwd))
     if (refused) {
       await abandon(provider, snapshot)
       return refused === 'permission-required' ? refusalFor(provider.id)(root, cwd) : { reason: refused }
     }
     return register(all.value, snapshot, root, cwd, folder, provider, seed)
-  }
-
-  function checkBinding(
-    snapshot: NativeSnapshot,
-    id: SessionId,
-    account: NativeSnapshot['accountId'],
-    providerId: NativeSnapshot['providerId'],
-    permitted: boolean
-  ): 'wrong-session' | 'permission-required' | undefined {
-    if (!permitted) return 'permission-required'
-    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== providerId)
-      return 'wrong-session'
-    return undefined
   }
 
   async function register(

@@ -8,7 +8,7 @@ import { harnessRuntime } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
 import { nativeReads } from './native-reads'
-import { steerTurn, interruptRun } from './native-commands'
+import { steerTurn, nativeInterrupts } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
@@ -55,7 +55,6 @@ export function createNativeConversation(
   let binding = false
   let lease: Disposable | undefined
   let generation = 0
-  let interrupting: { runId: string; by: string } | undefined
   let closing = false
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
@@ -106,7 +105,7 @@ export function createNativeConversation(
     if (event.kind === 'closed') writer.closed()
     if (next.phase === 'ended') writer.cancel()
     // Der Anbieter darf die Unterbrechung noch im Aufruf bestätigen, vor der Antwort.
-    if (event.kind === 'interrupted' && interrupting?.runId === event.runId) writer.takeover(interrupting.by)
+    if (event.kind === 'interrupted') interruptedBy(event.runId)
     if (next.phase === 'free' && !starting) writer.finish()
     if (next.phase !== 'active') release()
     if (!transient) entry.lastActivity = Date.now()
@@ -136,6 +135,7 @@ export function createNativeConversation(
     }
   }
   const lost = () => end('connection-lost')
+  const { interrupt, interruptedBy } = nativeInterrupts(harness, current, refresh, lost, writer.takeover)
 
   function recoveryFailed(before: Extract<NativeSnapshot, { phase: 'active' }>, restart: boolean, version: number) {
     if (restart) {
@@ -322,23 +322,6 @@ export function createNativeConversation(
       lease = folder
     }
   })
-  async function interrupt(input: NativeInterrupt, by?: string) {
-    const previous = current()
-    const claim =
-      by && previous.phase === 'active' && !previous.control && previous.runId === input.runId
-        ? { by, runId: input.runId }
-        : undefined
-    if (claim) interrupting = claim
-    try {
-      const reply = await interruptRun(harness, current, refresh, lost, input)
-      const state = current()
-      if (by && 'value' in reply && state.phase === 'active' && state.runId === input.runId) writer.takeover(by)
-      return reply
-    } finally {
-      if (claim && interrupting === claim) interrupting = undefined
-    }
-  }
-
   async function close(): Promise<NativeReply<true>> {
     if (running() || binding || changes.modifying) return { reason: 'busy' }
     if (current().phase === 'ended') return { reason: 'connection-lost' }
