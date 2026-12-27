@@ -70,6 +70,10 @@ export function nativeComputer({
     operations: [remoteScreen, remoteInput] as const,
     handlers: remoteTerminalHandlers(),
     access: {
+      peek: () => {
+        throw new Error('Kein Halter')
+      },
+      onChange: () => ({ dispose: () => undefined }),
       check: () => {
         throw new Error('Das Gerät fragt das Register der Erweiterungen nie.')
       }

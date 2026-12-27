@@ -92,7 +92,7 @@ export interface RemoteSources {
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly Environment[]
-  permitted(root: string, cwd: string, model?: string): boolean
+  permitted(root: string, cwd: string, model?: string, instanceId?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources
   /** Wer die Pull Requests anbietet (remote-control/12), bei jeder Frage neu gelesen; ohne Anbieter nichts. */

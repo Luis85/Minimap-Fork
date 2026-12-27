@@ -50,7 +50,7 @@ export interface RemoteChat {
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts
   pulls: RemotePulls
-  watch(id: string, changed: () => void): { dispose(): void }
+  watch(id: string, changed: () => void, ended?: () => void): { dispose(): void }
 }
 /** Ein Gerät, das der Rechner an seinem Token erkennt, mit den Rechten von jetzt. */
 export interface PairedDevice extends DeviceRights {

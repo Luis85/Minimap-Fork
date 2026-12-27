@@ -346,6 +346,8 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
   'devices.set-rights': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }),
   'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
+  'remote.screen': none({ session: 's1' }),
+  'remote.input': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
   'devices.revoke-all': none(),
   'devices.accept-certificate': none({ fingerprint: 'AB:'.repeat(31) + 'AB' }),
   'events.subscribe': followed(),

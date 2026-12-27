@@ -28,7 +28,7 @@ export function terminalClient(gate: Connection | undefined, id: string, authori
       controller.abort()
     }
   }
-  function watch(changed: () => void) {
+  function watch(changed: () => void, ended?: () => void) {
     const controller = new AbortController()
     async function listen() {
       const stream = await gate?.subscribe('remote.screen', { session: id }, { signal: controller.signal })
@@ -38,7 +38,11 @@ export function terminalClient(gate: Connection | undefined, id: string, authori
         if ('change' in part || 'snapshot' in part) changed()
       }
     }
-    void listen().catch(() => controller.abort())
+    void listen()
+      .finally(() => {
+        if (!controller.signal.aborted) ended?.()
+      })
+      .catch(() => controller.abort())
     return { dispose: () => controller.abort() }
   }
   return {

@@ -143,14 +143,14 @@ export function directory(
       },
       starts,
       pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
-      watch(id, changed) {
+      watch(id, changed, ended) {
         const target = targetOf(id)
         if (target) {
           if (target.session.kind === 'native') {
             const found = sessions.find(target.environment.path, target.session.id)
             if ('value' in found) return found.value.subscribe(changed, changed)
           } else {
-            return terminalClient(connection, id, current).watch(changed)
+            return terminalClient(connection, id, current).watch(changed, ended)
           }
         }
         const native = sessions.overview.onChanged(changed)
