@@ -1,17 +1,7 @@
-/**
- * Welche Dateien der Diff einer Datei zeigen kann (git/08, agenten-zugriff/73). Einen Pfad, der im anderen Stand ein
- * Ordner war, zeigt Git mit allem, was darin liegt.
- */
+/** Ob der Diff einer Datei Zugangsdaten zeigte, auch die einer anderen Datei darin (agenten-zugriff/73). */
 import { CREDENTIAL_FILE } from '../../shared/credential-files'
+import { coveredBy } from '../../shared/git/covered-rows'
 import type { CredentialRows, NamedFile } from '../ports/repository-view'
-
-/** Die Zeilen von `changes`, die der Diff von `file` mit zeigt, `file` selbst eingeschlossen. */
-export function coveredBy<T extends NamedFile>(changes: readonly T[], file: NamedFile): T[] {
-  const asked = [file.path, file.from].filter((path) => typeof path === 'string')
-  const covers = (path: string | null | undefined) =>
-    typeof path === 'string' && asked.some((one) => `${path}/`.startsWith(`${one}/`))
-  return changes.filter(({ path, from }) => covers(path) || covers(from))
-}
 
 export const credentialFile = { ok: false, reason: CREDENTIAL_FILE } as const
 

@@ -28,7 +28,7 @@ function pathOf(name: string, side: 'a/' | 'b/'): string | undefined {
   return path.startsWith(side) ? path.slice(2) : undefined
 }
 
-export interface QuotedLines {
+interface QuotedLines {
   path: string
   /** Der Name davor, auch wenn er gleich blieb; `null` bei einer neuen Datei, `undefined`, wenn das Zitat ihn nicht nennt. */
   former: string | null | undefined
