@@ -11,12 +11,13 @@ import { absolutePath } from '@src/shared/brands'
 import { echo } from '@tests/support/agent-api-example'
 import { deviceStock, pairOne } from '@tests/support/device-stock'
 
+const project = crypto.randomUUID()
 const a = absolutePath('/a')
 const b = absolutePath('/b')
 
 function setup(devices: PairedDevices, token: string) {
   const read = { ...echo, id: 'sessions.read', input: v.strictObject({ session: v.string() }) } as const
-  const pulls = { ...echo, id: 'pullRequests.list', input: v.strictObject({ project: v.string() }) } as const
+  const pulls = { ...echo, id: 'pull-requests.list', input: v.strictObject({ project: v.string() }) } as const
   const open = [b]
   const released = vi.fn()
   const resolver = createEnvironmentServices<{ title: string }>({
@@ -45,14 +46,14 @@ function setup(devices: PairedDevices, token: string) {
   const gate = createAgentApiGate({
     devices,
     operations: [read, pulls] as const,
-    handlers: { 'sessions.read': handler, 'pullRequests.list': handler },
+    handlers: { 'sessions.read': handler, 'pull-requests.list': handler },
     access: { check: vi.fn() },
     environmentOpen
   })
   const off = gateWhileOn(gate, { on: () => false, onChange: () => ({ dispose: vi.fn() }) })
   const phone = off.forDevice(token, {
     session: (id) => (id === 's1' ? a : id === 's2' ? b : undefined),
-    project: (id) => (id === 'p' ? b : undefined),
+    project: (id) => (id === project ? b : undefined),
     hasWindow: (root) => open.includes(root)
   })
   return { phone, run, released, environmentOpen }
@@ -62,10 +63,10 @@ it('erreicht bei ausgeschaltetem MCP je Session und Projekt den richtigen Dienst
   const { devices } = deviceStock()
   await devices.start()
   const { phone, environmentOpen, released } = setup(devices, await pairOne(devices))
-  expect(await phone.call('sessions.read', { session: 's1' })).toMatchObject({ value: { said: 'Alpha' } })
+  expect(await phone.call('sessions.read', { session: 's1', before: 1 })).toMatchObject({ value: { said: 'Alpha' } })
   expect(released).toHaveBeenCalledWith(a)
-  expect(await phone.call('sessions.read', { session: 's2' })).toMatchObject({ value: { said: 'Beta' } })
-  expect(await phone.call('pullRequests.list', { project: 'p' })).toMatchObject({ value: { said: 'Beta' } })
+  expect(await phone.call('sessions.read', { session: 's2', before: 1 })).toMatchObject({ value: { said: 'Beta' } })
+  expect(await phone.call('pull-requests.list', { project })).toMatchObject({ value: { said: 'Beta' } })
   expect(released).not.toHaveBeenCalledWith(b)
   expect(environmentOpen).not.toHaveBeenCalled()
 })
@@ -81,6 +82,6 @@ it.each(['abgelaufen', 'widerrufen', 'ohne Journalzeile'])('weist das Token ab (
   const { phone, run } = setup(stock, token)
   if (reason === 'abgelaufen') time += DEVICE_LIFETIME_MS
   if (reason === 'widerrufen') await devices.revokeAll()
-  expect(await phone.call('sessions.read', { session: 's1' })).toEqual({ reason: 'no-caller' })
+  expect(await phone.call('sessions.read', { session: 's1', before: 1 })).toEqual({ reason: 'no-caller' })
   expect(run).not.toHaveBeenCalled()
 })

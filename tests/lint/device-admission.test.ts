@@ -1,3 +1,4 @@
+import { deviceInputs } from '@src/shared/agent-api/device-inputs'
 import { describe, expect, it } from 'vitest'
 import { createAdmission, deviceOperations } from '@src/main/agent-api/device-admission'
 import { absolutePath } from '@src/shared/brands'
@@ -11,8 +12,8 @@ const matrix = [
   ['sessions.timeline', 'read', 'paired', undefined],
   ['sessions.send', 'session', 'paired', undefined],
   ['sessions.steer', 'session', 'paired', undefined],
-  ['pullRequests.list', 'project', 'paired', undefined],
-  ['pullRequests.inspect', 'project', 'paired', undefined],
+  ['pull-requests.list', 'project', 'paired', undefined],
+  ['pull-requests.inspect', 'project', 'paired', undefined],
   ['remote.projects', 'profile', 'paired', undefined],
   ['remote.screen', 'session', 'paired', undefined],
   ['remote.input', 'session', 'paired', 'prompt'],
@@ -31,6 +32,7 @@ const project = absolutePath('/project')
 describe('Geräte am Tor (agenten-zugriff/49)', () => {
   it('prüft genau die feste Liste, jede Operation mit und ohne ihre Rechte', () => {
     expect(new Set(deviceOperations)).toEqual(new Set(matrix.map(([name]) => name)))
+    expect(new Set(Object.keys(deviceInputs))).toEqual(new Set(deviceOperations))
   })
 
   it.each(matrix)('%s auf %s mit Recht %s (Fall %#)', (operation, target, right, kind) => {
