@@ -85,6 +85,11 @@ function workflowFollower() {
   return { follow: () => runs.follow() }
 }
 
+function steeringFollower() {
+  const steering = useAgentSteeringStore()
+  return { follow: () => steering.follow() }
+}
+
 /** Welche Konten im Projekt an sind, brauchen Kachel, Fußzeile und Chat von Anfang an (mehrere-konten/19). */
 function providerSettingsFollower() {
   const settings = useProviderSettingsStore()
@@ -149,7 +154,7 @@ function laterFollowers() {
     // Welche Dateien das Fenster zeigt, für eine Aufnahme eines Agenten (agenten-zugriff/65).
     useShownFilesStore(),
     // Was ein Agent mit der Stufe Steuern hier zeigen will (agenten-zugriff/10).
-    useAgentSteeringStore()
+    steeringFollower()
     // Die Stores des Studios folgen über seine Erweiterung (`plugins/design-studio/followers.ts`, erweiterungen/36).
   ]
 }

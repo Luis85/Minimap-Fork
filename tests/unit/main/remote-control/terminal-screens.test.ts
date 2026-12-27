@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { terminalService } from '@src/main/agent-api/devices/screen'
+import { terminalService } from '@src/main/remote-control/terminal-screens'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import { fakePage } from '@tests/fakes/connection'

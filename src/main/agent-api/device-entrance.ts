@@ -8,9 +8,10 @@ import {
   type OperationCatalog
 } from '../../shared/agent-api/define-operation'
 import type { OperationRequest } from './operation-handler'
+import type { DeviceTargets } from '../ports/device-gate'
 import type { PairedDevices } from '../ports/remote-control'
 import type { Onward } from './onward'
-import { createAdmission, type Admission, type DeviceTargets } from './device-admission'
+import { createAdmission, type Admission } from './device-admission'
 
 export type DevicePass = Exclude<Admission, { reason: string }> & { targets: DeviceTargets }
 

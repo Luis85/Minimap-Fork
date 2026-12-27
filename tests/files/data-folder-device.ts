@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import type { AgentApiGate } from '../../src/main/agent-api'
+import { terminalService } from '../../src/main/remote-control/terminal-screens'
 import type { AbsolutePath } from '../../src/shared/brands'
 import { firstOf } from '../support/stream-reader'
 import { fakePage } from '../fakes/connection'
@@ -31,7 +32,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     session: (id) => (id === 's1' ? environment : undefined),
     project: () => undefined,
     hasWindow: (path) => path === environment,
-    terminal: [
+    terminal: terminalService(
       {
         list: {
           onListed: () => ({ dispose() {} }),
@@ -51,7 +52,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
         }
       },
       () => ({ session: { id: sid('s1'), cwd: environment, archived: false, lastActivity: 1 }, environment: root })
-    ]
+    )
   })
 }
 
