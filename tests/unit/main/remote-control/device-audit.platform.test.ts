@@ -20,7 +20,8 @@ const key = 'escape'
 async function profile() {
   const folder = await mkdtemp(join(tmpdir(), 'device-audit-'))
   onTestFinished(() => rm(folder, { recursive: true, force: true }))
-  const deviceJournal = fileDeviceJournal(folder, () => 123, { warn: vi.fn() })
+  const clock = vi.fn(() => 123)
+  const deviceJournal = fileDeviceJournal(folder, clock, { warn: vi.fn() })
   async function entries(id: string, token: string) {
     await deviceJournal.read(id)
     const files = await readdir(folder)
@@ -32,11 +33,11 @@ async function profile() {
       .split('\n')
       .map((line) => JSON.parse(line) as unknown)
   }
-  return { deviceJournal, entries }
+  return { deviceJournal, entries, clock }
 }
 
 async function phone(mode: 'wait' | 'question' = 'wait') {
-  const { deviceJournal, entries } = await profile()
+  const { deviceJournal, entries, clock } = await profile()
   const parts = await shared({ deviceJournal, mode })
   onTestFinished(() => parts.shares.dispose())
   const token = parts.deviceGate.mock.calls[0]![0]
@@ -44,7 +45,7 @@ async function phone(mode: 'wait' | 'question' = 'wait') {
   const { id } = devices.recognize(token)!
   const connected = parts.deviceGate.mock.results[0]
   if (connected?.type !== 'return') throw Error('Gerätezugang fehlt')
-  return { ...parts, deviceJournal, devices, id, gate: connected.value, lines: () => entries(id, token) }
+  return { ...parts, deviceJournal, devices, clock, id, gate: connected.value, lines: () => entries(id, token) }
 }
 
 function row(device: string, operation: string, session: string, result = 'ok') {
@@ -121,13 +122,14 @@ it('schreibt bei einer Terminaleingabe nur Kennungen und Ergebnis, auch nach Ent
 })
 
 it.each(['erlaubt', 'abgewiesen'])('aktualisiert beim Lesen nur den Besuch (%s)', async (result) => {
-  const { id, devices, deviceJournal, gate, lines } = await phone()
-  expect(await deviceJournal.read(id)).toEqual({})
+  const { id, devices, deviceJournal, gate, lines, clock } = await phone()
+  expect(await deviceJournal.read(id)).toEqual({ seen: 123 })
+  clock.mockReturnValue(456)
   await devices.setRights(id, { start: false })
   if (result === 'abgewiesen')
     expect(await gate.call('providers.connection', { project: crypto.randomUUID() })).toEqual({ reason: 'no-access' })
   else expect(await gate.call('sessions.list', {})).toEqual({ ok: true, value: [] })
-  expect(await deviceJournal.read(id)).toEqual({ seen: 123 })
+  expect(await deviceJournal.read(id)).toEqual({ seen: 456 })
   expect(await lines()).toEqual([])
 })
 

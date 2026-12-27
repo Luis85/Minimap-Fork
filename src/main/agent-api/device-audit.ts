@@ -19,23 +19,26 @@ export function deviceAudit(
   targets: DeviceTargets
 ) {
   if (!journal || !id) return
-  journal.seen(id)
   const operation = DEVICE_OPERATIONS.find((key) => key === name)
   if (!operation) return
+  let key: string | undefined
   let expired = false
   return {
+    // Nach einer Vormerkung kann die Freigabe und damit auch die Zuordnung schon verschwunden sein.
+    capture(input: unknown) {
+      if (operation === 'sessions.start') return
+      const entry = v.safeParse(target, input)
+      if (entry.success && targets.session(entry.output.session)) key = entry.output.session
+    },
     expired() {
       expired = true
     },
-    finish(input: unknown, answer: object) {
+    finish(answer: object) {
       const result = 'value' in answer ? answer.value : undefined
-      const entry = v.safeParse(target, input)
-      const created = operation === 'sessions.start' ? v.safeParse(started, result) : undefined
-      const key = created?.success
-        ? created.output.row.id
-        : operation !== 'sessions.start' && entry.success && targets.session(entry.output.session)
-          ? entry.output.session
-          : undefined
+      if (operation === 'sessions.start') {
+        const created = v.safeParse(started, result)
+        if (created.success) key = created.output.row.id
+      }
       journal.record(id, operation, key, expired ? 'expired' : (problem(answer) ?? problem(result) ?? 'ok'))
     }
   }

@@ -29,19 +29,37 @@ interface Routes {
 
 export type DeviceRegister = Pick<PairedDevices, 'recognize' | 'onChange'>
 
+export interface DeviceParts {
+  devices?: DeviceRegister | undefined
+  deviceJournal?: DeviceJournal | undefined
+}
+
 export function deviceEntrance(devices: DeviceRegister | undefined, routes: Routes) {
   const admit = devices && createAdmission(devices, () => performance.now())
   return (token: string, targets: DeviceTargets): Onward => {
+    // Auch ein vor der ersten Operation abgewiesener HTTPS-Aufruf zeigt das gültige Gerät.
+    // Ein direkt anschließender Aufruf zählt mit dem Aufbau als eine Sichtung.
+    const { journal } = routes
+    let opening = journal && devices?.recognize(token)?.id
+    if (opening) {
+      journal?.seen(opening)
+      queueMicrotask(() => {
+        opening = undefined
+      })
+    }
     async function enter<T extends object>(
       args: Parameters<Onward['call']>,
       go: (operation: string, request: OperationRequest, pass: DevicePass) => Promise<T>
     ) {
       const [operation, given, options] = args
-      const audit = deviceAudit(routes.journal, devices?.recognize(token)?.id, operation, targets)
-      let input: unknown
+      const id = journal && devices?.recognize(token)?.id
+      if (id && id !== opening) journal?.seen(id)
+      opening = undefined
+      const audit = deviceAudit(journal, id, operation, targets)
       async function invoke() {
         try {
-          input = structuredClone(given)
+          const input: unknown = structuredClone(given)
+          audit?.capture(input)
           const pass = admit?.(token, targets, operation, input)
           if (!pass) return { reason: 'no-caller' }
           if ('reason' in pass) return pass
@@ -56,19 +74,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
               ...pass,
               targets,
               current: options?.deviceCurrent,
-              ...(audit && { expired: audit.expired }),
-              watch(changed) {
-                // Der gemeinsame Takt der Kopplungen erfasst auch einen ruhenden Strom.
-                let last = performance.now()
-                return pass.watch(() => {
-                  changed()
-                  const now = performance.now()
-                  if (routes.journal && now - last >= 60_000 && !pass.recheck()) {
-                    last = now
-                    routes.journal.seen(pass.caller.id)
-                  }
-                })
-              }
+              ...(audit && { expired: audit.expired })
             }
           )
         } catch {
@@ -76,7 +82,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         }
       }
       const answer = await invoke()
-      audit?.finish(input, answer)
+      audit?.finish(answer)
       return answer
     }
     return {
@@ -90,7 +96,21 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         enter(args, async (id, request, pass) => {
           const operation = findOperation(routes.operations, id)
           if (!operation || !isStream(operation)) return { reason: 'no-access' }
-          return routes.subscribe(operation, request, pass)
+          return routes.subscribe(operation, request, {
+            ...pass,
+            watch(changed) {
+              // Der gemeinsame Takt der Kopplungen erfasst auch einen ruhenden Strom.
+              let last = performance.now()
+              return pass.watch(() => {
+                changed()
+                const now = performance.now()
+                if (routes.journal && now - last >= 60_000 && !pass.recheck()) {
+                  last = now
+                  routes.journal.seen(pass.caller.id)
+                }
+              })
+            }
+          })
         })
     }
   }
