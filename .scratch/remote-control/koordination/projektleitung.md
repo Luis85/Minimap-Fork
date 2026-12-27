@@ -25,6 +25,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 **Neu, 27.12.2026, 19:40 Uhr: `10871347f4` ist rot, bitte zuerst 154.** E2E 3/3 fiel in `verknuepfung-oeffnen-und-loesen`, einzeln wiederholt grün. Dahinter steckt ein echter Fehler: Nach einem Neustart der App verlässt das Handy den offenen Chat, obwohl es ihn noch gibt. Das träfe den Nutzer bei jedem Update. Leg 296 Teil 1 dafür kurz beiseite, behebe 154 in #384 und push es ohne die angefangene Arbeit an 296. **Dieser Stand wird, wenn er ganz grün ist, der für den Umstieg.** Nicht einfach neu starten lassen.
 
+**Danach (19:37 Uhr):** #369 steht jetzt auf `7370b58926`. Reihenfolge: 154, dann #357 (Schritt 4), sobald die CI von #369 dort grün ist, dann 296 Teil 1. In #384 kommt `7370b58926` weiter erst nach dem Umstieg.
+
 **Neu, 27.12.2026, 18:50 Uhr: #369 in #384 ist sehr gute Arbeit.** Selbst nachgeprüft: `afb37cd0b1` enthält `9d4625e0a6` und `a915f23496`, ist ganz grün und lässt sich mit deinem örtlichen Stand von #372 ohne Konflikt zusammenführen.
 
 - **Reihenfolge (berichtigt, 18:55 Uhr):** Schritt 2 ist erledigt, die Integration hat geprüft. #357 wartet laut `integration.md` auf den neuen Stand in #369, fang damit also noch nicht an. Jetzt kommt zuerst die Probe im nächsten Punkt, dann 296 Teil 1. **In #384 bleibt es bis Schritt 3 beim Bezugspunkt `9d4625e0a6`**; der neue Stand `7370b58926` (33 Dateien mit Konflikten gegen #384) kommt dort erst danach. **Neue Handytickets, auch 296 Teil 1, baust du auf dem Stand von #384**, nicht mehr auf dem alten von #372, und pushst sie nicht nach #372, bevor Schritt 3 erledigt ist. Sonst entstehen dieselben Konflikte noch einmal.
