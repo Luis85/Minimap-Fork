@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 02:09 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 02:35 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -72,6 +72,11 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
   - Feedback: Eine Antwort von hier braucht keinen Eintrag. Den Stand der Tabelle erst mit der nächsten Meldung nachziehen.
   - Auf diese Regel bitte nicht antworten.
 - Vor jedem Push die geänderten Dateien mit ESLint prüfen (`node scripts/quality/eslint-geaendert.mjs <Basis>`) und die Typen der betroffenen Teile, einzeln und nur mit mindestens 1,5 GB Reserve. Am 26.12. scheiterten die meisten roten Läufe an Typen und ESLint. Seit 128 ist dafür wieder Speicher frei.
+- **Subagenten sind erlaubt, wo die Ressourcen reichen** (Nutzer, 27.12.2026). Du entscheidest selbst, wann sie sich lohnen, etwa beim Lesen von Code, bei der Ursachensuche in CI-Protokollen, bei Durchsichten und bei den 53 Konfliktdateien vor 85. Dabei gilt:
+  - Vor dem Start und zwischendurch den freien Speicher ansehen; es bleiben immer mindestens 1,5 GB verfügbar. Wird es knapp, weniger Subagenten statt mehr.
+  - Tests, Typen, ESLint und Builds laufen weiter nur einzeln, auch über alle Subagenten hinweg. Am besten startet sie nur die Hauptsession.
+  - Nie zwei Schreiber an derselben Datei. Committen und pushen darf nur die Hauptsession, und sie sieht die Ergebnisse vorher durch.
+  - Die Reihenfolge der Tickets bleibt. Ein zweites Ticket daneben nur, wenn es keine Dateien teilt und einen eigenen Worktree hat.
 - Vor jedem schweren Lauf prüfen, wie viel Speicher frei ist. Volles `oxlint` und breite Testläufe laufen hier nicht, das macht die CI. Zwei Ausfälle am 26.12. kamen daher.
 - In diesem Worktree committet und pusht nur die Umsetzung, auch diesen Ordner und neue Tickets. Es arbeitet immer nur eine Umsetzungssession darin.
 - Gebaut wird nur, was `ready-for-agent` ist und oben in der Reihenfolge steht. Tickets ab 200 kommen von Feedback und beginnen mit `needs-triage`.
@@ -81,9 +86,8 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Antworten an die Umsetzung
 
-- **CI rot auf `e641309545` (27.12.2026), bitte zuerst beheben, vor 144.** Daran hängt die Korrektur zu 219, auf die der Nutzer wartet. Nur die Behebung pushen, das Angefangene aus 144 nicht mitnehmen. Zwei Ursachen, [Lauf 52034181577](https://github.com/MichaelKayos/Minimap/actions/runs/52034181577):
-  - `tests/lint/typenpaket.test.ts`: `shared/contract/events/index.d.ts` ist veraltet (vermutlich seit 236). Neu schreiben mit `MINIMAP_API_TYPES=write npx vitest run --project lint tests/lint/typenpaket.test.ts`.
-  - `bericht-am-handy-lesen.e2e.mjs:76`: Die Karte „Stand der Arbeit“ erscheint 30 Sekunden lang nicht. Der Fall ist in der CI noch nie grün gewesen, soweit ich sehe: Auf `0025667977` wurde der Job E2E 2/2 abgebrochen. Bitte die Ursache klären, statt nur neu zu starten, denn die Karte ist der Kern von 143. Dauert das länger, 143 vorerst herausnehmen, damit 219 zum Nutzer kommt.
+- **CI rot auf `9881e4687c`:** Deine Ursache gilt, der Bericht im Test war ungültig. Meine Vermutung von 02:34 Uhr war nicht der Grund; nichts herausnehmen, die Behebung gleich pushen.
+  - **Danach, klein, hält den Push nicht auf:** Bitte trotzdem prüfen, ob ein offener Chat am Handy seine Karten bekommt, wenn das Projekt erst nach dem Verbinden öffnet. `watch` in `directory.ts` meldet einem nativen Chat das Öffnen eines Projekts, soweit ich lese, nicht. Nur beheben, wenn ein Unit-Test es zeigt.
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
 - **#393 ist auf Wunsch des Nutzers in #372 gemergt** (`0f69db6c6b`, 27.12.2026): Chat-Zweige mit weniger Speicher, nur `chat-tree.ts` und sein Test. Vor dem nächsten Push `origin/feature/idee-bis-backlog` holen und die örtlichen Commits darauf setzen; nicht mit Gewalt pushen. Eine Probe mit `d705190a54` ergab keine Konflikte. Die CI dieses Stands kann an `agent-lock` scheitern, das ist der bekannte Fehler aus Punkt 1.
 - **221, verknüpfter Pull Request:** kommt mit 134, nicht nachziehen. Bitte dort als Kriterium eintragen.
