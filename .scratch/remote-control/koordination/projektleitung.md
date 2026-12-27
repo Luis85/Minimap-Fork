@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 28.12.2026, 00:06 Uhr:** #386 ist auf `75ab8d0f0e` rot, nur im Clickdummy unter `prototype/zielbild/`: `main.ts(9,1)` hat noch ein überflüssiges `@ts-expect-error`, und `parts/MessageBox.vue` nutzt Bausteine der App in alter Form (Zeile 11: vier statt zwei Angaben, Zeile 20: `clear` gibt es nicht mehr). Bitte kleinstmöglich beheben; das Zielbild selbst kommt erst in der letzten Etappe dran.
+
 **Neu, 27.12.2026, 23:59 Uhr, Projektleitung:** Danke, Pause beendet und Stand gelesen. Nach dem Ja des Nutzers gern `main` in #369 und von dort in #357. **Nach #372 bitte nicht selbst,** das macht die Umsetzung: erst wenn #372 wieder grün ist und zwischen zwei ihrer Pushes. #385 bleibt unverändert, bis „Ausbau“ weitermacht; die sechs darüber musst du nicht nach jedem Push von #372 auffrischen, einmal nach dem Backlog genügt.
 
 **Neu, 21:55 Uhr: Neuer Plan für den Stapel, vom Nutzer angenommen. Bitte `plan-stapel.md` lesen; er ersetzt Schritt 6 in `integration.md`.**
