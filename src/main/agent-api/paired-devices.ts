@@ -81,6 +81,11 @@ const hashOf = (token: string): Buffer => createHash('sha256').update(token, 'ut
 /** Die Liste, nachdem `loss` darin steht; jeder andere Eintrag bleibt, wie er ist. */
 const after = (devices: readonly StoredDevice[], loss: Loss): readonly StoredDevice[] =>
   devices.flatMap((device) => (device.id === loss.id ? loss.change(device) : [device]))
+const removal = (id: string): Loss => ({
+  ...{ id, reason: 'removal-unsaved' },
+  change: () => [],
+  factsOf: (device) => [{ kind: 'device-removed', ...device }]
+})
 const about = ({ id, hash }: Pick<StoredDevice, 'id' | 'hash'>) => ({ device: id, hash })
 
 /** Was nicht mehr zu sagen ist, sobald ein neues Gerät gespeichert ist. */
@@ -141,12 +146,32 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   let expiry: ReturnType<typeof setTimeout> | undefined
   const inOrder = createSerially()
 
-  const active = () => devices.filter(({ until }) => now() < until)
+  // Auch ohne Weckruf, etwa nach dem Ruhezustand: Ein einmal beobachteter
+  // Ablauf ist ein Entzug. Eine zurückgestellte Uhr verlängert keine Kopplung.
+  function expire(): boolean {
+    const at = now()
+    const ended = devices.filter(({ until }) => until <= at)
+    if (!ended.length) return false
+    for (const { id } of ended) unwritten.push(removal(id))
+    const facts = ended.map((device) => ({ kind: 'device-removed' as const, ...about(device) }))
+    withdraw(
+      devices.filter(({ until }) => until > at),
+      'removal-unsaved',
+      facts
+    )
+    void settle()
+    return true
+  }
+  function active() {
+    expire()
+    return devices
+  }
   const find = (id: string) => active().find((device) => device.id === id)
 
   function apply(next: readonly StoredDevice[]): void {
     devices = next
     for (const { id } of next) known.add(id)
+    if (expire()) return
     awaitExpiry()
     changes.emit()
   }
@@ -154,12 +179,11 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   /** Meldet auch den Ablauf einer Kopplung; spätestens nach `EXPIRY_CHECK_MS` rechnet er neu, falls der Rechner schlief. */
   function awaitExpiry(): void {
     clearTimeout(expiry)
-    const next = Math.min(...active().map(({ until }) => until))
+    const next = Math.min(...devices.map(({ until }) => until))
     if (next === Infinity) return
     expiry = setTimeout(
       () => {
-        if (now() >= next) changes.emit()
-        awaitExpiry()
+        if (!expire()) awaitExpiry()
       },
       Math.min(next - now(), EXPIRY_CHECK_MS)
     )
@@ -421,12 +445,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     },
 
     /** Entfernt ein Gerät: Sein Token ergibt ab sofort keinen Aufrufer, seine Ströme enden. */
-    revoke: (id: string): Promise<{ ok: true } | { reason: 'not-found' | 'write-failed' }> =>
-      takeFrom({
-        ...{ id, reason: 'removal-unsaved' },
-        change: () => [],
-        factsOf: (device) => [{ kind: 'device-removed', ...device }]
-      }),
+    revoke: (id: string): Promise<{ ok: true } | { reason: 'not-found' | 'write-failed' }> => takeFrom(removal(id)),
 
     /** Entfernt alle, auch ein Gerät, das nur noch das Journal kennt: Von Hand eingetragen gälte es sonst wieder. */
     async revokeAll(): Promise<{ ok: true } | { reason: 'write-failed' }> {

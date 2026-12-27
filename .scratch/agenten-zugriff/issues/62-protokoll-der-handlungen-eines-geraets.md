@@ -36,3 +36,5 @@ Entschieden mit E188; Abwägung in der [Erhebung](../../architecture/research/ei
   - Prüfung: standard · Komponententest; Test je Art von Aufrufer; Test: Ein Gerät, das nur liest, ändert „zuletzt gesehen“ und schreibt keine Zeile · manual
 
 ## Comments
+
+27.12.2026 · Entscheidungen des Nutzers: Obergrenze etwa 20 MB, die ältesten Einträge fallen weg (E337). Das Fenster zeigt je Gerät die letzten Handlungen mit Ergebnis (E338). Ist das Protokoll nicht zu schreiben, laufen Handlungen weiter, mit deutlichem Hinweis im Fenster (E339).

@@ -2,7 +2,7 @@
 import { afterEach, vi } from 'vitest'
 import type { RemoteChat, RemoteControl } from '@src/main/ports/remote-control'
 import { remoteShares } from '@src/main/remote-control'
-import type { RemoteSources } from '@src/main/remote-control/sources'
+import { shareSources, type RemoteSources } from '@src/main/device-sessions'
 import { startNative } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
@@ -35,7 +35,7 @@ export function shareable({ sources: own, ...options }: NativeComputer & { sourc
   const { sessions, sources, stock } = parts
   const server = fakeRemoteShare()
   const host = vi.fn<RemoteControl>(async () => server)
-  const all = remoteShares(host, sessions, Object.assign(sources, own))
+  const all = remoteShares(shareSources(sessions, Object.assign(sources, { host }, own)))
   /** Die Freigabe, wie ein Fenster sie ändert: Geräte über das Tor. */
   const shares = {
     change: (settings: Parameters<typeof all.change>[0]) => all.change(settings, stock.admin),
