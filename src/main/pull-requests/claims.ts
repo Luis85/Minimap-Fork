@@ -23,6 +23,7 @@ import type {
   RemoteClaim
 } from '../ports/pull-request-claims'
 import type { WatchedPull } from '../ports/pull-request-watch'
+import { createFetches, type Fetches } from './fetches'
 import { createPlaces } from './places'
 
 const DAY = 24 * 60 * 60_000
@@ -47,6 +48,8 @@ interface Parts {
   limit(): number
   /** Ein Anspruch ist neu gelesen, genommen oder freigegeben (workflows/90). */
   changed?(): void
+  /** Die Abrufe bei der Plattform, geteilt mit denen der Pull Requests; ohne Angabe eigene. */
+  fetches?: Fetches
   now?(): number
 }
 
@@ -59,7 +62,8 @@ interface Known extends ClaimsReading {
   read?: boolean | undefined
 }
 
-export function createPullRequestClaims({ remote, machine, readings, limit, changed, now = Date.now }: Parts) {
+export function createPullRequestClaims(parts: Parts) {
+  const { remote, machine, readings, limit, changed, fetches = createFetches(), now = Date.now } = parts
   const known = new Map<AbsolutePath, Known>()
 
   function stateOf(root: AbsolutePath): Known {
@@ -177,6 +181,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
 
   async function claim(root: AbsolutePath, number: number): Promise<boolean> {
     const reply = await using(root, (store) => acquire(store, number))
+    fetches.written(root)
     if ('value' in reply) {
       const [taken] = viewsOf([reply.value])
       remember(root, number, taken)
@@ -215,21 +220,29 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
       state.repository === repository.toLowerCase() ? state.claims.filter((claim) => claim.number === number) : []
     )
 
+  /** Eine Frage an GitHub nach einem Anspruch; `first`: Der Mensch wartet darauf. */
+  async function asked(
+    root: AbsolutePath,
+    { repository, number }: ClaimTarget,
+    { first, signal = new AbortController().signal }: { first: boolean; signal?: AbortSignal | undefined }
+  ): Promise<ClaimReply<PullClaim | null>> {
+    const key = JSON.stringify(['claim', repository.toLowerCase(), number])
+    const reply = await fetches.run(root, { key, first, signal }, (until) =>
+      reached(
+        root,
+        within(repository, (store) => store.read(number, until))
+      )
+    )
+    if (!reply) return { reason: 'unavailable' }
+    return 'reason' in reply ? reply : { value: viewsOf(reply.value ? [reply.value] : [])[0] ?? null }
+  }
+
   /**
    * Der Anspruch eines Pull Requests, frisch gelesen, ohne ihn sich zu merken: Womit die Autopiloten rechnen, ändert nur
    * dieser Rechner selbst oder sein Mensch. `signal` beendet auch das Lesen bei GitHub.
    */
-  async function look(
-    root: AbsolutePath,
-    { repository, number }: ClaimTarget,
-    signal?: AbortSignal
-  ): Promise<ClaimReply<PullClaim | null>> {
-    const reply = await reached(
-      root,
-      within(repository, (store) => store.read(number, signal))
-    )
-    return 'reason' in reply ? reply : { value: viewsOf(reply.value ? [reply.value] : [])[0] ?? null }
-  }
+  const look = (root: AbsolutePath, target: ClaimTarget, signal?: AbortSignal) =>
+    asked(root, target, { first: false, signal })
 
   /** Wie `look`, für die Ansicht im Fenster: Der Mensch hat nachgesehen, also gilt es auch für die Autopiloten. */
   async function read(
@@ -239,7 +252,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
   ): Promise<ClaimReply<PullClaim | null>> {
     const { repository, number } = target
     const before = noted(repository, number)
-    const reply = await look(root, target, signal)
+    const reply = await asked(root, target, { first: true, signal })
     if ('reason' in reply) return reply
     const after = noted(repository, number)
     // Nahm dieser Rechner ihn während des Lesens oder gab ihn frei, kennt die Antwort das vielleicht noch nicht.
@@ -268,6 +281,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
       return 'reason' in removed ? removed : { value: { stale: false, claim: undefined } }
     }
     const reply = await using(root, within(repository, clear))
+    fetches.written(root)
     if ('reason' in reply) return reply
     const { stale, claim } = reply.value
     remember(root, number, claim && viewsOf([claim])[0])

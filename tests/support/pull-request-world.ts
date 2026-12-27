@@ -18,7 +18,7 @@ import { BASE, HEAD, pullRequestService, recorded } from './pull-request-operati
 
 const at = { url: '', draft: false, head: HEAD, labels: [], author: 'Ada' }
 const github: PrPlatform = { ...at, kind: 'github', repository: 'acme/shop', number: 7 }
-const azureDevOps: PrPlatform = { ...at, kind: 'azure-devops', repository: 'nordlicht/App/app', number: 12 }
+export const azureDevOps: PrPlatform = { ...at, kind: 'azure-devops', repository: 'nordlicht/App/app', number: 12 }
 const ORIGIN = { github: 'https://github.com/acme/shop.git', azure: 'https://dev.azure.com/nordlicht/App/_git/app' }
 
 export const TICKET = '.scratch/export/issues/01-csv.md'

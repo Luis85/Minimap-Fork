@@ -16,8 +16,9 @@ import type { GrantLevel } from '@src/shared/agent-api/access'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { facesOf } from '@tests/support/board-faces'
-import { gateOfPullRequests, HEAD, pullRequestService } from '@tests/support/pull-request-operations'
+import { gateOfPullRequests, HEAD, pullRequestService, recorded } from '@tests/support/pull-request-operations'
 import {
+  azureDevOps,
   offlineGh,
   onlineGh,
   PATCH,
@@ -211,13 +212,14 @@ describe('local und Abbrechen', () => {
     }
   })
 
-  /** Ruft zweimal zugleich und bricht den ersten ab, sobald beide bei der Plattform sind. */
-  async function twice(world: World, id: string, started: () => number) {
+  type Ask = [operation: string, id: string]
+  /** Ruft beides zugleich und bricht das erste ab, sobald beide bei der Plattform sind. */
+  async function twice(world: World, asks: readonly [Ask, Ask], started: () => number) {
     const gate = gateOf(world)
     const gone = new AbortController()
-    const ask = (signal?: AbortSignal) =>
-      gate.answer({ operation: 'pull-requests.inspect', caller: codex, input: { id }, signal })
-    const [first, second] = [ask(gone.signal), ask()]
+    const ask = ([operation, id]: Ask, signal?: AbortSignal) =>
+      gate.answer({ operation, caller: codex, input: { id }, signal })
+    const [first, second] = [ask(asks[0], gone.signal), ask(asks[1])]
     await expect.poll(started).toBe(2)
     gone.abort()
     return { first: await first, second }
@@ -234,29 +236,75 @@ describe('local und Abbrechen', () => {
         })
       return signal?.aborted ? undefined : onlineGh(args)
     })
-    const { first, second } = await twice(world, 'hub', () => running.length)
+    const { first, second } = await twice(
+      world,
+      [
+        ['pull-requests.inspect', 'hub'],
+        ['pull-requests.workflow-runs', 'hub']
+      ],
+      () => running.length
+    )
     expect(first).toEqual({ reason: 'cancelled' })
-    expect(running.map(({ signal }) => signal?.aborted)).toEqual([true, false])
-    running[1]!.go()
-    expect(await second).toMatchObject({ value: { login: 'Ada' } })
+    expect(running.filter(({ signal }) => signal?.aborted)).toHaveLength(1)
+    for (const { go } of running) go()
+    expect(await second).toMatchObject({ value: { runs: [RUN] } })
   })
 
   it('Azure DevOps: Wer abbricht, beendet sein az und kein anderes', async () => {
-    const world = pullRequestWorld({ origin: 'azure' })
+    const platform = { ...azureDevOps, number: 13 }
+    const world = pullRequestWorld({
+      origin: 'azure',
+      files: { ...recordFiles(), ...recorded('zweiter', { platform }).file }
+    })
     const row = await world.azure.pullRequest(undefined as never, 12, new AbortController().signal)
+    if (!('value' in row)) throw new Error('kein Pull Request')
+    const { value } = row
     const running: { signal: AbortSignal; go: () => void }[] = []
-    world.azure.pullRequest.mockImplementation(async (_connection, _number, signal) => {
+    world.azure.pullRequest.mockImplementation(async (_connection, number, signal) => {
       await new Promise<void>((go) => {
         running.push({ signal, go })
         signal.addEventListener('abort', () => go())
       })
-      return row
+      return { value: { ...value, number } }
     })
-    const { first, second } = await twice(world, 'azure', () => running.length)
+    const { first, second } = await twice(
+      world,
+      [
+        ['pull-requests.inspect', 'azure'],
+        ['pull-requests.inspect', 'zweiter']
+      ],
+      () => running.length
+    )
     expect(first).toEqual({ reason: 'cancelled' })
     expect(running.map(({ signal }) => signal.aborted)).toEqual([true, false])
     running[1]!.go()
     expect(await second).toMatchObject({ value: { login: 'Kim' } })
+  })
+
+  it('fragen zwei dasselbe, liest gh einmal; es endet erst, wenn der letzte abbricht', async () => {
+    const world = pullRequestWorld()
+    let go = (): void => undefined
+    const waiting = new Promise<void>((open) => (go = open))
+    const signals = new Set<AbortSignal | undefined>()
+    world.gh.mockImplementation(async (args, signal) => {
+      signals.add(signal)
+      await Promise.race([waiting, new Promise<void>((stop) => signal?.addEventListener('abort', () => stop()))])
+      return signal?.aborted ? undefined : onlineGh(args)
+    })
+    const gate = gateOf(world)
+    const ask = (signal?: AbortSignal) =>
+      gate.answer({ operation: 'pull-requests.inspect', caller: codex, input: { id: 'hub' }, signal })
+    const gone = [new AbortController(), new AbortController()]
+    const [first, second] = [ask(gone[0]!.signal), ask(gone[1]!.signal)]
+    await expect.poll(() => signals.size).toBe(1)
+    gone[0]!.abort()
+    expect(await first).toEqual({ reason: 'cancelled' })
+    expect([...signals].map((signal) => signal?.aborted)).toEqual([false])
+    gone[1]!.abort()
+    expect(await second).toEqual({ reason: 'cancelled' })
+    expect([...signals].map((signal) => signal?.aborted)).toEqual([true])
+    go()
+    expect(await ask()).toMatchObject({ value: { login: 'Ada' } })
   })
 
   it('auch ein Protokoll endet mit seinem Aufruf', async () => {

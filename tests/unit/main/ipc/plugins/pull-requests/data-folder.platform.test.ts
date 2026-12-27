@@ -291,6 +291,46 @@ describe('in einem Worktree zählt auch der Ort im Hauptordner', () => {
   })
 })
 
+it.each(['Agent', 'Besitzer'])(
+  'fragen Agent und Besitzer zugleich dasselbe, holt es ein Abruf, und nur dem Agenten fehlt das Gesperrte; zuerst: %s',
+  LIMIT,
+  async (first) => {
+    const world = await dataFolderWorld(
+      'above',
+      { [FILE]: TICKET },
+      { beside: { '.git/HEAD': 'x', ...recorded('pr-probe').file } }
+    )
+    worlds.push(world)
+    const { environment } = world
+    const secret = `${DATA_NAME}/${FILE}`
+    let go = (): void => undefined
+    const waiting = new Promise<void>((open) => (go = open))
+    const inspect = vi.fn(async () => {
+      await waiting
+      return { value: { ...empty, diff: gitDiff(secret) + gitDiff('offen.md') } }
+    })
+    const gate = gateIn(world, { [BRANCH]: environment }, { inspect })
+    const call = { operation: 'pull-requests.inspect', input: { id: 'pr-probe' } }
+    const asks = {
+      Agent: () => gate.answer({ ...call, caller: { ...codex, environment } }),
+      Besitzer: () => gate.forWindow.answer({ ...call, caller: { ...owner, environment } } as never)
+    }
+    const order = first === 'Agent' ? (['Agent', 'Besitzer'] as const) : (['Besitzer', 'Agent'] as const)
+    const answers: Partial<Record<keyof typeof asks, Promise<unknown>>> = {}
+    answers[order[0]] = asks[order[0]]()
+    await expect.poll(() => inspect.mock.calls.length).toBe(1)
+    answers[order[1]] = asks[order[1]]()
+    // Lang genug, dass der zweite wartet, statt nach dem Ende neu zu fragen.
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    go()
+    expect(JSON.stringify(await answers.Besitzer)).toContain(SECRET_TEXT)
+    const seen = JSON.stringify(await answers.Agent)
+    expect(seen).toContain('offen.md')
+    expect(seen).not.toContain(SECRET_NAME)
+    expect(inspect).toHaveBeenCalledOnce()
+  }
+)
+
 it('eine Arbeitskopie im Datenordner bleibt für einen Agenten ohne Namen und ihr Pull Request zu', LIMIT, async () => {
   const world = await dataFolderWorld('above', {}, { beside: { '.git/HEAD': 'x', ...recorded('pr-probe').file } })
   worlds.push(world)
