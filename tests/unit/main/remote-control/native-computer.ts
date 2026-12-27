@@ -45,6 +45,7 @@ export function page(id: number) {
 }
 
 export interface NativeComputer {
+  deviceJournal?: import('@src/main/ports/device-journal').DeviceJournal
   mode?: 'wait' | 'complete' | 'question'
   data?: ReturnType<typeof nativeAppData>
   allows?: Parameters<typeof createNativeSessions>[4]
@@ -116,6 +117,7 @@ export function nativeComputer({
     pullView
   )
   const gate = createAgentApiGate({
+    deviceJournal: reads.deviceJournal,
     devices: stock.devices,
     operations,
     contributed: {
