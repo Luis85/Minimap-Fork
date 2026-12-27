@@ -87,7 +87,7 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
       return looks.ask(
         page,
         scopeOf,
-        (requestId) => publish(page, app.unsavedRequested, requestId),
+        (requestId) => publish(page, app.unsavedQuestion, requestId),
         () => Promise.resolve(true)
       )
     },

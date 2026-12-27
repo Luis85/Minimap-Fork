@@ -29,7 +29,7 @@ function ask(state: object = {}) {
 
 it.each([true, false])('gibt die Antwort des Fensters weiter: %s', async (unsaved) => {
   const { answer, contents, reply } = ask()
-  expect(contents.send.mock.lastCall![0]).toBe(contract.unsavedRequested.channel)
+  expect(contents.send.mock.lastCall![0]).toBe(contract.unsavedQuestion.channel)
   reply(unsaved)
   expect(await answer).toBe(unsaved)
 })

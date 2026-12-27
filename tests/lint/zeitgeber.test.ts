@@ -17,6 +17,8 @@ const TIMERS: Record<string, string> = {
   'src/main/adapters/electron/diagnostics.ts': 'Messwerte jede Sekunde, solange die Diagnose aufzeichnet.',
   'src/main/adapters/remote-control/stream.ts':
     'Das Lebenszeichen hält die Verbindung zum Handy offen und beendet sie auch ohne weitere Ausgabe nach Ablauf der Berechtigung.',
+  'src/main/app/quiet-update.ts':
+    'Ob gerade Ruhe für ein Update ist und ob der Dienst eines bereitgelegt hat; beides steht außerhalb des Katalogs (remote-control/121).',
   'src/main/app/test-remote-control.ts':
     'Die isolierte Paketprobe beobachtet die Kopplung und erste Testnachricht ohne Anwendungsfenster oder Ereigniskatalog.',
   'src/renderer/src/components/sessions/RemoteControl.vue':

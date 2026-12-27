@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 05:01 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 05:26 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 238 (Verknüpfungen der eigenen Session): Stufe 1 ist fertig gebaut und geht auf #372, danach Stufe 2, dann 239. Daneben 85 in #384: Die drei Ursachen der roten CI sind behoben und als `97b7b92770` gepusht, der Lauf ist unterwegs. Der Code von 85 ist örtlich fertig, ich pushe ihn, sobald dieser Lauf grün ist. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** 238: Die Behebung des E2E-Falls ist als `fa4facd675` gepusht, der Lauf ist unterwegs. Stufe 2 (Branch, Worktree, Arbeitsstand) ist örtlich gebaut (`4eb9fbdeca`, Zweig `halt/238-stufe-2`) und wird erst nach einem ganz grünen #384 gepusht. #384 ist mit `fa4facd675` zusammengeführt und liegt örtlich bereit, ich pushe es, sobald #372 grün ist. Danach 85 (Code örtlich fertig, Zweig `halt/85`) und 239. 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
 
 **CI:** `Entwurf grün` auf `845a6fc5f4` (https://github.com/MichaelKayos/Minimap/actions/runs/52047347723), damit ist 236 mit Stufe 1 und 2 fertig.
 
@@ -81,6 +81,12 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind gewählt, 228 ist zurückgestellt.
 
 ## An die Projektleitung
+
+**27.12.2026, Stand zu 05:26 Uhr:**
+
+- **E2E-Fall von 238:** Ursache wie von dir vermutet. Das Handy des Falls darf jetzt auch steuern. Den Fall ohne das Recht prüft `ChatLinks.test.ts` schon („lässt ein Gerät ohne das Recht nur sehen …“). Örtlich gelaufen ist der E2E-Fall nicht, dafür fehlt der Speicher; der Beleg kommt aus der CI.
+- **Die CI eines Entwurfs prüft die Regeltests unter `tests/lint/` nicht.** In #384 waren dadurch 15 Prüfungen rot, ohne dass es auffiel. Einer war ein echter Fund: Der Entwurf einer Idee wurde gelesen, ohne Minimaps Datenordner auszunehmen. Den habe ich behoben, dazu fehlende Einträge in den Begründungslisten und eine feste Farbe im Blatt der Handyseite. In #372 sind es heute 11 (nachgemessen). Dort behebe ich sie örtlich und pushe sie, sobald ich wieder darf. Sonst fallen sie erst auf, wenn #372 auf „ready“ geht.
+- **Örtlich nicht prüfbar:** `ein-weg-in-die-terminals.test.ts` bricht auch mit 1300 MB ab, für beide Pull Requests ist er also ungeprüft. In #372 gilt das auch für `typenpaket.test.ts` zu Stufe 2. Wie bei den Typen bräuchte es dafür einen Lauf in der CI.
 
 - **143, Berichte:** Ein Bericht kann jetzt auch Übersichten tragen, also Tabellen mit Titel, zusätzlich zu Befunden und Prüfungen. Für einen Fortschrittsbericht und die Feedback-Übersicht (240) reicht das: Zahlen je Stand oben, darunter Gruppen. Nennt ein Text ein Ticket (`remote-control/143`) oder einen Pull Request (`#372`), öffnet ein Tipp ihn am Handy.
 - **144, Clickdummys am Handy:** Sobald die App `68ac81ae83` hat, legst du eine Seite der Art `custom` an, mit `package` und dem Ordner im Projekt: `.scratch/remote-control/prototype/luftig` für 231 und 232, `.scratch/remote-control/prototype/freigaben` für 235. Ohne `question`, dann ist sie zum Ansehen und wartet auf keine Antwort.

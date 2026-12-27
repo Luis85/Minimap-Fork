@@ -264,7 +264,7 @@ export const app = {
    * Ob in diesem Fenster etwas steht, das mit ihm verloren ginge, ohne den Nutzer zu fragen (remote-control/121): Danach
    * endet die App für ein Update still. Der Wert ist die ID der Frage; ohne Antwort gilt Ja.
    */
-  unsavedRequested: event('app.unsaved-requested', v.number(), { role: 'command' }),
+  unsavedQuestion: event('app.unsaved-question', v.number(), { role: 'command' }),
   answerUnsaved: message('app.answer-unsaved', { in: v.object({ requestId, unsaved: v.boolean() }) }),
   /**
    * Vor dem Abschalten einer Kern-Erweiterung (erweiterungen/07, 08): Jedes Fenster eines Ordners schließt erst
