@@ -8,7 +8,7 @@
  */
 import * as v from 'valibot'
 import { filledPath } from '../../contract/values'
-import { mapping as readMapping, preview, skippedFile, survey, written } from '../../contract/workflow-import'
+import { mapping as readMapping, previewShape, skippedFile, survey, written } from '../../contract/workflow-import'
 import {
   boundedImportFieldsSchema,
   boundedValue,
@@ -101,7 +101,7 @@ export const boardPreviewImport = defineOperation({
   ...reading,
   id: 'board.preview-import',
   input: v.strictObject({ source: filledPath, mapping }),
-  output: preview,
+  output: previewShape,
   reasons: PLAN_REASONS,
   description:
     'Shows what an import of requirements with this mapping would create, without writing: the numbers of new epics, ' +

@@ -11,7 +11,7 @@
  */
 import * as v from 'valibot'
 import { boundedImportFieldsSchema, boundedImportMappingSchema, type ImportMapping } from '../workflow/import/mapping'
-import type { ImportPreview } from '../workflow/import/preview'
+import type { ImportPreview } from '../workflow/import/preview-model'
 import type { ImportSurvey } from '../workflow/import/survey-model'
 import { event, none, nothing, request, schemaOf } from './define'
 import { fileProblemFields } from './values'
@@ -33,7 +33,7 @@ export const survey = schemaOf<ImportSurvey>()(
 )
 
 const paths = v.array(v.string())
-export const preview = schemaOf<ImportPreview>()(
+export const previewShape = schemaOf<ImportPreview>()(
   v.object({
     epics: v.object({ fresh: v.number(), reused: v.number() }),
     features: v.number(),
@@ -152,7 +152,7 @@ export const workflowImport = {
   /** Rechnet den Plan ohne zu schreiben und gibt seine Zahlen und die ersten Pfade je Liste. */
   preview: request('workflow-import.preview', {
     in: v.object({ token, mapping }),
-    out: v.union([preview, v.object({ reason: v.picklist(IMPORT_PLAN_REASONS) })]),
+    out: v.union([previewShape, v.object({ reason: v.picklist(IMPORT_PLAN_REASONS) })]),
     reads: true
   }),
   /**

@@ -14,7 +14,7 @@
 import type { FileProblem, Refused } from '../../shared/file-problem'
 import type { ImportFields, ImportMapping } from '../../shared/workflow/import/mapping'
 import type { ImportPlanReason } from '../../shared/workflow/import/plan-model'
-import type { ImportPreview } from '../../shared/workflow/import/preview'
+import type { ImportPreview } from '../../shared/workflow/import/preview-model'
 import type { ImportSurvey } from '../../shared/workflow/import/survey-model'
 import type { Disposable } from './disposable'
 import type { MarkdownSourceRead, MarkdownSourceReason } from './markdown-source'

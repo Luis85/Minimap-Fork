@@ -23,7 +23,7 @@ import {
   type BoardTicketChange
 } from '../workflow/model'
 import { event, message, none, request, schemaOf } from './define'
-import { config, configState, epicId, rootProblem } from './workflow-board'
+import { boardConfig, configState, epicId, rootProblem } from './workflow-board'
 import { filledEntry, filledPath, paneId, path, sessionId } from './values'
 import {
   seedEntries,
@@ -179,7 +179,7 @@ export const workflow = {
    * Operation `board.*` (workflow-board/81).
    */
   saveConfig: request('workflow.save-config', {
-    in: v.object({ config, hash: v.optional(configHash) }),
+    in: v.object({ config: boardConfig, hash: v.optional(configHash) }),
     out: saveConfigResult
   }),
   /** Legt `.minimap/workflow.json` aus der lokalen Konfiguration an. Eine vorhandene bleibt. */
