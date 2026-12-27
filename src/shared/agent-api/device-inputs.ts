@@ -1,7 +1,7 @@
 /** Die Geräteansichten von E200. Der Aufrufer kennt nur Kennungen der Freigabe, keine lokalen Ordner. */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { remoteAction, remoteCommand, remoteStart } from '../remote'
+import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
 
 const profile = v.strictObject({})
 const session = sessionIdSchema
@@ -17,8 +17,6 @@ const project = remoteStart.entries.project
 const inProject = v.strictObject({ project })
 
 // Dieselben Tasten und derselbe wörtliche Text wie auf der Handyseite.
-const remoteTerminalKey = remoteAction.options[3].entries.key
-const remoteTerminalText = remoteAction.options[4].entries.text
 const terminalInput = v.pipe(
   v.strictObject({
     session,
