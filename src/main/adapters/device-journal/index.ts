@@ -175,7 +175,8 @@ export function fileDeviceJournal(
         const state = await lastVisit(id, due)
         state.seen = Math.max(at, state.seen ?? 0)
         if (state.blocked || (state.saved !== undefined && at - state.saved < MINUTE)) return
-        if (!(await writePrivateFile(visitPath(id), JSON.stringify({ v: 1, seen: at })))) throw new Error('Besuch')
+        const result = await writePrivateFile(visitPath(id), JSON.stringify({ v: 1, seen: at }))
+        if ('reason' in result) throw new Error('Besuch')
         state.saved = at
       })
     },

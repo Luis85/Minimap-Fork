@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { fileDeviceJournal } from '@src/main/adapters/device-journal'
+import * as privateFiles from '@src/main/adapters/private-file'
 import { DEVICE_OPERATIONS, type DeviceOperation } from '@src/main/ports/device-journal'
 
 async function setup() {
@@ -171,6 +172,30 @@ it('versucht nach einem Lesefehler der Besuchsdatei die nächste Sichtung erneut
   const journal = open()
   journal.seen(id)
   await expect(journal.read(id)).rejects.toThrow()
+  await rm(path, { recursive: true })
+  clock(20)
+  journal.seen(id)
+  expect(await journal.read(id)).toEqual({ seen: 20 })
+  expect(await open().read(id)).toEqual({ seen: 20 })
+})
+
+it('versucht nach einem gescheiterten Schreiben schon vor Ablauf der Minute erneut zu speichern', async () => {
+  const { folder, id, open, clock, log } = await setup()
+  const path = join(folder, `device-seen-${id}.json`)
+  const journal = open()
+  // Zwischen Lesen und Schreiben belegt ein Ordner den Zielnamen. Das echte rename scheitert auch als root.
+  const write = privateFiles.writePrivateFile
+  const spy = vi.spyOn(privateFiles, 'writePrivateFile').mockImplementationOnce(async (file, text) => {
+    await mkdir(file)
+    return write(file, text)
+  })
+  onTestFinished(() => {
+    spy.mockRestore()
+  })
+  journal.seen(id)
+  expect(await journal.read(id)).toEqual({ seen: 10 })
+  expect(log.warn).toHaveBeenCalledWith('device-journal.unavailable', {})
+  expect(await readdir(folder)).toEqual([`device-seen-${id}.json`])
   await rm(path, { recursive: true })
   clock(20)
   journal.seen(id)
