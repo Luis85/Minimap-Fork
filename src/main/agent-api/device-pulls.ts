@@ -1,11 +1,15 @@
 /** Die Handyansicht von git/14 gehört zur laufenden Erweiterung und gilt nur in einem offenen Projekt. */
 import { deviceInputs } from '../../shared/agent-api/device-inputs'
-import { pullRequestsList, pullRequestsInspect } from '../../shared/plugins/pull-requests/operations'
+import { pullRequestOperations } from '../../shared/plugins/contracts'
 import { remotePullList, remoteInspection } from '../../shared/remote/pulls'
 import type { OperationHandlers, AnyOperationHandler } from './operation-handler'
 import type { DeviceView } from './device-views'
 import { callerScope } from './caller-scope'
 
+// Die Operationen der angemeldeten Erweiterung behalten ihre Kennungen und Gründe.
+const pullRequestsList = pullRequestOperations.find((op) => op.id === 'pull-requests.list')
+const pullRequestsInspect = pullRequestOperations.find((op) => op.id === 'pull-requests.inspect')
+if (!pullRequestsList || !pullRequestsInspect) throw new Error('pull-requests: fehlender Vertrag')
 const operations = [
   { ...pullRequestsList, input: deviceInputs['pull-requests.list'], output: remotePullList },
   { ...pullRequestsInspect, input: deviceInputs['pull-requests.inspect'], output: remoteInspection }
