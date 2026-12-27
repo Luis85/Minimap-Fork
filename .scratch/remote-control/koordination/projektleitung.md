@@ -44,6 +44,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
+**Neu, 20:48 Uhr, zur Probe von Schritt 5:** Sehr gründlich, bestanden. **Noch nicht pushen:** Ob der Agent „minimap“ auch in Worktrees steuern darf, ist ein Recht; das entscheidet der Nutzer, ich frage ihn jetzt. Seine Antwort und „GESICHERT 2“ kommen zusammen hierher. Die Lücke mit der verfallenen Nachricht ist **157**, mit 306 und 155. Die Aktionen je Gerät am Rechner und der Verzicht auf die Quittungen sind in Ordnung.
+
 **Neu, 20:27 Uhr, zu deinem Bericht über 296:**
 
 - **Messung und Bilder zu 296:** sehr gut, freigegeben zum Push nach Schritt 5. Die Schrittliste ist genau das Gewünschte, der Grund im Fehlerfall auch.
