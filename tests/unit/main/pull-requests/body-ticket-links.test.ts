@@ -138,3 +138,25 @@ it('liest nach dem Ende des Beispiels die echten Verweise im Zitat', async () =>
   const section = row(ticket) + '\n> ~~~md\n> > Text\n> ~~~\n> ' + row(other)
   await select(section, [ticket, other], [ticket], section.replace(other, '02-neu.md'))
 })
+
+it.each([
+  ['Einzug', '    > ~~~md\n    > ' + row(next) + '\n    > ~~~'],
+  ['Unterliste', '  - > ~~~md\n    > ' + row(next) + '\n    > ~~~'],
+  ['Nummer', '    > ~~~md\n    > ' + row(next) + '\n    > ~~~'],
+  ['eingerückter Code', '    >     ' + row(next)]
+])('erhält nach der Abwahl das eingerückte Zitat in der Liste (%s)', async (kind, quote) => {
+  const parent = kind === 'Nummer' ? row(ticket).replace('- ', '10. ') : row(ticket)
+  const section = [parent, quote, row(other)].join('\n')
+  await select(section, [ticket, other], [other], section.replace(ticket, '01-csv.md'))
+})
+
+const namedLink = '[Ticket][csv]\n\n- > [csv]:'
+const title = namedLink + '\n  >   ' + ticket + '\n  >   "Titel"'
+
+it.each([namedLink + ' ' + ticket, title])('behält das Ziel einer Definition im Listenzitat (%s)', async (section) => {
+  await select(section, [ticket], [], section.replace(ticket, '<' + ticket + '>'))
+})
+
+it('setzt eine Ergänzung erst nach dem Titel einer Definition im Listenzitat', async () => {
+  await select(title, [ticket], [ticket, other], title + '\n' + row(other))
+})

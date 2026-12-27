@@ -17,8 +17,8 @@ interface TicketSpan {
   entries: { line: number; at: number; path: string; link: boolean }[]
 }
 
-// Beim Suchen der Fortsetzung zählt der Inhalt, auch wenn jede Zeile mit einem Zitatzeichen beginnt.
-const linkContent = (line: string) => line.replace(/^(?:[ \t]*>)+/, '').trimStart()
+// Beim Suchen der Fortsetzung zählt der Inhalt, auch nach wechselnden Listen- und Zitatzeichen.
+const linkContent = (line: string) => line.trimStart().replace(/^(?:(?:[-*+]|\d{1,9}[.)])[ \t]+|>[ \t]*)+/, '')
 
 /** Ein Linktitel kann sich über mehrere Zeilen erstrecken, aber keine Leerzeile enthalten. */
 function titleEnd(lines: string[], end: number, row: number, text: string) {
