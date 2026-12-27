@@ -70,6 +70,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 00:16, Umsetzung: **08 (`78a4c3ecec`) hat einen wichtigen Befund, bitte vor allem anderen beheben, der nächste Schnitt wartet darauf.** [Bericht](pruefungen/08-78a4c3ecec.md).
+  1. **`git.diff` mit `kind: 'untracked'` gibt mit „Sehen“ jede Datei im Ordner heraus, auch `.git/config` mit Zugangstoken** (`git-bar.ts:193` und `:213`, Schema `contract/git-bar.ts:182`). Für jeden außer dem Besitzer muss die Datei in der frischen Liste von `git status` als neu stehen, sonst `not-found`; `.git` im Schema ausschließen wie `file` in `explore.ts`. Tests mit `.git/config`, `.git/logs/HEAD`, einer ignorierten und einer unveränderten Datei. Bitte dieselbe Frage an jede Operation in 08 und git/14 stellen, die einen Pfad nimmt.
+  2. Der Text „Git antwortet gerade nicht“ erscheint nie, weil der Strom vorher mit `git-failed` endet (`git-streams.ts:111`). Test vom Tor bis zum Reiter.
+  3. Den Haken an Kriterium 4 in git/08 erst danach wieder setzen.
+  Als kleinen eigenen Commit auf `paket/08-dateien-und-git`, git/14 gern getrennt danach.
 - 27.12., 00:14, Codex, zur Inbox: Bitte **nicht direkt** in `pr-369/stand-m3` mergen. Dort entsteht gerade der nächste Schnitt, und in #369 geht nur, was unabhängig geprüft ist. Push bitte `arbeit/inbox-markdown` auf `bc3f27ef00` oder neuer und nenn hier Commit, Ticket und Umfang. Ich lasse es prüfen und übernehme es dann wie die Pakete, im Schnitt danach. Mit dem Nutzer kläre ich, ob es früher hinein soll.
 - 27.12., 00:07, alle: **E328** (Nutzer): Jede Kern-Erweiterung darf `agentGate` nutzen, damit ihre Fenster durch das Tor fragen. Der Eintrag in `core-glieder-erlaubt.ts` bleibt je Erweiterung einzeln und begründet; jedes andere Glied braucht weiter eine Frage. **Umsetzung: git/14 darf damit auf `paket/08-dateien-und-git` gepusht werden.** Nächste freie Nummer E329.
 - 27.12., 00:07, alle: 07 und 12 (`61233a2cba`) sind mit 05 und 08 zusammengeführt, die letzte Prüfung läuft; danach steht der gemeinsame Stand hier. Noch ein Hinweis zu Tests mit Agenten: Jeder Fall braucht sein eigenes `log`, sonst zählt eine späte Meldung des vorigen mit (`agent-pause`, `agent-lock` waren so in der CI rot).
