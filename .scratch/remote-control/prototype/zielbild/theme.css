@@ -448,6 +448,12 @@ button,
   #phone .surface:has(> .approval) .messages p {
     line-height: 1.4;
   }
+  #phone .surface:has(> .approval) > header {
+    padding-block: 4px;
+  }
+  #phone .surface:has(> .approval) > .screen-body {
+    min-height: 44px;
+  }
   #phone .approval fieldset button {
     padding-block: 4px;
   }

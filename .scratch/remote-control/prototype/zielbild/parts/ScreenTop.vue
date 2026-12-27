@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Auf Bereichsseiten steht das Projekt neben dem Seitentitel. Details behalten Platz für den Rückweg. */
-import { back } from '../store'
+import { back, here } from '../store'
+import MapShortcut from './MapShortcut.vue'
 defineProps<{ title: string; root?: boolean; project?: string; returnTo?: () => void }>()
 </script>
 
@@ -24,6 +25,7 @@ defineProps<{ title: string; root?: boolean; project?: string; returnTo?: () => 
       </h1>
       <div v-if="$slots['default']" class="mt-0.5 flex min-w-0 items-center gap-2 text-sm text-muted"><slot /></div>
     </div>
+    <MapShortcut v-if="['C3', 'C8', 'B2', 'B6'].includes(here.view)" />
     <slot name="end" />
   </header>
 </template>

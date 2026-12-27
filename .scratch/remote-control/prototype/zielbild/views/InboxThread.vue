@@ -6,7 +6,7 @@ import BottomSheet from '../parts/BottomSheet.vue'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { go, here, newId, onSync, projectRepo, s, say } from '../store'
+import { go, here, linked, newId, onSync, projectRepo, s, say } from '../store'
 
 const thread = computed(() => s.threads.find(({ id }) => id === here.value.id))
 const choice = computed({
@@ -122,7 +122,7 @@ const doOrder = (state: 'running' | 'stopped') => {
           </div>
         </section>
       </div>
-      <div v-if="s.is.canStart && thread.needsYou && thread.options" class="grid gap-2 px-3 pb-3">
+      <div v-if="!linked && s.is.canStart && thread.needsYou && thread.options" class="grid gap-2 px-3 pb-3">
         <UButton
           v-for="option in thread.options"
           :key="option"
@@ -137,7 +137,7 @@ const doOrder = (state: 'running' | 'stopped') => {
         <UButton v-if="sendChoice" block :disabled="s.is.offline" @click="send('')">Entscheidung senden</UButton>
       </div>
     </ScreenBody>
-    <div v-if="s.is.canStart" class="border-t border-default">
+    <div v-if="!linked && s.is.canStart" class="border-t border-default">
       <MessageBox
         keep
         :place="thread.id"
@@ -166,7 +166,7 @@ const doOrder = (state: 'running' | 'stopped') => {
         </template>
       </MessageBox>
     </div>
-    <p v-else class="p-3 text-muted">Erlaube am Rechner „Sessions starten“, um zu antworten.</p>
+    <p v-else-if="!linked" class="p-3 text-muted">Erlaube am Rechner „Sessions starten“, um zu antworten.</p>
     <BottomSheet
       :open="!!checking"
       title="Öffentlich teilen?"

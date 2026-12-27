@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { checkFlowDocs } from './check-flow-docs.mjs'
+import { checkCurrent } from './check-current.mjs'
 import { checkStart } from './check-start.mjs'
 import { checkProduct } from './check-product.mjs'
 import { checkReview } from './check-review.mjs'
@@ -603,6 +604,7 @@ async function check(page, width) {
   await checkGestures({ page, width, start, tap, composer, role })
   await checkLarge({ page, width, start, measure, views })
   await checkStart({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
+  await checkCurrent({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkProduct({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkReview({ page, width, role, tap, button, field, start, text, measure, toggle, composer })
   console.log(width, measured.states, 'Messungen mit', measured.targets, 'Zielen, kleinste Kante', measured.min.toFixed(2), 'px')

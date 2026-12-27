@@ -5,6 +5,7 @@ import PhoneComposer from '../../../../../src/renderer/src/phone/components/comp
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import { useImages } from '../../../../../src/renderer/src/phone/composables/use-images'
 import AttachmentMenu from './AttachmentMenu.vue'
+import TargetChoice from './TargetChoice.vue'
 import { s, say } from '../store'
 import './message-box.css'
 
@@ -12,6 +13,8 @@ const props = defineProps<{
   place: string
   label: string
   running?: boolean
+  selectTarget?: boolean
+  wait?: boolean
   attach?: boolean
   keep?: boolean
   blocked?: string | undefined
@@ -43,6 +46,7 @@ function submit() {
     <PhoneComposer
       v-model="text"
       :rests="!$slots['tools']"
+      :images-wait="wait"
       :label="label"
       :placeholder="label"
       :ready="!!text.trim() && !blocked"
@@ -54,6 +58,7 @@ function submit() {
       <template #options>
         <AttachmentMenu :images="attach ? images : undefined" />
         <span v-if="access" class="choice text-sm text-muted">{{ access }}</span>
+        <TargetChoice v-if="selectTarget" :label="label" compact />
         <slot name="tools" />
         <span class="grow-spacer" />
         <slot name="beside" />

@@ -74,7 +74,14 @@
 .remote.dock .rests:not(:focus-within):has(textarea:placeholder-shown) .grow-spacer {
   display: none;
 }
-.remote.dock .rests:not(:focus-within):has(textarea:placeholder-shown) .attach-button {
+.remote.dock .session-choice {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--ui-text);
+}
+.remote.dock .rests:not(:focus-within):has(textarea:placeholder-shown) :is(.attach-button, .session-choice) {
   order: -1;
 }
 .remote.dock > :not(.phone-composer) {

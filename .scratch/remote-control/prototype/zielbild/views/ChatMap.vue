@@ -441,7 +441,7 @@ function merge() {
       </button>
     </div>
   </div>
-  <div v-if="nodes.length" class="flex shrink-0 flex-wrap items-center justify-between bg-muted px-2">
+  <div v-if="nodes.length" class="relative z-10 flex shrink-0 flex-wrap items-center justify-between bg-muted px-2">
     <div v-if="trees.length > 1" class="flex gap-1">
       <UButton
         icon="i-lucide-arrow-left"

@@ -2,7 +2,7 @@
 /** Ein Chat (C3) mit seinen Sonderformen „Nur lesen“ und Terminal, dazu „Mehr“ (C8) als Blatt darüber. */
 import { logo } from '../brand'
 import { computed, nextTick, ref, watch } from 'vue'
-import { titleFrom, type Chat, type Message } from '../data'
+import { titleFrom, type Chat } from '../data'
 import ApprovalCard from '../parts/ApprovalCard.vue'
 import ChatActions from '../parts/ChatActions.vue'
 import ChatDetails from '../parts/ChatDetails.vue'
@@ -25,11 +25,13 @@ import {
   folderOf,
   chatOf,
   chatPullAction,
+  changeCount,
   go,
   here,
   inProject,
   newId,
   openTab,
+  postChat,
   pullOf,
   pullName,
   visiblePull,
@@ -45,6 +47,7 @@ const opening = computed(() => !!chat.value && s.first?.blank === chat.value)
 const seedBlock = computed(() => (opening.value ? startBlock.value || agentBlock.value : undefined))
 const studio = computed(() => !!chat.value && revision.value?.chat === chat.value.id)
 const pullAction = computed(() => chat.value && chatPullAction(chat.value))
+const files = computed(() => chat.value?.changedFiles?.length ?? 0)
 const blocked = computed(() => {
   if (!chat.value) return
   if (studio.value && revision.value?.result !== 'accepted') return 'Prüfe zuerst den Entwurf im Studio.'
@@ -114,19 +117,7 @@ function send(text: string) {
   if (one.request?.kind === 'question') return answer(text)
   if (from.value !== undefined) return branch(text)
   sent.value++
-  const message: Message = { from: 'me', text }
-  if (s.is.offline) message.pending = true
-  if (one.status === 'running' && !s.is.offline) {
-    one.queued = [...(one.queued ?? []), text]
-    return
-  }
-  one.messages.push(message)
-  if (s.first && (one.id === firstChat || studio.value)) {
-    if (!message.pending)
-      one.messages.push({ from: 'agent', text: 'Im Gespräch festgehalten. Der bestätigte Stand bleibt erhalten.' })
-    return
-  }
-  if (!message.pending) reply(one, 'Ist notiert. Ich baue es ein und melde mich mit dem Ergebnis.')
+  postChat(one, text)
 }
 function restore() {
   const item = chat.value
@@ -419,8 +410,8 @@ const confirmEnter = ref(false)
           :key="`q${index}`"
           class="ml-10 rounded-2xl border border-dashed border-accented px-4 py-2 text-muted"
         >
-          {{ text }}
-          <div class="flex items-center justify-between gap-2 text-sm">
+          <p class="wrap-anywhere">{{ text }}</p>
+          <div class="flex flex-wrap items-center justify-between gap-x-2 text-sm">
             <span>wartet auf das Ende des Laufs</span
             ><UButton size="sm" color="neutral" variant="ghost" :disabled="s.is.offline" @click="chat.queued?.splice(index, 1)"
               >Zurücknehmen</UButton
@@ -542,14 +533,20 @@ const confirmEnter = ref(false)
       <template #beside>
         <UButton
           v-if="pullAction === 'create' && from === undefined && !chat.request"
-          class="create-pull"
+          class="create-pull relative"
           square
           icon="i-lucide-git-pull-request-create"
-          aria-label="PR erstellen"
+          :aria-label="'PR erstellen, ' + changeCount(files)"
+          data-return="PR erstellen"
           title="PR erstellen"
           :aria-disabled="!!blocked"
           @click="blocked ? say(blocked) : go('C7', chat.id)"
-        />
+          ><span
+            aria-hidden="true"
+            class="absolute -top-1.5 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-[11px] leading-4 font-bold text-inverted"
+            >{{ files > 99 ? '99+' : files }}</span
+          ></UButton
+        >
       </template>
     </MessageBox>
 

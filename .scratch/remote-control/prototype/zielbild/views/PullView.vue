@@ -4,13 +4,14 @@ import { revision } from '../first-project'
 import { activity } from '../data'
 import { computed, ref } from 'vue'
 import BottomSheet from '../parts/BottomSheet.vue'
+import TargetChoice from '../parts/TargetChoice.vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
 import { checkWords, pullWord, ticketWords } from '../parts/words'
-import { chatOfPull, checkingPull, go, here, mergeLabel, newId, onSync, pathTo, pullName, pullOf, s, say } from '../store'
+import { chatOfPull, checkingPull, go, here, linked, mergeLabel, newId, onSync, pathTo, pullName, pullOf, s, say } from '../store'
 
 const pull = computed(() => pullOf(here.value.id))
 const first = computed(() => !!pull.value && s.first?.request === pull.value.id)
@@ -255,6 +256,7 @@ function close() {
           </template>
         </dl>
         <div class="grid gap-2">
+          <TargetChoice v-if="!linked" label="An eine Session schreiben" />
           <UButton
             v-if="s.is.canStart && pull.number"
             color="neutral"
@@ -341,7 +343,7 @@ function close() {
         <p class="text-sm text-muted">Kommentieren geht am Rechner oder auf GitHub.</p>
       </div>
     </ScreenBody>
-    <ScreenDock class="form-actions grid grid-cols-2">
+    <ScreenDock v-if="!linked" class="form-actions grid grid-cols-2">
       <UButton
         v-if="
           s.is.canStart &&

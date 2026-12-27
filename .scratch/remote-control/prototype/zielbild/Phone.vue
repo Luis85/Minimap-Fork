@@ -6,7 +6,8 @@ import type { ViewId } from './map'
 import TabBar from './parts/TabBar.vue'
 import { imagesKey } from '../../../../src/renderer/src/phone/composables/use-images'
 import { useSwipe } from './gestures'
-import { back, here, missing, s, say, type Place } from './store'
+import LinkedSession from './parts/LinkedSession.vue'
+import { back, here, linked, missing, s, say, type Place } from './store'
 import AgentList from './views/AgentList.vue'
 import AgentView from './views/AgentView.vue'
 import BacklogView from './views/BacklogView.vue'
@@ -175,6 +176,7 @@ function reload() {
         :actions="[{ label: 'Zurück', onClick: back }]"
       />
       <component v-else :is="screens[here.view]" :key="key" />
+      <LinkedSession v-if="linked && !gate && !missing" :key="linked.id" :chat="linked" />
     </div>
     <div role="status" aria-atomic="true" class="shrink-0">
       <p v-if="s.toast && !gate" class="max-h-[14dvh] overflow-y-auto bg-accented px-3 py-2 text-center text-sm">{{ s.toast }}</p>

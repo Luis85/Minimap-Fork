@@ -195,7 +195,8 @@ export async function checkStates({
     )
   }
   await start('C3=suche')
-  const actions = ['Anhängen', 'PR erstellen', 'Senden']
+  const create = 'PR erstellen, 2 geänderte Dateien'
+  const actions = ['Anhängen', create, 'Senden']
   await checkSymbols(actions)
   await composer.fill('Eine Zeile')
   await checkSymbols(actions)
@@ -216,22 +217,23 @@ export async function checkStates({
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await text('Ohne Merge geschlossen')
   await tap('Zur Session')
-  await button('PR erstellen').waitFor()
+  await button(create).waitFor()
   assert.equal(await composer.inputValue(), 'Weitere Angaben')
-  await checkSymbols(['Anhängen', 'PR erstellen', 'Unterbrechen'])
+  await checkSymbols(['Anhängen', create, 'Unterbrechen'])
   await composer.focus()
   await checkSymbols(actions)
 
   // Bei unklarem Ausgang nach dem Rückweg denselben Auftrag prüfen. Der Entwurf bleibt gesperrt.
   await start('C3=suche')
-  await tap('PR erstellen')
+  await tap(create)
+  await text('2 geänderte Dateien')
   await field('Titel').fill('Suchbegriff merken')
   await toggle('GitHub antwortet nicht')
   await tap('Draft-PR anlegen')
   await text('Unklar, ob es ankam')
   await tap('Zum Chat')
   await within(button('PR-Status prüfen'))
-  assert.equal(await button('PR erstellen').count(), 0)
+  assert.equal(await button(/^PR erstellen/).count(), 0)
   await tap(/^Angaben zum Chat/)
   await role('tabpanel', 'Stand').getByRole('button', { name: 'PR-Status prüfen', exact: true }).tap()
   assert.equal(await field('Titel').inputValue(), 'Suchbegriff merken')
@@ -240,7 +242,7 @@ export async function checkStates({
   await title('Suchbegriff merken')
   await tap('Zur Session')
   await title('Suche verbessern')
-  assert.equal(await button('PR erstellen').count(), 0)
+  assert.equal(await button(/^PR erstellen/).count(), 0)
   assert.equal(await button('PR-Status prüfen').count(), 0)
   await tap('Mehr zum Chat')
   await tap(/^#45 · Suchbegriff merken/)

@@ -15,7 +15,7 @@ import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
 import { statusWords } from '../parts/words'
-import { folderOf, isPull, pathTo, go, inProject, projectName, pullName, pullOf, s, say } from '../store'
+import { folderOf, isPull, pathTo, linked, go, inProject, projectName, pullName, pullOf, s, say } from '../store'
 
 const arranging = ref(false)
 const questions = computed({
@@ -297,7 +297,8 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
     </div>
   </BottomSheet>
   <MessageBox
-    v-if="s.is.canStart && !s.first?.blank"
+    v-if="!linked && s.is.canStart && !s.first?.blank"
+    select-target
     keep
     attach
     :place="'new-' + s.project"

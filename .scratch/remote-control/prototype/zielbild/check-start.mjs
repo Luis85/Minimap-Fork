@@ -170,7 +170,7 @@ export async function checkStart({
     await at(8)
     await text(example ? 'Stand 1 bestätigt' : 'Stand 2 bestätigt')
     assert.equal(await button('Chats').count(), 1)
-    await tap('PR erstellen')
+    await tap('PR erstellen, 1 geänderte Datei')
     await at(9)
     await tap('Draft-PR anlegen')
     await at(10)

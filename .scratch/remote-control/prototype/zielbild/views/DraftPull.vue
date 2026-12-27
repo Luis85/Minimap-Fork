@@ -8,7 +8,23 @@ import type { Pull } from '../data'
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { back, chatOf, go, here, ideaFor, newId, projectRepo, pullName, pullOf, s, say, swap, toSlug, visiblePull } from '../store'
+import {
+  back,
+  changeCount,
+  chatOf,
+  go,
+  here,
+  ideaFor,
+  newId,
+  projectRepo,
+  pullName,
+  pullOf,
+  s,
+  say,
+  swap,
+  toSlug,
+  visiblePull
+} from '../store'
 
 const origin = here.value
 const source = computed(() => chatOf(origin.id))
@@ -89,7 +105,7 @@ function create() {
     const pull: Pull = {
       id: newId('pr'),
       activity: activity('Entwurf angelegt'),
-      number: Math.max(0, ...s.pulls.map((one) => one.number ?? 0)) + 1,
+      number: Math.max(0, ...s.pulls.filter((p) => p.project === s.project).map((one) => one.number ?? 0)) + 1,
       project: source.value?.project ?? parent.value!.project,
       title: title.value,
       gist: body.value.split('\n')[0] || title.value,
@@ -197,7 +213,11 @@ function create() {
         <dt>Neuer Branch</dt>
         <dd class="break-all">{{ branch }}</dd>
         <dt>Dateien</dt>
-        <dd>{{ parent || fromStudio ? 'nur der Entwurf' : source?.changedFiles?.join(', ') || 'keine weiteren Angaben' }}</dd>
+        <dd v-if="!parent && source?.changedFiles?.length" class="min-w-0 wrap-anywhere">
+          <strong>{{ changeCount(source.changedFiles.length) }}</strong><br />{{ source.changedFiles.slice(0, 6).join(', ')
+          }}{{ source.changedFiles.length > 6 ? ' …' : '' }}
+        </dd>
+        <dd v-else>{{ parent ? 'nur der Entwurf' : 'keine weiteren Angaben' }}</dd>
       </dl>
     </div>
   </ScreenBody>

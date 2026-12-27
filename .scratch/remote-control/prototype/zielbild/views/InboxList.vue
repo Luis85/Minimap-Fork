@@ -8,7 +8,7 @@ import MessageBox from '../parts/MessageBox.vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { go, inProject, newId, projectName, s, say } from '../store'
+import { go, linked, inProject, newId, projectName, s, say } from '../store'
 
 const agent = computed({
   get: () => s.inboxTo[s.project ?? ''] ?? s.agents[0]?.id ?? '',
@@ -78,7 +78,8 @@ function begin(text: string) {
     </div>
   </ScreenBody>
   <MessageBox
-    v-if="s.is.canStart"
+    v-if="!linked && s.is.canStart"
+    select-target
     keep
     :place="'inbox-' + s.project"
     :blocked="!recipient ? 'Wähle zuerst einen verfügbaren Agenten.' : undefined"
@@ -96,10 +97,10 @@ function begin(text: string) {
         label="Agent"
         compact
         :items="s.agents.map(({ id, name }) => ({ label: name, value: id }))"
-        class="w-32"
+        class="min-w-[7rem] flex-1"
     /></template>
   </MessageBox>
-  <p v-else class="border-t border-default p-3 text-sm text-muted">
+  <p v-else-if="!linked" class="border-t border-default p-3 text-sm text-muted">
     Dieses Handy liest nur mit. Antworten braucht „Sessions starten“ am Rechner.
   </p>
 </template>

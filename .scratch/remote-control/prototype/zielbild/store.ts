@@ -11,6 +11,8 @@ import type { FirstProject } from './first-project'
 
 export interface Place {
   view: ViewId
+  /** Projekt beim Blick in eine verknüpfte Session und auf ihrem Rückweg. */
+  context?: string
   id?: string
   /** C8 bleibt am Chat. Auch nach dem Weg zum PR öffnet sich derselbe Teil. */
   panel?: 'actions' | 'report'
@@ -31,6 +33,7 @@ const conditions = () => ({
   serverMode: false,
   noGitHubAccount: false,
   changedBase: false,
+  qr: false,
   unclearSend: false
 })
 
@@ -49,6 +52,7 @@ const fresh = () => ({
   projectAgents: {} as Record<string, Agent[]>,
   projectPlans: {} as Record<string, Pick<ReturnType<typeof sample>, 'epics' | 'features' | 'tickets'>>,
   paired: true,
+  target: undefined as string | undefined,
   deviceName: 'B7K4D2',
   project: 'shop' as string | undefined,
   askProject: false,
@@ -169,6 +173,7 @@ export function back(): void {
   s.future.push(here.value)
   if (s.way.length > 1) s.way.pop()
   else s.way = [{ view: views[view].up ?? 'H1' }]
+  if (here.value.context && here.value.context !== s.project) loadProject(here.value.context)
 }
 
 /** Der Reiter nutzt das letzte verfügbare Projekt. Der Wiedereinstieg in ein Detail ist eine eigene Wahl (131, 150). */
@@ -180,7 +185,7 @@ export function openTab(view: ViewId): void {
   s.way = [{ view: s.askProject ? 'H1' : view }]
 }
 
-export function chooseProject(id: string): void {
+function loadProject(id: string): void {
   const project = s.projects.find((one) => one.id === id)
   if (!project) return
   project.open = true
@@ -201,6 +206,11 @@ export function chooseProject(id: string): void {
     s.mapFocus = s.mapView?.focus ?? s.treeHistory[id]?.[0] ?? ''
   }
   s.project = id
+}
+
+export function chooseProject(id: string): void {
+  if (!s.projects.some((p) => p.id === id)) return
+  loadProject(id)
   openTab('C1')
   if (s.first?.blank?.project === id) go('C3', s.first.blank.id)
 }
@@ -232,6 +242,23 @@ export function jump(view: ViewId, id = views[view].sample): void {
     up = views[up].up
   }
   s.way = [...above, id === undefined ? { view } : { view, id }]
+}
+
+/** Das Ziel am Gerät ruht während eines Chats, beim Start und in der getrennten Rückmeldung (269). */
+export const linked = computed(() => {
+  if (!s.paired || s.is.noProjects || ['C3', 'C4', 'C8', 'F1', 'F2'].includes(here.value.view)) return
+  return s.chats.find((chat) => chat.id === s.target)
+})
+
+export function openLinked() {
+  const target = linked.value
+  if (!target || target.archived || !s.projects.some((one) => one.id === target.project && one.open)) return
+  if (s.project && target.project !== s.project) {
+    here.value.context = s.project
+    loadProject(target.project)
+  }
+  go('C3', target.id)
+  here.value.context = target.project
 }
 
 export const projectName = (id?: string): string => s.projects.find((one) => one.id === id)?.name ?? ''
@@ -305,9 +332,11 @@ export const checkingPull = (id?: string) => !!id && !!s.checkingPull['pull:' + 
 export function chatPullAction(chat: Chat): 'create' | 'check' | undefined {
   if (!s.is.canStart || s.is.noBacklog || chat.archived || chat.readOnly || chat.terminal || chat.idea) return
   if (checkingPull(chat.id)) return 'check'
+  if (s.is.noGit || folderOf(chat) === 'Hauptordner' || !chat.changedFiles?.length) return
   if (!chat.pull || pullOf(chat.pull)?.phase === 'done') return 'create'
 }
 
+export const changeCount = (n: number) => (n === 1 ? '1 geänderte Datei' : n + ' geänderte Dateien')
 export const mergeLabel = (pull: Pull): string => 'In ' + pull.base.split(' · ').at(-1) + ' gemergt'
 export const pullName = (pull: Pull): string => (pull.number ? `#${pull.number}` : 'lokal')
 export const chatOfPull = (id: string): Chat | undefined => s.chats.find((chat) => chat.pull === id && canReadChat(chat))
@@ -456,6 +485,23 @@ export function sendNext(chat: Chat): void {
   reply(chat, 'Danke für die Ergänzung. Ich berücksichtige sie.')
 }
 
+/** C3 und das Feld am unteren Rand stellen denselben Text genau einmal zu. */
+export function postChat(one: Chat, text: string) {
+  if (one.status === 'running' && !s.is.offline) {
+    one.queued = [...(one.queued ?? []), text]
+    return
+  }
+  const message: Message = { from: 'me', text }
+  if (s.is.offline) message.pending = true
+  one.messages.push(message)
+  if (message.pending) return
+  if (s.first && (one.messages.some((entry) => entry.evidence === 'idea') || s.first.revisions.at(-1)?.chat === one.id)) {
+    one.messages.push({ from: 'agent', text: 'Im Gespräch festgehalten. Der bestätigte Stand bleibt erhalten.' })
+    return
+  }
+  reply(one, 'Ist notiert. Ich baue es ein und melde mich mit dem Ergebnis.')
+}
+
 let made = 0
 export const newId = (kind: string): string => `${kind}-neu-${(made += 1)}`
 
@@ -485,6 +531,7 @@ export function leave(view: ViewId): void {
 export function forward(): void {
   const target = s.future.pop()
   if (!target) return
+  if (target.context && target.context !== s.project) loadProject(target.context)
   if (here.value.view === 'H1') s.way = [target]
   else s.way.push(target)
 }

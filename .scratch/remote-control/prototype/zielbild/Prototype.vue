@@ -113,6 +113,7 @@ watch(
   (empty) => {
     if (!empty) return
     s.project = undefined
+    s.target = undefined
     s.treeHistory = {}
     s.maps = {}
     s.mapView = undefined
@@ -368,7 +369,12 @@ onMounted(() => {
             >
             <UButton v-if="s.paired" color="error" variant="outline" @click="((open = false), leave('Z3'))"
               >Zugriff entziehen</UButton
-            ><USwitch v-for="one in conditions" :key="one.key" v-model="s.is[one.key]" :label="one.label" />
+            ><USwitch v-if="here.view === 'Z1'" v-model="s.is.qr" label="QR-Code am iPhone" /><USwitch
+              v-for="one in conditions"
+              :key="one.key"
+              v-model="s.is[one.key]"
+              :label="one.label"
+            />
           </div>
           <div class="mt-5 grid grid-cols-2 gap-2">
             <UButton

@@ -197,6 +197,7 @@ export function assess(accept: boolean) {
     text: (accept ? 'Stand ' + stand.number + ' bestätigt. ' : 'Bitte ändern. ') + observation
   })
   if (!accept) return go('C5', firstChat)
+  chat.changedFiles = ['entwurf/pruefziel.md']
   chat.messages.push({ from: 'agent', text: 'Das Prüfziel ist bestätigt. Prüfe den PR vor der Veröffentlichung.' })
 }
 

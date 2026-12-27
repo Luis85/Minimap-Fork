@@ -1,6 +1,6 @@
 # User Flows
 
-Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit seiner Kennung öffnen. Die Schritte zeigen das Ziel vom 27.12.2026. „Heute“ bezieht sich nur auf den [Codeabgleich mit #372](sitemap.md#abgleich-mit-dem-code) bei `725359d511`. Für jede einzelne Ansicht gibt es [Einstieg, Rückweg, Leerzustand, Fehler und Wiedereinstieg](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten).
+Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit seiner Kennung öffnen. Die Schritte zeigen das Ziel vom 27.12.2026. „Heute“ bezieht sich nur auf den [Codeabgleich mit #372](sitemap.md#abgleich-mit-dem-code) bei `a915f23496`. Für jede einzelne Ansicht gibt es [Einstieg, Rückweg, Leerzustand, Fehler und Wiedereinstieg](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten).
 
 **Rahmen für den Erststart und die zwölf Wege.** Im ersten Projekt beginnt man mit einer Idee. Wer schon Projekte hat, wählt eines im Haus. Es folgen Chats, Backlog, Inbox und Einstellungen (222). n2 zeigt die Zeichen mit zugänglichen Namen und die aktive Kapsel (232). Chats, Backlog und Inbox beginnen mit der Liste im zuletzt gewählten Projekt. Das Backlog beginnt mit „Arbeitsstände“. Bei fehlender Wahl bleibt man im Haus. Einstellungen sind auch dann erreichbar (150). „Zurück“ folgt dem tatsächlichen Weg.
 
@@ -142,7 +142,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   s0{{"R1 · Remote Control einschalten; am Rechner ohne Bildschirm stattdessen R2"}}
-  s1["Z1 · QR-Code scannen, sechs Ziffern eingeben"]
+  s1["Z1 · QR-Code scannen oder Adresse und sechs Ziffern eingeben"]
   s2{"Z1 · Stimmt der Code?"}
   s3["Z2 · Kennung mit dem Rechner vergleichen"]
   s4{{"R3 · Kennung bestätigen, Projekte und Rechte wählen"}}
@@ -456,7 +456,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  s0["B2 · „PR abzweigen“ wählen; im Chat (C3) heißt der Knopf „PR erstellen“"]
+  s0["B2 · „PR abzweigen“ wählen; bei eigenen Änderungen im Chat (C3) „PR erstellen“"]
   s1["C7 · Titel, Beschreibung, Basis „#42 · feature/filter“ und neuen Branch prüfen"]
   s2{"C7 · Hat sich die Basis inzwischen geändert?"}
   s3["B2 · Zur Session, dann in C3 weiterarbeiten"]

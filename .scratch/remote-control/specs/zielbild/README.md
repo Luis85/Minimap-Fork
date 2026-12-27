@@ -26,7 +26,7 @@ Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minima
 
 ## Entscheidungen
 
-Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/.scratch/remote-control/issues). Für diesen Entwurf gilt weiterhin die vereinbarte Reihenfolge aus 222. Der Abgleich nennt die spätere Abweichung im Code ausdrücklich.
+Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKayos/Minimap/tree/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/.scratch/remote-control/issues). Für diesen Entwurf gilt weiterhin die vereinbarte Reihenfolge aus 222. Der Abgleich nennt die spätere Abweichung im Code ausdrücklich.
 
 | Datum | Bezug | Entscheidung |
 | --- | --- | --- |
@@ -44,12 +44,14 @@ Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKay
 | 27.12.2026 | H1, C1, 131, 133 | Im Haus fallen die Projekte zuerst auf. Die kompakte Chatliste zeigt die aktuelle Frage vollständig. Details bekommen mehr Platz. |
 | 27.12.2026 | 150 · H1 | Chats, Backlog und Inbox öffnen die Liste des zuletzt genutzten Projekts, wenn es offen und sichtbar ist. Sonst bleibt man im Haus und wählt eines. Einstellungen sind immer erreichbar. |
 | 27.12.2026 | 266, 267 | Unter dem Seitentitel entfällt die Linie. Die Zeichen im Feld stehen mittig. Plus, „PR erstellen“ und „Senden“ messen 20 px, das Stoppquadrat 14 px. |
-| 27.12.2026 | [248](https://github.com/MichaelKayos/Minimap/blob/725359d511c56cc279e3779777244b81862f2971/.scratch/remote-control/issues/248-mindmap-behaelt-beendete-und-archivierte-sessions.md) · C2, C3, C6 | „Beendet“ bleibt wählbar. „Archiviert“ bleibt auf der Karte des geöffneten Baums lesbar. Zum Zusammenführen vorher wiederherstellen. Dafür gilt dasselbe Recht wie zum Archivieren. |
+| 27.12.2026 | [248](https://github.com/MichaelKayos/Minimap/blob/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/.scratch/remote-control/issues/248-mindmap-behaelt-beendete-und-archivierte-sessions.md) · C2, C3, C6 | „Beendet“ bleibt wählbar. „Archiviert“ bleibt auf der Karte des geöffneten Baums lesbar. Zum Zusammenführen vorher wiederherstellen. Dafür gilt dasselbe Recht wie zum Archivieren. |
 | 27.12.2026 | 251 · UC4 | Liegt eine weitere Nachricht bereit, nennt „Unterbrechen“ den nächsten Auftrag und bietet „Zurücknehmen“ an. |
 | 27.12.2026 | 260, 261 · C3 und C8 | Der Kontextknopf öffnet die Angaben mit bis zu drei Reitern. „Stand“ kommt zuerst. „⋯“ öffnet „Mehr“ mit den Aktionen. Ein bestehender PR steht dort zuerst und auch unter „Stand“. |
 | 27.12.2026 | 254, 255, 257, 263 | Ein Bericht ist am Ende der Antwort und unter „Verlauf“ erreichbar. Die eingehenden Token enthalten gelesene und geschriebene Zwischenspeicheranteile. Senden springt zum Ende. Während man weiter oben liest, bleibt die Lesestelle auch bei einer neuen Antwort erhalten. |
 | 27.12.2026 | 259 | Ein Tipp öffnet das Ziel oder zeigt eine Rückmeldung. Nur Auswahl, offene Menüs und Blätter sowie gesperrte Aktionen bleiben hervorgehoben. Der Tastaturfokus bleibt sichtbar. |
-| 27.12.2026 | 270 | Bei einem offenen PR verschwindet „PR erstellen“ neben „Senden“. Nach Abschluss erscheint es wieder. „Mehr“ führt zum verknüpften PR. |
+| 27.12.2026 | 269 | Ein Ziel pro Gerät. Oberhalb des Felds stehen Name und Stand der Session sowie die letzte Nachricht. Im offenen Chat ruht das Ziel. |
+| 27.12.2026 | 270, 277 | Nur mit Änderungen am eigenen Branch und ohne offenen PR steht „PR erstellen“ mit Dateizahl neben „Senden“. „Mehr“ führt zum verknüpften PR. |
+| 27.12.2026 | 274 | Der Kopf von Chat, PR und Ticket führt zur Karte, sobald ein zugehöriger Baum mindestens zwei Chats hat. Bei mehreren Bäumen wählt die Person. |
 | 27.12.2026 | 271 · Abweichung | In #372 steht Backlog jetzt vor Chats. Im Zielbild und im Clickdummy bleiben Chats wie in 222 an zweiter Stelle. |
 | 27.12.2026 | 273 | Im Kopf von C3 zeigt ein Kreis den belegten Kontext. Den Wert liest man unter „Stand“. Ein Screenreader nennt ihn bereits am Knopf. |
 | 27.12.2026 | Produktziel · Setup 01 und Studio 01, 03, 14, 24, 28 | Jeder Chat ist ein Knoten der gemeinsamen Projektkarte. Der erste Chat fragt nach der Idee. Die [Verbindung von Einrichtung, Studio, Agenten und PR](projektkarte.md) ist als neuer Weg entworfen. |
@@ -57,7 +59,7 @@ Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKay
 
 ## Was „heute“ bedeutet
 
-Gelesen am 27.12.2026 in [#372 bei `725359d511c56cc279e3779777244b81862f2971`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Hinzu kommen die Tickets 150, 248, 251, 254, 255, 257, 259–261, 263 und 266–273. Dort ist der Kern von **14 Ansichten** vorhanden. **16 Ansichten** sind geplant. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 30 Ansichten hat ausschließlich diesen Zwischenstand.
+Gelesen am 27.12.2026 in [#372 bei `a915f23496efa0f7bc1b271bafccaa0d177f6f3e`](https://github.com/MichaelKayos/Minimap/tree/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Hinzu kommen die Tickets 150, 248, 251, 254, 255, 257, 259–261, 263 und 266–274, 277 und 278. Dort ist der Kern von **14 Ansichten** vorhanden. **16 Ansichten** sind geplant. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 30 Ansichten hat ausschließlich diesen Zwischenstand.
 
 **Was beim Abgleich auffällt.** Der Code unterscheidet sich bei der Reihenfolge (271). Leiste n2, Feld a, Freigabe C, Ordnen per langem Druck, Wischen aus der Mitte und die Angaben zum Arbeitsstand und zur Aktivität sind in diesem Commit bereits enthalten. „Alle Projekte“ ist aus den drei Listen entfernt. Der Kopf hat keine Trennlinie mehr (150, 266). Auch die sechs Codefelder, die Gliederung nach Projekt und Gerät sowie die Auswahl direkt an der Inbox-Nachricht sind jetzt im Code zu sehen (135–137). Für das Backlog fehlt weiterhin die Gruppierung mehrerer PRs. Die archivierten Knoten aus 248 fehlen in der heutigen Mindmap. Der Code kennt außerdem schon „Aus Minimap“ für geeignete Chats (246, Stufe 1). Für die hier vereinbarte Fassung bleiben nur die zwei Einträge aus 243 im Menü. Die weitere Suche aus Stufe 2 bleibt geplant.
 
@@ -65,7 +67,7 @@ Die [Sitemap](sitemap.md) trennt den Codebeleg vom Ziel. Ein vorhandener Kern be
 
 ### Weitere Arbeit am Eingabefeld
 
-Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unterstützung am Rechner in #395 (268). Das Verknüpfen einer laufenden Session mit der Eingabe auf anderen Seiten ist als Folgearbeit freigegeben (269). Beides liegt außerhalb der zwölf vereinbarten Wege. Das Menü am Plus und der Platz neben „Senden“ bleiben unverändert.
+Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unterstützung am Rechner in #395 (268). Eine Session lässt sich im gelesenen Code bereits mit dem Feld anderer Seiten verknüpfen (269). Auch die Dateizahl (277) und der direkte Weg zur Mindmap (274) sind dort vorhanden. Die Abnahme auf einem iPhone steht aus. Das Menü am Plus und der Platz neben „Senden“ bleiben unverändert.
 
 ### Annahmen im Entwurf
 

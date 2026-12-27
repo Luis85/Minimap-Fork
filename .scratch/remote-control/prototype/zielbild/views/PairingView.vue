@@ -20,6 +20,10 @@ function tryNewCode() {
   wrong.value = 0
   nextTick(() => pin.value?.inputsRef[0]?.$el.focus())
 }
+function fromCode() {
+  s.is.qr = false
+  swap('Z2')
+}
 function confirmed() {
   s.paired = true
   s.project = undefined
@@ -29,7 +33,18 @@ function confirmed() {
 
 <template>
   <div class="mx-auto flex w-full max-w-[352px] min-h-0 flex-1 flex-col justify-center-safe gap-6 overflow-y-auto px-4 py-6">
-    <template v-if="view === 'Z1'">
+    <template v-if="view === 'Z1' && s.is.qr">
+      <div>
+        <h1 class="text-2xl font-bold text-highlighted">Wo möchtest du dich verbinden?</h1>
+        <p class="mt-2 text-muted">Der QR-Code enthält den Zugang. Du brauchst keine Ziffern einzutippen.</p>
+      </div>
+      <div class="grid gap-2">
+        <UButton block @click="fromCode">In Safari öffnen</UButton>
+        <UButton block color="neutral" variant="outline" @click="fromCode">Hier verbinden</UButton>
+      </div>
+      <p class="text-sm text-muted">Beispiel für iPhone und iPad. Du bleibst im Clickdummy.</p>
+    </template>
+    <template v-else-if="view === 'Z1'">
       <div>
         <h1 class="text-2xl font-bold text-highlighted">Mit deinem Rechner verbinden</h1>
         <p class="mt-2 text-muted">Der Zugangscode steht am Rechner neben dem QR-Code.</p>
