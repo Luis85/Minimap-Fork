@@ -2,7 +2,7 @@
  * Ordner und Pfade in der Liste „Dateien mit Zugangsdaten“ (agenten-zugriff/73, E360) an echten Dateien: Gemessen wird ab
  * dem Projekt, und kein Verweis, kein geöffneter Unterordner und kein Verschieben nimmt etwas aus der Liste.
  */
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { interactionFileCopies } from '@src/main/adapters/node-files/interaction-file-copies'
@@ -86,6 +86,26 @@ describe.each(OTHER_CALLERS)('%s', (kind) => {
     await rm(join(home, 'app/web/geheim'), { recursive: true })
     expect(await files.probeMove(home, at('app'))).toBe('movable')
     expect(await files.remove(home, at('src'), { recursive: true })).toBe('removed')
+  })
+
+  it('löscht und verschiebt keinen Worktree und kein eigenes Repository mit so einem Ordner, auch keinen Ordner darüber', async () => {
+    const { environment: home, files: raw, caller } = await world()
+    await mkdir(join(home, 'fremd/repo2/.git'), { recursive: true })
+    await mkdir(join(home, 'fremd/repo2/.aws'))
+    await writeFile(join(home, 'fremd/repo2/.aws/credentials'), SECRET)
+    const files = agentView(raw, caller(kind))
+    for (const path of [TREE, '.claude/worktrees', '.claude', 'fremd/repo2', 'fremd']) {
+      expect(await files.probeMove(home, at(path)), path).toEqual(refused)
+      expect(await files.remove(home, at(path), { recursive: true }), path).toEqual(refused)
+    }
+    expect(await readFile(join(home, TREE, 'secrets/e.txt'), 'utf8')).toBe(SECRET)
+    expect(await readFile(join(home, TREE, '.git'), 'utf8')).toBe('gitdir: x\n')
+    // Ein Verweis dorthin nimmt nichts mit, und ein Worktree ohne solchen Ordner geht wie bisher.
+    await linkTo(join(home, TREE), join(home, 'verweis'))
+    expect(await files.remove(home, at('verweis'), { recursive: true })).toBe('removed')
+    await rm(join(home, TREE, 'secrets'), { recursive: true })
+    expect(await files.probeMove(home, at(TREE))).toBe('movable')
+    expect(await files.remove(home, at('.claude'), { recursive: true })).toBe('removed')
   })
 })
 

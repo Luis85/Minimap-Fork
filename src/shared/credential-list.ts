@@ -104,6 +104,10 @@ export interface MeasuredFrom {
   readonly isOwnProject?: (folder: string) => boolean | undefined
 }
 
+/** Passt der Name eines Eintrags auf dieses Glied eines Musters? */
+type NameCheck = (name: string) => boolean
+const checksOf = (pattern: Pattern): NameCheck[] => pattern.map((one) => (name) => fits(one, compiled(name)))
+
 export interface CredentialList {
   /** Nennt die Liste Pfade? Sonst zählt nur der Name, gleich wo das Projekt beginnt. */
   readonly hasPaths: boolean
@@ -115,7 +119,9 @@ export interface CredentialList {
    * Was in dem Ordner `path` liegen müsste, damit ein Pfadmuster etwas darin trifft: je Muster die Prüfung der Namen, von
    * oben. Wer den Ordner als Ganzes verschiebt, nähme es aus der Liste.
    */
-  below(path: string, from?: MeasuredFrom): ((name: string) => boolean)[][]
+  below(path: string, from?: MeasuredFrom): NameCheck[][]
+  /** Dasselbe für jeden Ordner, der selbst ein Projekt ist, etwa einen Worktree: Dort beginnt jedes Pfadmuster neu. */
+  readonly inProject: readonly (readonly NameCheck[])[]
 }
 
 export function credentialList({ patterns, exceptions }: CredentialFiles): CredentialList {
@@ -143,6 +149,7 @@ export function credentialList({ patterns, exceptions }: CredentialFiles): Crede
 
   return {
     hasPaths: closed.paths.length + open.paths.length > 0,
+    inProject: closed.paths.map(checksOf),
     isListed(path, from = {}) {
       const parts = partsOf(path)
       const { counts, isProject } = measured(parts, from)
@@ -170,7 +177,7 @@ export function credentialList({ patterns, exceptions }: CredentialFiles): Crede
       return closed.paths.flatMap((pattern) =>
         parts.names.flatMap((_name, start) => {
           const rest = counts(start) ? hitAt(pattern, parts.names, start) : undefined
-          return Array.isArray(rest) ? [rest.map((one: Name) => (name: string) => fits(one, compiled(name)))] : []
+          return Array.isArray(rest) ? [checksOf(rest)] : []
         })
       )
     }

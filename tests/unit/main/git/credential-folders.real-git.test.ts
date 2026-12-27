@@ -11,11 +11,12 @@ import { pathPlatform } from '@src/main/adapters/platform'
 import { createDataFolder } from '@src/main/data-folder'
 import { createCommitSuggest } from '@src/main/git/commit-suggest'
 import { repositoryView } from '@src/main/git/repository-view'
-import type { PathCaller } from '@src/main/ports/data-folder'
+import { agentView, type PathCaller } from '@src/main/ports/data-folder'
 import { cutDiff } from '@src/main/pull-requests/changed-files'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
-import { gitReadings } from '@tests/support/git-operations'
+import type { CredentialFiles } from '@src/shared/credential-files'
+import { gitReadings, worktreeReadings } from '@tests/support/git-operations'
 import { realGitRepo } from './real-git'
 
 const refused = { ok: false, reason: 'credential-file' }
@@ -24,10 +25,10 @@ const TEXT = Array.from({ length: 12 }, (_line, index) => `GEHEIM ${index}\n`).j
 const agent: PathCaller = { kind: 'external' }
 
 /** Ein Repository, in dem `teil/secrets/a.txt` und `secrets/a.txt` eingecheckt sind. */
-async function repository() {
+async function repository(list: CredentialFiles = { patterns: ['secrets/'], exceptions: [] }) {
   const { repo, cli, git } = await realGitRepo()
   const dataFolder = createDataFolder({
-    credentialFiles: () => ({ patterns: ['secrets/'], exceptions: [] }),
+    credentialFiles: () => list,
     ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
     ...{ folder: join(repo, '..', 'daten'), sandboxes: join(repo, '..', 'sandboxes') }
   })
@@ -45,7 +46,9 @@ async function repository() {
   const view = async (folder = repo) =>
     (await repositoryView(folder, { files, platform: pathPlatform }, agent))!.at(null).then((at) => at!)
   const head = async () => (await git('rev-parse', 'HEAD')).trim()
-  return { repo, cli, git, files, seen, view, head }
+  const trees = (folder: string) =>
+    worktreeReadings({ cli, files, platform: pathPlatform }).worktreeReading(absolutePath(folder), agent)
+  return { repo, cli, git, files, seen, trees, view, head }
 }
 
 it('der alte Pfad sperrt nach dem Verschieben: vorgemerkt, im Commit, im Stash, in der Herkunft', LIMIT, async () => {
@@ -79,6 +82,31 @@ it('ist nur ein Unterordner geöffnet, zählt der Ordner ab dort und ab dem Repo
   expect(await seen(join(repo, 'teil')).inspect({ kind: 'working', path })).toEqual(refused)
   expect(await seen(join(repo, 'secrets')).inspect({ kind: 'working', path: 'secrets/a.txt' })).toEqual(refused)
   expect(await seen().inspect({ kind: 'working', path })).toMatchObject({ ok: true })
+})
+
+it('eine Ausnahme als Pfad gilt ab dem geöffneten Unterordner auch beim Lesen der Arbeitskopie', LIMIT, async () => {
+  const { repo, git, files, seen, trees } = await repository({ patterns: ['.env'], exceptions: ['fixtures/.env'] })
+  const folders = ['teil/fixtures', 'teil/tief/fixtures']
+  for (const folder of folders) {
+    await mkdir(join(repo, folder), { recursive: true })
+    await writeFile(join(repo, folder, 'a.txt'), 'offen\n')
+  }
+  await git('add', '.')
+  await git('commit', '-qm', 'zwei')
+  for (const folder of folders) await writeFile(join(repo, folder, '.env'), 'BEISPIEL=1\n')
+  const part = join(repo, 'teil')
+  const path = 'teil/fixtures/.env'
+  expect(await agentView(files, agent).readTextInside!(part, 'fixtures/.env', 100)).toBe('BEISPIEL=1\n')
+  expect(await seen(part).inspect({ kind: 'working', path })).toMatchObject({ ok: true, text: 'BEISPIEL=1\n' })
+  const patch = { ok: true, patch: expect.stringContaining('BEISPIEL') }
+  expect(await seen(part).diff({ kind: 'untracked', path, from: null })).toMatchObject(patch)
+  const comparison = { kind: 'uncommitted' } as const
+  expect(await trees(part).diff({ worktree: null, comparison, path })).toMatchObject(patch)
+  // Weiter unten beginnt kein Projekt, und ist das Repository selbst geöffnet, gilt sie erst ab dort.
+  const deep = 'teil/tief/fixtures/.env'
+  expect(await seen(part).inspect({ kind: 'working', path: deep })).toEqual(refused)
+  expect(await trees(part).diff({ worktree: null, comparison, path: deep })).toEqual(refused)
+  expect(await seen().inspect({ kind: 'working', path })).toEqual(refused)
 })
 
 it('ein Pull Request und eine Notiz nennen die verschobene Datei nur', LIMIT, async () => {

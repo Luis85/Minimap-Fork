@@ -30,4 +30,9 @@ export interface RealPlaces {
    * Danach entscheidet sich, ob ein ganzer Ordner fort darf (agenten-zugriff/73).
    */
   holds(folder: string, names: readonly ((name: string) => boolean)[]): Promise<boolean>
+  /**
+   * Ist `folder` oder ein Ordner darin selbst ein Checkout, und liegt in ihm etwas, dessen Namen auf eine der Listen
+   * passen? Folgt keinem Verweis; ist `folder` einer, nein. Was sich nicht lesen lässt, zählt wie bei `holds`.
+   */
+  checkoutHolds(folder: string, lists: readonly (readonly ((name: string) => boolean)[])[]): Promise<boolean>
 }

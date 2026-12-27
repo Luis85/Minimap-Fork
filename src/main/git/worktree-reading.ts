@@ -57,7 +57,7 @@ export function createWorktreeReading(parts: WorktreeReadingParts) {
       const at = await view?.at(path)
       if (!view || !at || (file !== undefined && (await at.shut(file)))) return outside
       return read(
-        view.whole ? undefined : { files: readingFiles(files, at.closed), open: at.open, credentials: at.credentials },
+        view.whole ? undefined : { files: readingFiles(files, at), open: at.open, credentials: at.credentials },
         view
       )
     }

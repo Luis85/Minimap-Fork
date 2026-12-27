@@ -15,7 +15,7 @@ const ABSOLUTE = /^(?:[/\\]|[a-z]:)/i
 type Options = NonNullable<Parameters<DataFolder['credentials']>[2]>
 
 export function credentialRule(
-  places: Pick<RealPlaces, 'placeOf' | 'isCheckout' | 'holds'>,
+  places: Pick<RealPlaces, 'placeOf' | 'isCheckout' | 'holds' | 'checkoutHolds'>,
   credentialFiles: () => CredentialFiles
 ): Pick<DataFolder, 'credentials' | 'credentialNames'> {
   /** Die Antwort für einen Pfad ab `projects`, mit Nachsehen auf der Festplatte, wo er es allein nicht sagt. */
@@ -28,7 +28,10 @@ export function credentialRule(
     const from: MeasuredFrom = { projects, isOwnProject: (folder) => known.get(folder) }
     if (list.isListed(path, from)) return true
     if (!tree) return false
-    return (await Promise.all(list.below(path, from).map((names) => places.holds(path, names)))).includes(true)
+    if ((await Promise.all(list.below(path, from).map((names) => places.holds(path, names)))).includes(true))
+      return true
+    // Auch ein ganzer Worktree, oder ein Ordner über einem, nähme dessen gesperrten Ordner mit.
+    return places.checkoutHolds(path, list.inProject)
   }
 
   /** Die Projekte, wie genannt und an ihrem wirklichen Ort. */
