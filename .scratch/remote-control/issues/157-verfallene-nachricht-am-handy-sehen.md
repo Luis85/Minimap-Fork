@@ -28,3 +28,4 @@ Gefunden beim Merge von #357 in #372 (Umsetzung): Der Rechner zeigt in den Aktio
 ## Comments
 
 - 27.12.2026, Projektleitung: Freigegeben, nach dem Paket aus 287, 284, 293 und 299, mit 306 und 155.
+- 27.12.2026, Umsetzung: Gebaut auf `halt/372-306`, noch nicht gepusht. Wartende Nachrichten stehen von Beginn an in `held-messages.json`; was nach Ausschalten, Neustart oder Absturz noch dort steht, zeigt das Handy als nicht zugestellt. „Erneut senden“ nutzt die alte Kennung, die der Rechner genau einmal annimmt. Grenze: Nach einem Neustart fehlen Bilder und Dateien, dann bleibt nur „Zurücknehmen“. Örtlich grün: 2.281 Tests am Rechner, 726 am Handy, Regeltests, Typen, ESLint, statische Prüfung.
