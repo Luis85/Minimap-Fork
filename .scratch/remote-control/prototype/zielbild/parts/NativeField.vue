@@ -59,9 +59,9 @@ const field = computed(() => ({
   min-height: 44px;
   padding-block: 8px;
   padding-left: 12px;
-  border: 1px solid var(--ui-border-accented);
+  border: 1px solid var(--field-edge);
   border-radius: 12px;
-  font-size: 16px;
+  font-size: max(16px, 1rem);
   background: var(--ui-bg);
   color: var(--ui-text);
 }

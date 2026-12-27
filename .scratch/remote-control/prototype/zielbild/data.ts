@@ -6,6 +6,9 @@ export type Status = 'needs-you' | 'running' | 'ready' | 'ended'
 export interface Message {
   from: 'me' | 'agent' | 'tool'
   text: string
+  report?: { title: string; text: string }
+  approval?: 'once' | 'session' | 'all' | 'no'
+  response?: 'question'
   /** Bei „tool“: was darunter aufklappt. */
   detail?: string
   /** Noch nicht bestätigt, weil die Verbindung fehlt. */
@@ -19,7 +22,14 @@ export interface Request {
   command?: string
 }
 
-export interface Chat {
+/** null bedeutet „nicht gemessen“. Auch 0 ist ein Messwert. */
+export interface ContextReading {
+  context: number | null
+  estimated?: boolean
+  lastKnown?: boolean
+}
+
+export interface Chat extends ContextReading {
   id: string
   project: string
   title: string
@@ -33,6 +43,7 @@ export interface Chat {
   access?: string
   wake?: boolean
   activity?: undefined | { commands: number; reads: number; changes: number; other: number; failed: number; denied: number; approvals: number; summaries: number; wakes: number }
+  usage?: undefined | { fresh: number; cached: number; stored: number; output: number }
   subscriptions?: string[]
   favorite?: boolean | undefined
   group?: string | undefined
@@ -47,9 +58,9 @@ export interface Chat {
   changedFiles?: string[]
   /** Ein Terminal statt eines Gesprächs. */
   terminal?: string[]
+  terminalInput?: 'j' | 'n' | ''
   idea?: boolean | undefined
   model: string
-  context: number
   queued?: string[] | undefined
 }
 
@@ -99,6 +110,7 @@ export interface Feature {
 }
 
 export interface Letter {
+  id?: string
   from: string
   text: string
   /** Wie weit die Nachricht reicht (#388). */
@@ -115,6 +127,7 @@ export interface Thread {
   options?: string[]
   choice?: string | undefined
   order?: { text: string; state: 'waiting' | 'running' | 'stopped' } | undefined
+  decisionId?: string
   letters: Letter[]
 }
 
@@ -161,6 +174,7 @@ export function sample() {
         worktree: 'suche-verbessern',
         activity: { commands: 3, reads: 8, changes: 2, other: 1, failed: 1, denied: 0, approvals: 2, summaries: 1, wakes: 1 },
         subscriptions: ['Prüfungen von #41 abgeschlossen'],
+        usage: { fresh: 845, cached: 28540, stored: 1420, output: 1120 },
         gist: 'Kunden finden Artikel nicht, wenn sie sich vertippen',
         status: 'ready',
         provider: 'Claude',
@@ -173,6 +187,7 @@ export function sample() {
           { from: 'tool', text: 'Protokoll der Suche gelesen', detail: 'logs/suche.log, 214 Zeilen' },
           {
             from: 'agent',
+            report: { title: 'Suchen ohne Treffer', text: 'Von 214 Anfragen blieben 46 ohne Treffer. Bei 21 davon reicht die Korrektur eines Buchstabens. Ein Vergleich mit ähnlichen Begriffen könnte helfen.' },
             text: 'Knapp die Hälfte enthält einen Tippfehler, zum Beispiel „Trinkflache“. Die Suche vergleicht nur ganze Wörter. Ein Index mit unscharfem Vergleich löst das, ohne die Seite umzubauen.'
           },
           { from: 'me', text: 'Dann mach daraus einen Pull Request.' },
@@ -227,7 +242,8 @@ export function sample() {
         age: '6 Min.',
         group: 'Kaufabschluss',
         model: 'Sonnet',
-        context: 17,
+        context: 88,
+        estimated: true,
         messages: [
           { from: 'me', text: 'Wie verhindern wir Pakete an falsche Hausnummern?' },
           { from: 'agent', text: 'Wir können beim Eintippen prüfen oder erst vor dem Bezahlen.' }
@@ -248,7 +264,7 @@ export function sample() {
         age: '1 Std.',
         parent: 'adresse',
         model: 'Sonnet',
-        context: 9,
+        context: 96,
         messages: [
           { from: 'me', text: 'Wie soll die Meldung klingen?' },
           { from: 'agent', text: '„Diese Hausnummer kennen wir nicht. Stimmt die Straße?“ nennt den Grund und den nächsten Schritt.' }
@@ -266,6 +282,7 @@ export function sample() {
         changedFiles: ['lager/abweichungen.md'],
         model: 'Opus',
         context: 44,
+        lastKnown: true,
         messages: [
           { from: 'me', text: 'Gleiche die Lagerbestände mit der Datei ab.' },
           { from: 'agent', text: 'Von 312 Artikeln weichen 9 ab. Ich schreibe die Liste nach lager/abweichungen.md.' }
@@ -280,7 +297,7 @@ export function sample() {
         provider: 'Gemini',
         age: '31 Min.',
         model: 'Gemini',
-        context: 0,
+        context: null,
         messages: [],
         terminal: ['$ ./deploy.sh staging', 'Baue Paket … fertig', 'Ziel: staging.shop.example', '', 'Fortfahren? [j/N] █']
       },
@@ -293,7 +310,7 @@ export function sample() {
         provider: 'Claude',
         age: '3 Std.',
         model: 'Opus',
-        context: 28,
+        context: 0,
         messages: [
           { from: 'me', text: 'Was kann von der Startseite weg?' },
           { from: 'agent', text: 'Sechs Abschnitte wiederholen sich. Übrig bleiben Angebot, Ablauf und Kontakt.' }

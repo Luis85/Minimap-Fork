@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import { checkFlowDocs } from './check-flow-docs.mjs'
+import { checkReview } from './check-review.mjs'
+import { checkStates, checkLarge, checkGestures } from './check-states.mjs'
 
+await checkFlowDocs()
 const html = await readFile(new URL('dist/clickdummy.html', import.meta.url))
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
 const failures = []
@@ -18,6 +22,9 @@ try {
       Object.defineProperty(navigator, 'clipboard', { value: { readText: async () => 'die ' } })
     })
     page.on('pageerror', (error) => failures.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') failures.push([width, page.url(), message.text().slice(0, 250)])
+    })
     await page.route('**/*', (route) => {
       if (route.request().url().startsWith('http://localhost/clickdummy.html')) {
         return route.fulfill({ contentType: 'text/html', body: html })
@@ -39,7 +46,7 @@ async function check(page, width) {
   const button = (name) => role('button', name)
   const tap = (name) => button(name).tap()
   const field = (name) => role('textbox', name)
-  const text = (value) => page.getByText(value, { exact: true }).first().waitFor()
+  const text = (value) => page.getByText(value, { exact: true }).filter({ visible: true }).first().waitFor()
   const title = (name) => role('heading', name).first().waitFor()
   const back = () => tap('Zurück')
   const toggle = async (...names) => {
@@ -72,14 +79,35 @@ async function check(page, width) {
         // Die frei verschiebbare Karte hat einen eigenen Ausschnitt.
         if (!el.closest('.touch-none') && (left < -0.5 || right > innerWidth + 0.5)) result.push([name, left, right])
         if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 2) result.push([name, 'Überlauf'])
+        if (el.tagName === 'BUTTON' && getComputedStyle(el).overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2)
+          result.push([name, 'Höhe', el.scrollHeight, el.clientHeight])
+      }
+      // Der Knopf kann groß genug sein und trotzdem seine Beschriftung abschneiden.
+      for (const part of document.querySelectorAll('button span, [role=tab] span, #phone header div')) {
+        if (part.clientWidth <= 3 || !part.clientHeight || part.closest('[aria-hidden=true]') || !part.textContent?.trim()) continue
+        const style = getComputedStyle(part)
+        const clips = (axis) => axis === 'hidden' || axis === 'clip'
+        const wide = part.scrollWidth > part.clientWidth + 2 && (clips(style.overflowX) || part.matches('header div'))
+        const tall = part.scrollHeight > part.clientHeight + 2 && clips(style.overflowY)
+        if (wide || tall) result.push(['Beschriftung', part.textContent.trim().slice(0, 60), wide ? 'Breite' : 'Höhe'])
       }
       for (const el of document.querySelectorAll(
-        'body, #phone, header, nav, dialog, .dock, .overflow-y-auto, [popover], [role=dialog], [role=tablist]'
+        'body, #phone, header, nav, dialog, .dock, .overflow-y-auto, [popover], [role=dialog], [role=tablist], [role=tabpanel]'
       )) {
         if (el.scrollWidth > el.clientWidth + 2) result.push([el.tagName, el.scrollWidth, el.clientWidth])
         if (getComputedStyle(el).overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) {
           result.push([el.tagName, 'vertikal abgeschnitten', el.scrollHeight, el.clientHeight])
         }
+      }
+      const frame = document.querySelector('#phone')
+      if (frame) {
+        const header = frame.querySelector('.surface > header')
+        if (header && Number.parseFloat(getComputedStyle(header).borderBottomWidth) > 0) result.push(['Linie unter dem Kopf'])
+        const nav = frame.querySelector('nav[aria-label="Bereiche"]')
+        const body = frame.querySelector('.screen-body')
+        if (body && body.clientHeight < 44) result.push(['Lesebereich', body.clientHeight])
+        if (nav && nav.getBoundingClientRect().bottom > frame.getBoundingClientRect().bottom + 1)
+          result.push(['Navigation abgeschnitten'])
       }
       return result
     })
@@ -89,6 +117,38 @@ async function check(page, width) {
     await page.locator('input').first().tap()
     await page.keyboard.type(digits)
   }
+  const views = [
+    'Z1',
+    'Z2',
+    'Z3',
+    'H1',
+    'C1',
+    'C2',
+    'C3',
+    'C4',
+    'C5',
+    'C6',
+    'C7',
+    'C8',
+    'B1',
+    'B2',
+    'B3',
+    'B4',
+    'B5',
+    'B6',
+    'B7',
+    'I1',
+    'I2',
+    'I3',
+    'E1',
+    'E2',
+    'E3',
+    'E4',
+    'E5',
+    'E6',
+    'F1',
+    'F2'
+  ]
   const cases = [
     async () => {
       await pin('111111')
@@ -121,7 +181,7 @@ async function check(page, width) {
       await title(/Website.*Backlog/)
     },
     async () => {
-      await tap('UC3 · Schritte')
+      await tap(/^UC3 · 1\/4 Befehl prüfen/)
       await text('Du bist bei C3 · Chat')
       await measure('Schritte')
       await tap('Weiter ausprobieren')
@@ -160,6 +220,7 @@ async function check(page, width) {
       await tap('Senden')
       await text('notiz.txt')
       await measure('C4 mit Übernahme der Datei')
+      assert.equal(await role('combobox', 'Arbeitsordner').locator(':checked').textContent(), 'Hauptordner')
       await tap('Neuer Worktree')
       await tap('Senden')
       await tap('Ja, umsetzen')
@@ -173,7 +234,7 @@ async function check(page, width) {
       await tap('2 zusammenführen')
       await tap('Adresse prüfen')
       await tap('Entwurf ansehen')
-      await tap('Draft-PR anlegen')
+      await tap('PR-Entwurf prüfen')
       await text('alle, das Repository ist öffentlich')
       await tap('Draft-PR anlegen')
       await tap('An Autopilot geben')
@@ -189,6 +250,8 @@ async function check(page, width) {
       await text('#42 · feature/filter')
       await tap('Draft-PR anlegen')
       await tap('Zur Session')
+      await title('Ergebnisse merken')
+      assert.equal(await button('PR erstellen').count(), 0)
       await tap('Mehr zum Chat')
       await tap(/^Pfad/)
       await text('3 · Pull Request #42')
@@ -318,7 +381,26 @@ async function check(page, width) {
     const id = 'UC' + (index + 1)
     try {
       await start(id)
+      const progress = page.locator('[data-flow="' + id + '"]')
+      assert.equal(await progress.getAttribute('data-reached'), '0')
+      const trace = await progress.evaluateHandle((button) => {
+        const reached = []
+        const observer = new MutationObserver(() => reached.push(Number(button.dataset.reached)))
+        observer.observe(button, { attributes: true, attributeFilter: ['data-reached'] })
+        return () => {
+          observer.disconnect()
+          return reached
+        }
+      })
       await run()
+      const count = Number(await progress.getAttribute('data-reached'))
+      assert.deepEqual(
+        await trace.evaluate((steps) => steps()),
+        Array.from({ length: count }, (_, i) => i + 1),
+        'Schritt übersprungen'
+      )
+      await trace.dispose()
+      assert.equal(await progress.getAttribute('data-complete'), 'true', 'Letztes Ziel verfehlt · ' + (await progress.innerText()))
       await measure(id)
       console.log(width, id, '✓')
     } catch (error) {
@@ -326,38 +408,6 @@ async function check(page, width) {
       failures.push([width, id])
     }
   }
-  const views = [
-    'Z1',
-    'Z2',
-    'Z3',
-    'H1',
-    'C1',
-    'C2',
-    'C3',
-    'C4',
-    'C5',
-    'C6',
-    'C7',
-    'C8',
-    'B1',
-    'B2',
-    'B3',
-    'B4',
-    'B5',
-    'B6',
-    'B7',
-    'I1',
-    'I2',
-    'I3',
-    'E1',
-    'E2',
-    'E3',
-    'E4',
-    'E5',
-    'E6',
-    'F1',
-    'F2'
-  ]
   for (const id of [
     ...views,
     'C3=fehlt',
@@ -381,7 +431,14 @@ async function check(page, width) {
       await measure('Drei Reiter')
       await toggle('Kein Projekt freigegeben')
       await text('Kein Projekt freigegeben')
-      assert.equal(await button('Chats').isDisabled(), true)
+      await tap('Chats')
+      await text('Wähle zuerst ein Projekt.')
+      assert.equal(await page.getByText('Shop', { exact: true }).count(), 0)
+      await tap('Einstellungen')
+      await title('Einstellungen')
+      await text('Dieses Gerät')
+      assert.equal(await button(/^Agenten/).count(), 0)
+      await tap('Haus')
       await measure('Leeres Haus')
       await toggle('Kein Projekt freigegeben', 'Projekt öffnet nicht')
       await tap(/^Archiv/)
@@ -408,20 +465,31 @@ async function check(page, width) {
       await tap('In Gruppe verschieben')
       await title('Heute')
     } else if (id === 'C2') {
+      const firstChat = button('Chat Suche verbessern frei')
+      await firstChat.waitFor()
+      assert.equal(await firstChat.getAttribute('aria-pressed'), 'true')
       await tap('Nächster Baum')
       await text('Baum 2 von 4')
       await tap('Voriger Baum')
       for (let times = 0; times < 5; times++) await tap('Verkleinern')
       await measure('Kleinster Kartenmaßstab')
+      await firstChat.waitFor()
       await tap('Auswahl zentrieren')
       await tap('Nur Pfad')
-      await tap('Alle Zweige')
+      assert.equal(await button('Nur Pfad').getAttribute('aria-pressed'), 'true')
+      await text('Gefiltert')
+      await tap('Nur Pfad')
+      assert.equal(await button('Nur Pfad').getAttribute('aria-pressed'), 'false')
+      await tap('Pfad lesen')
+      await title('Pfad')
+      await back()
+      await title('Karte')
     } else if (id === 'C3') {
       await tap('Mehr zum Chat')
       await tap(/^#41 · Suchindex/)
       await title(/^#41/)
       await back()
-      await role('dialog', 'Suchindex bauen').waitFor()
+      await role('dialog', 'Mehr zum Chat').waitFor()
       await tap('Schließen')
       await title('Suchindex bauen')
       await toggle('Recht „Freigaben und Terminaleingaben“')
@@ -460,8 +528,8 @@ async function check(page, width) {
       await tap('Draft-PR anlegen')
       await text('Unklar, ob es ankam')
       await measure('Antwort auf PR fehlt')
-      await tap('Abbrechen')
-      await tap('PR abzweigen')
+      await tap('Zu #42')
+      await tap('PR-Status prüfen')
       assert.equal(await field('Titel').inputValue(), 'Neuer Filter')
       await tap('Prüfen und weiter')
       await title('Neuer Filter')
@@ -472,10 +540,27 @@ async function check(page, width) {
       assert.equal(await field('Titel').inputValue(), 'Planung bleibt lokal')
     } else if (id === 'C8') {
       await text('72 % übrig')
+      const sheet = role('dialog', 'Angaben zum Chat')
+      const initialHeight = (await sheet.boundingBox()).height
+      assert.equal(await role('tab', 'Stand').getAttribute('aria-selected'), 'true')
+      await role('tab', 'Verlauf').tap()
+      await text('Suchen ohne Treffer')
       await page.getByText('Aktive Abos · 1').tap()
       await text('Prüfungen von #41 abgeschlossen')
+      await text('30.805')
+      assert.equal((await sheet.boundingBox()).height, initialHeight)
+      await measure('Erstellte Seiten, Aktivität und Token')
+      await role('tab', 'Umgebung').tap()
+      await text('Opus')
+      assert.equal((await sheet.boundingBox()).height, initialHeight)
+      await measure('Anbieter und Umgebung')
       await tap('Schließen')
-      await tap('PR erstellen')
+      await tap(/^Bericht öffnen/)
+      await text(/Von 214 Anfragen/)
+      await tap('Schließen')
+      await tap(/^Angaben zum Chat/)
+      assert.equal(await role('tab', 'Stand').getAttribute('aria-selected'), 'true')
+      await sheet.getByRole('button', { name: 'PR erstellen', exact: true }).tap()
       await title('Draft-PR anlegen')
       await tap('Abbrechen')
       await title('Suche verbessern')
@@ -495,6 +580,19 @@ async function check(page, width) {
       await title('Mit deinem Rechner verbinden')
       assert.equal(await page.getByRole('navigation').count(), 0)
     } else if (id === 'design-system') {
+      await tap(/^Angaben zum Chat · Kontext/)
+      await role('dialog', 'Angaben zum Chat').waitFor()
+      await tap('Schließen')
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+      await tap('Mehr zum Chat')
+      await role('dialog', 'Mehr zum Chat').waitFor()
+      await tap('Schließen')
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+      await tap(/^Backlog/)
+      assert.equal(await button(/^Backlog/).getAttribute('aria-current'), 'page')
+      assert.match(page.url(), /#design-system$/)
+      await tap('Unterbrechen')
+      await text('Unterbrochen')
       await role('combobox', 'Beispiel').selectOption({ label: 'Langer Inhalt' })
       await measure('Lange Freigabe')
       await tap('Ablehnen')
@@ -502,7 +600,13 @@ async function check(page, width) {
     } else if (id === 'styleguide') {
       const ratios = await page.locator('[data-pair] > b').allTextContents()
       assert.ok(ratios.length >= 12 && ratios.every((value) => Number(value.replace(',', '.')) >= 4.5))
+      const outline = await page.locator('[data-outline]').innerText()
+      assert.ok(Number(outline.replace(',', '.')) >= 3, 'Kontrast der Feldkante')
     }
   }
   console.log(width, views.length, 'Ansichten geprüft')
+  await checkStates({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
+  await checkGestures({ page, width, start, tap, composer, role })
+  await checkLarge({ page, width, start, measure, views })
+  await checkReview({ page, width, role, tap, button, field, start, text, measure, toggle, composer })
 }

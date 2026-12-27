@@ -49,8 +49,21 @@ const groups = computed(() => {
 const branches = (root: Chat) =>
   shown.value.filter((chat) => chat !== root && (!questions.value || chat.status === 'needs-you') && rootOf(chat) === root)
 
+function promptOf(chat: Chat): string | undefined {
+  if (chat.request) return chat.request.text
+  if (chat.terminal && chat.status === 'needs-you') return 'Terminal · Fortfahren? [j/N]'
+  return undefined
+}
+
+function canMove(chat: Chat, by: number) {
+  if (questions.value || !s.is.canApprove) return false
+  const group = groups.value.find((entry) => entry.chats.includes(chat))
+  return !!group?.chats[group.chats.indexOf(chat) + by]
+}
+
 /** Tauscht den Platz mit dem Nachbarn derselben Gruppe. */
 function move(chat: Chat, by: -1 | 1) {
+  if (!canMove(chat, by)) return
   const mates = groups.value.find(({ chats }) => chats.includes(chat))?.chats ?? []
   const other = mates[mates.indexOf(chat) + by]
   if (!other) return
@@ -81,8 +94,8 @@ const menu = (chat: Chat) => [
       groupName.value = chat.group ?? ''
     }
   },
-  { label: 'Nach oben', icon: 'i-lucide-chevron-up', onSelect: () => move(chat, -1) },
-  { label: 'Nach unten', icon: 'i-lucide-chevron-down', onSelect: () => move(chat, 1) }
+  { label: 'Nach oben', icon: 'i-lucide-chevron-up', disabled: !canMove(chat, -1), onSelect: () => move(chat, -1) },
+  { label: 'Nach unten', icon: 'i-lucide-chevron-down', disabled: !canMove(chat, 1), onSelect: () => move(chat, 1) }
 ]
 
 const dragged = ref<string>()
@@ -140,7 +153,7 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
       <UButton icon="i-lucide-workflow" color="neutral" variant="ghost" @click="go('C2')">Karte</UButton>
     </template>
   </ScreenTop>
-  <div v-if="shown.length" class="flex items-center justify-between gap-1 px-3 text-sm">
+  <div v-if="shown.length" class="chat-tools flex items-center justify-between gap-1 px-3 text-sm">
     <UButton
       size="sm"
       :variant="questions ? 'soft' : 'ghost'"
@@ -182,6 +195,10 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
       "
       variant="naked"
     />
+    <p v-if="!s.is.canApprove && shown.some(promptOf)" class="px-4 py-2 text-sm text-muted">
+      Antworten und Freigaben sind am Rechner möglich. Diesem Handy fehlt das Recht „Freigaben und Terminaleingaben“.
+    </p>
+    <p v-if="questions && groups.length && s.is.canApprove" class="px-4 py-1 text-sm text-muted">Zum Ordnen alle Chats zeigen.</p>
     <div class="px-2 pb-4">
       <section v-for="group in groups" :key="group.key">
         <GroupTitle>{{ group.title }}</GroupTitle>
@@ -198,14 +215,15 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
             @touchmove="swallow"
             @contextmenu.prevent
           >
-            <RowButton :title="chat.title" plain @click="open(chat)">
+            <p v-if="questions && chat.status !== 'needs-you'" class="mt-2 px-3 text-sm text-muted">Zweig von {{ chat.title }}</p>
+            <RowButton v-else :title="chat.title" plain @click="open(chat)">
+              <span v-if="promptOf(chat)" class="waiting-question basis-full">{{ promptOf(chat) }}</span>
               <StateWord :word="statusWords[chat.status]" quiet />
               <span>{{ chat.age }}</span>
               <span v-if="folderOf(chat) !== 'Hauptordner'" class="inline-flex items-center gap-1"
                 ><UIcon name="i-lucide-folder-git-2" class="size-4" />{{ folderOf(chat) }}</span
               >
               <span v-if="chat.pull && !s.is.noBacklog && !s.is.noGit">{{ pullName(pullOf(chat.pull)!) }}</span>
-              <span v-if="chat.request && s.is.canApprove" class="waiting-question basis-full">{{ chat.request.text }}</span>
               <template v-if="s.is.canApprove" #beside>
                 <div v-if="arranging && !questions" class="grid self-center" @pointerdown.stop>
                   <UButton
@@ -214,7 +232,7 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
                     color="neutral"
                     variant="ghost"
                     aria-label="Nach oben"
-                    :disabled="chat === group.chats[0]"
+                    :disabled="!canMove(chat, -1)"
                     @click="move(chat, -1)"
                   />
                   <UButton
@@ -223,7 +241,7 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
                     color="neutral"
                     variant="ghost"
                     aria-label="Nach unten"
-                    :disabled="chat === group.chats.at(-1)"
+                    :disabled="!canMove(chat, 1)"
                     @click="move(chat, 1)"
                   />
                 </div>
@@ -242,13 +260,13 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
             </RowButton>
             <div v-for="branch in branches(chat)" :key="branch.id" class="ml-5 border-l border-accented pl-1">
               <RowButton :title="branch.title" plain @click="open(branch)">
+                <span v-if="promptOf(branch)" class="waiting-question basis-full">{{ promptOf(branch) }}</span>
                 <StateWord :word="statusWords[branch.status]" quiet />
                 <span>{{ branch.age }}</span>
                 <span v-if="folderOf(branch) !== 'Hauptordner'" class="inline-flex items-center gap-1"
                   ><UIcon name="i-lucide-folder-git-2" class="size-4" />{{ folderOf(branch) }}</span
                 >
                 <span v-if="branch.pull && !s.is.noBacklog && !s.is.noGit">{{ pullName(pullOf(branch.pull)!) }}</span>
-                <span v-if="branch.request && s.is.canApprove" class="waiting-question basis-full">{{ branch.request.text }}</span>
               </RowButton>
             </div>
           </div>

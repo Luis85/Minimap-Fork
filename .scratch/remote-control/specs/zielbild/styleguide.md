@@ -4,7 +4,7 @@
 
 ## Rahmen
 
-- **Kopf.** Im Haus heißt die Seite „Projekte“. Im Projekt steht der Name kleiner vor dem Bereich, etwa „Shop › Chats“. Details haben einen Rückweg, den Titel und höchstens zwei Aktionen. Ein langer Titel darf umbrechen. Der Kopf hat einen eigenen Rollbereich, wenn er sonst mehr als ein Drittel des Bildschirms einnähme.
+- **Kopf.** Im Haus heißt die Seite „Projekte“. Kopf und Inhalt haben denselben Hintergrund. Unter dem Titel steht keine Linie (266 vom 27.12.). Hinweise und Reiter behalten ihre eigene Abgrenzung. Im Projekt steht der Name kleiner vor dem Bereich, etwa „Shop › Chats“. Details haben einen Rückweg, den Titel und höchstens zwei Aktionen. Ein langer Titel darf umbrechen. Der Kopf hat einen eigenen Rollbereich, wenn er sonst mehr als ein Drittel des Bildschirms einnähme.
 - **Inhalt.** Ein zusammenhängender Lesebereich rollt zwischen Kopf und Aktionen. Beim Zurückgehen bleibt die Stelle erhalten. Eine freie Fläche trennt Abschnitte. Eine feine Linie innerhalb der Liste verbindet zugehörige Zeilen.
 - **Untere Leiste n2** (222 vom 26.12., 232 vom 27.12.). Haus, Chats, Backlog, Inbox, Einstellungen. Nur Zeichen und bei Bedarf Zahlen, ohne Trennlinie und ohne Kasten. Die aktive Kapsel wirkt durch ihre eigene Fläche. Jeder Reiter behält einen Namen für Screenreader und der aktive trägt `aria-current`. Im Hochformat sind die Ziele 48 px hoch. Die Leiste belegt 56 px zuzüglich des sicheren Gerätebereichs. Bei sehr wenig Höhe sind es 44 px. Im Kontrastmodus zeigt eine Kontur die aktive Kapsel. Entfällt ein Bereich, teilen sich die übrigen Ziele den Platz.
 - **Unterbrechungen.** Getrennte Verbindung und verfügbare Aktualisierung stehen über dem Kopf. Der Hinweis ist schließbar. Bei wenig Höhe kann man die Hinweise innerhalb ihrer Fläche lesen. Der Inhalt bleibt erreichbar.
@@ -14,16 +14,24 @@
 | Ort | Was ins Auge fällt | Was danach kommt |
 | --- | --- | --- |
 | H1 Projekte | Geöffnete Projekte mit gut lesbaren Namen. Am aktiven Projekt steht „zuletzt gewählt“. | „Weiter, wo du warst“ ist ein kurzer Link über der ersten Gruppe. Geschlossene Projekte folgen weiter unten. |
-| C1 Chats | Die vollständige offene Frage steht warm hinterlegt in der Zeile. | Statuswort, Zeit, Worktree und PR bleiben beim Chat. „Braucht dich“ filtert auf Wunsch. Der Status verschiebt die Zeile nie. |
-| C3 Chat | Verlauf und anstehende Entscheidung. Bei einem verknüpften PR steht die Nummer im Kopf. | Anbieter, Modell, Kontingent, Kontext, Ordner, Branch und Aktivität stehen in „Mehr“ (237, 242). |
+| C1 Chats | Die vollständige offene Frage steht direkt nach dem Titel, warm hinterlegt. | Statuswort, Zeit, Worktree und PR bleiben beim Chat. „Braucht dich“ filtert auf Wunsch. Der Status verschiebt die Zeile nie. |
+| C3 Chat | Verlauf und anstehende Entscheidung. Im Kopf stehen ein Kreis für den belegten Kontext und „⋯“. | Der Kreis öffnet „Stand“ mit dem genauen Wert (273). „⋯“ öffnet die Aktionen unter „Mehr“, mit einem verknüpften PR an erster Stelle (260). |
+| C6 Pfad | „Auf Karte zeigen“ steht oben neben der Zahl der Stationen und bei großer Schrift in einer eigenen Zeile. Lange Querverweise nutzen mehrere Zeilen. | Die zeitliche Herkunft bleibt von der aktuellen Git-Basis getrennt. |
+| C8 Angaben | Unter „Stand“ sind Kontext und Kontingent ohne Rollen lesbar. Die Höhe bleibt beim Reiterwechsel gleich. | „Verlauf“ mit „Erstellt“, Aktivität und Verbrauch entfällt ohne Inhalt. „Umgebung“ nennt Modell, Projekt und Berechtigung (237, 242, 254, 255, 257, 261). |
 | B1 Backlog | „Arbeitsstände“ steht zuerst. Name und Anzahl halten mehrere PRs zusammen. | Nummer oder „lokal“, Titel, Zeit, Stand und letzte Aktivität gehören zur einzelnen Zeile. Bei wenig Breite rückt die Zeit unter den Titel. |
 | B2 Pull Request | Die Übersicht beginnt mit dem nächsten Schritt oder dem Hindernis. | Die vier Bereiche stehen bei 320 px in zwei Reihen, bei 390 px in einer. Der gewählte Bereich hat eine eigene Fläche. |
 | I1 und I2 Inbox | Die Frage führt zur Wahl und einer optionalen Notiz. | „Lokal“ ist die Vorgabe. Vor dem Veröffentlichen stehen genauer Text, Ziel und Leserkreis beieinander. |
 | E1 Einstellungen | Projekt und Gerät stehen in getrennten Abschnitten. | Feedback zu Minimap ist auch im Chat unter „Mehr“ erreichbar. Die Prüfansicht zeigt, was öffentlich wird. |
 
+**Kontext** (273 vom 27.12.). Der Kreis misst 20 px in einem Ziel von 44 × 44 px. Ein leerer Kreis steht für 0 %, ein gestrichelter für „nicht gemessen“. Ab 85 % kommt ein Punkt hinzu, ab 95 % ein Ausrufezeichen. Ein dünner Ring zeigt den zuletzt bekannten Stand. Der Name für Screenreader und der Text unter „Stand“ nennen auch Schätzung und Warnstufe, etwa „ca. 88 % belegt · wird voll“.
+
+**Berührung** (259 vom 27.12.). Weder Berühren noch Darüberfahren färbt ein Element ein. Sichtbar bleiben das offene Menü oder Blatt am Auslöser, gewählte Reiter, Filter und Einträge sowie Sperren. Eine Aktion wechselt die Ansicht oder gibt unmittelbar Rückmeldung. Mit der Tastatur bleibt der Fokus sichtbar.
+
+Beim Senden rollt der Chat direkt zur eigenen Nachricht. Solange man unten bleibt, folgt die Ansicht der Antwort. Wer oben liest, behält die Stelle, bis er selbst wieder sendet (263).
+
 ## Komponenten am unteren Rand
 
-**Feld a** (134, 231 vom 27.12.). Eine feine Linie von 1 px in `#414c5f` umfasst Text und Aktionen. Der Radius beträgt 26 px. Runde Flächen tragen Plus und Senden. 16 px Abstand zum Rand in Ruhe werden beim Schreiben zu 8 px. Die Berechtigung bleibt beim Schreiben im Blick. Die Fokusmarkierung einer externen Tastatur ist sichtbar. Bei laufendem Auftrag und leerem Feld nimmt „Unterbrechen“ denselben Platz ein wie „Senden“. Die einzige Zusatzaktion daneben ist „PR erstellen“.
+**Feld a** (134, 231 vom 27.12.). Eine feine Linie von 1 px in `#69788d` umfasst Text und Aktionen. Der Radius beträgt 26 px. Jedes Zeichen sitzt mittig mit höchstens 0,5 px Abweichung. Plus, „PR erstellen“ und Senden messen 20 px, das Quadrat zum Unterbrechen 14 px. Die beiden rechten Flächen bleiben auch bei mehrzeiligem Text auf einer Höhe (267 vom 27.12.). Die Linie erreicht auf dem Feld 3,68 zu 1 Kontrast. 16 px Abstand zum Rand in Ruhe werden beim Schreiben zu 8 px. Die Berechtigung bleibt beim Schreiben im Blick. Die Fokusmarkierung einer externen Tastatur ist sichtbar. Bei laufendem Auftrag und leerem Feld nimmt „Unterbrechen“ denselben Platz ein wie „Senden“. Die einzige Zusatzaktion daneben ist „PR erstellen“. Bei offenem PR oder ungeklärter Zuordnung bleibt sie ausgeblendet. Nach Abschluss steht sie wieder bereit (270).
 
 **Plus** (243). Das Menü öffnet über dem Plus mit „Einfügen“ und „Foto oder Datei“, jeweils als Zeile mit Zeichen und Wort. Der Verlauf bleibt am Platz. „Aus Minimap“ folgt in dieser Fassung später, nur für Claude, Codex und Ollama (246). [#372 enthält schon Stufe 1](sitemap.md#abgleich-mit-dem-code).
 
@@ -43,9 +51,15 @@
 | 14 px | Zeit, Hilfe und Nebenzeile |
 | 12 px | Kurze Nebenaktionen und Zusatzangaben auf der Karte |
 
-Inter mit Systemschrift als Ersatz, Festbreitenschrift für Befehle und Kennungen. Lucide-Zeichen messen in Zeilen 16 px, an Knöpfen meist 20 px, in n2 22 px. Ein Zeichenknopf hat immer einen zugänglichen Namen. Oben und unten bleibt der von iOS gemeldete sichere Rand frei.
+Inter mit Systemschrift als Ersatz, Festbreitenschrift für Befehle und Kennungen. Überschriften verteilen Wörter möglichst gleichmäßig auf die Zeilen. Absätze vermeiden einzelne Schlusswörter, soweit der Browser das unterstützt. Das angenommene mobile Zielbild weicht bei Inter, der Leseschrift von 15 px, den 18 px für die Titel und der 26-px-Kapsel des Eingabefelds vom Desktop-Raster ab. Die Schriftgrößen sind Ausgangswerte für 16 px Standardschrift. Lucide-Zeichen messen in Zeilen 16 px, an Knöpfen meist 20 px, in n2 22 px. Ein Zeichenknopf hat immer einen zugänglichen Namen. Oben und unten bleibt der von iOS gemeldete sichere Rand frei.
 
-Beim Ordnen hebt sich die Zeile nach 450 ms ab. „Ordnen“ bietet dieselben Schritte ohne Ziehen (224). In der installierten iPhone-App führt ein klar waagerechter Wisch zurück oder vor (225). Eingabe, Textauswahl und Ziehen behalten Vorrang. Auf Karte und Terminal gilt der Rand. Safari und Android behalten ihre eigenen Gesten. Bei reduzierter Bewegung entfällt der sichtbare Übergang.
+Beim Ordnen hebt sich die Zeile nach 450 ms ab. „Ordnen“ bietet dieselben Schritte ohne Ziehen (224). In der installierten iPhone-App führt ein klar waagerechter Wisch zurück oder vor (225). Ein Wisch nach rechts im offenen Blatt schließt nur das Blatt. Eingabe, Textauswahl und Ziehen behalten Vorrang. Auf Karte und Terminal gilt der Rand. Safari und Android behalten ihre eigenen Gesten. Bei reduzierter Bewegung entfällt der sichtbare Übergang.
+
+## Bei wenig Platz
+
+Bei Standardschrift bleibt die erste Frage in der kompakten Liste über dem leeren Eingabefeld lesbar. Mit doppelter Standardschrift rollen auf dem Handy auch Kopf und Aktionen mit dem Inhalt. Die Navigation bleibt erreichbar. Reiter dürfen untereinander stehen. Eine lange Berechtigung und ihr Wert passen in zwei Zeilen. Der Zugangscode hat weiterhin sechs gleich große Ziele. Ein langer Entwurf bekommt einen eigenen Rollbereich.
+
+Das Auge folgt nach einem Wechsel der neuen Frage oder dem Titel. Nur bedienbare Elemente und Texteingaben tragen beim Navigieren mit der Tastatur einen sichtbaren Fokusring. Bei reduziertem Bewegungsumfang wechseln Auswahl und Text ohne Fahrt oder Größenanimation. [Begründung und Quellen](recherche.md).
 
 ## Farben und Kontrast
 
@@ -69,6 +83,7 @@ Die Seite nutzt `#111419`, Karte und Code `#15191f`, Eingabefeld und Freigabe `#
 | Nebenzeile | `#a4afbf` auf `#1a1f27` | 7,5 zu 1 |
 | Gedimmter Text | `#8d98a9` auf `#1a1f27` | 5,7 zu 1 |
 | Hauptaktion | `#17233a` auf `#b7ceff` | 9,9 zu 1 |
+| Feldkante | `#69788d` auf `#1a1f27` | 3,7 zu 1 für den Umriss |
 
 ## Wörter und Rückmeldung
 
@@ -82,6 +97,6 @@ Die Seite nutzt `#111419`, Karte und Code `#15191f`, Eingabefeld und Freigabe `#
 | Watcher | aktiv, pausiert, gesperrt |
 | Nachricht in der Inbox | Lokal, Ausstehend, Veröffentlicht |
 
-Eine Zahl am Reiter zählt, was dich im aktiven Projekt braucht. Im Backlog zählt ein Arbeitsstand einmal. Fehlende Messwerte heißen „unbekannt“. Die [Wortliste](../../prototype/zielbild/parts/words.ts) und die Beispiele unter `#styleguide` zeigen die Zuordnung.
+Eine Zahl am Reiter zählt, was dich im aktiven Projekt braucht. Im Backlog zählt ein Arbeitsstand einmal. Fehlende Messwerte heißen „unbekannt“, beim Kontext „nicht gemessen“. Die [Wortliste](../../prototype/zielbild/parts/words.ts) und die Beispiele unter `#styleguide` zeigen die Zuordnung.
 
 Sprich die Person mit „du“ an. Verwende kurze Sätze und benenne die Folge vor einer Aktion. „Draft-PR anlegen“ nennt das Ergebnis. „Unklar, ob es ankam“ lässt den Ausgang offen. Ein Hinweis nennt auch den Weg weiter, etwa „Erlaube am Rechner Freigaben und Terminaleingaben.“ Vor dem Neuladen erfährt die Person, was erhalten bleibt und was sie verlieren könnte.

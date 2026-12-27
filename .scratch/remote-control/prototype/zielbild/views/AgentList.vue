@@ -8,7 +8,7 @@ import { agentWord } from '../parts/words'
 import { go, newId, projectName, s } from '../store'
 function add() {
   const id = newId('agent')
-  s.agents.push({ id, name: 'Neuer Agent', task: '', approved: false, abilities: [] })
+  s.agents.push({ id, name: '', task: '', approved: false, abilities: [] })
   go('E3', id)
 }
 </script>

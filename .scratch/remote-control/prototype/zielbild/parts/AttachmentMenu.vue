@@ -68,7 +68,7 @@ async function paste() {
     @mousedown.prevent
     @click="position"
   >
-    <UIcon name="i-lucide-plus" class="size-[22px]" />
+    <UIcon name="i-lucide-plus" class="size-5" />
   </button>
   <input ref="picker" hidden multiple type="file" @change="pick" />
   <div :id="id" ref="menu" popover="auto" class="attachment-menu" @mousedown.prevent>
@@ -92,7 +92,7 @@ async function paste() {
   overflow: auto;
   background: var(--ui-bg-elevated);
   border: 1px solid var(--ui-border-accented);
-  border-radius: 16px;
+  border-radius: 12px;
   color: var(--ui-text);
   padding: 4px;
 }
@@ -105,7 +105,7 @@ async function paste() {
   padding: 8px 12px;
   border-radius: 12px;
 }
-.attachment-menu button:is(:hover, :focus-visible) {
+.attachment-menu button:focus-visible {
   background: var(--ui-bg-accented);
 }
 </style>

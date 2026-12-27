@@ -4,6 +4,12 @@ import { computed } from 'vue'
 import type { ViewId } from '../map'
 import { counts, here, openTab, s } from '../store'
 
+/** Im Design-System nur den Beispielreiter wechseln. Der laufende Ablauf bleibt an seiner Stelle. */
+const example = defineModel<ViewId>('example')
+function choose(view: ViewId) {
+  if (example.value) example.value = view
+  else openTab(view)
+}
 const tabs = computed(() =>
   (
     [
@@ -13,10 +19,12 @@ const tabs = computed(() =>
       { view: 'I1', label: 'Inbox', icon: 'i-lucide-inbox' },
       { view: 'E1', label: 'Einstellungen', icon: 'i-lucide-settings' }
     ] as { view: ViewId; label: string; icon: string }[]
-  ).filter(({ view }) => (view !== 'I1' || !(s.is.serverMode || s.is.noInbox)) && (view !== 'B1' || !s.is.noBacklog))
+  ).filter(
+    ({ view }) => example.value || ((view !== 'I1' || !(s.is.serverMode || s.is.noInbox)) && (view !== 'B1' || !s.is.noBacklog))
+  )
 )
 /** Der Reiter, unter dem man steht: der unterste Eintrag des Wegs. */
-const current = computed(() => (s.way[0] ?? here.value).view[0])
+const current = computed(() => (example.value ?? (s.way[0] ?? here.value).view)[0])
 const waiting = (view: ViewId): number => (view in counts.value ? counts.value[view as keyof typeof counts.value] : 0)
 </script>
 
@@ -35,8 +43,7 @@ const waiting = (view: ViewId): number => (view in counts.value ? counts.value[v
               .filter(Boolean)
               .join(', ')
           "
-          :disabled="!s.project && tab.view !== 'H1'"
-          @click="openTab(tab.view)"
+          @click="choose(tab.view)"
         >
           <span
             class="tab-sign relative flex h-10 w-full max-w-[60px] items-center justify-center rounded-full"

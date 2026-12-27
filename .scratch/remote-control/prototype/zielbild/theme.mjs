@@ -17,7 +17,7 @@ export const themeColors = {
 export const themeComponents = {
   button: {
     slots: { base: 'rounded-xl font-semibold justify-center min-h-11 touch-manipulation' },
-    variants: { size: { md: { base: 'px-4 text-[15px]', leadingIcon: 'size-5', trailingIcon: 'size-5' } } },
+    variants: { size: { md: { base: 'px-4 text-[length:var(--phone-text)]', leadingIcon: 'size-5', trailingIcon: 'size-5' } } },
     compoundVariants: [
       { size: 'md', square: true, class: 'p-0 size-11' },
       { size: 'sm', square: true, class: 'p-0 size-11' }
@@ -26,14 +26,14 @@ export const themeComponents = {
   input: { slots: { root: 'w-full', base: 'min-h-11 text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
   textarea: { slots: { root: 'w-full', base: 'text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
   select: { slots: { item: 'min-h-11 text-base', base: 'w-full min-h-11 text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
-  tabs: { slots: { trigger: 'min-h-11 px-2 text-[15px]', root: 'gap-0' } },
+  tabs: { slots: { trigger: 'min-h-11 px-2 text-[length:var(--phone-text)]', root: 'gap-0' } },
   badge: { slots: { base: 'font-semibold' }, defaultVariants: { variant: 'subtle' } },
-  alert: { slots: { root: 'rounded-lg p-3', title: 'text-[15px]', description: 'text-[15px] opacity-100' } },
-  empty: { slots: { root: 'p-6', title: 'text-lg', description: 'text-[15px]' } },
-  formField: { slots: { label: 'text-[15px] font-semibold', help: 'text-sm', error: 'text-sm' } },
-  switch: { slots: { root: 'min-h-11 items-center', label: 'text-[15px]' } },
-  checkbox: { slots: { root: 'min-h-11 items-center', label: 'text-[15px]' }, defaultVariants: { size: 'lg' } },
-  radioGroup: { slots: { label: 'text-[15px]' }, defaultVariants: { size: 'lg' } },
-  dropdownMenu: { slots: { item: 'min-h-11 items-center text-[15px]', content: 'min-w-56' } },
-  drawer: { slots: { content: 'max-h-[88%]', title: 'text-lg', description: 'text-[15px]' } }
+  alert: { slots: { root: 'rounded-lg p-3', title: 'text-[length:var(--phone-text)]', description: 'text-[length:var(--phone-text)] opacity-100' } },
+  empty: { slots: { root: 'p-6', title: 'text-lg', description: 'text-[length:var(--phone-text)]' } },
+  formField: { slots: { label: 'text-[length:var(--phone-text)] font-semibold', help: 'text-sm', error: 'text-sm' } },
+  switch: { slots: { root: 'min-h-11 items-center', label: 'text-[length:var(--phone-text)]' } },
+  checkbox: { slots: { root: 'min-h-11 items-center', label: 'text-[length:var(--phone-text)]' }, defaultVariants: { size: 'lg' } },
+  radioGroup: { slots: { label: 'text-[length:var(--phone-text)]' }, defaultVariants: { size: 'lg' } },
+  dropdownMenu: { slots: { item: 'min-h-11 items-center text-[length:var(--phone-text)]', content: 'min-w-56' } },
+  drawer: { slots: { content: 'max-h-[88%]', title: 'text-lg', description: 'text-[length:var(--phone-text)]' } }
 }

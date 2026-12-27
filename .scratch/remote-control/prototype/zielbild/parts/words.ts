@@ -1,5 +1,14 @@
 /** Die Wörter und Farbrollen für Stände. Jeder Stand hat ein Wort und ein Zeichen; die Farbe kommt nur dazu. */
-import type { Agent, Pull, PullPhase, Status, Ticket, Watcher } from '../data'
+import type { Agent, ContextReading, Pull, PullPhase, Status, Ticket, Watcher } from '../data'
+
+/** Den Kreis, seinen Namen und „Stand“ aus derselben Messung ableiten (273). */
+export function describeContext({ context, estimated, lastKnown }: ContextReading) {
+  if (context == null) return { state: 'unknown', label: 'nicht gemessen' }
+  const state = lastKnown ? 'past' : context >= 95 ? 'full' : context >= 85 ? 'high' : 'current'
+  const stage = { past: 'zuletzt bekannt', full: 'fast voll', high: 'wird voll', current: context === 0 ? 'leer' : '' }[state]
+  const value = (estimated ? 'ca. ' : '') + context + ' % belegt'
+  return { state, label: stage ? value + ' · ' + stage : value }
+}
 
 interface Word {
   label: string

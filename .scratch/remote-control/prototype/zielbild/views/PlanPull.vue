@@ -2,7 +2,7 @@
 /** Einen Pull Request planen (B7), nur lokal. „In Arbeitsstände übernehmen“ behält denselben Eintrag. */
 import NativeField from '../parts/NativeField.vue'
 import { activity } from '../data'
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { Pull } from '../data'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
@@ -12,12 +12,15 @@ const dropping = ref(false)
 const known = pullOf(here.value.id)
 const origin = s.way.at(-2)
 const source = origin?.view === 'C7' ? 'pull:' + origin.id : undefined
-const plan = reactive({
+const draftKey = [s.project, known?.id ?? source ?? 'new'].join('/')
+s.plans[draftKey] ??= {
   title: known?.title ?? (source && s.drafts[source + ':title']) ?? '',
   body: known?.body ?? (source && s.drafts[source + ':body']) ?? '',
   tickets: [...(known?.tickets ?? s.selectedTickets)],
   question: known?.blocker ?? ''
-})
+}
+const plan = s.plans[draftKey]!
+for (const id of s.selectedTickets) if (!plan.tickets.includes(id)) plan.tickets.push(id)
 s.selectedTickets = []
 const chosen = computed(() => plan.tickets.flatMap((id) => s.tickets.find((one) => one.id === id) ?? []))
 const rest = computed(() =>
@@ -26,6 +29,7 @@ const rest = computed(() =>
 const place = computed(() => s.project ?? 'shop')
 
 function save(planned: boolean): void {
+  delete s.plans[draftKey]
   let pull = known
   if (!pull) {
     pull = {
@@ -66,8 +70,10 @@ function take() {
   openTab('B1')
 }
 function drop() {
-  s.pulls = s.pulls.filter((pull) => pull !== known)
+  delete s.plans[draftKey]
+  if (known) s.pulls = s.pulls.filter((pull) => pull !== known)
   back()
+  s.future = []
 }
 function up(id: string) {
   const at = plan.tickets.indexOf(id)
@@ -123,7 +129,7 @@ function up(id: string) {
         >
       </section>
       <NativeField label="Offene Frage oder Blocker" v-model="plan.question" placeholder="freiwillig" />
-      <UButton v-if="known && !dropping" color="error" variant="ghost" @click="dropping = true">Entwurf verwerfen</UButton>
+      <UButton v-if="!dropping && (known || plan.title || plan.body || plan.question || chosen.length)" color="error" variant="ghost" @click="dropping = true">Entwurf verwerfen</UButton>
       <div v-if="dropping" class="grid gap-2 rounded-xl bg-error/10 p-3">
         <p>Nur der Entwurf wird gelöscht. Die Tickets bleiben erhalten.</p>
         <UButton color="error" @click="drop">Entwurf verwerfen</UButton>

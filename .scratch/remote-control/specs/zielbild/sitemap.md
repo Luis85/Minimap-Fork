@@ -1,8 +1,10 @@
 # Sitemap
 
-Die 30 Ansichten der zwölf [Abläufe](user-flows.md). **Heute** bedeutet, der Kern steht im Code von [#372 bei `3b0d25355a`](https://github.com/MichaelKayos/Minimap/tree/3b0d25355a614379f15ce10578043bad907ff37c/src/renderer/src/phone). **Beschlossen** bezeichnet bestätigte Änderungen daran. **Geplant** bezeichnet zusätzliche Ansichten aus Entwürfen. Die mobile Neugestaltung selbst ist ein Vorschlag.
+Die 30 Ansichten der zwölf [Abläufe](user-flows.md). **Heute** bedeutet, der Kern steht im Code von [#372 bei `725359d511`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). **Beschlossen** bezeichnet bestätigte Änderungen daran. **Geplant** bezeichnet zusätzliche Ansichten aus Entwürfen. Die mobile Neugestaltung selbst ist ein Vorschlag.
 
 Durchgezogene Pfeile führen tiefer oder zum nächsten Schritt. Gestrichelte Pfeile wechseln den Zusammenhang. „Zurück“ folgt dem tatsächlichen Weg. Ein Blatt schließt zuerst. Alle Rückwege, Leer- und Fehlerzustände stehen in der [Informationsarchitektur](informationsarchitektur.md).
+
+Die Anleitung des [Clickdummys](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen) liegt außerhalb der Sitemap. Sie begleitet **72 Aufgaben** in denselben 30 Ansichten. Ein Wechsel des Prüfschritts verändert weder den Weg im Handy noch seine Rücksprünge.
 
 ## Übersicht
 
@@ -29,9 +31,9 @@ flowchart TD
   classDef geplant stroke-width:1px,stroke-dasharray:3 3
 ```
 
-In Z1 stehen sechs Felder für den Zugangscode. H1 ist die einzige Projektwahl. C1, B1, I1 und E1 öffnen die Details des aktiven Projekts. Das Haus führt zur Projektwahl zurück.
+In Z1 stehen sechs Felder für den Zugangscode. H1 ist die einzige Projektwahl. C1, B1 und I1 öffnen die Listen des aktuellen Projekts. E1 führt zu den Geräteeinstellungen und bei gewähltem Projekt auch zu dessen Agenten und Watchern. Das Haus führt zur Projektwahl zurück.
 
-Ein bekanntes Gerät beginnt gleich bei H1. Die Navigation unten zeigt von links **Haus, Chats, Backlog, Inbox, Einstellungen**. Die Leiste n2 zeigt ausschließlich Zeichen und Zahlen, mit Kapsel am aktuellen Reiter und zugänglichen Namen (222, 232). Im Haus wählt man das Projekt. „Weiter, wo du warst“ öffnet darin C3, B2 oder I2 über der passenden Liste (131). Ohne aktives Projekt sind nur die Projekte bedienbar. Vor Abschluss der Kopplung gibt es keine Leiste.
+Ein bekanntes Gerät beginnt gleich bei H1. Die Navigation unten zeigt von links **Haus, Chats, Backlog, Inbox, Einstellungen**. Die Leiste n2 zeigt ausschließlich Zeichen und Zahlen, mit Kapsel am aktuellen Reiter und zugänglichen Namen (222, 232). Im Haus wählt man das Projekt. „Weiter, wo du warst“ öffnet darin C3, B2 oder I2 über der passenden Liste (131). Chats, Backlog und Inbox nutzen das zuletzt gewählte Projekt. Ist es geschlossen, nicht zugänglich oder gab es noch keines, führt ein Tipp ins Haus mit „Wähle zuerst ein Projekt.“ E1 bleibt ohne Wahl erreichbar (150). Vor Abschluss der Kopplung gibt es keine Leiste.
 
 ## Chats
 
@@ -44,7 +46,7 @@ flowchart LR
   C5["C5 · Entwurf einer Idee<br/>heute"]:::heute
   C6["C6 · Pfad<br/>geplant"]:::geplant
   C7["C7 · Draft-PR anlegen<br/>geplant"]:::geplant
-  C8["C8 · Mehr zum Chat<br/>heute"]:::heute
+  C8["C8 · Angaben und „Mehr“<br/>heute"]:::heute
   C1 --> C2
   C1 --> C3
   C1 --> C4
@@ -60,14 +62,14 @@ flowchart LR
   C6 -. "Station" .-> C3
   C6 -. "PR-Station" .-> B2
   C3 --> C7
-  C3 --> C8
+  C3 -- "Kontextkreis oder Mehr" --> C8
   B2(["B2 · Pull Request"])
   C2 -. "PR ohne Chat" .-> B2
-  C3 -. "Pull Request im Kopf" .-> B2
+  C3 -. "Herkunft aus PR" .-> B2
   F1(["F1 · Feedback-Chat"])
   C8 -. "Feedback zu Minimap" .-> F1
-  C8 -. "Arbeitsstand" .-> B2
-  C8 --> C7
+  C8 -. "Arbeitsstand in Stand oder Mehr" .-> B2
+  C8 -- "PR erstellen unter Stand" --> C7
   C8 -. "Archivieren" .-> C1
   C7 --> B2
   C5 -. "Bereits angelegt" .-> B2
@@ -168,20 +170,23 @@ flowchart LR
 
 ## Abgleich mit dem Code
 
-Die Dateien liegen unter [`src/renderer/src/phone/`](https://github.com/MichaelKayos/Minimap/tree/3b0d25355a614379f15ce10578043bad907ff37c/src/renderer/src/phone). `route.ts` und `composables/use-views.ts` nennen die Wege. Ein Knopf, ein Blatt und eine vollständige Seite werden getrennt bewertet.
+Die Dateien liegen unter [`src/renderer/src/phone/`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). `route.ts` und `composables/use-views.ts` nennen die Wege. Ein Knopf, ein Blatt und eine vollständige Seite werden getrennt bewertet.
 
 | Ansicht | Heute im Code | Beschlossen oder geplant |
 | --- | --- | --- |
-| Z1 | `pairing/PairingView.vue` unter `components/` nimmt den QR-Code oder sechs Ziffern in **einem** Feld. | Sechs sichtbare Felder (137). Z2, Z3 und Kennungsvergleich gehören zu #384. |
-| H1 | `components/projects/ProjectList.vue`, `composables/use-last-place.ts` und `last-store.ts` zeigen Projekte und den letzten erreichbaren Gegenstand (131, 132). Auch „Alle Projekte“ und Berichte sind vorhanden. | Im Ziel genau ein aktives Projekt. Die Berichte und ihre Leseansichten gehören zu keinem der zwölf Wege. |
+| Z1 | `components/pairing/PairingView.vue` nimmt den QR-Code oder sechs Ziffern über `UPinInput` mit sechs Feldern. Die letzte Ziffer löst den Versuch aus (137). | Z2, Z3 und Kennungsvergleich gehören zu #384. |
+| H1 | `components/projects/ProjectList.vue`, `composables/use-last-place.ts` und `last-store.ts` zeigen Projekte und den letzten erreichbaren Gegenstand (131, 132). `composables/use-project-gate.ts`, `use-chosen-project.ts` und `defaults-store.ts` beschränken die drei Listen auf das letzte verfügbare Projekt. „Alle Projekte“ ist dort entfallen (150). | Im Code zeigen die Berichte im Haus und die Agenten ohne Auswahl weiterhin Inhalte mehrerer Projekte. Im Entwurf gehört die Agentenliste zu genau einem Projekt. Die gesonderte Berichtsliste liegt außerhalb der zwölf Wege. |
 | C1 | `components/sessions/SessionList.vue`, `SessionRow.vue`, `ChatFilters.vue` und `OrderRows.vue` enthalten Gruppen, Filter, Ordnen, Worktree und die wartende Frage auf bis zu zwei Zeilen. `composables/use-row-drag.ts` und `use-edge-swipe.ts` unterstützen langen Druck und Wischen aus der Mitte (133, 224, 225, 237). | Im neuen Entwurf ist die Frage vollständig lesbar. Die Mindmap in `MindMap.vue` ist ein Vorläufer der Karte. C2 und C6 folgen #385. |
 | C3, C4, C5 | `components/sessions/SessionHeader.vue` und `SessionView.vue` führen zum Chat, `DecisionDock.vue` und `ApprovalBox.vue` zeigen Freigabe C (235). In `components/start/NewSession.vue` hängen die Vorgaben am Feld. `DraftSwitch.vue` und `DraftView.vue` wechseln zwischen Entwurf und Gespräch (134). | C4 zeigt alle Vorgaben einzeln mit sichtbarer Beschriftung. C5 ist als eigener Schritt mit Rückweg ins Gespräch dargestellt. |
-| C8 | `components/sessions/ChatSheet.vue` bindet `ChatFacts.vue` ein. `ChatWorkplace.vue` öffnet den Arbeitsstand, `ChatDoings.vue` zeigt die Aktivität. `src/shared/remote/about.ts` enthält die Daten dazu (237, 242). | Das Ziel führt zum Pfad C6 und zum Feedback F1. Die Angaben zum Branch werden vor dem Öffnen erneut geprüft. |
-| C7 | `components/sessions/PublishBar.vue` für Ideen und `WorkBar.vue` für geeignete Chats prüfen vor dem Veröffentlichen. `PullButton.vue` kann auch den verknüpften PR öffnen (212). | Die eigene editierbare Seite mit Prüfung der Basis für Folge-PRs aus #385 bleibt geplant. Im Ziel öffnet ein bestehender PR über Kopf oder „Mehr“. |
-| B1, B2 | `components/pulls/PullList.vue`, `PullView.vue` und `PullTabs.vue` zeigen PRs und vier Detailreiter. | Mehrere PRs je Arbeitsstand sind Zielbild. B3–B7 folgen #387. Berichtstickets und verknüpfte Inhalte lassen sich schon lesen, der Ticketeditor B6 fehlt. |
-| I1, I2 | `components/inbox/InboxList.vue` und `InboxThread.vue` zeigen lokale Unterhaltungen. | Verteilung und I3 folgen #388. |
-| E1, E2, E3 | `components/settings/SettingsView.vue`, `UpdateNews.vue`, `components/agents/AgentList.vue` und `OpenAgent.vue`. | Aufteilung nach Projekt und Gerät (136). E4–E6 folgen #383, F1 und F2 folgen #390. Ereignisabos im Chat sind keine projektweiten Watcher. |
-| Rahmen | `route.ts` und `components/navigation/TabBar.vue` haben die Reihenfolge aus 222 und Leiste n2 mit Namen für Screenreader (232). `components/composer/PhoneComposer.vue` hat die feine Linie von Feld a. `AttachMenu.vue` enthält Einfügen und Dateiauswahl (231, 243). | Das Ziel übernimmt diese Entscheidungen. Der Clickdummy verwendet die älteren Eingabekomponenten aus #386 mit eigenen Stilen. |
+| C3 im laufenden Chat | `components/sessions/SessionDock.vue`, `HaltDock.vue` und `composables/use-halt.ts` warnen beim Unterbrechen, wenn die nächste Nachricht ansteht (251). `src/main/remote-control/waiting-messages.ts` verwaltet wartende Nachrichten. | Für den Clickdummy genügt die Bestätigung mit Beispieltext. Eine echte Zustellung lässt sich damit nicht prüfen. |
+| C8 | `components/sessions/SessionHeader.vue` trennt das Menü `ChatMenu.vue` von den Angaben `ChatSheet.vue` mit drei Reitern in `ChatFacts.vue` (260, 261). `ChatWorkplace.vue` öffnet den Arbeitsstand, `ChatDoings.vue` zeigt die Aktivität. `src/shared/remote/about.ts` enthält die Daten dazu (237, 242). Bei einem Lesefehler oder einem unerwartet als geschlossen gemeldeten Projekt fragt `composables/use-about.ts` nach 2,5 Sekunden erneut nach (238). | Das Ziel führt zum Pfad C6 und zum Feedback F1. Die Angaben zum Branch werden vor dem Öffnen erneut geprüft. |
+| C3 und C8 | `components/chat/PageMark.vue` und `components/sessions/ChatPages.vue` verweisen auf erstellte Seiten. `sessions/facts.ts` zählt den Zwischenspeicher mit. `composables/use-chat-scroll.ts` rollt nach dem Senden ans Ende (254, 255, 257, 263). | Der Dummy zeigt einen Beispielbericht und Beispielzahlen. Er speichert keine echten Seiten. |
+| C7 | `components/sessions/PublishBar.vue` für Ideen und `WorkBar.vue` für geeignete Chats prüfen vor dem Veröffentlichen. `PullButton.vue` bietet allein „PR erstellen“ an (212, 270). | Die eigene editierbare Seite mit Prüfung der Basis für Folge-PRs aus #385 bleibt geplant. Ein bestehender PR ist im Menü „Mehr“ und unter „Stand“ erreichbar. |
+| B1, B2 | `components/pulls/PullList.vue`, `PullView.vue` und `PullTabs.vue` zeigen die PRs des gewählten Projekts und vier Detailreiter (135, 150). | Mehrere PRs je Arbeitsstand sind Zielbild. B3–B7 folgen #387. Berichtstickets und verknüpfte Inhalte lassen sich schon lesen, der Ticketeditor B6 fehlt. |
+| I1, I2 | `components/inbox/InboxList.vue` und `InboxThread.vue` zeigen lokale Unterhaltungen. `InboxLetter.vue` bietet die Wahl in der Nachricht an (136). | Reichweite pro Nachricht, Verteilung und I3 folgen #388. Das Eventlog in der Inbox (272) ist geplant und liegt außerhalb der zwölf Wege. |
+| E1, E2, E3 | `components/settings/SettingsView.vue` trennt Projekt und Gerät. `UpdateNews.vue`, `components/agents/AgentList.vue` und `OpenAgent.vue` zeigen Stand, Agenten und Fehler am betroffenen Feld (136). | E4–E6 folgen #383, F1 und F2 folgen #390. Ereignisabos gelten für einen Chat. |
+| Rahmen | `route.ts` und `components/navigation/TabBar.vue` setzen Backlog vor Chats (271). Leiste n2 behält Namen für Screenreader (232). `components/composer/PhoneComposer.vue` hat die feine Linie von Feld a. `AttachMenu.vue` enthält Einfügen und Dateiauswahl (231, 243). `components/navigation/DisconnectedBanner.vue` und `NewVersion.vue` verwenden `TopAlert` für schließbare Hinweise (137). | Für diesen Entwurf gilt weiterhin 222 mit Chats vor Backlog. Der Clickdummy verwendet die älteren Eingabekomponenten aus #386 mit eigenen Stilen. |
+| Kopf und Feld | `components/frame/ScreenTop.vue` hat keine untere Linie (266). `components/composer/composer-buttons.css` zentriert die Zeichen (267). `components/sessions/SessionDock.vue` und `ComposeDock.vue` blenden „PR erstellen“ bei einem offenen PR aus (270). `ContextMeter.vue` zeigt den Kreis ohne Zahl (273). `components/ui/RowButton.vue` und `ApprovalBox.vue` verzichten auf Hervorhebung bei Berührung (259). | Ein vorhandener PR öffnet unter „Stand“ oder „Mehr“. Die Agentenwahl (268) wartet auf #395. Die Verknüpfung einer laufenden Session außerhalb des Chats (269) ist beschlossen. |
 | Referenzen | Bei verfügbarem Suchbereich bindet `PhoneComposer.vue` bereits `components/mentions/MentionSheet.vue` ein. Die Suche läuft in `src/main/remote-control/mentions.ts` (246, Stufe 1). | „Aus Minimap“ kommt in diesem Zielbild erst später, nur für Claude, Codex und Ollama. Im Clickdummy bleibt das Menü bei zwei Einträgen. Weitere Quellen wie Worktrees und Pull Requests sind für Stufe 2 geplant. |
 
 ## Schritte am Rechner

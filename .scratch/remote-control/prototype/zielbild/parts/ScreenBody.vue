@@ -2,7 +2,7 @@
 /** Der rollende Inhalt. Er merkt sich seine Stelle je Ansicht; ein Gespräch beginnt am Ende. */
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { here, s } from '../store'
-const props = defineProps<{ atEnd?: number; section?: string }>()
+const props = defineProps<{ atEnd?: number | string; sent?: number; section?: string }>()
 const box = useTemplateRef<HTMLElement>('box')
 const places = s.positions
 const key = `${s.project}/${here.value.view === 'C8' ? 'C3' : here.value.view}=${here.value.id ?? ''}/${props.section ?? ''}`
@@ -13,9 +13,17 @@ onMounted(() => {
   else if (props.atEnd !== undefined) toEnd()
 })
 onBeforeUnmount(() => (places[key] = box.value?.scrollTop ?? 0))
-watch(() => props.atEnd, toEnd)
+// Wer im Chat nach oben gerollt hat, liest ungestört. Erst eigenes Senden bringt ihn wieder ans Ende (263).
+watch(
+  () => props.atEnd,
+  () => {
+    const page = box.value
+    if (props.sent === undefined || !page || page.scrollHeight - page.clientHeight - page.scrollTop <= 8) void toEnd()
+  }
+)
+watch(() => props.sent, toEnd)
 </script>
 
 <template>
-  <div ref="box" class="min-h-0 flex-1 overflow-y-auto overscroll-contain"><slot /></div>
+  <div ref="box" class="screen-body min-h-0 flex-1 overflow-y-auto overscroll-contain"><slot /></div>
 </template>

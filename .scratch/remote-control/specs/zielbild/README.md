@@ -10,14 +10,19 @@ Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minima
 | --- | --- |
 | Wie komme ich hin und zurück? | [Sitemap mit allen 30 Ansichten](sitemap.md) · A3 |
 | Welche Dinge hängen zusammen? | [Informationsarchitektur und Zustände](informationsarchitektur.md) · A4 |
-| Was passiert Schritt für Schritt? | [Zwölf User Flows](user-flows.md) · A1 |
+| Was passiert Schritt für Schritt? | [Zwölf User Flows mit 75 Prüfschritten](user-flows.md) · A1 |
 | Wo kann ich das ausprobieren? | [Clickdummy bauen, starten und prüfen](../../prototype/zielbild/README.md) · A2 |
+| Was hat die Prüfung ergeben? | [Impeccable-Review](review.md) und [Recherche mit Originalquellen](recherche.md) |
 | Wie wirken Schrift, Farbe und Abstände? | [Styleguide](styleguide.md) · A5 |
 | Welche Bausteine sind wiederverwendbar? | [Design-System und Ausnahmen von Nuxt UI](design-system.md) · A6 |
 
+### Gemeinsam durchgehen
+
+Für den ersten kurzen Durchgang eignet sich **UC3**. Nach der Freigabe einen Schritt bewerten, die nächste Frage beantworten und nachsehen, ob der Zähler stimmt. [So funktioniert die Prüfhilfe](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen). Bei einem Problem zuerst die Beobachtung festhalten, dann den Vorschlag und im nächsten Durchgang das Ergebnis prüfen.
+
 ## Entscheidungen
 
-Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKayos/Minimap/tree/3b0d25355a614379f15ce10578043bad907ff37c/.scratch/remote-control/issues). Bei widersprüchlichen Fassungen gilt der jüngste Beschluss.
+Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/.scratch/remote-control/issues). Für diesen Entwurf gilt weiterhin die vereinbarte Reihenfolge aus 222. Der Abgleich nennt die spätere Abweichung im Code ausdrücklich.
 
 | Datum | Bezug | Entscheidung |
 | --- | --- | --- |
@@ -29,18 +34,32 @@ Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKay
 | 26.12.2026 | 134, 136, [#390](https://github.com/MichaelKayos/Minimap/pull/390) | Feedback beginnt im Chat unter „Mehr“ und in den Einstellungen. Vor der Veröffentlichung prüft man ein eigenes Issue. |
 | 27.12.2026 | 231, 232 | Am iPhone gewählt wurden Feld **a** mit feiner Linie und Leiste **n2** mit Zeichen und aktiver Kapsel. Die Wahl ersetzt die frühere Fassung mit Wörtern. Namen für Screenreader bleiben. |
 | 27.12.2026 | 235 | **C** ersetzt das Eingabefeld während einer Freigabe. Die Bitte und der genaue Inhalt stehen über den einzeln sichtbaren Antwortzeilen. |
-| 27.12.2026 | 237, 242 | Der Worktree steht in der Liste. „Mehr“ zeigt Ordnername, Branch, Arbeitsstand und Aktivität. Fehlende Messwerte heißen „unbekannt“. |
+| 27.12.2026 | 237, 242 | Der Worktree steht in der Liste. Die Angaben zum Chat zeigen Ordnername, Branch, Arbeitsstand und Aktivität. Fehlende Angaben heißen „unbekannt“. Beim Kontext steht dann „nicht gemessen“ (273). |
 | 27.12.2026 | 243, 246 | Das Plus öffnet „Einfügen“ und „Foto oder Datei“. Später kommt „Aus Minimap“ nur für Claude, Codex und Ollama. Das gilt für den Umfang des Zielbilds. Der Code in #372 enthält die erste Stufe bereits. |
 | 27.12.2026 | 132, 137 | Nuxt UI ist der Standard. Blatt, native Felder und Auswahllisten, Eingabefeld, Freigabekarte und Zeilen als Knopf bleiben eigenständig. |
 | 27.12.2026 | H1, C1, 131, 133 | Im Haus fallen die Projekte zuerst auf. Die kompakte Chatliste zeigt die aktuelle Frage vollständig. Details bekommen mehr Platz. |
+| 27.12.2026 | 150 · H1 | Chats, Backlog und Inbox öffnen die Liste des zuletzt genutzten Projekts, wenn es offen und sichtbar ist. Sonst bleibt man im Haus und wählt eines. Einstellungen sind immer erreichbar. |
+| 27.12.2026 | 266, 267 | Unter dem Seitentitel entfällt die Linie. Die Zeichen im Feld stehen mittig. Plus, „PR erstellen“ und „Senden“ messen 20 px, das Stoppquadrat 14 px. |
+| 27.12.2026 | 251 · UC4 | Liegt eine weitere Nachricht bereit, nennt „Unterbrechen“ den nächsten Auftrag und bietet „Zurücknehmen“ an. |
+| 27.12.2026 | 260, 261 · C3 und C8 | Der Kontextknopf öffnet die Angaben mit bis zu drei Reitern. „Stand“ kommt zuerst. „⋯“ öffnet „Mehr“ mit den Aktionen. Ein bestehender PR steht dort zuerst und auch unter „Stand“. |
+| 27.12.2026 | 254, 255, 257, 263 | Ein Bericht ist am Ende der Antwort und unter „Verlauf“ erreichbar. Die eingehenden Token enthalten gelesene und geschriebene Zwischenspeicheranteile. Senden springt zum Ende. Während man weiter oben liest, bleibt die Lesestelle auch bei einer neuen Antwort erhalten. |
+| 27.12.2026 | 259 | Ein Tipp öffnet das Ziel oder zeigt eine Rückmeldung. Nur Auswahl, offene Menüs und Blätter sowie gesperrte Aktionen bleiben hervorgehoben. Der Tastaturfokus bleibt sichtbar. |
+| 27.12.2026 | 270 | Bei einem offenen PR verschwindet „PR erstellen“ neben „Senden“. Nach Abschluss erscheint es wieder. „Mehr“ führt zum verknüpften PR. |
+| 27.12.2026 | 271 · Abweichung | In #372 steht Backlog jetzt vor Chats. Im Zielbild und im Clickdummy bleiben Chats wie in 222 an zweiter Stelle. |
+| 27.12.2026 | 273 | Im Kopf von C3 zeigt ein Kreis den belegten Kontext. Den Wert liest man unter „Stand“. Ein Screenreader nennt ihn bereits am Knopf. |
+| 27.12.2026 | Gemeinsame Prüfung · UC1–12 | Nach einem erkannten Ergebnis wechselt die Aufgabe automatisch. Das Urteil ist freiwillig. Beobachtung und Verbesserungsvorschlag haben jeweils ein eigenes Feld. Diese Wahl betrifft nur den Clickdummy. |
 
 ## Was „heute“ bedeutet
 
-Gelesen am 27.12.2026 in [#372 bei `3b0d25355a614379f15ce10578043bad907ff37c`](https://github.com/MichaelKayos/Minimap/tree/3b0d25355a614379f15ce10578043bad907ff37c/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Dort ist der Kern von **14 Ansichten** vorhanden. **16 Ansichten** sind geplant. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 30 Ansichten hat ausschließlich diesen Zwischenstand.
+Gelesen am 27.12.2026 in [#372 bei `725359d511c56cc279e3779777244b81862f2971`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Hinzu kommen die Tickets 150, 251, 254, 255, 257, 259–261, 263 und 266–273. Dort ist der Kern von **14 Ansichten** vorhanden. **16 Ansichten** sind geplant. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 30 Ansichten hat ausschließlich diesen Zwischenstand.
 
-**Was beim Abgleich auffällt.** Die Reihenfolge, n2, Feld a, Freigabe C, Ordnen per langem Druck, Wischen aus der Mitte und die Angaben zum Arbeitsstand und zur Aktivität sind in diesem Commit bereits enthalten. Der Code kennt außerdem schon „Aus Minimap“ für geeignete Chats (246, Stufe 1). Für die hier vereinbarte Fassung bleiben nur die zwei Einträge aus 243 im Menü. Die weitere Suche aus Stufe 2 bleibt geplant.
+**Was beim Abgleich auffällt.** Der Code unterscheidet sich bei der Reihenfolge (271). Leiste n2, Feld a, Freigabe C, Ordnen per langem Druck, Wischen aus der Mitte und die Angaben zum Arbeitsstand und zur Aktivität sind in diesem Commit bereits enthalten. „Alle Projekte“ ist aus den drei Listen entfernt. Der Kopf hat keine Trennlinie mehr (150, 266). Auch die sechs Codefelder, die Gliederung nach Projekt und Gerät sowie die Auswahl direkt an der Inbox-Nachricht sind jetzt im Code zu sehen (135–137). Für das Backlog fehlt weiterhin die Gruppierung mehrerer PRs. Der Code kennt außerdem schon „Aus Minimap“ für geeignete Chats (246, Stufe 1). Für die hier vereinbarte Fassung bleiben nur die zwei Einträge aus 243 im Menü. Die weitere Suche aus Stufe 2 bleibt geplant.
 
 Die [Sitemap](sitemap.md) trennt den Codebeleg vom Ziel. Ein vorhandener Kern bedeutet weder, dass die Ansicht schon so aussieht, noch dass sie auf dem iPhone geprüft ist. Der Clickdummy zeigt das Ziel mit Beispieldaten. Seine beiden echten Eingabekomponenten stammen aus der älteren Basis [#386 bei `223eac8ce7`](https://github.com/MichaelKayos/Minimap/tree/223eac8ce77f154088ffb0023537ff58611b4d38).
+
+### Weitere Arbeit am Eingabefeld
+
+Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unterstützung am Rechner in #395 (268). Das Verknüpfen einer laufenden Session mit der Eingabe auf anderen Seiten ist als Folgearbeit freigegeben (269). Beides liegt außerhalb der zwölf vereinbarten Wege. Das Menü am Plus und der Platz neben „Senden“ bleiben unverändert.
 
 ### Annahmen im Entwurf
 

@@ -3,13 +3,15 @@
  * Der Weg ist ein Stapel. „Zurück“ nimmt den obersten Eintrag weg; ist nur einer da, führt es nach der Sitemap eine
  * Ebene hoch. Darum kommt man nach einem Querverweis immer dorthin zurück, woher man kam.
  */
-import { computed, reactive, watch } from 'vue'
+import { computed, nextTick, reactive, watch } from 'vue'
 import { events, sample, type Agent, type Chat, type Message, type Pull, type PullPhase } from './data'
 import { viewIds, views, type ViewId } from './map'
 
 export interface Place {
   view: ViewId
   id?: string
+  /** C8 bleibt am Chat. Auch nach dem Weg zum PR öffnet sich derselbe Teil. */
+  panel?: 'actions' | 'report'
 }
 
 /** Was dem Handy gerade fehlt oder zustößt; im Menü „Prototyp“ schaltbar. */
@@ -44,6 +46,7 @@ const fresh = () => ({
   paired: true,
   deviceName: 'B7K4D2',
   project: 'shop' as string | undefined,
+  askProject: false,
   // Wenn gerade kein Projekt freigegeben ist, bleiben diese Daten ihrem Projekt zugeordnet.
   loadedProject: 'shop',
   last: { view: 'C3', id: 'suche' } as Place | undefined,
@@ -56,10 +59,15 @@ const fresh = () => ({
   mapView: undefined as MapPosition | undefined,
   future: [] as Place[],
   revision: 0,
+  reloadedDraft: undefined as string | undefined,
+  createdPull: undefined as string | undefined,
   way: [{ view: 'H1' }] as Place[],
   /** Angefangene Texte je Stelle; sie überstehen jeden Wechsel. */
   drafts: {} as Record<string, string>,
   sharing: {} as Record<string, boolean>,
+  inboxTo: {} as Record<string, string>,
+  publicPreview: undefined as string | undefined,
+  plans: {} as Record<string, { title: string; body: string; tickets: string[]; question: string }>,
   checkingPull: {} as Record<string, boolean>,
   notify: true,
   filter: 'all',
@@ -81,9 +89,11 @@ export function reset(): void {
 export const here = computed<Place>(() => s.way.at(-1) ?? { view: 'H1' })
 
 /** Öffnet eine Ansicht über der jetzigen. */
-export function go(view: ViewId, id?: string): void {
+export function go(view: ViewId, id?: string, panel?: Place['panel']): void {
   s.future = []
-  s.way.push(id === undefined ? { view } : { view, id })
+  const place: Place = id === undefined ? { view } : { view, id }
+  if (panel) place.panel = panel
+  s.way.push(place)
 }
 
 /** Ersetzt die jetzige: für das Ende eines Ablaufs, zu dem „Zurück“ nicht mehr führen soll. */
@@ -102,10 +112,13 @@ export function back(): void {
   else s.way = [{ view: views[view].up ?? 'H1' }]
 }
 
-/** Ein Reiter öffnet immer seine Liste, nie das zuletzt Geöffnete. */
+/** Der Reiter nutzt das letzte verfügbare Projekt. Der Wiedereinstieg in ein Detail ist eine eigene Wahl (131, 150). */
 export function openTab(view: ViewId): void {
   s.future = []
-  s.way = [{ view }]
+  const needsProject = view === 'C1' || view === 'B1' || view === 'I1'
+  s.askProject = needsProject && (s.is.noProjects || !s.projects.some((item) => item.id === s.project && item.open))
+  if (s.askProject) s.project = undefined
+  s.way = [{ view: s.askProject ? 'H1' : view }]
 }
 
 export function chooseProject(id: string): void {
@@ -139,11 +152,12 @@ export function jump(view: ViewId, id = views[view].sample): void {
     return
   }
   s.paired = true
-  if (s.is.noProjects) return openTab('H1')
+  const device = view === 'E1' || view === 'F1' || view === 'F2'
+  if (s.is.noProjects && !device) return openTab('H1')
   const project = [...s.chats, ...s.pulls, ...s.threads, ...s.watchers].find((item) => item.id === id)?.project
   if (project && project !== s.project) chooseProject(project)
   else if (!project && id && ['B4', 'B6'].includes(view) && id === views[view].sample && s.project !== 'shop') chooseProject('shop')
-  if (view !== 'H1' && !s.project) chooseProject('shop')
+  if (view !== 'H1' && !device && !s.project) chooseProject('shop')
   const above: Place[] = []
   let up = view === 'C7' && pullOf(id) ? ('B2' as const) : views[view].up
   while (up && up !== 'H1') {
@@ -160,6 +174,14 @@ export const inProject = (one: { project: string }): boolean => one.project === 
 
 export const chatOf = (id?: string): Chat | undefined => s.chats.find((chat) => chat.id === id)
 export const pullOf = (id?: string): Pull | undefined => s.pulls.find((pull) => pull.id === id)
+/** Vor einem erneuten Versuch erst die Zuordnung prüfen. Ein abgeschlossener PR sperrt keinen neuen (270). */
+export const checkingPull = (id?: string) => !!id && !!s.checkingPull['pull:' + id]
+export function chatPullAction(chat: Chat): 'create' | 'check' | undefined {
+  if (!s.is.canStart || s.is.noBacklog || chat.readOnly || chat.terminal || chat.idea) return
+  if (checkingPull(chat.id)) return 'check'
+  if (!chat.pull || pullOf(chat.pull)?.phase === 'done') return 'create'
+}
+
 export const pullName = (pull: Pull): string => (pull.number ? `#${pull.number}` : 'lokal')
 export const chatOfPull = (id: string): Chat | undefined => s.chats.find((chat) => chat.pull === id)
 
@@ -208,9 +230,12 @@ export const isPull = (one: Chat | Pull): one is Pull => 'branch' in one
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 export function say(text: string): void {
-  s.toast = text
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (s.toast = undefined), 3200)
+  // Eine Aktion darf zunächst das Ziel wechseln. Ab dem nächsten Wechsel ist die Meldung überholt.
+  void nextTick(() => {
+    s.toast = text
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => (s.toast = undefined), 3200)
+  })
 }
 
 /** Kopieren meldet einen Erfolg erst nach Bestätigung durch den Browser. */
@@ -223,22 +248,42 @@ export async function copyText(value: string) {
   }
 }
 
+// Pro Chat gilt nur der jüngste Lauf. Ein unbestätigter Text ändert seine Identität nicht.
+const running = new WeakMap<Chat, symbol>()
+const afterReconnect = new WeakMap<Chat, () => void>()
+export function resumeReply(chat: Chat): void {
+  const deliver = afterReconnect.get(chat)
+  afterReconnect.delete(chat)
+  deliver?.()
+}
 /** Ein unterbrochener Lauf darf später weder eine Antwort noch eine Rückfrage nachreichen. */
 export function reply(chat: Chat, text: string, then?: () => void): void {
   chat.status = 'running'
-  const previous = chat.messages.at(-1)
-  setTimeout(() => {
-    if (chat.status !== 'running' || chat.messages.at(-1) !== previous || !s.chats.includes(chat)) return
+  const turn = Symbol()
+  running.set(chat, turn)
+  function deliver() {
+    if (chat.status !== 'running' || running.get(chat) !== turn || !s.chats.includes(chat) || !s.paired) return
+    if (s.is.offline) {
+      afterReconnect.set(chat, deliver)
+      return
+    }
+    running.delete(chat)
     chat.messages.push({ from: 'agent', text })
     chat.status = 'ready'
     chat.age = 'gerade eben'
     then?.()
-    const queued = chat.queued?.shift()
-    if (queued && !chat.request) {
-      chat.messages.push({ from: 'me', text: queued })
-      reply(chat, 'Danke für die Ergänzung. Ich berücksichtige sie.')
-    } else if (queued) chat.queued?.unshift(queued)
-  }, 1400)
+    sendNext(chat)
+  }
+  setTimeout(deliver, 1400)
+}
+
+/** Genau ein Auftrag je beendetem Lauf. Eine offene Entscheidung hat Vorrang. */
+export function sendNext(chat: Chat): void {
+  if (chat.status !== 'ready' || chat.request || !s.paired || !s.chats.includes(chat)) return
+  const text = chat.queued?.shift()
+  if (!text) return
+  chat.messages.push({ from: 'me', text })
+  reply(chat, 'Danke für die Ergänzung. Ich berücksichtige sie.')
 }
 
 let made = 0
@@ -284,6 +329,7 @@ export function targetOf({ view, id }: Place) {
 }
 
 watch(here, (place) => {
+  s.toast = undefined
   if (targetOf(place)) s.last = place
 })
 

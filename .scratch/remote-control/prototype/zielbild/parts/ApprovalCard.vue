@@ -21,7 +21,7 @@ watch(
     aria-label="Freigabe"
   >
     <div class="min-h-20 overflow-y-auto px-4 py-3">
-      <h2 class="font-semibold text-highlighted">{{ request.text }}</h2>
+      <h2 data-question tabindex="-1" class="font-semibold text-highlighted">{{ request.text }}</h2>
       <pre
         v-if="request.command"
         aria-label="Vom Agenten"
@@ -38,7 +38,11 @@ watch(
     <fieldset v-else :disabled="fresh" class="grid shrink-0 divide-y divide-default px-3 pb-1">
       <UButton color="primary" variant="ghost" icon="i-lucide-check" @click="$emit('decide', 'once')">Einmal erlauben</UButton>
       <UButton color="neutral" variant="ghost" icon="i-lucide-message-circle" @click="$emit('decide', 'session')"
-        >Für diese Session erlauben</UButton
+        ><span
+          >Für diese Session erlauben<span v-if="request.command" class="block text-sm font-normal text-muted"
+            >Nur diesen Befehl</span
+          ></span
+        ></UButton
       >
       <UButton color="neutral" variant="ghost" icon="i-lucide-shield-alert" @click="confirmAll = true">Alles erlauben</UButton>
       <UButton color="neutral" variant="ghost" icon="i-lucide-x" @click="$emit('decide', 'no')">Ablehnen</UButton>

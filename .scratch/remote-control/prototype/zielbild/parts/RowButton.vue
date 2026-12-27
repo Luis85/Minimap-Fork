@@ -8,8 +8,9 @@ defineProps<{ title: string; icon?: string; plain?: boolean; time?: string }>()
   <div class="flex items-stretch">
     <button
       type="button"
+      :data-return="title"
       @click="$emit('click')"
-      class="flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-elevated active:bg-accented"
+      class="flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-lg px-3 py-2 text-left"
     >
       <UIcon v-if="icon" :name="icon" class="size-5 shrink-0 text-muted" />
       <span class="min-w-0 flex-1">

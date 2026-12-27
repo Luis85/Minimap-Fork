@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Ein Epic oder Feature (B4): Ziel, was darin steckt und die Pull Requests dazu. Tickets lassen sich für einen PR wählen. */
 import NativeField from '../parts/NativeField.vue'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
@@ -14,6 +14,19 @@ const feature = computed(() => s.features.find(({ id }) => id === here.value.id)
 const inside = computed(() => s.features.filter((one) => one.epic === epic.value?.id))
 const tickets = computed(() => s.tickets.filter(({ id }) => feature.value?.tickets.includes(id)))
 const pulls = computed(() => s.pulls.filter((pull) => pull.project === s.project && !(s.is.noGit && pull.number) && pull.tickets.some((id) => feature.value?.tickets.includes(id))))
+/** Erst ein Inhalt macht aus dem neuen, noch namenlosen Eintrag einen Entwurf. */
+const initial = epic.value ?? feature.value
+const projectFeatures = s.features
+const projectEpics = s.epics
+const unstarted = initial && !initial.title && !initial.goal
+onBeforeUnmount(() => {
+  if (!initial || !unstarted || initial.title.trim() || initial.goal.trim()) return
+  const list = 'tickets' in initial ? projectFeatures : projectEpics
+  if (projectFeatures.some((item) => item.epic === initial.id || (item.id === initial.id && item.tickets.length))) return
+  const index = list.findIndex((entry) => entry.id === initial.id)
+  if (index >= 0) list.splice(index, 1)
+  s.future = s.future.filter((entry) => entry.id !== initial.id)
+})
 const text = ref('')
 function addFeature() {
   if (!epic.value?.title.trim()) return

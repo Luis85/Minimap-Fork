@@ -18,7 +18,7 @@ export const views: Record<ViewId, { name: string; stand: Stand; up?: ViewId; sa
   C5: { name: 'Entwurf einer Idee', stand: 'heute', up: 'C3', sample: 'adresse' },
   C6: { name: 'Pfad', stand: 'geplant', up: 'C3', sample: 'filter' },
   C7: { name: 'Draft-PR anlegen', stand: 'geplant', up: 'C3', sample: 'adresse' },
-  C8: { name: 'Mehr zum Chat', stand: 'heute', up: 'C3', sample: 'suche' },
+  C8: { name: 'Angaben und „Mehr“', stand: 'heute', up: 'C3', sample: 'suche' },
   I1: { name: 'Inbox · Liste', stand: 'heute', up: 'H1' },
   I2: { name: 'Unterhaltung', stand: 'heute', up: 'I1', sample: 'i1' },
   I3: { name: 'Über Git teilen', stand: 'geplant', up: 'I1' },

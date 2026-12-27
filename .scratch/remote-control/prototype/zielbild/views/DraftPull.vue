@@ -2,7 +2,7 @@
 /** Die Prüfansicht vor einem Draft-PR (C7): Ziel, Leserkreis, Basis und Inhalt. Erst die Bestätigung legt etwas an. */
 import NativeField from '../parts/NativeField.vue'
 import { activity } from '../data'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch, useTemplateRef } from 'vue'
 import type { Pull } from '../data'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
@@ -11,6 +11,9 @@ import { back, chatOf, go, here, newId, pullName, pullOf, s, say, swap } from '.
 const origin = here.value
 const source = computed(() => chatOf(origin.id))
 const parent = computed(() => pullOf(origin.id))
+const linked = computed(() => pullOf(source.value?.pull))
+const existing = computed(() => (linked.value?.phase !== 'done' ? linked.value : undefined))
+const returnLabel = parent.value ? 'Zu ' + pullName(parent.value) : s.way.at(-2)?.view === 'C5' ? 'Zum Entwurf' : 'Zum Chat'
 const place = `pull:${here.value.id}`
 s.drafts[`${place}:title`] ??= parent.value ? '' : (source.value?.title ?? '')
 s.drafts[`${place}:body`] ??= parent.value ? '' : (source.value?.gist ?? '')
@@ -27,7 +30,8 @@ const branch = computed(
         .slice(0, 28) || 'neu'
     }`
 )
-const failed = computed(() => !!s.checkingPull[place])
+const sending = ref(false)
+const failed = computed(() => !sending.value && !!s.checkingPull[place])
 const changed = ref(false)
 const refreshed = ref(false)
 function refresh() {
@@ -35,7 +39,6 @@ function refresh() {
   changed.value = false
   refreshed.value = true
 }
-const sending = ref(false)
 const blocked = computed(() =>
   !s.is.canStart
     ? 'Erlaube am Rechner „Sessions starten“.'
@@ -48,22 +51,29 @@ const blocked = computed(() =>
           : undefined
 )
 
+const notices = useTemplateRef<HTMLElement>('notices')
+watch([failed, changed, refreshed, blocked], async () => {
+  if (!(changed.value || failed.value || refreshed.value || blocked.value)) return
+  await nextTick()
+  notices.value?.focus({ preventScroll: true })
+  notices.value?.scrollIntoView({ block: 'start' })
+})
+
 function create() {
-  if (blocked.value || sending.value || !title.value.trim()) return
+  if (existing.value || blocked.value || sending.value || !title.value.trim()) return
   if (changed.value) return refresh()
   if (s.is.changedBase && !failed.value) {
     refreshed.value = false
     changed.value = true
     return
   }
+  // Auch wer während der Anfrage zurückgeht, landet anschließend bei der Prüfung.
+  const retry = failed.value
   sending.value = true
+  s.checkingPull[place] = true
   setTimeout(() => {
     sending.value = false
-    if (origin !== here.value || blocked.value) return
-    if (s.is.unclearSend && !failed.value) {
-      s.checkingPull[place] = true
-      return
-    }
+    if (origin !== here.value || blocked.value || (s.is.unclearSend && !retry)) return
     delete s.checkingPull[place]
     const tickets: string[] = []
     if (source.value?.idea) {
@@ -89,6 +99,7 @@ function create() {
       body: body.value
     }
     s.pulls.push(pull)
+    s.createdPull = pull.id
     delete s.drafts[`${place}:title`]
     delete s.drafts[`${place}:body`]
     s.mapFocus = pull.id
@@ -116,36 +127,53 @@ function create() {
 </script>
 
 <template>
-  <ScreenTop :title="parent ? 'PR abzweigen' : 'Draft-PR anlegen'">{{
-    parent ? `aus ${pullName(parent)} ${parent.title}` : source?.title
-  }}</ScreenTop>
-  <ScreenBody>
+  <ScreenTop
+    :title="existing ? 'Offener Pull Request' : failed ? 'PR-Status prüfen' : parent ? 'PR abzweigen' : 'Draft-PR anlegen'"
+    >{{ parent ? `aus ${pullName(parent)} ${parent.title}` : source?.title }}</ScreenTop
+  >
+  <ScreenBody v-if="existing">
+    <div class="grid gap-3 p-4">
+      <p>Zu diesem Chat gibt es bereits einen offenen Pull Request.</p>
+      <UButton block icon="i-lucide-git-pull-request" @click="swap('B2', existing.id)"
+        >{{ pullName(existing) }} · {{ existing.title }}</UButton
+      >
+    </div>
+  </ScreenBody>
+  <ScreenBody v-else>
     <div class="grid gap-4 p-4">
-      <UAlert
-        v-if="changed"
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-git-branch"
-        title="Die Basis hat sich geändert"
-        description="Aktualisiere die Vorschau und prüfe den neuen Stand, bevor du den Entwurf anlegst."
-      />
-      <UAlert
-        v-else-if="refreshed"
-        color="info"
-        variant="subtle"
-        icon="i-lucide-refresh-cw"
-        title="Vorschau aktualisiert"
-        :description="base + ' enthält einen weiteren Commit. Prüfe, ob die Basis noch passt.'"
-      />
-      <UAlert
-        v-if="failed"
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-circle-help"
-        title="Unklar, ob es ankam"
-        description="GitHub hat nicht geantwortet. Minimap sucht zuerst nach dem Pull Request, bevor es noch einmal anlegt."
-      />
-      <UAlert v-if="blocked" color="warning" variant="subtle" icon="i-lucide-lock" :title="blocked" />
+      <section
+        ref="notices"
+        v-show="changed || (refreshed && !failed) || failed || blocked"
+        class="grid gap-2"
+        tabindex="-1"
+        aria-live="polite"
+      >
+        <UAlert
+          v-if="changed"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-git-branch"
+          title="Die Basis hat sich geändert"
+          description="Aktualisiere die Vorschau und prüfe den neuen Stand, bevor du den Entwurf anlegst."
+        />
+        <UAlert
+          v-else-if="refreshed && !failed"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-refresh-cw"
+          title="Vorschau aktualisiert"
+          :description="base + ' enthält einen weiteren Commit. Prüfe, ob die Basis noch passt.'"
+        />
+        <UAlert
+          v-if="failed"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-circle-help"
+          title="Unklar, ob es ankam"
+          description="GitHub hat nicht geantwortet. Minimap sucht zuerst nach dem Pull Request, bevor es noch einmal anlegt."
+        />
+        <UAlert v-if="blocked" color="warning" variant="subtle" icon="i-lucide-lock" :title="blocked" />
+      </section>
       <NativeField label="Titel" required v-model="title" :disabled="sending || failed" placeholder="Was ist danach anders?" />
       <NativeField
         label="Beschreibung"
@@ -168,8 +196,12 @@ function create() {
       </dl>
     </div>
   </ScreenBody>
-  <div class="grid grid-cols-2 gap-2 border-t border-default p-3">
-    <UButton color="neutral" variant="outline" @click="back">Abbrechen</UButton>
+  <div v-if="!existing" class="grid grid-cols-2 gap-2 border-t border-default p-3">
+    <p v-if="!s.is.noGit" class="col-span-full grid gap-0.5 text-sm">
+      <strong class="text-warning">Öffentlich · beispiel/{{ source?.project ?? parent?.project }}</strong>
+      <span class="text-muted">Basis · {{ base }}</span>
+    </p>
+    <UButton color="neutral" variant="outline" @click="back">{{ sending || failed ? returnLabel : 'Abbrechen' }}</UButton>
     <UButton :loading="sending" :disabled="!title.trim() || !!blocked" @click="create">{{
       failed ? 'Prüfen und weiter' : changed ? 'Vorschau erneuern' : 'Draft-PR anlegen'
     }}</UButton>

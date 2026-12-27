@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Ein neuer Chat (C4): Auftrag und die vier Vorgaben, die man vor dem Start ändern kann. */
 import NativeField from '../parts/NativeField.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Chat, Message } from '../data'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
@@ -21,7 +21,7 @@ const busy = computed(
     s.chats.some((chat) => chat.project === project && folderOf(chat) === 'Hauptordner' && chat.status === 'running')
 )
 const places = [
-  { label: 'Arbeitsordner', value: 'main' },
+  { label: 'Hauptordner', value: 'main' },
   { label: 'Neuer Worktree', value: 'worktree' },
   { label: 'Idee mit Draft-PR', value: 'idea' }
 ]
@@ -30,6 +30,13 @@ const rights = computed(() => [
   { label: 'Erst fragen', value: 'ask' },
   ...(s.is.canApprove ? [{ label: 'Alles erlauben', value: 'all' }] : [])
 ])
+
+watch(
+  () => s.is.canApprove,
+  (may) => {
+    if (!may && access.value === 'all') access.value = 'ask'
+  }
+)
 
 function context(): Message[] {
   const chat = source.value
@@ -93,7 +100,7 @@ function start(text: string) {
     projectName(project)
   }}</ScreenTop>
   <ScreenBody>
-    <div class="grid gap-4 p-4">
+    <div class="grid gap-3 p-4 pt-3 min-[365px]:gap-4">
       <UAlert
         v-if="source"
         color="neutral"
@@ -136,6 +143,7 @@ function start(text: string) {
   <MessageBox
     v-else
     :place="'new-' + project"
+    :blocked="busy && access !== 'read' ? 'Wähle „Nur lesen“ oder einen neuen Worktree.' : undefined"
     attach
     :access="rights.find((one) => one.value === access)?.label"
     :label="place === 'idea' ? 'Deine Idee' : 'Dein Auftrag'"

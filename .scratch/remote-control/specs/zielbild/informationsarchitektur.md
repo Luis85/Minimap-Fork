@@ -7,10 +7,10 @@ Wie Remote Control ordnet, benennt und verbindet, was man am Handy sieht. Die Ke
 | Ebene | Was gilt hier | Ansichten |
 | --- | --- | --- |
 | **Rechner** | Ein gekoppelter Rechner mit seinen Projekten. Gerät, Rechte und Feedback gehören hierher | Zugang, Haus, „Dieses Gerät“, Feedback |
-| **Projekt** | Im Haus gewählt. Es gilt für Chats, Backlog, Inbox, Agenten, Watcher und jeden neuen Chat | die vier Reiter |
+| **Projekt** | Im Haus gewählt. Es gilt für Chats, Backlog, Inbox, Agenten, Watcher und jeden neuen Chat | Chats, Backlog, Inbox und Projektteil der Einstellungen |
 | **Gegenstand** | Ein Chat, eine Unterhaltung, ein Pull Request, ein Feature oder ein Ticket | was über einem Reiter aufgeht |
 
-**Projekt wechseln** geht nur im Haus ([Ticket 208](https://github.com/MichaelKayos/Minimap/blob/feature/idee-bis-backlog/.scratch/remote-control/issues/208-projektauswahl-als-startseite.md)). Alle weiteren Ansichten gehören zum aktiven Projekt. „Weiter, wo du warst“ aktiviert das zugehörige Projekt und öffnet den letzten erreichbaren Chat, Pull Request oder die letzte Unterhaltung über der jeweiligen Liste (131). Während der Prüfung bleibt die Zeile gesperrt. Beim ersten Start, nach Abmeldung, nach Entzug und bei geschlossenem Projekt oder gelöschtem Ziel fehlt sie. Ein Agentenblatt und ein angefangener neuer Chat überschreiben das Ziel nicht.
+**Projekt wechseln** geht nur im Haus ([Ticket 208](https://github.com/MichaelKayos/Minimap/blob/725359d511c56cc279e3779777244b81862f2971/.scratch/remote-control/issues/208-projektauswahl-als-startseite.md)). Chats, Backlog und Inbox beziehen sich auf das gewählte Projekt. Die Geräteeinstellungen und das Feedback sind projektunabhängig. „Weiter, wo du warst“ aktiviert das zugehörige Projekt und öffnet den letzten erreichbaren Chat, Pull Request oder die letzte Unterhaltung über der jeweiligen Liste (131). Während der Prüfung bleibt die Zeile gesperrt. Beim ersten Start, nach Abmeldung, nach Entzug und bei geschlossenem Projekt oder gelöschtem Ziel fehlt sie. Ein Agentenblatt und ein angefangener neuer Chat überschreiben das Ziel nicht.
 
 Chats, Backlog und Inbox zeigen im Kopf zuerst das aktive Projekt, daneben den Bereich. Die Zahlen an den Reitern gelten für dieses Projekt. Neue Nachrichten und die Freigabe zum Teilen gehören dazu. Beim Wechsel bleiben Texte für neue Chats und Inbox-Nachrichten im jeweiligen Projekt erhalten.
 
@@ -24,12 +24,15 @@ flowchart LR
   J -->|enthält| W[Arbeitsstand]
   W -->|ein oder mehrere| P[Pull Request]
   J -->|enthält| U[Unterhaltung]
-  U -->|mit| N[Agent]
+  J -->|enthält| N[Agent]
+  J -->|enthält| A[Watcher]
+  U -->|mit| N
   U --> M[Nachricht]
-  A[Watcher] -->|verwendet freigegebene Fassung| N
+  A -->|verwendet freigegebene Fassung| N
   C -->|arbeitet in| D[Hauptordner oder Worktree]
   D -->|bei Git| B[Branch]
   C -->|wartet auf| Q[Frage oder Freigabe]
+  C -->|verweist auf| V[Erstellter Bericht]
   G --> FB[Feedback] --> I[Öffentliches Issue]
   J --> E[Epic] -->|enthält| F[Feature] -->|enthält| T[Ticket]
   P[Pull Request] -->|setzt um| T
@@ -43,13 +46,13 @@ flowchart LR
 - **Pull Request** sagt, *woran* gerade gearbeitet wird. Als Entwurf steht er in „Planung“, danach unter „Arbeitsstände“. Es bleibt derselbe Eintrag. Jeder Arbeitsstand hat mindestens einen Pull Request. Die Liste zeigt je Pull Request eine Zeile mit Nummer oder „lokal“. Innerhalb jeder Gruppe steht die jüngste Aktivität zuerst. Ein Branch allein ist kein Arbeitsstand.
   Ein gemeinsamer Arbeitsstand erscheint einmal. Seine Pull Requests bleiben zusammen, auch wenn sie in verschiedenen Phasen sind. Der dringendste Stand bestimmt die Gruppe in dieser Reihenfolge: „Braucht dich“, „Autopilot arbeitet“, „Zur Prüfung“, „Offen“, „Abgeschlossen“. Der Reiter zählt einen Arbeitsstand nur einmal, auch wenn mehrere seiner Pull Requests warten. Erst wenn alle abgeschlossen sind, wechselt er zu „Abgeschlossene“. Die Zuordnung ist unabhängig von der Git-Basis.
 
-- **Chat** ist das Gespräch *dazu*. Er kann ohne Pull Request beginnen; ein Pull Request kann mehrere Chats haben.
+- **Chat** ist das Gespräch *dazu*. Ein Chat kann ohne Pull Request beginnen. „PR erstellen“ verschwindet bei einem offenen PR. Nach Abschluss ist es wieder verfügbar (270). Zu einem Pull Request können mehrere Chats gehören. Ein erstellter Bericht bleibt an der Antwort und unter „Verlauf“ in den Angaben zum Chat erreichbar (254, 255).
 - **Ordner und Branch** beantworten unterschiedliche Fragen. In C1 sieht man den kurzen Worktree-Namen. C8 zeigt den vollständigen Namen oder „Hauptordner“, das Projekt und den aktuellen Branch. Nur der Name verlässt den Rechner. Bei einem Branchwechsel wird die Zuordnung vor dem Öffnen erneut geprüft. Der Link führt zum lokalen oder veröffentlichten PR in B2, auch nach Abschluss. Fehlt ein Arbeitsstand, steht dort der Grund oder „PR erstellen“ (237).
 - **Agent und Watcher** gehören zum Projekt. Eine Freigabe gilt einer konkreten Agentenfassung. Nach einer Änderung wartet der Watcher auf eine neue Freigabe. Ein Treffer verweist auf den gestarteten Chat oder den Grund, warum kein Start möglich war.
 - **Unterhaltungen** enthalten Nachrichten, Entscheidungen und Aufträge. Die Freigabe zum Teilen gilt dem Projekt, die Veröffentlichung jeweils einer Nachricht. Das Feedback an Minimap hat einen eigenen Verlauf und übernimmt keine Projektinhalte.
 - **Herkunft und Basis sind zweierlei.** Der Pfad im Chatbaum zeigt, wo ein Gedanke entstand; er ändert sich nie. „Baut auf“ nennt die aktuelle Git-Basis; sie kann sich ändern.
 
-**Ein Gegenstand, eine Ansicht.** Ein Pull Request erscheint in der Karte (C2) und in den Arbeitsständen (B1). Aus der Karte öffnet sich sein Chat (C3), bei fehlendem Chat direkt B2, aus dem Backlog seine Übersicht (B2). Beide verweisen mit einem Tipp aufeinander: der Pull Request im Kopf des Chats, „Zur Session“ in der Übersicht. „Zurück“ führt immer dorthin, woher man kam.
+**Ein Gegenstand, eine Ansicht.** Ein Pull Request erscheint in der Karte (C2) und in den Arbeitsständen (B1). Aus der Karte öffnet sich sein Chat (C3), bei fehlendem Chat direkt B2, aus dem Backlog seine Übersicht (B2). Im Chat öffnet „⋯“ das Menü mit dem verknüpften Pull Request an erster Stelle. Auch unter „Stand“ ist er erreichbar. In der Übersicht führt „Zur Session“ zurück zum Chat (260, 261). „Zurück“ führt immer dorthin, woher man kam.
 
 ## Wo man was sucht
 
@@ -78,9 +81,9 @@ Ein Status steht immer als Wort da, nie nur als Farbe. Aktionen beginnen mit dem
 ## Regeln der Navigation
 
 1. **Zurück geht eine Ebene hoch:** Gegenstand, Liste, Haus. Erst vom Haus verlässt man die Seite. Kam man über einen Querverweis, führt Zurück dorthin.
-2. **Ein Reiter öffnet immer seine Liste,** nie das zuletzt Geöffnete.
-3. **Nichts springt.** Chats behalten ihren Platz, du sortierst sie per Ziehen ([Ticket 210](https://github.com/MichaelKayos/Minimap/blob/feature/idee-bis-backlog/.scratch/remote-control/issues/210-chats-bleiben-an-ihrem-platz.md)). Suche, Filter und Position bleiben beim Zurückkehren.
-4. **Was nach außen geht, zeigt vorher eine Prüfansicht** mit Ziel und Leserkreis: Draft-PR (C7), öffentliche Nachricht (I2), Issue (F2).
+2. **Ein Reiter öffnet seine Liste.** Für Chats, Backlog und Inbox gilt das letzte offene und für dieses Gerät freigegebene Projekt (150). Die Wahl übersteht einen Neustart der App. Beim Entkoppeln verfällt sie. Fehlt ein gültiges Projekt, bittet das Haus um eine Wahl. Es nennt keinen verborgenen Namen. Einstellungen und Feedback bleiben erreichbar.
+3. **Nichts springt.** Chats behalten ihren Platz, du sortierst sie per Ziehen ([Ticket 210](https://github.com/MichaelKayos/Minimap/blob/725359d511c56cc279e3779777244b81862f2971/.scratch/remote-control/issues/210-chats-bleiben-an-ihrem-platz.md)). Suche, Filter und Position bleiben beim Zurückkehren.
+4. **Was nach außen geht, zeigt vorher eine Prüfansicht** mit Ziel und Leserkreis. Das gilt für Draft-PR (C7), öffentliche Nachricht (I2), Issue (F2).
 5. **Fehlt ein Recht, fehlt der Knopf nicht wortlos:** Der leere Zustand oder die Stelle nennt das Recht und den Schritt am Rechner.
 6. **Verbindung und Update** erscheinen als schließbare Hinweise. Ein Entzug löscht die lokale Stelle samt Entwürfen und führt zu Z3. Kein Rückweg zeigt geschützte Inhalte.
 7. **Gesten (224, 225).** Nach 450 ms hebt sich die Zeile. Die Zweige gehen beim Verschieben mit. „Ordnen“ bietet „Nach oben“ und „Nach unten“. Außerhalb der eigenen Reihenfolge erklärt die Liste den Wechsel, bevor sie umsortiert. Im Verlauf bleibt Markieren möglich.
@@ -107,7 +110,7 @@ Gilt für: vor der Anmeldung, ohne Navigation.
 
 | Ansicht | Stand | Was dort steht | Was man dort tut | Führt zu |
 | --- | --- | --- | --- | --- |
-| **Z1 Koppeln** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Zugangscode, im Ziel sechs Felder (137), auf dem iPhone zuerst „In Safari öffnen“ oder „Hier verbinden“; bei falschem oder abgelaufenem Code der Grund | Code eingeben, verbinden | Z2, H1 |
+| **Z1 Koppeln** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Zugangscode mit sechs Feldern (137), auf dem iPhone zuerst „In Safari öffnen“ oder „Hier verbinden“; bei falschem oder abgelaufenem Code der Grund | Code eingeben, verbinden | Z2, H1 |
 | **Z2 Warten auf den Rechner** | geplant · [#384](https://github.com/MichaelKayos/Minimap/pull/384) | Die Kennung dieses Handys, groß genug zum Vergleichen; kein Projektname | Warten, abbrechen | H1, Z1 |
 | **Z3 Zugriff beendet** | geplant · [#384](https://github.com/MichaelKayos/Minimap/pull/384) | Dass der Zugang entzogen oder abgelaufen ist und wie man neu koppelt; keine alten Inhalte | Neu koppeln | Z1 |
 
@@ -117,7 +120,7 @@ Hier stehen die für das Gerät freigegebenen Projekte des Rechners.
 
 | Ansicht | Stand | Was dort steht | Was man dort tut | Führt zu |
 | --- | --- | --- | --- | --- |
-| **H1 Projekte** | heute · 131, 132, 208 | Offene Projekte mit der Zahl der Chats, die dich brauchen; darunter „Nicht geöffnet“ und oben „Weiter, wo du warst“ | Projekt wählen, geschlossenes Projekt vom Rechner öffnen lassen, letzte Stelle fortsetzen | C1, C3, B2, I2 |
+| **H1 Projekte** | heute · 131, 132, 150, 208 | Offene Projekte mit der Zahl der Chats, die dich brauchen; darunter „Nicht geöffnet“ und oben „Weiter, wo du warst“ | Projekt wählen, geschlossenes Projekt vom Rechner öffnen lassen, letzte Stelle fortsetzen | C1, C3, B2, I2 |
 
 ### Chats
 
@@ -126,13 +129,13 @@ Die Inhalte gehören zum gewählten Projekt.
 | Ansicht | Stand | Was dort steht | Was man dort tut | Führt zu |
 | --- | --- | --- | --- | --- |
 | **C1 Chats · Liste** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), 210, [#385](https://github.com/MichaelKayos/Minimap/pull/385) | Gespräche mit ihren Zweigen an festem Platz, Favoriten oben, eigene Gruppen; je Zeile Status als Wort, ausgeschriebene Frage, Worktree und Pull Request (133, 224, 237) | Öffnen, neuen Chat beginnen, per Ziehen sortieren, gruppieren, Favorit setzen | C3, C4, C2 |
-| **C2 Chats · Karte** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385), heute Mindmap | Derselbe Baum wie die Liste, mit Chats und Pull Requests als Zetteln; die Linie vom ersten Chat zur Auswahl | Baum wechseln, verschieben, zoomen, „Nur Pfad“, Zettel öffnen, Zweige zu einem Konzept zusammenführen | C3, C6, B2 |
-| **C3 Chat** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Verlauf, offene Frage oder Freigabe C anstelle des Felds, wartende Nachrichten; im Kopf Titel, Status, Pull Request. Zwei Sonderformen: „Nur lesen“ für fremde Sessions und der Bildschirm eines Terminals | Schreiben, antworten, freigeben, unterbrechen, an einer Antwort abzweigen, kopieren | C4, C5, C7, C8, B2, C1 |
+| **C2 Chats · Karte** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385), heute Mindmap | Derselbe Baum wie die Liste, mit Chats und Pull Requests als Zetteln; die Linie vom ersten Chat zur Auswahl | Baum wechseln, verschieben, zoomen, oben „Nur Pfad“ filtern, unten „Pfad lesen“, Zettel öffnen, Zweige zu einem Konzept zusammenführen | C3, C6, B2 |
+| **C3 Chat** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Verlauf, offene Frage oder Freigabe C anstelle des Felds, wartende Nachrichten; im Kopf Titel, Status, Kontextkreis und „⋯“ (273). Zwei Sonderformen: „Nur lesen“ für fremde Sessions und der Bildschirm eines Terminals | Schreiben, antworten, freigeben, unterbrechen, an einer Antwort abzweigen, kopieren, Bericht oder Ausgangs-PR öffnen | C4, C5, C7, C8, B2, C1 |
 | **C4 Neuer Chat** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Eingabefeld mit Projekt, Arbeitsordner, Berechtigung, Modell und Aufwand; bei fremder Session die Auswahl, was übernommen wird | Ersten Auftrag senden, „Idee mit Draft-PR“ wählen | C3 |
-| **C5 Entwurf einer Idee** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Ergebnis, Entscheidungen, offene Fragen und Tickets der Idee | Draft-PR anlegen, zum Gespräch zurück | C3, C7, B2 |
+| **C5 Entwurf einer Idee** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Ergebnis, Entscheidungen, offene Fragen und Tickets der Idee | PR-Entwurf prüfen, vorhandenen PR öffnen oder zum Gespräch zurück | C3, C7, B2 |
 | **C6 Pfad** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385) | Alle Stationen vom ersten Chat bis hierher, nummeriert, mit Kerngedanken und Querverweisen | Station öffnen, „Auf Karte zeigen“ oder zurück | C3, B2, C2 |
 | **C7 Draft-PR anlegen** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385), 212 mit Vorschau heute, auch für Ideen | Titel, Beschreibung, Repository, öffentlich oder privat, Basis, neuer Branch, geänderte Dateien | Prüfen, ändern, anlegen, abbrechen, ohne Git lokal planen | B2, B7, C3, C5 |
-| **C8 Mehr zum Chat** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Kontingent und Kontext zuerst, Name, Anbieter, Modell, Projekt, Ordner, Branch, Arbeitsstand und Aktivität (134, 237, 242) | Pfad, Arbeitsstand, Zweige, Abos oder Feedback öffnen, umbenennen, wecken, archivieren mit Rückfrage | C3, C1, C2, C6, C7, B2, F1 |
+| **C8 Angaben und „Mehr“** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Zwei Blätter am selben Chat. „Stand“ zeigt Kontext, Kontingent, Ordner, Branch und Arbeitsstand. „Verlauf“ enthält Berichte, Aktivität und Verbrauch. „Umgebung“ nennt Anbieter, Modell, Recht und Projekt (237, 242, 255, 257, 261) | In „Mehr“ den PR, Pfad, die Karte oder Feedback öffnen, umbenennen, wecken, Archivieren bestätigen (260). In den Angaben den Arbeitsstand, Abos und Berichte öffnen | C3, C1, C2, C6, C7, B2, F1 |
 
 ### Backlog
 
@@ -180,6 +183,16 @@ Feedback ist an Minimap gerichtet und vom Projekt getrennt.
 | **F1 Feedback-Chat** | geplant · [#390](https://github.com/MichaelKayos/Minimap/pull/390) | Getrennter Chat mit dem Feedback-Agenten | Anliegen beschreiben, Rückfrage beantworten oder überspringen | F2, C3, E1 |
 | **F2 Issue prüfen** | geplant · [#390](https://github.com/MichaelKayos/Minimap/pull/390) | Ziel, „öffentlich“, verwendetes Konto, Titel und Text zum Ändern | Veröffentlichen, zurück, abbrechen | F1 |
 
+### Was nach einer Unterbrechung zusammenbleibt
+
+Im Entwurf vom 27.12.2026 gelten zusätzlich diese Regeln aus der [Durchsicht](review.md).
+
+- **Projekt → Agent → Text.** Der neue Brief in I1 behält seine Empfänger-ID bei. Fehlt der Agent, bleibt die Eingabe stehen, bis eine gültige Auswahl vorliegt. In I2 schließt nur eine gewählte Möglichkeit die Entscheidung. Eine Rückfrage bleibt privat.
+- **Projekt → Plan → Tickets.** In B7 bleiben Titel, Umfang, Blocker und Ticketauswahl bis zum Sichern, Übernehmen oder Verwerfen beieinander. Die Liste zeigt nur bewusst gesicherte Entwürfe. B4 erzeugt beim bloßen Öffnen keinen bleibenden leeren Eintrag.
+- **Chat → Antwort → Zweig.** Beim Abzweigen gilt das aktuelle Startrecht. Eine abgewiesene Übergabe behält Text und Dateien. Auf der Karte zählen nur noch vorhandene, zum Projekt gehörende Gespräche.
+- **Auftrag → Freigabe → Folge.** Bei einem Entzug bleibt der Grund für eine offene Frage sichtbar, wenn der Rechner ihn liefert. Das Gerät bietet nur erlaubte Handlungen an. Nach der Entscheidung steht ihr Umfang im Verlauf. Eine Freigabe für diese Session ist im Beispiel auf denselben Befehl beschränkt.
+- **Ablauf → Prüfschritt → Urteil.** Diese drei Begriffe gehören ausschließlich zur [Prüfhilfe](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen). Ein Schritt beschreibt den Ausgangspunkt und ein Ergebnis. Eine eigene Bewertung ist davon unabhängig. Die Testleiste fügt keine Produktansicht und kein weiteres Projektobjekt hinzu.
+
 ## Einstieg und Rückkehr für alle 30 Ansichten
 
 Jede Zeile ist ein Prüffall für das Ziel. Bei Direktlinks gilt der angegebene Ersatzweg. Sonst hat der tatsächliche Ursprung Vorrang. „Leer“ meint bei Formularen den ersten sinnvollen Schritt und bei Detailseiten auch einen fehlenden Gegenstand. Ein Fehler löscht keine Eingabe. Bei einem entzogenen Zugang hat Z3 Vorrang.
@@ -189,28 +202,28 @@ Jede Zeile ist ein Prüffall für das Ziel. Bei Direktlinks gilt der angegebene 
 | Z1 | Adresse oder QR-Code | Browser schließen | Erste Ziffer eingeben | Falscher Code → restliche Versuche, nach fünf Fehlern oder 30 Minuten neuen Code holen | Neuer Code, keine alten Ziffern |
 | Z2 | Gültiger Code | Abbrechen → Z1 | Bis zur Kennung warten | Abweichung → am Rechner ablehnen, Z1 | Offene Anfrage prüfen, sonst neu koppeln |
 | Z3 | Gerät entfernt oder Kopplung abgelaufen | Nur Z1 | Keine alten Inhalte | Rechner unerreichbar → Netz und Freigabe prüfen | Erneut koppeln |
-| H1 | Bekanntes Gerät, Haus oder Z2 | Browser verlassen | Ohne Projekt R4, ohne letzte Stelle keine Zeile | Öffnen scheitert → am Projekt erklären, erneut versuchen | Projektwahl, optional „Weiter, wo du warst“ |
+| H1 | Bekanntes Gerät, Haus, Z2 oder Reiter ohne gültiges Projekt | Browser verlassen | Wahl erklären, ohne freigegebenes Projekt R4, ohne letzte Stelle keine Zeile | Öffnen scheitert → am Projekt erklären, erneut versuchen | Projektwahl, optional „Weiter, wo du warst“ |
 | C1 | Projekt oder Chats | Haus | Ersten Auftrag schreiben | Startrecht fehlt → R3, bestehende Chats lesen | Eigene Ordnung, Filter, Scrollposition und Text je Projekt |
-| C2 | Karte in C1, „Auf Karte zeigen“ in C6 oder „Abgezweigte Chats“ in C8 | Aufrufende Ansicht | Ersten Chat in C1 beginnen | Zettel fehlt → Liste öffnen | Auswahl, Ausschnitt und Zoom je Projekt |
+| C2 | Karte in C1, „Auf Karte zeigen“ in C6 oder C8, „Abgezweigte Chats“ in C8 | Aufrufende Ansicht | Ersten Chat in C1 beginnen | Zettel fehlt → Liste öffnen | Auswahl, Ausschnitt und Zoom je Projekt |
 | C3 | C1, C2, C4, B2, C6, E6, H1, anderer Chat oder Nachricht | Ursprung, bei Benachrichtigung C1 | Ersten Auftrag schreiben oder „Nur lesen“ erklären | Unbestätigt → Stand abfragen, nie blind wiederholen | Verlauf, Entwurf, wartende Frage und Warteschlange je Chat |
 | C4 | Auftrag in C1, „Neue Idee“ in B1 oder Fortsetzen in C3 | Zur Quelle | Auftrag und Vorgaben | Belegter Ordner → „Nur lesen“ oder neuer Worktree | Entwurf je Projekt, bei unklarem Start denselben prüfen |
 | C5 | „Entwurf ansehen“ in C3 | Gespräch | Bis zum ersten Ergebnis weiter klären | Offene Frage → C3, Autopilot wartet | Jüngste Fassung und offene Fragen |
 | C6 | C8 oder C2 | Derselbe Chat oder Kartenausschnitt | Nur die Wurzel zeigen | Station fehlt → zum letzten erreichbaren Zettel | Pfad zur gewählten Station |
-| C7 | C3, C5, C8 oder B2 | Abbrechen → Ursprung, aus „Mehr“ zurück zu C3 | Titel ergänzen | Basis geändert → Vorschau erneuern, ohne Git lokal planen | Titel und Beschreibung behalten, vor Wiederholung PR suchen |
-| C8 | „Mehr“ in C3 | Schließen → C3 | Fehlende Messwerte „unbekannt“, fehlenden Arbeitsstand erklären | Recht fehlt → R3, Branchwechsel → Zuordnung aktualisieren | Derselbe Chat an gleicher Stelle, Angaben aktualisieren |
+| C7 | C3, C5, C8 oder B2 | Abbrechen → Ursprung, aus „Stand“ zurück zu C3 | Titel ergänzen | Basis geändert → Vorschau erneuern, ohne Git lokal planen | Titel und Beschreibung behalten. Bei fehlender Bestätigung „PR-Status prüfen“, bei offenem PR direkt zu B2 |
+| C8 | Im Kopf von C3 den Kontextkreis für Angaben oder „⋯“ für „Mehr“, am Bericht direkt „Verlauf“ | Schließen → C3 an der Lesestelle | Beim Kontext „nicht gemessen“, sonst „unbekannt“, leeren „Verlauf“ ausblenden | Recht fehlt → R3, Branchwechsel → Zuordnung aktualisieren, Lesefehler nach Rechnerneustart → erneut abfragen | Vom PR ins aufrufende Blatt, beim Öffnen über den Kreis wieder „Stand“ |
 | B1 | Backlog, B7 | Haus | Neue Idee oder Planung | GitHub fehlt → lokalen Stand mit Zeitpunkt zeigen | Zur Gruppe mit Filter und Position zurück |
 | B2 | B1, C2, C3, C5, C6, C7, C8, B4, B6 oder H1 | Ursprungszeile, Chat oder dessen Blatt C8 | Keine Session → starten, keine Tickets benennen | Rote Prüfung → im Chat beheben, lokal keine GitHub-Daten | Gleicher PR und Detailreiter, Frage erneut prüfen |
 | B3 | „Features“ im Backlog | Arbeitsstände oder Haus | Epic oder Feature anlegen | Kein Treffer → Suche ändern, beschädigten Eintrag kennzeichnen | Suche und Position je Projekt |
-| B4 | B3, B2 oder B6 | Zur Quelle | Erstes Feature im Epic oder Ticket im Feature anlegen | Konflikt → eigenen Stand zum Vergleich behalten | Gewählter Eintrag, Tickets und verknüpfte PRs |
+| B4 | B3, B2 oder B6 | Zur Quelle | Erstes Feature im Epic oder Ticket im Feature anlegen | Konflikt → eigenen Stand zum Vergleich behalten | Gewählter Eintrag mit Tickets und PRs. Ganz leere Neuanlage entfällt |
 | B5 | „Planung“ oder Sichern in B7 | Arbeitsstände oder Haus | PR planen | Defekten Entwurf kennzeichnen, andere bleiben lesbar | Gespeicherten lokalen Entwurf wählen |
 | B6 | B4 oder B2 | Aufrufendes Feature oder PR | Keine Kriterien bzw. kein PR benennen | Änderung konkurriert → vergleichen | Status und Kriterien neu lesen, Aktivität in B1 |
-| B7 | B4 oder B5, lokal aus C7 | Ursprung, Sichern → B5 | Titel vergeben, Tickets freiwillig | Ohne Titel nur Entwurf, bei Konflikt Eingaben behalten | Gesicherten Entwurf in B5 fortsetzen |
-| I1 | Inbox | Haus | Agent wählen und schreiben | Nur lesbar → „Sessions starten“ am Rechner | Projektliste mit Entwurf |
-| I2 | I1, H1 oder Nachricht | I1 | Erste Nachricht an den Agenten | Abgleich fehlt → „Ausstehend“, lokal weiterarbeiten | Wahl und Notiz nach I3 behalten, neue Nachricht wieder lokal |
+| B7 | B4 oder B5, lokal aus C7 | Ursprung, Sichern → B5 | Titel vergeben, Tickets freiwillig | Ohne Titel nur Entwurf, bei Konflikt Eingaben behalten | Auswahl und Text bei Rückkehr zum Plan erhalten, gesicherten Entwurf in B5 fortsetzen |
+| I1 | Inbox | Haus | Agent wählen und schreiben | Nur lesbar → „Sessions starten“ am Rechner | Projektliste mit Entwurf und zugehörigem Empfänger |
+| I2 | I1, H1 oder Nachricht | I1 | Erste Nachricht an den Agenten | Abgleich fehlt → „Ausstehend“, lokal weiterarbeiten | Wahl und Notiz nach I3 behalten, Rückfrage lässt Entscheidung offen, neue Nachricht wieder lokal |
 | I3 | I1 oder Reichweite in I2 | Aufrufende Liste oder Unterhaltung | Teilen aus → Ziel und Leserkreis prüfen | Kein Git → lokal, fehlendes Schreibrecht → nur lesen | Projektweite Einstellung prüfen, nichts automatisch veröffentlichen |
-| E1 | Einstellungen | Haus | Gerätevorgaben zeigen | Benachrichtigungen blockiert → Systemrechte prüfen | Vorgaben und Verbindungsstand, Abmeldung → Z1 |
+| E1 | Einstellungen, auch ohne Projekt | Haus | Ohne Wahl nur Gerät, Feedback und Hinweis aufs Haus | Benachrichtigungen blockiert → Systemrechte prüfen | Vorgaben und Verbindungsstand, Abmeldung → Z1 |
 | E2 | Projekt in E1 | E1 | Ersten Agenten anlegen | Fehlende Rechte → R3 | Aktuelle Freigaben je Projekt |
-| E3 | E2 oder E6 | Agentenliste oder Watcher-Entwurf | Name und Aufgabe eingeben | Geänderte Fassung → Rechte erneut prüfen und freigeben | Gespeicherte Fassung mit ihrem Freigabestand |
+| E3 | E2 oder E6 | Agentenliste oder Watcher-Entwurf | Name und Aufgabe eingeben | Name fehlt oder ist vergeben → Feld berichtigen. Geänderte Fassung → Rechte erneut prüfen und freigeben | Gespeicherte Fassung mit ihrem Freigabestand |
 | E4 | Projekt in E1 | E1 | Erstes Ereignis wählen | Gesperrt → betroffenen Agenten in E6 prüfen | Gespeicherter Stand und letzter Treffer |
 | E5 | Neuer Watcher oder Ereignis in E6 | E4 oder E6 | Suche leeren | Gesperrte Quelle mit Grund, andere wählen | Gewähltes Ereignis in E6 übernehmen |
 | E6 | E4 oder E5 | E4, nach E3 zum Entwurf | Agent und Prompt ergänzen | Fehlende Freigabe → E3, erfolgloser Start mit Grund | Eingaben nach E3 erhalten, Treffer öffnet C3 |

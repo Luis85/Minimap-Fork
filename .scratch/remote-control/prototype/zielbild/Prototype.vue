@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /** Der Rahmen des Clickdummys: das Handy und, außerhalb der App, das Menü „Prototyp“ mit Abläufen, Ansichten und Lagen. */
 import { provideImages } from '../../../../src/renderer/src/phone/composables/use-images'
-import { computed, onMounted, ref, watch } from 'vue'
-import { flows, begin, reconnect } from './flows'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { flows, reconnect } from './flows'
+import ReviewSheet from './ReviewSheet.vue'
+import { active, finished, position, rating, ratingNames, reached, records, recovery, reviewed, startFlow, task } from './review'
 import { viewIds, views } from './map'
 import Phone from './Phone.vue'
 import BottomSheet from './parts/BottomSheet.vue'
@@ -30,10 +32,56 @@ watch(
 
 const page = ref<'phone' | 'style' | 'system'>('phone')
 const open = ref(false)
-const guide = ref(false)
+const guide = useTemplateRef<InstanceType<typeof ReviewSheet>>('guide')
 const part = ref('flows')
-const flow = ref<string>()
-const active = computed(() => flows.find(({ id }) => id === flow.value))
+const dirty = ref(false)
+const prompt = ref(false)
+const nextFlow = ref<string>()
+const targetView = ref<(typeof viewIds)[number]>()
+const hasWork = () => dirty.value || active.value || attachments.images.size || attachments.files.size
+const previous = computed(() => reached.value > 0 && !finished.value)
+const promptAction = computed(() => {
+  if (targetView.value) return targetView.value + ' öffnen'
+  if (nextFlow.value && nextFlow.value !== active.value?.id) return nextFlow.value + ' starten'
+  return 'Neu starten'
+})
+const reviewIndex = computed(() => Math.max(0, reached.value - 1))
+const nextFlowId = computed(() => {
+  const index = flows.findIndex((one) => one.id === active.value?.id)
+  return index < 0 ? undefined : flows[index + 1]?.id
+})
+let afterMenu: (() => void) | undefined
+function closeMenuThen(action: () => void) {
+  afterMenu = action
+  open.value = false
+}
+function menuClosed() {
+  const action = afterMenu
+  afterMenu = undefined
+  action?.()
+}
+function run(id?: string, explain = false) {
+  prompt.value = false
+  startFlow(id)
+  if (!id) reset()
+  dirty.value = false
+  page.value = 'phone'
+  if (explain && active.value) void nextTick(() => guide.value?.showTask())
+}
+function requestRun(id?: string) {
+  targetView.value = undefined
+  nextFlow.value = id
+  if (hasWork()) prompt.value = true
+  else run(id, true)
+}
+function choose(id: string) {
+  closeMenuThen(() => {
+    if (active.value?.id === id) {
+      page.value = 'phone'
+      guide.value?.showTask()
+    } else requestRun(id)
+  })
+}
 const conditions = [
   { key: 'offline', label: 'Getrennt' },
   { key: 'newVersion', label: 'Neue Fassung der Seite' },
@@ -59,25 +107,23 @@ watch(
   }
 )
 watch(
-  () => s.is.offline,
-  (off) => !off && reconnect()
+  () => [s.is.offline, s.is.noGit],
+  ([offline]) => !offline && reconnect()
 )
-function run(id: string) {
-  guide.value = false
-  begin(id)
-  flow.value = id
+function visit(id: (typeof viewIds)[number]) {
+  prompt.value = false
+  startFlow()
+  jump(id)
+  if (id.startsWith('Z')) dirty.value = false
   page.value = 'phone'
-  open.value = false
 }
 function show(id: (typeof viewIds)[number]) {
-  jump(id)
-  flow.value = undefined
-  page.value = 'phone'
-  open.value = false
-}
-function restart() {
-  if (flow.value) run(flow.value)
-  else reset()
+  closeMenuThen(() => {
+    if (id.startsWith('Z') && hasWork()) {
+      targetView.value = id
+      prompt.value = true
+    } else visit(id)
+  })
 }
 const pages = { style: 'Styleguide', system: 'Design-System' } as const
 onMounted(() => {
@@ -91,61 +137,153 @@ onMounted(() => {
 
 <template>
   <UApp :locale="de" :toaster="null">
-    <div class="flex h-full flex-col pb-[env(safe-area-inset-bottom)] sm:items-center sm:justify-center sm:gap-3 sm:p-4">
-      <div
-        v-if="page === 'phone'"
-        class="min-h-0 w-full flex-1 overflow-hidden sm:max-h-[844px] sm:w-[390px] sm:rounded-[2.2rem] sm:border-4 sm:border-accented"
-      >
-        <Phone :key="s.revision" />
+    <div class="workshop flex h-full flex-col pb-[env(safe-area-inset-bottom)] sm:items-center sm:justify-center sm:gap-3 sm:p-4">
+      <div v-if="page === 'phone'" class="flex min-h-0 w-full flex-1 justify-center gap-8 sm:max-h-[844px]">
+        <div
+          class="min-w-0 w-full overflow-hidden sm:w-[390px] sm:rounded-[2.2rem] sm:border-4 sm:border-accented"
+          @input.capture="dirty = true"
+          @change.capture="dirty = true"
+        >
+          <Phone :key="s.revision" />
+        </div>
+        <aside v-if="active && task" class="hidden w-[332px] shrink-0 overflow-y-auto py-6 pr-3 lg:block" aria-label="Prüfablauf">
+          <h2 class="text-xl font-bold text-highlighted">{{ active.id }} · {{ active.title }}</h2>
+          <div class="my-4 grid gap-2 border-y border-accented py-4">
+            <p aria-live="polite" aria-atomic="true" class="font-semibold" :class="finished ? 'text-success' : 'text-primary'">
+              {{ finished ? 'Ablauf geschafft' : 'Schritt ' + (position + 1) + ' von ' + active.steps.length }}
+            </p>
+            <p>{{ finished ? task.outcome : task.goal }}</p>
+            <UButton v-if="finished && nextFlowId" block trailing-icon="i-lucide-arrow-right" @click="requestRun(nextFlowId)"
+              >Weiter mit {{ nextFlowId }}</UButton
+            >
+            <template v-if="recovery">
+              <p role="status" class="text-warning">{{ recovery.message }}</p>
+              <UButton block variant="soft" @click="guide?.showTask()">Anderen Weg prüfen</UButton>
+            </template>
+            <details v-else-if="!finished" :key="position" class="text-primary">
+              <summary class="cursor-pointer py-3">Tipp anzeigen</summary>
+              {{ task.hint }}
+            </details>
+            <UButton
+              variant="soft"
+              :icon="previous ? 'i-lucide-undo-2' : 'i-lucide-pencil-line'"
+              :aria-description="previous ? 'Zuletzt erreichter Schritt' : undefined"
+              @click="guide?.showTask(reviewIndex, true)"
+              >Schritt {{ reviewIndex + 1 }} bewerten</UButton
+            >
+          </div>
+          <ol class="divide-y divide-default">
+            <li v-for="(step, i) of active.steps" :key="step.title">
+              <button
+                type="button"
+                class="flex w-full items-center gap-3 text-left text-sm"
+                :aria-current="i === position && !finished ? 'step' : undefined"
+                @click="guide?.showTask(i)"
+              >
+                <span v-if="i < reached" class="grid size-5 place-items-center text-success"
+                  ><UIcon name="i-lucide-check" class="size-5" /><span class="sr-only">Schritt {{ i + 1 }} erreicht</span></span
+                >
+                <span v-else class="w-5 text-center text-muted">{{ i + 1 }}</span>
+                <span class="min-w-0 flex-1" :class="i === position && !finished && 'font-bold text-primary'">{{
+                  step.title
+                }}</span>
+                <span v-if="rating(active, i) !== 'open'" :class="rating(active, i) === 'change' ? 'text-warning' : 'text-muted'">{{
+                  ratingNames[rating(active, i)]
+                }}</span>
+              </button>
+            </li>
+          </ol>
+          <UButton block variant="ghost" class="mt-3" @click="guide?.showOverview()">Auswertung · {{ records.length }}</UButton>
+        </aside>
       </div>
       <main v-else class="min-h-0 w-full flex-1 overflow-y-auto">
         <StyleGuide v-if="page === 'style'" /><DesignSystem v-else />
       </main>
       <footer
+        :class="{ 'with-guide': page === 'phone' && active }"
         aria-label="Clickdummy"
-        class="flex min-h-0 w-full shrink-0 items-center gap-2 border-t-2 border-dashed border-accented bg-muted px-3 py-1 text-sm sm:w-auto sm:rounded-full sm:border-2"
+        class="toolbar flex w-full shrink-0 items-center gap-1 border-t border-dashed border-accented bg-muted px-2 py-1 text-sm sm:w-[390px] sm:rounded-xl sm:border"
       >
-        <UButton size="sm" variant="ghost" icon="i-lucide-panel-bottom-open" @click="open = true">Prototyp</UButton>
-        <button
-          v-if="page === 'phone' && active"
-          type="button"
-          class="flex flex-1 items-center justify-center gap-1 text-primary"
-          @click="guide = true"
+        <UButton
+          size="sm"
+          variant="ghost"
+          icon="i-lucide-panel-bottom-open"
+          :square="!!active"
+          aria-label="Prototyp"
+          @click="open = true"
+          ><span v-if="!active" class="menu-name">Prototyp</span></UButton
         >
-          <UIcon name="i-lucide-list-ordered" class="size-4" />{{ active.id }} · Schritte
-        </button>
+        <template v-if="page === 'phone' && active && task">
+          <button
+            type="button"
+            :data-flow="active.id"
+            :data-reached="reached"
+            :data-complete="finished"
+            class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 text-left"
+            :aria-description="finished ? 'Auswertung und nächster Ablauf' : 'Aufgabe mit Tipp öffnen'"
+            @click="guide?.showTask()"
+          >
+            <span aria-live="polite" aria-atomic="true" class="min-w-0 flex-1 leading-tight">
+              <span class="block text-muted">{{ active.id }} · {{ position + 1 }}/{{ active.steps.length }}</span>
+              <strong class="block" :class="finished ? 'text-success' : recovery ? 'text-warning' : 'text-primary'">{{
+                finished ? 'Ablauf geschafft' : recovery ? 'Anderer Weg' : task.title
+              }}</strong>
+            </span>
+            <UIcon name="i-lucide-chevron-up" class="size-4 shrink-0 text-muted" />
+          </button>
+          <span class="hidden min-w-0 flex-1 text-muted lg:block">{{ here.view }} · {{ views[here.view].name }}</span>
+          <UButton
+            class="lg:hidden"
+            size="sm"
+            color="neutral"
+            variant="soft"
+            :icon="previous ? 'i-lucide-undo-2' : 'i-lucide-pencil-line'"
+            :aria-description="previous ? 'Zuletzt erreichter Schritt' : undefined"
+            :aria-label="'Schritt ' + (reviewIndex + 1) + ' bewerten'"
+            @click="guide?.showTask(reviewIndex, true)"
+          >
+            <span class="menu-name">{{ reviewIndex + 1 }} bewerten</span>
+          </UButton>
+        </template>
         <span v-else aria-live="polite" class="min-w-0 flex-1 text-muted">{{
-          page !== 'phone' ? pages[page] : `${here.view} · ${views[here.view].name}`
+          page !== 'phone' ? pages[page] : here.view + ' · ' + views[here.view].name
         }}</span>
         <UButton v-if="page !== 'phone'" size="sm" color="neutral" variant="ghost" @click="page = 'phone'">Zum Handy</UButton>
         <UButton
-          v-else
+          v-else-if="!active"
           size="sm"
           color="neutral"
           variant="ghost"
           icon="i-lucide-rotate-ccw"
           square
           aria-label="Von vorn"
-          @click="restart"
+          @click="requestRun()"
         />
       </footer>
     </div>
-    <BottomSheet v-if="active" v-model:open="guide" :title="active.id + ' · ' + active.title">
-      <ol class="my-3 grid list-decimal gap-3 pl-5">
-        <li v-for="step in active.steps" :key="step">{{ step }}</li>
-      </ol>
-      <p class="mb-3 text-sm text-muted">Du bist bei {{ here.view }} · {{ views[here.view].name }}</p>
-      <UButton block @click="guide = false">Weiter ausprobieren</UButton>
+    <ReviewSheet ref="guide" @run="requestRun" @restart="requestRun(active?.id)" />
+    <BottomSheet
+      v-model:open="prompt"
+      test-menu
+      :title="promptAction + '?'"
+      description="Die Beispieldaten werden zurückgesetzt. Texte und Anhänge im Handy gehen verloren. Bewertungen und Notizen bleiben erhalten."
+    >
+      <div class="grid gap-2">
+        <UButton block color="neutral" variant="outline" @click="prompt = false">Abbrechen</UButton>
+        <UButton block @click="targetView ? visit(targetView) : run(nextFlow, true)">{{ promptAction }}</UButton>
+      </div>
     </BottomSheet>
-    <UDrawer v-model:open="open" title="Prototyp" description="Abläufe, Ansichten und Lagen zum Ausprobieren.">
-      <template #header>
-        <div class="flex w-full items-center justify-between">
-          <h2 class="text-lg font-bold">Prototyp</h2>
-          <UButton square color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Schließen" @click="open = false" />
-        </div>
-      </template>
+    <UDrawer
+      v-model:open="open"
+      @after:leave="menuClosed"
+      title="Prototyp"
+      description="Abläufe, Ansichten und Lagen zum Ausprobieren."
+      :ui="{ title: 'text-lg font-bold', description: 'sr-only', header: 'items-center' }"
+      :close="{ square: true, 'aria-label': 'Schließen' }"
+      close-icon="i-lucide-x"
+    >
       <template #body>
-        <div class="mx-auto w-full max-w-2xl">
+        <div id="prototype-menu" class="mx-auto w-full max-w-2xl">
           <UTabs
             v-model="part"
             :content="false"
@@ -155,27 +293,40 @@ onMounted(() => {
               { label: 'Lagen', value: 'lagen' }
             ]"
           />
-          <div v-if="part === 'flows'" class="mt-3 grid gap-2">
-            <button
-              v-for="one in flows"
-              :key="one.id"
-              type="button"
-              class="rounded-lg border p-3 text-left hover:bg-accented"
-              :class="flow === one.id ? 'border-primary' : 'border-default'"
-              @click="run(one.id)"
+          <div v-if="part === 'flows'" class="mt-3">
+            <UButton block icon="i-lucide-notebook-text" variant="soft" @click="closeMenuThen(() => guide?.showOverview())"
+              >Auswertung · {{ records.length }}</UButton
             >
-              <span class="font-semibold text-highlighted">{{ one.id }} · {{ one.title }}</span>
-              <span v-for="(step, index) in one.steps" :key="step" class="mt-1 block text-sm text-muted"
-                >{{ index + 1 }}. {{ step }}</span
+            <p class="my-2 text-sm text-muted">Wähle einen Ablauf. Jede Aufgabe hat einen Tipp.</p>
+            <div class="divide-y divide-default">
+              <button
+                v-for="one in flows"
+                :key="one.id"
+                type="button"
+                class="flow-choice flex w-full items-center gap-2 py-2 text-left"
+                :aria-current="active?.id === one.id ? 'true' : undefined"
+                @click="choose(one.id)"
               >
-            </button>
+                <span class="w-11 shrink-0 text-sm font-semibold text-primary">{{ one.id }}</span>
+                <span class="min-w-0 flex-1">
+                  <strong class="block text-[length:var(--phone-text)]">{{ one.title }}</strong>
+                  <span class="block text-sm text-muted"
+                    >{{ active?.id === one.id ? 'Fortsetzen · ' : ''
+                    }}{{
+                      reviewed(one) ? reviewed(one) + ' von ' + one.steps.length + ' bewertet' : one.steps.length + ' Schritte'
+                    }}</span
+                  >
+                </span>
+                <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
+              </button>
+            </div>
           </div>
           <div v-else-if="part === 'views'" class="mt-3 grid gap-1 sm:grid-cols-2">
             <button
               v-for="id in viewIds"
               :key="id"
               type="button"
-              class="flex min-h-11 items-center gap-2 rounded-lg px-3 text-left hover:bg-accented"
+              class="view-choice flex min-h-11 items-center gap-2 rounded-lg px-3 text-left"
               @click="show(id)"
             >
               <span class="w-7 font-mono text-sm text-dimmed">{{ id }}</span><span class="min-w-0 flex-1">{{ views[id].name }}</span
@@ -188,6 +339,15 @@ onMounted(() => {
             ><USwitch v-for="one in conditions" :key="one.key" v-model="s.is[one.key]" :label="one.label" />
           </div>
           <div class="mt-5 grid grid-cols-2 gap-2">
+            <UButton
+              v-if="active"
+              class="col-span-full"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-rotate-ccw"
+              @click="closeMenuThen(() => requestRun(active?.id))"
+              >Ablauf neu starten</UButton
+            >
             <UButton color="neutral" variant="outline" @click="((page = 'style'), (open = false))">Styleguide</UButton>
             <UButton color="neutral" variant="outline" @click="((page = 'system'), (open = false))">Design-System</UButton>
           </div>
@@ -196,3 +356,43 @@ onMounted(() => {
     </UDrawer>
   </UApp>
 </template>
+
+<style scoped>
+.toolbar {
+  max-height: 23dvh;
+  overflow-y: auto;
+}
+@media (min-width: 64rem) {
+  .toolbar.with-guide {
+    translate: -182px 0;
+  }
+  .toolbar.with-guide [data-flow] {
+    display: none;
+  }
+}
+@media (width < 18rem) {
+  .toolbar .menu-name {
+    display: none;
+  }
+  .toolbar {
+    padding: 2px 6px;
+  }
+  .toolbar [data-flow] strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .toolbar [data-flow] > span:last-child {
+    display: none;
+  }
+  .toolbar :is([data-flow], [aria-live]) {
+    font-size: 0.75rem;
+  }
+  .toolbar > span[aria-live] {
+    max-height: 60px;
+    overflow-y: auto;
+  }
+}
+</style>

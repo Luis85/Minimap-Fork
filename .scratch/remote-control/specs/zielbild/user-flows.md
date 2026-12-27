@@ -1,15 +1,17 @@
 # User Flows
 
-Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit seiner Kennung öffnen. Die Schritte zeigen das Ziel vom 27.12.2026. „Heute“ bezieht sich nur auf den [Codeabgleich mit #372](sitemap.md#abgleich-mit-dem-code) bei `3b0d25355a`. Für jede einzelne Ansicht gibt es [Einstieg, Rückweg, Leerzustand, Fehler und Wiedereinstieg](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten).
+Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit seiner Kennung öffnen. Die Schritte zeigen das Ziel vom 27.12.2026. „Heute“ bezieht sich nur auf den [Codeabgleich mit #372](sitemap.md#abgleich-mit-dem-code) bei `725359d511`. Für jede einzelne Ansicht gibt es [Einstieg, Rückweg, Leerzustand, Fehler und Wiedereinstieg](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten).
 
-**Rahmen für alle zwölf Wege.** Das Haus führt zu den Projekten. Es folgen Chats, Backlog, Inbox und Einstellungen (222). n2 zeigt die Zeichen mit zugänglichen Namen und die aktive Kapsel (232). Jeder Reiter beginnt mit der Liste, Backlog mit „Arbeitsstände“. „Zurück“ folgt dem tatsächlichen Weg.
+**Rahmen für alle zwölf Wege.** Das Haus führt zu den Projekten. Es folgen Chats, Backlog, Inbox und Einstellungen (222). n2 zeigt die Zeichen mit zugänglichen Namen und die aktive Kapsel (232). Chats, Backlog und Inbox beginnen mit der Liste im zuletzt gewählten Projekt. Das Backlog beginnt mit „Arbeitsstände“. Bei fehlender Wahl bleibt man im Haus. Einstellungen sind auch dann erreichbar (150). „Zurück“ folgt dem tatsächlichen Weg.
+
+Zum Prüfen unter der Überschrift den Weg aufklappen. Jeder Schritt nennt Startansicht und Aufgabe. Der Pfeil führt zum sichtbaren Ergebnis. „Was zusammengehört“ benennt die beteiligten Dinge und ihre Beziehungen. Eine Gegenprobe beschreibt den nächsten Durchgang. Beides steht auch unter „Alle Schritte“ im Clickdummy. [Im Clickdummy](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen) lassen sich Beobachtung und Verbesserung je Schritt festhalten.
 
 Rechtecke zeigen Schritte am Handy mit der Kennung aus der [Sitemap](sitemap.md). Sechsecke stehen für den Rechner, Rauten für Entscheidungen und abgerundete Felder für Ergebnisse.
 
 |  | Ablauf | Stand |
 | --- | --- | --- |
-| UC1 | [Handy koppeln und das erste Projekt öffnen](#uc1--handy-koppeln-und-das-erste-projekt-öffnen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Koppeln heute, sechs Felder beschlossen (137), Kennungsvergleich und Terminal geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
-| UC2 | [Zurückkommen und das Projekt wechseln](#uc2--zurückkommen-und-das-projekt-wechseln) | Projekte und letzte Stelle heute (131, 132, 208), Beschränkung auf ein Projekt im Ziel |
+| UC1 | [Handy koppeln und das erste Projekt öffnen](#uc1--handy-koppeln-und-das-erste-projekt-öffnen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Koppeln mit sechs Feldern heute (137), Kennungsvergleich und Terminal geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
+| UC2 | [Zurückkommen und das Projekt wechseln](#uc2--zurückkommen-und-das-projekt-wechseln) | Projekte, letzte Stelle und Listen im zuletzt gewählten Projekt heute (131, 132, 150, 208) |
 | UC3 | [Eine Frage beantworten oder etwas freigeben](#uc3--eine-frage-beantworten-oder-etwas-freigeben) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute einschließlich Freigabe C (235) |
 | UC4 | [Einen Chat beginnen und führen](#uc4--einen-chat-beginnen-und-führen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Chat, Feld a und Menü heute (231, 243), Referenzen bereits in Stufe 1 (246), ohne Fenster geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | UC5 | [Von der Idee zum Pull Request, den der Autopilot baut](#uc5--von-der-idee-zum-pull-request-den-der-autopilot-baut) | Idee und Autopilot heute, Karte und C7 geplant |
@@ -22,6 +24,24 @@ Rechtecke zeigen Schritte am Handy mit der Kennung aus der [Sitemap](sitemap.md)
 | UC12 | [Mehrere Pull Requests in einem Arbeitsstand](#uc12--mehrere-pull-requests-in-einem-arbeitsstand) | Gruppierung geplant, im Clickdummy |
 
 ## UC1 · Handy koppeln und das erste Projekt öffnen
+
+<details>
+<summary>UC1 in 3 Schritten prüfen</summary>
+
+1. **Z1 · Code prüfen**. Kopple das Handy. Du kannst vorher einen ungültigen Code ausprobieren.<br/>
+   → Bei einem Fehler bleibt die Zahl der Versuche sichtbar. Mit dem gültigen Code erscheint die Kennung.
+2. **Z2 · Gerät erkennen**. Vergleiche die Gerätekennung und schließe die Kopplung ab.<br/>
+   → Das Haus zeigt die freigegebenen Projekte ohne alten Wiedereinstieg.
+3. **H1 · Projekt öffnen**. Arbeite im Projekt „Website“ weiter.<br/>
+   → Über der Chatliste steht „Website“.
+
+**Was zusammengehört.** Der Code gehört zu einer Einladung am Rechner. Erst die bestätigte Gerätekennung verbindet dieses Handy mit den freigegebenen Projekten und Rechten.
+
+**Gegenprobe.** Fünfmal einen falschen Code eingeben. Die abgelaufene Einladung ist gesperrt. Mit einem neuen Code ist der Einstieg wieder möglich.
+
+[Schrift und Codefelder im Review · F34](review.md#rahmen-und-gemeinsame-prüfung)
+
+</details>
 
 ```mermaid
 flowchart TD
@@ -44,7 +64,7 @@ flowchart TD
 
 | Use-Case |  |
 | --- | --- |
-| **Stand** | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Koppeln heute, sechs Felder beschlossen (137), Kennungsvergleich und Terminal geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
+| **Stand** | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Koppeln mit sechs Feldern heute (137), Kennungsvergleich und Terminal geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | **Person** | Entwickler mit eigenem Handy im selben WLAN |
 | **Ziel** | Vom Handy aus im Projekt „Website“ arbeiten |
 | **Auslöser** | Der erste Weg weg vom Schreibtisch, oder ein neues Handy |
@@ -57,6 +77,34 @@ flowchart TD
 | **Ansichten** | R1 Remote Control einschalten, Z1 Koppeln, Z2 Warten auf den Rechner, R3 Gerät bestätigen, Rechte vergeben, H1 Projektauswahl, C1 Chats · Liste |
 
 ## UC2 · Zurückkommen und das Projekt wechseln
+
+<details>
+<summary>UC2 in 8 Schritten prüfen</summary>
+
+1. **H1 · Anknüpfen**. Finde den angefangenen Text zur Suche im Shop.<br/>
+   → „Suche verbessern“ öffnet sich mit dem begonnenen Text.
+2. **C3 · Projekt wechseln**. Sieh nach, ob im Archiv schon Gespräche liegen.<br/>
+   → Das Archiv zeigt „Noch keine Chats“ und den ersten Schritt.
+3. **C1 · Website finden**. Wechsle vom Archiv zur Website.<br/>
+   → Bei „Website“ siehst du die zugehörigen Chats.
+4. **C1 · Unterhaltung**. Lies die Rückmeldung zur Startseite auf dem Handy.<br/>
+   → Der Prüfer berichtet vom Menü in einer Zeile.
+5. **I2 · Arbeitsstand**. Finde die letzte Aktivität an #7 in der Website.<br/>
+   → Die PR-Übersicht zeigt #7 im richtigen Projekt.
+6. **B2 · Zur Projektwahl**. Verlasse den PR und prüfe das angebotene Sprungziel.<br/>
+   → Der Wiedereinstieg nennt die Website und PR #7.
+7. **H1 · Zu #7 zurück**. Öffne die letzte Arbeit an der Website erneut.<br/>
+   → Die Übersicht zeigt wieder #7.
+8. **B2 · Zur Liste**. Prüfe, ob du wieder bei den Arbeitsständen der Website landest.<br/>
+   → Du bist im Backlog der Website.
+
+**Was zusammengehört.** Die letzte Stelle besteht aus Projekt, Art und Kennung des Ziels. Ein Wechsel zu #7 in der Website lässt den Entwurf zur Suche im Shop unberührt.
+
+**Gegenprobe.** „Projekt öffnet nicht“ einschalten. Das Archiv bleibt erreichbar und der Entwurf im Shop erhalten.
+
+[Wiedereinstieg im Review · F28](review.md#projekte-und-chats)
+
+</details>
 
 ```mermaid
 flowchart TD
@@ -77,19 +125,39 @@ flowchart TD
 
 | Use-Case |  |
 | --- | --- |
-| **Stand** | Projekte und letzte Stelle heute (131, 132, 208), Beschränkung auf ein Projekt im Ziel |
+| **Stand** | Projekte, letzte Stelle und Listen im zuletzt gewählten Projekt heute (131, 132, 150, 208) |
 | **Person** | Jemand, der vor einer Stunde aufgehört hat |
 | **Ziel** | Sehen, wo man gebraucht wird, und dort weitermachen |
 | **Auslöser** | Die App vom Homescreen öffnen |
 | **Voraussetzungen** | Handy gekoppelt |
-| **Alternativen** | Das Haus unten links führt aus jedem Reiter zur Projektwahl. „Weiter, wo du warst“ öffnet den letzten Chat, PR oder die letzte Unterhaltung in ihrem Projekt. Zurück führt über C1, B1 oder I1 zum Haus. |
-| **Fehlerfälle** | Keine Verbindung: Das zuletzt Gezeigte bleibt mit Uhrzeit stehen, „Getrennt“ steht darüber<br/>Projekt lässt sich nicht öffnen: Der Grund steht am Projekt; R4<br/>Ohne „Sessions starten“ fehlen geschlossene Projekte |
+| **Alternativen** | Das Haus unten links führt aus jedem Reiter zur Projektwahl. „Weiter, wo du warst“ öffnet den letzten Chat, PR oder die letzte Unterhaltung in ihrem Projekt. Zurück führt über C1, B1 oder I1 zum Haus. Ein Tipp auf den Reiter selbst öffnet die Liste im zuletzt gewählten Projekt, sofern es noch verfügbar ist. |
+| **Fehlerfälle** | Keine Verbindung: Das zuletzt Gezeigte bleibt mit Uhrzeit stehen, „Getrennt“ steht darüber<br/>Projekt lässt sich nicht öffnen: Der Grund steht am Projekt; R4<br/>Ohne „Sessions starten“ fehlen geschlossene Projekte. Ist das letzte Projekt nicht verfügbar, erklärt H1 die Wahl ohne Namensnennung. |
 | **Ergebnis** | Man ist im richtigen Projekt am richtigen Chat |
 | **Rückweg** | Haus aus jedem Reiter; „Zurück“ aus der Liste führt ebenfalls zum Haus |
 | **Wiedereinstieg** | Neu geöffnet beginnt bei H1. Neu geladen, etwa nach einem Update, steht man an derselben Stelle |
 | **Ansichten** | H1 Projektauswahl, C1 Chats · Liste, C3 Chat, I1 Inbox, I2 Unterhaltung, B1 Arbeitsstände, B2 Pull Request |
 
 ## UC3 · Eine Frage beantworten oder etwas freigeben
+
+<details>
+<summary>UC3 in 4 Schritten prüfen</summary>
+
+1. **C3 · Befehl prüfen**. Erlaube den Suchtest genau einmal.<br/>
+   → Im Verlauf steht die einmalige Freigabe. Die nächste Frage wird angeboten.
+2. **C3 · Nächste Frage**. Finde die noch offene Frage zur Lieferadresse.<br/>
+   → Die Frage zum Zeitpunkt der Prüfung steht im Chat „Lieferadresse prüfen“.
+3. **C3 · Zeitpunkt wählen**. Entscheide, wann der Shop die Adresse prüfen soll.<br/>
+   → Die Antwort steht im Verlauf. Die Frage ist erledigt.
+4. **C3 · Ergebnis prüfen**. Sieh nach, ob noch ein Chat auf dich wartet.<br/>
+   → „Braucht dich“ steht auf 0. Die bisherigen Chats sind weiter da.
+
+**Was zusammengehört.** Die Freigabe gilt einem bestimmten Befehl im Chat zur Suche. Die Frage zur Lieferadresse gehört zu einem zweiten Chat. Jede Antwort erledigt genau eine Bitte.
+
+**Gegenprobe.** Einmal „Für diese Session erlauben“ ausprobieren. Der Umfang muss vor der Wahl und im Verlauf erkennbar sein. Den Ablauf danach für die einmalige Freigabe neu starten.
+
+[Frage, Freigabe und Ergebnis im Review · F10, F11, F27](review.md#projekte-und-chats)
+
+</details>
 
 Im Beispiel wartet „Suchindex bauen“ auf die Freigabe von `npm test -- suche`. „Einmal erlauben“ gibt genau diesen Befehl frei. „Nächste“ öffnet die Frage nach dem Zeitpunkt der Adressprüfung. In der Liste stehen die Chats weiterhin an ihrem Platz. „Braucht dich“ filtert bei Bedarf.
 
@@ -132,6 +200,30 @@ flowchart TD
 
 ## UC4 · Einen Chat beginnen und führen
 
+**Während eines Laufs (251, 27.12.2026).** Eine weitere Nachricht wartet auf das Ende des Laufs. Vor dem Unterbrechen lässt sie sich zurücknehmen. Bei „Abbrechen“ laufen die Arbeit und die Warteschlange unverändert weiter. Nach „Unterbrechen und senden“ erscheint der wartende Text genau einmal. Mit `#C3=filter` ausprobieren.
+
+<details>
+<summary>UC4 in 5 Schritten prüfen</summary>
+
+1. **C1 · Auftrag geben**. Beauftrage den Agenten, die Suche zu prüfen.<br/>
+   → Der Auftrag steht im neuen Chat. Der Hauptordner ist belegt.
+2. **C4 · Ordner wählen**. Beginne die Arbeit parallel zum laufenden Chat.<br/>
+   → Der neue Chat beginnt im eigenen Ordner und stellt eine Rückfrage.
+3. **C3 · Rückfrage**. Gib dem Agenten die Richtung vor.<br/>
+   → Deine Antwort erscheint im Verlauf. Eine Antwort lässt sich abzweigen.
+4. **C3 · Abzweigen**. Verfolge nur den Suchindex in einem eigenen Zweig.<br/>
+   → Ein neuer Chat zeigt einen Verweis zum ursprünglichen Auftrag.
+5. **C3 · Zum Ursprung**. Prüfe, ob der ursprüngliche Auftrag erhalten blieb.<br/>
+   → Du siehst den ersten Auftrag ohne die Nachricht aus dem Zweig.
+
+**Was zusammengehört.** Der Auftrag startet einen Chat im gewählten Ordner. Ein Worktree erlaubt parallele Arbeit. Ein Zweig verweist auf die ursprüngliche Antwort und hat einen eigenen Verlauf.
+
+**Gegenprobe.** Im belegten Hauptordner mit Anhang senden. Der Start scheitert. Text und Anhang müssen für einen erneuten Versuch stehen bleiben.
+
+[Abweisung und Rechte beim Abzweigen im Review · F8, F35](review.md#projekte-und-chats)
+
+</details>
+
 ```mermaid
 flowchart TD
   s0["C1 · Auftrag schreiben und mit Senden zu den Vorgaben"]
@@ -160,12 +252,40 @@ flowchart TD
 | **Voraussetzungen** | Projekt gewählt; Gerät hat „Sessions starten“ |
 | **Alternativen** | Das Plus öffnet „Einfügen“ und „Foto oder Datei“ (243). Text geht an die Schreibmarke. Im Zielbild folgt „Aus Minimap“ später für Claude, Codex oder Ollama. Die erste Stufe steht in #372 bereits im Code (246).<br/>Fremde Session: „In neuem Chat fortsetzen“ übernimmt letzte Nachricht, Antwort und Dateien |
 | **Fehlerfälle** | „Sessions starten“ fehlt: Das Eingabefeld fehlt, der leere Zustand nennt das Recht und R3<br/>Anbieter nicht angemeldet: Er steht mit diesem Wort da und ist nicht wählbar; R5<br/>Abriss beim Start: Dieselbe Eingabe fragt nach demselben Start, es entsteht kein zweiter Chat |
-| **Ergebnis** | Ein Chat mit Ergebnis. Über „Mehr“ sind Worktree, Branch, Arbeitsstand und Aktivität erreichbar (237, 242). Neben „Senden“ steht als Zusatzaktion nur „PR erstellen“ (212). |
+| **Ergebnis** | Ein Chat mit Ergebnis. Der Kontextkreis öffnet „Stand“ mit Messwert, Worktree, Branch und Arbeitsstand. „Verlauf“ zeigt die Aktivität (237, 242, 261, 273). „Mehr“ öffnet die Aktionen (260). Neben „Senden“ steht als Zusatzaktion nur „PR erstellen“. Solange ein PR offen ist, entfällt der Knopf (212, 270). |
 | **Rückweg** | Zurück zu C1; angefangener Text bleibt je Chat stehen |
 | **Wiedereinstieg** | Der Chat läuft am Rechner weiter; beim Öffnen steht der neue Stand da |
 | **Ansichten** | C1 Chats · Liste, C4 Neuer Chat, C3 Chat |
 
 ## UC5 · Von der Idee zum Pull Request, den der Autopilot baut
+
+<details>
+<summary>UC5 in 8 Schritten prüfen</summary>
+
+1. **C2 · Chats verbinden**. Erstelle aus den beiden ausgewählten Gesprächen eine Idee.<br/>
+   → Ein eigener Chat fragt, womit die Arbeit beginnen soll.
+2. **C3 · Schwerpunkt**. Beginne mit der Prüfung der Adresse.<br/>
+   → Der Entwurf ist erreichbar. Die Frage ist erledigt.
+3. **C3 · Idee prüfen**. Sieh dir Ergebnis, Entscheidungen und geplante Tickets an.<br/>
+   → Der Entwurf enthält zwei Tickets.
+4. **C5 · Ziel prüfen**. Finde heraus, wer den PR lesen könnte.<br/>
+   → Du siehst das öffentliche Ziel. Der PR wurde noch nicht angelegt.
+5. **C7 · Entwurf anlegen**. Lege einen Entwurfs-PR für die Idee an.<br/>
+   → Die Übersicht zeigt den neuen Entwurf mit beiden Tickets.
+6. **B2 · Übergeben**. Lass den Autopiloten die Tickets bearbeiten.<br/>
+   → Der Autopilot beginnt und stellt nach kurzer Zeit eine Frage.
+7. **B2 · Antwort geben**. Entscheide, ob auch ein ungültiger Wert geprüft werden soll.<br/>
+   → Die Arbeit ist zur Prüfung bereit.
+8. **B2 · Im Backlog**. Prüfe den neuen Arbeitsstand im Überblick.<br/>
+   → Der neue Entwurf ist mit „Arbeit zur Prüfung bereitgestellt“ zu sehen.
+
+**Was zusammengehört.** Aus den beiden Chats entsteht ein Ideengespräch. Sein Entwurf bündelt zwei Tickets. Erst nach der Prüfung in C7 gehören sie zum neuen PR, den der Autopilot bearbeitet.
+
+**Gegenprobe.** Vor der Übergabe die Verbindung trennen. Die Arbeit kann erst beginnen, wenn die Verbindung wieder steht.
+
+[Öffentliches Ziel und Übergabe im Review · F6, F7, F20](review.md#planung-und-pull-requests)
+
+</details>
 
 ```mermaid
 flowchart TD
@@ -183,7 +303,7 @@ flowchart TD
   s2 --> s3
   s3 -->|"Nein"| a0["Im Gespräch weiter klären"]
   a0 --> s1
-  s3 -->|"Ja"| s4
+  s3 -->|"PR-Entwurf prüfen"| s4
   s4 --> s5
   s5 --> s6
   s6 --> s7
@@ -200,7 +320,7 @@ flowchart TD
 | **Auslöser** | Ein Gespräch mit mehreren Richtungen, oder „Neue Idee“ im Backlog |
 | **Voraussetzungen** | „Sessions starten“; GitHub am Rechner angemeldet (R5) |
 | **Alternativen** | Selbst bauen: am Pull Request „Session starten“ |
-| **Fehlerfälle** | Git-Hooks oder Signaturpflicht: nur am Rechner, der Grund steht da<br/>Noch eine offene Frage oder nichts gepusht: Die Übergabe nennt den Grund und bleibt gesperrt<br/>GitHub antwortet nicht: Entwurf bleibt, „Prüfen und weiter“ sucht zuerst nach dem PR |
+| **Fehlerfälle** | Git-Hooks oder Signaturpflicht: nur am Rechner, der Grund steht da<br/>Noch eine offene Frage oder nichts gepusht: Die Übergabe nennt den Grund und bleibt gesperrt<br/>Antwortet GitHub nicht, bleibt der Entwurf gesperrt. „PR-Status prüfen“ führt zurück zu C7. „Prüfen und weiter“ sucht zuerst nach dem PR |
 | **Ergebnis** | Ein Draft-PR mit Plan und Tickets, gebaut bis zur Prüfung |
 | **Rückweg** | Vom Pull Request zur Session und zurück, je ein Tipp |
 | **Wiedereinstieg** | Die Idee steht bei den Chats mit ihrer offenen Frage, der Pull Request im Backlog |
@@ -208,14 +328,45 @@ flowchart TD
 
 ## UC6 · Aus einem Chat oder Pull Request einen Folge-PR anlegen
 
+<details>
+<summary>UC6 in 8 Schritten prüfen</summary>
+
+1. **B2 · Folge-PR**. Beginne eine neue Änderung auf der Basis von #42.<br/>
+   → Die Vorschau nennt #42 und feature/filter.
+2. **C7 · Basis prüfen**. Prüfe die Basis und lege „Ergebnisse merken“ als Entwurf an.<br/>
+   → Der neue PR baut auf #42 auf.
+3. **B2 · Session öffnen**. Finde die Arbeitssitzung des neuen Entwurfs.<br/>
+   → Der Chat gehört zu dem neuen PR.
+4. **C3 · Herkunft**. Finde heraus, aus welchem PR die Session entstanden ist.<br/>
+   → Der Pfad enthält Pull Request #42.
+5. **C6 · Karte prüfen**. Verorte die neue Arbeit im Baum.<br/>
+   → Die Karte zeigt den neuen Eintrag unter #42.
+6. **C2 · Zurück zum Pfad**. Gehe von der Karte einen Schritt zurück.<br/>
+   → Im Pfad steht weiterhin #42 als Ursprung.
+7. **C6 · Zurück zum Chat**. Kehre in die Session des Folge-PRs zurück.<br/>
+   → Du siehst den Chat zu „Ergebnisse merken“.
+8. **C3 · Zurück zum PR**. Öffne wieder die Übersicht des Folge-PRs.<br/>
+   → Die Übersicht gehört zum neuen Entwurf auf Basis von #42.
+
+**Was zusammengehört.** Der neue PR und seine Session stammen von #42 ab. Der Pfad hält diesen Ursprung fest, auch wenn sich die Git-Basis ändert. Der bereits vorhandene Folge-PR #44 bleibt ein eigener Eintrag.
+
+**Gegenprobe.** „PR-Basis hat sich geändert“ und „GitHub antwortet nicht“ einstellen. Warnung und Ziel müssen sichtbar bleiben. Die vorhandene Arbeit darf nur einmal angelegt werden.
+
+[Basiswechsel im Review · F37](review.md#planung-und-pull-requests)
+
+</details>
+
 ```mermaid
 flowchart TD
   s0["B2 · „PR abzweigen“ wählen; im Chat (C3) heißt der Knopf „PR erstellen“"]
   s1["C7 · Titel, Beschreibung, Basis „#42 · feature/filter“ und neuen Branch prüfen"]
   s2{"C7 · Hat sich die Basis inzwischen geändert?"}
   s3["B2 · Zur Session, dann in C3 weiterarbeiten"]
-  s4["C8 · Pfad öffnen, in C6 „Auf Karte zeigen“ wählen"]
-  s5(["C2 · Der neue Pull Request hängt unter #42"])
+  s4["C8 · In „Mehr“ den Pfad öffnen, in C6 „Auf Karte zeigen“ wählen"]
+  s5["C2 · Der neue Pull Request hängt unter #42"]
+  s6["C6 · Zurück zum Pfad"]
+  s7["C3 · Zurück zur neuen Session"]
+  s8(["B2 · Zurück zum Folge-PR"])
   s0 --> s1
   s1 --> s2
   s2 -->|"Ja"| a0["Vorschau erneuern, noch einmal bestätigen"]
@@ -223,6 +374,7 @@ flowchart TD
   s2 -->|"Nein"| s3
   s3 --> s4
   s4 --> s5
+  s5 --> s6 --> s7 --> s8
 ```
 
 | Use-Case |  |
@@ -240,6 +392,38 @@ flowchart TD
 | **Ansichten** | B2 Pull Request, C7 Draft-PR anlegen, C3 Chat, C8 Mehr zum Chat, C6 Pfad, C2 Chats · Karte |
 
 ## UC7 · Vom Feature zum Arbeitsstand, nur lokal
+
+<details>
+<summary>UC7 in 10 Schritten prüfen</summary>
+
+1. **B3 · Epic anlegen**. Fasse die Arbeit am Kaufabschluss in einem Epic zusammen.<br/>
+   → Das Epic hat einen Namen. Darin kannst du ein Feature anlegen.
+2. **B4 · Feature anlegen**. Ordne die Lieferadresse dem neuen Epic zu.<br/>
+   → Unter dem Namen kannst du das erste Ticket eintragen.
+3. **B4 · Tickets erfassen**. Teile die Prüfung von Straße und Ort in zwei Tickets auf.<br/>
+   → Beide Tickets stehen im selben Feature.
+4. **B4 · Auswahl planen**. Plane die beiden Tickets gemeinsam.<br/>
+   → Der Plan nennt beide Tickets in der gewählten Reihenfolge.
+5. **B7 · Plan sichern**. Gib dem Plan einen Titel und lege ihn für später ab.<br/>
+   → Der Entwurf erscheint in „Planung“.
+6. **B5 · Plan öffnen**. Finde den angefangenen Plan und prüfe seine Tickets.<br/>
+   → Titel und zwei Tickets sind erhalten.
+7. **B7 · Übernehmen**. Beginne die Arbeit lokal, ohne Git.<br/>
+   → Der Arbeitsstand ist lokal und hat zwei Tickets.
+8. **B1 · Ticket öffnen**. Finde das erste Ticket im lokalen Arbeitsstand.<br/>
+   → Der Status lässt sich am Ticket ändern.
+9. **B6 · Erledigen**. Schließe genau eines der beiden Tickets ab.<br/>
+   → Die Änderung steht am Ticket.
+10. **B6 · Fortschritt**. Prüfe, was sich am Arbeitsstand geändert hat.<br/>
+   → „1 von 2 erledigt“ und die letzte Änderung stehen zusammen.
+
+**Was zusammengehört.** Das Epic enthält das Feature, das Feature die beiden Tickets. Aus ihrer Auswahl entsteht ein Plan. Beim Übernehmen bleiben dieselben Tickets mit dem lokalen PR verknüpft, auch ohne Git.
+
+**Gegenprobe.** Nach „Auswahl planen“ zurückgehen. Bei derselben Auswahl den Plan erneut öffnen und Titel und Tickets prüfen.
+
+[Leere und angefangene Pläne im Review · F15, F16, F30](review.md#planung-und-pull-requests)
+
+</details>
 
 ```mermaid
 flowchart TD
@@ -276,6 +460,32 @@ flowchart TD
 
 ## UC8 · Einen Watcher einrichten und einem Treffer nachgehen
 
+<details>
+<summary>UC8 in 7 Schritten prüfen</summary>
+
+1. **E4 · Ereignis**. Lass künftig jedes neue Ticket prüfen.<br/>
+   → Das Formular zeigt das gewählte Ereignis.
+2. **E6 · Agent prüfen**. Prüfe, welche Rechte „Triage“ für neue Tickets hat.<br/>
+   → Du siehst Aufgaben und Rechte von Triage.
+3. **E3 · Freigeben**. Gib die geprüfte Fassung des Agenten frei.<br/>
+   → Du bist wieder beim Watcher. Ein bereits eingegebener Prompt bleibt erhalten.
+4. **E6 · Aktivieren**. Lass „Triage“ offene Fragen zu neuen Tickets nennen und aktiviere den Watcher.<br/>
+   → Der Eintrag ist aktiv. Nach ein paar Sekunden kommt der erste Treffer.
+5. **E4 · Treffer ansehen**. Prüfe, welcher Chat beim ersten Treffer entstanden ist.<br/>
+   → Am Watcher ist die neue Session erreichbar.
+6. **E6 · Chat lesen**. Lies die Rückfrage des Agenten im neuen Chat.<br/>
+   → Du siehst die Frage nach mehreren Gutscheinen.
+7. **C3 · Zum Watcher**. Gehe zu dem Watcher zurück, der den Chat gestartet hat.<br/>
+   → Der Auslöser zeigt noch denselben Treffer.
+
+**Was zusammengehört.** Der Watcher verknüpft Ereignis, Auftrag und freigegebene Agentenfassung. Sein Treffer führt zum gestarteten Chat, aus dem man zum selben Treffer zurückkommt.
+
+**Gegenprobe.** Den Agenten nach der Freigabe bearbeiten und sichern. Eine alte Freigabe darf dem geänderten Agenten keinen neuen automatischen Start erlauben.
+
+[Hinweise und Fokus im Review · F3, F21](review.md#rahmen-und-gemeinsame-prüfung)
+
+</details>
+
 ```mermaid
 flowchart TD
   s0["E4 · „+ Watcher“"]
@@ -311,16 +521,42 @@ flowchart TD
 
 ## UC9 · In der Inbox entscheiden und die Entscheidung teilen
 
+<details>
+<summary>UC9 in 6 Schritten prüfen</summary>
+
+1. **I1 · Rabatt prüfen**. Finde die offene Entscheidung zum Rabatt.<br/>
+   → Der Planer zeigt die Möglichkeiten.
+2. **I2 · Entscheiden**. Wähle eine Variante. Ergänze bei Bedarf eine Notiz.<br/>
+   → Die Wahl ist markiert und gilt vorerst nur lokal.
+3. **I2 · Teilen einrichten**. Prüfe, wohin sich die Entscheidung verteilen lässt.<br/>
+   → Die Seite zum Teilen zeigt, wer mitlesen kann.
+4. **I3 · Freischalten**. Erlaube das Teilen für dieses Projekt.<br/>
+   → Die Auswahl bleibt erhalten. Die einzelne Nachricht ist noch lokal.
+5. **I2 · Vorschau**. Bereite nur diese Nachricht für die Öffentlichkeit vor.<br/>
+   → Vor dem letzten Tipp siehst du Text, Leserkreis und Ziel.
+6. **I2 · Veröffentlichen**. Prüfe und bestätige genau diesen Text.<br/>
+   → Nur diese Nachricht ist veröffentlicht. Die Entscheidung ist erledigt.
+
+**Was zusammengehört.** Die Entscheidung gehört zur Unterhaltung mit dem Planer. Die Freischaltung gilt dem Projekt. Erst die Bestätigung der Vorschau veröffentlicht genau die gewählte Nachricht.
+
+**Gegenprobe.** Ohne Wahl eine private Rückfrage schicken. Die Entscheidung bleibt offen. Beim Wechsel in einen Ordner ohne Git bleibt die Nachricht lokal.
+
+[Empfänger und Reichweite im Review · F4, F5, F12, F13, F24, F31, F36](review.md#inbox-und-veröffentlichen)
+
+</details>
+
 ```mermaid
 flowchart TD
   s0["I1 · Unterhaltung unter „Braucht dich“ öffnen"]
-  s1["I2 · Möglichkeit wählen, Notiz dazu schreiben"]
+  s1["I2 · In der Nachricht eine Möglichkeit wählen, Notiz dazu schreiben"]
   s2{"I2 · Sollen andere sie sehen?"}
   s3{"I3 · Ist die Verteilung eingeschaltet?"}
   s4["I2 · Von Lokal zu Öffentlich wechseln, senden, Vorschau prüfen und veröffentlichen"]
   s5(["I2 · „Veröffentlicht“ steht an genau dieser Nachricht"])
   s0 --> s1
   s1 --> s2
+  s1 -->|"Rückfrage ohne Wahl"| a2["Frage bleibt offen, nichts wird entschieden"]
+  a2 --> s1
   s2 -->|"Nein"| a0["„Lokal“ ist vorausgewählt, senden"]
   s2 -->|"Ja"| s3
   s3 -->|"Nein"| a1["Repository, Branch und Leserkreis prüfen, einschalten und mit Wahl und Notiz zurück"]
@@ -336,7 +572,7 @@ flowchart TD
 | **Ziel** | Beide kennen die Entscheidung, Rückfragen bleiben privat |
 | **Auslöser** | Zahl am Reiter Inbox |
 | **Voraussetzungen** | „Sessions starten“; zum Teilen ein Remote mit Schreibrecht |
-| **Alternativen** | Ohne Git: Alles bleibt lokal, die Inbox funktioniert wie bisher |
+| **Alternativen** | Beim Einschalten bleibt die Nachricht lokal. Erst die Wahl „Öffentlich“ mit Vorschau ändert das. Ohne Git bleibt alles lokal. |
 | **Fehlerfälle** | Remote nicht erreichbar: „Ausstehend“, lokal geht es weiter<br/>Kein Schreibrecht: nur lesen, mit Grund<br/>Gleiche Nachricht mit anderem Inhalt: sichtbarer Konflikt, nichts wird überschrieben |
 | **Ergebnis** | Die andere Arbeitskopie zeigt die Entscheidung genau einmal, „Aus Git“ |
 | **Rückweg** | Zurück zur Liste I1 |
@@ -344,6 +580,28 @@ flowchart TD
 | **Ansichten** | I1 Inbox · Liste, I2 Unterhaltung, I3 Über Git teilen |
 
 ## UC10 · Feedback zu Minimap geben
+
+<details>
+<summary>UC10 in 5 Schritten prüfen</summary>
+
+1. **C3 · Feedback finden**. Gib aus dem Chat heraus eine Rückmeldung zu Minimap.<br/>
+   → Das Feedback hat einen eigenen Verlauf, getrennt vom Projekt.
+2. **F1 · Beschreiben**. Beschreibe mit einem Beispielsatz, was dir aufgefallen ist.<br/>
+   → Minimap fragt nach der Erwartung. Du kannst direkt zur Prüfung gehen.
+3. **F1 · Issue prüfen**. Kontrolliere Leserkreis, Titel und Beschreibung.<br/>
+   → Du kannst die Beschreibung vor der Veröffentlichung korrigieren.
+4. **F2 · Veröffentlichen**. Veröffentliche das korrigierte Beispiel als Issue.<br/>
+   → Im Feedback-Chat steht die Bestätigung zu Issue #412.
+5. **F1 · Zur Arbeit**. Kehre zum begonnenen Auftrag zurück.<br/>
+   → Im Chat steht noch der Entwurf zu den Umlauten.
+
+**Was zusammengehört.** Der Entwurf für das öffentliche Issue gehört zum Feedback an Minimap. Der begonnene Auftrag im Projekt bleibt getrennt und wird bei der Rückkehr wieder angezeigt.
+
+**Gegenprobe.** Die Rückmeldung über die Einstellungen statt über „Mehr“ öffnen. Nach dem Wechsel muss der angefangene Projekttext noch da sein.
+
+[Schutz der eigenen Eingabe im Review · F9](review.md#zugang-einstellungen-und-feedback)
+
+</details>
 
 ```mermaid
 flowchart TD
@@ -378,6 +636,30 @@ flowchart TD
 
 ## UC11 · Unterbrechung: Abriss, Update, entzogener Zugang
 
+<details>
+<summary>UC11 in 6 Schritten prüfen</summary>
+
+1. **C3 · Getrennt senden**. Schicke die vorbereitete Nachricht trotz Trennung ab.<br/>
+   → Die Nachricht ist als „Unbestätigt“ markiert.
+2. **C3 · Verbinden**. Stelle die Verbindung wieder her. Prüfe, wie oft die Nachricht ankommt.<br/>
+   → Die Markierung verschwindet. Es kommt genau eine Bestätigung.
+3. **C3 · Aktualisieren**. Beginne einen neuen Text und lade die neue Fassung.<br/>
+   → Der Text ist noch da. Ein Anhang wäre nach der Bestätigung entfernt.
+4. **C3 · Zugriff beenden**. Simuliere, dass der Rechner diesem Handy den Zugang entzieht.<br/>
+   → Das Handy erklärt das Ende des Zugriffs und bietet eine neue Kopplung an.
+5. **Z3 · Neu koppeln**. Verbinde das Handy wieder mit dem Rechner.<br/>
+   → Die Gerätekennung erscheint erneut.
+6. **Z2 · Neustart prüfen**. Vergleiche und bestätige die Kennung. Ist noch etwas vom alten Zugriff sichtbar?<br/>
+   → Das Haus öffnet sich ohne alten Entwurf und ohne letztes Sprungziel.
+
+**Was zusammengehört.** Die Sendebestätigung gehört zur einzelnen Nachricht. Ein Update erhält den Textentwurf des Chats. Entzieht der Rechner dem Gerät den Zugang, verfallen Entwürfe und Wiedereinstieg.
+
+**Gegenprobe.** Vor dem Update eine Beispieldatei anhängen, das Neuladen abbrechen und erst danach bestätigen. Der Text bleibt in beiden Fällen, die Datei nur beim Abbrechen.
+
+[Dateiwarnung im Review · F22](review.md#zugang-einstellungen-und-feedback)
+
+</details>
+
 ```mermaid
 flowchart TD
   s0{"C3 · Was ist passiert?"}
@@ -398,7 +680,7 @@ flowchart TD
 | --- | --- |
 | **Stand** | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Abriss und Update heute, eigene Entzugsansicht geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | **Person** | Jeder am Handy |
-| **Ziel** | Nichts geht verloren, nichts geschieht doppelt |
+| **Ziel** | Unbestätigte Nachrichten nur einmal zustellen. Vor dem Verlust von Anhängen warnen. Nach einem Entzug sind geschützte Inhalte unzugänglich. |
 | **Auslöser** | WLAN weg, neue Fassung, Entzug am Rechner |
 | **Voraussetzungen** | Handy gekoppelt |
 | **Alternativen** | Der Hinweis lässt sich schließen; er erscheint je Fassung einmal |
@@ -409,6 +691,28 @@ flowchart TD
 | **Ansichten** | C3 Chat, Z3 Zugriff beendet, Z1 Koppeln, Z2 Warten, H1 Projekte |
 
 ## UC12 · Mehrere Pull Requests in einem Arbeitsstand
+
+<details>
+<summary>UC12 in 5 Schritten prüfen</summary>
+
+1. **B1 · Fehler finden**. Welcher PR der Produktsuche braucht Aufmerksamkeit? Öffne ihn.<br/>
+   → Die Übersicht zeigt die rote Prüfung von #41.
+2. **B2 · Zum Arbeitsstand**. Kehre zum gemeinsamen Arbeitsstand zurück.<br/>
+   → Die drei PRs gehören weiterhin zur Produktsuche.
+3. **B1 · Arbeit verfolgen**. Finde die laufende Arbeit am Preisfilter.<br/>
+   → Der Autopilot arbeitet an #42.
+4. **B2 · Prüfung finden**. Öffne den PR, den du schon prüfen kannst.<br/>
+   → Die Übersicht von #43 zeigt „zur Prüfung“.
+5. **B2 · Gruppe prüfen**. Vergleiche zum Schluss wieder alle drei Aktivitäten.<br/>
+   → Ein Arbeitsstand enthält drei Einträge mit eigenem Status.
+
+**Was zusammengehört.** Die Produktsuche fasst #41, #42 und #43 zusammen. Jeder PR behält seine letzte Aktivität und seinen Status. Für die Gruppe zählt der dringendste Status.
+
+**Gegenprobe.** Bei #41 die rote Prüfung lesen und die lokalen Tests im Chat davon unterscheiden. Der Arbeitsstand zählt weiter einmal, solange ein PR Aufmerksamkeit braucht.
+
+[Unterschied zwischen lokalen Tests und CI im Review · F27](review.md#projekte-und-chats)
+
+</details>
 
 ```mermaid
 flowchart TD

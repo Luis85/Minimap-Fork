@@ -7,14 +7,15 @@ import { back, s, say } from '../store'
 const project = computed(() => s.project ?? 'shop')
 const synced = ref('gerade eben')
 function turnOn() {
+  if (s.is.noGit || s.is.offline || !s.is.canStart) return
   s.sharing[project.value] = true
-  say('Teilen ist eingeschaltet')
+  say('Teilen ist möglich. Jede Nachricht beginnt lokal.')
   back()
 }
 </script>
 
 <template>
-  <ScreenTop title="Über Git teilen">{{ s.sharing[project] ? 'eingeschaltet' : 'ausgeschaltet' }}</ScreenTop>
+  <ScreenTop title="Über Git teilen">{{ !s.is.noGit && s.sharing[project] ? 'eingeschaltet' : 'ausgeschaltet' }}</ScreenTop>
   <ScreenBody>
     <div class="grid gap-4 p-4">
       <UEmpty v-if="s.is.noGit" icon="i-lucide-git-branch" title="Dieser Ordner hat kein Git" description="Die Inbox funktioniert weiter, nur auf diesem Rechner." variant="naked" />

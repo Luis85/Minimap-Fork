@@ -13,6 +13,7 @@ const props = defineProps<{
   running?: boolean
   attach?: boolean
   keep?: boolean
+  blocked?: string | undefined
   access?: string | undefined
 }>()
 const emit = defineEmits<{ send: [text: string]; stop: [] }>()
@@ -27,6 +28,7 @@ const text = computed({
 function submit() {
   const sent = text.value.trim()
   if (!sent) return
+  if (props.blocked) return say(props.blocked)
   if (s.is.offline && !s.chats.some((chat) => chat.id === props.place)) return say('Getrennt. Dein Text bleibt stehen.')
   if (!props.keep) text.value = ''
   if (props.attach && !props.keep) images.clear(props.place)
@@ -81,19 +83,20 @@ function submit() {
 .remote.dock {
   --reading-inset: 16px;
   --composer-target: 44px;
-  transition: padding-inline 160ms ease;
+  max-height: min(48dvh, 300px);
 }
 .remote.dock:has(:focus-within, textarea:not(:placeholder-shown), .images) {
   --reading-inset: 8px;
 }
 .remote.dock form.phone-composer,
 .remote.dock form.phone-composer:focus-within:has(textarea:focus) {
-  border: 1px solid var(--ui-border-accented);
+  border: 1px solid var(--field-edge);
   border-radius: 26px;
   background: var(--ui-bg-elevated);
 }
 .remote.dock form.phone-composer textarea {
-  font-size: 16px;
+  font-size: max(16px, 1rem);
+  max-height: clamp(44px, 16dvh, 8lh);
 }
 .remote.dock form.phone-composer :focus-visible {
   outline: 2px solid var(--ui-primary);
@@ -116,6 +119,15 @@ function submit() {
   border: 4px solid var(--ui-bg-elevated);
   background: var(--ui-bg-accented);
   color: var(--ui-text);
+}
+/* Im älteren Composer haben die Zeichen noch unterschiedliche Maße (267). */
+.remote.dock form.phone-composer .actions > :is(.attach-button, .create-pull, .send) > :is(svg, .iconify) {
+  width: 20px;
+  height: 20px;
+}
+.remote.dock form.phone-composer .actions > .interrupt > svg {
+  width: 14px;
+  height: 14px;
 }
 .remote.dock .actions > .send:enabled {
   background: var(--ui-primary);

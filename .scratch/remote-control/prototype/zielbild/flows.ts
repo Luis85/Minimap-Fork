@@ -1,11 +1,79 @@
-/** Die zwölf Abläufe aus `../../specs/zielbild/user-flows.md`: womit jeder beginnt und was man antippt. */
-import { jump, reset, s } from './store'
+/** Die zwölf Prüfwege. Ein Schritt benennt das Ziel und beobachtet nur den simulierten Zustand. */
+import type { ViewId } from './map'
+import { chatOf, counts, here, jump, pullOf, reset, resumeReply, s } from './store'
 
-export const flows: { id: string; title: string; steps: string[]; start: () => void }[] = [
+function step(view: ViewId, title: string, goal: string, hint: string, outcome: string, reached: () => boolean | undefined) {
+  return { view, title, goal, hint, outcome, reached }
+}
+const at = (view: ViewId, id?: string) => here.value.view === view && (!id || here.value.id === id)
+const currentChat = () => chatOf(here.value.id)
+const currentPull = () => pullOf(here.value.id)
+const currentFeature = () => s.features.find((item) => item.id === here.value.id)
+const watcher = () => s.watchers.find((item) => item.event === 'ticket.created' && item.agent === 'triage')
+const discount = () => s.threads.find((item) => item.id === 'i1')
+export function discountDecision() {
+  const thread = discount()
+  return thread?.decisionId ? thread.letters.find((letter) => letter.id === thread.decisionId) : undefined
+}
+const followUp = () => (s.createdPull && pullOf(s.createdPull)?.parent === 'p42' ? s.createdPull : undefined)
+// Prüfe die Zusammenhänge der neu entstandenen Objekte. Beispielnamen sind keine Passwörter.
+const newChat = () => currentChat()?.id.startsWith('chat-neu-') && !currentChat()?.idea
+const concept = () => s.chats.find((chat) => chat.id.startsWith('idee-neu-') && chat.idea)
+const ideaPull = () => (s.createdPull && concept()?.pull === s.createdPull ? pullOf(s.createdPull) : undefined)
+const checkout = () => s.epics.find((item) => item.id.startsWith('epic-neu-') && item.title.trim())
+const delivery = () => {
+  const epic = checkout()
+  return epic && s.features.find((item) => item.epic === epic.id && item.title.trim())
+}
+function sameTickets(ids: string[]) {
+  const tickets = delivery()?.tickets
+  return ids.length === 2 && tickets?.length === 2 && tickets.every((id) => ids.includes(id))
+}
+const localPlan = () => s.pulls.find((item) => !item.planned && item.id.startsWith('plan-neu-') && sameTickets(item.tickets))
+
+export interface Flow {
+  id: string
+  title: string
+  relation: string
+  countercheck: string
+  steps: ReturnType<typeof step>[]
+  start: () => void
+}
+
+export const flows: Flow[] = [
   {
     id: 'UC1',
     title: 'Koppeln und erstes Projekt',
-    steps: ['Falschen Code versuchen, dann 426813', 'Kennung vergleichen, bestätigen', '„Website“ antippen'],
+    relation:
+      'Der Code gehört zu einer Einladung am Rechner. Erst die bestätigte Gerätekennung verbindet dieses Handy mit den freigegebenen Projekten und Rechten.',
+    countercheck:
+      'Fünfmal einen falschen Code eingeben. Die abgelaufene Einladung ist gesperrt. Mit einem neuen Code ist der Einstieg wieder möglich.',
+    steps: [
+      step(
+        'Z1',
+        'Code prüfen',
+        'Kopple das Handy. Du kannst vorher einen ungültigen Code ausprobieren.',
+        'Versuche 111111. Nimm dann den Beispielcode 426813.',
+        'Bei einem Fehler bleibt die Zahl der Versuche sichtbar. Mit dem gültigen Code erscheint die Kennung.',
+        () => at('Z2')
+      ),
+      step(
+        'Z2',
+        'Gerät erkennen',
+        'Vergleiche die Gerätekennung und schließe die Kopplung ab.',
+        'Der Beispielknopf steht hier für die Bestätigung am Rechner.',
+        'Das Haus zeigt die freigegebenen Projekte ohne alten Wiedereinstieg.',
+        () => at('H1') && s.paired && !s.last
+      ),
+      step(
+        'H1',
+        'Projekt öffnen',
+        'Arbeite im Projekt „Website“ weiter.',
+        'Tippe auf die Projektzeile „Website“.',
+        'Über der Chatliste steht „Website“.',
+        () => at('C1') && s.project === 'website'
+      )
+    ],
     start: () => {
       jump('Z1')
     }
@@ -13,11 +81,74 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   {
     id: 'UC2',
     title: 'Zurückkommen, Projekt wechseln',
+    relation:
+      'Die letzte Stelle besteht aus Projekt, Art und Kennung des Ziels. Ein Wechsel zu #7 in der Website lässt den Entwurf zur Suche im Shop unberührt.',
+    countercheck: '„Projekt öffnet nicht“ einschalten. Das Archiv bleibt erreichbar und der Entwurf im Shop erhalten.',
     steps: [
-      '„Weiter, wo du warst“ antippen',
-      'Unten links zum Haus',
-      '„Archiv“ öffnen, dann im Haus „Website“ wählen',
-      'Inbox öffnen, dann im Backlog die letzte Aktivität an #7 lesen'
+      step(
+        'H1',
+        'Anknüpfen',
+        'Finde den angefangenen Text zur Suche im Shop.',
+        'Nutze „Weiter, wo du warst“.',
+        '„Suche verbessern“ öffnet sich mit dem begonnenen Text.',
+        () => at('C3', 'suche') && !!s.drafts['suche']
+      ),
+      step(
+        'C3',
+        'Projekt wechseln',
+        'Sieh nach, ob im Archiv schon Gespräche liegen.',
+        'Gehe zum Haus. Wähle das geschlossene „Archiv“ und warte kurz.',
+        'Das Archiv zeigt „Noch keine Chats“ und den ersten Schritt.',
+        () => at('C1') && s.project === 'archiv'
+      ),
+      step(
+        'C1',
+        'Website finden',
+        'Wechsle vom Archiv zur Website.',
+        'Gehe über das Haus zu „Website“.',
+        'Bei „Website“ siehst du die zugehörigen Chats.',
+        () => at('C1') && s.project === 'website'
+      ),
+      step(
+        'C1',
+        'Unterhaltung',
+        'Lies die Rückmeldung zur Startseite auf dem Handy.',
+        'Öffne in der Inbox „Startseite auf dem Handy“.',
+        'Der Prüfer berichtet vom Menü in einer Zeile.',
+        () => at('I2', 'i3')
+      ),
+      step(
+        'I2',
+        'Arbeitsstand',
+        'Finde die letzte Aktivität an #7 in der Website.',
+        'Öffne im Backlog „Startseite“.',
+        'Die PR-Übersicht zeigt #7 im richtigen Projekt.',
+        () => at('B2', 'p7') && s.project === 'website'
+      ),
+      step(
+        'B2',
+        'Zur Projektwahl',
+        'Verlasse den PR und prüfe das angebotene Sprungziel.',
+        'Tippe auf das Haus.',
+        'Der Wiedereinstieg nennt die Website und PR #7.',
+        () => at('H1') && s.last?.id === 'p7'
+      ),
+      step(
+        'H1',
+        'Zu #7 zurück',
+        'Öffne die letzte Arbeit an der Website erneut.',
+        'Nimm den Link mit „PR #7“ im Haus.',
+        'Die Übersicht zeigt wieder #7.',
+        () => at('B2', 'p7')
+      ),
+      step(
+        'B2',
+        'Zur Liste',
+        'Prüfe, ob du wieder bei den Arbeitsständen der Website landest.',
+        'Verwende „Zurück“ im PR.',
+        'Du bist im Backlog der Website.',
+        () => at('B1') && s.project === 'website'
+      )
     ],
     start: () => {
       s.drafts['suche'] = 'Und wie lange dauert der Aufbau des Index?'
@@ -27,7 +158,44 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   {
     id: 'UC3',
     title: 'Beantworten und freigeben',
-    steps: ['Befehl lesen, einmal erlauben', '„Nächste“ führt zur nächsten Frage', 'Eine Antwort wählen'],
+    relation:
+      'Die Freigabe gilt einem bestimmten Befehl im Chat zur Suche. Die Frage zur Lieferadresse gehört zu einem zweiten Chat. Jede Antwort erledigt genau eine Bitte.',
+    countercheck:
+      'Einmal „Für diese Session erlauben“ ausprobieren. Der Umfang muss vor der Wahl und im Verlauf erkennbar sein. Den Ablauf danach für die einmalige Freigabe neu starten.',
+    steps: [
+      step(
+        'C3',
+        'Befehl prüfen',
+        'Erlaube den Suchtest genau einmal.',
+        'Prüfe „npm test -- suche“. „Einmal erlauben“ gilt nur jetzt.',
+        'Im Verlauf steht die einmalige Freigabe. Die nächste Frage wird angeboten.',
+        () => chatOf('index')?.messages.some((item) => item.approval === 'once')
+      ),
+      step(
+        'C3',
+        'Nächste Frage',
+        'Finde die noch offene Frage zur Lieferadresse.',
+        'Nutze „Nächste“ über der Eingabe.',
+        'Die Frage zum Zeitpunkt der Prüfung steht im Chat „Lieferadresse prüfen“.',
+        () => at('C3', 'adresse') && !!chatOf('adresse')?.request
+      ),
+      step(
+        'C3',
+        'Zeitpunkt wählen',
+        'Entscheide, wann der Shop die Adresse prüfen soll.',
+        'Wähle etwa „Beim Eintippen“ oder schreibe eine eigene Antwort.',
+        'Die Antwort steht im Verlauf. Die Frage ist erledigt.',
+        () => at('C3', 'adresse') && !chatOf('adresse')?.request
+      ),
+      step(
+        'C3',
+        'Ergebnis prüfen',
+        'Sieh nach, ob noch ein Chat auf dich wartet.',
+        'Gehe zurück zur Chatliste.',
+        '„Braucht dich“ steht auf 0. Die bisherigen Chats sind weiter da.',
+        () => at('C1') && counts.value.C1 === 0
+      )
+    ],
     start: () => {
       s.chats = s.chats.filter((chat) => !chat.terminal)
       jump('C3', 'index')
@@ -36,20 +204,132 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   {
     id: 'UC4',
     title: 'Chat beginnen und führen',
+    relation:
+      'Der Auftrag startet einen Chat im gewählten Ordner. Ein Worktree erlaubt parallele Arbeit. Ein Zweig verweist auf die ursprüngliche Antwort und hat einen eigenen Verlauf.',
+    countercheck:
+      'Im belegten Hauptordner mit Anhang senden. Der Start scheitert. Text und Anhang müssen für einen erneuten Versuch stehen bleiben.',
     steps: [
-      'Unten einen Auftrag schreiben, senden',
-      'Der Ordner ist belegt: Worktree wählen',
-      'Senden, Frage beantworten, an einer Antwort abzweigen'
+      step(
+        'C1',
+        'Auftrag geben',
+        'Beauftrage den Agenten, die Suche zu prüfen.',
+        'Schreibe unten „Prüfe die Suche“ und tippe auf „Senden“.',
+        'Der Auftrag steht im neuen Chat. Der Hauptordner ist belegt.',
+        () => at('C4') && !!s.drafts['new-shop']
+      ),
+      step(
+        'C4',
+        'Ordner wählen',
+        'Beginne die Arbeit parallel zum laufenden Chat.',
+        'Wähle „Neuer Worktree“ und sende den Auftrag.',
+        'Der neue Chat beginnt im eigenen Ordner und stellt eine Rückfrage.',
+        () => at('C3') && newChat() && !!currentChat()?.worktree && currentChat()?.request?.kind === 'question'
+      ),
+      step(
+        'C3',
+        'Rückfrage',
+        'Gib dem Agenten die Richtung vor.',
+        'Wähle etwa „Ja, umsetzen“.',
+        'Deine Antwort erscheint im Verlauf. Eine Antwort lässt sich abzweigen.',
+        () =>
+          at('C3') &&
+          !!currentChat()?.id.startsWith('chat-neu-') &&
+          currentChat()?.messages.some((item) => item.response === 'question')
+      ),
+      step(
+        'C3',
+        'Abzweigen',
+        'Verfolge nur den Suchindex in einem eigenen Zweig.',
+        'Wähle „Abzweigen“ an einer Antwort. Sende „Nur den Index prüfen“.',
+        'Ein neuer Chat zeigt einen Verweis zum ursprünglichen Auftrag.',
+        () => at('C3') && !!currentChat()?.id.startsWith('zweig-neu-') && !!currentChat()?.parent?.startsWith('chat-neu-')
+      ),
+      step(
+        'C3',
+        'Zum Ursprung',
+        'Prüfe, ob der ursprüngliche Auftrag erhalten blieb.',
+        'Gehe aus dem Zweig zurück.',
+        'Du siehst den ersten Auftrag ohne die Nachricht aus dem Zweig.',
+        () => at('C3') && newChat() && s.chats.some((chat) => chat.id.startsWith('zweig-neu-') && chat.parent === here.value.id)
+      )
     ],
     start: () => jump('C1')
   },
   {
     id: 'UC5',
     title: 'Von der Idee zum Autopiloten',
+    relation:
+      'Aus den beiden Chats entsteht ein Ideengespräch. Sein Entwurf bündelt zwei Tickets. Erst nach der Prüfung in C7 gehören sie zum neuen PR, den der Autopilot bearbeitet.',
+    countercheck: 'Vor der Übergabe die Verbindung trennen. Die Arbeit kann erst beginnen, wenn die Verbindung wieder steht.',
     steps: [
-      'Die zwei gewählten Chats zusammenführen',
-      'Frage beantworten, „Entwurf ansehen“',
-      'Draft-PR anlegen, an den Autopiloten geben, seine Frage beantworten und im Backlog „zur Prüfung“ sehen'
+      step(
+        'C2',
+        'Chats verbinden',
+        'Erstelle aus den beiden ausgewählten Gesprächen eine Idee.',
+        'Prüfe die Auswahl und tippe auf „2 zusammenführen“.',
+        'Ein eigener Chat fragt, womit die Arbeit beginnen soll.',
+        () => !!concept() && at('C3', concept()?.id) && !!currentChat()?.request
+      ),
+      step(
+        'C3',
+        'Schwerpunkt',
+        'Beginne mit der Prüfung der Adresse.',
+        'Antworte „Adresse prüfen“.',
+        'Der Entwurf ist erreichbar. Die Frage ist erledigt.',
+        () =>
+          !!concept() &&
+          at('C3', concept()?.id) &&
+          !currentChat()?.request &&
+          currentChat()?.messages.some((item) => item.response === 'question')
+      ),
+      step(
+        'C3',
+        'Idee prüfen',
+        'Sieh dir Ergebnis, Entscheidungen und geplante Tickets an.',
+        'Öffne „Entwurf ansehen“.',
+        'Der Entwurf enthält zwei Tickets.',
+        () => !!concept() && at('C5', concept()?.id)
+      ),
+      step(
+        'C5',
+        'Ziel prüfen',
+        'Finde heraus, wer den PR lesen könnte.',
+        'Wähle „PR-Entwurf prüfen“. Kontrolliere Ziel, Öffentlichkeit und Basis.',
+        'Du siehst das öffentliche Ziel. Der PR wurde noch nicht angelegt.',
+        () => !!concept() && at('C7', concept()?.id)
+      ),
+      step(
+        'C7',
+        'Entwurf anlegen',
+        'Lege einen Entwurfs-PR für die Idee an.',
+        'Nutze „Draft-PR anlegen“ nach der Prüfung.',
+        'Die Übersicht zeigt den neuen Entwurf mit beiden Tickets.',
+        () => !!ideaPull() && at('B2', ideaPull()?.id) && currentPull()?.tickets.length === 2
+      ),
+      step(
+        'B2',
+        'Übergeben',
+        'Lass den Autopiloten die Tickets bearbeiten.',
+        'Warte bis der Chat frei ist. „An Autopilot geben“ und „Übergeben“ starten das Beispiel.',
+        'Der Autopilot beginnt und stellt nach kurzer Zeit eine Frage.',
+        () => !!ideaPull() && at('B2', ideaPull()?.id) && !!currentPull()?.question
+      ),
+      step(
+        'B2',
+        'Antwort geben',
+        'Entscheide, ob auch ein ungültiger Wert geprüft werden soll.',
+        'Antworte im PR und warte auf „zur Prüfung“.',
+        'Die Arbeit ist zur Prüfung bereit.',
+        () => !!ideaPull() && at('B2', ideaPull()?.id) && currentPull()?.phase === 'review'
+      ),
+      step(
+        'B2',
+        'Im Backlog',
+        'Prüfe den neuen Arbeitsstand im Überblick.',
+        'Öffne das Backlog. Lies die letzte Aktivität.',
+        'Der neue Entwurf ist mit „Arbeit zur Prüfung bereitgestellt“ zu sehen.',
+        () => at('B1') && ideaPull()?.phase === 'review' && ideaPull()?.project === s.project
+      )
     ],
     start: () => {
       s.mapFocus = 'adresse'
@@ -60,20 +340,170 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   {
     id: 'UC6',
     title: 'Folge-PR abzweigen',
+    relation:
+      'Der neue PR und seine Session stammen von #42 ab. Der Pfad hält diesen Ursprung fest, auch wenn sich die Git-Basis ändert. Der bereits vorhandene Folge-PR #44 bleibt ein eigener Eintrag.',
+    countercheck:
+      '„PR-Basis hat sich geändert“ und „GitHub antwortet nicht“ einstellen. Warnung und Ziel müssen sichtbar bleiben. Die vorhandene Arbeit darf nur einmal angelegt werden.',
     steps: [
-      'Unten in der Übersicht „PR abzweigen“',
-      'Titel nennen, Basis prüfen, anlegen',
-      '„Zur Session“, dort „Mehr“ und „Pfad“, dann „Auf Karte zeigen“'
+      step(
+        'B2',
+        'Folge-PR',
+        'Beginne eine neue Änderung auf der Basis von #42.',
+        'Wähle „PR abzweigen“ in der Übersicht.',
+        'Die Vorschau nennt #42 und feature/filter.',
+        () => at('C7', 'p42')
+      ),
+      step(
+        'C7',
+        'Basis prüfen',
+        'Prüfe die Basis und lege „Ergebnisse merken“ als Entwurf an.',
+        'Gib einen Titel ein und wähle „Draft-PR anlegen“.',
+        'Der neue PR baut auf #42 auf.',
+        () => at('B2') && !!followUp() && here.value.id === followUp()
+      ),
+      step(
+        'B2',
+        'Session öffnen',
+        'Finde die Arbeitssitzung des neuen Entwurfs.',
+        'Wähle „Zur Session“.',
+        'Der Chat gehört zu dem neuen PR.',
+        () => at('C3') && !!followUp() && currentChat()?.pull === followUp()
+      ),
+      step(
+        'C3',
+        'Herkunft',
+        'Finde heraus, aus welchem PR die Session entstanden ist.',
+        'Öffne „Mehr zum Chat“ und dort „Pfad“.',
+        'Der Pfad enthält Pull Request #42.',
+        () => at('C6') && !!followUp() && currentChat()?.pull === followUp()
+      ),
+      step(
+        'C6',
+        'Karte prüfen',
+        'Verorte die neue Arbeit im Baum.',
+        'Nutze „Auf Karte zeigen“.',
+        'Die Karte zeigt den neuen Eintrag unter #42.',
+        () => at('C2') && !!followUp() && s.mapFocus === followUp()
+      ),
+      step(
+        'C2',
+        'Zurück zum Pfad',
+        'Gehe von der Karte einen Schritt zurück.',
+        'Tippe auf „Zurück“.',
+        'Im Pfad steht weiterhin #42 als Ursprung.',
+        () => at('C6') && !!followUp() && currentChat()?.pull === followUp()
+      ),
+      step(
+        'C6',
+        'Zurück zum Chat',
+        'Kehre in die Session des Folge-PRs zurück.',
+        'Tippe noch einmal auf „Zurück“.',
+        'Du siehst den Chat zu „Ergebnisse merken“.',
+        () => at('C3') && !!followUp() && currentChat()?.pull === followUp()
+      ),
+      step(
+        'C3',
+        'Zurück zum PR',
+        'Öffne wieder die Übersicht des Folge-PRs.',
+        'Gehe vom Chat aus zurück.',
+        'Die Übersicht gehört zum neuen Entwurf auf Basis von #42.',
+        () => at('B2') && !!followUp() && here.value.id === followUp()
+      )
     ],
     start: () => jump('B2', 'p42')
   },
   {
     id: 'UC7',
     title: 'Vom Feature zum Arbeitsstand',
+    relation:
+      'Das Epic enthält das Feature, das Feature die beiden Tickets. Aus ihrer Auswahl entsteht ein Plan. Beim Übernehmen bleiben dieselben Tickets mit dem lokalen PR verknüpft, auch ohne Git.',
+    countercheck: 'Nach „Auswahl planen“ zurückgehen. Bei derselben Auswahl den Plan erneut öffnen und Titel und Tickets prüfen.',
     steps: [
-      'Epic „Kaufabschluss“ und darin Feature „Lieferadresse“ anlegen',
-      'Zwei Tickets anlegen und anhaken, „PR planen“',
-      'Titel nennen, als Entwurf sichern, wieder öffnen, in Arbeitsstände übernehmen, Ticket erledigen und die Aktivität am lokalen Pull Request prüfen'
+      step(
+        'B3',
+        'Epic anlegen',
+        'Fasse die Arbeit am Kaufabschluss in einem Epic zusammen.',
+        'Tippe auf „Epic“ und trage „Kaufabschluss“ ein.',
+        'Das Epic hat einen Namen. Darin kannst du ein Feature anlegen.',
+        () => !!checkout() && at('B4', checkout()?.id)
+      ),
+      step(
+        'B4',
+        'Feature anlegen',
+        'Ordne die Lieferadresse dem neuen Epic zu.',
+        '„Feature anlegen“ öffnet den Eintrag. Nenne ihn „Lieferadresse“.',
+        'Unter dem Namen kannst du das erste Ticket eintragen.',
+        () => !!delivery() && at('B4', delivery()?.id)
+      ),
+      step(
+        'B4',
+        'Tickets erfassen',
+        'Teile die Prüfung von Straße und Ort in zwei Tickets auf.',
+        'Lege „Straße prüfen“ und „Ort prüfen“ als einzelne Tickets an.',
+        'Beide Tickets stehen im selben Feature.',
+        () => !!delivery() && at('B4', delivery()?.id) && currentFeature()?.tickets.length === 2
+      ),
+      step(
+        'B4',
+        'Auswahl planen',
+        'Plane die beiden Tickets gemeinsam.',
+        'Hake beide an und wähle „PR planen mit 2 Tickets“.',
+        'Der Plan nennt beide Tickets in der gewählten Reihenfolge.',
+        () => at('B7') && sameTickets(s.plans[s.project + '/new']?.tickets ?? [])
+      ),
+      step(
+        'B7',
+        'Plan sichern',
+        'Gib dem Plan einen Titel und lege ihn für später ab.',
+        'Trage „Adresse prüfen“ ein und wähle „Als Entwurf sichern“.',
+        'Der Entwurf erscheint in „Planung“.',
+        () => at('B5') && s.pulls.some((item) => item.planned && sameTickets(item.tickets))
+      ),
+      step(
+        'B5',
+        'Plan öffnen',
+        'Finde den angefangenen Plan und prüfe seine Tickets.',
+        'Öffne den gesicherten Entwurf.',
+        'Titel und zwei Tickets sind erhalten.',
+        () => at('B7') && !!currentPull()?.planned && sameTickets(currentPull()?.tickets ?? [])
+      ),
+      step(
+        'B7',
+        'Übernehmen',
+        'Beginne die Arbeit lokal, ohne Git.',
+        'Wähle „In Arbeitsstände übernehmen“.',
+        'Der Arbeitsstand ist lokal und hat zwei Tickets.',
+        () => at('B1') && !!localPlan()
+      ),
+      step(
+        'B1',
+        'Ticket öffnen',
+        'Finde das erste Ticket im lokalen Arbeitsstand.',
+        'Öffne den lokalen PR und darin „Straße prüfen“.',
+        'Der Status lässt sich am Ticket ändern.',
+        () => at('B6') && localPlan()?.tickets.includes(here.value.id ?? '')
+      ),
+      step(
+        'B6',
+        'Erledigen',
+        'Schließe genau eines der beiden Tickets ab.',
+        'Setze seinen Status auf „erledigt“.',
+        'Die Änderung steht am Ticket.',
+        () =>
+          at('B6') &&
+          localPlan()?.tickets.includes(here.value.id ?? '') &&
+          s.tickets.some((item) => item.id === here.value.id && item.state === 'done')
+      ),
+      step(
+        'B6',
+        'Fortschritt',
+        'Prüfe, was sich am Arbeitsstand geändert hat.',
+        'Gehe zweimal zurück, bis die Arbeitsstände erscheinen.',
+        '„1 von 2 erledigt“ und die letzte Änderung stehen zusammen.',
+        () =>
+          at('B1') &&
+          localPlan()?.tickets.filter((id) => s.tickets.some((item) => item.id === id && item.state === 'done')).length === 1
+      )
     ],
     start: () => {
       s.is.noGit = true
@@ -83,30 +513,177 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   {
     id: 'UC8',
     title: 'Watcher und Treffer',
+    relation:
+      'Der Watcher verknüpft Ereignis, Auftrag und freigegebene Agentenfassung. Sein Treffer führt zum gestarteten Chat, aus dem man zum selben Treffer zurückkommt.',
+    countercheck:
+      'Den Agenten nach der Freigabe bearbeiten und sichern. Eine alte Freigabe darf dem geänderten Agenten keinen neuen automatischen Start erlauben.',
     steps: [
-      '„Watcher“ antippen, „Ticket erstellt“ wählen',
-      '„Triage“ wählen und Prompt schreiben. Über „Agent ansehen“ freigeben.',
-      'Aktivieren und nach dem ersten Treffer den Watcher und seine Session öffnen'
+      step(
+        'E4',
+        'Ereignis',
+        'Lass künftig jedes neue Ticket prüfen.',
+        'Beginne mit „Watcher“ und wähle „Ticket erstellt“.',
+        'Das Formular zeigt das gewählte Ereignis.',
+        () => at('E6') && s.watcherDraft.event === 'ticket.created'
+      ),
+      step(
+        'E6',
+        'Agent prüfen',
+        'Prüfe, welche Rechte „Triage“ für neue Tickets hat.',
+        'Wähle Triage und öffne „Agent ansehen“. Du kannst auch schon einen Prompt eintragen.',
+        'Du siehst Aufgaben und Rechte von Triage.',
+        () => at('E3', 'triage')
+      ),
+      step(
+        'E3',
+        'Freigeben',
+        'Gib die geprüfte Fassung des Agenten frei.',
+        'Tippe auf „Freigeben“.',
+        'Du bist wieder beim Watcher. Ein bereits eingegebener Prompt bleibt erhalten.',
+        () => at('E6') && s.agents.some((item) => item.id === 'triage' && item.approved)
+      ),
+      step(
+        'E6',
+        'Aktivieren',
+        'Lass „Triage“ offene Fragen zu neuen Tickets nennen und aktiviere den Watcher.',
+        'Trage einen Prompt ein, wähle „Watcher aktivieren“ und bestätige mit „Aktivieren“.',
+        'Der Eintrag ist aktiv. Nach ein paar Sekunden kommt der erste Treffer.',
+        () => at('E4') && watcher()?.state === 'active' && !!watcher()?.prompt.trim()
+      ),
+      step(
+        'E4',
+        'Treffer ansehen',
+        'Prüfe, welcher Chat beim ersten Treffer entstanden ist.',
+        'Öffne „Ticket erstellt“, sobald der Treffer da ist.',
+        'Am Watcher ist die neue Session erreichbar.',
+        () => at('E6') && !!watcher()?.last && watcher()?.id === here.value.id
+      ),
+      step(
+        'E6',
+        'Chat lesen',
+        'Lies die Rückfrage des Agenten im neuen Chat.',
+        'Tippe auf „Session öffnen“.',
+        'Du siehst die Frage nach mehreren Gutscheinen.',
+        () => at('C3') && watcher()?.last?.chat === here.value.id
+      ),
+      step(
+        'C3',
+        'Zum Watcher',
+        'Gehe zu dem Watcher zurück, der den Chat gestartet hat.',
+        'Nutze „Zurück“ im Chat.',
+        'Der Auslöser zeigt noch denselben Treffer.',
+        () => at('E6') && watcher()?.id === here.value.id
+      )
     ],
     start: () => jump('E4')
   },
   {
     id: 'UC9',
     title: 'Entscheiden und teilen',
+    relation:
+      'Die Entscheidung gehört zur Unterhaltung mit dem Planer. Die Freischaltung gilt dem Projekt. Erst die Bestätigung der Vorschau veröffentlicht genau die gewählte Nachricht.',
+    countercheck:
+      'Ohne Wahl eine private Rückfrage schicken. Die Entscheidung bleibt offen. Beim Wechsel in einen Ordner ohne Git bleibt die Nachricht lokal.',
     steps: [
-      '„Rabatt an der Kasse“ öffnen, Möglichkeit wählen',
-      '„Lokal“ antippen: Teilen einschalten',
-      'Wieder „Lokal“ antippen, Notiz senden, Vorschau prüfen und veröffentlichen'
+      step(
+        'I1',
+        'Rabatt prüfen',
+        'Finde die offene Entscheidung zum Rabatt.',
+        'Öffne „Rabatt an der Kasse“ in der Inbox.',
+        'Der Planer zeigt die Möglichkeiten.',
+        () => at('I2', 'i1')
+      ),
+      step(
+        'I2',
+        'Entscheiden',
+        'Wähle eine Variante. Ergänze bei Bedarf eine Notiz.',
+        'Tippe etwa auf „Rabatt einzeln zeigen“. Eine Rückfrage allein lässt die Entscheidung offen.',
+        'Die Wahl ist markiert und gilt vorerst nur lokal.',
+        () => at('I2', 'i1') && !!discount()?.choice
+      ),
+      step(
+        'I2',
+        'Teilen einrichten',
+        'Prüfe, wohin sich die Entscheidung verteilen lässt.',
+        'Tippe auf „Lokal“ und lies Repository, Branch und Leserkreis.',
+        'Die Seite zum Teilen zeigt, wer mitlesen kann.',
+        () => at('I3')
+      ),
+      step(
+        'I3',
+        'Freischalten',
+        'Erlaube das Teilen für dieses Projekt.',
+        'Wähle „Einschalten“.',
+        'Die Auswahl bleibt erhalten. Die einzelne Nachricht ist noch lokal.',
+        () => at('I2', 'i1') && !!s.sharing['shop'] && !!discount()?.choice
+      ),
+      step(
+        'I2',
+        'Vorschau',
+        'Bereite nur diese Nachricht für die Öffentlichkeit vor.',
+        'Tippe erneut auf „Lokal“. Ergänze eine Notiz und sende sie zur Vorschau.',
+        'Vor dem letzten Tipp siehst du Text, Leserkreis und Ziel.',
+        () => at('I2', 'i1') && !!s.publicPreview
+      ),
+      step(
+        'I2',
+        'Veröffentlichen',
+        'Prüfe und bestätige genau diesen Text.',
+        'Tippe auf „Veröffentlichen“ und warte auf die Bestätigung.',
+        'Nur diese Nachricht ist veröffentlicht. Die Entscheidung ist erledigt.',
+        () => discountDecision()?.reach === 'published' && !discount()?.needsYou
+      )
     ],
     start: () => jump('I1')
   },
   {
     id: 'UC10',
     title: 'Feedback geben',
+    relation:
+      'Der Entwurf für das öffentliche Issue gehört zum Feedback an Minimap. Der begonnene Auftrag im Projekt bleibt getrennt und wird bei der Rückkehr wieder angezeigt.',
+    countercheck:
+      'Die Rückmeldung über die Einstellungen statt über „Mehr“ öffnen. Nach dem Wechsel muss der angefangene Projekttext noch da sein.',
     steps: [
-      '„Mehr“, dann „Feedback zu Minimap“',
-      'Beschreiben, prüfen, veröffentlichen',
-      '„Zurück zur Arbeit“ öffnet den Chat mit deinem Entwurf'
+      step(
+        'C3',
+        'Feedback finden',
+        'Gib aus dem Chat heraus eine Rückmeldung zu Minimap.',
+        'Gehe über „Mehr zum Chat“ zu „Feedback zu Minimap“.',
+        'Das Feedback hat einen eigenen Verlauf, getrennt vom Projekt.',
+        () => at('F1')
+      ),
+      step(
+        'F1',
+        'Beschreiben',
+        'Beschreibe mit einem Beispielsatz, was dir aufgefallen ist.',
+        'Schreibe „Frage fehlt“ und sende den Text.',
+        'Minimap fragt nach der Erwartung. Du kannst direkt zur Prüfung gehen.',
+        () => at('F1') && s.feedback.messages.length > 1
+      ),
+      step(
+        'F1',
+        'Issue prüfen',
+        'Kontrolliere Leserkreis, Titel und Beschreibung.',
+        'Wähle „Überspringen und prüfen“ oder beantworte die Rückfrage.',
+        'Du kannst die Beschreibung vor der Veröffentlichung korrigieren.',
+        () => at('F2')
+      ),
+      step(
+        'F2',
+        'Veröffentlichen',
+        'Veröffentliche das korrigierte Beispiel als Issue.',
+        'Prüfe die öffentliche Fassung und tippe auf „Veröffentlichen“.',
+        'Im Feedback-Chat steht die Bestätigung zu Issue #412.',
+        () => at('F1') && !!s.feedback.issue
+      ),
+      step(
+        'F1',
+        'Zur Arbeit',
+        'Kehre zum begonnenen Auftrag zurück.',
+        'Wähle „Zurück zur Arbeit“.',
+        'Im Chat steht noch der Entwurf zu den Umlauten.',
+        () => at('C3', 'suche') && !!s.drafts['suche']
+      )
     ],
     start: () => {
       s.drafts['suche'] = 'Bitte noch die Umlaute prüfen.'
@@ -116,10 +693,59 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   {
     id: 'UC11',
     title: 'Abriss, Update, Entzug',
+    relation:
+      'Die Sendebestätigung gehört zur einzelnen Nachricht. Ein Update erhält den Textentwurf des Chats. Entzieht der Rechner dem Gerät den Zugang, verfallen Entwürfe und Wiedereinstieg.',
+    countercheck:
+      'Vor dem Update eine Beispieldatei anhängen, das Neuladen abbrechen und erst danach bestätigen. Der Text bleibt in beiden Fällen, die Datei nur beim Abbrechen.',
     steps: [
-      'Getrennt eine Nachricht senden: „Unbestätigt“',
-      'Unter „Lagen“ die Verbindung wiederherstellen und die Bestätigung abwarten',
-      'Text tippen, „Neu laden“, dann unter Lagen Zugriff entziehen und neu koppeln'
+      step(
+        'C3',
+        'Getrennt senden',
+        'Schicke die vorbereitete Nachricht trotz Trennung ab.',
+        'Tippe auf „Senden“.',
+        'Die Nachricht ist als „Unbestätigt“ markiert.',
+        () => chatOf('suche')?.messages.some((item) => item.pending)
+      ),
+      step(
+        'C3',
+        'Verbinden',
+        'Stelle die Verbindung wieder her. Prüfe, wie oft die Nachricht ankommt.',
+        'Schalte unter „Prototyp“ und „Lagen“ den Schalter „Getrennt“ aus.',
+        'Die Markierung verschwindet. Es kommt genau eine Bestätigung.',
+        () => !s.is.offline && !chatOf('suche')?.messages.some((item) => item.pending)
+      ),
+      step(
+        'C3',
+        'Aktualisieren',
+        'Beginne einen neuen Text und lade die neue Fassung.',
+        'Schreibe einen Entwurf. Optional eine Testdatei anhängen. Tippe auf „Neu laden“ und beachte den Hinweis.',
+        'Der Text ist noch da. Ein Anhang wäre nach der Bestätigung entfernt.',
+        () => s.reloadedDraft === 'suche' && !!s.drafts['suche']?.trim()
+      ),
+      step(
+        'C3',
+        'Zugriff beenden',
+        'Simuliere, dass der Rechner diesem Handy den Zugang entzieht.',
+        'Wähle unter „Prototyp“ und „Lagen“ die Aktion „Zugriff entziehen“.',
+        'Das Handy erklärt das Ende des Zugriffs und bietet eine neue Kopplung an.',
+        () => at('Z3') && !s.paired
+      ),
+      step(
+        'Z3',
+        'Neu koppeln',
+        'Verbinde das Handy wieder mit dem Rechner.',
+        'Nutze „Neu koppeln“ und gib 426813 ein.',
+        'Die Gerätekennung erscheint erneut.',
+        () => at('Z2')
+      ),
+      step(
+        'Z2',
+        'Neustart prüfen',
+        'Vergleiche und bestätige die Kennung. Ist noch etwas vom alten Zugriff sichtbar?',
+        'Bestätige die Kopplung am Beispielrechner.',
+        'Das Haus öffnet sich ohne alten Entwurf und ohne letztes Sprungziel.',
+        () => at('H1') && s.paired && !s.last && !s.drafts['suche']
+      )
     ],
     start: () => {
       s.is.offline = true
@@ -131,10 +757,51 @@ export const flows: { id: string; title: string; steps: string[]; start: () => v
   {
     id: 'UC12',
     title: 'Produktsuche',
+    relation:
+      'Die Produktsuche fasst #41, #42 und #43 zusammen. Jeder PR behält seine letzte Aktivität und seinen Status. Für die Gruppe zählt der dringendste Status.',
+    countercheck:
+      'Bei #41 die rote Prüfung lesen und die lokalen Tests im Chat davon unterscheiden. Der Arbeitsstand zählt weiter einmal, solange ein PR Aufmerksamkeit braucht.',
     steps: [
-      'Die drei Aktivitäten unter „Produktsuche“ vergleichen',
-      '„#41 · Suchindex“ öffnen und zurückgehen',
-      '„#42 · Filter“ und „#43 · Tastaturbedienung“ jeweils öffnen und zurückgehen'
+      step(
+        'B1',
+        'Fehler finden',
+        'Welcher PR der Produktsuche braucht Aufmerksamkeit? Öffne ihn.',
+        'Lies die drei Aktivitäten. Beginne mit #41 „Suchindex“.',
+        'Die Übersicht zeigt die rote Prüfung von #41.',
+        () => at('B2', 'p41')
+      ),
+      step(
+        'B2',
+        'Zum Arbeitsstand',
+        'Kehre zum gemeinsamen Arbeitsstand zurück.',
+        'Gehe in der PR-Übersicht zurück.',
+        'Die drei PRs gehören weiterhin zur Produktsuche.',
+        () => at('B1')
+      ),
+      step(
+        'B1',
+        'Arbeit verfolgen',
+        'Finde die laufende Arbeit am Preisfilter.',
+        'Öffne #42 „Filter“.',
+        'Der Autopilot arbeitet an #42.',
+        () => at('B2', 'p42')
+      ),
+      step(
+        'B2',
+        'Prüfung finden',
+        'Öffne den PR, den du schon prüfen kannst.',
+        'Gehe zurück zur Produktsuche und öffne #43 „Tastaturbedienung“.',
+        'Die Übersicht von #43 zeigt „zur Prüfung“.',
+        () => at('B2', 'p43')
+      ),
+      step(
+        'B2',
+        'Gruppe prüfen',
+        'Vergleiche zum Schluss wieder alle drei Aktivitäten.',
+        'Gehe zurück ins Backlog.',
+        'Ein Arbeitsstand enthält drei Einträge mit eigenem Status.',
+        () => at('B1')
+      )
     ],
     start: () => jump('B1')
   }
@@ -148,11 +815,13 @@ export function begin(id: string): void {
 /** Der simulierte Abgleich bestätigt jede wartende Nachricht genau einmal. */
 export function reconnect(): void {
   for (const chat of s.chats) {
+    resumeReply(chat)
     if (!chat.messages.some((message) => message.pending)) continue
     for (const message of chat.messages) message.pending = undefined
     chat.messages.push({ from: 'agent', text: 'Angekommen. Ich kümmere mich darum.' })
   }
   for (const thread of s.threads) {
-    for (const letter of thread.letters) if (letter.reach === 'pending') letter.reach = 'published'
+    for (const letter of thread.letters)
+      if (!s.is.noGit && s.sharing[thread.project] && letter.reach === 'pending') letter.reach = 'published'
   }
 }

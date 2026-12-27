@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /** Ein Pull Request (B2) mit vier Reitern; die Übersicht beginnt mit dem, was zu tun ist. */
 import { activity } from '../data'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BottomSheet from '../parts/BottomSheet.vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
 import { checkWords, phaseWords, ticketWords } from '../parts/words'
-import { chatOfPull, go, here, newId, pullName, pullOf, s, say } from '../store'
+import { chatOfPull, checkingPull, go, here, newId, pullName, pullOf, s, say } from '../store'
 
 const pull = computed(() => pullOf(here.value.id))
 const chat = computed(() => pull.value && chatOfPull(pull.value.id))
@@ -27,41 +27,68 @@ const parts = [
 const tickets = computed(() => s.tickets.filter(({ id }) => pull.value?.tickets.includes(id)))
 const feature = computed(() => s.features.find((one) => one.tickets.some((id) => pull.value?.tickets.includes(id))))
 const confirming = ref(false)
+const unavailable = computed(() =>
+  s.is.offline
+    ? 'Getrennt. Verbinde den Rechner, um fortzufahren.'
+    : !s.is.canStart
+      ? 'Erlaube am Rechner „Sessions starten“.'
+      : undefined
+)
 const blockedBy = computed(() =>
-  chat.value?.request
-    ? 'Im Chat ist noch eine Frage offen.'
-    : chat.value?.status === 'running'
-      ? 'Hier arbeitet noch ein Chat.'
-      : !tickets.value.length
-        ? 'Der Autopilot braucht mindestens ein Ticket.'
-        : undefined
+  unavailable.value
+    ? unavailable.value
+    : chat.value?.request
+      ? 'Im Chat ist noch eine Frage offen.'
+      : chat.value?.status === 'running'
+        ? 'Hier arbeitet noch ein Chat.'
+        : !tickets.value.length
+          ? 'Der Autopilot braucht mindestens ein Ticket.'
+          : undefined
 )
 
+/** Eine Antwort des Rechners kommt frühestens beim Wiederverbinden an. */
+function onSync(task: () => void) {
+  const revision = s.revision
+  setTimeout(() => {
+    if (revision !== s.revision) return
+    if (!s.is.offline) return task()
+    const stop = watch(
+      () => [s.is.offline, s.revision],
+      () => {
+        if (s.is.offline && revision === s.revision) return
+        stop()
+        if (revision === s.revision) task()
+      }
+    )
+  }, 2500)
+}
 function give() {
+  if (blockedBy.value) return
   const one = pull.value!
   one.phase = 'autopilot'
   one.activity = activity('Autopilot gestartet')
   confirming.value = false
   say('An den Autopiloten gegeben')
-  setTimeout(() => {
+  onSync(() => {
     one.activity = activity('Autopilot hat eine Frage')
     one.phase = 'needs-you'
     one.question = 'Soll ich die Änderung auch mit einem ungültigen Wert prüfen?'
-  }, 2500)
+  })
 }
 function answer(text: string) {
+  if (unavailable.value || !pull.value?.question) return
   const one = pull.value!
   one.activity = activity('Frage beantwortet')
   one.question = undefined
   one.phase = 'autopilot'
   say(`Antwort „${text}“ steht im Ticket`)
   const assigned = s.tickets.filter((ticket) => one.tickets.includes(ticket.id))
-  setTimeout(() => {
+  onSync(() => {
     one.activity = activity('Arbeit zur Prüfung bereitgestellt')
     one.phase = 'review'
     one.checks = 'green'
     for (const ticket of assigned) ticket.state = 'done'
-  }, 2500)
+  })
 }
 function begin(draft?: string) {
   const one = pull.value!
@@ -120,7 +147,8 @@ function close() {
         <section v-if="pull.question" class="grid gap-2 rounded-xl border border-warning bg-warning/10 p-4">
           <h2 class="font-semibold text-highlighted">Der Autopilot fragt</h2>
           <p>{{ pull.question }}</p>
-          <div class="grid grid-cols-2 gap-2">
+          <p v-if="unavailable" class="text-sm">{{ unavailable }}</p>
+          <div v-else class="grid grid-cols-2 gap-2">
             <UButton color="neutral" variant="outline" @click="answer('Ja')">Ja</UButton
             ><UButton color="neutral" variant="outline" @click="answer('Nein')">Nein</UButton>
           </div>
@@ -190,7 +218,7 @@ function close() {
             variant="outline"
             icon="i-lucide-git-branch"
             @click="go('C7', pull.id)"
-            >PR abzweigen</UButton
+            >{{ checkingPull(pull.id) ? 'PR-Status prüfen' : 'PR abzweigen' }}</UButton
           >
           <UButton color="neutral" variant="outline" @click="close">{{
             pull.phase === 'done' ? 'Wieder öffnen' : 'Abschließen'
@@ -243,17 +271,18 @@ function close() {
         class="flex-1"
         color="neutral"
         variant="outline"
+        :disabled="s.is.offline"
         @click="confirming = true"
         >An Autopilot geben</UButton
       >
-      <UButton class="flex-1" :disabled="!chat && !s.is.canStart" @click="begin()">{{
+      <UButton class="flex-1" :disabled="!chat && !!unavailable" @click="begin()">{{
         chat ? 'Zur Session' : 'Session starten'
       }}</UButton>
     </div>
     <BottomSheet
       v-model:open="confirming"
       title="An den Autopiloten geben?"
-      :description="blockedBy ?? 'Ein Rechner mit Autopilot baut die Tickets nacheinander. Du kannst zurücknehmen, bis er anfängt.'"
+      :description="blockedBy ?? 'Der Autopilot beginnt im Beispiel sofort. Er bearbeitet die Tickets nacheinander.'"
     >
       <div class="grid grid-cols-2 gap-2">
         <UButton v-if="!blockedBy" @click="give">Übergeben</UButton><UButton v-else-if="chat" @click="begin()">Zum Chat</UButton

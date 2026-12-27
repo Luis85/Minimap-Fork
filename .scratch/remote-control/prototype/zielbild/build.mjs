@@ -50,6 +50,21 @@ const own = {
       )
 }
 
+// Das ältere Feld und Nuxt UI bringen eigene Druck- und Hoverregeln mit. Nur im
+// Prototyp entfernen, auch beim lokalen Start. Geteilte Fokusregeln bleiben stehen (259).
+const touchStates = {
+  postcssPlugin: 'minimap-touch-states',
+  OnceExit(root) {
+    root.walkRules((rule) => {
+      const selectors = rule.selectors
+      const keep = selectors.filter((selector) => !/(?<!\\):(?:active|hover)\b/.test(selector))
+      if (keep.length === selectors.length) return
+      if (keep.length) rule.selectors = keep
+      else rule.remove()
+    })
+  }
+}
+
 const watching = process.argv.includes('--watch')
 const config = workbench({ command: watching ? 'serve' : 'build', mode: 'production' })
 const outDir = resolve(folder, 'dist')
@@ -57,6 +72,7 @@ const outDir = resolve(folder, 'dist')
 const { default: de } = await import(pathToFileURL(resolve(modules, '@nuxt/ui/dist/runtime/locale/de.js')).href)
 const settings = {
   ...config,
+  css: { ...config.css, postcss: { plugins: [touchStates] } },
   define: { ...config.define, __ZIELBILD_DE__: JSON.stringify(de) },
   configFile: false,
   plugins: [
@@ -83,7 +99,8 @@ const settings = {
     dedupe: ['vue']
   },
   build: { outDir, emptyOutDir: true },
-  logLevel: 'warn'
+  // printUrls nutzt den Info-Kanal. Die lokale Adresse muss auch bei einem anderen Port zu sehen sein.
+  logLevel: watching ? 'info' : 'warn'
 }
 
 if (watching) {

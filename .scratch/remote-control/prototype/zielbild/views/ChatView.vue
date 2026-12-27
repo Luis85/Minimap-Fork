@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /** Ein Chat (C3) mit seinen Sonderformen „Nur lesen“ und Terminal, dazu „Mehr“ (C8) als Blatt darüber. */
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { Message } from '../data'
 import ApprovalCard from '../parts/ApprovalCard.vue'
+import ChatActions from '../parts/ChatActions.vue'
 import ChatDetails from '../parts/ChatDetails.vue'
+import ChatTools from '../parts/ChatTools.vue'
 import BottomSheet from '../parts/BottomSheet.vue'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
@@ -12,25 +14,24 @@ import StateWord from '../parts/StateWord.vue'
 import { statusWords } from '../parts/words'
 import {
   back,
-  swap,
   copyText,
   folderOf,
   chatOf,
+  chatPullAction,
   go,
   here,
   inProject,
   newId,
   openTab,
-  pullName,
   pullOf,
   reply,
+  sendNext,
   s,
-  say,
-  pathTo
+  say
 } from '../store'
 
 const chat = computed(() => chatOf(here.value.id))
-const pull = computed(() => pullOf(chat.value?.pull))
+const pullAction = computed(() => chat.value && chatPullAction(chat.value))
 const blocked = computed(() => {
   if (!chat.value) return
   if (s.is.noBacklog) return 'Das Backlog ist am Rechner ausgeschaltet.'
@@ -40,6 +41,7 @@ const blocked = computed(() => {
   return undefined
 })
 const branches = computed(() => s.chats.filter((one) => inProject(one) && one.parent === chat.value?.id))
+const actions = computed(() => here.value.panel === 'actions')
 const more = computed({
   get: () => here.value.view === 'C8',
   set: (open: boolean) => {
@@ -55,14 +57,31 @@ const place = computed(() => {
 })
 const next = computed(() => s.chats.find((one) => one !== chat.value && inProject(one) && one.status === 'needs-you'))
 const answered = ref(false)
-const naming = ref(false)
-const removing = ref(false)
+const branchBlocked = computed(() =>
+  from.value !== undefined && !s.is.canStart ? 'Erlaube am Rechner „Sessions starten“. Dein Entwurf bleibt stehen.' : undefined
+)
 
+/** Nach einer Antwort ist der nächste sinnvolle Schritt erreichbar, ohne die Tastatur zu öffnen. */
+async function focusResult() {
+  const place = here.value
+  await nextTick()
+  if (here.value !== place) return
+  const root = document.querySelector('#phone')
+  const target = root?.querySelector<HTMLElement>('[data-next]') ?? root?.querySelector<HTMLElement>('.messages > :last-child')
+  if (target) {
+    if (target.tagName !== 'BUTTON') target.tabIndex = -1
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: 'nearest' })
+  }
+}
+
+const sent = ref(0)
 function send(text: string) {
   const one = chat.value
   if (!one) return
   if (one.request?.kind === 'question') return answer(text)
   if (from.value !== undefined) return branch(text)
+  sent.value++
   const message: Message = { from: 'me', text }
   if (s.is.offline) message.pending = true
   if (one.status === 'running' && !s.is.offline) {
@@ -73,6 +92,7 @@ function send(text: string) {
   if (!message.pending) reply(one, 'Ist notiert. Ich baue es ein und melde mich mit dem Ergebnis.')
 }
 function branch(text: string) {
+  if (!s.is.canStart || s.is.offline) return
   const one = chat.value!
   const made = {
     ...one,
@@ -87,9 +107,14 @@ function branch(text: string) {
     request: undefined,
     queued: [],
     activity: undefined,
+    usage: undefined,
     subscriptions: [],
     wake: false,
-    messages: [...one.messages.slice(0, from.value! + 1), { from: 'me' as const, text }]
+    // Die neue Session übernimmt das Gespräch. Erstellte Seiten gehören weiterhin zur Quelle.
+    messages: [
+      ...one.messages.slice(0, from.value! + 1).map(({ report: _report, ...message }) => message),
+      { from: 'me' as const, text }
+    ]
   }
   s.chats.splice(s.chats.indexOf(one) + 1, 0, made)
   from.value = undefined
@@ -97,28 +122,39 @@ function branch(text: string) {
   reply(chatOf(made.id)!, 'In diesem Zweig gehe ich nur dieser Richtung nach. Der andere Chat bleibt, wie er ist.')
 }
 function answer(text: string) {
+  if (!s.is.canApprove) return
   const one = chat.value!
   if (s.is.offline) return say('Getrennt. Antworten geht wieder, sobald der Rechner da ist.')
   one.request = undefined
+  sent.value++
   delete s.drafts['answer-' + one.id]
-  one.messages.push({ from: 'me', text })
+  one.messages.push({ from: 'me', text, response: 'question' })
   answered.value = true
+  void focusResult()
   reply(one, 'Danke, damit mache ich weiter.')
 }
 function approve(how: 'once' | 'session' | 'all' | 'no' | 'stop') {
   const one = chat.value!
+  if (!s.is.canApprove || !one.request) return
   if (s.is.offline) return say('Getrennt. Freigeben geht erst wieder mit Verbindung.')
+  sent.value++
   if (how === 'stop') {
     one.request = undefined
     answered.value = true
+    void focusResult()
     return stop()
   }
   if (how === 'all') one.access = 'Alles erlauben'
+  if (how === 'session') one.access = 'Erst fragen · 1 Ausnahme'
   const command = one.request?.command ?? 'Befehl'
   one.request = undefined
   one.messages.push({
     from: 'tool',
-    text: how === 'no' ? `Abgelehnt: ${command}` : `Erlaubt: ${command}`,
+    approval: how,
+    text:
+      how === 'no'
+        ? `Abgelehnt: ${command}`
+        : `${how === 'once' ? 'Einmal' : how === 'session' ? 'Für diese Session' : 'Alles'} erlaubt: ${command}`,
     detail:
       how === 'all'
         ? 'alle weiteren Befehle in diesem Chat'
@@ -129,17 +165,40 @@ function approve(how: 'once' | 'session' | 'all' | 'no' | 'stop') {
             : 'Der Agent weiß Bescheid.'
   })
   answered.value = true
+  void focusResult()
   reply(
     one,
     how === 'no'
       ? 'Gut, dann lasse ich den Befehl weg und prüfe es von Hand.'
-      : 'Alle 18 Tests sind grün. Ich trage das Ergebnis im Ticket ein.'
+      : 'Alle 18 lokalen Tests sind grün. Die CI für #41 ist noch rot.'
   )
 }
+const confirmStop = ref(false)
+// Hat sich der Lauf inzwischen erledigt, darf der Tipp nicht den folgenden Auftrag stoppen.
+watch(
+  () => chat.value?.messages.length,
+  () => {
+    confirmStop.value = false
+  }
+)
+function interrupt() {
+  if (s.is.offline) return say('Getrennt. Unterbrechen geht wieder mit Verbindung.')
+  if (chat.value?.queued?.length) confirmStop.value = true
+  else stop()
+}
 function stop() {
-  const one = chat.value!
+  const one = chat.value
+  confirmStop.value = false
+  if (!one || s.is.offline) return
   one.status = 'ready'
   one.messages.push({ from: 'tool', text: 'Auftrag unterbrochen', detail: 'von dir, am Handy' })
+  sendNext(one)
+}
+function withdrawNext() {
+  if (!chat.value || s.is.offline) return
+  chat.value.queued?.shift()
+  confirmStop.value = false
+  say('Nachricht zurückgenommen. Der aktuelle Lauf geht weiter.')
 }
 function goNext() {
   if (!next.value) return
@@ -147,29 +206,22 @@ function goNext() {
   const id = next.value.id
   s.way[s.way.length - 1] = { view: 'C3', id }
 }
-function archive() {
-  const id = chat.value?.id
-  s.chats = s.chats.filter((one) => !pathTo(one.id).some((item) => item.id === id))
-  s.last = undefined
-  openTab('C1')
-  say('Archiviert')
-}
 function key(name: string) {
   const one = chat.value!
-  if (!s.is.canApprove || s.is.offline) return
+  if (!one.terminal || one.status !== 'needs-you' || !s.is.canApprove || s.is.offline) return
+  const prompt = 'Fortfahren? [j/N] '
   if (name === 'Enter') {
-    one.terminal = [...(one.terminal ?? []).slice(0, -1), 'Fortfahren? [j/N] j', 'Übertrage … fertig', '$ █']
+    const yes = one.terminalInput === 'j'
+    one.terminal.splice(-1, 1, prompt + (yes ? 'j' : 'N'), yes ? 'Übertrage … fertig' : 'Abgebrochen. Nichts übertragen.', '$ █')
     one.status = 'ready'
     confirmEnter.value = false
-  } else one.terminal = [...(one.terminal ?? []).slice(0, -1), 'Fortfahren? [j/N] j█']
+    return
+  }
+  if (name === 'J' || name === 'N' || name === 'Esc') one.terminalInput = name === 'J' ? 'j' : name === 'N' ? 'n' : ''
+  else return say('Hier gibt es keine Auswahl. Antworte mit J oder N.')
+  one.terminal.splice(-1, 1, prompt + (one.terminalInput ?? '') + '█')
 }
 const confirmEnter = ref(false)
-const title = ref('')
-async function rename() {
-  title.value = chat.value?.title ?? ''
-  naming.value = true
-  await nextTick()
-}
 </script>
 
 <template>
@@ -177,33 +229,22 @@ async function rename() {
     <ScreenTop :title="chat.title">
       <StateWord :word="statusWords[chat.status]" quiet />
       <template #end>
-        <UButton
-          v-if="pull && !s.is.noBacklog && !(s.is.noGit && pull.number)"
-          color="neutral"
-          variant="soft"
-          class="chat-link px-2"
-          :aria-label="`Pull Request ${pullName(pull)} öffnen`"
-          @click="go('B2', pull.id)"
-          ><UIcon name="i-lucide-git-pull-request" class="size-5" />{{ pullName(pull) }}</UButton
-        >
-        <UButton
-          icon="i-lucide-ellipsis"
-          color="neutral"
-          variant="ghost"
-          square
-          aria-label="Mehr zum Chat"
-          @click="go('C8', chat.id)"
+        <ChatTools
+          :reading="chat"
+          :shown="more ? (actions ? 'actions' : 'details') : undefined"
+          @details="go('C8', chat.id)"
+          @actions="go('C8', chat.id, 'actions')"
         />
       </template>
     </ScreenTop>
 
-    <ScreenBody :at-end="chat.messages.length + (chat.queued?.length ?? 0)">
+    <ScreenBody :at-end="chat.messages.length + (chat.queued?.length ?? 0)" :sent="sent">
       <pre
         v-if="chat.terminal"
         data-terminal
         class="m-3 overflow-x-auto rounded-lg border border-default bg-muted p-3 font-mono text-sm leading-6 text-default"
         >{{ chat.terminal.join('\n') }}</pre>
-      <div v-else class="messages grid gap-4 px-4 py-5">
+      <div v-else role="log" aria-label="Chatverlauf" class="messages grid gap-4 px-4 py-5">
         <button
           v-if="chat.parent && (chatOf(chat.parent) || (!s.is.noBacklog && !(s.is.noGit && pullOf(chat.parent)?.number)))"
           type="button"
@@ -229,26 +270,45 @@ async function rename() {
               icon="i-lucide-wrench"
               trailing-icon="i-lucide-chevron-down"
               class="-ml-2 max-w-full"
-              ><span class="truncate font-normal">{{ message.text }}</span></UButton
+              ><span class="min-w-0 text-left font-normal">{{ message.text }}</span></UButton
             >
             <template #content><p class="pl-9 text-sm whitespace-pre-line text-muted">{{ message.detail }}</p></template>
           </UCollapsible>
           <div v-else>
             <p class="leading-relaxed">{{ message.text }}</p>
-            <div v-if="!chat.readOnly && !chat.request && s.is.canStart" class="mt-1 -ml-2 flex">
-              <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-git-branch" class="text-muted" @click="from = index"
-                >Abzweigen</UButton
-              >
+            <div v-if="message.report || (!chat.readOnly && !chat.request && s.is.canStart)" class="mt-1 -ml-2 flex flex-wrap">
               <UButton
+                v-if="message.report"
                 size="sm"
+                square
                 color="neutral"
                 variant="ghost"
-                icon="i-lucide-copy"
-                square
-                class="text-muted"
-                aria-label="Antwort kopieren"
-                @click="copyText(message.text)"
+                icon="i-lucide-file-text"
+                :aria-label="'Bericht öffnen · ' + message.report.title"
+                :title="message.report.title"
+                @click="go('C8', chat.id, 'report')"
               />
+              <template v-if="!chat.readOnly && !chat.request && s.is.canStart">
+                <UButton
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-git-branch"
+                  class="text-muted"
+                  @click="from = index"
+                  >Abzweigen</UButton
+                >
+                <UButton
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-copy"
+                  square
+                  class="text-muted"
+                  aria-label="Antwort kopieren"
+                  @click="copyText(message.text)"
+                />
+              </template>
             </div>
           </div>
         </template>
@@ -274,8 +334,16 @@ async function rename() {
           {{ text }}
           <div class="flex items-center justify-between gap-2 text-sm">
             <span>wartet auf das Ende des Laufs</span
-            ><UButton size="sm" color="neutral" variant="ghost" @click="chat.queued?.splice(index, 1)">Zurücknehmen</UButton>
+            ><UButton size="sm" color="neutral" variant="ghost" :disabled="s.is.offline" @click="chat.queued?.splice(index, 1)"
+              >Zurücknehmen</UButton
+            >
           </div>
+        </div>
+        <div v-if="pullAction === 'check'" class="grid gap-1">
+          <p role="status" class="text-sm text-warning">Noch keine Bestätigung von GitHub.</p>
+          <UButton block data-return="PR erstellen" variant="soft" icon="i-lucide-search" @click="go('C7', chat.id)"
+            >PR-Status prüfen</UButton
+          >
         </div>
         <UButton
           v-if="chat.idea && chat.messages.length > 1"
@@ -302,22 +370,19 @@ async function rename() {
       <p v-else-if="s.is.offline" role="status" class="text-sm text-muted">
         Getrennt. Verbinde den Rechner, um das Terminal zu bedienen.
       </p>
-      <div v-else class="flex flex-wrap gap-2">
-        <UButton
-          v-for="name in ['J', '↑', '↓', 'Esc']"
-          :key="name"
-          color="neutral"
-          variant="soft"
-          class="min-w-12"
-          @click="key(name)"
-          >{{ name }}</UButton
-        >
-        <UButton class="flex-1" @click="confirmEnter = true">Enter</UButton>
+      <p v-else-if="chat.status !== 'needs-you'" role="status" class="text-sm text-muted">Das Skript ist beendet.</p>
+      <div v-else class="grid grid-cols-3 gap-1">
+        <UButton v-for="name in ['J', 'N', 'Esc']" :key="name" color="neutral" variant="soft" @click="key(name)">{{
+          name
+        }}</UButton>
+        <UButton aria-label="Pfeil nach oben" icon="i-lucide-arrow-up" color="neutral" variant="soft" @click="key('up')" />
+        <UButton aria-label="Pfeil nach unten" icon="i-lucide-arrow-down" color="neutral" variant="soft" @click="key('down')" />
+        <UButton @click="confirmEnter = true">Enter</UButton>
       </div>
     </div>
     <ApprovalCard v-else-if="chat.request?.kind === 'approval'" :request="chat.request" @decide="approve" />
     <div v-else-if="chat.request" class="grid min-h-0 gap-2 overflow-auto px-3 pt-2">
-      <h2 class="font-semibold text-highlighted">{{ chat.request.text }}</h2>
+      <h2 data-question tabindex="-1" class="font-semibold text-highlighted">{{ chat.request.text }}</h2>
       <p v-if="!s.is.canApprove" role="alert">Erlaube am Rechner „Freigaben und Terminaleingaben“.</p>
       <template v-else>
         <UButton
@@ -334,14 +399,16 @@ async function rename() {
     <MessageBox
       v-if="!chat.readOnly && !chat.terminal && (!chat.request || (chat.request.kind === 'question' && s.is.canApprove))"
       :place="place"
+      :blocked="branchBlocked"
       :access="chat.access ?? 'Erst fragen'"
       :running="chat.status === 'running'"
       attach
       :label="from !== undefined ? 'Neuer Zweig' : chat.request ? 'Eigene Antwort' : 'Nachricht'"
       @send="send"
-      @stop="stop"
+      @stop="interrupt"
     >
       <template #above>
+        <p v-if="branchBlocked" role="alert" class="text-sm text-warning">{{ branchBlocked }}</p>
         <div v-if="from !== undefined" class="mb-2 flex items-center gap-2 rounded-lg bg-primary/10 py-1 pr-1 pl-3 text-sm">
           <UIcon name="i-lucide-git-branch" class="size-4 text-primary" /><span class="min-w-0 flex-1 truncate"
             >Neuer Zweig ab „{{ chat.messages[from]?.text }}“</span
@@ -357,18 +424,19 @@ async function rename() {
         </div>
         <UButton
           v-else-if="answered && next"
+          data-next
           block
           color="warning"
           variant="soft"
           class="mb-2"
           trailing-icon="i-lucide-arrow-right"
           @click="goNext"
-          ><span class="truncate">Nächste: {{ next.title }}</span></UButton
+          ><span class="min-w-0 wrap-anywhere whitespace-normal">Nächste: {{ next.title }}</span></UButton
         >
       </template>
       <template #beside>
         <UButton
-          v-if="!s.is.noBacklog && s.is.canStart && !pull && !chat.idea && from === undefined && !chat.request"
+          v-if="pullAction === 'create' && from === undefined && !chat.request"
           class="create-pull"
           square
           icon="i-lucide-git-pull-request-create"
@@ -380,54 +448,33 @@ async function rename() {
       </template>
     </MessageBox>
 
-    <BottomSheet v-model:open="more" :title="chat.title" :description="chat.gist">
-      <ChatDetails :chat="chat" :blocked="blocked">
-        <div class="grid gap-1">
-          <UButton block color="neutral" variant="ghost" icon="i-lucide-route" class="!justify-start" @click="swap('C6', chat.id)"
-            >Pfad: wie es dazu kam</UButton
-          >
-          <UButton block color="neutral" variant="ghost" icon="i-lucide-pencil" class="!justify-start" @click="rename"
-            >Umbenennen</UButton
-          >
-          <UFormField v-if="naming" label="Name" class="px-2 pb-2">
-            <div class="flex gap-2">
-              <UInput v-model="title" /><UButton @click="((chat.title = title.trim() || chat.title), (naming = false))"
-                >Sichern</UButton
-              >
-            </div>
-          </UFormField>
-          <div class="px-4"><USwitch v-model="chat.wake" label="Bei Änderung wecken" /></div>
-          <p v-if="chat.wake" class="px-4 pb-2 text-sm text-muted">
-            Ändert sich src/suche/index.ts, bekommt der Chat eine Nachricht von dir.
-          </p>
-          <UButton block color="neutral" variant="ghost" icon="i-lucide-megaphone" class="!justify-start" @click="swap('F1')"
-            >Feedback zu Minimap</UButton
-          >
-          <UButton
-            v-if="s.is.canApprove && !removing"
-            block
-            color="error"
-            variant="ghost"
-            icon="i-lucide-archive"
-            class="!justify-start"
-            :disabled="chat.status === 'running'"
-            @click="removing = true"
-            >Archivieren</UButton
-          >
-          <div v-if="removing" class="grid gap-2 rounded-lg bg-error/10 p-3">
-            <p>Der Chat und seine Zweige verschwinden aus der Liste. Am Rechner holst du sie zurück.</p>
-            <div class="grid grid-cols-2 gap-2">
-              <UButton color="error" @click="archive">Archivieren</UButton
-              ><UButton color="neutral" variant="outline" @click="removing = false">Abbrechen</UButton>
-            </div>
-          </div>
-        </div>
-      </ChatDetails>
+    <BottomSheet
+      v-model:open="confirmStop"
+      title="Lauf unterbrechen?"
+      description="Nach dem Stopp geht die nächste Nachricht automatisch ab."
+    >
+      <p class="mb-3 rounded-lg bg-elevated p-3">{{ chat.queued?.[0] }}</p>
+      <div class="grid gap-2">
+        <UButton block color="neutral" variant="outline" @click="confirmStop = false">Abbrechen</UButton>
+        <UButton block color="neutral" variant="outline" :disabled="s.is.offline" @click="withdrawNext"
+          >Nachricht zurücknehmen</UButton
+        >
+        <UButton block color="warning" :disabled="s.is.offline" @click="stop">Unterbrechen und senden</UButton>
+      </div>
+    </BottomSheet>
+
+    <BottomSheet v-model:open="more" :title="actions ? 'Mehr zum Chat' : 'Angaben zum Chat'" :description="chat.title">
+      <ChatActions v-if="more && actions" :chat="chat" />
+      <ChatDetails v-else-if="more" :chat="chat" :blocked="blocked" :report="here.panel === 'report'" />
     </BottomSheet>
     <BottomSheet
       v-model:open="confirmEnter"
       title="Enter senden?"
-      description="Das Skript überträgt dann nach staging.shop.example."
+      :description="
+        chat.terminalInput === 'j'
+          ? 'Antwort j. Das Skript überträgt nach staging.shop.example.'
+          : 'Antwort N. Das Skript bricht ab und überträgt nichts.'
+      "
     >
       <div class="grid grid-cols-2 gap-2">
         <UButton @click="key('Enter')">Enter senden</UButton

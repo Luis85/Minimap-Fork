@@ -31,7 +31,7 @@ function again() {
   <ScreenBody :at-end="talk.messages.length">
     <div class="grid gap-4 p-4">
       <p class="leading-relaxed">Was ist dir aufgefallen? Dein Feedback wird ein öffentliches Issue für Minimap. Vor dem Senden prüfst du den Text.</p>
-      <div v-if="!talk.messages.length" class="flex flex-wrap gap-2"><UButton v-for="one in starts" :key="one" color="neutral" variant="outline" @click="s.drafts['feedback'] = `${one}: `">{{ one }}</UButton></div>
+      <div v-if="!talk.messages.length && !s.drafts['feedback']" class="flex flex-wrap gap-2"><UButton v-for="one in starts" :key="one" color="neutral" variant="outline" @click="s.drafts['feedback'] = `${one}: `">{{ one }}</UButton></div>
       <p v-for="(message, index) in talk.messages" :key="index" :class="message.from === 'me' ? 'ml-10 justify-self-end rounded-2xl rounded-br-md bg-accented px-4 py-2.5' : 'leading-relaxed'">{{ message.text }}</p>
       <template v-if="talk.issue">
         <UAlert color="success" variant="subtle" icon="i-lucide-check" :title="`Issue #${talk.issue} ist angelegt`" :description="talk.title" />

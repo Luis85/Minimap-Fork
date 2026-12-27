@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /** Die Handyseite: Hinweise über allem, die Ansicht, die Navigation. Welche Ansicht zu einer Kennung gehört, steht hier. */
-import { computed, ref, inject, watch, type Component } from 'vue'
+import { computed, ref, inject, nextTick, useTemplateRef, watch, type Component } from 'vue'
+import BottomSheet from './parts/BottomSheet.vue'
 import type { ViewId } from './map'
 import TabBar from './parts/TabBar.vue'
 import { imagesKey } from '../../../../src/renderer/src/phone/composables/use-images'
 import { useSwipe } from './gestures'
-import { back, here, missing, s, say } from './store'
+import { back, here, missing, s, say, type Place } from './store'
 import AgentList from './views/AgentList.vue'
 import AgentView from './views/AgentView.vue'
 import BacklogView from './views/BacklogView.vue'
@@ -69,6 +70,38 @@ const same: Partial<Record<ViewId, ViewId>> = { B3: 'B1', B5: 'B1', C8: 'C3' }
 const key = computed(() => `${same[here.value.view] ?? here.value.view}=${here.value.id ?? ''}`)
 const gate = computed(() => here.value.view[0] === 'Z')
 
+const surface = useTemplateRef<HTMLElement>('surface')
+const callers = new WeakMap<Place, string>()
+let interacted = false
+function markCaller(event: MouseEvent) {
+  interacted = true
+  const button = event.target instanceof Element && event.target.closest('button')
+  if (!button) return
+  const name = button.dataset['return'] || button.getAttribute('aria-label') || button.textContent?.trim()
+  if (name) callers.set(here.value, name)
+}
+
+/** Nach „Zurück“ wieder zur auslösenden Zeile. Beim nächsten Chat direkt zur Aufgabe. */
+watch(here, async (place, previous) => {
+  if (place.view === 'C8' || !interacted) return
+  await nextTick()
+  const root = surface.value
+  if (!root || here.value !== place || document.querySelector('dialog[open], [role="dialog"][data-state="open"]')) return
+  const name = callers.get(place)
+  const caller =
+    name &&
+    [...root.querySelectorAll('button')].find(
+      (item) => !item.disabled && (item.dataset['return'] || item.getAttribute('aria-label') || item.textContent?.trim()) === name
+    )
+  const task = place.view === 'C3' && previous.view === 'C3' && root.querySelector<HTMLElement>('[data-question]')
+  const target = caller || task || root.querySelector<HTMLElement>('h1')
+  if (!target) return
+  if (target.tagName.startsWith('H')) target.tabIndex = -1
+  target.focus({ preventScroll: true })
+  if (caller || task) target.scrollIntoView({ block: 'nearest' })
+  else root.scrollTop = 0
+})
+
 const swipe = useSwipe()
 const attachments = inject(imagesKey)
 const warning = ref(false)
@@ -89,6 +122,8 @@ function reload() {
   }
   warning.value = false
   attachments?.forget()
+  const id = here.value.id
+  s.reloadedDraft = id && !s.is.offline && s.drafts[id]?.trim() ? id : undefined
   s.is.newVersion = false
   say('Neue Fassung geladen. Du bist an derselben Stelle.')
 }
@@ -98,58 +133,51 @@ function reload() {
   <main
     id="phone"
     v-on="swipe"
-    class="relative flex h-full flex-col overflow-hidden bg-default pt-[env(safe-area-inset-top)] text-[15px] text-default [transform:translateZ(0)]"
+    class="relative flex h-full flex-col overflow-hidden bg-default pt-[env(safe-area-inset-top)] text-[length:var(--phone-text)] text-default [transform:translateZ(0)]"
   >
-    <div
-      v-if="!gate && ((s.is.offline && !dismissed) || s.is.newVersion)"
-      class="notices flex max-h-[42dvh] shrink-0 flex-col gap-1 overflow-y-auto p-2"
-    >
-      <UAlert
-        v-if="s.is.offline && !dismissed"
-        :close="{ 'aria-label': 'Schließen' }"
-        @update:open="dismissed = true"
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-wifi-off"
-        title="Getrennt"
-        description="Stand 09:12 Uhr · Lesen möglich."
+    <div ref="surface" class="surface relative flex min-h-0 flex-1 flex-col overflow-y-auto" @click.capture="markCaller">
+      <div v-if="!gate && ((s.is.offline && !dismissed) || s.is.newVersion)" class="notices shrink-0 overflow-y-auto">
+        <div v-if="s.is.offline && !dismissed" class="flex items-center gap-2 bg-warning/10 pl-3 pr-1 text-sm text-warning">
+          <UIcon name="i-lucide-wifi-off" class="size-5 shrink-0" />
+          <p role="status" class="min-w-0 flex-1"><strong>Getrennt</strong> · Stand 09:12 Uhr</p>
+          <UButton
+            aria-label="Verbindungshinweis schließen"
+            color="warning"
+            variant="ghost"
+            square
+            icon="i-lucide-x"
+            @click="dismissed = true"
+          />
+        </div>
+        <div v-if="s.is.newVersion" class="flex items-center gap-1 bg-primary/10 pl-3 pr-1 text-sm text-primary">
+          <p class="min-w-0 flex-1 font-semibold">Neue Fassung</p>
+          <UButton size="sm" variant="soft" @click="reload">Neu laden</UButton>
+          <UButton aria-label="Updatehinweis schließen" variant="ghost" square icon="i-lucide-x" @click="s.is.newVersion = false" />
+        </div>
+      </div>
+      <UEmpty
+        v-if="missing"
+        :as="{ title: 'h1' }"
+        class="m-auto"
+        title="Nicht mehr verfügbar"
+        description="Prüfe das Projekt oder öffne die Liste erneut."
+        :actions="[{ label: 'Zurück', onClick: back }]"
       />
-      <UAlert
-        v-if="s.is.newVersion"
-        color="primary"
-        variant="subtle"
-        icon="i-lucide-refresh-cw"
-        title="Neue Fassung"
-        :description="warning ? 'Bilder und Dateien gehen beim Neuladen verloren. Dein Text bleibt.' : 'Dein Text bleibt stehen.'"
-        orientation="horizontal"
-        :actions="[{ label: warning ? 'Trotzdem neu laden' : 'Neu laden', color: 'primary', onClick: reload }]"
-        :close="{ 'aria-label': 'Schließen' }"
-        @update:open="((s.is.newVersion = false), (warning = false))"
-      />
+      <component v-else :is="screens[here.view]" :key="key" />
     </div>
-    <UEmpty
-      v-if="missing"
-      :as="{ title: 'h1' }"
-      class="m-auto"
-      title="Nicht mehr verfügbar"
-      description="Prüfe das Projekt oder öffne die Liste erneut."
-      :actions="[{ label: 'Zurück', onClick: back }]"
-    />
-    <component v-else :is="screens[here.view]" :key="key" />
+    <div role="status" aria-atomic="true" class="shrink-0">
+      <p v-if="s.toast && !gate" class="max-h-[14dvh] overflow-y-auto bg-accented px-3 py-2 text-center text-sm">{{ s.toast }}</p>
+    </div>
     <TabBar v-if="!gate" />
-    <Transition
-      enter-from-class="opacity-0"
-      leave-to-class="opacity-0"
-      enter-active-class="transition"
-      leave-active-class="transition"
+    <BottomSheet
+      v-model:open="warning"
+      title="Trotzdem neu laden?"
+      description="Bilder und Dateien gehen beim Neuladen verloren. Dein Text bleibt."
     >
-      <p
-        v-if="s.toast"
-        role="status"
-        class="pointer-events-none absolute inset-x-4 bottom-24 z-50 rounded-lg border border-accented bg-accented px-4 py-3 text-center"
-      >
-        {{ s.toast }}
-      </p>
-    </Transition>
+      <div class="grid gap-2">
+        <UButton block color="neutral" variant="outline" @click="warning = false">Abbrechen</UButton>
+        <UButton block color="warning" @click="reload">Trotzdem neu laden</UButton>
+      </div>
+    </BottomSheet>
   </main>
 </template>

@@ -5,20 +5,26 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import type { Chat, Pull } from '../data'
+import BottomSheet from '../parts/BottomSheet.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
 import { phaseWords, statusWords } from '../parts/words'
 import { go, inProject, isPull, newId, pathTo, pullName, reply, s } from '../store'
 
-const W = 150
-const H = 104
+// Die Sonderfläche hat eigene Koordinaten. Zettel wachsen mit der Standardschrift wie ihr Inhalt.
+const typeScale = Math.max(1, Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16)
+const W = Math.round(150 * typeScale)
+const H = Math.round(106 * typeScale)
 const GAP = { x: 12, y: 34 }
 const box = useTemplateRef<HTMLElement>('box')
 const onlyPath = ref(false)
-const all = computed<(Chat | Pull)[]>(() => [...s.chats.filter(inProject), ...s.pulls.filter((pull) => inProject(pull) && !s.is.noBacklog && !pull.planned && !(s.is.noGit && pull.number))])
+const all = computed<(Chat | Pull)[]>(() => [
+  ...s.chats.filter(inProject),
+  ...s.pulls.filter((pull) => inProject(pull) && !s.is.noBacklog && !pull.planned && !(s.is.noGit && pull.number))
+])
 const focus = computed(() => (all.value.some((one) => one.id === s.mapFocus) ? s.mapFocus : all.value[0]?.id))
 const path = computed(() => pathTo(focus.value ?? '').map(({ id }) => id))
-const visible = computed(() => onlyPath.value ? all.value.filter(({ id }) => path.value.includes(id)) : all.value)
+const visible = computed(() => (onlyPath.value ? all.value.filter(({ id }) => path.value.includes(id)) : all.value))
 const roots = computed(() => visible.value.filter((one) => !visible.value.some((parent) => parent.id === one.parent)))
 /** Jede Ebene ist um die Wurzel zentriert. Viele Enkel schieben die Kinder auf dem Handy nicht aus dem Bild. */
 const nodes = computed(() => {
@@ -40,22 +46,32 @@ const nodes = computed(() => {
   return placed
 })
 const tree = computed(() => nodes.value.find(({ one }) => one.id === focus.value)?.tree ?? 0)
-const size = computed(() => ({ w: Math.max(0, ...nodes.value.map(({ x }) => x)) + W, h: Math.max(0, ...nodes.value.map(({ y }) => y)) + H }))
+const size = computed(() => ({
+  w: Math.max(0, ...nodes.value.map(({ x }) => x)) + W,
+  h: Math.max(0, ...nodes.value.map(({ y }) => y)) + H
+}))
 const lines = computed(() =>
   nodes.value.flatMap((child) => {
     const parent = nodes.value.find(({ one }) => one.id === child.one.parent)
     if (!parent) return []
     const [x1, y1, x2, y2] = [parent.x + W / 2, parent.y + H, child.x + W / 2, child.y]
-    return [{ id: child.one.id, on: path.value.includes(child.one.id), d: `M${x1} ${y1}C${x1} ${y1 + 26} ${x2} ${y2 - 26} ${x2} ${y2}` }]
+    return [
+      { id: child.one.id, on: path.value.includes(child.one.id), d: `M${x1} ${y1}C${x1} ${y1 + 26} ${x2} ${y2 - 26} ${x2} ${y2}` }
+    ]
   })
 )
 
 const view = reactive({ x: 16, y: 16, k: 1 })
 const fingers = new Map<number, { x: number; y: number }>()
 let moved = false
+let start = { x: 0, y: 0 }
 function down(event: PointerEvent) {
-  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-  moved = false
+  const target = event.target as Element
+  const area = target.closest('button') ?? box.value
+  area?.setPointerCapture(event.pointerId)
+  start = { x: event.clientX, y: event.clientY }
+  fingers.set(event.pointerId, start)
+  moved = fingers.size > 1
 }
 function pan(event: PointerEvent) {
   const old = fingers.get(event.pointerId)
@@ -68,7 +84,7 @@ function pan(event: PointerEvent) {
     view.x += now.x - old.x
     view.y += now.y - old.y
   }
-  if (Math.hypot(now.x - old.x, now.y - old.y) > 3) moved = true
+  if (Math.hypot(now.x - start.x, now.y - start.y) > 6) moved = true
   fingers.set(event.pointerId, now)
 }
 const up = (event: PointerEvent) => fingers.delete(event.pointerId)
@@ -85,21 +101,21 @@ function fit() {
   view.x = (w - size.value.w * view.k) / 2
   view.y = 12
 }
-function center() {
-  const node = nodes.value.find(({ one }) => one.id === focus.value)
+function center(id: string | undefined = focus.value) {
+  const node = nodes.value.find(({ one }) => one.id === id)
   if (!node || !box.value) return
   const { clientWidth: width, clientHeight: height } = box.value
-  const family = nodes.value.filter((item) => item.tree === node.tree)
-  const step = H + GAP.y
-  const first = Math.max(0, node.y - step)
-  const rows = height < 350 ? 2 : 4
-  const area = family.filter(({ y }) => y >= first && y < first + rows * step)
-  const left = Math.min(...area.map(({ x }) => x))
-  const right = Math.max(...area.map(({ x }) => x + W))
-  const span = Math.max(...area.map(({ y }) => y + H)) - first
-  view.k = Math.max(0.72, Math.min(1, (width - 20) / (right - left), (height - 20) / span))
-  view.x = width / 2 - (right + left) * view.k / 2
-  view.y = 10 - first * view.k
+  // Die Wahl bleibt lesbar. Für den Überblick verkleinert man bei Bedarf selbst.
+  view.k = 1
+  view.x = (width - W) / 2 - node.x
+  view.y = node.y ? (height - H) / 2 - node.y : 10
+}
+function reveal(event: FocusEvent, id: string) {
+  const button = event.currentTarget as HTMLButtonElement
+  if (!box.value || !button.matches(':focus-visible')) return
+  const card = button.getBoundingClientRect()
+  const area = box.value.getBoundingClientRect()
+  if (card.top < area.top || card.left < area.left || card.right > area.right || card.bottom > area.bottom) center(id)
 }
 function changeTree(direction: number) {
   const root = roots.value[tree.value + direction]
@@ -128,8 +144,8 @@ async function toggle() {
   if (onlyPath.value) fit()
   else center()
 }
-function tap(one: Chat | Pull) {
-  if (moved) return
+function tap(one: Chat | Pull, event: MouseEvent) {
+  if (event.detail > 0 && moved) return
   if (s.mapPick && !isPull(one)) {
     s.mapPick = s.mapPick.includes(one.id) ? s.mapPick.filter((id) => id !== one.id) : [...s.mapPick, one.id]
     return
@@ -137,17 +153,38 @@ function tap(one: Chat | Pull) {
   if (focus.value !== one.id) s.mapFocus = one.id
   else open(one)
 }
+const linkedChat = (one: Chat | Pull) => (isPull(one) ? s.chats.find((item) => item.pull === one.id && inProject(item)) : one)
 function open(one: Chat | Pull) {
-  const chat = isPull(one) ? s.chats.find(({ pull }) => pull === one.id) : one
+  const chat = linkedChat(one)
   if (chat) go('C3', chat.id)
   else go('B2', one.id)
 }
 const selected = computed(() => all.value.find(({ id }) => id === focus.value))
+const inspect = ref(false)
+const selection = computed(() => s.chats.filter((one) => inProject(one) && s.mapPick?.includes(one.id)))
+function remove(id: string) {
+  s.mapPick = s.mapPick?.filter((item) => item !== id)
+  if (!selection.value.length) inspect.value = false
+}
 function merge() {
-  const picked = s.chats.filter(({ id }) => s.mapPick?.includes(id))
+  const picked = selection.value
+  if (!picked[0] || !s.is.canStart || s.is.offline) return
   s.mapPick = undefined
   const id = newId('idee')
-  s.chats.unshift({ id, project: picked[0]!.project, title: `Konzept: ${picked[0]!.title}`, gist: `Aus ${picked.length} Gesprächen zusammengeführt`, status: 'running', provider: 'Claude', age: 'gerade eben', model: 'Opus', context: 12, idea: true, parent: picked[0]!.id, messages: [{ from: 'me', text: `Führe zusammen: ${picked.map(({ title }) => title).join(', ')}` }] })
+  s.chats.unshift({
+    id,
+    project: picked[0]!.project,
+    title: `Konzept: ${picked[0]!.title}`,
+    gist: `Aus ${picked.length} Gesprächen zusammengeführt`,
+    status: 'running',
+    provider: 'Claude',
+    age: 'gerade eben',
+    model: 'Opus',
+    context: 12,
+    idea: true,
+    parent: picked[0]!.id,
+    messages: [{ from: 'me', text: `Führe zusammen: ${picked.map(({ title }) => title).join(', ')}` }]
+  })
   s.mapFocus = id
   go('C3', id)
   reply(s.chats[0]!, 'Der Entwurf steht: Ergebnis, Entscheidungen und zwei Tickets. Eine Frage ist noch offen.', () => {
@@ -160,54 +197,189 @@ function merge() {
 </script>
 
 <template>
-  <ScreenTop title="Karte">{{ s.mapPick ? 'Chats auswählen' : onlyPath ? 'Nur Pfad' : !nodes.length ? 'Keine Chats' : `Baum ${tree + 1} von ${roots.length}` }}
-    <template #end><UButton v-if="!s.mapPick && s.is.canStart" color="neutral" variant="ghost" icon="i-lucide-combine" square aria-label="Zusammenführen" @click="s.mapPick = []" /></template>
+  <ScreenTop title="Karte"
+    >{{
+      s.mapPick
+        ? 'Chats auswählen'
+        : onlyPath
+          ? 'Gefiltert'
+          : !nodes.length
+            ? 'Keine Chats'
+            : `Baum ${tree + 1} von ${roots.length}`
+    }}
+    <template #end>
+      <UButton
+        v-if="!s.mapPick && nodes.length"
+        :aria-pressed="onlyPath"
+        :color="onlyPath ? 'primary' : 'neutral'"
+        :variant="onlyPath ? 'soft' : 'ghost'"
+        :icon="onlyPath ? 'i-lucide-check' : 'i-lucide-list-filter'"
+        class="px-2"
+        @click="toggle"
+        >Nur Pfad</UButton
+      >
+      <UButton
+        v-if="!s.mapPick && s.is.canStart"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-combine"
+        square
+        aria-label="Zusammenführen"
+        @click="s.mapPick = []"
+    /></template>
   </ScreenTop>
-  <UEmpty v-if="!nodes.length" class="m-auto" icon="i-lucide-workflow" title="Noch keine Zettel" description="Der erste Chat wird zur Wurzel." variant="naked" />
-  <div v-else ref="box" class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden bg-muted" @pointerdown="down" @pointermove="pan" @pointerup="up" @pointercancel="up" @pointerleave="up" @wheel.prevent="zoom($event.deltaY < 0 ? 1.1 : 0.9)">
-    <div class="absolute top-0 left-0 origin-top-left" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, width: `${size.w}px`, height: `${size.h}px` }">
+  <UEmpty
+    v-if="!nodes.length"
+    class="m-auto"
+    icon="i-lucide-workflow"
+    title="Noch keine Zettel"
+    description="Der erste Chat wird zur Wurzel."
+    variant="naked"
+  />
+  <div
+    v-else
+    ref="box"
+    class="relative min-h-0 flex-1 cursor-grab touch-none overflow-clip bg-muted"
+    @pointerdown="down"
+    @pointermove="pan"
+    @pointerup="up"
+    @pointercancel="up"
+    @pointerleave="up"
+    @wheel.prevent="zoom($event.deltaY < 0 ? 1.1 : 0.9)"
+  >
+    <div
+      class="absolute top-0 left-0 origin-top-left"
+      :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, width: `${size.w}px`, height: `${size.h}px` }"
+    >
       <svg class="absolute inset-0 overflow-visible" :width="size.w" :height="size.h" aria-hidden="true">
-        <path v-for="line in lines" :key="line.id" :d="line.d" fill="none" :stroke="line.on ? 'var(--ui-primary)' : 'var(--ui-border-accented)'" :stroke-width="line.on ? 3 : 1.5" />
+        <path
+          v-for="line in lines"
+          :key="line.id"
+          :d="line.d"
+          fill="none"
+          :stroke="line.on ? 'var(--ui-primary)' : 'var(--ui-border-accented)'"
+          :stroke-width="line.on ? 3 : 1.5"
+        />
       </svg>
       <button
         v-for="{ one, x, y } in nodes"
         :key="one.id"
         type="button"
         class="absolute flex flex-col gap-1 overflow-hidden rounded-xl border-2 bg-elevated px-2 py-2 text-left"
-        :class="[s.mapPick?.includes(one.id) ? 'border-success' : one.id === focus ? 'border-primary' : path.includes(one.id) ? 'border-[#4f6ea6]' : 'border-default', s.mapPick && isPull(one) && 'opacity-50']"
+        :class="[
+          s.mapPick?.includes(one.id)
+            ? 'border-success'
+            : one.id === focus
+              ? 'border-primary'
+              : path.includes(one.id)
+                ? 'border-sky-minimap-600'
+                : 'border-default',
+          s.mapPick && isPull(one) && 'opacity-50'
+        ]"
         :style="{ left: `${x}px`, top: `${y}px`, width: `${W}px`, height: `${H}px` }"
         :disabled="!!s.mapPick && isPull(one)"
+        :aria-label="
+          view.k < 0.8
+            ? [
+                isPull(one) ? pullName(one) : 'Chat',
+                one.title,
+                isPull(one) ? phaseWords[one.phase].label : statusWords[one.status].label
+              ].join(' ')
+            : undefined
+        "
         :aria-pressed="s.mapPick ? s.mapPick.includes(one.id) : one.id === focus"
-        @click="tap(one)"
+        @focus="reveal($event, one.id)"
+        @click="tap(one, $event)"
       >
-        <span class="flex items-center gap-1 text-xs text-muted"><UIcon :name="isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'" class="size-3.5" />{{ isPull(one) ? pullName(one) : 'Chat' }}</span>
-        <span class="line-clamp-2 text-sm leading-tight font-semibold text-highlighted">{{ one.title }}</span>
-        <StateWord :word="isPull(one) ? phaseWords[one.phase] : statusWords[one.status]" quiet class="mt-auto !text-xs" />
+        <UIcon v-if="s.mapPick?.includes(one.id)" name="i-lucide-circle-check" class="absolute right-2 top-1 size-5 text-success" />
+        <template v-if="view.k >= 0.8">
+          <span class="flex items-center gap-1 text-xs text-muted"
+            ><UIcon :name="isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'" class="size-3.5" />{{
+              isPull(one) ? pullName(one) : 'Chat'
+            }}</span
+          >
+          <span class="line-clamp-2 text-sm leading-tight font-semibold text-highlighted">{{ one.title }}</span>
+          <StateWord :word="isPull(one) ? phaseWords[one.phase] : statusWords[one.status]" quiet class="mt-auto !text-xs" />
+        </template>
+        <UIcon
+          v-else
+          :name="isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'"
+          class="m-auto size-10 text-muted"
+        />
       </button>
     </div>
   </div>
-  <div v-if="nodes.length" class="flex shrink-0 items-center justify-between bg-muted px-2">
+  <div v-if="nodes.length" class="flex shrink-0 flex-wrap items-center justify-between bg-muted px-2">
     <div class="flex gap-1">
-      <UButton icon="i-lucide-arrow-left" color="neutral" variant="ghost" square :disabled="!tree" aria-label="Voriger Baum" @click="changeTree(-1)" />
-      <UButton icon="i-lucide-arrow-right" color="neutral" variant="ghost" square :disabled="tree + 1 >= roots.length" aria-label="Nächster Baum" @click="changeTree(1)" />
+      <UButton
+        icon="i-lucide-arrow-left"
+        color="neutral"
+        variant="ghost"
+        square
+        :disabled="!tree"
+        aria-label="Voriger Baum"
+        @click="changeTree(-1)"
+      />
+      <UButton
+        icon="i-lucide-arrow-right"
+        color="neutral"
+        variant="ghost"
+        square
+        :disabled="tree + 1 >= roots.length"
+        aria-label="Nächster Baum"
+        @click="changeTree(1)"
+      />
     </div>
     <div class="flex items-center gap-1">
       <UButton icon="i-lucide-minus" color="neutral" variant="ghost" square aria-label="Verkleinern" @click="zoom(0.8)" />
       <span class="text-sm text-muted">{{ Math.round(view.k * 100) }} %</span>
       <UButton icon="i-lucide-plus" color="neutral" variant="ghost" square aria-label="Vergrößern" @click="zoom(1.25)" />
-      <UButton icon="i-lucide-maximize" color="neutral" variant="ghost" square aria-label="Auswahl zentrieren" @click="center" />
+      <UButton icon="i-lucide-maximize" color="neutral" variant="ghost" square aria-label="Auswahl zentrieren" @click="center()" />
     </div>
   </div>
   <div v-if="s.mapPick" class="grid grid-cols-[1fr_auto] gap-2 border-t border-default p-3">
-    <UButton :disabled="s.mapPick.length < 1 || !s.is.canStart || s.is.offline" @click="merge">{{ s.mapPick.length > 1 ? `${s.mapPick.length} zusammenführen` : 'Konzept anlegen' }}</UButton>
+    <UButton
+      v-if="selection.length"
+      color="neutral"
+      variant="ghost"
+      class="col-span-full"
+      icon="i-lucide-list-checks"
+      @click="inspect = true"
+      >Auswahl prüfen · {{ selection.length }}</UButton
+    >
+    <p v-else class="col-span-full text-sm text-muted">Wähle mindestens einen Chat auf der Karte.</p>
+    <UButton :disabled="!selection.length || !s.is.canStart || s.is.offline" @click="merge">{{
+      selection.length > 1 ? `${selection.length} zusammenführen` : 'Konzept anlegen'
+    }}</UButton>
+    <BottomSheet v-model:open="inspect" title="Gewählte Chats">
+      <ul class="divide-y divide-default">
+        <li v-for="one in selection" :key="one.id" class="flex items-center justify-between gap-2">
+          <span>{{ one.title }}</span>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            square
+            icon="i-lucide-x"
+            :aria-label="one.title + ' aus Auswahl entfernen'"
+            @click="remove(one.id)"
+          />
+        </li>
+      </ul>
+    </BottomSheet>
     <UButton color="neutral" variant="ghost" @click="s.mapPick = undefined">Abbrechen</UButton>
   </div>
   <div v-else-if="selected" class="grid gap-2 border-t border-default p-3">
-    <p class="max-h-20 overflow-y-auto"><b class="text-highlighted">{{ selected.title }}:</b> {{ selected.gist }}</p>
-    <div class="flex gap-2">
-      <UButton class="flex-1" @click="open(selected)">Öffnen</UButton>
-      <UButton color="neutral" variant="outline" @click="toggle">{{ onlyPath ? 'Alle Zweige' : 'Nur Pfad' }}</UButton>
-      <UButton color="neutral" variant="outline" @click="go('C6', selected.id)">Pfad</UButton>
+    <div aria-live="polite" class="max-h-24 overflow-y-auto">
+      <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+        {{ isPull(selected) ? 'PR ' + pullName(selected) : 'Chat' }}
+        <StateWord :word="isPull(selected) ? phaseWords[selected.phase] : statusWords[selected.status]" quiet />
+      </div>
+      <b class="text-highlighted">{{ selected.title }}</b>
+      <p class="text-sm">{{ selected.gist }}</p>
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      <UButton class="flex-1 px-2" @click="open(selected)">{{ linkedChat(selected) ? 'Chat öffnen' : 'PR öffnen' }}</UButton>
+      <UButton color="neutral" variant="outline" icon="i-lucide-route" @click="go('C6', selected.id)">Pfad lesen</UButton>
     </div>
   </div>
 </template>

@@ -63,16 +63,16 @@ function addFeature() {
   <ScreenTop :project="projectName(s.project)" title="Backlog" root>
     <template #end>
       <UButton v-if="part === 'B1' && s.is.canStart" icon="i-lucide-lightbulb" color="neutral" variant="ghost" @click="go('C4', 'idea')">Neue Idee</UButton>
-      <UButton v-else-if="part === 'B5'" icon="i-lucide-plus" color="neutral" variant="ghost" @click="go('B7')">PR planen</UButton>
+      <UButton v-else-if="part === 'B5' && planned.length" icon="i-lucide-plus" color="neutral" variant="ghost" @click="go('B7')">PR planen</UButton>
       <UButton v-else-if="part === 'B3' && hasFeatures" icon="i-lucide-plus" color="neutral" variant="ghost" @click="addFeature">Feature</UButton>
     </template>
   </ScreenTop>
   <div class="px-3 pt-2"><UTabs v-model="part" :items="tabs" :content="false" variant="link" /></div>
   <ScreenBody :key="part">
     <div v-if="part === 'B1'" class="px-2 pb-6">
-      <div class="flex items-center justify-between gap-2 px-3 pt-2 text-sm text-muted">
+      <div class="sync-tools flex flex-wrap items-center justify-between gap-2 px-3 pt-2 text-sm text-muted">
         <span>{{ s.is.noGit ? 'nur auf dem Rechner' : `Stand ${synced}` }}</span>
-        <span class="flex"><UButton size="sm" color="neutral" variant="ghost" @click="s.filter = s.filter === 'done' ? 'all' : 'done'">{{ s.filter === 'done' ? 'Offene' : 'Abgeschlossene' }}</UButton><UButton v-if="!s.is.noGit" size="sm" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" square aria-label="Jetzt abgleichen" @click="sync" /></span>
+        <span class="flex min-w-0 flex-wrap"><UButton size="sm" color="neutral" variant="ghost" @click="s.filter = s.filter === 'done' ? 'all' : 'done'">{{ s.filter === 'done' ? 'Offene' : 'Abgeschlossene' }}</UButton><UButton v-if="!s.is.noGit" size="sm" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" square aria-label="Jetzt abgleichen" @click="sync" /></span>
       </div>
       <UEmpty v-if="!groups.length" class="mt-6" icon="i-lucide-git-pull-request" :title="s.filter === 'done' ? 'Noch nichts abgeschlossen' : 'Keine Arbeitsstände'" :description="s.filter === 'done' ? 'Unter „Offene“ siehst du die laufenden Arbeiten.' : 'Aus einem Chat, einer Idee oder der Planung entsteht der erste Pull Request.'" variant="naked" />
       <section v-for="group in groups" :key="group.phase">
