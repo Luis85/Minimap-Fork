@@ -1,3 +1,4 @@
+import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { is } from 'valibot'
 import { cwd } from '../../../shared/sessions/native-values'
 
@@ -22,4 +23,13 @@ export function shownRequest(root: string | undefined, request: { kind: string; 
   const shown = shownNativePaths(root, line, ...names)
   if (!line || line !== request.subject || names.length > 2) return { ...shown, root: undefined }
   return shown
+}
+
+/** Befehle und Suchtexte sind keine Dateinamen. Eine Fundstelle kann dennoch einen Pfad nennen. */
+export function shownActivity(root: string | undefined, event: NativeEvent, evidence: string | undefined) {
+  if (event.kind === 'requested') return shownRequest(root, event.request)
+  if (event.kind !== 'tool') return undefined
+  const item = event.tool
+  const file = item.action === 'file' || (item.action === 'read' && item.exploration !== 'search')
+  return shownNativePaths(item.cwd ?? root, file ? item.target : undefined, item.previous, item.previewPath, evidence)
 }

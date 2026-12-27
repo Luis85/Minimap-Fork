@@ -43,7 +43,9 @@ function possible(expression: ts.Expression): boolean {
   if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
     return truth(expression.left) !== false && possible(expression.right)
   if (ts.isCallExpression(expression))
-    return ['shownReferences', 'shownRequest', 'shownNativePaths'].includes(expression.expression.getText())
+    return ['shownReferences', 'shownActivity', 'shownRequest', 'shownNativePaths'].includes(
+      expression.expression.getText()
+    )
   return ts.isObjectLiteralExpression(expression)
 }
 
