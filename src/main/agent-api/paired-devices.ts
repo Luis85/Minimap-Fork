@@ -133,8 +133,11 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   const owed: Loss[] = []
   /** Was seit dem letzten gelungenen Schreiben genommen wurde und in der Datei noch fehlt. */
   const unwritten: Loss[] = []
-  /** Kennungen, die im Bestand standen und deren Entzug hineinkam, während das Journal nicht lesbar war. */
-  const amended = new Set<string>()
+  /**
+   * Kennungen, deren Entzug in den Bestand kam, während das Journal nicht lesbar war, und ob das Gerät darin noch steht:
+   * Nach einem Rechteentzug ja, und dann belegt der Eintrag hier kein Entfernen.
+   */
+  const amended = new Map<string, 'listed' | 'gone'>()
   /** Zählt jeden Widerruf und Entzug: Was vorher begann, gibt danach nichts mehr. */
   let withdrawals = 0
   let removedAll = 0
@@ -277,13 +280,14 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
 
   /**
    * Nur das Journal ist nicht lesbar: Der Entzug geht in den Bestand, wie er eben gelesen wurde. Fehlt darin eine der
-   * Kennungen, ist es nicht der, den der Nutzer vor sich hatte, und er bleibt stehen.
+   * Kennungen und nahm Minimap sie nicht selbst heraus, ist es nicht der, den der Nutzer vor sich hatte, und er bleibt stehen.
    */
   async function amend(stored: readonly StoredDevice[]): Promise<void> {
     const losses = [...unwritten]
-    const isListed = ({ id }: Loss) => amended.has(id) || stored.some((device) => device.id === id)
-    if (!losses.every(isListed) || !(await write(losses.reduce(after, stored)))) return
-    for (const { id } of losses) amended.add(id)
+    const isListed = ({ id }: Loss) => amended.get(id) === 'gone' || stored.some((device) => device.id === id)
+    const next = losses.reduce(after, stored)
+    if (!losses.every(isListed) || !(await write(next))) return
+    for (const { id } of losses) amended.set(id, next.some((device) => device.id === id) ? 'listed' : 'gone')
   }
 
   /**

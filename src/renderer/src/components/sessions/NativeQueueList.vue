@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownReferences } from '../../sessions/shown-native-references'
 import NativeQueueMove from './NativeQueueMove.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
-const props = defineProps<{ draft: Draft }>()
+const props = defineProps<{ cwd?: string | undefined; draft: Draft }>()
 const queue = props.draft.queue
+useShownSurface(() => {
+  const shown = queue.items.flatMap((item) => shownReferences(props.cwd, item.references, item.attachments) ?? [])
+  return shown.length ? { paths: shown.flatMap((entry) => entry.paths) } : undefined
+})
 const edit = defineModel<{ id: string; text: string } | undefined>({ required: true })
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.queue)

@@ -465,6 +465,11 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E347 | Vom Hauptordner engt nur „Aus“ den Worktree ein. Eine niedrigere Stufe dort senkt eine eigene Erteilung des Worktrees nicht (app-rahmen/133). | Nutzer, 27.12. (im Chat der Leitung, „nehme alles an“) | präzisiert E324 |
 | E348 | Das Manifest einer Erweiterung kennt für ihre Einstellungen kein eigenes Textmuster (`pattern`): Ein langsamer Ausdruck hielte Minimap an, bevor der Nutzer ihr vertraut (erweiterungen/52). | Nutzer, 27.12. (im Chat der Leitung, „nehme alles an“) | – |
 | E349 | Der Haupt-Teil einer Erweiterung darf ihr eigenes Geheimnis lesen, nur das eigene, über einen eigenen Aufruf, den die Vertrauensfrage nennt, und erst mit eigener Verbindung je Instanz (erweiterungen/52). | Nutzer, 27.12. (im Chat der Leitung, „nehme alles an“) | ergänzt E134 |
+| E350 | Die Typprüfung der Oberfläche läuft in vier Teilen unter 4 GB; dafür darf `npm run typecheck` etwa 25 Sekunden länger dauern (testarchitektur/111). | Nutzer, 27.12. (im Chat der Leitung) | – |
+| E351 | Ein Agent kann für den Pull Request, den er bekommt, mit den Werkzeugen von Minimap einen Soll/Ist-Bericht erstellen. Der Bericht ist deterministisch: Derselbe Commit ergibt immer denselben Bericht, die Zahlen rechnet Minimap aus den Tickets, nie der Agent (native-pull-requests/38). | Nutzer, 27.12. (im Chat der Leitung) | – |
+| E352 | Im Soll/Ist-Bericht eines Pull Requests heißt „gebaut“: Das Ticket steht an seinem Commit in der Prüfspalte oder ist geschlossen. Merges allein zählen nicht (native-pull-requests/38). | Nutzer, 27.12. (im Chat der Leitung, „nehme alle drei vorschläge an“) | – |
+| E353 | Bausteine, Soll, Ist und Zuordnung der Tickets beschreibt der Agent als gewöhnliche Datei in seinem Worktree; Minimap prüft sie nur und schreibt sie nicht (native-pull-requests/38). | Nutzer, 27.12. (im Chat der Leitung, „nehme alle drei vorschläge an“) | – |
+| E354 | Der Soll/Ist-Bericht wird nach dem Umbau gebaut, wie die Karte (E340) und die Hauptsession (E341) (native-pull-requests/38). | Nutzer, 27.12. (im Chat der Leitung, „nehme alle drei vorschläge an“) | – |
 
 ## Schichten
 

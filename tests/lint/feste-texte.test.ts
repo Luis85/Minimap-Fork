@@ -233,10 +233,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     text: 'Journal der Ereignisse schreiben',
     why: 'Log: Name des Vorgangs im Protokoll (erweiterungen/14)'
   },
-  ...[
-    'Daten einer Erweiterung lesen',
-    'Daten einer Erweiterung speichern'
-  ].map((text) => ({
+  ...['Daten einer Erweiterung lesen', 'Daten einer Erweiterung speichern'].map((text) => ({
     file: 'src/main/adapters/app-data/extension-profile.ts',
     text,
     why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'

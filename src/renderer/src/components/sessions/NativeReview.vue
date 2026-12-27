@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownNativePaths } from '../../sessions/shown-native-paths'
 import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeReview } from '../../../../shared/sessions/native-review'
@@ -26,6 +28,7 @@ const emit = defineEmits<{
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.review)
 const review = shallowRef<NativeReview>()
+useShownSurface(() => shownNativePaths(review.value?.cwd, review.value?.entry))
 const side = ref<'source' | 'diff' | 'patch'>('source')
 const line = ref(props.line ?? 1)
 const loading = ref(false)

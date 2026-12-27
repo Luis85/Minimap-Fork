@@ -22,6 +22,7 @@ const sessionRecord = v.strictObject({
   }),
   place: v.strictObject({ environment: cwd, cwd, worktree: v.optional(cwd) }),
   origin: v.strictObject({
+    singleTurn: v.optional(v.picklist(['inbox', 'autopilot', 'assistant', 'thought', 'review'])),
     catalogStart: v.optional(v.boolean()),
     request: v.optional(identifier),
     startedFrom: v.optional(sessionIdSchema),

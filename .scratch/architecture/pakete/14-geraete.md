@@ -59,10 +59,24 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-- 49 · 3beb59cf84 · Gerätezugang, Rechte, Ziele und Begrenzung am Tor. Gegenprüfung ohne offene Befunde. Die Geräteansichten und der Anschluss der Handyseite folgen in 60, 53 und 61. E329 beantwortet die Profilfrage. Linux, kein Windows oder macOS.
+Alle fünf Tickets stehen nach unabhängiger Gegenprüfung in der Prüfspalte. Die Profilfrage ist mit E329 entschieden. Es gibt keine offene Entscheidung für den Nutzer.
 
-- 60 · b476d58f56 · Bildschirmstrom und Eingaben der Handyseite am Tor. Gegenprüfung führte zu erneuter Prüfung von Ort und Status vor dem Schreiben sowie geordneten Bildschirmabfragen. Fenstervertrag unverändert. Linux, kein Windows oder macOS.
+- 49 · `552259ed8d` · Gerätezugang, Rechte, Ziele und Begrenzung am Tor.
+- 60 · `3f42bcea34`, Nacharbeit `59656d6696` · Bildschirmstrom und Eingaben der Handyseite. Ort, Terminal, sichtbarer Auftrag und Status werden unmittelbar vor dem Schreiben geprüft. Zwei Läufe ohne beobachtbare Pause im selben CLI-Terminal sind nicht immer unterscheidbar (ADR 0054).
+- 53 · `066f484536`, Nacharbeit mit 61 · Lesezugriff auf offene Projekte. Die Geräteansicht entsteht aus den tatsächlich beigesteuerten Operationen. Mehrere Leser teilen sich den Abruf, der letzte Entzug bricht ihn ab. Ein vorgemerkter Abruf darf nach HTTP 202 weiterlaufen.
+- 61 · `71790df41b` · Aufträge, Antworten, Starts und Terminaleingaben mit gemeinsamer Reservierung, erneuter Rechteprüfung und Entzug auch nach dem Vormerken. Beim Zusammenführen mit 13 werden abgelaufene Kopplungen auch nach Ausfall beider Dateien nachgetragen. Maßgeblich ist die letzte Auswahl des Besitzers. Von alten Daten ist nur die letzte Ausführung bekannt.
+- 62 · `d1b43a1c1e` · Geräteprotokoll und letzte Aktivität im Fenster. Zurückgewiesene Schreibversuche und Verfall werden erfasst. Nach Schreibfehlern wird die letzte Aktivität erneut versucht. Fehlende Aktionszeilen werden gemeldet und nicht nachgeschrieben. Unbekannte Dateifassungen bleiben erhalten.
 
-- 53 · 77c0c6310a · Lesende Geräteansichten von Sessions und offenen Projekten. Git/14 verwendet die registrierten Namen `pull-requests.list` und `pull-requests.inspect`. Nach Gegenprüfung wird das Ordnerziel auch bei laufendem Strom neu geprüft. Linux, kein Windows oder macOS.
+### Prüfstand unter Linux
 
-- 61 · 3cbb1ff9bf · Aufträge, Antworten, Starts und Terminaleingaben am Tor. E329, gemeinsame Reservierung und Entzug auch nach dem Vormerken. Nach Gegenprüfung Tokenzugang verpflichtend, Prüfung des Arbeitsordners vor der Übergabe und vor der Bestätigung. Linux, kein Windows oder macOS.
+- 62 · 644 gezielte Tests, ein Windows-Fall übersprungen. 2.960 betroffene App-Tests und 1.434 Regeltests grün. Beide Handyabläufe im Electron-Test mit Beispieldaten nach der Zusammenführung grün.
+- Auf einem Zwischenstand lief `npm run check` bis zu den Tests (47.708 grün, 87 übersprungen, 11 rot). Die Regel am Fernsteuerungsport ist korrigiert. Nachlauf aller betroffenen Testdateien mit einem Worker und umask 0022 für den Kopiertest: 168 grün, fünf Überschreitungen in `backlog-file.limits.test.ts`. Einzeln ohne andere Prüfungen 55 grün, zwei über 500 ms (590 und 596 ms). Die Zeitgrenze blieb unverändert. Kein grüner Gesamtlauf.
+- `--affected` auf dem Zwischenstand: 316 von 320 bestanden. Die vier Fälle zu Raster, Azure, Studio und Terminalende liefen einzeln grün. Für beendete Kindprozesse wurde ein Subreaper verwendet. Windows und macOS wurden hier nicht geprüft.
+
+### Nacharbeit zu 61 und 62
+
+- 61 · `849c7a4e6f` · Die Handyseite fragt mit derselben Auftragskennung und ursprünglichen Fassung nach. Der HTTPS-Test trennt die Verbindung nach der Reservierung. Eine Wiederholung ergibt genau eine Übergabe. Die Quittungen bleiben je Profil und Gerät auch beim Aus- und Einschalten erhalten. Nach einer Unterbrechung fragt die Seite selbst nach. Die Nachfrage kann keinen neuen Auftrag auslösen. Fehlt die Kennung, lehnt der Server die Eingabe ab. Der Server hält bis zu 512 Einträge im Speicher und verdrängt nur abgeschlossene Aufträge. Ein Neuladen der Seite verwirft den Entwurf und seine Kennung.
+- E329 · Bei Übergabe zählt die aktuelle Wahl am Rechner. Der Lesemodus fremder Agenten bleibt bestehen. Laufende Starts bleiben auch nach hundert weiteren Ergebnissen bekannt. Ein gesperrtes Projekt verhindert die Anzeige der anderen nicht. Die Ergebnisse der Slash-Proben stehen im Ticket 61.
+- E336 · `4ab23de538` · Beim Ausschalten verfallen die Vormerkungen beider Testgeräte auch nach sofortigem Wiedereinschalten. Der aktive Lauf endet regulär. Das Protokoll enthält den Verfall bereits vor Laufende und danach weiterhin genau einmal.
+- 62 · `175c288252`, `6a664f7758` · Die Sessionkennung bleibt über das Ausschalten hinaus gültig. Startnachfragen erzeugen keine weiteren Zeilen. Bei Widerruf zählt das Ergebnis der Übergabe. Gleiche Ablehnungen werden pro Gerät, Operation und Ergebnis während einer Minute gezählt. Nach einem Neustart in derselben Minute bleibt die bereits geschriebene Zeile unverändert.
+- E337 bis E339 · Von den vollständigen, bekannten Dateien bleiben die neuesten zwanzig zu je höchstens 1 MiB. Fremde und beschädigte Dateien können zusätzlichen Platz belegen. Das Fenster zeigt die letzten zwanzig Handlungen je Gerät und warnt bei Schreibausfall. Die Bedienung bleibt möglich.

@@ -39,6 +39,7 @@ const INPUTS: readonly unknown[] = [
   { name: 'Neu' },
   { clientId: 'codex-1' },
   { device: DEVICE },
+  { id: DEVICE },
   { fingerprint: FINGERPRINT },
   { device: DEVICE, control: true, start: true },
   { holder, level: 'control' },
@@ -151,6 +152,7 @@ describe('das Fenster', () => {
       'devices.revoke': { device: DEVICE },
       'devices.revoke-all': {},
       'devices.accept-certificate': { fingerprint: FINGERPRINT },
+      'devices.activity': { id: DEVICE },
       'project-kit.preview': { action: 'write' },
       'project-kit.write': { token: 'a'.repeat(64), replace: true },
       'project-kit.remove': { token: 'a'.repeat(64), replace: true }
@@ -176,6 +178,7 @@ describe('das Fenster', () => {
       ['devices.revoke', { device: DEVICE }],
       ['devices.revoke-all', {}],
       ['devices.accept-certificate', { fingerprint: FINGERPRINT }],
+      ['devices.activity', { id: DEVICE }],
       ['project-kit.preview', { action: 'write' }],
       ['project-kit.write', { token: 'a'.repeat(64), replace: true }],
       ['project-kit.remove', { token: 'a'.repeat(64), replace: true }]

@@ -7,9 +7,17 @@ export function writeClient(
   gate: DeviceConnection | undefined,
   operation: (id: string) => 'remote.input' | 'sessions.send' | 'sessions.steer'
 ): Pick<RemoteChat, 'act' | 'send'> {
-  async function submit(name: string, input: object, authorized: () => boolean): Promise<RemoteReceipt> {
+  async function submit(
+    name: string,
+    input: object,
+    authorized: () => boolean,
+    expired?: () => void
+  ): Promise<RemoteReceipt> {
     if (!gate) return { reason: 'gone' }
-    const reply = await gate.call(name, input, { deviceCurrent: authorized })
+    const reply = await gate.call(name, input, {
+      deviceCurrent: authorized,
+      ...(expired && { deviceExpired: expired })
+    })
     if (!('reason' in reply)) return { value: true }
     switch (reply.reason) {
       case 'no-window':
@@ -37,11 +45,11 @@ export function writeClient(
     }
   }
   return {
-    send(session, prompt, sequence, authorized = () => true) {
+    send(session, prompt, sequence, authorized = () => true, expired) {
       const name = operation(session)
       return name === 'remote.input'
         ? terminalClient(gate, session, authorized).send(prompt, sequence)
-        : submit(name, { session, prompt, sequence }, authorized)
+        : submit(name, { session, prompt, sequence }, authorized, expired)
     },
     act(action, authorized) {
       if (action.decision === 'key' || action.decision === 'type')
