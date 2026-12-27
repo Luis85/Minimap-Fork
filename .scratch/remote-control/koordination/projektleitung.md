@@ -87,6 +87,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 28.12.2026, 00:49 Uhr: 328 ist frei und kommt als nächster Push,** wenn `4c72ed761c` grün ist und in der App läuft: ein farbiges Zeichen für den Stand der Prüfungen in jeder Zeile von „Arbeit“. Klein, die Daten sind schon am Handy. `main` über #357 darf mit hinein. Danach 313 Schritt 3 allein, dann 316.
+
 **Neu, 28.12.2026, 00:42 Uhr: #372 ist auf `17fc52b1d6` rot, nur ein Typfehler in einem Test.** `tests/unit/main/git/worktree-follow.test.ts(11,33)`: Dem nachgestellten `WorktreeWatch` fehlt `touched`. Die übrigen Prüfungen sind grün.
 
 - Das ist nach `device-chat.ts` der zweite Typfehler in Tests, der erst in der CI auffiel. **Bitte ab jetzt vor jedem Push auch die Typen der Tests örtlich prüfen,** unter der gemeinsamen Sperre. Eine Runde CI kostet 15 bis 25 Minuten.
