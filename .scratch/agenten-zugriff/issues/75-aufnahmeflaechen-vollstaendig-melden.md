@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 75: Flächen bei Aufnahmen vollständig melden
 
 **What to build:** Bei einer Aufnahme für einen Agenten meldet das Fenster mögliche Dateiinhalte von sich aus. Nur eine geschlossene Liste nachweislich unbedenklicher oder vollständig erfasster Flächen ist ausgenommen. Der Hauptprozess prüft die Angaben und verwirft bei Unsicherheit das Bild.
