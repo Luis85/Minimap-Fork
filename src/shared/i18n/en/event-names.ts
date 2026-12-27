@@ -42,6 +42,9 @@ export const eventNames: EventNameTexts = {
     'pull-requests.check-failed': { label: 'First check failed' },
     'pull-requests.checks-finished': { label: 'Checks finished' },
     'pull-requests.review-submitted': { label: 'Review submitted' },
+    'pull-requests.review-requested': { label: 'Review requested' },
+    'pull-requests.comment-added': { label: 'New comment' },
+    'pull-requests.conflict-changed': { label: 'Conflict with the target branch changed' },
     'pull-requests.merged': { label: 'Merged' },
     'pull-requests.closed': { label: 'Closed without merge' },
     'ticket.created': { label: 'Created' },
@@ -87,6 +90,7 @@ export const eventNames: EventNameTexts = {
     'system-monitor.pressure-changed': { label: 'Load changed' }
   },
   fields: {
+    author: 'By',
     base: 'Base branch',
     branch: 'Branch',
     by: 'Rejected by',
@@ -95,6 +99,7 @@ export const eventNames: EventNameTexts = {
     checkout: 'Working copy',
     commit: 'Commit',
     commits: 'Number of commits',
+    conflict: 'Conflict',
     duration: 'Duration',
     end: 'End',
     ending: 'End',
@@ -126,6 +131,8 @@ export const eventNames: EventNameTexts = {
     workflow: 'Workflow'
   },
   values: {
+    author: { writer: 'By someone with write access', outsider: 'By outsiders' },
+    conflict: { arisen: 'Conflict arisen', resolved: 'Conflict resolved' },
     change: { pushed: 'New commits', rewritten: 'History rewritten (force push)', deleted: 'Branch deleted' },
     duration: { '15m': '15 minutes', '1h': '1 hour', app: 'Until the app quits' },
     end: {

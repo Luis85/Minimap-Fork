@@ -8,6 +8,7 @@ import { branchName, commitHash } from '../../shared/git/checkout-ids'
 import { hasLabel, labelKey } from '../../shared/pr-labels'
 import { CHECK_RESULTS, labelName, pullRequestNumber, REVIEW_VERDICTS } from '../../shared/pull-request-watch'
 import type { PullsRead, WatchedPull } from '../ports/pull-request-watch'
+import { noteChanges, rememberedNotes, storedNotes, type NoteChange } from './note-compare'
 
 const stored = v.object({
   branch: branchName,
@@ -19,6 +20,7 @@ const stored = v.object({
   /** Fehlt in einem Stand von früher; dann meldet das erste Lesen keine rote Prüfung. */
   failing: v.fallback(v.optional(v.boolean()), undefined),
   reviews: v.array(v.string()),
+  ...storedNotes,
   /** Wann welches Label zuletzt gesetzt wurde; ein Stand von früher nennt es nicht, und dann meldet es nichts. */
   labeledAt: v.fallback(v.optional(v.array(v.tuple([v.string(), v.number()]))), undefined)
 })
@@ -55,6 +57,7 @@ export type PullChange =
         | 'closed'
       pull: PullIds
     }
+  | (NoteChange & { pull: PullIds })
   | { kind: 'label-added' | 'label-removed'; pull: PullIds; label: WatchedPull['labels'][number] }
   | { kind: 'checks-finished'; pull: PullIds; result: (typeof CHECK_RESULTS)[number] }
   | { kind: 'review-submitted'; pull: PullIds; verdict: (typeof REVIEW_VERDICTS)[number] }
@@ -88,10 +91,22 @@ function labelTimes(before: Stored | undefined, now: WatchedPull): [string, numb
   return [...times]
 }
 
-function remembered(before: Stored | undefined, now: WatchedPull): Stored {
+/** `created`: Der Pull Request entstand seit dem vorigen Lesen. */
+function remembered(before: Stored | undefined, now: WatchedPull, created = false): Stored {
   const { branch, base, commit, draft, labels, checks, failing, reviews } = now
   const labeledAt = labelTimes(before, now)
-  return { branch, base, commit, draft, labels, checks, failing, reviews: reviews.map(({ id }) => id), labeledAt }
+  const known = {
+    branch,
+    base,
+    commit,
+    draft,
+    labels,
+    checks,
+    failing,
+    reviews: reviews.map(({ id }) => id),
+    labeledAt
+  }
+  return { ...known, ...rememberedNotes(before, now, created) }
 }
 
 /** Die erste rote Prüfung meldet nur, wer dem Ergebnis voraus ist: Laufen keine anderen mehr, sagt es das Ergebnis. */
@@ -130,6 +145,7 @@ function changesOf(before: Stored | undefined, now: WatchedPull): PullChange[] {
     ...added.map((label) => ({ kind: 'label-added' as const, pull, label })),
     ...checksChange(pull, before, now),
     ...reviewChanges(pull, before, now),
+    ...noteChanges(before, now).map((change) => ({ ...change, pull })),
     ...(now.merged ? [{ kind: 'merged' as const, pull }] : []),
     ...(!now.open && !now.merged ? [{ kind: 'closed' as const, pull }] : [])
   ]
@@ -149,7 +165,11 @@ export function comparePulls(previous: WatchedState | undefined, read: PullsRead
   const own = read.pulls.filter(({ fork }) => !fork).sort((a, b) => a.number - b.number)
   const open = own.filter((now) => now.open)
   const pulls = Object.fromEntries(
-    open.map((now) => [String(now.number), remembered(known?.pulls[now.number] ?? undefined, now)])
+    open.map((now) => {
+      const before = known?.pulls[now.number]
+      const created = !!known && before === undefined && now.number > known.highest
+      return [String(now.number), remembered(before ?? undefined, now, created)]
+    })
   )
   const state: WatchedState = { repository, at, highest: Math.max(highest, known?.highest ?? 0), pulls }
   return { state, changes: known ? own.flatMap((now) => changesSince(known, now)) : [] }

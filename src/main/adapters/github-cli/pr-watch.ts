@@ -1,13 +1,14 @@
 /**
  * Der Stand der Pull Requests für die Ereignisse (workflows/71, ADR 0050) über GraphQL: Labels, Prüfungen, Reviews und
  * Herkunft kommen mit der Liste, eine Anfrage je 50 offene Pull Requests statt mehrerer je Pull Request. Titel,
- * Beschreibung und Kommentare fragt sie nicht ab.
+ * Beschreibung und den Text der Kommentare fragt sie nicht ab.
  */
 import * as v from 'valibot'
 import { branchName, commitHash } from '../../../shared/git/checkout-ids'
 import { labelName } from '../../../shared/pull-request-watch'
 import type { KnownBranch, KnownPulls, PullsReply, WatchedPull } from '../../ports/pull-request-watch'
 import { readBranches } from './branch-watch'
+import { noteFields, NOTES, notesOf, readWriters } from './pull-notes'
 import { query, type GitHubAsk } from './query'
 
 /** Mehr Seiten zu je 50 liest ein Durchgang nicht; ein halber Stand wäre keiner. */
@@ -15,7 +16,9 @@ const PAGES = 20
 const MISSING = 50
 
 const PULL =
-  'fragment pull on PullRequest{number state createdAt isDraft isCrossRepository headRefName baseRefName headRefOid ' +
+  'fragment pull on PullRequest{number state createdAt isDraft mergeable ' +
+  NOTES +
+  'isCrossRepository headRefName baseRefName headRefOid ' +
   'headRepository{nameWithOwner}labels(first:100){nodes{name}}' +
   'labeled:timelineItems(last:50,itemTypes:[LABELED_EVENT]){nodes{...on LabeledEvent{createdAt label{name}}}}' +
   'assignees(first:100){totalCount nodes{login}}' +
@@ -24,7 +27,7 @@ const PULL =
   'checkRunCountsByState{state count}statusContextCountsByState{state count}}}}}}}'
 const LIST =
   'query($owner:String!,$name:String!,$open:Boolean!,$closed:Boolean!,$openAfter:String,$closedAfter:String){' +
-  'viewer{login}repository(owner:$owner,name:$name){nameWithOwner ' +
+  'viewer{login}repository(owner:$owner,name:$name){nameWithOwner viewerPermission ' +
   'newest:pullRequests(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}' +
   'open:pullRequests(states:OPEN,first:50,after:$openAfter,orderBy:{field:CREATED_AT,direction:ASC})@include(if:$open)' +
   '{pageInfo{hasNextPage endCursor}nodes{...pull}}' +
@@ -43,6 +46,8 @@ const row = v.object({
   state: v.picklist(['OPEN', 'CLOSED', 'MERGED']),
   createdAt: isoTime,
   isDraft: v.boolean(),
+  mergeable: v.nullish(v.string()),
+  ...noteFields,
   isCrossRepository: v.nullish(v.boolean()),
   headRefName: v.string(),
   baseRefName: v.string(),
@@ -69,6 +74,7 @@ const listed = v.object({
     viewer: v.nullish(v.object({ login: v.pipe(v.string(), v.nonEmpty()) })),
     repository: v.object({
       nameWithOwner: v.string(),
+      viewerPermission: v.nullish(v.string()),
       newest: v.object({ nodes: v.array(v.object({ number: v.number() })) }),
       open: v.optional(page),
       closed: v.optional(page)
@@ -113,10 +119,16 @@ function assigneesOf({ assignees }: Row): WatchedPull['assignees'] {
   return assignees.nodes.map(({ login }) => login)
 }
 
+/** GitHub rechnet es nach jedem Push neu aus und sagt so lange „unbekannt“. */
+function conflictOf({ mergeable }: Row): boolean | null {
+  if (mergeable === 'CONFLICTING') return true
+  return mergeable === 'MERGEABLE' ? false : null
+}
+
 const ids = v.object({ branch: branchName, base: branchName, commit: commitHash })
 
 /** Ein Name, den Git nicht annähme, kommt nicht in ein Ereignis: Der Pull Request fehlt dann im Stand. */
-function pullOf(entry: Row, repository: string): WatchedPull | undefined {
+function pullOf(entry: Row, repository: string, writers: ReadonlySet<string>): WatchedPull | undefined {
   const names = v.safeParse(ids, { branch: entry.headRefName, base: entry.baseRefName, commit: entry.headRefOid })
   if (!names.success) return undefined
   return {
@@ -138,6 +150,8 @@ function pullOf(entry: Row, repository: string): WatchedPull | undefined {
       verdict: verdictOf(state),
       commit: commit?.oid ?? null
     })),
+    ...notesOf(entry, writers),
+    conflict: conflictOf(entry),
     assignees: assigneesOf(entry),
     createdAt: Date.parse(entry.createdAt)
   }
@@ -178,13 +192,15 @@ async function lists(ask: GitHubAsk, owned: string[], known: KnownPulls | undefi
     const reply = await query(ask, listed, LIST + PULL, variables(owned, progress))
     if ('reason' in reply) return reply
     const { repository, viewer } = reply.value.data
-    const { open, closed, newest, nameWithOwner } = repository
+    const { open, closed, newest, nameWithOwner, viewerPermission } = repository
     const seen = known?.highest ?? newest.nodes[0]?.number ?? 0
     progress = collect(rows, seen, open, closed)
     // Die höchste Nummer aus der Liste selbst: Einen Pull Request, der noch fehlt, bringt so das nächste Lesen.
     if (!progress.open && !progress.closed) {
       const highest = Math.max(seen, ...rows.keys())
-      return { value: { rows, highest, name: nameWithOwner, login: viewer?.login ?? null } }
+      return {
+        value: { rows, highest, name: nameWithOwner, login: viewer?.login ?? null, permission: viewerPermission }
+      }
     }
   }
   return { reason: 'unavailable' as const }
@@ -215,11 +231,16 @@ export async function readPulls(
   const owned = ['-f', 'owner=' + owner, '-f', 'name=' + name]
   const found = await lists(ask, owned, known)
   if ('reason' in found) return found
-  const { rows, highest, name: current, login } = found.value
+  const { rows, highest, name: current, login, permission } = found.value
   const problem = await missing(ask, owned, rows, known?.open ?? [])
   if (problem) return problem
   const heads = await readBranches(ask, owned, branches)
   if ('reason' in heads) return heads
-  const pulls = [...rows.values()].flatMap((entry) => pullOf(entry, current) ?? []).sort((a, b) => a.number - b.number)
+  const near = [...rows.values()].filter((entry) => !fromFork(entry, current))
+  const writers = await readWriters(ask, owned, near, known?.comments, permission)
+  if ('reason' in writers) return writers
+  const pulls = [...rows.values()]
+    .flatMap((entry) => pullOf(entry, current, writers.value) ?? [])
+    .sort((a, b) => a.number - b.number)
   return { value: { repository, highest, login, pulls, branches: heads.value } }
 }

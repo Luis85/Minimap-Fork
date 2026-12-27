@@ -1,6 +1,6 @@
 import { observedWaitSchema, triggerSchema, waitSchema } from './triggers'
 import { unwatchedPath } from './trigger-events'
-import { lacksBranch } from './required-filter'
+import { hearsOutsiders, lacksBranch } from './required-filter'
 import { fitsInputs } from './trigger-inputs'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
@@ -36,6 +36,7 @@ type FindingCode =
   | 'typeMismatch'
   | 'unwatchedPath'
   | 'missingBranch'
+  | 'foreignComments'
   | 'triggerInputs'
   | 'commandPrompt'
   | 'sessionRights'
@@ -152,7 +153,8 @@ function deaf(settings: TaskSettings): FindingCode | undefined {
     v.safeParse(observedWaitSchema, settings['wait'])
   ].flatMap((parsed) => (parsed.success ? [parsed.output] : []))
   if (heard.some(unwatchedPath)) return 'unwatchedPath'
-  return heard.some(lacksBranch) ? 'missingBranch' : undefined
+  if (heard.some(lacksBranch)) return 'missingBranch'
+  return heard.some(hearsOutsiders) ? 'foreignComments' : undefined
 }
 
 function checkTask(node: WorkflowNode, settings: TaskSettings, report: Report) {

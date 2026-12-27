@@ -343,6 +343,7 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Neu ist `pull-requests.branch-pushed` der Erweiterung `pull-requests`: neue Commits in einem Branch auf GitHub, auch ohne Pull Request. Ein Auslöser oder Abo darauf muss `branch` mit ganzem Namen nennen.
 - `chat_subscribe` verlangt einen Filter mit ganzem Wert auch bei `git.head-moved` (`branch` oder `checkout`) und `pull-requests.commit-pushed` (`number` oder `branch`). Ohne ihn antwortet es `needs-branch-or-checkout` oder `needs-number-or-branch` und legt nichts an.
 - Neu sind auch `pull-requests.closed` (ohne Merge), `pull-requests.converted-to-draft`, `pull-requests.check-failed` (die erste rote Prüfung, während andere laufen) und `pull-requests.label-removed` (dazu `label`), mit den Feldern von `pull-requests.opened`.
+- Neu sind `pull-requests.review-requested`, `pull-requests.conflict-changed` (dazu `conflict`: `arisen` oder `resolved`) und `pull-requests.comment-added` (dazu `author`: `writer` oder `outsider`). Ohne `author: "outsider"` im Filter zählen nur Kommentare von jemandem mit Schreibrecht. Ein Chat braucht dafür ein eigenes Ja; ein Autopilot mit diesem Filter lässt sich nicht einschalten.
 - Weg für Bestehendes: Abos ohne Filter gelten bis zu ihrem Ende weiter. Autopiloten und Erweiterungen hören auf beide wie bisher.
 
 **Vertrauensfrage auch für die Nutzerdaten** (erweiterungen/97, Stand 26. Dezember 2026; E227, E269):

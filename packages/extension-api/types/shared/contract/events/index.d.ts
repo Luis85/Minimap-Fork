@@ -364,6 +364,26 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     branch: string & v.Brand<"BranchName">;
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.review-requested", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.comment-added", {
+    author: "writer" | "outsider";
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.conflict-changed", {
+    conflict: "resolved" | "arisen";
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
 }> | CoreEventEntry<"pull-requests.branch-pushed", {
     environment: string & v.Brand<"AbsolutePath">;
     branch: string & v.Brand<"BranchName">;

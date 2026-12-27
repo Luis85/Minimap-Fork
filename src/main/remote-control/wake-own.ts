@@ -15,9 +15,11 @@ const TAIL_MS = 5_000
 /** So lange nach `gh pr …` kann das regelmäßige Lesen von GitHub noch davon berichten. */
 const PULL_MS = 15 * 60_000
 
+const COMMENT = 'comment-added'
 const PULL_VERBS: Readonly<Record<string, readonly string[]>> = {
-  create: ['opened', 'label-added', 'ready-for-review'],
-  edit: ['label-added', 'label-removed'],
+  create: ['opened', 'label-added', 'ready-for-review', 'review-requested'],
+  edit: ['label-added', 'label-removed', 'review-requested'],
+  comment: [COMMENT],
   // `--undo` macht ihn wieder zum Entwurf.
   ready: ['ready-for-review', 'converted-to-draft'],
   'update-branch': ['commit-pushed'],
@@ -93,7 +95,8 @@ export function ownDoings(
       tools.note(tool)
       const [, verb = '', rest = ''] =
         (tool.action === 'command' && /\bgh\s+pr\s+([\w-]+)([^\n;&|]*)/.exec(tool.target ?? '')) || []
-      const names = PULL_VERBS[verb]?.map((name) => 'pull-requests.' + name)
+      const said = ['close', 'review'].includes(verb) && /(?:^|\s)(?:--comment|-c)\b/.test(rest) ? [COMMENT] : []
+      const names = PULL_VERBS[verb] && [...PULL_VERBS[verb], ...said].map((name) => 'pull-requests.' + name)
       pulls = pulls.filter(({ until }) => until > now())
       if (names) pulls.push({ names, number: /(?:^|\s)#?(\d+)\b/.exec(rest)?.[1], until: now() + PULL_MS })
       if (tool.action === 'command') void pushed(tool)
@@ -114,6 +117,11 @@ export function ownDoings(
       const own = ownPulls(name, payload)
       // Ein Lesen sieht alle eigenen Pushes davor auf einmal; was danach kommt, ist wieder fremd.
       if (name === BRANCH_PUSHED) pulls = pulls.filter((one) => !own.includes(one))
+      // Ein eigener Kommentar erklärt genau einen: Der nächste ist vielleicht die Antwort des Menschen.
+      if (name === 'pull-requests.' + COMMENT && own[0])
+        pulls = pulls.map((one) =>
+          one === own[0] ? { ...one, names: one.names.filter((each) => each !== name) } : one
+        )
       const [group = ''] = name.split('.')
       return own.length > 0 || tools.all().some((tool) => touches(tool, group, payload))
     },

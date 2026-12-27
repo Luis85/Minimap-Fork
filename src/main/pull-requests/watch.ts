@@ -73,7 +73,12 @@ interface Watched {
 }
 
 function knownOf(state: WatchedState | undefined): KnownPulls | undefined {
-  return state && { repository: state.repository, highest: state.highest, open: Object.keys(state.pulls).map(Number) }
+  if (!state) return undefined
+  const pulls = Object.values(state.pulls)
+  return {
+    ...{ repository: state.repository, highest: state.highest, open: Object.keys(state.pulls).map(Number) },
+    comments: new Set(pulls.flatMap((pull) => pull?.comments?.ids ?? []))
+  }
 }
 
 const unread = (root: AbsolutePath): Watched => ({

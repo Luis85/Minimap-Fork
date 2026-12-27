@@ -35,7 +35,7 @@ Die Entwürfe zu 231 und 232 lagen als Artefakt bei claude.ai. Dort hat der Nutz
   - Prüfung: critical · Unit-Test
 - [x] Der Rahmen von Minimap mit Titel und „Zurück“ bleibt immer sichtbar, sodass die Seite sich nicht als Minimap ausgeben kann.
   - Prüfung: critical · Komponententest
-- [ ] Der Nutzer öffnet den Clickdummy zu 231 und 232 am iPhone und bestätigt oder ändert seine Wahl.
+- [x] Der Nutzer öffnet den Clickdummy zu 231 und 232 am iPhone und bestätigt oder ändert seine Wahl.
   - Prüfung: review · am Gerät · Nutzer
 
 ## Comments
@@ -46,3 +46,4 @@ Die Entwürfe zu 231 und 232 lagen als Artefakt bei claude.ai. Dort hat der Nutz
   - Grenze: WebRTC lässt sich nicht in jedem Browser sperren (ADR 0053). Darüber käme nur hinaus, was die Seite selbst weiß, nie Zugang oder Chats.
   - Seiten mit einer Frage beantwortet man weiter am Rechner. Auf Safari am iPhone ist nichts geprüft.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `68ac81ae83` (https://github.com/MichaelKayos/Minimap/actions/runs/52042028459). Offen: Der Nutzer öffnet den Clickdummy zu 231 und 232 am iPhone.
+- 27.12.2026, Projektleitung: Der Nutzer hat am iPhone beide Clickdummys (`luftig`, `freigaben`) aus dem Chat geöffnet und danach gewählt. Einzelne Kriterien, etwa „Zurück“ und die Sperren in Safari, hat er nicht genannt. Beim Veröffentlichen fiel auf: `package` nimmt nur Ordner im eigenen Projektordner, keinen Entwurf aus einem anderen Worktree; ich musste ihn dafür vorübergehend kopieren.

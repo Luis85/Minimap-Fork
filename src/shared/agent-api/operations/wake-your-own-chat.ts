@@ -52,7 +52,9 @@ export const chatSubscribe = defineOperation({
     'a text file of the project. autopilots_events lists the events with the fields "where" can filter by, for example ' +
     'the checks of one pull request. New commits need a filter with a whole value, never a prefix: ' +
     'pull-requests.branch-pushed (any branch on GitHub, such as main) needs "branch", git.head-moved "branch" or ' +
-    '"checkout", pull-requests.commit-pushed "number" or "branch"; several branches take several subscriptions. Only what happens from now on counts, and nothing you cause yourself. "once": ' +
+    '"checkout", pull-requests.commit-pushed "number" or "branch"; several branches take several subscriptions. ' +
+    'pull-requests.comment-added counts comments by people with write access only; "where": {"author": "outsider"} ' +
+    'hears everyone else and asks the human again. Only what happens from now on counts, and nothing you cause yourself. "once": ' +
     `true ends the subscription with its first hit; otherwise it lasts "days" days, at most ${MOST_DAYS}. The message ` +
     'names the event, ids, numbers and fixed words only; read the details yourself. While you work, hits wait and ' +
     'arrive together in one message, at most one every two minutes. The same target again renews its subscription. ' +

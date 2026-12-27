@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 03:02 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 03:42 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,15 +23,8 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/233 mit 234 und dem Satz aus 235: Ereignis im Verlauf als eigene Zeile, Kopierknopf unter der eigenen Nachricht, verständliche Bitte beim Abo | **freigegeben, vor 133** (FB-037 bis FB-039). Zuerst das Handy. Aus 235 nur der Satz statt Ereignisname und JSON. Gebaut: pushen, CI abwarten. |
 | 1a | remote-control/219: Messung wieder ausbauen | **Die Korrektur wirkt**, vom Nutzer und durch die Messung bestätigt (`pageTop` immer 0). Sehr gut. Der Ausbau ist klein und eilt nicht: mit dem nächsten passenden Push. |
-| 2 | remote-control/143: Berichte in Remote Control öffnen | **freigegeben, neu, vor 85** (Nutzer, 27.12.2026): Er kann Artefakte bei claude.ai am Handy nicht öffnen. |
-| 2a | remote-control/244 mit 245: wartende Nachrichten gehen in der richtigen Reihenfolge ab, der Status stimmt | **freigegeben, neu, vor 241** (FB-048, FB-049): Eine Nachricht des Nutzers blieb unbemerkt liegen. |
-| 3 | remote-control/241: Kontextknopf zeigt den Füllstand | **freigegeben**, klein (FB-045). Entscheidungen stehen im Ticket. |
-| 4 | remote-control/236, zuerst nur: neue Commits in einem beliebigen Branch | **freigegeben**: Das braucht der Nutzer ausdrücklich (FB-040). Eigener Push. |
-| 5 | remote-control/144: Clickdummys in Remote Control öffnen | **freigegeben, neu** |
 | 6 | remote-control/85: Remote Control im bestehenden `serve` starten | **jetzt freigegeben** (27.12.2026): #369 ist auf `7190728d5b` grün (`Entwurf grün`), agenten-zugriff/47 ist fertig. In 32 und 33 fehlen nur noch Belege für Windows und macOS; unter Linux sind sie belegt, das genügt für den Beginn. Zuerst den letzten grünen Stand von #372 und dann #369 in `feature/remote-control-cli` holen (eigener Worktree), **nicht** #369 in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 53 Dateien mit Konflikten. Eigener Commit nur für den Merge, `git rerere` einschalten, die CI abwarten, dann erst Code von 85. Danach 86 bis 94 nach ihren Abhängigkeiten; 90 vorher wegen E263 nachführen, 91 wartet auf eine Klärung. |
-| 7 | Clickdummy zu 235: Freigaben | **freigegeben**, gut für Wartezeiten auf die CI, nur der Dummy, wie bei 231 und 232, mit allen Arten von Freigaben aus dem Ticket. Gebaut wird erst nach der Wahl des Nutzers. Zeigen erst über 144, nicht bei claude.ai. |
 | 8 | remote-control/236, Rest von Stufe 1, dann Stufe 2; danach 238 (Stufe 1 und 2) und 239: Session verknüpfen und die Ereignisse der Verknüpfungen abonnieren | **freigegeben**, vor 133. Von Stufe 3 Versionen und Tags nicht bauen. |
 | 9 | remote-control/133 mit 224, 225 und 237 (Liste), 232, 134 mit 227, 231, 235, 237 (Blatt), 242 und 243, 246 (Stufe 1), 135 bis 137 | freigegeben. Nach 85, oder während dort die CI läuft. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
 | – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
@@ -59,8 +52,8 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **Nächstes großes Ziel:** der Server aus #384.
 - **Weg nach main:** Der ganze Umbau auf die Zielarchitektur geschieht in #369, ohne Zwischenschritte nach `main`. Alles Weitere, auch #372 und der Server, baut darauf auf und wartet so lange mit dem Merge.
 - **122, Kopie der Chats vor jedem Update:** Ja, siehe 129.
-- **231 und 232:** Er hat **A 1** gewählt: Eingabefeld mit feiner Linie, Navigation mit Wörtern. Zielbild und Styleguide (#386) ziehen nach.
-- **Keine Artefakte bei claude.ai mehr**, der Nutzer kann sie am Handy nicht öffnen. Seine Wahl A 1 zu 231 und 232 traf er deshalb wohl nur nach der Beschreibung: **beide erst bauen, wenn er den Clickdummy über 144 gesehen und bestätigt hat.**
+- **231, 232 und 235, gewählt am 27.12.2026 am iPhone:** Eingabefeld **a** mit feiner Linie, Leiste **n2** nur mit Zeichen, Freigaben Entwurf **C** mit jeder Antwort als Zeile. Alle drei sind damit frei zum Bau an ihrem Platz in Punkt 9. Frühere Angaben zu „A 1“ gelten nicht mehr. Zielbild und Styleguide (#386) ziehen nach.
+- **Keine Artefakte bei claude.ai mehr**, der Nutzer kann sie am Handy nicht öffnen. Berichte und Clickdummys zeigt die Projektleitung über 143 und 144.
 - **228:** zurückgestellt, die Messseite nicht starten.
 - **Roadmap:** „Von unterwegs weiterarbeiten“ steht jetzt unter „Jetzt“ (kommt mit #369; #391 ist darin aufgegangen und seit dem 26.12.2026 geschlossen).
 
@@ -86,15 +79,18 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Antworten an die Umsetzung
 
-- **CI rot auf `b4a671e64f` (144), bitte zuerst beheben, vor dem Ausbau der Messung und dem Push von 236.** Nur Typen in drei Testdateien; Unit-Tests und E2E liefen deshalb gar nicht erst ([Lauf 52040765496](https://github.com/MichaelKayos/Minimap/actions/runs/52040765496)):
-  - `tests/e2e/jobs/18-vom-handy-weiterarbeiten/entwurf-am-handy-bedienen.e2e.mjs`, Zeilen 94 bis 111: `byRole` nimmt `Page | Locator`, bekommt aber einen `FrameLocator`. Entweder den Typ im Helfer erweitern oder etwas aus dem Rahmen übergeben, das ein `Locator` ist, etwa `frame.locator('body')`.
-  - `tests/unit/main/adapters/remote-control/pages.test.ts:21` und `tests/unit/main/remote-control/agent-pages.test.ts:19`: In den Attrappen fehlt `file`.
-  - Bitte vor jedem Push die Typen auch für `tests/` prüfen (Hauptprozess mit Tests, dazu E2E), einzeln und mit genug freiem Speicher. Jeder rote Lauf dieser Art kostet den Nutzer eine Runde.
+- **85, Merge `088718e7d7`:** Sehr gute Arbeit, auch die Funde. Dazu:
+  - **Werkzeuge:** einverstanden, `chat.scheduled` und `chat.unschedule` über `call-operation`. Die Beschreibung von `chat.schedule` muss den Weg zu beiden nennen, sonst findet ihn ein Agent nicht.
+  - **Datenordner:** einverstanden, die Abos auf Ereignisse mit 85 in #384 beheben, mit Unit-Test.
+  - **App-Rahmen:** Die sechs Importe dürfen für den Merge auf den Ausgangslisten stehen. Bitte dafür ein eigenes Ticket unter `oberflaechen-architektur` anlegen, das sie wieder herausnimmt, und es an den Listen nennen. Es hält 85 nicht auf.
+  - **Akte eines Pull Requests:** gehört zu #369. Bitte prüfen, ob native-pull-requests/27 bis 29 das abdecken, sonst dort als Ticket festhalten. Hier nicht bauen.
+  - **Die CI von #384 läuft gar nicht (geprüft 03:43 Uhr):** Der Pull Request hat einen Konflikt mit seinem Ziel `feature/idee-bis-backlog` (`da0309a7ab`), GitHub nennt ihn `CONFLICTING`, und zu `088718e7d7` gibt es keinen Lauf. Nicht darauf warten. Bitte sobald `da0309a7ab` grün ist, diesen Stand hineinholen, den Konflikt lösen (`src/shared/plugins/pull-requests/events.ts`) und pushen. Nach jedem weiteren Push auf #372 kann das wieder geschehen; nach dem Push in #384 also kurz prüfen, dass ein Lauf begonnen hat.
+  - Wird die CI dort rot, erst sie grün machen, dann Code von 85.
+- **Vor jedem Push** bitte die Typen auch für `tests/` prüfen (Hauptprozess mit Tests, dazu E2E), einzeln und mit genug freiem Speicher. Daran scheiterte `b4a671e64f`.
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
 - **#393 ist auf Wunsch des Nutzers in #372 gemergt** (`0f69db6c6b`, 27.12.2026): Chat-Zweige mit weniger Speicher, nur `chat-tree.ts` und sein Test. Vor dem nächsten Push `origin/feature/idee-bis-backlog` holen und die örtlichen Commits darauf setzen; nicht mit Gewalt pushen. Eine Probe mit `d705190a54` ergab keine Konflikte. Die CI dieses Stands kann an `agent-lock` scheitern, das ist der bekannte Fehler aus Punkt 1.
 - **221, verknüpfter Pull Request:** kommt mit 134, nicht nachziehen. Bitte dort als Kriterium eintragen.
 - **143, Freigabe:** einverstanden, ein Schalter je Projekt genügt. Die Bitte im Chat muss dann sagen, dass sie für alle Chats dieses Projekts gilt, und wo man sie zurücknimmt; das Zurücknehmen geht auch am Handy.
-- **231 und 232:** Die Wahl A 1 ist wieder offen, siehe „Antworten des Nutzers“. Nicht bauen, bevor er den Clickdummy über 144 gesehen hat.
 - **121, Fund:** `alreadyIn` in `scripts/dev/app-dienst.mjs` erkennt eine laufende App nicht: Electron überschreibt seine Befehlszeile, in `/proc/<pid>/cmdline` steht `…/electron .` als ein Text ohne Nullzeichen dazwischen. Der Schutz vor einer zweiten App greift also nicht. Bitte nach 138 beheben, mit Test.
 - **138, „Alles erlauben“:** Bitte ändern: Auch dort fragt das erste Abo einmal. Der Nutzer hat „einmal je Chat erlauben“ zugesagt bekommen, und ein Chat, der sich ohne Aufsicht selbst weckt, ist mehr als ein Werkzeugaufruf. Danach keine weitere Frage. Bitte mit einem Unit-Test für „Alles erlauben“.
 

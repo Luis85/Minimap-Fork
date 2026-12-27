@@ -6,7 +6,7 @@
 import * as v from 'valibot'
 import { coreEvent, environment, forCallers } from '../../contract/events/define'
 import { branchName, commitCount, commitHash } from '../../git/checkout-ids'
-import { CHECK_RESULTS, labelName, pullRequestNumber, REVIEW_VERDICTS } from '../../pull-request-watch'
+import { CHECK_RESULTS, COMMENT_AUTHORS, labelName, pullRequestNumber, REVIEW_VERDICTS } from '../../pull-request-watch'
 
 /** `commit` ist der Kopf des Pull Requests. */
 const pull = { environment, number: pullRequestNumber, branch: branchName, base: branchName, commit: commitHash }
@@ -68,6 +68,25 @@ export const pullRequestEvents = forCallers([
     'Someone submitted a review that approves a pull request or requests changes.',
     { ...pull, verdict: v.picklist(REVIEW_VERDICTS) },
     { ...example, verdict: 'approved' }
+  ),
+  coreEvent(
+    'pull-requests.review-requested',
+    'Someone was asked to review a pull request. Several requests at once count as one.',
+    pull,
+    example
+  ),
+  coreEvent(
+    'pull-requests.comment-added',
+    'A pull request has a new comment, also one on its code. "author" says if they may write to the repository; ' +
+      'without this filter only those who may count. An outsider never starts an autopilot.',
+    { ...pull, author: v.picklist(COMMENT_AUTHORS) },
+    { ...example, author: 'writer' }
+  ),
+  coreEvent(
+    'pull-requests.conflict-changed',
+    'A conflict between a pull request and its target branch has arisen or is resolved.',
+    { ...pull, conflict: v.picklist(['arisen', 'resolved']) },
+    { ...example, conflict: 'arisen' }
   ),
   coreEvent(
     'pull-requests.branch-pushed',

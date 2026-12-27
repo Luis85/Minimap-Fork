@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 219: Der untere Rand des Chats bewegt den Verlauf nur einmal
@@ -41,11 +41,11 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
   - Prüfung: review · Film am Gerät · Nutzer
 - [ ] Beim Antippen des Eingabefelds gehen Feld, Navigation und Verlauf in einer Bewegung an ihren Platz, zusammen mit der Tastatur. Danach rückt nichts nach.
   - Prüfung: critical · Komponententest, dazu Film vom iPhone · Nutzer
-- [ ] Der Kopf bleibt beim Öffnen und Schließen der Tastatur unverändert: gleiche Höhe, gleiche Zeilen, Titel und Knöpfe an derselben Stelle. Nur im Querformat darf er niedriger sein.
+- [x] Der Kopf bleibt beim Öffnen und Schließen der Tastatur unverändert: gleiche Höhe, gleiche Zeilen, Titel und Knöpfe an derselben Stelle. Nur im Querformat darf er niedriger sein.
   - Prüfung: critical · Test im Browser, der seine Lage misst, dazu am iPhone · Nutzer
 - [ ] Das gilt auch beim ersten Öffnen nach dem Neuladen; eine einmal gemessene Tastaturhöhe bleibt am Gerät gemerkt. Ändert sich die Höhe, etwa durch eine andere Tastatur, stimmt der Platz danach wieder.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Das Feld bleibt beim Öffnen immer sichtbar, und Safari verschiebt die Seite nicht (74).
+- [x] Das Feld bleibt beim Öffnen immer sichtbar, und Safari verschiebt die Seite nicht (74).
   - Prüfung: critical · vorhandene Tests, dazu am iPhone · manual
 - [ ] Nach „Senden“ bewegt sich der Verlauf in einem Zug zu seiner endgültigen Lage; danach steht er still, bis neuer Inhalt kommt.
   - Prüfung: standard · Film · manual
@@ -111,3 +111,4 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
 - 27.12.2026, Projektleitung: **Die Korrektur wirkt.** Der Nutzer am iPhone mit App `f055a72546`: „kopf ist ruhig“. Seine Messung bestätigt es: acht Abläufe (viermal auf, viermal zu, 01:58:25 bis 01:58:40 UTC), `pageTop` in jedem Bild 0, vorher 120,7; der Kopf steht in jedem Bild bei 28. Damit ist auch die Ursache bestätigt: iOS rückte das Feld in die Mitte.
   - **Nicht gemessen:** ein Feld mit mehreren Zeilen; in allen Abläufen war es 44 px hoch. Dafür gibt es nur den Unit-Test.
   - Die Messung kann wieder heraus, mit dem nächsten passenden Push.
+- 27.12.2026, Umsetzung: Die Messung ist wieder ausgebaut, `Entwurf grün` auf `da0309a7ab` (https://github.com/MichaelKayos/Minimap/actions/runs/52044272226). Kopf und Safari hat der Nutzer am iPhone bestätigt, mit einem einzeiligen Feld. Der Satz von 48 px beim Antippen geht an 134, darum bleibt „in einer Bewegung“ hier offen, ebenso die übrigen Kriterien ohne Haken.

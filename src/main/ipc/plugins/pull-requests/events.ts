@@ -88,6 +88,12 @@ export function createPullRequestEvents(
         return scope.publish('pull-requests.checks-finished', { ...pull, result: change.result })
       case 'review-submitted':
         return scope.publish('pull-requests.review-submitted', { ...pull, verdict: change.verdict })
+      case 'review-requested':
+        return scope.publish('pull-requests.review-requested', pull)
+      case 'comment-added':
+        return scope.publish('pull-requests.comment-added', { ...pull, author: change.author })
+      case 'conflict-changed':
+        return scope.publish('pull-requests.conflict-changed', { ...pull, conflict: change.conflict })
       case 'merged':
         return scope.publish('pull-requests.merged', pull)
       case 'closed':

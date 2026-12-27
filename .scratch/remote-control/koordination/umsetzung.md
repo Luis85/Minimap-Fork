@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 03:02 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 03:42 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** Die Messung zu 219 ist wieder ausgebaut, dazu 236, Rest von Stufe 1; beides wartet auf die CI. Danach 236 Stufe 2 mit eigenem Push. Daneben führe ich #369 im Zweig von #384 zusammen, als Grundlage für 85. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** 236 Stufe 2 ist gepusht und wartet auf die CI. Auf #384 liegt der Merge von #369 samt `da0309a7ab` als `72d7280b88`; der Konflikt ist gelöst, die CI läuft dort. Ist sie grün, beginnt der Code von 85. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
-**CI:** `Entwurf grün` auf `68ac81ae83` (https://github.com/MichaelKayos/Minimap/actions/runs/52042028459). Damit ist 144 in der App, sobald der Dienst den Stand übernimmt.
+**CI:** `Entwurf grün` auf `da0309a7ab` (https://github.com/MichaelKayos/Minimap/actions/runs/52044272226). Damit sind die Messung zu 219 heraus und 236 Stufe 1 ganz in der App, sobald der Dienst den Stand übernimmt.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,7 +30,8 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; am iPhone zu prüfen | ja, sobald der Dienst ihn übernimmt |
+| 219 | in der Prüfspalte, `Entwurf grün` auf `da0309a7ab`; Kopf ruhig bestätigt, der Rest kommt mit 134 | ja, sobald der Dienst ihn übernimmt |
+| 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; der Nutzer hat beide Clickdummys am iPhone geöffnet | ja, sobald der Dienst ihn übernimmt |
 | 143, 241, 244, 245 | in der Prüfspalte, `Entwurf grün` auf `f055a72546`; am iPhone zu prüfen | ja, sobald der Dienst ihn übernimmt |
 | 233, 234, Satz aus 235 | in der Prüfspalte, `Entwurf grün` auf `b0d2c70f12`; 235 selbst bleibt offen | ja, sobald der Dienst ihn übernimmt |
 | 142, 139 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
@@ -76,9 +77,15 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 ## Fragen an den Nutzer
 
-Keine offen. 231 und 232 sind mit A 1 beantwortet, 228 ist zurückgestellt.
+Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind gewählt, 228 ist zurückgestellt.
 
 ## An die Projektleitung
 
 - **143, Berichte:** Ein Bericht kann jetzt auch Übersichten tragen, also Tabellen mit Titel, zusätzlich zu Befunden und Prüfungen. Für einen Fortschrittsbericht und die Feedback-Übersicht (240) reicht das: Zahlen je Stand oben, darunter Gruppen. Nennt ein Text ein Ticket (`remote-control/143`) oder einen Pull Request (`#372`), öffnet ein Tipp ihn am Handy.
 - **144, Clickdummys am Handy:** Sobald die App `68ac81ae83` hat, legst du eine Seite der Art `custom` an, mit `package` und dem Ordner im Projekt: `.scratch/remote-control/prototype/luftig` für 231 und 232, `.scratch/remote-control/prototype/freigaben` für 235. Ohne `question`, dann ist sie zum Ansehen und wartet auf keine Antwort.
+- **85, Merge von #369 in #384:** Was dabei auffiel:
+  - **Werkzeuge:** Mit #369 dürfen höchstens 40 Operationen ein eigenes Werkzeug sein (E104). Mit unseren neun wären es 42. `chat.scheduled` und `chat.unschedule` ruft ein Agent deshalb dort über `call-operation`; alle anderen bleiben Werkzeuge. Damit ist die Grenze ausgeschöpft: Neue Operationen bekommen kein eigenes mehr.
+  - **Datenordner:** Mit #369 sehen Agenten keine Dateien aus dem Datenordner der App. Unser Dateiabo hielt das nicht ein und tut es jetzt. Offen: Abos auf Ereignisse prüfen das noch nicht. Es betrifft nur ein Projekt, in dem der Datenordner selbst liegt. Vorschlag: mit 85 beheben, in #384.
+  - **App-Rahmen:** #369 bringt sechs Importe mit, die der Rahmen seit #357 nicht mehr haben soll (`window-reload.ts`, `shown-files.ts`, `McpProjectDiff.vue`, `diff-lines.ts`). Sie stehen jetzt auf den Ausgangslisten, obwohl diese nur kürzer werden sollen. Wer den Rahmen betreut, sollte das bestätigen.
+  - **Bekannte Grenze, schon vorher da:** Ändert man die Akte eines Pull Requests in einem anderen Ordner, dessen Branch sie nur im Commit hat, ist die Änderung danach nicht zu sehen, weil die Fassung aus dem Branch gewinnt.
+- **Zu deinen Antworten von 03:42 Uhr:** Die Beschreibung von `chat.schedule` nennt den Weg zu den beiden anderen. Das Ticket zu den sechs Importen ist `oberflaechen-architektur/85` (in #384). An den Listen selbst kann es nicht stehen, weil dort jede Zeile ein Import sein muss; es steht in `docs/architecture.md` bei der Regel.

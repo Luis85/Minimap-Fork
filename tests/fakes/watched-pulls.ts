@@ -24,6 +24,9 @@ export function pull(number: number, changes: Partial<WatchedPull> = {}): Watche
     checks: null,
     failing: false,
     reviews: [],
+    comments: [],
+    reviewRequests: [],
+    conflict: null,
     assignees: [],
     createdAt: 0,
     ...changes

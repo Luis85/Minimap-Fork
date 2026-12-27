@@ -77,6 +77,9 @@ export const eventNames: EventNameTexts = {
     'pull-requests.check-failed': { label: 'Erste Prüfung gescheitert' },
     'pull-requests.checks-finished': { label: 'Prüfungen beendet' },
     'pull-requests.review-submitted': { label: 'Review abgegeben' },
+    'pull-requests.review-requested': { label: 'Review angefragt' },
+    'pull-requests.comment-added': { label: 'Neuer Kommentar' },
+    'pull-requests.conflict-changed': { label: 'Konflikt mit dem Zielbranch geändert' },
     'pull-requests.merged': { label: 'Gemergt' },
     'pull-requests.closed': { label: 'Ohne Merge geschlossen' },
     'ticket.created': { label: 'Neu angelegt' },
@@ -122,6 +125,7 @@ export const eventNames: EventNameTexts = {
     'system-monitor.pressure-changed': { label: 'Auslastung geändert' }
   },
   fields: {
+    author: 'Von',
     base: 'Zielbranch',
     branch: 'Branch',
     by: 'Abgelehnt von',
@@ -130,6 +134,7 @@ export const eventNames: EventNameTexts = {
     checkout: 'Arbeitskopie',
     commit: 'Commit',
     commits: 'Anzahl der Commits',
+    conflict: 'Konflikt',
     duration: 'Dauer',
     end: 'Ende',
     ending: 'Ende',
@@ -161,6 +166,8 @@ export const eventNames: EventNameTexts = {
     workflow: 'Workflow'
   },
   values: {
+    author: { writer: 'Von jemandem mit Schreibrecht', outsider: 'Von Fremden' },
+    conflict: { arisen: 'Konflikt entstanden', resolved: 'Konflikt gelöst' },
     change: { pushed: 'Neue Commits', rewritten: 'Verlauf überschrieben (Force-Push)', deleted: 'Branch gelöscht' },
     duration: { '15m': '15 Minuten', '1h': '1 Stunde', app: 'Bis zum Ende der App' },
     end: {
