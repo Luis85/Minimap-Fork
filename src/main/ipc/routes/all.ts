@@ -185,7 +185,8 @@ export function routeAll(
   const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
   const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
   parts.connectWorkflowRuns(runs.create)
-  parts.connectReview?.(reviewSourcesOf(parts, list, runs.reviewBusy))
+  const reviewSources = reviewSourcesOf(parts, list)
+  parts.connectReview?.(reviewSources)
   // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
   const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
   return disposeAll(
@@ -296,6 +297,9 @@ export function routeAll(
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
+        ...reviewSources,
+        reviewBusy: runs.reviewBusy,
+        automaticReview: parts.automaticReview,
         files,
         board: parts.board,
         images: parts.images,

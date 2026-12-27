@@ -1,7 +1,7 @@
 /**
  * Woraus die Prüfung eines Tickets liest, soweit es erst mit den Routen entsteht: Git und Sessions einer Rückgabe, die
- * unabhängige Prüfung, was gerade läuft, und die Gespräche. Die Dienste der Umgebung bekommen es mit `connectReview`
- * (workflow-board/79, 86).
+ * unabhängige Prüfung und die Gespräche. Die Routen des Boards und der Dienst der Umgebung bekommen dasselbe
+ * (`connectReview`, workflow-board/79).
  */
 import type { Sessions } from '../../sessions'
 import { reviewTreesOf, type ReviewSources } from '../../workflow'
@@ -9,8 +9,7 @@ import type { RouteDependencies } from './route-dependencies'
 
 export function reviewSourcesOf(
   parts: Pick<RouteDependencies, 'automaticReview' | 'capabilities' | 'git'>,
-  list: Pick<Sessions, 'environmentSessions'>,
-  reviewBusy: ReviewSources['reviewBusy']
+  list: Pick<Sessions, 'environmentSessions'>
 ): ReviewSources {
   return {
     returnSources: {
@@ -27,7 +26,6 @@ export function reviewSourcesOf(
       sessions: (root) => list.environmentSessions(root)
     },
     automaticReview: parts.automaticReview,
-    reviewBusy,
     // Bei jeder Frage neu gelesen: Ohne Anbieter gilt der Ordner der Umgebung (erweiterungen/27).
     reviewThreads: () => parts.capabilities?.get('review-threads')
   }

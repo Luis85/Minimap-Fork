@@ -27,9 +27,7 @@ export async function setFeatureMark(
   write: BoardWrite,
   mark: FeatureMark,
   on: boolean,
-  target: MarkTarget,
-  /** Lässt das Schreiben eines Features warten, bis es an der Reihe ist. */
-  inTurn: <Result>(feature: string, run: () => Promise<Result>) => Promise<Result> = (_feature, run) => run()
+  target: MarkTarget
 ): Promise<FeatureMarkWrite[]> {
   const { state, files, environmentPath, config } = write
   const { features } = await state.readWorkflow(files, environmentPath, config.root)
@@ -38,7 +36,7 @@ export async function setFeatureMark(
   for (const id of ids) {
     const feature = isFolderName(id) ? features.find((one) => one.id === id) : undefined
     const result: FeatureEditResult = isFolderName(id)
-      ? await inTurn(id, () => markFeature(write, feature, mark, on))
+      ? await markFeature(write, feature, mark, on)
       : { kind: 'refused', reason: 'outside' }
     results.push({ feature: id, result })
   }
