@@ -1,5 +1,6 @@
 /** Von jeder Seite aus in eine laufende Session schreiben (remote-control/269). */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-session'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { remotePaths, type RemoteView } from '@src/shared/remote'
 import { fakeComputer, holdOrders } from './fake-computer'
@@ -358,7 +359,7 @@ describe('Nimmt die Session nichts mehr an', () => {
     const view = computer.views.get('feedback')!
     computer.views.delete('feedback')
     computer.changed()
-    await settle()
+    await settle(SURE_MS)
     expect(page.get('[data-slot=target-title]').text()).toBe('Feedback')
     expect(line(page)).toBe('Diese Session ist nicht mehr verfügbar.')
     expect(field(page).element.value).toBe('Nicht verlieren')

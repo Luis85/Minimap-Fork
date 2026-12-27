@@ -2,6 +2,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer, holdOrders } from './fake-computer'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-session'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { button, click, open, openPage, pairedPage, settle } from './phone-page'
 
@@ -252,8 +253,33 @@ describe('Chat', () => {
     const page = await pairedPage()
     computer.views.clear()
     await open(page)
+    await settle(SURE_MS)
     expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
     expect(page.find('.view').exists()).toBe(false)
+  })
+
+  it('bleibt mit Entwurf im Chat, wenn der neu gestartete Rechner ihn noch nicht kennt (154)', async () => {
+    computer.add({ id: ID }, { writable: true })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Nicht verlieren')
+    const view = computer.views.get(ID)!
+    computer.views.delete(ID)
+    // Mehrere Meldungen kurz nacheinander bestätigen nichts.
+    for (let nth = 0; nth < 3; nth++) {
+      computer.changed()
+      await settle()
+    }
+    expect(page.text()).not.toContain('nicht mehr verfügbar')
+    computer.views.set(ID, view)
+    await settle(SURE_MS)
+    expect(page.find('.view').exists()).toBe(true)
+    expect(page.get('textarea').element.value).toBe('Nicht verlieren')
+    // Ein späterer Ausfall beginnt von vorn.
+    computer.views.delete(ID)
+    computer.changed()
+    await settle()
+    expect(page.find('.view').exists()).toBe(true)
   })
 })
 

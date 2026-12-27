@@ -92,8 +92,9 @@ export function directory(
       )
   function kind(id: string) {
     const row = targetOf(id)
-    if (row && row.open !== remote.isOpen(row.environment.path)) return 'refresh'
-    if (!row || !writable(row)) return
+    // Gleich nach dem Start der App fragt das Handy nach seinem offenen Chat, bevor jemand die Liste las (154).
+    if (!row || row.open !== remote.isOpen(row.environment.path)) return 'refresh'
+    if (!writable(row)) return
     if (row.session.kind === 'native') return 'native'
     const owner = sources.terminals.terminalOwner(row.session.id)
     if (

@@ -168,10 +168,19 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources,
    */
   async function collect(only?: AbsolutePath): Promise<Map<string, RemoteTarget>> {
     const { found, offerOpen, offerElsewhere } = selection()
-    for (const environment of openProjects())
-      if (only === undefined || environment.path === only) await offerOpen(environment)
+    const offered = new Set<AbsolutePath>()
+    async function offerProjects() {
+      const next = openProjects().filter(({ path }) => !offered.has(path) && (only === undefined || path === only))
+      for (const environment of next) {
+        offered.add(environment.path)
+        await offerOpen(environment)
+      }
+    }
+    await offerProjects()
     if (only !== undefined) return found
     if (!sources.served) await offerElsewhere()
+    // Ging inzwischen eines auf, etwa gleich nach dem Start der App, stand es in keinem der beiden Teile.
+    await offerProjects()
     await Promise.all([...found].map(async ([key, target]) => found.set(key, await withDraft(target))))
     return found
   }
