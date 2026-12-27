@@ -37,7 +37,9 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   computer.add({ id: 'c', title: 'Anderes', projectId: A, nth: 3 })
   const page = await pairedPage()
   await open(page)
-  expect(meter(page).text()).toMatch(/^23\s?%$/)
+  // Am Knopf nur der Kreis (273); die Zahl hören Vorleser.
+  expect(meter(page).text()).toBe('')
+  expect(meter(page).attributes('aria-label')).toMatch(/23\s%$/)
   await meter(page).trigger('click')
   expect(page.get('dialog').text()).toContain('45.000 von 200.000 Token')
   await click(page, 'Schließen')
@@ -58,7 +60,7 @@ it('zeigt auch einen berechneten Wert, seine Stufe ohne Farbe und unterscheidet 
   view.context = { ...context, fraction: 0.96, used: 192_000, estimated: true, level: 3 }
   const page = await pairedPage()
   await open(page)
-  expect(meter(page).text()).toMatch(/^≈\s96\s%$/)
+  expect(meter(page).text()).toBe('')
   expect(meter(page).attributes('aria-label')).toMatch(/ca\. 96\s%, Geschätzt, Fast voll$/)
   expect(meter(page).find('path').exists()).toBe(true)
   await meter(page).trigger('click')
@@ -68,10 +70,13 @@ it('zeigt auch einen berechneten Wert, seine Stufe ohne Farbe und unterscheidet 
     view.context = next
     computer.changed()
     await settle(1_000)
-    return [meter(page).findAll('circle').length, meter(page).text()]
+    expect(meter(page).text()).toBe('')
+    return meter(page)
+      .findAll('circle')
+      .map((circle) => circle.attributes('stroke-dasharray'))
   }
-  expect(await arcs({ ...context, used: 0, fraction: 0 })).toEqual([2, '0\u00a0%'])
-  expect(await arcs(undefined)).toEqual([1, '–'])
+  expect(await arcs({ ...context, used: 0, fraction: 0 })).toEqual([undefined, '0 100'])
+  expect(await arcs(undefined)).toEqual(['2.1 2'])
 })
 
 it('archiviert nicht, solange der Agent arbeitet, und bietet es ohne das Recht und bei fremden Sessions nicht an', async () => {

@@ -54,7 +54,7 @@ const waking = computed(() => {
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>
-      <ContextMeter :context="context" :measured="session.kind === 'native'" :open="about" @show="$emit('about')" />
+      <ContextMeter :context="context" :open="about" @show="$emit('about')" />
       <MenuButton v-if="menu !== undefined" :open="menu" @show="$emit('menu')" />
     </template>
   </ScreenTop>
