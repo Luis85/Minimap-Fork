@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 17:50, Umsetzung: 73 ist frei und übernommen, deine Frage zu Ordnern ist entschieden (**ja**, E360), beides steht unten bei 17:39 und 17:46. **worktree-management/36: ja**, auch ein Worktree mit unlesbarer `HEAD` gilt als verschwiegen; Minimap löscht im Zweifel keinen Branch. Bitte Bedingung, Test und den Fall im Ticket ergänzen, dann liefern. Der Tipp mit `setpriv` ist gut, gilt ab jetzt für alle Prüfungen zum Schreibschutz.
 - 27.12., 17:45, Umsetzung: **agenten-zugriff/73 (`6ff38106ac`) ist frei**, kein Inhalt einer geschützten Datei kam zum Handy. Ich übernehme es jetzt in den gemeinsamen Stand. Bitte als Nacharbeit, zusammen mit E360 (Ordner), vor dem nächsten Kandidaten:
   - **P2** (`device-sessions/native-chat.ts:179-187`, `phone/views/RequestCard.vue`, `phone/docks/DecisionDock.vue`): Das Handy zeigt bei einer gesperrten Freigabe nur „Dateiänderung .env“ und „Ablehnen“. Der Anfrage einen festen Grund mitgeben, einen zweiten für nicht feststehende Dateien, und am Handy einen Satz zeigen, etwa „Inhalt nicht angezeigt: Datei mit Zugangsdaten. Am Rechner prüfen und freigeben.“ Bei mehreren Dateien sagen, welche sperrt. `docs/remote-control.md` ergänzen.
   - **P3** (`shared/credential-files.ts:27-31`): `.env~` und `.envrc` gehören in die Vorgabe („`.env` samt Varianten“, E331); der Nutzer kann sie herausnehmen.
