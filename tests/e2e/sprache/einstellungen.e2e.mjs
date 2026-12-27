@@ -1,12 +1,9 @@
 // Stufe „sprache“ (app-rahmen/75): Die App läuft ohne MINIMAP_LANGUAGE. Die Sprache auf der Seite Einstellungen geht
 // denselben Weg wie die Wahl im Menü: Oberfläche, offener Dialog und Häkchen im Menü folgen, nach einem Neustart gilt sie weiter.
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { expect, find, inPage, restartApp, test, waitUntil, e2eRoot } from '../support/harness.mjs'
+import { expect, find, inPage, restartApp, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
+import { storedInLayer } from '../support/start-state.mjs'
 import { openProject } from '../support/session-tree.mjs'
-
-const settingsFile = join(e2eRoot, 'profile', 'settings.json')
 
 test.describe('Sprache auf der Seite Einstellungen', () => {
   test('Englisch auf der Seite gilt für Oberfläche und Menü und über einen Neustart', async () => {
@@ -23,7 +20,7 @@ test.describe('Sprache auf der Seite Einstellungen', () => {
     await expect(find('#ribbon-settings')).toHaveAttribute('aria-label', 'Settings')
     await expect(find('.settings-page[data-section="general"] select[name="language"]')).toHaveValue('en')
     expect(await host.menu.radioChecked('English')).toBe(true)
-    expect(JSON.parse(await readFile(settingsFile, 'utf8')).language).toBe('en')
+    expect(await storedInLayer('language')).toBe('en')
 
     // Mit offenem Dialog, in beide Richtungen: Ribbon, Seite und Dialog folgen sofort (performance/11).
     await waitUntil(() => host.menu.clickIdIfEnabled('key-overview', { containing: 'Nordlicht' }), {

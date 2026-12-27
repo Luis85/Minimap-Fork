@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createAppFiles } from '../host'
-import { createSettings } from '../settings'
+import { openSettings } from '../settings'
 import { createLanguage } from '../i18n'
 import { folderLog } from '../diagnostics'
 import type { AppShell } from '../ports/app-shell'
@@ -15,6 +15,7 @@ import type { Disposable } from '../ports/disposable'
 import { composeHeadless } from './compose'
 import { callSettings } from './call-settings'
 import type { AppParts } from './app-parts'
+import { noSettingsEvents } from './settings-events'
 import { parseCommand, commandConfig } from './autopilot-command'
 import { eventLine, reportRuns, type CommandEvent } from './autopilot-report'
 
@@ -64,8 +65,10 @@ export async function autopilotCommand(
   const emit = (event: CommandEvent) => line(eventLine(event, args.includes('--json')))
   const appFiles = createAppFiles(shell.info())
   const log = folderLog(appFiles.logFolder(), { stdout: false })
-  const profile = parts.profile(appFiles.file, log, pathPlatformFor(parts.platform.id))
-  const settings = createSettings({ store: profile.settings, broadcast: () => {}, log })
+  const paths = pathPlatformFor(parts.platform.id)
+  const profile = parts.profile(appFiles.file, log, paths)
+  const layer = parts.settingsLayer(appFiles.file, log, paths, noSettingsEvents)
+  const settings = openSettings({ store: profile.settings, layer, broadcast: () => {}, log })
   createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage).useChosenLanguage()
   if ('reason' in command) {
     emit({ event: 'invalid' })

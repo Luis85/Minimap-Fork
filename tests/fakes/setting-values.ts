@@ -4,7 +4,13 @@
  * was sich nicht lesen lässt; `failWrites` lässt jedes Schreiben scheitern.
  */
 import type { AbsolutePath } from '@src/shared/brands'
-import type { ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '@src/main/ports/setting-values'
+import type {
+  MovedValues,
+  ProfilePlace,
+  ProjectPlace,
+  SettingValues,
+  StoredSettings
+} from '@src/main/ports/setting-values'
 import type { StoredFailure } from '@src/main/ports/stored-content'
 
 type Place = ProfilePlace | ProjectPlace
@@ -35,13 +41,26 @@ export function memorySettingValues(app: Readonly<Record<string, unknown>> = {})
     if (isKept) return before
     const replaced = 'reason' in before || before.replaced === true
     const values = { ...('values' in before && before.values), [key]: structuredClone(value) }
-    places.set(nameOf(place), { values, ...(replaced && { replaced }) })
+    const moved = 'values' in before && before.moved && { moved: before.moved }
+    places.set(nameOf(place), { values, ...(replaced && { replaced }), ...moved })
+    return undefined
+  }
+
+  function move({ version, values }: MovedValues): ReturnType<SettingValues['move']> {
+    const before = read(appPlace)
+    if ('reason' in before) return before
+    if (before.replaced) return { reason: 'replaced' }
+    if (before.moved?.includes(version)) return { reason: 'moved' }
+    if (failure) return { reason: failure }
+    const moved = [...(before.moved ?? []), version]
+    places.set('app', { values: { ...structuredClone(values), ...before.values }, moved })
     return undefined
   }
 
   return {
     read,
     write,
+    move,
     readProject: async (place) => read(place),
     writeProject: async (place, key, value) => write(place, key, value),
     breakPlace: (place, reason) => void places.set(nameOf(place), { reason }),

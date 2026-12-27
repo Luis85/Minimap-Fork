@@ -1,4 +1,5 @@
 import { jsonProfile } from '../adapters/app-data/profile'
+import { jsonSettingValues } from '../adapters/app-data/setting-values'
 import { projectPlaces } from '../adapters/node-files/project-places'
 import { jsonFolderData } from '../adapters/app-data/folder-data'
 /**
@@ -124,6 +125,7 @@ import { codexTurnPlace } from './codex-turn-place'
 import { dataFolderOf, dataFolderPlaces } from './data-folder-parts'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
+import { settingsLayerOver } from './settings-layer-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -185,6 +187,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
+    settingsLayer: settingsLayerOver((file, log, paths) =>
+      jsonSettingValues(createAppData(file, log), environmentFiles, paths)
+    ),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>

@@ -14,6 +14,7 @@ import { app } from '@src/shared/contract/app'
 import { explorer } from '@src/shared/contract/explorer'
 import { preview } from '@src/shared/contract/preview'
 import { search } from '@src/shared/contract/search'
+import { settings as settingsContract } from '@src/shared/contract/settings'
 import { view } from '@src/shared/contract/view'
 import { fakePage } from '@tests/fakes/connection'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
@@ -109,6 +110,25 @@ describe('compose: Protokoll und Rechte', () => {
     expect(ollama.port()).toBe(11500)
     expect(ollama.contextLength('qwen3:1.7b')).toBe(16384)
     expect(ollama.contextLength('llama3.2:1b')).toBe(8192)
+    composed.dispose()
+  })
+
+  it('zieht ein altes Profil um; das Fenster liest und setzt wie bisher (app-rahmen/120)', async () => {
+    const stored = { closeButton: 'quit', contextThresholds: [10, 20, 30], workflowLayout: 'list' }
+    writeFileSync(join(run.folder, 'settings.json'), JSON.stringify(stored))
+    const { shell, send, invoke } = fakeShell()
+    const composed = compose(parts(), shell)
+    await settle()
+    const page = fakePage(1)
+    await expect(invoke(settingsContract.all.channel, page)).resolves.toMatchObject(stored)
+    send(settingsContract.set.channel, page, { key: 'closeButton', value: 'tray' })
+    await expect(invoke(settingsContract.all.channel, page)).resolves.toMatchObject({ ...stored, closeButton: 'tray' })
+    const read = (name: string): unknown => JSON.parse(readFileSync(join(run.folder, name), 'utf8'))
+    expect(read('settings.json')).toEqual(stored)
+    expect(read('setting-values.json')).toMatchObject({
+      'core.closeButton': 'tray',
+      'core.contextThresholds': [10, 20, 30]
+    })
     composed.dispose()
   })
 
