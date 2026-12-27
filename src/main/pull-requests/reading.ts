@@ -79,35 +79,39 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
   const local = createFetches()
   let asks = 0
 
-  async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
-    const compared = await remote.local?.(root, pr)
-    if (!compared) return { reason: 'no-diff' }
+  /** Eine Frage an Git auf einem dieser Plätze. */
+  async function atGit<T>(
+    root: AbsolutePath,
+    { first, signal }: Asker,
+    work: () => Promise<PrResult<T>>
+  ): Promise<PrResult<T>> {
+    const answer = await local.run(root, { key: String(asks++), first, signal }, work)
+    if (signal.aborted) return cancelled
+    return answer ?? { reason: 'unavailable' }
+  }
+
+  async function comparedLocally(root: AbsolutePath, pr: PullRequest, asker: Asker): Promise<PrResult<PrInspection>> {
+    const { local: compare } = remote
+    if (!compare) return { reason: 'no-diff' }
+    const compared = await atGit(root, asker, () => compare(root, pr))
     return 'reason' in compared || !pr.platform ? compared : { value: { ...compared.value, onlyLocal: true } }
   }
 
-  /** Ein Abruf bei der Plattform; `about` nennt alles, wovon er abhängt. */
+  /** Ein Abruf bei der Plattform zu `repository`; `about` nennt alles, wovon er abhängt. */
   async function fetched<T>(
     root: AbsolutePath,
-    { first, signal }: Asker,
-    about: unknown,
+    { first, signal, about, repository }: Asker & Pick<FetchCall, 'repository'> & { about: unknown },
     work: (signal: AbortSignal) => Promise<PrResult<T>>
   ): Promise<PrResult<T>> {
-    const answer = await fetches.run(root, { key: JSON.stringify(about), first, signal }, work)
+    const answer = await fetches.run(root, { key: JSON.stringify(about), first, signal, repository }, work)
     if (signal.aborted) return cancelled
     return answer ?? { reason: 'unavailable' }
   }
 
   /** Der lokale Stand im Augenblick der Frage; `undefined`, wenn `remote` keinen kennt. */
-  async function standFor(
-    root: AbsolutePath,
-    pr: PullRequest,
-    { first, signal }: Asker
-  ): Promise<PrResult<PrStand | undefined>> {
+  async function standFor(root: AbsolutePath, pr: PullRequest, asker: Asker): Promise<PrResult<PrStand | undefined>> {
     const { stand } = remote
-    if (!stand) return { value: undefined }
-    const answer = await local.run(root, { key: String(asks++), first, signal }, () => stand(root, pr))
-    if (signal.aborted) return cancelled
-    return answer ?? { reason: 'unavailable' }
+    return stand ? atGit(root, asker, () => stand(root, pr)) : { value: undefined }
   }
 
   /**
@@ -120,11 +124,12 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     onlyLocal: boolean,
     asker: Asker
   ): Promise<PrResult<PrInspection>> {
-    if (onlyLocal) return comparedLocally(root, pr)
+    if (onlyLocal) return comparedLocally(root, pr, asker)
     const stand = await standFor(root, pr, asker)
     if ('reason' in stand) return stand
     const { value } = stand
-    return fetched(root, asker, ['inspect', pr, value?.key], (signal) => remote.inspect(root, pr, signal, value))
+    const about = { about: ['inspect', pr, value?.key], repository: pr.platform?.repository }
+    return fetched(root, { ...asker, ...about }, (signal) => remote.inspect(root, pr, signal, value))
   }
 
   /** Dazu die Prüfungen der Tickets aus `sources`; `pr`, wie der Aufrufer ihn sieht. */
@@ -152,7 +157,9 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     const target = { repository, number, head, ...(login !== undefined && { login }) }
     const input: WorkflowRead =
       'run' in read ? { ...target, op: 'logs', run: read.run, attempt: read.attempt } : { ...target, op: 'list' }
-    const reply = await fetched(root, asker, ['workflows', input], (signal) => workflows(root, input, signal))
+    const reply = await fetched(root, { ...asker, about: ['workflows', input], repository }, (signal) =>
+      workflows(root, input, signal)
+    )
     if ('reason' in reply) return reply
     const { value } = reply
     const wanted = (report: WorkflowReport): report is Extract<WorkflowReport, { kind: Kind }> => report.kind === kind
@@ -161,7 +168,7 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
 
   const whole = {
     list: (root: AbsolutePath) => opened<PrSnapshot>(root, async (w) => ({ value: w.view })),
-    /** Auch vom Handy fragt der Mensch. */
+    /** Das Fenster liest mit Vorrang. Ein Gerät fragt über `of` mit eigener Sicht und ohne Vorrang. */
     inspect: (root: AbsolutePath, id: string, local: boolean, signal = new AbortController().signal) =>
       opened<PrInspection>(root, async (w) => {
         const hit = foundIn(w, id)

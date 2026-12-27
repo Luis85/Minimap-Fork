@@ -21,8 +21,15 @@ function world() {
     if (running.get(key) === own) running.delete(key)
     return `Antwort ${key}`
   }
-  function ask(key: string, { first = false, signal = new AbortController().signal, root = ROOT } = {}) {
-    const answer = fetches.run(root, { key, first, signal }, work(key))
+  interface Asked {
+    first?: boolean
+    signal?: AbortSignal
+    root?: string
+    repository?: string
+  }
+  function ask(key: string, asked: Asked = {}) {
+    const { first = false, signal = new AbortController().signal, root = ROOT, repository } = asked
+    const answer = fetches.run(root, { key, first, signal, repository }, work(key))
     most = Math.max(most, running.size)
     return answer
   }
@@ -163,6 +170,20 @@ describe('gleiche Abrufe', () => {
     expect(await before).toBe('Antwort a')
     end('a')
     expect(await after).toBe('Antwort a')
+  })
+
+  it('ein Schreiben gilt in jeder Umgebung am selben Repository, an einem anderen nicht', async () => {
+    const { ask, fetches, started } = world()
+    void ask('dort', { root: '/zweites', repository: 'Org/Demo' })
+    void ask('anderes', { root: '/drittes', repository: 'org/anders' })
+    void ask('ohne', { root: '/viertes' })
+    fetches.written(ROOT, 'org/demo')
+    void ask('dort', { root: '/zweites', repository: 'Org/Demo' })
+    void ask('anderes', { root: '/drittes', repository: 'org/anders' })
+    void ask('ohne', { root: '/viertes' })
+    fetches.written(ROOT)
+    void ask('ohne', { root: '/viertes' })
+    expect(started).toEqual(['dort', 'anderes', 'ohne', 'dort'])
   })
 })
 

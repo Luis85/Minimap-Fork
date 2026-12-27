@@ -61,18 +61,20 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
     lease ??= ownership.reserve(sessionId, 'native', alias())
     return !!lease
   }
-  let active = false
+  // Nur derselbe Schreiber darf in dieser Reservierung warten. Bei der Übergabe an den
+  // nächsten Wartenden bleibt deshalb die Kennung gleich, der Zaun wechselt.
+  let active: string | undefined
   function rotate(by: string, takeOver: boolean) {
     const next = lease && ownership.handoff(sessionId, lease, by, takeOver)
     if (!next) return false
     lease = next.lease
-    active = next.active
+    if (!next.active) active = undefined
     return true
   }
   function begin(by: string) {
     if (active) return ownership.request(sessionId, by)
     if (!rotate(by, false)) return { reason: 'session-busy' as const }
-    active = true
+    active = by
     return { lease }
   }
   function finish() {
@@ -82,8 +84,11 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
     if (active) rotate('native', true)
   }
   function takeover(by: string) {
-    if (active && rotate(by, true)) active = true
+    // Beim Unterbrechen des eigenen Laufs bleiben die Aufträge von Fenster und Geräten vorgemerkt.
+    if (active === 'interactive' && by === active) return
+    if (active && rotate(by, true)) active = by
   }
+  const holder = () => (lease?.current() ? active : undefined)
   const accepts = (fence: number) => ownership.accepts(sessionId, fence)
   function closed() {
     cancel()
@@ -108,5 +113,18 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
       closed()
     return reply
   }
-  return { reserve, closed, follow, bind, retire, begin, finish, cancel, takeover, accepts, retiring: () => retiring }
+  return {
+    reserve,
+    closed,
+    follow,
+    bind,
+    retire,
+    begin,
+    finish,
+    cancel,
+    takeover,
+    accepts,
+    holder,
+    retiring: () => retiring
+  }
 }

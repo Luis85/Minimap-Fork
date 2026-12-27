@@ -357,9 +357,19 @@ export function createPullRequests(parts: PrParts) {
   })
 
   /** Was vor diesem Schreiben zu lesen begann, gilt für niemanden mehr, der danach fragt. */
-  function written(root: AbsolutePath, project: string): void {
+  function written(root: AbsolutePath, project: string, repository: string | undefined): void {
     synchronize.written(project)
-    fetches.written(root)
+    fetches.written(root, repository)
+  }
+
+  /**
+   * Das Repository, bei dem die Aktion schreibt: zuerst das bestätigte aus ihr selbst. Der Pull Request nennt vor dem
+   * Koppeln und Veröffentlichen keines, und gepusht wird im Fenster nur ein solcher.
+   */
+  function repositoryOf(w: Workspace, action: PrAction): string | undefined {
+    const { repository } = action.kind === 'remote' ? action.request : 'repository' in action ? action : {}
+    if (repository !== undefined || !('id' in action)) return repository
+    return w.view.items.find((item) => item.id === action.id)?.platform?.repository
   }
 
   async function update(w: Workspace, action: PrAction): Promise<PrReason | PrRefusal | undefined> {
@@ -386,7 +396,8 @@ export function createPullRequests(parts: PrParts) {
       return checksBeforeResend(action) ? await saveSent(w) : await save(w)
     } finally {
       // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.
-      if (['push', 'publish', 'merge', 'remote', 'fastlane'].includes(action.kind)) written(w.root, w.project)
+      if (['push', 'publish', 'merge', 'remote', 'fastlane'].includes(action.kind))
+        written(w.root, w.project, repositoryOf(w, action))
     }
   }
 
@@ -414,7 +425,7 @@ export function createPullRequests(parts: PrParts) {
         if ('reason' in hit) return hit
         const got = await remote.fetchCommits?.(root, hit.value)
         // Ein Abruf, der ohne diese Commits begann, zeigt keinen Diff.
-        fetches.written(root)
+        fetches.written(root, hit.value.platform?.repository)
         return got ?? { reason: 'unsupported' }
       }),
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
@@ -430,7 +441,7 @@ export function createPullRequests(parts: PrParts) {
         const store = 'value' in bound ? stateOf(bound.value) : undefined
         const refused = await fastlaneAt({ files, remote }, root, target, store)
         // Eine Liste, die gerade noch geholt wird, kennt das neue Label nicht.
-        if (!refused && 'value' in bound) written(root, bound.value)
+        if (!refused && 'value' in bound) written(root, bound.value, target.repository)
         return refused ? { reason: refused } : { value: null }
       }),
     /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */

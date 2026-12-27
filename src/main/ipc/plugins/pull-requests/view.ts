@@ -31,17 +31,20 @@ export function pullRequestViews(parts: Parts, service: Service): ImplOf<'pull-r
       const open = items.filter((pr) => !pr.closed && !pr.merged)
       return { value: { project: project.value, items: open.map((pr) => glanceOf(pr, login)), syncedAt } }
     },
-    async read({ root, id }) {
+    async read({ root, id, signal }) {
+      if (signal.aborted) return refusal('unavailable')
       const listed = await service.readingFor(root, viewer).list()
+      if (signal.aborted) return refusal('unavailable')
       if ('reason' in listed) return refusal(listed.reason)
       const pr = listed.value.items.find((item) => item.id === id)
       if (!pr) return { reason: 'missing' }
       const [tickets, config, inspection] = await Promise.all([
         prTickets({ ...parts, files }, root, pr, pr.tickets.slice(0, MAX_TICKETS)),
         workflowConfigOf(parts, root),
-        service.readingFor(root, viewer).inspect(id, false, new AbortController().signal)
+        service.readingFor(root, viewer).inspect(id, false, signal)
       ])
-      if ('reason' in inspection && inspection.reason === 'outside-scope') return refusal(inspection.reason)
+      if (signal.aborted || ('reason' in inspection && inspection.reason === 'outside-scope'))
+        return refusal('unavailable')
       return { value: { glance: glanceOf(pr, listed.value.login), view: viewOf(pr, tickets, config, inspection) } }
     }
   }

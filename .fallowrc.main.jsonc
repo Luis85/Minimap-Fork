@@ -306,9 +306,9 @@
         "from": "sessions",
         "allow": ["environment", "page", "providers", "quit", "rename", "terminal", "work-contexts"]
       },
-      // Der Gerätezugang im Kern übernimmt die Terminals. Der Server reicht Sessions und Kontext bis 61 durch.
-      { "from": "device-sessions", "allow": ["agent-api", "sessions", "terminal", "work-contexts"] },
-      { "from": "remote-control", "allow": ["device-sessions", "sessions", "work-contexts"] },
+      // Nur der Gerätezugang im Kern kennt Sessions und Terminals. Das Tor selbst kennt davon nur Ports.
+      { "from": "device-sessions", "allow": ["agent-api", "remote-control", "sessions", "terminal", "work-contexts"] },
+      { "from": "remote-control", "allow": [] },
       // Die automatische unabhängige Review (verified-delivery/09): Material aus dem Worktree, Lauf über die Sessions.
       { "from": "independent-review", "allow": ["sessions"] },
       // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
@@ -463,6 +463,7 @@
           "providers",
           "quit",
           "releases",
+          "device-sessions",
           "remote-control",
           "rename",
           "sessions",
