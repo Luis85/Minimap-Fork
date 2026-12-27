@@ -41,7 +41,7 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 
 ## Einschätzung: Kann `serve` das heutige Remote Control tragen? (27.12.2026)
 
-Am Code von #384 (`97b199f164`) gelesen, nicht ausprobiert. **Kurz: ja, für native Chats und Pull Requests, ohne die Art `device`. Terminals bleiben dabei nur lesbar. Es ist so streng wie heute in der App, wenn die drei Punkte unter 3 mitgebaut werden, aber weniger streng als ADR 0063: Rechte gelten je Gerät, nicht je Projekt.**
+Am Code von #384 (`97b199f164`) gelesen, nicht ausprobiert. **Kurz: ja, für native Chats und Pull Requests, ohne die Art `device`. Terminals bleiben dabei nur lesbar. Es ist so streng wie heute in der App, wenn die drei Punkte unter 3 mitgebaut werden, aber weniger streng als die Server-ADR aus #384: Rechte gelten je Gerät, nicht je Projekt.**
 
 **1. Was noch am Fenster hängt**
 - **Welche Projekte offen sind:** `visible-sessions.ts:41` fragt nur die Fenster. Die ohne Fenster geöffneten Ordner kennt `opener.openEnvironments()` schon. Fast alle Wege (Sessions, Pull Requests, Inbox, Agenten, Seiten) gehen über diese eine Stelle.
@@ -66,7 +66,7 @@ Was der Plan zusätzlich verspricht und dieser Weg nicht hält: Rechte je Projek
 - **Für diesen Weg keines der 24 unbegonnenen.** Von den sechs begonnenen zählen 32 (Programm im Paket finden), 33 (Strg+C, Terminal schließen) und 46 (Rückfragen im selben Terminal). 67 braucht es für sauberes Abmelden, 35 und 65 halten den Server nicht auf.
 - **Für den Weg durch das Tor alle 24:** 49, 53 und 61 ziehen über ihre Abhängigkeiten Session-Register, Harness, Einstellungen und Git nach.
 
-**Vorschlag:** den kurzen Weg bauen, in drei Tickets: (a) Projekte und Start ohne Fenster, auf die Auswahl begrenzt; (b) Koppeln, Rechte und Entfernen im Terminal; (c) Freigabe einschalten, eigener Gerätebestand, Durchlauf mit einem Handy. 86 bis 89 bleiben für den Ausbau am Tor stehen. **Der Nutzer müsste dafür annehmen:** Rechte gelten im Server zunächst für alle gewählten Projekte zusammen, und ein richtiger Code genügt zum Lesen und für Aufträge. Lehnt er eines davon ab, bleibt nur der Weg über #369. ADR 0063 und A2/A4 im Plan müssten entsprechend ergänzt werden.
+**Vorschlag:** den kurzen Weg bauen, in drei Tickets: (a) Projekte und Start ohne Fenster, auf die Auswahl begrenzt; (b) Koppeln, Rechte und Entfernen im Terminal; (c) Freigabe einschalten, eigener Gerätebestand, Durchlauf mit einem Handy. 86 bis 89 bleiben für den Ausbau am Tor stehen. **Der Nutzer müsste dafür annehmen:** Rechte gelten im Server zunächst für alle gewählten Projekte zusammen, und ein richtiger Code genügt zum Lesen und für Aufträge. Lehnt er eines davon ab, bleibt nur der Weg über #369. die Server-ADR aus #384 und A2/A4 im Plan müssten entsprechend ergänzt werden.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
