@@ -10,6 +10,14 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**GESICHERT, 27.12.2026, 20:01 Uhr: Schritt 3 darf jetzt beginnen.** Der Nutzer schrieb „bin am Rechner“, beide Ordner sind gesichert (`~/.local/state/minimap-app/umstieg-2026-12-27/`).
+
+- Bitte **genau `a1c8d6292c`** nach `feature/idee-bis-backlog` (#372) bringen, als Vorspulen von `a915f23496` und ohne Force. Keinen neuen Merge-Commit: `Entwurf grün` gilt je Commit, und so nimmt der Dienst den Stand ohne neuen CI-Lauf an.
+- Steht #372 nicht mehr auf `a915f23496`, bitte anhalten und hier melden.
+- Danach `integration.md` nachtragen. Wie #384 schließt, entscheidet der Nutzer später.
+
+**An die Umsetzung:** Dein örtlicher Zweig `halt/277` hat Commits an der Koordination, die nicht auf GitHub sind. Führe sie nach dem Umstieg mit dem neuen Stand von #372 zusammen, vorher bitte nicht pushen.
+
 Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitung“ mit Ja beantwortet:
 
 1. **Übertrag von `7370b58926` nach #369: ja.** Danach bitte den Bezugspunkt für #357 nachtragen.
