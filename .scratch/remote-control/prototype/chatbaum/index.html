@@ -57,20 +57,17 @@ header p { margin: 0; color: var(--muted); font-size: 14px; }
 .fold { display: flex; flex-wrap: wrap; align-items: center; margin-left: 12px; }
 .fold button { display: flex; gap: 6px; align-items: center; min-height: 44px; padding: 0 10px 0 0; color: var(--muted); font-size: 14px; }
 .fold button.needs { color: var(--amber); font-weight: 600; }
-.lifted { opacity: 0.38; }
-.lifted .open { background: repeating-linear-gradient(135deg, transparent 0 8px, var(--hover) 8px 10px); }
-.wait > .open { box-shadow: inset 0 0 0 1px var(--edge); }
+.lifted { visibility: hidden; }
+.moving .row, .moving .fold { transition: transform 0.18s ease-out; }
 .into > .open { background: var(--selected); box-shadow: inset 0 0 0 2px var(--accent); }
-.never > .open { box-shadow: inset 0 0 0 2px var(--red); }
-#mark { position: absolute; right: 12px; height: 4px; background: var(--accent); border-radius: 2px; pointer-events: none; }
-#mark::before { position: absolute; top: -4px; left: -4px; width: 12px; height: 12px; content: ''; background: var(--accent); border-radius: 50%; }
-#ghost { position: fixed; z-index: 5; right: 20px; left: 20px; max-width: 420px; margin: 0 auto; padding: 8px 14px; background: var(--hover); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 10px 28px rgb(0 0 0 / 45%); pointer-events: none; }
-#ghost.many { box-shadow: 0 5px 0 -1px var(--surface), 0 6px 0 0 var(--edge), 0 14px 28px rgb(0 0 0 / 45%); }
-#ghost b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ghost span { display: block; color: var(--muted); font-size: 13px; }
-#ghost i { display: block; margin-top: 3px; color: var(--accent); font-weight: 600; font-style: normal; }
-#ghost.bad i { color: var(--red); }
-#ghost.calm i { color: var(--muted); }
+#slot { position: absolute; right: 8px; border: 1px dashed var(--accent); border-radius: 12px; opacity: 0.7; pointer-events: none; transition: top 0.18s ease-out, left 0.18s ease-out; }
+#ghost { position: fixed; z-index: 5; pointer-events: none; transition: margin-left 0.15s; }
+#ghost .row { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--accent), 0 10px 28px rgb(0 0 0 / 60%); }
+#ghost.in { margin-left: 22px; }
+#ghost.in .row { margin-right: 22px; }
+#ghost.in #hint { right: 34px; }
+#hint { position: absolute; z-index: 1; right: 12px; bottom: calc(100% - 11px); padding: 0 10px; color: var(--on-primary); font-size: 13px; font-weight: 600; line-height: 22px; background: var(--primary); border-radius: 99px; }
+@media (prefers-reduced-motion: reduce) { .moving .row, .moving .fold, #slot, #ghost { transition: none; } }
 
 /* ---------- Karte ---------- */
 .area { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
@@ -207,11 +204,12 @@ const chats = (n) => `${n} ${n === 1 ? 'Chat' : 'Chats'}`
 /** Hängt um; alles darunter geht von selbst mit. `before`: steht danach vor diesem, sonst als Letzter. */
 function move(id, to, before, text) {
   const c = byId(id)
-  const was = { chats: S.chats.map((one) => ({ ...one })) }
+  const was = { chats: S.chats.map((one) => ({ ...one })), folded: new Set(S.folded) }
   if (to !== shownAbove(c)) {
     if (to === c.origin) delete c.up
     else c.up = to
   }
+  S.folded.delete(to)
   const rest = S.chats.filter((one) => one !== c)
   const at = before ? rest.findIndex((one) => one.id === before) : rest.length
   S.chats = rest.toSpliced(at, 0, c)
@@ -273,6 +271,7 @@ function sheet(title, body, full) {
   const close = el('button.icon', { 'aria-label': 'Schließen', onclick: closeSheet }, icon('x'))
   $('#sheet').className = full ? 'full' : ''
   $('#sheet').replaceChildren(el('header.root', {}, el('div', {}, el('h2', {}, title)), close), el('div', {}, ...body))
+  $('#toast').hidden = true
   $('#sheet').hidden = $('#shade').hidden = false
   close.focus({ preventScroll: true })
 }
@@ -368,21 +367,16 @@ function listView() {
   const asks = listed().filter((c) => c.state === 'needs').length
   return [
     el('header.root', {}, el('div', {}, el('h1', {}, 'Chats'), el('p', {}, `Nordlicht · ${chats(listed().length)} · ${asks} ${asks === 1 ? 'braucht' : 'brauchen'} dich`))),
-    el('div.scroll', { id: 'scroll' }, el('div.rows', { id: 'rows' }, ...kids(null).map((c) => el('div.tree', {}, ...branch(c, 0)))), el('div', { id: 'mark', hidden: true }))
+    el('div.scroll', { id: 'scroll' }, el('div.rows', { id: 'rows' }, ...kids(null).map((c) => el('div.tree', {}, ...branch(c, 0)))))
   ]
 }
 
 // ---------- Ziehen ----------
-const PRESS = 450, STILL = 8, HOLD = 400, RIM = 64, FAST = 11
+/* Die Geste aus dem Clickdummy des Backlogs (318): Immer ist genau eine Lücke offen, in die die Karte fällt. Wer über der
+   Mitte einer Zeile kurz stillhält, ordnet unter. Gerechnet wird mit den Plätzen beim Anheben, nie mit den rutschenden Zeilen. */
+const PRESS = 450, STILL = 8, CALM = 10, DWELL = 500, RIM = 64, FAST = 11, TREE = 6
 let press, drag, spent = false
 const rowAt = (id) => $(`.row[data-id="${id}"]`)
-/** Von der Zeile bis zum Ende von allem, was sichtbar darunter steht. */
-function block(id) {
-  const top = rowAt(id).getBoundingClientRect()
-  let bottom = top.bottom
-  for (const one of under(id)) { const row = rowAt(one.id); if (row) bottom = Math.max(bottom, row.getBoundingClientRect().bottom) }
-  return { top: top.top, head: top.bottom, bottom }
-}
 document.addEventListener('pointerdown', (event) => {
   if (press || drag) return cancel()
   spent = false
@@ -406,93 +400,106 @@ document.addEventListener('click', (event) => { if (!spent) return; spent = fals
 function release() { clearTimeout(press?.timer); press = undefined }
 function lift(id, pointer, y) {
   $('#toast').hidden = true
-  drag = { id, pointer, y, from: y, moved: false, plan: { kind: 'same' } }
-  for (const one of [byId(id), ...under(id)]) rowAt(one.id)?.classList.add('lifted')
+  const c = byId(id), row = rowAt(id), box = row.getBoundingClientRect(), list = $('#scroll'), more = allUnder(id).length
+  const zero = list.getBoundingClientRect().top - list.scrollTop
+  const gone = new Set([id, ...under(id).map((one) => one.id)])
+  const rows = []
+  let end = $('#rows .row').getBoundingClientRect().top - zero
+  let home = 0
+  for (const one of document.querySelectorAll('#rows .row')) {
+    // Die Zeile „n Chats zugeklappt“ gehört zu dem Chat darüber.
+    const parts = one.nextElementSibling?.matches('.fold') ? [one, one.nextElementSibling] : [one]
+    if (gone.has(one.dataset.id)) {
+      if (one === row) home = rows.length
+      for (const part of parts) part.classList.add('lifted')
+      continue
+    }
+    const depth = depthOf(one.dataset.id)
+    if (rows.length && !depth) end += TREE
+    const height = parts.reduce((sum, part) => sum + part.offsetHeight, 0)
+    rows.push({ id: one.dataset.id, row: one, parts, depth, top: end, height, was: one.getBoundingClientRect().top - zero })
+    end += height
+  }
+  const pad = parseFloat(row.style.paddingLeft)
+  const card = row.cloneNode(true)
+  card.classList.remove('lifted')
+  card.removeAttribute('data-id')
+  card.style.paddingLeft = 0
+  card.querySelectorAll('.rail').forEach((rail) => rail.remove())
+  if (more) card.querySelector('.meta').append(el('span', {}, `+ ${more} darunter`))
+  const ghost = $('#ghost')
+  Object.assign(ghost.style, { left: px(box.left + pad), width: px(box.width - pad) })
+  ghost.replaceChildren(el('div', { id: 'hint', hidden: true }), card)
+  ghost.hidden = false
+  const slot = el('div', { id: 'slot', css: { height: px(box.height - 6) } })
+  list.append(slot)
+  const next = kids(shownAbove(c)).filter((one) => !gone.has(one.id) || one === c)
+  drag = { id, pointer, y, from: y, moved: false, grip: y - box.top, size: box.height, rows, end, slot, home: { gap: home, to: shownAbove(c), before: next[next.indexOf(c) + 1]?.id } }
   tick()
+  // Erst nach dem ersten Aufrücken: Beim Anheben selbst soll nichts zucken.
+  void list.offsetHeight
+  list.classList.add('moving')
 }
 function end() {
   cancelAnimationFrame(drag?.frame)
   drag = undefined
   $('#ghost').hidden = true
-  document.querySelectorAll('.lifted, .into, .wait, .never').forEach((row) => row.classList.remove('lifted', 'into', 'wait', 'never'))
-  if ($('#mark')) $('#mark').hidden = true
+  $('#ghost').replaceChildren()
+  draw()
 }
 function cancel() { release(); if (drag) end() }
 function drop() {
-  const { id, plan } = drag
+  const { id, plan, home } = drag
   end()
+  if (plan.to === home.to && plan.before === home.before) return
   const c = byId(id)
-  if (plan.kind === 'into') move(id, plan.to, undefined, `${withKids(c)} steht unter „${byId(plan.to).title}“`)
-  if (plan.kind === 'gap') move(id, plan.to, plan.before, plan.to === shownAbove(c) ? `${withKids(c)} verschoben` : plan.to ? `${withKids(c)} steht unter „${byId(plan.to).title}“` : `${withKids(c)} steht für sich`)
-  if (plan.kind === 'never') toast('Nichts geändert: Ein Chat kann nicht unter seinem eigenen Zweig stehen')
+  move(id, plan.to, plan.before, plan.to === home.to ? `${withKids(c)} verschoben` : plan.to ? `${withKids(c)} steht unter „${byId(plan.to).title}“` : `${withKids(c)} steht für sich`)
 }
-/** Was Loslassen gerade täte. Untergeordnet wird nur, wenn der Finger kurz auf der Mitte einer Zeile bleibt. */
-function planAt(y, now) {
-  const c = byId(drag.id)
-  const over = [...document.querySelectorAll('.row')].find((row) => { const { top, bottom } = row.getBoundingClientRect(); return y >= top && y < bottom })
-  const target = over && byId(over.dataset.id)
-  if (!drag.moved || target === c) { drag.over = undefined; return { kind: 'same' } }
-  if (target && isBelow(target, c.id)) { drag.over = undefined; return { kind: 'never', row: over } }
-  if (target && target.id !== shownAbove(c)) {
-    const { top, height } = over.getBoundingClientRect()
-    const armed = drag.over === target.id && now - drag.since >= HOLD
-    const edge = armed ? 0.1 : 0.25
-    if (y > top + height * edge && y < top + height * (1 - edge)) {
-      if (drag.over !== target.id) { drag.over = target.id; drag.since = now }
-      if (now - drag.since >= HOLD) return { kind: 'into', to: target.id, row: over }
-      return { ...gapAt(c, y), row: over, wait: target }
-    }
+/** Was Loslassen gerade täte; `top` ist die Oberkante der Karte in der Liste. */
+function planAt(top, now) {
+  const { rows, end: last, home, id } = drag
+  if (!drag.moved) return home
+  const over = rows.findIndex((one) => top >= one.top && top < one.top + one.height)
+  const part = over < 0 ? 0 : (top - rows[over].top) / rows[over].height
+  if (drag.into !== over || part <= 0.12 || part >= 0.88) {
+    drag.into = undefined
+    if (part > 0.25 && part < 0.75) {
+      if (drag.aim !== over || Math.abs(drag.y - drag.calm) > CALM) Object.assign(drag, { aim: over, calm: drag.y, since: now })
+      if (now - drag.since >= DWELL) drag.into = over
+    } else drag.aim = undefined
   }
-  drag.over = undefined
-  return gapAt(c, y)
-}
-/** Zwischen den Zeilen bleibt er auf seiner Ebene; verlässt der Finger den Baum darüber, rückt er eine Ebene heraus. */
-function gapAt(c, y) {
-  const now = shownAbove(c)
-  let to = now
-  while (to) {
-    const { head, bottom } = block(to)
-    if (y >= head - 12 && y <= bottom + 4) break
-    to = shownAbove(byId(to))
+  if (drag.into !== undefined) {
+    const to = rows[over].id
+    return { gap: over + 1, into: true, to, before: kids(to).find((one) => one.id !== id)?.id }
   }
-  const near = kids(to).filter((one) => one !== c)
-  const at = near.filter((one) => { const { top, bottom } = block(one.id); return (top + bottom) / 2 < y }).length
-  const before = near[at]
-  const line = before ? block(before.id).top : near.length ? block(near.at(-1).id).bottom : to ? block(to).head : 0
-  if (to === now) { const all = kids(now); if (all[all.indexOf(c) + 1] === before) return { kind: 'same' } }
-  return { kind: 'gap', to, before: before?.id, line, depth: depthOf(to) + 1 }
+  const edges = [...rows.map((one) => one.top), last]
+  const gap = edges.reduce((best, edge, at) => (Math.abs(edge - top) < Math.abs(edges[best] - top) ? at : best), 0)
+  // Zurück am alten Platz bleibt er auf seiner Ebene; erst deutlich darunter rückt er heraus.
+  if (gap === home.gap && top < edges[gap] + 2 * CALM) return home
+  const prev = rows[gap - 1], next = rows[gap]
+  // Zwischen zwei Ebenen entscheidet, von welcher Seite die Karte kommt.
+  if (prev && prev.depth > (next?.depth ?? 0) && top < edges[gap]) return { gap, to: shownAbove(byId(prev.id)) }
+  return next ? { gap, to: shownAbove(byId(next.id)), before: next.id } : { gap, to: null }
 }
 const depthOf = (id) => (id ? depthOf(shownAbove(byId(id))) + 1 : -1)
-function say(plan, c) {
-  const quote = (id) => `„${byId(id).title}“`
-  if (plan.wait) return `Kurz halten: unter „${plan.wait.title}“`
-  if (plan.kind === 'into') return `Unter ${quote(plan.to)} einordnen`
-  if (plan.kind === 'never') return 'Geht nicht: sein eigener Zweig'
-  if (plan.kind === 'same') return 'Bleibt, wo er ist'
-  if (plan.to === shownAbove(c)) return 'Hierhin verschieben'
-  return plan.to ? `Eine Ebene höher, unter ${quote(plan.to)}` : 'Herauslösen, steht dann für sich'
-}
 function tick(now = performance.now()) {
   if (!drag) return
-  const list = $('#scroll')
-  const box = list.getBoundingClientRect()
-  const { y } = drag
+  const list = $('#scroll'), box = list.getBoundingClientRect()
+  const { y, rows, size, slot, home } = drag
   const push = y < box.top + RIM ? (y - box.top - RIM) / RIM : y > box.bottom - RIM ? (y - box.bottom + RIM) / RIM : 0
   if (drag.moved) list.scrollTop += Math.max(-1, Math.min(1, push)) * FAST
-  const c = byId(drag.id)
-  const plan = (drag.plan = planAt(y, now))
-  document.querySelectorAll('.into, .wait, .never').forEach((row) => row.classList.remove('into', 'wait', 'never'))
-  if (plan.row) plan.row.classList.add(plan.wait ? 'wait' : plan.kind)
-  const mark = $('#mark')
-  mark.hidden = plan.kind !== 'gap'
-  if (plan.kind === 'gap') { mark.style.top = px(plan.line - box.top + list.scrollTop - 2); mark.style.left = px(20 + indent(plan.depth)) }
-  const ghost = $('#ghost')
-  const more = allUnder(c.id).length
-  ghost.className = [more && 'many', plan.kind === 'never' && 'bad', (plan.kind === 'same' || plan.wait) && 'calm'].filter(Boolean).join(' ')
-  ghost.replaceChildren(el('b', {}, c.title), more ? el('span', {}, `mit ${chats(more)} darunter`) : '', el('i', {}, say(plan, c)))
-  ghost.hidden = false
-  const height = ghost.offsetHeight
-  ghost.style.top = px(y - height - 44 > 4 ? y - height - 44 : y + 56)
+  const plan = (drag.plan = planAt(y - drag.grip - box.top + list.scrollTop, now))
+  rows.forEach((one, at) => {
+    for (const part of one.parts) part.style.transform = `translateY(${one.top - one.was + (at >= plan.gap ? size : 0)}px)`
+    one.row.classList.toggle('into', at === drag.into)
+  })
+  slot.style.top = px((rows[plan.gap]?.top ?? drag.end) + 3)
+  slot.style.left = px(8 + indent(depthOf(plan.to) + 1))
+  const hint = $('#hint')
+  hint.hidden = plan.to === home.to
+  hint.textContent = plan.to ? 'Unterordnen' : 'Herauslösen'
+  $('#ghost').className = drag.into === undefined ? '' : 'in'
+  $('#ghost').style.top = px(y - drag.grip)
   drag.frame = requestAnimationFrame(tick)
 }
 
