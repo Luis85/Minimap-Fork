@@ -3,6 +3,7 @@
  * entstehen seine Eingabe und sein Zugang zur Agenten-API; ausgeführt wird er vom Port `AgentTurns`. Er liest nur
  * (`read-only`). Der Umzug an Harness und Session-Register folgt mit agents-actors-and-personas/78.
  */
+import { harnessTurn } from '../ports/harness-turn'
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'
 import type { TurnDecision, TurnInput } from '../../shared/agent-provider'
 import type { AgentFault, BrainStop } from '../../shared/contract/minimap-agents'
@@ -62,7 +63,7 @@ const answerOf = (decision: TurnDecision): Pick<ThoughtEnd, 'answer' | 'fault'> 
 
 async function collect(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<ThoughtEnd> {
   let bound = input.session.kind === 'resume' ? input.session.id : undefined
-  const read = await readTurn(() => turns.startTurn(input, signal), input.session, {
+  const read = await readTurn(() => harnessTurn(turns, input, signal), input.session, {
     onSessionBound: (id) => (bound = id)
   })
   const kept = bound && { session: bound }

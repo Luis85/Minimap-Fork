@@ -1,0 +1,127 @@
+import { expect, it, vi } from 'vitest'
+import { parse } from 'valibot'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { createSessionRegister, singleRun } from '@src/main/sessions'
+import { accountTurns, createProviderPolicy } from '@src/main/providers'
+import { collectTurn } from '@src/main/agent-inbox/turn-outcome'
+import { ticketTurn } from '@src/main/autopilot/ticket-turn'
+import { readOnlyReply } from '@src/main/providers/read-only-reply'
+import { runThought } from '@src/main/agents/thought'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { absolutePath } from '@src/shared/brands'
+import { instanceId } from '@src/shared/sessions/provider-target'
+import { turnInputSchema } from '@src/shared/agent-provider'
+import type { AgentTurns } from '@src/main/ports/agent-provider'
+
+const cwd = absolutePath('/projekt')
+const account = parse(instanceId, 'claude')
+const input = parse(turnInputSchema, {
+  cwd,
+  threadId: 't',
+  agentId: 'a',
+  deliveryId: 'd',
+  runId: 'r',
+  session: { kind: 'new', id: 's' },
+  prompt: 'privater Text',
+  capabilityProfile: 'read-only',
+  deadline: 100
+})
+const decision = { kind: 'reply', body: 'Ja.' } as const
+const reserve = () => ({ dispose: vi.fn() })
+function setup() {
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const open = () => createSessionRegister(file, { error: vi.fn() })
+  const book = open()
+  const policy = createProviderPolicy(
+    () => [],
+    'posix',
+    account,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    (source, id, root) => singleRun(book, source, id, root)
+  )
+  const turns: AgentTurns = {
+    async *startTurn(request) {
+      expect(book.snapshot().records.at(-1)).toMatchObject({ lifecycle: 'live', activity: 'running' })
+      yield { kind: 'session-bound', sessionId: request.session.id }
+      yield { kind: 'result', decision }
+    }
+  }
+  const standard = (source: 'thought' | 'assistant') =>
+    accountTurns({ of: () => account }, () => ({ turns }), policy, source)
+  const abort = new AbortController()
+  return { book, open, policy, turns, standard, abort, signal: abort.signal }
+}
+
+it('erhält Antworten je Weg und speichert je Lauf nur seine Herkunft und sein Ende', async () => {
+  const { book, open, policy, turns, standard, signal } = setup()
+  expect(await collectTurn(policy.turns(turns, account), input, signal, vi.fn())).toMatchObject({ decision })
+  expect(
+    await ticketTurn(
+      { turnsFor: (id) => policy.turns(turns, id, 'autopilot'), reserveTurn: reserve },
+      cwd,
+      'ticket',
+      { folder: '', providerId: account, prompt: input.prompt },
+      async () => true
+    )
+  ).toHaveProperty('sessionId')
+  expect(
+    await readOnlyReply(
+      { provider: { turns: standard('assistant') }, lease: (_id, work) => work() },
+      cwd,
+      'studio',
+      input.prompt,
+      signal
+    )
+  ).toEqual({ body: decision.body })
+  expect(
+    await runThought(
+      {
+        connected: async () => true,
+        turns: standard('thought'),
+        reserve,
+        access: () => undefined,
+        promptText: catalogueTexts('de')
+      },
+      {
+        agentId: 'assistant',
+        chat: 'c1',
+        effectId: 'think:m1',
+        environment: cwd,
+        session: { kind: 'new', id: input.session.id },
+        message: input.prompt,
+        history: []
+      },
+      { runId: 'r1', now: 0 },
+      signal
+    )
+  ).toEqual({ answer: decision.body, session: input.session.id })
+  book.dispose()
+  const rows = open().snapshot().records
+  expect(rows.map((row) => row.origin.singleTurn).sort()).toEqual(['assistant', 'autopilot', 'inbox', 'thought'])
+  for (const row of rows)
+    expect(row).toMatchObject({
+      source: 'harness',
+      lifecycle: 'ended',
+      reason: 'exited',
+      backend: { provider: account }
+    })
+  expect(JSON.stringify(rows)).not.toContain(input.prompt)
+})
+
+it.each(['failed', 'stopped', 'connection-lost'] as const)('schließt den Lauf auch bei %s', async (reason) => {
+  const { book, policy, signal, abort } = setup()
+  const provider = policy.turns({
+    async *startTurn() {
+      yield { kind: 'started' }
+      if (reason === 'failed') throw new Error()
+      if (reason === 'stopped') abort.abort()
+    }
+  })
+  await collectTurn(provider, input, signal, vi.fn())
+  expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason }])
+})

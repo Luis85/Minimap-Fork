@@ -1,0 +1,35 @@
+import type { AbsolutePath } from '../../shared/brands'
+import type { TurnInput, TurnEvent } from '../../shared/agent-provider'
+import type { SessionEndReason } from '../../shared/sessions/session-record'
+import type { AgentTurns } from './agent-provider'
+
+export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought'
+export type BeginTurn = (source: TurnSource, provider: string, cwd: AbsolutePath) => (reason: SessionEndReason) => void
+
+/** Konto und Freigabe reichen den Aufruf durch. Nur die letzte Bindung vor dem Adapter eröffnet den Lauf. */
+export function harnessTurn(
+  turns: AgentTurns,
+  input: TurnInput,
+  signal: AbortSignal,
+  binding?: { begin: BeginTurn; provider: string; source: TurnSource }
+): AsyncIterable<TurnEvent> {
+  if (!binding) return turns.startTurn(input, signal)
+  return tracked(binding)
+
+  async function* tracked({ begin, source, provider }: NonNullable<typeof binding>) {
+    const finish = begin(source, provider, input.cwd)
+    let reason: SessionEndReason = 'connection-lost'
+    try {
+      for await (const event of turns.startTurn(input, signal)) {
+        if (event.kind === 'result') reason = 'exited'
+        if (event.kind === 'failure' || event.kind === 'permission-required') reason = 'failed'
+        yield event
+      }
+    } catch (error) {
+      reason = 'failed'
+      throw error
+    } finally {
+      finish(signal.aborted && reason !== 'exited' ? 'stopped' : reason)
+    }
+  }
+}

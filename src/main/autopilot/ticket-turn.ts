@@ -1,3 +1,4 @@
+import { harnessTurn } from '../ports/harness-turn'
 import { efforts } from '../../shared/agent-provider'
 import { randomUUID } from 'node:crypto'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
@@ -42,7 +43,8 @@ export async function ticketTurn(
   const runId = randomUUID()
   const abort = new AbortController()
   const signal = deps.turnSignal ? AbortSignal.any([abort.signal, deps.turnSignal]) : abort.signal
-  const events = turns.startTurn(
+  const events = harnessTurn(
+    turns,
     {
       agentId,
       threadId: ticket,
