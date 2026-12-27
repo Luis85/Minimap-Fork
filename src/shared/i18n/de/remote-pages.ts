@@ -10,6 +10,11 @@ export const remotePages = {
   /** Welcher Art eine Karte im Chat ist. */
   purpose: { report: 'Bericht', decision: 'Entscheidung', quiz: 'Quiz' },
   onComputer: 'Am Rechner öffnen',
+  /** Was der Agent eines Chats angelegt hat; das kleine Zeichen am Ende eines Auftrags und der Abschnitt im Blatt. */
+  made: 'Erstellt',
+  openOne: (kind: string, title: string): string => `${kind} öffnen${title ? `: ${title}` : ''}`,
+  several: (count: number): string => `${count} Berichte öffnen`,
+  all: (count: number): string => `Alle ${count} anzeigen`,
   /** Ob die Chats eines Projekts Berichte anlegen dürfen. */
   access: 'Chats dürfen Berichte anlegen',
   on: 'Erlaubt',

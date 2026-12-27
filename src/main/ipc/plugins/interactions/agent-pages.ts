@@ -46,7 +46,8 @@ export function agentPagesOf(
       // Der Speicher behält nicht jede Fassung; ist die erste weg, zählt die älteste, die noch da ist.
       createdAt: stored[0]?.savedAt ?? 0,
       changedAt: stored.at(-1)?.savedAt ?? 0,
-      revised: version > 1
+      revised: version > 1,
+      savedAt: stored.filter(({ restoredFrom }) => restoredFrom === undefined).map(({ savedAt }) => savedAt)
     }
   }
   return {

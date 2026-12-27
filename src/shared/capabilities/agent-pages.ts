@@ -24,7 +24,9 @@ const glance = v.object({
   /** Seit wann es die gezeigte Fassung gibt. */
   changedAt: v.number(),
   /** Es gab schon eine frühere Fassung. */
-  revised: v.boolean()
+  revised: v.boolean(),
+  /** Wann der Agent die Fassungen speicherte, die noch da sind; eine wiederhergestellte ist nicht von ihm. */
+  savedAt: v.array(v.number())
 })
 export type PageGlance = v.InferOutput<typeof glance>
 

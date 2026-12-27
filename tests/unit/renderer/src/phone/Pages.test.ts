@@ -111,6 +111,109 @@ describe('Karte im Chat', () => {
   })
 })
 
+describe('Zeichen am Ende des Auftrags (remote-control/254)', () => {
+  const mark = (page: VueWrapper) => page.find('[data-slot="page-mark"]')
+  it('steht unter der Antwort, die Karte bleibt; es öffnet den Bericht und führt auf sich zurück', async () => {
+    const row = addReport()
+    computer.marks.set(CHAT, { pages: [{ at: 1, page: row }], made: [{ at: 2, pages: [row] }] })
+    const page = await openChat()
+    expect(card(page).text()).toContain('Stand')
+    expect(page.get('.more').find('[data-slot="page-mark"]').exists()).toBe(true)
+    expect(mark(page).attributes('aria-label')).toBe('Bericht öffnen: Stand')
+    expect(mark(page).text()).toBe('')
+    await tap(mark(page))
+    expect(heading(page)).toBe('Stand')
+    await back(page)
+    expect(heading(page)).toBe('Projektleitung')
+    expect(document.activeElement).toBe(mark(page).element)
+  })
+
+  it('nennt bei mehreren die Anzahl und zeigt sie zur Wahl', async () => {
+    const row = addReport()
+    const second = computer.pages.add({ id: 'zwei', title: 'Zweiter' })
+    computer.marks.set(CHAT, { made: [{ at: 2, pages: [row, second] }] })
+    const page = await openChat()
+    expect(mark(page).text()).toBe('2')
+    expect(mark(page).attributes('aria-label')).toBe('2 Berichte öffnen')
+    await tap(mark(page))
+    const choices = page.get('dialog').findAll('[data-slot="row"]')
+    expect(choices.map((choice) => choice.get('[data-slot="row-title"]').text())).toEqual(['Stand', 'Zweiter'])
+    await tap(choices[1]!)
+    expect(heading(page)).toBe('Zweiter')
+  })
+
+  it('steht ohne abschließende Antwort nach der letzten Zeile und fehlt bei allem, was nur der Rechner zeigt', async () => {
+    const row = addReport()
+    const quiz = { ...row, id: 'q', title: 'Quiz', purpose: 'quiz' as const }
+    computer.add({ id: CHAT, title: 'Projektleitung' }, { writable: true })
+    computer.histories.set(CHAT, [
+      { kind: 'message', role: 'user', text: 'Wie steht es?' },
+      { kind: 'tool', name: 'Befehl', target: 'ls', subagent: false },
+      { kind: 'message', role: 'user', text: 'Und jetzt?' },
+      { kind: 'message', role: 'assistant', text: 'Fertig.' }
+    ])
+    computer.marks.set(CHAT, {
+      made: [
+        { at: 2, pages: [row] },
+        { at: 4, pages: [quiz] }
+      ]
+    })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.findAll('[data-slot="page-mark"]')).toHaveLength(1)
+    expect(page.get('.more').find('[data-slot="page-mark"]').exists()).toBe(false)
+  })
+})
+
+describe('Erstellt in „Mehr zum Chat“ (remote-control/255)', () => {
+  const made = (page: VueWrapper) => page.find('dialog section[aria-label="Erstellt"]')
+  const titles = (page: VueWrapper) =>
+    made(page)
+      .findAll('[data-slot="row-title"]')
+      .map((title) => title.text())
+  async function openSheet(count: number, purpose?: 'quiz'): Promise<VueWrapper> {
+    const pages = Array.from({ length: count }, (_none, nth) =>
+      computer.pages.add({ id: `b${nth}`, title: `Bericht ${nth}`, changedMs: nth, ...(purpose && { purpose }) })
+    )
+    const about = { quota: [], project: 'minimap', ...(count > 0 && { pages }) }
+    computer.abouts.set(CHAT, { known: about, fresh: about })
+    const page = await openChat()
+    await tap(page.get('.meter'))
+    return page
+  }
+
+  it('nennt Titel, Art und Zeit und führt vom Bericht wieder ins Blatt auf dieselbe Zeile', async () => {
+    const page = await openSheet(2)
+    expect(titles(page)).toEqual(['Bericht 0', 'Bericht 1'])
+    expect(made(page).text()).toMatch(/Bericht.*Angelegt/)
+    await tap(made(page).findAll('[data-slot="row"]')[1]!)
+    expect(heading(page)).toBe('Bericht 1')
+    await back(page)
+    expect(document.activeElement).toBe(made(page).findAll('[data-slot="row"]')[1]!.element)
+  })
+
+  it('zeigt die neuesten fünf, auf einen Tipp alle, und nach dem Zurück die ältere wieder', async () => {
+    const page = await openSheet(7)
+    expect(titles(page)).toHaveLength(5)
+    await click(page, 'Alle 7 anzeigen')
+    expect(titles(page)).toHaveLength(7)
+    await tap(made(page).findAll('[data-slot="row"]')[6]!)
+    await back(page)
+    expect(titles(page)).toHaveLength(7)
+    expect(document.activeElement).toBe(made(page).findAll('[data-slot="row"]')[6]!.element)
+  })
+
+  it('fehlt ohne Seiten', async () => {
+    expect(made(await openSheet(0)).exists()).toBe(false)
+  })
+
+  it('verweist bei allem, was kein Bericht ist, auf den Rechner', async () => {
+    const page = await openSheet(1, 'quiz')
+    expect(made(page).text()).toContain('Am Rechner öffnen')
+    expect(made(page).find('button').exists()).toBe(false)
+  })
+})
+
 describe('Liste der Berichte', () => {
   it('zeigt sie in der Folge des Rechners und ohne Fragen und Quiz', async () => {
     computer.pages.add({ id: 'neu', title: 'Neu' })

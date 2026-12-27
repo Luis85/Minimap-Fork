@@ -85,12 +85,13 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
   const openAgent = (agent: AgentPlace): void => go({ tab: 'device', agents: true, agent })
   const openPages = (): void => go({ tab: 'home', pages: true })
-  /** Ein Bericht über dem Gespräch oder der Liste, aus der er aufgeht. */
-  const openPage = (page: RemotePageRow): void => go({ ...route.value, page })
+  /** Ein Bericht über dem Gespräch oder der Liste, aus der er aufgeht; `from`: die Zeile, wenn nicht seine eigene. */
+  const openPage = (page: RemotePageRow, from?: string): void =>
+    go({ ...route.value, page, ...(from !== undefined && { pageFrom: from }) })
   /** Zurück zu dem, worüber er liegt. */
   function closePage(): void {
-    const { page, ticket: _ticket, ...under } = route.value
-    go(under, page?.id)
+    const { page, pageFrom, ticket: _ticket, ...under } = route.value
+    go(under, pageFrom ?? page?.id)
   }
   const openTicket = (ticket: string): void => go({ ...route.value, ticket })
   function closeTicket(): void {

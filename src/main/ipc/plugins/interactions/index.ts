@@ -30,6 +30,7 @@ import {
   createVersionHistory
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { NativeSessions } from '../../../sessions'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
@@ -62,6 +63,8 @@ interface InteractionParts {
   /** Die Zuordnung Prototyp → Session des Studios (Ticket 20). */
   studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
+  /** Solange es eine Session gibt, bleiben ihre Seiten (remote-control/255). */
+  nativeSessions: Pick<NativeSessions, 'exists'>
   log: Logger
   registry: WindowRegistry
   /** Die Läufe mit gültigem Token der Agenten-API. */
@@ -118,7 +121,8 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
-      library
+      library,
+      lives: (id) => parts.nativeSessions.exists(id)
     }
   )
   const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
@@ -217,6 +221,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     interactionProfile: true,
     studioProfile: { assignments: true },
     appFiles: true,
+    nativeSessions: { exists: true },
     log: true,
     registry: true,
     agentRuns: true,

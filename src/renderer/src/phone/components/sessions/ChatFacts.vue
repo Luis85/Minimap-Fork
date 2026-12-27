@@ -13,6 +13,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import type { DoingsPlace } from '../../sessions/doings'
 import ChatDoings from './ChatDoings.vue'
 import ChatLinks from './ChatLinks.vue'
+import ChatPages from './ChatPages.vue'
 import ChatWorkplace from './ChatWorkplace.vue'
 import { contextWords } from '../../sessions/context-words'
 import { factsOf, timeWord } from '../../sessions/facts'
@@ -133,6 +134,7 @@ const facts = computed(() =>
     @open="openWork"
     @create="$emit('create')"
   />
+  <ChatPages v-if="about?.pages?.length" :pages="about.pages" />
   <ChatLinks
     v-if="links.length"
     :links="links"

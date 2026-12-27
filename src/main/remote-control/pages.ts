@@ -31,9 +31,8 @@ interface PagesParts {
   current: () => boolean
   now: () => number
 }
-/** Eine Seite eines Chats und wann sie entstand. */
-export interface ChatPage {
-  createdAt: number
+/** Eine Seite eines Chats, wann sie entstand und wann sein Agent sie speicherte. */
+export interface ChatPage extends Pick<PageGlance, 'createdAt' | 'savedAt'> {
   page: RemotePageRow
 }
 
@@ -157,12 +156,13 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
         .catch(() => ({ reason: 'unsaved' }) as const)
       return !done ? unavailable : 'reason' in done ? { reason: done.reason } : {}
     },
-    /** Was der Agent dieses Chats angelegt hat. */
+    /** Was der Agent dieses Chats angelegt hat, die zuletzt geänderten zuerst. */
     async ofChat({ path, name }: Pick<Project, 'path' | 'name'>, session: SessionId): Promise<ChatPage[]> {
       const { pages = [] } = (await listed(path)) ?? {}
       return pages
         .filter((page) => page.session === session)
-        .map((page) => ({ createdAt: page.createdAt, page: rowOf(page, name) }))
+        .sort((one, other) => other.changedAt - one.changedAt)
+        .map((page) => ({ createdAt: page.createdAt, savedAt: page.savedAt, page: rowOf(page, name) }))
     },
     /** Neue Seiten, und ein Projekt geht auf oder zu: Nur ein offenes zeigt seine Seiten, auch nach einem Neustart. */
     onChanged(changed: () => void): Disposable {

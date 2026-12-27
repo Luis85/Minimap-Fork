@@ -5,6 +5,7 @@ import { createQuotaService } from '@src/main/providers/quota'
 import { remoteAbouts } from '@src/main/remote-control/about'
 import { absolutePath } from '@src/shared/brands'
 import { linkedPath, remoteAbout } from '@src/shared/remote/about'
+import type { RemotePageRow } from '@src/shared/remote/page-row'
 import type { QuotaWindow } from '@src/shared/provider-quota'
 import { targets } from '@src/shared/provider-settings'
 import { instanceId } from '@src/shared/sessions/provider-target'
@@ -113,13 +114,14 @@ it('nennt Verbrauch, Modell, Berechtigung und Ort eines nativen Chats; Ungemelde
 })
 
 /** Die Angaben zu einem Chat dieses Anbieters mit diesen Läufen. */
-async function usageAfter(providerId: string, reports: readonly object[]) {
+async function aboutAfter(providerId: string, reports: readonly object[], pages: RemotePageRow[] = [], open = true) {
   const history = reports.map((report, sequence) => ({
     ...{ commandId: `lauf-${sequence}`, prompt: 'Weiter' },
     events: [{ kind: 'usage', runId: 'r', sessionId: 's', sequence, inputTokens: 10, outputTokens: 5, ...report }]
   }))
   const snapshot = { providerId, phase: 'free', lastRun: null }
   const target = {
+    open,
     session: { kind: 'native', cwd: '/root', providerId },
     environment: { name: 'A', path: '/root' }
   }
@@ -128,13 +130,22 @@ async function usageAfter(providerId: string, reports: readonly object[]) {
     targetOf: () => target as never,
     links: { of: async () => undefined, look: async () => undefined },
     sessions: { relations: () => ({ value: [] }) },
+    pagesOf: async () => pages,
     workOf: async () => undefined,
     chatAt: () => ({ snapshot, entry: { conversation: { snapshot, history } } }) as never,
     current: () => true,
     now: () => at
   })
-  return (await abouts.readAtOnce('chat'))?.usage
+  return abouts.readAtOnce('chat')
 }
+const usageAfter = async (...given: Parameters<typeof aboutAfter>) => (await aboutAfter(...given))?.usage
+
+it('nennt, was sein Agent angelegt hat, nur solange sein Projekt offen ist (remote-control/255)', async () => {
+  const page = { id: 'stand', title: 'Stand', purpose: 'report' as const, project: 'A', changedMs: 0 }
+  expect(await aboutAfter('claude', [{}], [page])).toMatchObject({ pages: [page] })
+  expect(await aboutAfter('claude', [{}])).not.toHaveProperty('pages')
+  expect(await aboutAfter('claude', [{}], [page], false)).not.toHaveProperty('pages')
+})
 
 it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeicherten Chats; Token je Lauf schon', async () => {
   const usage = await usageAfter('claude', [{ costUSD: 0.17 }, { costUSD: 0.21 }, { costUSD: 0.9 }])

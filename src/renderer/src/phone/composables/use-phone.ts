@@ -56,10 +56,11 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     reading
   } = useRoute(kept.routes, (before) => {
     // Das Blatt und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `SentImage.vue`).
-    if (before.about || before.picture) return
+    if ((before.about && !before.page) || before.picture) return
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
     const over =
       before.ticket ??
+      before.pageFrom ??
       before.page?.id ??
       before.session?.id ??
       before.pull?.id ??

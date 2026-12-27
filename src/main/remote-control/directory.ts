@@ -336,6 +336,8 @@ export function directory(
     }),
     abouts: remoteAbouts({
       ...{ sources, targetOf, chatAt, links, sessions, current, now },
+      pagesOf: async ({ environment, session }) =>
+        (await pages.ofChat(environment, session.id)).map(({ page }) => page),
       workOf: chatWork({ source: () => sources.pullSessions(), pulls })
     }),
     pulls: {

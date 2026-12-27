@@ -370,6 +370,8 @@ export const remoteHistory = v.object({
   own: v.optional(v.number()),
   /** Berichte und Fragen, die sein Agent angelegt hat (remote-control/143): Die Karte steht nach dem Eintrag `at`. */
   pages: v.optional(v.array(v.object({ at: v.number(), page: remotePageRow }))),
+  /** Was sein Agent in einem Auftrag anlegte oder änderte (remote-control/254); der Auftrag endet nach dem Eintrag `at`. */
+  made: v.optional(v.array(v.object({ at: v.number(), pages: v.array(remotePageRow) }))),
   /** Nachrichten, deren Bilder der Rechner noch zeigen kann (remote-control/227): der Eintrag und sein Auftrag. */
   pictures: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */

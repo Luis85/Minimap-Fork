@@ -50,7 +50,7 @@ export function fakeComputer() {
   /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
   const histories = new Map<string, RemoteHistory['entries']>()
   /** Fertige Aufträge, das Eigene eines Zweigs und die Berichte je Session, mit Stellen im ganzen Verlauf. */
-  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages' | 'pictures'>>()
+  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages' | 'made' | 'pictures'>>()
   /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
   const arrived = new Map<string, string[]>()
   /** Die Einträge des Aufrufs, auf dessen Freigabe ein Chat wartet. */
@@ -257,13 +257,14 @@ export function fakeComputer() {
     if (!all) return undefined
     const end = before ?? all.length
     const from = Math.max(0, end - PAGE)
-    const { turns, own, pages: cards, pictures: sentIn } = marks.get(id) ?? {}
+    const { turns, own, pages: cards, made, pictures: sentIn } = marks.get(id) ?? {}
     return {
       from,
       entries: all.slice(from, end),
       ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
       ...(sentIn && { pictures: sentIn.filter(({ at }) => at >= from && at < end) }),
       ...(cards && { pages: cards.filter(({ at }) => at > from && at <= end) }),
+      ...(made && { made: made.filter(({ at }) => at > from && at <= end) }),
       ...(own !== undefined && own >= from && own < end && { own }),
       ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) }),
       ...(waits.has(id) && { waits: waits.get(id) })

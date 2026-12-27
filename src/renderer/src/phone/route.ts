@@ -44,6 +44,8 @@ export interface Route {
   pages?: true
   /** Darüber, oder über der Session, aus der er kommt, einer von ihnen. */
   page?: RemotePageRow
+  /** Die Zeile, zu der es von `page` zurückgeht; ohne sie seine eigene. */
+  pageFrom?: string
   /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
   ticket?: string
   /** Über `session` das Ticket, Feature oder Epic, das sie verknüpft hat (remote-control/238). */

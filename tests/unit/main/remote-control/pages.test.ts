@@ -11,7 +11,7 @@ const root = absolutePath('/shop')
 const tree = absolutePath('/shop-tree')
 const glance = {
   ...{ id: 'stand', title: 'Stand', purpose: 'report' as const, session },
-  ...{ createdAt: 900_000, changedAt: 940_000, revised: true }
+  ...{ createdAt: 900_000, changedAt: 940_000, revised: true, savedAt: [900_000, 940_000] }
 }
 const older = { ...glance, id: 'alt', title: 'Alt', changedAt: 910_000, revised: false, session: 'andere' }
 const report = {

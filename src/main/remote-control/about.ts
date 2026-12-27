@@ -7,6 +7,7 @@ import { isClaudeInstance } from '../../shared/accounts/instance'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { worktreeName } from '../../shared/git/worktrees'
 import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
+import type { RemotePageRow } from '../../shared/remote/page-row'
 import { chatCost } from '../../shared/sessions/native-cost'
 import { incomingTokens } from '../../shared/sessions/native-meter'
 import type { NativeEvent } from '../../shared/sessions/native-session'
@@ -24,6 +25,8 @@ interface AboutParts {
   /** Der native Chat dahinter, auch wenn sein Projekt zu ist. */
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   links: Pick<ChatLinks, 'of' | 'look'>
+  /** Was der Agent dieses Chats angelegt hat. */
+  pagesOf: (target: RemoteTarget) => Promise<RemotePageRow[]>
   sessions: Pick<NativeSessions, 'relations'>
   workOf: ReturnType<typeof chatWork>
   current: () => boolean
@@ -92,6 +95,7 @@ export function remoteAbouts({
   targetOf,
   chatAt,
   links,
+  pagesOf,
   sessions,
   workOf,
   current,
@@ -108,10 +112,11 @@ export function remoteAbouts({
     if (!target || !current()) return undefined
     const item = chatAt(target)
     const branched = Promise.resolve(sources.branchOf?.(target.session.cwd))
-    const [branch, linked, work] = await Promise.all([
+    const [branch, linked, work, pages] = await Promise.all([
       branched,
       item && target.open ? links.of(item) : undefined,
-      branched.then((name) => workOf(target, name)).catch(() => undefined)
+      branched.then((name) => workOf(target, name)).catch(() => undefined),
+      item && target.open ? pagesOf(target) : []
     ])
     const { windows, limit } = sources.quota?.known(accountOf(target)) ?? { windows: [] }
     if (!current() || !targetOf(id)) return undefined
@@ -124,7 +129,8 @@ export function remoteAbouts({
       ...(branch && { branch }),
       ...folderOf(target),
       ...(work && { work }),
-      ...(linked && { links: linked })
+      ...(linked && { links: linked }),
+      ...(pages.length && { pages })
     }
   }
   return {

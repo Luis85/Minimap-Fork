@@ -16,7 +16,7 @@ import { providerShortName } from '../../../sessions/session-identity'
 import type { Message } from '../../api/sessions'
 import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
-import { pagesIn } from '../../chat/chat-pages'
+import { marksIn, pagesIn } from '../../chat/chat-pages'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import { useRemoteText } from '../../composables/use-remote-text'
 import BranchOff from './BranchOff.vue'
@@ -29,6 +29,7 @@ import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
 import WakeLine from './WakeLine.vue'
 import PageCard from './PageCard.vue'
+import PageMark from './PageMark.vue'
 
 const props = defineProps<{
   view: RemoteView
@@ -101,6 +102,7 @@ const cards = computed(() =>
     props.history?.pages
   )
 )
+const marks = computed(() => marksIn(rows.value, props.history?.made))
 /** Der Auftrag, unter dem der Rechner die Bilder einer Nachricht zeigen kann. */
 const pictured = computed(
   () => new Map(props.history?.pictures?.map(({ at, turn }) => [at, { session: props.session, turn }]))
@@ -168,6 +170,7 @@ const afterwards = computed(() => {
           :chosen="tree.spot?.turn"
           @pick="$emit('spot', $event)"
         />
+        <PageMark v-if="marks.under.has(row.key)" :pages="marks.under.get(row.key) ?? []" :place="row.key" />
         <VerdictButtons v-if="row.key === judged" :locked="locked" @judge="$emit('judge', $event)" />
       </ChatMessage>
       <BranchRows
@@ -176,6 +179,7 @@ const afterwards = computed(() => {
         @open="$emit('open', $event)"
       />
       <PageCard v-for="page in cards.get(row.key) ?? []" :key="page.id" :page="page" />
+      <PageMark v-if="marks.loose.has(row.key)" :pages="marks.loose.get(row.key) ?? []" :place="row.key" />
     </template>
     <ChatMessage
       v-if="joins"
