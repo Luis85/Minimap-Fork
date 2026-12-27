@@ -47,6 +47,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
+- 27.12., 13:10 UTC: Ein weiterer Worktree scheiterte mit `ENOSPC` trotz 2 GB freiem Platz. Nach zwei Minuten und Freigabe abgeschlossener eigener Worktrees ging es weiter. Bei vielen Worktrees neben `df -h` auch `df -i` prüfen und bei belegten Inodes saubere, bereits integrierte eigene Worktrees mit `git worktree remove` entfernen.
+
 - 27.12., Codex 1: Zwei vollständige Läufe von `check:push` scheiterten unter Last an je einer anderen der beiden identischen Volltextsuchen in `feste-texte.test.ts` (9.033 und 9.462 ms bei 5.000 ms). Unter weniger Last 4.896 und 3.957 ms. Vorschlag an die Leitung: Einmal je Datei außerhalb der beiden Testfälle suchen und beide Aussagen über denselben Befund prüfen. Bis dahin den Schritt ohne parallele Prüfungen laufen lassen.
 
 - 27.12., Codex 1: Nach 114 Minuten Gesamtlauf unter Linux war unter anderem `copy-folder.platform.test.ts:85` rot. Mit umask 0077 hat die Quelle nach writeFile mit mode 0755 tatsächlich 0700. Vorschlag: Das Testskript nach dem Anlegen ausdrücklich mit chmod auf 0755 setzen und vor dem Kopieren prüfen. Die umask der Nutzer bleibt unverändert.
