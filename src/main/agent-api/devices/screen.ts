@@ -6,6 +6,7 @@ import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import type { StreamSource } from '../operation-stream'
 import { terminalAccess } from './terminal'
+import { createStateSource } from '../../page/state-source'
 
 type DeviceTerminal = ReturnType<ReturnType<typeof terminalAccess>> & {
   screen(): StreamSource<RemoteView, RemoteView>
@@ -18,7 +19,50 @@ export function terminalService(
   },
   target: (id: string) => { session: Session; environment: OpenEnvironment } | undefined
 ) {
-  const access = terminalAccess(sources, async () => undefined)
+  // Pro Terminal nur ein Wecker. Auch Tasten ohne Echo verbrauchen die angezeigte Fassung.
+  const updates = new Map<Session['id'], ReturnType<typeof observe>>()
+  const access = terminalAccess(
+    sources,
+    async () => undefined,
+    (id) => updates.get(id)?.schedule()
+  )
+  function observe(id: Session['id'], root: OpenEnvironment['path']) {
+    const changes = createStateSource<[]>()
+    let count = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function schedule() {
+      if (timer !== undefined) return
+      timer = setTimeout(() => {
+        timer = undefined
+        changes.emit()
+      }, 120)
+    }
+    const output = sources.terminals.observeOutput(id, schedule)
+    // Auch ohne weitere PTY-Ausgabe kann die Session enden oder auf eine Antwort warten.
+    const listed = sources.list.onListed((path) => {
+      if (path === root) schedule()
+    })
+    return {
+      schedule,
+      subscribe(refresh: () => void) {
+        const listener = changes.on(refresh)
+        count++
+        let stopped = false
+        return {
+          dispose() {
+            if (stopped) return
+            stopped = true
+            listener.dispose()
+            if (--count > 0) return
+            updates.delete(id)
+            clearTimeout(timer)
+            output?.dispose()
+            listed.dispose()
+          }
+        }
+      }
+    }
+  }
   return (id: string, current: () => boolean): DeviceTerminal | undefined => {
     const row = target(id)
     if (!row || row.session.kind === 'native') return
@@ -80,16 +124,13 @@ export function terminalService(
                 reading = false
               }
             }
-            const listener = sources.terminals.observeOutput(session.id, () => void refresh())
-            // Auch ohne weitere PTY-Ausgabe kann die Session enden oder auf eine Antwort warten.
-            const listed = sources.list.onListed((root) => {
-              if (root === environment.path) void refresh()
-            })
+            const shared = updates.get(session.id) ?? observe(session.id, environment.path)
+            updates.set(session.id, shared)
+            const listener = shared.subscribe(() => void refresh())
             return {
               dispose() {
                 stopped = true
-                listener?.dispose()
-                listed.dispose()
+                listener.dispose()
               }
             }
           }
