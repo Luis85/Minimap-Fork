@@ -64,3 +64,5 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 - 60 · b476d58f56 · Bildschirmstrom und Eingaben der Handyseite am Tor. Gegenprüfung führte zu erneuter Prüfung von Ort und Status vor dem Schreiben sowie geordneten Bildschirmabfragen. Fenstervertrag unverändert. Linux, kein Windows oder macOS.
 
 - 53 · 77c0c6310a · Lesende Geräteansichten von Sessions und offenen Projekten. Git/14 verwendet die registrierten Namen `pull-requests.list` und `pull-requests.inspect`. Nach Gegenprüfung wird das Ordnerziel auch bei laufendem Strom neu geprüft. Linux, kein Windows oder macOS.
+
+- 61 · 3cbb1ff9bf · Aufträge, Antworten, Starts und Terminaleingaben am Tor. E329, gemeinsame Reservierung und Entzug auch nach dem Vormerken. Nach Gegenprüfung Tokenzugang verpflichtend, Prüfung des Arbeitsordners vor der Übergabe und vor der Bestätigung. Linux, kein Windows oder macOS.

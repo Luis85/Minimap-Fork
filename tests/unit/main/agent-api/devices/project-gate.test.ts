@@ -1,3 +1,4 @@
+import { createContributedOperations } from '@src/main/agent-api/contributed-operations'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
@@ -78,7 +79,6 @@ it('verweigert auch externen Clients, eigenen Agenten, Läufen und Erweiterungen
 })
 
 it('hält bekannte CI-, Anspruchs- und Beobachtungsoperationen auch mit beiden Rechten geschlossen', async () => {
-  const { pullRequestOperations } = await import('@src/shared/plugins/contracts')
   const handlerFor = vi.fn(() => {
     throw Error('Das Gerät erreicht keinen Fachdienst')
   })
@@ -88,7 +88,7 @@ it('hält bekannte CI-, Anspruchs- und Beobachtungsoperationen auch mit beiden R
     handlers: {},
     access: { check: vi.fn() },
     contributed: {
-      operations: pullRequestOperations,
+      operations: createContributedOperations().operations.filter(({ id }) => id.startsWith('pull-requests.')),
       extensionOf: () => 'pull-requests',
       handlerFor,
       instructionsFor: () => [],

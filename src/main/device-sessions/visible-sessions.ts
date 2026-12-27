@@ -29,8 +29,12 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return !(await rule.closed(path, device)) && !(await rule.closed(path, device, { follow: false }))
   }
 
-  async function allowed({ environment, session }: RemoteTarget, check = allowedProject): Promise<boolean> {
-    if (!visible(session)) return false
+  function allowed(target: RemoteTarget, check = allowedProject): Promise<boolean> {
+    return visible(target.session) ? allowedLocation(target, check) : Promise.resolve(false)
+  }
+
+  /** Ein Start kann bereits geendet haben, während das Handy noch auf seine Bestätigung wartet. */
+  async function allowedLocation({ environment, session }: RemoteTarget, check = allowedProject): Promise<boolean> {
     const paths = new Set([environment.path, session.cwd])
     if (session.worktree !== undefined) paths.add(session.worktree)
     for (const path of paths) if (!(await check(path))) return false
@@ -61,8 +65,8 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return containsPath(before.environment.path, next.environment.path, sources.pathPlatform)
   }
 
-  /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
-  async function collect(only?: AbsolutePath): Promise<Map<string, RemoteTarget>> {
+  /** Sichtbarkeit, Vorrang und Ordnerprüfungen gelten jeweils für genau einen Abruf. */
+  function selection() {
     const found = new Map<string, RemoteTarget>()
     const listed = new Set<string>()
     // Nur innerhalb derselben Liste teilen Sessions die Prüfung ihres Projektordners.
@@ -83,18 +87,28 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
       if (!before || closer(target, before)) found.set(identity, target)
     }
 
+    async function offerOpen(environment: OpenEnvironment) {
+      if (!(await check(environment.path))) return
+      // Eine bestätigte Teilliste gilt. Ein fehlgeschlagener Abruf darf keine Sessionkennungen verwerfen.
+      const other = await sources.list.environmentList(environment.path)
+      if (!isOpen(environment.path)) return
+      const own = [...sessions.overview.list(environment.path).sessions, ...other.sessions]
+      for (const session of own) await offer({ environment, open: true, session })
+    }
+    return { found, check, offer, offerOpen }
+  }
+
+  /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
+  async function collect(only?: AbsolutePath): Promise<Map<string, RemoteTarget>> {
+    const { found, check, offer, offerOpen } = selection()
     const environments = new Map(pages().map(({ environment }) => [environment.path, environment]))
     for (const environment of environments.values()) {
       if (only !== undefined && environment.path !== only) continue
-      if (!(await check(environment.path))) continue
-      const other = await sources.list.environmentList(environment.path).catch(() => undefined)
-      if (!isOpen(environment.path)) continue
-      const own = [...sessions.overview.list(environment.path).sessions, ...(other?.sessions ?? [])]
-      for (const session of own) await offer({ environment, open: true, session })
+      await offerOpen(environment)
     }
     // Die Prüfung eines Pull Requests gilt nur für die gewählte offene Umgebung.
     if (only !== undefined) return found
-    const elsewhere = await sources.list.runningElsewhere().catch(() => [])
+    const elsewhere = await sources.list.runningElsewhere()
     for (const { project, session } of elsewhere) await offer({ environment: projectAt(project), open: false, session })
     for (const root of sessions.overview.roots()) {
       if (isOpen(root) || !(await check(root))) continue
@@ -122,5 +136,5 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return open === isOpen(environment.path) ? session : undefined
   }
 
-  return { collect, isOpen, openProjects, pageOf, latest, allowed, allowedProject }
+  return { collect, isOpen, openProjects, pageOf, latest, allowed, allowedLocation, allowedProject }
 }

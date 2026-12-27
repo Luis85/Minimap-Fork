@@ -1,9 +1,12 @@
 /** Rechte am Gerätetor, bevor ein Adapter die Antwort oder einen Rahmen sehen kann (agenten-zugriff/53). */
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { deviceSessionHandlers, deviceSessionOperations } from '@src/main/agent-api/devices/session-views'
 import type { RemoteView } from '@src/shared/remote'
 import { U } from '@tests/support/agent-api-example'
+import { deferred } from '@tests/support/deferred'
+
+afterEach(() => vi.useRealTimers())
 
 const pending = [
   { requestId: 'q', actionId: 'a', runId: 'run', kind: 'question' as const, subject: 'Weiter?', canApprove: true }
@@ -39,7 +42,7 @@ function setup({ control, start }: (typeof rights)[number]) {
   // Auch eine zu breite Antwort der Quelle darf im Tor keine Felder ergänzen.
   const extras = { requests: pending, runId: 'run', continueIn: 'project', control: true, path: '/privat' }
   const sessions = {
-    list: async () => [{ ...row, ...extras }],
+    list: vi.fn(async () => [{ ...row, ...extras }]),
     read: vi.fn(async () => source),
     earlier: vi.fn(async (_id: string, _before: number) => ({ from: 0, entries: [], ...extras })),
     watch(id: string, changed: () => void) {
@@ -199,4 +202,54 @@ it('verwirft eine Antwort bei umgelenktem Ziel während des Lesens', async () =>
     return source
   })
   expect(await device.call('sessions.get', { session: 's' })).toEqual({ reason: 'outside-scope' })
+})
+
+it('bündelt laufende Meldungen vor dem Lesen von Liste und Verlauf und liefert jeweils den letzten Stand', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const { follow, listeners, sessions, source, row } = setup({ control: false, start: false })
+  const list = await follow('')
+  const timeline = await follow('s')
+  await list.next()
+  await timeline.next()
+  for (let batch = 1; batch <= 5; batch++) {
+    for (let i = 0; i < 24; i++) {
+      row.title = 'Stand ' + ++source.sequence
+      for (const changed of listeners.values()) changed()
+      await vi.advanceTimersByTimeAsync(5)
+    }
+    expect(sessions.list).toHaveBeenCalledTimes(batch + 1)
+    expect(sessions.read).toHaveBeenCalledTimes(batch + 1)
+    expect((await list.next()).value.change).toEqual([row])
+    expect((await timeline.next()).value.change).toMatchObject({ sequence: source.sequence })
+  }
+  for (const changed of listeners.values()) changed()
+  await list.return?.()
+  await timeline.return?.()
+  await vi.advanceTimersByTimeAsync(120)
+  expect(sessions.list).toHaveBeenCalledTimes(6)
+  expect(sessions.read).toHaveBeenCalledTimes(6)
+})
+
+it('holt Meldungen während eines langsamen Lesens einmal nach', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const { follow, listeners, sessions, source } = setup({ control: false, start: false })
+  const timeline = await follow('s')
+  await timeline.next()
+  const reading = deferred<RemoteView>()
+  sessions.read.mockImplementationOnce(() => reading.promise)
+  const changed = listeners.get('s')!
+  changed()
+  await vi.advanceTimersByTimeAsync(120)
+  for (let i = 0; i < 10; i++) {
+    changed()
+    await vi.advanceTimersByTimeAsync(120)
+  }
+  expect(sessions.read).toHaveBeenCalledTimes(2)
+  source.sequence = 3
+  reading.resolve({ ...source, sequence: 2 })
+  await vi.advanceTimersByTimeAsync(120)
+  expect(sessions.read).toHaveBeenCalledTimes(3)
+  expect((await timeline.next()).value.change).toMatchObject({ sequence: 2 })
+  expect((await timeline.next()).value.change).toMatchObject({ sequence: 3 })
+  await timeline.return?.()
 })

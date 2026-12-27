@@ -105,7 +105,11 @@ describe('im Hauptprozess', () => {
     await pulls.read(id)
     open.shift()
     expect(await pulls.read(id)).toMatchObject({ row: { id, project: 'shop-kopie' } })
-    expect(read).toHaveBeenLastCalledWith({ root: '/shop-kopie', id: 'github-org-shop' })
+    expect(read).toHaveBeenLastCalledWith({
+      root: '/shop-kopie',
+      id: 'github-org-shop',
+      signal: expect.any(AbortSignal)
+    })
     expect(pulls.targetOf(id)).toMatchObject({ root: '/shop-kopie' })
     open.shift()
     expect(await pulls.read(id)).toBeUndefined()
@@ -116,7 +120,11 @@ describe('im Hauptprozess', () => {
     const id = (await pulls.list()).rows[0]!.id
     const [first] = await Promise.all([pulls.read(id), pulls.read(id)])
     expect(first).toMatchObject({ row: { id, project: 'shop' }, view: { comments: { items: [{ agoMs: 10_000 }] } } })
-    expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop' })
+    expect(read).toHaveBeenCalledExactlyOnceWith({
+      root: '/shop',
+      id: 'github-org-shop',
+      signal: expect.any(AbortSignal)
+    })
     clock.advance(20_000)
     await pulls.read(id)
     expect(read).toHaveBeenCalledTimes(1)

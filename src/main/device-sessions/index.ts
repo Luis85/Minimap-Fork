@@ -1,4 +1,26 @@
 /** Sitzungen und Arbeitsordner des Kerns für gekoppelte Geräte. */
-export { directory } from './directory'
+import type { NativeSessions } from '../sessions'
+import type { ContextGate } from '../work-contexts'
+import type { RemoteSources as ShareSources } from '../remote-control'
+import type { NativeItem, RemoteSources } from './sources'
+import { directory } from './directory'
+
 export { chatWorktrees } from './worktrees'
-export type { DeviceAdmin, RemoteDeviceStock, RemoteCertificateStock, RemoteSources } from './sources'
+export type { RemoteSources } from './sources'
+
+/** Die Fachdienste bleiben auf der Seite des Kerns. Erst das Token öffnet eine Sitzung am Tor. */
+export function shareSources(sessions: NativeSessions, sources: RemoteSources, context?: ContextGate): ShareSources {
+  // Alle Kopplungen und Neuverbindungen desselben Profils teilen die laufende Übergabe.
+  const steering = new WeakSet<NativeItem>()
+  const { host, devices, certificate, log } = sources
+  return {
+    host,
+    devices,
+    certificate,
+    log,
+    gate: {
+      connect: (stopped) => directory(sessions, sources, () => !stopped.aborted, steering, context, stopped),
+      keepWatching: () => sources.list.keepWatching()
+    }
+  }
+}
