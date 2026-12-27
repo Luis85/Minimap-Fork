@@ -37,14 +37,12 @@ export function usePrChange() {
     damage.value = undefined
     problem.value = undefined
   }
-  const opened = store.id
   provide(PLACE, {
     damage,
     shown: (now) => (line = now),
     gone() {
+      if (line) toHead()
       line = undefined
-      // Beim Wechsel zu einem anderen Pull Request ist der Grund gelesen und gehört nicht zu dem.
-      if (store.id === opened) toHead()
     }
   })
   watch(
@@ -60,6 +58,7 @@ export function usePrChange() {
   watch(
     () => store.selection,
     () => {
+      line = undefined
       problem.value = undefined
       damage.value = undefined
     },
@@ -67,10 +66,18 @@ export function usePrChange() {
   )
   /** `from`: wo der Nutzer gehandelt hat, wenn davor schon auf etwas zu warten war. */
   async function change(action: PrAction, from = document.activeElement) {
+    const here = store.staysHere()
+    const { selection } = store
     const done = await store.change(action, problem, damage)
     // Eine verworfene Antwort hat hier weder eine Meldung noch einen Fokuswechsel zur Folge.
-    if (done || !problem.value) return done
+    if (done || !here() || !problem.value) return done
     await nextTick()
+    if (!here() || !problem.value) return false
+    if (selection !== store.selection) {
+      // Bei einem anderen PR im selben Ordner bleibt nur der knappe Grund im Seitenkopf.
+      toHead()
+      return false
+    }
     const lost = !document.activeElement || document.activeElement === document.body
     if (lost && from instanceof HTMLElement) from.focus({ preventScroll: true })
     // Auch in einem zugeklappten Abschnitt sieht ihn niemand.

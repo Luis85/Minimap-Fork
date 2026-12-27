@@ -7,6 +7,7 @@ import { fakeApi } from '@tests/unit/api-module'
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import PrRemote from '@src/renderer/src/components/pull-requests/PrRemote.vue'
 import PrAutomation from '@src/renderer/src/components/pull-requests/PrAutomation.vue'
@@ -345,6 +346,43 @@ describe('PR-Aufträge über den Autopiloten', () => {
     }
     return { ...data, view, batch, start, binding }
   }
+  it.each(['Vorschau', 'Start', 'Neuladen'])('verwirft nach Ordnerwechsel die alte Antwort auf %s', async (step) => {
+    const { api, store, view, changes, start } = await automate()
+    const folders = useEnvironmentStore()
+    const snapshot = store.snapshot!
+    folders.environment = { name: 'A', path: '/a' }
+    const wait = Promise.withResolvers<void>()
+    if (step === 'Vorschau') {
+      api.answer(contract.autopilot.prPreview, async () => {
+        await wait.promise
+        return { reason: 'stale' as const }
+      })
+      await press(view, 'Übernahme prüfen')
+    } else {
+      if (step === 'Start')
+        api.answer(contract.autopilot.prStart, async () => {
+          await wait.promise
+          return { started: ['A'], failed: [] }
+        })
+      else
+        api.answer(pullRequests.list, async () => {
+          await wait.promise
+          return { value: snapshot }
+        })
+      await start()
+      expect(store.loading).toBe(step === 'Neuladen')
+    }
+    folders.environment = { name: 'B', path: '/b' }
+    folders.environment = { name: 'A', path: '/a' }
+    store.snapshot = snapshot
+    store.open('csv')
+    wait.resolve()
+    await flushPromises()
+    expect(changes).toEqual([])
+    expect(view.text()).not.toContain('Gestartet')
+    expect(view.text()).not.toContain('Stand geändert')
+    view.unmount()
+  })
   it('startet erst nach Auswahl mit gespeicherter Revision und wechselt erst danach die PR-Stufe', async () => {
     const { view, start, batch, changes, binding } = await automate()
     expect(batch).toHaveLength(0)
