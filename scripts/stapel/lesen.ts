@@ -5,10 +5,10 @@
 import { github, lieferPrAus, lokal, pruefungenAus, type RohPruefung, type RohPull } from '../lieferweg/lesen.ts'
 import type { LieferPr } from '../lieferweg/weg.ts'
 import { oder, systemLauf, vorhanden, type SystemLauf } from '../lib/system-lauf.ts'
-import { gliederAb, type Angaben, type Gelesen, type Lieferung } from './stapel.ts'
+import { gliederAb, type StapelAngaben, type Gelesen, type Lieferung } from './stapel.ts'
 
 /** Auf diesem Branch seines Forks legt ein Lieferant einen fertigen Stand für den Pull Request bereit. */
-export const lieferzweig = (nummer: number): string => `pr-${nummer}/uebertrag`
+const lieferzweig = (nummer: number): string => `pr-${nummer}/uebertrag`
 
 /** Vergleicht über GitHub, damit niemand den Fork holen muss. */
 async function lieferungVon(
@@ -30,7 +30,7 @@ export async function leseStapel(
   nummer: number,
   fork?: string,
   lauf: SystemLauf = systemLauf
-): Promise<Angaben | undefined> {
+): Promise<StapelAngaben | undefined> {
   const hauptprojekt = github(lauf, undefined)
   const lieferant = fork === undefined ? undefined : github(lauf, fork)
   const { hinter, konflikte } = lokal(lauf)

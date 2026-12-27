@@ -21,7 +21,7 @@ export interface Gelesen {
   /** `null`: gelesen, aber es liegt keine da. Ohne Fork wird nicht danach gefragt. */
   lieferung?: Lieferung | null
 }
-export interface Angaben {
+export interface StapelAngaben {
   wurzel: LieferPr
   prs: readonly LieferPr[]
   gelesen: ReadonlyMap<number, Gelesen>
@@ -36,7 +36,7 @@ export interface Glied extends Gelesen {
   /** Das unterste Glied darunter, das zuerst in Ordnung kommen muss. */
   wartetAuf?: number
 }
-export interface Schritt {
+interface Schritt {
   amZug: 'Integration' | 'Umsetzung' | 'Lieferant'
   text: string
 }
@@ -137,7 +137,7 @@ const lueckenVon = (glied: Glied, wurzel: LieferPr, mitLieferungen: boolean): st
   return namen.length > 0 ? [`#${glied.pr.nummer}: ${namen.join(', ')}`] : []
 }
 
-export function stapelAus({ wurzel, prs, gelesen, mitLieferungen }: Angaben): Stapel {
+export function stapelAus({ wurzel, prs, gelesen, mitLieferungen }: StapelAngaben): Stapel {
   const reihe = gliederAb(wurzel, prs)
   const wackelig = new Set(reihe.filter(({ nummer }) => zurueck(gelesen.get(nummer) ?? {})).map(({ nummer }) => nummer))
   const glieder = reihe.map((pr): Glied => {
