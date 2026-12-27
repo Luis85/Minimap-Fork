@@ -5,13 +5,13 @@ import ts from 'typescript'
 
 /**
  * Die Stelle, an der `file` Typen über ihre eigenen Exporte hinaus ändert: `declare global`, `declare module '…'`,
- * `/// <reference types>` oder, ohne Import und Export, die erste Anweisung (die ganze Datei gilt dann global). Sonst nichts.
+ * `/// <reference types>`, `/// <reference lib>` oder, ohne Import und Export, die erste Anweisung (die ganze Datei gilt dann global). Sonst nichts.
  * @param {ts.SourceFile} file
  * @returns {{ pos: number, end: number } | undefined}
  */
 export function globalTypesIn(file) {
   if (file.fileName.endsWith('.json')) return undefined
-  const reference = file.typeReferenceDirectives[0]
+  const reference = file.typeReferenceDirectives[0] ?? file.libReferenceDirectives[0]
   if (reference) return reference
   const found = ts.isExternalModule(file) ? file.statements.find(changesForeignTypes) : file.statements[0]
   return found && { pos: found.getStart(file), end: found.end }

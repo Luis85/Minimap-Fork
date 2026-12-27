@@ -90,7 +90,8 @@ describe('globale Typen', () => {
     ['declare global', 'export {}\ndeclare global {\n  interface X { a: string }\n}\n'],
     ['Erweiterung eines Pakets', `import 'vitest'\ndeclare module 'vitest' {\n  interface X { a: string }\n}\n`],
     ['Datei ohne Import und Export', 'interface X { a: string }\n'],
-    ['Verweis auf globale Typen', '/// <reference types="vite/client" />\nexport {}\n']
+    ['Verweis auf globale Typen', '/// <reference types="vite/client" />\nexport {}\n'],
+    ['Verweis auf eine Bibliothek', '/// <reference lib="dom" />\nexport {}\n']
   ])('erkennt: %s', (_form, text) => {
     expect(globalTypesIn(parse(text))).toBeDefined()
   })
