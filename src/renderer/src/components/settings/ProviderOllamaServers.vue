@@ -14,13 +14,15 @@ import { useMessages } from '../../composables/use-i18n'
 import {
   draftOf,
   emptyDraft,
+  leftByMove,
   serverOf,
   serverSummary,
   withServer,
   withoutServer,
   type ServerDraft,
   type ServerFailure,
-  type ServerScope
+  type ServerScope,
+  type TriedMove
 } from '../../settings/ollama-servers'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
@@ -65,17 +67,26 @@ const notRemoved = ref(false)
 /** Was das Formular gerade bearbeitet: einen neuen Server, oder einen vorhandenen (`replacing`). */
 const editing = ref<{ draft: ServerDraft; replacing?: Listed }>()
 const failure = ref<ServerFailure>()
+/** Das letzte Verschieben aus diesem Formular, wenn es scheiterte. */
+let tried: TriedMove | undefined
 const keyOf = (item: Listed) => `${item.scope}:${item.server.name}`
 const editingKey = computed(() => editing.value?.replacing && keyOf(editing.value.replacing))
 
 function open(next: { draft: ServerDraft; replacing?: Listed }): void {
   editing.value = next
   failure.value = undefined
+  tried = undefined
 }
 const add = () => open({ draft: emptyDraft(folder.value ? 'folder' : 'all') })
 const edit = (item: Listed) => open({ draft: draftOf(item.server, item.scope), replacing: item })
 async function remove(item: Listed): Promise<void> {
   notRemoved.value = !!(await write({ [item.scope]: withoutServer(listOf(item.scope), item.server.name) }))
+}
+
+/** Die Liste ohne das, was ein gescheitertes Verschieben aus diesem Formular dort schon ablegte. */
+function startOf(scope: ServerScope): McpServerInput[] {
+  const left = tried?.scope === scope ? leftByMove(listOf(scope), tried) : undefined
+  return left === undefined ? [...listOf(scope)] : withoutServer(listOf(scope), left)
 }
 
 async function save(draft: ServerDraft): Promise<void> {
@@ -86,13 +97,16 @@ async function save(draft: ServerDraft): Promise<void> {
   }
   const before = editing.value?.replacing
   const moved = before && before.scope !== draft.scope
-  const next = withServer(listOf(draft.scope), read.value, moved ? undefined : before?.server.name)
+  const next = withServer(startOf(draft.scope), read.value, moved ? undefined : before?.server.name)
   if ('reason' in next) {
     failure.value = next
     return
   }
   const left = before && moved && { [before.scope]: withoutServer(listOf(before.scope), before.server.name) }
-  failure.value = await write({ ...left, [draft.scope]: next.value })
+  // Wählte der Nutzer nach dem Scheitern wieder den alten Ort, geht auch der halb verschobene Server.
+  const undone = tried && tried.scope !== draft.scope && { [tried.scope]: startOf(tried.scope) }
+  failure.value = await write({ ...undone, ...left, [draft.scope]: next.value })
+  if (failure.value && moved) tried = { scope: draft.scope, server: read.value }
   if (!failure.value) editing.value = undefined
 }
 </script>

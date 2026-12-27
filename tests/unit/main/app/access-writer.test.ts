@@ -50,6 +50,12 @@ it('am Journal: ebenso, und die Zeilen dafür kommen nach', () => {
   ])
 })
 
+it('bleibt dabei in einem Ordner nichts, behält er einen leeren Eintrag, sonst erbte ein Worktree wieder (app-rahmen/133)', () => {
+  const { write, access } = setup(false)
+  expect(write({ '/u': { 'client:neu': 'see' }, '/leer': {} })).toEqual({ reason: 'not-saved' })
+  expect(access()).toEqual({ '/u': {}, '/leer': {} })
+})
+
 it.each(['view', 'control'] as const)(
   'steht nach „Beenden“ wieder „Steuern“ in der Einstellung, gilt es nicht; „%s“ vorab erteilt braucht seine eigene Zeile',
   (level) => {

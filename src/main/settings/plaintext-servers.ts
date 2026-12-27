@@ -3,7 +3,7 @@
  * herausnehmen, auch aus Servern, die sonst nicht passen. Rein; die Dateien hält `SettingsSource`.
  */
 import type { SettingKey } from '../../shared/settings'
-import { asObject, isRecord } from '../../shared/util/as-object'
+import { isRecord } from '../../shared/util/as-object'
 
 type Content = Readonly<Record<string, unknown>>
 
@@ -77,7 +77,3 @@ export function withoutPlaintexts(
   })
   return isChanged ? next : undefined
 }
-
-/** Der alte Wert für `folder` (`null`: alle Ordner). */
-export const listAt = (content: Content, folder: string | null): unknown =>
-  folder === null ? content[ALL] : asObject(content[FOLDERS])[folder]

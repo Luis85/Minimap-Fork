@@ -103,16 +103,16 @@ export function accessWriter(
 }
 type AccessWriter = ReturnType<typeof accessWriter>
 
-/** `access` ohne den Halter in den Ordnern, die `inFolder` meint; ein leerer Ordner fällt weg. */
+/** `access` ohne den Halter in den Ordnern, die `inFolder` meint; ein Ordner ohne Halter bleibt leer stehen. */
 function withoutHolder(
   access: PreGrantedAccess,
   holder: string,
   inFolder: (folder: string) => boolean = () => true
 ): PreGrantedAccess {
   return Object.fromEntries(
-    Object.entries(access).flatMap(([folder, byHolder]) => {
+    Object.entries(access).map(([folder, byHolder]) => {
       const rest = Object.entries(byHolder).filter(([one]) => one !== holder || !inFolder(folder))
-      return rest.length ? [[folder, Object.fromEntries(rest)] as const] : []
+      return [folder, Object.fromEntries(rest)] as const
     })
   )
 }
@@ -124,7 +124,8 @@ function withoutHolder(
  * für ihn nichts, auch wenn die Einstellung seitdem wieder eine Stufe hält: Sie wieder in Kraft zu setzen, erteilt sie.
  *
  * Erbte der Ordner bisher, bekommt er mit der ersten Wahl einen eigenen Eintrag mit allem, was dort galt: Sonst verlören
- * die übrigen Halter ihre Stufe. Ein widerrufenes Token fällt schon beim Hauptordner weg.
+ * die übrigen Halter ihre Stufe. Er bleibt auch leer stehen, sobald dort etwas galt: Ohne ihn erbte der Ordner nach dem
+ * Neustart wieder, was der Nutzer eben beendet hat. Ein widerrufenes Token fällt schon beim Hauptordner weg.
  */
 function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter, platform: PathPlatform) {
   return (
@@ -147,7 +148,7 @@ function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter
     byHolder.delete(holderKey(holder))
     if (level !== undefined) byHolder.set(holderKey(holder), level)
     const folder = spellings[0]?.[0] ?? environment
-    const merged = byHolder.size ? [[folder, Object.fromEntries(byHolder)] as const] : []
+    const merged = byHolder.size || spellings.length ? [[folder, Object.fromEntries(byHolder)] as const] : []
     const next = Object.fromEntries([...all.filter(([one]) => !isHere(one)), ...merged])
     const before = { ...stored, ...Object.fromEntries(spellings) }
     return write(next, way, revoked ? withoutHolder(before, holderKey(holder), isHere) : before)

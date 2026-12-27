@@ -128,7 +128,8 @@ describe('composeAgentApiWiring', () => {
     api.agentAccess.register.preGrant({ kind: 'client', clientId }, U, 'view')
     expect(values.agentApiAccess).toEqual({ [U]: { [`client:${clientId}`]: 'view' } })
     await api.clientTokens.revoke(clientId)
-    expect(values.agentApiAccess).toEqual({})
+    // Leer statt weg: So erbt ein Worktree danach nicht vom Hauptordner (app-rahmen/133).
+    expect(values.agentApiAccess).toEqual({ [U]: {} })
     const codex = { kind: 'external', client: clientId, connection: 'mcp', environment: U } as const
     expect(api.access.check({ caller: codex, required: 'view', environment: U, pageIncluded: true })).toMatchObject({
       reason: 'access-revoked'

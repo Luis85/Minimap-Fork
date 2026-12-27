@@ -220,3 +220,32 @@ it('Windows: zwei Schreibweisen eines Ordners werden eine, die Sperre gewinnt, u
   })
   expect(windows.start().get('markdownImageAccess')).toEqual({ 'C:\\Projekt': { 'x.example.org': 'block' } })
 })
+
+it('scheitert das Ersetzen einer kaputten settings.json, bleibt sie kaputt, und der nächste Start gilt weiter streng', () => {
+  const profile = settingsProfile()
+  profile.write('settings.json', '{ kaputt')
+  // Der Entwurf lässt sich nicht an die Stelle der Datei bringen, wie bei einer vollen Platte.
+  const settings = profile.start((data) => ({
+    ...data,
+    update: (file, change, options) =>
+      data.update(
+        file,
+        (current) => {
+          const next = change(current)
+          return file === APP_FILES.settings ? { ...(next as object), nie: 1n } : next
+        },
+        options
+      )
+  }))
+  settings.set('workflowLayout', 'list')
+  expect(settings.isSaved('workflowLayout')).toBe(false)
+  expect(profile.files()['settings.json']).toBe('{ kaputt')
+  for (const next of [profile.start(), profile.start()]) {
+    expect(next.get('mcpServerMinimap')).toBe(false)
+    expect(next.get('pluginSwitches')).toEqual({ '*': 'off' })
+    expect(next.standing().unreadable).toContainEqual({ key: 'mcpServerMinimap' })
+    // Beim zweiten Mal gelingt es, und die neue Datei sagt, dass sie eine kaputte ersetzt.
+    next.set('workflowLayout', 'list')
+    expect(profile.json('settings.json')).toMatchObject({ $afterCorrupt: true, workflowLayout: 'list' })
+  }
+})

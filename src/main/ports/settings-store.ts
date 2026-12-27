@@ -28,7 +28,9 @@ export interface SettingsStore {
   fresh?(key: SettingKey): { readonly value: unknown } | undefined
   /** Ein Wert je Ordner, wie er gilt: mit dem, was Worktrees erben (app-rahmen/133). Andere bleiben, wie sie sind. */
   applied?<K extends SettingKey>(key: K, own: SettingValues[K]): SettingValues[K]
-  /** Welche Werte mit Rechten unlesbar sind und was aus Geheimnissen im Klartext wurde. */
+  /** Die Schlüssel mit Rechten, deren gespeicherter Wert sich selbst nicht lesen lässt, ganz oder in einem Ordner. */
+  unread?(): readonly SettingKey[]
+  /** Welche Werte mit Rechten unlesbar sind, auch in Worktrees, wo darum nichts gilt, und was aus Geheimnissen im Klartext wurde. */
   standing?(): SettingsStanding
   /** Hört Änderungen, die nicht über `save` kamen. Ohne die Methode gibt es keine. */
   follow?(listener: (change: SettingChange) => void): void
@@ -44,7 +46,9 @@ export type SettingCaller = Pick<Caller, 'kind'> | WindowConnection | { readonly
 export const maySetRights = (caller: SettingCaller, isGateKey: boolean): boolean =>
   isOwner(caller) || caller.kind === 'window' || (caller.kind === 'gate' && isGateKey)
 
-/** Was das Fenster neben den Werten wissen muss. `secrets`: der Umzug der Variablen der MCP-Server von Ollama. */
+/**
+ * Was das Fenster neben den Werten wissen muss. `unreadable` nennt auch Worktrees, in denen nichts gilt, weil ihr
+ * Hauptordner nicht feststeht oder unlesbar ist. `secrets`: der Umzug der Variablen der MCP-Server von Ollama. */
 export interface SettingsStanding {
   readonly unreadable: UnreadableSetting[]
   readonly secrets: SecretMoveResult

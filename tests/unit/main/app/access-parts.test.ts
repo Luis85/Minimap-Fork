@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGrantJournal } from '@src/main/agent-api'
 import { composeAccess } from '@src/main/app/access-parts'
 import { routeAgentAccess } from '@src/main/ipc/routes/agent-access'
+import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { PreGrantedAccess } from '@src/main/agent-api'
 import { agentIdSchema, clientIdSchema, holderKey, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
@@ -157,7 +158,8 @@ it('Vorab erteilt: Zeilen je Agent und bekanntem Client, Schreiben in die Einste
   await route.call(agentAccess.revoke, { holder: client }, inU)
   expect(stored['/u/']).toEqual({ 'agent:reviewer': 'control' })
   await route.call(agentAccess.revokeAll, undefined, inU)
-  expect(stored).toEqual({ '/v': { 'client:gemini': 'view' } })
+  // Der Ordner bleibt leer stehen: Ohne Eintrag erbte er wieder, wenn er ein Worktree ist (app-rahmen/133).
+  expect(stored).toEqual({ '/u/': {}, '/v': { 'client:gemini': 'view' } })
   expect(await route.call(agentAccess.preGrants, undefined, start)).toEqual([])
 })
 
@@ -183,7 +185,7 @@ describe('Ein Worktree erbt den Zugriff seines Hauptordners (app-rahmen/133, E32
   const levels = (access: ReturnType<typeof composeAccess>['access'], environment = W) =>
     Object.fromEntries(access.overview(environment).grants.map(({ holder, level }) => [holderKey(holder), level]))
 
-  function inherited(main: PreGrantedAccess[string]) {
+  function inherited(main: PreGrantedAccess[string], own?: PreGrantedAccess[string]) {
     const profile = settingsProfile({
       worktrees: {
         linkOf: (path) => (path === W ? { kind: 'worktree', folder: W, counterpart: U } : { kind: 'own' }),
@@ -191,8 +193,13 @@ describe('Ein Worktree erbt den Zugriff seines Hauptordners (app-rahmen/133, E32
         realPath: (path) => path
       }
     })
-    profile.write('settings.json', { agentApiAccess: { [U]: main } })
-    const settings = profile.start()
+    profile.write('settings.json', { agentApiAccess: { [U]: main, ...(own && { [W]: own }) } })
+    return { profile, ...composed(profile) }
+  }
+
+  /** Ein Start der App mit ihrem Register. */
+  function composed(profile: ReturnType<typeof settingsProfile>, change?: (data: AppData) => AppData) {
+    const settings = profile.start(change)
     const file = memoryGrantJournalFile()
     const { access, forgetClient } = composeAccess({
       events: recordingEvents('test', () => 1),
@@ -224,6 +231,41 @@ describe('Ein Worktree erbt den Zugriff seines Hauptordners (app-rahmen/133, E32
     })
     access.preGrant(client, W, 'view', 'settings')
     expect(levels(access)).toEqual({ 'client:anderer': 'control', 'client:codex-1': 'view' })
+  })
+
+  it.each([
+    ['„Beenden“', (access: ReturnType<typeof composed>['access']) => access.revoke(client, W, 'window-list')],
+    ['„Alle beenden“', (access: ReturnType<typeof composed>['access']) => access.revokeAllIn(W, 'window-list')]
+  ])('%s beim einzigen Halter gilt auch nach dem Neustart, und der Hauptordner bleibt', (_case, end) => {
+    const { access, profile } = inherited({ 'client:codex-1': 'control' })
+    end(access)
+    expect(levels(access)).toEqual({})
+    const next = composed(profile)
+    expect(levels(next.access)).toEqual({})
+    expect(next.settings.get('agentApiAccess')).toEqual({ [U]: { 'client:codex-1': 'control' }, [W]: {} })
+    expect(levels(next.access, U)).toEqual({ 'client:codex-1': 'control' })
+  })
+
+  it('„Alle beenden“ bei mehreren Haltern lässt nach dem Neustart keinen übrig', () => {
+    const { access, profile } = inherited({ 'client:codex-1': 'control', 'client:anderer': 'see' })
+    access.revokeAllIn(W, 'window-list')
+    expect(levels(composed(profile).access)).toEqual({})
+  })
+
+  it.each([
+    ['„Beenden“', (one: ReturnType<typeof composed>) => one.access.revoke(client, W, 'window-list')],
+    ['ein widerrufenes Token', (one: ReturnType<typeof composed>) => one.forgetClient(clientId)]
+  ])('lässt sich %s nicht speichern, erbt der Worktree darum nicht, was er nie hatte', (_case, end) => {
+    const { profile } = inherited({ 'client:anderer': 'control' }, { 'client:codex-1': 'see' })
+    const full = (data: AppData): AppData => ({
+      ...data,
+      update: (file, ...rest) =>
+        file === APP_FILES.folderSettings ? { ok: false, reason: 'io' } : data.update(file, ...rest)
+    })
+    const one = composed(profile, full)
+    expect(levels(one.access)).toEqual({ 'client:codex-1': 'see' })
+    end(one)
+    expect(levels(one.access)).toEqual({})
   })
 
   it('ein „Aus“ im Hauptordner lockert der Worktree nicht', () => {

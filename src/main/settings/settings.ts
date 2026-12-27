@@ -17,6 +17,7 @@ import {
   type SettingValue,
   type SettingValues
 } from '../../shared/settings'
+import { asObject } from '../../shared/util/as-object'
 import type { WindowConnection } from '../ports/connection'
 import type { SettingCaller, SettingsStanding, SettingsStore } from '../ports/settings-store'
 import { settingsWrites } from './writes'
@@ -32,6 +33,12 @@ const NOTHING_WRONG: SettingsStanding = { unreadable: [], secrets: { moved: true
 
 /** Werte je Ordner, die das Fenster mit dem bekommt, was Worktrees erben. */
 const APPLIED = ['markdownImageAccess', 'ollamaFolderMcpServers'] as const
+/** Werte mit Namen darin, von denen ein Fenster das Ganze zurückschickt; dafür zählt, was es zu sehen bekam (`shown`). */
+const SHOWN = [...APPLIED, 'ollamaMcpServers'] as const
+type ShownKey = (typeof SHOWN)[number]
+const isShown = (key: SettingKey): key is ShownKey => (SHOWN as readonly SettingKey[]).includes(key)
+
+type Entries = Readonly<Record<string, unknown>>
 const isApplied = (key: SettingKey): key is (typeof APPLIED)[number] => (APPLIED as readonly SettingKey[]).includes(key)
 
 /** Die Einstellungen, einmal im Zusammenbau angelegt. Sie lesen den Stand erst, wenn jemand fragt. */
@@ -51,6 +58,8 @@ export function createSettings({
   /** Dasselbe für Umgezogenes mit Rechten; statt seiner gilt der strengste Wert. */
   let unreadAtStart: ReadonlySet<SettingKey> = new Set()
   const listeners = new Set<(key: SettingKey) => void>()
+  /** Was die Fenster zuletzt bekamen. Es kann hinter dem Gespeicherten liegen, etwa wenn die Datei gesperrt war. */
+  const shown = new Map<ShownKey, unknown>()
 
   /** Liest den Stand einmal; ein Wert außerhalb des Schemas gilt als Vorgabe und steht im Protokoll. */
   function values(): SettingValues {
@@ -65,17 +74,23 @@ export function createSettings({
       unread = read.invalid
       current = read.values
     }
-    unreadAtStart = new Set(standing().unreadable.map(({ key }) => key))
+    unreadAtStart = new Set(store.unread?.() ?? [])
     return current
   }
 
   /** Wie der Wert gilt, auch in Worktrees. Aus dem, was hier gerade gilt, auch wenn es sich nicht speichern ließ. */
   const applied = <K extends SettingKey>(key: K): SettingValue<K> => store.applied?.(key, get(key)) ?? get(key)
 
-  /** Alle Einstellungen, für ein Fenster. */
+  /** Alle Einstellungen, für ein Fenster. Sieht es mehr oder weniger als die übrigen, erfahren sie es auch. */
   function all(): SettingValues {
     for (const key of SETTING_KEYS) get(key)
-    return { ...values(), ...Object.fromEntries(APPLIED.map((key) => [key, applied(key)])) }
+    const now = SHOWN.map((key) => [key, applied(key)] as const)
+    for (const [key, value] of now) {
+      const isNews = shown.has(key) && !same(shown.get(key), value)
+      shown.set(key, value)
+      if (isNews) broadcast(settingsContract.changed, { key, value } as SettingChange)
+    }
+    return { ...values(), ...Object.fromEntries(now) }
   }
 
   /** Trägt der Wert Rechte, zählt, was jetzt gespeichert ist: Ein anderer Prozess kann ihn enger gesetzt haben. */
@@ -107,6 +122,7 @@ export function createSettings({
 
   const tell = (key: SettingKey): void => {
     const value: unknown = isApplied(key) ? applied(key) : values()[key]
+    if (isShown(key)) shown.set(key, value)
     broadcast(settingsContract.changed, { key, value } as SettingChange)
     if (hasRights(key)) tellStanding()
   }
@@ -122,8 +138,9 @@ export function createSettings({
       return
     }
     const wasUnreadable = hasRights(next.key) && standing().unreadable.some(({ key }) => key === next.key)
-    // War der alte Wert unlesbar, ist auch derselbe Wert eine Wahl: Er muss in die Datei.
-    const changed = wasUnreadable || !same(get(next.key), next.value)
+    // War der alte Wert unlesbar oder kam er nie in die Datei, ist auch derselbe Wert eine Wahl: Er muss hinein.
+    const isUnsaved = hasRights(next.key) && !writes.saved(next.key)
+    const changed = wasUnreadable || isUnsaved || !same(get(next.key), next.value)
     current = { ...values(), [next.key]: next.value }
     if (changed) writes.write(next, caller)
     // Die Schicht kann den Wert anders halten, etwa mit leerem Eintrag statt keinem.
@@ -136,7 +153,8 @@ export function createSettings({
   /**
    * Eine Änderung aus einem Fenster, also vom Besitzer. Von einem Wert je Ordner zählt nur der Ordner des Fensters
    * (`folder`): Für die übrigen kann es einen alten Stand halten. Was ein Worktree nur erbt, bleibt geerbt, solange das
-   * Fenster nichts daran ändert; danach hat er einen eigenen Eintrag, auch einen leeren.
+   * Fenster nichts daran ändert; danach hat er einen eigenen Eintrag, auch einen leeren. Ein Name im eigenen Eintrag, den
+   * das Fenster nicht zu sehen bekam, bleibt: Es kann ihn nicht entfernt haben.
    */
   function fromWindow(next: SettingChange, window: WindowConnection, folder: AbsolutePath | undefined): void {
     if (!isApplied(next.key)) {
@@ -144,11 +162,33 @@ export function createSettings({
       return
     }
     if (folder === undefined) return
-    const chosen = (next.value as Readonly<Record<string, unknown>>)[folder] ?? {}
-    const now = (applied(next.key) as Readonly<Record<string, unknown>>)[folder] ?? {}
+    const now = (applied(next.key) as Entries)[folder] ?? {}
+    // Ließ sich zuletzt nichts speichern, hält `get` weniger als die Datei.
+    const stored = asObject(store.fresh?.(next.key)?.value ?? get(next.key))
+    const chosen = withUnseen(next.key, folder, asObject((next.value as Entries)[folder]), asObject(stored[folder]))
     const wasUnreadable = standing().unreadable.some((one) => one.key === next.key && (one.folder ?? folder) === folder)
-    if (same(chosen, now) && !wasUnreadable) return
-    change({ key: next.key, value: { ...(get(next.key) as object), [folder]: chosen } } as SettingChange, window)
+    if (same(chosen, now) && !wasUnreadable && writes.saved(next.key)) return
+    change(
+      { key: next.key, value: { ...stored, ...asObject(get(next.key)), [folder]: chosen } } as SettingChange,
+      window
+    )
+  }
+
+  /** `chosen` mit dem, was in `own`, dem gespeicherten Eintrag von `folder`, steht und das Fenster nicht zeigte. */
+  function withUnseen(key: ShownKey, folder: AbsolutePath, chosen: Entries, own: Entries): Entries {
+    if (!shown.has(key)) return chosen
+    const seen = { ...asObject(asObject(shown.get(key))[folder]), ...chosen }
+    const unseen = Object.entries(own).filter(([name]) => !Object.hasOwn(seen, name))
+    return { ...Object.fromEntries(unseen), ...chosen }
+  }
+
+  /** Die Namen der MCP-Server, die ein Fenster in `folder` (ohne: für alle Ordner) zeigt; `undefined`, solange keines fragte. */
+  function shownServers(folder: AbsolutePath | undefined): ReadonlySet<string> | undefined {
+    const key = folder === undefined ? 'ollamaMcpServers' : 'ollamaFolderMcpServers'
+    if (!shown.has(key)) return undefined
+    const value = shown.get(key)
+    const list = folder === undefined ? value : asObject(value)[folder]
+    return new Set(((list ?? []) as SettingValues['ollamaMcpServers']).map(({ name }) => name))
   }
 
   /** Eine Änderung, die an dieser Tür vorbeikam: Fenster und Zuhörer erfahren sie, geschrieben ist sie schon. */
@@ -177,7 +217,7 @@ export function createSettings({
   }
 
   return {
-    ...{ all, get, applied, set, setAtGate, change, fromWindow, onSet, readAsStored, standing },
+    ...{ all, get, applied, set, setAtGate, change, fromWindow, onSet, readAsStored, standing, shownServers },
     isSaved: writes.saved,
     shutdown: writes.shutdown
   }

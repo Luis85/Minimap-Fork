@@ -14,6 +14,8 @@ import { createSecretRemover } from './secrets'
 
 /** `undefined` heißt geschrieben. */
 type Written = { readonly reason: string } | undefined
+/** `left`: Der Rest steht am neuen Ort, die Verweise unter diesen Namen nicht, etwa weil dort schon etwas anderes stand. */
+type Adopted = Written | { readonly left: readonly string[] }
 type Refs = Readonly<Record<string, SecretRef>>
 type Unmoved = Exclude<SecretMoveResult, { moved: true }>['reason']
 
@@ -29,8 +31,11 @@ export interface PlaintextSecrets {
   readonly values: Readonly<Record<string, string>>
   /** Die Verweise am neuen Ort, falls ein früherer Lauf sie schon schrieb; sonst `undefined`. */
   adopted(): Refs | undefined
-  /** Schreibt alle Verweise in einem Zug an den neuen Ort. Scheitert es, steht dort, was vorher stand. */
-  adopt(refs: Refs): Promise<Written> | Written
+  /**
+   * Schreibt alle Verweise in einem Zug an den neuen Ort. Scheitert es (`reason`), steht dort, was vorher stand. Bei `left`
+   * verschwinden nur diese Werte wieder; `clear` läuft dann nicht, und den Klartext der übrigen räumt der Aufrufer weg.
+   */
+  adopt(refs: Refs): Promise<Adopted> | Adopted
   /** Entfernt am alten Ort genau `values`. Was inzwischen dazukam oder anders dort steht, bleibt für den nächsten Lauf. */
   clear(): Promise<Written> | Written
 }
@@ -80,13 +85,16 @@ async function openAll(
   return { values: Object.fromEntries(values) }
 }
 
-/** Legt `values` ab und schreibt ihre Verweise zu denen, die am neuen Ort schon stehen. */
+/** Legt `values` ab und schreibt ihre Verweise zu denen, die am neuen Ort schon stehen. Was dort steht, bleibt abgelegt. */
 async function addAll(bond: Bond, plain: PlaintextSecrets, values: PlaintextSecrets['values']) {
   const put = await putAll(bond, values)
   if ('reason' in put) return put.reason
-  if (!(await plain.adopt({ ...plain.adopted(), ...put.refs }))) return undefined
-  bond.drop(...Object.values(put.refs))
-  return 'failed'
+  const adopted = await plain.adopt({ ...plain.adopted(), ...put.refs })
+  if (!adopted) return undefined
+  const isPartial = 'left' in adopted
+  const unused = isPartial ? adopted.left.flatMap((name) => put.refs[name] ?? []) : Object.values(put.refs)
+  bond.drop(...unused)
+  return isPartial ? 'plaintext-left' : 'failed'
 }
 
 async function bring(bond: Bond, plain: PlaintextSecrets): Promise<Unmoved | undefined> {

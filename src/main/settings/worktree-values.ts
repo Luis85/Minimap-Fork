@@ -103,6 +103,27 @@ export function mainsWithoutEntry(
   return [...new Set(mains)]
 }
 
+/**
+ * Die Ordner, in denen ein Wert steht oder zu erben wäre und trotzdem nichts gilt: Ihre Zugehörigkeit steht nicht fest,
+ * oder der Eintrag ihres Hauptordners ist unlesbar. Das Fenster nennt sie, sonst sähe der eigene Eintrag dort leer aus.
+ */
+export function withoutEffect(
+  own: Readonly<Record<string, unknown>>,
+  unreadable: readonly string[],
+  links: WorktreeLinks,
+  paths: PathPlatform
+): string[] {
+  const id = (folder: string) => folderKey(links.realPath(folder), paths)
+  const broken = new Set(unreadable.map(id))
+  const isCut = (folder: string): boolean => {
+    const link = links.linkOf(folder)
+    return link.kind === 'unknown' || (link.kind === 'worktree' && broken.has(id(link.counterpart)))
+  }
+  const listed = new Set([...Object.keys(own).map(id), ...broken])
+  const heirs = unreadable.flatMap((main) => links.worktreesOf(main)).filter((folder) => !listed.has(id(folder)))
+  return [...Object.keys(own).filter(isCut), ...heirs]
+}
+
 /** Wie lange die Liste der Worktrees eines Ordners gilt: Das Tor fragt bei jedem Aufruf, neue entstehen selten. */
 const LIST_MS = 2_000
 

@@ -541,6 +541,16 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       for (const key of keys) withheld.add(key)
     },
 
+    /** Die alten Werte sind inzwischen lesbar; was danach noch fehlt, sagt der nächste Lauf des Umzugs (`moveSettings`). */
+    release: (): void => withheld.clear(),
+
+    /** Steht zu `key` in der Ablage selbst etwas, auch Unlesbares? Ohne Vorgabe, Erbe und alte Werte. */
+    hasOwn(key: string, folder?: AbsolutePath): boolean {
+      const definition = definitionOf(key)
+      const place = definition && placeOf(key, definition, folder)
+      return !!place && 'profile' in place && storedIn(store.read(place.profile), key) !== 'missing'
+    },
+
     /** Ob sich die Ablage im Profil gerade nur nicht lesen lässt, etwa weil ein anderes Programm sie hält. */
     isBusy(target: 'app' | 'folders'): boolean {
       const stored = marksOf(target)

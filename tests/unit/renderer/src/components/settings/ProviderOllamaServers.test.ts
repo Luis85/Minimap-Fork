@@ -162,6 +162,54 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
     expect(wrapper.get('.server-form .state.error').text()).toBe('Nicht gespeichert · Kein Schlüsselbund')
   })
 
+  describe('Scheitert ein Verschieben auf halbem Weg', () => {
+    const inFolder = { ...files, transport: { ...files.transport, env: { TOKEN: token } } } as StoredMcpServer
+    /** „files“ kam bei „Alle Ordner“ an, im Ordner steht er noch. */
+    async function halfMoved(env = 'TOKEN') {
+      const stored = { ollamaMcpServers: [docs], ollamaFolderMcpServers: { '/demo': [inFolder] } }
+      const { wrapper, api } = await entry({ folder: '/demo', stored })
+      await wrapper.findAll('.edit')[0]!.trigger('click')
+      await wrapper.get('.server-env').setValue(env)
+      await wrapper.get('.server-scope').setValue('all')
+      api.settings.saveServers.mockResolvedValueOnce({ reason: 'failed' })
+      await wrapper.get('.save').trigger('click')
+      api.emit('settings.changed', { key: 'ollamaMcpServers', value: [docs, inFolder] })
+      await flushPromises()
+      expect(wrapper.get('.server-form .state.error').text()).toBe('Nicht gespeichert')
+      return { wrapper, api }
+    }
+
+    it.each([
+      ['mit behaltenem Wert', 'TOKEN', { TOKEN: token }],
+      ['mit neuem Wert', 'TOKEN=neu', { TOKEN: 'neu' }]
+    ])('gelingt der zweite Versuch aus demselben Formular, %s', async (_case, text, env) => {
+      const { wrapper, api } = await halfMoved(text)
+      await wrapper.get('.save').trigger('click')
+      expect(api.settings.saveServers).toHaveBeenLastCalledWith({
+        all: [docs, { ...files, transport: { ...files.transport, env } }],
+        folder: []
+      })
+      await flushPromises()
+      expect(wrapper.find('.server-form').exists()).toBe(false)
+    })
+
+    it('und wählt der Nutzer wieder den alten Ort, geht der halb verschobene Server mit', async () => {
+      const { wrapper, api } = await halfMoved()
+      await wrapper.get('.server-scope').setValue('folder')
+      await wrapper.get('.save').trigger('click')
+      expect(api.settings.saveServers).toHaveBeenLastCalledWith({ all: [docs], folder: [inFolder] })
+    })
+
+    it('ein anderer Server dieses Namens am neuen Ort bleibt ein vergebener Name', async () => {
+      const { wrapper, api } = await halfMoved()
+      api.emit('settings.changed', { key: 'ollamaMcpServers', value: [{ ...docs, name: 'files' }] })
+      await flushPromises()
+      await wrapper.get('.save').trigger('click')
+      expect(api.settings.saveServers).toHaveBeenCalledTimes(1)
+      expect(wrapper.get('.server-form .state.error').text()).toBe('Name schon vergeben')
+    })
+  })
+
   it('nennt unlesbare Listen und Klartext, der nicht umzog, als Wort', async () => {
     const { wrapper, api } = await entry({ folder: '/demo' })
     const words = () => wrapper.findAll('[data-setting="ollama-servers"] [role=status]').map((one) => one.text())

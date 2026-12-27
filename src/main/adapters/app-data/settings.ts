@@ -10,16 +10,24 @@ import { writeFailure } from '../../ports/stored-content'
  */
 const AFTER_CORRUPT = '$afterCorrupt'
 
-export function jsonSettings(data: Pick<AppData, 'read' | 'setKey' | 'update'>): SettingsStore & SettingsSource {
+export function jsonSettings(data: Pick<AppData, 'read' | 'update'>): SettingsStore & SettingsSource {
   const file = APP_FILES.settings
 
+  const isCorrupt = () => {
+    const read = data.read(file)
+    return !read.ok && read.reason === 'corrupt'
+  }
+
+  /** `copy`: Eine kaputte Datei bleibt liegen, bis die neue sie ersetzt. Scheitert das Schreiben, gilt sie weiter als kaputt. */
   function put(key: string, value: unknown) {
-    const before = data.read(file)
-    const written =
-      !before.ok && before.reason === 'corrupt'
-        ? data.update(file, () => ({ [AFTER_CORRUPT]: true, [key]: value }))
-        : data.setKey(file, key, value)
-    const reason = writeFailure(written)
+    const change = (current: unknown) => {
+      // Erst hier, unter der Sperre: Vorher könnte ein zweiter Prozess die Datei noch ersetzen.
+      const next: Record<string, unknown> = { ...asObject(current), ...(isCorrupt() && { [AFTER_CORRUPT]: true }) }
+      if (value === undefined) delete next[key]
+      else next[key] = value
+      return next
+    }
+    const reason = writeFailure(data.update(file, change, { onCorrupt: 'copy' }))
     return reason && { reason }
   }
 

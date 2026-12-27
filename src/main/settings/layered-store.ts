@@ -5,7 +5,9 @@
  *
  * Was Rechte trägt (app-rahmen/133), liest er immer frisch und nimmt es nur vom Besitzer. Werte je Ordner setzt er aus den
  * Einträgen im Profil zu dem Objekt zusammen, das die Leser kennen, und schreibt nur Ordner, die sich ändern. Ein Ordner,
- * der daraus verschwindet, behält einen leeren Eintrag: Er hat dann nichts erlaubt, statt wieder zu erben.
+ * der daraus verschwindet, behält einen leeren Eintrag: Er hat dann nichts erlaubt, statt wieder zu erben. Ein Ordner, den
+ * die Leser nie sahen, etwa weil die Datei gesperrt war, bleibt, wie er ist. Unter Windows heißt ein Ordner hier so, wie
+ * er jetzt auf der Platte steht: So sucht ihn das Fenster.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
@@ -16,14 +18,23 @@ import { maySetRights, type SettingCaller, type SettingsStanding, type SettingsS
 import type { WorktreeLinks } from '../ports/project-places'
 import { MOVES, type CoreSettings, type CoreSettingsLayer, type SettingsMove } from './moves'
 import type { OllamaServerLists, ServerLists } from './server-lists'
-import { mainsWithoutEntry, withWorktrees } from './worktree-values'
+import { mainsWithoutEntry, withoutEffect, withWorktrees } from './worktree-values'
 
 type MovedKey = keyof CoreSettings
 type FolderKey = 'core.markdownImageAccess' | 'core.agentApiAccess'
 type AppKey = Exclude<MovedKey, FolderKey | 'core.ollamaMcpServers' | 'core.ollamaFolderMcpServers'>
 type Layer = Pick<
   CoreSettingsLayer,
-  'current' | 'reading' | 'ownReadings' | 'isWithheld' | 'hasGaps' | 'isBusy' | 'assign' | 'setNow' | 'watch'
+  | 'current'
+  | 'reading'
+  | 'ownReadings'
+  | 'hasMoved'
+  | 'isWithheld'
+  | 'hasGaps'
+  | 'isBusy'
+  | 'assign'
+  | 'setNow'
+  | 'watch'
 >
 
 /** Alter und neuer Name jeder umgezogenen Einstellung, aus allen Schritten. */
@@ -36,6 +47,8 @@ type ServerKey = keyof typeof SERVERS
 
 const isServerKey = (key: SettingKey): key is ServerKey => Object.hasOwn(SERVERS, key)
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+const stepOf = (key: SettingKey): SettingsMove | undefined => MOVES.find(({ keys }) => Object.hasOwn(keys, key))
 
 /** Ein Objekt je Ordner aus dem, was sich lesen ließ, und die Ordner, bei denen das nicht ging. */
 interface Folders {
@@ -62,13 +75,35 @@ export function layeredSettings(
   layer: Layer,
   servers: OllamaServerLists,
   worktrees: WorktreeLinks,
-  paths: PathPlatform
+  paths: PathPlatform,
+  /** Holt den Umzug nach, wenn `settings.json` beim Start gesperrt war; `true`, solange sie es noch ist. */
+  isWaiting: () => boolean = () => false
 ): SettingsStore {
   const appNames = new Map(APP_NAMES)
   const folderNames = new Map(FOLDER_NAMES)
   const oldNames = new Map<string, SettingKey>([...APP_NAMES, ...FOLDER_NAMES].map(([old, key]) => [key, old]))
   /** Der Schlüssel, den `save` gerade setzt: Sein Ereignis erzählt dem Aufrufer nichts Neues. */
   let own: string | undefined
+  /** Je Schlüssel die Ordner, die hier einmal herausgingen oder gesetzt wurden: Nur sie kann ein Leser entfernen. */
+  const known = new Map<SettingKey, Set<string>>()
+
+  function know(key: SettingKey, folders: Readonly<Record<string, unknown>>): void {
+    const ids = known.get(key) ?? new Set<string>()
+    for (const folder of Object.keys(folders)) ids.add(folderKey(folder, paths))
+    known.set(key, ids)
+  }
+
+  /** Der Ordner in der Schreibweise, die er jetzt auf der Platte hat; nur Windows kennt mehrere. */
+  function spelled(folder: string): string {
+    if (paths !== 'win32') return folder
+    const real = worktrees.realPath(folder)
+    return folderKey(real, paths) === folderKey(folder, paths) ? real : folder
+  }
+
+  const spelledIn = ({ own, unreadable }: Folders): Folders => ({
+    own: Object.fromEntries(Object.entries(own).map(([folder, value]) => [spelled(folder), value])),
+    unreadable: unreadable === 'all' ? unreadable : unreadable.map(spelled)
+  })
 
   const isRights = (key: SettingKey): boolean => {
     const name = appNames.get(key)
@@ -79,7 +114,7 @@ export function layeredSettings(
 
   function foldersAt(key: SettingKey): Folders {
     const name = folderNames.get(key)
-    const found = name ? foldersIn(layer.ownReadings(name)) : serverFolders(servers.listsOf('folders'))
+    const found = spelledIn(name ? foldersIn(layer.ownReadings(name)) : serverFolders(servers.listsOf('folders')))
     const { own, unreadable } = found
     if (unreadable === 'all' || !(name ? layer.hasGaps(name) : servers.listsOf('folders').gaps)) return found
     return { own, unreadable: [...unreadable, ...mainsWithoutEntry(own, unreadable, worktrees, paths)] }
@@ -91,7 +126,10 @@ export function layeredSettings(
     // Die Definition nimmt an, was das Schema in `SETTINGS` annimmt; das prüft `core.test.ts` je Schlüssel.
     if (name) return { value: layer.current(name) }
     if (key === 'ollamaMcpServers') return { value: servers.listsOf('app').lists.get(null) ?? [] }
-    return folderNames.has(key) || isServerKey(key) ? { value: foldersAt(key).own } : undefined
+    if (!folderNames.has(key) && !isServerKey(key)) return undefined
+    const { own } = foldersAt(key)
+    know(key, own)
+    return { value: own }
   }
 
   const movedKeys = [...appNames.keys(), ...folderNames.keys(), ...(Object.keys(SERVERS) as ServerKey[])]
@@ -106,16 +144,26 @@ export function layeredSettings(
     return isAll ? [{ key }] : unreadable.map((folder) => ({ key, folder }))
   }
 
+  /** Worktrees, in denen nichts gilt, obwohl ihr eigener Eintrag lesbar ist oder fehlt. */
+  function ineffectiveOf(key: SettingKey): UnreadableSetting[] {
+    if (targetOf(key) !== 'folders') return []
+    const { own, unreadable } = foldersAt(key)
+    if (unreadable === 'all') return []
+    return withoutEffect(own, unreadable, worktrees, paths).map((folder) => ({ key, folder: spelled(folder) }))
+  }
+
+  const rightsKeys = movedKeys.filter(isRights)
   const standing = (): SettingsStanding => ({
-    unreadable: movedKeys.filter(isRights).flatMap(unreadableOf),
+    unreadable: rightsKeys.flatMap((key) => [...unreadableOf(key), ...ineffectiveOf(key)]),
     secrets: servers.standing()
   })
 
-  /** Die Ordner, deren Wert sich von dem im Profil unterscheidet; ein verschwundener bekommt einen leeren Eintrag. */
+  /** Die Ordner, deren Wert sich von dem im Profil unterscheidet; ein bekannter, der verschwand, bekommt einen leeren Eintrag. */
   function changedFolders(key: SettingKey, next: Readonly<Record<string, unknown>>): [AbsolutePath, unknown][] {
     const before = foldersAt(key).own
     const kept = new Set(Object.keys(next).map((folder) => folderKey(folder, paths)))
-    const gone = Object.keys(before).filter((folder) => !kept.has(folderKey(folder, paths)))
+    const isGone = (id: string) => !kept.has(id) && known.get(key)?.has(id) === true
+    const gone = Object.keys(before).filter((folder) => isGone(folderKey(folder, paths)))
     const changed = Object.entries(next).filter(([folder, value]) => !same(before[folder], value))
     return [...changed, ...gone.filter((folder) => !same(before[folder], {})).map((folder) => [folder, {}] as const)] as [AbsolutePath, unknown][] // prettier-ignore
   }
@@ -126,6 +174,7 @@ export function layeredSettings(
     if (name) return 'reason' in (isRights(key) ? layer.setNow(name, value, { caller }) : layer.assign(name, value))
     if (!folders) return true
     const next = value as Readonly<Record<string, unknown>>
+    know(key, next)
     // Alle versuchen: Ein Ordner, der etwas entzieht, soll nicht an einem anderen scheitern.
     const changes = changedFolders(key, next)
     // Eine unlesbare Ablage sagt nicht, was darin steht: Ohne Schreiben ist nichts angekommen.
@@ -145,6 +194,9 @@ export function layeredSettings(
     save(change, caller = { kind: 'core' }) {
       const { key, value } = change
       if (!movedKeys.includes(key)) return rest.save(change)
+      // Eine Wahl ginge vor (E325), und was die gesperrte alte Datei zu diesem Ordner sagt, käme nie mehr herüber.
+      const step = stepOf(key)
+      if (isRights(key) && step && isWaiting() && !layer.hasMoved(step.version, step.target)) return { reason: 'io' }
       own = appNames.get(key) ?? folderNames.get(key)
       try {
         return assign(key, value, caller) ? { reason: 'refused' } : undefined
@@ -153,7 +205,11 @@ export function layeredSettings(
       }
     },
     hasRights: isRights,
-    fresh: (key) => (isRights(key) && !layer.isBusy(targetOf(key)) ? valueAt(key) : undefined),
+    fresh(key) {
+      if (!isRights(key)) return undefined
+      isWaiting()
+      return layer.isBusy(targetOf(key)) ? undefined : valueAt(key)
+    },
     applied(key, value) {
       const name =
         folderNames.get(key) ?? (key === 'ollamaFolderMcpServers' ? 'core.ollamaFolderMcpServers' : undefined)
@@ -163,6 +219,7 @@ export function layeredSettings(
       return withWorktrees(name, value as Record<string, unknown>, broken, worktrees, paths) as typeof value
     },
     standing,
+    unread: () => rightsKeys.filter((key) => unreadableOf(key).length > 0),
     follow(listener) {
       const tell = (key: SettingKey) => {
         const read = valueAt(key)
