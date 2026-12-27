@@ -1,4 +1,5 @@
 /** Vom gekoppelten Handy durch das echte Tor bis zu den Fähigkeiten der Erweiterung (agenten-zugriff/53). */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import type { PullViews } from '@src/main/device-sessions/sources'
@@ -151,7 +152,7 @@ it.each(['geschlossen', 'gesperrt'])(
     }))
     const { chat, shares, windows, other, deviceGate } = await shared({
       sources: {
-        dataFolder: { closed: async (path) => blocked && path === '/other' },
+        dataFolder: { ...noCredentials, closed: async (path) => blocked && path === '/other' },
         pulls: () => ({ list, read: vi.fn() })
       }
     })

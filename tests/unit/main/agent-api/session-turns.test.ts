@@ -1,7 +1,7 @@
 import { sessionReaders, pluginCalls } from '@tests/fakes/session-readers'
 import { dataFolderWorld } from '@tests/files/data-folder-world'
 import { firstOf, readStream } from '@tests/support/stream-reader'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
 import {
@@ -92,6 +92,23 @@ it('schützt fremde Läufe und liefert die Zeitleiste mit Wiedergabe ohne Fenste
   expect(await call('sessions.interrupt')).toMatchObject({ value: { session } })
   expect(await reader.next()).toMatchObject({ value: { change: { kind: 'interrupted' } } })
   await reader.return?.()
+})
+it('schickt eine Datei mit Zugangsdaten nicht mit (agenten-zugriff/73)', async () => {
+  const world = await dataFolderWorld('beside', { 'privat.md': 'x' }, { beside: { 'app/.env': 'TOKEN=GEHEIM' } })
+  onTestFinished(world.dispose)
+  const { environment, files } = world
+  const gate = createAgentApiGate({
+    operations: [sessionsSend] as const,
+    handlers: turnHandlers({ ...sessionReaders(environment), files }),
+    access: {
+      check: () => ({ ok: true, level: 'control' }),
+      peek: () => ({ ok: true, level: 'control' }),
+      onChange: () => ({ dispose() {} })
+    }
+  })
+  const caller = { ...codex, environment }
+  const input = { session: 's1', prompt: 'Hi', references: [{ path: 'app/.env' }] }
+  expect(await gate.answer({ operation: 'sessions.send', input, caller })).toEqual({ reason: 'credential-file' })
 })
 it('verweigert Verweise ohne Schutzprüfung und alle vier Operationen für ein Terminal', async () => {
   const { call, gate, register, provider } = await setup()

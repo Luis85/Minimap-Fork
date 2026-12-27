@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import type { BoardConfig } from '../ports/board-config'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
@@ -127,7 +128,10 @@ export function wireReviews(parts: Parts) {
           const { dataFolder } = parts.files
           if (!dataFolder) return false
           return mainFolder === undefined || dataFolder.closedInRepository(mainFolder, file, RECIPIENT)
-        }
+        },
+        credentials: (file) => parts.files.dataFolder?.credentialNames(RECIPIENT)(file) === true,
+        sourceCredentials: async (file) =>
+          (await parts.files.dataFolder?.credentials(join(root, file), RECIPIENT)) === true
       })
     },
     notify(root, path) {

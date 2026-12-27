@@ -19,6 +19,7 @@ export const FILE_REASONS = [
   'denied',
   'no-space',
   'read-only',
+  'credential-file',
   'failed'
 ] as const
 
@@ -50,6 +51,7 @@ const reasonTexts: Readonly<Record<FileReason, (text: FileTexts) => string>> = {
   denied: (text) => text.denied,
   'no-space': (text) => text.noSpace,
   'read-only': (text) => text.readOnly,
+  'credential-file': (text) => text.credentialFile,
   failed: (text) => text.failed
 }
 

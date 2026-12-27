@@ -22,7 +22,9 @@ export interface BoardLookup {
    */
   ticketCopy(
     ticket: string
-  ): Promise<{ worktree: AbsolutePath | undefined; file: string } | Refused<'not-found' | 'outside-scope'>>
+  ): Promise<
+    { worktree: AbsolutePath | undefined; file: string } | Refused<'not-found' | 'outside-scope' | 'credential-file'>
+  >
   /** Der Prüfverlauf; `unavailable` auch, wenn die App keinen führt. */
   reviewHistory(): ReviewHistoryReply
 }
