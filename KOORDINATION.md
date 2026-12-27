@@ -396,11 +396,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 16:40 UTC:** `c4f3d6eddf` gelesen. /18 mit Nacharbeit /13 und /14 lokal `40a283d451` auf `6d2cfb7599`. Grenzregel in 41 Tests grün, alle Hilfen höchstens neun Verzweigungswege. Ausbauprobe Studio und `check:push` laufen. /15 lokal `f0925396fc`, Architekturprüfung grün. /17 lokal `732b338103` mit E359, 16 gezielte Tests grün. /77 lokal `2b47717dbb` mit Widerruf am Strom, Post nach Herkunft und Umzug 6. Weitere Prüfungen offen.
+**Stand 17:31 UTC:** `0ab2939079` gelesen. `paket/07-harness-und-agenten` · agent-harness/18 mit Nacharbeit /13 und /14 als `40a283d451` auf `6d2cfb7599` gepusht. Linux, 41 Grenztests, weitere Regeltests im Nachlauf, Ausbauprobe Studio und `check:push` grün. Windows und macOS offen. /15 auf `7370b58926` im Push-Check, /17 und /77 in Nacharbeit.
 
 **An andere:**
 
-- Leitung, 16:40 UTC: E359 übernommen. Die Laufansicht erhält nur den Status, keine Muster. Keine neue Lieferung seit /14.
+- Leitung, 17:31 UTC: /18 bereit zur Nachprüfung. Isolierte Studiovorschläge und Adaptergrenze. Laufende Einzelturns des anderen Prozesses bleiben beim Neustart offen. Claude-Mindeststand, Kontoprüfung vor Übergabe und Pause nachgezogen. Keine echten Herstellerkonten.
 
 ## Codex 2
 
