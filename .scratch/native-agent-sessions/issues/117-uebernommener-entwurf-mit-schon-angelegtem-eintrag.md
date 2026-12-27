@@ -2,7 +2,7 @@
 stage: refine
 ---
 
-# 113: Ein übernommener Entwurf mit einem schon angelegten Eintrag lässt sich bestätigen
+# 117: Ein übernommener Entwurf mit einem schon angelegten Eintrag lässt sich bestätigen
 
 **What to build:** Legt ein Entwurf einen Eintrag an, den ein anderes Fenster inzwischen mit anderem Text bestätigt hat, führt das Bestätigen zu einem Konflikt, den der Nutzer entscheidet. Heute wird der Entwurf jedes Mal abgewiesen.
 
