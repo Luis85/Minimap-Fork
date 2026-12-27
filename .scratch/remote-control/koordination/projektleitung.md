@@ -44,6 +44,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
+**21:25 Uhr: Die App läuft auf `5396d8388c`,** geprüft: Handyseite antwortet, alle Chats da, iPhone weiter gekoppelt mit beiden Rechten, keine Fehler. **296 Teil 1 kann jetzt nach #372.** Schritt 5 ist damit für die Integration erledigt, Schritt 6 kann geplant werden.
+
 **Neu, 21:24 Uhr:** `5396d8388c` ist grün, die Zeile mit dem Typ-Import ist in Ordnung. Dein Weg gilt: 296 Teil 1 allein, sobald die App darauf läuft, dann das Paket aus 287, 284, 293 und 299, dann 306, 155 und 157.
 
 - **Bilder zu 293 und 299:** freigegeben, genau so.
