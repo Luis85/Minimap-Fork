@@ -187,7 +187,9 @@ export const runActivation = v.pipe(
   v.check((value) => bounded(value))
 )
 export const secretToSave = v.strictObject({ name: secretName, value: v.pipe(text, v.nonEmpty()) })
-const triggerStatus = v.object({ actor: key, entries: v.array(activation) })
+/** Das Register der Freigaben ist unlesbar: Keine gilt, und kein Workflow startet, auch kein eingeschalteter (app-rahmen/143). */
+export const grantsUnreadable = v.optional(v.literal(true))
+const triggerStatus = v.object({ actor: key, entries: v.array(activation), grantsUnreadable })
 export const catchUp = v.object({ file: key, next: v.number(), decision: v.picklist(['latest', 'bounded', 'skip']) })
 export type CatchUp = v.InferOutput<typeof catchUp>
 export type TriggerStatus = v.InferOutput<typeof triggerStatus>

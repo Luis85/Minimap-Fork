@@ -78,6 +78,13 @@ export const settingsPage = {
   noLimit: 'Ohne Grenze',
   /** Der gespeicherte Wert ließ sich nicht lesen; daneben steht, was darum gilt (`SettingRightsState.vue`). */
   unreadable: 'Nicht lesbar',
+  /** Ein Geheimnis, das nicht in den Schlüsselbund umzog, und warum (`SecretMoveState.vue`, app-rahmen/123). */
+  secretMove: {
+    plain: 'Im Klartext',
+    unavailable: 'Kein Schlüsselbund',
+    failed: 'Umzug gescheitert',
+    'plaintext-left': 'Umzug unvollständig'
+  },
   /** Anbieter (app-rahmen/86): Rückfrage in der Zeile beim Abschalten (Entscheidung 4). */
   pending: 'Wartet',
   disableQuestion: (name: string) => `${name} abschalten? Laufende Sessions bleiben offen.`,

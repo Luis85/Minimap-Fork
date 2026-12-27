@@ -10,21 +10,25 @@ stage: refine
 
 **Blocked by:** 86
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 30, 49, 50, 90, 341
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 30, 49, 50, 90, 341 bis 345
 
 Der Nutzer hat am 27. Dezember 2026 entschieden, dass Minimap dieses Muster unterstützt und dass Agenten auch an die Session schreiben dürfen, die er gerade ansieht (E341). Bausteine gibt es: die Post zwischen Sessions (`src/main/sessions/mail-*.ts`), Unter-Sessions mit Herkunft (`native-team.ts`) und den Strom der Sessions am Tor (`sessions.watch`). Heute begrenzt die Post eine Session auf zehn Nachrichten und drei Starts in acht Stunden an einzeln freigegebene Ziele. Das reicht für eine Rückfrage, nicht für das Führen mehrerer Sessions. Mit „Orchestrator“ meint das Glossar die Session des Autopiloten an einem Ticket; hier heißt es darum Hauptsession.
 
-## Offene Fragen an den Nutzer
+## Entschieden
 
-1. **Freigabe:** Was genügt? Empfehlung: Der Nutzer macht eine Session einmal zur Hauptsession. Danach darf sie alle Sessions führen, die sie selbst startete; schon laufende Sessions gibt er einzeln dazu frei, auch die gerade angesehene.
-2. **Grenze:** Wie viele Sessions zugleich? E90 nennt drei je Agent. Empfehlung: für eine Hauptsession fünf ab Werk, bis zehn einstellbar, mit einer Obergrenze für Kosten je Gruppe.
-3. **Rückfragen:** Zählen Aufträge und Berichte als Gespräch mit höchstens sechs Zügen (A26)? Empfehlung: nein. Sie sind Aufträge an geführte Sessions; Fäden in der Inbox bleiben für Gespräche gleichrangiger Agenten.
-4. **Terminal-Sessions:** Gehören sie dazu? Empfehlung: zuerst nur native Sessions, weil E74 fremdes Schreiben in ein Terminal ausschließt.
+- **Freigabe (E342):** Der Nutzer macht eine Session einmal zur Hauptsession. Sie führt, was sie selbst startet; schon laufende Sessions gibt er einzeln dazu frei, auch die gerade angesehene.
+- **Grenze (E343):** höchstens fünf zugleich, einstellbar bis zehn, mit einer Obergrenze für die Kosten der Gruppe.
+- **Rückfragen (E344):** Aufträge und Berichte sind kein Gespräch mit begrenzten Zügen.
+- **Terminal-Sessions (E345):** zuerst nur native Sessions.
 
 ## Abnahmekriterien
 
+- [ ] Nur der Mensch macht eine Session zur Hauptsession und nimmt es zurück. Ohne das darf sie keine andere führen; eine laufende Session führt sie erst nach seiner Freigabe (E342).
+  - Prüfung: critical · Test je Art von Aufrufer; Test mit nicht freigegebener Session · manual
+- [ ] Über der Zahl (fünf, höchstens zehn) oder der Kostengrenze der Gruppe startet nichts, mit einem geschlossenen Grund; Laufendes läuft weiter (E343).
+  - Prüfung: critical · Test mit erreichter Zahl und erreichten Kosten · manual
 - [ ] Eine geführte Session hat nie mehr Rechte als ihre Hauptsession und keine ohne Aufsicht; ändert der Nutzer das Profil der Hauptsession, gilt für neue Aufträge das kleinere.
   - Prüfung: critical · Test je Profil und Wechsel · manual
 - [ ] Geführte Sessions führen selbst keine weiteren, solange das Profil es nicht erlaubt (Tiefe 1, E49).
@@ -42,4 +46,4 @@ Der Nutzer hat am 27. Dezember 2026 entschieden, dass Minimap dieses Muster unte
 
 ## Comments
 
-- 27.12.2026 · Angelegt nach der Entscheidung des Nutzers (im Chat der Leitung). Die vier Fragen oben sind offen.
+- 27.12.2026 · Angelegt nach der Entscheidung des Nutzers (im Chat der Leitung). Die vier offenen Fragen hat er am selben Tag beantwortet (E342 bis E345).

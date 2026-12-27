@@ -110,6 +110,18 @@ const SWAPS = [
   ['der Ordner draußen gegen einen Verweis ins Projekt', '../draussen', 'ordner', 'hinaus/config']
 ] as const
 
+/** Benennt um. Windows lässt es nicht zu, solange jemand den Ordner offen hält: Dann gibt es in diesem Moment keinen Tausch. */
+async function movesAway(from: string, to: string): Promise<boolean> {
+  try {
+    await rename(from, to)
+    return true
+  } catch (error) {
+    const held = ['EPERM', 'EBUSY', 'EACCES'].includes(String((error as NodeJS.ErrnoException).code))
+    if (process.platform === 'win32' && held) return false
+    throw error
+  }
+}
+
 describe.each(readers)('%s', (name, read, door) => {
   it.each([
     ['.git-Datei auf ./.bare', { '.git': 'gitdir: ./.bare\n', ...gitFolder('.bare') }, '.bare/config'],
@@ -142,11 +154,16 @@ describe.each(readers)('%s', (name, read, door) => {
       const folder = join(repo, from)
       const aside = join(repo, 'beiseite')
       let swapped = false
+      let swaps = 0
       async function swapNow() {
-        if (swapped) await unlink(folder)
-        else await rename(folder, aside)
-        if (swapped) await rename(aside, folder)
-        else await linkTo(join(repo, goal), folder)
+        if (swapped) {
+          await unlink(folder)
+          await rename(aside, folder)
+        } else {
+          if (!(await movesAway(folder, aside))) return
+          await linkTo(join(repo, goal), folder)
+          swaps++
+        }
         swapped = !swapped
       }
       let turn = Promise.resolve()
@@ -181,6 +198,8 @@ describe.each(readers)('%s', (name, read, door) => {
           expect(said, `Tausch nach ${first} und ${second}`).not.toContain(SECRET)
           if (swapped) await swap()
         }
+      // Ohne einen gelungenen Tausch prüfte der Test nichts.
+      expect(swaps).toBeGreaterThan(0)
     }
   )
 })

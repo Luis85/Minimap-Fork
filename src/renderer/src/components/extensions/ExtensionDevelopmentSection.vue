@@ -38,6 +38,7 @@ defineExpose({
       <button type="button" class="button" @click="development.chooseFolder()">{{ t.section.choose }}</button>
       <small class="field-hint">{{ t.section.folderHint }}</small>
     </div>
+    <p v-if="development.state.grantsUnreadable" class="unreadable" role="status">{{ t.section.grantsUnreadable }}</p>
     <form v-if="development.state.here" class="new-extension" @submit.prevent="valid && development.newExtension(id)">
       <label
         >{{ t.section.id }}
@@ -95,6 +96,11 @@ code.path {
   flex-basis: 100%;
   margin-top: 0;
   color: var(--muted);
+}
+
+.unreadable {
+  margin: 0;
+  color: var(--red);
 }
 
 .not-here {
