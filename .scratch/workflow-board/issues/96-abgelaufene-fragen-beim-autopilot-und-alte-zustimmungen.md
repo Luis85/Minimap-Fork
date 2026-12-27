@@ -27,6 +27,7 @@ Beide Fälle fand die Prüfung von 94. Der Nutzer hat sie am 27. Dezember 2026 e
   - Prüfung: review · Test mit neuem Lauf nach der Frist und mit genutzter Antwort nach Neustart · manual
   - Beleg: test · tests/unit/main/agent-inbox/autopilot-decisions.deadline.test.ts: neuer Lauf nach der Frist, ungenutzte Antwort eines wartenden Laufs, genutzte Antwort nach Neustart · a10341f40
   - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: dasselbe für den Workflow-Schritt, mit zwei Läufen, zwei Fenstern und Absturz nach der genutzten Antwort · a10341f40
+  - Beleg: test · tests/unit/main/workflows/triggers/decision-same-run.test.ts: genutzte Antwort an weiteren Schritten desselben Laufs, parallel, in der Schleife und nach Neustart · e0a38d47b
 - [x] Ist der Speicher der Fragen unlesbar, wird weder freigegeben noch abgelehnt.
   - Prüfung: standard · Test · manual
   - Beleg: test · tests/unit/main/agent-inbox/autopilot-decisions.deadline.test.ts: angehalten, mit und ohne genutzte Freigabe · a10341f40
