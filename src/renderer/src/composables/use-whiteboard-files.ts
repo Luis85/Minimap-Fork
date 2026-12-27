@@ -112,7 +112,7 @@ export function useWhiteboardFiles(page: WhiteboardPageAccess, commitNote: () =>
     finishNaming(false)
   }
 
-  onScopeDispose(saves.askBeforeLeaving(confirmLeave))
+  onScopeDispose(saves.askBeforeLeaving(confirmLeave, commitNote))
   watch(
     [page.key, () => environments.environment],
     ([at, environment]) => {

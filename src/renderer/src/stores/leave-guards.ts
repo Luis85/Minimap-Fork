@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { computed } from 'vue'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import type { View } from '../frame/view-history'
 import { reportError } from '../errors/report-error'
@@ -194,6 +195,9 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     hasUnsaved,
     unsaved,
     confirm,
+    /** Auch auf der Startseite fragt der Hauptprozess vor dem Neuladen nach Ungespeichertem. */
+    follow: editing.follow,
+    asking: computed(() => editing.asking),
     /** Vor dem Neuladen des Fensters: was die Bereiche dazu angemeldet haben (`addReloadCheck` in `stores/editing.ts`). */
     confirmReload: editing.confirmReload,
     /** Fragt vor dem Schließen und Neuladen des Fensters mit (`stores/window-reload.ts`). */

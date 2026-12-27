@@ -90,4 +90,78 @@ describe('Whiteboard im Fenster (app-whiteboards/02)', () => {
     expect(app.element.inert).toBe(false)
     expect(document.activeElement).toBe(field)
   })
+
+  it.each([true, false])(
+    'fragt auf der Startseite vor dem Neuladen auch nach Zeichnungen, Whiteboard offen: %s',
+    async (open) => {
+      const { api, wrapper, click } = await mountApp(null)
+      await click()
+      const board = useWhiteboardStore()
+      const drawing = { strokes: [], notes: [{ id: 'n1', x: 1, y: 1, text: 'Notiz auf der Startseite' }] }
+      board.draw('grid', drawing)
+      if (!open) {
+        board.close()
+        await flushPromises()
+      }
+
+      const ask = async (id: number) => {
+        api.emit('app.leaveForReload', id)
+        api.emit('app.leaveRequested', id)
+        await flushPromises()
+        expect(api.app.checkingLeave).toHaveBeenCalledWith({ requestId: id })
+        expect(api.app.answerLeave).not.toHaveBeenCalledWith(expect.objectContaining({ requestId: id }))
+        const dialog = wrapper.get('dialog.ask-dialog')
+        expect(dialog.text()).toContain('Zeichnungen auf der App sind nicht gespeichert.')
+        return dialog.findAll('button')
+      }
+
+      const first = await ask(1)
+      await first.find((button) => button.text() === 'Abbrechen')!.trigger('click')
+      await flushPromises()
+      expect(api.app.answerLeave).toHaveBeenCalledWith({ requestId: 1, allowed: false })
+      expect(board.drawingOf('grid')?.board).toEqual(drawing)
+      const second = await ask(2)
+      await second.find((button) => button.text() === 'Verwerfen')!.trigger('click')
+      await flushPromises()
+      expect(api.app.answerLeave).toHaveBeenCalledWith({ requestId: 2, allowed: true })
+      expect(api.app.answerLeave).toHaveBeenCalledTimes(2)
+      expect(api.listeners('app.leaveRequested')).toBe(1)
+      wrapper.unmount()
+      expect(api.listeners('app.leaveRequested')).toBe(0)
+      expect(api.listeners('app.leaveForReload')).toBe(0)
+    }
+  )
+
+  it('nimmt vor dem Neuladen auch den Text aus dem offenen Notizfeld mit', async () => {
+    const { api, wrapper, click } = await mountApp(null)
+    await click()
+    await wrapper.get('button[aria-label="Stift"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('section.whiteboard').trigger('dblclick', { clientX: 5, clientY: 5 })
+    await flushPromises()
+    const field = wrapper.get('textarea[aria-label="Notiz"]')
+    await field.setValue('Gerade getippt')
+    expect(document.activeElement).toBe(field.element)
+    api.emit('app.leaveForReload', 4)
+    api.emit('app.leaveRequested', 4)
+    await flushPromises()
+    expect(api.app.answerLeave).not.toHaveBeenCalled()
+    const dialog = wrapper.get('dialog.ask-dialog')
+    await dialog
+      .findAll('button')
+      .find((button) => button.text() === 'Abbrechen')!
+      .trigger('click')
+    await flushPromises()
+    expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 4, allowed: false })
+    expect(wrapper.get('section.whiteboard').text()).toContain('Gerade getippt')
+  })
+
+  it('lässt die Startseite ohne eigene Zeichnung ohne Rückfrage neu laden', async () => {
+    const { api, wrapper } = await mountApp(null)
+    api.emit('app.leaveForReload', 3)
+    api.emit('app.leaveRequested', 3)
+    await flushPromises()
+    expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 3, allowed: true })
+    expect(wrapper.find('dialog.ask-dialog').exists()).toBe(false)
+  })
 })

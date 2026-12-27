@@ -136,12 +136,13 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     return true
   }
 
-  /** Die Frage zur leeren Fläche, solange das Whiteboard an ist. */
-  let blankQuestion: (() => Promise<boolean>) | undefined
-  function askBeforeLeaving(question: () => Promise<boolean>): () => void {
-    blankQuestion = question
+  /** Nur die gezeigte Fläche hat ein offenes Notizfeld oder eine Frage vor dem Schließen. */
+  let surface: { confirmLeave: () => Promise<boolean>; commitNote: () => void } | undefined
+  function askBeforeLeaving(confirmLeave: () => Promise<boolean>, commitNote: () => void): () => void {
+    const current = { confirmLeave, commitNote }
+    surface = current
     return () => {
-      if (blankQuestion === question) blankQuestion = undefined
+      if (surface === current) surface = undefined
     }
   }
 
@@ -150,13 +151,13 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     async (invalidate, acknowledge) => {
       revoke = undefined
       acknowledge()
-      if (blankQuestion && !(await blankQuestion())) return false
+      if (surface && !(await surface.confirmLeave())) return false
       if (!(await finishRunning())) return false
       revoke = invalidate
       return true
     },
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
-    () => running.size > 0 || (!!blankQuestion && store.everyDrawing().some(isUnsaved)),
+    () => running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
     'revokes'
   )
   /**
@@ -164,6 +165,8 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
    * lässt das Schließen ohne Frage gehen (app-whiteboards, Entscheidung 8), beim Neuladen will der Nutzer aber bleiben.
    */
   editing.addReloadCheck(async () => {
+    // Die letzte Notiz gehört erst beim Verlassen ihres Textfelds zur Zeichnung.
+    surface?.commitNote()
     // Über die leere Fläche entscheidet der Nutzer, bevor sie schließt; danach steht nur noch ihr Rest da.
     const blank = store.drawingOf(BLANK_PAGE)
     if (!store.everyDrawing().some((drawing) => drawing !== blank && isUnsaved(drawing))) return true

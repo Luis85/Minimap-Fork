@@ -3,6 +3,7 @@ import { onWindowNotice } from '../../frame/window-notices'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
+import { useFollowers } from '../../composables/use-followers'
 import { useStartMessages } from '../../composables/use-start-i18n'
 import { useStartActions } from '../../composables/use-start-actions'
 import { useStartCards } from '../../composables/use-start-cards'
@@ -17,9 +18,12 @@ import {
   overviewFailed as numbersMissing
 } from '../../start/start-page'
 import { useEnvironmentStore } from '../../stores/environment'
+import { useLeaveGuardsStore } from '../../stores/leave-guards'
 import { useSandboxStore } from '../../stores/sandbox'
 import { useStartReportStore } from '../../stores/start-report'
 import { useStartupStore } from '../../stores/startup'
+import { useWindowReloadStore } from '../../stores/window-reload'
+import AskDialog from '../dialogs/AskDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import BrandLogo from '../frame/BrandLogo.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
@@ -34,6 +38,9 @@ const SandboxRemoveDialog = defineAsyncComponent(() => import('./SandboxRemoveDi
 
 defineProps<{ initialSteps?: LoadRow[] }>()
 const recent = loadPlan(['recent'])
+// Eine Zeichnung bleibt auch nach dem Schließen des Whiteboards auf dieser Seite.
+const guards = useLeaveGuardsStore()
+useFollowers([guards, useWindowReloadStore()])
 
 /** Die Zahlen der Karten; eine spätere Anfrage oder Meldung kann schneller gewesen sein. */
 const {
@@ -240,6 +247,7 @@ function closeFailure(): void {
         @remove="ask(card)"
       />
     </ul>
+    <AskDialog v-if="guards.asking" :key="guards.asking.id" :ask="guards.asking" />
     <SandboxRemoveDialog
       v-if="asked"
       :name="asked.name"
