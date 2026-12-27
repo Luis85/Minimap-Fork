@@ -8,6 +8,8 @@ export interface LinkTarget extends LinkRef {
   title?: string | undefined
   state?: Exclude<LinkState, 'gone'> | undefined
   sessions: readonly string[]
+  /** Wie Ereignisse es nennen, wo das nicht `id` ist (239): das Ticket mit seinem Weg, ein Worktree mit seinem Namen in Git. */
+  at?: string | undefined
   /** Der Chat liest diesen Arbeitsstand als Quelle; verknüpft, gälte das nicht mehr. */
   read?: true
 }

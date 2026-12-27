@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 05:26 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** #384 steht auf `4bc4ad4156` (mit dem grünen Stand von #372), der Lauf ist unterwegs. Auf #372 pushe ich bis zu einem grünen #384 nichts. Örtlich liegen bereit: 238 Stufe 2, die 11 nachgezogenen Regeltests und 239 für Pull Request und Branch (alles auf `halt/239`), dazu 85 (`halt/85-neu`, Tests grün). Als Nächstes 239 für Ticket und Worktree. 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
+**In Arbeit:** #384 steht auf `4bc4ad4156` (mit dem grünen Stand von #372), der Lauf ist unterwegs. Auf #372 pushe ich bis zu einem grünen #384 nichts. Örtlich liegen bereit: 238 Stufe 2, die 11 nachgezogenen Regeltests und 239 für Pull Request, Branch, Ticket und Worktree (alles auf `halt/239`), dazu 85 (`halt/85-neu`, Tests grün). Als Nächstes die Ereignisse für Feature, Epic und Arbeitsstand (239, eigener Push). 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
 
 **CI:** #372 `Entwurf grün` auf `fa4facd675`, damit ist 238 Stufe 1 fertig.
 
@@ -82,6 +82,8 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind gewählt, 228 ist zurückgestellt.
 
 ## An die Projektleitung
+
+**239, bitte entscheiden:** Ein Konflikt in einem verknüpften Worktree weckt nicht, weil ihn heute nichts meldet. Dafür müsste Minimap in jedem Worktree regelmäßig `git status` laufen lassen, und gerade solche Blicke haben wir in 128 abgebaut. Mein Vorschlag: weglassen. Konflikte des Pull Requests wecken.
 
 **27.12.2026, Stand zu 05:26 Uhr:**
 

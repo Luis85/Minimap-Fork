@@ -57,6 +57,9 @@ function setup() {
   const pages: unknown[] = []
   const parts = {
     ...{ ...workflowStores(appData), files, board, workContexts, gitCli, pathPlatform: 'linux' },
+    ...{
+      git: { checkout: { idOfWorktree: async (_root: string, path: string) => ({ value: path.replace(/^.*\//, '') }) } }
+    },
     ...{ worktrees: { viewsOf: () => [] }, registry: { environmentPages: () => pages } }
   } as unknown as PlaceParts
   const pulls = {
@@ -157,6 +160,14 @@ describe('Branches und Worktrees', () => {
     expect(await of({ kind: 'worktree', id: '' })).toBeUndefined()
     expect(await places.link(root, { kind: 'branch', id: 'offen' }, chat)).toBe(true)
     expect([data.size, read(path), read(spec)]).toEqual([0, text, '# Chat\n'])
+  })
+
+  it('nennt, wie Ereignisse ein Ticket und einen Worktree nennen (239)', async () => {
+    const { places } = setup()
+    const { targets } = await places.targets(root, chat, true)
+    const at = (kind: string) => targets.filter((one) => one.kind === kind).map((one) => one.at)
+    expect(at('ticket')).toEqual([path])
+    expect(at('worktree')).toEqual(['offen', 'daneben'])
   })
 
   it('zeigt, was zu einem Branch gehört', async () => {

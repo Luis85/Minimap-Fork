@@ -202,3 +202,49 @@ it('lehnt ab, was nicht verknüpft ist, nichts meldet oder nicht passt, ohne zu 
   expect(await subscribe({ links: on372 })).toEqual({ reason: 'nothing-to-hear' })
   expect(asked()).toEqual([])
 })
+
+const ticket = { kind: 'ticket' as const, id: 'chat/01' }
+const tree = { kind: 'worktree' as const, id: '.claude/worktrees/eins' }
+const path = '.scratch/chat/issues/01-eins.md'
+const { environment } = pull
+
+/** Ein Chat, dessen Agent ihn mit einem Ticket und einem Worktree verknüpft hat. */
+async function workingChat() {
+  const chat = await linkedChat()
+  chat.links.state.targets = [
+    { ...ticket, title: 'Eins', at: path, sessions: [chat.session] },
+    { ...tree, at: 'eins', sessions: [] }
+  ]
+  chat.links.marks.save(chat.session, [{ ...tree, title: '' }])
+  return chat
+}
+
+it.each([
+  ['ticket.moved', { ticket: path, from: 'build', to: 'verify' }, { ticket: '.scratch/chat/issues/02-zwei.md' }],
+  ['ticket.changed', { ticket: path }, { ticket: '.scratch/chat/issues/02-zwei.md' }],
+  ['ticket.review-changed', { ticket: path }, { ticket: undefined }],
+  ['git.branch-changed', { checkout: 'eins', from: 'a', to: 'b' }, { checkout: '' }],
+  ['worktrees.removed', { checkout: 'eins', branch: 'a' }, { checkout: 'zwei' }]
+])('%s weckt für das verknüpfte Ziel und kein anderes', async (name, payload, other) => {
+  const { subscribed, publish, finish, pass, prompts } = await workingChat()
+  await subscribed({ links: 'all' })
+  await finish()
+  publish(name, { environment, ...payload, ...other })
+  await pass()
+  expect(prompts()).toEqual([])
+  publish(name, { environment, ...payload })
+  await pass()
+  expect(prompts()).toHaveLength(1)
+})
+
+it('meldet das Entfernen eines Worktrees, auch wenn er schon fort ist, und endet damit', async () => {
+  const { subscribed, publish, finish, pass, prompts, links, events } = await workingChat()
+  await subscribed({ links: tree })
+  await finish()
+  links.state.targets = []
+  await pass(LINKS_MS)
+  publish('worktrees.removed', { environment, checkout: 'eins', branch: 'a' })
+  await pass()
+  expect(prompts()).toHaveLength(1)
+  expect(events()?.items).toEqual([])
+})

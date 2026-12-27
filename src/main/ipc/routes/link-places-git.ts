@@ -18,6 +18,7 @@ import type { ExampleReads } from '../../ports/git-reads'
 export interface GitPlaceParts {
   gitCli: Pick<ExampleReads, 'listBranches' | 'listWorktrees'>
   worktrees: Pick<Git['worktrees'], 'viewsOf'>
+  git: { checkout: Pick<Git['checkout'], 'idOfWorktree'> }
 }
 /** Was ein Pull Request über seinen Branch sagt. */
 export interface BranchPull {
@@ -31,6 +32,8 @@ interface Tree {
   id: string
   branch: string | null
   merged: boolean
+  /** Sein Name unter `.git/worktrees/`, wie ihn `git.*` und `worktrees.*` nennen. */
+  checkout?: string | undefined
 }
 
 const answered = (run: GitAnswer): string | undefined =>
@@ -42,19 +45,24 @@ function treeId(root: AbsolutePath, path: string, platform: PathPlatform): strin
   return path.slice(root.replace(/[\\/]+$/, '').length + 1).replaceAll('\\', '/')
 }
 
-export function gitPlaces({ gitCli, worktrees }: GitPlaceParts, platform: PathPlatform) {
+export function gitPlaces({ gitCli, worktrees, git }: GitPlaceParts, platform: PathPlatform) {
   async function treesOf(root: AbsolutePath): Promise<Tree[] | undefined> {
     const listed = answered(await gitCli.listWorktrees(root))
     const entries = listed === undefined ? undefined : parseWorktreeList(listed)
     const linked = entries && linkedWorktrees(entries, root, platform)
     const views = worktrees.viewsOf(root)
-    return linked
-      ?.filter(({ prunable }) => !prunable)
-      .map(({ path, branch }) => ({
-        id: treeId(root, path, platform),
-        branch,
-        merged: views.some((view) => sameFolder(view.path, path, platform) && view.state?.kind === 'merged')
-      }))
+    const there = linked?.filter(({ prunable }) => !prunable)
+    if (!there) return undefined
+    return Promise.all(
+      there.map(async ({ path, branch }) => {
+        const checkout = await git.checkout.idOfWorktree(root, path)
+        return {
+          ...{ id: treeId(root, path, platform), branch },
+          merged: views.some((view) => sameFolder(view.path, path, platform) && view.state?.kind === 'merged'),
+          ...('value' in checkout && { checkout: checkout.value })
+        }
+      })
+    )
   }
   const readBranches = async (root: AbsolutePath): Promise<string[] | undefined> => {
     const listed = answered(await gitCli.listBranches(root))
@@ -71,16 +79,19 @@ export function gitPlaces({ gitCli, worktrees }: GitPlaceParts, platform: PathPl
         const own = pulls.filter((pull) => branch !== null && pull.branch === branch)
         return own.some(({ state }) => state === 'merged') && !own.some(({ state }) => state === 'open')
       }
-      const target = (kind: 'branch' | 'worktree', id: string, done: boolean): LinkTarget => ({
+      const target = (kind: 'branch' | 'worktree', id: string, done: boolean, at?: string): LinkTarget => ({
         ...{ kind, id, sessions: [] },
-        ...(done && { state: 'merged' })
+        ...(done && { state: 'merged' }),
+        ...(at !== undefined && { at })
       })
       return {
         targets: [
           ...(branches ?? []).map((name) =>
             target('branch', name, merged(name) || !!trees?.some((tree) => tree.branch === name && tree.merged))
           ),
-          ...(trees ?? []).map(({ id, branch, merged: done }) => target('worktree', id, done || merged(branch)))
+          ...(trees ?? []).map(({ id, branch, merged: done, checkout }) =>
+            target('worktree', id, done || merged(branch), checkout)
+          )
         ],
         unread: [...(branches ? [] : (['branch'] as const)), ...(trees ? [] : (['worktree'] as const))]
       }

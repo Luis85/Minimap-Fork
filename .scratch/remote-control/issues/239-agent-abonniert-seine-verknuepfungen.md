@@ -73,4 +73,6 @@ Der Nutzer am 27.12.2026: Agenten sollen „auf relevante ereignisse ihrer verkn
   - Verschwindet nach dem Merge der Branch, ist das keine eigene Meldung.
   - Verknüpfen lässt sich nur im eigenen Projekt. Ereignisse eines anderen Projekts kommen nicht an; die Rückfrage dafür gibt es also nicht.
   - **Verbrauch:** nicht neu gemessen. Es sind dieselben Abfragen wie in 236, nur für gehörte Ziele (Test in `events.test.ts`). Die Messung an GitHub steht noch aus.
-  - Offen: Ticket und Worktree, danach Feature, Epic und Arbeitsstand als eigener Push. Diese Arten antworten bis dahin mit `nothing-to-hear`.
+  - **Ticket und Worktree** sind ebenso gebaut. Ein Ticket weckt bei Spaltenwechsel, Änderung und Review, ein Worktree bei Branchwechsel und Entfernen.
+  - **Abweichung vom Vorschlag:** Einen Konflikt in einem verknüpften Worktree kann heute nichts melden. Der Katalog kennt den Zustand nur für den Hauptordner; für Worktrees bräuchte es dort ein `git status` je Worktree bei jedem Blick. Nicht gebaut, bitte entscheiden.
+  - Offen: Feature, Epic und Arbeitsstand als eigener Push. Diese Arten antworten bis dahin mit `nothing-to-hear`.

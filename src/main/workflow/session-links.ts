@@ -19,7 +19,7 @@ export function boardTargets({ tickets, features }: Pick<WorkflowSnapshot, 'tick
     ...tickets.map((ticket) => ({
       ...{ kind: 'ticket' as const, id: `${ticket.feature}/${ticket.number}`, title: ticket.title },
       ...((isClosed(ticket) || isArchived(ticket)) && { state: 'done' as const }),
-      sessions: ticket.sessions
+      ...{ sessions: ticket.sessions, at: ticket.path }
     })),
     ...features.map(({ id, title, sunset, sessions }) => ({
       ...{ kind: 'feature' as const, id, title, ...(sunset && { state: 'closed' as const }) },

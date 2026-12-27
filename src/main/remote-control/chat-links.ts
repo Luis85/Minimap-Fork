@@ -23,6 +23,7 @@ import type { NativeSessions } from '../sessions'
 import { askOnce } from './ask-once'
 import { readDocument } from './documents'
 import type { NativeItem, RemoteSources } from './sources'
+import type { LinksRead } from './wake-links'
 
 interface LinkOrder {
   link?: LinkRef | undefined
@@ -238,9 +239,11 @@ export function linkedChats(
       }
     },
     /** Für die Abos (239): was der Agent sieht, und worüber gerade nichts bekannt ist. */
-    async known(item: NativeItem): Promise<Pick<Read, 'links' | 'unread'> | undefined> {
+    async known(item: NativeItem): Promise<LinksRead | undefined> {
       try {
-        return await read(item)
+        const { targets, unread, links } = await read(item)
+        const at = (link: ChatLink) => targets.find((one) => sameLink(one, link))?.at
+        return { unread, links: links.map((link) => ({ ...link, at: at(link) })) }
       } catch (error) {
         sources.log.error('remote-control.chat-links', error)
         return undefined
