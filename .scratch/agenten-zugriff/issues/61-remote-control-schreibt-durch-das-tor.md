@@ -63,6 +63,16 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
 
 - 2026-12-27: E329 (Nutzer): Aufträge und Starts vom Gerät laufen mit dem Profil, das am Rechner für die Session gewählt ist, wie heute; ein Profil ohne Aufsicht wird auf `read-only` begrenzt, und bei einem eigenen Start wählt das Gerät nur zwischen „Nur lesen“ und „Mit Freigabe“ (`remoteProfiles`). Bitte je Profil und für den Versuch, ein anderes zu wählen, einen Test an `sessions.send` und `sessions.start`.
 
+### Messung vom 27.12.2026 zu Aufträgen mit führendem `/`
+
+**Minimap übergibt die Eingabe in nativen Sessions als Text.** Auf `03a175d05c` kamen `/`, `/help`, `/compact`, `/befehl Probe` und der Kontrolltext `Kontrolle` bei `sessions.start`, `sessions.send` und `sessions.steer` unverändert am Testanbieter an. Getrennt davon wurden die drei nativen Adapter mit denselben Eingaben ohne Anhänge in `read-only` und `approval` gemessen. 40 lokale Vitest-Fälle bestanden mit einem Worker, ohne Anmeldung und ohne echte Aufträge.
+
+- **Claude Code** erhielt in der Probe mit `cliCallsOver` je einen Textblock einer Nutzernachricht auf stdin (`stream-json`). Minimap setzte `--disable-slash-commands` und `--setting-sources ''`. Das gilt für die Vorgaben. Die [frühere Messung S3 und S7 mit Claude Code 2.1.355](../research/ein-server/ergebnis.md) zeigt den Unterschied. Ohne beide Optionen ersetzte die CLI im Profil `voll` Projektbefehle und Skills durch Dateiinhalte.
+- **Codex** erhielt am nachgebildeten [App Server](../../../tests/unit/main/adapters/codex/test-server.ts) bei `turn/start` und `turn/steer` jeweils genau ein Eingabeelement vom Typ `text`. Eine Interpretation durch den echten App Server wurde nicht gemessen.
+- **Ollama** erhielt über [fakeOllamaApi](../../../tests/fakes/ollama-api.ts) für `/api/chat` die Eingabe in `content` mit der Rolle `user`. Die Antwort war fest vorgegeben. Ob ein Modell dem Text folgt oder Werkzeuge anfordert, bleibt offen.
+
+Die Messung betrifft die native Übergabe. Terminaleingaben haben einen eigenen Weg.
+
 ## Nachprüfung
 
 - E329 · `device-orders.test.ts`, `session-turns.test.ts`, `workflow-session-delivery.test.ts` · Die Besitzerwahl bleibt über Fremdaufträge und Neustart erhalten. Prüfung und Versand verwenden dasselbe Modell. Bei Altdaten ist nur die letzte Laufkonfiguration rekonstruierbar. · 9636f59871
