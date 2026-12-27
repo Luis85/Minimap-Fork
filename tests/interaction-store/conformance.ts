@@ -24,6 +24,8 @@ export interface StoreHarness {
   failWrites(on: boolean): void
   /** Stellt die Uhr des Speichers um `ms` vor. */
   advance(ms: number): void
+  /** Die Session, aus der die Interaktionen kommen, gibt es noch oder wurde gelöscht; ohne Aufruf gelöscht. */
+  keepSession(on: boolean): void
 }
 
 export const ENV = '/projekte/alpha'
@@ -291,6 +293,21 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         expect(harness.restart().latest(ENV, iid('i1'))).toEqual({ reason: 'missing' })
       })
 
+      it('behält sie weit über die Frist, solange es ihre Session gibt, auch nach Neustart und Schreiben', () => {
+        const harness = make()
+        harness.keepSession(true)
+        commitAnswer(harness.store)
+        harness.store.acknowledge(ENV, iid('i1'), 1)
+        harness.advance(12 * RETENTION_MS)
+        const store = harness.restart()
+        expect(store.latest(ENV, iid('i1'))).toMatchObject({ interaction: { state: 'answered' } })
+        store.save(ENV, { interaction: opened('i2'), view: EMPTY_VIEW, base: 0 })
+        expect(harness.restart().latest(ENV, iid('i1'))).toMatchObject({ interaction: { state: 'answered' } })
+        // Mit der gelöschten Session gilt die Frist wieder: für die alte ist sie um, für die neue nicht.
+        harness.keepSession(false)
+        expect(harness.restart().load(ENV)).toMatchObject({ interactions: [{ interaction: { id: 'i2' } }] })
+      })
+
       it('behält eine Interaktion mit ausstehendem Auftrag auch nach der Frist', () => {
         const harness = make()
         commitAnswer(harness.store)
@@ -305,6 +322,19 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         commitAnswer(store)
         expect(store.load('/projekte/beta')).toEqual({ interactions: [], pending: [], losses: [] })
       })
+    })
+
+    it('nennt, wann eine Antwort gespeichert wurde, auch nach Zustellung und Neustart (workflow-board/94)', () => {
+      const harness = make()
+      commitAnswer(harness.store)
+      const eventId = 'e1'
+      const at = harness.store.answeredAt(ENV, iid('i1'), eventId)
+      expect(at).toEqual(expect.any(Number))
+      harness.advance(5_000)
+      harness.store.acknowledge(ENV, iid('i1'), 1)
+      expect(harness.restart().answeredAt(ENV, iid('i1'), eventId)).toBe(at)
+      expect(harness.store.answeredAt(ENV, iid('i1'), 'e9')).toBeUndefined()
+      expect(harness.store.answeredAt('/projekte/beta', iid('i1'), eventId)).toBeUndefined()
     })
 
     describe('Versionshistorie (Ticket 17)', () => {

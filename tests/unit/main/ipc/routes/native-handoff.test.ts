@@ -9,6 +9,7 @@ async function source(context: ReturnType<typeof setup>) {
   const { open, call, a } = context
   const { sessionId } = await open()
   await call(native.snapshot, sessionId, a)
+  await call(native.resume, sessionId, a)
   return {
     sessionId,
     id: crypto.randomUUID(),

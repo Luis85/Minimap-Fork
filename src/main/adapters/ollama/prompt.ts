@@ -8,16 +8,21 @@
 import { entryPath, type AbsolutePath } from '../../../shared/brands'
 import { ollamaSystem, type OllamaSystem } from '../../../shared/prompts/encode/ollama'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
+import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 
-/** `AGENTS.md` im Arbeitsordner; fehlt sie oder ist sie unlesbar, nichts. */
-async function agentsFile(files: Pick<EnvironmentFiles, 'readText'>, cwd: AbsolutePath): Promise<string | undefined> {
-  const read = await files.readText(cwd, entryPath('AGENTS.md'), { maxBytes: 1_000_000 }).catch(() => undefined)
+type PromptFiles = Pick<EnvironmentFiles, 'readText' | 'dataFolder' | 'guarded'>
+
+/** `AGENTS.md` im Arbeitsordner; fehlt sie, ist sie unlesbar oder liegt sie in Minimaps Datenordner, nichts. */
+async function agentsFile(files: PromptFiles, cwd: AbsolutePath): Promise<string | undefined> {
+  const read = await agentView(files)
+    .readText(cwd, entryPath('AGENTS.md'), { maxBytes: 1_000_000 })
+    .catch(() => undefined)
   return read && !('reason' in read) ? read.text : undefined
 }
 
 export async function systemPrompt(
-  files: Pick<EnvironmentFiles, 'readText'>,
+  files: PromptFiles,
   input: Omit<OllamaSystem, 'cwd' | 'agents'> & { cwd: AbsolutePath },
   text: PromptTextOf
 ): Promise<string> {

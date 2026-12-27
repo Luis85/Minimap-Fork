@@ -42,18 +42,18 @@ describe('Zweck, Wartemodus und Stufe', () => {
   })
 
   it('leitet den Zweck ohne Angabe aus dem Inhaltstyp ab', () => {
-    expect(defaultPurpose('quiz')).toBe('quiz')
-    expect(defaultPurpose('report')).toBe('report')
-    expect(defaultPurpose('architecture')).toBe('report')
-    expect(defaultPurpose('style')).toBe('decision')
-    expect(defaultPurpose('choice')).toBe('decision')
+    expect(defaultPurpose({ type: 'quiz' })).toBe('quiz')
+    expect(defaultPurpose({ type: 'report' })).toBe('report')
+    expect(defaultPurpose({ type: 'architecture' })).toBe('report')
+    expect(defaultPurpose({ type: 'style' })).toBe('decision')
+    expect(defaultPurpose({ type: 'choice' })).toBe('decision')
   })
 
   it('gibt Quiz und Bericht ohne Angabe den Modus informational, Entscheidungen blocking', () => {
-    expect(resolveFraming({}, 'quiz')).toEqual({ purpose: 'quiz', mode: 'informational', level: 'quick' })
-    expect(resolveFraming({}, 'report')).toEqual({ purpose: 'report', mode: 'informational', level: 'quick' })
-    expect(resolveFraming({}, 'budget')).toEqual({ purpose: 'decision', mode: 'blocking', level: 'quick' })
-    expect(resolveFraming({ purpose: 'report' }, 'choice')).toEqual({
+    expect(resolveFraming({}, { type: 'quiz' })).toEqual({ purpose: 'quiz', mode: 'informational', level: 'quick' })
+    expect(resolveFraming({}, { type: 'report' })).toEqual({ purpose: 'report', mode: 'informational', level: 'quick' })
+    expect(resolveFraming({}, { type: 'budget' })).toEqual({ purpose: 'decision', mode: 'blocking', level: 'quick' })
+    expect(resolveFraming({ purpose: 'report' }, { type: 'choice' })).toEqual({
       purpose: 'report',
       mode: 'informational',
       level: 'quick'
@@ -98,12 +98,12 @@ describe('unbekannte Zwecke', () => {
   })
 
   it('unterscheidet einen falschen Wert (invalid_input) von einem unbekannten (unsupported)', () => {
-    expect(resolveFraming({ purpose: ['decision'] }, 'choice')).toEqual({
+    expect(resolveFraming({ purpose: ['decision'] }, { type: 'choice' })).toEqual({
       reason: 'invalid_input',
       path: '/purpose',
       rule: 'wrong_type'
     })
-    expect(resolveFraming({ purpose: 'vote' }, 'choice')).toEqual({ reason: 'unsupported', path: '/purpose' })
+    expect(resolveFraming({ purpose: 'vote' }, { type: 'choice' })).toEqual({ reason: 'unsupported', path: '/purpose' })
   })
 
   it('lässt einen Zweck nur seine Antworten senden', () => {

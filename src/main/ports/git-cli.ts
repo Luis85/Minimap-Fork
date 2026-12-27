@@ -49,6 +49,8 @@ interface NewWorktree {
 export interface GitBarCli {
   /** Begrenzte Leseansichten ohne Checkout oder Schreibzugriff. */
   inspectRepository(repo: string, query: import('../../shared/git/explore').Inspection): Promise<GitRun>
+  /** `git blame --porcelain --no-textconv <hash> -- <path>`: Die Zeilen `filename` nennen jeden früheren Namen der Datei (git/08). */
+  blameNames(repo: string, hash: string, path: string): Promise<GitRun>
   /**
    * `git log --first-parent --no-color --no-show-signature -z --max-count=<count> --format=<HISTORY_FORMAT> HEAD --`:
    * die Linie des aktuellen Branches, neueste zuerst.

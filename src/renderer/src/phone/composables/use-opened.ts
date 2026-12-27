@@ -39,7 +39,9 @@ export function useOpened({ route, rows, pulls, letters }: Listed) {
   })
   /** Ob etwas offen ist; auf dem Handy verdeckt es die Liste. */
   const detail = computed(
-    () => form.value !== undefined || !!(session.value ?? pull.value ?? inbox.value ?? route.value.agents)
+    () =>
+      form.value !== undefined ||
+      !!(session.value ?? pull.value ?? inbox.value ?? route.value.agents ?? route.value.pages ?? route.value.page)
   )
   /** Das Formular, das gerade zu sehen ist: eines für sich, das am Fuß eines Chats oder Pull Requests, sonst das unter der Liste. */
   const writing = computed(() => {

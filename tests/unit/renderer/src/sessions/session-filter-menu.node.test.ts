@@ -12,7 +12,8 @@ import {
 } from '@src/renderer/src/sessions/session-filter-menu'
 import { matchesSession } from '@src/renderer/src/sessions/session-identity'
 import { session } from '@tests/unit/builders'
-import { RECENT_ENDED_MS, sessionsInTree } from '@src/renderer/src/sessions/session-tree'
+import { RECENT_ENDED_MS } from '@src/shared/sessions/recent-ended'
+import { sessionsInTree } from '@src/renderer/src/sessions/session-tree'
 
 type Identity = Pick<Session, 'kind' | 'status' | 'providerId' | 'accountNumber'>
 const words = messagesFor('de')

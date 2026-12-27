@@ -52,6 +52,7 @@ import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
+import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
 import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
@@ -91,6 +92,11 @@ export const en: Messages = {
     file: 'Allow file change?',
     question: 'Question',
     tool: 'Run tool?',
+    branch: 'Start a branch?',
+    events: 'Let this chat wake itself?',
+    pages: 'Let chats publish reports?',
+    links: 'Change a link?',
+    allow: 'Allow',
     approve: 'Allow once',
     session: 'Allow for this session',
     all: 'Allow everything',
@@ -136,6 +142,7 @@ export const en: Messages = {
   clientTokens,
   agentCli,
   agentReasons,
+  agentCatalog,
   costs,
   tabs,
   whiteboard,

@@ -4,17 +4,24 @@
  * reichen nichts durch.
  */
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
+import { markGone } from '../mentions-store'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
-import type { Route } from '../route'
+import { forgetBacklog } from '../pulls-store'
+import { home, samePlace, type Route } from '../route'
+import type { Beside } from '../sessions/reorder'
+import type { ChatTree } from '../sessions/tree'
 import { startProblemText } from '../start/start-choice'
 import { agentKey, useAgents } from './use-agents'
 import { useConnection } from './use-connection'
 import { useDrafts } from './use-drafts'
+import { useGroups } from './use-groups'
 import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
+import { useLastPlace } from './use-last-place'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
+import { useProjectGate } from './use-project-gate'
 import { providePage } from './use-page'
 import { provideProjects } from './use-projects'
 import { usePageTitle } from './use-page-title'
@@ -23,6 +30,7 @@ import { useRemoteText } from './use-remote-text'
 import { useRoute } from './use-route'
 import { useSessions } from './use-sessions'
 import { useSheet } from './use-sheet'
+import { useTarget } from './use-target'
 import { useTreeStart } from './use-tree-start'
 import { createRow, useViewFocus } from './use-view-focus'
 import { useWaitingPulls } from './use-waiting-pulls'
@@ -31,27 +39,49 @@ import { useWide } from './use-wide'
 
 function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const t = useRemoteText()
-  const { forget, defaults } = providePage()
-  const { paired, pairing, unsaved, device } = useConnection()
+  const { forget, defaults, mentions } = providePage()
+  const { paired, pairing, unsaved, barred, device } = useConnection()
   // Ohne Zugang gibt es nichts, wohin es zurückginge.
-  if (!paired.value && !pairing.value) forgetPlace()
+  if (!paired.value && !pairing.value) {
+    forgetPlace()
+    forgetBacklog()
+  }
   const kept = storedPlace()
+  for (const [place, held] of kept.mentions) mentions.set(place, held)
   const {
     route,
     trail,
     go: move,
-    reset: startOver
+    reset: startOver,
+    wayBack,
+    wayForward,
+    reading
   } = useRoute(kept.routes, (before) => {
+    // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
+    if ((before.about && !before.page) || before.menu || before.picture) return
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
-    const over = before.session?.id ?? before.pull?.id ?? before.inbox?.id ?? (before.agent && agentKey(before.agent))
+    const over =
+      before.ticket ??
+      before.pageFrom ??
+      before.page?.id ??
+      before.session?.id ??
+      before.pull?.id ??
+      before.inbox?.id ??
+      (before.agent && agentKey(before.agent))
     settle(before.form ? (over ? undefined : createRow) : over)
   })
   const wide = useWide()
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
   const { installed, needsHelp, install } = useInstall()
-  const { rows, failed, refresh, count, nextAfter, archived } = useSessions()
-  const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
+  const listed = useSessions()
+  const { rows, failed, refresh, count, nextAfter, archived, groups: list } = listed
+  /** Ob das Haus einen Pull Request als letzte Stelle zeigt; `useLastPlace` braucht dafür selbst das Backlog. */
+  const homePulls = ref(false)
+  const pulls = usePulls(() => {
+    const { tab, pull } = route.value
+    return tab === 'home' ? homePulls.value : tab === 'pulls' && (wide.value || !pull)
+  })
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
   const agents = useAgents(() => !!route.value.agents)
@@ -61,35 +91,54 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const locked = computed(() => !paired.value || pairing.value)
   /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
   const news = ref<string>()
-  const projects = provideProjects(() => {
-    void refresh()
-    void pulls.refresh()
-    void inbox.refresh()
-    void agents.refresh()
+  const projects = provideProjects({
+    outdated: (name) => !!rows.value?.some(({ project, closed }) => closed && project === name),
+    renew() {
+      for (const other of [pulls, inbox, agents]) void other.refresh()
+      return listed.renew()
+    }
   })
   const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
-  const start = useNewSession((row, linked) => {
-    forget(startPlace(start.form.value))
-    // Wer das Formular inzwischen verließ, findet die Session in der Liste.
-    if (writing.value === start.form.value) go({ ...origin(), session: row })
-    if (!linked) news.value = t.value.pulls.unlinked
-  }, kept.orders)
+  const start = useNewSession(
+    (row, linked, sentFrom) => {
+      for (const place of [startPlace(start.form.value), ...sentFrom]) forget(place)
+      // Wer das Formular inzwischen verließ, findet die Session in der Liste.
+      if (writing.value === start.form.value) go({ ...origin(), session: row })
+      if (!linked) news.value = t.value.pulls.unlinked
+    },
+    kept.orders,
+    (places, missing) => markGone(mentions, places, missing)
+  )
   const begin = useTreeStart(start.start, defaults)
   const {
     origin,
     show,
     showDraft,
+    showAbout,
+    showMenu,
     part,
     closeForm,
     openPull,
     closePull,
     openSession,
+    openAside,
+    closeSession,
     openNext,
     openMap,
+    closeMap,
     openForm,
     openInbox,
     openAgents,
     openAgent,
+    openPages,
+    openPage,
+    closePage,
+    openTicket,
+    closeTicket,
+    openLink,
+    closeLink,
+    openPicture,
+    closePicture,
     withdraw
   } = useWays({
     route,
@@ -102,16 +151,28 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     pulls: computed(() => pulls.list.value?.rows),
     letters: inbox.rows
   })
+  const { last, resume, needsPulls } = useLastPlace({
+    opened,
+    rows,
+    pulls: () => pulls.list.value?.rows,
+    letters: inbox.rows,
+    projects,
+    go
+  })
+  const target = useTarget({ route, opened, rows, openAside })
+  watch(needsPulls, (needed) => (homePulls.value = needed), { immediate: true })
   const { composing, named, problemHere, startingHere, written } = useSheet({
     rows,
     opened,
-    filter: projects.name,
+    project: projects.name,
     start
   })
+  /** Was gerade geschah. Bietet der Rechner etwas nicht an, zählt das mehr als die Folge davon. */
+  const said = computed(() => (barred.value ? t.value.notServed : news.value))
   /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
-  const banner = computed(() => (detail.value ? news.value : undefined))
+  const banner = computed(() => (detail.value ? said.value : undefined))
   const notice = computed(() => {
-    if (news.value) return detail.value ? undefined : news.value
+    if (said.value) return detail.value ? undefined : said.value
     if (start.problem.value && !problemHere.value) return startProblemText(start.problem.value, t.value)
     return unsaved.value ? t.value.unsaved : undefined
   })
@@ -125,9 +186,17 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   }
   function settle(from?: string): void {
     news.value = undefined
+    barred.value = false
     withdraw()
     void settleFocus(from)
   }
+  async function favor(tree: ChatTree): Promise<void> {
+    if (!(await listed.favor(tree))) news.value = t.value.chats.unsaved
+  }
+  async function arrange(id: string, place: Beside): Promise<void> {
+    if (!(await listed.move(id, place))) news.value = t.value.chats.unmoved
+  }
+  const groups = useGroups({ list, refresh, refused: (reason) => (news.value = t.value.groups.reason[reason]) })
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
   /** Das Geöffnete gibt es nicht mehr. */
@@ -135,6 +204,16 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     go(to)
     news.value = text
   }
+  const { toTab } = useProjectGate({
+    ...{ route, opened, rows, projects, go },
+    refuse() {
+      // Wer schon dort ist, behält den Weg nach vorn.
+      if (!samePlace(route.value, home())) go(home())
+      // Gibt es nichts zu wählen oder geht das gewählte gerade auf, sagt das schon das Haus.
+      const { open, closed, opening } = projects
+      if (!opening.value && open.value.length + closed.value.length) news.value = t.value.projects.pickFirst
+    }
+  })
   usePageTitle(() => (locked.value ? undefined : t.value.tabs[route.value.tab]))
   // Die Erweiterung ging am Rechner aus: Den Bereich gibt es nicht mehr.
   watch(
@@ -158,7 +237,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     }
   )
   watch(
-    () => ({ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts] }),
+    () => ({ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts], mentions: [...mentions] }),
     (place) => {
       if (paired.value) storePlace(place)
     }
@@ -169,7 +248,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     settle()
     forgetPlace()
     rows.value = undefined
-    pulls.reset()
+    pulls.forget()
     inbox.reset()
     agents.reset()
     projects.reset()
@@ -179,45 +258,69 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   })
   return {
     /** Für den Rahmen: was offen steht und was darüber zu sagen ist. */
-    frame: { wide, detail, locked, banner, notice, waiting },
+    frame: { wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading },
     /** Für die Ansichten. */
     phone: {
       navigation: {
         route,
         go,
+        toTab,
         lost,
         origin,
         show,
         showDraft,
+        showAbout,
+        showMenu,
         part,
         closeForm,
         openPull,
         closePull,
         openSession,
+        closeSession,
         openNext,
         openMap,
+        closeMap,
         openForm,
         openInbox,
         openAgents,
         openAgent,
+        openPages,
+        openPage,
+        closePage,
+        openTicket,
+        closeTicket,
+        openLink,
+        closeLink,
+        openPicture,
+        closePicture,
+        toProjects: () => go(home()),
         toSettings: () => go({ tab: 'device' })
       },
       opened,
       /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
       project: projects.name,
       projects,
-      sessions: { rows, failed, refresh, nextAfter, archived, drafts, draftOf, clearDraft },
+      /** Womit es am Haus weitergeht. */
+      last: { place: last, resume },
+      /** Die Session, der das Eingabefeld außerhalb eines Chats gilt. */
+      target,
+      sessions: { rows, failed, refresh, nextAfter, archived, favor, move: arrange, drafts, draftOf, clearDraft },
+      groups,
       backlog: { ...pulls, handed },
       inbox,
       agents,
       starts: {
         begin,
         start: start.start,
-        /** Ob irgendwo eine Session beginnt; `starting`: die des Formulars, das gerade zu sehen ist. */
-        busy: start.starting,
+        again: start.again,
+        /** Ob die Session des Formulars beginnt, das gerade zu sehen ist, und wie weit sie ist. */
         starting: startingHere,
+        progress: start.progress,
         problem: problemHere,
-        understood: () => (start.problem.value = undefined),
+        understood() {
+          start.problem.value = undefined
+          start.refused.value = undefined
+        },
         named,
         composing,
         written,

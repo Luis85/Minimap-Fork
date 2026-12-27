@@ -2,8 +2,8 @@
  * Was `FileSearch.vue` über Treffer, Tasten und Hinweise entscheidet, ohne
  * Oberfläche und ohne den Arbeits-Thread der Suche.
  */
-import { visibleName } from '../terminal/mention'
-import type { FileHit } from './file-index'
+import { visibleName } from '../../../shared/search/visible-name'
+import type { FileHit } from '../../../shared/search/file-index'
 import type { SearchState } from './search-messages'
 
 /** Der Ordner eines Treffers, wie die Liste ihn zeigt: `./` für die Umgebung selbst. */

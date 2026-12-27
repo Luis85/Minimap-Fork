@@ -31,8 +31,9 @@ interface RootState {
 async function rootState(root: string): Promise<RootState> {
   try {
     const real = await realpath(root)
-    const info = await stat(real)
-    return { key: `${info.dev}:${info.ino}:${real}`, real, isFile: !info.isDirectory() }
+    const info = await stat(real, { bigint: true })
+    // Mit der Entstehungszeit: ext4 gibt einem Ordner, der gleich nach dem Löschen neu entsteht, dieselbe Nummer.
+    return { key: `${info.dev}:${info.ino}:${info.birthtimeNs}:${real}`, real, isFile: !info.isDirectory() }
   } catch {
     return { key: 'missing', isFile: false }
   }

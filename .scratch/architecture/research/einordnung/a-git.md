@@ -84,7 +84,7 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | `git.watchWorktrees` | Beobachtet die Worktrees der Umgebung | lesend | `see` | Strom (heute `git.worktrees`, davor `git.worktreeSupport`) | vom Fenster, dazu Zustand je Fenster | Antwortet nur als Ereignis; Wächter je Fenster. (Nachricht, mit `reads`) | G2 |
 | `git.worktreeDiff` | Liest den Diff einer Datei eines Worktrees oder Commits | lesend | `see` | Ergebnis | vom Fenster, dazu Zustand je Fenster | Bei offenen Änderungen meldet der Beobachter dem Fenster danach einmal `git.looked`. Nimmt nur Pfade aus der Liste, die der Hauptprozess dem Fenster nannte. (Anfrage, mit `reads`) | G2 |
 | `git.openWorktreeFile` | Öffnet eine Datei eines Worktrees im Programm des Systems | offen | offen | Ergebnis | vom Fenster | Frage O1. (Anfrage, ohne `reads`) | G6 |
-| `git.showWorktreeFile` | Zeigt eine Datei eines Worktrees in der Vorschau | navigate | `control` (Vorschlag) | Ergebnis | vom Fenster, dazu Zustand je Fenster | Nimmt `slot`; der Inhalt kommt über `preview.update`. Ohne Fenster `no-window`. (Anfrage, mit `reads`) | G6 |
+| `git.showWorktreeFile` | Zeigt eine Datei eines Worktrees in der Vorschau | navigate | `view` (E121) | Ergebnis | vom Fenster, dazu Zustand je Fenster | Nimmt `slot`; der Inhalt kommt über `preview.update`. Ohne Fenster `no-window`. (Anfrage, mit `reads`) | G6 |
 | `git.discardIncomplete` | Verwirft einen halb angelegten Worktree samt Branch | schreibend | `control` | Ergebnis | vom Fenster | Mit `--force` und `branch -D`, nur nach frischer Prüfung im Hauptprozess. (Anfrage, ohne `reads`) | G4 |
 | `git.setupApproval` | Liest die zugelassenen Befehle der Vorbereitung | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | G2 |
 | `git.prepareWorktree` | Bereitet einen Worktree vor: Dateien kopieren, Befehle ausführen | offen | `control` (nach dem Teilen) | Ergebnis + Strom (heute `git.preparation`) | vom Fenster, dazu Zustand je Fenster | Frage O2. Mit `approved` merkt sich die Vorbereitung die Zustimmung zu den Befehlen (`approvals.approve`) und führt sie aus. Abbruch und Schritte hängen an `requestId` je Fenster. Startet Prozesse, keine Session. (Anfrage, ohne `reads`) | G4 |
@@ -97,7 +97,7 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `gitActions.discardPreview` | Liefert die Prüfsumme der Auswahl vor dem Verwerfen | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | G1 |
 | `gitActions.answer` | Beantwortet die Rückfrage eines laufenden Git-Laufs | fensterprivat | – | – | nur Fenster | Antwort auf `gitActions.question` (der Hauptprozess fragt, das Fenster antwortet). Im Katalog wird die Rückfrage ein Grund `confirm` oder ein Argument von `run`. (Nachricht, ohne `reads`) | – |
-| `gitActions.requirement` | Prüft Git-Installation und Repository der Umgebung | lesend | `see` | Strom (heute Ergebnis, Änderungen als `gitActions.installationChanged`) | vom Fenster | `refresh` prüft die Installation neu. (Anfrage, mit `reads`) | G1 |
+| `gitActions.requirement` | Prüft Git-Installation und Repository der Umgebung | lesend | `see` | Strom (heute Ergebnis, Änderungen als `gitActions.installationChanged`) | vom Fenster, auf der Startseite ohne | `refresh` prüft die Installation neu. (Anfrage, mit `reads`) | G1 |
 | `gitActions.run` | Führt eine Git-Aktion im Hauptordner aus | schreibend | `control` | Ergebnis + Strom (heute `gitActions.output`, `prompt`, `publishing`, `question`) | vom Fenster, dazu Zustand je Fenster | 26 Arten von `stage` und `commit` bis `force-push`. Läuft je Seite und `requestId`, sichtbare Läufe in einem PTY; Rückfragen gehen an das Fenster. Danach liest jedes Fenster des Ordners den Checkout neu. Startet keine Session. (Anfrage, ohne `reads`) | G3 |
 | `gitActions.input` | Tippt in das Terminal eines sichtbaren Git-Laufs | fensterprivat | – | – | nur Fenster | Byte-Strom eines Terminals; oft Anmeldedaten. (Nachricht, ohne `reads`) | – |
 | `gitActions.resize` | Setzt die Größe dieses Terminals | fensterprivat | – | – | nur Fenster | Bildschirm eines Terminals. (Nachricht, ohne `reads`) | – |
@@ -174,3 +174,76 @@ Stand: 25. Dezember 2026, gelesen auf `origin/main` `b26e44f0d`. Pull Request #3
 | `pullRequests.cancel` | neu; bricht nur eigene Abrufe ab | keine Operation, Abbrechen des Aufrufs | git/14 |
 
 „Tiefe Bindung an ein Fenster“ gilt damit auch hier: `sync` und `inspect` enden mit dem Fenster, das sie begann. Begründungen und die Antworten zu AD2 und AD12 (E288): [Einordnung von Azure DevOps](c-azure-devops.md).
+
+## Nachtrag: am Dienst bestätigt für git/08 (Gruppe G1)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Route, Dienst (`src/main/git/git-bar.ts`, `git-requirement.ts`, `panel-discard.ts`, `panel-push.ts`, `panel-delete.ts`) und die Befehle des Adapters (`git-bar-commands.ts`, `explore.ts`, `git-cli.ts`). Alle dreizehn Einträge sind lesend mit Stufe `see`: Kein Befehl schreibt, sperrt den Index oder spricht mit einem Remote. Für diese Zeilen gilt zusätzlich zur Tabelle:
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `gitActions.discardPreview` | `git.discard-preview` | lesend, `see`, Ergebnis | liest den Inhalt der Auswahl für die Prüfsumme; `null`, wenn sie sich nicht verwerfen lässt |
+| `gitActions.requirement` | `git.watch-requirement` | lesend, `see`, Strom | **abweichend:** Umgebung vom Fenster, wahlweise ohne: Die Startseite fragt nur nach der Installation. Die Operation gilt darum für das ganze Profil (`wholeProfile`) |
+| `gitActions.sessionsInFolder` | `git.sessions-in-folder` | lesend, `see`, Ergebnis | braucht die Worktrees: Ohne deren ersten Blick zählte eine Session im Worktree zum Hauptordner |
+| `gitBar.compare` | `git.compare` | lesend, `see`, Ergebnis | nennt Dateien und Patch |
+| `gitBar.inspect` | `git.inspect` | lesend, `see`, Ergebnis | 13 Arten; `tree`, `ignored`, `unmerged` und `blame` nennen Dateien, auch frühere Namen; `address` nur Adressen ohne Anmeldedaten |
+| `gitBar.workingState` | `git.working-state` | lesend, `see`, Ergebnis | nennt Dateien |
+| `gitBar.history` | `git.history` | lesend, `see`, Ergebnis | nimmt einen Pfad als Filter |
+| `gitBar.commit` | `git.show-commit` | lesend, `see`, Ergebnis | heißt nicht `git.commit`: Den Namen erwartet man beim Schreiben (git/09) |
+| `gitBar.diff` | `git.diff` | lesend, `see`, Ergebnis | Git nimmt als Pfad auch einen Ordner; der Patch nennt dann alle Dateien darin |
+| `gitBar.stashes` | `git.stashes` | lesend, `see`, Ergebnis | nennt keine Dateien |
+| `gitBar.stashFiles` | `git.stash-files` | lesend, `see`, Ergebnis | nennt Dateien |
+| `gitBar.syncInfo` | `git.sync-info` | lesend, `see`, Ergebnis | nur Namen der Remotes, keine Adressen |
+| `gitBar.branches` | `git.branches` | lesend, `see`, Ergebnis | nennt den Ordnernamen des Worktrees, der einen Branch hält |
+
+## Nachtrag: am Dienst bestätigt für git/12 (Gruppe G2)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Routen (`plugins/git/routes/git.ts`, `routes/worktrees.ts`), Dienste (`branch-watch.ts`, `checkout-watch.ts`, `worktree-watch.ts`, `worktree-follow.ts`, `worktree-reads.ts`, `worktree-details.ts`, `worktree-diff.ts`, `worktree-commits.ts`, `review-diff.ts`, `markdown-head.ts`, `worktree-cleanup.ts`, `setup-approval.ts`) und der Speicher des Prüfstands. Alle dreizehn Einträge sind lesend mit Stufe `see`: Kein Befehl ändert Repository, Index oder Remote. Für diese Zeilen gilt zusätzlich zur Tabelle:
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `git.fileReview` | `git.file-review` | lesend, `see`, Ergebnis | **abweichend:** ohne `position` (E122); die Leseposition liest die Route des Fensters dazu. Nennt Dateien und ein Ticket |
+| `git.worktreeText` | `git.worktree-text` | lesend, `see`, Ergebnis | nimmt heute nur Dateien aus der Liste, die das Fenster vorher las (`worktreeDetails`); ohne sie liest der Kern die Liste selbst |
+| `git.reviewDiff` | `git.review-diff` | lesend, `see`, Ergebnis | wie `git.worktree-text` |
+| `git.worktreeDetails` | `git.worktree-details` | lesend, `see`, Ergebnis | nennt Dateien, auch frühere Namen; die Zahl der Dateien zählt sie |
+| `git.markdownHead` | `git.markdown-head` | lesend, `see`, Ergebnis | der Pfad gilt ab der Umgebung, nicht ab dem obersten Ordner; Gründe heute ohne Bindestrich |
+| `git.watchBranch` | `git.watch-branch` | lesend, `see`, Strom | nennt keine Dateien |
+| `git.watchCheckout` | `git.watch-checkout` | lesend, `see`, Strom | nennt keine Dateien, zählt sie aber |
+| `git.watchWorktrees` | `git.watch-worktrees` | lesend, `see`, Strom | ein Strom für beide Ereignisse; nennt Ordner. Der Beobachter merkt im Profil, wann er einen Worktree zuerst sah, wie schon für das Board |
+| `git.worktreeDiff` | `git.worktree-diff` | lesend, `see`, Ergebnis | nennt Dateien; `git.looked` bleibt Sache der Route |
+| `git.setupApproval` | `git.setup-approval` | lesend, `see`, Ergebnis | nur aus dem Profil, berührt keine Datei des Ordners |
+| `worktrees.worktreeCommit` | `git.worktree-commit` | lesend, `see`, Ergebnis | nennt Dateien |
+| `worktrees.cleanUpPreview` | `git.clean-up-preview` | lesend, `see`, Ergebnis | nennt ignorierte und nicht verfolgte Dateien |
+| `worktrees.removeEntriesPreview` | `git.remove-entries-preview` | lesend, `see`, Ergebnis | nennt Ordner von Worktrees |
+
+Alle dreizehn trägt die feste Erweiterung `git` bei, auch die drei aus `worktrees`: Das Präfix ist `git.*` (E146), und eine Erweiterung nennt nur Operationen mit ihrer eigenen Kennung. Ist die Erweiterung `worktrees` abgeschaltet, enden darum ihre Einträge im Fenster, die Operationen bleiben.
+
+## Nachtrag: am Dienst bestätigt für git/13 (Gruppe G6)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Route (`plugins/git/routes/git.ts`), `fileForPreview` (`worktree-watch.ts`), `worktreeFileInside` (`worktree-details.ts`) und der Vorschau-Wächter (`preview-watch.ts`).
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `git.showWorktreeFile` | `git.show-worktree-file` | navigate, Ergebnis, nimmt `slot` | **abweichend:** Stufe `view` statt des Vorschlags `control` (E121): Sie öffnet kein Feld und unterbricht niemanden. Sie tauscht den Inhalt eines Feldes, das schon da ist; für jeden außer dem Fenster muss es diese Datei schon zeigen, sonst `not-visible`. Kennt heute nur Worktrees, die ein Beobachter schon sah, und wartet dessen ersten Blick nicht ab |
+
+`git.openWorktreeFile` und `worktrees.openFolder` bleiben fensterprivat (E116), wie die Zeilen oben sagen.
+
+## Nachtrag: am Dienst bestätigt für git/14 (Pull Requests lesen)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Haupt-Teil (`plugins/pull-requests/index.ts`, `events.ts`), Dienste (`src/main/pull-requests/index.ts`, `files.ts`, `checks.ts`, `reads.ts`, `source-platform.ts`, `watch.ts`, `claims.ts`), Adapter (`git-cli/pr-git.ts`, `pr-local.ts`, `github-cli/actions.ts`, `pr-remote.ts`) und `src/main/azure-devops/pull-requests.ts`. Die Operationen heißen nach der Kennung der Erweiterung `pull-requests.*`: E146 nimmt das Präfix aus der Kennung der Kern-Erweiterung, und eine Erweiterung kann keine andere beitragen. `pullRequests.*` im Ticket ist die Schreibweise des Fenstervertrags.
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `pullRequests.list` | `pull-requests.list` | lesend, `see`, Ergebnis | fragt keine Plattform; liest die Datensätze aller Worktrees und nennt deren Ordner und Tickets |
+| `pullRequests.inspect` | `pull-requests.inspect` | lesend, `see`, Ergebnis | nennt Dateien im Diff, in `files`, an Kommentaren und an Prüfungen der Tickets, auch frühere Namen |
+| `pullRequests.workflows`, `op: list` | `pull-requests.workflow-runs` | lesend, `see`, Ergebnis | **abweichend:** nimmt die Kennung des Pull Requests statt Repository und Nummer: Sonst ließe sich nach einem ohne Plattform nicht fragen. Sagt ohne Netz heute `forbidden` |
+| `pullRequests.workflows`, `op: logs` | `pull-requests.workflow-logs` | lesend, `see`, Ergebnis | wie `workflow-runs`; das Protokoll geht schon heute durch `maskText` |
+| `pullRequests.workflows`, `op: rerun`, `failed` | – | schreibend, `control` | git/20 |
+| `pullRequests.cancel` | – | keine Operation | Abbrechen des Aufrufs; der Eintrag bleibt dem Fenster für den Abgleich und seine Abrufe |
+| `pullRequests.watchState` (#333) | `pull-requests.watch-state` | lesend, `see`, **Strom** | ein Strom für die Anfrage und das Ereignis `watch-changed`; berührt keine Datei |
+| `pullRequests.claims` (#333) | `pull-requests.watch-claims` | lesend, `see`, **Strom** | ein Strom für die Anfrage und das Ereignis `claims-changed`. Das Fenster sieht alle offenen Ordner, jeder andere nur seinen |
+| `pullRequests.claim` (#333) | `pull-requests.claim` | lesend, `see`, Ergebnis | fragt GitHub bei jedem Aufruf |
+| `pullRequests.readNow` (#333) | – | **schreibend**, `control` | nicht lesend: Es schreibt den gemerkten Stand und meldet Ereignisse, die Autopiloten wecken; git/20 |
+| `pullRequests.releaseClaim` (#333) | – | schreibend, nur Mensch (Vorschlag) | löscht eine Markierung auf GitHub, auch eine fremde; ADR `0052` sagt „nur ein Mensch gibt ihn frei“; git/20 |
+| `pullRequests.setFastlane` (#333) | – | schreibend, nur Mensch (E264) | git/21 |
+
+Die zwei Fähigkeiten aus #358 (`pull-request-view`, `pull-request-sessions`) sind keine Einträge des Fenstervertrags, sondern der Weg von Remote Control; sie fallen mit agenten-zugriff/53 auf `pull-requests.list` und `pull-requests.inspect`.

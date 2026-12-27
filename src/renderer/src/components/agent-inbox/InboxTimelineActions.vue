@@ -14,6 +14,7 @@ const props = defineProps<{
   profiles: AgentProfile[]
   question: boolean
 }>()
+const emit = defineEmits<{ jump: [id: string] }>()
 const t = useMessages()
 const memory = useInboxViewStore()
 const failures = useInboxQuestionFailures()
@@ -26,7 +27,13 @@ const seen = computed(() => memory.seen.has(props.message.id))
 const label = computed(() => (seen.value ? t.value.inbox.view.markUnread : t.value.inbox.view.markRead))
 </script>
 <template>
-  <InboxQuestionCard v-if="question" :message="message" :thread="thread" :profiles="profiles" />
+  <InboxQuestionCard
+    @jump="emit('jump', $event)"
+    v-if="question"
+    :message="message"
+    :thread="thread"
+    :profiles="profiles"
+  />
   <p v-if="unsent" class="unsent">
     <InboxDeliveryStatus status="failed" />
     <span>{{ unsent }}</span>

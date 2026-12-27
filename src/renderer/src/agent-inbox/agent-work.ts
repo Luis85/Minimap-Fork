@@ -23,8 +23,10 @@ export interface AgentWorkLine {
   fault?: AgentFault | undefined
   /** Der Agent ruht, darum bleibt die Nachricht liegen. */
   held?: AgentStatus
-  /** Die Inbox hält den Agenten an, darum wartet die Nachricht. */
+  /** Warum die Nachricht ruht. */
   halted?: AgentHalt
+  /** „Stoppen“ bricht ab, woran er denkt oder was nur auf ein geschlossenes Fenster wartet. */
+  stoppable?: boolean
 }
 
 type ChatMessage = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo'>
@@ -47,9 +49,10 @@ function lineOf(
   if (message.from !== INBOX_OWNER || !message.to.includes(addressOf(agent))) return []
   const line = { key: `${agent.id}/${message.id}`, agent: agent.id, name: agent.name, message: message.id }
   const work = workFor(message.id)
-  if (agent.halted && (work ? work.state === 'queued' : !isAnswered(message.id)))
-    return [{ ...line, status: 'blocked', halted: agent.halted }]
-  if (work) return [{ ...line, status: work.state, fault: work.fault }]
+  const halted = work?.halted ?? agent.halted
+  if (halted && (work ? work.state === 'queued' : !isAnswered(message.id)))
+    return [{ ...line, status: 'blocked', halted, stoppable: !!work?.stoppable }]
+  if (work) return [{ ...line, status: work.state, fault: work.fault, stoppable: work.state === 'running' }]
   if (!HELD.includes(agent.status) || isAnswered(message.id)) return []
   return [{ ...line, status: 'blocked', held: agent.status }]
 }

@@ -102,7 +102,7 @@ it('zeigt die offene Frage mit ihren Antworten am Ende, ohne Knöpfe, und unten 
   expect(card.findAll('li').map((item) => item.text())).toEqual(['Relativ', 'Absolut'])
   expect(page.find('details, .tools').exists()).toBe(false)
   expect(page.get('footer').text()).toBe('Nur lesenIm Terminal')
-  expect(page.findAll('.history button, footer button, textarea, input')).toEqual([])
+  expect(page.findAll('.history > :last-child button, footer button, textarea, input')).toEqual([])
   await update(() => {
     computer.views.get(ID)!.status = 'running'
     computer.histories.set(ID, [say('Ich frage.'), { ...ask, questions: undefined }])
@@ -137,7 +137,7 @@ it('zeigt neue Nachrichten und folgt dem Ende nur, wenn man dort liest', async (
   await update(() => computer.histories.set(ID, steps(3 + PAGE * 2)))
   expect(shown(page)).toEqual(steps(3 + PAGE * 2).map((entry) => (entry.kind === 'message' ? entry.text : '')))
   expect(box.scrollTop).toBe(50)
-  await page.get('.to-end').trigger('click')
+  await page.get('[data-slot=to-end]').trigger('click')
   await page.get('.scroll').trigger('scroll')
   await update(() => computer.histories.set(ID, steps(4 + PAGE * 2)))
   expect(shown(page).at(-1)).toBe(`Schritt ${3 + PAGE * 2}`)
@@ -150,7 +150,7 @@ it('bleibt am Ende, wenn die Tastatur aufgeht, und weiter oben an seiner Stelle'
   const box = await readAbove(page)
   resize()
   expect(box.scrollTop).toBe(50)
-  await page.get('.to-end').trigger('click')
+  await page.get('[data-slot=to-end]').trigger('click')
   box.scrollTop = 200
   await page.get('.scroll').trigger('scroll')
   box.scrollTop = 120
@@ -162,4 +162,33 @@ it('behält den Verlauf, wenn der Rechner ihn einmal nicht lesen konnte', async 
   const page = await open([say('Eins')])
   await update(() => computer.histories.delete(ID))
   expect(shown(page)).toEqual(['Eins'])
+})
+
+it('zeigt eine Weckung als stille Zeile und erst aufgeklappt, was der Agent bekam', async () => {
+  const text = 'Eingetreten:\n- pull-requests.checks-finished: number "372"'
+  const event = { by: 'event', event: 'pull-requests.checks-finished', number: '372' } as const
+  const again = { by: 'again', reason: 'Nachsehen' } as const
+  const page = await open([
+    { kind: 'message', role: 'user', text, woken: [event] },
+    say('Alles grün.'),
+    { kind: 'message', role: 'user', text: 'Zwei Dinge', woken: [event, again] },
+    say(text, 'user')
+  ])
+  const [one, two] = page.findAll('.wake')
+  expect(one!.get('summary').text()).toBe('Ereignis empfangen Prüfungen beendet · #372')
+  expect(two!.get('summary').text()).toContain('2 Ereignisse empfangen')
+  // Nur die eigene Nachricht mit demselben Text gehört dem Nutzer.
+  expect(page.findAll('.own')).toHaveLength(1)
+  expect(shown(page)).toEqual(['Alles grün.', text])
+  expect(one!.text()).not.toContain('Eingetreten')
+  for (const line of [one!, two!]) {
+    ;(line.element as HTMLDetailsElement).open = true
+    await line.trigger('toggle')
+  }
+  expect(one!.get('.text').text()).toBe(text)
+  expect(one!.find('li').exists()).toBe(false)
+  expect(two!.findAll('li').map((item) => item.text())).toEqual([
+    'Prüfungen beendet · #372',
+    'Wiedervorlage · Nachsehen'
+  ])
 })

@@ -7,6 +7,8 @@ import * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
 import type { ComposeValues } from './compose-tree'
 import type { QuickFrame } from './quick-type'
+import { isRecord } from '../../util/as-object'
+import { isPlainKey } from '../ids'
 import { breach, inputBreach, type Refusal } from '../reasons'
 import { grillingAnswersOf } from './grilling'
 import type { GrillingAnswer } from './grilling-round'
@@ -23,6 +25,21 @@ export function readQuickContent(raw: Content): { content: Content } | Refusal<'
   if (!read.success) return inputBreach(read.issues, '/content')
   return quick.rules(read.output) ?? { content: read.output }
 }
+
+/**
+ * Eine eigene Seite ist kein Kurztyp, ihre Antwort steht aber ebenso unter der Kennung ihrer Frage (83). Geprüft ohne
+ * `readCustomPage`, das über `interaction.ts` hierher zurückführte; die übrige Form prüft die Veröffentlichung.
+ */
+function pageKeyProblem({ type, question }: Content): Refusal<'invalid_input'> | undefined {
+  const id = type === 'custom' && isRecord(question) ? question['id'] : undefined
+  return typeof id === 'string' && !isPlainKey(id) ? breach('/content/question/id', 'invalid_value') : undefined
+}
+
+/**
+ * Was an einem geprüften Inhalt nur eine neue Fassung verletzt (82, 83); ein gespeicherter Inhalt fragt nicht danach.
+ */
+export const quickNewProblem = (content: Content): Refusal<'invalid_input'> | undefined =>
+  pageKeyProblem(content) ?? quickTypeOf(content.type)?.newRules?.(content)
 
 /** Ein eigenes Nutzschema, das eine mögliche Antwort des Bausteins ablehnt: `invalid_input` an `/schema`. */
 export function quickSchemaProblem(content: Content, schema: AnswerSchema): Refusal<'invalid_input'> | undefined {

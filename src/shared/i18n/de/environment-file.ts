@@ -43,6 +43,7 @@ export const environmentFile = {
     exists: 'Die Datei gibt es schon.',
     'invalid-head': 'Frontmatter unlesbar, nichts geschrieben.',
     'invalid-fields': 'Ein Feld ist ungültig.',
+    'too-large': 'Die Datei wäre zu groß.',
     refused: 'Die Datei liegt außerhalb des Ordners.',
     failed: 'Nicht gespeichert.'
   } satisfies Record<EnvironmentWriteReason, string>

@@ -12,7 +12,9 @@ import {
   unlinkedSessionSpec,
   type FeatureMarkChanges
 } from '../../shared/workflow/write-plan'
+import { fileProblem } from '../../shared/file-problem'
 import type { BoardWrite } from './board'
+import { looseFrom } from './board-sessions'
 import { writeOutcome, type WriteOutcome } from './entries'
 
 /** Das Feature samt allen Tickets, oder warum es nicht geht. */
@@ -158,7 +160,7 @@ export async function linkFeatureSession(
 
 /**
  * „Verknüpfung lösen“ oder Umhängen (sessions/55): entfernt die IDs aus
- * `sessions:` der `spec.md`, auf dem Stand beim Schreiben. Ohne `spec.md` oder
+ * `sessions:` der `spec.md`, auf dem Stand beim Schreiben, und aus dem, was der Rechner sich merkt (remote-control/265). Ohne `spec.md` oder
  * ohne die IDs bleibt alles, wie es ist.
  */
 export async function unlinkFeatureSession(
@@ -169,9 +171,13 @@ export async function unlinkFeatureSession(
   const found = await findFeature(write, input.feature)
   if ('kind' in found) return found
   const spec = childEntry(found.feature.path, 'spec.md')
+  const gone = looseFrom('feature', found.feature, input.sessionIds)
   const result = await write.files.update(write.environmentPath, spec, (current) =>
     unlinkedSessionSpec(current, input.sessionIds)
   )
-  if ('reason' in result && result.reason === 'missing') return { kind: 'saved' }
-  return featureOutcome(writeOutcome(result, spec))
+  const missing = 'reason' in result && result.reason === 'missing'
+  const outcome: FeatureEditResult = missing ? { kind: 'saved' } : featureOutcome(writeOutcome(result, spec))
+  if (outcome.kind === 'saved' && write.state.sessions?.unlink(write.environmentPath, gone) === false)
+    return { kind: 'failed', ...fileProblem('failed', spec) }
+  return outcome
 }

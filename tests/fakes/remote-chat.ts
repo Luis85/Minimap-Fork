@@ -4,20 +4,31 @@ import type { RemoteChat } from '@src/main/ports/remote-control'
 export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
   return {
     id: 'chat',
+    refused: async () => {},
+    withToken() {
+      return this
+    },
     current: () => true,
     list: async () => [],
     read: async () => undefined,
     earlier: async () => undefined,
+    image: async () => undefined,
+    find: async () => undefined,
     send: async () => ({ reason: 'gone' }),
     act: async () => ({ reason: 'gone' }),
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
+    groups: { list: () => [], order: () => ({ reason: 'gone' }) },
+    update: () => ({}),
     starts: { projects: () => [], offer: async () => undefined, start: async () => ({ reason: 'closed' }) },
     ideas: { place: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
+    works: { look: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
+    abouts: { readAtOnce: async () => undefined, read: async () => undefined, linked: async () => undefined },
     pulls: {
       available: () => false,
       list: async () => ({ rows: [], branches: [], projects: [] }),
       waiting: async () => ({ pulls: [], red: [] }),
       read: async () => undefined,
+      readAtOnce: async () => undefined,
       sessions: async () => undefined,
       sync: async () => ({}),
       hand: async () => ({ reason: 'missing' })
@@ -33,6 +44,13 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       list: async () => [],
       read: async () => undefined,
       order: async () => ({ reason: 'missing' })
+    },
+    pages: {
+      list: async () => ({ rows: [], projects: [] }),
+      read: async () => undefined,
+      file: async () => undefined,
+      ticket: async () => undefined,
+      allow: async () => ({ reason: 'missing' })
     },
     watch: () => ({ dispose: () => {} }),
     ...part

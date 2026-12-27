@@ -54,7 +54,11 @@ const remotePullView = v.object({
   view: v.object({
     ...view,
     comments: v.optional(v.object({ items: v.array(remoteComment), total: v.number() }))
-  })
+  }),
+  /** So alt ist, was die Plattform hier nennt; fehlt, wenn es gerade gelesen ist. */
+  agoMs: ago,
+  /** Nur, was der Rechner schon hatte: Der volle Stand kann mehr nennen. */
+  pending: v.optional(v.literal(true))
 })
 export type RemotePullView = v.InferOutput<typeof remotePullView>
 
@@ -86,3 +90,9 @@ export type RemoteHanded = v.InferOutput<typeof remoteHanded>
 /** Mit `reason` ließ sich der Pull Request gerade nicht lesen; seine Zeile aus der Liste gilt weiter. */
 export const remotePullAnswer = v.union([remotePullView, v.object({ reason: v.picklist(['busy', 'unavailable']) })])
 export type RemotePullAnswer = v.InferOutput<typeof remotePullAnswer>
+
+/** Beide Einzelansichten des Handys aus einer Antwort des Tors. */
+export const remoteInspection = v.strictObject({
+  details: v.optional(remotePullAnswer),
+  sessions: v.optional(remotePullSessions)
+})

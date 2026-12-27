@@ -20,13 +20,17 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { userTrust } from '@tests/unit/main/ipc/plugins/trusted-user-data'
 
 let temp: string
 let users: string
 let folder: AbsolutePath
+/** Den Erweiterungen der Nutzerdaten ist vertraut; die Frage danach prüft `user-data-trust.test.ts` (erweiterungen/97). */
+let ownTrust: Awaited<ReturnType<typeof userTrust>>
 
-const manifest = (id: string, main?: string) =>
+const manifest = (id: string, main?: string, calls?: string[]) =>
   JSON.stringify({
+    ...(calls && { calls }),
     id,
     name: id,
     version: '1.0.0',
@@ -50,6 +54,7 @@ beforeEach(async () => {
   await extension(users, 'zaehler', 'export default { zaehler: 1 }')
   await extension(users, 'nur-oberflaeche')
   await extension(join(folder, '.minimap', 'extensions'), 'team', 'export default { team: 1 }')
+  ownTrust = await userTrust(absolutePath(users))
 })
 
 afterEach(async () => {
@@ -62,7 +67,7 @@ const loader = (safeMode = false, files: typeof environmentFiles = environmentFi
     userFolder: absolutePath(users),
     appVersion: '0.1.0',
     reserved: [],
-    data: jsonExtensions(memoryAppData().appData, { error: () => {} }),
+    data: jsonExtensions(memoryAppData(ownTrust).appData, { error: () => {} }),
     safeMode
   })
 
@@ -138,6 +143,17 @@ describe('Haupt-Teile für den Erweiterungs-Host (erweiterungen/12)', () => {
     expect(extensions.manifestOf('fremd', folder)).toBeUndefined()
   })
 
+  it('nennt sie andere `calls`, ist sie nicht mehr vertraut, bis der Nutzer neu zustimmt (agenten-zugriff/48)', async () => {
+    const extensions = await trusted()
+    const file = join(folder, '.minimap', 'extensions', 'team', 'extension.json')
+    await writeFile(file, manifest('team', 'dist/main.js', ['board.move-ticket']))
+    await extensions.list(folder)
+    expect(await keys(extensions)).toEqual(['zaehler'])
+    await writeFile(file, manifest('team', 'dist/main.js'))
+    await extensions.list(folder)
+    expect(await keys(extensions)).toEqual(['zaehler', 'team.f1'])
+  })
+
   it('ändern sich die Bytes nach der Lesung, startet der Haupt-Teil aus dem Ordner nicht', async () => {
     const extensions = await trusted()
     await writeFile(join(folder, '.minimap', 'extensions', 'team', 'dist', 'main.js'), 'process.exit(9)')
@@ -195,13 +211,14 @@ describe('Ein Name, der schon im Register steht (erweiterungen/19, Kriterium 8)'
   it('schaltet auch den Haupt-Teil ab: der Host startet ihn nicht, die Liste und extension.disabled nennen name-conflict', async () => {
     // `canvas` ist eine Kern-Erweiterung: Dieselbe `id` aus den Nutzerdaten steht schon im Register.
     await extension(users, 'canvas', 'export default {}')
+    ownTrust = await userTrust(absolutePath(users))
     const extensions = loader()
     await extensions.list()
     const notify = vi.fn()
     const supervisor = createExtensionHost({
       start: () => ({ dispose: vi.fn(), onExit: vi.fn() }),
       parts: () => extensions.mainParts(),
-      disabled: () => [],
+      isOff: () => false,
       safeMode: false,
       notify,
       log: { error: vi.fn(), info: vi.fn() }
@@ -212,7 +229,13 @@ describe('Ein Name, der schon im Register steht (erweiterungen/19, Kriterium 8)'
     expect(notify).toHaveBeenCalledWith('canvas', 'name-conflict')
     const window = fakePage(1)
     const harness = routeHarness<Page>((router) =>
-      routeUserExtensions(router, extensions, { environmentOf: () => null }, { ...supervisor, restart: vi.fn() })
+      routeUserExtensions(
+        router,
+        extensions,
+        { environmentOf: () => null, environmentPages: () => [], pages: () => [] },
+        { ...supervisor, restart: vi.fn() },
+        { one: vi.fn(), ofEnvironment: vi.fn(), everyWindow: vi.fn(), leaving: () => false }
+      )
     )
     const listed = await harness.call(userExtensions.list, undefined, window)
     expect(listed.find(({ id }) => id === 'canvas')?.state).toEqual({ kind: 'failed', reason: 'name-conflict' })

@@ -9,7 +9,7 @@
  * Rückweg mit ihm.
  */
 import type { WebContents } from 'electron'
-import { BRIDGE_BINDING, readGuestMessage, type GuestProposal } from '../../../shared/interactions/guest-bridge'
+import { BRIDGE_BINDING, guestProposalsOf, type GuestProposal } from '../../../shared/interactions/guest-bridge'
 import { isRecord } from '../../../shared/util/as-object'
 
 interface BridgeState {
@@ -55,8 +55,7 @@ function bindingCalled(state: BridgeState, params: Record<string, unknown>): voi
   const context = contextIdOf(params)
   if (context === undefined || state.contexts.get(context) !== state.main) return
   if (!withinBudget(state)) return
-  const proposal = readGuestMessage(params['payload'])
-  if (proposal) state.deliver(proposal)
+  for (const proposal of guestProposalsOf(params['payload'])) state.deliver(proposal)
 }
 
 /** Die Ereignisse des Debuggers, die der Rückweg beachtet. */

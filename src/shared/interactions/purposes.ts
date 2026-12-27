@@ -44,8 +44,15 @@ const DEFAULT_MODE: Readonly<Record<Purpose, WaitMode>> = {
 
 const OWN_LEVEL: Readonly<Record<string, Level>> = { compose: 'compose', custom: 'custom' }
 
-/** Der Zweck einer Eingabe ohne `purpose`: aus dem Inhaltstyp, sonst `decision`. */
-export const defaultPurpose = (contentType: string): Purpose => OWN_PURPOSE[contentType] ?? 'decision'
+/** Was der Zweck vom Inhalt braucht: den Typ, bei einer eigenen Seite auch, ob sie etwas fragt. */
+type Purposeful = Readonly<{ type: string; question?: unknown }>
+
+/**
+ * Der Zweck einer Eingabe ohne `purpose`: aus dem Inhaltstyp, sonst `decision`. Eine eigene Seite ohne Frage ist zum
+ * Ansehen, etwa ein Clickdummy (remote-control/144), also ein Bericht.
+ */
+export const defaultPurpose = ({ type, question }: Purposeful): Purpose =>
+  type === 'custom' && question === undefined ? 'report' : (OWN_PURPOSE[type] ?? 'decision')
 
 /** Ein Wert aus `values`, die Vorgabe, wenn er fehlt, oder der Grund mit Feldpfad. */
 function oneOf<T extends string>(
@@ -62,13 +69,13 @@ function oneOf<T extends string>(
 /** Zweck, Modus und Stufe mit ihren Vorgaben; ein unbekannter Wert wird abgelehnt. */
 export function resolveFraming(
   input: FramingInput,
-  contentType: string
+  content: Purposeful
 ): Framing | Refusal<'invalid_input' | 'unsupported'> {
-  const purpose = oneOf(PURPOSES, input.purpose, defaultPurpose(contentType), '/purpose')
+  const purpose = oneOf(PURPOSES, input.purpose, defaultPurpose(content), '/purpose')
   if (typeof purpose !== 'string') return purpose
   const mode = oneOf(WAIT_MODES, input.mode, DEFAULT_MODE[purpose], '/mode')
   if (typeof mode !== 'string') return mode
-  const level = oneOf(LEVELS, input.level, OWN_LEVEL[contentType] ?? 'quick', '/level')
+  const level = oneOf(LEVELS, input.level, OWN_LEVEL[content.type] ?? 'quick', '/level')
   if (typeof level !== 'string') return level
   return { purpose, mode, level }
 }

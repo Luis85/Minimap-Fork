@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import type { PullRequest, PrReason } from '../../../../shared/pull-requests'
+import { computed } from 'vue'
+import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 const props = defineProps<{ pr: PullRequest; compact?: boolean }>()
 const prs = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const pilot = useAutopilotStore()
 const workflow = useWorkflowStateStore()
 const messages = usePrMessages()
 const words = computed(() => messages.value.pullRequests)
-const problem = ref<PrReason>()
 const available = computed(() => props.pr.local && props.pr.contextId && !props.pr.closed && !props.pr.merged)
 const current = computed(() => prs.items.find((item) => item.id === props.pr.id) ?? props.pr)
 const tickets = computed(() => [...new Set(current.value.tickets)])
@@ -25,9 +27,7 @@ const status = computed(() => {
 })
 const title = (path: string) => workflow.tickets.find((t) => t.path === path)?.title ?? path
 async function select(paths: string[]) {
-  problem.value = undefined
-  if (!(await prs.change({ kind: 'schedule', id: props.pr.id, tickets: paths })))
-    problem.value = prs.problem ?? 'unavailable'
+  await change({ kind: 'schedule', id: props.pr.id, tickets: paths })
 }
 function toggle(path: string) {
   const next = new Set(marked.value)
@@ -57,7 +57,7 @@ function toggle(path: string) {
         {{ title(path) }}
       </label>
     </details>
-    <p v-if="problem" role="alert">{{ words.errors[problem] }}</p>
+    <PrProblem :reason="problem" />
   </section>
 </template>
 <style scoped>

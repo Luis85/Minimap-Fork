@@ -39,10 +39,15 @@ export function timings(turn: Turn) {
     model: calls.length ? occupied(calls) : undefined
   }
 }
+/** Jeder Teil der Eingabe mit seinem eigenen Preis. Ohne Angaben zum Zwischenspeicher fehlte der größte: keine Schätzung. */
 export function pricesFor(turn: Turn, prices?: PriceTable) {
+  const cached = turn.meter?.cached
   if (!prices || !isClaudeInstance(turn.provider) || turn.inputTokens == null || turn.outputTokens == null) return
+  if (!cached) return
   const entry = findPrice(prices, turn.model, 'anthropic')
-  const input = estimateCost({ ...noTokens(), input: turn.inputTokens }, entry)
+  const { read, written, long = 0 } = cached
+  const incoming = { input: turn.inputTokens - read - written, cacheRead: read }
+  const input = estimateCost({ ...noTokens(), ...incoming, cacheWrite5m: written - long, cacheWrite1h: long }, entry)
   const output = estimateCost({ ...noTokens(), output: turn.outputTokens }, entry)
   if (input.kind === 'estimated' && output.kind === 'estimated')
     return { input: input.usd, output: output.usd, total: input.usd + output.usd }

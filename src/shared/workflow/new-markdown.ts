@@ -4,23 +4,20 @@
  * würde, ohne dass es gemeint ist, wird entschärft.
  */
 import { planLine, type CheckPlan } from './check-plan'
-import { toLf } from '../text-shape'
+import { joinLines, jsonLine, lfOnly, singleLine } from '../text-shape'
 
 /** Eine Überschrift, die Markdown-Zeichen im Namen nicht auswertet. */
 export function headingText(title: string): string {
-  return title
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[\\`*_[\]<>!#]/g, '\\$&')
+  return singleLine(title).replace(/[\\`*_[\]<>!#]/g, '\\$&')
 }
 
 /** Der Text einer neuen `spec.md`. */
 export function featureMarkdown(title: string, description: string, ticketsHeading: string): string {
-  title = title.replace(/\s+/g, ' ').trim()
+  title = singleLine(title)
   const header = [
     '---',
-    `title: ${JSON.stringify(title)}`,
-    ...(description ? [`description: ${JSON.stringify(description)}`] : []),
+    `title: ${jsonLine(title)}`,
+    ...(description ? [`description: ${jsonLine(description)}`] : []),
     '---',
     ''
   ]
@@ -33,7 +30,7 @@ export function featureMarkdown(title: string, description: string, ticketsHeadi
  * als Kriterium, Status oder Überschrift lesen würde, werden entschärft.
  */
 function sectionBody(text: string): string {
-  return toLf(text)
+  return lfOnly(text)
     .split('\n')
     .map((line) =>
       line
@@ -51,7 +48,7 @@ export type NewCriterion = string | { label: string; plan?: CheckPlan | undefine
 
 export function criterionMarkdown(input: NewCriterion): string {
   const { label, plan } = typeof input === 'string' ? { label: input, plan: undefined } : input
-  return '- [ ] ' + label.replace(/\s+/g, ' ').trim() + (plan ? '\n  - ' + planLine(plan) : '')
+  return '- [ ] ' + singleLine(label) + (plan ? '\n  - ' + planLine(plan) : '')
 }
 
 /** Der Text eines neuen Tickets im Format des Trackers. */
@@ -66,12 +63,12 @@ export function ticketMarkdown(input: {
   /** Abschnitte vor den Kriterien, etwa die eines Bugs. Leere fallen weg. */
   sections?: readonly { heading: string; body: string }[] | undefined
 }): string {
-  const description = input.description.replace(/\s*\n\s*/g, ' ').trim()
+  const description = joinLines(input.description)
   const sections = (input.sections ?? [])
     .map(({ heading, body }) => ({ heading, body: sectionBody(body) }))
     .filter(({ body }) => body)
   return [
-    `# ${input.number}: ${headingText(input.title.trim())}`,
+    `# ${input.number}: ${headingText(input.title)}`,
     '',
     `**What to build:** ${description}`,
     '',

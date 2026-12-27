@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/remote-sitemap"
-base: "feature/inbox-git"
+base: "feature/project-session-persistence"
 worktree: ".claude/worktrees/feature-remote-sitemap"
 created_at: "2026-12-26T11:49:57.083Z"
 updated_at: "2026-12-26T11:50:54.809Z"

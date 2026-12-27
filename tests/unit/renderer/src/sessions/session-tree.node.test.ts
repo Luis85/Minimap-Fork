@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ancestorKeys, HOSTED_KEY, LOOSE_KEY, RECENT_ENDED_MS } from '@src/renderer/src/sessions/session-tree'
+import { RECENT_ENDED_MS } from '@src/shared/sessions/recent-ended'
+import { ancestorKeys, HOSTED_KEY, LOOSE_KEY } from '@src/renderer/src/sessions/session-tree'
 import { sid, sids } from '@tests/fakes/session-id'
 import { NOW, build, features, find, outline, session, sessionKeys, ticket } from './session-tree.testutil'
 

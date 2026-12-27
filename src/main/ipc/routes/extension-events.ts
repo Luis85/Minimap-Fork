@@ -2,15 +2,17 @@
  * Die Route für eigene Ereignisse der Erweiterungen (erweiterungen/16, Vertrag `src/shared/contract/extension-events.ts`):
  * Fenster (Renderer-Teile) und der Erweiterungs-Host (Haupt-Teile) senden `ext.<id>.*`; der Katalog
  * (`plugins/extension-events.ts`) prüft Absender und Manifest und gibt es dem Sink. `extensionEventsOf` baut den
- * Katalog aus dem Lader, der Aufsicht über den Host und dem Schalter `pluginSwitches` (`switchedOff`).
+ * Katalog aus dem Lader, der Aufsicht über den Host und dem Schalter `pluginSwitches` (`isSwitchedOff`).
  */
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { EventJournal } from '../../ports/event-journal'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import { extensionEvents } from '../../../shared/contract/extension-events'
 import { corePlugins } from '../../../shared/plugins'
-import { switchedOff } from '../../../shared/plugins/order'
+import { isSwitchedOff } from '../../../shared/plugins/order'
 import type { OwnEventSink } from '../../page/event-sink'
+import { closedEvents } from '../../data-folder'
+import { RECIPIENT, type KnowsDataFolder } from '../../ports/data-folder'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Settings } from '../../settings'
@@ -36,9 +38,7 @@ export function extensionEventsOf(
 ): ExtensionEvents {
   const { userExtensions, extensionHost: host } = parts
   const off = (id: string) =>
-    host.safeMode ||
-    switchedOff(corePlugins, parts.settings.get('pluginSwitches')).includes(id) ||
-    host.failures().has(id)
+    host.safeMode || isSwitchedOff(id, corePlugins, parts.settings.get('pluginSwitches')) || host.failures().has(id)
   function instance(id: string, environment?: import('../../../shared/brands').AbsolutePath) {
     if (off(id)) return
     const key = userExtensions.keyOf(id, environment)
@@ -75,15 +75,23 @@ export function routeExtensionEvents(router: AppRouter, catalog: Pick<ExtensionE
   })
 }
 
-/** Der Werkzeugzugriff liest nur Ereignisse, die sowohl der Katalog als auch die Anfrage zulassen. */
+/**
+ * Der Werkzeugzugriff liest nur Ereignisse, die sowohl der Katalog als auch die Anfrage zulassen. Er gehört einem
+ * Agenten: Was Minimaps Datenordner nennt, fehlt (agenten-zugriff/65).
+ */
 export function connectExtensionEvents(
   parts: {
     eventJournal: Pick<EventJournal, 'since'>
+    files?: KnowsDataFolder | undefined
     extensionToolAnswers: Pick<ExtensionToolAnswers, 'connectEvents'>
   },
   accepted: (event: CoreEvent) => boolean
 ) {
-  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
-    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
-  )
+  parts.extensionToolAnswers.connectEvents((cursor, keep) => {
+    const closed = closedEvents(parts.files?.dataFolder, RECIPIENT)
+    return parts.eventJournal.since(
+      cursor,
+      (event) => accepted(event) && keep(event) && closed(event).then((hidden) => !hidden)
+    )
+  })
 }

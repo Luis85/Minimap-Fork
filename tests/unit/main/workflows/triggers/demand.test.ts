@@ -1,11 +1,12 @@
 /** Ob etwas in der Umgebung den Stand der Pull Requests braucht (workflows/71). */
+import { startGranted } from '@tests/support/granted-runs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
-import { autopilotOnPulls, awaitsPulls } from '@src/main/workflows'
+import { autopilotOnPulls, awaitedBranches, awaitsPulls } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import { failingAppData } from '@tests/fakes/app-data'
 import { environment, harness, ok } from './trigger-harness'
@@ -42,7 +43,7 @@ describe('Bedarf an Ereignissen', () => {
   it('besteht, solange ein Lauf auf ein solches Ereignis wartet', async () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.moved' }, opened)
     const plan = await context.plan()
-    ok(await context.monitor.start({ plan, keys: plan.permissions.map((entry) => entry.key), values: {} }))
+    ok(await startGranted(context.monitor, { plan, keys: plan.permissions.map((entry) => entry.key), values: {} }))
     await vi.waitFor(() => expect(awaits()).toBe(true))
     // Ein wartender Lauf liest, aber nur ein Autopilot erlaubt das Schreiben von selbst (workflows/85).
     expect(listens()).toBe(false)
@@ -50,6 +51,16 @@ describe('Bedarf an Ereignissen', () => {
     const sequence = run?.checkpoints.at(-1)?.sequence ?? 0
     ok(await context.monitor.control({ kind: 'cancel', runId: run?.runId ?? '', sequence }))
     expect(awaits()).toBe(false)
+  })
+
+  it('nennt den Branch einer aktiven Aktivierung und schaltet eine ohne Branch nicht ein (remote-control/236)', async () => {
+    const pushed = { kind: 'event', event: 'pull-requests.branch-pushed' }
+    const named = harness(directory, { ...pushed, where: { branch: 'main' } })
+    ok(await named.activate())
+    expect(awaitedBranches(profile(), environment)).toEqual(['main'])
+    ok(await named.monitor.triggers.deactivate('file'))
+    expect(awaitedBranches(profile(), environment)).toEqual([])
+    expect(await harness(directory, pushed).activate()).toEqual({ reason: 'invalidDefinition' })
   })
 
   it('ist unbekannt, wenn die Ablage nicht lesbar ist', () => {

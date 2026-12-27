@@ -2,7 +2,7 @@
 import { afterEach, vi } from 'vitest'
 import type { RemoteChat, RemoteControl } from '@src/main/ports/remote-control'
 import { remoteShares } from '@src/main/remote-control'
-import type { RemoteSources } from '@src/main/remote-control/sources'
+import { shareSources, type RemoteSources } from '@src/main/device-sessions'
 import { startNative } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
@@ -10,7 +10,7 @@ import type { HistoryEntry, Session } from '@src/shared/session'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import { fakeRemoteShare } from '@tests/fakes/remote-share'
 import { sid } from '@tests/fakes/session-id'
-import { pairedDevice } from '../adapters/remote-control/paired-device'
+import { directDevice, pairedDevice } from '../adapters/remote-control/paired-device'
 import { nativeComputer, type NativeComputer } from './native-computer'
 
 const cleanups: (() => unknown)[] = []
@@ -32,10 +32,16 @@ export const startable: NativeCapabilities = {
 /** Ein Rechner, der seine Freigabe noch nicht begonnen hat; `sources` ersetzt einzelne Quellen. */
 export function shareable({ sources: own, ...options }: NativeComputer & { sources?: Partial<RemoteSources> } = {}) {
   const parts = nativeComputer(options)
-  const { sessions, sources } = parts
+  const { sessions, sources, stock } = parts
   const server = fakeRemoteShare()
   const host = vi.fn<RemoteControl>(async () => server)
-  const shares = remoteShares(host, sessions, Object.assign(sources, own))
+  const all = remoteShares(shareSources(sessions, Object.assign(sources, { host }, own)))
+  /** Die Freigabe, wie ein Fenster sie ändert: Geräte über das Tor. */
+  const shares = {
+    change: (settings: Parameters<typeof all.change>[0]) => all.change(settings, stock.admin),
+    launch: all.launch,
+    dispose: all.dispose
+  }
   /** Ein leerer Chat in `/root` und sein erster Auftrag, wie aus einem Fenster. */
   async function open(prompt = 'Test') {
     const opened = await sessions.open(root, undefined, parts.provider.id)
@@ -53,8 +59,10 @@ export function shareable({ sources: own, ...options }: NativeComputer & { sourc
 /** Ein Rechner mit laufender Freigabe; `chat` ist, was sein Server dem Handy anbietet. */
 export async function shared(options: Parameters<typeof shareable>[0] = {}) {
   const parts = shareable(options)
+  await parts.stock.devices.start()
   await parts.shares.change({ enabled: true })
-  return { ...parts, chat: parts.host.mock.calls[0]![0] }
+  const chat = await directDevice(parts.host.mock.calls[0]![0], parts.stock)
+  return { ...parts, chat }
 }
 
 export const inTerminal = (id: string, part: Partial<Session> = {}): Session => ({
@@ -93,10 +101,10 @@ export async function computer(options: Parameters<typeof shareable>[0] = {}) {
 
 /** Die Route des lokalen Servers mit einem gekoppelten Gerät, das alles darf. */
 export async function route(chat: RemoteChat) {
-  const { call, devices } = await pairedDevice(chat, cleanups, { control: true, start: true })
+  const { call, devices, id } = await pairedDevice(chat, cleanups, { control: true, start: true })
   return {
     /** Entzieht dem Gerät den Zugang. */
-    remove: () => devices.manage(devices.devices()[0]!.id),
+    remove: () => devices.revoke(id),
     get: (path: string) => call(path),
     rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions')).data),
     read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id)).data),

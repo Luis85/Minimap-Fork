@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { validDependencies, type PrDependency } from '../../../../shared/pr-dependencies'
 import { api } from '../../app/api'
@@ -11,11 +13,15 @@ const props = defineProps<{ pr: PullRequest }>()
 const messages = usePrMessages()
 const words = computed(() => messages.value.prDependencies)
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const base = ref('')
 const refs = ref('')
 const options = ref<string[]>([])
 const listId = useId()
 const updated = ref(false)
+/** Das Formular, bei dem ein Grund steht. */
+const asked = ref<PrDependency['op']>()
+const reasonAt = (op: PrDependency['op']) => (op === asked.value ? problem.value : undefined)
 const busy = computed(() => store.saving || store.loading)
 const parent = computed(() => dependencies(store.items, props.pr).parent)
 const suggested = computed(() => (parent.value?.merged ? parent.value.base : null))
@@ -52,8 +58,9 @@ async function branches() {
   }
 }
 async function apply(request: PrDependency) {
+  asked.value = request.op
   updated.value = false
-  if (await store.change({ kind: 'dependencies', id: props.pr.id, request })) {
+  if (await change({ kind: 'dependencies', id: props.pr.id, request })) {
     updated.value = true
     if (request.op === 'retarget') await store.inspect()
     else refs.value = props.pr.blockers.join('\n')
@@ -72,12 +79,14 @@ async function apply(request: PrDependency) {
         {{ words.merged }} → {{ suggested }}
       </button>
       <button class="button" :disabled="forbidBase">{{ words.change }}</button>
+      <PrProblem :reason="reasonAt('retarget')" />
     </form>
     <form @submit.prevent="apply(blockers)">
       <label>{{ words.refs }}<textarea v-model="refs" rows="3" /></label>
       <button class="button" :disabled="forbidRefs">
         {{ words.apply }}
       </button>
+      <PrProblem :reason="reasonAt('blockers')" />
     </form>
     <p v-if="error" class="pr-warning" role="alert">{{ words.invalid }}</p>
     <p v-else-if="updated" role="status">{{ words.updated }}</p>

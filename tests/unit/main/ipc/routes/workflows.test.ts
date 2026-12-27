@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { routeHarness } from '@tests/support/route-harness'
-import { memoryFiles } from '@tests/fakes/memory-files'
+import { memoryFiles, type MemoryFiles } from '@tests/fakes/memory-files'
+import { servicesOver } from '@tests/fakes/agent-board'
+import { windowOperations } from '@tests/support/window-operations'
 import { fakePage } from '@tests/fakes/connection'
 import { absolutePath } from '@src/shared/brands'
 import { workflows } from '@src/shared/contract/workflows'
@@ -11,13 +13,19 @@ import lang from '@fixtures/workflows/skill/lang/definition.json'
 import * as v from 'valibot'
 import { workflowDefinitionSchema } from '@src/shared/workflows/model'
 
+/** Das Tor über diesen Dateien, wie es die Fensterphase der Route gibt. */
+const operationsOver = (files: MemoryFiles, registry: Parameters<typeof windowOperations>[1]) =>
+  windowOperations(servicesOver(files), registry)
+
 it('bindet die Projektdateien an das anfragende Fenster und prüft das Ergebnis', async () => {
   const files = memoryFiles({ '.minimap/workflows/README.md': 'Dokumentation' })
   const registry = {
     environmentOf: ({ id }: Pick<Page, 'id'>) =>
       id === windowConnectionId(1) ? { name: 'Projekt', path: absolutePath('/projekt') } : null
   }
-  const { call } = routeHarness<Page>((router) => routeWorkflows(router, files, registry, createSerially()))
+  const { call } = routeHarness<Page>((router) =>
+    routeWorkflows(router, files, operationsOver(files, registry), createSerially())
+  )
   const file = 'Test.bpmn'
   const definition = { id: 'test', name: 'Test', nodes: [], lanes: [], flows: [] }
   const created = await call(workflows.create, { file, definition }, fakePage(1))
@@ -49,7 +57,9 @@ describe('Skills (workflows/31)', () => {
   it('Schreiben wartet in der Warteschlange des Projekts, die auch die Einrichtung nimmt', async () => {
     const files = memoryFiles({})
     const serially = createSerially()
-    const { call } = routeHarness<Page>((router) => routeWorkflows(router, files, registry, serially))
+    const { call } = routeHarness<Page>((router) =>
+      routeWorkflows(router, files, operationsOver(files, registry), serially)
+    )
     let release = () => {}
     let released = false
     const blocker = serially('/projekt', () => new Promise<void>((resolve) => (release = resolve)))
@@ -69,7 +79,9 @@ describe('Skills (workflows/31)', () => {
 
   it('ohne Umgebung folder-not-open, ohne zu lesen oder zu schreiben', async () => {
     const files = memoryFiles({})
-    const { call } = routeHarness<Page>((router) => routeWorkflows(router, files, registry, createSerially()))
+    const { call } = routeHarness<Page>((router) =>
+      routeWorkflows(router, files, operationsOver(files, registry), createSerially())
+    )
     const request = { id: 'wf-lang', version: '3' }
     expect(await call(workflows.skillState, request, fakePage(2))).toEqual({ reason: 'folder-not-open' })
     const command = { ...request, replace: false, targets: [{ target: 'agents' as const, token: 'x' }] }
@@ -82,7 +94,9 @@ describe('Skills (workflows/31)', () => {
 
   it('liest die veröffentlichte Fassung, schreibt nach dem Diff und entfernt wieder', async () => {
     const files = memoryFiles({ '.minimap/workflows/README.md': 'Dokumentation' })
-    const { call } = routeHarness<Page>((router) => routeWorkflows(router, files, registry, createSerially()))
+    const { call } = routeHarness<Page>((router) =>
+      routeWorkflows(router, files, operationsOver(files, registry), createSerially())
+    )
     const page = fakePage(1)
     const { version: _version, ...draft } = v.parse(workflowDefinitionSchema, lang)
     const created = await call(workflows.create, { file: 'Lang.bpmn', definition: draft }, page)

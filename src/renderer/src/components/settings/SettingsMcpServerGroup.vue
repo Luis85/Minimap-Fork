@@ -9,7 +9,7 @@
  * (`stdioSettings` im Store `plugin-slots`, Ticket 09; die Inbox ihre MCP-Konfiguration): Die Gruppe kennt keine.
  */
 import { computed, watch } from 'vue'
-import type { McpServerName } from '../../../../shared/mcp/endpoint'
+import { MCP_SERVER_NAMES, type McpServerName } from '../../../../shared/mcp/endpoint'
 import { api } from '../../app/api'
 import { useFollowers } from '../../composables/use-followers'
 import { serverRows } from '../../settings/mcp-server-rows'
@@ -19,6 +19,7 @@ import { useMcpProjectStore } from '../../stores/mcp-project'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSettingsStore } from '../../stores/settings'
 import SettingsMcpServer from '../mcp-server/SettingsMcpServer.vue'
+import AccessJournal from '../agent-access/AccessJournal.vue'
 import AccessSettings from '../agent-access/AccessSettings.vue'
 import ClientTokenSettings from '../agent-access/ClientTokenSettings.vue'
 
@@ -39,11 +40,15 @@ watch(
 const switchKeys = { extensions: 'mcpServerExtensions', inbox: 'mcpServerInbox', minimap: 'mcpServerMinimap' } as const
 
 const servers = computed(() =>
-  serverRows(endpoint.monitor, {
-    extensions: settings.values.mcpServerExtensions,
-    inbox: settings.values.mcpServerInbox,
-    minimap: settings.values.mcpServerMinimap
-  })
+  serverRows(
+    endpoint.monitor,
+    {
+      extensions: settings.values.mcpServerExtensions,
+      inbox: settings.values.mcpServerInbox,
+      minimap: settings.values.mcpServerMinimap
+    },
+    MCP_SERVER_NAMES.filter((name) => settings.isUnreadable(switchKeys[name]))
+  )
 )
 
 function toggle(server: McpServerName, on: boolean): void {
@@ -56,8 +61,10 @@ function toggle(server: McpServerName, on: boolean): void {
     :endpoint="endpoint.state"
     :door="endpoint.door"
     :with-app="settings.values.mcpEndpointAutoStart"
+    :with-app-unreadable="settings.isUnreadable('mcpEndpointAutoStart')"
     :port="settings.values.mcpEndpointPort"
     :token="endpoint.token"
+    :token-unreadable="endpoint.tokenUnreadable"
     :windows="api.host.id === 'win32'"
     :servers="servers"
     :folder="folder"
@@ -72,6 +79,8 @@ function toggle(server: McpServerName, on: boolean): void {
     @toggle="toggle"
     @disconnect="endpoint.disconnect"
   >
-    <template #access><AccessSettings v-if="folder" /><ClientTokenSettings v-if="folder" /></template>
+    <template #access>
+      <template v-if="folder"><AccessSettings /><ClientTokenSettings /><AccessJournal /></template>
+    </template>
   </SettingsMcpServer>
 </template>

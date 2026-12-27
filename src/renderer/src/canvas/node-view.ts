@@ -1,7 +1,7 @@
 /** Was ein Canvas-Knoten aus seinen Daten für die Anzeige entscheidet; rein, ohne Oberfläche. */
 import type { FilePreview } from '../../../shared/explorer'
 import { PREVIEW_IMAGE_BYTES } from '../../../shared/explorer'
-import { visibleName } from '../terminal/mention'
+import { visibleName } from '../../../shared/search/visible-name'
 
 const MEGABYTES = `${PREVIEW_IMAGE_BYTES / (1024 * 1024)} MB`
 

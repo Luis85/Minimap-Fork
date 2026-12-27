@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import {
   historyPath,
   remoteHistory,
+  NOT_SERVED,
   remoteItems,
   remotePaths,
   remoteRefused,
@@ -14,25 +15,32 @@ import {
   type RemoteView
 } from '../../../../shared/remote'
 import type { RemoteFile } from '../../../../shared/remote/images'
+import type { RemoteMention, RemoteMentionRef } from '../../../../shared/remote/mentions'
 import type { Answer } from './client'
 import { settled } from './outcome'
 
 export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise<Answer>
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
 /**
- * `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe
- * nennt der Rechner (`RemoteInputRefusal`).
+ * `forbidden`: Dem Gerät fehlt das Recht. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe nennt der Rechner
+ * (`RemoteInputRefusal`). `not-served`: Im Servermodus gibt es das nicht.
  */
 export type Delivery =
   | 'done'
-  | 'stale'
+  | 'changed'
+  | 'gone'
+  | 'forbidden'
   | 'unconfirmed'
   | 'offline'
+  | 'not-served'
   | 'closed'
   | 'busy'
   | 'unsuited'
   | 'command'
   | 'handed'
+  | 'no-file'
+  | 'no-name'
+  | 'no-item'
 
 export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T | Unread {
   if ('reason' in answer) return answer
@@ -54,11 +62,14 @@ export async function readEarlier(send: Send, id: string, before: number): Promi
   return read(remoteHistory, await send(historyPath(id, before)))
 }
 
+function refusalIn(text: string) {
+  const refused = v.safeParse(v.pipe(v.string(), v.parseJson(), remoteRefused), text)
+  return refused.success ? refused.output : undefined
+}
+
 /** Ohne lesbaren Grund gilt der Stand als veraltet. Scheiterte das Übergeben, kann ein Teil schon angekommen sein. */
 function refusedFor(text: string): Delivery {
-  const refused = v.safeParse(v.pipe(v.string(), v.parseJson(), remoteRefused), text)
-  const reason = refused.success ? refused.output.reason : 'changed'
-  if (reason === 'gone' || reason === 'changed') return 'stale'
+  const reason = refusalIn(text)?.reason ?? 'changed'
   return reason === 'failed' ? 'unconfirmed' : reason
 }
 
@@ -66,14 +77,18 @@ function delivered(answer: Answer): Delivery {
   if ('reason' in answer) return 'offline'
   if (answer.status === 204) return 'done'
   if (answer.status === 409) return refusedFor(answer.text)
-  return answer.status === 403 ? 'stale' : 'unconfirmed'
+  if (answer.text === NOT_SERVED) return 'not-served'
+  return answer.status === 403 ? 'forbidden' : 'unconfirmed'
 }
 
 /** Was an einer Nachricht hängt: Bilder als `data:`-Adressen und Textdateien. */
 export interface Attached {
   images: readonly string[]
   files: readonly RemoteFile[]
+  /** Einträge aus Minimap; zum Rechner geht nur ihre Kennung. */
+  mentions: readonly RemoteMention[]
 }
+export const nothingAttached: Attached = { images: [], files: [], mentions: [] }
 
 /** Eine Nachricht; `request` bleibt, bis klar ist, dass sie ankam. */
 export interface Message extends Attached {
@@ -84,14 +99,26 @@ export interface Message extends Attached {
 /** So oft fragt das Handy nach einem Abriss nach, ob eine Nachricht ankam. */
 const LOST_TRIES = 4
 
-/** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
+/**
+ * `sequence`: der gezeigte Stand. In einem Terminal muss er noch gelten; in einem Chat entscheidet er nur, ob die Nachricht in
+ * den laufenden Auftrag gehört. `lost` erfährt, welche Einträge es nicht mehr gibt.
+ */
 export async function sendPrompt(
   send: Send,
   target: { id: string; sequence: number },
-  { request, text, images, files }: Message
+  { request, text, images, files, mentions }: Message,
+  lost?: (missing: readonly RemoteMentionRef[]) => void
 ): Promise<Delivery> {
-  const order = { ...target, request, prompt: text, ...(images.length && { images }), ...(files.length && { files }) }
-  const result = delivered(await settled(send, remotePaths.prompt, order, LOST_TRIES))
+  const order = {
+    ...{ ...target, request, prompt: text },
+    ...(images.length && { images }),
+    ...(files.length && { files }),
+    ...(mentions.length && { mentions: mentions.map(({ kind, id }) => ({ kind, id })) })
+  }
+  const answer = await settled(send, remotePaths.prompt, order, LOST_TRIES)
+  const missing = 'text' in answer && answer.status === 409 ? refusalIn(answer.text)?.missing : undefined
+  if (missing) lost?.(missing)
+  const result = delivered(answer)
   return result === 'offline' ? 'unconfirmed' : result
 }
 

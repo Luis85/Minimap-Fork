@@ -4,7 +4,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, pairedPage, settle, stubResize } from './phone-page'
+import { button, click, narrow, open, openMenu, pairedPage, settle, stubResize, way } from './phone-page'
 
 const A = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const model = { id: 'opus', efforts: ['low', 'high'], defaultEffort: 'high' }
@@ -100,7 +100,7 @@ describe('Neue Idee', () => {
 it('steht bei den Chats, mit ihrer Frage', async () => {
   computer.add({ id: 'b', title: 'Export', status: 'needs-you', idea: { question: 'Welches Format?' } })
   const page = await start()
-  expect(page.get('.row-button').text()).toMatch(/^Export.*Welches Format\?.*minimap/)
+  expect(page.get('[data-slot=row]').text()).toMatch(/^Export.*Welches Format\?/)
 })
 
 describe('Gespräch', () => {
@@ -138,7 +138,7 @@ describe('Gespräch', () => {
     expect(page.findAll<HTMLInputElement>('input[type="radio"]').some(({ element }) => element.checked)).toBe(false)
     expect(answer(page).attributes('disabled')).toBeDefined()
     // Vorgelesen über den Status, auch wenn der Fokus woanders steht.
-    expect(page.get('[role="status"]').text()).toContain('Welches Format?')
+    expect(page.get('.view [role="status"]').text()).toContain('Welches Format?')
   })
 
   it('holt eine neue Frage ins Bild, auch wenn man weiter oben liest', async () => {
@@ -198,7 +198,7 @@ describe('Gespräch', () => {
 
   it('sagt „Entwurf vollständig“, wenn nichts mehr offen ist, und führt dorthin', async () => {
     const page = await talk({ draft: { ...draft, open: [], tickets: ['Export schreiben'] } })
-    expect(page.get('[role="status"]').text()).toBe('Entwurf vollständig')
+    expect(page.get('.view [role="status"]').text()).toBe('Entwurf vollständig')
     await click(page, 'Entwurf ansehen')
     expect(page.get('.view').text()).toContain('Export schreiben')
   })
@@ -288,7 +288,8 @@ describe('Draft-PR', () => {
   it('führt über seine Nummer ins Backlog und schweigt, solange alles stimmt', async () => {
     const page = await drafted({ publication: { number: 12 } })
     expect(page.find('.publish').exists()).toBe(false)
-    expect(page.get('.pull').attributes('aria-label')).toBe('Pull Request #12')
+    await openMenu(page)
+    expect(way(page, 'Pull Request #12')).toBeDefined()
   })
 
   it('sagt auch im Gespräch, wenn spätere Antworten nicht ankamen', async () => {

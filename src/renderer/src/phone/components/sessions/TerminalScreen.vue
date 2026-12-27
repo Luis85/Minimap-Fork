@@ -9,13 +9,19 @@ const lines = computed(() => screenLines(props.frame))
 </script>
 
 <template>
-  <pre><template v-for="(line, index) in lines" :key="index">{{ line.before }}<mark v-if="line.cursor">{{ line.cursor }}</mark>{{ line.after + '\n' }}</template></pre>
+  <pre
+    data-canvas
+  ><template v-for="(line, index) in lines" :key="index">{{ line.before }}<mark v-if="line.cursor">{{ line.cursor }}</mark>{{ line.after + '\n' }}</template></pre>
 </template>
 
 <style scoped>
 pre {
-  margin: 12px 0 0;
+  margin: 12px 0;
+  padding: 12px;
   overflow-x: auto;
+  background: var(--sidebar);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
   font: var(--text-m) / 1.4 var(--mono);
   tab-size: 4;
 }

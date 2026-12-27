@@ -23,6 +23,12 @@ const allowed: Record<string, string> = {
   'renderer/src/phone/token-store.ts': 'localStorage',
   // … ihre Vorgaben für neue Chats (remote-control/45)
   'renderer/src/phone/defaults-store.ts': 'localStorage',
+  'renderer/src/phone/last-store.ts': 'localStorage',
+  'renderer/src/phone/target-store.ts': 'localStorage',
+  // … was sie vom Backlog behält (remote-control/213, 215)
+  'renderer/src/phone/pulls-store.ts': 'localStorage',
+  // … wie hoch seine Tastatur ist (remote-control/219)
+  'renderer/src/phone/frame/keyboard-store.ts': 'localStorage',
   // … und je Tab die Stelle, an der sie stand (remote-control/18).
   'renderer/src/phone/place-store.ts': 'sessionStorage',
   'shared/sessions/native-inventory.ts': 'settings.json',

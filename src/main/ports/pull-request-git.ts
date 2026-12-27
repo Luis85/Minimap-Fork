@@ -11,7 +11,7 @@ import type { LabelLooks } from '../../shared/pr-labels'
 import type { PrAction, PrInspection, PrReason, PullRequest } from '../../shared/pull-requests'
 import type { ClaimRemote, ClaimReply } from './pull-request-claims'
 import type { PullRequestPlatform } from './pull-request-platform'
-import type { KnownPulls, PullsReply } from './pull-request-watch'
+import type { KnownBranch, KnownPulls, PullsReply } from './pull-request-watch'
 
 /** Welcher PR auf welcher Plattform. */
 type PlatformRef = Pick<PrPlatform, 'kind' | 'repository' | 'number'>
@@ -65,15 +65,26 @@ interface LabelledPull {
   github: Pick<PrPlatform, 'repository' | 'number'> | null
 }
 
+/** Was Git zu einem Pull Request sagt, bevor jemand die Plattform fragt. */
+export interface PrStand {
+  /** Nennt alles daran, wovon `inspect` abhängt: Spitzen von Branch und Ziel, lokale Änderungen und `origin`. */
+  key: string
+  /** Der Vergleich der lokalen Commits; fehlt ohne Branch und Ziel in diesem Repository. */
+  compared: PrReply<PrInspection> | undefined
+}
+
 export interface PullRequestGit {
   /** Die Branches mit ihren Datensätzen, ohne Netz und ohne etwas zu ändern; ohne main keine. */
   branches?(env: string): Promise<GitBranches | undefined>
   /** Holt die Branches von `origin`. `none`: Es gibt keinen Git-Server. */
   fetch?(env: string): Promise<{ value: true } | { reason: 'none' | 'failed' }>
-  workflows?(env: string, input: WorkflowRequest): Promise<PrReply<WorkflowReport>>
+  /** CI-Läufe, nur bei GitHub; `signal` beendet auch das Programm der Plattform. */
+  workflows?(env: string, input: WorkflowRequest, signal?: AbortSignal): Promise<PrReply<WorkflowReport>>
   interact?(env: string, pr: PullRequest, request: PrRemote): Promise<PrReply<PullRequest>>
-  /** `signal` beendet auch das Programm der Plattform. */
-  inspect(env: string, pr: PullRequest, signal?: AbortSignal): Promise<PrReply<PrInspection>>
+  /** Der lokale Stand in diesem Augenblick; wer eine Antwort von `inspect` teilt, liest ihn vorher. */
+  stand?(env: string, pr: PullRequest): Promise<PrReply<PrStand>>
+  /** `signal` beendet auch das Programm der Plattform; mit `stand` liest es den lokalen Vergleich nicht noch einmal. */
+  inspect(env: string, pr: PullRequest, signal?: AbortSignal, stand?: PrStand): Promise<PrReply<PrInspection>>
   /** `linked`: gekoppelte PRs; was in der Liste fehlt und zum Repository aus `origin` gehört, liest er einzeln nach. */
   sync(
     env: string,
@@ -95,7 +106,7 @@ export interface PullRequestGit {
   /** Dieselben Vorgänge, dazu mit einer weiteren Plattform; welche gilt, entscheidet `origin`. */
   withPlatform?(other: (env: string) => PullRequestPlatform): PullRequestGit
   /** Der Stand für die Ereignisse (workflows/71); `known` eines anderen Repositorys gilt nicht. */
-  watched(env: string, known?: KnownPulls): Promise<PullsReply>
+  watched(env: string, known?: KnownPulls, branches?: readonly KnownBranch[]): Promise<PullsReply>
   /** Der Zugang zu den Ansprüchen im Repository der Umgebung (workflows/85). */
   claims(env: string): Promise<ClaimReply<ClaimRemote>>
   /** Setzt oder entfernt das Label der Fastlane, nur auf Klick eines Menschen; steht es schon so, ist es getan. */

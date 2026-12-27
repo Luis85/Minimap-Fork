@@ -56,6 +56,16 @@ describe('Zeile', () => {
       updatedAt: 5
     })
   })
+  it.each([
+    [{ kind: 'syntax' }, 'unsavable'],
+    [{ kind: 'no-head', unread: true }, 'unread'],
+    [{ kind: 'newer-version', unread: true }, 'newer-version'],
+    [{ kind: 'copies' }, 'copies']
+  ] as const)('nennt, dass nichts speicherbar ist, ohne Datei und Ordner: %o', (damage, word) => {
+    const glance = glanceOf(pull({ damage: { ...damage, file: 'a.md', folder: '/home/ich/csv' } }), [], config)
+    expect(glance.damage).toBe(word)
+    expect(glanceOf(pull({}), [], config)).not.toHaveProperty('damage')
+  })
   it('zählt als gebaut, was in der Prüfspalte steht oder geschlossen ist, von allen genannten', () => {
     const at = (text: string) => {
       const path = entryPath('.scratch/export/issues/04-csv.md')
@@ -104,6 +114,7 @@ describe('Einzelheiten', () => {
     ['offline', 'offline'],
     ['signed-out', 'signed-out'],
     ['stale', 'stale'],
+    ['copies', 'conflict'],
     ['unavailable', 'unavailable'],
     ['invalid', 'unavailable']
   ] as const)('behält bei „%s“ die lokalen Angaben und nennt den Grund', (reason, problem) => {

@@ -1,13 +1,14 @@
 import type { BoardConfig } from '../ports/board-config'
+import type { BoardSessions } from '../ports/board-sessions'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
-import type { ScopeOf } from '../page/connection-scope'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
 import type { EventSink } from '../ports/event-sink'
 import type { ReviewProfile } from '../ports/review-profile'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
+import { RECIPIENT } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createAutomaticReview, reviewMaterial } from '../independent-review'
 import type { AbsolutePath } from '../../shared/brands'
@@ -75,20 +76,28 @@ export function createReviewBoard(
   {
     reviewProfile,
     boardConfig,
-    scopeOf,
-    log
-  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { scopeOf: ScopeOf },
+    boardSessions,
+    log,
+    localTemplates
+  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { boardSessions: BoardSessions; localTemplates?: string },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
-  git: () => { worktrees: Pick<GitWorktrees, 'viewsOf'>; workflow: Pick<GitWorkflow, 'head'> }
+  git: () => {
+    worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'follow' | 'looked'>
+    workflow: Pick<GitWorkflow, 'head'>
+  }
 ): Board {
   return createBoard({
     reviewProfile,
     boardConfig,
+    sessions: boardSessions,
     files,
     watcher,
-    scopeOf,
     log,
+    localTemplates,
     worktreesOf: (path) => git().worktrees.viewsOf(path),
+    worktreesKnown: (path) => git().worktrees.hasViews(path),
+    followWorktrees: (path) => git().worktrees.follow(path),
+    worktreesLooked: (path) => git().worktrees.looked(path),
     assignments: createAssignments(files, reviewProfile, { head: (repo) => git().workflow.head(repo) })
   })
 }
@@ -96,7 +105,14 @@ export function createReviewBoard(
 export function wireReviews(parts: Parts) {
   const { board, git, reviewProfile, nativeSessions, registry, events, log, reviewer } = parts
   const { worktrees } = git
+  const shownIn = (root: AbsolutePath) =>
+    registry.environmentPages().some(({ environment }) => environment.path === root)
   const service = createAutomaticReview({
+    async ticket(root, path) {
+      if (shownIn(root)) return undefined
+      const { tickets } = await board.read(root, (await workflowConfigOf(parts, root)).root)
+      return tickets.find((one) => one.path === path)
+    },
     reviewProfile,
     review: nativeSessions.review,
     cliVersion: cliVersionOf(nativeSessions),
@@ -108,7 +124,14 @@ export function wireReviews(parts: Parts) {
       if (!original) return
       const path = item.worktree ?? (await worktrees.ticketWorktree(root, item.path))
       if (typeof path !== 'string') return
-      return reviewMaterial(root, { ...item, worktree: path }, original, { reviewRead: git.review.read })
+      return reviewMaterial(root, { ...item, worktree: path }, original, {
+        reviewRead: git.review.read,
+        async closed(file, mainFolder) {
+          const { dataFolder } = parts.files
+          if (!dataFolder) return false
+          return mainFolder === undefined || dataFolder.closedInRepository(mainFolder, file, RECIPIENT)
+        }
+      })
     },
     notify(root, path) {
       // Leer heißt: jedes Ticket der Umgebung, etwa nach dem Schalter.
@@ -119,12 +142,14 @@ export function wireReviews(parts: Parts) {
       })
     }
   })
-  const boardWatch = board.watch.onSnapshot((root, page, snapshot) => {
-    if (snapshot.problem) return
+  const boardWatch = board.watch.onSnapshot((root, snapshot) => {
+    // Ein Review startet einen Agenten: nur, solange ein Fenster die Umgebung zeigt.
+    const shown = () => shownIn(root)
+    if (snapshot.problem || !shown()) return
     void board.state
       .serially('review:' + root, async () => {
         const config = await workflowConfigOf(parts, root)
-        if (config.root !== snapshot.root || registry.environmentOf(page)?.path !== root) return
+        if (config.root !== snapshot.root || !shown()) return
         // Das Warten auf ein Urteil darf neuere Ticketfassungen nicht zurückhalten.
         void service.observe(root, snapshot.tickets, config).catch((error) => log.error('Review beobachten', error))
       })

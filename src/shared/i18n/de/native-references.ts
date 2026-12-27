@@ -3,6 +3,8 @@ export const nativeReferences = {
   worktree: 'Die Datei stammt aus einem anderen Arbeitsordner. Wähle die Datei hier mit @ aus.',
   addBoth: 'Datei hinzufügen oder Skill auswählen',
   search: { files: 'Dateien suchen', skills: 'Skills suchen' },
+  /** Ein Eintrag aus Minimap, vom Handy angehängt. */
+  items: { session: 'Session', ticket: 'Ticket', feature: 'Feature', epic: 'Epic', file: 'Datei' },
   files: 'Dateien',
   skills: 'Skills',
   add: 'Datei hinzufügen',

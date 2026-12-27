@@ -30,9 +30,9 @@
       "expect": { "purpose": "report", "mode": "informational", "level": "quick", "waitMs": 0 }
     },
     {
-      "name": "Custom-Seite mit eigener Stufe",
+      "name": "Custom-Seite mit eigener Stufe, ohne Frage zum Ansehen",
       "args": {"requestKey":"custom-1","content":{"type":"custom","html":"<p>Test</p>"}},
-      "expect": { "purpose": "decision", "mode": "blocking", "level": "custom", "waitMs": 0 }
+      "expect": { "purpose": "report", "mode": "informational", "level": "custom", "waitMs": 0 }
     }
   ],
   "invalid": [

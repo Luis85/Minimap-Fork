@@ -16,7 +16,7 @@
  */
 import type { AbsolutePath } from '../brands'
 import { sameFolder, type PathPlatform } from '../path-containment'
-import { holderOf, sameHolder, type AccessHolder, type Caller } from './caller'
+import { holderOf, sameHolder, type AccessHolder, type HeldCaller } from './caller'
 
 /** Die Stufen in ihrer Ordnung; jede schließt die vor ihr ein. */
 export const ACCESS_LEVELS = ['off', 'view', 'see', 'control'] as const
@@ -60,6 +60,11 @@ export function untilOf(duration: AccessDuration, now: number): number | 'app' {
   return duration === 'app' ? 'app' : now + DURATION_MS[duration]
 }
 
+/** Gilt `until` länger als `other`? Das Ende der App liegt hinter jeder Uhrzeit. */
+export function endsLater(until: number | 'app', other: number | 'app'): boolean {
+  return other !== 'app' && (until === 'app' || until > other)
+}
+
 /**
  * Warum ein Zugriff endete: Frist um, widerrufen, oder die Anfrage abgelehnt (agenten-zugriff/17). Abgelehnt gilt
  * wie widerrufen bis zum nächsten Erteilen, antwortet aber `no-access`: Ohne Ja bleibt es bei keinem Zugriff (Q9).
@@ -80,7 +85,8 @@ export type AccessRecord =
   | (RecordBase & { state: 'ended'; ending: AccessEnding })
 
 export interface AccessQuestion {
-  caller: Caller
+  /** Nur ein Aufrufer mit Halter: Für das Fenster (`owner`) fragt das Tor nicht (agenten-zugriff/43). */
+  caller: HeldCaller
   /** Die Stufe der Operation. */
   required: GrantLevel
   records: readonly AccessRecord[]
@@ -105,7 +111,7 @@ export function isRunning(record: AccessRecord, now: number): boolean {
 }
 
 /** Die Stufe, die der Aufrufer in der Umgebung hält: aus laufenden Zugriffen, bei eigenen Agenten mindestens Ansicht. */
-function heldLevel(caller: Caller, mine: readonly AccessRecord[], now: number): AccessLevel {
+function heldLevel(caller: HeldCaller, mine: readonly AccessRecord[], now: number): AccessLevel {
   const own: AccessLevel = caller.kind === 'minimap-agent' ? 'view' : 'off'
   return mine.filter((record) => isRunning(record, now)).reduce<AccessLevel>((held, r) => higher(held, r.level), own)
 }

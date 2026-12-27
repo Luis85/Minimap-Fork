@@ -3,7 +3,6 @@ import { expect, it, onTestFinished } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import ProjectMap from '@src/renderer/src/components/project-map/ProjectMap.vue'
-import { projectMap } from '@src/shared/contract/project-map'
 import type { MapData } from '@src/shared/project-map'
 import { indexMap, layoutMap, lineage } from '@src/renderer/src/project-map/layout'
 
@@ -33,8 +32,7 @@ function sample(): MapData {
 }
 async function setup(list = false, data = sample()) {
   const api = createFakeApi()
-  api.answer(projectMap.show, () => data)
-  api.answer(projectMap.hide, () => undefined)
+  api.streams.stream('board.watch-map', () => data)
   const { wrapper } = mountWithApp(ProjectMap, { api, props: { list } })
   onTestFinished(() => wrapper.unmount())
   await flushPromises()
@@ -157,15 +155,14 @@ it('überspringt die gefaltete erste Session bei der Navigation und behält die 
   const ended = data.nodes.splice(5, 1)[0]!
   data.nodes.splice(3, 0, ended)
   const api = createFakeApi()
-  api.answer(projectMap.show, () => data)
-  api.answer(projectMap.hide, () => undefined)
+  api.streams.stream('board.watch-map', () => data)
   const { wrapper: w } = mountWithApp(ProjectMap, { api, props: {} })
   onTestFinished(() => w.unmount())
   await flushPromises()
   await w.get('.project-map').trigger('keydown', { key: '+' })
   await w.get('[data-id="a/1"]').trigger('click')
   const before = w.emitted('selected')?.length
-  api.emit('projectMap.snapshot', structuredClone(data))
+  api.streams.change('board.watch-map', structuredClone(data))
   await flushPromises()
   expect(w.emitted('selected')?.length).toBe(before)
   await w.get('.map-cells').trigger('keydown', { key: 'ArrowRight' })

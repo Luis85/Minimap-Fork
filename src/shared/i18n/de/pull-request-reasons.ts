@@ -1,0 +1,25 @@
+/** Je eigenem Grund der Operationen `pull-requests.*` ein Wort (git/14), für CLI und Einstellungen › MCP-Server. */
+export const pullRequestReasons = {
+  missing: 'fehlt',
+  damaged: 'Datensatz beschädigt',
+  copies: 'zwei Fassungen des Datensatzes',
+  unavailable: 'nicht verfügbar',
+  cancelled: 'abgebrochen',
+  offline: 'nicht erreichbar',
+  'signed-out': 'nicht angemeldet',
+  'rate-limit': 'Anfragegrenze erreicht',
+  invalid: 'nicht gültig',
+  busy: 'gerade belegt',
+  stale: 'nicht mehr aktuell',
+  unsupported: 'nicht unterstützt',
+  forbidden: 'keine Berechtigung',
+  'no-diff': 'Diff nicht verfügbar',
+  'no-repository': 'kein Repository',
+  'switched-off': 'Erweiterung Azure DevOps aus',
+  'program-missing': 'az CLI fehlt',
+  'extension-missing': 'az-Erweiterung fehlt',
+  'not-found-or-denied': 'nicht gefunden oder kein Zugriff',
+  timeout: 'Zeitüberschreitung',
+  'not-connected': 'Azure DevOps nicht verbunden',
+  'other-project': 'origin gehört zu einem anderen Projekt'
+}
