@@ -351,6 +351,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
+  'devices.activity': none({ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
   ...deviceRows(none),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS

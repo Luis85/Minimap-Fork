@@ -80,6 +80,7 @@ interface AgentApiSources {
    */
   grantJournalFile?: GrantJournalFile | undefined
   /** Der Bestand der gekoppelten Geräte (agenten-zugriff/59); er gilt nur mit dem Journal, darum ohne Fenster keiner. */
+  deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
   deviceFile?: DeviceFile | undefined
   /** Meldet jedes geschlossene Fenster einer Umgebung: Was ein Gerät dort ansah, endet dann. */
   onWindowClosed(listener: () => void): () => void
@@ -214,6 +215,14 @@ export function composeAgentApiWiring(
     createDevices({ file: api.deviceFile, journal, now, log: api.log, changes: createStateSource() })
   // Nach dem Abgleich der Stufen: Er liest das Journal zuerst.
   void devices?.start()
+  // Nach dem Ende der nativen Sessions auch die letzten Zeilen des Geräteprotokolls abwarten.
+  const deviceJournal = api.deviceJournal
+  if (deviceJournal)
+    sources.own<Shutdown & Disposable>({
+      name: 'device-journal.save',
+      shutdown: () => deviceJournal.save?.(),
+      dispose() {}
+    })
   // Letzte Gelegenheit für einen Entzug, der sich bisher nicht speichern ließ; ohne einen geschieht nichts.
   if (devices)
     sources.own<Shutdown & Disposable>({ name: 'devices.save', shutdown: () => devices.save(), dispose() {} })
@@ -267,6 +276,7 @@ export function composeAgentApiWiring(
       ticketCopies: api.ticketCopies,
       boardRoot: api.boardRoot,
       grants: journal,
+      deviceJournal: api.deviceJournal,
       paired: devices && { recognize: devices.recognize, onChange: changesOf(devices, api.onWindowClosed) },
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },

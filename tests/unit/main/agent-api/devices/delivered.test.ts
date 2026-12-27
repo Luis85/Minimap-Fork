@@ -1,6 +1,7 @@
 /** ADR 0054: Ein Entzug stoppt die Übergabe, ein zugestellter Auftrag darf nicht zum erneuten Senden verleiten. */
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
+import { writeClient } from '@src/main/agent-api/device-write-client'
 import { deviceStartHandlers, deviceStartOperations } from '@src/main/agent-api/devices/device-starts'
 import { deviceWriteHandlers, deviceWriteOperations } from '@src/main/agent-api/devices/write-sessions'
 import { absolutePath } from '@src/shared/brands'
@@ -187,5 +188,49 @@ it.each(['abgelehnt nach Entzug', 'gestartet vor Entzug', 'abgelehnt mit Recht']
     expect(await result).toEqual(
       scenario === 'abgelehnt nach Entzug' ? { reason: 'access-revoked' } : { ok: true, value }
     )
+  }
+)
+
+it.each(['sessions.send', 'sessions.steer'] as const)(
+  '%s: meldet den Ablauf der Vormerkung sofort an Server und Protokoll, auch beim Rückfall vom Lenken',
+  async (operation) => {
+    const { devices } = deviceStock()
+    await devices.start()
+    const token = await pairOne(devices)
+    const { id } = devices.recognize(token)!
+    const record = vi.fn()
+    const gate = createAgentApiGate({
+      devices,
+      deviceJournal: { record, seen: vi.fn(), read: vi.fn() },
+      operations: deviceWriteOperations,
+      handlers: deviceWriteHandlers,
+      access: { check: vi.fn() }
+    })
+    const queued = deferred<() => void>()
+    const reply = deferred<RemoteReceipt>()
+    const phone = gate.forDevice(token, {
+      sessionId: () => session,
+      session: () => absolutePath('/a'),
+      project: () => undefined,
+      hasWindow: () => true,
+      writer(_id, _current, order) {
+        const submit = () => {
+          queued.resolve(order.expired)
+          return reply.promise
+        }
+        return { send: submit, steer: submit, act: vi.fn() }
+      }
+    })
+    const expired = vi.fn()
+    const result = writeClient(phone, () => operation).send(session, 'Danach', 1, () => true, expired)
+    const expire = await queued.promise
+    expect(expired).not.toHaveBeenCalled()
+    expire()
+    expect(expired).toHaveBeenCalledOnce()
+    expect(record).toHaveBeenCalledWith(id, operation, session, 'expired')
+    reply.resolve({ reason: 'gone' })
+    expect(await result).toEqual({ reason: 'gone' })
+    expect(record).toHaveBeenCalledOnce()
+    expect(expired).toHaveBeenCalledOnce()
   }
 )
