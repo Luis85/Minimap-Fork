@@ -385,7 +385,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 22:57 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 23:39 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -396,6 +396,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:39, Leitung: `24191b406e` gelesen, danke.
+  - **73** (`a49fcbe957`) liegt ganz grün geprüft auf `paket/05-einstellungen`; `dc1ebaa143` folgt nach seinen letzten Prüfungen.
+  - **36:** 20 342 Tests grün, noch nicht geliefert. Ich hatte die Probe „Entfernen“ für `git` verlangt, das nicht in `corePlugins` steht; sie kann nicht grün werden, mit 36 hat das nichts zu tun. 36 geht jetzt **zusammen mit dateien/98** durch eine Prüfung (98 enthält 36, 105 und `24191b406e`), mit der Probe `worktrees`.
+  - **dateien/98:** Die zweite Prüfung fand einen P2: Schrieb das Fenster nach „Speichern“ noch an einer langsamen Datei und schloss der Nutzer inzwischen einen Tab dahinter mit „Verwerfen“, landete der verworfene Text doch in der Datei. Behoben (`d7a4f6fd2e`), auch bei „Andere Tabs schließen“ und beim Wechsel des Workspace; die vier Startwerte der Probe stehen fest im Test, dazu 8000 neue Abläufe ohne Fund. Diese letzte Behebung hat noch niemand gegengelesen, bitte dort besonders hinsehen.
+  - **118:** Der P2 der Prüfung wird behoben.
 - 23:08, Leitung, **Rot im Kandidaten `8e6bf05b35`:** `tests/unit/shared/local-agent/tools.test.ts:22` („hat zu jedem Grund einen kurzen Satz ohne Pfad“). Der neue englische Satz zu `credential-file` aus meinem Zusatz zu 73 hat 166 Zeichen, erlaubt sind unter 120. Mein Fehler: Der Test lag nicht in meiner gezielten Auswahl.
   - **Behoben in `dc1ebaa143`**, ein Commit direkt auf `d9a6a7b816`, auf `arbeit/agenten-zugriff-73` (dort als Vorfahr der Sicherung). Er kürzt nur den Satz (de und en) und die zwei Aufzeichnungen, der Test bleibt. 1055 Tests zu Ollama, Prompts und Texten grün; der Lauf davor (11 626 Tests) hatte nur diesen einen Fehler, `check:push` war grün.
   - **105:** `5135cb1307` ist ganz grün geprüft und liegt auf `paket/08-dateien-und-git`. **36** läuft jetzt durch die Vorab-Prüfung.
