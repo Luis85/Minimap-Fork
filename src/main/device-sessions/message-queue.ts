@@ -10,14 +10,14 @@ import { waitingMessages } from './waiting-messages'
 
 export type MessageQueue = ReturnType<typeof messageQueue>
 
-export function messageQueue({ heldMessages: store, devices }: Pick<RemoteSources, 'heldMessages' | 'devices'>) {
-  const isPaired = (device: string): boolean => !!devices?.list().some(({ id }) => id === device)
-  const lapsed = lapsedMessages({ store, isPaired })
+export function messageQueue({ heldMessages }: Pick<RemoteSources, 'heldMessages'>) {
+  const lapsed = lapsedMessages(heldMessages)
   const waiting = waitingMessages(lapsed)
   return {
     /** `has` und `any` zählen nur wartende: Eine verfallene hält weder die nächste Nachricht noch ein Update auf. */
     ...waiting,
     resend: lapsed.resend,
+    arrivedAs: lapsed.arrivedAs,
     /** Ob der Nutzer über eine davon noch entscheidet. */
     isOpen: (item: NativeItem): boolean => waiting.has(item) || lapsed.has(item),
     onChanged(listener: () => void): Disposable {

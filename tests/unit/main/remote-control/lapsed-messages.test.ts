@@ -1,7 +1,7 @@
 /** Verfallene Nachrichten (remote-control/157): Freigabe aus und ein, Neustart, noch einmal senden, zurücknehmen. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
-import type { HeldMessages } from '@src/main/ports/held-messages'
+import type { HeldMessage, HeldMessages } from '@src/main/ports/held-messages'
 import type { NativeItem } from '@src/main/device-sessions/sources'
 import { lapsedMessages } from '@src/main/device-sessions/lapsed-messages'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -87,11 +87,13 @@ it('kennt sie nach einem Neustart der App noch, mit eigenem Grund', async () => 
   const { appData } = memoryAppData()
   let store = jsonHeldMessages(appData)
   const heldMessages: HeldMessages = {
+    sessions: () => store.sessions(),
     of: (session) => store.of(session),
     save: (session, messages) => store.save(session, messages)
   }
   const run = await running({ heldMessages })
   await run.send('Über den Neustart', undefined, request)
+  await run.shares.change({ enabled: false })
   store = jsonHeldMessages(appData)
   const after = await toggle(run)
   expect((await after.read()).lapsed).toEqual([{ id: request, text: 'Über den Neustart', why: 'restart' }])
@@ -99,65 +101,91 @@ it('kennt sie nach einem Neustart der App noch, mit eigenem Grund', async () => 
   run.report({ kind: 'completed' })
   await run.settle()
   expect(run.went()).toEqual(['Über den Neustart'])
-  expect(jsonHeldMessages(appData).of(run.item.snapshot.sessionId)).toEqual([])
+  expect(JSON.stringify(appData.read('held-messages.json'))).not.toContain('Über den Neustart')
 })
 
 const image = 'data:image/png;base64,AA=='
-function alone(messages: Parameters<HeldMessages['save']>[1], paired: string[] = [], history: string[] = []) {
-  const { appData } = memoryAppData()
-  jsonHeldMessages(appData).save('chat', messages)
-  const item = {
-    snapshot: { sessionId: 'chat' },
-    entry: { conversation: { history: history.map((commandId) => ({ commandId })) } }
-  } as unknown as NativeItem
-  const store = jsonHeldMessages(appData)
-  return { item, store, lapsed: lapsedMessages({ store, isPaired: (id) => paired.includes(id) }) }
+const message: HeldMessage = { request, id: 'auftrag', text: 'Hallo' }
+/** Ein Chat mit gemerkten Nachrichten; `turns`: seine Aufträge und ob sie begannen. */
+function alone(messages: readonly HeldMessage[], turns: Record<string, boolean> = {}) {
+  const store = jsonHeldMessages(memoryAppData().appData)
+  store.save('chat', messages)
+  const history = Object.entries(turns).map(([commandId, begun]) => ({
+    commandId,
+    events: begun ? [{ kind: 'started' }] : []
+  }))
+  const item = { snapshot: { sessionId: 'chat' }, entry: { conversation: { history } } } as unknown as NativeItem
+  return { item, history, store, lapsed: lapsedMessages(store) }
 }
-const message = { request, id: 'auftrag', text: 'Hallo' }
+const order = { request, attached: undefined, sender: undefined }
+const taken = async () => ({ value: true as const })
 
-it('sagt, wenn offen ist, ob sie ankam, und wenn ihre Anhänge fehlen; was im Verlauf steht, kam an', () => {
-  const attached = { images: [image] }
-  const { item, lapsed } = alone([{ ...message, unclear: true, images: 1, attached }])
+it('sagt, wenn offen ist, ob sie ankam, und wenn ihre Anhänge fehlen', () => {
+  const { item, lapsed } = alone([{ ...message, unclear: true, images: 1 }])
   expect(lapsed.viewOf(item)).toEqual({
     lapsed: [{ id: request, text: 'Hallo', images: 1, why: 'unclear', bare: true }]
   })
-  const arrived = alone([message], [], ['auftrag'])
-  expect(arrived.lapsed.viewOf(arrived.item)).toEqual({})
-  expect(arrived.store.of('chat')).toEqual([])
 })
 
-it('schickt die Anhänge von damals mit und behält sie, wenn es nicht ging', async () => {
-  const { item, store, lapsed } = alone([])
-  store.save('chat', [{ ...message, images: 1, attached: { images: [image] } }])
-  const send = vi.fn(async () => ({ reason: 'busy' as const }))
-  const order = { request, attached: undefined, sender: undefined }
+it('gilt als angekommen, sobald ihr Auftrag begann; steht er nur da, bleibt sie', () => {
+  const begun = alone([message], { auftrag: true })
+  expect(begun.lapsed.viewOf(begun.item)).toEqual({})
+  expect(begun.store.of('chat')).toEqual([])
+  const open = alone([message], { auftrag: false })
+  expect(open.lapsed.has(open.item)).toBe(true)
+})
+
+it('geht als neuer Auftrag mit den Anhängen von damals und bleibt, wenn es nicht ging', async () => {
+  const { item, lapsed } = alone([{ ...message, images: 1, attached: { images: [image] } }])
+  const send = vi.fn(async (_id: string, _attached: unknown) => ({ reason: 'busy' as const }))
   expect(await lapsed.resend(item, order, send)).toEqual({ reason: 'busy' })
-  expect(send).toHaveBeenCalledWith({ images: [image] })
-  expect(lapsed.has(item)).toBe(true)
-  await lapsed.resend(item, order, async () => ({ value: true }))
+  expect(send).toHaveBeenCalledWith(expect.not.stringMatching(request), { images: [image] })
+  expect(lapsed.viewOf(item).lapsed).toMatchObject([{ why: 'off' }])
+  await lapsed.resend(item, order, taken)
   expect(lapsed.has(item)).toBe(false)
 })
 
-it('nimmt sie von zwei Geräten zugleich nur einmal an', async () => {
-  const { item, lapsed } = alone([message])
-  const send = vi.fn(async () => ({ value: true as const }))
-  const order = { request, attached: undefined, sender: undefined }
-  const answers = await Promise.all([lapsed.resend(item, order, send), lapsed.resend(item, order, send)])
-  expect(answers).toEqual([{ value: true }, { reason: 'changed' }])
-  expect(send).toHaveBeenCalledOnce()
+it('ist unklar, wenn das erneute Senden eine Spur ohne Beginn hinterließ', async () => {
+  const { item, history, lapsed } = alone([message])
+  await lapsed.resend(item, order, async (commandId) => {
+    history.push({ commandId, events: [] })
+    return { reason: 'failed' }
+  })
+  expect(lapsed.viewOf(item).lapsed).toMatchObject([{ id: request, why: 'unclear' }])
 })
 
-it('überlässt sie am Server nur ihrem Gerät, bis dessen Kopplung endet', () => {
-  const paired = ['a', 'b']
-  const { item, lapsed } = alone([{ ...message, sender: 'a' }], paired)
+it('nimmt sie von zwei Geräten zugleich nur einmal an, auch über zwei Freigaben, und danach nicht mehr', async () => {
+  const { item, store, lapsed } = alone([message])
+  const send = vi.fn(taken)
+  const other = lapsedMessages(store)
+  expect(await Promise.all([lapsed.resend(item, order, send), other.resend(item, order, send)])).toEqual([
+    { value: true },
+    { reason: 'changed' }
+  ])
+  expect(await other.resend(item, order, send)).toEqual({ value: true })
+  expect(send).toHaveBeenCalledOnce()
+  // Vom Text bleibt nichts.
+  expect(JSON.stringify(store.of('chat'))).not.toContain('Hallo')
+})
+
+it('zeigt eine, die in einer anderen Freigabe noch wartet, nicht als verfallen', () => {
+  const { item, store, lapsed } = alone([])
+  lapsed.hold(item, message)
+  const other = lapsedMessages(store)
+  expect(other.has(item)).toBe(false)
+  lapsed.expire(item, request)
+  expect(other.has(item)).toBe(true)
+})
+
+it('überlässt sie am Server nur dem Gerät, das sie schickte', () => {
+  const { item, lapsed } = alone([{ ...message, device: 'a' }])
   expect(lapsed.withdraw(item, request, 'b')).toEqual({ reason: 'changed' })
-  paired.shift()
-  expect(lapsed.withdraw(item, request, 'b')).toEqual({ value: true })
+  expect(lapsed.withdraw(item, request, 'a')).toEqual({ value: true })
 })
 
 it('liest nur gültige Einträge', () => {
   const { appData } = memoryAppData({ 'held-messages.json': { a: [message, { text: 1 }], b: 'x' } })
   const store = jsonHeldMessages(appData)
   expect(store.of('a')).toEqual([{ ...message, restarted: true }])
-  expect(store.of('b')).toEqual([])
+  expect(store.sessions()).toEqual(['a'])
 })

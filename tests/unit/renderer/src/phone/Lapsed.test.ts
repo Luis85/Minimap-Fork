@@ -36,7 +36,7 @@ it('steht schon in der Übersicht und nennt im Chat den Grund', async () => {
   expect(page.get('[data-slot=row-asks]').text()).toBe('3 Nachrichten nicht zugestellt')
   await open(page)
   const said = section(page)
-    .findAll('.after p')
+    .findAll('.why')
     .map((line) => line.text())
   expect(said).toEqual([
     'Nicht zugestellt. Remote Control wurde am Rechner ausgeschaltet.',

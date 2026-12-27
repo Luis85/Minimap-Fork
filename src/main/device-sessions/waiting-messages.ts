@@ -16,6 +16,7 @@ import type { HeldMessage } from '../ports/held-messages'
 import type { Mentioned } from './mentions'
 import type { LapsedMessages } from './lapsed-messages'
 import type { NativeItem } from './sources'
+import { hasBegun, turnOf } from './turns'
 
 type RunId = Extract<NativeSnapshot, { phase: 'active' }>['runId']
 /** Diese Einträge, die mitgehen sollten, gibt es nicht mehr. */
@@ -34,6 +35,8 @@ interface Message {
   /** Die angehängten Einträge mit ihren Titeln. */
   named?: readonly RemoteMention[] | undefined
   start: StartWaiting
+  /** Das Gerät, das sie schickte. */
+  device?: string | undefined
   /** Das Gerät, dem sie gehört; ohne gehört sie allen (die App mit Fenster). */
   sender: string | undefined
   /** Sie geht nicht mehr ab, weil ihr Gerät oder die Freigabe weg ist (E234, E336). */
@@ -80,10 +83,6 @@ const AGAIN_MS = 15_000
 const DECLINED_MS = 60_000
 const LONGEST_MS = 15 * 60_000
 
-const turnOf = (item: NativeItem, id: string) =>
-  item.entry.conversation.history.find(({ commandId }) => commandId === id)
-const arrived = (item: NativeItem, id: string): boolean =>
-  !!turnOf(item, id)?.events.some(({ kind }) => kind === 'started')
 /** Ob schon der Lauf davor scheiterte: Dann beginnt nichts mehr von selbst, sonst reihte sich Fehler an Fehler. */
 const failedTwice = (item: NativeItem): boolean => {
   const last = item.entry.conversation.history.slice(-2)
@@ -92,8 +91,8 @@ const failedTwice = (item: NativeItem): boolean => {
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
 
 /** Was davon einen Neustart überlebt. */
-const heldOf = ({ id, request, text, attached, named, sender }: Waiting, unclear: boolean): HeldMessage => ({
-  ...{ id, request, text, attached, sender },
+const heldOf = ({ id, request, text, attached, named, device }: Waiting, unclear: boolean): HeldMessage => ({
+  ...{ id, request, text, attached, device },
   ...(named?.length && { mentions: [...named] }),
   ...(attached?.images && { images: attached.images.length }),
   ...(attached?.files && { files: attached.files.map(({ name }) => name) }),
@@ -101,7 +100,7 @@ const heldOf = ({ id, request, text, attached, named, sender }: Waiting, unclear
 })
 
 /** `held` merkt sich jede, bis sie abging oder zurückgenommen ist. */
-export function waitingMessages(held: Pick<LapsedMessages, 'hold' | 'update' | 'release'>) {
+export function waitingMessages(held: Pick<LapsedMessages, 'hold' | 'update' | 'release' | 'expire'>) {
   const queues = new Map<NativeItem, Queue>()
   /** Was schon in der Warteschlange stand: Noch einmal geschickt, geht es nicht doppelt ab. */
   const taken = new WeakMap<NativeItem, Set<string>>()
@@ -157,7 +156,7 @@ export function waitingMessages(held: Pick<LapsedMessages, 'hold' | 'update' | '
     const [first] = queue.messages
     if (!first || queue.sending) return
     // War sie doch angekommen, geht sie nicht noch einmal; sonst ist es ein neuer Auftrag.
-    if (arrived(item, first.id)) shift(item, queue)
+    if (hasBegun(item, first.id)) shift(item, queue)
     else if (first.tried) first.id = randomUUID()
     if (queues.get(item) !== queue) return
     clearTimeout(queue.retry)
@@ -293,7 +292,10 @@ export function waitingMessages(held: Pick<LapsedMessages, 'hold' | 'update' | '
     /** Die Freigabe endete: Nichts geht mehr ab. */
     dispose: (): void =>
       queues.forEach((queue, item) => {
-        for (const { expired } of queue.messages) expired?.()
+        for (const { request, expired } of queue.messages) {
+          held.expire(item, request)
+          expired?.()
+        }
         drop(item, queue)
       }),
     /** Setzt pausierte fort, wenn die erste diesem Gerät gehört; die übrigen gehen danach der Reihe nach. */

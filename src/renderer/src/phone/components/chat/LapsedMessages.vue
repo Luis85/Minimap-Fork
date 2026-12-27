@@ -20,33 +20,36 @@ const t = useRemoteText()
         :files="message.files"
         :mentions="message.mentions"
         waits
-      />
-      <div class="after">
-        <p class="text-xs">
-          <span class="text-error">{{ message.why === 'unclear' ? t.lapsed.unclear : t.lapsed.state }}</span>
-          <span v-if="message.why !== 'unclear'" class="text-muted">{{ ' ' }}{{ t.lapsed.why[message.why] }}</span>
-          <span v-if="message.bare" class="text-muted">{{ ' ' }}{{ t.lapsed.bare }}</span>
-        </p>
-        <div class="actions">
+      >
+        <template #state>
+          <p class="why text-xs">
+            <span class="text-error">{{ message.why === 'unclear' ? t.lapsed.unclear : t.lapsed.state }}</span>
+            <span v-if="message.why !== 'unclear'" class="text-muted">{{ ' ' }}{{ t.lapsed.why[message.why] }}</span>
+            <span v-if="message.bare" class="text-muted">{{ ' ' }}{{ t.lapsed.bare }}</span>
+          </p>
           <UButton
+            class="min-w-11 justify-center px-2 text-xs text-muted"
             :icon="Undo2"
             color="neutral"
             variant="ghost"
+            :ui="{ leadingIcon: 'size-4' }"
             :disabled="locked"
             @click="$emit('withdraw', message)"
             >{{ t.waiting.withdraw }}</UButton
           >
           <UButton
             v-if="!message.bare"
+            class="min-w-11 justify-center px-2 text-xs"
             :icon="Send"
             color="neutral"
-            variant="outline"
+            variant="ghost"
+            :ui="{ leadingIcon: 'size-4' }"
             :disabled="locked"
             @click="$emit('resend', message)"
             >{{ t.lapsed.resend }}</UButton
           >
-        </div>
-      </div>
+        </template>
+      </ChatMessage>
     </div>
   </section>
 </template>
@@ -57,23 +60,10 @@ section {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Die Zeile der Nachricht ragt 20 px in die Lücke unter ihr. */
-.after {
-  display: grid;
-  gap: 4px;
-  justify-items: end;
-  margin-top: 20px;
-}
-
-.after p {
-  margin: 0;
+/* Eine eigene Zeile über den Knöpfen; rechts endet sie an der Blase, über die die Knopfzeile hinausragt. */
+.why {
+  flex-basis: 100%;
+  margin: 6px 14px 0 0;
   text-align: right;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
 }
 </style>

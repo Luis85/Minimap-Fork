@@ -9,11 +9,12 @@ const stored = v.object({
   request: v.string(),
   id: v.string(),
   text: v.string(),
-  sender: v.optional(v.string()),
+  device: v.optional(v.string()),
   mentions: v.optional(v.array(remoteMention)),
   images: v.optional(v.number()),
   files: v.optional(v.array(v.string())),
-  unclear: v.optional(v.literal(true))
+  unclear: v.optional(v.literal(true)),
+  done: v.optional(v.literal(true))
 })
 
 export function jsonHeldMessages(data: Pick<AppData, 'read' | 'setKey'>): HeldMessages {
@@ -35,13 +36,14 @@ export function jsonHeldMessages(data: Pick<AppData, 'read' | 'setKey'>): HeldMe
     return found
   }
   return {
+    sessions: () => [...known().keys()],
     of: (session) => known().get(session) ?? [],
     save(session, messages) {
       const now = known()
       kept = now
       if (messages.length) now.set(session, messages)
       else now.delete(session)
-      const plain = messages.map(({ attached: _attached, restarted: _restarted, ...rest }) => rest)
+      const plain = messages.map(({ attached: _attached, active: _active, restarted: _restarted, ...rest }) => rest)
       return !writeFailure(data.setKey(file, session, plain.length ? plain : undefined))
     }
   }

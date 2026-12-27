@@ -157,7 +157,7 @@ export function nativeAccess(
         pathsAllowed
       })
       const expired = order && (() => order.expired())
-      return waiting.add(item, { request, text: prompt, attached, named, start, sender, expired })
+      return waiting.add(item, { request, text: prompt, attached, named, start, device: order?.id, sender, expired })
     }
     const state = item.snapshot
     const moved = messageVersion(item) !== sequence
@@ -227,7 +227,7 @@ export function nativeAccess(
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: waiting.statusOf(item, status()),
-        history: arrivals.on(item, treePage(sessions, item, promptText)),
+        history: arrivals.on(item, treePage(sessions, item, promptText), waiting.arrivedAs(item)),
         ...(ending && { ending }),
         ...(unanswered(item) && { unanswered: true as const }),
         ...(runMs !== undefined && { runMs }),
@@ -281,8 +281,8 @@ export function nativeAccess(
       sequence: number,
       { request = crypto.randomUUID(), attached, mayStart }: DeviceMessage
     ): Promise<RemoteReceipt> =>
-      waiting.resend(item, { request, attached, sender }, (all) =>
-        hand(prompt, sequence, { request, attached: all, mayStart })
+      waiting.resend(item, { request, attached, sender }, (id, all) =>
+        hand(prompt, sequence, { request: id, attached: all, mayStart })
       )
   }
 }
