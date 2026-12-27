@@ -48,7 +48,7 @@ const checked = computed(() => files.value.filter(marked).length)
 const editorDisabled = computed(() => !canWrite.value || fixed.value)
 const canComment = computed(() => canDraft.value && !locked.value)
 const fileId = computed(() => (file.value ? JSON.stringify([fileKey(file.value), file.value.version]) : ''))
-useShownChanges(() => (props.docked && !props.hidden ? result.value : undefined))
+useShownChanges(() => (props.hidden ? undefined : result.value))
 </script>
 <template>
   <ModalDialog
