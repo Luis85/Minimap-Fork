@@ -87,6 +87,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 28.12.2026, 00:37 Uhr: 313, Schritt 3 ist frei,** nach der Messung und mit einem zusätzlichen Test, der im Ticket steht (alte Fassung dazwischen, beschädigte kleine Datei). Da es um gespeicherte Gespräche geht, vor dem Push auch einmal mit einer Kopie des Profils starten und danach löschen. **316 darf mit Schritt 3 nicht zusammen in einen Push,** damit sich ein Rückfall sauber trennen lässt.
+
 **Neu, 28.12.2026, 00:21 Uhr: `main` steckt in #369 (`2fb25bd0f9`), nur Tickets und Doku.** Ist #369 grün, bitte in #357 mergen. Nach #372 kommt es dann **zusammen mit deinem nächsten ohnehin fälligen Push,** ohne eigene Runde; 313 Schritt 4 wartet nicht darauf.
 
 **Neu, 23:58 Uhr: #372 ist auf `2cf5b2d6d9` rot, ein echter Fehler, kein Wackeln.** `tests/unit/scripts/project-kit.test.ts`: Die Vorlage des Projekt-Kits passt nicht zum Quelltext, vermutlich seit der Änderung an `src/shared/pull-requests.ts` in 312. Behebung: `npm run kit:build` und das Ergebnis einchecken. Alles andere in dem Lauf ist grün.
