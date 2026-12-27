@@ -167,3 +167,25 @@ it('gilt ohne Speicher bis zum Neuladen, und mit dem Abmelden ist der Filter weg
   await click(page, 'Abmelden')
   expect(localStorage.getItem(FILTER)).toBeNull()
 })
+
+it('zeigt mit dem Schalter nur, was dich braucht, merkt ihn sich und schaltet ihn aus, wenn nichts mehr wartet', async () => {
+  const waiting = computer.addPull({ id: 'x', title: 'Export', ci: 'failed', quietMs: 5 })
+  computer.addPull({ id: 'y', title: 'Suche', conflict: true, quietMs: 90 })
+  const all = ['Export', 'Suche']
+  const before = await pairedPage()
+  await openTab(before, 'Backlog')
+  const toggle = (page: typeof before) => page.findAll('button').find((one) => one.text() === 'Braucht dich · 2')!
+  expect(toggle(before).attributes('aria-pressed')).toBe('false')
+  await toggle(before).trigger('click')
+  await settle()
+  expect([titles(before), before.find('.master h2').exists()]).toEqual([['Suche', 'Export'], false])
+  before.unmount()
+  const page = await openPage()
+  expect([titles(page), toggle(page).attributes('aria-pressed')]).toEqual([['Suche', 'Export'], 'true'])
+  Object.assign(waiting, { ci: 'passed' })
+  computer.pulls.rows.find(({ id }) => id === 'y')!.conflict = false
+  await settle(16_000)
+  expect(page.text()).not.toContain('Braucht dich')
+  expect(titles(page)).toEqual(expect.arrayContaining([...all, 'Hilfe']))
+  expect(localStorage.getItem(FILTER)).not.toContain('waiting')
+})

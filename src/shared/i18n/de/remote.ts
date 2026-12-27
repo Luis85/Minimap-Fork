@@ -10,6 +10,7 @@ import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remotePullRow } from './remote-pull-row'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -376,8 +377,7 @@ export const remote = {
       clear: 'Filter zurücksetzen'
     },
     sorts: { status: 'Nach Status', newest: 'Zuletzt geändert', oldest: 'Am längsten unverändert' },
-    /** In einer Zeile des Backlogs: ohne Nummer, und warum einer auf dich wartet (`pull-note.ts`). */
-    row: { noNumber: 'Ohne Nummer', answer: 'Wartet auf deine Antwort', ci: 'CI ist rot', chat: 'Chat arbeitet' },
+    row: remotePullRow,
     /** Davor steht „Backlog“, dahinter das Alter. */
     synced: 'Abgeglichen',
     built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,

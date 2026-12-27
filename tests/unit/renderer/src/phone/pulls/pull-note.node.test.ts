@@ -4,8 +4,8 @@ import { pullRequests } from '@src/shared/i18n/de/pull-requests'
 import { remote } from '@src/shared/i18n/de/remote'
 
 type Pull = Parameters<typeof pullNote>[0]
-const note = (part: Partial<Pull>, working = false) =>
-  pullNote({ blocked: false, blockers: [], ...part }, working, pullRequests, remote.pulls)
+const note = (part: Partial<Pull>) =>
+  pullNote({ stage: null, draft: true, blocked: false, blockers: [], ...part }, pullRequests, remote.pulls)
 
 it('nennt nichts, wenn nichts Besonderes ist, auch nicht laufende oder grüne CI', () => {
   expect(note({})).toBeUndefined()
@@ -14,25 +14,27 @@ it('nennt nichts, wenn nichts Besonderes ist, auch nicht laufende oder grüne CI
 })
 
 /** Jeder Fall mit allem, was in der Folge nach ihm kommt: Der erste gewinnt. */
-const all: [string, Partial<Pull>, boolean][] = [
-  ['Wartet auf deine Antwort', { handover: 'question', ci: 'failed', blocked: true, damage: 'copies' }, true],
-  ['CI ist rot', { ci: 'failed', blocked: true, blockers: ['#9'], damage: 'copies' }, true],
-  ['Blockiert durch #9, #10', { blocked: true, blockers: ['#9', '#10'], handover: 'running', damage: 'copies' }, true],
-  ['Blockiert', { blocked: true, handover: 'queued' }, true],
-  ['Autopilot arbeitet', { handover: 'running', damage: 'copies' }, true],
-  ['Chat arbeitet', { handover: 'queued', damage: 'copies' }, true],
-  ['Wartet auf Autopilot', { handover: 'queued', damage: 'copies' }, false],
-  [pullRequests.damage.copies.short, { damage: 'copies' }, false]
+const all: [string, Partial<Pull>][] = [
+  ['Wartet auf deine Antwort', { handover: 'question', ci: 'failed', blocked: true, damage: 'copies' }],
+  ['CI ist rot', { ci: 'failed', conflict: true, blocked: true, blockers: ['#9'], damage: 'copies' }],
+  ['Konflikt mit der Basis', { conflict: true, blocked: true, damage: 'copies' }],
+  ['Bereit zur Prüfung', { stage: 'in-review', ci: 'passed', conflict: false, damage: 'copies' }],
+  ['Bereit zum Merge', { stage: 'in-review', ci: 'passed', conflict: false, draft: false }],
+  ['Blockiert durch #9, #10', { blocked: true, blockers: ['#9', '#10'], handover: 'running', damage: 'copies' }],
+  ['Blockiert', { blocked: true, handover: 'queued', chat: 'running' }],
+  ['Autopilot arbeitet', { handover: 'running', chat: 'running', damage: 'copies' }],
+  ['Chat arbeitet', { handover: 'queued', chat: 'running', damage: 'copies' }],
+  ['Wartet auf Autopilot', { handover: 'queued', damage: 'copies' }],
+  [pullRequests.damage.copies.short, { damage: 'copies' }]
 ]
-it.each(all)('nennt nur das Wichtigste: %s', (text, pull, working) => {
-  expect(note(pull, working)?.text).toBe(text)
+it.each(all)('nennt nur das Wichtigste: %s', (text, pull) => {
+  expect(note(pull)?.text).toBe(text)
 })
 it('färbt nur, was dich braucht, und eine beschädigte Akte', () => {
-  expect(all.map(([, pull, working]) => note(pull, working)?.tone)).toEqual([
-    ...['yours', 'yours', 'quiet', 'quiet', 'quiet', 'quiet', 'quiet', 'broken']
+  expect(all.map(([, pull]) => note(pull)?.tone)).toEqual([
+    ...['yours', 'yours', 'yours', 'yours', 'yours', 'quiet', 'quiet', 'quiet', 'quiet', 'quiet', 'broken']
   ])
 })
 it('braucht dich bei roter CI nicht, solange jemand daran arbeitet', () => {
-  expect(note({ ci: 'failed', worked: true }, true)?.text).toBe('Chat arbeitet')
-  expect(note({ ci: 'failed', worked: true })).toBeUndefined()
+  expect(note({ ci: 'failed', chat: 'running' })?.text).toBe('Chat arbeitet')
 })

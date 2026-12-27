@@ -70,7 +70,7 @@ export function questionIn(tickets: readonly PrTicket[], config: WorkflowConfig)
 
 export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
   const { platform, updatedAt } = pr
-  const ci = platform?.signals?.ci
+  const { ci, conflict } = platform?.signals ?? {}
   const handover = handoverOf(pr)
   const { progress } = progressOf(tickets, config)
   const question = handover === 'question' ? questionIn(tickets, config) : undefined
@@ -90,6 +90,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
       .slice(0, 5)
       .map(name),
     ...(ci && ci !== 'unknown' && { ci }),
+    ...(conflict !== undefined && { conflict }),
     ...(progress && { progress }),
     ...(handover && { handover }),
     ...(question && { question }),

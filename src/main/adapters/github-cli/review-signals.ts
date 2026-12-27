@@ -11,7 +11,7 @@ const query = `query($owner:String!,$name:String!,$after:String){
   pullRequests(states:OPEN,first:25,after:$after,orderBy:{field:CREATED_AT,direction:ASC}){
    pageInfo{hasNextPage endCursor}
    nodes{
-    number headRefOid reviewDecision
+    number headRefOid mergeable reviewDecision
     reviewRequests(first:50){pageInfo{hasNextPage} nodes{requestedReviewer{... on User{login}}}}
     reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}
     commits(last:1){nodes{commit{oid statusCheckRollup{state}}}}
@@ -23,6 +23,7 @@ const page = v.object({ hasNextPage: v.boolean() })
 const row = v.object({
   number: v.pipe(v.number(), v.safeInteger()),
   headRefOid: v.string(),
+  mergeable: v.nullish(v.string()),
   reviewDecision: v.nullable(v.string()),
   reviewRequests: v.object({
     pageInfo: page,
@@ -63,6 +64,11 @@ function ci(state: string | undefined) {
       return 'unknown'
   }
 }
+/** GitHub rechnet es nach jedem Push neu aus und sagt so lange „unbekannt“. */
+function conflictOf({ mergeable }: v.InferOutput<typeof row>): { conflict?: boolean } {
+  if (mergeable === 'CONFLICTING') return { conflict: true }
+  return mergeable === 'MERGEABLE' ? { conflict: false } : {}
+}
 function attach(target: PrPlatform | undefined, item: v.InferOutput<typeof row>, login: string) {
   const commit = item.commits.nodes[0]?.commit
   if (!target || target.head !== item.headRefOid || commit?.oid !== target.head) return
@@ -71,7 +77,8 @@ function attach(target: PrPlatform | undefined, item: v.InferOutput<typeof row>,
     requested: item.reviewRequests.nodes.some((request) => request.requestedReviewer?.login === login),
     changesRequested: item.reviewDecision === 'CHANGES_REQUESTED',
     unresolved: item.reviewThreads.nodes.filter((thread) => !thread.isResolved).length,
-    partial: item.reviewThreads.pageInfo.hasNextPage || item.reviewRequests.pageInfo.hasNextPage
+    partial: item.reviewThreads.pageInfo.hasNextPage || item.reviewRequests.pageInfo.hasNextPage,
+    ...conflictOf(item)
   }
 }
 async function read(gh: GitHubCall, repository: string, login: string, cursor: string) {

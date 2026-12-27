@@ -16,14 +16,12 @@ import StageBadge from './StageBadge.vue'
 
 const props = defineProps<{
   pull: RemotePull
-  /** Ein Chat dazu arbeitet gerade. */
-  working?: boolean
   /** Keine Überschrift nennt das Projekt. */
   named?: boolean
 }>()
 const t = useRemoteText()
 const messages = usePrMessages()
-const note = computed(() => pullNote(props.pull, props.working, messages.value.pullRequests, t.value.pulls))
+const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.value.pulls))
 const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted' }
 </script>
 

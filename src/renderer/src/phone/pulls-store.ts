@@ -35,6 +35,7 @@ export const forgetPulls = (): void => remove(KEY)
 const FILTER = 'minimap-pull-filter'
 /** Was sich nicht lesen lässt oder nicht mehr gibt, gilt wie nicht gewählt. */
 const pullFilter = v.object({
+  waiting: v.fallback(v.optional(v.literal(true)), undefined),
   lane: v.fallback(v.optional(v.picklist(lanes)), undefined),
   stage: v.fallback(v.optional(remotePull.entries.stage.wrapped), undefined),
   ci: v.fallback(v.optional(remotePull.entries.ci.wrapped), undefined),

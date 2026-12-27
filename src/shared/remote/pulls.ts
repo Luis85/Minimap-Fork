@@ -13,8 +13,8 @@ export const remotePull = v.object({
   ...glance,
   /** Name des offenen Projekts. */
   project: v.string(),
-  /** Seine CI ist rot, und eine Session arbeitet daran. */
-  worked: v.exactOptional(v.literal(true)),
+  /** Ein Chat dazu arbeitet, oder er wartet auf dich; wartet einer von mehreren, gilt das. */
+  chat: v.exactOptional(v.picklist(['running', 'waiting'])),
   /** So lange liegt seine letzte bekannte Änderung zurück, in Millisekunden. */
   quietMs: ago
 })
@@ -62,12 +62,29 @@ const remotePullView = v.object({
 })
 export type RemotePullView = v.InferOutput<typeof remotePullView>
 
-/** Ob er auf dich wartet: Der Autopilot fragt, oder seine CI ist rot und niemand arbeitet daran. */
-export const pullNeedsYou = ({ handover, ci, worked }: Pick<RemotePull, 'handover' | 'ci' | 'worked'>): boolean =>
-  handover === 'question' || (handover === undefined && ci === 'failed' && !worked)
+/** Was die Regel „Braucht dich“ von einem Pull Request wissen muss. */
+type Waitable = Pick<RemotePull, 'handover' | 'chat' | 'ci' | 'conflict' | 'stage' | 'blocked' | 'draft'>
 
-/** Die Kennungen der Pull Requests, die auf dich warten: an denen der Autopilot fragt, und die mit roter CI. */
-export const remoteWaiting = v.object({ pulls: v.array(v.string()), red: v.optional(v.array(v.string()), []) })
+/**
+ * Worauf er bei dir wartet (remote-control/316), der erste Grund in dieser Folge: `answer`: Autopilot oder Chat wartet auf
+ * eine Antwort oder Freigabe. `ci` und `conflict`: CI rot oder Konflikt mit der Basis, und niemand arbeitet daran.
+ * `review` und `merge`: fertig, als Entwurf oder nicht. Ein unbekannter Konflikt ist kein Grund, und „fertig“ gilt dann nicht.
+ */
+export function pullWaits(pull: Waitable): 'answer' | 'ci' | 'conflict' | 'review' | 'merge' | undefined {
+  const { handover, chat, ci, conflict, stage, blocked, draft } = pull
+  if (handover === 'question' || chat === 'waiting') return 'answer'
+  if (handover || chat) return undefined
+  if (ci === 'failed') return 'ci'
+  if (conflict) return 'conflict'
+  const finished = stage === 'in-review' && ci === 'passed' && conflict === false && !blocked
+  if (!finished) return undefined
+  return draft ? 'review' : 'merge'
+}
+/** Dieselbe Regel für die Zahl am Reiter, den Schalter und die Zeilen. */
+export const pullNeedsYou = (pull: Waitable): boolean => pullWaits(pull) !== undefined
+
+/** Die Kennungen der Pull Requests, die auf dich warten: `pulls`, an denen der Autopilot fragt (darüber kommt eine Meldung), und `others`. */
+export const remoteWaiting = v.object({ pulls: v.array(v.string()), others: v.optional(v.array(v.string()), []) })
 export type RemoteWaiting = v.InferOutput<typeof remoteWaiting>
 
 /** Die laufenden Sessions eines Pull Requests als Kennungen aus der Liste der Sessions (`RemoteRow`). */

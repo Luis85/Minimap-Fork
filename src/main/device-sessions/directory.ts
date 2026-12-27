@@ -136,7 +136,7 @@ export function directory(
       return undefined
     },
     handToAutopilot: (target, work) => pullSessions.handToAutopilot(target, work),
-    worked: (target) => pullSessions.worked(target),
+    chatsOn: (root) => pullSessions.chatsOn(root),
     remote,
     current,
     nameOf,

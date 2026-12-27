@@ -2,7 +2,7 @@
 /** Das Backlog: die Pull Requests des gewählten Projekts, gefiltert und sortiert, darunter die Branches ohne einen. Wie alt der Abgleich ist, steht im Kopf. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { GitPullRequest, Lightbulb, RefreshCw } from '@lucide/vue'
-import { computed, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { pullNeedsYou } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useChosenProject } from '../../composables/use-chosen-project'
@@ -23,7 +23,7 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, opened, backlog, project, sessions } = usePhone()
+const { navigation, opened, backlog, project } = usePhone()
 /**
  * Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. `syncing`: Der Abgleich, den jemand
  * hier verlangte, läuft.
@@ -42,15 +42,23 @@ useRowFocus(
 const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
 const rows = computed(() => pullsIn(all.value, '', filter.value))
-/** Nach Status in Gruppen, sonst eine Liste ohne Überschrift. */
+/** Nach Status in Gruppen; sonst, und bei dem, was auf dich wartet, eine Liste ohne Überschrift. */
 const groups = computed(() => {
-  if (filter.value.sort === 'status') return pullGroups(rows.value)
+  if (filter.value.sort === 'status' && !filter.value.waiting) return pullGroups(rows.value)
   return rows.value.length ? [{ lane: undefined, rows: rows.value }] : []
 })
 /** Branches haben weder Stufe noch CI: Wer danach filtert, sucht keine. */
 const loose = computed(() => looseBranches(list.value?.branches ?? [], project.value))
 const filtered = computed(() => isFiltered(filter.value))
-const branches = computed(() => (filtered.value ? [] : loose.value))
+const branches = computed(() => (filtered.value || filter.value.waiting ? [] : loose.value))
+/** Wartet hier nichts mehr, geht der Schalter aus: Sonst verschwände die Liste beim nächsten Mal von selbst. */
+watch(
+  () => !!filter.value.waiting && all.value.length > 0 && !all.value.some(pullNeedsYou),
+  (done) => {
+    if (done) filter.value = { ...filter.value, waiting: undefined }
+  },
+  { immediate: true }
+)
 const states = computed(() => list.value?.projects.filter(({ name }) => name === project.value) ?? [])
 /** Ohne jeden Abgleich ist offen, ob es welche gibt: Dann steht nur da, was im Weg ist. */
 const known = computed(() =>
@@ -61,11 +69,6 @@ const known = computed(() =>
 /** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(
   () => (list.value?.rows ?? []).filter((pull) => pull.project !== project.value && pullNeedsYou(pull)).length
-)
-/** Woran gerade ein Chat arbeitet, nach der Liste der Sessions. */
-const working = computed(
-  () =>
-    new Set((sessions.rows.value ?? []).flatMap(({ status, pull }) => (status === 'running' && pull ? [pull.id] : [])))
 )
 /** Der Filter lässt nichts übrig, obwohl es etwas gibt. */
 const hidden = computed(() => filtered.value && all.value.length + loose.value.length > 0)
@@ -123,7 +126,6 @@ const hidden = computed(() => filtered.value && all.value.length + loose.value.l
           :lane="group.lane"
           :rows="group.rows"
           :within="project"
-          :working="working"
           :selected="selected"
           @open="navigation.go({ tab: 'pulls', pull: $event })"
         />

@@ -10,6 +10,7 @@ import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remotePullRow } from './remote-pull-row'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -350,7 +351,7 @@ export const remote = {
     /** Über dem Backlog (`PullFilters.vue`). */
     filter: { name: 'Filter and sort', lane: 'Status', stage: 'Stage', ci: 'CI', sort: 'Sort', clear: 'Clear filters' },
     sorts: { status: 'By status', newest: 'Recently updated', oldest: 'Least recently updated' },
-    row: { noNumber: 'No number', answer: 'Waiting for your answer', ci: 'CI is failing', chat: 'Chat is working' },
+    row: remotePullRow,
     synced: 'Synced',
     built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',

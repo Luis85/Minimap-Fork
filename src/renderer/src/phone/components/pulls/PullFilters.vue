@@ -3,7 +3,7 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { ArrowDownUp, X } from '@lucide/vue'
 import { computed } from 'vue'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
+import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { isFiltered, laneOf, pullGroups, pullSorts, unfiltered, type PullFilter } from '../../pulls/pull-list'
@@ -43,6 +43,7 @@ const checks = computed(() =>
   ).map((value) => ({ value, name: t.value.pulls.ci[value] }))
 )
 const sorts = computed(() => pullSorts.map((value) => ({ value, name: t.value.pulls.sorts[value] })))
+const waiting = computed(() => props.rows.filter(pullNeedsYou).length)
 const narrowed = computed(() => isFiltered(filter.value))
 const change = (part: Partial<PullFilter>): void => void (filter.value = { ...filter.value, ...part })
 const clear = (): void => void (filter.value = unfiltered(filter.value))
@@ -59,6 +60,15 @@ const clear = (): void => void (filter.value = unfiltered(filter.value))
     >
       <template #icon><ArrowDownUp :size="16" aria-hidden="true" /></template>
     </FilterChip>
+    <UButton
+      v-if="waiting"
+      class="h-11 rounded-full px-4 text-[15px]"
+      :color="filter.waiting ? 'primary' : 'neutral'"
+      :variant="filter.waiting ? 'subtle' : 'outline'"
+      :aria-pressed="!!filter.waiting"
+      @click="change({ waiting: filter.waiting ? undefined : true })"
+      >{{ t.pulls.lanes.question }} · {{ waiting }}</UButton
+    >
     <FilterChip
       v-if="lanes.length"
       :label="t.pulls.filter.lane"

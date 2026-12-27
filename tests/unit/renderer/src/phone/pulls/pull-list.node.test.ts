@@ -40,7 +40,7 @@ it('stellt rote CI zu dem, was dich braucht, solange niemand daran arbeitet', ()
   const red = { ci: 'failed', review: true } as const
   const groups = pullGroups([
     pull('rot', red),
-    pull('in Arbeit', { ...red, worked: true }),
+    pull('in Arbeit', { ...red, chat: 'running' }),
     pull('gegeben', { ...red, handover: 'running' })
   ])
   expect(groups.map(({ lane, rows: some }) => [lane, some.map(({ id }) => id)])).toEqual([
@@ -67,6 +67,16 @@ it('filtert nach allem zugleich', () => {
   expect(ids({ ci: 'failed' })).toEqual(['b', 'a'])
   expect(ids({ ci: 'failed', stage: 'design' })).toEqual(['b'])
   expect(ids({ lane: 'question', stage: 'in-review' })).toEqual(['a'])
+})
+it('zeigt mit dem Schalter nur, was dich braucht, das am längsten Wartende zuerst', () => {
+  const some = [
+    pull('neu', { ci: 'failed', quietMs: 1 }),
+    pull('ohne', { quietMs: 5 }),
+    pull('unbekannt', { conflict: true }),
+    pull('alt', { handover: 'question', quietMs: 9 })
+  ]
+  const ids = pullsIn(some, '', { ...noFilter(), waiting: true }).map(({ id }) => id)
+  expect(ids).toEqual(['alt', 'neu', 'unbekannt'])
 })
 it('dreht die Folge um und lässt unbekanntes Alter am Ende', () => {
   const order = (sort: PullFilter['sort']) =>

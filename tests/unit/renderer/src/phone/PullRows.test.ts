@@ -89,8 +89,7 @@ it('hat zwei feste Zeilen: Zeichen und voller Titel, darunter Nummer, Stufe und 
 })
 
 it('sagt in der dritten Zeile, dass ein Chat daran arbeitet, solange er läuft', async () => {
-  const pull = computer.addPull({ id: 'a', number: 12, title: 'CSV' })
-  computer.add({ id: 's', title: 'Export', status: 'running', pull })
+  computer.addPull({ id: 'a', number: 12, title: 'CSV', chat: 'running' })
   const page = await backlog()
   expect(rowOf(page, 'CSV').get('[data-slot=row-note]').text()).toBe('Chat arbeitet')
 })

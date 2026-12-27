@@ -22,13 +22,14 @@ import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
 import type { RemoteWork, RemoteWorkDone } from '@src/shared/remote/work'
-import type {
-  RemoteHanded,
-  RemoteHandover,
-  RemotePull,
-  RemotePullAnswer,
-  RemotePullList,
-  RemotePullSessions
+import {
+  pullNeedsYou,
+  type RemoteHanded,
+  type RemoteHandover,
+  type RemotePull,
+  type RemotePullAnswer,
+  type RemotePullList,
+  type RemotePullSessions
 } from '@src/shared/remote/pulls'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '@src/shared/remote/projects'
 import type { RemoteUpdate } from '@src/shared/remote/update'
@@ -253,7 +254,7 @@ export function fakeComputer() {
   function readWaiting(): Response {
     return Response.json({
       pulls: pulls.rows.flatMap(({ id, handover }) => (handover === 'question' ? [id] : [])),
-      red: pulls.rows.flatMap(({ id, handover, ci }) => (ci === 'failed' && !handover ? [id] : []))
+      others: pulls.rows.flatMap((pull) => (pull.handover !== 'question' && pullNeedsYou(pull) ? [pull.id] : []))
     })
   }
   function readPulls(path: string): Response {

@@ -124,6 +124,26 @@ describe('Laufende Sessions', () => {
     expect((await linked())['darin']).toBeUndefined()
   })
 
+  it('stehen am Pull Request: arbeitet einer daran, oder wartet einer auf dich', async () => {
+    const { rows, chat, places, clock } = await computer()
+    const state = async () => {
+      clock.advance(10_000)
+      return (await chat.pulls.list()).rows.find(({ project }) => project === 'A')!.chat
+    }
+    places.mockClear()
+    rows.push(at('fertig', one, { worktree: one, status: 'done' }))
+    expect(await state()).toBeUndefined()
+    expect(places).not.toHaveBeenCalled()
+    rows.push(at('nachbar', ten, { worktree: ten, status: 'running' }))
+    expect(await state()).toBeUndefined()
+    rows.push(at('darin', one, { worktree: one, status: 'running' }))
+    expect(await state()).toBe('running')
+    rows.push(at('fragt', one, { worktree: one, status: 'needs-you' }))
+    expect(await state()).toBe('waiting')
+    places.mockResolvedValue({ reason: 'unavailable' })
+    expect(await state()).toBeUndefined()
+  })
+
   it('halten die Liste nicht auf: Dauert es, gilt der letzte Stand weiter', async () => {
     const { rows, chat, pull, places, clock } = await computer()
     rows.push(at('darin', one, { worktree: one }))

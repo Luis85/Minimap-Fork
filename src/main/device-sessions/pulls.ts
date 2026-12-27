@@ -19,6 +19,9 @@ import type { remoteSessions } from './visible-sessions'
 type Listed = Awaited<ReturnType<PullViews['list']>>
 type ProjectRow = Awaited<ReturnType<RemotePulls['list']>>['projects'][number]
 
+/** Pull Requests, an denen ein Chat arbeitet oder auf dich wartet; alle anderen fehlen. */
+export type PullChats = ReadonlyMap<string, NonNullable<RemotePull['chat']>>
+
 interface PullsParts {
   source: () => PullViews | undefined
   handover: () => PullHandover | undefined
@@ -26,8 +29,8 @@ interface PullsParts {
   renewed: (target: PullTarget) => Promise<HandoverRefusal | undefined>
   /** Lässt den Autopiloten daran, wenn hier niemand mehr arbeitet (`pull-sessions.ts`). */
   handToAutopilot: (target: PullTarget, work: () => Promise<RemoteHanded>) => Promise<RemoteHanded>
-  /** Ob dort gerade eine Session arbeitet. */
-  worked: (target: Pick<PullTarget, 'root' | 'pull'>) => Promise<boolean>
+  /** Wie es den Chats zu den Pull Requests einer Arbeitskopie geht, nach der Kennung des Rechners. */
+  chatsOn: (root: AbsolutePath) => Promise<PullChats>
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -68,7 +71,7 @@ const LIST_FRESH_MS = 5_000
 const GLANCE_MS = 5 * 60_000
 
 export function remotePulls(parts: PullsParts) {
-  const { source, handover, renewed, handToAutopilot, worked, remote, current, nameOf, now } = parts
+  const { source, handover, renewed, handToAutopilot, chatsOn, remote, current, nameOf, now } = parts
   const ids = new Map<string, string>()
   const copies = new Map<AbsolutePath, Copy>()
   const readAfresh = () => ({
@@ -200,10 +203,15 @@ export function remotePulls(parts: PullsParts) {
     }
     const { project, items, branches = [] } = listed.value
     const known: Copy['listed'] = new Map()
-    const rows = items.map((glance) => rowOf(project, { path, name }, glance, known))
+    const chats: PullChats = await chatsOn(path).catch(() => new Map())
+    if (!current() || !source() || !remote.isOpen(path)) return nothing()
+    const rows = items.map((glance) => {
+      const chat = chats.get(glance.id)
+      return { ...rowOf(project, { path, name }, glance, known), ...(chat && { chat }) }
+    })
     Object.assign(copyOf(path, project), { listed: known, unread: false })
     return {
-      rows: await Promise.all(rows.map((row) => marked(row, known.get(row.id)))),
+      rows,
       branches: branches.map((branch) => branchRow(name, branch, now())),
       projects: [projectRow(name, listed.value)]
     }
@@ -231,12 +239,6 @@ export function remotePulls(parts: PullsParts) {
   async function list(): Promise<RemotePullList> {
     const lists = remote.openProjects().map(async ({ path, name }) => ({ root: path, value: await listAt(path, name) }))
     return combine(await Promise.all(lists))
-  }
-
-  /** Nur bei roter CI zählt, ob schon jemand daran arbeitet; nur dann wird danach gefragt. */
-  async function marked(row: RemotePull, at: PullTarget | undefined): Promise<RemotePull> {
-    const target = pullNeedsYou(row) && row.handover === undefined ? at : undefined
-    return target && (await worked(target).catch(() => false)) ? { ...row, worked: true } : row
   }
 
   /**
@@ -332,7 +334,7 @@ export function remotePulls(parts: PullsParts) {
       const asks = rows.filter(pullNeedsYou)
       const idsOf = (question: boolean) =>
         asks.filter(({ handover: state }) => (state === 'question') === question).map(({ id }) => id)
-      return { pulls: idsOf(true), red: idsOf(false) }
+      return { pulls: idsOf(true), others: idsOf(false) }
     },
     read: (id: string) => at(id, (target) => readAt(id, target, lasting())),
     readAtOnce: (id: string) => at(id, (target) => readAt(id, target, lasting(), 'atOnce'))

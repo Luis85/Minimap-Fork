@@ -19,10 +19,11 @@ import { worksIn } from '../../shared/remote/pull-rows'
 import type { Session } from '../../shared/session'
 import type { NativeSessions } from '../sessions'
 import type { NewChatWorktree, PullBranch, PullSessions, RemoteSources } from './sources'
-import type { PullTarget, remotePulls } from './pulls'
+import type { PullChats, PullTarget, remotePulls } from './pulls'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 type Place = Awaited<ReturnType<PullSessions['place']>>
+type Located = Extract<Place, { value: unknown }>['value']
 type Folders = Awaited<ReturnType<NativeSessions['folders']>> | typeof unavailable
 
 interface PullSessionsParts {
@@ -69,6 +70,7 @@ export interface BesideStart {
 
 const unavailable = { reason: 'unavailable' } as const
 const isBusy = ({ session: { status } }: RemoteTarget): boolean => status === 'running' || status === 'needs-you'
+const foldersIn = (listed: Folders) => ('value' in listed ? listed.value : [])
 /** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests und die Worktrees ändern sich selten. */
 const PLACE_FRESH_MS = 5_000
 
@@ -80,6 +82,8 @@ export function pullSessionAccess(parts: PullSessionsParts) {
   const places = shortMemory<Place>(() => PLACE_FRESH_MS, now)
   /** Je Projekt: Jedes Lesen der Ordner liest auch alle Sessions neu, wegen der Belegung. Ein Fehlschlag gilt nicht weiter. */
   const folders = shortMemory<Folders>((read) => ('value' in read ? PLACE_FRESH_MS : 0), now)
+  /** Alle Orte eines Projekts auf einmal, für die Liste. */
+  const allPlaces = shortMemory<Awaited<ReturnType<PullSessions['places']>>>(() => PLACE_FRESH_MS, now)
   const placeOf = async ({ root, pull }: Pick<PullTarget, 'root' | 'pull'>): Promise<Place> =>
     (await source()
       ?.place({ root, id: pull })
@@ -108,22 +112,24 @@ export function pullSessionAccess(parts: PullSessionsParts) {
       ?.asked({ root, id: pull })
       .catch(() => ({ reason: 'github' }) as const)) ?? ({ reason: 'missing' } as const)
 
-  /** Sein Worktree unter denen, die der Rechner kennt, und die laufenden Sessions, die zu ihm gehören. */
-  async function around(root: AbsolutePath, place: Extract<Place, { value: unknown }>['value'], listed: Folders) {
-    const known = 'value' in listed ? listed.value : []
-    // Nur ein Ordner, den der Rechner selbst als Worktree dieses Projekts kennt.
-    const { worktree } = place
-    const tree = worktree === null ? undefined : known.find(({ path }) => sameFolder(path, worktree, platform))?.path
-    if (tree !== undefined && !(await remote.allowedProject(tree))) return { tree: undefined, closed: true, found: [] }
+  /** Sein Worktree unter denen, die der Rechner kennt; ein anderer Ordner zählt nicht. */
+  const treeOf = ({ worktree }: Located, listed: Folders) =>
+    worktree === null ? undefined : foldersIn(listed).find(({ path }) => sameFolder(path, worktree, platform))?.path
+
+  /** Ob die Session zu ihm gehört: verknüpft, auch unter einer früheren Kennung, oder in seinem Worktree. */
+  function belongsTo(place: Located, tree: string | undefined, listed: Folders) {
     const linked = new Set(place.sessions)
-    const belongs = (session: Session) =>
+    return ({ session }: RemoteTarget): boolean =>
       [session.id, ...(session.replaces ?? [])].some((one) => linked.has(one)) ||
-      (tree !== undefined && worksIn(session, tree, known, platform))
-    return {
-      tree,
-      closed: false,
-      found: [...(await remote.collect(root)).values()].filter(({ session }) => belongs(session))
-    }
+      (tree !== undefined && worksIn(session, tree, foldersIn(listed), platform))
+  }
+
+  /** Sein Worktree und die laufenden Sessions, die zu ihm gehören. */
+  async function around(root: AbsolutePath, place: Located, listed: Folders) {
+    const tree = treeOf(place, listed)
+    if (tree !== undefined && !(await remote.allowedProject(tree))) return { tree: undefined, closed: true, found: [] }
+    const found = [...(await remote.collect(root)).values()].filter(belongsTo(place, tree, listed))
+    return { tree, closed: false, found }
   }
 
   async function listAt(id: string, target: PullTarget): Promise<RemotePullSessions | undefined> {
@@ -224,13 +230,26 @@ export function pullSessionAccess(parts: PullSessionsParts) {
   }
 
   return {
-    /** Ob an dem Pull Request gerade eine Session arbeitet oder auf dich wartet. */
-    async worked(target: Pick<PullTarget, 'root' | 'pull'>): Promise<boolean> {
-      const [place, listed] = await Promise.all([
-        places(keyOf(target), () => placeOf(target)),
-        folders(target.root, () => sessions.folders(target.root).catch(() => unavailable))
+    /**
+     * Die Pull Requests, an denen gerade ein Chat arbeitet oder auf dich wartet. Arbeitet im Projekt keiner, liest der
+     * Rechner dafür weder Orte noch Ordner.
+     */
+    async chatsOn(root: AbsolutePath): Promise<PullChats> {
+      const busy = [...(await remote.collect(root)).values()].filter(isBusy)
+      const chats = new Map<string, 'running' | 'waiting'>()
+      const offer = source()
+      if (!busy.length || !offer) return chats
+      const [located, listed] = await Promise.all([
+        allPlaces(root, () => offer.places({ root }).catch(() => unavailable)),
+        folders(root, () => sessions.folders(root).catch(() => unavailable))
       ])
-      return 'value' in place && (await around(target.root, place.value, listed)).found.some(isBusy)
+      for (const { id, ...place } of 'value' in located ? located.value : []) {
+        const tree = treeOf(place, listed)
+        const found = busy.filter(belongsTo(place, tree, listed))
+        if (!found.length || (tree !== undefined && !(await remote.allowedProject(tree)))) continue
+        chats.set(id, found.some(({ session }) => session.status === 'needs-you') ? 'waiting' : 'running')
+      }
+      return chats
     },
     /** Führt `work` aus, wenn hier niemand mehr arbeitet und alles auf GitHub liegt; solange beginnt hier keine Session. */
     async handToAutopilot(target: PullTarget, work: () => Promise<RemoteHanded>): Promise<RemoteHanded> {

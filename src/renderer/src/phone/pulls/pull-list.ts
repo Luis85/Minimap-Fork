@@ -13,14 +13,16 @@ type PullSort = (typeof pullSorts)[number]
 
 /** Was außer dem Projekt gilt; was fehlt, schränkt nicht ein. */
 export interface PullFilter {
+  /** Nur, was auf dich wartet, das älteste zuerst. */
+  waiting?: true | undefined
   lane?: Lane | undefined
   stage?: NonNullable<RemotePull['stage']> | undefined
   ci?: NonNullable<RemotePull['ci']> | undefined
   sort: PullSort
 }
 export const noFilter = (): PullFilter => ({ sort: 'status' })
-/** Dieselbe Sortierung, aber alle Pull Requests. */
-export const unfiltered = ({ sort }: PullFilter): PullFilter => ({ sort })
+/** Ohne Status, Stufe und CI; Sortierung und Schalter bleiben. */
+export const unfiltered = ({ sort, waiting }: PullFilter): PullFilter => ({ sort, waiting })
 export const isFiltered = ({ lane, stage, ci }: PullFilter): boolean => !!(lane || stage || ci)
 
 export const laneOf = (pull: RemotePull): Lane =>
@@ -30,14 +32,15 @@ export const laneOf = (pull: RemotePull): Lane =>
 export function pullsIn(
   rows: readonly RemotePull[],
   project: string,
-  { lane, stage, ci, sort }: PullFilter = noFilter()
+  { waiting, lane, stage, ci, sort }: PullFilter = noFilter()
 ): RemotePull[] {
-  const direction = sort === 'oldest' ? -1 : 1
+  const direction = waiting || sort === 'oldest' ? -1 : 1
   const age = ({ quietMs }: RemotePull): number => (quietMs === undefined ? Number.MAX_VALUE : quietMs * direction)
   return rows
     .filter(
       (pull) =>
         (!project || pull.project === project) &&
+        (!waiting || pullNeedsYou(pull)) &&
         (!lane || laneOf(pull) === lane) &&
         (!stage || pull.stage === stage) &&
         (!ci || pull.ci === ci)
