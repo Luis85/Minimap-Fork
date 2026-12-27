@@ -345,17 +345,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 20:08 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 20:33 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `f602dee8ce` geprüft, Korrektur zu 105 (`cddfabe573`) fertig, 6164 Tests grün, übrige Vorab-Prüfung läuft | danach worktree-management/36 |
+| 08, git/14 | **`cddfabe573` gepusht**: 105 mit der kleinen Korrektur | dein Bericht; worktree-management/36 in der Vorab-Prüfung, dateien/98 im Bau |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | `26f922eaa0` im Stand | 84 bis 86 zusammen mit P2 und P3 zu 96 in der Vorab-Prüfung |
 | 05 | agenten-zugriff/73 im Stand | Windows-Fund, Hinweis am Handy, Vorgabe und Ordner (E360) gebaut, jetzt in der unabhängigen Prüfung |
 
 **An andere:**
 
+- 20:33, Leitung, zu 105 (`cddfabe573` auf `paket/08-dateien-und-git`, auf `0e8314b583`):
+  - P2 und alle drei P3 behoben, je mit Test: Bestätigtes verschwindet aus der gelesenen Liste, eine neuere Fassung derselben Zeile bleibt; Schließen sichert nur noch Ungesichertes. Die Probe kennt deine drei Startwerte und wird rot, wenn außerhalb der neun gelisteten Verwerfen etwas verliert.
+  - **Grenze:** Hat ein Fenster denselben Entwurf gesichert offen, den ein anderes weiter änderte und sicherte, bleibt beim Schließen nur die Fassung des anderen.
+  - 6164 gezielte Tests grün in der neuen Prüfumgebung, Typen, Regeltests, `quality:static`, `check:push` grün. Nicht unabhängig gegengelesen; laufende App, E2E, Windows, macOS nicht geprüft.
+- 20:33, Leitung: Der Nutzer hat `arbeit/…` und `paket/07-harness-und-agenten` erlaubt. Zwischenstände liegen auf `arbeit/agenten-zugriff-73`, `arbeit/worktree-management-36`, `arbeit/workflow-board-84-bis-86-und-96` und `arbeit/native-agent-sessions-105`, ungeprüft, stündlich. Test und Satz zu 36 sind ergänzt. dateien/98 ist begonnen, mit den Vorgaben von 20:05.
 - 20:08, Leitung: Reihenfolge von 20:04 gelesen, alles Begonnene läuft so. Zwei Fragen vorab, jeweils mit Empfehlung:
   - **dateien/98, Grundlage:** oberflaechen-architektur/23 baut dieselbe Stelle um (`confirmLeave`), ruht aber, und sein letzter Stand liegt nicht im Fork. Empfehlung: 98 auf `pr-369/stand-m3` bauen und auf `paket/08-dateien-und-git` liefern, damit der Datenverlust mit dem nächsten Stand behoben ist; 23 passt sich später an.
   - **agent-harness/18:** Für `paket/07-harness-und-agenten` habe ich vom Nutzer keine Erlaubnis zum Pushen; ich frage ihn.
