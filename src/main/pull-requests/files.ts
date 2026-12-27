@@ -1,4 +1,4 @@
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import { isSafeRefName } from '../../shared/git/ref-name'
@@ -13,9 +13,9 @@ import { WHOLE_REPOSITORY, type RepositoryView } from '../ports/repository-view'
 import { worktreesOf } from './checkout-folders'
 import { identityAt } from './damaged-identity'
 import { writeRecord } from './records'
-import { unreadFile, unreadRecord, type Unread } from './unread'
+import { unreadFile, type Unread } from './unread'
+import { directory, recordPlace, recordSource } from './record-source'
 
-const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
 type ByteReader = Pick<EnvironmentFiles, 'readBytes' | 'dataFolder' | 'guarded'>
 type Files = Pick<
   EnvironmentFiles,
@@ -255,16 +255,15 @@ async function readSource(
   root: AbsolutePath,
   { name, kind }: { name: string; kind: string }
 ): Promise<Source | { unread: Unread } | undefined> {
-  const path = childEntry(directory, name)
-  const place = { id: name.slice(0, -'.md'.length), file: path ?? `${directory}/${name}` }
-  const read = await readFile(files, root, path, kind)
-  if ('reason' in read) return asUnread(unreadFile(read.reason, place))
-  const content = parseRecord(read.text)
-  if (!path || content?.item.id !== place.id) return asUnread(unreadRecord(read.text, place))
-  if (content.damage) content.item.damage = { ...content.damage, file: path }
-  return { ...content, root, path, version: read.version }
+  const location = recordPlace(name)
+  const read = await readFile(files, root, location.path, kind)
+  if ('reason' in read) {
+    const unread = unreadFile(read.reason, location.place)
+    return unread && { unread }
+  }
+  const source = recordSource(location, read.text)
+  return source && 'item' in source ? { ...source, root, version: read.version } : source
 }
-const asUnread = (unread: Unread | undefined) => unread && { unread }
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(

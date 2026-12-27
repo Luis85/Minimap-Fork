@@ -98,6 +98,7 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     const damage = (await damagedFor(files, w.catalog, branch)) ?? shown?.damage
     if (damage) return { reason: 'damaged', damage }
     if (copiesFor(w.catalog, branch)) return { reason: 'copies' }
+    if (w.catalog.duplicateCheckouts.has(branch)) return { reason: 'conflict' }
   }
   /**
    * Was es für den Branch schon gibt. Eine beschädigte Akte geht vor, auch wenn der Pull Request aus dem Abgleich bekannt

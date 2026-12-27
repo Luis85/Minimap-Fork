@@ -1,7 +1,7 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
 import { createPersonalGit } from '@src/main/adapters/git-cli/personal'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
@@ -32,7 +32,7 @@ beforeEach(async () => {
 afterEach(() => rm(folder, { force: true, recursive: true }))
 
 async function duplicate() {
-  const { root, parts: original } = await repo(folder)
+  const { root, contextId, parts: original } = await repo(folder)
   const first = absolutePath(join(folder, 'erste-kopie'))
   const last = absolutePath(join(folder, 'letzte-kopie'))
   const run = async (...args: string[]) => (await exec('git', args, { cwd: root })).stdout
@@ -55,7 +55,7 @@ async function duplicate() {
   }
   const service = createPullRequests(parts)
   for (const path of [first, last]) await mkdir(join(path, directory), { recursive: true })
-  return { root, first, last, run, parts, service }
+  return { root, first, last, run, parts, service, contextId }
 }
 
 it('E298 verweigert einen persönlichen PR neben der beschädigten Akte im ersten von zwei Git-Checkouts', async () => {
@@ -142,4 +142,33 @@ it('M2-90 wählt bei gleichen Akten kein Schreibziel und lässt eine einzelne ve
   expect(restored.duplicateCheckouts.has(branch)).toBe(false)
   expect(restored.branches.get(branch)).toBe(first)
   expect(restored.records.get(id)?.item.worktree).toBe(first)
+})
+
+it('M2-90 hält die Anlage vor zwei Checkouts desselben Branches auch ohne Akte an', async () => {
+  const { root, contextId, run, parts, service } = await duplicate()
+  const create = vi.spyOn(parts.git.worktrees, 'create').mockResolvedValue({ reason: 'failed' })
+  const before = await run('worktree', 'list', '--porcelain', '-z')
+  const draft = { title: 'Neu', description: '', tickets: [], contextId, base: 'main', branch }
+  expect.soft(await service.permits(root, branch)).toEqual({ reason: 'conflict' })
+  expect.soft(await service.create(root, draft)).toEqual({ reason: 'conflict' })
+  expect.soft(await service.create(root, { ...draft, reuse: true })).toEqual({ reason: 'conflict' })
+  expect(create).not.toHaveBeenCalled()
+  expect(await run('worktree', 'list', '--porcelain', '-z')).toBe(before)
+})
+
+it('M2-90 hält Push und Veröffentlichung trotz eindeutiger Akte bis zum eindeutigen Checkout an', async () => {
+  const { root, first, last, run, parts, service } = await duplicate()
+  await writeFile(join(first, file), record())
+  const send = vi.spyOn(parts.ports.pullRequestGit, 'run').mockResolvedValue({ reason: 'offline' })
+  const target = { head: 'a'.repeat(40), base: 'b'.repeat(40), id }
+  const initial = ok(await service.list(root))
+  for (const kind of ['push', 'publish'] as const) {
+    expect.soft(await service.change(root, initial.revision, { kind, ...target })).toEqual({ reason: 'conflict' })
+  }
+  expect(send).not.toHaveBeenCalled()
+  expect(await readFile(join(first, file), 'utf8')).toBe(record())
+  await run('worktree', 'remove', last)
+  const after = ok(await service.list(root))
+  expect(await service.change(root, after.revision, { kind: 'push', ...target })).toEqual({ reason: 'offline' })
+  expect(send).toHaveBeenCalledOnce()
 })

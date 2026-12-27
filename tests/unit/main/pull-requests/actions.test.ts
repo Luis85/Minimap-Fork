@@ -186,6 +186,19 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(await setup({ blockers: ['#9'] }).change(approve)).toEqual({ reason: 'blocked' })
     expect(await setup({ tickets: ['.scratch/x/issues/99-x.md'] }).change(approve)).toEqual({ reason: 'blocked' })
   })
+
+  it('M2-90 hält das Zusammenführen vor zwei Checkouts des Zielbranches an', async () => {
+    const { git, remote, change, perform, dispose } = setup()
+    await perform(approve)
+    const send = vi.spyOn(remote, 'run')
+    const listed = await git.workflow.listWorktrees(root)
+    if ('reason' in listed) throw Error(listed.reason)
+    const extra = ['eins', 'zwei'].map((name) => `worktree /${name}\nHEAD ${base}\nbranch refs/heads/main\n\n`)
+    git.workflow.listWorktrees = async () => ({ value: listed.value + extra.join('') })
+    expect(await change(merge)).toEqual({ reason: 'conflict' })
+    expect(send).not.toHaveBeenCalled()
+    expect(dispose).toHaveBeenCalledOnce()
+  })
   it('gibt die Reservierung auch bei Abbruch der Veröffentlichung frei', async () => {
     const { git, perform, change, dispose, remote } = setup()
     await perform({ ...merge, kind: 'push' })

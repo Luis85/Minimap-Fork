@@ -203,6 +203,7 @@ export function createPullRequests(parts: PrParts) {
     const leases: CheckoutLease[] = []
     try {
       for (const branch of [p.branch, ...(action.kind === 'merge' ? [p.base] : [])]) {
+        if (branch && w.catalog.duplicateCheckouts.has(branch)) return { reason: 'conflict' }
         const path = branch ? w.catalog.branches.get(branch) : undefined
         if (!path) continue
         const lease = await git.nativeFolders.claimWriter(w.root, path, { kind: 'git' })
