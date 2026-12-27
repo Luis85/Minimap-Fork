@@ -117,6 +117,23 @@ describe('Bestand und Journal', () => {
     expect(await devices.setRights(id, { start: true })).toEqual({ reason: 'not-found' })
   })
 
+  it('bewahrt den Ablauf nach Neustart auch bei einer alten Gerätedatei', async () => {
+    let now = 1_000
+    const { devices, entries, file } = deviceStock({ now: () => now })
+    await devices.start()
+    const token = await pairOne(devices)
+    file.failWrites = true
+    now += DEVICE_LIFETIME_MS
+    expect(devices.any()).toBe(false)
+    now = 1_000
+    await devices.check()
+    expect(devices.recognize(token)).toBeUndefined()
+    const next = deviceStock({ now: () => now, entries, file })
+    await next.devices.start()
+    expect(next.devices.recognize(token)).toBeUndefined()
+    expect(entries.entries.filter(({ kind }) => kind === 'device-removed')).toHaveLength(1)
+  })
+
   it('nennt ein unbekanntes Gerät, statt etwas zu ändern', async () => {
     const { devices, entries } = await pair()
     const before = entries.entries.length

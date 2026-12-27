@@ -122,13 +122,31 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   const known = new Set<string>()
   const inOrder = createSerially()
 
-  const active = () => devices.filter(({ until }) => now() < until)
+  // Auch ohne Weckruf, etwa nach dem Ruhezustand: Ein einmal beobachteter
+  // Ablauf ist ein Entzug. Eine zurückgestellte Uhr verlängert keine Kopplung.
+  function expire(): boolean {
+    const at = now()
+    const ended = devices.filter(({ until }) => until <= at)
+    if (!ended.length) return false
+    const facts = ended.map((device) => ({ kind: 'device-removed' as const, ...about(device) }))
+    withdraw(
+      devices.filter(({ until }) => until > at),
+      'removal-unsaved',
+      facts
+    )
+    void settle()
+    return true
+  }
+  function active() {
+    expire()
+    return devices
+  }
   const find = (id: string) => active().find((device) => device.id === id)
 
   function apply(next: readonly StoredDevice[]): void {
     devices = next
     for (const { id } of next) known.add(id)
-    changes.emit()
+    if (!expire()) changes.emit()
   }
 
   /**
