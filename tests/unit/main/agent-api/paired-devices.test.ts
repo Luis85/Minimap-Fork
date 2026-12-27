@@ -140,6 +140,20 @@ describe('Bestand und Journal', () => {
     expect(await devices.setRights(id, { start: true })).toEqual({ reason: 'not-found' })
   })
 
+  it('entfernt jede Kopplung genau einmal, wenn beim Aufwachen ein anderes Gerät widerrufen wird', async () => {
+    let now = 1_000
+    const { devices, entries } = deviceStock({ now: () => now })
+    await devices.start()
+    await pairOne(devices)
+    now += 1
+    await pairOne(devices, 'Pixel')
+    const [older, newer] = devices.list()
+    now = older!.until
+    expect(await devices.revoke(newer!.id)).toEqual(ok)
+    expect(entries.entries.filter(({ kind }) => kind === 'device-removed')).toHaveLength(2)
+    expect(devices.any()).toBe(false)
+  })
+
   it('bewahrt den Ablauf nach Neustart auch bei einer alten Gerätedatei', async () => {
     let now = 1_000
     const { devices, entries, file } = deviceStock({ now: () => now })

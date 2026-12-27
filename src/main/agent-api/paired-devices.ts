@@ -209,11 +209,11 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   }
 
   /** Nimmt dem Gerät `id` etwas; `next` ist der Stand danach. Kennt der Bestand es nicht, weil er ungelesen ist, vorgemerkt. */
-  async function takeFrom(id: string, reason: Withdrawal, next: readonly StoredDevice[], factsOf: FactsOf) {
+  async function takeFrom(id: string, reason: Withdrawal, next: () => readonly StoredDevice[], factsOf: FactsOf) {
     const device = find(id)
     if (!device && ground === 'read') return { reason: 'not-found' } as const
     if (!device) owed.push({ id, factsOf })
-    withdraw(next, reason, device ? factsOf(about(device)) : [])
+    withdraw(next(), reason, device ? factsOf(about(device)) : [])
     const settled = await settle()
     return 'reason' in settled || known.has(id) ? settled : ({ reason: 'not-found' } as const)
   }
@@ -381,7 +381,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
       if (taken.length > 0) {
         withdrawn.set(id, (withdrawn.get(id) ?? 0) + 1)
         const off = Object.fromEntries(taken.map((right) => [right, false]))
-        const next = devices.map((one) => (one.id === id ? { ...one, ...off } : one))
+        const next = () => devices.map((one) => (one.id === id ? { ...one, ...off } : one))
         settled = takeFrom(id, 'right-unsaved', next, (device) =>
           taken.map((right) => ({ kind: 'device-right-withdrawn', ...device, right }))
         )
@@ -396,7 +396,12 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
 
     /** Entfernt ein Gerät: Sein Token ergibt ab sofort keinen Aufrufer, seine Ströme enden. */
     revoke: (id: string): Promise<{ ok: true } | { reason: 'not-found' | 'write-failed' }> =>
-      takeFrom(id, 'removal-unsaved', without(devices, id), (device) => [{ kind: 'device-removed', ...device }]),
+      takeFrom(
+        id,
+        'removal-unsaved',
+        () => without(devices, id),
+        (device) => [{ kind: 'device-removed', ...device }]
+      ),
 
     /** Entfernt alle, auch ein Gerät, das nur noch das Journal kennt: Von Hand eingetragen gälte es sonst wieder. */
     async revokeAll(): Promise<{ ok: true } | { reason: 'write-failed' }> {

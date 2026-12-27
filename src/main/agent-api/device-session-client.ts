@@ -44,11 +44,12 @@ export function sessionClient(
       .catch(() => life.abort())
     return { dispose: () => life.abort() }
   }
+  const list = async () => deviceList(await read('sessions.list', {}, remoteRows))
   return {
     ...chat,
-    list: async () => deviceList(await read('sessions.list', {}, remoteRows)),
+    list,
     async read(session) {
-      if (kind(session) === 'refresh') await read('sessions.list', {}, remoteRows)
+      if (kind(session) === 'refresh') await list()
       if (kind(session) === 'screen') {
         const screen = await terminalClient(gate, session, chat.current).read()
         if (screen) return screen
