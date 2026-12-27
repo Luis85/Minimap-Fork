@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonAgentActivations } from '@src/main/adapters/app-data/agent-activations'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { readMarkdownDraft, writeMarkdownDraft } from '@src/main/adapters/app-data/markdown-drafts'
@@ -44,6 +45,47 @@ const write = (text: string) => ({ path: 'notiz.md', expected: null, draft: { te
 const tuple = (root: string, ...rest: string[]) => JSON.stringify([root, ...rest])
 
 describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
+  it('lässt Agenten am alten und am neuen Ort ruhen und erhält fremde Freigaben', async () => {
+    const { data, keep, unsaved } = stores()
+    const files = jsonAgentActivations(data, platform)
+    const ast = (root: string) => absolutePath(join(worktreesOf(root), 'ast'))
+    const neighbor = absolutePath(`${kept}5`)
+    const value = (root: AbsolutePath) => ({
+      format: 1,
+      folder: files.key(root),
+      agents: [{ id: 'alice', revision: 'a'.repeat(64), level: 'control' }]
+    })
+    const affected = [box, ast(box), kept, ast(kept)]
+    for (const root of [...affected, neighbor]) expect(files.update(root, () => value(root))).toEqual({ ok: true })
+    const backup = { 'core.agentApiAccess': { 'agent:alice': 'see' } }
+    for (const root of [box, ast(box), neighbor])
+      data.setKey(f.beforeAgentActivations, folderKey(root, platform), backup)
+    const before = contentIn(data, f.beforeAgentActivations)
+    data.setKey(f.folderSettings, folderKey(ast(box), platform), {})
+    expect(await unsaved(box)).toBe(0)
+    expect(await keep()).toEqual({ failed: [] })
+    for (const root of [box, ast(box)]) expect(files.read(root)).toEqual({ ok: true, value: undefined })
+    for (const root of [kept, ast(kept)]) {
+      const expected = value(root)
+      const agents = expected.agents.map((entry) => ({ ...entry, suspended: true }))
+      expect(files.read(root)).toEqual({ ok: true, value: { ...expected, agents } })
+    }
+    expect(files.read(neighbor)).toEqual({ ok: true, value: value(neighbor) })
+    expect(contentIn(data, f.beforeAgentActivations)).toEqual(before)
+  })
+
+  it('überträgt keine Freigabe und lässt ein fremdes Format am Ziel unverändert', async () => {
+    const { data, keep } = stores()
+    const files = jsonAgentActivations(data, platform)
+    const old = { format: 1, folder: files.key(box), agents: [{ id: 'alice', revision: 'a'.repeat(64), level: 'see' }] }
+    const newer = { ...old, format: 2, folder: files.key(kept) }
+    files.update(box, () => old)
+    files.update(kept, () => newer)
+    expect(await keep()).toEqual({ failed: [] })
+    expect(files.read(box)).toEqual({ ok: true, value: undefined })
+    expect(files.read(kept)).toEqual({ ok: true, value: newer })
+  })
+
   it('bietet den ungespeicherten Text im neuen Ordner und in seinem Worktree wieder an', async () => {
     const { data, keep, unsaved } = stores()
     const [ast, keptAst] = [box, kept].map((root) => absolutePath(join(worktreesOf(root), 'ast')))

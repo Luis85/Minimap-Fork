@@ -8,6 +8,8 @@ Der Nutzer wählt einen Ordner. Die Sandbox zieht mit ihrem Namen hinein (`<Ort>
 
 Mit ziehen auch die Texte, die der Nutzer schrieb und die nur Minimap hält: alles, was [als Änderung zählt](sandbox-loeschen.md#was-als-änderung-zählt). Ihre Einträge nennen danach den neuen Pfad (`src/main/adapters/app-data/folder-carry.ts`), auch die der Worktrees. Daten und Einstellungen der Erweiterungen zu diesen Pfaden ziehen immer mit, auch was nicht zählt; Pfade innerhalb eines Eintrags schreibt Minimap dort nicht um. Darum gilt die bestätigte Verbindung zu Azure DevOps am neuen Ort nicht mehr: Ihr Eintrag nennt den alten Ordner, und Minimap fragt neu. Der ungespeicherte Text einer Datei wird im neuen Ordner wieder angeboten. Ein nativer Chat mit Entwurf gehört danach zum neuen Ordner, mit seinem Verlauf in Minimap; ob sein Anbieter ihn dort fortsetzt, entscheidet der Anbieter.
 
+Nach dem Umzug brauchen Projektagenten eine neue Freigabe. Minimap entfernt die lokalen Aktivierungen der Sandbox und ihrer Worktrees am alten Ort. Bereits vorhandene Freigaben am Ziel bleiben mit ihrer bisherigen Stufe erhalten und ruhen, bis der Nutzer sie erneut bestätigt.
+
 Nicht mit ziehen
 
 - geplante Aufträge nativer Sessions. Sie zählen als Änderung, gelten aber nur mit ihrer Session und deren Ordner. Ihre Einträge bleiben unter dem alten Pfad stehen und laufen nicht mehr;

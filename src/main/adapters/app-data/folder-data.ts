@@ -12,6 +12,7 @@ import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
 import { writeFailure } from '../../ports/stored-content'
 import { sha256OfText } from '../node-hash'
+import { activationFile, suspendAtTarget } from './agent-activations'
 import { costBookFile } from './cost-book-file'
 import { rewritten, type Carrier, type Carrying } from './folder-carry'
 import { keyMatcher, ownEntries, ownKeyPath, pathMatcher, tupleOf, type Matcher, type Place } from './folder-match'
@@ -228,6 +229,14 @@ export function jsonFolderData(
                 )
           )
           if (left > 0) throw new Error(`${name}: occupied (${left})`)
+        }
+        for (const path of paths) {
+          const old = activationFile(path, platform)
+          await step(old, () => rm(file(old), { force: true }))
+          const target = carrier?.path(path)
+          if (target === undefined) continue
+          const next = activationFile(target, platform)
+          await step(next, () => change(next, (current) => suspendAtTarget(current, target, platform)))
         }
         for (const row of rows) await step(row[0], () => clear(row))
         await step(APP_FILES.inboxBackground, () => {

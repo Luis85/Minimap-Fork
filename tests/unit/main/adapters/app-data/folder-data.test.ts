@@ -10,6 +10,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { autopilotLocks } from '@src/main/adapters/app-data/autopilot-locks'
+import { jsonAgentActivations } from '@src/main/adapters/app-data/agent-activations'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 import { FOLDER_RULES } from '@src/main/adapters/app-data/folder-rules'
 import { inboxJournal } from '@src/main/adapters/app-data/inbox-journal'
@@ -46,6 +47,14 @@ type Stores = ReturnType<typeof stores>
 /** Was über einen Zugang des Profils in den Speicher kommt, für eine Umgebung. */
 function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string) {
   const { reviews, windows, extensions, worktrees, studio, inbox, editor } = profile
+  const activations = jsonAgentActivations(data, platform)
+  expect(
+    activations.update(root, () => ({
+      format: 1,
+      folder: activations.key(root),
+      agents: [{ id: 'alice', revision: 'a'.repeat(64), level: 'see' }]
+    }))
+  ).toEqual({ ok: true })
   profile.recents.environments.remember(root, 1)
   profile.recents.items.remember(root, { kind: 'file', id: 'a.md' }, 1)
   reviews.history.set(root, true)
@@ -251,6 +260,17 @@ describe('Daten zu verschwindenden Ordnern', () => {
       expect(rest).toEqual(before)
     }
   )
+
+  it('erhält die Sicherung vor E102 beim Löschen bytegenau', async () => {
+    const { data, folders } = stores()
+    const root = absolutePath(join(temp, 'sandbox-abc234'))
+    const name = APP_FILES.beforeAgentActivations
+    data.setKey(name, folderKey(root, platform), { 'core.agentApiAccess': { 'agent:alice': 'see' } })
+    const before = await readFile(file(name))
+    const forget = await folders.plan([root])
+    expect(await forget()).toEqual({ failed: [] })
+    expect(await readFile(file(name))).toEqual(before)
+  })
 
   it('hat für jede Datei mit einer Regel einen Fall oben, damit keine Regel ins Leere zeigt', async () => {
     const all = stores()

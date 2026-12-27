@@ -7,6 +7,8 @@ Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erk
 - der Ordner der Sandbox und `<Sandbox>.worktrees` daneben, samt allem darin. Verknüpfungen und Junctions verschwinden selbst, ihr Ziel behält alles.
 - Minimaps eigene Daten zu diesen Pfaden im Benutzerdatenordner. Welche Datei wo einen Ordner nennt und was mit seinen Einträgen geschieht, steht je Datei in `src/main/adapters/app-data/folder-rules.ts`; Dateien, deren Name ein Hash des Pfads ist, in `folder-data.ts` daneben.
 
+Minimap entfernt auch die lokalen Agentenfreigaben (`agent-activations-<Hash>.json`) der Sandbox und ihrer Worktrees. Sie zählen nicht als ungespeicherte Texte.
+
 Ein Worktree an einem anderen Ort bleibt liegen. Er verliert sein Repository.
 
 Wer solche Daten im Speicher hält und später schreibt (das Register der nativen Chats, das Kostenbuch), vergisst den Ordner zuerst. Sonst entstünde seine Datei beim Beenden neu.
@@ -32,6 +34,7 @@ Wer sie loswerden will, löscht sie dort selbst. Jede Sandbox hat einen neuen Na
 | Bestand | Warum |
 | --- | --- |
 | `events/`, Protokolle, `diagnostics/` | nur angehängt, laufen von selbst ab |
+| `folder-settings-before-6.json` | Historische Sicherung vor der Umstellung auf Agentenfreigaben (E102). Sie kann alte Pfade enthalten. Minimap prüft daran nur die Vollständigkeit der Sicherung und erteilt daraus keine Rechte. |
 | `*.corrupt-<Zeit>` | Sicherungen beschädigter Dateien, damit nichts verloren geht |
 | `agent-inbox/backups/`, `inbox-history-*.json` | Sicherungen unter zufälligem Namen, ohne Zuordnung zu einem Ordner |
 | `inbox-runs/`, `inbox-clients/` | nur Kennungen |
