@@ -209,7 +209,7 @@ const current = () => ({ value: { items: [csv()], login: null, syncedAt: null, i
 it('unterscheidet auch bei der Schreibsperre eine intakte Akte in neuerer Fassung', async () => {
   const text = writeRecord(csv()).replace('schema_version: 3', 'schema_version: 99')
   const { view, sessions, remote } = setup(text)
-  const answer = await view()!.read(selected)
+  const answer = await view()!.read({ ...selected, signal: new AbortController().signal })
   expect(answer).toMatchObject({
     value: { glance: { damage: 'newer-version' }, view: { problem: 'damaged' } }
   })
@@ -252,7 +252,7 @@ it.each(localReasons)(
     const { view, remote } = setup()
     const refused = { reason, damage }
     remote.inspect.mockResolvedValue(refused)
-    const answer = await view()!.read(selected)
+    const answer = await view()!.read({ ...selected, signal: new AbortController().signal })
     const log = { error: vi.fn() }
     expect(answer).toMatchObject({
       value: {
