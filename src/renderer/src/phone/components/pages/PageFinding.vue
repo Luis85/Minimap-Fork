@@ -23,7 +23,7 @@ const facts = computed(() => {
 <template>
   <li>
     <PageText :text="finding.text" />
-    <p v-if="finding.unverified" class="quiet">{{ words.state.unchecked }}</p>
+    <p v-if="finding.unverified" class="text-sm text-muted">{{ words.state.unchecked }}</p>
     <dl v-if="facts.length">
       <template v-for="fact in facts" :key="fact.name">
         <dt>{{ fact.name }}</dt>

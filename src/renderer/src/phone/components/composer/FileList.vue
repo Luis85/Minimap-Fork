@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die Textdateien an einer Nachricht, jede mit ihrem Namen und einem Knopf zum Entfernen. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { FileText, X } from '@lucide/vue'
 import type { ImageInput } from '../../composables/use-images'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -18,16 +19,17 @@ function remove(index: number): void {
   <ul>
     <li v-for="(file, index) in images.files" :key="file.name">
       <FileText :size="16" aria-hidden="true" /><span class="truncate">{{ file.name }}</span>
-      <button
-        type="button"
-        class="icon-button"
+      <UButton
+        class="flex-none"
+        square
+        :icon="X"
+        color="neutral"
+        variant="ghost"
         :aria-label="t.images.removeFile(file.name)"
         :disabled="locked"
         @mousedown.prevent
         @click="remove(index)"
-      >
-        <X :size="16" aria-hidden="true" />
-      </button>
+      />
     </li>
   </ul>
 </template>
@@ -60,11 +62,5 @@ li > svg {
 
 .truncate {
   flex: 1;
-}
-
-.icon-button {
-  flex: none;
-  width: 44px;
-  height: 44px;
 }
 </style>

@@ -4,8 +4,9 @@
  * seinem Knopf, einem Tipp daneben, Esc und „Zurück“. Was darunter steht, bleibt, wie es war. Langer Inhalt rollt unter dem
  * Titel, kurzer gibt ein niedriges Blatt (230).
  */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { X } from '@lucide/vue'
 import { onMounted, useId, useTemplateRef } from 'vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { offerWayBack } from '../../composables/use-way-back'
 
@@ -44,9 +45,15 @@ onMounted(() => {
     <div class="sheet">
       <header>
         <h2 :id="id" ref="heading" tabindex="-1">{{ title }}</h2>
-        <button type="button" class="icon-button" :aria-label="t.close" @click="$emit('close')">
-          <AppIcon name="close" />
-        </button>
+        <UButton
+          class="-mr-3"
+          square
+          :icon="X"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t.close"
+          @click="$emit('close')"
+        />
       </header>
       <div class="content"><slot /></div>
     </div>
@@ -116,15 +123,6 @@ h2 {
   margin: 0;
   font-size: var(--text-l);
   outline: none;
-}
-
-/* Das Zeichen selbst schließt mit dem Inhalt ab, nicht die Tippfläche darum. Ihr Rahmen liegt innen. */
-.icon-button {
-  margin-right: -12px;
-}
-
-.icon-button:focus-visible {
-  outline-offset: -8px;
 }
 
 .content {

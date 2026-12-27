@@ -79,7 +79,7 @@ async function save(work: Promise<boolean>): Promise<void> {
 
 <template>
   <BottomSheet :title="title" @close="$emit('close')">
-    <p v-if="problem" class="problem bad" role="alert">{{ problem }}</p>
+    <p v-if="problem" class="problem text-error" role="alert">{{ problem }}</p>
     <ConfirmDock
       v-if="step === 'archive' && branches !== undefined"
       :question="`${t.tree.archive(branches)}?`"

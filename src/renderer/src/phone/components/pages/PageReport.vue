@@ -35,13 +35,13 @@ const checks = computed(() =>
       <ul>
         <li v-for="check in checks" :key="check.id" class="check">
           <PageText :text="check.requirement" />
-          <p class="quiet">
+          <p class="text-sm text-muted">
             {{ check.state }}<template v-if="check.test"> · <PageText :text="check.test" /></template>
           </p>
         </li>
       </ul>
     </section>
-    <p v-if="report.ticket" class="quiet">{{ words.ticket }}: <PageText :text="report.ticket" /></p>
+    <p v-if="report.ticket" class="text-sm text-muted">{{ words.ticket }}: <PageText :text="report.ticket" /></p>
   </article>
 </template>
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** Ein gesendetes Bild groß über dem Chat (remote-control/227). Knopf, Esc und „Zurück“ führen an dieselbe Stelle im Verlauf. */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { X } from '@lucide/vue'
 import { onMounted, useId, useTemplateRef } from 'vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useSentImage } from '../../composables/use-sent-image'
 import { offerWayBack } from '../../composables/use-way-back'
@@ -28,9 +29,7 @@ onMounted(() => {
   <dialog ref="dialog" :aria-labelledby="id" @cancel.prevent="$emit('close')">
     <header>
       <h2 :id="id" ref="heading" tabindex="-1">{{ t.images.nth(picture.index + 1, picture.count) }}</h2>
-      <button type="button" class="icon-button" :aria-label="t.close" @click="$emit('close')">
-        <AppIcon name="close" />
-      </button>
+      <UButton square :icon="X" color="neutral" variant="ghost" :aria-label="t.close" @click="$emit('close')" />
     </header>
     <div
       v-if="url"

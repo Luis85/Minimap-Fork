@@ -60,10 +60,10 @@ const t = useRemoteText()
     <div v-else-if="previews?.length" class="pictures" role="img" :aria-label="t.images.attached(previews.length)">
       <img v-for="(preview, nth) in previews" :key="nth" :src="preview" alt="" />
     </div>
-    <span v-else-if="images" class="quiet images"
+    <span v-else-if="images" class="images text-muted"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
-    <span v-for="name in files" :key="name" class="quiet images"
+    <span v-for="name in files" :key="name" class="images text-muted"
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
     <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />

@@ -243,7 +243,7 @@ it('folgt nach Zurück und Vor wieder dem Ende, wenn man dort las', async () => 
   inView(page).scrollTop = 1500
   await back(page)
   await forward(page)
-  expect(page.find('.to-end').exists()).toBe(false)
+  expect(page.find('[data-slot=to-end]').exists()).toBe(false)
 })
 
 describe('Mitten im Inhalt (remote-control/225)', () => {

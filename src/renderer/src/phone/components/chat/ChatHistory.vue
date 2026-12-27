@@ -187,7 +187,7 @@ const afterwards = computed(() => {
       pending
     />
     <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
-    <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
+    <p v-if="ending" class="ending" :class="{ 'text-error': view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
     <p v-if="afterwards" class="afterwards">{{ afterwards }}</p>
     <ChatActivity v-if="works || joins" :works="works" :sending="!!joins" :last="entries.at(-1)" :run-ms="view.runMs" />
     <!-- „Arbeitet“ sagt schon der Kopf des Chats an. -->

@@ -370,10 +370,10 @@ describe('Pull Request', () => {
     computer.state.online = false
     await open(page)
     await settle(4_000)
-    expect(page.find('.offline').exists()).toBe(true)
+    expect(page.find('[data-slot=offline]').exists()).toBe(true)
     computer.state.online = true
     await settle(15_000)
-    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
     expect(page.get('.view').text()).toContain('exportieren')
   })
 

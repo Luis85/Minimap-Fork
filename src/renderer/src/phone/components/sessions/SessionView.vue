@@ -7,7 +7,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
-import AppIcon from '../../../components/ui/AppIcon.vue'
+import { X } from '@lucide/vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { sessionStatusWord } from '../../../sessions/status'
 import { useConnection } from '../../composables/use-connection'
@@ -220,14 +220,14 @@ watch(showsDraft, async (shown) => {
       <ToEnd v-if="offersEnd" :waits="requestBelow" :word="below" @click="requestBelow ? toRequest() : toEnd()" />
     </template>
     <ScreenOver :starting="starting" :problem="about ? undefined : problem">
-      <button
-        type="button"
-        class="icon-button"
+      <UButton
+        square
+        :icon="X"
+        color="neutral"
+        variant="ghost"
         :aria-label="t.close"
         @click="((refused = undefined), $emit('understood'))"
-      >
-        <AppIcon name="close" />
-      </button>
+      />
     </ScreenOver>
     <template #footer>
       <PublishBar

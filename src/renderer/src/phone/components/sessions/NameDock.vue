@@ -30,7 +30,7 @@ function enter({ isComposing }: KeyboardEvent): void {
 
 <template>
   <ScreenDock choice role="group" :aria-label="title">
-    <p v-if="problem" class="bad" role="alert">{{ problem }}</p>
+    <p v-if="problem" class="text-error" role="alert">{{ problem }}</p>
     <input
       ref="field"
       v-model="text"

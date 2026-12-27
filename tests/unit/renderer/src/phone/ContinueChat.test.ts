@@ -143,7 +143,7 @@ describe('Formular', () => {
     expect(page.get('.view .notice').text()).toBe('Start unbestätigt.')
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     await settle(15_000)
-    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
     await page.get('form').trigger('submit')
     await settle()
     expect(orders()).toHaveLength(2)

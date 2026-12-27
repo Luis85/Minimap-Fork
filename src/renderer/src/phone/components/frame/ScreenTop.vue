@@ -52,11 +52,7 @@ onMounted(() => props.root || heading.value?.focus())
         <slot />
       </div>
     </div>
-    <!-- Die Aktionen noch nicht umgestellter Ansichten bringen eigene Rahmen mit; im Kopf stehen sie ohne. -->
-    <div
-      v-if="slots.end"
-      class="flex flex-none [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-default [&_button:disabled]:text-dimmed [&_button:focus-visible]:-outline-offset-3"
-    >
+    <div v-if="slots.end" class="flex flex-none">
       <slot name="end" />
     </div>
   </header>

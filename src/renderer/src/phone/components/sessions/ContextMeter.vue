@@ -3,6 +3,7 @@
  * Der belegte Kontext im Kopf eines Chats: ein Kreis, der sich füllt, und die Zahl daneben (remote-control/60).
  * Er öffnet „Mehr zum Chat“ (221).
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { RemoteContext } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
@@ -30,22 +31,24 @@ const label = computed(() => {
   const usage = words.value && `${messages.value.nativeOptions.usage} ${words.value.spoken}`
   return [t.value.about.title, usage, ...(words.value?.notes ?? [])].filter(Boolean).join(', ')
 })
-const button = useTemplateRef('button')
+const button = useTemplateRef<{ $el: HTMLElement }>('button')
 // Das Blatt ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
 watch(
   () => props.open,
   async (open) => {
     await nextTick()
-    if (!open) button.value?.focus({ preventScroll: true })
+    if (!open) button.value?.$el.focus({ preventScroll: true })
   }
 )
 </script>
 
 <template>
-  <button
+  <UButton
     ref="button"
-    type="button"
-    class="button meter"
+    data-slot="meter"
+    color="neutral"
+    variant="ghost"
+    class="meter"
     :class="{ filling: context?.level === 2, full: context?.level === 3, old: !context?.current }"
     :aria-label="label"
     aria-haspopup="dialog"
@@ -77,7 +80,7 @@ watch(
       <path v-if="context?.level === 3" d="M8 4.8v3.4M8 11v.1" stroke-linecap="round" />
     </svg>
     <span v-if="measured && !short">{{ words?.short ?? '–' }}</span>
-  </button>
+  </UButton>
 </template>
 
 <style scoped>

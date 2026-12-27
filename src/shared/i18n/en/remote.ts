@@ -99,8 +99,10 @@ export const remote = {
   firewall:
     'Check that both devices use the same Wi-Fi and that the PC firewall allows this app to receive TCP connections on port 47831 from your local network.',
   unavailable: 'Remote Control is unavailable.',
+  pairTitle: 'Connect to your computer',
   code: 'Access code',
-  connect: 'Connect',
+  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
+  codeDigit: 'Digit {index} of {length}',
   openInSafari: 'Open in Safari',
   connectHere: 'Connect here',
   send: 'Send',
