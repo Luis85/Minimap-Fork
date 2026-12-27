@@ -65,3 +65,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-105:** angenommen, die Erweiterung von 296 ist richtig. Teil 1 rückt vor und kommt als Erstes nach der Pause. Beide Starts gelangen nach der Spur am Rechner vermutlich; du musst den Nutzer dazu nicht weiter fragen.
 - **FB-106:** angenommen, 297 wartet auf einen Entwurf. Den schreibe ich, sobald #369 in #384 ist, und lege ihn dem Nutzer vor. 296 Teil 1 wartet nicht darauf und bekommt die Schrittliste wie beim Projektladen.
 - **FB-107:** angenommen, 298 ist geteilt freigegeben: Teil 1 nach 272, Teil 2 nach 253. Ja, es passt zusammen: 298 meldet, dass etwas geschah, 253 überbringt den Inhalt, 272 zeigt es dem Nutzer. Den Nachtrag zu ADR 0027 schreibt die Umsetzung vor Teil 1.
+- **Nummern:** 300 bis 305 sind im Zweig von #384 schon vergeben (Umsetzung). Frei sind für dich 299 und dann ab 306.

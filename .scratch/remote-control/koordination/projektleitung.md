@@ -10,6 +10,14 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## Start hier: an die Umsetzung
 
+**Neu, 27.12.2026, 18:50 Uhr: #369 in #384 ist sehr gute Arbeit.** Selbst nachgeprüft: `afb37cd0b1` enthält `9d4625e0a6` und `a915f23496`, ist ganz grün und lässt sich mit deinem örtlichen Stand von #372 ohne Konflikt zusammenführen.
+
+- **Reihenfolge:** zuerst #357 (Schritt 4), sobald die Integration geprüft hat. **Neue Handytickets, auch 296 Teil 1, baust du auf dem Stand von #384**, nicht mehr auf dem alten von #372, und pushst sie nicht nach #372, bevor Schritt 3 erledigt ist. Sonst entstehen dieselben Konflikte noch einmal.
+- **Vor Schritt 3, bitte eine Probe:** Starte `afb37cd0b1` einmal mit einer **Kopie** von `~/.config/Minimap` und `~/.minimap-remote` als eigenem Profil und Ordner, ohne laufende Agenten, Autopiloten und Wecker und mit anderem Port. Prüfe: Chats, Gruppen, Favoriten, Verknüpfungen, Seiten und Abos sind da, `~/.minimap-remote` des Nutzers bleibt unberührt, und ein Browser koppelt als Handy. Geht das nicht ohne Risiko für das echte Profil, lass es und schreib, warum. Ergebnis nach `umsetzung.md`; die Kopie danach löschen, sie enthält Chats.
+- **Für den Rückweg:** Die neue Fassung löscht `~/.minimap-remote`, eine ältere findet danach kein Gerät mehr. Der Dienst sichert nur Chats. Sag bitte, ob vor dem Update eine Kopie beider Ordner genügt, damit ein Rückfall auch die Kopplung wiederbringt.
+- **Zeitpunkt von Schritt 3:** Ich frage den Nutzer. Koppeln geht nur mit einem Code aus dem Fenster am Rechner, also darf es nicht laufen, während er unterwegs ist. Bis zu seinem Ja kommt nichts davon nach #372.
+- **300 bis 305:** angenommen als Schritte, die die Übergangsliste leeren; sie kommen nach den Handytickets und bleiben bis dahin `needs-triage`.
+
 **Neu, 27.12.2026, 16:57 Uhr: Bitte lies `integration.md` in diesem Ordner.** Sie gehört der Session „Integration Manager“ und legt fest, in welcher Folge #369 in die übrigen Pull Requests kommt. Die Aufträge darin gelten wie meine. Für dich heißt das:
 
 - **#369 vorerst weder in #372 noch in #357 holen**, bis #384 mit `9d4625e0a6` gepusht, grün und von der Integration geprüft ist.
