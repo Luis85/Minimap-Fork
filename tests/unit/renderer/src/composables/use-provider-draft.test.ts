@@ -13,7 +13,6 @@ const stored: ProviderPreferences = {
   policy: null,
   file: null,
   remember: false,
-  direct: true,
   disabled: []
 }
 
@@ -75,38 +74,38 @@ describe('useProviderDraft: Entwurf der Gruppe Anbieter (app-rahmen/76)', () => 
     expect(problem.value).toBe('failed')
   })
 
-  it('Speichern ohne Abschalten schreibt sofort, legt den Entwurf neu an und meldet „Gespeichert“, bis sich etwas ändert', async () => {
-    const { draft: entry, save, saved, savePreferences, confirming } = await draft()
+  it('schreibt eine Änderung, legt danach den Entwurf neu an und schreibt ohne neue Änderung nichts', async () => {
+    const { draft: entry, save, changed, savePreferences, confirming } = await draft()
+    expect(changed.value).toBe(false)
+    await save()
+    expect(savePreferences).not.toHaveBeenCalled()
     entry.value!.remember = true
+    expect(changed.value).toBe(true)
     await save()
     expect(confirming.value).toBe(false)
     expect(savePreferences).toHaveBeenCalledOnce()
     expect(savePreferences.mock.calls[0]![0]).toMatchObject({ remember: true, confirm: false })
     expect(useSettingsStore().values.providerActions).toEqual({})
-    expect(saved.value).toBe(true)
+    expect(changed.value).toBe(false)
     expect(entry.value?.expected).toMatchObject({ remember: true })
-    entry.value!.remember = false
-    expect(saved.value).toBe(false)
+    await save()
+    expect(savePreferences).toHaveBeenCalledOnce()
   })
 
-  it('schaltet der Entwurf direct oder eine Installation ab, fragt Speichern erst; bestätigt schreibt es mit confirm', async () => {
+  it('schaltet der Entwurf eine Installation ab, fragt Speichern erst; bestätigt schreibt es mit confirm', async () => {
     const { draft: entry, save, confirming, savePreferences } = await draft()
-    entry.value!.direct = false
+    entry.value!.disabled = [targets.chat.instanceId]
     await save()
     expect(confirming.value).toBe(true)
     expect(savePreferences).not.toHaveBeenCalled()
     await save(true)
     expect(confirming.value).toBe(false)
-    expect(savePreferences.mock.calls[0]![0]).toMatchObject({ direct: false, confirm: true })
-
-    const second = await draft()
-    second.draft.value!.disabled = [targets.chat.instanceId]
-    await second.save()
-    expect(second.confirming.value).toBe(true)
+    expect(savePreferences.mock.calls[0]![0]).toMatchObject({ disabled: [targets.chat.instanceId], confirm: true })
   })
 
   it('verlangt der Hauptprozess die Bestätigung (confirm-disable), steht dieselbe Rückfrage', async () => {
-    const { save, confirming, problem } = await draft({ replies: [{ reason: 'confirm-disable' }] })
+    const { draft: entry, save, confirming, problem } = await draft({ replies: [{ reason: 'confirm-disable' }] })
+    entry.value!.remember = true
     await save()
     expect(confirming.value).toBe(true)
     expect(problem.value).toBeUndefined()
@@ -116,20 +115,91 @@ describe('useProviderDraft: Entwurf der Gruppe Anbieter (app-rahmen/76)', () => 
     ['stale', 'stale'],
     ['invalid-options', 'invalid']
   ] as const)('der Grund %s wird zu „%s“; „Neu laden“ löscht ihn und lädt neu', async (reason, shown) => {
-    const { save, problem, load, preferences, saved } = await draft({ replies: [{ reason }] })
+    const { draft: entry, save, problem, load, preferences, changed } = await draft({ replies: [{ reason }] })
+    entry.value!.remember = true
     await save()
     expect(problem.value).toBe(shown)
-    expect(saved.value).toBe(false)
+    expect(changed.value).toBe(true)
     await load()
     expect(problem.value).toBeUndefined()
     expect(preferences).toHaveBeenCalledTimes(2)
   })
 
   it('ein geworfener Fehler beim Speichern zeigt „failed“ und gibt Speichern wieder frei', async () => {
-    const { save, problem, saving, savePreferences } = await draft()
+    const { draft: entry, save, problem, saving, savePreferences } = await draft()
     savePreferences.mockRejectedValueOnce(new Error('weg'))
+    entry.value!.remember = true
     await save()
     expect(problem.value).toBe('failed')
     expect(saving.value).toBe(false)
+  })
+})
+
+describe('useProviderDraft: eine Änderung während des Schreibens (app-rahmen/86, Entscheidung 4)', () => {
+  /** Hält das nächste Schreiben an, bis `finish` es freigibt. */
+  function hold(savePreferences: Awaited<ReturnType<typeof draft>>['savePreferences']) {
+    const reply = savePreferences.getMockImplementation()!
+    let finish = () => {}
+    savePreferences.mockImplementationOnce(async (input) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return reply(input)
+    })
+    return () => finish()
+  }
+
+  it('bleibt im Entwurf und wird danach mit dem neuen gespeicherten Stand als expected geschrieben', async () => {
+    const { draft: entry, save, savePreferences, changed, saving } = await draft()
+    const finish = hold(savePreferences)
+    entry.value!.remember = true
+    const first = save()
+    await flushPromises()
+    expect(saving.value).toBe(true)
+    entry.value!.folder = targets.chat
+    // Ein Schreiben läuft: Dieses wartet auf es und das, was ihm folgt.
+    const second = save()
+    await flushPromises()
+    expect(savePreferences).toHaveBeenCalledOnce()
+    finish()
+    await Promise.all([first, second])
+    expect(savePreferences).toHaveBeenCalledTimes(2)
+    expect(savePreferences.mock.calls[1]![0]).toMatchObject({
+      remember: true,
+      folder: targets.chat,
+      expected: expect.objectContaining({ remember: true, folder: null })
+    })
+    expect(entry.value?.folder).toEqual(targets.chat)
+    expect(entry.value?.expected).toMatchObject({ folder: targets.chat })
+    expect(changed.value).toBe(false)
+  })
+
+  it('auch wenn der Abschnitt während des Schreibens ausgehängt wird', async () => {
+    const { draft: entry, save, savePreferences } = await draft()
+    const finish = hold(savePreferences)
+    entry.value!.remember = true
+    const first = save()
+    await flushPromises()
+    entry.value!.folder = targets.chat
+    const second = save()
+    unmount?.()
+    unmount = undefined
+    finish()
+    await Promise.all([first, second])
+    expect(savePreferences).toHaveBeenCalledTimes(2)
+    expect(savePreferences.mock.calls[1]![0]).toMatchObject({ remember: true, folder: targets.chat })
+  })
+
+  it('schaltet die Änderung während des Schreibens etwas ab, fragt der Entwurf statt zu schreiben', async () => {
+    const { draft: entry, save, savePreferences, confirming } = await draft()
+    const finish = hold(savePreferences)
+    entry.value!.remember = true
+    const first = save()
+    await flushPromises()
+    entry.value!.disabled.push(targets.chat.instanceId)
+    const second = save()
+    finish()
+    await Promise.all([first, second])
+    expect(savePreferences).toHaveBeenCalledOnce()
+    expect(confirming.value).toBe(true)
+    expect(entry.value?.disabled).toEqual([targets.chat.instanceId])
   })
 })

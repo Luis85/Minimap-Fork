@@ -13,6 +13,7 @@ import { settingDefaults } from '@src/shared/settings'
 async function withProbe() {
   vi.resetModules()
   vi.doMock('@src/shared/plugins', async () => (await import('@tests/support/ribbon-probe')).withRibbonProbe())
+  vi.doMock('@src/shared/plugins/messages', async () => (await import('@tests/support/ribbon-probe')).withProbeTexts())
   const { ribbonProbeRenderer } = await import('@tests/support/ribbon-probe-renderer')
   const { slotsByPlugin } = await import('@src/renderer/src/plugins/define')
   return {
@@ -38,6 +39,7 @@ afterEach(() => {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   document.body.replaceChildren()
   vi.doUnmock('@src/shared/plugins')
+  vi.doUnmock('@src/shared/plugins/messages')
 })
 
 const api = {
@@ -70,6 +72,29 @@ describe('Ribbon-Bereich einer Erweiterung im Rahmen (erweiterungen/18)', () => 
 
     await (wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()
     expect(document.activeElement?.id).toBe('probe-list')
+  })
+
+  it('Kopfzeile: das „+“ aus `add` öffnet das Menü ihrer Liste (erweiterungen/30)', async () => {
+    const { wrapper } = probe.mountWithApp(probe.SidePanel, {
+      props: { environmentName: 'demo', environmentPath: folder },
+      attach: true,
+      api: { ...api, newSession: { choices: () => Promise.resolve({ folder: '' }) } },
+      stubs: { FileExplorer: true, SidebarResizer: true }
+    })
+    mounted.push(wrapper as VueWrapper)
+    probe.usePluginSlotsStore().parts = probe.slots
+    probe.useSettingsStore().follow()
+    await flushPromises()
+    const panel = wrapper.get('#sidebar-panel-probe')
+    const plus = panel.get('button[aria-label="Probe hinzufügen"]')
+    expect(plus.attributes('aria-haspopup')).toBe('menu')
+    expect(plus.attributes('aria-expanded')).toBe('false')
+    expect(panel.find('#probe-add-menu').exists()).toBe(false)
+    await plus.trigger('click')
+    await flushPromises()
+    expect(panel.get('#probe-add-menu').text()).toBe('Neu')
+    expect(plus.attributes('aria-expanded')).toBe('true')
+    expect(plus.attributes('aria-controls')).toBe('probe-add-menu')
   })
 
   it('Ribbon und Titelzeile: ihr Zähler steht am Knopf und zählt in der Summe', async () => {

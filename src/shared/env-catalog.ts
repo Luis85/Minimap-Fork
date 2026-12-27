@@ -79,7 +79,16 @@ export const ENV_HANDOFFS = {
   MINIMAP_WORKTREE_BASE: { secret: false },
   MINIMAP_PORT_BASE: { secret: false },
   /** Eingaben eines Workflow-Skripts als JSON (`workflows/services/local.ts`). */
-  MINIMAP_INPUTS: { secret: false }
+  MINIMAP_INPUTS: { secret: false },
+  /** Token und Port des MCP-Endpunkts für jede PTY und jeden Agenten (`shared/mcp/endpoint.ts`). */
+  MINIMAP_MCP_TOKEN: { secret: true },
+  MINIMAP_MCP_PORT: { secret: false },
+  /** Adresse der lokalen Tür der Agenten-API für die CLI `minimap` (`shared/agent-api/door-frames.ts`). */
+  MINIMAP_AGENT_DOOR: { secret: false },
+  /** Token je Session der Agenten-API für Sessions, die Minimap startet (`shared/agent-api/caller-tokens.ts`). */
+  MINIMAP_AGENT_TOKEN: { secret: true },
+  /** Client-Token eines fremden Clients; der Nutzer trägt es dort ein, die CLI und der stdio-Server `minimap` lesen es. */
+  MINIMAP_CLIENT_TOKEN: { secret: true }
 } as const satisfies Readonly<Record<string, { secret: boolean }>>
 
 /** Geheimnisse eines Workflow-Skripts, je Name ein Eintrag (`workflows/services/local.ts`). */

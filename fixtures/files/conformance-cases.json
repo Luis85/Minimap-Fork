@@ -368,6 +368,36 @@
       ]
     },
     {
+      "name": "removeEmptyFolder löscht nur einen leeren Ordner; einen vollen meldet es, eine Datei ebenso",
+      "tree": [
+        { "path": "env/a.md", "kind": "file", "text": "eins" },
+        { "path": "env/leer", "kind": "folder" },
+        { "path": "env/voll/b.md", "kind": "file", "text": "b" },
+        { "path": "out/leer", "kind": "folder" }
+      ],
+      "steps": [
+        { "call": "removeEmptyFolder", "args": ["leer"], "result": "removed" },
+        { "call": "removeEmptyFolder", "args": ["leer"], "result": { "reason": "missing" } },
+        { "call": "removeEmptyFolder", "args": ["voll"], "result": { "reason": "exists" } },
+        { "call": "removeEmptyFolder", "args": ["voll/b.md"], "result": { "reason": "not-a-file" } },
+        { "call": "removeEmptyFolder", "args": ["../out/leer"], "result": { "reason": "outside" } }
+      ],
+      "after": [
+        { "path": "env/a.md", "kind": "file", "text": "eins" },
+        { "path": "env/voll/b.md", "kind": "file", "text": "b" },
+        { "path": "out/leer", "kind": "folder" }
+      ]
+    },
+    {
+      "name": "removeEmptyFolder löscht keinen Verweis auf einen leeren Ordner",
+      "tree": [
+        { "path": "env/a.md", "kind": "file", "text": "eins" },
+        { "path": "env/verweis", "kind": "link", "to": "out/leer", "type": "dir" },
+        { "path": "out/leer", "kind": "folder" }
+      ],
+      "steps": [{ "call": "removeEmptyFolder", "args": ["verweis"], "result": { "reason": "not-a-file" } }]
+    },
+    {
       "name": "remove löscht eine Datei und meldet eine fehlende; ein Ordner mit `recursive`",
       "tree": "basic",
       "steps": [

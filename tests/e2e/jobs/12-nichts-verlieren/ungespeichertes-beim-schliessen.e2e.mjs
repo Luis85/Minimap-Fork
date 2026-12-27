@@ -5,6 +5,7 @@ import { byRole, clickClosingWindow, expect, switchTo, test, waitUntil, windows 
 import { host } from '../../support/driver.mjs'
 import { expectWindows, pick, showStartPage, startTitle, switchFolder, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { allowMainError } from '../../support/logged-errors.mjs'
 import {
   useStartState,
   editor,
@@ -79,6 +80,8 @@ nordlicht(({ openProject }) => {
     })
 
     test('Beim Wechseln der Umgebung fragt das alte Fenster; „Verwerfen“ schließt es, die Datei bleibt', async () => {
+      // Selten (macOS, 1 von 5 im Flake-Lauf 50009872152): Der Ordner verschwindet, während der Explorer ihn liest (dateien/91).
+      allowMainError({ operation: /^Lesen von /, message: 'missing', reason: 'Ordner verschwindet beim Lesen' })
       const file = 'wechsel.txt'
       let projectWindow
       let folder

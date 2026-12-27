@@ -5,6 +5,7 @@
  * eingebettet), die Stile als `<style>`, Schriften und Bilder als data:-Adresse und jeder Worker als blob:-Adresse, klassisch statt als Modul.
  * Die CSP der App setzt nur der Dev-Server als Kopfzeile; die gebaute Datei hat keine.
  */
+import { gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
 
 /** Die Seite mit allem darin und die Dateien, die sich nicht einlegen ließen. */
@@ -20,6 +21,13 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 /** `</script>` oder `<!--` im Skript beendete den Inhalt des Tags; `\x3C` ist in Zeichenketten und Mustern dasselbe. */
 const safeScript = (code: string): string => code.replace(/<(\/script|!--)/gi, '\\x3C$1')
 const safeStyle = (css: string): string => css.replace(/<\/style/gi, '\\3C/style')
+
+const olderFont = /,\s*url\(["']?data:font\/(?:woff|ttf|truetype);[^)]*\)\s*format\(["']?(?:woff|truetype)["']?\)/g
+/**
+ * Nur woff2: Jede Schrift, die daneben noch woff oder ttf anbietet (KaTeX: alle drei), behält allein woff2. Jeder
+ * Browser, der den Clickdummy öffnet, kann woff2; die älteren Formate verdreifachten die Schriften in der Datei.
+ */
+export const woff2Only = (css: string): string => css.replace(olderFont, '')
 
 /** Ersetzt im Skript die Adresse jedes Workers, den es nennt, durch eine blob:-Adresse mit seinem Code. */
 function inlineWorkers(code: string, files: Record<string, string>, used: Set<string>): string {
@@ -54,7 +62,7 @@ export function inlineBundle(html: string, files: Record<string, string>): Inlin
     })
     .replace(styleTag, (tag, fileName: string) => {
       const css = take(fileName)
-      return css === undefined ? tag : `<style>${safeStyle(css)}</style>`
+      return css === undefined ? tag : `<style>${safeStyle(woff2Only(css))}</style>`
     })
   return { html: page, leftovers: Object.keys(files).filter((fileName) => !used.has(fileName)) }
 }
@@ -68,6 +76,26 @@ export function classicWorkers(code: string): string {
 
 const text = (source: string | Uint8Array): string =>
   typeof source === 'string' ? source : new TextDecoder().decode(source)
+
+const inlineModule = /<script type="module">([\s\S]*?)<\/script>/g
+
+/**
+ * Legt jedes eingebettete Modulskript gepackt in die Seite (gzip, base64); ein kleines Skript entpackt es beim Öffnen mit
+ * `DecompressionStream` und hängt es als Modul an. Das Skript macht fast die ganze Datei aus und schrumpft so auf etwa
+ * ein Drittel; Schriften und Bilder (schon gepackt) bleiben, wie sie sind.
+ */
+export function packScripts(html: string): string {
+  return html.replace(inlineModule, (_tag, code: string) => {
+    const packed = gzipSync(Buffer.from(code, 'utf8'), { level: 9 }).toString('base64')
+    return (
+      '<script type="module">' +
+      `const bytes=Uint8Array.from(atob("${packed}"),(c)=>c.charCodeAt(0));` +
+      'const code=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();' +
+      'const script=document.createElement("script");script.type="module";script.textContent=code;document.body.append(script)' +
+      '</script>'
+    )
+  })
+}
 
 /** Das Vite-Plugin: nur im Build, schreibt `clickdummy.html` und sonst nichts. */
 export function singleFile(): Plugin {
@@ -105,7 +133,7 @@ export function singleFile(): Plugin {
         if (inlined.leftovers.length > 0) {
           return this.error(`Nicht in clickdummy.html eingelegt: ${inlined.leftovers.join(', ')}`)
         }
-        this.emitFile({ type: 'asset', fileName: 'clickdummy.html', source: inlined.html })
+        this.emitFile({ type: 'asset', fileName: 'clickdummy.html', source: packScripts(inlined.html) })
       }
     }
   }

@@ -7,6 +7,7 @@ import type { Print } from '@src/main/adapters/claude-native/access'
 import type { CheckoutOwners } from '@src/main/ports/checkout-owners'
 import { nativeOpen, nativeResume, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
 const other = '09087ae4-2ea6-4102-a43f-235d0bbf9c23'
@@ -60,7 +61,10 @@ function setup(
     },
     policy,
     undefined,
-    owners
+    owners,
+    undefined,
+    // Eine andere Version oder Hilfe heißt: Das Programm wurde ausgetauscht (cli-aufrufe/49).
+    cliCallsOver(print, () => JSON.stringify(cli))
   )
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
@@ -221,18 +225,18 @@ it('bietet Arbeitsordner und Ohne Rückfragen nur bei erkannten Modi an und star
   const { provider, cli, connect, print } = setup()
   await connect()
   expect(await provider.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
-  for (const profile of ['workspace', 'bypass'] as const)
+  for (const profile of ['workspace', 'full'] as const)
     expect(await provider.start({ ...request, config: { ...request.config, profile } })).toEqual({
       reason: 'unsupported'
     })
   expect(print.mock.calls.some(([args]) => args.includes('-p'))).toBe(false)
   cli.help = `${help} --allow-dangerously-skip-permissions --permission-mode (choices: "acceptEdits", "bypassPermissions")`
   expect(await provider.capabilities()).toMatchObject({
-    value: { profiles: ['read-only', 'approval', 'workspace', 'bypass'], features: { bypass: 'confirmed' } }
+    value: { profiles: ['read-only', 'approval', 'workspace', 'full'], features: { bypass: 'confirmed' } }
   })
   provider.dispose()
 })
-it('misst nur die letzte Hauptantwort mit dem passenden Modellfenster einschließlich Cache', async () => {
+it('misst nur die letzte Hauptantwort mit dem passenden Modellfenster einschließlich Cache und Zeitpunkt', async () => {
   const usage = { input_tokens: 12, output_tokens: 8, cache_read_input_tokens: 100, cache_creation_input_tokens: 7 }
   const content = [{ type: 'text', text: 'Antwort' }]
   const assistant = {
@@ -264,29 +268,24 @@ it('misst nur die letzte Hauptantwort mit dem passenden Modellfenster einschlie�
   await provider.start(request)
   await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('completed'))
   expect(events.filter((item) => item.kind === 'context-usage')).toEqual([
-    { kind: 'context-usage', usage: { used: 127, limit: 2048 }, sessionId, runId: request.runId, sequence: 5 }
+    {
+      kind: 'context-usage',
+      usage: { used: 127, limit: 2048, origin: 'estimated', measuredAt: expect.any(Number) },
+      sessionId,
+      runId: request.runId,
+      sequence: 5
+    }
   ])
   provider.dispose()
 })
-it('verwendet nur die bestehende Abo-Anmeldung ohne An- oder Abmeldung', async () => {
+it('verwendet nur die bestehende Anmeldung ohne An- oder Abmeldung', async () => {
   const { provider, print, account, policy } = setup()
   for (const method of [provider.signIn, provider.cancelSignIn, provider.signOut]) {
     const info = await method()
     expect(info).toMatchObject({ state: 'ready', subscription: true })
     expect(JSON.stringify(info)).not.toContain(auth.email)
   }
-  expect(
-    print.mock.calls.every(([args]) => args.join(' ') === '--safe-mode --setting-sources  auth status --json')
-  ).toBe(true)
-  for (const denied of [
-    { authMethod: 'api_key' },
-    { apiProvider: 'thirdParty' },
-    { subscriptionType: null },
-    { orgId: '' }
-  ]) {
-    account({ ...auth, ...denied })
-    expect(await provider.connection()).toMatchObject({ reason: 'not-entitled' })
-  }
+  expect(print.mock.calls.every(([args]) => args.join(' ') === '--setting-sources  auth status --json')).toBe(true)
   account({ loggedIn: false })
   expect(await provider.connection()).toMatchObject({ state: 'sign-in-required' })
   account({})

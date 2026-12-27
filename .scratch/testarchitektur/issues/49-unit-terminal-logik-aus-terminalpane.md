@@ -6,7 +6,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -34,3 +34,10 @@ Nicht gemacht: 3294 (optionaler Banner-Test mit gemocktem xterm; würde großtei
 ### Umsetzung (2026-12-08)
 
 - E2E entfernt (Koordinator, 2026-12-08): „nimmt nach einem gescheiterten attach keine Datei an“. Das Kürzen von 3239, 4886, 5229 und real:72 ist Ticket testing/56.
+
+- 2026-12-18, Prüfung gegen ADR 0022 (testarchitektur/74): Alle Pflichtkriterien erledigt; das optionale Kriterium (3294) ist als Journey gedeckt. Empfehlung: **schließen**.
+  - Erledigt: `terminalTakesDrop` (getestet in `tests/unit/renderer/src/explorer/file-drag.node.test.ts`), Mausfilter in `terminal-keys.ts`, `tests/unit/renderer/src/stores/terminals.pane.test.ts` (Block „Absturz des ConPTY-Helfers“, gelesen), `tests/unit/main/adapters/node-pty/win32/` bestehen. 5280 fehlt in der Suite.
+  - Optional 3294 („Neu verbinden“): Journey `tests/e2e/jobs/03-mit-einer-session-arbeiten/wenn-das-anhaengen-scheitert.e2e.mjs`, „„Neu verbinden“ hängt wieder an, nachdem attach mit Code 1 endete“ (gelesen). Ein Unit-Test mit gemocktem xterm bleibt aus, wie das Ticket es wollte.
+  - Gekürzte Fälle: 4886 → `tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs`; 3239 und 5229 (Windows) sind seit testing/64 Unit-Tests (`components/frame/EnvironmentTerminals.test.ts`, `components/terminal/TerminalPane.paste.test.ts`) und keine Journeys mehr; `real:72` steht in `tests/e2e/real/start.e2e.mjs` (ConPTY, nur Windows, Stufe `real`).
+  - Rest: keiner.
+- 2026-12-18, Nutzer (über testarchitektur/74): Geschlossen wie empfohlen.

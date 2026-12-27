@@ -2,15 +2,16 @@
 /**
  * Die Felder der Lesedarstellung (app-rahmen/75, Entscheidung 21): im Dialog hinter „Aa“
  * (`ReaderButton.vue`) und auf der Seite Einstellungen, dieselben Wörter und Grenzen.
- * Jede Wahl schreibt sofort und gilt für alle offenen Markdown-Dateien.
+ * Jede Wahl schreibt sofort und gilt für alle offenen Markdown-Dateien. Mit `rows` stehen die Felder als linierte
+ * Zeilen der Seite Einstellungen, Haken rechts (app-rahmen/85); der Dialog bleibt, wie er ist.
  */
 import { computed } from 'vue'
 import type { ReaderSettings, SettingKey, SettingValue } from '../../../../shared/settings'
 import { useMessages } from '../../composables/use-i18n'
 import { useSettingsStore } from '../../stores/settings'
 
-/** `autofocus`: Die Schrift bekommt den Fokus, wenn der Dialog aufgeht. */
-defineProps<{ autofocus?: boolean }>()
+/** `autofocus`: Die Schrift bekommt den Fokus, wenn der Dialog aufgeht. `rows`: als Zeilen der Seite Einstellungen. */
+defineProps<{ autofocus?: boolean; rows?: boolean }>()
 
 const messages = useMessages()
 const labels = computed(() => messages.value.files.reader)
@@ -47,7 +48,7 @@ const selection = setting('markdownSelection')
 </script>
 
 <template>
-  <div class="choices">
+  <div class="choices" :class="{ rows }">
     <label>
       {{ labels.theme }}
       <select v-model="theme" name="theme">
@@ -126,5 +127,30 @@ const selection = setting('markdownSelection')
 
 .choices .metadata {
   justify-content: flex-start;
+}
+
+/* Als Zeilen der Seite Einstellungen: Linie zur nächsten, Bedienelement rechts, auch der Haken. */
+.choices.rows {
+  display: block;
+}
+
+.rows label {
+  flex-wrap: nowrap;
+  gap: 8px 24px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows select,
+.rows input[type='range'] {
+  width: 200px;
+  max-width: 60%;
+}
+
+.rows .metadata {
+  flex-direction: row-reverse;
+  justify-content: space-between;
 }
 </style>

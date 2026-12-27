@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, provide } from 'vue'
+import { pageAwareKey } from '../../composables/use-page-context'
 import type { Session } from '../../../../shared/session'
 import ReadingView from '../sessions/ReadingView.vue'
 
@@ -7,6 +8,7 @@ const NativeChat = defineAsyncComponent(() => import('../sessions/NativeChat.vue
 
 /** Eine native Session hat kein Terminal-Protokoll: Sie zeigt ihren Chat statt der Lesesicht, wie im Feld. */
 defineProps<{ session: Session; sessions: Session[] }>()
+provide(pageAwareKey, true)
 </script>
 
 <template>

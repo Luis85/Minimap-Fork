@@ -2,23 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { footerOf } from '@src/renderer/src/autopilot/autopilot-dialog'
 
 describe('Fuß des Dialogs „Autopilot“', () => {
-  it('aus: „Einschalten“ ist der Hauptknopf, rechts nur „Schließen“', () => {
-    expect(footerOf('off', false)).toEqual({ toggle: ['switchOn'], apply: false, primary: 'switchOn' })
+  it('aus: „Einschalten“ ist der Hauptknopf', () => {
+    expect(footerOf({ tone: 'off' })).toEqual({ toggle: ['switchOn'], primary: 'switchOn' })
   })
 
   it('angehalten: „Fortsetzen“ als Hauptknopf und „Ausschalten“', () => {
-    expect(footerOf('paused', false)).toEqual({ toggle: ['resume', 'switchOff'], apply: false, primary: 'resume' })
+    expect(footerOf({ tone: 'paused' })).toEqual({ toggle: ['resume', 'switchOff'], primary: 'resume' })
   })
 
   it('an: nur „Ausschalten“, ohne Hauptknopf', () => {
-    expect(footerOf('on', false)).toEqual({ toggle: ['switchOff'], apply: false, primary: undefined })
+    expect(footerOf({ tone: 'on' })).toEqual({ toggle: ['switchOff'], primary: undefined })
   })
 
-  it('geänderte Einstellungen: „Übernehmen“ ist der eine Hauptknopf', () => {
-    expect(footerOf('off', true)).toEqual({ toggle: ['switchOn'], apply: true, primary: 'apply' })
+  it('bietet beim Warten auf ein Limit ohne Zeitpunkt „Fortsetzen“ an (mehrere-konten/10)', () => {
+    expect(footerOf({ tone: 'on', held: true })).toEqual({ toggle: ['resume', 'switchOff'], primary: 'resume' })
   })
 
   it('ohne Stand kein Schalter', () => {
-    expect(footerOf(undefined, false).toggle).toEqual([])
+    expect(footerOf(undefined).toggle).toEqual([])
   })
 })

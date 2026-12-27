@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { expectMainError } from '../../support/logged-errors.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
 
@@ -28,17 +29,21 @@ async function openExtensions() {
   await expect(byRole('heading', 'Erweiterungen')).toBeFocused()
 }
 
-nordlicht(({ openProject }) => {
+nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Minimap einstellen › Eine Erweiterung stürzt ab', () => {
     useStartState()
-    test.afterEach(() => rm(userExtensions, { recursive: true, force: true }))
+    test.afterEach(async () => {
+      await rm(userExtensions, { recursive: true, force: true })
+    })
 
-    // 1. Nordlicht öffnen, die Probe in die Nutzerdaten legen, „Einstellungen“, „Erweiterungen“ → der Host startet ihren Haupt-Teil, sie stürzt ab, der Host startet einmal neu, sie stürzt wieder ab.
+    // 1. Nordlicht öffnen, die Probe in die Nutzerdaten legen, „Einstellungen“, „Erweiterungen“ → der Host startet ihren Haupt-Teil gleich (sie wartet auf `environment.opened`, und Nordlicht ist schon offen, erweiterungen/19), sie stürzt ab, der Host startet einmal neu und sie gleich wieder (sie lief vorher), sie stürzt wieder ab.
     // 2. → ein leiser Hinweis „„Absturz-Probe“ ist abgestürzt und wurde abgeschaltet“ ohne Aktion; die Probe steht als „fehlgeschlagen · abgestürzt“.
     // 3. „Dokumente“ in der Gliederung → das Fenster ist bedienbar, die Überschrift „Dokumente“ hat den Fokus.
     // 4. Minimap mit --safe-mode neu starten, Nordlicht öffnen → in der Statusleiste „ohne Erweiterungen“, einmal der Hinweis „Gestartet ohne Erweiterungen von Nutzern“; „Hilfe › Ohne Erweiterungen neu starten“ steht im Menü.
     // 5. „Einstellungen“, „Erweiterungen“ → die Zeile „Abgesicherter Start“ mit „Normal neu starten“, die Probe steht als „aus“.
     test('Nach dem zweiten Absturz ist die Probe mit Grund abgeschaltet, das Fenster bleibt bedienbar, der abgesicherte Start lässt sie aus', async () => {
+      // Gewollt: Die Probe bringt den Erweiterungs-Host zum Absturz, er endet mit Code 3 (testarchitektur/75).
+      expectMainError({ operation: 'Erweiterungs-Host beendet', message: 'Code 3' })
       await test.step('Nordlicht öffnen, die Probe kommt dazu', async () => {
         await openProject()
         await cp(probe, join(userExtensions, 'absturz-probe'), { recursive: true })
@@ -46,7 +51,8 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Zwei Abstürze: leiser Hinweis ohne Knopf, Zustand mit Grund', async () => {
-        // Zwei Starts des Hosts mit Absturz; unter Last dauert das.
+        // Zwei Starts des Hosts mit Absturz ohne weiteres Zutun: Nordlicht ist offen, und nach dem ersten lief sie
+        // schon (erweiterungen/19). Unter Last dauern zwei Starts des Hosts.
         await expect(notice(crashNotice)).toBeVisible({ timeout: 30_000 })
         // Ohne Aktion: nur „Schließen“ wie jeder Hinweis.
         await expect(notice(crashNotice).getByRole('button')).toHaveText(['Schließen'])
@@ -59,8 +65,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Abgesicherter Start über den Schalter', async () => {
-        await restartApp({ args: ['--safe-mode'] })
-        await openProject()
+        await restartAndOpenProject({ args: ['--safe-mode'] })
         // Das leise Wort der Statusleiste, als sichtbarer Text.
         await expect(page().getByText('ohne Erweiterungen', { exact: true })).toBeVisible()
         await expect(notice('Gestartet ohne Erweiterungen von Nutzern')).toHaveCount(1)
@@ -76,6 +81,9 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Wieder normal starten', async () => {
+        // Abgeschaltet ist die Probe nur im Speicher: Ohne sie, sonst stürzte der Host nach dem Neustart wieder ab,
+        // auch noch während des nächsten Falls.
+        await rm(userExtensions, { recursive: true, force: true })
         await restartApp()
       })
     })

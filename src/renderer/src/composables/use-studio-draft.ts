@@ -1,3 +1,4 @@
+import { STUDIO_PAGE } from '../frame/studio-layout'
 import { ref, watch, type ShallowRef } from 'vue'
 import type { CommentDraft } from '../../../shared/browser'
 import { useEditingStore } from '../stores/editing'
@@ -87,6 +88,7 @@ export function createDraftPersistence(
    * eine Zustimmung, auch während andere Fenster oder Shells noch fragen. */
   function followDraft(inStudio: () => boolean) {
     let revoke: (() => void) | undefined
+    const protects = () => !!draft.value && inStudio()
     return [
       useEditingStore().addLeaveCheck(async (invalidate, acknowledge) => {
         revoke = undefined
@@ -105,8 +107,9 @@ export function createDraftPersistence(
         },
         { flush: 'sync' }
       ),
-      useLeaveGuardsStore().guardPage((next) =>
-        draft.value && inStudio() && next.kind !== 'studio' ? protectDraft() : undefined
+      useLeaveGuardsStore().guardPage(
+        (next) => (protects() && next.kind !== STUDIO_PAGE ? protectDraft() : undefined),
+        protects
       )
     ]
   }

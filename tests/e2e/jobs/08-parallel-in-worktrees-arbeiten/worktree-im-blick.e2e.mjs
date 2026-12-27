@@ -56,7 +56,7 @@ nordlicht(({ openProject }) => {
     const { runInBackground } = useStartState()
 
     // Antworten von git aus `git-antworten.json`; die Session im Worktree kommt von außen, über agents.json.
-    test('Kachel, Reiter, Ansicht und Kopf der Session nennen den Worktree mit Zustand, Commits und Dateien', async () => {
+    test('Kachel, Reiter, Ansicht und Fußzeile der Session nennen den Worktree mit Zustand, Commits und Dateien', async () => {
       await test.step('Umgebung Nordlicht öffnen, im Worktree karte-12 läuft eine Session', async () => {
         await runInBackground({ id: 'worktree23', name: title, folder: worktree })
         await answerGit(details())
@@ -95,23 +95,23 @@ nordlicht(({ openProject }) => {
         await expect(byRole('heading', title, main())).toBeVisible()
       })
 
-      await test.step('Der Kopf der Session nennt Worktree und Zustand', async () => {
-        // Der Zustand steht als Wort neben dem Namen.
+      await test.step('Die Fußzeile der Session nennt Worktree und Zustand', async () => {
+        // Der Zustand steht als Wort neben dem Namen, in der Fußzeile unter dem Terminal (sessions/65).
         await expect(
           main()
-            .getByRole('paragraph')
+            .getByRole('group', { name: 'Angaben zur Session', exact: true })
             .filter({ has: page().getByRole('button', { name: `Worktree ${name}`, exact: true }) })
         ).toContainText('2 Commits voraus')
       })
 
-      await test.step('Klick auf den Worktree im Kopf', async () => {
+      await test.step('Klick auf den Worktree in der Fußzeile', async () => {
         await headerLink().click()
         await expect(viewHeading()).toBeVisible()
       })
 
-      await test.step('„Alle Sessions“', async () => {
-        await byRole('button', 'Alle Sessions', main()).click()
-        await expect(byRole('heading', 'Sessions', main())).toBeVisible()
+      await test.step('Der Rückweg im Bereich Arbeitsstände führt zu den Arbeitsständen (M15, Ticket 74)', async () => {
+        await byRole('button', 'Arbeitsstände', main()).click()
+        await expect(byRole('heading', 'Arbeitsstände', main())).toBeVisible()
       })
     })
 

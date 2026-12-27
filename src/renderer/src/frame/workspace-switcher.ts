@@ -10,13 +10,15 @@ export interface WorkspacePickerEntry {
   name: string
   layout?: Layout | undefined
   preset?: LayoutPreset | undefined
-  manage?: 'view' | 'preset' | undefined
+  manage?: WorkspaceMenuEntry['kind'] | undefined
+  /** Als Workspace-Tab offen (app-rahmen/93). */
+  open?: boolean | undefined
 }
 
-/** Eine gespeicherte Ansicht oder Vorlage, wie ihr Menü sie bearbeitet. */
-export type WorkspaceMenuEntry = { id: string; name: string; kind: 'preset' | 'view' }
+/** Eine Vorlage, gespeicherte oder ungespeicherte Ansicht, wie ihr Menü sie bearbeitet. */
+export type WorkspaceMenuEntry = { id: string; name: string; kind: 'preset' | 'view' | 'draft' }
 
-/** Nur eine gespeicherte Ansicht oder Vorlage hat ein Menü (infrastructure/27, aus `use-workspace-row-menu.ts`). */
+/** Ein Eintrag ohne Verwaltung hat kein Menü (infrastructure/27, aus `use-workspace-row-menu.ts`). */
 export function rowMenuEntry(row: WorkspacePickerEntry): WorkspaceMenuEntry | undefined {
   return row.id && row.manage ? { id: row.id, name: row.name, kind: row.manage } : undefined
 }
@@ -39,12 +41,9 @@ const shape = (root: StoredNode): StoredLayout => ({ root, active: 0, durable: t
 
 /** Woraus die Auswahl der Workspaces ihre Gruppen baut. */
 export interface PickerSources {
-  titles: Pick<Messages['workspace'], 'current' | 'currentGroup' | 'drafts' | 'views' | 'presets'>
-  /** Die behaltene Anordnung, solange ein gespeicherter Workspace offen ist. */
-  remembered: StoredLayout | null
-  /** Die Anordnung im Hauptbereich. */
-  arrangement: Layout | undefined
-  activeId: string | null
+  titles: Pick<Messages['workspace'], 'drafts' | 'views' | 'presets'>
+  /** Die gespeicherten Workspaces (und der Entwurf), die als Workspace-Tab offen sind. */
+  open: ReadonlySet<string>
   draft: WorkspaceDraft | null
   views: readonly SavedView[]
   presets: readonly LayoutPreset[]
@@ -53,25 +52,29 @@ export interface PickerSources {
 }
 
 /**
- * Die Gruppen der Auswahl: die Arbeitsanordnung, eine ungespeicherte Ansicht, gespeicherte
- * Ansichten und Vorlagen, gefiltert nach dem Suchtext; leere Gruppen fehlen. Mit einem offenen
- * Workspace zeigt „Aktuelle Anordnung“ die behaltene, sonst die im Hauptbereich.
+ * Die Gruppen der Auswahl (app-rahmen/93): eine ungespeicherte Ansicht, gespeicherte Ansichten und
+ * Vorlagen, gefiltert nach dem Suchtext; leere Gruppen fehlen. Die „Aktuelle Anordnung“ gibt es
+ * nicht mehr, sie ist ein unbenannter Workspace-Tab; was als Tab offen ist, trägt `open`.
  */
 export function pickerGroups(sources: PickerSources): WorkspacePickerGroup[] {
-  const cached = sources.remembered ? layoutPreview(sources.remembered) : undefined
-  const working: WorkspacePickerEntry = {
-    key: 'current',
-    id: null,
-    name: sources.titles.current,
-    layout: sources.activeId ? cached : sources.arrangement
-  }
   const { draft } = sources
-  const drafts: WorkspacePickerEntry[] = draft ? [{ ...draft, key: draft.id, layout: layoutPreview(draft.layout) }] : []
+  const drafts: WorkspacePickerEntry[] = draft
+    ? [
+        {
+          ...draft,
+          key: draft.id,
+          manage: 'draft',
+          layout: layoutPreview(draft.layout),
+          open: sources.open.has(draft.id)
+        }
+      ]
+    : []
   const views = sources.views.map((entry): WorkspacePickerEntry => ({
     ...entry,
     key: entry.id,
     manage: 'view',
-    layout: layoutPreview(entry.layout)
+    layout: layoutPreview(entry.layout),
+    open: sources.open.has(entry.id)
   }))
   const presets = sources.presets.map((entry): WorkspacePickerEntry => ({
     ...entry,
@@ -82,7 +85,6 @@ export function pickerGroups(sources: PickerSources): WorkspacePickerGroup[] {
   }))
   const phrase = sources.query.trim().toLocaleLowerCase(sources.locale)
   const base = [
-    { key: 'currentGroup', rows: [working] },
     { key: 'drafts', rows: drafts },
     { key: 'views', rows: views },
     { key: 'presets', rows: presets }

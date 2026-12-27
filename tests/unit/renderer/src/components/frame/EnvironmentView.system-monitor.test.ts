@@ -21,11 +21,12 @@ describe('EnvironmentView: Systemmonitor (systemmonitor/01)', () => {
     expect(api.monitor.watch).toHaveBeenCalledTimes(1)
   })
 
-  it('„Raster“ schließt die Seite und beendet das Abo', async () => {
+  it('Zurück schließt die Seite und beendet das Abo; die Seite hat keinen eigenen Weg zum Raster', async () => {
     const { wrapper, api } = await view()
     api.emit('app.commandRequested', 'system-monitor')
     await flushPromises()
-    await wrapper.get('.system-monitor .back-link').trigger('click')
+    expect(wrapper.find('.system-monitor .back-link').exists()).toBe(false)
+    await useViewHistoryStore().back()
     await flushPromises()
     expect(useViewStore().page).toBeUndefined()
     expect(api.monitor.unwatch).toHaveBeenCalledTimes(1)

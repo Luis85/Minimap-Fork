@@ -98,7 +98,6 @@ export const environment = {
     noneNeedsYou: 'Keine Session braucht dich gerade.',
     besideNeedsContent: 'Teilen geht, sobald eine Session oder Datei offen ist.',
     mainArea: 'Hauptbereich',
-    itemDetail: 'Detailansicht',
     /** Eine Seite des Hauptbereichs, deren Code noch lädt (MainPages.vue, workflow-board/56). */
     pageLoading: 'Wird geladen …',
     backToGrid: 'Zurück zu den Sessions',
@@ -111,10 +110,7 @@ export const environment = {
     sessions: 'Sessions',
     ended: (count: number) => `Beendet (${count})`,
     archive: (count: number) => `Archiv (${count})`,
-    /** Der Knopf vor „Beendet“, solange es eine gemerkte Anordnung gibt (app-rahmen/43). */
-    openLayout: 'Workspace öffnen',
     layoutPanes: (count: number) => `· ${count} ${count === 1 ? 'Feld' : 'Felder'}`,
-    openLayoutTitle: 'Den Workspace mit der gemerkten Anordnung öffnen',
     /** Auf der Kachel einer Session, die in der Anordnung steht. */
     inLayout: 'in der Anordnung',
     countsLabel: 'Sessions je Status',
@@ -157,14 +153,18 @@ export const environment = {
   },
   sessionHeader: {
     status: 'Status',
-    model: 'Modell',
     location: 'Ort',
-    subagentCount: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagents`),
     takeOver: 'Übernehmen',
     stop: 'Beenden',
     closePane: 'Feld schließen'
   },
-  /** Der Worktree einer Session auf Kachel und Kopfzeile (worktree-management/08), der Zustand als Wort (Q11). */
+  /** Die Fußzeile unter dem Terminal einer Session (sessions/65). */
+  sessionFooter: {
+    label: 'Angaben zur Session',
+    model: 'Modell',
+    subagentCount: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagents`)
+  },
+  /** Der Worktree einer Session auf Kachel und in der Fußzeile (worktree-management/08), der Zustand als Wort (Q11). */
   worktree: {
     label: 'Worktree',
     states: {

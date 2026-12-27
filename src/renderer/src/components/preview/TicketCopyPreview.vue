@@ -26,7 +26,7 @@ import { useWindowKey } from '../../composables/use-window-key'
 import { previewSlots } from '../../frame/pane-slots'
 import { handlesEscape } from '../../preview/escape'
 import { isMarkdownName, isOwnUpdate } from '../../preview/file-view'
-import { useViewStore } from '../../stores/view'
+import { useViewPanesStore } from '../../stores/view-panes'
 import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import { visibleName } from '../../terminal/mention'
 import FileGlyph from '../explorer/FileGlyph.vue'
@@ -34,6 +34,8 @@ import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import WorktreeDiffButton from '../sessions/WorktreeDiffButton.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
+import BoardWorktreeHint from '../workflow/BoardWorktreeHint.vue'
+import { ticketRef } from '../../../../shared/workflow/ticket-ref'
 
 const props = withDefaults(
   defineProps<{
@@ -57,7 +59,7 @@ const emit = defineEmits<{ back: []; close: [] }>()
 const t = useMessages()
 const slots = usePluginSlotsStore()
 const settings = useSettingsStore()
-const mainView = useViewStore()
+const mainViewPanes = useViewPanesStore()
 const workflowBoard = useWorkflowBoardStore()
 /** Der Worktree im Titel: der, aus dem der Hauptprozess liest. */
 const shownWorktree = ref(props.worktree)
@@ -78,7 +80,7 @@ const { html, pending } = useRenderedPreview(text, ref(isMarkdown), name, profil
 useWindowKey((event) => {
   if (!handlesEscape(event, props.active)) return
   event.preventDefault()
-  if (!mainView.restore()) emit('back')
+  if (!mainViewPanes.restore()) emit('back')
 })
 
 /** Die Antwort des Hauptprozesses; scheitert die Anfrage, bleibt das Feld nicht beim Lesen stehen. */
@@ -122,12 +124,16 @@ onBeforeUnmount(() => {
       <div class="file-label">
         <h1 class="name preview-name" :title="label"><FileGlyph :name="name" /><bdi>{{ label }}</bdi></h1>
         <p class="path-line">
-          <component
-            :is="hint"
-            v-for="(hint, index) in slots.ticketHints"
-            :key="`plugin-hint-${index}`"
-            :ticket="{ worktree: shownWorktree }"
-          />
+          <!-- Eine Datei eines Worktrees ist kein Ticket: Den Worktree zeigt der Kern selbst (erweiterungen/26). -->
+          <BoardWorktreeHint v-if="worktreeFile" :worktree="shownWorktree" />
+          <template v-else>
+            <component
+              :is="hint"
+              v-for="(hint, index) in slots.ticketHints"
+              :key="`plugin-hint-${index}`"
+              :ticket="ticketRef(path, shownWorktree, 'copy')"
+            />
+          </template>
         </p>
       </div>
       <div class="preview-actions">
@@ -135,7 +141,7 @@ onBeforeUnmount(() => {
         <MaximizeButton :pane="pane" />
         <PaneCloseButton
           :pane="pane"
-          :show-close="split || mainView.canClosePane(pane)"
+          :show-close="split || mainViewPanes.canClosePane(pane)"
           class="close"
           @close="emit('close')"
         />
@@ -173,8 +179,17 @@ onBeforeUnmount(() => {
   background: var(--base);
 }
 
+/* Name und Hinweise in einer Zeile: Die Hinweise kürzen zuerst, dann der Name. */
 .file-label {
+  display: flex;
   flex: 1 1 125px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name {
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -186,8 +201,10 @@ onBeforeUnmount(() => {
 
 .path-line {
   display: flex;
+  flex: 0 1000 auto;
   min-width: 0;
-  margin: 3px 0 0;
+  margin: 0;
+  overflow: hidden;
 }
 
 .preview-actions {

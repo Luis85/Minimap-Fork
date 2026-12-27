@@ -2,7 +2,8 @@
  * Die Einträge der API v1 für Erweiterungen (erweiterungen/09, Q21, Architektur §6): was ein Haupt-Teil im
  * Erweiterungs-Host und ein Renderer-Teil im Fenster über ihre Verbindung erreichen. Darum für `window` und
  * `extension-host` freigeschaltet (ADR 0024); `terminal.*`, `shell.*`, PTY, Agent-Provider und rohes Git gehören nicht
- * dazu (Q21). Die Fläche für Autoren baut `createExtensionApi` (`src/shared/extension-api/client.ts`) daraus.
+ * dazu (Q21); Git nur als benannte Lesefunktion (`gitState`, architecture/132). Die Fläche für Autoren baut
+ * `createExtensionApi` (`src/shared/extension-api/client.ts`) daraus.
  *
  * Jede Anfrage nennt ihre Umgebung (`environment`, den Ordner, wie `extension-api.active` oder ein Ereignis ihn
  * liefert); der Kern prüft, dass ein Fenster sie zeigt (`not-open`). Ergebnisse sind ein Wert oder `{ reason }` aus
@@ -15,11 +16,14 @@
 import * as v from 'valibot'
 import { runnableCommandIds, type RunnableCommandId } from '../app-menu-commands'
 import { FILE_REASONS } from '../file-problem'
+import type { TicketChange } from '../extension-api/api'
+import { checkoutId, checkoutState } from '../git/checkout-ids'
 import { sessionStatuses } from '../session'
+import { identifier, nativeReason } from '../sessions/native-values'
 import { environment } from './events/define'
 import { event, message, none, request, schemaOf } from './define'
 import { cliName, filledEntry, sessionId } from './values'
-import { ticketChange } from './workflow'
+import { extensionTicketChange } from './workflow'
 import { sessionTemplate } from './workflow-templates'
 import { text, ticket, ticketWriteResult } from './workflow-values'
 
@@ -44,6 +48,25 @@ const UPDATE_REASONS = ['expect-required', 'blocked', 'not-open', ...FILE_REASON
 /** Der Status einer Session als Wort; `unknown`, wenn er sich nicht feststellen lässt. */
 const SESSION_WORDS = [...sessionStatuses, 'unknown'] as const
 
+/** Was jeder Eintrag von `sessions` trägt, CLI wie nativ: Kennung, Status als Wort, Titel (Q13, Q14). */
+const sessionBase = { id: sessionId, status: v.picklist(SESSION_WORDS), title: v.optional(v.string()) }
+
+/**
+ * Wie der letzte Lauf einer nativen Session ausging (session-ereignisse/07, Q15): das Ergebnis wie in
+ * `session.run-finished`, bei `failed` dazu das Wort aus `nativeReason`; kein Text, keine Zahl (ADR 0027).
+ */
+const lastRun = v.union([
+  v.object({ result: v.picklist(['completed', 'interrupted', 'unknown']) }),
+  v.object({ result: v.literal('failed'), reason: nativeReason })
+])
+
+/** Ein Eintrag von `sessions`: aus `claude agents` (`cli`, immer Anbieter `claude`) oder aus dem Register (`native`). */
+const sessionEntry = v.variant('kind', [
+  v.object({ ...sessionBase, kind: v.literal('cli'), provider: v.literal('claude') }),
+  v.object({ ...sessionBase, kind: v.literal('native'), provider: identifier, lastRun: v.optional(lastRun) })
+])
+export type ExtensionSession = v.InferOutput<typeof sessionEntry>
+
 const reason = <const R extends readonly [string, ...string[]]>(reasons: R) => v.object({ reason: v.picklist(reasons) })
 const notOpen = reason(['not-open'])
 
@@ -54,7 +77,17 @@ const jsonObject = v.pipe(
 )
 
 const read = v.union([v.object({ text: v.string(), version: v.string() }), reason(READ_REASONS)])
+
+/**
+ * Warum `git.state` nichts liest (architecture/132): kein Fenster zeigt die Umgebung, kein nutzbares Git, kein
+ * Repository, keine solche Arbeitskopie, oder Git sagte gerade nichts Festes (Sperre des Index, Operation schreibt).
+ */
+const GIT_STATE_REASONS = ['unknown-environment', 'no-git', 'not-a-repository', 'unknown-checkout', 'failed'] as const
+
 const inEnvironment = { environment }
+
+/** Schema und Typ der API sagen dasselbe: nur die Arten, die eine Erweiterung schreibt (erweiterungen/34). */
+const ticketChangeOfApi = schemaOf<TicketChange>()(extensionTicketChange)
 
 export const extensionApi = {
   /** Der aktive Ordner (Q21): der des Fensters, sonst der des Fensters mit dem Fokus, sonst `none`. */
@@ -82,15 +115,13 @@ export const extensionApi = {
     out: v.union([v.object({ version: v.string() }), reason(UPDATE_REASONS)]),
     ...both
   }),
-  /** Die Sessions der Umgebung mit ihrem Status als Wort; ohne Terminal, ohne Inhalt. */
+  /**
+   * Die Sessions der Umgebung, CLI und nativ (session-ereignisse/07), mit ihrem Status als Wort; ohne Terminal, ohne
+   * Inhalt. Sessions einer Erweiterung fehlen.
+   */
   sessions: request('extension-api.sessions', {
     in: v.object(inEnvironment),
-    out: v.union([
-      v.object({
-        sessions: v.array(v.object({ id: sessionId, status: v.picklist(SESSION_WORDS), title: v.optional(v.string()) }))
-      }),
-      notOpen
-    ]),
+    out: v.union([v.object({ sessions: v.array(sessionEntry) }), notOpen]),
     reads: true,
     ...both
   }),
@@ -104,7 +135,7 @@ export const extensionApi = {
     ...both
   }),
   /** An das Fenster der Umgebung: den Dialog „Neue Session“ mit dieser Vorlage öffnen. */
-  startAsked: event('extension-api.start-asked', v.object({ template: sessionTemplate })),
+  startAsked: event('extension-api.start-asked', v.object({ template: sessionTemplate }), { role: 'command' }),
   /** Die Tickets des Boards der Umgebung, wie die Karten sie zeigen. */
   tickets: request('extension-api.tickets', {
     in: v.object(inEnvironment),
@@ -114,7 +145,7 @@ export const extensionApi = {
   }),
   /** Ändert ein Ticket über `writeTicket`, wenn es noch den Stand `hash` hat. */
   writeTicket: request('extension-api.write-ticket', {
-    in: v.object({ ...inEnvironment, path: filledEntry, hash: text(128), change: ticketChange }),
+    in: v.object({ ...inEnvironment, path: filledEntry, hash: text(128), change: ticketChangeOfApi }),
     out: v.union([ticketWriteResult, notOpen]),
     ...both
   }),
@@ -154,6 +185,16 @@ export const extensionApi = {
   saveData: request('extension-api.save-data', {
     in: v.object({ extension, data: jsonObject }),
     out: v.union([v.object({ saved: v.literal(true) }), reason(['failed'])]),
+    ...both
+  }),
+  /**
+   * Der Stand einer Arbeitskopie der Umgebung (architecture/132, Q21): Branch, HEAD, Zustand und Upstream als Wörter
+   * wie in `git.*`; ohne `checkout` die Umgebung selbst. Nur Lesen, kein freier Git-Befehl.
+   */
+  gitState: request('extension-api.git-state', {
+    in: v.object({ ...inEnvironment, checkout: v.optional(checkoutId) }),
+    out: v.union([checkoutState, reason(GIT_STATE_REASONS)]),
+    reads: true,
     ...both
   }),
   /** Eine Zeile ins Protokoll der App, mit der Kennung der Erweiterung; ohne Antwort, Scheitern ist folgenlos. */

@@ -76,12 +76,12 @@ Eine vorzeitige Auswertung heißt „Zwischenstand“ und nennt die Zahl der ber
 
 ## Umsetzungstickets
 
-- [46 · Nachrichten zwischen Sessions eindeutig zuordnen](../issues/46-nachrichtenvertrag.md)
-- [47 · Freie und beschäftigte Sessions direkt erreichen](../issues/47-direktzustellung.md)
-- [48 · Im Composer per @ oder Menü adressieren](../issues/48-composer-empfaenger.md)
-- [49 · Eine verknüpfte Session im Composer starten](../issues/49-composer-subsession.md)
-- [50 · Autonome Arbeit je Session begrenzen](../issues/50-delegationsfreigabe.md)
-- [51 · Native Agents Nachrichten senden und Sessions starten lassen](../issues/51-agenten-delegation.md)
-- [52 · Antworten beim koordinierenden Agenten zusammenführen](../issues/52-ruecklauf.md)
-- [53 · Ein Council mit bestehenden und neuen Sessions einberufen](../issues/53-council.md)
-- [54 · Den Chief-of-Staff-Ablauf durchgängig prüfen](../issues/54-orchestrierung-pruefen.md)
+- [82 · Nachrichten zwischen Sessions eindeutig zuordnen](../issues/82-nachrichtenvertrag.md)
+- [83 · Freie und beschäftigte Sessions direkt erreichen](../issues/83-direktzustellung.md)
+- [84 · Im Composer per @ oder Menü adressieren](../issues/84-composer-empfaenger.md)
+- [85 · Eine verknüpfte Session im Composer starten](../issues/85-composer-subsession.md)
+- [86 · Autonome Arbeit je Session begrenzen](../issues/86-delegationsfreigabe.md)
+- [87 · Native Agents Nachrichten senden und Sessions starten lassen](../issues/87-agenten-delegation.md)
+- [88 · Antworten beim koordinierenden Agenten zusammenführen](../issues/88-ruecklauf.md)
+- [89 · Ein Council mit bestehenden und neuen Sessions einberufen](../issues/89-council.md)
+- [90 · Den Chief-of-Staff-Ablauf durchgängig prüfen](../issues/90-orchestrierung-pruefen.md)

@@ -73,7 +73,9 @@
 }
 
 .content {
-  --header-height: 62px;
+  --header-height: 40px;
+  /* Die Fußzeile unter dem Terminal einer Session (SessionFooter.vue); eine Shell hat keine. */
+  --session-footer-height: 28px;
   /* Rand des Rahmens (2 × 8px) und Innenabstand (2 × 12px); der Rahmen hat keine Linie. */
   --terminal-frame-inset: 40px;
   flex: 1;

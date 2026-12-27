@@ -16,7 +16,7 @@ export const profileIdSchema = v.pipe(text(100), v.regex(slug))
 export const participantSchema = v.pipe(text(106), v.regex(/^(?:human|agent):[a-z0-9]+(?:-[a-z0-9]+)*$/))
 export const participantsSchema = v.pipe(v.array(participantSchema), v.maxLength(100), v.check(unique))
 
-export const profileProviders = ['claude-code', 'gemini', 'mailbox'] as const
+export const profileProviders = ['claude-code', 'codex', 'gemini', 'ollama', 'mailbox'] as const
 export type ProfileProvider = (typeof profileProviders)[number]
 
 const schemaVersion = v.optional(v.literal(2))
@@ -54,6 +54,7 @@ export const profileDocumentSchema = v.looseObject({
   template: profile.template,
   activation: v.picklist(['addressed', 'manual', 'disabled', 'mailbox']),
   allowed_targets: participantsSchema,
-  capability_profile: capabilityProfileSchema,
+  // Ein Dokument von vor cli-aufrufe/28 nennt `workspace` noch `edit` (Q10); `readProfile` benennt es um.
+  capability_profile: v.picklist([...capabilityProfileSchema.options, 'edit']),
   max_concurrent_runs: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1)))
 })

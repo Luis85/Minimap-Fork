@@ -66,11 +66,26 @@ const relativePath = v.pipe(
   v.check((path) => !/^([a-zA-Z]:|[\\/])/.test(path) && !path.split(/[\\/]/).includes('..'))
 )
 
+const sessionContent = v.object({ kind: v.literal('session'), id: sessionId, reading: v.boolean() })
+const shellContent = v.object({ kind: v.literal('shell'), shell: v.pipe(v.string(), v.nonEmpty(), v.maxLength(64)) })
+
 const content: v.GenericSchema<StoredContent<string>, StoredContent> = v.variant('kind', [
   v.object({ kind: v.literal('file'), path: relativePath }),
-  v.object({ kind: v.literal('session'), id: sessionId, reading: v.boolean() }),
-  v.object({ kind: v.literal('shell'), shell: v.pipe(v.string(), v.nonEmpty(), v.maxLength(64)) })
+  sessionContent,
+  shellContent
 ])
+
+/** Was die rechte Seitenleiste zeigt: eine Session oder eine Shell, nie eine Datei. */
+export type StoredSidebarContent<Id = SessionId> = Exclude<StoredContent<Id>, { kind: 'file' }>
+
+/**
+ * Die gemerkte Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50),
+ * in `right-sidebar.json` (`main/windows/right-sidebar-store.ts`).
+ */
+export const storedSidebarContent: v.GenericSchema<StoredSidebarContent<string>, StoredSidebarContent> = v.variant(
+  'kind',
+  [sessionContent, shellContent]
+)
 
 const share = v.pipe(v.number(), v.minValue(0), v.maxValue(100))
 

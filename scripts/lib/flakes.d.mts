@@ -3,9 +3,20 @@ export interface RunReport {
   run: number
   report: unknown
 }
+export interface Outcome {
+  key: string
+  file: string
+  title: string
+  project: string
+  failed: boolean
+  error: string
+}
 export interface FlakeEntry {
   group: string
   key: string
+  file: string
+  title: string
+  project: string
   runs: number
   failures: number
   firstError: string
@@ -15,7 +26,10 @@ export interface BrokenRun {
   run: number
 }
 export declare function firstLine(message: unknown): string
-export declare function outcomesOf(report: unknown): { key: string; failed: boolean; error: string }[]
+export declare function specsOf(report: unknown): { file: string; title: string; spec: unknown }[]
+export declare function outcomesOf(report: unknown): Outcome[]
+export declare function alwaysFails(entry: Pick<FlakeEntry, 'runs' | 'failures'>): boolean
+export declare function splitFailures(tests: readonly FlakeEntry[]): { failing: FlakeEntry[]; flaky: FlakeEntry[] }
 export declare function flakeList(
   reports: readonly RunReport[],
   expected: Readonly<Record<string, number>>

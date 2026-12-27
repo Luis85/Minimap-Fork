@@ -1,17 +1,38 @@
 /* Die Seite „Systemmonitor“ (SystemMonitorPage.vue): Tabelle der Prozesse wie die Übersichtstabellen, Zahlen rechtsbündig. */
-.intro,
-.total {
+.intro {
   margin: 0;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
-.intro {
-  color: var(--muted);
+/* Die Ressourcen (systemmonitor/04): je Wert eine Kachel, Name klein darüber; ohne Farbe für „hoch“ (Q27). */
+.resources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 6px 0 0;
 }
 
-.total {
+.resource {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.resource dt {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.resource dd {
+  margin: 2px 0 0;
+  font-size: var(--text-m);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .body:focus-visible {
@@ -99,6 +120,10 @@ tr:last-child > [scope='row'] {
   margin: 24px 0 8px;
   font-size: var(--text-m);
   font-weight: 600;
+}
+
+.section-title.first {
+  margin-top: 8px;
 }
 
 .terminals-none {

@@ -13,6 +13,8 @@ import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
@@ -53,14 +55,16 @@ describe('EnvironmentView: Tastatur im Raster (sessions/40)', () => {
     expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { target: targets.chat } })
   })
 
-  it('ein Kürzel mit der Aktion „Anbieter“ öffnet die Seite Einstellungen mit Fokus auf der Gruppe (app-rahmen/76)', async () => {
+  it('ein Kürzel mit der Aktion „Anbieter“ öffnet die Seite Einstellungen mit Fokus auf dem Abschnitt (app-rahmen/76, 84)', async () => {
     const { wrapper } = await view()
     useSettingsStore().set('providerActions', { 'provider-first': 'settings' })
     expect(press(wrapper.element, 'F6', { ctrlKey: true }).defaultPrevented).toBe(true)
     await flushPromises()
     expect(useDialogsStore().open).toBeFalsy()
     expect(useViewStore().page).toBe('settings')
-    expect(document.activeElement).toBe(wrapper.get('#settings-providers-heading').element)
+    const heading = wrapper.get('.settings-page[data-section="providers"] h1')
+    expect(heading.text()).toBe('Anbieter / Vorgaben')
+    expect(document.activeElement).toBe(heading.element)
   })
 
   // Welche Kachel jede Taste trifft, prüft `grid-navigation.node.test.ts`; hier je ein Zweig von `moveInRaster`.
@@ -98,14 +102,17 @@ describe('EnvironmentView: Tastatur im Raster (sessions/40)', () => {
     expect(document.activeElement?.textContent).toBe('Live')
   })
 
-  it('eine Kachel öffnet ihre Session in der Detailansicht und behält den Workspace', async () => {
+  it('eine Kachel öffnet ihre Session im losen Tab und behält den Workspace-Tab (app-rahmen/92)', async () => {
     const { wrapper } = await view()
     const main = useViewStore()
-    await main.open({ kind: 'file', path: 'a.md' })
-    await main.park()
-    const workspace = main.parked
+    const mainTabs = useViewTabsStore()
+    const mainOpen = useViewOpenStore()
+    await mainTabs.showWorkspace()
+    await mainOpen.open({ kind: 'file', path: 'a.md' })
+    await main.navigate({ type: 'grid' })
+    const workspace = main.arrangement
     await wrapper.findAll('.raster .open-session')[1]!.trigger('click')
-    expect(main.view.kind).toBe('detail')
+    expect(mainTabs.frontTab?.kind).toBe('loose')
     expect(main.activeTerminal).toBe(finished.id)
     expect(main.arrangement).toBe(workspace)
   })

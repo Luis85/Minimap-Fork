@@ -74,7 +74,9 @@ describe('Neue Dateien', () => {
       sunset: false,
       sunsetReason: '',
       epic: '',
-      sessions: []
+      sessions: [],
+      autopilot: false,
+      fastlane: false
     })
     expect(splitMarkdown(text).body).toContain('# Mein "Feature"')
     // Die Beschreibung steht nur im Frontmatter.

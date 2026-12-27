@@ -82,7 +82,6 @@ export const environment: EnvironmentMessages = {
     noneNeedsYou: 'No session needs you right now.',
     besideNeedsContent: 'Open a session or file first, then you can split it.',
     mainArea: 'Main area',
-    itemDetail: 'Item details',
     pageLoading: 'Loading …',
     backToGrid: 'Back to sessions',
     grid: 'Sessions',
@@ -93,9 +92,7 @@ export const environment: EnvironmentMessages = {
     sessions: 'Sessions',
     ended: (count) => `Ended (${count})`,
     archive: (count) => `Archive (${count})`,
-    openLayout: 'Open Workspace',
     layoutPanes: (count) => `· ${count} ${count === 1 ? 'pane' : 'panes'}`,
-    openLayoutTitle: 'Open the Workspace with its remembered pane arrangement',
     inLayout: 'in the layout',
     countsLabel: 'Sessions by status',
     /** Once above the grid while a session runs in a terminal (app-rahmen/21). Around `<code>/bg</code>`. */
@@ -131,12 +128,15 @@ export const environment: EnvironmentMessages = {
   },
   sessionHeader: {
     status: 'Status',
-    model: 'Model',
     location: 'Location',
-    subagentCount: (count) => (count === 1 ? '1 subagent' : `${count} subagents`),
     takeOver: 'Take over',
     stop: 'End',
     closePane: 'Close pane'
+  },
+  sessionFooter: {
+    label: 'Session details',
+    model: 'Model',
+    subagentCount: (count) => (count === 1 ? '1 subagent' : `${count} subagents`)
   },
   worktree: {
     label: 'Worktree',

@@ -22,7 +22,7 @@ export function ownJournalEvent(boot: string, n: number, owner = 'zaehler'): Cor
 
 /** Das `n`-te Ereignis des Starts `boot`, zur Zeit `at`. */
 export function journalEvent(boot: string, n: number, at = START): CoreEvent {
-  return { name: 'session.ended', id: eventIdOf(boot, n), at, payload: { sessionId: `s${n}` } }
+  return { name: 'session.ended', id: eventIdOf(boot, n), at, payload: { sessionId: `s${n}`, kind: 'cli' } }
 }
 
 export function eventJournalConformance(name: string, open: () => Promise<EventJournal> | EventJournal): void {
@@ -53,6 +53,15 @@ export function eventJournalConformance(name: string, open: () => Promise<EventJ
       for (const event of [before, ...after]) subject.deliver(event)
 
       expect(await subject.since(before.id)).toEqual({ events: after, more: false })
+    })
+
+    it('ohne Cursor liest es ab dem ältesten Ereignis, das es hält (architecture/126)', async () => {
+      const store = await journal()
+      expect(await store.since(undefined)).toEqual({ events: [], more: false })
+      store.deliver(journalEvent('b1', 1))
+      store.deliver(journalEvent('b1', 2))
+      const read = await store.since(undefined)
+      expect('events' in read && read.events.map(({ id }) => id)).toEqual(['b1:1', 'b1:2'])
     })
 
     it('ein unbekannter Cursor liefert expired', async () => {

@@ -47,23 +47,57 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // Dateizugriffe und Prozessstarts; dort (`MINIMAP_SERIAL_IO=1`) laufen sie nach den anderen mit einem Worker.
 // `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
+  'scripts/pr-image',
+  'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
+  'adapters/agent-api-door/door.platform',
+  'adapters/agent-api-door/pipe-access.platform',
+  'adapters/pipe-lines.platform',
+  'adapters/node-files/export-file.platform',
   'adapters/extension-tools/build',
   'adapters/extension-tools/server',
-  'app/mcp-server-mode',
+  'adapters/mcp-client/client.platform',
+  'app/account-folders',
+  'app/mcp-server-mode.platform',
   'app/extension-tools-gateway',
   'adapters/sqlite/conformance',
+  'adapters/sqlite/work-contexts',
+  'adapters/sqlite/work-context-revisions',
+  'adapters/sqlite/work-context-access',
   'agent-inbox/claims',
+  'agent-inbox/claims-bundles',
+  'agent-inbox/claims-lifecycle',
+  'agent-inbox/dispatch-bundles',
+  'agent-inbox/delivery-control',
+  'adapters/app-data/folder-data',
   'agent-inbox/delivery-crash',
   'agent-inbox/publication',
   'agent-inbox/thread-writer',
+  'app/sandbox-deletion-parts',
   'app/session-migration',
   'explorer/watch',
+  'interaction-frame/document-adoption-io',
+  'ipc/plugins/canvas/library/routes',
+  'ipc/plugins/interactions/parts.codex.platform',
+  'ipc/plugins/interactions/parts.two-sessions',
+  'git/checkout-state.real-git.platform',
+  'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
+  'releases/releases.real-folder',
+  'sandbox/changes.real-git.platform',
+  'sandbox/create.real-git.platform',
+  'sandbox/delete.platform',
+  'sandbox/remainders',
+  'sandbox/sandboxes',
   'setup/setup',
   'studio/handoff-results',
-  'workflow/templates'
-].map((suite) => `tests/unit/main/${suite}.test.ts`)
+  'work-contexts/work-contexts',
+  'workflow/import-existing',
+  'workflow/templates',
+  'workflows/monitor/wertstrom',
+  'workflows/project-workflows',
+  'workflows/pull-workspace.real-git'
+].map((suite) => `tests/unit/${suite.startsWith('scripts/') ? '' : 'main/'}${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne
 // bis auf einen) und mehreren Sessions zugleich scheiterten Worker schon beim Start, und Tests liefen in ihre Fristen.
@@ -77,11 +111,43 @@ function testWorkerLimit(value: string | undefined): number | undefined {
   return limit
 }
 
+/**
+ * Ob nur die Plattform-Suite gewählt ist (`--project platform`, testarchitektur/103). Ihre Dateien gehören schon zu `node`
+ * und `node-io`; das Projekt gibt es darum nur auf Wunsch, sonst liefe jede von ihnen zweimal.
+ */
+function isPlatformRun(argv: readonly string[]): boolean {
+  return argv.some((arg, at) => arg === '--project=platform' || (arg === '--project' && argv[at + 1] === 'platform'))
+}
+
+/** Ob Vitest nur einen Teil der Testdateien fährt (`--shard=1/3` oder `--shard 1/3`). */
+function isShardRun(argv: readonly string[]): boolean {
+  return argv.some((arg) => arg === '--shard' || arg.startsWith('--shard='))
+}
+
+/**
+ * Tests, deren Ergebnis vom echten Betriebssystem abhängt (testarchitektur/103): `*.platform.test.ts`. Unter Windows und
+ * macOS läuft davon nur diese Suite, unter Linux läuft jede Datei in `node` oder `node-io` mit. Was nach dem System
+ * überspringt, muss hinein; das prüft `tests/lint/plattform-suite.test.ts`. Fristen wie `node-io`: Die Suite liest und
+ * schreibt echte Dateien und startet Prozesse.
+ */
+const platformSuite = {
+  resolve: resolveAlias,
+  test: {
+    name: 'platform',
+    environment: 'node' as const,
+    include: ['tests/unit/**/*.platform.test.ts'],
+    exclude,
+    testTimeout: 15_000,
+    hookTimeout: 20_000
+  }
+}
+
 export default defineConfig({
   // Die PTY-Suite importiert nur resolveAlias und liest das Worker-Limit darum nicht.
   get test(): InlineConfig {
     const maxWorkers = testWorkerLimit(process.env['MINIMAP_TEST_WORKERS'])
     const serial = process.env['MINIMAP_SERIAL_IO'] === '1'
+    const shard = isShardRun(process.argv)
     return {
       ...(maxWorkers === undefined ? {} : { maxWorkers }),
       // Ein vergessenes `.only` lässt den Lauf scheitern, auch ohne gesetztes CI.
@@ -94,6 +160,7 @@ export default defineConfig({
       // Am Ende: welche Tests übersprungen wurden und warum.
       reporters: ['default', './tests/skipped-reporter.ts'],
       projects: [
+        ...(isPlatformRun(process.argv) ? [platformSuite] : []),
         {
           // Hauptprozess, Preload, gemeinsamer Code, Skripte und Testhilfen: ohne DOM.
           // Die Unit-Tests liegen unter tests/unit/ in der Struktur von src/ (testing/18).
@@ -133,6 +200,9 @@ export default defineConfig({
             // Die Proben verwenden getrennte Dateinamen und ändern die Konfiguration nicht.
             isolate: false,
             maxWorkers: 1,
+            // Typbasiertes ESLint über alle TypeScript-Projekte braucht mehr als die Vorgabe von Node; unter macOS brach
+            // der gemeinsame Prozess sonst am Heap ab (wie `lint:eslint`).
+            execArgv: ['--max-old-space-size=6144'],
             // Vitest verlangt je Gruppe dieselbe Workerzahl. Gruppe 1 ist für node-io reserviert.
             sequence: { groupOrder: 2 },
             include: ['tests/lint/**/*.test.ts'],
@@ -208,8 +278,8 @@ export default defineConfig({
           }
         }
       ],
-      // Gemessene Abdeckung für die CRAP-Werte von fallow (quality/19). Nur `npm test` (und damit `check`) schaltet
-      // sie ein (--coverage); `check:fast`, `test:watch` und ein direkter `vitest run <datei>` laufen ohne, damit sie die Datei nicht mit Teilwerten
+      // Gemessene Abdeckung für die CRAP-Werte von fallow (quality/19). Nur `npm test` (und damit `check`) und in der CI
+      // `test:shard` mit `test:merge` schalten sie ein (--coverage); `check:fast`, `test:watch` und ein direkter `vitest run <datei>` laufen ohne, damit sie die Datei nicht mit Teilwerten
       // überschreibt (`npm test -- <datei>` tut es).
       // scripts/quality/quality.mjs gibt coverage/coverage-final.json an fallow weiter. Nur das Istanbul-JSON,
       // keine Text- oder HTML-Tabelle: Sie wäre lang und hier kein Ziel.
@@ -228,10 +298,16 @@ export default defineConfig({
         // Untergrenze für den übertragbaren Kern (quality/31). Stand 8.12.: shared 87,5 %
         // Anweisungen und 86,0 % Zweige, main/ports 87,5 % und 90,0 %. Die Schwellen liegen darunter,
         // damit die Abdeckung nur durch Tests, nicht durch Zufall unter die Grenze fällt.
-        thresholds: {
-          'src/shared/**': { statements: 85, branches: 80 },
-          'src/main/ports/**': { statements: 85 }
-        }
+        // Nicht in einem Teil (`--shard`, `npm run test:shard`, testarchitektur/72): Er misst nur seinen Ausschnitt und läge
+        // unter jeder Schwelle. Die Schwellen prüft der Lauf, der die Teile zusammenführt (`npm run test:merge`).
+        ...(shard
+          ? {}
+          : {
+              thresholds: {
+                'src/shared/**': { statements: 85, branches: 80 },
+                'src/main/ports/**': { statements: 85 }
+              }
+            })
       }
     }
   }

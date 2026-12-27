@@ -10,9 +10,11 @@ import { linuxPlatform } from '@src/main/adapters/platform/linux'
 import { windowsPlatform } from '@src/main/adapters/platform/win32'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
+import { protectedRules } from '@src/shared/local-agent/protected-entries'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 import { inboxPrintFixture } from '@tests/fakes/claude-inbox-print'
+import { cliCallsOn, cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = sid('b0cd45e0-0e91-4775-ac6e-a02cfaec1cb4')
 const input: TurnInput = {
@@ -51,7 +53,7 @@ const policy = {
   available: async () => true,
   permissions: async () => ({ allow: ['Read'], deny: ['Bash'] })
 }
-const fake = claudeTurns(fakePrint, policy)
+const fake = claudeTurns(cliCallsOver(fakePrint), policy)
 
 async function events(
   extra: Partial<TurnInput> = {},
@@ -70,7 +72,7 @@ async function events(
 describe('Claude-Turn mit Ersatz-CLI', () => {
   it.each([
     ['read-only', 'plan', 'Read,Glob,Grep'],
-    ['edit', 'acceptEdits', 'Read,Glob,Grep,Edit,Write'],
+    ['workspace', 'acceptEdits', 'Read,Glob,Grep,Edit,Write'],
     ['full', 'dontAsk', '']
   ] as const)('legt Rechte und Kontext für %s fest', async (capabilityProfile, mode, tools) => {
     const values = await events({ capabilityProfile })
@@ -86,12 +88,14 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
       tools,
       settings: {
         disableAllHooks: true,
+        autoMemoryEnabled: false,
         permissions:
           capabilityProfile === 'full'
             ? await policy.permissions()
             : {
                 blockReadsOutsideWorkingDirectories: true,
-                blockWritesOutsideWorkingDirectories: true
+                blockWritesOutsideWorkingDirectories: true,
+                ...(capabilityProfile === 'workspace' && { deny: protectedRules() })
               }
       },
       stdin: expect.stringContaining(input.prompt),
@@ -128,7 +132,7 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
 
   it('startet im Entwicklungsbetrieb ohne lokales Serverprogramm keinen verwalteten Turn', async () => {
     const print = vi.fn(fakePrint)
-    const adapter = claudeTurns(print, { ...policy, managedMcpCommand: async () => undefined })
+    const adapter = claudeTurns(cliCallsOver(print), { ...policy, managedMcpCommand: async () => undefined })
     const managedMcp = { handle: 'a'.repeat(64) }
     expect(await events({ managedMcp }, undefined, adapter)).toEqual([{ kind: 'failure', reason: 'invalid-input' }])
     expect(print).not.toHaveBeenCalled()
@@ -136,7 +140,7 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
 
   it('verweigert fremde Startoptionen, Befehle und ungeprüfte Wiederaufnahme vor dem CLI-Aufruf', async () => {
     const print = vi.fn(fakePrint)
-    const adapter = claudeTurns(print, policy)
+    const adapter = claudeTurns(cliCallsOver(print), policy)
     const managedMcp = { handle: 'a'.repeat(64) }
     const unknown = { ...managedMcp, tools: ['arbitrary'] }
     for (const request of [
@@ -149,6 +153,32 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
     expect(print).not.toHaveBeenCalled()
   })
 
+  it('lehnt einen Prompt über der Grenze des Turns mit too-large ab, vor jedem CLI-Aufruf (P6)', async () => {
+    const print = vi.fn(fakePrint)
+    const adapter = claudeTurns(cliCallsOver(print), policy)
+    expect(await events({ prompt: 'x'.repeat(64 * 1024) }, undefined, adapter)).toEqual([
+      { kind: 'failure', reason: 'too-large' }
+    ])
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it('hält an einem Zusatzargument, das claude --help nicht nennt, mit flag-unknown an (cli-aufrufe/08)', async () => {
+    const auth = { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }
+    const print = vi.fn<NonNullable<ClaudeProcess['printClaude']>>(async (args, _options, stdout) => {
+      stdout(args.includes('--help') ? '  --add-dir <dirs>\n' : JSON.stringify(auth))
+      return { exitCode: 0, stderr: '' }
+    })
+    const calls = cliCallsOn({ printClaude: print }, (path) =>
+      path === 'claude.turn' ? { extra: ['--erfunden'] } : {}
+    )
+    const adapter = claudeTurns(calls, policy)
+    expect(await events({}, undefined, adapter)).toEqual([
+      { kind: 'started' },
+      { kind: 'failure', reason: 'flag-unknown' }
+    ])
+    expect(print.mock.calls.some(([args]) => args.includes('--erfunden'))).toBe(false)
+  })
+
   it('unterscheidet fehlenden Verlauf beim Fortsetzen von einem unbekannten Fehler', async () => {
     expect((await events({ prompt: 'FEHLENDER_VERLAUF', session: { kind: 'resume', id: sessionId } })).at(-1)).toEqual({
       kind: 'failure',
@@ -159,12 +189,16 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
   it('behandelt eine verweigerte Freigabe als eigenen Abschlussgrund', async () => {
     expect((await events({ prompt: 'FREIGABE' })).slice(-2)).toEqual([
       { kind: 'permission-required' },
-      { kind: 'failure', reason: 'permission-required' }
+      { kind: 'failure', reason: 'permission-required', limit: { limited: false, at: expect.any(Number) } }
     ])
   })
 
   it('meldet eine Ablehnung mit HTTP 429 als Ratenlimit', async () => {
-    expect((await events({ prompt: 'RATENLIMIT' })).at(-1)).toEqual({ kind: 'failure', reason: 'rate-limited' })
+    expect((await events({ prompt: 'RATENLIMIT' })).at(-1)).toEqual({
+      kind: 'failure',
+      reason: 'rate-limited',
+      limit: { limited: true, at: expect.any(Number) }
+    })
   })
 
   it('bestätigt den Abbruch erst nach dem Ende des Ersatzprozesses', async () => {
@@ -209,11 +243,13 @@ it('liest nur Freigaberegeln und verweigert umgedeutete oder verwaltete Regeln',
       })
     )
     expect(await settings.permissions()).toEqual(permissions)
-    const result = (await events({ capabilityProfile: 'full' }, undefined, claudeTurns(fakePrint, settings))).at(-1)
+    const result = (
+      await events({ capabilityProfile: 'full' }, undefined, claudeTurns(cliCallsOver(fakePrint), settings))
+    ).at(-1)
     if (result?.kind !== 'result' || result.decision.kind !== 'reply') throw new Error('Antwort erwartet')
     expect(JSON.parse(result.decision.body)).toMatchObject({
       mode: 'dontAsk',
-      settings: { disableAllHooks: true, permissions },
+      settings: { disableAllHooks: true, autoMemoryEnabled: false, permissions },
       badEnv: false
     })
     await writeFile(file, JSON.stringify({ permissions: { blockReadsOutsideWorkingDirectories: 'true' } }))
@@ -227,7 +263,7 @@ it('liest nur Freigaberegeln und verweigert umgedeutete oder verwaltete Regeln',
     await writeFile(join(managed, 'managed-settings.json'), '{}')
     expect(await settings.available()).toBe(false)
     const print = vi.fn(fakePrint)
-    const turn = claudeTurns(print, settings).startTurn(input, new AbortController().signal)
+    const turn = claudeTurns(cliCallsOver(print), settings).startTurn(input, new AbortController().signal)
     expect(await turn[Symbol.asyncIterator]().next()).toMatchObject({
       value: { kind: 'failure', reason: 'permission-required' }
     })
@@ -244,7 +280,7 @@ it('Echter CLI-Smoke (Opt-in): eigener Login liefert ein strukturiertes Ergebnis
   if (!print) throw new Error('Direkter Claude-Start fehlt')
   const cwd = await mkdtemp(resolve(tmpdir(), 'minimap-claude-turn-'))
   try {
-    const turns = claudeTurns(print.bind(platform), claudeTurnSettings(platform))
+    const turns = claudeTurns(cliCallsOver(print.bind(platform)), claudeTurnSettings(platform))
     const results: TurnEvent[] = []
     for await (const event of turns.startTurn(
       {
@@ -275,7 +311,7 @@ describe('Studio-Werkzeug im Turn (design-studio/24)', () => {
       if (args.includes('auth')) stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' }))
       return { exitCode: 0, stderr: '' }
     }
-    await events(extra, undefined, claudeTurns(print, policy))
+    await events(extra, undefined, claudeTurns(cliCallsOver(print), policy))
     return calls[1] ?? []
   }
 

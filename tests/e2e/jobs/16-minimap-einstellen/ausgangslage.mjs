@@ -3,6 +3,7 @@
 // Auswahl der Bereiche im Ribbon, die abgeschalteten Erweiterungen und die Vorgabe des Anbieters, jeweils auf den Stand aus der Quelle (`seedFixtures`, `settingDefaults`).
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { accountFolderOf, dropFolder } from '../../support/accounts.mjs'
 import { byRole, inPage, page, test } from '../../support/harness.mjs'
 import { chatRoot, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
 import { project } from '../../support/shared.mjs'
@@ -15,7 +16,7 @@ const seededSettings = {
   ribbonOrder: [],
   ribbonHidden: [],
   // Keine Erweiterung abgeschaltet (erweiterungen/07).
-  disabledPlugins: []
+  pluginSwitches: {}
 }
 
 /** Die Vorgabe der Testumgebung: Claude Code im Terminal für alle Ordner. */
@@ -23,12 +24,21 @@ const seededPrimary = { instanceId: 'claude', kind: 'terminal' }
 
 /** Der Knopf „Einstellungen“ unten im Ribbon; „Einstellungen“ heißt auch das Zahnrad über dem Raster. */
 export const settingsButton = () => byRole('button', 'Einstellungen', byRole('navigation', 'Bereiche'))
-/** Die Überschrift der Seite; die Seitenleiste trägt dieselbe als `h2`. */
-export const pageHeading = () => page().getByRole('heading', { name: 'Einstellungen', level: 1, exact: true })
-/** Eine Gruppe der Seite, an ihrer Überschrift erkannt. */
+/**
+ * Der Titel der Seite (app-rahmen/84): der gezeigte Abschnitt, bei Unterpunkten „Gruppe / Abschnitt“. Ohne `name`
+ * der Titel, welcher Abschnitt auch steht.
+ */
+export const pageHeading = (name) =>
+  name === undefined
+    ? // ohne Namen: Der Titel wechselt mit dem Abschnitt; die Seitenleiste trägt „Einstellungen“ als `h2`.
+      page().locator('section.settings-page h1')
+    : page().getByRole('heading', { name, level: 1, exact: true })
+/** Der gezeigte Abschnitt der Seite, eine Region mit dem Namen seines Titels. */
 export const group = (name) => byRole('region', name)
-/** Ein Eintrag der Gliederung in der Seitenleiste. */
-export const outlineEntry = (name) => byRole('listitem', name, byRole('list', 'Einstellungen'))
+/** Ein Eintrag der Gliederung in der Seitenleiste: eine Gruppe oder ein Unterpunkt. */
+export const outlineEntry = (name) => byRole('button', name, byRole('navigation', 'Einstellungen'))
+/** Der Filter über der Gliederung. */
+export const outlineFilter = () => byRole('searchbox', 'Einstellungen filtern', byRole('navigation', 'Einstellungen'))
 
 /**
  * Ein Auswahlfeld, dessen Beschriftung mit `caption` beginnt: Das Feld steht in seinem `label`, darum
@@ -59,6 +69,34 @@ function resetPrimary() {
     const result = await api.savePreferences({ ...expected, primary, expected, confirm: true })
     if ('reason' in result) throw new Error(`Vorgabe nicht zurückgesetzt: ${result.reason}`)
   }, seededPrimary)
+}
+
+/** Der Konfigurationsordner des Kontos, das die Journey einträgt; er fehlt vor dem Fall. */
+export const accountFolder = accountFolderOf('konto')
+
+/** Für das Kontenregister (mehrere-konten/06): entfernt danach jedes weitere Konto und den angelegten Ordner, das erste heißt wieder „Claude“. */
+export function useAccountState() {
+  const drop = () => dropFolder(accountFolder)
+  test.beforeEach(drop)
+  test.afterEach(async () => {
+    try {
+      await inPage(async () => {
+        const { accounts, providers } = window.minimap
+        for (const { id, first, name } of await accounts.list()) {
+          if (!first) await accounts.remove({ id })
+          else if (name !== 'Claude') await accounts.rename({ id, name: 'Claude' })
+        }
+        const { value } = await providers.preferences()
+        if (!value) return
+        const { file: _file, last: _last, ...expected } = value
+        const { account: _account, folderAccount: _folder, folderAccounts: _chosen, ...rest } = expected
+        const result = await providers.savePreferences({ ...rest, expected, confirm: true })
+        if ('reason' in result) throw new Error(`Standardkonto nicht zurückgesetzt: ${result.reason}`)
+      })
+    } finally {
+      await drop()
+    }
+  })
 }
 
 const agentRoot = join(project, '.minimap', 'agents')

@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest'
 import { memoryAppData, failingAppData } from '@tests/fakes/app-data'
-import { extraDecisions } from '@src/main/workflow/extra-choices'
+import { extraDecisions } from '@src/main/adapters/app-data/extra-choices'
 
 const scope = { ticket: 'one', worktree: '/wt', assignment: 'original', head: 'abc' }
 const choice = {
@@ -23,11 +23,11 @@ it('trennt Zustimmung nach Umgebung, Auftrag, Worktree, Ticket und Stand und lä
   expect(decisions.list('/repo', scope)).toEqual([second])
 })
 it('bestätigt bei einem Schreibfehler nichts', () => {
-  const decisions = extraDecisions(failingAppData({ write: new Error() }))
+  const decisions = extraDecisions(failingAppData({ write: 'io' }))
   expect(decisions.choose('/repo', scope, choice)).toBe(false)
 })
 it('unterscheidet nicht lesbare Entscheidungen von keinen und schreibt dann nicht', () => {
-  const decisions = extraDecisions(failingAppData({ read: new Error() }))
+  const decisions = extraDecisions(failingAppData({ read: 'io' }))
   expect(decisions.read('/repo', scope)).toEqual({ reason: 'unavailable' })
   expect(decisions.list('/repo', scope)).toEqual([])
   expect(decisions.choose('/repo', scope, choice)).toBe(false)

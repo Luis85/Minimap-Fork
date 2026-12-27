@@ -4,7 +4,9 @@
 // `tests/lint/harnessRestriction in eslint.config.js` hält die Fälle davon frei.
 // Die Form von `host` steht in `host.d.ts`; `npm run typecheck` prüft beides gegeneinander.
 import { browserDriver } from './browser-driver.mjs'
+import { interactionDriver } from './interaction-driver.mjs'
 import { trayDriver } from './tray-driver.mjs'
+import { clientTokensDriver } from './client-tokens-driver.mjs'
 import { cdp, evaluateMain, nextWindow, page, windowIdOf } from './harness.mjs'
 import { holdFolderKind } from './folder-kind-gate.mjs'
 
@@ -282,13 +284,20 @@ export const host = {
       )
   },
 
+  /**
+   * Die Client-Tokens fremder Clients (agenten-zugriff/15), die der E2E-Einstieg unter
+   * `globalThis.__minimapClientTokens` ablegt (`AppParts.exposeClientTokens`).
+   */
+  clientTokens: clientTokensDriver(main),
+
   /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
   tray: trayDriver(main),
 
   /**
-   * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `fatal`).
-   * `message` löst mit der Nummer des Knopfs auf, `chooseFolder` mit einem Pfad
-   * oder `null`. Liefert `resolveWith`, `rejectWith`, `implement`, `calls` und `restore`.
+   * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `chooseFile`, `chooseSaveFile`,
+   * `fatal`). `message` löst mit der Nummer des Knopfs auf, `chooseFolder`, `chooseFile` und
+   * `chooseSaveFile` mit einem Pfad oder `null`; `writeChosenFile` bleibt echt und schreibt an den
+   * Pfad (kosten/06). Liefert `resolveWith`, `rejectWith`, `implement`, `calls` und `restore`.
    */
   mockDialog: (method) => mockMain('dialog', method),
 
@@ -514,6 +523,9 @@ export const host = {
   /** Hilfsprozesse der App. */
   /** Die Gäste des Studios (design-studio/10), siehe `browser-driver.mjs`. */
   browser: browserDriver(main, windowIdOf),
+
+  /** Die Gäste der Interaktionsseiten (agent-driven-interactions/03), siehe `interaction-driver.mjs`. */
+  interactions: interactionDriver(main),
 
   process: {
     /** Beendet den Hilfsprozess mit diesem Namen (`app.getAppMetrics`). Liefert, ob es ihn gab. */

@@ -3,10 +3,10 @@
 // `afterEach` wieder; ebenso `agents.json`, `.gitignore` und Ordner außerhalb von Nordlicht.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { Key, byRole, exists, expect, find, keys, test } from '../../support/harness.mjs'
+import { Key, byRole, exists, expect, find, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
 import { chatRoot, inboxFixture, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
 import { goTo, project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
-import { restoreAgents } from '../../support/start-state.mjs'
+import { restoreAgents, seededAgentsText } from '../../support/start-state.mjs'
 
 export { agentsFile } from '../../support/start-state.mjs'
 
@@ -57,6 +57,11 @@ export function useStartState({ ignoreChats = false } = {}) {
     if (ignoreChats) await writeFile(gitignore, (gitignoreBefore ?? '') + '/.minimap/chats/\n')
   })
   test.afterEach(async () => {
+    // Erst agents.json, und warten, bis der Hauptprozess es gelesen hat; danach erst die Pfade aus `extra`: Fiele der
+    // Archiveintrag einer laufenden Session vorher (Autopilot), hinge sich das Fenster an sie an, während agents.json
+    // schon zurückgesetzt ist, und der Hauptprozess protokollierte „Keine kurze ID“ (testarchitektur/75).
+    await restoreAgents()
+    await onlySeededRunning()
     await state.files.cleanup()
     const remove = (path) => rm(path, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
     for (const name of await readdir(chatRoot)) if (!state.chats.has(name)) await remove(join(chatRoot, name))
@@ -64,7 +69,6 @@ export function useStartState({ ignoreChats = false } = {}) {
     for (const path of state.extra) await remove(path)
     if (gitignoreBefore === undefined) await rm(gitignore, { force: true })
     else await writeFile(gitignore, gitignoreBefore)
-    await restoreAgents()
     // Der Bereich im Ribbon bleibt je Ordner im Profil, auch Inbox nach „Gehe zu“: wieder Dateien. Ein Dialog,
     // mit dem eine Journey endet (Zustellung, Agenten), läge modal über dem Ribbon; Esc schließt ihn.
     // ohne Namen: Jeder offene Dialog, gleich wie er heißt.
@@ -73,6 +77,23 @@ export function useStartState({ ignoreChats = false } = {}) {
     if (await exists(ribbonArea('explorer')).catch(() => false)) await sidebarTab('explorer').click()
   })
   return state
+}
+
+/** Bis der Hauptprozess außer den Sessions der Vorlage keine mehr laufen sieht; ohne Fenster der Umgebung sofort. */
+function onlySeededRunning() {
+  const seeded = JSON.parse(seededAgentsText()).map(({ sessionId }) => sessionId)
+  const others = () =>
+    inPage(
+      async (seeded) =>
+        (await window.minimap.sessions.list()).sessions.filter(
+          ({ id, location, status }) =>
+            location !== undefined && location !== 'nowhere' && status !== 'ended' && !seeded.includes(id)
+        ).length,
+      seeded
+    ).catch(() => 0)
+  return waitUntil(async () => (await others()) === 0, { timeout: 8_000 }).catch(() =>
+    console.warn('Der Hauptprozess sieht nach dem Fall noch Sessions außer denen der Vorlage laufen.')
+  )
 }
 
 export const inboxNav = () => byRole('navigation', 'Inbox')

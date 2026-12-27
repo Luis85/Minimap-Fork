@@ -81,7 +81,8 @@ form :deep(.mail-recipients .button:last-child) {
     display: none;
   }
 }
-.actions :deep(.button) {
+/* Nur die Knöpfe der Leiste; ein Menü daraus (NativePopover) behält seine eigenen Maße. */
+.actions :deep(.button:not(.native-popover *)) {
   color: var(--composer-label);
   font-size: var(--text-s);
   padding: 0 5px;
@@ -95,7 +96,7 @@ form :deep(.mail-recipients .button:last-child) {
   color: var(--text);
   background: var(--composer-control);
 }
-.actions :deep(svg) {
+.actions :deep(svg:not(.native-popover *)) {
   width: 14px;
   height: 14px;
   stroke-width: 1.75;

@@ -1,8 +1,8 @@
 // Die Ausgangslage, die viele Jobs teilen: `agents.json`, wie `seedFixtures` sie anlegt, Sessions im
 // Hintergrund mit dem nachgebauten `claude attach` (tests/e2e/fixtures/terminal-fixture.cjs, schreibt jede
 // Eingabe in `eingabe-<attachId>`) und Einstellungen über die App.
-import { readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { seededAgents } from '../fixtures/fixtures.mjs'
 import { e2eRoot, inPage, waitUntil } from './harness.mjs'
 import { project } from './shared.mjs'
@@ -65,6 +65,12 @@ export const attachRunning = (attachId) =>
     () => true,
     () => false
   )
+/** Wie oft das nachgebaute `attach` für diese attachId startete; es schreibt je Start eine Zeile. */
+export const attachStarts = (attachId) =>
+  readFile(`${inputFile(attachId)}.starts`, 'utf8').then(
+    (text) => text.split('\n').filter(Boolean).length,
+    () => 0
+  )
 /** Löscht die Mitschrift; so zeigt der nächste Start von `attach` sich. */
 export const forgetReceived = (attachId) => rm(inputFile(attachId), { force: true })
 /** Sobald es die Mitschrift gibt, läuft das nachgebaute `attach`. */
@@ -91,4 +97,60 @@ export function setSettings(values) {
 export async function writeSettingsFile(values) {
   const stored = JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}'))
   await writeFile(settingsFile, JSON.stringify({ ...stored, ...values }))
+}
+
+/** Was im Profil der Inbox gehört (src/main/adapters/app-data/inbox-host.ts): `inbox-…` und die Zustellungen. */
+const isInboxEntry = (name) => name.startsWith('inbox-') || name === 'agent-inbox'
+
+/**
+ * Hält fest, was die Inbox im Profil weiß, und gibt zurück, was genau diesen Stand wiederherstellt: Dateien, die
+ * seitdem dazukamen, gehen samt neuer Ordner, geänderte oder fehlende kommen mit dem alten Inhalt zurück, unveränderte
+ * bleiben unberührt. Für eine Journey, die Nordlicht vorübergehend zum Repo macht (Job 13): Die App bindet Nordlicht
+ * dabei womöglich als Repo an den `.git`-Ordner, und ohne ihn passt diese Bindung nicht mehr; eine Bindung als Ordner
+ * von davor (etwa aus Job 09) passt dagegen wieder und muss bleiben, mit allen Journalen ihrer Kennung
+ * (testarchitektur/80). Der Stand vorher ist so die einzige Annahme, keine über Namen oder Aufbau der Dateien.
+ */
+export async function keepInboxState() {
+  const profile = join(e2eRoot, 'profile')
+  const before = await inboxState(profile)
+  return async function restoreInboxState() {
+    const now = await inboxState(profile)
+    for (const path of now.files.keys()) if (!before.files.has(path)) await rm(path, { force: true })
+    for (const [path, content] of before.files) {
+      if (now.files.get(path)?.equals(content)) continue
+      await mkdir(dirname(path), { recursive: true })
+      await writeFile(path, content)
+    }
+    // Tiefste zuerst, damit ein neuer Ordner leer ist, wenn er an der Reihe ist.
+    const added = [...now.folders].filter((folder) => !before.folders.has(folder)).sort((a, b) => b.length - a.length)
+    for (const folder of added) await rm(folder, { recursive: true, force: true })
+  }
+}
+
+/** Die Dateien der Inbox im Profil mit Inhalt und ihre Ordner. */
+async function inboxState(profile) {
+  const state = { files: new Map(), folders: new Set() }
+  const entries = await readdir(profile, { withFileTypes: true }).catch((error) => {
+    if (error?.code === 'ENOENT') return []
+    throw error
+  })
+  for (const entry of entries.filter(({ name }) => isInboxEntry(name))) {
+    const path = join(profile, entry.name)
+    if (!entry.isDirectory()) {
+      state.files.set(path, await readFile(path))
+      continue
+    }
+    state.folders.add(path)
+    for (const inner of await readdir(path, { withFileTypes: true, recursive: true })) {
+      const innerPath = join(inner.parentPath, inner.name)
+      if (inner.isDirectory()) state.folders.add(innerPath)
+      // Was die App zwischen Auflisten und Lesen entfernt, fehlt eben im Stand.
+      else
+        await readFile(innerPath).then(
+          (content) => state.files.set(innerPath, content),
+          () => undefined
+        )
+    }
+  }
+  return state
 }

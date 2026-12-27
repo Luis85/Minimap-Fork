@@ -9,7 +9,7 @@ import { folderSlug } from '../workflow/new-markdown'
 export const inboxProfileModels = ['default', ...models] as const
 export const inboxProfileEfforts = ['default', ...efforts] as const
 export const inboxActivations = ['addressed', 'manual', 'disabled'] as const
-export const inboxCapabilities = ['read-only', 'edit', 'full'] as const
+export const inboxCapabilities = ['read-only', 'workspace', 'full'] as const
 
 /** Die ID wird einmal beim Anlegen aus dem Namen gebildet. */
 export function inboxProfileId(name: string): string {
@@ -18,7 +18,7 @@ export function inboxProfileId(name: string): string {
 
 const profileModelSchema = v.union([
   v.picklist(inboxProfileModels),
-  v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/))
+  v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/))
 ])
 
 const profileFields = v.strictObject({

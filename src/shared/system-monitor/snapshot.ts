@@ -1,10 +1,12 @@
 /**
  * Was der Systemmonitor zeigt (systemmonitor/01, Spec Q24, Q27): je Prozess
- * von Electron CPU, Speicher und Art, oben eine Summe. Nur zum Ansehen; keine
+ * von Electron CPU, Speicher und Art, oben die Ressourcen: Arbeitsspeicher des
+ * Rechners und was Minimap davon belegt (systemmonitor/04). Nur zum Ansehen; keine
  * Schwelle, keine Bewertung. Die Terminals (systemmonitor/02) und die Zeile
  * „Claude Code“ (systemmonitor/03) sind weitere Felder an `MonitorSnapshot`,
  * keine neue Art hier.
  */
+import type { Observation } from '../diagnostics/observation'
 import type { TerminalId } from '../brands'
 import type { TerminalKind } from '../terminal'
 
@@ -68,9 +70,24 @@ export type ClaudeCodeEstimate =
   | { state: 'none' }
   | { state: 'unavailable' }
 
+/**
+ * Der Arbeitsspeicher des Rechners (systemmonitor/04). `usedBytes`: was Programme
+ * belegen, ohne Zwischenspeicher, den das System jederzeit freigibt.
+ */
+export interface SystemMemory {
+  totalBytes: number
+  usedBytes: number
+}
+
 /** Ein Stand des Monitors, alle 2 s neu, solange eine Seite ihn zeigt. */
 export interface MonitorSnapshot {
+  /** Die Instanz kennzeichnet das Abo im Hauptprozess, auch bei einer Messlücke. */
+  instance?: number
+  observations?: Observation[]
+  extensionSamples?: import('../diagnostics/extension').ExtensionSample[]
   app: AppProcess[]
+  /** Fehlt, wenn das System ihn nicht nennt; die Seite zeigt dann „nicht verfügbar“. */
+  memory?: SystemMemory
   /** Die Terminals in der Folge ihres Öffnens (systemmonitor/02). */
   terminals: MonitoredTerminal[]
   /** Nicht von Minimap; zählt nicht zur Summe oben (systemmonitor/03). */

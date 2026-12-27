@@ -14,12 +14,14 @@
 import { computed, useTemplateRef } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { headingActionAttrs, headingLink, headingLinkAttrs, type HeadingArea } from '../../frame/sidebar-heading'
-import { areaName } from '../../frame/ribbon'
-import { headingActions, type HeadingAction } from '../../frame/sidebar-heading-actions'
+import { areaLabel } from '../../frame/ribbon'
+import { headingActions, type HeadingAction, type ListSearch } from '../../frame/sidebar-heading-actions'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
 import { useDrawerStore } from '../../stores/drawer'
+import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/workspace-switcher'
 import AppIcon from '../ui/AppIcon.vue'
@@ -31,13 +33,24 @@ import SessionFilterMenu from '../sessions/SessionFilterMenu.vue'
  */
 const props = defineProps<{
   area: HeadingArea | 'settings'
-  /** Das Menü, das das Plus öffnet (Studio): ob es offen ist und seine Id. */
+  /** Das Menü, das das Plus öffnet (Studio, Bereiche von Erweiterungen mit `add`): ob es offen ist und seine Id. */
   menu?: { open: boolean; id: string } | undefined
+  /** Die Suche in der Liste eines Bereichs einer Erweiterung (whiteboards/08), für die Lupe. */
+  search?: ListSearch | undefined
+  /** Der eigene Weg zur Übersicht eines Bereichs einer Erweiterung: `back`, solange ein Eintrag offen ist. */
+  overviewLink?: { back: boolean; open(): Promise<void> } | undefined
 }>()
-const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement]; 'add-workspace': [] }>()
+const emit = defineEmits<{
+  collapse: []
+  'add-workspace': []
+  'add-work-context': []
+  /** Das „+“ eines Bereichs einer Erweiterung (erweiterungen/30). */
+  'add-in-area': [opener: HTMLElement]
+}>()
 
 const t = useMessages()
 const mainView = useViewStore()
+const mainViewTabs = useViewTabsStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const switcher = useWorkspaceSwitcherStore()
@@ -46,14 +59,15 @@ const library = useWorkspaceLibraryStore()
 /**
  * Im Workspace steht neben dem Namen der aktive Workspace als leiser Text mit Chevron (früher in
  * der Statusleiste). Er öffnet den Umschalter mit allen Workspaces und trägt dessen Anker
- * (`data-workspace-side`, `use-workspace-switcher.ts`); ohne Anordnung „Aktuelle Anordnung“.
+ * (`data-workspace-side`, `use-workspace-switcher.ts`); ohne gespeicherten der Titel des unbenannten
+ * Workspace-Tabs („Workspace 2“, app-rahmen/93).
  */
 const trigger = useTemplateRef<HTMLElement>('trigger')
 /** Aufgeklappt nur, solange der Umschalter an genau diesem Auslöser hängt, nicht am Plus oder an einem Feld. */
 const triggerExpanded = computed(() => switcher.open && !!trigger.value && switcher.anchor?.origin === trigger.value)
 const activeWorkspace = computed(() => {
   if (props.area !== 'workspace') return undefined
-  return library.activeName ?? t.value.workspace.current
+  return library.activeName ?? t.value.tabs.workspace(mainViewTabs.arrangementTab?.number ?? 1)
 })
 
 /** Was die Knöpfe rechts tun; welche es je Bereich gibt, entscheidet `frame/sidebar-heading-actions.ts`. */
@@ -63,29 +77,43 @@ const runs = {
   newSessionDialog: () => void actions.newSessionDialog(),
   newFeature: () => actions.newFeature(),
   newWorkflow: () => void actions.workflows(true),
-  addPrototype: (opener: HTMLElement) => emit('add-prototype', opener)
+  addWorkContext: () => emit('add-work-context'),
+  addInArea: (opener: HTMLElement) => emit('add-in-area', opener)
 }
 const buttons = computed(() =>
   headingActions(props.area, {
     ...runs,
+    listSearch: props.search,
     reviewing: mainView.view.kind === 'review',
     canAddWorkspace: !!mainView.arrangement && library.ready && !library.pending,
     newSessionTitle: shortcut.titled(t.value.sidebar.nav.newSessionWithOptions, 'new-session-dialog')
   })
 )
 
-const name = computed(() =>
-  props.area === 'settings' ? t.value.sidebar.ribbon.settings : areaName(t.value.sidebar.ribbon.areas, props.area)
+const register = usePluginRegisterStore()
+/** Der Name mit seiner Sprache: bei einer Nutzer-Erweiterung aus ihrem Katalog (erweiterungen/29). */
+const label = computed(() =>
+  props.area === 'settings'
+    ? { text: t.value.sidebar.ribbon.settings }
+    : areaLabel(t.value.sidebar.ribbon.areas, props.area, register.userAreas)
 )
+const name = computed(() => label.value.text)
 const link = computed(() => {
   const view = mainView.view
   if (props.area === 'settings') return undefined
-  return headingLink(props.area, {
-    kind: view.kind,
-    epic: mainView.epic,
-    ...(view.kind === 'workflows' && { run: view.run, definition: view.definition, create: view.create }),
-    sessionOpen: mainView.newSessionShown || mainView.panes.some(({ content }) => content?.kind === 'session')
-  })
+  return headingLink(
+    props.area,
+    {
+      kind: view.kind,
+      epic: mainView.epic,
+      releases: !!mainView.releasePlace,
+      ...(view.kind === 'workflows' && { run: view.run, definition: view.definition, create: view.create }),
+      ...(view.kind === 'workContext' && { id: view.id }),
+      sessionOpen: mainView.newSessionShown || mainView.panes.some(({ content }) => content?.kind === 'session'),
+      itemOpen: props.overviewLink?.back
+    },
+    register.userAreas
+  )
 })
 
 /** Was der Name als Knopf bindet; ohne Übersicht bleibt er Text. */
@@ -100,12 +128,13 @@ const popupAttrs = (action: HeadingAction) =>
 
 /**
  * Öffnet die Übersicht. In der Schublade geht der Fokus danach in den Arbeitsbereich,
- * nicht auf den Knopf in der geschlossenen Schublade.
+ * nicht auf den Knopf in der geschlossenen Schublade. Die Liste einer Erweiterung kann den Weg selbst gehen, etwa
+ * um vorher das offene Board zu fragen (`overviewLink`).
  */
 async function openOverview(): Promise<void> {
   if (link.value?.current) return
   drawer.close({ focusWorkspace: true })
-  await actions.overview(props.area as OverviewArea)
+  await (props.overviewLink ? props.overviewLink.open() : actions.overview(props.area as OverviewArea))
 }
 </script>
 
@@ -115,9 +144,9 @@ async function openOverview(): Promise<void> {
     <h2 :id="`sidebar-heading-${area}`">
       <button v-if="linkAttrs" type="button" class="heading-link" v-bind="linkAttrs" @click="openOverview">
         <AppIcon v-if="linkAttrs.class.back" name="back" />
-        <span :id="`sidebar-heading-name-${area}`">{{ name }}</span>
+        <span :id="`sidebar-heading-name-${area}`" :lang="label.lang">{{ name }}</span>
       </button>
-      <span v-else :id="`sidebar-heading-name-${area}`" class="heading-name">{{ name }}</span>
+      <span v-else :id="`sidebar-heading-name-${area}`" class="heading-name" :lang="label.lang">{{ name }}</span>
     </h2>
     <button
       v-if="activeWorkspace"
@@ -145,6 +174,7 @@ async function openOverview(): Promise<void> {
         :aria-label="action.label"
         :title="action.title ?? action.label"
         :disabled="action.disabled"
+        :aria-pressed="action.pressed"
         v-bind="popupAttrs(action)"
         @click="action.run($event.currentTarget as HTMLElement)"
       >

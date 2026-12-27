@@ -17,10 +17,10 @@ import { ACTIVE_POLL_MS, nextPollInMs } from '../../shared/sessions/poll-interva
 import { timeOperation } from '../../shared/util/timing'
 import type { ClaudeData } from '../ports/claude-data'
 import type { Logger } from '../ports/logger'
+import { accountGaps } from './account-gaps'
 import { createDeviationLog } from './deviation-log'
-import { sessionChanges } from '../../shared/sessions/session-changes'
-import type { EventSink } from '../ports/event-sink'
-import type { SessionId } from '../../shared/brands'
+import { sessionChanges, type SessionChange } from '../../shared/sessions/session-changes'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { pendingBackground } from './background-writer'
 
 /** Nach so vielen Fehlern am Stück ist der alte Stand zu alt, um ihn zu zeigen. */
@@ -63,6 +63,8 @@ export interface ActivityWatch {
    * Er bleibt auch nach dem Ende der Session.
    */
   firstStartOf(sessionId: SessionId): number | undefined
+  /** Alle gelisteten Sessions des Rechners aus der letzten Abfrage, nach der ID der Session. */
+  listed(): [SessionId, ListedDetails][]
   /** Die gelisteten Sessions im Hintergrund, nach der ID der Session. */
   inBackground(): [SessionId, ListedDetails][]
   /**
@@ -121,12 +123,12 @@ function byAttachId(snapshot: Map<SessionId, TrackedActivity>): Map<string, Sess
 
 export function watchActivity(
   sources: {
-    cli: Pick<ClaudeCli, 'listAgents'>
+    cli: Pick<ClaudeCli, 'listAgents' | 'accountOf'>
     background?: ReturnType<typeof pendingBackground>
     data: Pick<ClaudeData, 'readHostApp'>
     log: Pick<Logger, 'error' | 'info'>
-    /** Hier entstehen `session.status-changed` und `session.ended` (erweiterungen/14). */
-    events?: Pick<EventSink, 'publish'> | undefined
+    /** Bekommt jede Änderung an Status und Liste; `session.*` entstehen dort (session-ereignisse/01). */
+    events?: { cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void } | undefined
   },
   wanted: () => boolean,
   changed: () => void,
@@ -140,14 +142,16 @@ export function watchActivity(
   /** Der Stand, gegen den `report` zuletzt verglich. */
   let reported: Map<SessionId, TrackedActivity> | undefined
 
-  /** Meldet über den Sink, was sich seit dem letzten Vergleich an Status und Liste geändert hat. */
+  /** Gibt der Quelle der Ereignisse, was sich seit dem letzten Vergleich an Status und Liste geändert hat. */
   function report(): void {
     const changes = sessionChanges(reported, sessions)
     reported = sessions
     if (disposed) return
+    const unread = sessions && gaps.of(sessions)
     for (const change of changes) {
-      if (change.kind === 'ended') sources.events?.publish('session.ended', { sessionId: change.sessionId })
-      else sources.events?.publish('session.status-changed', { sessionId: change.sessionId, status: change.status })
+      // Antwortet das Konto der Session nicht, ist sie nicht beendet, nur unbekannt.
+      if (change.kind === 'ended' && gaps.unknown(change.sessionId, unread)) continue
+      sources.events?.cliChanged(change, sessions?.get(change.sessionId)?.cwd)
     }
   }
   /** Nach der ID der Session ihr frühester bekannter Start. */
@@ -199,9 +203,14 @@ export function watchActivity(
   }
 
   const deviations = createDeviationLog(sources.log)
-  const list = async (includeStopped = false): Promise<ListedAgent[]> => {
+  const gaps = accountGaps(sources.cli)
+  const list = async (includeStopped = false, unread?: Set<string>): Promise<ListedAgent[]> => {
     const agents = await timeOperation('claude.agents', () =>
-      sources.cli.listAgents({ includeStopped, onUnreadable: deviations.noteUnreadable })
+      sources.cli.listAgents({
+        includeStopped,
+        onUnreadable: deviations.noteUnreadable,
+        ...(unread && { onUnreadAccount: (account) => void unread.add(account) })
+      })
     )
     deviations.noteListed(agents)
     return agents
@@ -227,11 +236,12 @@ export function watchActivity(
     const order = ++queryOrder
     const newer = () => (latest && latest.order > order ? latest.snapshot : undefined)
     try {
-      const agents = await list()
+      const unread = new Set<string>()
+      const agents = await list(false, unread)
       const current = newer()
       if (current) return current
       const released = confirmedStarts(agents)
-      const found = await trackedAgents(agents, released, startedAt)
+      const found = gaps.keep(await trackedAgents(agents, released, startedAt), unread, sessions)
       return newer() ?? acceptSnapshot(order, found, released)
     } catch (error) {
       const current = newer()
@@ -310,10 +320,13 @@ export function watchActivity(
         if (attachQuery === shared) attachQuery = undefined
       })
     }
-    const listed = (await shared).get(sessionId)
+    const snapshot = await shared
+    gaps.refuse(sessionId, gaps.of(snapshot))
+    const listed = snapshot.get(sessionId)
     if (!listed) return undefined
-    const { status, location, hostApp, name, attachId, cwd } = listed
-    return { status, location, hostApp, name, attachId, ...(cwd && { cwd }) }
+    const { status, location, hostApp, name, attachId, hasProcess, endedAsking, cwd } = listed
+    const known = { status, location, hostApp, name, attachId, hasProcess }
+    return { ...known, ...(endedAsking && { endedAsking }), ...(cwd && { cwd }) }
   }
 
   function detailsOf(sessionId: SessionId): ListedDetails {
@@ -385,7 +398,7 @@ export function watchActivity(
     try {
       const reconcile = sources.background?.begin()
       sessions = await query(startedAt)
-      if (!disposed && reconcile) await reconcile(sessions, () => list(true))
+      if (!disposed && reconcile) await reconcile(sessions, () => list(true, new Set()))
       failures = 0
       return settle(startedAt)
     } catch (error) {
@@ -406,7 +419,7 @@ export function watchActivity(
     activityOf(sessionId) {
       const activity = sessions?.get(sessionId)
       const known: Activity =
-        sessions && !activity
+        sessions && !activity && !gaps.unknown(sessionId, gaps.of(sessions))
           ? { status: 'ended', location: 'nowhere' }
           : {
               status: activity?.status,
@@ -430,8 +443,12 @@ export function watchActivity(
       // `--all` nennt auch beendete Sessions im Hintergrund. Der Eintrag bleibt
       // dort, während dieselbe Session woanders wieder läuft. Ob sie läuft, sagt
       // darum nur die Liste ohne `--all`.
-      const all = await list(true)
-      const running = (await query(Date.now())).get(sessionId)
+      const unread = new Set<string>()
+      const all = await list(true, unread)
+      gaps.refuse(sessionId, unread)
+      const snapshot = await query(Date.now())
+      gaps.refuse(sessionId, gaps.of(snapshot))
+      const running = snapshot.get(sessionId)
       // Das Anhängen danach darf keine ältere Abfrage mitbenutzen.
       attachQuery = undefined
       if (running) return { running: true, location: running.location }
@@ -451,7 +468,7 @@ export function watchActivity(
       if (reconcile && !disposed && latest?.snapshot === listed) {
         sessions = listed
         report()
-        await reconcile(listed, () => list(true))
+        await reconcile(listed, () => list(true, new Set()))
         if (!disposed) changed()
       }
       return byAttachId(listed).get(attachId)
@@ -462,6 +479,7 @@ export function watchActivity(
       starting.set(attachId, { sessionId, until: Date.now() + STARTING_HOLD_MS })
     },
     firstStartOf: (sessionId) => firstStarts.get(sessionId),
+    listed: () => [...(sessions?.keys() ?? [])].map((sessionId) => [sessionId, detailsOf(sessionId)]),
     inBackground: () =>
       [...(sessions ?? [])]
         .filter(([, { location }]) => location === 'background')

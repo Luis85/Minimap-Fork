@@ -8,7 +8,6 @@
  * <Standard-Vorlage>“, der Pfeil wählt eine andere Vorlage (session-templates/05).
  */
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
-import { ticketTypes } from '../../../../shared/workflow/model'
 import { useCreateStart } from '../../composables/use-create-start'
 import { useTicketCreate } from '../../composables/use-ticket-create'
 import { useMessages } from '../../composables/use-i18n'
@@ -20,6 +19,8 @@ import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import AppIcon from '../ui/AppIcon.vue'
 import { missingFields, startedTyping, submitLabelKind, ticketResultPath } from '../../workflow/new-ticket-form'
 import NewTicketImages, { type NewTicketImage } from './NewTicketImages.vue'
+import NewTicketTitle from './NewTicketTitle.vue'
+import NewTicketType from './NewTicketType.vue'
 import TemplateSplitButton from './TemplateSplitButton.vue'
 import WorkflowDialog from './WorkflowDialog.vue'
 
@@ -41,8 +42,6 @@ const steps = ref('')
 // Flach: Die Bytes bleiben `Uint8Array`, ohne reaktive Hülle.
 const images = shallowRef<NewTicketImage[]>([])
 const imageField = useTemplateRef('imageField')
-// Bugs entstehen über „Neuer Bug“ mit ihren eigenen Feldern.
-const types = ticketTypes.filter((value) => value !== 'bug')
 const text = computed(() => (props.bug ? t.value.workflow.newBug : t.value.workflow.newTicket))
 const fields = computed(() => ({
   title: title.value,
@@ -115,11 +114,12 @@ const submitIcon = computed<'bug' | 'plus'>(() => (props.bug ? 'bug' : 'plus'))
 function paste(event: ClipboardEvent): void {
   if (props.bug) imageField.value?.paste(event)
 }
-/** Für die Vorschau: das Ticket, wie es entstehen wird (Pfad, Typ, Triage). */
+/** Für die Vorschau: das Ticket, wie es entstehen wird (Pfad, Titel, Typ, Triage). */
 const subject = (): PromptSubject => ({
   kind: 'ticket',
   ticket: {
     path: result.value,
+    title: title.value.trim(),
     type: props.bug ? 'bug' : type.value,
     status: 'needs-triage',
     stage: '',
@@ -131,14 +131,7 @@ const subject = (): PromptSubject => ({
 
 <template>
   <WorkflowDialog :title="text.title" :busy="busy" @close="emit('close')" @submit="create()" @paste="paste">
-    <label class="field">
-      <span class="caption">{{ t.workflow.newTicket.name }}</span>
-      <input v-model="title" type="text" maxlength="200" required autofocus aria-describedby="new-ticket-result" />
-    </label>
-    <div class="field">
-      <span class="caption">{{ t.workflow.newTicket.result }}</span>
-      <p id="new-ticket-result" class="path">{{ result }}</p>
-    </div>
+    <NewTicketTitle v-model="title" :result="result" />
     <template v-if="bug">
       <NewTicketImages ref="imageField" v-model="images" hint-id="new-bug-images-hint" :disabled="busy">
         <label class="field">
@@ -167,13 +160,9 @@ const subject = (): PromptSubject => ({
       </label>
     </template>
     <template v-else>
-      <label class="field">
-        <span class="caption">{{ t.workflow.newTicket.type }}</span>
-        <select v-model="type" aria-describedby="new-ticket-type-hint">
-          <option v-for="value in types" :key="value" :value="value">{{ board.typeName(value) }}</option>
-        </select>
+      <NewTicketType v-model="type" described-by="new-ticket-type-hint">
         <small id="new-ticket-type-hint">{{ t.workflow.newTicket.typeHints[type] }}</small>
-      </label>
+      </NewTicketType>
       <label class="field">
         <span class="caption"
           >{{ t.workflow.newTicket.description }} <small>{{ t.workflow.newTicket.optional }}</small></span

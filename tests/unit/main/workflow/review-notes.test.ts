@@ -1,3 +1,4 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,7 +15,7 @@ const note = { kind: 'draft', revision: 'v1', anchor: { kind: 'ticket' }, text: 
 const create = { kind: 'create', note } as const
 let folder: string
 const profile = () => createAppData((name) => join(folder, name))
-const restart = () => createReviewNotes(profile())
+const restart = () => createReviewNotes(jsonReviews(profile()))
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'minimap-notes-'))
 })
@@ -119,7 +120,7 @@ it('lässt einen kaputten Eintrag in der Übersicht aus, ohne die anderen Ticket
   if ('reason' in result) return
   expect(result.entries.map((entry) => entry.path)).toEqual([path])
   expect(restart().change(root, other, create, 'human')).toEqual({ reason: 'invalid' })
-  expect(profile().read(APP_FILES.reviewNotes)).toHaveProperty([broken], { notes: 'kaputt' })
+  expect(profile().read(APP_FILES.reviewNotes)).toMatchObject({ ok: true, value: { [broken]: { notes: 'kaputt' } } })
 })
 
 it('legt eine Notiz mit derselben ID auch bei wiederholtem Anlegen nur einmal an', () => {

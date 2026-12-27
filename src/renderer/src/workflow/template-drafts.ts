@@ -1,8 +1,8 @@
 /**
- * Was der Entwurf im Reiter „Vorlagen“ sagt (aus `use-template-drafts.ts` gezogen,
- * infrastructure/27): warum Speichern gesperrt ist, die leisen Hinweise und die Rückfragen
+ * Was der Entwurf im Abschnitt „Workflow › Vorlagen“ sagt (aus `use-template-drafts.ts` gezogen,
+ * infrastructure/27): ob still gespeichert wird, ob eine Änderung aufgehalten ist, die Rückfragen
  * über dem Editor, was ein Ergebnis des Schreibens heißt und wie Speichern und
- * Löschen ausgehen. Reine Funktionen; Zustand und Ablauf bleiben im Composable.
+ * Löschen ausgehen. Reine Funktionen; Zustand und Ablauf bleiben in den Composables.
  */
 import type { Messages } from '../../../shared/i18n'
 import type {
@@ -14,25 +14,34 @@ import type {
   TemplateWriteResult
 } from '../../../shared/workflow/templates'
 import type { draftProblem, runSteps } from './template-form'
-import { reasonOf, seedCounts, type shadowKind } from './template-tab'
+import { reasonOf, seedCounts } from './template-tab'
 
 type ManageWords = Messages['workflow']['templates']['manage']
 
-/** Warum Speichern gesperrt ist; ohne Problem nichts. */
-export function blockerText(problem: ReturnType<typeof draftProblem>, words: ManageWords): string | undefined {
-  if (problem === 'name') return words.blockedName
-  if (problem === 'prompt') return words.blockedPrompt
-  return undefined
+/** Was über das stille Speichern einer Vorlage entscheidet (`autosaveReady`). */
+interface AutosaveState {
+  dirty: boolean
+  problem: ReturnType<typeof draftProblem>
+  /** Eine offene Wahl nach einem fremden Stand der Datei: Die trifft nur der Nutzer. */
+  conflict: boolean
+  /** Die Frage nach den Vorgaben vor der ersten Datei ist offen: Ihre Antwort speichert. */
+  asking: boolean
+  /** Eine neue Vorlage, deren Namensfeld noch nicht verlassen ist: Ihre ID folgt noch dem Namen. */
+  naming: boolean
 }
 
-/** Die leisen Hinweise über dem Editor: eine Vorgabe, dann eine verdeckende oder verdeckte Vorlage. */
-export function quietNotesOf(isBuiltin: boolean, shadow: ReturnType<typeof shadowKind>, words: ManageWords): string[] {
-  const notes: string[] = []
-  if (isBuiltin) notes.push(words.builtinNote)
-  if (shadow === 'shadowing') notes.push(words.shadowingNote)
-  if (shadow === 'shadowed') notes.push(words.shadowedNote)
-  return notes
+/**
+ * Ob der Abschnitt „Workflow › Vorlagen“ die gewählte Vorlage jetzt still speichert (app-rahmen/90, Entscheidung 4):
+ * geändert, gültig, ohne offene Wahl oder Frage. Eine neue Vorlage erst, wenn ihr Name feststeht, außer beim Verlassen.
+ */
+export function autosaveReady(state: AutosaveState, leaving: boolean): boolean {
+  if (!state.dirty || state.problem || state.conflict || state.asking) return false
+  return leaving || !state.naming
 }
+
+/** „Nicht gespeichert“, solange ein leerer Name oder Prompt eine Änderung aufhält; wo, sagt das Feld. */
+export const heldWord = (dirty: boolean, problem: ReturnType<typeof draftProblem>, notSaved: string): string =>
+  dirty && problem ? notSaved : ''
 
 /** Der Konflikt über dem Editor: Speichern traf einen anderen Stand, oder die Datei änderte sich außerhalb. */
 export const conflictTextOf = (conflict: 'save' | 'outside' | undefined, words: ManageWords): string =>

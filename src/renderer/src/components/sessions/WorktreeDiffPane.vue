@@ -18,10 +18,11 @@ import { useMessages } from '../../composables/use-i18n'
 import { useOverlayPane } from '../../composables/use-overlay-pane'
 import { useUnchangedLooks, useWorktreeReports } from '../../composables/use-worktree-details'
 import { reportError } from '../../errors/report-error'
-import { activePaneOf } from '../../frame/main-view'
+import { activePaneOf } from '../../frame/view-reducer'
 import { comparisonLabel, fileTarget, placeOf } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useViewStore } from '../../stores/view'
+import { useViewOpenStore } from '../../stores/view-open'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import PaneActions from '../frame/PaneActions.vue'
 import DiffBody from '../ui/DiffBody.vue'
@@ -33,6 +34,7 @@ const props = defineProps<{ pane: PaneId; target: WorktreeDiffTarget }>()
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
 const mainView = useViewStore()
+const mainViewOpen = useViewOpenStore()
 const files = useWorktreeFilesStore()
 const environment = useEnvironmentStore()
 const root = useTemplateRef('root')
@@ -80,7 +82,7 @@ const file = computed(() => {
 })
 
 function back(): void {
-  void mainView.navigate([{ type: 'park' }, { type: 'worktree', path: props.target.worktree }])
+  void mainView.navigate({ type: 'worktree', path: props.target.worktree })
 }
 
 // Zurück zur Ansicht, gleich auf welchem Weg (◀, ✕, Esc): Die Datei in der Liste bekommt den Fokus.
@@ -97,7 +99,7 @@ onScopeDispose(
 function inspectFiles() {
   const { worktree, path, comparison } = props.target
   if (worktree && comparison.kind !== 'commit')
-    void mainView.open({
+    void mainViewOpen.open({
       kind: 'worktreeFile',
       path,
       worktree,
@@ -118,7 +120,7 @@ function inspectFiles() {
         <h1 class="title truncate" :class="{ gone: answer?.change === 'deleted' }">
           <WorktreeFilePath :path="target.path" :from="answer?.from" />
         </h1>
-        <p class="facts truncate">
+        <p class="facts inline-facts">
           <span v-if="answer" class="fact">{{ words.changes[answer.change] }}</span>
           <span v-if="lines" class="fact mono" role="img" :aria-label="words.lines(lines.added, lines.deleted)"
             >+{{ lines.added }} −{{ lines.deleted }}</span
@@ -166,6 +168,11 @@ function inspectFiles() {
 
 .identity {
   flex: 1;
+}
+
+/* Das Wort der Änderung ist ein Status: Es kürzt nie, die übrigen Angaben schon. */
+.fact:first-child {
+  flex: none;
 }
 
 .gone {

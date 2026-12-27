@@ -1,3 +1,4 @@
+import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 import { describe, expect, it, vi } from 'vitest'
 import table from '@fixtures/git/worktree-details.json'
 import { worktreeDetails, worktreeFileInside, worktreeFileToOpen } from '@src/main/git/worktree-details'
@@ -27,11 +28,11 @@ function listing({ branch = BRANCH, locked = false }: { branch?: string | null; 
 function memoryOf({ own = true, base }: { own?: boolean; base?: string } = {}) {
   const entry = { owner: { kind: 'none' }, ...(base ? { base } : {}) }
   const appData = {
-    read: () => ({ '/repo': own ? { [WORKTREE]: entry } : {} }),
-    setKey: vi.fn(),
-    update: vi.fn()
+    read: () => ({ ok: true, value: { '/repo': own ? { [WORKTREE]: entry } : {} } }),
+    setKey: vi.fn(() => ({ ok: true })),
+    update: vi.fn(() => ({ ok: true }))
   } as unknown as AppData
-  return createWorktreeMemory(appData, { error: vi.fn() }, 'posix')
+  return createWorktreeMemory(jsonWorktrees(appData), { error: vi.fn() }, 'posix')
 }
 
 /** Git für einen Worktree mit zwei Commits voraus, einem zurück und den aufgezeichneten Ausgaben. */

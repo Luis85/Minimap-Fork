@@ -6,9 +6,10 @@
  * als Ordner der Erweiterung selbst.
  */
 import { lstat, realpath } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 import { blockedWrite } from '../../../shared/extension-api/guards'
 import { CLI_NAME } from '../../../shared/plugins/define'
+import { resolvedThroughLinks } from '../node-files/real-folder'
 
 type Refusal = { reason: 'no-folder' | 'blocked' | 'outside' }
 
@@ -23,20 +24,6 @@ export const inside = (folder: string, path: string): boolean => {
 
 /** Ordnernamen der Gurte (Q6), in jeder Tiefe; klein verglichen wie dort. */
 const BLOCKED_FOLDERS = ['.claude', '.claude-plugin']
-
-/** Der Weg bis zum tiefsten Ordner, den es gibt, aufgelöst; der Rest wird angehängt. */
-async function resolvedThroughLinks(path: string): Promise<string | undefined> {
-  const missing: string[] = []
-  let at = path
-  for (;;) {
-    const real = await realpath(at).catch(() => undefined)
-    if (real !== undefined) return join(real, ...missing.reverse())
-    const parent = dirname(at)
-    if (parent === at) return undefined
-    missing.push(basename(at))
-    at = parent
-  }
-}
 
 /**
  * Ob der Ordner der Erweiterung taugt: absolut, sein Name eine Kennung wie die der Erweiterung, kein Teil unter

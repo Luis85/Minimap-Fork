@@ -4,6 +4,8 @@
  * Konfiguration, keiner holt vom Remote. Ein Commit geht nur als voller Hash an
  * `git`, eine Datei nur nach `--` und mit `--literal-pathspecs`.
  */
+import { isSafeRefName } from '../../../shared/git/ref-name'
+import { inspectRepository, scopedHistory } from './explore'
 import { LOCAL_BRANCHES_FORMAT, REMOTE_BRANCHES_FORMAT } from '../../../shared/git/branches'
 import { MESSAGE_FORMAT } from '../../../shared/git/commit-details'
 import { HISTORY_FORMAT, isFullHash, MAX_HISTORY_COMMITS, MAX_MERGED_COMMITS } from '../../../shared/git/history'
@@ -39,16 +41,19 @@ const withPaths = (paths: readonly string[], run: () => Promise<GitRun>): Promis
 export function gitBarCommands(inRepo: InRepo): GitBarCli {
   const cached = (staged: boolean) => (staged ? ['--cached'] : [])
   return {
-    history: (repo, count) =>
-      inRepo(repo, [
-        ...READ,
-        ...LOG,
-        '--first-parent',
-        `--max-count=${Math.max(1, Math.min(MAX_HISTORY_COMMITS + 1, Math.floor(count)))}`,
-        `--format=${HISTORY_FORMAT}`,
-        'HEAD',
-        '--'
-      ]),
+    inspectRepository: (repo, query) => inspectRepository(inRepo, repo, query),
+    history: (repo, count, scope) =>
+      scope
+        ? scopedHistory(inRepo, repo, count, scope)
+        : inRepo(repo, [
+            ...READ,
+            ...LOG,
+            '--first-parent',
+            `--max-count=${Math.max(1, Math.min(MAX_HISTORY_COMMITS + 1, Math.floor(count)))}`,
+            `--format=${HISTORY_FORMAT}`,
+            'HEAD',
+            '--'
+          ]),
     mergedCommits: (repo, base, merged) =>
       withHashes([base, merged], () =>
         inRepo(repo, [
@@ -104,13 +109,15 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
         `--format=${LOCAL_BRANCHES_FORMAT}`,
         'refs/heads'
       ]),
-    remoteBranches: (repo) =>
-      inRepo(repo, [
-        ...READ,
-        'for-each-ref',
-        '--sort=-committerdate',
-        `--format=${REMOTE_BRANCHES_FORMAT}`,
-        'refs/remotes/origin'
-      ])
+    remoteBranches: (repo, remote = 'origin') =>
+      !isSafeRefName(remote)
+        ? Promise.resolve(REFUSED)
+        : inRepo(repo, [
+            ...READ,
+            'for-each-ref',
+            '--sort=-committerdate',
+            `--format=${REMOTE_BRANCHES_FORMAT}`,
+            'refs/remotes/' + remote
+          ])
   }
 }

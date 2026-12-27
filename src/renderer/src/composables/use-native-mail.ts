@@ -2,10 +2,12 @@ import { computed, ref, shallowRef, onScopeDispose, watch, nextTick } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { Session } from '../../../shared/session'
 import type { MailCommand, MailTarget, MailState } from '../../../shared/sessions/native-mail'
+import { isProjectStop } from '../../../shared/cli-calls/types'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
 import { useMessages } from './use-i18n'
 import type { Query } from '../sessions/native-references'
+import { mailChange } from '../sessions/native-mail-change'
 
 type Mode = 'actions' | 'targets' | 'new' | 'review' | 'grant' | 'reply'
 export function useNativeMail(sessionId: SessionId, ready: () => boolean, focus: () => void) {
@@ -76,8 +78,15 @@ export function useNativeMail(sessionId: SessionId, ready: () => boolean, focus:
     },
     { immediate: true }
   )
-  const off = api.native.onMailChanged((id) => {
-    if (id === sessionId && ready()) void load(loading.value || !!mode.value)
+  // Der Kern schickt den neuen Stand (architecture/135); die Liste der Sessions dazu liest nur ein offenes Feld neu.
+  function adopt(next: MailState | undefined) {
+    generation++
+    if (next) state.value = next
+  }
+  const off = api.native.onMailChanged((change) => {
+    const step = mailChange(change, { sessionId, ready: ready(), open: loading.value || !!mode.value })
+    if (step.kind === 'reload') void load(true)
+    else if (step.kind === 'adopt') adopt(step.state)
   })
   onScopeDispose(() => {
     generation++
@@ -129,6 +138,7 @@ export function useNativeMail(sessionId: SessionId, ready: () => boolean, focus:
       unsupported: t.value.unsupportedTarget,
       'rate-limited': t.value.quota
     }
+    if (isProjectStop(reason)) return words.value.failures.refusals[reason]
     const label = labels[reason]
     if (label) return label
     if (['wrong-account', 'permission-required', 'expired', 'revoked'].includes(reason)) return team.credentials

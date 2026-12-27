@@ -34,8 +34,8 @@ const file = new URL('../../../.github/workflows/flakes.yml', import.meta.url)
 const { on, jobs } = v.parse(workflow, parse(readFileSync(file, 'utf8')))
 const named = (name: string) => jobs.flakes.steps.find((one) => one.name === name)
 
-it('läuft nachts und von Hand mit fünf Durchgängen als Vorgabe', () => {
-  expect(on.schedule).toHaveLength(1)
+it('läuft wöchentlich und von Hand mit fünf Durchgängen als Vorgabe (testarchitektur/105)', () => {
+  expect(on.schedule.map(({ cron }) => cron)).toEqual([expect.stringMatching(/^\d+ \d+ \* \* [0-6]$/)])
   expect(on.workflow_dispatch.inputs.wiederholungen.default).toBe('5')
   expect(jobs.plan.steps[0]?.run).toContain('^([1-9]|10)$')
 })
@@ -50,13 +50,15 @@ it('wiederholt Fake-Stufe und test:web, ohne beim ersten roten Durchgang aufzuh�
   const loop = named('Wiederhole Fake-Stufe und test:web')?.run ?? ''
   expect(loop).toContain('node tests/e2e/run.mjs --stage=fake || ')
   expect(loop).toContain('fake-result.json')
+  // Die Eingriffe des Gerüsts liest „Nachtlauf melden“ (testarchitektur/96).
+  expect(loop).toContain('"$MINIMAP_E2E_ARTIFACTS/fake-verdict.json" "$temp/flakes/fake-$i-eingriffe.json"')
   expect(loop).toMatch(/--reporter=list,json \$WEB \\\s+\|\| /)
 })
 
 it('baut vor den Durchgängen den Piloten der Clickdummy-Werkbank, den test:web über file:/// öffnet', () => {
   const steps = jobs.flakes.steps.map(({ name, run }) => name ?? run)
-  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht')).toBeGreaterThan(-1)
-  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht')).toBeLessThan(
+  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app')).toBeGreaterThan(-1)
+  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app')).toBeLessThan(
     steps.indexOf('Wiederhole Fake-Stufe und test:web')
   )
 })
@@ -68,4 +70,16 @@ it('wertet auch nach roten Durchgängen aus und lädt die Liste immer hoch', () 
   expect(named('Werte die Durchgänge aus')).toMatchObject({ if: 'always()' })
   expect(named('Werte die Durchgänge aus')?.run).toContain('node scripts/measure/flakes.mjs')
   expect(named('Lade die Flake-Liste hoch')).toMatchObject({ if: 'always()' })
+})
+
+it('fährt test:web nicht unter Linux, wo der Rauchtest nicht gilt (testarchitektur/23, testarchitektur/67)', () => {
+  const groups = Object.fromEntries(
+    jobs.flakes.strategy.matrix.include.map(({ platform, groups }) => [platform, groups])
+  )
+  expect(groups).toEqual({ linux: 'fake', windows: 'fake,web', macos: 'fake,web' })
+  const install = jobs.flakes.steps.find(({ run }) => run?.startsWith('npx playwright install'))
+  expect(install?.if).toBe("matrix.browsers != ''")
+  expect(jobs.flakes.steps.find(({ run }) => run?.startsWith('npm run clickdummy:build'))?.if).toContain('web')
+  expect(named('Wiederhole Fake-Stufe und test:web')?.run).toContain('[[ ",$GRUPPEN," == *,web,* ]] || continue')
+  expect(named('Werte die Durchgänge aus')?.run).toContain('--groups=${{ matrix.groups }}')
 })

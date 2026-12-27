@@ -1,3 +1,4 @@
+import type { ReviewProfile } from '../../ports/review-profile'
 import { inbox, type InboxTranscriptResult } from '../../../shared/contract/inbox'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { Sessions } from '../../sessions'
@@ -21,10 +22,7 @@ import {
   type InboxThreadWriter
 } from '../../agent-inbox'
 import { readAgentProfile } from '../../agent-profiles'
-import { safeParse } from 'valibot'
-import { chatDraftSchema, type ChatDraft, type IgnoreChatResult } from '../../../shared/agent-inbox/chat-writes'
-import { isRecord } from '../../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import type { InboxProfile } from '../../ports/inbox-profile'
 import type { DeliveryCommandResult } from '../../../shared/agent-inbox/delivery'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
@@ -34,30 +32,8 @@ import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { inboxViewRoutes } from './inbox-view'
 import { createReviewThreads } from '../../workflow'
+import { inboxReviewRoutes, inboxReviewThreads } from './inbox-review'
 import type { AppRouter } from '../sender'
-
-function draftKey(root: AbsolutePath, threadId: string): string {
-  return JSON.stringify([root, threadId])
-}
-
-function readDraft(data: AppData, key: string): ChatDraft | null {
-  try {
-    const drafts = data.read(APP_FILES.inboxDrafts)
-    const parsed = safeParse(chatDraftSchema, isRecord(drafts) ? drafts[key] : undefined)
-    return parsed.success ? parsed.output : null
-  } catch {
-    return null
-  }
-}
-
-function writeDraft(data: AppData, key: string, draft: ChatDraft | null): IgnoreChatResult {
-  try {
-    data.setKey(APP_FILES.inboxDrafts, key, draft ?? undefined)
-    return { ok: true }
-  } catch {
-    return { reason: 'failed' }
-  }
-}
 
 export function routeInbox(
   router: AppRouter,
@@ -66,13 +42,14 @@ export function routeInbox(
   scopeOf: ScopeOf,
   delivery?: InboxDelivery,
   files?: EnvironmentFiles,
-  appData?: AppData,
+  inboxProfile?: InboxProfile,
   writer: InboxThreadWriter | undefined = files && createInboxThreadWriter(files),
   readHistory?: Sessions['sessionHistory'],
   autopilot?: AutopilotQuestions,
   coordinator?: InboxCoordinator,
   access?: InboxAccess,
-  background?: InboxBackground
+  background?: InboxBackground,
+  reviewProfile?: ReviewProfile
 ) {
   async function rootOf(sender: Connection) {
     const context = registry.environmentOf(sender)?.path
@@ -90,6 +67,7 @@ export function routeInbox(
   }
   const search = createInboxSearch()
   const deferrals = new WindowPart<ReturnType<InboxReadModel['reminders']['watch']>>()
+  const failures = new WindowPart<ReturnType<AutopilotQuestions['failures']['watch']>>()
   const subscriptions = new WindowPart<ReturnType<InboxReadModel['subscribe']>>()
   const deliverySubscriptions = new WindowPart<Disposable>()
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }
@@ -119,7 +97,8 @@ export function routeInbox(
   ): Promise<InboxTranscriptResult> {
     if (!root || !(await sameEnvironment(sender, root))) return { reason: 'missing' }
     try {
-      return { ok: true, history: await historyOf(id) }
+      const read = await historyOf(id)
+      return { ok: true, history: 'value' in read ? read.value : [] }
     } catch {
       return { reason: 'unavailable' }
     }
@@ -130,12 +109,15 @@ export function routeInbox(
     const root = await rootOf(sender)
     if (!context || !root || !writer) return { reason: 'unavailable' } as const
     const live = () => !sender.isClosed() && registry.environmentOf(sender)?.path === context
-    return postFromInbox({ context, snapshot: model.current(root), writer, coordinator, live, appData }, input)
+    return postFromInbox({ context, snapshot: model.current(root), writer, coordinator, live, inboxProfile }, input)
   }
-  const views = inboxViewRoutes(rootOf, registry, appData)
+  const views = inboxViewRoutes(rootOf, registry, inboxProfile)
+  // Dieselbe Umsetzung, die die Inbox dem Workflow anbietet (erweiterungen/27).
+  const threads = inboxReviewThreads({ coordinator, model, data: reviewProfile })
   return router.area(inbox, {
     ...views,
-    ...createReviewThreads(registry, appData, coordinator, post),
+    ...createReviewThreads(registry, reviewProfile, threads),
+    ...inboxReviewRoutes(registry, reviewProfile, threads, post),
     async reviewRoles({ decision }, sender) {
       const context = registry.environmentOf(sender)?.path
       const failed = { reason: 'unavailable' } as const
@@ -166,10 +148,20 @@ export function routeInbox(
         )
         .read()
     },
+    questionFailures: async (_input, sender) => {
+      const root = await historyRoot(sender)
+      if (!root || !autopilot) return {}
+      return failures
+        .of(scopeOf(sender), () =>
+          autopilot.failures.watch(root, (state) => publish(sender, inbox.questionFailuresChanged, state))
+        )
+        .read()
+    },
     defer: async (command, sender) => {
       const root = await rootOf(sender)
       const snapshot = root && model.current(root)
-      return root && snapshot ? model.reminders.change(root, snapshot, command) : false
+      if (!root || !snapshot) return false
+      return model.reminders.change(root, snapshot, command, await delivery?.read(root))
     },
     diagnose: async (action, sender) => {
       const context = registry.environmentOf(sender)?.path
@@ -222,10 +214,6 @@ export function routeInbox(
       if (!readHistory || !(await ownsTranscript(root, id))) return { reason: 'missing' }
       return readTranscript(sender, root, id, readHistory)
     },
-    deliveryProvider: async (_input, sender) => {
-      const root = await followDelivery(sender)
-      return root && delivery ? delivery.probeProvider() : { authStatus: 'unknown' as const }
-    },
     controlDelivery: async (command, sender) => {
       const root = await followDelivery(sender)
       return root && delivery ? delivery.control(root, command) : unavailable
@@ -246,11 +234,11 @@ export function routeInbox(
     sendMessage: post,
     archiveInactive: async (visible, sender) => {
       const context = registry.environmentOf(sender)?.path
-      if (!context || !appData || !files || !coordinator || !writer || !delivery) return 0
+      if (!context || !inboxProfile || !files || !coordinator || !writer || !delivery) return 0
       return archiveInactive({
         visible,
         context,
-        data: appData,
+        data: inboxProfile,
         coordinator,
         writer,
         delivery,
@@ -273,7 +261,7 @@ export function routeInbox(
     },
     chatDraft: async ({ threadId }, sender) => {
       const root = await rootOf(sender)
-      return root && appData ? readDraft(appData, draftKey(root, threadId)) : null
+      return root && inboxProfile ? inboxProfile.draft(root, threadId) : null
     },
     answerQuestion: async (input, sender) => {
       const context = registry.environmentOf(sender)?.path
@@ -296,7 +284,8 @@ export function routeInbox(
     },
     saveChatDraft: async ({ threadId, draft }, sender) => {
       const root = await rootOf(sender)
-      return root && appData ? writeDraft(appData, draftKey(root, threadId), draft) : { reason: 'unavailable' as const }
+      if (!root || !inboxProfile) return { reason: 'unavailable' as const }
+      return inboxProfile.saveDraft(root, threadId, draft) ? { ok: true as const } : { reason: 'failed' as const }
     }
   })
 }

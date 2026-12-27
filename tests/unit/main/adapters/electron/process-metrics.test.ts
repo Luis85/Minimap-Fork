@@ -9,7 +9,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => electron.windows }
 }))
 
-import { appProcessesFrom, electronProcessMetrics } from '@src/main/adapters/electron/process-metrics'
+import { appProcessesFrom, electronProcessMetrics, systemMemoryFrom } from '@src/main/adapters/electron/process-metrics'
 
 const metric = (pid: number, type: string, more: Record<string, unknown> = {}) => ({
   pid,
@@ -73,9 +73,33 @@ describe('Prozesswerte über app.getAppMetrics()', () => {
       { isDestroyed: () => true, getTitle: () => 'weg', webContents: { getOSProcessId: () => 3 } }
     ]
     expect(
-      electronProcessMetrics()
+      electronProcessMetrics('linux')
         .appProcesses()
         .map(({ label }) => label)
     ).toEqual(['nordlicht', undefined])
+  })
+})
+
+describe('Arbeitsspeicher des Rechners (systemmonitor/04)', () => {
+  const GB = 1024 ** 3
+
+  it('Windows und Linux: belegt ist, was os.freemem() nicht als verfügbar nennt', () => {
+    expect(systemMemoryFrom(16 * GB, 6 * GB)).toEqual({ totalBytes: 16 * GB, usedBytes: 10 * GB })
+  })
+
+  it('macOS: Dateien im Zwischenspeicher und löschbarer Speicher zählen als verfügbar', () => {
+    const kb = (bytes: number) => bytes / 1024
+    const mac = { total: kb(16 * GB), free: kb(1 * GB), fileBacked: kb(4 * GB), purgeable: kb(1 * GB) }
+    expect(systemMemoryFrom(16 * GB, 1 * GB, mac)).toEqual({ totalBytes: 16 * GB, usedBytes: 10 * GB })
+  })
+
+  it('unbrauchbare Werte von macOS: es gilt os.freemem()', () => {
+    expect(systemMemoryFrom(16 * GB, 6 * GB, { free: 'viel' })).toEqual({ totalBytes: 16 * GB, usedBytes: 10 * GB })
+  })
+
+  it('ohne Gesamtgröße nicht verfügbar, belegt nie über der Gesamtgröße', () => {
+    expect(systemMemoryFrom(0, 0)).toBeUndefined()
+    expect(systemMemoryFrom(Number.NaN, 0)).toBeUndefined()
+    expect(systemMemoryFrom(8 * GB, -GB)).toEqual({ totalBytes: 8 * GB, usedBytes: 8 * GB })
   })
 })

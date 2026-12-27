@@ -2,6 +2,7 @@
 import { watch, computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxNavigation } from '../../composables/use-inbox-navigation'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { inboxMoves } from '../../agent-inbox/inbox-moves'
 import { useInboxChatOpen } from '../../composables/use-inbox-chat-open'
 import { useInboxChatOpenStore } from '../../stores/inbox-chat-open'
@@ -9,7 +10,6 @@ import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import AppIcon from '../ui/AppIcon.vue'
 import InboxRoleNotice from './InboxRoleNotice.vue'
-import InboxSettings from './InboxSettings.vue'
 import InboxJobs from './InboxJobs.vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import InboxDirectory from './InboxDirectory.vue'
@@ -62,8 +62,10 @@ function clearChat() {
   recipient.value = undefined
   newChat.value = false
 }
+const actions = useSidebarActions()
+/** Rollen und Zugriffe prüfen: Inbox › Kommunikation auf der Seite Einstellungen (app-rahmen/87). */
 function showRights() {
-  memory.configure({ tab: 'settings', section: 'rights' })
+  void actions.settings('inbox-communication')
 }
 const slow = ref(false)
 const detailRow = computed(() => (state.value.details ? selection.value : undefined))
@@ -137,12 +139,18 @@ onBeforeUnmount(() => clearTimeout(delay))
     @keydown="keydown"
     :style="{ '--list-width': state.width + 'px', '--detail-width': state.detailWidth + 'px' }"
   >
-    <InboxToolbar :ready="ready" :current="state.tab" :action="actionLabel" @tab="switchTab" @create="create" />
-    <InboxRoleNotice :in-settings="state.tab === 'settings'" @review="showRights" />
+    <InboxToolbar
+      :ready="ready"
+      :current="state.tab"
+      :action="actionLabel"
+      @tab="switchTab"
+      @create="create"
+      @settings="actions.settings('inbox-messages')"
+    />
+    <InboxRoleNotice @review="showRights" />
     <InboxOverview v-if="showOverview" :lists="lists" @choose="changeFilter" />
     <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>
     <div v-if="startup !== undefined" class="empty" role="status">{{ startup }}</div>
-    <InboxSettings v-else-if="state.tab === 'settings'" />
     <InboxJobs v-else-if="state.tab === 'jobs'" @open="openJob" />
     <InboxDirectory
       v-else-if="state.tab === 'agents'"

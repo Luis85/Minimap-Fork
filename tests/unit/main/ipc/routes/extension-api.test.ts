@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { routeExtensionApi, type ExtensionApiParts } from '@src/main/ipc/routes/extension-api'
 import type { Connection } from '@src/main/ports/connection'
@@ -33,7 +34,7 @@ function setup(focused: typeof window | null = window) {
     'CLAUDE.md': 'regeln',
     '.minimap/extension-settings/andere.json': '{}'
   })
-  // Verweise kennt der Fake nicht: Jeder Eintrag ist sein eigenes Ziel. Links prüft `extension-api-links.test.ts`.
+  // Verweise kennt der Fake nicht: Jeder Eintrag ist sein eigenes Ziel. Links prüft `extension-api-links.platform.test.ts`.
   const files = {
     ...memory,
     resolve: async (_at: AbsolutePath, entry: unknown) => ({
@@ -60,8 +61,23 @@ function setup(focused: typeof window | null = window) {
     },
     tickets: { read: vi.fn(async () => []), write: vi.fn(async () => ({ kind: 'changed' as const })) },
     templates: vi.fn(async () => [template]),
+    git: {
+      state: vi.fn(async (_environment: AbsolutePath, checkout: string | undefined) =>
+        checkout === 'weg'
+          ? ({ reason: 'unknown-checkout' } as const)
+          : {
+              value: {
+                checkout: (checkout ?? '') as never,
+                branch: 'main' as never,
+                head: null,
+                status: 'clean' as const,
+                upstream: 'none' as const
+              }
+            }
+      )
+    },
     commands: { run: vi.fn() },
-    appData,
+    extensionProfile: jsonExtensions(appData, { error: () => {} }),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   }
   const route = routeHarness<Connection>((router) => routeExtensionApi(router, parts))
@@ -123,8 +139,8 @@ describe('Routen der API v1 (erweiterungen/09, Q21)', () => {
     const { route } = setup()
     expect(await route.call(extensionApi.sessions, { environment: root }, host)).toEqual({
       sessions: [
-        { id: sid('a'), status: 'needs-you', title: 'A' },
-        { id: sid('b'), status: 'unknown' }
+        { id: sid('a'), kind: 'cli', provider: 'claude', status: 'needs-you', title: 'A' },
+        { id: sid('b'), kind: 'cli', provider: 'claude', status: 'unknown' }
       ]
     })
   })
@@ -194,6 +210,25 @@ describe('Routen der API v1 (erweiterungen/09, Q21)', () => {
     })
     expect(stored.get('extension-data/probe/data.json')).toEqual({ data: { zahl: 1 } })
     expect(await route.call(extensionApi.loadData, { extension: 'probe' }, host)).toEqual({ data: { zahl: 1 } })
+  })
+
+  it('git.state liest nur in einer offenen Umgebung, flach als Stand oder Grund (architecture/132)', async () => {
+    const { route, parts } = setup()
+    expect(await route.call(extensionApi.gitState, { environment: root }, host)).toEqual({
+      checkout: '',
+      branch: 'main',
+      head: null,
+      status: 'clean',
+      upstream: 'none'
+    })
+    expect(parts.git.state).toHaveBeenCalledWith(root, undefined)
+    expect(await route.call(extensionApi.gitState, { environment: root, checkout: 'weg' as never }, window)).toEqual({
+      reason: 'unknown-checkout'
+    })
+    expect(await route.call(extensionApi.gitState, { environment: other }, host)).toEqual({
+      reason: 'unknown-environment'
+    })
+    expect(parts.git.state).toHaveBeenCalledTimes(2)
   })
 
   it('schreibt Zeilen ins Protokoll mit der Kennung der Erweiterung', async () => {

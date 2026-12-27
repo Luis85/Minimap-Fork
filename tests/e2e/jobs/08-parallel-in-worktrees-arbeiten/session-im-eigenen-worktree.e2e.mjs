@@ -23,7 +23,7 @@ const prompt = () => byRole('textbox', 'Erste Nachricht (optional)', newSessionD
 const worktreeChoice = () => byRole('combobox', 'Worktree', newSessionDialog())
 /** Das Feld „Branch“ trägt den Ort des neuen Worktrees in seinem Namen. */
 const branchField = () => byRole('textbox', /^Branch /, newSessionDialog())
-/** Der Kopf der Session im Vollbild nennt ihren Worktree als Knopf. */
+/** Die Fußzeile der Session im Vollbild nennt ihren Worktree als Knopf (sessions/65). */
 const worktreeInHeader = () => byRole('button', /^Worktree session-[0-9a-f]{4}$/, main())
 /** Ein neuer Worktree heißt `session-xxxx` und liegt neben dem Ordner. */
 const inNewWorktree = (cwd) => folderKey(cwd).startsWith(folderKey(join(worktreesDir, 'session-')))

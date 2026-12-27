@@ -10,6 +10,8 @@ Erzeugt von `scripts/scratch-migration/mapping.mjs` vor dem Verschieben (`move.m
 
 **Nachtrag 2026-12-18:** Neuer Bereich `composer` im neuen Epic „User Interface“, in das auch der Bereich `user-interface` wechselt. Drei Tickets zogen um und tragen ihre alte Nummer unter **Früher:**: `native-agent-sessions/06` ist `composer/01`, `native-agent-sessions/11` ist `composer/02`, `agents-actors-and-personas/57` ist `composer/03` (Tabelle: [composer.tsv](composer.tsv)).
 
+**Nachtrag 2026-12-20:** Das Epic „Autopilot“ fasst drei Features zusammen: `always-on-agents` (jetzt „Autopilot: Abholen und Starten“, Ordner und Nummern bleiben), `autopilot-dialog` und `autopilot-ohne-fenster`. Die Tickets 01, 06, 07, 08 und 15 zogen nach `autopilot-dialog/01`–`05`, 09 nach `autopilot-ohne-fenster/01`, der Clickdummy nach `autopilot-dialog/prototype/autopilot/`; die alte Nummer steht vorn in ihrer Zeile **Früher:**, die ganze Zuordnung in [autopilot.tsv](autopilot.tsv). Kommentare im Code nennen weiter `always-on-agents/NN`; man schlägt sie dort nach.
+
 | Bereich | Tickets | offen | davon Blocker in anderem Bereich |
 |---|---|---|---|
 | `sessions` | 39 | 4 | 7 |

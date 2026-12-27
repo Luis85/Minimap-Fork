@@ -1,3 +1,4 @@
+import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { inbox } from '@src/shared/contract/inbox'
@@ -16,7 +17,7 @@ import {
   emptyDeliverySnapshot
 } from '@src/main/agent-inbox'
 import { routeHarness } from '@tests/support/route-harness'
-import { fakeAppData } from '@tests/fakes/app-data'
+import { contentIn, fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
@@ -47,10 +48,10 @@ function memory(): AppData {
   const entries = new Map<string, Record<string, unknown>>()
   return {
     ...fakeAppData(),
-    read: (key) => entries.get(key),
-    readChecked: (key) => ({ ok: true, value: entries.get(key) }),
+    read: (key) => ({ ok: true, value: entries.get(key) }),
     setKey(key, name, value) {
       entries.set(key, { ...entries.get(key), [name]: value })
+      return { ok: true }
     }
   }
 }
@@ -76,7 +77,8 @@ function setup() {
     '.minimap/agents/architekt.md':
       '---\nschema_version: 2\nid: architekt\nname: Architektur\nprovider: claude-code\nactivation: manual\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.'
   })
-  const data = memory()
+  const raw = memory()
+  const data = jsonInbox(raw)
   const writer = createInboxThreadWriter(files)
   const coordinator = createInboxCoordinator({
     host: {
@@ -149,7 +151,7 @@ function setup() {
     coordinator,
     writer,
     publish,
-    data,
+    data: raw,
     snapshotData,
     background,
     tray,
@@ -287,7 +289,7 @@ describe('Inbox-Routen am bestätigten Stamm', () => {
     const { routes, sender, background, tray, data } = fx
     expect(await routes.call(inbox.background, {}, sender)).toBe('off')
     expect(await routes.call(inbox.background, { enabled: true }, sender)).toBe('on')
-    expect(data.read(APP_FILES.inboxBackground)).toEqual({ [id]: true })
+    expect(contentIn(data, APP_FILES.inboxBackground)).toEqual({ [id]: true })
     expect(tray.inbox).toHaveBeenLastCalledWith(expect.objectContaining({ roots: 1 }))
     expect(await routes.call(inbox.background, { enabled: false }, sender)).toBe('off')
     expect(background.active()).toBe(false)
@@ -308,7 +310,7 @@ describe('Inbox-Routen am bestätigten Stamm', () => {
     expect(await routes.call(inbox.reviewRoles, {}, sender)).toEqual(unavailable)
     expect(await routes.call(inbox.background, { enabled: true }, sender)).toBe('unavailable')
     expect(tray.inbox).not.toHaveBeenCalled()
-    expect(data.read(APP_FILES.inboxBackground)).toBeUndefined()
+    expect(contentIn(data, APP_FILES.inboxBackground)).toBeUndefined()
   })
 
   it('archiviert die alte Unterhaltung am gemeinsamen Stamm erst nach Verlassen der Ansicht', async () => {

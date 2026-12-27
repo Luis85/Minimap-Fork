@@ -40,6 +40,15 @@ export const goTo = (command) => host.menu.clickIdOnPage(`go-${command}`, page()
  * sonst ins Raster. Die Leiste mit dem Knopf über dem Vollbild gibt es nicht mehr.
  */
 export const backToGrid = () => goTo('backToGrid')
+/** Die Leiste der Tabs über dem Hauptbereich (app-rahmen/92). */
+const tabBar = () => byRole('tablist', 'Tabs')
+/** Ein Tab der Leiste nach seinem Namen: Titel, Art, „braucht dich“ (app-rahmen/97) und Stelle („Workspace, 3 Felder, Tab 1 von 2“). */
+export const tabNamed = (name) => byRole('tab', name, tabBar())
+/** Die Namen der Tabs in der Reihenfolge der Leiste. */
+export const tabNames = () =>
+  tabBar()
+    .getByRole('tab')
+    .evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute('aria-label')))
 /** „Gehe zu → Feature Backlog“, wie der Bereich Feature Backlog im Ribbon. */
 export const showFeatures = () => goTo('features')
 /** Ein Bereich im Ribbon (app-rahmen/65). */
@@ -48,14 +57,19 @@ export const ribbonArea = (name) => find(`#ribbon-${name}`)
  * Zeigt einen Bereich in der Seitenleiste, über das Ribbon. Er gilt je Ordner: Wer
  * „Sessions“ wählt, stellt danach Dateien (`explorer`) wieder ein. `click()` klappt die
  * Seitenleiste nie ein: Ist der Bereich schon gewählt, klickt es nur, wenn sie eingeklappt
- * ist. Workspace geht über „Gehe zu › Sessions“ (Strg+Umschalt+S): Das Ribbon zeigte dazu die
- * Anordnung und verließe das Raster oder Vollbild, in dem viele Fälle den Session-Baum brauchen.
+ * ist oder die Seite Einstellungen ihre Gliederung darin zeigt (app-rahmen/84; der gewählte Bereich
+ * bleibt dabei `aria-current`, ein Klick zeigt ihn wieder). Workspace geht über „Gehe zu › Sessions“
+ * (Strg+Umschalt+S): Das Ribbon zeigte dazu die Anordnung und verließe das Raster oder Vollbild, in dem viele
+ * Fälle den Session-Baum brauchen.
  */
 export const sidebarTab = (name) => ({
   async click() {
     const button = ribbonArea(name)
     if ((await button.getAttribute('aria-current')) === 'true') {
-      if (!(await find('aside#environment-explorer').isVisible())) await button.click()
+      const hidden =
+        !(await find('aside#environment-explorer').isVisible()) ||
+        (await ribbonArea('settings').getAttribute('aria-current')) === 'page'
+      if (hidden) await button.click()
     } else if (name === 'workspace') await goTo('sessions')
     else await button.click()
     await expect(button).toHaveAttribute('aria-current', 'true')
@@ -344,16 +358,18 @@ export const coloredCode = () => find('.code span[style*="color"]', preview())
 
 /**
  * Schließt alle Felder außer dem aktiven, damit Fälle, die eine Vorschau nach der anderen prüfen,
- * genau eine behalten. Eine Datei aus dem Explorer öffnet in der Detailansicht (GLOSSARY.md): ein
- * Feld (`.detail`) ohne Nachbarn, dann ist nichts zu schließen. Neben dem aktiven Feld stehen
- * andere nur in einer geteilten Anordnung.
+ * genau eine behalten. Eine Datei aus dem Explorer öffnet im losen Tab (GLOSSARY.md): ein Feld
+ * (`.alone`) ohne Nachbarn, dann ist nichts zu schließen. Neben dem aktiven Feld stehen andere nur
+ * in einem Workspace-Tab.
  */
 export async function closeOtherFields() {
   // Erst wenn das Feld der Datei steht, gibt es etwas zu schließen.
-  await expect(find('section.field.active, section.field.detail')).toBeAttached()
-  const others = () => findAll('section.field:not(.active) button[aria-label="Feld schließen"]')
+  await expect(find('section.field.active, section.field.alone')).toBeAttached()
+  // Das Feld allein ist nie `.active` (das gilt nur in einer Teilung); ein Workspace-Tab dahinter bleibt unsichtbar montiert.
+  const others = () =>
+    findAll('section.field:not(.active):not(.alone) button[aria-label="Feld schließen"]').filter({ visible: true })
   while ((await others().count()) > 0) await others().first().click()
-  await expect(findAll('section.field')).toHaveCount(1)
+  await expect(findAll('section.field').filter({ visible: true })).toHaveCount(1)
 }
 export async function expectGrid() {
   // Die Anordnung bleibt hinter dem Raster stehen, nur unsichtbar (app-rahmen/43).

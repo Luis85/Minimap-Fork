@@ -16,7 +16,7 @@ Quelle: `gh pr view 49`, `gh pr diff 49` (Branch `minimap/session-5704`, offen, 
 - **Was er nicht braucht:** mehrere Clients je Session, Fernzugriff, Sessions über das Beenden der App hinaus, einen Kern ohne Electron.
 - **Folgerung:** Schritt 1 (Verbindung statt Fenster) und ein MessagePort-Transport genügen. Socket, eigener Kern-Prozess und Daemon sind für PR #49 nicht nötig.
 
-Weitere Treiber im Repository: [the-minimap-cli](../../../the-minimap-cli/spec.md) („die App selber muss dazu nicht laufen“, Agenten sollen mit der App arbeiten; noch kein Grilling), [always-on-agents/09](../../../always-on-agents/issues/09-autopilot-ohne-fenster.md) (Autopilot ohne Fenster; geht im Hauptprozess), [Tauri-Bereitschaft](../../specs/tauri-readiness.md) (Bytes statt Text für Terminals verworfen).
+Weitere Treiber im Repository: [the-minimap-cli](../../../the-minimap-cli/spec.md) („die App selber muss dazu nicht laufen“, Agenten sollen mit der App arbeiten; noch kein Grilling), [autopilot-ohne-fenster/01](../../../autopilot-ohne-fenster/issues/01-autopilot-ohne-fenster.md) (Autopilot ohne Fenster; geht im Hauptprozess), [Tauri-Bereitschaft](../../specs/tauri-readiness.md) (Bytes statt Text für Terminals verworfen).
 
 ## Rex (Superlogical)
 

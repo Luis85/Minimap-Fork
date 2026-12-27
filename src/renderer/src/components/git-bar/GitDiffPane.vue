@@ -62,7 +62,7 @@ watch(
         <h1 class="title truncate">
           <bdi>{{ parts.name }}</bdi>
         </h1>
-        <p class="facts truncate">
+        <p class="facts inline-facts">
           <span v-for="fact in facts" :key="fact" class="fact mono">{{ fact }}</span>
         </p>
       </div>

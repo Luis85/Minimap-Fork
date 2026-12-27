@@ -5,6 +5,7 @@
  * Linie hat für jede Zeile dieselbe Skala von 0 bis 100 %.
  */
 import { m, currentLocale } from '../composables/use-i18n'
+import { memoryText } from '../util/memory-text'
 import {
   appProcessOrder,
   monitorProcesses,
@@ -25,8 +26,6 @@ export interface HistorySample {
 /** Je PID die Messungen der letzten 60 s, die älteste zuerst. Nur im Speicher der Seite. */
 export type MonitorHistory = ReadonlyMap<number, readonly HistorySample[]>
 
-const MB = 1024 * 1024
-
 /** CPU mit einer Stelle, etwa „3,3 %“ / „3.3%“. */
 export function cpuText(percent: number): string {
   return new Intl.NumberFormat(currentLocale(), {
@@ -36,21 +35,38 @@ export function cpuText(percent: number): string {
   }).format(percent / 100)
 }
 
-/** Speicher in MB, ab 1 GB in GB mit einer Stelle. */
-export function memoryText(bytes: number): string {
-  const megabytes = bytes / MB
-  const [value, unit, digits] = megabytes >= 1024 ? [megabytes / 1024, 'gigabyte', 1] : [megabytes, 'megabyte', 0]
-  return new Intl.NumberFormat(currentLocale(), {
-    style: 'unit',
-    unit,
-    maximumFractionDigits: digits
-  }).format(value)
+/** Ein Wert unter „Ressourcen“ oben auf der Seite: Name und Wert als Text. */
+interface ResourceRow {
+  key: 'memoryTotal' | 'memoryUsed' | 'memoryApp' | 'cpuApp'
+  label: string
+  value: string
 }
 
-/** Die Summe oben auf der Seite. */
-export function totalText(snapshot: MonitorSnapshot): string {
-  const total = monitorTotal(monitorProcesses(snapshot))
-  return m().systemMonitor.total(cpuText(total.cpuPercent), memoryText(total.memoryBytes))
+/**
+ * Die Ressourcen oben auf der Seite (systemmonitor/04): Arbeitsspeicher des Rechners gesamt und belegt, dazu, was
+ * Minimap mit seinen Terminals belegt (die Summe aller Prozesse des Stands). Nennt das System den Arbeitsspeicher
+ * nicht, steht „nicht verfügbar“. Keine Schwelle, keine Farbe (Q27).
+ */
+export function resourceRows(snapshot: MonitorSnapshot): ResourceRow[] {
+  const words = m().systemMonitor.resources
+  const app = monitorTotal(monitorProcesses(snapshot))
+  const { memory } = snapshot
+  const share = memory && memory.usedBytes / memory.totalBytes
+  return [
+    { key: 'memoryTotal', label: words.memoryTotal, value: memory ? memoryText(memory.totalBytes) : words.unavailable },
+    {
+      key: 'memoryUsed',
+      label: words.memoryUsed,
+      value: memory ? words.share(memoryText(memory.usedBytes), shareText(share ?? 0)) : words.unavailable
+    },
+    { key: 'memoryApp', label: words.memoryApp, value: memoryText(app.memoryBytes) },
+    { key: 'cpuApp', label: words.cpuApp, value: cpuText(app.cpuPercent) }
+  ]
+}
+
+/** Ein Anteil ohne Stelle, etwa „58 %“. */
+function shareText(share: number): string {
+  return new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(share)
 }
 
 /**

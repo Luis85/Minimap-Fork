@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { m } from '@src/renderer/src/composables/use-i18n'
+import { useInboxProfileMessages } from '@src/renderer/src/composables/use-inbox-profile-messages'
 import { useInboxProfileEditor, type ProfileServices } from '@src/renderer/src/composables/use-inbox-profile-editor'
 import type { InboxGrant } from '@src/shared/agent-inbox/access'
 import type { AgentProfile } from '@src/shared/agent-profiles/model'
@@ -20,7 +20,7 @@ const profile: AgentProfile = {
   description: 'Prüft Änderungen',
   body: 'Nur prüfen',
   activation: 'manual',
-  capabilityProfile: 'edit',
+  capabilityProfile: 'workspace',
   allowedTargets: ['human:owner'],
   model: 'default',
   effort: 'default',
@@ -50,7 +50,7 @@ describe('useInboxProfileEditor: Agentenprofile anlegen und bearbeiten (infrastr
     expect(editor.canContinue.value).toBe(false)
     editor.preset.value = 'review'
     await editor.save()
-    const [label, prompt] = m().inboxProfile.presets.review
+    const [label, prompt] = useInboxProfileMessages().value.inboxProfile.presets.review
     expect(editor.fields.value).toMatchObject({ name: label, description: label, body: prompt })
     expect(editor.prep.value).toBe(false)
     expect(services.focus).toHaveBeenCalled()
@@ -149,5 +149,82 @@ describe('useInboxProfileEditor: Agentenprofile anlegen und bearbeiten (infrastr
     expect(services.close).not.toHaveBeenCalled()
     editor.cancel()
     expect(services.close).toHaveBeenCalled()
+  })
+
+  describe('Bestätigung von `full` beim Speichern (cli-aufrufe/41)', () => {
+    async function withFull(inputs: Inputs = { initial: 'new' }) {
+      const made = setup(inputs)
+      made.editor.fields.value.name = 'Bau'
+      await made.editor.save()
+      made.editor.fields.value.capabilityProfile = 'full'
+      return made
+    }
+
+    it('fragt vor dem Speichern nach; ohne „Bestätigen“ schreibt nichts, auch nicht ein zweites „Speichern“', async () => {
+      const { editor, services } = await withFull()
+      await editor.save()
+      expect(editor.fullPending.value).toBe(true)
+      await editor.save()
+      expect(services.preview).not.toHaveBeenCalled()
+      expect(services.save).not.toHaveBeenCalled()
+      await editor.confirmFull()
+      expect(editor.fullPending.value).toBe(false)
+      expect(services.save).toHaveBeenCalledWith(
+        expect.objectContaining({ fields: expect.objectContaining({ capabilityProfile: 'full' }) })
+      )
+    })
+
+    it('nach „Bestätigen“ folgt die Freigabe der Rechte, ohne erneut nach `full` zu fragen', async () => {
+      const { editor, services } = await withFull()
+      services.preview.mockResolvedValueOnce({ ok: true, id: 'bau', markdown: '---', approval })
+      await editor.save()
+      await editor.confirmFull()
+      expect(editor.review.value).toBe(true)
+      await editor.save()
+      expect(editor.fullPending.value).toBe(false)
+      expect(services.save).toHaveBeenCalledWith(expect.objectContaining({ approval }))
+    })
+
+    it('fragt auch beim erneuten Speichern eines Profils, das schon `full` hat', async () => {
+      const { editor, services } = setup({ initial: 'list' })
+      services.open.mockResolvedValueOnce({
+        ok: true,
+        version: 'v1',
+        profile: { ...profile, capabilityProfile: 'full' }
+      })
+      await editor.editProfile('tester')
+      await editor.save()
+      expect(editor.fullPending.value).toBe(true)
+      expect(services.save).not.toHaveBeenCalled()
+    })
+
+    it('„Abbrechen“ und jede Änderung an den Feldern lassen die Datei unberührt', async () => {
+      const { editor, services } = await withFull()
+      await editor.save()
+      editor.cancel()
+      expect(editor.fullPending.value).toBe(false)
+      expect(services.close).not.toHaveBeenCalled()
+      await editor.save()
+      editor.fields.value.description = 'Neu'
+      expect(editor.fullPending.value).toBe(false)
+      await editor.confirmFull()
+      expect(services.save).not.toHaveBeenCalled()
+    })
+
+    it('ein Postfach fragt nicht: es bleibt immer nur lesend', async () => {
+      const { editor, services } = await withFull()
+      editor.fields.value.provider = 'mailbox'
+      await editor.save()
+      expect(editor.fullPending.value).toBe(false)
+      expect(services.save).toHaveBeenCalled()
+    })
+
+    it('ohne `full` speichert es ohne diese Frage', async () => {
+      const { editor, services } = await withFull()
+      editor.fields.value.capabilityProfile = 'workspace'
+      await editor.save()
+      expect(editor.fullPending.value).toBe(false)
+      expect(services.save).toHaveBeenCalled()
+    })
   })
 })

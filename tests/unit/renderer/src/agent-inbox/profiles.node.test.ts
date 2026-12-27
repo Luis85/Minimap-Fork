@@ -5,10 +5,10 @@ import {
   profileCommand,
   requestedFields
 } from '@src/renderer/src/agent-inbox/profiles'
-import { m } from '@src/renderer/src/composables/use-i18n'
+import { useInboxProfileMessages } from '@src/renderer/src/composables/use-inbox-profile-messages'
 import type { InboxGrant } from '@src/shared/agent-inbox/access'
 
-const presets = () => m().inboxProfile.presets
+const presets = () => useInboxProfileMessages().value.inboxProfile.presets
 
 describe('Profil anlegen: Felder und Befehl (infrastructure/27)', () => {
   it('ein angefragtes Postfach ist aus und schreibt nur an den Menschen', () => {
@@ -37,7 +37,7 @@ describe('Profil anlegen: Felder und Befehl (infrastructure/27)', () => {
       description: label,
       body: prompt,
       capabilities: ['implementer', 'implementation'],
-      capabilityProfile: 'edit'
+      capabilityProfile: 'workspace'
     })
     expect(preparedFields({ ...editableProfile(), name: 'Bau' }, 'review', presets())).toMatchObject({
       name: 'Bau',

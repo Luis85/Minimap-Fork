@@ -8,21 +8,15 @@ import {
 } from '../agent-profiles/model'
 import { sessionIdSchema } from '../brands'
 import { FILE_REASONS } from '../file-problem'
+import { reviewBody, reviewId, reviewMessageKind, reviewTimestamp } from '../workflow/review-thread'
 
 const text = (length: number) => v.pipe(v.string(), v.maxLength(length))
 const name = v.pipe(text(1_000), v.trim(), v.nonEmpty())
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-export const inboxIdSchema = v.pipe(
-  v.string(),
-  v.regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
-)
-const timestamp = v.pipe(
-  v.string(),
-  v.isoTimestamp(),
-  v.regex(/Z$/),
-  v.check((value) => Number.isFinite(Date.parse(value)))
-)
+/** Dieselbe UUID-Regel wie im Modell der Gespräche der Prüfung (erweiterungen/27), auf das die Nachrichten passen. */
+export const inboxIdSchema = reviewId
+const timestamp = reviewTimestamp
 
 const referencePath = v.pipe(text(4_096), v.trim(), v.nonEmpty())
 const reference = v.variant('kind', [
@@ -55,22 +49,18 @@ export const threadSchema = v.object({
   body: text(65_536)
 })
 
-const messageKind = v.picklist([
-  'message',
-  'question',
-  'decision_request',
-  'assignment',
-  'handoff',
-  'response',
-  'decision',
-  'status'
-])
+const messageKind = reviewMessageKind
+
+/** Wie eilig eine Nachricht ist: Dringendes startet den Agenten ohne Ruhefenster und steht vorn (agent-inbox/55). */
+export const prioritySchema = v.picklist(['urgent', 'normal', 'low'])
 
 export const messageSchema = v.object({
   ...timeAndId,
   threadId: inboxIdSchema,
   context: v.optional(context),
   continuation: v.optional(v.picklist(['all', 'first', 'none'])),
+  // Ein Wert einer neueren Version macht die Nachricht nicht unlesbar; Eingaben prüft `prioritySchema`.
+  priority: v.fallback(v.optional(prioritySchema), undefined),
   from: participant,
   to: v.pipe(participants, v.minLength(1)),
   kind: messageKind,
@@ -83,7 +73,7 @@ export const messageSchema = v.object({
       reason: v.optional(text(8_000)),
       impact: v.optional(text(8_000)),
       recommendation: v.optional(text(8_000)),
-      priority: v.optional(v.picklist(['urgent', 'normal', 'low'])),
+      priority: v.optional(prioritySchema),
       waiting: v.optional(v.pipe(v.array(name), v.maxLength(20))),
       options: v.optional(v.pipe(v.array(name), v.maxLength(20)), [])
     })
@@ -91,17 +81,13 @@ export const messageSchema = v.object({
   questionAction: v.optional(v.picklist(['answer', 'forward', 'advice', 'dismiss'])),
   references,
   sessionId: v.optional(sessionIdSchema),
-  body: v.pipe(
-    text(65_536),
-    v.check((body) => body.trim().length > 0)
-  )
+  body: reviewBody
 })
 
-/** Übersetzt den Profil-Anbieter der Agent-Inbox auf die Provider-ID der Registry. */
-export function inboxProviderId(provider: ProfileProvider): AgentProviderId | undefined {
+/** Übersetzt den Profil-Anbieter der Agent-Inbox auf die Provider-ID der Registry; Codex und Ollama stehen dort neben den geprüften Anbietern. */
+export function inboxProviderId(provider: ProfileProvider): AgentProviderId | 'codex' | 'ollama' | undefined {
   if (provider === 'claude-code') return 'claude'
-  if (provider === 'gemini') return 'gemini'
-  return undefined
+  return provider === 'mailbox' ? undefined : provider
 }
 
 const reason = v.picklist([
@@ -120,7 +106,7 @@ const diagnostic = v.object({
   kind: v.picklist(['folder', 'thread', 'message', 'profile']),
   reason
 })
-export const inboxMessage = v.object({
+const inboxMessage = v.object({
   ...messageSchema.entries,
   fingerprint: v.string(),
   isNew: v.boolean(),
@@ -140,5 +126,10 @@ export const inboxSnapshotSchema = v.object({
 
 export type Thread = v.InferOutput<typeof threadSchema>
 export type InboxMessage = v.InferOutput<typeof inboxMessage>
+export type MessagePriority = v.InferOutput<typeof prioritySchema>
 export type InboxSnapshot = v.InferOutput<typeof inboxSnapshotSchema>
 export type InboxDiagnostic = v.InferOutput<typeof diagnostic>
+
+/** Die Priorität einer Nachricht; eine Frage aus `ask_human` trägt ihre eigene. */
+export const priorityOf = ({ priority, question }: Pick<InboxMessage, 'priority' | 'question'>) =>
+  question?.priority ?? priority

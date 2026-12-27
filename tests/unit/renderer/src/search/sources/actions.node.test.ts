@@ -96,9 +96,13 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     ['de', 'Workspace', 'go-workspace'],
     ['de', 'Inbox', 'go-inbox'],
     ['de', 'Workflows', 'go-workflows'],
+    ['de', 'Arbeitsstände', 'go-workContexts'],
+    ['en', 'Work Contexts', 'go-workContexts'],
     ['de', 'Worktrees', 'go-worktrees'],
     ['de', 'Studio', 'go-studio'],
-    ['en', 'Studio', 'go-studio']
+    ['en', 'Studio', 'go-studio'],
+    ['de', 'Whiteboards', 'go-whiteboards'],
+    ['en', 'Whiteboards', 'go-whiteboards']
   ] as const)(
     'findet die Ribbon-Bereiche unter „Gehe zu“ unter ihrem Titel (%s: %s, app-rahmen/64)',
     (lang, title, id) => {
@@ -109,15 +113,20 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     }
   )
 
+  it.each(['de', 'en'] as const)('„Worktrees“ findet unter Aktionen genau einen Eintrag (%s, M15, 74)', (lang) => {
+    const { actions } = source({ messages: messagesFor(lang) })
+    expect(ids(actions.search('Worktrees', signal)).filter((id) => id.startsWith('go-'))).toEqual(['go-worktrees'])
+  })
+
   it.each([
     ['de', 'Einstellungen'],
     ['en', 'Settings']
   ] as const)(
-    'findet „Gehe zu → Einstellungen“ unter seinem Titel mit Symbol settings (%s, app-rahmen/75)',
+    'findet „Gehe zu → Einstellungen“ unter seinem Titel mit Symbol settings und Strg+, (%s, app-rahmen/75, 84)',
     (lang, title) => {
       const { actions } = source({ messages: messagesFor(lang) })
       const hit = actions.search(title, signal).find((one) => one.id === 'go-settings')
-      expect(hit).toEqual(expect.objectContaining({ id: 'go-settings', icon: 'settings', keys: undefined }))
+      expect(hit).toEqual(expect.objectContaining({ id: 'go-settings', icon: 'settings', keys: 'Ctrl+,' }))
       expect(hit!.parts.map(({ text }) => text).join('')).toBe(title)
     }
   )

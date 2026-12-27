@@ -1,8 +1,8 @@
 // Shells sind keine Sessions (terminal/42, Entscheidung 12): Nur Raster, Felder,
 // Karte, Verlauf, die eigene Gruppe „Terminals“ im Session-Baum (terminal/45,
 // Entscheidung 2), die Terminaltabelle, Umbenennen, die Auswahl „Daneben“
-// (terminal/56), der Direktstart (agent-providers/16), die gemerkte Anordnung (terminal/48)
-// und die Liste der Felder im Bereich Workspace der Seitenleiste (app-rahmen/70) lesen ihren Store. Kein Status-Zähler, Filter, keine
+// (terminal/56), der Direktstart (agent-providers/16), die gemerkte Anordnung (terminal/48),
+// die Liste der Felder im Bereich Workspace der Seitenleiste (app-rahmen/70) und der Titel eines Tabs (app-rahmen/92) lesen ihren Store. Kein Status-Zähler, Filter, keine
 // Benachrichtigung, keine Kosten und kein Canvas kennt sie.
 // Ein neuer Leser fällt hier auf und muss bewusst dazukommen.
 import { expect, it } from 'vitest'
@@ -54,6 +54,8 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'composables/use-shell-menu.ts',
     // Aus ShellTerminal.vue gezogen (terminal/79).
     'composables/use-shell-terminal.ts',
+    // Titel eines Tabs, der ein Terminal allein zeigt: nur der Name (app-rahmen/92; aus TabBar.vue gezogen, 97).
+    'composables/use-tab-names.ts',
     'composables/use-view-history.ts',
     // Gemerkte Shell nur auflösen, solange sie im Fenster existiert (app-rahmen/59).
     'composables/use-workspace-restore.ts',
@@ -62,6 +64,8 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'stores/layout-memory.ts',
     // Nur ein bereits zugeordnetes CLI-Ziel der Übergabe wieder öffnen (native-agent-sessions/27).
     'stores/native-handoff.ts',
+    // Seitenkontext des Composers in der rechten Seitenleiste: nur der Name des sichtbaren Terminals.
+    'stores/page-context.ts',
     'stores/right-sidebar.ts',
     'stores/terminals.ts',
     // „Im Terminal öffnen“ im Worktree und offene Shells, die das Aufräumen sperren (worktree-management/22).

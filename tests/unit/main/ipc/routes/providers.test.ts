@@ -1,3 +1,5 @@
+import { jsonProviderProfile } from '@src/main/adapters/app-data/provider-profile'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { providers } from '@src/shared/contract/providers'
@@ -32,6 +34,12 @@ function setup() {
 }
 
 describe('Angebote am Router', () => {
+  it('nennt weitere Konten noch nicht als Ziel, sie kommen mit der Kontowahl (mehrere-konten/04, 08)', async () => {
+    const { call, page, registry, native } = setup()
+    registry.register({ instanceId: 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11', native })
+    expect(await call(providers.targets, undefined, page)).toEqual([target])
+  })
+
   it('bietet Dateifreigaben bei gesperrter Shell an und sperrt sie bei ungeklärter Befehlsfreigabe', async () => {
     const { call, page, capabilities } = setup()
     const input = { ...target, options: { ...options, profile: 'approval' as const } }
@@ -85,21 +93,15 @@ describe('Angebote am Router', () => {
 
   it('meldet nur gespeicherte Änderungen und lässt einen veralteten zweiten Entwurf nicht zu', async () => {
     const changed = vi.fn()
-    const folders = new Map<string, Record<string, unknown>>()
     const preferences = createProviderPreferences(
-      {
-        readChecked: (file) => ({ ok: true, value: folders.get(file) }),
-        setKey(file, key, value) {
-          folders.set(file, { ...folders.get(file), [key]: value })
-        }
-      },
+      jsonProviderProfile(memoryAppData().appData, 'posix'),
       () => targets.background,
       () => Object.values(targets)
     )
     const { page, registry, environmentOf } = setup()
     const scope = createConnectionScopes(vi.fn())
     const { call } = routeHarness<Page>((router) =>
-      routeProviders(router, registry, { environmentOf }, scope.scopeOf, undefined, preferences, undefined, changed)
+      routeProviders(router, registry, { environmentOf }, scope.scopeOf, undefined, preferences, changed)
     )
     const initial = await call(providers.preferences, undefined, page)
     if ('reason' in initial) throw Error(initial.reason)
@@ -124,7 +126,6 @@ describe('Angebote am Router', () => {
       folder: null,
       policy: null,
       remember: false,
-      direct: false,
       disabled: []
     }
     expect(await call(providers.savePreferences, { ...fields, expected: fields, confirm: false }, page)).toEqual({

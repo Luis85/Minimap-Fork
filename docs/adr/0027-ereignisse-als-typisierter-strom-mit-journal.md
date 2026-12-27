@@ -32,3 +32,15 @@ Entschieden am 17. Dezember 2026 als Teil des Bereichs [Erweiterungen](../../.sc
 - Tickets erweiterungen/14 (Katalog), 15 (Journal), 16 (Ereignisse in der API), 17 (MCP-Werkzeuge mit `list_events`).
 - Jede Änderung an einem Ereignis steht in `docs/breaking-changes.md`.
 - Die CLI (the-minimap-cli) bekommt das Format des Journals als Schnittstelle.
+
+## Nachtrag vom 18. Dezember 2026
+
+Entschieden im Grilling zum Bereich [Session-Ereignisse](../../.scratch/session-ereignisse/spec.md) (Q1–Q11).
+
+Die Begründung oben nennt „Claude Code als Besitzer der Sessions“. Das gilt nicht mehr für jede Session: Native Sessions (Claude über `claude -p --session-id`, Codex) führt Minimap selbst, mit eigenem Status (`nativeStatus`), der sich mit den Meldungen des Anbieters ändert und nicht durch Abfragen von `claude agents`. Bisher meldeten `session.status-changed` und `session.ended` nur, was `claude agents` listet.
+
+- **Dieselben Ereignisse für jede Art von Session.** Native Sessions melden über `session.status-changed` und `session.ended`. Das Pflichtfeld `kind` (`cli` oder `native`) sagt, woher die Meldung kommt; optional kommen `provider`, `environment` und bei Subsessions `parent` hinzu. Die Sätze des Katalogs nennen Claude Code nicht mehr. Neu ist `session.run-finished` mit dem Ergebnis eines Laufs als Wort, vorerst nur für native Sessions.
+- **Eine Stelle bleibt.** Alle `session.*` entstehen in `src/main/sessions/session-events.ts`. Die Abfrage (`activity.ts`) und die nativen Sessions geben ihre Änderungen dorthin, statt selbst zu veröffentlichen. Die Regel „eine Datei je Ereignis“ (`ORIGINS` in `tests/lint/ereignisse-des-kerns.test.ts`) gilt unverändert. Eine Session, die zum Register der nativen Sessions gehört, meldet nur die native Seite, auch wenn `claude agents` sie listet.
+- **Die Regeln des Katalogs bleiben.** Nur Kennungen und Wörter aus geschlossenen Mengen, kein Grund als Text, keine Zahlen; an alle Arten von Verbindungen und ins Journal. Alte Zeilen des Journals ohne `kind` liest der Kern als `cli`, damit beim Nachlesen nichts still wegfällt.
+
+Warum: Ein Abonnent fragt, ob eine Session wartet oder fertig ist, nicht, wie sie läuft. Zwei Namen für dasselbe Geschehen müsste jeder selbst zusammenführen, und zwei Stellen könnten dieselbe Session zweimal mit verschiedener Nutzlast melden; genau das soll die eine Stelle je Ereignis verhindern.

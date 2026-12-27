@@ -24,7 +24,7 @@ export declare const extensionEvents: {
     }, undefined>, {
         id: string & v.Brand<"EventId">;
     } | {
-        reason: "not-running" | "not-own" | "unknown-event" | "invalid-payload";
+        reason: "not-running" | "unknown-event" | "not-own" | "invalid-payload";
     }, "window" | "extension-host">;
 };
 export {};

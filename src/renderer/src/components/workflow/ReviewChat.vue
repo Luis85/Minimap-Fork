@@ -2,7 +2,7 @@
 import { computed, watch, useTemplateRef, nextTick } from 'vue'
 import { useReviewChatStore } from '../../stores/review-chat'
 import { useReviewActionsStore } from '../../stores/review-actions'
-import { useInboxStore } from '../../stores/inbox'
+import { useCapabilitiesStore } from '../../stores/capabilities'
 import { useMessages } from '../../composables/use-i18n'
 import ReviewChatComposer from './ReviewChatComposer.vue'
 import ReviewChatNote from './ReviewChatNote.vue'
@@ -10,7 +10,7 @@ import ReviewChatMessage from './ReviewChatMessage.vue'
 import { formatTime } from '../../util/format'
 
 const store = useReviewChatStore()
-const inbox = useInboxStore()
+const capabilities = useCapabilitiesStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.reviewChat)
 const closeLabel = computed(() => (store.paused ? words.value.resume : t.value.workflow.ticketNotes.cancel))
@@ -26,8 +26,13 @@ const returned = computed(() => {
     ? receipt.time
     : thread.value?.events.findLast((event) => event.note.status === 'handedOff')?.at
 })
-const unavailable = computed(() => store.failed.has(path.value) || inbox.unavailable)
-const missing = computed(() => thread.value?.chatId && !thread.value.participants && inbox.loaded)
+/** Stand des Anbieters der Gespräche; ohne Anbieter weder geladen noch gescheitert (erweiterungen/27). */
+const state = computed(() => {
+  const read = capabilities.get('review-threads')?.state()
+  return read && 'value' in read ? read.value : { loaded: false, unavailable: false }
+})
+const unavailable = computed(() => store.failed.has(path.value) || state.value.unavailable)
+const missing = computed(() => thread.value?.chatId && !thread.value.participants && state.value.loaded)
 const timeline = computed(() => {
   const notes = thread.value?.events.map((event) => ({ key: event.key, at: event.at, note: event.note })) ?? []
   const messages =
@@ -38,6 +43,12 @@ function question(id: string | null) {
   return thread.value?.messages.find((item) => item.id === id)?.body
 }
 const empty = computed(() => !timeline.value.length && !unavailable.value)
+// Beim Schließen kehrt der Fokus dorthin zurück, wo der Prüfchat geöffnet wurde (M15, Ticket 77).
+const opener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+function close() {
+  store.close()
+  if (opener?.isConnected) opener.focus()
+}
 let focused: typeof store.selected
 watch(
   [() => store.selected, timeline] as const,
@@ -60,7 +71,7 @@ watch(
   <section v-if="store.selected" ref="panel" class="review-chat" :aria-label="words.chat">
     <header>
       <strong>{{ words.chat }}</strong
-      ><button type="button" class="button quiet close-review-chat" @click="store.close()">
+      ><button type="button" class="button quiet close-review-chat" @click="close()">
         {{ closeLabel }}
       </button>
     </header>

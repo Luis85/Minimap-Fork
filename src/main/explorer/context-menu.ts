@@ -30,11 +30,13 @@ export async function showEntryMenu(
   {
     canInsert,
     insertTitle,
+    imported,
     canOpenBeside,
     inPane,
     reload,
     paneLocked,
     paneLayout,
+    paneTab,
     newSession,
     newSessionFiles
   }: Omit<EntryMenuOffer, 'canOpenDefault'>,
@@ -70,13 +72,17 @@ export async function showEntryMenu(
     'entry-new-session': () => answer(explorer.newSessionChosen),
     // Den Ordner prüft `shell.open` noch einmal: Die Oberfläche schickt ihn zurück.
     'entry-terminal-here': () => answer(explorer.terminalChosen),
+    'entry-import': () => answer(explorer.importChosen),
+    'entry-origin': () => answer(explorer.originChosen),
     'entry-studio': () => answer(explorer.studioChosen),
     // „Feld aktivieren“: derselbe Weg wie „In Session einfügen“.
     'entry-activate': () => answer(explorer.activateChosen),
+    'entry-new-tab': () => answer(explorer.newTabChosen),
     'entry-reload': () => answer(explorer.reloadChosen),
     'entry-lock-pane': () => answer(explorer.paneLockChosen),
     'entry-move-pane': () => changeLayout('move'),
     'entry-balance-panes': () => changeLayout('balance'),
+    'entry-move-tab': () => changeLayout('tab'),
     'entry-beside': () => beside('right'),
     'entry-below': () => beside('bottom'),
     'entry-open-default': () =>
@@ -95,11 +101,13 @@ export async function showEntryMenu(
     entryMenuItems(messages(), host, {
       canInsert,
       insertTitle,
+      imported,
       canOpenBeside,
       inPane,
       reload,
       paneLocked,
       paneLayout,
+      paneTab,
       newSession,
       newSessionFiles,
       canStartSession: parts.claudeReady(),

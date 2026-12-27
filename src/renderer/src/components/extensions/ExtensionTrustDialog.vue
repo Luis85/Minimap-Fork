@@ -114,4 +114,4 @@ const risky = computed(() => props.entries.some((entry) => entry.parts === 'main
   font-weight: 600;
 }
 </style>
-<style scoped src="./extension-names.css"></style>
+<style scoped src="../ui/item-names.css"></style>

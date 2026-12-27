@@ -17,6 +17,8 @@ if (/^helfer[0-2]$/.test(attachId)) {
   appendFileSync(marker, JSON.stringify({ pid: process.pid, state, time: Date.now() }) + '\n')
 }
 writeFileSync(file, '')
+// Je Start eine Zeile: So zählt eine Journey, wie oft die App `attach` für diese Session startete (app-rahmen/94).
+appendFileSync(file + '.starts', `${process.pid}\n`)
 
 if (attachId.startsWith('scheitert')) {
   // Wie ein `claude attach`, das vor dem ersten Bild mit einem Grund aufgibt. Alles in einem Stück, und
@@ -92,6 +94,15 @@ if (attachId.startsWith('scheitert')) {
   process.stdin.on('data', (data) => appendFileSync(file, data))
   process.stdout.write(`Hilfe: ${link('https://evil.example.net/x', 'docs.example.com/hilfe')}\r\n`)
   process.stdout.write(`Gleich: ${link('https://example.com/gleich', 'https://example.com/gleich')}\r\n`)
+} else if (attachId.startsWith('verweis')) {
+  // Verweise auf Interaktionen (agent-driven-interactions/34): einer als Link des Programms (OSC 8) mit dem Titel,
+  // einer als sichtbarer Text und einer auf die Frage einer anderen Session.
+  const link = (target, text) => `\x1b]8;;${target}\x1b\\${text}\x1b]8;;\x1b\\`
+  process.stdin.setRawMode(true)
+  process.stdin.on('data', (data) => appendFileSync(file, data))
+  process.stdout.write(`Bitte entscheiden: ${link('minimap://interaction/navigation', 'Navigation vergleichen')}\r\n`)
+  process.stdout.write('Danach das Quiz: minimap://interaction/quiz-1\r\n')
+  process.stdout.write(`Andere Session: ${link('minimap://interaction/fremd', 'Fremde Frage')}\r\n`)
 } else if (attachId.startsWith('datei')) {
   // Dateipfade wie in der Ausgabe von Claude Code (terminal/59): in Update(…), mit Zeile und Backslash, dazu einer, den es nicht gibt.
   process.stdin.setRawMode(true)

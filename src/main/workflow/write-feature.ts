@@ -77,7 +77,7 @@ interface NewFeature {
  * Der Basisordner. Fehlt er, entsteht er, aber nur, wenn der vorhandene Teil
  * des Pfads nicht nach draußen zeigt. `undefined`, wenn es ihn danach gibt.
  */
-async function ensureRoot(
+export async function ensureRoot(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   rootPath: EntryPath,

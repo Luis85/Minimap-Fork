@@ -51,7 +51,7 @@ const OFFERS: { shell: boolean; merge: boolean; cleanUp: boolean; removeEntry: b
 
 /**
  * Die Worktrees der Umgebung dieses Fensters (worktree-management/08): Branch
- * und Zustand für Kopfzeile und Reiter „Worktrees“. Die Umgebung beobachtet
+ * und Zustand für die Fußzeile einer Session und den Reiter „Worktrees“. Die Umgebung beobachtet
  * sie, solange das Fenster offen ist (`EnvironmentView.vue`); erst damit
  * gehören Sessions in Worktrees neben dem Ordner zur Umgebung.
  */
@@ -297,6 +297,14 @@ export const useWorktreesStore = defineStore('worktrees', () => {
 
   return {
     worktrees,
+    previewFromCommit: async (base: string) => {
+      const form = await api.newSession.worktreeForm({})
+      if (form.unavailable || !form.names) return undefined
+      const { branch, path } = form.names
+      return { base, short: form.short, expected: { branch, path } }
+    },
+    createFromCommit: (input: { base: string; short: string; expected: { branch: string; path: string } }) =>
+      api.newSession.packageWorktree(input),
     support,
     available,
     choiceFor,

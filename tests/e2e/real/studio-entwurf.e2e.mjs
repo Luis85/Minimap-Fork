@@ -23,7 +23,7 @@ async function showDraft() {
   }
   await page().locator('[data-studio-prototype]').first().click()
   // Bei wenig Platz teilen sich Chat und Rückmeldungen den rechten Seitenbereich.
-  const notes = page().locator('.studio-tabs [data-tab="notes"]')
+  const notes = page().locator('.segment-tabs [data-tab="notes"]')
   await expect(notes.or(field()).first()).toBeVisible()
   if (await notes.isVisible()) await notes.click()
   await expect(field()).toBeVisible()
@@ -59,6 +59,9 @@ test('Studio lässt nach gescheitertem Sichern das Fenster offen und stellt die 
     await dialog().locator('.confirm').click()
     await expect.poll(() => host.window.titles()).not.toContainEqual(expect.stringMatching(/^Polarstern/))
     await openProject()
+    // Zuerst steht kurz ein vorläufiger Tab „Sessions“ vorn, mit offener Seitenleiste; das Studio klappt sie dann ein
+    // (testarchitektur/98).
+    await expect(page().getByRole('tab', { name: /^Studio, /, selected: true })).toBeVisible()
     await showDraft()
     await expect(field()).toHaveValue(text)
   } finally {

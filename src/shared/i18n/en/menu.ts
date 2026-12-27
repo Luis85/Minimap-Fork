@@ -32,7 +32,9 @@ export const menu: MenuMessages = {
     nextNeedsYou: 'Next Session That Needs You',
     workspace: 'Workspace',
     workflows: 'Workflows',
-    studio: 'Studio',
+    workContexts: 'Work Contexts',
+    worktrees: 'Worktrees',
+    projectMap: 'Project map',
     settings: 'Settings',
     splitRight: 'Split Right',
     splitDown: 'Split Down',
@@ -41,7 +43,14 @@ export const menu: MenuMessages = {
     paneLeft: 'Pane to the Left',
     paneRight: 'Pane to the Right',
     paneUp: 'Pane Above',
-    paneDown: 'Pane Below'
+    paneDown: 'Pane Below',
+    nextTab: 'Next Tab',
+    previousTab: 'Previous Tab',
+    lastTab: 'Last Tab',
+    newTab: 'New Workspace Tab',
+    closeTab: 'Close Tab',
+    moveTabLeft: 'Move Tab Left',
+    moveTabRight: 'Move Tab Right'
   },
   edit: {
     label: 'Edit',

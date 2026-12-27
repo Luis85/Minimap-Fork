@@ -4,21 +4,23 @@
  * den das Ribbon (AppRibbon.vue) gewählt hat. Workspace zeigt oben seine Workspaces
  * (`SidebarWorkspaceList.vue`) und darunter den Abschnitt Sessions mit dem Session-Baum,
  * seit die beiden Bereiche zusammengelegt sind; der Name „Sessions“ führt zum Raster „Alle
- * Sessions“. Dateien zeigt den Explorer, Studio seine Liste (StudioPanel.vue). Feature
+ * Sessions“. Dateien zeigt den Explorer, Arbeitsstände
+ * ihre Liste und darunter die Gruppe Worktrees (`WorkContextsPanel.vue`, M15, Ticket 74). Feature
  * Backlog und Workflows zeigen ihre Seite im Hauptbereich und hier ihre Einträge
  * (`SidebarFeatureList.vue`, app-rahmen/70; `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
- * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
+ * (`SettingsNavigation.vue`, app-rahmen/84). Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
  * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade. `/` öffnet im Session-Baum
  * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63). Ein Ribbon-Bereich einer
- * Erweiterung zeigt ihre Liste aus dem Renderer-Teil (`sidebarLists`, erweiterungen/18) unter seiner Kopfzeile, so
- * auch Worktrees (erweiterungen/08).
+ * Erweiterung zeigt ihre Liste aus dem Renderer-Teil (`sidebarLists`, erweiterungen/18) unter seiner Kopfzeile, etwa
+ * das Studio seine Prototypen (`StudioPanel.vue`, erweiterungen/36).
  */
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
 import { isCoreRibbonArea, type CoreRibbonArea, type RibbonArea } from '../../../../shared/ribbon-areas'
 import { useMessages } from '../../composables/use-i18n'
+import { usePluginLists } from '../../composables/use-plugin-lists'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { isTypingTarget } from '../../util/typing-target'
 import { slashOpensSearch } from '../../search/app-search-keys'
@@ -32,14 +34,15 @@ import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
 import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
-import SettingsOutline from '../settings/SettingsOutline.vue'
-import StudioPanel from '../studio/StudioPanel.vue'
+import SettingsNavigation from '../settings/SettingsNavigation.vue'
+import WorkContextsPanel from '../work-contexts/WorkContextsPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SidebarWorkflowList from './SidebarWorkflowList.vue'
 import SidebarWorkspaceList from './SidebarWorkspaceList.vue'
 import type { SessionId } from '../../../../shared/brands'
+import type { AreaSection } from '../../frame/go-commands'
 
 const props = defineProps<{
   environmentName: string
@@ -67,8 +70,10 @@ function slashSearch(event: KeyboardEvent, filter: 'sessions' | 'files'): void {
   event.preventDefault()
   dialogs.openAppSearch(filter)
 }
+const ProjectMapPanel = defineAsyncComponent(() => import('../project-map/ProjectMapPanel.vue'))
+const mapPanel = useTemplateRef('mapPanel')
 const sessionTree = useTemplateRef('sessionTree')
-const studioPanel = useTemplateRef('studioPanel')
+const workContexts = useTemplateRef('workContexts')
 const fileExplorer = useTemplateRef('fileExplorer')
 const workspaceList = useTemplateRef('workspaceList')
 const featureList = useTemplateRef('featureList')
@@ -95,22 +100,16 @@ const sessionsVisible = computed(
 watch(sessionsVisible, (visible) => {
   if (!visible) filters.menuOpen = false
 })
-/** Die Listen der Bereiche der Erweiterungen, je Bereich; sie bieten `focusList()` (erweiterungen/18). */
-const pluginLists = new Map<string, { focusList?: () => void }>()
-const keepList = (area: string) => (list: unknown) =>
-  list ? pluginLists.set(area, list as { focusList?: () => void }) : pluginLists.delete(area)
+/** Die Listen der Bereiche der Erweiterungen, je Bereich. */
+const { lists: pluginLists, keepList, addIn } = usePluginLists(() => shown.value)
 /** Je Bereich des Kerns, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<CoreRibbonArea, () => void> = {
-  studio: () => studioPanel.value?.focusList(),
+  projectMap: () => mapPanel.value?.focusList(),
+  workContexts: () => workContexts.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
   features: () => featureList.value?.focusList(),
   workflows: () => workflowList.value?.focusList(),
   explorer: () => fileExplorer.value?.focusTree()
-}
-
-/** Das Plus im Studio öffnet das Menü der Liste (`StudioPanel.vue`). */
-function addPrototype(opener: HTMLElement): void {
-  studioPanel.value?.showAddMenu(opener)
 }
 
 function collapseAll(): void {
@@ -125,12 +124,14 @@ function reveal(sessionId: SessionId): void {
 
 /**
  * Der Fokus in den Baum des gewählten Bereichs, etwa beim Öffnen der Schublade; mit
- * `sessions` (Strg+Umschalt+S) in den Session-Baum des Workspace.
+ * `sessions` (Strg+Umschalt+S) in den Session-Baum des Workspace, mit `worktrees` („Gehe zu ›
+ * Worktrees“) in die aufgeklappte Gruppe unter Arbeitsstände.
  */
-async function focusCurrent(section?: 'sessions'): Promise<void> {
+async function focusCurrent(section?: AreaSection): Promise<void> {
   await nextTick()
   if (shown.value === 'settings') settingsOutline.value?.focusList()
   else if (section === 'sessions' && area.value === 'workspace') sessionTree.value?.focusTree()
+  else if (section === 'worktrees' && area.value === 'workContexts') await workContexts.value?.focusWorktrees()
   else if (isCoreRibbonArea(area.value)) focusers[area.value]()
   else pluginLists.get(area.value)?.focusList?.()
 }
@@ -193,14 +194,17 @@ defineExpose({ reveal, focusCurrent })
       <SidebarFeatureList ref="featureList" />
     </div>
     <div
-      v-show="shown === 'studio'"
-      id="sidebar-panel-studio"
+      v-if="shown === 'projectMap'"
+      id="sidebar-panel-projectMap"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-name-studio"
+      aria-labelledby="sidebar-heading-name-projectMap"
     >
-      <SidebarHeading area="studio" :menu="studioPanel?.addMenu" @add-prototype="addPrototype" />
-      <StudioPanel ref="studioPanel" />
+      <SidebarHeading area="projectMap" />
+      <ProjectMapPanel ref="mapPanel" :key="environmentPath" :folder="environmentPath" />
+    </div>
+    <div v-show="shown === 'workContexts'" id="sidebar-panel-workContexts" class="area-panel">
+      <WorkContextsPanel ref="workContexts" :shown="shown === 'workContexts'" />
     </div>
     <div
       v-show="shown === 'workflows'"
@@ -221,7 +225,13 @@ defineExpose({ reveal, focusCurrent })
       role="region"
       :aria-labelledby="`sidebar-heading-name-${id}`"
     >
-      <SidebarHeading :area="id" />
+      <SidebarHeading
+        :area="id"
+        :menu="pluginLists.get(id)?.addMenu"
+        :search="pluginLists.get(id)?.search"
+        :overview-link="pluginLists.get(id)?.overviewLink"
+        @add-in-area="addIn(id, $event)"
+      />
       <component :is="list" :ref="keepList(id)" />
     </div>
     <div
@@ -232,7 +242,7 @@ defineExpose({ reveal, focusCurrent })
       aria-labelledby="sidebar-heading-name-settings"
     >
       <SidebarHeading area="settings" />
-      <SettingsOutline ref="settingsOutline" />
+      <SettingsNavigation ref="settingsOutline" />
     </div>
     <SidebarResizer
       v-if="!drawer.narrow"

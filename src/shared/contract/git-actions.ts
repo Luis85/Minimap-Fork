@@ -5,6 +5,7 @@
  * Fensters; einen Pfad zum Ordner nimmt der Vertrag nicht an (I12).
  */
 import * as v from 'valibot'
+import { publishTag } from '../git/administration'
 import { MAX_ACTION_PATHS, MAX_MESSAGE_CHARS } from '../git/action-args'
 import { COMMIT_SUGGEST_REASONS, type CommitSuggestOutcome } from '../git/commit-suggest'
 import { GIT_ACTION_REASONS, type GitAction, type GitActionOutcome } from '../git/git-actions'
@@ -13,7 +14,11 @@ import type { FolderSession } from '../git/main-folder-sessions'
 import { gitInstallation, gitRequirement } from '../git/git-requirement'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { requestId, sessionId } from './values'
+import { requestId, sessionId, fullHash } from './values'
+import { revisionEdit } from '../git/revision-edit'
+import { indexSelection } from '../git/partial-index'
+import { rebaseEdit } from '../git/rebase-plan'
+import { conflictResolution } from '../git/conflict-blocks'
 
 const name = v.pipe(v.string(), v.minLength(1), v.maxLength(1024))
 const digest = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
@@ -47,6 +52,10 @@ const remoteBranch = { remote: name, branch: name }
 const action = schemaOf<GitAction>()(
   v.variant('kind', [
     v.object({ kind: v.literal('stage'), paths }),
+    v.object({ kind: v.literal('revision'), edit: revisionEdit }),
+    v.object({ kind: v.literal('partial-index'), selection: indexSelection }),
+    v.object({ kind: v.literal('interactive-rebase'), edit: rebaseEdit }),
+    v.object({ kind: v.literal('resolve-file'), resolution: conflictResolution }),
     v.object({ kind: v.literal('unstage'), paths }),
     v.object({
       kind: v.literal('commit'),
@@ -77,10 +86,14 @@ const action = schemaOf<GitAction>()(
     }),
     v.object({ kind: v.literal('abort'), operation }),
     v.object({ kind: v.literal('continue'), operation }),
-    v.object({ kind: v.literal('fetch') }),
+    v.object({
+      kind: v.literal('fetch'),
+      source: v.exactOptional(v.strictObject({ remote: name, unshallow: v.boolean() }))
+    }),
     v.object({ kind: v.literal('pull'), mode: v.picklist(['ff-only', 'merge', 'rebase']) }),
-    v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview) }),
+    v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview), through: v.exactOptional(fullHash) }),
     v.object({ kind: v.literal('push-upstream'), source: v.exactOptional(commitReview), ...remoteBranch }),
+    publishTag,
     v.object({ kind: v.literal('force-push') }),
     v.object({
       kind: v.literal('delete-remote-branch'),
@@ -128,13 +141,14 @@ export const gitActions = {
     out: v.nullable(digest),
     reads: true
   }),
-  publishing: event('git-actions.publishing', v.object({ requestId, force: v.boolean() })),
+  publishing: event('git-actions.publishing', v.object({ requestId, force: v.boolean() }), { role: 'command' }),
   question: event(
     'git-actions.question',
-    v.object({ requestId, title: v.string(), body: v.string(), action: v.string() })
+    v.object({ requestId, title: v.string(), body: v.string(), action: v.string() }),
+    { role: 'command' }
   ),
   answer: message('git-actions.answer', { in: v.object({ requestId, confirmed: v.boolean() }) }),
-  installationChanged: event('git-actions.installation-changed', gitInstallation),
+  installationChanged: event('git-actions.installation-changed', gitInstallation, { role: 'state' }),
   requirement: request('git-actions.requirement', {
     in: v.object({ refresh: v.boolean() }),
     out: gitRequirement,
@@ -162,9 +176,9 @@ export const gitActions = {
   /** „Abbrechen“: beendet den sichtbaren Lauf `requestId` dieses Fensters samt allem, was er startete; er endet mit `cancelled`. */
   cancel: request('git-actions.cancel', { in: runOf, out: nothing }),
   /** Ausgabe eines sichtbaren Laufs, auch solange das Terminal zu ist. */
-  output: event('git-actions.output', v.object({ requestId: v.number(), data: v.string() })),
+  output: event('git-actions.output', v.object({ requestId: v.number(), data: v.string() }), { role: 'stream' }),
   /** Git fragt im Lauf `requestId` etwas: Das Terminal klappt auf (I6). Höchstens einmal je Lauf. */
-  prompt: event('git-actions.prompt', runOf),
+  prompt: event('git-actions.prompt', runOf, { role: 'command' }),
   /**
    * Die Sessions, die gerade im Hauptordner arbeiten (nicht in einem Worktree,
    * nicht beendet), frisch gelesen: für die Rückfrage vor Wechseln, Pull,

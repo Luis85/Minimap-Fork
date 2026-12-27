@@ -1,3 +1,6 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { routeWorkflowRuns } from '@src/main/ipc/routes/workflow-runs'
@@ -33,17 +36,11 @@ const definition = {
 
 /** Ein Prüflauf im Journal, wie ihn eine Hintergrundprüfung vor dem Neustart hinterlässt; die Uhr steht fest. */
 function journalRun(data: AppData, runId: string) {
-  const runs = createWorkflowRuns(data, root, { now: () => 1000 })
-  const started = runs.start(
-    definition,
-    runId,
-    undefined,
-    undefined,
-    { ...version, file: 'check.json', permissions: [] },
-    undefined,
-    undefined,
-    { ...version, path, index: 0, head, hash: 'h' }
-  )
+  const runs = createWorkflowRuns(jsonWorkflows(data), root, { now: () => 1000 })
+  const started = runs.start(definition, runId, {
+    approved: { ...version, file: 'check.json', permissions: [] },
+    review: { ...version, path, index: 0, head, hash: 'h' }
+  })
   if ('reason' in started) throw Error(started.reason)
   const command = started.commands[0]!
   return {
@@ -68,10 +65,12 @@ function restarted(data: AppData, pages: Page[] = [fakePage(1)]) {
   let routes: ReturnType<typeof routeWorkflowRuns> | undefined
   routeHarness<Page>((router) => {
     routes = routeWorkflowRuns(router, {
+      claimTicket: freeTickets,
       registry,
       files: memoryFiles({}),
-      appData: data,
-      gitCli: { head: async () => ({ reason: 'failed' }) }
+      workflows: jsonWorkflows(data),
+      boardConfig: jsonBoardConfig(data),
+      git: { workflow: { head: async () => ({ reason: 'failed' }) } }
     })
     return routes
   })
@@ -79,7 +78,7 @@ function restarted(data: AppData, pages: Page[] = [fakePage(1)]) {
 }
 
 const status = (data: AppData, runId: string) => {
-  const listed = createWorkflowRuns(data, root).list()
+  const listed = createWorkflowRuns(jsonWorkflows(data), root).list()
   return 'runs' in listed ? listed.runs.find((run) => run.runId === runId)?.checkpoints.at(-1)?.state.status : undefined
 }
 
@@ -99,7 +98,7 @@ it('sperrt die Abnahme nach einem Neustart, solange eine angehaltene Prüfung de
 it('sperrt nicht ewig: Ein beim Neustart unterbrochener Lauf wird wiederhergestellt und gibt frei', async () => {
   const { appData } = memoryAppData()
   journalRun(appData, 'run')
-  expect(runningInJournal(appData, root, path)).toBe(true)
+  expect(runningInJournal(jsonWorkflows(appData), root, path)).toBe(true)
   const routes = restarted(appData)
   expect(await routes.reviewBusy(root, path)).toBe(false)
   expect(status(appData, 'run')).toBe('blocked')
@@ -119,13 +118,13 @@ it('hält bei parallelen Berichten bis zum letzten Lauf und gibt nach Abbruch un
   const first = journalRun(appData, 'eins')
   const second = journalRun(appData, 'zwei')
   expect(first.cancel()).not.toHaveProperty('reason')
-  expect(runningInJournal(appData, root, path)).toBe(true)
+  expect(runningInJournal(jsonWorkflows(appData), root, path)).toBe(true)
   expect(second.complete()).not.toHaveProperty('reason')
-  expect(runningInJournal(appData, root, path)).toBe(false)
+  expect(runningInJournal(jsonWorkflows(appData), root, path)).toBe(false)
 })
 
 it('behandelt ein unlesbares Laufjournal wie einen laufenden Lauf', () => {
   const { appData } = memoryAppData()
-  const broken = { ...appData, readChecked: vi.fn(() => ({ ok: false as const, reason: 'unreadable' as const })) }
-  expect(runningInJournal(broken as unknown as AppData, root, path)).toBe(true)
+  const broken = { ...appData, read: vi.fn(() => ({ ok: false as const, reason: 'io' as const })) }
+  expect(runningInJournal(jsonWorkflows(broken), root, path)).toBe(true)
 })

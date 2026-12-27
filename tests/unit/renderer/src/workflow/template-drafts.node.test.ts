@@ -2,35 +2,42 @@ import { describe, expect, it } from 'vitest'
 import { messagesFor } from '@src/shared/i18n'
 import type { TemplateStep } from '@src/renderer/src/workflow/template-form'
 import {
-  blockerText,
+  autosaveReady,
   conflictTextOf,
-  quietNotesOf,
+  heldWord,
   removeVerdict,
   saveVerdict,
   seedAskTextOf
 } from '@src/renderer/src/workflow/template-drafts'
 import { templateFile } from '../components/workflow/test-support'
 
-// Was der Entwurf im Reiter „Vorlagen“ sagt und wie Speichern und Löschen ausgehen (infrastructure/27).
+// Was der Entwurf im Abschnitt „Workflow › Vorlagen“ sagt und wie Speichern und Löschen ausgehen (infrastructure/27).
 
 const words = messagesFor('de').workflow.templates.manage
 const template = { ...templateFile('mein-check', { name: 'Mein Check' }), hash: 'h1' }
 const step = (id: string): TemplateStep => ({ kind: 'delete', origin: 'repo', id })
 const noSpace = { kind: 'failed' as const, reason: 'no-space' as const, entry: '.minimap/templates/b.md' }
 
-describe('Sperre und Hinweise des Entwurfs', () => {
-  it('nennt, was zum Speichern fehlt: erst den Namen, dann den Prompt', () => {
-    expect(blockerText('name', words)).toBe('Die Vorlage braucht einen Namen.')
-    expect(blockerText('prompt', words)).toBe('Der Prompt darf nicht leer sein.')
-    expect(blockerText(undefined, words)).toBeUndefined()
+describe('Stilles Speichern und Rückfragen des Entwurfs (app-rahmen/90)', () => {
+  const state = { dirty: true, problem: undefined, conflict: false, asking: false, naming: false }
+
+  it('speichert eine geänderte, gültige Vorlage ohne offene Wahl oder Frage', () => {
+    expect(autosaveReady(state, false)).toBe(true)
+    expect(autosaveReady({ ...state, dirty: false }, false)).toBe(false)
+    expect(autosaveReady({ ...state, problem: 'name' }, true)).toBe(false)
+    expect(autosaveReady({ ...state, conflict: true }, true)).toBe(false)
+    expect(autosaveReady({ ...state, asking: true }, true)).toBe(false)
   })
 
-  it('zeigt über dem Editor erst den Hinweis der Vorgabe, dann den zum Verdecken', () => {
-    expect(quietNotesOf(true, undefined, words)).toEqual([words.builtinNote])
-    expect(quietNotesOf(false, 'shadowing', words)).toEqual([words.shadowingNote])
-    expect(quietNotesOf(false, 'shadowed', words)).toEqual([words.shadowedNote])
-    expect(quietNotesOf(true, 'shadowed', words)).toEqual([words.builtinNote, words.shadowedNote])
-    expect(quietNotesOf(false, undefined, words)).toEqual([])
+  it('eine neue Vorlage erst, wenn ihr Name feststeht, beim Verlassen aber gleich', () => {
+    expect(autosaveReady({ ...state, naming: true }, false)).toBe(false)
+    expect(autosaveReady({ ...state, naming: true }, true)).toBe(true)
+  })
+
+  it('sagt „Nicht gespeichert“ nur, solange ein Problem eine Änderung aufhält', () => {
+    expect(heldWord(true, 'prompt', 'Nicht gespeichert')).toBe('Nicht gespeichert')
+    expect(heldWord(false, 'prompt', 'Nicht gespeichert')).toBe('')
+    expect(heldWord(true, undefined, 'Nicht gespeichert')).toBe('')
   })
 
   it('unterscheidet den Konflikt beim Speichern von einer Änderung außerhalb', () => {

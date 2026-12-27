@@ -18,7 +18,6 @@ import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
-import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
 import { corePlugins, type CorePlugins } from './plugins'
 import { uiCommandsOf, withPlugins } from './plugins/registry'
 
@@ -84,6 +83,12 @@ export const sessionMenuCommands = {
     keys: 'Enter',
     visible: (s) => inTree(s) || s.openable
   },
+  // Ein fester Tab; steht sie schon in einem, kommt dieser nach vorn (app-rahmen/92, Entscheidung 5).
+  'session-new-tab': {
+    title: (m) => m.tabs.openInNewTab,
+    visible: (s) => inTree(s) || s.openable,
+    enabled: (s) => s.openable
+  },
   'session-beside': { title: (m) => m.sidebar.menu.beside, visible: inTree, enabled: (s) => s.canOpenBeside },
   'session-right-sidebar': { title: (m) => m.sidebar.toRightSidebar, visible: (s) => !!s.canMoveToSidebar },
   'session-rename': {
@@ -114,7 +119,12 @@ export const sessionMenuCommands = {
     section: 'stop',
     danger: true
   },
-  'session-archive': { title: (m) => m.sidebar.menu.archive, visible: (s) => inTree(s) && !s.native, section: 'stop' }
+  // Eine Agenten-Session nur beendet (native-agent-sessions/81).
+  'session-archive': {
+    title: (m) => m.sidebar.menu.archive,
+    visible: (s) => inTree(s) && (!s.native || s.ended),
+    section: 'stop'
+  }
 } as const satisfies Group<string, SessionMenuState>
 
 export type SessionMenuCommandId = keyof typeof sessionMenuCommands
@@ -165,9 +175,43 @@ export interface FeatureMenuState {
   startBlocked: string | undefined
   /** Im geöffneten Epic (workflow-board/50). */
   inOpenEpic: boolean
+  /** Ob es Fastlane trägt (workflows/87); `undefined` an einem eingestellten Feature, dort fehlt der Eintrag. */
+  fastlane?: boolean | undefined
+  /** Wo die Karte in einer Liste steht, die sich ordnen lässt (workflow-board/61); sonst keine Einträge dafür. */
+  place?: ListPlace | undefined
+}
+
+/** Erste und letzte Karte einer Liste, die sich ordnen lässt: „Nach oben“ bzw. „Nach unten“ gesperrt. */
+export interface ListPlace {
+  first: boolean
+  last: boolean
 }
 
 const configured = (s: { configured: boolean }): boolean => s.configured
+
+/** Was „Nach oben“ und „Nach unten“ lesen; `configured` haben Feature und Epic gemeinsam. */
+type PlaceState = { configured: boolean; place?: ListPlace | undefined }
+
+/**
+ * „Nach oben“ und „Nach unten“ (Q104): Die Taste gilt an der Karte mit Fokus; die Übersicht der Kürzel zeigt sie
+ * über die Einträge der Feature-Zeile (`commandPlaces`).
+ */
+const placeCommands = {
+  up: {
+    title: (m: Messages) => m.workflow.features.priority.moveUp,
+    keys: 'Alt+Up',
+    visible: (s: PlaceState) => !!s.place,
+    enabled: (s: PlaceState) => !s.place?.first,
+    section: 'order'
+  },
+  down: {
+    title: (m: Messages) => m.workflow.features.priority.moveDown,
+    keys: 'Alt+Down',
+    visible: (s: PlaceState) => !!s.place,
+    enabled: (s: PlaceState) => !s.place?.last,
+    section: 'order'
+  }
+} as const
 
 export const featureMenuCommands = {
   'feature-open': { title: (m) => m.workflow.features.menu.open },
@@ -177,12 +221,24 @@ export const featureMenuCommands = {
     reason: (_m, s) => s.startBlocked
   },
   'feature-edit': { title: (m) => m.workflow.features.menu.edit, section: 'edit' },
+  'feature-set-fastlane': {
+    title: (m) => m.workflow.features.menu.setFastlane,
+    visible: (s) => s.fastlane === false,
+    section: 'edit'
+  },
+  'feature-remove-fastlane': {
+    title: (m) => m.workflow.features.menu.removeFastlane,
+    visible: (s) => s.fastlane === true,
+    section: 'edit'
+  },
   'feature-epic': { title: (m) => m.workflow.features.menu.epic, enabled: configured, section: 'edit' },
   'feature-remove-from-epic': {
     title: (m) => m.workflow.features.menu.removeFromEpic,
     visible: (s) => s.inOpenEpic,
     section: 'edit'
-  }
+  },
+  'feature-move-up': placeCommands.up,
+  'feature-move-down': placeCommands.down
 } as const satisfies Group<string, FeatureMenuState>
 
 type FeatureMenuCommandId = keyof typeof featureMenuCommands
@@ -193,6 +249,8 @@ export interface EpicMenuState {
   listed: boolean
   /** Claude Code fehlt (workflow-board/57). */
   startBlocked: string | undefined
+  /** Wo die Karte unter den eingetragenen Epics steht (workflow-board/61); ohne Eintrag lässt sie sich nicht ordnen. */
+  place?: ListPlace | undefined
 }
 
 const listed = (s: EpicMenuState): boolean => s.listed
@@ -226,7 +284,9 @@ export const epicMenuCommands = {
     enabled: configured,
     section: 'edit',
     danger: true
-  }
+  },
+  'epic-move-up': placeCommands.up,
+  'epic-move-down': placeCommands.down
 } as const satisfies Group<string, EpicMenuState>
 
 type EpicMenuCommandId = keyof typeof epicMenuCommands
@@ -248,6 +308,8 @@ export const shellMenuCommands = {
     title: (m, s) => (s.restartBlocked ? m.environment.terminal.reconnect : m.environment.shellClose.reopen),
     visible: (s) => s.ended
   },
+  // Wie bei einer Session (app-rahmen/92): ein fester Tab mit dem Terminal.
+  'shell-new-tab': { title: (m) => m.tabs.openInNewTab },
   'shell-rename': { title: (m) => m.environment.shell.rename },
   'shell-right-sidebar': { title: (m) => m.sidebar.toRightSidebar, visible: (s) => !!s.canMoveToSidebar },
   'shell-close': { title: (m) => m.environment.shellClose.close, enabled: (s) => !s.locked }
@@ -258,8 +320,16 @@ type ShellMenuCommandId = keyof typeof shellMenuCommands
 /** „Ordner ▾“ in der Titelzeile, unter den zuletzt geöffneten Ordnern (app-rahmen/29). */
 export const folderMenuCommands = {
   'folder-choose': { title: (m) => m.environment.titleBar.folder.openFolder },
-  'folder-start-page': { title: (m) => m.environment.titleBar.folder.startPage }
-} as const satisfies Group<string, void>
+  'folder-sandbox': { title: (m) => m.sandbox.create },
+  'folder-start-page': { title: (m) => m.environment.titleBar.folder.startPage },
+  // Nur im Fenster einer Sandbox (sandbox-projekt/08).
+  'folder-sandbox-remove': {
+    title: (m) => m.sandbox.removal.action,
+    visible: (s) => s.sandbox,
+    section: 'remove',
+    danger: true
+  }
+} as const satisfies Group<string, { sandbox: boolean }>
 
 export type FolderMenuCommandId = keyof typeof folderMenuCommands
 
@@ -270,13 +340,14 @@ export const boardNewMenuCommands = {
 
 export type BoardNewMenuCommandId = keyof typeof boardNewMenuCommands
 
-/** Aktionen für gespeicherte Ansichten und Vorlagen im Workspace-Menü. */
+/** Aktionen für Vorlagen, gespeicherte Ansichten und die ungespeicherte Ansicht im Workspace-Menü. */
 export const workspaceMenuCommands = {
   'workspace-edit': { title: (m) => m.workspace.edit, visible: (kind) => kind === 'preset' },
-  'workspace-rename': { title: (m) => m.workspace.rename },
-  'workspace-duplicate': { title: (m) => m.workspace.duplicate },
+  // Die ungespeicherte Ansicht lässt sich nur verwerfen; Name und Kopie gibt ihr erst „Als Ansicht speichern …“.
+  'workspace-rename': { title: (m) => m.workspace.rename, visible: (kind) => kind !== 'draft' },
+  'workspace-duplicate': { title: (m) => m.workspace.duplicate, visible: (kind) => kind !== 'draft' },
   'workspace-remove': { title: (m) => m.workspace.remove, danger: true }
-} as const satisfies Group<string, 'preset' | 'view'>
+} as const satisfies Group<string, 'preset' | 'view' | 'draft'>
 
 type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
 /**
@@ -311,6 +382,8 @@ const coreUiCommands = {
   'document-focus': { title: (m) => m.files.preview.focusMode, keys: 'Mod+Shift+Y', scope: 'window' },
   'native-find': { title: (m) => m.nativeChat.find, keys: 'Mod+F', scope: 'native-chat' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
+  // „⋯“ in der Kopfzeile des Feature Backlogs, auch in der Suche als Aktion (workflow-board/62).
+  'requirements-import': { title: (m) => m.workflow.requirementsImport.open },
   'board-search': { title: (m) => m.workflow.board.search, keys: 'Mod+F', scope: 'board' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,
@@ -326,9 +399,7 @@ const coreUiCommands = {
   // `@keydown.delete` nimmt Entf und Rückschritt; unter macOS ist es die Rückschritt-Taste (⌫).
   'recent-forget': { title: (m) => m.start.forget, keys: { darwin: 'Backspace', other: 'Delete' } },
   'ticket-move-back': { title: (m) => m.workflow.board.moveBack, keys: 'Alt+Left', scope: 'board-ticket' },
-  'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' },
-  // Esc im Studio, aus der App oder als Ereignis `escape` aus dem Gast (design-studio/09).
-  'studio-escape': { title: (m) => m.browser.leaveMode, keys: 'Esc', scope: 'studio' }
+  'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' }
 } as const satisfies Group<string, void>
 
 /** Der Kern und die Befehle der Kern-Erweiterungen (erweiterungen/05); eine ID beider scheitert beim Übersetzen. */
@@ -346,8 +417,6 @@ export type CommandId =
   | EpicMenuCommandId
   | PaneMenuCommandId
   | RibbonMenuCommandId
-  | StudioMenuCommandId
-  | StudioAddCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId
