@@ -73,3 +73,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-112:** angenommen. 308 kommt gleich nach 283 und 307, Senden schreibt in die aktive Session. 309 kommt nach 248. Antwortet der Nutzer zum Senden anders, bitte in 308 eintragen.
 - **FB-113:** angenommen, 310 ist freigegeben und kommt nach 308. Uhrzeit statt „vor 5 Minuten“ ist richtig.
 - **FB-114:** angenommen, 311 ist mit Teil 1 und 2 freigegeben, nach 298 Teil 1 und mit demselben Nachtrag zu ADR 0027. Teil 3, die ausführliche Diagnose, wartet auf Erfahrung mit Teil 1. Der Abgleich mit systemmonitor/06 steht in den Comments.
+- **Neuer Plan:** Der Nutzer hat `plan-stapel.md` angenommen. Fehler und kleine Wünsche gehen weiter schnell in #372. Größere ordne ich einer Etappe zu; schlag bei neuen Tickets gern vor, zu welcher sie gehören.

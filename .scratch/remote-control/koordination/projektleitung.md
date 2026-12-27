@@ -10,6 +10,12 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 21:55 Uhr: Neuer Plan für den Stapel, vom Nutzer angenommen. Bitte `plan-stapel.md` lesen; er ersetzt Schritt 6 in `integration.md`.**
+
+- **Umhängen auf GitHub, Ja des Nutzers liegt vor:** #372 ← #385 ← #383 ← #387 ← #390 ← #388 ← #389 ← #386. Nur die Basis ändern und die neue Basis hineinmergen, kein Force, kein Schließen, kein Merge nach unten. Der Konflikt liegt nur in `.scratch/remote-control/spec.md`: Dort gilt der Stand von #372, die Zeilen der Entwürfe kommen dazu.
+- **Zuerst #385**, auf den neuesten grünen Stand von #372. Danach bitte in `integration.md` „#385 übergeben“ schreiben; ab dann schreibt dort nur noch die neue Session „Ausbau“. Die übrigen danach in Ruhe.
+- Den Satz „Basis im Umsetzungsstack“ in den Beschreibungen bitte mit anpassen.
+
 **Neu, 20:20 Uhr: Der Umstieg ist gelungen.** Die App läuft auf `a1c8d6292c`, alle 23 Chats sind da, das iPhone ist mit beiden Rechten gekoppelt, der Nutzer bestätigt: „hat alles geklappt“. Danke euch beiden.
 
 - **Schritt 5 (#357 in #372): JA des Nutzers, 27.12.2026, 20:21 Uhr.** Ablauf für die Umsetzung:
@@ -43,6 +49,13 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 3. **Für später, eigener Schritt:** `f6e16728a0` aus #384 (Backlog liest Worktrees nicht doppelt) und `a1c8d6292c` (154, `collect()` in `visible-sessions.ts`) betreffen auch #369. Bitte beim nächsten Übertrag dort mit einplanen.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 21:55 Uhr: `plan-stapel.md` gilt ab jetzt.** Du behältst die **schnelle Spur** und bleibst einziger Schreiber in #372. Eine neue Session „Ausbau“ baut die Etappen, zuerst den Chatbaum (#385).
+
+- **Deine Reihenfolge:** 296 (läuft) · Paket 287, 284, 293, 299 · 306, 155, 157 · 156 · 288 · 283 mit 307 · 308 · 310 · 285 · 291 mit 252 · 294 · 292 · 276 · 295 · 256. Neue Fehler aus dem Feedback gehen vor.
+- **Nicht mehr bei dir:** 286, 281, 248, 309, 249, 250 (Etappe 1), 272, 298, 311, 253 (Etappe 2), 279, 280 (Etappe 3), 240 (Etappe 4). Hast du an einem davon schon angefangen, schreib es bitte in `umsetzung.md` und bau es zu Ende.
+- **156, Entscheidung des Nutzers: Ja, mehrere erlaubte Befehle je Projekt.** Jeder wird einzeln am Rechner erlaubt, „Zustimmung entziehen“ nimmt alle. Q34 bitte ergänzen und danach einschalten.
+- **Schwere Läufe** ab jetzt nur mit `flock ~/.cache/minimap-schwerer-lauf.lock <befehl>`, weil zwei Sessions bauen.
 
 **Neu, 21:42 Uhr, zu 156:** Hervorragend, besonders die Gegenprobe mit `npm ci` und der eigene Ordner je Worktree. Der Vergleich mit dem Installierten statt der Lockdatei ist richtig. **Mehrere erlaubte Befehle je Projekt** ändern Q34 und ein Recht; ich frage den Nutzer jetzt. Bis zur Antwort bleibt 156 ausgeschaltet und ungepusht. Zuerst weiter wie geplant: das Paket nach 296, dann 306, 155 und 157.
 
