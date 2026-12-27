@@ -44,6 +44,8 @@ export interface Catalog {
   records: Map<string, Source>
   /** Die Sicht des Aufrufers gilt auch beim Nachlesen eines Branches. */
   view?: RepositoryView | undefined
+  /** Die Branches aller Kopien einer lesbaren Akte, auch wenn zurzeit eine davon den Vorrang hat. */
+  branchesById: Map<string, readonly string[]>
   /** Eindeutige erreichbare Checkout-Ziele, je Branch höchstens eines. */
   branches: Map<string, AbsolutePath>
   /** Nur Hauptprozess: Git nennt mehrere Arbeitsordner für diesen Branch, auch wenn dort noch keine Akte liegt. */
@@ -228,6 +230,7 @@ async function settle(files: Files, reading: Reading) {
     if (found.length > 1) copied.add(id)
     if (found.some(isReadable)) {
       const named = await namedBy(files, catalog, found)
+      catalog.branchesById.set(id, named)
       settleReadable(catalog, found, named, leading(found, named, reading))
     } else settleUnread(catalog, id, brokenOf(found)!)
   }
@@ -334,6 +337,7 @@ export async function scan(files: Files, root: AbsolutePath, git: Git, view?: Re
   const catalog: Catalog = {
     ...{ opened: root, records: new Map(), branches, duplicateCheckouts, invalid: 0, view },
     ...{ conflicts: new Set(), copyConflicts: new Map(), copied: new Set(), unread: new Map(), unsure: new Map() },
+    branchesById: new Map(),
     damaged: []
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
@@ -403,7 +407,8 @@ export async function persist(
   files: Files,
   root: AbsolutePath,
   item: PullRequest,
-  original?: Source
+  original?: Source,
+  stillAllowed?: () => Promise<boolean>
 ): Promise<PrResult<PullRequest>> {
   if (original?.item.damage?.kind === 'copies') return { reason: 'copies' }
   const path = original?.path ?? childEntry(directory, item.id + '.md')
@@ -411,9 +416,11 @@ export async function persist(
   if ('reason' in next) return next
   if (!path) return { reason: 'invalid' }
   if (!original) {
+    if (stillAllowed && !(await stillAllowed())) return { reason: 'busy' }
     const made = await files.makeFolder(root, directory, { parents: true })
     if (typeof made !== 'string') return { reason: 'unavailable' }
   }
+  if (stillAllowed && !(await stillAllowed())) return { reason: 'busy' }
   const result = await files.writeText(root, path, next.text, original ? { version: original.version } : 'absent')
   if ('reason' in result) return failure(result.reason)
   return { value: item }

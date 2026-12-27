@@ -1,8 +1,8 @@
-import type { PersonalGit } from '../../ports/personal-git'
+import type { PersonalCheckout } from '../../ports/personal-git'
 import type { PrResult } from '../../../shared/pull-requests'
 import { oid, type GitCall } from './publish-status'
 
-type CheckRecord = NonNullable<Parameters<PersonalGit['checkout']>[3]>
+type CheckRecord = NonNullable<PersonalCheckout['checkRecord']>
 const limit = 1024 * 1024
 const failure = { reason: 'unavailable' } as const
 const ok = { value: true } as const

@@ -4,7 +4,8 @@ import type { PersonalTarget, PrResult, PullRequest } from '../../shared/pull-re
 import type { PersonalGit } from '../ports/personal-git'
 import type { PersonalCreation } from './create'
 import { identityIn } from './damaged-identity'
-import { recordPlace, recordSource } from './record-source'
+import { directory, recordPlace, recordSource } from './record-source'
+import type { PlannedRecord } from './second-record'
 import { open } from './workspace'
 import type { PrParts, createPullRequests } from './index'
 
@@ -46,6 +47,12 @@ async function provision(
 ): Promise<PrResult<Binding>> {
   const { parts, root, key } = scope
   const branch = 'workspaces/' + username
+  if (!(await make.current())) return { reason: 'stale' }
+  // Vor dem ersten Arbeitsstand muss der Ablageort im reservierten Checkout benutzbar sein.
+  const made = await parts.files.makeFolder(path, directory, { parents: true })
+  if (typeof made !== 'string') return unavailable
+  const folder = await parts.files.stat(path, directory)
+  if ('reason' in folder || folder.kind !== 'folder' || !folder.writable) return unavailable
   if (!(await make.current())) return { reason: 'stale' }
   const draft = await parts.workContexts
     .as({ kind: 'user' })
@@ -125,12 +132,12 @@ async function resolve(scope: Scope): Promise<Result> {
 async function prepare(scope: Scope, saved: Binding | undefined): Promise<Result> {
   if (!saved) return prepareNew(scope)
   const { root, git } = scope
-  const found = await git.checkout(root, saved.username)
+  const found = await git.checkout(root, saved.username, undefined, { existingOnly: true })
   if ('reason' in found) return found.reason === 'unsupported' ? unavailable : found
   return found.value === root ? conflict : readTarget(scope, found.value, saved)
 }
 /** Vor dem Anlegen kann nur der Git-Stand zeigen, welche Akten der künftige Ordner enthält. */
-function permitsRecord(branch: string, name: string, text: string): PrResult<true> {
+function permitsRecord(planned: PlannedRecord[], branch: string, name: string, text: string): PrResult<true> {
   const source = recordSource(recordPlace(name), text)
   if (!source) return { value: true }
   const item = 'unread' in source ? source.unread.item : source.item
@@ -139,7 +146,10 @@ function permitsRecord(branch: string, name: string, text: string): PrResult<tru
     if (item.branch === branch || identity.branch === branch || identity.doubtful.includes(branch))
       return { reason: 'damaged', damage: item.damage }
   }
-  return item.branch === branch && open(item) ? conflict : { value: true }
+  if (item.branch === branch && open(item)) return conflict
+  const readable = 'item' in source
+  planned.push({ id: item.id, branch: readable ? item.branch : identityIn(text).branch, readable })
+  return { value: true }
 }
 
 async function prepareNew(scope: Scope): Promise<Result> {
@@ -152,12 +162,11 @@ async function prepareNew(scope: Scope): Promise<Result> {
     root,
     scope.project,
     async (make) => {
-      const found = await git.checkout(
-        root,
-        username,
-        () => make.permits(branch, operationId),
-        (name, text) => permitsRecord(branch, name, text)
-      )
+      const planned: PlannedRecord[] = []
+      const found = await git.checkout(root, username, () => make.permits(branch, operationId, planned), {
+        checkRecord: (name, text) => permitsRecord(planned, branch, name, text),
+        current: make.current
+      })
       if ('reason' in found) return found
       if (found.value === root) return conflict
       const held = await make.reserve(branch, operationId, found.value)

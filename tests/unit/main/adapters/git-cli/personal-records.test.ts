@@ -60,7 +60,7 @@ it('reicht die Ablehnung der künftigen Akte vor Branch und Worktree durch (M2-8
   await record('zwei Wörter.md', 'nur im Index und in der Arbeitskopie')
   const before = await snapshot()
   const checkRecord = vi.fn(() => rejected)
-  expect(await personal().checkout(root, user, undefined, checkRecord)).toBe(rejected)
+  expect(await personal().checkout(root, user, undefined, { checkRecord })).toBe(rejected)
   expect(checkRecord).toHaveBeenCalledExactlyOnceWith('zwei Wörter.md', 'wäre ausgecheckt\n')
   await remains(before)
 })
@@ -74,7 +74,7 @@ it('liest den persönlichen Branch-Tip vor main und ohne Wechsel des Ordners (M2
   await git('commit', '-m', 'Andere Akte')
   const before = await snapshot()
   const checkRecord = vi.fn(() => rejected)
-  expect(await personal().checkout(root, user, undefined, checkRecord)).toBe(rejected)
+  expect(await personal().checkout(root, user, undefined, { checkRecord })).toBe(rejected)
   expect(checkRecord).toHaveBeenCalledExactlyOnceWith('eins.md', 'persönlich')
   await remains(before)
 })
@@ -85,7 +85,7 @@ it('reicht die ursprüngliche Schadenmeldung einschließlich der Akte durch (M2-
   const before = await snapshot()
   const damage = { reason: 'damaged', damage: { file: 'kaputt.md', kind: 'syntax' } } as const
   const checkRecord = vi.fn<(_name: string, _text: string) => PrResult<true>>(() => damage)
-  expect(await personal().checkout(root, user, undefined, checkRecord)).toBe(damage)
+  expect(await personal().checkout(root, user, undefined, { checkRecord })).toBe(damage)
   await remains(before)
 })
 
@@ -95,7 +95,7 @@ it('prüft alle direkten Akten und lässt einen schon vorhandenen Worktree unver
   await git('commit', '-m', 'Akten')
   const checkRecord = vi.fn(() => accepted)
   const permitted = vi.fn(async () => accepted)
-  const created = await personal().checkout(root, user, permitted, checkRecord)
+  const created = await personal().checkout(root, user, permitted, { checkRecord })
   expect(created).toHaveProperty('value')
   expect(checkRecord.mock.calls).toEqual([
     ['eins.md', 'erste'],
@@ -103,7 +103,7 @@ it('prüft alle direkten Akten und lässt einen schon vorhandenen Worktree unver
   ])
   expect(permitted).toHaveBeenCalledTimes(2)
   const older = vi.fn(() => rejected)
-  expect(await personal().checkout(root, user, permitted, older)).toEqual(created)
+  expect(await personal().checkout(root, user, permitted, { checkRecord: older })).toEqual(created)
   expect(older).not.toHaveBeenCalled()
   expect(permitted).toHaveBeenCalledTimes(3)
 })
@@ -118,7 +118,7 @@ it.each(['.minimap', '.minimap/pull-requests', records + 'akte.md'])(
     await git('commit', '-m', 'Verknüpfung')
     const before = await snapshot()
     const checkRecord = vi.fn(() => accepted)
-    expect(await personal().checkout(root, user, undefined, checkRecord)).toEqual(unavailable)
+    expect(await personal().checkout(root, user, undefined, { checkRecord })).toEqual(unavailable)
     expect(checkRecord).not.toHaveBeenCalled()
     await remains(before)
   }
@@ -130,7 +130,7 @@ it('liest einen über 1 MiB großen Blob gar nicht erst (M2-88)', async () => {
   const before = await snapshot()
   const runner = vi.fn(runGit)
   const checkRecord = vi.fn(() => accepted)
-  expect(await personal(runner).checkout(root, user, undefined, checkRecord)).toEqual(unavailable)
+  expect(await personal(runner).checkout(root, user, undefined, { checkRecord })).toEqual(unavailable)
   expect(checkRecord).not.toHaveBeenCalled()
   expect(runner.mock.calls.some(([args]) => args.includes('cat-file') && args.includes('blob'))).toBe(false)
   await remains(before)
@@ -156,7 +156,7 @@ it.each(['lesefehler', 'kurzer Blob', 'ungültiger Blob', 'fehlende ganze NUL-Ze
       return reply
     }
     const checkRecord = vi.fn(() => accepted)
-    expect(await personal(runner).checkout(root, user, undefined, checkRecord)).toEqual(unavailable)
+    expect(await personal(runner).checkout(root, user, undefined, { checkRecord })).toEqual(unavailable)
     expect(checkRecord).not.toHaveBeenCalled()
     await remains(before)
   }
@@ -169,7 +169,7 @@ it('beachtet den Entzug der Erlaubnis nach der Prüfung und vor dem Anlegen (M2-
   const denied = { reason: 'forbidden' } as const
   const permitted = vi.fn<() => Promise<PrResult<true>>>().mockResolvedValueOnce(accepted).mockResolvedValueOnce(denied)
   const checkRecord = vi.fn(() => accepted)
-  expect(await personal().checkout(root, user, permitted, checkRecord)).toBe(denied)
+  expect(await personal().checkout(root, user, permitted, { checkRecord })).toBe(denied)
   expect(checkRecord).toHaveBeenCalledExactlyOnceWith('eins.md', 'text')
   await remains(before)
 })
@@ -191,7 +191,7 @@ it.each(['main', branch])(
       })
     const runner = vi.fn(runGit)
     const checkRecord = vi.fn(() => accepted)
-    expect(await personal(runner).checkout(root, user, permitted, checkRecord)).toEqual(rejected)
+    expect(await personal(runner).checkout(root, user, permitted, { checkRecord })).toEqual(rejected)
     expect(checkRecord).toHaveBeenCalledExactlyOnceWith('eins.md', 'text')
     expect(runner.mock.calls.some(([args]) => args.includes('worktree') && args.includes('add'))).toBe(false)
     await expect(lstat(root + '.worktrees')).rejects.toHaveProperty('code', 'ENOENT')
@@ -207,7 +207,7 @@ it('wendet bei unlesbarer Ref-Hierarchie weder den Aktenprüfer noch worktree ad
   const checkRecord = vi.fn(() => accepted)
   await chmod(workspaces, 0o000)
   try {
-    expect(await personal(runner).checkout(root, user, undefined, checkRecord)).toEqual(unavailable)
+    expect(await personal(runner).checkout(root, user, undefined, { checkRecord })).toEqual(unavailable)
     expect(checkRecord).not.toHaveBeenCalled()
     expect(runner.mock.calls.some(([args]) => args.includes('worktree') && args.includes('add'))).toBe(false)
   } finally {
@@ -227,12 +227,12 @@ it.each(['.Minimap/pull-requests', '.minimap/Pull-Requests'])(
     const before = await snapshot()
     const checkRecord = vi.fn(() => accepted)
     await git('config', 'core.ignoreCase', 'true')
-    expect(await personal().checkout(root, user, undefined, checkRecord)).toEqual(unavailable)
+    expect(await personal().checkout(root, user, undefined, { checkRecord })).toEqual(unavailable)
     expect(checkRecord).not.toHaveBeenCalled()
     await remains(before)
     if (process.platform === 'linux') {
       await git('config', 'core.ignoreCase', 'false')
-      expect(await personal().checkout(root, user, undefined, checkRecord)).toHaveProperty('value')
+      expect(await personal().checkout(root, user, undefined, { checkRecord })).toHaveProperty('value')
       expect(checkRecord).not.toHaveBeenCalled()
     }
   }

@@ -7,13 +7,13 @@ import { checkouts, persist, recordText } from './files'
 import { copyTickets } from './package-tickets'
 import type { createProjectLock } from './project-lock'
 import { newRecord } from './records'
-import { copiesFor, damagedFor } from './second-record'
+import { checkoutConflict, copiesFor, damagedFor, type PlannedRecord } from './second-record'
 import { saveState } from './state'
 import { open, type PrParts, type Workspace } from './workspace'
 
 export interface PersonalCreation {
   current(): Promise<boolean>
-  permits(branch: string, operationId: string): Promise<PrResult<true>>
+  permits(branch: string, operationId: string, planned?: readonly PlannedRecord[]): Promise<PrResult<true>>
   reserve(branch: string, operationId: string, path: AbsolutePath): Promise<PrResult<true>>
   create(input: PrCreate): Promise<PrResult<PullRequest>>
 }
@@ -120,13 +120,16 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     const checkout = input.reuse ? await existing(w, input, held) : await reserve(w, branch, base, key)
     if ('reason' in checkout) return checkout
     const path = checkout.value
-    const assigned = await workContexts.assign(w.root, contextId, path)
-    if (!('value' in assigned)) return { reason: 'conflict' }
+    // Die persönliche Anlage hat bereits zugeordnet; existing hat genau diese Zuordnung bestätigt.
+    if (!held) {
+      const assigned = await workContexts.assign(w.root, contextId, path)
+      if (!('value' in assigned)) return { reason: 'conflict' }
+    }
     const item = newRecord('pr-' + key.slice(0, 20), input)
     item.worktree = path
     const copy = await copyTickets(parts, w.root, path, item, input.copyPackageTickets)
     if (copy) return { reason: copy }
-    const stored = await persist(files, path, item)
+    const stored = await persist(files, path, item, undefined, held && (() => stillFree(held)))
     if ('value' in stored) {
       delete w.state.pending[key]
       w.state.order = [...w.view.items.filter(open).map((p) => p.id), item.id]
@@ -139,9 +142,15 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
    * Teilfehler darf derselbe Vorgang die fehlende Bindung im Profil ergänzen. Titel und Branch allein
    * belegen das nicht, dafür zählt die erste Revision des zugeordneten Arbeitsstands.
    */
-  async function permits(w: Workspace, branch: string, operationId?: string): Promise<PrResult<true>> {
+  async function permits(
+    w: Workspace,
+    branch: string,
+    operationId?: string,
+    planned?: readonly PlannedRecord[]
+  ): Promise<PrResult<true>> {
     const refusal = await refusalOn(w, branch)
     if (refusal) return refusal
+    if (planned?.length && (await checkoutConflict(files, w.catalog, branch, planned))) return { reason: 'copies' }
     const matches = w.view.items.filter((p) => open(p) && p.branch === branch)
     if (!matches.length) return { value: true }
     const [found] = matches
@@ -179,7 +188,7 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     }
     const make: PersonalCreation = {
       current,
-      permits: (branch, operationId) => onCurrent((w) => permits(w, branch, operationId)),
+      permits: (branch, operationId, planned) => onCurrent((w) => permits(w, branch, operationId, planned)),
       reserve: (branch, operationId, path) =>
         onCurrent(async (w) => {
           if (held) return { reason: 'busy' }

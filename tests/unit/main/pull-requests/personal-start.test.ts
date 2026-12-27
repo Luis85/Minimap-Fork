@@ -1,0 +1,141 @@
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createPersonalGit } from '@src/main/adapters/git-cli/personal'
+import { absolutePath } from '@src/shared/brands'
+import { ok, repo, runGit } from './personal-repo.testutil'
+
+const branch = 'workspaces/Luisa'
+const directory = '.minimap/pull-requests'
+const file = directory + '/pr-alt.md'
+type Personal = Awaited<ReturnType<typeof repo>>
+let folder: string
+
+beforeEach(async () => {
+  folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-einrichtung-')))
+})
+afterEach(() => rm(folder, { recursive: true, force: true }))
+
+async function state({ root, parts, run }: Personal) {
+  return {
+    refs: await run(root, 'for-each-ref'),
+    copies: await run(root, 'worktree', 'list', '--porcelain'),
+    contexts: ok(await parts.workContexts.as({ kind: 'user' }).list(root)),
+    assignments: ok(await parts.workContexts.assignments(root)),
+    profile: parts.prProfile.records.read()
+  }
+}
+
+async function linked(p: Personal) {
+  const path = absolutePath(join(folder, 'Kopie'))
+  await p.run(p.root, 'worktree', 'add', '-b', branch, path)
+  return path
+}
+
+const row = (name: string, merged: boolean) =>
+  [
+    '---',
+    'schema_version: 3',
+    'id: pr-alt',
+    'title: Alt',
+    'stage: design',
+    'branch: ' + name,
+    'base: main',
+    ...(merged ? ['local_merged_at: "2026-01-01T00:00:00.000Z"'] : []),
+    '---',
+    '',
+    '# Alt',
+    ''
+  ].join('\n')
+
+it.each(['persönlicher Branch', 'main'])(
+  'M2-88 hält widersprechende Branches derselben Akte vor der Anlage an, abgeschlossen in %s',
+  async (where) => {
+    const p = await repo(folder)
+    const { root, run, ensure } = p
+    const here = where === 'main'
+    await run(root, 'switch', '-c', branch)
+    await mkdir(join(root, directory), { recursive: true })
+    await writeFile(join(root, file), row(here ? 'csv' : branch, !here))
+    await run(root, 'add', '--', file)
+    await run(root, 'commit', '-m', 'Zweite Fassung')
+    await run(root, 'switch', 'main')
+    await mkdir(join(root, directory), { recursive: true })
+    const original = row(here ? branch : 'csv', here)
+    await writeFile(join(root, file), original)
+    const before = await state(p)
+    expect(await ensure()).toEqual({ reason: 'copies' })
+    expect(await state(p)).toEqual(before)
+    expect(await readFile(join(root, file), 'utf8')).toBe(original)
+    await rm(join(root, file))
+    expect(ok(await ensure()).pr.branch).toBe(branch)
+  }
+)
+
+it('M2-88 ersetzt eine verlorene persönliche Arbeitskopie nicht ohne deren Entwurf', async () => {
+  const p = await repo(folder)
+  const { root, run, ensure } = p
+  const { pr } = ok(await ensure())
+  const path = pr.worktree!
+  await run(root, 'worktree', 'unlock', path)
+  await rm(join(path, directory, pr.id + '.md'))
+  await run(root, 'worktree', 'remove', path)
+  const before = await state(p)
+  expect(await ensure()).toEqual({ reason: 'missing' })
+  expect(await state(p)).toEqual(before)
+})
+
+it('M2-88 beendet die Anlage vor dem Arbeitsstand, wenn das Aktenverzeichnis nicht angelegt werden darf', async () => {
+  const p = await repo(folder)
+  await linked(p)
+  const denied = vi.spyOn(p.parts.files, 'makeFolder').mockResolvedValueOnce({ reason: 'failed' })
+  const before = await state(p)
+  expect(await p.ensure()).toEqual({ reason: 'unavailable' })
+  expect(await state(p)).toEqual(before)
+  denied.mockRestore()
+  expect(ok(await p.ensure()).pr.branch).toBe(branch)
+})
+
+it('M2-88 ordnet nur einmal zu und lässt nach späterer Belegung die Akte ungeschrieben', async () => {
+  let busy = false
+  const p = await repo(folder, () => busy)
+  const path = await linked(p)
+  const assign = vi.spyOn(p.parts.workContexts, 'assign')
+  const original = p.parts.files.makeFolder
+  p.parts.files.makeFolder = async (...args) => {
+    const result = await original(...args)
+    if (assign.mock.calls.length) busy = true
+    return result
+  }
+  expect(await p.ensure()).toEqual({ reason: 'busy' })
+  expect(await readdir(join(path, directory))).toEqual([])
+  expect(assign).toHaveBeenCalledOnce()
+  busy = false
+  p.parts.files.makeFolder = original
+  expect(ok(await p.ensure()).pr.branch).toBe(branch)
+  expect((await state(p)).assignments).toHaveLength(1)
+})
+
+it('M2-88 beachtet den Projektwechsel während der letzten Git-Abfrage', async () => {
+  const p = await repo(folder)
+  const contexts = p.parts.workContexts
+  const projectId = contexts.projectId
+  let queries = 0
+  contexts.projectId = async (...args) => (queries >= 2 ? { reason: 'forbidden' } : projectId(...args))
+  p.parts.ports.prPersonalGit = createPersonalGit(
+    {
+      runGit: async (args, options) => {
+        const result = await runGit(args, options)
+        if (args.includes('show-ref')) queries++
+        return result
+      }
+    },
+    async () => 'Luisa'
+  )
+  const before = await state(p)
+  expect(await p.ensure()).toEqual({ reason: 'stale' })
+  contexts.projectId = projectId
+  expect(queries).toBe(2)
+  expect(await state(p)).toEqual(before)
+})

@@ -37,6 +37,40 @@ export async function lockedBranches(files: Files, catalog: Catalog): Promise<st
   return [...new Set([...names.flat(), ...catalog.copyConflicts.keys()])].sort()
 }
 
+export interface PlannedRecord {
+  id: string
+  branch: string | null | undefined
+  readable: boolean
+}
+
+/** Nur wenn bisher keine Kopie lesbar ist, stehen die Branches noch nicht in der Auswahl des Katalogs. */
+async function otherBranches(files: Files, catalog: Catalog, id: string) {
+  const others = catalog.damaged.filter((one) => one.item.id === id)
+  const names = await Promise.all(others.map(({ root, path }) => identityOf(files, catalog, root, path)))
+  return names.flatMap((identity) => identity?.branch ?? [])
+}
+
+/**
+ * Die neue Arbeitskopie liegt am persönlichen Branch. Sobald eine Kopie derselben ID ihn nennt, wäre
+ * sie damit am richtigen Ort. Wie in `leading` ist sie nur bei genau einem genannten Branch maßgeblich.
+ * Eine unlesbare führende Kopie sperrt die bisher lesbare ebenso.
+ */
+export async function checkoutConflict(
+  files: Files,
+  catalog: Catalog,
+  branch: string,
+  planned: readonly PlannedRecord[]
+) {
+  for (const next of planned) {
+    const present = catalog.branchesById.get(next.id)
+    if (!present && next.branch !== branch) continue
+    const names = new Set(present ?? (await otherBranches(files, catalog, next.id)))
+    if (next.branch) names.add(next.branch)
+    if (names.has(branch) && (names.size > 1 || (present && !next.readable))) return true
+  }
+  return false
+}
+
 /** Der Kopienkonflikt, der für den Branch eine zusätzliche Akte verhindert (M2-90). */
 export function copiesFor(catalog: Catalog, branch: string): PrDamage | undefined {
   return catalog.copyConflicts.get(branch)

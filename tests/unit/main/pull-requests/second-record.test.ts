@@ -36,13 +36,13 @@ function project(texts: Contents, others: [at: AbsolutePath, texts: Contents, br
     copies.set(at, memoryFiles(contents))
     branches.set(at, branch ?? `b-${at.slice(1)}`)
   }
-  const at = <K extends 'list' | 'readText' | 'readBytes' | 'makeFolder' | 'writeText'>(method: K) =>
+  const at = <K extends 'list' | 'readText' | 'readBytes' | 'makeFolder' | 'writeText' | 'stat'>(method: K) =>
     ((env: AbsolutePath, ...rest: unknown[]) =>
       (copies.get(env)![method] as (...args: unknown[]) => unknown)(env, ...rest)) as EnvironmentFiles[K]
   const files: EnvironmentFiles = {
     ...memoryFiles({}),
     ...{ list: at('list'), readText: at('readText'), readBytes: at('readBytes') },
-    ...{ makeFolder: at('makeFolder'), writeText: at('writeText') }
+    ...{ makeFolder: at('makeFolder'), writeText: at('writeText'), stat: at('stat') }
   }
   const git = fakeGit()
   git.workflow.listWorktrees = async () => ({

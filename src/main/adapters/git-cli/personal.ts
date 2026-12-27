@@ -118,6 +118,7 @@ async function checkout(run: GitCall, readTip: ReadTip, ...input: Checkout): Pro
   const branch = 'workspaces/' + user
   const existing = await linked(run, root, branch)
   if (existing) return existing
+  if (input[3]?.existingOnly) return { reason: 'missing' }
   return add(run, readTip, main, ...input)
 }
 
@@ -137,7 +138,7 @@ async function add(
   run: GitCall,
   readTip: ReadTip,
   main: string,
-  ...[root, user, permitted, checkRecord]: Checkout
+  ...[root, user, permitted, options]: Checkout
 ): Promise<PrResult<AbsolutePath>> {
   const branch = 'workspaces/' + user
   const parent = root + '.worktrees'
@@ -146,8 +147,8 @@ async function add(
   if (!(await absent(path)) || dirname(path) !== parent) return conflict
   const tip = await readTip(root, branch)
   if (tip === undefined) return failure
-  if (checkRecord) {
-    const checked = await checkRecords(run, root, tip ?? main, checkRecord)
+  if (options?.checkRecord) {
+    const checked = await checkRecords(run, root, tip ?? main, options.checkRecord)
     if ('reason' in checked) return checked
   }
   const allowed = await permitted?.()
@@ -155,6 +156,7 @@ async function add(
   const current = await readTip(root, branch)
   if (current === undefined) return failure
   if (tip !== current || (!tip && (await hash(localObjects(run), root, 'refs/heads/main')) !== main)) return conflict
+  if (options?.current && !(await options.current())) return { reason: 'stale' }
   const args = tip ? [path, branch] : ['--no-track', '-b', branch, path, main]
   const result = await run(root, ['-c', 'submodule.recurse=false', 'worktree', 'add', '--lock', ...args])
   if (result === undefined) return failure
