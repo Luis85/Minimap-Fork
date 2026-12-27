@@ -29,6 +29,20 @@ function permitted(file: string, node: ts.Node, specifier: string): boolean {
     .replace(/\.[cm]?[jt]sx?$/, '')
     .replace(/\/index$/, '')
   if ((target !== 'src/main' && !target.startsWith('src/main/')) || own.test(path) || ports.has(target)) return true
+  // Der Port meldet den Grund für ein fehlgeschlagenes Speichern, ohne den Dateipfad zu verraten.
+  if (file === 'src/main/ports/remote-control.ts' && target === 'src/main/ports/write-failure') {
+    const clause = ts.isImportDeclaration(node) && node.importClause
+    const names = clause && clause.namedBindings
+    return !!(
+      clause &&
+      clause.isTypeOnly &&
+      !clause.name &&
+      names &&
+      ts.isNamedImports(names) &&
+      names.elements.length === 1 &&
+      names.elements[0]?.getText() === 'WriteFailure'
+    )
+  }
   const allowed = exceptions.find(
     (rule) => file === 'src/main/adapters/remote-control/' + rule.file && target === 'src/main/adapters/' + rule.module
   )

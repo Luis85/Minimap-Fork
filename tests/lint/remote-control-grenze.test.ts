@@ -10,6 +10,14 @@ describe('Die Fernsteuerung erreicht die Fachdienste nur über das Tor (agenten-
   function findings(text: string, file = 'src/main/remote-control/probe.ts') {
     return remoteBoundary([{ file, text }]).filter((line) => line.startsWith(file + ' → '))
   }
+  it('erlaubt nur dem Port den Fehlertyp des Speicherns', () => {
+    const file = 'src/main/ports/remote-control.ts'
+    const allowed = "import type { WriteFailure } from './write-failure'"
+    expect(findings(allowed, file)).toEqual([])
+    expect(findings(allowed.replace('./write-failure', '../ports/write-failure'))).toHaveLength(1)
+    expect(findings(allowed.replace('type ', ''), file)).toHaveLength(1)
+    expect(findings(allowed.replace('WriteFailure', 'Sessions'), file)).toHaveLength(1)
+  })
   it.each([
     ['sessions', 'Sessions'],
     ['terminal', 'Terminals'],
