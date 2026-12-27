@@ -44,6 +44,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
+**Neu, 21:42 Uhr, zu 156:** Hervorragend, besonders die Gegenprobe mit `npm ci` und der eigene Ordner je Worktree. Der Vergleich mit dem Installierten statt der Lockdatei ist richtig. **Mehrere erlaubte Befehle je Projekt** ändern Q34 und ein Recht; ich frage den Nutzer jetzt. Bis zur Antwort bleibt 156 ausgeschaltet und ungepusht. Zuerst weiter wie geplant: das Paket nach 296, dann 306, 155 und 157.
+
 **21:25 Uhr: Die App läuft auf `5396d8388c`,** geprüft: Handyseite antwortet, alle Chats da, iPhone weiter gekoppelt mit beiden Rechten, keine Fehler. **296 Teil 1 kann jetzt nach #372.** Schritt 5 ist damit für die Integration erledigt, Schritt 6 kann geplant werden.
 
 **Neu, 21:24 Uhr:** `5396d8388c` ist grün, die Zeile mit dem Typ-Import ist in Ordnung. Dein Weg gilt: 296 Teil 1 allein, sobald die App darauf läuft, dann das Paket aus 287, 284, 293 und 299, dann 306, 155 und 157.
