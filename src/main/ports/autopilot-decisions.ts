@@ -32,7 +32,17 @@ export interface AutopilotDecisionRun {
   release: DecisionRelease
   phase: AutopilotDecisionPhase
   stoppedId?: AttachId | undefined
-  /** Ergebnisse, die nicht (mehr) freigeben: die beim Beginn des Wartens schon geltende Freigabe, frühere Runden. */
+  /**
+   * Seit wann der Lauf auf die Antwort wartet, in ms, auch solange seine Session noch arbeitet: Eine Freigabe, die danach und
+   * vor der Frist kam, gilt für ihn auch nach ihr (E357). Fehlt es (Läufe einer älteren App), gilt sie dann nicht mehr.
+   */
+  waitingSince?: number | undefined
+  /** Die Frist der Frage beim Anmelden, in ms: Vergisst der Speicher der Fragen sie, endet das Warten trotzdem. */
+  dueAt?: number | undefined
+  /**
+   * Ergebnisse, die nicht (mehr) freigeben: die beim Beginn des Wartens schon geltende Freigabe, frühere Runden, und was
+   * inzwischen ein anderer Lauf genutzt hat (E358).
+   */
   spent?: readonly string[] | undefined
   /**
    * Die Freigabe, die der Lauf genutzt hat: vor dem Prozessstart gespeichert, und sie bleibt seine, wenn sicher nichts
@@ -59,7 +69,7 @@ type Change = Pick<
 /** Was der Autopilot beim Anmelden nennt; Phase und verbrauchte Ergebnisse setzt der Speicher. */
 export type AutopilotDecisionRequest = Pick<
   AutopilotDecisionRun,
-  'ticket' | 'startedAt' | 'checkout' | 'cwd' | 'sessionId' | 'actor' | 'interactionId' | 'release'
+  'ticket' | 'startedAt' | 'checkout' | 'cwd' | 'sessionId' | 'actor' | 'interactionId' | 'release' | 'dueAt'
 >
 
 /** `known`: Derselbe Lauf (Session, Interaktion, Start) war schon angemeldet; sein Stand bleibt, wie er ist. */
@@ -68,11 +78,18 @@ type AutopilotDecisionRegistration = 'registered' | 'known' | 'unavailable'
 export interface AutopilotDecisionRuns {
   /** Die bekannten Entscheidungsläufe der Umgebung. */
   list(root: AbsolutePath): Promise<readonly AutopilotDecisionRun[]>
-  /** Atomar nur, wenn der gespeicherte Lauf noch genau `expected` ist. */
+  /**
+   * Atomar nur, wenn der gespeicherte Lauf noch genau `expected` ist. Eine Freigabe gilt nur für einen Lauf (E358): Nutzt sie
+   * dieser, steht sie im selben Zug bei jedem anderen offenen Lauf derselben Interaktion als verbraucht. Nutzte sie schon ein
+   * anderer, beginnt kein Fortsetzen: `false`, und sie steht dann hier als verbraucht.
+   */
   update(root: AbsolutePath, expected: AutopilotDecisionRun, change: Change): Promise<boolean>
   /**
    * Meldet einen Lauf an, atomar und wiederholbar: Ein schon bekannter Lauf bleibt unverändert, ein neuer beginnt
    * in `active` und übernimmt als `spent` jede Freigabe, die frühere Läufe derselben Interaktion verbraucht haben.
    */
-  register(root: AbsolutePath, request: AutopilotDecisionRequest): Promise<AutopilotDecisionRegistration>
+  register(
+    root: AbsolutePath,
+    request: AutopilotDecisionRequest & Pick<AutopilotDecisionRun, 'waitingSince'>
+  ): Promise<AutopilotDecisionRegistration>
 }
