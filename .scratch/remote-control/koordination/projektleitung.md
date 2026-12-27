@@ -87,6 +87,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 28.12.2026, 00:42 Uhr: #372 ist auf `17fc52b1d6` rot, nur ein Typfehler in einem Test.** `tests/unit/main/git/worktree-follow.test.ts(11,33)`: Dem nachgestellten `WorktreeWatch` fehlt `touched`. Die übrigen Prüfungen sind grün.
+
+- Das ist nach `device-chat.ts` der zweite Typfehler in Tests, der erst in der CI auffiel. **Bitte ab jetzt vor jedem Push auch die Typen der Tests örtlich prüfen,** unter der gemeinsamen Sperre. Eine Runde CI kostet 15 bis 25 Minuten.
+- #369 ist auf `2fb25bd0f9` grün, #357 darf nachziehen.
+
 **Neu, 28.12.2026, 00:37 Uhr: 313, Schritt 3 ist frei,** nach der Messung und mit einem zusätzlichen Test, der im Ticket steht (alte Fassung dazwischen, beschädigte kleine Datei). Da es um gespeicherte Gespräche geht, vor dem Push auch einmal mit einer Kopie des Profils starten und danach löschen. **316 darf mit Schritt 3 nicht zusammen in einen Push,** damit sich ein Rückfall sauber trennen lässt.
 
 **Neu, 28.12.2026, 00:21 Uhr: `main` steckt in #369 (`2fb25bd0f9`), nur Tickets und Doku.** Ist #369 grün, bitte in #357 mergen. Nach #372 kommt es dann **zusammen mit deinem nächsten ohnehin fälligen Push,** ohne eigene Runde; 313 Schritt 4 wartet nicht darauf.
