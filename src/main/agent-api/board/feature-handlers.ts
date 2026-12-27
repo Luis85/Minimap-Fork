@@ -5,6 +5,7 @@
 import type { CreateResult, FeatureEditResult, SunsetResult } from '../../../shared/workflow/model'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type * as ops from '../../../shared/agent-api/operations/change-a-feature'
+import type { FileReason } from '../../../shared/file-problem'
 import type { RefusalDetail } from '../../../shared/agent-api/refusal-detail'
 import type { BoardFeatures, FeatureWrite } from '../../ports/board-features'
 import type { EnvironmentServices, KernelServices } from '../../ports/environment-services'
@@ -15,7 +16,13 @@ export interface BoardFeatureHandlerParts {
 }
 
 type Unsaved = Exclude<FeatureEditResult | SunsetResult, { kind: 'saved' }>
-type Unchanged = 'not-found' | 'outside-scope' | 'write-failed'
+type Unchanged = 'not-found' | 'outside-scope' | 'credential-file' | 'write-failed'
+
+/** Der Grund des Datei-Ports als Grund der Operation. */
+function wordOf(reason: FileReason): 'outside-scope' | 'credential-file' | 'write-failed' {
+  if (reason === 'credential-file') return reason
+  return reason === 'outside' ? 'outside-scope' : 'write-failed'
+}
 
 /** Warum ein Feature blieb, wie es ist; `changed` hat nur, wer einen Stand nennt. */
 function unchanged(result: Exclude<Unsaved, { kind: 'changed' }>): { reason: Unchanged; detail?: RefusalDetail }
@@ -25,7 +32,7 @@ function unchanged(result: Unsaved): { reason: Unchanged | 'revision-changed'; d
   if (result.kind === 'refused') return { reason: result.reason === 'gone' ? 'not-found' : 'outside-scope' }
   const { reason, entry } = result
   const file = { reason, entry, ...('tickets' in result && { done: result.tickets }) }
-  return { reason: reason === 'outside' ? 'outside-scope' : 'write-failed', detail: { file } }
+  return { reason: wordOf(reason), detail: { file } }
 }
 
 const INVALID = {
@@ -44,7 +51,7 @@ function notCreated(result: Exclude<CreateResult, { kind: 'created' }>) {
     return { reason: 'name-taken' as const, detail: { file: { reason: 'exists' as const, entry: result.path } } }
   const { reason, entry, created } = result
   const file = { reason, entry, ...(created.length > 0 && { left: created }) }
-  return { reason: reason === 'outside' ? ('outside-scope' as const) : ('write-failed' as const), detail: { file } }
+  return { reason: wordOf(reason), detail: { file } }
 }
 
 /** Ein Feature aus einem Aufruf für mehrere: sein neuer Stand oder warum es blieb, wie es war. */

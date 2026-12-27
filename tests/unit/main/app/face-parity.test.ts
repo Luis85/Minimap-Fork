@@ -4,6 +4,7 @@
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { join } from 'node:path'
 import { realPlaces } from '@src/main/adapters/node-files/real-places'
@@ -132,6 +133,7 @@ async function setup() {
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
   const openFolder = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
     ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
     ...{ folder: import.meta.dirname, sandboxes: join(import.meta.dirname, 'Sandboxes') }
   })

@@ -15,7 +15,7 @@ import { agentView } from '../ports/data-folder'
 import type { ServiceViewer } from '../ports/environment-services'
 import type { ReviewWriting } from '../ports/review-writing'
 import { boardWriteOf, lookedFolder, type BoardTicketsParts } from './board-tickets'
-import { ticketClosedFor } from './closed-ticket'
+import { ticketRefusal } from './closed-ticket'
 import { workflowConfigOf } from './follow'
 import { createPointEvidence } from './point-evidence'
 import { reportReviewBug } from './review-bug'
@@ -52,7 +52,8 @@ export const createReviewWriting =
     /** Schreibt für ein Ticket, das der Aufrufer sehen darf, im Ordner, wie ihn das offene Fenster nennt. */
     async function write<Result>(ticket: string, run: (folder: AbsolutePath) => Promise<Result>) {
       const folder = await lookedFolder(parts, environment)
-      if (await ticketClosedFor(viewer, state, parts.files, folder, ticket)) return outside
+      const refused = await ticketRefusal(viewer, state, parts.files, folder, ticket)
+      if (refused) return refused
       return run(folder)
     }
     /** Dasselbe, wenn es in der Warteschlange der Prüfung dieses Tickets an der Reihe ist. */

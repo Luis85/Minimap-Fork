@@ -234,7 +234,7 @@ describe('„durch die Regel“ besteht die gemeinsame Probe', () => {
         return entry.call({ ...world, files }, caller)
       }
     }
-    expect(await probe(without)).toEqual(['above/recipient: Inhalt'])
+    expect(await probe(without)).toEqual(['above/recipient: Inhalt', 'above/recipient: Inhalt von Zugangsdaten'])
   })
 
   it('der Fenster-Teil einer vertrauten Erweiterung liest wie der Besitzer', async () => {
@@ -247,7 +247,11 @@ describe('„durch die Regel“ besteht die gemeinsame Probe', () => {
         return extensionApiOver(world).call('readFile', { environment: world.environment, entry }, true)
       }
     })
-    expect(leaks).toEqual(['above/extension: Inhalt', 'above/extension: Name'])
+    expect(leaks).toEqual([
+      'above/extension: Inhalt',
+      'above/extension: Name',
+      'above/extension: Inhalt von Zugangsdaten'
+    ])
     expect(succeeded({ reason: 'x' })).toBe('')
   })
 })

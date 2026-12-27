@@ -16,6 +16,8 @@ import { inTerminal, shared, startable, root } from './computer'
 
 const secret = 'Nur für den Anbieter'
 const key = 'escape'
+/** Keine Datei enthält Zugangsdaten (agenten-zugriff/73). */
+const noCredentials = async () => false
 
 async function profile() {
   const folder = await mkdtemp(join(tmpdir(), 'device-audit-'))
@@ -179,7 +181,7 @@ it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen', 'F
       project: () => undefined,
       hasWindow: () => true,
       writer: (_id, current, order) =>
-        nativeAccess(steering, registry, item, current, catalogueTexts('de'), undefined, {
+        nativeAccess(steering, registry, item, current, catalogueTexts('de'), noCredentials, undefined, {
           ...order,
           stopped: sharing.signal
         })
@@ -189,7 +191,7 @@ it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen', 'F
     if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
     const { runId } = item.snapshot
     const reserve = vi.spyOn(ownership, 'request')
-    const shown = await nativeAccess(steering, registry, item, () => true, catalogueTexts('de')).read()
+    const shown = await nativeAccess(steering, registry, item, () => true, catalogueTexts('de'), noCredentials).read()
     const waiting = connection.call('sessions.send', { session, prompt: secret, sequence: shown!.sequence })
     await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
     if (cause === 'Gerät entfernt') await devices.revoke(id)

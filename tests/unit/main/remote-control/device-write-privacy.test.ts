@@ -1,4 +1,5 @@
 /** Eine einmal geprüfte Gerätekennung genügt nicht zum Schreiben in einen umgelenkten Ordner. */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { expect, it, vi } from 'vitest'
 import type { RemoteStart } from '@src/shared/remote'
 import { absolutePath } from '@src/shared/brands'
@@ -19,7 +20,7 @@ async function setup(tree = root) {
     if (args[2] && redirect) blocked = true
     return claim(tree, args[1], args[2], args[3])
   }
-  const sources = { dataFolder: { closed: async (path: string) => blocked && path === tree } }
+  const sources = { dataFolder: { ...noCredentials, closed: async (path: string) => blocked && path === tree } }
   const { chat, sessions, sources: local } = await shared({ folders, provider, sources })
   local.start.worktrees.create = async () => ({ path: tree, branch: 'test' })
   const [first, second] = await chat.starts.projects()
