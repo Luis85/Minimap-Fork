@@ -18,9 +18,12 @@ export interface FetchCall {
   /** Der Mensch wartet darauf. */
   first: boolean
   signal: AbortSignal
+  /** Das Repository, das er bei der Plattform fragt; mehrere Umgebungen können daran arbeiten. */
+  repository?: string | undefined
 }
 
 interface Fetch {
+  repository: string | undefined
   readers: Set<Pick<FetchCall, 'first'>>
   controller: AbortController
   answer: Promise<unknown>
@@ -36,11 +39,15 @@ interface Line {
 
 const isFirst = ({ readers }: Fetch): boolean => [...readers].some(({ first }) => first)
 
-function createFetch(work: (signal: AbortSignal) => Promise<unknown>): Fetch {
+/** Dasselbe Repository, gleich wie es geschrieben ist: Die Plattformen unterscheiden Groß- und Kleinschreibung nicht. */
+const plain = (repository: string | undefined): string | undefined => repository?.toLowerCase()
+
+function createFetch(repository: string | undefined, work: (signal: AbortSignal) => Promise<unknown>): Fetch {
   const controller = new AbortController()
   let answered: (answer: unknown) => void
   const answer = new Promise<unknown>((resolve) => (answered = resolve))
   return {
+    repository: plain(repository),
     readers: new Set(),
     controller,
     answer,
@@ -87,13 +94,13 @@ export function createFetches() {
      */
     async run<T>(
       environment: string,
-      { key, first, signal }: FetchCall,
+      { key, first, signal, repository }: FetchCall,
       work: (signal: AbortSignal) => Promise<T>
     ): Promise<T | undefined> {
       if (signal.aborted) return undefined
       const line: Line = lines.get(environment) ?? { open: new Map(), running: new Set() }
       lines.set(environment, line)
-      const fetch = line.open.get(key) ?? createFetch(work)
+      const fetch = line.open.get(key) ?? createFetch(repository, work)
       line.open.set(key, fetch)
       const reader = { first }
       fetch.readers.add(reader)
@@ -108,10 +115,15 @@ export function createFetches() {
       advance(environment, line)
       return answer
     },
-    /** Bei der Plattform wurde geschrieben: Auf einen Abruf von davor wartet niemand Neues mehr. */
-    written(environment: string): void {
-      const line = lines.get(environment)
-      for (const fetch of line?.running ?? []) close(line!, fetch)
+    /**
+     * Bei der Plattform wurde geschrieben: Auf einen Abruf von davor wartet niemand Neues mehr, auch nicht in einer
+     * anderen Umgebung am selben `repository`. Ohne Angabe gilt es nur für `environment`.
+     */
+    written(environment: string, repository?: string): void {
+      const about = plain(repository)
+      for (const [name, line] of lines)
+        for (const fetch of line.running)
+          if (name === environment || (about !== undefined && fetch.repository === about)) close(line, fetch)
     }
   }
 }

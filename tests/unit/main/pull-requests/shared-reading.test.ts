@@ -5,7 +5,9 @@ import type { PrInspection } from '@src/shared/pull-requests'
 import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { codex, owner } from '@tests/support/agent-api-example'
-import { BASE, gateOfPullRequests, HEAD, pullRequestService, recorded } from '@tests/support/pull-request-operations'
+import { gateOfPullRequests } from '@tests/support/pull-request-operations'
+import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
+import { pullRequestService } from '@tests/support/pull-request-service'
 
 const environment = absolutePath('/projekt')
 const inspection: PrInspection = {
