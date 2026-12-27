@@ -243,14 +243,18 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', { timeout: 30_000 },
   })
   it('verwirft einen Entwurf nur ausdrücklich und nur im eigenen Stand', async () => {
     const draft = { id: uuid(), base: 1, operationId: uuid(), title: 'Neuer Titel', changes: [] }
-    expect(value(await a.saveDraft(projectId, id, draft))).toEqual({ ...draft, saved: expect.any(Number) })
+    const kept = value(await a.saveDraft(projectId, id, draft))
+    expect(kept).toEqual({ ...draft, saved: expect.any(Number) })
     const other = value(
       await a.create(projectId, { operationId: uuid(), title: 'Anderer', entries: [], provenance: fensterA })
     )
     expect(await a.saveDraft(projectId, other.id, draft)).toEqual({ reason: 'invalid' })
     expect(await a.saveDraft(projectId, id, { ...draft, base: 9 })).toEqual({ reason: 'invalid' })
     expect(await a.discardDraft(crypto.randomUUID(), id, draft.id)).toEqual({ reason: 'not-found' })
-    expect(value(await a.discardDraft(projectId, id, draft.id))).toBe(true)
+    // Im falschen Stand bleibt er, im eigenen geht er.
+    expect(value(await a.discardDraft(projectId, other.id, draft.id, kept.saved))).toBe(true)
+    expect(value(await a.drafts(projectId, id))).toEqual([kept])
+    expect(value(await a.discardDraft(projectId, id, draft.id, kept.saved))).toBe(true)
     expect(value(await a.drafts(projectId, id))).toEqual([])
     const raw = new DatabaseSync(path)
     raw.prepare('INSERT INTO drafts VALUES(?,?,1,?,NULL,NULL,?,0)').run(uuid(), id, uuid(), '{kaputt')
