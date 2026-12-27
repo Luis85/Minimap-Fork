@@ -46,6 +46,7 @@ interface StartParts {
   providers: ReturnType<typeof remoteProviders>
   worktrees: ChatWorktrees
   platform: PathPlatform
+  allowed(path: string): Promise<boolean>
   /** Das Fenster des Projekts; ohne ist es nicht offen. */
   pageOf(root: AbsolutePath): WindowConnection | undefined
   gate?: ContextGate | undefined
@@ -76,7 +77,7 @@ function causeOf(error: unknown, prompt = ''): Error {
   return cause
 }
 
-export function sessionStarter({ sessions, providers, worktrees, platform, pageOf, gate, log }: StartParts) {
+export function sessionStarter({ sessions, providers, worktrees, platform, allowed, pageOf, gate, log }: StartParts) {
   const requests = new Map<string, Promise<Started>>()
 
   /** Protokolliert, warum ein Start misslang. */
@@ -94,6 +95,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   }
 
   async function keyOf(root: AbsolutePath, path: string): Promise<string | undefined> {
+    if (!(await allowed(path))) return
     const folders = await sessions.folders(root)
     return 'value' in folders ? folders.value.find((item) => sameFolder(item.path, path, platform))?.key : undefined
   }
@@ -125,6 +127,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     valid: () => boolean
   ) {
     const { root, request, model, effort, profile } = input
+    if (!(await allowed(root)) || !valid()) return { reason: 'closed' as const }
     const opened = await sessions.open(root, key, instance)
     if ('reason' in opened) return { reason: refusalOf(opened.reason) }
     const { sessionId, sequence } = opened.value.snapshot
@@ -156,8 +159,8 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   async function run(input: SessionStart, authorized: () => boolean): Promise<Started> {
     const { root } = input
     const stopped = (): RemoteStartRefusal | undefined => {
-      if (!authorized()) return { reason: 'right' }
-      return pageOf(root) ? undefined : { reason: 'closed' }
+      if (!pageOf(root)) return { reason: 'closed' }
+      return authorized() ? undefined : { reason: 'right' }
     }
     const valid = () => !stopped()
     const page = pageOf(root)
@@ -169,6 +172,8 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     if (!provider) return { reason: 'changed' }
     if (provider.state !== 'ready') return { reason: provider.state }
     if (!offers(provider, input)) return { reason: 'changed' }
+    const expired = stopped()
+    if (expired) return expired
     const text = await input.prompt()
     const halted = stopped()
     if (halted) return halted
