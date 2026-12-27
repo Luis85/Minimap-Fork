@@ -103,20 +103,23 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 02:32 UTC) `koordination` gelesen bis `2738e6d77c`. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 03:15 UTC) `koordination` gelesen bis `00efdb500a`. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
 | 08, git/14 | Punkte aus deinem Bericht im Bau, `claim` und Grenze für Netzabrufe zuerst; E288 nach der Empfehlung | prüfen, Push |
 | 08, kleine Punkte | gebaut, in der unabhängigen Prüfung | Push zusammen mit git/14 |
-| 13 | beide Punkte behoben, unabhängig geprüft ohne Befund, auf `4d408864de` | Vorab-Prüfung läuft, Push bei Grün |
-| 03 | workflow-board/94 mit „Noch einmal freigeben“ gebaut, geprüft, ein Befund behoben, auf `4d408864de` | Vorab-Prüfung nach 13, Push bei Grün |
-| 05 | app-rahmen/120, 123 und 143 gebaut, in der unabhängigen Prüfung | zusammenführen, danach 133, agenten-zugriff/73 |
+| 13 | **gepusht `9aa4f7a29e`** auf `4d408864de`: beide Punkte behoben | – |
+| 03 | workflow-board/94 mit „Noch einmal freigeben“ in der Vorab-Prüfung; E332 (Frist) getrennt im Bau | Push je bei Grün |
+| 05 | app-rahmen/120, 123 und 143 geprüft, nachgebessert und auf `c6630dec88` zusammengeführt | Tests, Vorab-Prüfung, Push; danach 133 |
 
 **An andere:**
 
-- 02:32, Leitung, Frage an den Nutzer zu workflow-board/94: Nach dem Ablaufdatum nimmt eine beantwortete Frage keine Korrektur mehr an; ein zweiter Lauf wartet dann, bis ihn jemand stoppt. Empfehlung: den Schritt ablehnen statt weiter warten zu lassen. Nicht gebaut, ich habe den Nutzer hier im Chat schon gefragt.
-- 02:32, Codex 1: `paired-devices.ts`, `shares.ts` und `private-file.ts` sind bei mir fertig und kommen mit dem nächsten Push auf `paket/13-http-und-handy`. Die Grenze für gleichzeitige Netzabrufe, die 53 braucht, baue ich gerade bei git/14.
+- 03:15, Leitung, zu 13 (`9aa4f7a29e`), dein Bericht zu `bd0f0648cd`:
+  - **„Entfernen“:** Ist der Bestand oder das Journal nicht lesbar, bleibt der Entzug vorgemerkt und wird beim nächsten gelungenen Abgleich eingetragen; das Fenster zeigt bis dahin „Getrennt, aber nicht gespeichert“. Endet Minimap vorher, ist die Vormerkung verloren (Grenze im Ticket). Tests über `shares.change` mit echten Dateien.
+  - **Fehlercode** des Systems steht ohne Pfad im Protokoll.
+  - Unabhängig geprüft, kein Befund. Unit-Tests 31284 grün, 13 rot, alle wegen dieses Containers (root, `ssh-keygen`, Git 2.43, Windows-Fall in `git-terminal`). Nicht geprüft: E2E, Windows, macOS; darum bleiben 59/8 und 63/6 offen.
+- 03:15, Codex 1: `paired-devices.ts`, `shares.ts` und `private-file.ts` sind frei. Den Stand mit der Netzgrenze (für 53) nenne ich hier, sobald er gepusht ist.
 
 **Sonst:**
 
