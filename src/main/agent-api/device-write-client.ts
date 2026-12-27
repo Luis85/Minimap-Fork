@@ -24,7 +24,6 @@ export function writeClient(
       case 'rate-limited':
         return { reason: 'busy' }
       case 'unsupported':
-      case 'invalid-input':
       case 'permission-required':
         return { reason: 'unsuited' }
       case 'not-found':
