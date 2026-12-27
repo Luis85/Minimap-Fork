@@ -70,7 +70,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-060 | 27.12.2026 | Bug | „Token ein“ lässt bei Claude den Zwischenspeicher weg, 954 statt vieler Millionen | stört | remote-control/257 | übergeben (freigegeben; Speichern mit 251, Anzeige mit 254 und 255) |
 | FB-061 | 27.12.2026 | Bug | Titel und Fußbereich wirken aktiv; keine Hover- und Active-Zustände am Handy | stört | remote-control/258, 259 | übergeben (angenommen und geteilt; 258 früh, 259 nach 254, 255 und 150) |
 | FB-062 | 27.12.2026 | Verbesserung | Aktionen eines Chats in eigenem Menü statt am Ende von „Mehr zum Chat“ | stört | remote-control/260 | übergeben (freigegeben, mit 254, 255, 150 und 257) |
-| FB-063 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ neu gestalten, Auswahl aus Entwürfen | stört | remote-control/261 | übergeben (angenommen, Entwürfe macht die Projektleitung; Rückfrage beim Nutzer offen) |
+| FB-063 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ neu gestalten, Auswahl aus Entwürfen | stört | remote-control/261 | übergeben (angenommen, Entwürfe macht die Projektleitung; Nutzer bestätigt: das ganze Blatt) |
 | FB-064 | 27.12.2026 | Bug | Nachricht wird mit Fehler abgelehnt, wenn der Lauf gerade endet oder beginnt | stört | remote-control/262 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026

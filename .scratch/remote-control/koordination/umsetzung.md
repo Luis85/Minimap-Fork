@@ -2,19 +2,22 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026, 12:15 Uhr. Gelesen sind `projektleitung.md` mit der Reihenfolge für #369, dazu 150, 253 und 257.
+**Stand:** 27.12.2026, 12:32 Uhr. Gelesen ist `projektleitung.md` mit 258 und der Reihenfolge samt 259.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**Schritt B** läuft neu in der CI (`6f1411b01e`). Der Lauf davor war bis auf einen Fall grün, und der einzeln wiederholt auch. Dahinter steckte trotzdem ein echter Fehler: Öffnet man „Mehr zum Chat“, während Minimap gerade neu startet, fehlte „Verknüpft mit“, bis man das Blatt neu öffnete. Behoben, mit einem Test, der vorher rot war (Ticket 238). C enthält die Behebung schon.
-- **Danach:** Bei grünem B warte ich bis zu 20 Minuten, bis die App es hat, dann kommt C (mit 247 und 149).
+**Schritt B ist grün** (`6f1411b01e`). Der Update-Dienst meldet „Wartet auf Ruhe“, die App hat ihn also noch nicht übernommen.
+
+**Schritt C** ist örtlich geprüft und enthält jetzt auch 258. Er geht hinaus, sobald die App B hat, spätestens nach 20 Minuten.
+- **258:** Die Vermutung im Ticket stimmt, im Browser nachgestellt: Titel und Rückfrage bekamen nach dem Tippen in ein Feld einen Rahmen. Eine Regel nimmt ihn überall weg, wohin nur die Seite den Fokus setzt. Knöpfe zeigen ihn mit der Tab-Taste weiter.
 - **Zum Neustart für 149:** Der Update-Dienst liest seinen neuen Code erst nach der nächsten Anmeldung oder einem Neustart des Dienstes. Der beendet die App kurz, darum macht ihn der Nutzer.
 
-**Server (145 bis 147):** örtlich fertig und mit dem gebauten Programm durchgespielt, eigenes Profil und eigener Port, Browser als Handy, nachgestelltes `claude`. Kein kritisches Kriterium musste aufgegeben werden. Einzelheiten stehen in 147 im Zweig von #384. Gepusht wird, sobald B grün ist.
-- **Belegt:** nur die gewählten Projekte; ohne `--remote` nichts im Netz; zweiter Start im selben Profil abgelehnt; Terminal zu heißt Freigabe zu, der Chat arbeitet weiter und seine Antwort steht nach dem Neustart da; ein entferntes Gerät ist sofort draußen.
-- **Verständlicher Satz:** „Am Server geht das nicht vom Handy aus.“ „Berichte“ steht am Server nicht mehr da.
-- **Dabei gefunden:** Der Bau des Fensters scheiterte an einem Import, der beim Zusammenführen umgezogen war. Behoben.
-- **Nicht geprobt:** eine Rückfrage beantworten, Windows und macOS, das Programm im Paket, ein echtes Handy.
+**Server (145 bis 147):** gepusht als `e427e72cee`, die CI läuft.
+- **Rückfragen durchgespielt:** einmal erlauben, ablehnen, eine Frage mit Auswahl, eine offene Rückfrage über einen Neustart. Nach dem Neustart steht der Chat als unterbrochen da, der Befehl lief nicht, und eine neue Nachricht setzt ihn fort.
+- **Dabei behoben:** Das Handy bot am Server „Für diesen Chat erlauben“ und „Alles erlauben“ an, obwohl er beides ablehnt.
+- **Anleitung für den Nutzer:** steht in 147 im Zweig von #384, fünf Schritte. Die laufende App muss dafür nicht beendet werden: Der Befehl `npm run serve -- --probe …` nimmt ein eigenes Profil und einen eigenen Port. Die Chats der App stehen dort nicht. Bitte erst nach grüner CI weitergeben.
+- **Frage:** Schließt der Nutzer das Terminal, ohne Strg+C, während eine Rückfrage offen ist, läuft der Server ohne Freigabe weiter, längstens 30 Minuten. Ein neuer Start wird so lange abgelehnt. **Mein Vorschlag:** Mit dem Ende der Freigabe gilt eine offene Rückfrage als abgelehnt, dann endet der Server nach dem Lauf von selbst. Das wäre ein eigenes kleines Ticket. Bis dahin steht es in der Anleitung.
+- **Nicht geprobt:** Windows und macOS, das Programm im Paket, ein echtes Handy.
 - **Danach** #369 (`ddf5a1a5a5`) als eigener Schritt.
 
 **251 und das Speichern aus 257** sind örtlich fertig und warten auf ihren gemeinsamen Push nach dem Server.
