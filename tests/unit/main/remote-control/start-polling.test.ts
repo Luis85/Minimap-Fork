@@ -7,58 +7,66 @@ import { deferred } from '@tests/support/deferred'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 import { shared, startable } from './computer'
 
-it('zählt auch nach einer Minute nur einen Start und richtet den Worktree genau einmal ein', async ({
-  onTestFinished
-}) => {
-  const provider = fakeNativeProvider('wait')
-  provider.capabilities = async () => ({ value: startable })
-  const { chat, sources } = await shared({ provider })
-  const project = (await chat.starts.projects())[0]!.id
-  const order: RemoteStart = {
-    project,
-    request: crypto.randomUUID(),
-    profile: 'approval',
-    provider: 'fake',
-    model: 'm',
-    effort: null,
-    folder: 'worktree',
-    prompt: 'Baue den Export'
-  }
-  const setup = deferred<void>()
-  const create = vi.fn(async () => {
-    await setup.promise
-    return { reason: 'setup' as const, branch: 'minimap/session-a' }
-  })
-  sources.start.worktrees.create = create
-  const cleanups: (() => unknown)[] = []
-  onTestFinished(async () => {
+it(
+  'zählt auch nach einer Minute nur einen Start und richtet den Worktree genau einmal ein',
+  { timeout: 30000 },
+  async ({ onTestFinished }) => {
+    const provider = fakeNativeProvider('wait')
+    provider.capabilities = async () => ({ value: startable })
+    const { chat, sources } = await shared({ provider })
+    const project = (await chat.starts.projects())[0]!.id
+    const order: RemoteStart = {
+      project,
+      request: crypto.randomUUID(),
+      profile: 'approval',
+      provider: 'fake',
+      model: 'm',
+      effort: null,
+      folder: 'worktree',
+      prompt: 'Baue den Export'
+    }
+    const setup = deferred<void>()
+    const create = vi.fn(async () => {
+      await setup.promise
+      return { reason: 'setup' as const, branch: 'minimap/session-a' }
+    })
+    sources.start.worktrees.create = create
+    const cleanups: (() => unknown)[] = []
+    onTestFinished(async () => {
+      setup.resolve()
+      for (const clean of cleanups.reverse()) await clean()
+    })
+    const { call } = await pairedDevice(chat, cleanups, { start: true }, 20)
+    for (let i = 0; i < 10; i++) expect((await call('/start', order)).status).toBe(202)
+    async function start(input = order): Promise<unknown> {
+      let reply = await call('/start', input)
+      for (let i = 0; i < 10 && reply.status === 202; i++) reply = await call('/start', input)
+      expect(reply.status).toBe(200)
+      return JSON.parse(reply.data)
+    }
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce())
+    const now = performance.now.bind(performance)
+    let offset = 61_000
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + offset)
+    onTestFinished(() => {
+      clock.mockRestore()
+    })
+    const fresh = () => start({ ...order, request: crypto.randomUUID(), model: 'unbekannt' })
+    for (let i = 0; i < 6; i++) expect(await fresh()).toEqual({ reason: 'changed' })
+    expect(await fresh()).toEqual({ reason: 'busy' })
+    // Auch mehr als hundert fertige Anfragen verdrängen die laufende Einrichtung nicht.
+    for (let minute = 2; minute <= 18; minute++) {
+      offset = minute * 61_000
+      for (let i = 0; i < 6; i++) expect(await fresh()).toEqual({ reason: 'changed' })
+    }
+    expect((await call('/start', order)).status).toBe(202)
     setup.resolve()
-    for (const clean of cleanups.reverse()) await clean()
-  })
-  const { call } = await pairedDevice(chat, cleanups, { start: true }, 20)
-  for (let i = 0; i < 10; i++) expect((await call('/start', order)).status).toBe(202)
-  async function start(input = order): Promise<unknown> {
-    let reply = await call('/start', input)
-    for (let i = 0; i < 10 && reply.status === 202; i++) reply = await call('/start', input)
-    expect(reply.status).toBe(200)
-    return JSON.parse(reply.data)
+    const expected = { reason: 'setup', worktree: 'minimap/session-a' }
+    expect(await start()).toEqual(expected)
+    expect(await start()).toEqual(expected)
+    expect(create).toHaveBeenCalledOnce()
   }
-  await vi.waitFor(() => expect(create).toHaveBeenCalledOnce())
-  const now = performance.now.bind(performance)
-  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + 61_000)
-  onTestFinished(() => {
-    clock.mockRestore()
-  })
-  const fresh = () => start({ ...order, request: crypto.randomUUID(), model: 'unbekannt' })
-  for (let i = 0; i < 6; i++) expect(await fresh()).toEqual({ reason: 'changed' })
-  expect(await fresh()).toEqual({ reason: 'busy' })
-  expect((await call('/start', order)).status).toBe(202)
-  setup.resolve()
-  const expected = { reason: 'setup', worktree: 'minimap/session-a' }
-  expect(await start()).toEqual(expected)
-  expect(await start()).toEqual(expected)
-  expect(create).toHaveBeenCalledOnce()
-})
+)
 
 it('reserviert gleichzeitig eintreffende Starts vor dem ersten Ergebnis je Gerät und Projekt genau einmal', () => {
   const root = absolutePath('/repo')

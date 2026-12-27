@@ -10,7 +10,7 @@ interface Order {
 }
 
 /** Wie die Entwürfe überstehen auch offene Quittungen einen Wechsel zur Liste. */
-export function useOrders() {
+export function useOrders(delivered: (id: string, text: string) => void) {
   const { send } = useConnection()
   const orders = shallowReactive(new Map<string, Order>())
   function reset() {
@@ -20,7 +20,10 @@ export function useOrders() {
   async function submit({ id, sequence }: { id: string; sequence: number }, prompt: string): Promise<Delivery> {
     const last = orders.get(id)
     if (last?.pending) return 'busy'
-    const order = last?.prompt === prompt ? last : { prompt, sequence, commandId: crypto.randomUUID(), pending: false }
+    const order =
+      last?.prompt.trim() === prompt.trim()
+        ? last
+        : { prompt, sequence, commandId: crypto.randomUUID(), pending: false }
     orders.set(id, { ...order, pending: true })
     const current = () => orders.get(id)?.commandId === order.commandId
     while (current()) {
@@ -30,9 +33,10 @@ export function useOrders() {
         await new Promise((resolve) => setTimeout(resolve, 1500))
         continue
       }
+      if (result === 'done') delivered(id, prompt)
       if (result === 'offline' || result === 'unconfirmed') orders.set(id, order)
       else orders.delete(id)
-      return result
+      return result === 'failed' ? 'unconfirmed' : result
     }
     return 'offline'
   }

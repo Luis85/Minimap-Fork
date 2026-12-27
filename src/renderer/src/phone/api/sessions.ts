@@ -66,7 +66,9 @@ export async function sendPrompt(
   commandId: string = crypto.randomUUID()
 ) {
   const answer = await send(remotePaths.prompt, { ...target, prompt, commandId })
-  return 'status' in answer && answer.status === 202 ? ('waiting' as const) : delivered(answer)
+  if ('status' in answer && answer.status === 202) return 'waiting' as const
+  const result = delivered(answer)
+  return result === 'unconfirmed' && 'status' in answer && answer.status === 409 ? ('failed' as const) : result
 }
 
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {

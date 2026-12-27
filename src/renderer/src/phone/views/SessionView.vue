@@ -151,7 +151,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :locked="locked || pending"
       @press="press"
       @type="sendDraft(type)"
-      @send="sendDraft(prompt)"
+      @send="prompt(draft)"
     />
     <ComposeDock
       v-else-if="dock === 'compose' && view"
@@ -160,7 +160,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :running="view.status === 'running'"
       :interruptible="!!view.runId"
       :locked="locked"
-      @send="sendDraft(prompt)"
+      @send="prompt(draft)"
       @interrupt="view.runId && interrupt(view.runId)"
     />
     <ReadOnlyDock

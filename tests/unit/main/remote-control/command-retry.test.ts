@@ -2,11 +2,13 @@
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { remoteRows, remoteView } from '@src/shared/remote'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 import { root, shared } from './computer'
 
 it('liefert einen Auftrag nach Verbindungsabbruch und Wiederholungen genau einmal aus', async () => {
-  const { chat, shares, open, sessions, provider } = await shared({ mode: 'wait' })
+  const provider = fakeNativeProvider('wait')
+  const { chat, shares, open, sessions } = await shared({ provider })
   const cleanups: (() => unknown)[] = [() => shares.dispose()]
   try {
     const start = vi.spyOn(provider, 'start')

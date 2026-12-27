@@ -50,8 +50,8 @@ const news = ref<string>()
 /** Filter der Pull Requests; sie überleben den Weg in einen und zurück. */
 const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: 'all', project: '' })
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
-const orders = useOrders()
 const drafts = reactive(new Map<string, string>())
+const orders = useOrders(clearDraft)
 const draftOf = (id: string): string => drafts.get(id) ?? ''
 /** Der Text kam an. Was man inzwischen weiterschrieb, bleibt. */
 function clearDraft(id: string, sent: string): void {
