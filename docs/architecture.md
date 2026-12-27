@@ -250,7 +250,7 @@ Der Zusammenbau erstellt nach der Einzelinstanzprüfung einmal das Register in `
 
 ### Sessions im Katalog (sessions/72)
 
-Ab API 1.9 lesen `sessions.list`, `sessions.get`, `sessions.read` und `sessions.watch` ab Stufe `see` die Umgebung des Aufrufers. Die Liste sortiert nach stabiler Kennung. Der Cursor ist die letzte gelieferte Kennung und gilt mit denselben Filtern. Der Strom liefert den Stand und danach je Änderung den betroffenen Eintrag. Der gemeinsame Strom des Tors prüft den Zugriff weiter und erneuert bei Rückstand den Stand.
+Ab API 1.10 lesen `sessions.list`, `sessions.get`, `sessions.read` und `sessions.watch` ab Stufe `see` die Umgebung des Aufrufers. Die Liste sortiert nach stabiler Kennung. Der Cursor ist die letzte gelieferte Kennung und gilt mit denselben Filtern. Der Strom liefert den Stand und danach je Änderung den betroffenen Eintrag. Der gemeinsame Strom des Tors prüft den Zugriff weiter und erneuert bei Rückstand den Stand.
 
 Der Verlauf kommt über `historyInEnvironment` aus dem nativen Gespräch oder dem Transkript der aktuellen Anbieterkennung. `limit` begrenzt die letzten Beiträge, `length` die Länge je Beitrag. `more` meldet ausgelassene ältere Beiträge und `truncated` gekürzten Text. Für Shells und fehlende Verläufe gilt `no-history`. Kein Handler liest den Bildschirm.
 
