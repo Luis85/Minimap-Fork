@@ -7,12 +7,15 @@ import type { DeviceView } from './device-views'
 import { callerScope } from './caller-scope'
 
 // Die Operationen der angemeldeten Erweiterung behalten ihre Kennungen und Gründe.
-const pullRequestsList = pullRequestOperations.find((op) => op.id === 'pull-requests.list')
-const pullRequestsInspect = pullRequestOperations.find((op) => op.id === 'pull-requests.inspect')
-if (!pullRequestsList || !pullRequestsInspect) throw new Error('pull-requests: fehlender Vertrag')
+type PullOperation = (typeof pullRequestOperations)[number]
+function registered<Id extends 'pull-requests.list' | 'pull-requests.inspect'>(id: Id) {
+  const operation = pullRequestOperations.find((op): op is Extract<PullOperation, { id: Id }> => op.id === id)
+  if (!operation) throw new Error(id)
+  return operation
+}
 const operations = [
-  { ...pullRequestsList, input: deviceInputs['pull-requests.list'], output: remotePullList },
-  { ...pullRequestsInspect, input: deviceInputs['pull-requests.inspect'], output: remoteInspection }
+  { ...registered('pull-requests.list'), input: deviceInputs['pull-requests.list'], output: remotePullList },
+  { ...registered('pull-requests.inspect'), input: deviceInputs['pull-requests.inspect'], output: remoteInspection }
 ] as const
 const handlers: OperationHandlers<typeof operations> = {
   'pull-requests.list': {
