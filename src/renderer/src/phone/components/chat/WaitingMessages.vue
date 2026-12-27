@@ -19,7 +19,13 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
 <template>
   <section :aria-label="t.waiting.title">
     <div v-for="message in waiting?.messages" :key="message.id">
-      <ChatMessage :text="message.text" :images="message.images" :files="message.files" waits />
+      <ChatMessage
+        :text="message.text"
+        :images="message.images"
+        :files="message.files"
+        :mentions="message.mentions"
+        waits
+      />
       <div class="state">
         <span class="quiet">{{ state }}</span>
         <UButton
@@ -38,6 +44,7 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
         :text="sending.text"
         :images="sending.images.length"
         :files="sending.files.map(({ name }) => name)"
+        :mentions="sending.mentions"
         pending
         waits
       />

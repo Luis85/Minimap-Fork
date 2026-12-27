@@ -5,12 +5,17 @@
 import * as v from 'valibot'
 import { MESSAGE_LIMIT, remoteRow } from '../../../shared/remote'
 import { remoteInboxRow } from '../../../shared/remote/inbox'
+import { remoteMention } from '../../../shared/remote/mentions'
 import { remotePageRow } from '../../../shared/remote/page-row'
 import { remotePull } from '../../../shared/remote/pulls'
 import { linkRef } from '../../../shared/sessions/chat-links'
 import { pullTabs, tabs } from './route'
 
 const drafts = v.array(v.tuple([v.string(), v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT))]))
+const held = v.object({
+  scope: v.string(),
+  list: v.pipe(v.array(v.object({ ...remoteMention.entries, gone: v.optional(v.literal(true)) })), v.readonly())
+})
 const place = v.object({
   // Ein Weg aus einer älteren Fassung der Seite nimmt die Texte nicht mit.
   routes: v.fallback(
@@ -40,12 +45,14 @@ const place = v.object({
   ),
   /** Je Session und je Formular. */
   drafts,
-  orders: drafts
+  orders: drafts,
+  /** Einträge aus Minimap je Eingabefeld (246); ältere Fassungen der Seite kannten sie nicht. */
+  mentions: v.fallback(v.array(v.tuple([v.string(), held])), [])
 })
 type Place = v.InferOutput<typeof place>
 
 const KEY = 'minimap-place'
-const nothing = (): Place => ({ routes: [], drafts: [], orders: [] })
+const nothing = (): Place => ({ routes: [], drafts: [], orders: [], mentions: [] })
 
 export function storedPlace(): Place {
   try {

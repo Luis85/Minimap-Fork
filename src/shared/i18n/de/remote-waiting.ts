@@ -11,7 +11,8 @@ export const remoteWaiting = {
     unanswered: 'Angehalten, weil eine Freigabe offen blieb.',
     interrupted: 'Angehalten, weil der Auftrag davor unterbrochen wurde.',
     failed: 'Angehalten, weil der Auftrag davor scheiterte.',
-    blocked: 'Angehalten, weil der Chat sie nicht annahm.'
+    blocked: 'Angehalten, weil der Chat sie nicht annahm.',
+    missing: 'Angehalten, weil ein Eintrag nicht mehr da ist.'
   },
   unclear: 'Offen, ob deine Nachricht ankam.',
   send: 'Jetzt senden',

@@ -28,7 +28,8 @@ export function visible({ archived, status, location, worktreeRemoved }: Session
 }
 
 /** Was eine Session über das Öffnen und Schließen von Projekten hinweg erkennt. */
-export const identityOf = ({ kind, id }: Session): string => JSON.stringify([kind ?? 'terminal', id])
+export const identityOf = ({ kind, id }: Pick<Session, 'kind' | 'id'>): string =>
+  JSON.stringify([kind ?? 'terminal', id])
 
 /** Wo die Session läuft, in den Wörtern der Handyseite; ohne festgestellten Ort nichts. */
 function placeOf({ kind, location, hostApp }: Session): RemoteRow['place'] {

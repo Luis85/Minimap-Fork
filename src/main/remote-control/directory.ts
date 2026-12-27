@@ -25,12 +25,15 @@ import { groupAccess } from './groups'
 import { remoteOrder } from './order'
 import { imageModels } from './image-models'
 import { goesOn, type GoesOn } from './resting'
+import { fileFinder } from './file-finder'
+import { remoteMentions } from './mentions'
 import { nativeAccess } from './native-chat'
 import { phoneNames, projectIds, sessionIds } from './phone-ids'
 import { chatWork } from './chat-work'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
+import { withSessions } from './mentioned-sessions'
 import { withPages } from './page-cards'
 import { remotePages } from './pages'
 import { remotePulls } from './pulls'
@@ -63,6 +66,11 @@ export function directory(
   const readsImages = imageModels(sources.clock)
   const arrivals = remoteArrivals()
   const links = linkedChats(sessions, sources)
+  const finder = fileFinder(sources.mentions.files)
+  const mentions = remoteMentions({
+    ...{ places: sources.mentions, finder, idOf, now },
+    collect: async () => (await remote.collect()).values()
+  })
   sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
   const sessionOf = (id: string) => targetOf(id)?.session
   const favorites = remoteFavorites(sources.favorites, sessionOf, current)
@@ -158,6 +166,7 @@ export function directory(
         waiting,
         wakes,
         links,
+        mentions,
         goesOn: stays,
         held: () => pullSessions.isHeld(target),
         authorized: () => current() && authorized()
@@ -211,8 +220,9 @@ export function directory(
   /** Der Verlauf mit den Karten der Berichte, die der Agent dieses Chats anlegte (143). */
   async function carded(target: RemoteTarget, history: RemoteHistory): Promise<RemoteHistory> {
     const item = target.open ? chatAt(target) : undefined
-    if (!item) return history
-    return withPages(history, item, await pages.ofChat(target.environment, target.session.id), sources.promptText)
+    const shown = withSessions(history, ({ id }) => knownId({ kind: 'native', id }) ?? knownId({ id }))
+    if (!item) return shown
+    return withPages(shown, item, await pages.ofChat(target.environment, target.session.id), sources.promptText)
   }
   const pullSessions = pullSessionAccess({
     sources,
@@ -257,6 +267,7 @@ export function directory(
     sources,
     remote,
     projects,
+    mentions,
     current,
     gate,
     begun,
@@ -303,6 +314,14 @@ export function directory(
       const shown = target && current() ? await reading.image(target, turn, index) : undefined
       return current() && targetOf(id) ? shown : undefined
     },
+    async find(scope, query) {
+      const target = 'session' in scope ? targetOf(scope.session) : undefined
+      const root =
+        'session' in scope ? target?.open && target.environment.path : projects.projectOf(scope.project)?.path
+      if (!root || !current() || !remote.isOpen(root)) return undefined
+      const found = await mentions.find(root, query)
+      return current() && remote.isOpen(root) ? found : undefined
+    },
     projects: projectSwitcher({ sources, remote, projects, current }),
     groups: groups.access,
     update: () => sources.updateNews?.() ?? {},
@@ -335,6 +354,7 @@ export function directory(
     dispose() {
       projectsChanged.dispose()
       wakes.dispose()
+      finder.dispose()
     },
     watch(id, changed) {
       const target = targetOf(id)

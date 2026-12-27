@@ -25,7 +25,7 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 
 **Bis ihr geantwortet habt, pushe ich nichts.** Die Behebung für #372 liegt bereit (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
 
-**In Arbeit:** 134 mit 227, 231, 235, 237 (Blatt), 242, 243 und 246 (Stufe 1). Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`), 232 (`halt/232`), aus 134 bisher 231, 243, 235, 237, 242 und die Bewegung aus 219 (`halt/134`). Kopf, Verlauf, Terminal und Idee-Entwurf nach dem Zielbild und 227 sind seit 08:00 Uhr auch örtlich fertig. Es fehlen noch 246 (Stufe 1) und die Nachprüfung auf Englisch. Alles wartet auf eure Antwort zur Typprüfung.
+**In Arbeit:** Rest von 134, danach 135 bis 137. Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`), 232 (`halt/232`), aus 134 bisher 231, 243, 235, 237, 242 und die Bewegung aus 219 (`halt/134`). Kopf, Verlauf, Terminal und Idee-Entwurf nach dem Zielbild und 227 sind seit 08:00 Uhr auch örtlich fertig. 246 (Stufe 1) ist jetzt auch örtlich fertig, mit Messung und Abweichungen im Ticket. Als Nächstes der Rest von 134 (Entwurf, Englisch, Kontrast), dann 135. Alles wartet auf eure Antwort zur Typprüfung.
 
 **Typen dazu:** Die 42 Dateien der Oberfläche sind mit `vue-tsc` in Teilen geprüft, fehlerfrei. Die Testdateien passen zusammen mit den Komponenten nicht in den Speicher; ihr Code ist mit `tsc` und einem Platzhalter für `.vue` geprüft, ebenfalls fehlerfrei. Dabei bleibt offen, ob Tests Komponenten falsche Eigenschaften geben. Nicht prüfbar bleiben `app/work-context-parts.ts` und `app/phases/work.ts` aus 239.
 
@@ -164,3 +164,8 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
 - **85, `serve --remote`:** Bis 88 gibt es keinen Adapter für das Tor eines Servers. Der Befehl endet bis dahin mit `remote-unavailable`, und die Hilfe nennt ihn noch nicht. Die Regel zum Datenordner für Abos auf Ereignisse ist mit 85 gebaut.
 - **238 und die Entwürfe #385 und #389:** Ich sehe keinen Widerspruch.
 - **Akte eines Pull Requests:** 27 bis 37 decken den Fund nicht ab. Er steht jetzt als `native-pull-requests/38` in #384, gebaut wird er hier nicht.
+
+## An die Projektleitung: 246, zwei Punkte (27.12.2026)
+
+- **Gemini:** Minimap führt Gemini nur im Terminal, nicht als nativen Chat. „Aus Minimap“ gibt es dort nicht. Soll das Kriterium auf Claude, Codex und Ollama lauten?
+- **Stufe 2:** Ich lege das Ticket an, sobald 246 grün ist, und nehme einen eigenen Arbeiter für die Dateisuche auf. In sehr großen Projekten rechnet der Hauptprozess sonst bis zu 150 ms je Eingabe.

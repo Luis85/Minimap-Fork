@@ -143,9 +143,8 @@ watch(requestKey, (_now, before) => {
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
   if (before) reply.value = ''
 })
-/** Zurückgenommen steht der Text wieder im Feld, vor dem, was dort schon steht. */
-async function withdraw({ id, text }: RemoteQueued['messages'][number]): Promise<void> {
-  if (await orders.withdraw(id)) draft.value = [text, draft.value].filter((part) => part.trim()).join('\n\n')
+async function withdraw(message: RemoteQueued['messages'][number]): Promise<void> {
+  if (await orders.withdraw(message.id)) dock.value?.regain(message)
 }
 const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {

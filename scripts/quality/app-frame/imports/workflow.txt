@@ -41,7 +41,7 @@ src/renderer/src/composables/use-sidebar-actions.ts → src/renderer/src/stores/
 src/renderer/src/composables/use-text-links.ts → src/renderer/src/stores/workflow-navigation.ts
 src/renderer/src/composables/use-text-links.ts → src/renderer/src/stores/workflow-state.ts
 src/renderer/src/frame/sidebar-lists.ts → src/shared/workflow/model.ts
-src/renderer/src/search/sources/sessions.ts → src/shared/workflow/board.ts
+src/renderer/src/search/sources/sessions.ts → src/shared/workflow/session-contexts.ts
 src/renderer/src/search/sources/sessions.ts → src/shared/workflow/model.ts
 src/renderer/src/search/sources/tickets.ts → src/shared/workflow/ticket-hits.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/review-chat.ts

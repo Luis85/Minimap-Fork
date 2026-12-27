@@ -5,7 +5,7 @@
  * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { ArrowUp, Plus, Square } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { currentLocale } from '../../../composables/use-i18n'
@@ -19,6 +19,7 @@ import { useReading } from '../../composables/use-reading'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import AttachMenu from './AttachMenu.vue'
 import ComposerImages from './ComposerImages.vue'
+import MentionSheet from '../mentions/MentionSheet.vue'
 
 /** Ab hier steht die Länge da. */
 const NEAR_LIMIT = 3600
@@ -73,7 +74,7 @@ const { problem, note, spoken } = useImageNote(
   () => !!props.imagesWait,
   () => refusal.value
 )
-const attached = computed(() => !!props.images?.count)
+const attached = computed(() => !!(props.images?.count || props.images?.mentions.list.length))
 /** „Unterbrechen“ und „Senden“ teilen sich einen Platz: Im Lauf geht Senden vor, solange jemand hier schreibt. */
 const stops = computed(() => !!props.interruptible && !(active.value && text.value.trim()))
 const pressed = usePressed<'stop'>(() => !!props.locked)
@@ -126,6 +127,15 @@ function pasteNow(): void {
 function pickNow(): void {
   closeMenu()
   picker.value?.click()
+}
+/** Das Suchblatt für Einträge aus Minimap steht offen. */
+const finding = ref(false)
+async function find(on: boolean): Promise<void> {
+  closeMenu()
+  finding.value = on
+  // Solange das Blatt offen steht, nimmt das Feld keinen Fokus.
+  await nextTick()
+  if (!on) field.value?.focus()
 }
 /** Ein Knopf nimmt dem Text den Fokus nicht: Sonst ginge die Tastatur zu. */
 function keepFocus(event: MouseEvent): void {
@@ -192,10 +202,18 @@ onMounted(() => {
       :focuses="menu.focuses"
       :pastes="pastes"
       :picks="picks"
+      :finds="!!images?.mentions.scope"
       :reason="reason"
       @paste="pasteNow"
       @pick="pickNow"
+      @find="find(true)"
       @close="closeMenu"
+    />
+    <MentionSheet
+      v-if="finding && images?.mentions.scope"
+      :mentions="images.mentions"
+      :scope="images.mentions.scope"
+      @close="find(false)"
     />
     <input v-if="images" ref="picker" type="file" multiple hidden @change="attach.pick" />
     <div v-if="slots.options || length" class="options">

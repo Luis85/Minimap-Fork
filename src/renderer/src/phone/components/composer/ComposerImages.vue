@@ -3,6 +3,7 @@
 import type { ImageInput } from '../../composables/use-images'
 import FileList from './FileList.vue'
 import ImageList from './ImageList.vue'
+import MentionList from '../mentions/MentionList.vue'
 
 defineProps<{
   images: ImageInput
@@ -15,7 +16,7 @@ defineEmits<{ emptied: [] }>()
 </script>
 
 <template>
-  <div v-if="images.count || images.reading || note" class="images">
+  <div v-if="images.count || images.mentions.list.length || images.reading || note" class="images">
     <ImageList
       v-if="images.list.length || images.reading"
       :images="images"
@@ -23,6 +24,12 @@ defineEmits<{ emptied: [] }>()
       @emptied="$emit('emptied')"
     />
     <FileList v-if="images.files.length" :images="images" :locked="locked" @emptied="$emit('emptied')" />
+    <MentionList
+      v-if="images.mentions.list.length"
+      :mentions="images.mentions"
+      :locked="locked"
+      @emptied="$emit('emptied')"
+    />
     <p v-if="note" :class="{ problem }">{{ note }}</p>
   </div>
 </template>

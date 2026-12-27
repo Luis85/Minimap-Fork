@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
 import { FileText, Image } from '@lucide/vue'
+import type { SentMention } from '../../mentions-store'
 import { useRemoteText } from '../../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
 import SentImage from './SentImage.vue'
+import SentMentions from '../mentions/SentMentions.vue'
 
 defineProps<{
   text: string
@@ -27,6 +29,10 @@ defineProps<{
   previews?: readonly string[] | undefined
   /** Die Namen ihrer Dateien. */
   files?: readonly string[] | undefined
+  /** Ihre Einträge aus Minimap. */
+  mentions?: readonly SentMention[] | undefined
+  /** Sie steht im Verlauf: Dann öffnet ein Tipp sie. */
+  recorded?: boolean
 }>()
 /** Was mit einem Ergebnis noch geht. */
 defineSlots<{ default?(): unknown }>()
@@ -60,6 +66,7 @@ const t = useRemoteText()
     <span v-for="name in files" :key="name" class="quiet images"
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
+    <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />
     <CopyAnswer v-if="!author" class="under" :text="text" bare />
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>

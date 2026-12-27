@@ -7,15 +7,20 @@ import { ideaTask } from '../prompts/idea'
 import type { PromptTextOf } from '../prompts/text-of'
 import type { HistoryEntry } from '../session'
 import { imageNameOf } from '../sessions/native-context'
+import type { MinimapItem } from '../sessions/minimap-item'
 import { toolTarget } from '../sessions/tool-target'
 import type { WokenBy } from '../sessions/woken-by'
 import { withoutFullPaths } from './history-page'
+
+/** Ein Anhang oder ein Eintrag aus Minimap; andere Arten schickt das Handy nicht. */
+type Reference = MinimapItem | { readonly kind: string; readonly name?: string }
+const isItem = (ref: Reference): ref is MinimapItem => ref.kind === 'minimap-item'
 
 interface Turn {
   prompt: string
   events: readonly NativeEvent[]
   woken?: WokenBy[] | undefined
-  references?: readonly { readonly kind: string; readonly name?: string }[] | undefined
+  references?: readonly Reference[] | undefined
 }
 /** Vom Chat genügen sein Ordner und seine Beiträge. */
 interface Item {
@@ -66,15 +71,19 @@ function turnRows(
   }
   const images = references.filter((ref) => imageNameOf(ref) !== undefined).length
   const files = references.flatMap((ref) =>
-    ref.kind === 'attachment' && ref.name !== undefined && imageNameOf(ref) === undefined ? [ref.name] : []
+    ref.kind === 'attachment' && 'name' in ref && ref.name !== undefined && imageNameOf(ref) === undefined
+      ? [ref.name]
+      : []
   )
+  const mentions = references.filter(isItem).map(({ item, id, title }) => ({ kind: item, id, title }))
   rows.push({
     kind: 'message',
     role: 'user',
     text: woken ? prompt : taskOf(prompt, promptText),
     ...(woken && { woken }),
     ...(images && { images }),
-    ...(files.length && { files })
+    ...(files.length && { files }),
+    ...(mentions.length && { mentions })
   })
   const calls = new Map<string, Call>()
   function use(tool: Tool): void {

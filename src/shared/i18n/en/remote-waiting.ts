@@ -11,7 +11,8 @@ export const remoteWaiting: typeof german = {
     unanswered: 'On hold because a request was left open.',
     interrupted: 'On hold because the previous task was interrupted.',
     failed: 'On hold because the previous task failed.',
-    blocked: 'On hold because the chat did not accept it.'
+    blocked: 'On hold because the chat did not accept it.',
+    missing: 'On hold because an item is no longer there.'
   },
   unclear: 'It is unclear whether your message arrived.',
   send: 'Send now',

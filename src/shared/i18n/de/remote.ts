@@ -2,6 +2,7 @@ import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
+import { remoteMentions } from './remote-mentions'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
@@ -119,11 +120,13 @@ export const remote = {
     command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.',
     handed: 'Der Autopilot arbeitet daran.',
     'no-file': 'Keine Textdatei im Projekt.',
-    'no-name': 'Der Name fehlt.'
+    'no-name': 'Der Name fehlt.',
+    'no-item': 'Nicht gesendet: Ein Eintrag ist nicht mehr da.'
   },
   working: 'Arbeitet',
   sending: 'Wird gesendet',
   images: remoteImages,
+  mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
   save: 'Speichern',
@@ -315,6 +318,7 @@ export const remote = {
     'no-worktree': 'Pull Request ohne Worktree.',
     handed: 'Der Autopilot ist inzwischen weiter.',
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
+    'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
     unconfirmed: 'Start unbestätigt.'
   },

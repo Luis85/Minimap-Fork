@@ -34,7 +34,7 @@ function enter({ isComposing }: KeyboardEvent): void {
     <input
       ref="field"
       v-model="text"
-      class="min-w-0 basis-full rounded-xl border-accented bg-elevated px-3 text-base text-default placeholder:text-dimmed"
+      class="min-w-0 basis-full rounded-xl border-accented bg-elevated px-3 text-default placeholder:text-dimmed"
       type="text"
       enterkeyhint="done"
       autocomplete="off"

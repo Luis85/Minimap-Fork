@@ -1,4 +1,5 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
+import type { RemoteFound, RemoteMentionRef } from '@src/shared/remote/mentions'
 import { vi } from 'vitest'
 import {
   idIn,
@@ -38,6 +39,8 @@ export interface Sent {
   body: unknown
 }
 
+const NOTHING: RemoteFound = { sessions: [], tickets: [], files: [], more: [] }
+
 /** So viele Einträge schickt dieser Rechner auf einmal. */
 export const PAGE = 4
 
@@ -72,6 +75,7 @@ export function fakeComputer() {
     page: 'alt',
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
     refuse: undefined as RemoteInputRefusal | undefined,
+    missing: undefined as RemoteMentionRef[] | undefined,
     /** Was er zum letzten Update der App sagt. */
     update: {} as RemoteUpdate
   }
@@ -105,6 +109,8 @@ export function fakeComputer() {
   const pullSessions = new Map<string, RemotePullSessions>()
   /** Jede gelesene Adresse. */
   const reads: string[] = []
+  /** Was die Suche nach Einträgen aus Minimap findet, je Eingabe. */
+  const finds = new Map<string, RemoteFound>()
   /** Angebot je Projekt; ohne Eintrag ist es nicht (mehr) offen. */
   const offers = new Map<string, RemoteOffer>()
   /** Antworten auf den nächsten Start der Reihe nach; `pending`: Der Rechner arbeitet noch daran. */
@@ -221,7 +227,7 @@ export function fakeComputer() {
     if (path === remotePaths.start) return begin(starts)
     if (path === remotePaths.publish) return begin(published)
     if (path === remotePaths.publishWork) return begin(worked)
-    if (state.refuse) return Response.json({ reason: state.refuse }, { status: 409 })
+    if (state.refuse) return Response.json({ reason: state.refuse, missing: state.missing }, { status: 409 })
     if (path === remotePaths.action) mark(body as RemoteAction)
     return new Response(null, { status: 204 })
   }
@@ -293,6 +299,8 @@ export function fakeComputer() {
     if (earlier !== undefined) return readEarlier(earlier)
     const project = idIn(remoteItems.offer, path)
     if (project !== undefined) return found(offers.get(project), 404)
+    const wanted = idIn(remoteItems.find, path)
+    if (wanted !== undefined) return found(finds.get(decodeURIComponent(wanted.split('/')[2] ?? '')) ?? NOTHING, 404)
     const idea = idIn(remoteItems.place, path)
     if (idea !== undefined) return found(state.start && places.get(idea), 403)
     const work = idIn(remoteItems.work, path)
@@ -356,6 +364,7 @@ export function fakeComputer() {
     pullsAtOnce,
     pullSessions,
     reads,
+    finds,
     offers,
     starts,
     places,

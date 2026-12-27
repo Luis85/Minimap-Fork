@@ -4,6 +4,7 @@
  * reichen nichts durch.
  */
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
+import { markGone } from '../mentions-store'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
 import { forgetBacklog } from '../pulls-store'
 import { home, type Route } from '../route'
@@ -36,7 +37,7 @@ import { useWide } from './use-wide'
 
 function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const t = useRemoteText()
-  const { forget, defaults } = providePage()
+  const { forget, defaults, mentions } = providePage()
   const { paired, pairing, unsaved, device } = useConnection()
   // Ohne Zugang gibt es nichts, wohin es zurückginge.
   if (!paired.value && !pairing.value) {
@@ -44,6 +45,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     forgetBacklog()
   }
   const kept = storedPlace()
+  for (const [place, held] of kept.mentions) mentions.set(place, held)
   const {
     route,
     trail,
@@ -94,12 +96,16 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     }
   })
   const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
-  const start = useNewSession((row, linked) => {
-    forget(startPlace(start.form.value))
-    // Wer das Formular inzwischen verließ, findet die Session in der Liste.
-    if (writing.value === start.form.value) go({ ...origin(), session: row })
-    if (!linked) news.value = t.value.pulls.unlinked
-  }, kept.orders)
+  const start = useNewSession(
+    (row, linked) => {
+      forget(startPlace(start.form.value))
+      // Wer das Formular inzwischen verließ, findet die Session in der Liste.
+      if (writing.value === start.form.value) go({ ...origin(), session: row })
+      if (!linked) news.value = t.value.pulls.unlinked
+    },
+    kept.orders,
+    (places, missing) => markGone(mentions, places, missing)
+  )
   const begin = useTreeStart(start.start, defaults)
   const {
     origin,
@@ -210,7 +216,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     }
   )
   watch(
-    () => ({ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts] }),
+    () => ({ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts], mentions: [...mentions] }),
     (place) => {
       if (paired.value) storePlace(place)
     }

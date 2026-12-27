@@ -150,6 +150,8 @@ const afterwards = computed(() => {
         :images="row.entry.images"
         :sent="pictured.get(row.key)"
         :files="row.entry.files"
+        :mentions="row.entry.mentions"
+        recorded
       />
       <ChatMessage
         v-else
@@ -181,6 +183,7 @@ const afterwards = computed(() => {
       :images="joins.images.length"
       :previews="joins.images"
       :files="joins.files.map(({ name }) => name)"
+      :mentions="joins.mentions"
       pending
     />
     <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />

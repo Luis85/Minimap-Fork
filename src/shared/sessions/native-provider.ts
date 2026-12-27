@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { filledEntry, MAX_PROMPT } from '../contract/values'
+import { minimapItem } from './minimap-item'
 import { attachmentName, contents, skillId } from './native-context'
 import { lastRun } from './native-session'
 import {
@@ -139,7 +140,8 @@ const reference = v.variant('kind', [
   v.strictObject({ kind: v.literal('attachment'), name: attachmentName }),
   // Der Blick des eigenen Fensters als Bild (agenten-zugriff/11); aufgenommen erst beim Senden, im Hauptprozess.
   v.strictObject({ kind: v.literal('glance') }),
-  v.strictObject({ kind: v.literal('skill'), id: skillId, version: v.optional(identifier) })
+  v.strictObject({ kind: v.literal('skill'), id: skillId, version: v.optional(identifier) }),
+  minimapItem
 ])
 export const nativeMessage = {
   prompt: v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PROMPT)),

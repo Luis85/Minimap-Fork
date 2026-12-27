@@ -6,7 +6,8 @@
 import { createHash } from 'node:crypto'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { composeIdea } from '../../shared/prompts/idea'
-import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted, RemoteStartRefusal } from '../../shared/remote'
+import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
+import type { RemoteStartRefusal } from '../../shared/remote/start-refusal'
 import { ideaArea, type NativeIdea } from '../../shared/sessions/native-idea'
 import { sameFolder } from '../../shared/path-containment'
 import { shortMemory } from '../../shared/util/short-memory'
@@ -17,6 +18,7 @@ import type { ContextGate } from '../work-contexts'
 import type { remoteBranches } from './branches'
 import type { remoteContinuation } from './continuation'
 import type { RemoteSources } from './sources'
+import type { Mentions } from './mentions'
 import { remoteProviders } from './offer'
 import type { projectIds } from './phone-ids'
 import type { BesideStart, PullStart } from './pull-sessions'
@@ -28,6 +30,7 @@ interface StartsParts {
   sources: RemoteSources
   remote: Pick<ReturnType<typeof remoteSessions>, 'pageOf'>
   projects: ReturnType<typeof projectIds>
+  mentions: Pick<Mentions, 'resolve'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
   gate?: ContextGate | undefined
@@ -65,8 +68,21 @@ function placeOf(folder: RemoteStart['folder'], idea: NativeIdea | undefined) {
 }
 
 export function remoteStarts(parts: StartsParts): RemoteStarts {
-  const { sessions, sources, remote, projects, current, gate, begun, continued, branched, folderOf, besideOf, inPull } =
-    parts
+  const {
+    sessions,
+    sources,
+    remote,
+    projects,
+    mentions,
+    current,
+    gate,
+    begun,
+    continued,
+    branched,
+    folderOf,
+    besideOf,
+    inPull
+  } = parts
   const { account, worktrees } = sources.start
   const providers = remoteProviders(sessions, account)
   const starter = sessionStarter({
@@ -136,7 +152,17 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
         : placeOf(folder, idea)
     const prompt = messageOf(root, input, idea, answers)
     const choice = { provider, model, effort, profile, images, files }
-    const order = { request, root, ...choice, place, tree: !pull && !input.source, prompt, link: pull?.link }
+    const items = () => mentions.resolve(root, input.mentions)
+    const order = {
+      ...choice,
+      request,
+      root,
+      place,
+      tree: !pull && !input.source,
+      prompt,
+      mentions: items,
+      link: pull?.link
+    }
     const release = (pull ?? near)?.hold()
     const started = await starter.begin(order, authorized).finally(() => release?.())
     if ('reason' in started) return started

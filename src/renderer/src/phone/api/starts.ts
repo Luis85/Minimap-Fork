@@ -9,9 +9,9 @@ import {
   type RemoteOffer,
   type RemoteProject,
   type RemoteStart,
-  type RemoteStarted,
-  type RemoteStartRefusal
+  type RemoteStarted
 } from '../../../../shared/remote'
+import type { RemoteStartRefusal } from '../../../../shared/remote/start-refusal'
 import type { Answer } from './client'
 import { settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'

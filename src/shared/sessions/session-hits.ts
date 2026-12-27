@@ -7,7 +7,7 @@ import { fadedLast, rankByMatch, type TextPart } from '../search/match'
 
 type Found = Pick<Session, 'title' | 'lastMessage' | 'recentMessages' | 'archived' | 'status' | 'lastActivity'>
 
-interface SessionHit<S> {
+export interface SessionHit<S> {
   session: S
   /** Der Titel, die Stellen zur Eingabe markiert. */
   parts: readonly TextPart[]

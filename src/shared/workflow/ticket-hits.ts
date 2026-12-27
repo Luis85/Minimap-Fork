@@ -41,7 +41,7 @@ export function ticketItems({ epics, features, tickets }: TicketSearchBoard): Ti
   ]
 }
 
-interface TicketHit extends TicketItem {
+export interface TicketHit extends TicketItem {
   parts: readonly TextPart[]
   /** Die Eingabe traf die Nummer, nicht den Titel. */
   byNumber: boolean

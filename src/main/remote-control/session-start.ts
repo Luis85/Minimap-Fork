@@ -6,11 +6,12 @@
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
-import type { RemoteStartRefusal } from '../../shared/remote'
+import type { RemoteStartRefusal } from '../../shared/remote/start-refusal'
 import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer'
 import { attachmentsOf } from '../../shared/remote/images'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeOrigin } from '../../shared/sessions/native-branch'
+import type { MinimapItem } from '../../shared/sessions/minimap-item'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
@@ -18,6 +19,7 @@ import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
 import { originsOf, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import type { Mentioned } from './mentions'
 import type { PullStart } from './pull-sessions'
 import type { ChatWorktrees, NativeItem } from './sources'
 import type { remoteProviders } from './offer'
@@ -49,6 +51,8 @@ interface SessionStart extends RemoteChoice {
   agent?: true
   /** Die erste Nachricht. Erst gefragt, wenn alles andere stimmt, und bevor ein Worktree entsteht. */
   prompt: () => Promise<FirstMessage | RemoteStartRefusal>
+  /** Einträge aus Minimap an der ersten Nachricht, erst kurz vor dem Start gelesen. */
+  mentions?: (() => Promise<Mentioned>) | undefined
   /** Verknüpft die begonnene Session. Scheitert es, läuft sie weiter und das Ergebnis sagt es. */
   link?: ((session: SessionId) => Promise<boolean>) | undefined
 }
@@ -162,7 +166,7 @@ export function sessionStarter({
   /** Öffnet den Chat und schickt den Auftrag. Nimmt ihn niemand an, bleibt auch kein leerer Chat. */
   async function launch(
     input: SessionStart,
-    { value: prompt, origins = [] }: FirstMessage,
+    { value: prompt, origins = [], items }: FirstMessage & { items: MinimapItem[] },
     instance: NativeSnapshot['providerId'],
     key: string | undefined,
     valid: () => boolean
@@ -187,7 +191,7 @@ export function sessionStarter({
       expectedSequence: sequence,
       options: { model, effort, ...runProfile(profile) },
       prompt,
-      ...attachmentsOf({ images, files })
+      ...attachmentsOf({ images, files }, items)
     }
     // Ein Start von Hand teilt den Ordner wie am Rechner (ADR 0024); das Handy zeigt vorher, ob dort jemand arbeitet.
     const attended = !(place.kind === 'existing' && place.alone)
@@ -222,12 +226,15 @@ export function sessionStarter({
     const halted = stopped()
     if (halted) return halted
     if ('reason' in text) return text
+    const mentioned = await input.mentions?.()
+    if (mentioned && 'reason' in mentioned) return mentioned
+    const first = { ...text, items: mentioned?.value.items ?? [] }
     const place = await placeFor(input, { providerId: provider.instance, page, current: valid })
     if ('reason' in place) return stopped() ? { ...place, ...stopped() } : place
     const result =
       stopped() ??
       // Auch nach einem Fehler nennt das Ergebnis den Worktree, der schon steht.
-      (await launch(input, text, provider.instance, place.key, valid).catch((error: unknown): Started =>
+      (await launch(input, first, provider.instance, place.key, valid).catch((error: unknown): Started =>
         failed(error, text.value)
       ))
     if ('value' in result) return result

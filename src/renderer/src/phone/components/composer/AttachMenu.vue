@@ -5,7 +5,7 @@
  * der Tastatur drückt, landet auf dem ersten Eintrag. Geht ein Weg nicht, steht sein Grund da.
  */
 import { onMounted, useTemplateRef } from 'vue'
-import { ClipboardPaste, Paperclip } from '@lucide/vue'
+import { ClipboardPaste, Paperclip, Search } from '@lucide/vue'
 import { useDomEvent } from '../../../composables/use-dom-event'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { offerWayBack } from '../../composables/use-way-back'
@@ -19,10 +19,12 @@ const props = defineProps<{
   pastes: boolean
   /** Ein weiterer Anhang geht. */
   picks: boolean
+  /** Einträge aus Minimap lassen sich suchen. */
+  finds: boolean
   /** Warum etwas nicht geht. */
   reason?: string | undefined
 }>()
-const emit = defineEmits<{ paste: []; pick: []; close: [] }>()
+const emit = defineEmits<{ paste: []; pick: []; find: []; close: [] }>()
 const t = useRemoteText()
 const layer = useTemplateRef('layer')
 const { left, top } = props.anchor.getBoundingClientRect()
@@ -58,6 +60,9 @@ onMounted(() => {
       </button>
       <button type="button" role="menuitem" :disabled="!picks" @click="$emit('pick')">
         <Paperclip aria-hidden="true" />{{ t.images.pick }}
+      </button>
+      <button v-if="finds" type="button" role="menuitem" @click="$emit('find')">
+        <Search aria-hidden="true" />{{ t.mentions.pick }}
       </button>
       <p v-if="reason">{{ reason }}</p>
     </div>

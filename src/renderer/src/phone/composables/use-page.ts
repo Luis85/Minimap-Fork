@@ -9,6 +9,8 @@ export function providePage() {
   const seen = provideSeen()
   return {
     defaults,
+    /** Die gewählten Einträge aus Minimap je Eingabefeld. */
+    mentions: images.mentions,
     /** Die Anhänge eines Eingabefelds, ohne Angabe alles. */
     forget(place?: string): void {
       images.forget(place)

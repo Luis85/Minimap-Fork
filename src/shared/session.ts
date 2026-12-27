@@ -3,6 +3,7 @@ import type { Failure } from './failure'
 import type { Messages } from './i18n'
 import type { SessionId } from './brands'
 import type { SetupOrigin } from './git/worktree-setup'
+import type { MinimapItemKind } from './sessions/minimap-item'
 import type { WokenBy } from './sessions/woken-by'
 
 /** Die vier Status, der dringendste zuerst. */
@@ -191,6 +192,8 @@ export type HistoryEntry =
       images?: number | undefined
       files?: string[] | undefined
       woken?: WokenBy[] | undefined
+      /** Einträge aus Minimap, die der Nutzer anhängte; ohne `id` ist nicht bekannt, wo es sie zu sehen gibt. */
+      mentions?: { kind: MinimapItemKind; id?: string | undefined; title: string }[] | undefined
     }
   /**
    * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder

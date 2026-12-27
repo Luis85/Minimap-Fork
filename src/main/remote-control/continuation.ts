@@ -4,7 +4,8 @@
  * Vorlage wird gelesen, sonst nichts: Hier gibt es keinen Weg, sie anzuschreiben, zu beenden oder fortzusetzen.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import type { RemoteStart, RemoteStartRefusal } from '../../shared/remote'
+import type { RemoteStart } from '../../shared/remote'
+import type { RemoteStartRefusal } from '../../shared/remote/start-refusal'
 import { sessionHandover } from '../sessions'
 import { steadyHistory } from './history'
 import type { RemoteSources } from './sources'

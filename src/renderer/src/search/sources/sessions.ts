@@ -6,7 +6,7 @@
  */
 import type { Session } from '../../../../shared/session'
 import { findSessions } from '../../../../shared/sessions/session-hits'
-import { sessionLookup } from '../../../../shared/workflow/board'
+import { sessionContexts } from '../../../../shared/workflow/session-contexts'
 import type { Feature, Ticket } from '../../../../shared/workflow/model'
 import type { Messages } from '../../../../shared/i18n'
 import type { OpenMode, SearchHit, SearchSource } from '../app-search'
@@ -28,24 +28,6 @@ interface SessionSourceInput {
   open(session: Session, mode: OpenMode): void
 }
 
-/** Je Session (heutige ID) ihr Kontext: „Feature › #07“ beim Ticket, sonst das Feature, sonst „Ohne Ticket“. */
-function contextsOf(data: SessionSearchData): (session: Session) => string {
-  const find = sessionLookup(data.sessions)
-  const titleOf = new Map(data.features.map(({ id, title }) => [id, title]))
-  const context = new Map<string, string>()
-  const own = (ids: readonly string[], text: string): void => {
-    for (const id of ids) {
-      const session = find(id)
-      if (session && !context.has(session.id)) context.set(session.id, text)
-    }
-  }
-  for (const { feature, number, sessions } of data.tickets) {
-    own(sessions, `${titleOf.get(feature) ?? feature} › #${number}`)
-  }
-  for (const { title, sessions } of data.features) own(sessions, title)
-  return (session) => context.get(session.id) ?? data.messages.sidebar.loose
-}
-
 export function sessionSource(input: SessionSourceInput): SearchSource {
   return {
     id: 'sessions',
@@ -53,7 +35,7 @@ export function sessionSource(input: SessionSourceInput): SearchSource {
       const data = input.read()
       const { messages, now } = data
       const untitled = messages.environment.common.untitled
-      const contextOf = contextsOf(data)
+      const contexts = sessionContexts(data.sessions, data)
       return findSessions(data.sessions, untitled, now, query).map(({ session, parts, faded }): SearchHit => {
         const tone = session.status && `status-${session.status}`
         const word = session.archived
@@ -66,7 +48,7 @@ export function sessionSource(input: SessionSourceInput): SearchSource {
           icon: 'app',
           ...(tone && { glyph: { dot: tone } }),
           ...(word && { status: { word, tone: tone ?? '' } }),
-          context: contextOf(session),
+          context: contexts.get(session.id) ?? messages.sidebar.loose,
           beside: data.openable(session),
           faded
         }
