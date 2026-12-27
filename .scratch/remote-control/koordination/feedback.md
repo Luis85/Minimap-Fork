@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 22:59 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 23:43 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -94,8 +94,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-084 | 27.12.2026 | Verbesserung | Links und Verweise im Chat sind antippbar | stört | remote-control/275, 276 | übergeben (beide freigegeben; 275 nach 269, 276 nach 272 mit Probe am iPhone) |
 | FB-085 | 27.12.2026 | Verbesserung | „PR erstellen“ nur bei Änderungen im Branch, mit ihrer Zahl als Punkt | stört | remote-control/277, dazu 249 ergänzt | übergeben (gebaut) |
 | FB-086 | 27.12.2026 | Bug | Nach dem Senden springt der Platzhalter im Eingabefeld ins Bild | stört | remote-control/278 | übergeben (freigegeben, mit 274 und 275) |
-| FB-087 | 27.12.2026 | Verbesserung | Backlog: PR-Status als farbiges Symbol vor dem Titel, Stufe als farbiges Badge | stört | remote-control/279 | übergeben (**geändert durch FB-117, bitte erneut freigeben**) |
-| FB-088 | 27.12.2026 | Verbesserung | Backlog: Alter des Abgleichs klein im Kopf, Abgleichen und Idee nur als Symbole | stört | remote-control/280 | übergeben (freigegeben, mit 279) |
+| FB-087 | 27.12.2026 | Verbesserung | Backlog: PR-Status als farbiges Symbol vor dem Titel, Stufe als farbiges Badge | stört | remote-control/279 | übergeben (freigegeben und gebaut, noch nicht gepusht) |
+| FB-088 | 27.12.2026 | Verbesserung | Backlog: Alter des Abgleichs klein im Kopf, Abgleichen und Idee nur als Symbole | stört | remote-control/280 | übergeben (freigegeben und gebaut, noch nicht gepusht) |
 | FB-089 | 27.12.2026 | Verbesserung | Chats per Ziehen einem anderen Chat unterordnen | stört | remote-control/281 | übergeben (freigegeben, nach 272 und 276, zuerst Probe der Geste) |
 | FB-090 | 27.12.2026 | Verbesserung | Bild des Agenten vor jeder Session, ohne eigenen Agenten Minimap | stört | remote-control/282 | übergeben (angenommen, kommt mit 268) |
 | FB-091 | 27.12.2026 | Verbesserung | Eingabefeld entlasten: Knöpfe nur als Symbole, im neuen Chat keine Wahl des Orts | stört | remote-control/283, 284 | übergeben (beide freigegeben; 283 in Fassung a) |
@@ -124,7 +124,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-114 | 27.12.2026 | Verbesserung | Fehler und Diagnose der App als Ereignisse für Agenten | Idee | remote-control/311 | übergeben (Teil 1 und 2 freigegeben, nach 298 Teil 1; Teil 3 wartet) |
 | FB-115 | 27.12.2026 | Bug | Seite eines Pull Requests lädt sehr lange und meldet einen anderen Stand der Plattform | stört | remote-control/312, 313 | übergeben (angenommen: 313 vor allem anderen, 312 direkt danach) |
 | FB-116 | 27.12.2026 | Verbesserung | Lieferstand der Tickets in drei Buckets, priorisierbar und farbig | Idee | remote-control/314 | übergeben (angenommen für Etappe 3, zuerst Clickdummy) |
-| FB-117 | 27.12.2026 | Verbesserung | Bestätigtes Konzept für die PR-Ansicht im Backlog | stört | remote-control/315 bis 322 | übergeben (wartet auf Einordnung) |
+| FB-117 | 27.12.2026 | Verbesserung | Bestätigtes Konzept für die PR-Ansicht im Backlog | stört | remote-control/315 bis 322 | übergeben (315 bis 321 freigegeben, 322 später) |
+| FB-118 | 27.12.2026 | Verbesserung | Erweitertes Backlog-Konzept: Ansicht „Features“, einfache Sprache, „Alles zuklappen“ | stört | remote-control/323 bis 327 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -143,12 +144,14 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-117:** Der Nutzer hat das Backlog-Konzept bestätigt. Daraus acht Tickets:
-  - 315 Zeile (mit 279 und 280), 316 „Braucht dich“, 317 Baum und Sortierung, 318 Ziehen, 319 Nach Branches, 320 Menü und Übersicht, 321 Erledigt, 322 Merge (später).
-  - **279 ist nach deiner Freigabe geändert**, bitte vor dem Bau erneut ansehen. 318 und 281 teilen sich die Geste: Bitte entscheiden, wer sie baut und ob 281 noch eine eigene Probe braucht.
-  - Vorschlag: 315 bis 317 und 319 bis 321 in Etappe 3; die Geste mit 281 in Etappe 1. Der Entwurf #387 kennt drei Bereiche, bestätigt sind zwei Ansichten, Pull Requests und Features. #385 und 319 sollen dieselben Daten nutzen.
-  - Konzept, Clickdummy und Bilder liegen noch ohne Commit im Worktree `session-69e8` unter `.scratch/remote-control/prototype/backlog-konzept/`. Die Tickets verweisen darauf; bitte übernehmen lassen, bevor der Worktree verschwindet.
-  - Features sind noch nicht konzipiert; 314 (Lieferstand) sollte dort mitgedacht werden.
+- **FB-118:** Der Nutzer hat das Konzept erweitert bestätigt; es ersetzt die Fassung zu FB-117. Neu:
+  - 323 Sprache, 324 Zuordnung von Arbeit zu Features, 325 Ansicht „Features“, 326 geöffnetes Feature, 327 Rangfolge.
+  - **Nach deiner Freigabe geändert:** 317 (dritter Knopf „Alles zuklappen“, Pill-Knopf statt Reiter, kurze Namen) sowie 316, 319 und 320 (nur Wörter). 279, 280 und 315 bleiben gültig, dort ändern sich nur Wörter.
+  - **Eilig:** 279, 280 und 315 sind gebaut und noch nicht gepusht. Soll 323 vorher hinein? Ich rate dazu, sonst ändert sich jede Beschriftung zweimal.
+  - **Zwei Entscheidungen bei dir:** wie eine Arbeit fest zu ihrem Feature gehört (324), und was mit der uncommitteten Änderung an `.minimap/workflow.json` geschieht (327). Vorschläge stehen in den Tickets.
+  - Vorschlag zur Folge: 323 sofort, 317 mit den neuen Kriterien, nach 321 dann 324, 325, 326, zuletzt 327. 314 (Lieferstand) kommt im Konzept nicht vor und bleibt für sich.
+  - **Auftrag des Nutzers:** `prototype/backlog-konzept/` aus Commit `d160c9a2d` (Branch `minimap/session-69e8`, gepusht) in den Branch von #372 übernehmen; dort liegt noch die alte Fassung. Bitte an die Umsetzung geben, nur diesen Ordner. Die Tickets 279 bis 327 verweisen schon auf diesen Pfad.
+  - #387 und #385 müssen zu diesem Aufbau passen.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

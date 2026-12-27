@@ -46,3 +46,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - **Ergänzt:** Eine beschädigte Akte steht nach allen vier Fällen als letzter in der dritten Zeile, in Rot wie bisher. Sonst wäre sie in der Liste nicht mehr zu sehen.
   - Der Pfeil am Ende der Zeile fehlt wie im Clickdummy; sein Platz gehört später dem Menü (320).
   - Offen bis 317: der übergeordnete Pull Request in gefilterten Listen.
+- 27.12.2026, Feedback: Die Zeile bleibt, wie sie ist. Neu sind nur Wörter in der dritten Zeile, etwa „Prüfung fehlgeschlagen“ (323).

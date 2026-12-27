@@ -25,9 +25,9 @@ Der Nutzer: „ich warte lieber bis das neue backlog fertig ist, dann gehts hier
 
 - **Etappe 1 (Chatbaum, #385) pausiert,** bis das Backlog fertig ist. „Ausbau“ baut nichts.
 - **Das Backlog baut die Umsetzung direkt in #372.** So kommt jeder Schritt mit dem nächsten Update in die App, nichts muss umgehängt werden, und es bleibt bei einem Schreiber.
-- **Folge:** 313 · 312 · dann das schon Gebaute (156, 275, 288) im Wechsel mit dem Backlog: 279 mit 280 und 315 · 316 · 317 mit 318 · 319 · 320 · 321. Neue Fehler aus dem Feedback gehen vor. Der Rest der schnellen Spur folgt danach.
+- **Folge:** 313 · 312 · dann das schon Gebaute (156, 275, 288) im Wechsel mit dem Backlog: 279 mit 280, 315 und 323 · 316 · 317 mit 318 · 319 · 320 · 321 · 324 · 325 · 326 · 327. Neue Fehler aus dem Feedback gehen vor. Der Rest der schnellen Spur folgt danach.
 - **„Fertig“ heißt:** Diese Tickets laufen in der App, und der Nutzer hat sie am iPhone angesehen. Danach geht Etappe 1 weiter.
-- **#387** behält, was danach bleibt: die Ansicht „Features“ und 314, jeweils nach eigenem Clickdummy.
+- **#387** behält, was danach bleibt: 314 (Lieferstand) nach eigenem Clickdummy und die Planung. Die Ansicht „Features“ ist vom Nutzer bestätigt und kommt mit 324 bis 327 schon hier.
 
 Wo unten etwas anderes steht, gilt dieser Abschnitt.
 
