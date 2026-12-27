@@ -97,12 +97,21 @@ it('erfasst auch native Popover unabhängig von ihrem Namen und Menüs hinter be
   const store = calls(read('stores/shown-files.ts'))
   expect(store).toContain('popovers.follow')
   const events = all(script(read('stores/shown-popovers.ts')), ts.isCallExpression)
-    .filter(
-      (node) =>
-        node.expression.getText() === 'document.addEventListener' &&
-        node.arguments[2]?.kind === ts.SyntaxKind.TrueKeyword
-    )
-    .map((node) => node.arguments[0]?.getText())
+    .filter((node) => {
+      const [target, , , options] = node.arguments
+      if (node.expression.getText() !== 'useDomEvent' || target?.getText() !== "'document'") return false
+      return (
+        options &&
+        ts.isObjectLiteralExpression(options) &&
+        options.properties.some(
+          (field) =>
+            ts.isPropertyAssignment(field) &&
+            field.name.getText() === 'capture' &&
+            field.initializer.kind === ts.SyntaxKind.TrueKeyword
+        )
+      )
+    })
+    .map((node) => node.arguments[1]?.getText())
   expect(events).toEqual(expect.arrayContaining(["'beforetoggle'", "'toggle'"]))
   const menu = calls(read('composables/use-popup-menu.ts'))
   expect(menu).toEqual(expect.arrayContaining(['useOverlay', 'usePopupMenu']))
