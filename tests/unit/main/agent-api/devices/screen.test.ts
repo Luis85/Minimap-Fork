@@ -61,7 +61,10 @@ function setup(providerId = 'anderer') {
         beginPrompt: () => true,
         endPrompt: vi.fn(),
         observeOutput(_id, changed) {
-          output = changed
+          const identity = state.identity
+          output = () => {
+            if (state.identity === identity) changed()
+          }
           return { dispose: outputOff }
         }
       },
@@ -266,4 +269,31 @@ it('erneuert nach einer Taste ohne Echo die Fassung aller acht Ströme', async (
   for (const phone of phones) expect(phone.changes).toEqual([sequence + 1])
   expect(screen).toHaveBeenCalledTimes(3)
   close()
+})
+
+it('beobachtet nach einem PTY-Wechsel die neue Ausgabe, obwohl der alte Strom noch angemeldet ist', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const { device, state, output, outputOff, listedOff } = setup()
+  const old = device().screen()
+  const first = old.subscribe(vi.fn(), vi.fn())
+  await old.snapshot()
+  state.identity = 'zwei'
+  const next = device().screen()
+  const report = vi.fn()
+  const second = next.subscribe(report)
+  await next.snapshot()
+  first.dispose()
+  state.text = 'Neue Ausgabe'
+  output()
+  await vi.advanceTimersByTimeAsync(120)
+  expect(report).toHaveBeenCalledOnce()
+  const { value } = await next.snapshot()
+  expect(await device().act({ id: 'phone', decision: 'key', key: 'left', sequence: value.sequence })).toEqual({
+    value: true
+  })
+  await vi.advanceTimersByTimeAsync(120)
+  expect(report).toHaveBeenCalledTimes(2)
+  second.dispose()
+  expect(outputOff).toHaveBeenCalledTimes(2)
+  expect(listedOff).toHaveBeenCalledTimes(2)
 })

@@ -33,13 +33,14 @@ const keys = {
 }
 const frame = (screen: TerminalScreen) => JSON.stringify([screen.cursorRow, screen.cursorColumn, screen.rows])
 /**
- * Was das Gerät zuletzt sah. `source` und `status`: das Terminal und der Zustand der Session; `since`: die erste Nummer, seit der
- * beides gilt. Strg+C meint den Lauf, alles andere genau diesen Bildschirm.
+ * Strg+C meint den Lauf ab `since`, alles andere genau diesen Bildschirm.
+ * Eine gewöhnliche Taste verbraucht nur das Bild, ein Unterbrechen auch den Lauf.
  */
 interface Ticket {
   terminal: string
   runningSince: number | undefined
   source: string
+  used?: boolean
   sequence: number
   frame: string
   writable: boolean
@@ -56,7 +57,19 @@ export function terminalAccess(
   readOnly: (session: Session, environment: OpenEnvironment) => Promise<RemoteView | undefined>,
   consumed?: (id: Session['id']) => void
 ) {
-  let sequence = 0
+  // Ein eigener Zahlenbereich je Lauf hält fremde Sessionfassungen aus [since, sequence]
+  // heraus, ohne jede Ausgabe aufzubewahren. Bei Überlauf ist wieder ein frisches Bild nötig.
+  const range = 2 ** 26
+  let next = 1
+  function issue(previous: Ticket | undefined, unchanged: boolean) {
+    if (previous && unchanged) return { since: previous.since, sequence: previous.sequence }
+    if (previous && previous.sequence + 1 - previous.since < range)
+      return { since: previous.since, sequence: previous.sequence + 1 }
+    const since = next
+    next += range
+    if (!Number.isSafeInteger(next)) throw new Error('sequence')
+    return { since, sequence: since }
+  }
   const tickets = new Map<string, Ticket>()
   // Nur die laufende Abfrage teilen. Zugriff, Ziel und Gültigkeit prüft jedes Gerät selbst.
   type Reading = {
@@ -120,26 +133,35 @@ export function terminalAccess(
           if (!allowed()) return
           // Ein verspätetes Bild vor einer Eingabe darf keine gültige Fassung mehr erzeugen.
           if (pending.stale || target.stamp !== source()?.stamp) continue
-          const status = listed?.status ?? session.status ?? 'running'
-          if (status === 'ended') {
-            tickets.delete(key)
-            return
-          }
-          if (!screen) return disconnected()
-          const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
-          return rendered(screen, target, writable, status, listed?.runningSince)
+          return present(target, screen, listed)
         } finally {
           if (reading.get(key) === pending) reading.delete(key)
         }
       }
+    }
+    function present(
+      target: NonNullable<ReturnType<typeof source>>,
+      screen: TerminalScreen | undefined,
+      listed: ListedNow | undefined
+    ) {
+      const status = listed?.status ?? session.status ?? 'running'
+      if (status === 'ended') {
+        tickets.delete(key)
+        return
+      }
+      if (!screen) return disconnected()
+      const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
+      return rendered(screen, target, writable, status, listed?.runningSince)
     }
     async function disconnected() {
       tickets.delete(key)
       const view = await readOnly(session, environment)
       return allowed() ? view : undefined
     }
-    function consume() {
-      tickets.delete(key)
+    function consume(keepRun = false) {
+      const shown = tickets.get(key)
+      if (keepRun && shown && running(shown.status)) shown.used = true
+      else tickets.delete(key)
       invalidate(key)
       consumed?.(id)
     }
@@ -156,15 +178,13 @@ export function terminalAccess(
         previous?.terminal === terminal &&
         previous.runningSince === runningSince &&
         running(previous.status) === running(status)
-      const version =
-        sameRun &&
-        previous.source === stamp &&
+      const unchanged =
+        previous?.source === stamp &&
+        !previous.used &&
         previous.status === status &&
         previous.frame === signature &&
         previous.writable === writable
-          ? previous.sequence
-          : ++sequence
-      const since = sameRun ? previous.since : version
+      const { since, sequence: version } = issue(sameRun ? previous : undefined, unchanged)
       tickets.set(key, {
         terminal,
         runningSince,
@@ -235,7 +255,7 @@ export function terminalAccess(
     }
     async function apply(version: number, input: { prompt: string } | { keys: string }): Promise<RemoteReceipt> {
       const ticket = tickets.get(key)
-      if (!ticket || ticket.sequence !== version) return { reason: 'changed' }
+      if (!ticket || ticket.used || ticket.sequence !== version) return { reason: 'changed' }
       return exclusively(ticket, async () => {
         const target = source()
         if (!target || target.stamp !== ticket.source) return { reason: 'changed' }
@@ -259,7 +279,7 @@ export function terminalAccess(
           reserved() && source()?.stamp === stamp && (started || tickets.get(key)?.sequence === version)
         function write(data: string) {
           if (!current()) return false
-          consume()
+          consume(true)
           if (!connection.write(data)) return false
           started = true
           // Das eigene Einfügen zählt als Eingabe. Enter gilt nur noch der Fassung danach.
