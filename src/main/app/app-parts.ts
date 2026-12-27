@@ -65,6 +65,8 @@ import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { CertificateFile } from '../ports/certificate-file'
+import type { DeviceFile } from '../ports/devices'
 import type { GrantJournalFile } from '../ports/grant-journal'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
@@ -188,6 +190,10 @@ export interface AppParts {
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
   /** Die Dateien des Journals der Erteilungen unter den Nutzerdaten (agenten-zugriff/45). */
   grantJournalFile(appFiles: AppFiles): GrantJournalFile
+  /** Der Bestand der gekoppelten Geräte von Remote Control im Profil (agenten-zugriff/59). */
+  deviceFile(appFiles: AppFiles): DeviceFile
+  /** Der Fingerabdruck des Zertifikats, mit dem Remote Control zuletzt lief (agenten-zugriff/63). */
+  certificateFile(appFiles: AppFiles): CertificateFile
   /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
   agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */

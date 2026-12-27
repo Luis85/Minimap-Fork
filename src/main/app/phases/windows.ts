@@ -182,6 +182,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       clientTokenFile,
       // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.
       grantJournalFile: headless ? undefined : parts.grantJournalFile(appFiles),
+      deviceFile: headless ? undefined : parts.deviceFile(appFiles),
+      certificateFile: headless ? undefined : parts.certificateFile(appFiles),
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
@@ -192,6 +194,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         windowOpen: () => windows.hasOpenWindow(),
         openEnvironments: () => late.get('opener').openEnvironments()
       },
+      onWindowClosed: (listener) => core.localEvents.on('environment.closed', () => listener()),
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       services,

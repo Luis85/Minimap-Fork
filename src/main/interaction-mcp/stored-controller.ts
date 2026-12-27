@@ -168,8 +168,19 @@ type ControllerParts = Parameters<typeof createBookController>[0]
  */
 export function createStoredController(parts: ControllerParts, store: InteractionStore, scope = V1_SCOPE) {
   const touched: Touched = new Map()
+  /** Die Zeit einer Antwort ändert sich nie; der Takt wartender Läufe fragt sie oft. */
+  const answered = new Map<string, number>()
   const controller = createBookController(parts, storeKeeping(store, scope, touched, parts.now))
-  return Object.assign(controller, { changedAt: (id: string): number | undefined => touched.get(id) })
+  return Object.assign(controller, {
+    changedAt: (id: string): number | undefined => touched.get(id),
+    /** Wann eine Antwort gespeichert wurde (workflow-board/94), aus ihrem Zustellauftrag. */
+    answeredAt: ({ id, owner }: Interaction, eventId: string): number | undefined => {
+      const key = `${id} ${eventId}`
+      const at = answered.get(key) ?? store.answeredAt(owner.environmentId, id, eventId)
+      if (at !== undefined) answered.set(key, at)
+      return at
+    }
+  })
 }
 
 export type StoredController = ReturnType<typeof createStoredController>

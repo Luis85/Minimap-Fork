@@ -64,7 +64,14 @@ function whatOf(entry: GrantEntry): string {
     case 'unblocked':
     case 'token-created':
     case 'token-revoked':
+    case 'device-paired':
+    case 'device-removed':
+    case 'certificate-confirmed':
+    case 'certificate-renewed':
       return did[entry.kind]
+    case 'device-right-granted':
+    case 'device-right-withdrawn':
+      return did[entry.kind](journal.deviceRights[entry.right])
   }
 }
 
@@ -76,6 +83,13 @@ function howOf(entry: GrantEntry): string {
   return [way, term].filter(Boolean).join(' · ')
 }
 
+/** Wen der Eintrag betrifft: ein Gerät oder Zertifikat mit dem Anfang seiner Kennung, wie im Dialog von Remote Control. */
+function whoOf(entry: GrantEntry, nameOf: (key: string) => string): string | undefined {
+  if ('device' in entry) return m().agentAccess.journal.device(entry.device.slice(0, 6))
+  if ('fingerprint' in entry) return m().agentAccess.journal.certificate(entry.fingerprint.slice(0, 11))
+  return 'holder' in entry ? nameOf(entry.holder) : undefined
+}
+
 export function journalRows(
   entries: readonly GrantEntry[],
   clients: readonly Pick<ClientTokenRow, 'clientId' | 'name'>[]
@@ -84,7 +98,7 @@ export function journalRows(
   return entries.map((entry) => ({
     seq: entry.seq,
     at: entry.at,
-    name: 'holder' in entry ? nameOf(entry.holder) : undefined,
+    name: whoOf(entry, nameOf),
     what: whatOf(entry),
     how: howOf(entry),
     foreign: 'way' in entry && entry.way === 'outside'

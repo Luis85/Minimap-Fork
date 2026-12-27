@@ -1,0 +1,145 @@
+/** Je Aufruf genau ein geprüftes Projekt. Weitere Worktrees dürfen die Prüfung nicht ausweiten. */
+import { expect, it, vi } from 'vitest'
+import { openProjectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
+import { createPullBackend } from '@src/main/device-sessions/pull-backend'
+import { pullSessionAccess } from '@src/main/device-sessions/pull-sessions'
+import { remotePulls } from '@src/main/device-sessions/pulls'
+import type { PullViews, PullSessions } from '@src/main/device-sessions/sources'
+import { remoteSessions } from '@src/main/device-sessions/visible-sessions'
+import { absolutePath } from '@src/shared/brands'
+import type { PrGlance, PrView } from '@src/shared/pull-request-view'
+import { sid } from '@tests/fakes/session-id'
+import { nativeComputer } from './native-computer'
+
+const glance: PrGlance = {
+  id: 'pr',
+  title: 'Release',
+  stage: null,
+  draft: false,
+  mine: true,
+  review: false,
+  blocked: false,
+  blockers: []
+}
+const view: PrView = {
+  author: 'Kim',
+  description: 'Status',
+  assignees: [],
+  branch: 'feature',
+  base: 'main',
+  checks: [{ name: 'Linux', state: 'passed' }],
+  tickets: { items: [{ name: 'Release vorbereiten', state: 'Prüfung' }], total: 1 }
+}
+
+function setup() {
+  const { sessions, sources, a, b, other } = nativeComputer()
+  const pages = [a, b, other].map((page, index) => ({
+    page,
+    environment: { path: absolutePath('/repo' + index), name: 'Projekt ' + index }
+  }))
+  sources.registry = { environmentPages: () => pages }
+  const blocked = new Set<string>()
+  sources.dataFolder = { closed: async (path) => blocked.has(path) }
+  const list = vi.fn<PullViews['list']>(async ({ root }) => ({
+    value: { project: root === '/repo2' ? 'other' : 'same', items: [glance], syncedAt: null }
+  }))
+  const read = vi.fn<PullViews['read']>(async () => ({ value: { glance, view } }))
+  const place = vi.fn<PullSessions['place']>(async ({ root }) => ({ value: { worktree: root, sessions: [] } }))
+  sources.pullSessions = () => ({ place, link: vi.fn() })
+  const local = vi.fn<typeof sources.list.environmentList>(async (path) => ({
+    revision: 1,
+    sessions: [{ id: sid('a'), cwd: path, status: 'running', archived: false, lastActivity: 1 }]
+  }))
+  const elsewhere = vi.fn(async () => [])
+  sources.list.environmentList = local
+  sources.list.runningElsewhere = elsewhere
+  const remote = remoteSessions(sessions, sources)
+  const current = () => true
+  const projects = openProjectIds(remote, current)
+  const pulls = remotePulls({ source: () => ({ list, read }), remote, current, now: sources.clock.now })
+  const ids = sessionIds()
+  const access = pullSessionAccess({
+    sources,
+    sessions,
+    remote,
+    targetOf: pulls.targetOf,
+    at: pulls.at,
+    idOf: ids.idOf,
+    projectOf: projects.idOf
+  })
+  const backend = createPullBackend(pulls, access, projects)
+  const [first, copy, third] = projects.list().map((p) => p.id) as [string, string, string]
+  return { backend, first, copy, third, list, read, place, local, elsewhere, blocked, pages }
+}
+
+it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks, Tickets und Sessions', async () => {
+  const { backend, first, third, list, read, place, local, elsewhere } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  expect(list).toHaveBeenCalledExactlyOnceWith({ root: '/repo0' })
+  expect(await backend.inspect(third, id)).toBeUndefined()
+  expect(await backend.inspect(first, crypto.randomUUID())).toBeUndefined()
+  expect(read).not.toHaveBeenCalled()
+  expect(place).not.toHaveBeenCalled()
+  const result = await backend.inspect(first, id)
+  expect(result).toMatchObject({
+    details: { row: { id }, view: { checks: view.checks, tickets: view.tickets } },
+    sessions: { worktree: true, startIn: first, sessions: [expect.any(String)] }
+  })
+  expect(JSON.stringify(result)).not.toContain('/repo')
+  expect(local).toHaveBeenCalledExactlyOnceWith('/repo0')
+  expect(elsewhere).not.toHaveBeenCalled()
+  expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
+  expect(place).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
+})
+
+it('fasst Arbeitskopien unabhängig von der Lesereihenfolge zusammen und wechselt erst beim nächsten Aufruf', async () => {
+  const { backend, first, copy, third, pages, read } = setup()
+  const b = await backend.list(copy)
+  const a = await backend.list(first)
+  const c = await backend.list(third)
+  const joined = backend.combine([
+    { project: first, value: a },
+    { project: copy, value: b },
+    { project: third, value: c }
+  ])
+  expect(joined.projects.map((p) => p.name)).toEqual(['Projekt 0', 'Projekt 2'])
+  const id = a.rows[0]!.id
+  expect(b.rows[0]!.id).toBe(id)
+  expect(joined.rows.map((row) => row.id)).toEqual([id, c.rows[0]!.id])
+  expect(backend.project(id)).toBe(first)
+  pages.shift()
+  expect(await backend.inspect(first, id)).toBeUndefined()
+  expect(read).not.toHaveBeenCalled()
+  expect(backend.project(id)).toBe(copy)
+  expect(await backend.inspect(copy, id)).toHaveProperty('details.row.id', id)
+  expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo1', id: 'pr' })
+})
+
+it('gibt bekannte Kennungen nach einer Sperre und beim Schließen während des Lesens nicht mehr heraus', async () => {
+  const { backend, first, blocked, pages, read, list, place } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  blocked.add('/repo0')
+  expect(await backend.list(first)).toEqual({ rows: [], projects: [] })
+  expect(list).toHaveBeenCalledOnce()
+  expect(await backend.inspect(first, id)).toBeUndefined()
+  expect(read).not.toHaveBeenCalled()
+  expect(place).not.toHaveBeenCalled()
+  blocked.clear()
+  read.mockImplementationOnce(async () => {
+    pages.shift()
+    return { value: { glance, view } }
+  })
+  expect(await backend.inspect(first, id)).toBeUndefined()
+  expect(backend.project(id)).toBeUndefined()
+})
+
+it('fasst auch leere Projektlisten anhand des Repositories zusammen', async () => {
+  const { backend, first, copy, list } = setup()
+  list.mockResolvedValue({ value: { project: 'same', items: [], syncedAt: null } })
+  expect(
+    backend.combine([
+      { project: first, value: await backend.list(first) },
+      { project: copy, value: await backend.list(copy) }
+    ])
+  ).toEqual({ rows: [], projects: [{ name: 'Projekt 0' }] })
+})

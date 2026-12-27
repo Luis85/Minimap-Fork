@@ -18,8 +18,9 @@ import { terminal } from '../../shared/contract/terminal'
 import type { PtyExit, TerminalData, TerminalKind, TerminalSize } from '../../shared/terminal'
 import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
-import type { PreparedCall } from '../ports/agent-cli'
-import type { AttachId, TerminalCommand } from '../ports/claude-cli'
+import type { AttachTarget } from './attach-target'
+export type { AttachTarget } from './attach-target'
+import type { TerminalCommand } from '../ports/claude-cli'
 import type { ShellCommand } from '../ports/host-platform'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
@@ -34,6 +35,8 @@ import { terminalIdOf } from './terminal-ids'
 /** Was zu einer PTY gehört, solange der Lebenszyklus sie kennt. */
 export interface Runtime {
   pty: PtyHandle
+  /** Vor dem Echo im Bildschirm ist eine Eingabe bereits geschrieben. */
+  inputRevision?: number
   /** Die Kennung, unter der das Fenster das Terminal anspricht (terminal/77), aus der Nummer der PTY. */
   terminalId: TerminalId
   /** Die Art des Terminals (ADR 0026 Q37). */
@@ -95,22 +98,6 @@ export type Performers<E extends { kind: string }> = {
   [K in E['kind']]: (effect: Extract<E, { kind: K }>, spawn?: Spawn) => void
 }
 
-/** Die Session, wie `claude attach` oder ein direkter PTY-Befehl sie startet. */
-export interface AttachTarget {
-  instanceId?: string | undefined
-  permission?: () => import('../../shared/failure').Failure | undefined
-  id: SessionId
-  attachId?: AttachId | undefined
-  /** Direkter Befehl für Anbieter ohne Hintergrund-Attach. */
-  command?: TerminalCommand | undefined
-  /** Der vorbereitete Aufruf von `claude attach` (`CliCalls.prepare`, cli-aufrufe/52); ein direkter Befehl hat keinen. */
-  prepared?: PreparedCall | undefined
-  /** Ermittelt nach dem Start einer neuen direkten PTY-Session die echte Session-ID beim Anbieter. */
-  discoverSessionId?: ((output?: string) => Promise<SessionId | undefined>) | undefined
-  onDiscovered?: ((sessionId: SessionId) => void) | undefined
-  cwd: string
-}
-
 /** Was eine PTY zum Anhängen von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface PtyParts extends TerminalObserver {
   /** Der Befehl zum Anhängen aus dem Aufruf, den die Route vorbereitet hat (`prepared`). */
@@ -164,7 +151,12 @@ export function lifecyclePerformers(
     spawn(effect, spawn) {
       if (spawn) runtimes.set(effect.pty, spawn(effect))
     },
-    write: ({ pty, data, connection }) => connected(pty, connection)?.pty.write(data),
+    write: ({ pty, data, connection }) => {
+      const target = connected(pty, connection)
+      if (!target) return
+      target.inputRevision = (target.inputRevision ?? 0) + 1
+      target.pty.write(data)
+    },
     resize({ pty, size, connection }) {
       const own = connected(pty, connection)
       own?.timings?.resized()

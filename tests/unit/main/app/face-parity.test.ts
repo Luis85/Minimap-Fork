@@ -70,7 +70,8 @@ const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, sh
 const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
-const answered = cases.filter(([id]) => !forHumans(id))
+const forDevices = (id: Id) => findOperation(CALLS, id)?.callers === 'device'
+const answered = cases.filter(([id]) => !forHumans(id) && !forDevices(id))
 
 const ending: (() => unknown)[] = []
 // Der Auftrag von jetzt nennt seine Zeit; für zwei gleiche Antworten steht die Uhr.
@@ -198,9 +199,18 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    const quiet = findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    const quiet = forDevices(id) || findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
     await allRefuse((await app.client()).faces, id, input, forHumans(id) ? 'human-only' : quiet)
   })
+
+  it.each(cases.filter(([id]) => forDevices(id)))(
+    '%s bleibt auch mit Steuern einem Gerät vorbehalten',
+    async (id, input) => {
+      const app = await setup()
+      await allRefuse((await app.client('control')).faces, id, input, 'no-access')
+      expect(app.access.overview(U).requests).toEqual([])
+    }
+  )
 
   it.each(cases.filter(([id]) => forHumans(id)))(
     '%s %j: nur der Mensch, überall human-only mit jeder Stufe',

@@ -24,6 +24,8 @@ import {
 import type { GrantWay } from '../../shared/agent-api/grant-journal'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ClientTokenFile, StoredClientToken } from '../ports/client-tokens'
+import type { Logger } from '../ports/logger'
+import { withCode } from '../ports/write-failure'
 import type { GrantJournal } from './grant-journal'
 
 /** Ein Client-Token, wie die Oberfläche es zeigt: ohne Hash, ohne Token, nur gekürzt. */
@@ -41,6 +43,8 @@ interface ClientTokenParts {
   /** Das Journal der Erteilungen; ohne wird nichts eingetragen. */
   journal?: Pick<GrantJournal, 'give' | 'take'> | undefined
   now: () => number
+  /** Warum die Datei sich nicht schreiben ließ, nur mit dem Fehlercode des Systems. */
+  log?: Pick<Logger, 'error'> | undefined
   /** 32 Zufallsbytes base64url für das Token; im Test fest. */
   random?: () => string
   /** Die Kennung eines neuen Clients; zufällig, nie aus dem Namen. */
@@ -74,8 +78,12 @@ export function createClientTokens(parts: ClientTokenParts) {
     const written = writing.then(async () => {
       const gone = [...unsaved.keys()]
       const result = await parts.file.write([...(entries ?? []), ...(added ? [added] : [])])
-      if (!('reason' in result)) for (const clientId of gone) unsaved.delete(clientId)
-      if (added && !('reason' in result)) entries = [...(entries ?? []), added]
+      if ('reason' in result) {
+        parts.log?.error('agent-api.client-tokens', withCode('write-failed', result))
+        return { reason: 'write-failed' } as const
+      }
+      for (const clientId of gone) unsaved.delete(clientId)
+      if (added) entries = [...(entries ?? []), added]
       return result
     })
     writing = written
