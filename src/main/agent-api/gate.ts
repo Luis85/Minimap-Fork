@@ -82,7 +82,7 @@ import {
   type WithOnward
 } from './onward'
 import { deviceHandler, deviceCatalog } from './device-views'
-import { deviceEntrance, type DevicePass, type DeviceRegister } from './device-entrance'
+import { deviceEntrance, type DevicePass, type DeviceParts } from './device-entrance'
 import type {
   AnyOperationHandler,
   OperationHandler,
@@ -107,9 +107,7 @@ export { callerScope } from './caller-scope'
 /** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
 
-interface GateParts<C extends OperationCatalog> {
-  deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
-  devices?: DeviceRegister | undefined
+interface GateParts<C extends OperationCatalog> extends DeviceParts {
   operations: C
   handlers: OperationHandlers<C>
   /**

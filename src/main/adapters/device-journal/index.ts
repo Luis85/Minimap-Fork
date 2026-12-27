@@ -68,11 +68,12 @@ export function fileDeviceJournal(
   let last: { number: number; bytes: number; path: string; modified: number } | undefined
 
   function enqueue(work: () => Promise<void>) {
-    pending = pending.then(work).catch(() => {
+    const result = pending.then(work)
+    pending = result.catch(() => {
       // Der Systemfehler könnte Pfade oder Teile einer Eingabe enthalten.
       log.warn('device-journal.unavailable', {})
     })
-    return pending
+    return result
   }
 
   const visitPath = (id: string) => join(folder, `device-seen-${id}.json`)
@@ -133,7 +134,7 @@ export function fileDeviceJournal(
     const tail = await load()
     const line = JSON.stringify(entry) + '\n'
     const bytes = Buffer.byteLength(line)
-    if (bytes > maxBytes) throw new Error('entry-too-large')
+    if (bytes > maxBytes) throw new RangeError()
     const rotate = tail.bytes + bytes > maxBytes
     const number = rotate ? tail.number + 1 : tail.number
     const path = rotate ? join(folder, `device-actions-${String(number).padStart(4, '0')}.jsonl`) : tail.path

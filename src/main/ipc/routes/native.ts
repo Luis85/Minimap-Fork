@@ -25,7 +25,7 @@ import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
 import { nativeCommands } from './native-commands'
-import { askGate, sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
+import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
@@ -208,9 +208,7 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
   const nativeRoutes = router.area(native, {
-    deviceActivity: remote?.operations
-      ? askGate(remote.operations, native.deviceActivity)
-      : async () => ({ reason: 'not-loaded' as const }),
+    deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
     remote: (input, page) =>
       page.isClosed() || !remote ? ({ reason: 'unavailable' } as const) : shares.change(input, remote.admin(page)),
     mail: (id, page) => run(page, id, (item) => mail.state(item, mailOwner(page, item))),

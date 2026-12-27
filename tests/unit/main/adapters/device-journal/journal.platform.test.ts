@@ -151,3 +151,15 @@ it('lässt eine während des Betriebs erschienene neuere Fassung beider Dateien 
   expect(await text()).toBe(newer)
   expect(await text(2)).toContain('sessions.steer')
 })
+
+it('unterscheidet einen Lesefehler von fehlender Aktivität und arbeitet danach weiter', async () => {
+  const { folder, id, open, log } = await setup()
+  const journal = open()
+  await rm(folder, { recursive: true })
+  await writeFile(folder, '')
+  await expect(journal.read(id)).rejects.toThrow()
+  expect(log.warn).toHaveBeenCalledWith('device-journal.unavailable', {})
+  await rm(folder)
+  journal.record(id, 'sessions.answer', undefined, 'ok')
+  await expect(journal.read(id)).resolves.toEqual({ acted: 10 })
+})
