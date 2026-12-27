@@ -250,6 +250,7 @@ export function composeAgentApiWiring(
       ticketCopies: api.ticketCopies,
       boardRoot: api.boardRoot,
       grants: journal,
+      paired: devices,
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
         clientTokens: { tokens: clientTokens, platform },

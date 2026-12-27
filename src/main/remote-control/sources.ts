@@ -19,6 +19,7 @@ import type { Environment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { WindowConnection } from '../ports/connection'
+import type { DeviceGate } from '../ports/device-gate'
 import type { Logger } from '../ports/logger'
 import type { CertificateTrust, PairedDevices, RemoteControl } from '../ports/remote-control'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -83,6 +84,7 @@ export interface RemoteSources {
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   /** Fehlen sie, lässt sich nichts freigeben. */
+  deviceGate?: DeviceGate | undefined
   devices?: RemoteDeviceStock | undefined
   /** Fehlt es, lässt sich nichts freigeben. */
   certificate?: RemoteCertificateStock | undefined
@@ -91,7 +93,7 @@ export interface RemoteSources {
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly Environment[]
-  permitted(root: string, cwd: string, model?: string): boolean
+  permitted(root: string, cwd: string, model?: string, instanceId?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources
   /** Wer die Pull Requests anbietet (remote-control/12), bei jeder Frage neu gelesen; ohne Anbieter nichts. */
@@ -116,5 +118,6 @@ export interface RemoteSources {
   terminals: Pick<
     Terminals,
     'observeOutput' | 'terminalForInput' | 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isChanging'
-  >
+  > &
+    Partial<Pick<Terminals, 'inputRevision' | 'currentWriter'>>
 }

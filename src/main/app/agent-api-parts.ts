@@ -66,6 +66,7 @@ interface AgentApiWiring {
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
   grants?: AgentApiHandlerParts['grants']
   /** Erteilen und die Client-Tokens, was nur der Mensch am Fenster auslöst (agenten-zugriff/44). */
+  paired?: Pick<import('../ports/remote-control').PairedDevices, 'recognize' | 'onChange'> | undefined
   deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens' | 'devices' | 'remoteCertificate'>
 }
 
@@ -176,6 +177,7 @@ export function gateWhileOn(gate: AgentApiGate, state: GateSwitch): AgentApiGate
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
   const gate: AgentApiGate = createAgentApiGate({
+    devices: parts.paired,
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       sessionReaders: parts.sessionReaders && {

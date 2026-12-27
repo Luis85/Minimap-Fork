@@ -187,6 +187,7 @@ const WITHOUT_TOOL = [
   'native.folder-skills',
   'native.folders',
   'sessions.rename',
+  'remote.input',
   'git.working-state',
   'git.history',
   'git.show-commit',
