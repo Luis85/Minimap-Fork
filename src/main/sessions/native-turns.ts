@@ -32,7 +32,12 @@ function turnOptions(
   return ownerOptions(entry) ?? { model: draft.options.model, effort: null, profile: 'read-only' }
 }
 
-function deviceDraft(draft: NativeDraft, { model, effort, profile }: Turn['owner']): NativeDraft {
+function deliveryDraft(
+  draft: NativeDraft,
+  { model, effort, profile }: Turn['owner'],
+  source?: 'device' | 'preserve'
+): NativeDraft {
+  if (source !== 'device') return draft
   return { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
 }
 
@@ -121,8 +126,16 @@ export function nativeTurns({
       if (repeated) return repeated
       if (!ready()) return { reason: 'busy' }
       const owner = turnOptions(entry, draft, by, profileSource)
-      if (profileSource === 'device') draft = deviceDraft(draft, owner)
-      return await dispatch(draft, { fence: turn.fence, owner }, guard, attended, currentPermission, handover, glance)
+      const delivery = deliveryDraft(draft, owner, profileSource)
+      return await dispatch(
+        delivery,
+        { fence: turn.fence, owner },
+        guard,
+        attended,
+        currentPermission,
+        handover,
+        glance
+      )
     } finally {
       finishIdle(turn.fence)
     }
