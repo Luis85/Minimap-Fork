@@ -588,9 +588,18 @@ export function addLine(sections, section, line, body) {
   return recordLayout(sections).lines.includes(line) ? sections : appendUnder(sections, `## ${section}`, line, body)
 }
 
+/** Nur Schreibweisen desselben GitHub-PR zusammenführen. Andere Adressen bleiben wortwörtlich gebunden. */
+function githubAddress({ url, number }) {
+  if (typeof url !== 'string' || !Number.isSafeInteger(number)) return
+  const match = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/([1-9]\d*)\/?$/i.exec(url)
+  if (!match?.[1] || match[2] !== String(number) || match[1].split('/').some((part) => part === '.' || part === '..'))
+    return
+  return `https://github.com/${match[1].toLowerCase()}/pull/${number}`
+}
+
 /** Die Prüfsumme gilt nur für diese Akte und genau diesen Pull Request, auch bei Kommentaren ohne Link. */
-function stampFor(id, pr) {
-  const source = JSON.stringify([id, pr.url, pr.number])
+function stampFor(id, url, number) {
+  const source = JSON.stringify([id, url, number])
   return (line) => createHash('sha256').update(source).update(line).digest('hex').slice(0, 24)
 }
 
@@ -741,12 +750,31 @@ function replaceLines(lines, visible, target, fresh, mark) {
   return [...next.slice(0, at), ...fresh.slice(used), mark, ...next.slice(at)]
 }
 
+/** Frühere Marken enthielten die genaue Adresse aus dem Aktenkopf. Vor dessen Ersetzen nur
+ * belegte Prüfsummen übertragen, auch wenn dieser Abgleich keine Kommentarliste mitbringt. */
+function migrateStamps(lines, layout, id, linked, stamp) {
+  const old = stampFor(id, linked.url, linked.number)
+  const target = mirrorTarget(layout, linked, old)
+  if (!target?.markers.size) return
+  const replacements = new Map()
+  for (const row of target.comments) replacements.set(old(lines[row]), stamp(lines[row]))
+  for (const row of target.markers) {
+    const mark = lines[row].replace(/[0-9a-f]{24}/g, (key) => replacements.get(key) ?? key)
+    lines[row] = mark
+    layout.lines[row] = mark
+  }
+}
+
 /** Neue Kommentare stehen im Spiegel, auch wenn alte Zeilen hinter eine eigene Überschrift gerückt sind. */
-function withMirror(rest, pr, body, previous = body) {
-  const stamp = stampFor(body.id, pr)
+function withMirror(rest, pr, body, previous = body, linked) {
+  const address = githubAddress(pr)
+  const stamp = stampFor(body.id, address ?? pr.url, pr.number)
   const lines = rest.split('\n')
   // Für alte Linkzeilen zählt die Definition vor dem Ersetzen der Beschreibung.
   const layout = recordLayout(rest, previous)
+  if (address && body.id && linked && linked.url !== address && githubAddress(linked) === address) {
+    migrateStamps(lines, layout, body.id, linked, stamp)
+  }
   const target = mirrorTarget(layout, pr, stamp)
   const fresh = Array.isArray(pr.comments) ? pr.comments.map(commentLine) : []
   const updating = Array.isArray(pr.comments) && Boolean(fresh.length || target?.comments.size)
@@ -767,11 +795,11 @@ function withMirror(rest, pr, body, previous = body) {
 }
 
 /** Der Rumpf nach dem Abgleich. `change` ergänzt gegebenenfalls die Mitarbeit in den eigenen Abschnitten. */
-export function syncedBody(previous, pr, change) {
+export function syncedBody(previous, pr, change, linked) {
   const body = withDescription(previous ?? { description: '', rest: '' }, pr.body ?? '')
   return changeSections(body, (local) => {
     const sections = change(local, body) || EMPTY_REST
-    return withMirror(sections, pr, body, previous)
+    return withMirror(sections, pr, body, previous, linked)
   })
 }
 

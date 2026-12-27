@@ -226,7 +226,7 @@ function fromGitHub(pr) {
   return onRecord(found?.file ?? `#${pr.number}`, () => {
     const meta = updateMeta(found?.meta ?? null, pr, options())
     const body = { ...(found?.parsed.body ?? { description: '', rest: '' }), id: meta.id }
-    return write(meta, syncedBody(body, pr, withContributor), found)
+    return write(meta, syncedBody(body, pr, withContributor, found?.meta.github), found)
   })
 }
 
