@@ -69,7 +69,7 @@ Der Nutzer möchte seinen Tag, seine Woche und seinen Monat im Projekt selbst pl
 
 ## Historische Annahmen der Discovery vom 14.12.2026
 
-Herleitung im [Dossier](../../docs/research/feature-research/todos/dossier.md). Empfehlung der Discovery: `research-more`. Die Punkte sind Hypothesen für den Clickdummy ([01](issues/01-clickdummy-todos.md)) und die Experimente EXP-02 und EXP-05; nummerierte Entscheidungen erst danach.
+Herleitung im Dossier (lokal, nicht im Repository). Empfehlung der Discovery: `research-more`. Die Punkte sind Hypothesen für den Clickdummy ([01](issues/01-clickdummy-todos.md)) und die Experimente EXP-02 und EXP-05; nummerierte Entscheidungen erst danach.
 
 - **Objekt:** Todo mit Titel, erledigt, Reihenfolge, optional einem Eltern-Todo (eine Ebene, „Unter-Todo“) und höchstens einer Verknüpfung auf ein Epic, ein Feature oder ein Ticket. Keine Fälligkeit, keine Priorität, kein Zustand „wartet“.
 - **Ablage:** lokal im Nutzerdatenordner, Schlüssel ist der Hauptordner der Umgebung, damit Worktree-Fenster dieselbe Liste sehen (Vorbild `inbox-root.ts`). Agenten lesen und schreiben Todos nicht.
@@ -83,7 +83,7 @@ Herleitung im [Dossier](../../docs/research/feature-research/todos/dossier.md). 
 
 - [Persönliche Todos umsetzen](specs/umsetzung.md) · Q01–Q24, Tickets 02–35
 
-- Discovery-Research: [docs/research/feature-research/todos/](../../docs/research/feature-research/todos/dossier.md)
+- Discovery-Research: docs/research/feature-research/todos/ (lokal, nicht im Repository)
 
 ## Tickets
 
