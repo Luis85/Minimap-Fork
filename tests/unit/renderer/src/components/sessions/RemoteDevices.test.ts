@@ -1,9 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
-import { mountWithApp } from '@tests/unit/mount'
+import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import RemoteDevices from '@src/renderer/src/components/sessions/RemoteDevices.vue'
 
+afterEach(unmountLeftovers)
 afterEach(() => setLanguage('de'))
 
 it('vergibt „Sessions starten“ getrennt vom Recht für Freigaben', async () => {

@@ -70,7 +70,7 @@ export function fileDeviceJournal(
   function enqueue(work: () => Promise<void>) {
     pending = pending.then(work).catch(() => {
       // Der Systemfehler könnte Pfade oder Teile einer Eingabe enthalten.
-      log.warn('Geräteprotokoll nicht verfügbar', {})
+      log.warn('device-journal.unavailable', {})
     })
     return pending
   }
@@ -133,7 +133,7 @@ export function fileDeviceJournal(
     const tail = await load()
     const line = JSON.stringify(entry) + '\n'
     const bytes = Buffer.byteLength(line)
-    if (bytes > maxBytes) throw new Error('Zeile zu groß')
+    if (bytes > maxBytes) throw new Error('entry-too-large')
     const rotate = tail.bytes + bytes > maxBytes
     const number = rotate ? tail.number + 1 : tail.number
     const path = rotate ? join(folder, `device-actions-${String(number).padStart(4, '0')}.jsonl`) : tail.path
