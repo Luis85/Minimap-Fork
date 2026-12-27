@@ -21,7 +21,7 @@ it('übernimmt aus einem alten Arbeitspaket nur bestätigte uncommittete Tickets
     const source: PackageSources = {
       ...parts,
       boardConfig: {
-        read: (_, defaults) => ({ value: { ...defaults, root: 'backlog' } }),
+        read: (_, defaults) => ({ value: { ...defaults, root: 'backlog' }, entry: undefined }),
         save: () => undefined,
         exportEntry: () => ({ value: undefined })
       },
