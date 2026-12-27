@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
+import { snapshot } from '@tests/fakes/inbox-snapshot'
+import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { deferred } from '@tests/support/deferred'
 import { useInboxAgents } from '@src/renderer/src/stores/inbox-agents'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
@@ -40,7 +42,7 @@ async function setup(language: 'de' | 'en' = 'de') {
     await flushPromises()
     return wrapper.get('dialog')
   }
-  return { wrapper, agents, environment, previewActivation, activate, revokeActivation, open }
+  return { wrapper, pinia, agents, environment, previewActivation, activate, revokeActivation, open }
 }
 
 it('zeigt den geprüften Inhalt als Text und bindet die gewählte Stufe an genau diese Revision', async () => {
@@ -114,4 +116,27 @@ it('verwirft eine offene Vorschau beim Wechsel des Ordners', async () => {
   await nextTick()
   expect(wrapper.find('dialog').exists()).toBe(false)
   expect(activate).not.toHaveBeenCalled()
+})
+
+it('behält beim Wechsel zum Postfach die Details und den Widerruf der alten Modellfreigabe', async () => {
+  const { wrapper, pinia, agents, open, previewActivation, revokeActivation } = await setup()
+  const data = snapshot([])
+  const mailbox = data.profiles[0]!
+  mailbox.provider = 'mailbox'
+  mailbox.name = 'Kontrollpost'
+  useInboxStore(pinia).snapshot = data
+  await flushPromises()
+  const changed = { ...activation, state: 'changed', canActivate: false, canRevoke: true } as const
+  agents.agents = [{ ...agent, id: mailbox.id, project: 'profile-invalid', activation: changed }]
+  await nextTick()
+  const names = wrapper.findAll('tbody td:first-child button').filter((button) => button.text().includes(mailbox.name))
+  expect(names).toHaveLength(1)
+  const dialog = await open()
+  expect(previewActivation).not.toHaveBeenCalled()
+  expect(dialog.find('button.primary').exists()).toBe(false)
+  await dialog.get('footer button').trigger('click')
+  await flushPromises()
+  expect(revokeActivation).toHaveBeenCalledWith(mailbox.id)
+  await names[0]!.trigger('click')
+  expect(wrapper.get('.agent-detail').text()).toContain('Nur Postfach')
 })

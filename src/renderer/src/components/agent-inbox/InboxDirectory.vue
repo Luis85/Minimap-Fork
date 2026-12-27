@@ -93,7 +93,8 @@ const rows = computed(() => {
   const projects = new Map(agents.agents.filter((agent) => agent.project).map((agent) => [agent.id, agent]))
   const profiles = new Set(store.snapshot.profiles.map((agent) => agent.id))
   const recipients = store.recipients.flatMap((agent) => {
-    const project = projects.get(agent.id)
+    // Die alte Modellfreigabe bleibt am Postfach widerrufbar, seine Details gehören weiter der Inbox.
+    const project = agent.provider === 'mailbox' && profiles.has(agent.id) ? undefined : projects.get(agent.id)
     const form = project && profileForm(project, labels)
     if (project && (!form || project.status === 'behavior-invalid' || !profiles.has(agent.id))) return []
     projects.delete(agent.id)
