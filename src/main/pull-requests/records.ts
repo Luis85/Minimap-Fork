@@ -6,6 +6,7 @@ import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
+import { bodyHeading, bodyText, withDescription } from '../../shared/record-body'
 import { isRecord } from '../../shared/util/as-object'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
@@ -39,6 +40,12 @@ function withTickets(item: PullRequest) {
   if (/^## Tickets\s*$/m.test(item.description))
     return item.description.replace(/^## Tickets\s*$[\s\S]*?(?=^## |(?![\s\S]))/m, () => heading + '\n\n')
   return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
+}
+
+/** Bei reinen Änderungen am Kopf bleibt die Beschreibung einschließlich eigener Ergänzungen unverändert. */
+function bodyFor(item: PullRequest, original?: RecordContent) {
+  if (original && item.description === original.body && same(item.tickets, original.item.tickets)) return original.text
+  return withDescription(original?.text ?? { description: '', rest: '' }, withTickets(item))
 }
 
 const stateWord = ({ merged, closed }: PullRequest): AzureBlock['state'] =>
@@ -204,18 +211,17 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
   const gh = githubOf(item)
   const meta = original ? updatedHead(item, original, now) : newHead(item, now)
   const linked = item.platform ? ' · ' + prReference(item.platform) : ''
+  const body = bodyFor(item, original)
   const label = gh ? ' · [' + prReference(gh) + '](' + gh.url + ')' : linked
   return [
     // `stringify` endet selbst mit einem Umbruch; weitere davor gehören zum letzten Wert.
     '---\n' + stringify(meta, { lineWidth: 0 }) + '---',
     '',
-    '# ' + item.title,
+    bodyHeading(body, item.title),
     '',
     '`' + item.id + '`' + label + ' · Stufe: ' + (item.stage ?? '–'),
     '',
-    withTickets(item).trim(),
-    '',
-    original?.sections || '## Kommentare',
+    bodyText(body),
     ''
   ].join('\n')
 }

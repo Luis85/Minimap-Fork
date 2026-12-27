@@ -74,3 +74,31 @@ Der Nutzer hat die drei Fragen am 26. Dezember 2026 beantwortet (E306 im Plan `.
 26.12.2026 · Nach der Prüfung des Tickets ergänzt und nachgestellt, auf `main` (`b7c74b58d`) und im Umbau (`695e52bf1`) mit demselben Ergebnis: `--migrate` mit Umbenennen für die Fassungen 1, 2 und 3 und Text vor der ersten Überschrift über das echte Skript, die längeren Überschriften im Skript mit dreimal `--sync` und in Minimap nur mit `parseRecord` und `writeRecord`. Der Code der Akten ist im Umbau seit `259e0b62d` unverändert; die Aussagen oben gelten dort also weiter. In den 66 Akten in `main` steht keine der längeren Überschriften außer dem Spiegel selbst.
 
 26.12.2026 · Der Nutzer hat die offenen Fragen beantwortet (E306, `akte-eigener-text`; „Empfehlung angenommen“ im Leitstand). Das letzte Kriterium verwies auf die Antworten und ist durch drei eindeutige ersetzt; Kriterium 1 nennt die Überschrift jetzt selbst. Woran Skript und Minimap eigenen Text und Abschnitte der Beschreibung erkennen, legt E306 nicht fest; das entscheidet der Bau. Der Status bleibt, die Freigabe liegt beim Nutzer.
+
+27.12.2026 · Paket 02, E306. Vor der Behebung auf `82bea10a37` unter Linux mit `npx vitest run --maxWorkers=1` für `pr-record-rumpf`, `body-stays` und `pr-record-app` waren 72 von 75 Fällen rot (Exit 1). Auch einzeln waren der Stufenwechsel ohne Kennungszeile, der Abgleich mit eigenen Zeilen im Spiegel und das Übernehmen über `createPullRequests` rot (jeweils Exit 1). Ein weiterer Fall fand zweimal den falschen Vergleich mit dem Dateiende beim Umbenennen.
+
+```text
+Tests  72 failed | 3 passed (75)
+AssertionError: expected '\n# Titel\n\n`pr-x-1234567` · noch ni…' to match /^\n# Eigenes Thema\n/
+AssertionError: expected +0 to be 1 // Object.is equality
+AssertionError: expected '\n# CSV\n\n`pr-csv` · [#42](https://g…' to be '\n# CSV\n\n`pr-csv` · [#42](https://g…' // Object.is equality
+AssertionError: expected [ 'fremd-0042.md' ] to deeply equal [ '0042.md' ]
+```
+
+27.12.2026 · Der erste Nachlauf fand eine wandernde Prüfzeile beim Leeren des Spiegels und unvollständige Testdaten (fehlende Angaben zum Autor und Entwurf, Großschreibung des Zustands in der REST-Liste). Auch einzeln rot, nach Korrektur der Position und der Eingaben grün.
+
+```text
+Tests  30 failed | 57 passed (87)
+AssertionError: expected undefined to be 'alt oben\n\n## Kommentare\n\nalt daru…' // Object.is equality
+AssertionError: expected '#7 separat prüfen\n' to be '' // Object.is equality
++ <!-- minimap: GitHub -->
+  Hier beginnt es
+- <!-- minimap: GitHub -->
+Tests  5 passed | 49 skipped (54)
+```
+
+27.12.2026 · Skript und App teilen sich die Regel in `src/shared/record-body.ts`. Die erste Überschrift folgt dem Titel nur, wenn sie ihm bisher entsprach. Bei einer mehrdeutigen Überschrift in der Beschreibung markiert ein Markdown-Kommentar ihr Ende. Der Spiegel merkt sich je Kommentar die Prüfsumme der geschriebenen Zeile. Alte Akten ohne Markierung erkennt der Abgleich am wiederkehrenden Text oder am alten Format mit GitHub-Kommentarlink. Bei unklarer Herkunft bleibt der Text erhalten. Das kann in einer alten Akte auch einen nicht mehr zuordenbaren Teil einer früheren Beschreibung oder eine alte Kommentarzeile ohne Link betreffen. Das Skript benennt auch Dateien um, deren Name bloß auf die ID endet. Die Vergleichstabelle in `pr-record-app.test.ts` fordert jetzt Übereinstimmung auch bei längeren Überschriften und Kennungen ohne `pr-`.
+
+27.12.2026 · Unter Linux bestanden nach der Behebung 347 Tests in 14 Dateien mit `npx vitest run --maxWorkers=1` (Exit 0). Davon prüft `pr-record-rumpf.test.ts` 54 Fälle gegen das echte Skript mit Dateien. `body-stays.test.ts` prüft 21 Fälle über `createPullRequests` mit Dateien und nachgebildetem Git und Plattformdienst. In beiden Richtungen lesen App und Skript dieselbe Akte. Beim Umbenennen mit `--migrate` in Kopien aller 68 vorhandenen Akten blieb der Rumpf vollständig gleich. Zusätzlich bestanden 2.048 Folgen zu je fünf Abgleichen mit den reinen Funktionen im Speicher, mit umsortierten Abschnitten, verschiedenen Zeilenenden und gleichlautenden Kommentaren.
+
+Formatierung, erzeugtes Projekt-Kit und gezielte Prüfungen mit ESLint und Oxlint bestanden. Einen zuerst von ESLint beanstandeten Testimport (`no-restricted-imports`, vier Ebenen) auf `@scripts` umgestellt. Die Paketprüfung und unabhängige Gegenprüfung stehen noch aus. Keine Prüfung am Fenster, gegen echtes GitHub, unter Windows oder macOS in diesem Schritt.

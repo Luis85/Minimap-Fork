@@ -62,8 +62,8 @@ function differences(text: string) {
 
 /** Je Akte die Abweichungen. Eine leere Liste heißt: beide lesen dasselbe. */
 const EXPECTED: Record<string, string | string[]> = {
-  // Die App zählt jede Überschrift, die mit `Kommentare` und einem Leerzeichen beginnt, zu den Abschnitten.
-  'abweichend-abschnitt.md': ['description', 'sections'],
+  // Auch längere Überschriften wie „Kommentare der Leser“ bleiben Teil der Beschreibung (E306).
+  'abweichend-abschnitt.md': [],
   // Die App lehnt YAML mit Verweisen ab.
   'abweichend-anker.md': 'nur das Skript liest',
   // Einen Anspruch mit unbekanntem Status verwirft die App, das Skript behält ihn.
@@ -72,8 +72,8 @@ const EXPECTED: Record<string, string | string[]> = {
   'abweichend-blocker.md': ['blockers', 'claim'],
   // Eine neuere Fassung als 3 liest das Skript nicht (ADR 0058), die App keine über 4.
   'abweichend-fassung-7.md': 'beide lehnen ab',
-  // Die Zeile mit der Kennung erkennt das Skript nur mit `pr-` am Anfang.
-  'abweichend-kennung.md': ['description'],
+  // Eine Kennung ohne `pr-` am Anfang: Bis native-pull-requests/36 nahm das Skript ihre Zeile in die Beschreibung auf.
+  'abweichend-kennung.md': [],
   // Die App übergeht Fehler im YAML und nimmt, was sich lesen ließ.
   'abweichend-kaputtes-yaml.md': 'nur die App liest',
   // Ebenso jeder andere Verstoß gegen das Schema der App, etwa ein fehlendes Pflichtfeld oder ein falscher Typ.
