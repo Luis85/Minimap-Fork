@@ -1,14 +1,18 @@
-/** Die Ablagen der Verknüpfungen (remote-control/238): Tickets und Features in ihren Dateien, Epics nur auf dem Rechner. */
+/** Die Ablagen der Verknüpfungen (remote-control/238, 265): was ein Agent verknüpft, ändert keine Datei des Projekts. */
 import { describe, expect, it, vi } from 'vitest'
-import { linkPlaces, type PlaceParts } from '@src/main/ipc/routes/link-places'
+import { boardWriteOf, linkPlaces, type PlaceParts } from '@src/main/ipc/routes/link-places'
+import { jsonBoardSessions } from '@src/main/adapters/app-data/board-sessions'
 import { jsonChatLinks } from '@src/main/adapters/app-data/chat-links'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createSerially } from '@src/main/workflow'
 import { createWorkContexts } from '@src/main/work-contexts'
 import { linkedOnly } from '@src/main/workflow/linked-only'
 import { createWorkflowReader } from '@src/main/workflow/read'
+import { withBoardSessions } from '@src/main/workflow/board-sessions'
+import { linkFeatureSession } from '@src/main/workflow/write-spec'
+import { updateTicket } from '@src/main/workflow/write-ticket'
 import { readBoard } from '@src/main/workflow/worktree-board'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import type { LinkRef } from '@src/shared/sessions/chat-links'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -36,11 +40,19 @@ function setup() {
   const { appData, files: data } = memoryAppData()
   const files = memoryFiles({ [path]: text, [spec]: '# Chat\n' })
   const readWorkflow = createWorkflowReader()
-  const state = { readWorkflow, serially: createSerially(), linked: linkedOnly() }
+  const state = {
+    readWorkflow,
+    serially: createSerially(),
+    linked: linkedOnly(),
+    sessions: jsonBoardSessions(appData, 'posix')
+  }
+  const inFiles = (environment: AbsolutePath, folder: string) =>
+    readBoard(readWorkflow, files, environment, folder, [], { error: vi.fn() })
   const board = {
     state,
-    read: (environment: AbsolutePath, folder: string) =>
-      readBoard(readWorkflow, files, environment, folder, [], { error: vi.fn() })
+    inFiles,
+    read: async (environment: AbsolutePath, folder: string) =>
+      withBoardSessions(await inFiles(environment, folder), state.sessions.of(environment))
   }
   const store = memoryWorkContextStore()
   const workContexts = createWorkContexts(store, gitFolder)
@@ -83,45 +95,71 @@ function setup() {
   const read = (file: string) => new TextDecoder().decode(files.contents().get(file))
   const of = async ({ kind, id }: LinkRef) =>
     (await places.targets(root, chat, true)).targets.find((one) => one.kind === kind && one.id === id)
-  return { places, parts, pulls, gitCli, workContexts, data, read, of, state, appData }
+  /** Was der Mensch am Board verknüpft: Es steht in der Datei. */
+  async function byHuman(kind: 'ticket' | 'feature') {
+    const write = await boardWriteOf(parts, root)
+    if (kind === 'feature') return linkFeatureSession(write, { feature: 'chat', sessionId: session })
+    const { hash } = (await inFiles(root, '.scratch')).tickets[0]!
+    return updateTicket(write, entryPath(path), hash, { kind: 'linkSession', sessionId: session })
+  }
+  return { places, parts, pulls, gitCli, workContexts, data, read, of, state, appData, board, byHuman }
 }
 
 describe('Ablagen der Verknüpfungen', () => {
-  it('schreibt ins Ticket nur die Session und lässt es in seiner Spalte', async () => {
-    const { places, read, of } = setup()
-    expect(await places.link(root, ticket, chat)).toBe(true)
-    const linked = read(path)
-    expect(linked).toContain('stage: ready')
-    expect(linked).toContain('s1')
-    expect(await of(ticket)).toMatchObject({ title: 'Eins', sessions: ['s1'] })
-    expect(await places.unlink(root, ticket, [session, sid('frueher')])).toBe(true)
+  const feature: LinkRef = { kind: 'feature', id: 'chat' }
+
+  it.each([ticket, feature])('merkt $kind $id nur auf dem Rechner, auch nach einem Neustart', async (target) => {
+    const { places, read, of, board, appData } = setup()
+    expect(await places.link(root, target, chat)).toBe(true)
+    expect([read(path), read(spec)]).toEqual([text, '# Chat\n'])
+    expect(await of(target)).toMatchObject({ sessions: ['s1'] })
+    expect(await of(target)).not.toHaveProperty('written')
+    const shown = await board.read(root, '.scratch')
+    expect(target.kind === 'ticket' ? shown.tickets[0]?.sessions : shown.features[0]?.sessions).toEqual(['s1'])
+    expect(jsonBoardSessions(appData, 'posix').of(root)).toMatchObject([{ ...target, session: 's1' }])
+    expect(await places.unlink(root, target, [session, sid('frueher')])).toBe(true)
+    expect((await of(target))?.sessions).toEqual([])
+    expect([read(path), read(spec)]).toEqual([text, '# Chat\n'])
+  })
+
+  it.each([
+    [ticket, path],
+    [feature, spec]
+  ] as const)('zeigt und löst, was für $0.kind schon in der Datei steht', async (target, file) => {
+    const { places, read, of, byHuman } = setup()
+    const before = read(file)
+    await byHuman(target.kind as 'ticket' | 'feature')
+    expect(read(file)).toContain('s1')
+    expect(await of(target)).toMatchObject({ sessions: ['s1'], written: { file, sessions: ['s1'] } })
+    expect(await places.unlink(root, target, [session])).toBe(true)
+    expect(read(file)).not.toContain('s1')
+    expect(before).not.toContain('s1')
+  })
+
+  it('merkt sich die Schreibung beim Lösen, damit sie kein Ereignis des Tickets wird', async () => {
+    const { places, state, byHuman } = setup()
+    await byHuman('ticket')
+    const note = vi.spyOn(state.linked, 'note')
+    await places.unlink(root, ticket, [session])
+    expect(note).toHaveBeenCalledExactlyOnceWith(path, expect.any(String), expect.any(String))
+  })
+
+  it('löst am Board des Rechners auch, was der Agent verknüpfte', async () => {
+    const { places, parts, board, read } = setup()
+    await places.link(root, ticket, chat)
+    const write = await boardWriteOf(parts, root)
+    const { hash } = (await board.read(root, '.scratch')).tickets[0]!
+    const change = { kind: 'unlinkSession' as const, sessionIds: [session] }
+    expect(await updateTicket(write, entryPath(path), hash, change)).toMatchObject({ ticket: { sessions: [] } })
+    expect((await board.read(root, '.scratch')).tickets[0]?.sessions).toEqual([])
     expect(read(path)).toBe(text)
   })
 
-  it('merkt sich die Schreibung, damit sie kein Ereignis des Tickets wird', async () => {
-    const { places, state } = setup()
-    const note = vi.spyOn(state.linked, 'note')
-    await places.link(root, ticket, chat)
-    expect(note).toHaveBeenCalledExactlyOnceWith(
-      '.scratch/chat/issues/01-eins.md',
-      expect.any(String),
-      expect.any(String)
-    )
-  })
-
-  it('verliert keine von zwei gleichzeitigen Änderungen derselben Datei', async () => {
-    const { places, of } = setup()
+  it('verliert keine von mehreren Verknüpfungen und trennt die Projekte', async () => {
+    const { places, of, state } = setup()
     await Promise.all(['s1', 's2', 's3'].map((id) => places.link(root, ticket, { ...chat, sessionId: sid(id) })))
-    expect((await of(ticket))?.sessions.toSorted()).toEqual(['s1', 's2', 's3'])
-  })
-
-  it('verknüpft und löst ein Feature in seiner Beschreibung', async () => {
-    const { places, of, read } = setup()
-    const feature: LinkRef = { kind: 'feature', id: 'chat' }
-    expect(await places.link(root, feature, chat)).toBe(true)
-    expect(await of(feature)).toMatchObject({ sessions: ['s1'] })
-    expect(await places.unlink(root, feature, [session])).toBe(true)
-    expect(read(spec)).not.toContain('s1')
+    expect((await of(ticket))?.sessions).toEqual(['s1', 's2', 's3'])
+    expect(state.sessions.of(absolutePath('/andere'))).toEqual([])
   })
 
   it('merkt Epics nur auf dem Rechner und fasst das Projekt dafür nicht an', async () => {

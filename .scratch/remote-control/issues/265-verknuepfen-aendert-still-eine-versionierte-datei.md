@@ -44,3 +44,9 @@ Ein Agent verändert den Hauptordner nicht nebenbei. Kennungen von Sessions gera
 
 - 27.12.2026, Feedback: Aus dem Eingang anderer Sessions. Annahme: Auf dem Rechner merken ist besser als die Datei im Worktree zu ändern, weil dieselbe Zeile sonst in Pull Requests landet. Die geänderte `spec.md` im Hauptordner habe ich nicht angefasst.
 - 27.12.2026, Projektleitung: Freigegeben, direkt nach 263 und vor 264, weil das Repository öffentlich ist. Die Annahme gilt: Verknüpfungen eines Agenten merkt sich der Rechner. Die schon geänderte `spec.md` im Hauptordner bleibt unberührt, darüber entscheidet der Nutzer.
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus.
+  - Verknüpfungen eines Agenten mit Ticket oder Feature stehen in `board-sessions.json` in den App-Daten, je Projekt. Das Board legt sie beim Lesen über die Dateien, darum sehen Handy, Karten und Kosten sie wie bisher. Zieht ein Ticket um, folgt die Verknüpfung dem Titel.
+  - Eine Verknüpfung aus einer Datei gilt weiter. Löst oder ersetzt ein Agent sie, nennt die Antwort die Datei: `wouldChange` vor dem Ersetzen, `changed` danach, auch wenn der Mensch erst später Ja sagt. Beim bloßen Lösen gibt es keine Vorschau, nur `changed`.
+  - Neu möglich: Ein Chat, der nur lesen darf, kann sich mit Tickets und Features verknüpfen, denn dabei ändert sich keine Datei. Lösen darf er weiter nichts, was in einer Datei steht.
+  - Nebenbei behoben: Eine Verknüpfung unter einer früheren Kennung der Session ließ sich nicht lösen.
+  - **Nicht geändert:** Was der Mensch am Board verknüpft und was der Autopilot beim Start einträgt, steht weiter in den Dateien.

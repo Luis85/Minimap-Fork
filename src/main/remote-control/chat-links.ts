@@ -1,7 +1,8 @@
 /**
- * Verknüpft einen Chat mit dem, woran er arbeitet (remote-control/238). Die Verknüpfungen stehen dort, wo sie der Mensch
- * auch setzt (`LinkPlaces`); welche der Agent des Chats setzte, merkt sich `LinkMarks` auf dem Rechner. Eine Marke ohne
- * Verknüpfung am Ziel gilt nicht mehr: Dort hat sie jemand gelöst.
+ * Verknüpft einen Chat mit dem, woran er arbeitet (remote-control/238), ohne eine Datei des Projekts zu ändern (265): Die
+ * Verknüpfungen stehen in `LinkPlaces`. Nur eine, die schon in einer Datei steht, lässt sich nicht anders lösen als dort;
+ * das nennt die Antwort vorher (`wouldChange`) und danach (`changed`). Welche der Agent des Chats setzte, merkt sich
+ * `LinkMarks`. Eine Marke ohne Verknüpfung am Ziel gilt nicht mehr: Dort hat sie jemand gelöst.
  */
 import type { LinkRefusal } from '../../shared/agent-api/operations/link-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -13,7 +14,7 @@ import {
   onlyMarked,
   sameLink,
   sharePlace,
-  writesFile,
+  onBoard,
   type ChatLink,
   type LinkKind,
   type LinkRef
@@ -30,7 +31,14 @@ interface LinkOrder {
   replace?: boolean | undefined
   unlink?: LinkRef | undefined
 }
-type LinkAnswer = { value: { links: ChatLink[]; wouldReplace?: ChatLink[] } } | { reason: LinkRefusal }
+interface LinkValue {
+  links: ChatLink[]
+  wouldReplace?: ChatLink[]
+  /** Dateien des Projekts, die es ändern würde oder geändert hat. */
+  wouldChange?: string[]
+  changed?: string[]
+}
+type LinkAnswer = { value: LinkValue } | { reason: LinkRefusal }
 /** Der Weg eines Agenten; der Chat steht im Token, nie in der Eingabe. */
 export type LinkOwnChat = (order: LinkOrder & { environment: AbsolutePath; session: SessionId }) => Promise<LinkAnswer>
 
@@ -73,9 +81,9 @@ function linksIn(
       lost.push({ ...lostMark(mark), by: 'agent' })
       continue
     }
-    // Die Session steht in der Datei des Ziels und zieht mit ihr um. Der gleiche Titel gehört dazu: Sonst gälte als die des
+    // Die Verknüpfung zieht mit ihrem Ziel um. Der gleiche Titel gehört dazu: Sonst gälte als die des
     // Agenten, was ein Mensch danach verknüpfte.
-    const moved = strangers.find(({ kind, title }) => kind === mark.kind && title === mark.title && writesFile(kind))
+    const moved = strangers.find(({ kind, title }) => kind === mark.kind && title === mark.title && onBoard(kind))
     if (moved) renamed.set(moved, mark.id)
     else lost.push({ ...lostMark(mark), state: 'gone', by: 'agent' })
   }
@@ -95,6 +103,8 @@ export function linkedChats(
   const { places, marks, serially } = sources.links
   const ask = askOnce('links', sources)
   const words = () => remoteText(processLanguage()).linked
+  /** Je Chat die geänderten Dateien, die sein Agent noch nicht erfuhr, etwa weil der Mensch erst später Ja sagte. */
+  const unsaid = new Map<SessionId, Set<string>>()
 
   function idsOf(item: NativeItem): SessionId[] {
     const { sessionId } = item.snapshot
@@ -111,6 +121,16 @@ export function linkedChats(
     return { ...found, links: linksIn(found, marksOf(ids), ids) }
   }
 
+  /** Die Datei, in der diese Verknüpfung steht; ohne eine merkt sie sich nur der Rechner. */
+  function fileOf(item: NativeItem, targets: readonly LinkTarget[], link: LinkRef): string | undefined {
+    const written = targets.find((one) => sameLink(one, link))?.written
+    return written && idsOf(item).some((id) => written.sessions.includes(id)) ? written.file : undefined
+  }
+  const filesOf = (item: NativeItem, targets: readonly LinkTarget[], links: readonly ChatLink[]): string[] =>
+    links.flatMap((link) => fileOf(item, targets, link) ?? [])
+  const mayWrite = ({ snapshot }: NativeItem): boolean =>
+    snapshot.phase === 'active' && snapshot.config.profile !== 'read-only'
+
   /** Ob es an einer Nachricht dieses Chats hing, auch an einer geerbten. */
   function mentionedIn({ entry }: NativeItem, target: LinkRef): boolean {
     const inherited = inheritedTalks((id) => {
@@ -125,16 +145,32 @@ export function linkedChats(
   /** Die Marken nach einer Änderung, ohne solche, deren Verknüpfung ein Mensch löste. */
   function mark(item: NativeItem, links: readonly ChatLink[], add?: LinkTarget): boolean {
     const own = [...links.filter(({ by }) => by === 'agent'), ...(add ? [add] : [])]
-    return marks.save(
-      item.snapshot.sessionId,
-      own.map(({ kind, id, title = '' }) => ({ kind, id, title }))
+    const { sessionId } = item.snapshot
+    if (
+      !marks.save(
+        sessionId,
+        own.map(({ kind, id, title = '' }) => ({ kind, id, title }))
+      )
     )
+      return false
+    // Sonst gälte unter einer früheren Kennung weiter, was hier gelöst ist.
+    return idsOf(item).every((id) => id === sessionId || !marks.of(id).length || marks.save(id, []))
   }
 
-  async function remove(item: NativeItem, link: ChatLink): Promise<boolean> {
+  /** `tell`: Der Agent löst es und erfährt, welche Datei sich änderte. */
+  async function remove(
+    item: NativeItem,
+    targets: readonly LinkTarget[],
+    link: ChatLink,
+    tell: boolean
+  ): Promise<boolean> {
     // An einem Ziel, das es nicht mehr gibt, ist nichts zu lösen.
     if (link.state === 'gone') return true
-    return places.unlink(item.entry.environment, refOf(link), idsOf(item))
+    const file = fileOf(item, targets, link)
+    if (!(await places.unlink(item.entry.environment, refOf(link), idsOf(item)))) return false
+    const { sessionId } = item.snapshot
+    if (tell && file !== undefined) unsaid.set(sessionId, (unsaid.get(sessionId) ?? new Set()).add(file))
+    return true
   }
 
   /** Verknüpft und löst erst danach, was es ersetzt: Scheitert etwas, geht keine Verknüpfung verloren. */
@@ -146,19 +182,19 @@ export function linkedChats(
       // Zuerst die Marke: Ohne Verknüpfung am Ziel gilt sie nicht, eine Verknüpfung ohne Marke gälte als die des Menschen.
       if (!mark(item, now.links, target)) return false
       if (!(await places.link(item.entry.environment, refOf(target), chatOf(item)))) return false
-      for (const other of others) if (!(await remove(item, other))) return false
+      for (const other of others) if (!(await remove(item, now.targets, other, true))) return false
       const past = ({ kind, state }: ChatLink) => state === 'gone' && sharePlace(kind, target.kind)
       const rest = now.links.filter((one) => !others.includes(one) && !past(one))
       return mark(item, rest, target)
     })
   }
 
-  async function disconnect(item: NativeItem, target: LinkRef): Promise<boolean> {
+  async function disconnect(item: NativeItem, target: LinkRef, tell = false): Promise<boolean> {
     return serially(item.snapshot.sessionId, async () => {
-      const { links } = await read(item)
+      const { links, targets } = await read(item)
       const link = links.find((one) => sameLink(one, target))
       if (!link) return true
-      const removed = await remove(item, link)
+      const removed = await remove(item, targets, link, tell)
       return (
         removed &&
         mark(
@@ -192,11 +228,11 @@ export function linkedChats(
     const found = targets.find((one) => sameLink(one, target))
     if (!found) return { reason: unread.includes(target.kind) ? 'unavailable' : 'not-found' }
     if (links.some((one) => sameLink(one, target))) return { value: { links } }
-    const { snapshot } = item
-    if (writesFile(target.kind) && (snapshot.phase !== 'active' || snapshot.config.profile === 'read-only'))
-      return { reason: 'read-only' }
     const others = links.filter(({ kind, state }) => sharePlace(kind, target.kind) && state !== 'gone')
-    if (others.length && !replace) return { value: { links, wouldReplace: others } }
+    const files = filesOf(item, targets, others)
+    if (files.length && !mayWrite(item)) return { reason: 'read-only' }
+    if (others.length && !replace)
+      return { value: { links, wouldReplace: others, ...(files.length && { wouldChange: files }) } }
     const theirs = others.filter(({ by }) => by === 'human')
     const question = theirs.length
       ? words().replace(theirs.map(named).join(', '), named(found))
@@ -210,19 +246,24 @@ export function linkedChats(
   }
 
   async function unlink(item: NativeItem, target: LinkRef): Promise<LinkAnswer> {
-    const { links } = await read(item)
+    const { links, targets } = await read(item)
     const link = links.find((one) => sameLink(one, target))
     if (!link) return { value: { links } }
-    const { snapshot } = item
-    const writes = writesFile(link.kind) && link.state !== 'gone'
-    if (writes && (snapshot.phase !== 'active' || snapshot.config.profile === 'read-only'))
-      return { reason: 'read-only' }
+    if (fileOf(item, targets, link) !== undefined && !mayWrite(item)) return { reason: 'read-only' }
     return settle(
       item,
       link.by === 'human' ? words().remove(named(link)) : undefined,
-      () => disconnect(item, target),
+      () => disconnect(item, target, true),
       (now) => !now.links.some((one) => sameLink(one, target))
     )
+  }
+
+  /** Nennt dem Agenten einmal, welche Dateien sich dabei änderten. */
+  function told(session: SessionId, answer: LinkAnswer): LinkAnswer {
+    const files = unsaid.get(session)
+    if (!files || !('value' in answer)) return answer
+    unsaid.delete(session)
+    return { value: { ...answer.value, changed: [...files] } }
   }
 
   const own: LinkOwnChat = async ({ environment, session, ...order }) => {
@@ -230,9 +271,13 @@ export function linkedChats(
     if ('reason' in found) return { reason: 'no-own-chat' }
     if (order.link && order.unlink) return { reason: 'one-at-a-time' }
     try {
-      if (order.link) return await link(found.value, normal(order.link, environment), order.replace === true)
-      if (order.unlink) return await unlink(found.value, normal(order.unlink, environment))
-      return { value: { links: (await read(found.value)).links } }
+      const item = found.value
+      const answer = order.link
+        ? await link(item, normal(order.link, environment), order.replace === true)
+        : order.unlink
+          ? await unlink(item, normal(order.unlink, environment))
+          : { value: { links: (await read(item)).links } }
+      return told(session, answer)
     } catch (error) {
       sources.log.error('remote-control.chat-links', error)
       return { reason: 'unavailable' }
@@ -271,7 +316,7 @@ export function linkedChats(
       return 'entry' in source ? readDocument(sources.files, source, link.title ?? link.id) : source
     },
     /** Der Mensch löst am Handy, gleich wer sie setzte. */
-    disconnect
+    disconnect: (item: NativeItem, target: LinkRef): Promise<boolean> => disconnect(item, target)
   }
 }
 export type ChatLinks = ReturnType<typeof linkedChats>

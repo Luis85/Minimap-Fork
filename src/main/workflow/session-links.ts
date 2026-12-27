@@ -1,27 +1,44 @@
 /**
- * Sessions an Tickets und Features (`sessions:` in ihren Dateien) für den, der ohne Fenster verknüpft (remote-control/238).
- * Gelesen und geschrieben wird die Fassung, die das Board zeigt. Eine Verknüpfung verschiebt kein Ticket, und ihre Änderung
- * an der Datei ist kein Ereignis des Tickets (`BoardState.linked`): Sonst starteten Autopiloten.
+ * Sessions an Tickets und Features für den, der ohne Fenster verknüpft (remote-control/238). Eine neue Verknüpfung merkt
+ * sich nur der Rechner (`BoardSessions`, 265); gelöst wird sie auch aus der Datei (`sessions:`), wenn sie dort noch steht.
+ * Das ist kein Ereignis des Tickets (`BoardState.linked`): Sonst starteten Autopiloten.
  */
 import { childEntry, type AbsolutePath, type EntryPath, type SessionId } from '../../shared/brands'
 import type { LinkRef } from '../../shared/sessions/chat-links'
 import { isArchived, isClosed } from '../../shared/workflow/board'
-import type { Change } from '../../shared/workflow/apply-change'
 import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import type { LinkTarget } from '../ports/chat-links'
+import type { BoardSession } from '../ports/board-sessions'
 import type { BoardWrite } from './board'
-import { linkFeatureSession, unlinkFeatureSession } from './write-spec'
+import { ticketId, withBoardSessions } from './board-sessions'
+import { unlinkFeatureSession } from './write-spec'
 import { writeTicket } from './write-ticket'
 import { ticketCopy } from './worktree-board'
 
-export function boardTargets({ tickets, features }: Pick<WorkflowSnapshot, 'tickets' | 'features'>): LinkTarget[] {
+/** Wo `sessions:` eines Ziels steht, ab dem Projekt; beim Ticket womöglich in einem Worktree. */
+function fileOf(root: AbsolutePath, entry: EntryPath, worktree: string | undefined): string {
+  if (worktree === undefined) return entry
+  const inside = worktree.startsWith(`${root}/`) || worktree.startsWith(`${root}\\`)
+  return `${(inside ? worktree.slice(root.length + 1) : worktree).replaceAll('\\', '/')}/${entry}`
+}
+
+/** Die Ziele des Boards; `rows`: was der Rechner sich dazu merkt. */
+export function boardTargets(
+  root: AbsolutePath,
+  inFiles: WorkflowSnapshot,
+  rows: readonly BoardSession[]
+): LinkTarget[] {
+  const { tickets, features } = withBoardSessions(inFiles, rows)
+  const written = (sessions: readonly string[], file: string) => sessions.length > 0 && { written: { file, sessions } }
   return [
-    ...tickets.map((ticket) => ({
-      ...{ kind: 'ticket' as const, id: `${ticket.feature}/${ticket.number}`, title: ticket.title },
+    ...tickets.map((ticket, at) => ({
+      ...{ kind: 'ticket' as const, id: ticketId(ticket), title: ticket.title },
+      ...written(inFiles.tickets[at]!.sessions, fileOf(root, ticket.path, ticket.worktree)),
       ...((isClosed(ticket) || isArchived(ticket)) && { state: 'done' as const }),
       ...{ sessions: ticket.sessions, at: ticket.path }
     })),
-    ...features.map(({ id, title, sunset, sessions }) => ({
+    ...features.map(({ id, title, path, sunset, sessions }, at) => ({
+      ...written(inFiles.features[at]!.sessions, childEntry(path, 'spec.md')),
       ...{ kind: 'feature' as const, id, title, ...(sunset && { state: 'closed' as const }) },
       sessions
     }))
@@ -35,7 +52,7 @@ export async function boardSource(
   { kind, id }: LinkRef
 ): Promise<{ root: AbsolutePath; entry: EntryPath } | undefined> {
   if (kind === 'ticket') {
-    const entry = tickets.find(({ feature, number }) => `${feature}/${number}` === id)?.path
+    const entry = tickets.find((one) => ticketId(one) === id)?.path
     return entry && { root: (await ticketCopy(files, root, entry, state.worktreesOf?.(root) ?? [])) ?? root, entry }
   }
   const feature = kind === 'feature' ? features.find((one) => one.id === id) : undefined
@@ -43,44 +60,48 @@ export async function boardSource(
   return entry && { root, entry }
 }
 
-/** `link`: die Session kommt dazu; `unlink`: alle Kennungen der Session gehen. */
-export type SessionLinkChange = { link: SessionId } | { unlink: readonly SessionId[] }
-
-async function changeTicket(write: BoardWrite, board: WorkflowSnapshot, id: string, change: Change): Promise<boolean> {
+async function unlinkTicket(
+  write: BoardWrite,
+  board: WorkflowSnapshot,
+  id: string,
+  sessionIds: SessionId[]
+): Promise<boolean> {
   const { state, files, environmentPath } = write
-  const ticket = board.tickets.find(({ feature, number }) => `${feature}/${number}` === id)
+  const ticket = board.tickets.find((one) => ticketId(one) === id)
   if (!ticket) return false
   const copy = await ticketCopy(files, environmentPath, ticket.path, state.worktreesOf?.(environmentPath) ?? [])
   let before: string | undefined
   // Ohne erwarteten Stand: Ändert jemand die Datei zugleich, rechnet es auf dessen Fassung noch einmal.
+  const change = { kind: 'unlinkSession', sessionIds } as const
   const result = await writeTicket(write, ticket.path, undefined, change, copy, async ({ hash }) => {
     before = hash
     return true
   })
   if (result.kind !== 'saved') return false
-  if (before !== undefined) state.linked?.note(ticket.path, before, result.ticket.hash)
+  if (before !== undefined && before !== result.ticket.hash) state.linked?.note(ticket.path, before, result.ticket.hash)
   return true
 }
 
-/** `false`: Es ließ sich nicht schreiben, oder das Ziel fehlt. */
-export async function changeBoardLink(
+/** Verknüpft, ohne eine Datei anzufassen. `false`: Es ließ sich nicht speichern, oder das Ziel fehlt. */
+export function linkOnBoard(
+  { state, environmentPath }: BoardWrite,
+  { tickets, features }: WorkflowSnapshot,
+  { kind, id }: LinkRef,
+  session: SessionId
+): boolean {
+  if (kind !== 'ticket' && kind !== 'feature') return false
+  const target = kind === 'ticket' ? tickets.find((one) => ticketId(one) === id) : features.find((one) => one.id === id)
+  if (!target) return false
+  return state.sessions?.link(environmentPath, { kind, id, title: target.title, session }) ?? false
+}
+
+/** Löst alle Kennungen der Session. `false`: Es ließ sich nicht speichern, oder das Ziel fehlt. */
+export async function unlinkOnBoard(
   write: BoardWrite,
   board: WorkflowSnapshot,
   { kind, id }: LinkRef,
-  change: SessionLinkChange
+  sessionIds: readonly SessionId[]
 ): Promise<boolean> {
-  if (kind === 'ticket')
-    return changeTicket(
-      write,
-      board,
-      id,
-      'link' in change
-        ? { kind: 'linkSession', sessionId: change.link }
-        : { kind: 'unlinkSession', sessionIds: [...change.unlink] }
-    )
-  const result =
-    'link' in change
-      ? await linkFeatureSession(write, { feature: id, sessionId: change.link })
-      : await unlinkFeatureSession(write, { feature: id, sessionIds: change.unlink })
-  return result.kind === 'saved'
+  if (kind === 'ticket') return unlinkTicket(write, board, id, [...sessionIds])
+  return (await unlinkFeatureSession(write, { feature: id, sessionIds })).kind === 'saved'
 }

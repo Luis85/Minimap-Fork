@@ -14,7 +14,9 @@ import type { Logger } from '../ports/logger'
 import type { ScopeOf } from '../page/connection-scope'
 import { createWorkflowReader, type ReadWorkflow } from './read'
 import { reviewClock } from './review-times'
+import type { BoardSessions } from '../ports/board-sessions'
 import type { ReviewProfile } from '../ports/review-profile'
+import { withBoardSessions } from './board-sessions'
 import { createBoardWatch } from './watch'
 import type { createAssignments } from './assignment'
 import { linkedOnly } from './linked-only'
@@ -32,6 +34,8 @@ export interface BoardState {
   serially: Serially
   /** Schreibungen, die nur eine Session verknüpften oder lösten; `ticket-events.ts` meldet sie nicht (remote-control/238). */
   linked?: ReturnType<typeof linkedOnly> | undefined
+  /** Was Agenten verknüpften und nur dieser Rechner weiß (remote-control/265); wer eine Session löst, löst sie auch hier. */
+  sessions?: BoardSessions | undefined
   /**
    * Die aktiven Worktrees einer Umgebung (worktree-management/12): Ein Ticket, dessen Fassung aus einem
    * Worktree gilt, schreibt die App dorthin. Ohne gilt nur der Hauptordner.
@@ -66,6 +70,7 @@ interface BoardParts {
   boardConfig?: BoardConfig
   reviewProfile?: ReviewProfile
   assignments?: BoardState['assignments']
+  sessions?: BoardSessions | undefined
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`). */
   watcher: FileWatcher
@@ -82,6 +87,7 @@ export function createBoard({
   reviewProfile,
   boardConfig,
   assignments,
+  sessions,
   files,
   watcher,
   scopeOf,
@@ -95,25 +101,33 @@ export function createBoard({
     readWorkflow: createWorkflowReader(),
     serially: createSerially(),
     linked: linkedOnly(),
+    sessions,
     worktreesOf: active
   }
+  const inFiles = (environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot> =>
+    readBoard(state.readWorkflow, files, environmentPath, root, active(environmentPath), log)
+  const watch = createBoardWatch({
+    sessions,
+    reviewSince: reviewProfile && boardConfig ? reviewClock(files, reviewProfile, boardConfig) : undefined,
+    files,
+    watcher,
+    scopeOf,
+    log,
+    readWorkflow: state.readWorkflow,
+    worktreesOf: active
+  })
+  sessions?.onSaved((environmentPath) => watch.sessionsChanged(environmentPath))
   return {
     state,
-    watch: createBoardWatch({
-      reviewSince: reviewProfile && boardConfig ? reviewClock(files, reviewProfile, boardConfig) : undefined,
-      files,
-      watcher,
-      scopeOf,
-      log,
-      readWorkflow: state.readWorkflow,
-      worktreesOf: active
-    }),
+    watch,
+    /** Wie `read`, ohne das, was nur dieser Rechner weiß (`BoardState.sessions`). */
+    inFiles,
     /**
      * Der Stand des Boards einer Umgebung ohne Fenster dazu, wie die Fenster ihn bekommen: mit den
      * geltenden Fassungen aus den aktiven Worktrees und demselben Gedächtnis (always-on-agents/04).
      */
-    read: (environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot> =>
-      readBoard(state.readWorkflow, files, environmentPath, root, active(environmentPath), log)
+    read: async (environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot> =>
+      withBoardSessions(await inFiles(environmentPath, root), sessions?.of(environmentPath) ?? [])
   }
 }
 

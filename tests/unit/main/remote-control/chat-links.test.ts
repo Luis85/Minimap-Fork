@@ -58,7 +58,7 @@ async function setup(profile: 'read-only' | 'ask-first' | 'allow-all' = 'ask-fir
     return subject
   }
   const at = (ref: LinkRef) => links.state.targets.find(({ kind, id }) => kind === ref.kind && id === ref.id)!.sessions
-  const human = (ref: LinkRef) => links.places.link(root, ref, item.snapshot)
+  const human = async (ref: LinkRef) => links.inFile(ref, session)
   return { ask, own, item, links, sessions, session, asked, decide, at, human, disconnect }
 }
 
@@ -169,11 +169,12 @@ describe('Verknüpfen', () => {
 
   it('schreibt aus einem Chat, der nur lesen darf, keine Datei des Projekts', async () => {
     const { ask, at, human } = await setup('read-only')
-    expect(await ask({ link: ticket })).toEqual({ reason: 'read-only' })
-    expect(await ask({ link: { kind: 'feature', id: 'chat' } })).toEqual({ reason: 'read-only' })
+    expect(await ask({ link: ticket })).toMatchObject({ value: { links: [ticket] } })
+    expect(await ask({ unlink: ticket })).toEqual({ value: { links: [] } })
     expect(at(ticket)).toEqual([])
     await human(ticket)
     expect(await ask({ unlink: ticket })).toEqual({ reason: 'read-only' })
+    expect(await ask({ link: other, replace: true })).toEqual({ reason: 'read-only' })
     expect(await ask({ link: pull })).toMatchObject({ value: { links: [ticket, pull] } })
   })
 
@@ -195,7 +196,24 @@ describe('Was der Mensch verknüpfte', () => {
     const outcome = ask({ unlink: ticket })
     await vi.waitFor(() => expect(at(ticket)).toEqual([session]))
     expect(await decide('approve')).toBe('Verknüpfung mit Ticket chat/01: Titel chat/01 lösen?')
-    expect(await outcome).toEqual({ value: { links: [] } })
+    expect(await outcome).toEqual({ value: { links: [], changed: ['chat/01.md'] } })
+    expect(await ask()).toEqual({ value: { links: [] } })
+  })
+
+  it('nennt die Datei, die sich beim Ersetzen ändert, vorher und nachher', async () => {
+    const { ask, human, decide } = await setup()
+    await human(ticket)
+    expect(await ask({ link: other })).toMatchObject({ value: { wouldChange: ['chat/01.md'] } })
+    const outcome = ask({ link: other, replace: true })
+    await decide('approve')
+    expect(await outcome).toMatchObject({ value: { links: [other], changed: ['chat/01.md'] } })
+  })
+
+  it('schweigt über Dateien, wo sich keine ändert', async () => {
+    const { ask } = await setup()
+    await ask({ link: ticket })
+    expect(await ask({ link: other })).not.toHaveProperty('value.wouldChange')
+    expect(await ask({ link: other, replace: true })).not.toHaveProperty('value.changed')
   })
 
   it('ersetzt es erst nach seinem Ja und nach einem Nein nie', async () => {
@@ -262,6 +280,16 @@ describe('Ziele, die sich ändern', () => {
         ]
       }
     })
+  })
+
+  it('löst auch, was unter einer früheren Kennung der Session gemerkt ist', async () => {
+    const { ask, links, sessions, session } = await setup()
+    links.saved.set('frueher', [{ ...branch, title: '' }])
+    const now = sessions.overview.list(root)
+    const renewed = now.sessions.map((one) => (one.id === session ? { ...one, replaces: [sid('frueher')] } : one))
+    vi.spyOn(sessions.overview, 'list').mockReturnValue({ ...now, sessions: renewed })
+    expect(await ask()).toMatchObject({ value: { links: [branch] } })
+    expect(await ask({ unlink: branch })).toEqual({ value: { links: [] } })
   })
 
   it('nennt eine Verknüpfung weiter, wenn ihre Ablage gerade nicht zu lesen ist', async () => {

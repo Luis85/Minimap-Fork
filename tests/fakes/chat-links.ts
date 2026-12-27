@@ -1,5 +1,5 @@
 import type { LinkMark, LinkMarks, LinkPlaces, LinkTarget } from '@src/main/ports/chat-links'
-import { onlyMarked, sameLink, type LinkKind, type LinkRef } from '@src/shared/sessions/chat-links'
+import { onBoard, onlyMarked, sameLink, type LinkKind, type LinkRef } from '@src/shared/sessions/chat-links'
 import { createSerially } from '@src/shared/util/serially'
 
 /** Ziele im Speicher; `targets`, `unread` und `saves` lassen sich im Test ändern. */
@@ -11,6 +11,18 @@ export function memoryLinks(targets: LinkTarget[] = []) {
     if (!state.saves) return false
     state.targets = state.targets.map((one) => (sameLink(one, ref) ? { ...one, sessions: change(one.sessions) } : one))
     return true
+  }
+  /** Ein Mensch verknüpft am Rechner: Tickets und Features merken es sich in ihrer Datei. */
+  const inFile = (ref: LinkRef, session: string) => {
+    state.targets = state.targets.map((one) =>
+      sameLink(one, ref)
+        ? {
+            ...one,
+            sessions: [...one.sessions, session],
+            ...(onBoard(ref.kind) && { written: { file: `${ref.id}.md`, sessions: [session] } })
+          }
+        : one
+    )
   }
   const places: LinkPlaces = {
     targets: async () => ({ targets: state.targets, unread: state.unread }),
@@ -32,5 +44,5 @@ export function memoryLinks(targets: LinkTarget[] = []) {
       return { dispose: () => void listeners.delete(listener) }
     }
   }
-  return { state, saved, places, marks, serially: createSerially() }
+  return { state, saved, inFile, places, marks, serially: createSerially() }
 }

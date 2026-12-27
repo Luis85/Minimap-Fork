@@ -20,7 +20,10 @@ export const chatLinks = defineOperation({
   output: v.strictObject({
     links: v.array(chatLink),
     /** Was dem Verknüpfen im Weg steht; dann ist nichts geändert. */
-    wouldReplace: v.optional(v.array(chatLink))
+    wouldReplace: v.optional(v.array(chatLink)),
+    /** Dateien des Projekts, die das Ersetzen ändern würde und die sich geändert haben, ab dem Projekt (265). */
+    wouldChange: v.optional(v.array(v.string())),
+    changed: v.optional(v.array(v.string()))
   }),
   reasons: {
     'no-own-chat': 'absent',
@@ -41,10 +44,12 @@ export const chatLinks = defineOperation({
     'changes and "wouldReplace" names it; repeat the call with "replace": true to replace it. Links by the human ' +
     '("by": "human") are only removed or replaced after the human said yes in this chat, and so is linking a work ' +
     'context this chat reads as a source. A link gives no rights and ' +
-    'moves nothing on the board. "state": done, merged, closed, or gone when the target no longer exists or, for a ' +
+    'moves nothing on the board. Minimap keeps links on this computer and writes none into the project; only removing ' +
+    'one that already stands in a ticket or spec changes that file: "wouldChange" names it before you replace, ' +
+    '"changed" afterwards. "state": done, merged, closed, or gone when the target no longer exists or, for a ' +
     'pull request, is no longer known here; "was" is ' +
     'its former id. not-found: no such target in this project. one-at-a-time: link and unlink in one call. read-only: ' +
-    'this chat may only read, so tickets and features, whose files would change, are out. pending: the human has not ' +
+    'this chat may only read, and the link to remove stands in a file. pending: the human has not ' +
     'answered yet; call again with the same input before you end your turn. declined: they said no; do not ask ' +
     'again. no-own-chat: you do not run in a chat of Minimap. unavailable: it could not be read or saved.',
   example: { link: { kind: 'ticket', id: 'remote-control/238' } }

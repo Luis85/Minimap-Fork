@@ -8,6 +8,8 @@ export interface LinkTarget extends LinkRef {
   title?: string | undefined
   state?: Exclude<LinkState, 'gone'> | undefined
   sessions: readonly string[]
+  /** Diese Sessions stehen in einer Datei des Projekts (265); eine davon zu lösen ändert sie. `file`: ihr Weg ab dem Projekt. */
+  written?: { file: string; sessions: readonly string[] } | undefined
   /** Wie Ereignisse es nennen, wo das nicht `id` ist (239): das Ticket mit seinem Weg, ein Worktree mit seinem Namen in Git. */
   at?: string | undefined
   /** Der Chat liest diesen Arbeitsstand als Quelle; verknüpft, gälte das nicht mehr. */
@@ -23,7 +25,7 @@ export interface LinkChat {
 
 type LinkSource = { root: AbsolutePath; entry: EntryPath } | { title: string; text: string }
 
-/** Die Ablagen, in denen Verknüpfungen schon immer stehen, dazu Branches und Worktrees, die keine haben. */
+/** Die Ablagen der Verknüpfungen, dazu Branches und Worktrees, die keine haben. Verknüpfen ändert nie Ticket oder Feature. */
 export interface LinkPlaces {
   /**
    * Alle Ziele des Projekts, für den Menschen (`human`) oder wie der Agent des Chats sie sehen darf. `unread`: Diese Arten
@@ -33,7 +35,7 @@ export interface LinkPlaces {
   /** Wo der Text eines Ziels steht: in einer Datei oder, beim Epic, in der Konfiguration des Boards. */
   sourceOf(root: AbsolutePath, target: LinkRef): Promise<LinkSource | undefined>
   link(root: AbsolutePath, target: LinkRef, chat: LinkChat): Promise<boolean>
-  /** Löst alle Kennungen der Session, die heutige und frühere. */
+  /** Löst alle Kennungen der Session, die heutige und frühere, auch aus der Datei des Ziels (`LinkTarget.written`). */
   unlink(root: AbsolutePath, target: LinkRef, sessions: readonly SessionId[]): Promise<boolean>
 }
 

@@ -20,6 +20,8 @@ import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { Logger } from '../ports/logger'
 import { resolveRoot, type ReadWorkflow } from './read'
 import { repoTemplatesFolder, watchTemplateFolder, type TemplateFolderWatch } from './templates'
+import type { BoardSessions } from '../ports/board-sessions'
+import { withBoardSessions } from './board-sessions'
 import { sameWorkflow } from './same-workflow'
 import { readBoard, type BoardWorktreesOf } from './worktree-board'
 import { gitFolder } from '../../shared/git/worktrees'
@@ -130,10 +132,11 @@ class WorkflowOfWindow implements Disposable {
   private readonly readWorkflow: ReadWorkflow
   private readonly worktreesOf: BoardWorktreesOf
   private readonly reviewSince: BoardWatchParts['reviewSince']
+  private readonly sessions: BoardWatchParts['sessions']
   private readonly disposed: () => void
   constructor(
     contents: Connection,
-    { files, watcher, log, readWorkflow, worktreesOf, reviewSince }: BoardWatchParts,
+    { files, watcher, log, readWorkflow, worktreesOf, reviewSince, sessions }: BoardWatchParts,
     shared: SharedWatch,
     disposed: () => void
   ) {
@@ -143,6 +146,7 @@ class WorkflowOfWindow implements Disposable {
     this.log = log
     this.shared = shared
     this.reviewSince = reviewSince
+    this.sessions = sessions
     this.readWorkflow = readWorkflow
     this.worktreesOf = worktreesOf ?? (() => [])
     this.disposed = disposed
@@ -288,6 +292,11 @@ class WorkflowOfWindow implements Disposable {
     await this.snapshot.refresh()
   }
 
+  /** Ein Agent verknüpfte dort seinen Chat oder löste ihn (remote-control/265). */
+  sessionsChanged(environmentPath: AbsolutePath): void {
+    if (this.shown?.environmentPath === environmentPath) this.schedule()
+  }
+
   schedule(): void {
     if (this.closed) return
     this.snapshot.touch()
@@ -299,7 +308,7 @@ class WorkflowOfWindow implements Disposable {
     if (!this.shown) return { root: '', problem: 'unreadable', features: [], tickets: [], unreadable: [] }
     const { environmentPath, root } = this.shown
     try {
-      const snapshot = await readBoard(
+      const inFiles = await readBoard(
         this.readWorkflow,
         this.files,
         environmentPath,
@@ -307,6 +316,7 @@ class WorkflowOfWindow implements Disposable {
         this.worktreesOf(environmentPath),
         this.log
       )
+      const snapshot = withBoardSessions(inFiles, this.sessions?.of(environmentPath) ?? [])
       if (!this.reviewSince) return snapshot
       const reviewSince = await this.reviewSince(environmentPath, snapshot).catch((error) => {
         this.log.error('Wartezeiten der Prüfliste lesen', error)
@@ -333,6 +343,7 @@ class WorkflowOfWindow implements Disposable {
 
 /** Was die Wächter brauchen und woher sie lesen (`createBoardWatch`). */
 interface BoardWatchParts {
+  sessions?: Pick<BoardSessions, 'of'> | undefined
   reviewSince?:
     | ((root: AbsolutePath, snapshot: WorkflowSnapshot) => Promise<Record<string, number> | undefined>)
     | undefined
@@ -375,6 +386,9 @@ export function createBoardWatch(parts: BoardWatchParts) {
     /** Die aktiven Worktrees der Umgebung haben sich geändert (worktree-management/12): Ihre Fenster lesen neu. */
     worktreesChanged(environmentPath: string): void {
       for (const window of open) window.worktreesChanged(environmentPath)
+    },
+    sessionsChanged(environmentPath: AbsolutePath): void {
+      for (const window of open) window.sessionsChanged(environmentPath)
     },
     /** Nach einem eigenen Schreiben gleich neu lesen, statt auf den Wächter zu warten. */
     refreshWorkflow(contents: Connection): void {

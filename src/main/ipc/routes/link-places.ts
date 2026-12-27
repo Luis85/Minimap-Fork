@@ -2,15 +2,15 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import type { ImplOf } from '../../../shared/capabilities'
 import { processLanguage } from '../../../shared/i18n/current'
-import { onlyMarked, type LinkKind, type LinkRef } from '../../../shared/sessions/chat-links'
+import { onlyMarked, type LinkKind } from '../../../shared/sessions/chat-links'
 import type { LinkPlaces, LinkTarget } from '../../ports/chat-links'
 import {
   boardSource,
   boardTargets,
-  changeBoardLink,
+  linkOnBoard,
+  unlinkOnBoard,
   workflowConfigOf,
-  type BoardWrite,
-  type SessionLinkChange
+  type BoardWrite
 } from '../../workflow'
 import { contextPlaces, type ContextPlaceParts } from './link-places-contexts'
 import { gitPlaces, type BranchPull, type GitPlaceParts } from './link-places-git'
@@ -48,34 +48,28 @@ export function linkPlaces(parts: PlaceParts, pulls: () => PullLinks | undefined
     ...(state !== 'open' && { state }),
     sessions
   })
-  async function change(root: AbsolutePath, target: LinkRef, change: SessionLinkChange): Promise<boolean> {
-    if (target.kind === 'epic')
-      return (
-        ('link' in change ? epics.link(root, target.id, change.link) : epics.unlink(root, target.id, change.unlink))
-          .kind === 'saved'
-      )
-    if (target.kind === 'pull-request') return changePull(root, target.id, change)
-    const write = await boardWriteOf(parts, root)
-    return changeBoardLink(write, await parts.board.read(root, write.config.root), target, change)
-  }
-  async function changePull(root: AbsolutePath, id: string, change: SessionLinkChange): Promise<boolean> {
+  async function changePull(
+    root: AbsolutePath,
+    id: string,
+    change: (offer: PullLinks, id: string) => Promise<object>
+  ): Promise<boolean> {
     const offer = pulls()
-    const known = await offer?.known({ root })
-    if (!offer || !known || 'reason' in known) return false
-    const pull = known.value.find((one) => (one.number === undefined ? one.id : String(one.number)) === id)
-    if (!pull) return false
-    const outcome =
-      'link' in change
-        ? await offer.link({ root, id: pull.id, session: change.link })
-        : await offer.unlink({ root, id: pull.id, sessions: [...change.unlink] })
-    return 'value' in outcome
+    const pull = (await knownPulls(root))?.find(
+      (one) => (one.number === undefined ? one.id : String(one.number)) === id
+    )
+    return !!offer && !!pull && 'value' in (await change(offer, pull.id))
+  }
+  /** Das Board zum Schreiben, gelesen wie es in den Dateien steht. */
+  async function boardOf(root: AbsolutePath) {
+    const write = await boardWriteOf(parts, root)
+    return [write, await parts.board.inFiles(root, write.config.root)] as const
   }
   return {
     async targets(root, chat, human) {
       const config = await workflowConfigOf(parts, root)
       const pulled = await knownPulls(root)
       const [board, local, states] = await Promise.all([
-        parts.board.read(root, config.root),
+        parts.board.inFiles(root, config.root),
         git.targets(root, pulled ?? []),
         contexts.targets(root, chat, human)
       ])
@@ -89,7 +83,7 @@ export function linkPlaces(parts: PlaceParts, pulls: () => PullLinks | undefined
       ]
       return {
         targets: [
-          ...boardTargets(board),
+          ...boardTargets(root, board, parts.board.state.sessions?.of(root) ?? []),
           ...config.epics.map(({ id, title }) => ({ kind: 'epic' as const, id, title, sessions: linked[id] ?? [] })),
           ...(pulled ?? []).map(pullTarget),
           ...local.targets,
@@ -109,12 +103,19 @@ export function linkPlaces(parts: PlaceParts, pulls: () => PullLinks | undefined
     async link(root, target, chat) {
       if (onlyMarked(target.kind)) return true
       if (target.kind === 'work-context') return contexts.link(root, target.id, chat)
-      return change(root, target, { link: chat.sessionId })
+      const session = chat.sessionId
+      if (target.kind === 'epic') return epics.link(root, target.id, session).kind === 'saved'
+      if (target.kind === 'pull-request')
+        return changePull(root, target.id, (offer, id) => offer.link({ root, id, session }))
+      return linkOnBoard(...(await boardOf(root)), target, session)
     },
     async unlink(root, target, sessions) {
       if (onlyMarked(target.kind)) return true
       if (target.kind === 'work-context') return contexts.unlink(root, target.id, sessions)
-      return change(root, target, { unlink: sessions })
+      if (target.kind === 'epic') return epics.unlink(root, target.id, sessions).kind === 'saved'
+      if (target.kind === 'pull-request')
+        return changePull(root, target.id, (offer, id) => offer.unlink({ root, id, sessions: [...sessions] }))
+      return unlinkOnBoard(...(await boardOf(root)), target, sessions)
     }
   }
 }

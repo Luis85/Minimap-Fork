@@ -132,6 +132,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   extraChoices: trace(),
   fileReviews: trace(),
   epicSessions: trace(),
+  boardSessions: trace(),
   worktrees: trace(),
   autopilot: trace(),
   autopilotRuns: trace(),

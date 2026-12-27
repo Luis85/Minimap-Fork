@@ -31,17 +31,15 @@ export type ChatLink = v.InferOutput<typeof chatLink>
 
 export const sameLink = (one: LinkRef, other: LinkRef): boolean => one.kind === other.kind && one.id === other.id
 
-const inProject = (kind: LinkKind): boolean => kind === 'ticket' || kind === 'feature'
+/** Ziele auf dem Board; nur sie können eine Session in ihrer Datei tragen. */
+export const onBoard = (kind: LinkKind): boolean => kind === 'ticket' || kind === 'feature'
 
 /**
  * Ob von beiden Arten nur eine Verknüpfung zugleich gilt: Eine Session hängt an einem Ticket oder Feature (sessions/55)
  * und schreibt in einen Arbeitsstand.
  */
 export const sharePlace = (one: LinkKind, other: LinkKind): boolean =>
-  one === other ? inProject(one) || one === 'work-context' : inProject(one) && inProject(other)
-
-/** Die Session steht in der Datei des Ziels: Verknüpfen ändert das Projekt. */
-export const writesFile = inProject
+  one === other ? onBoard(one) || one === 'work-context' : onBoard(one) && onBoard(other)
 
 /** Branch und Worktree haben keinen Platz für eine Session; die Verknüpfung steht nur auf dem Rechner. */
 export const onlyMarked = (kind: LinkKind): boolean => kind === 'branch' || kind === 'worktree'
