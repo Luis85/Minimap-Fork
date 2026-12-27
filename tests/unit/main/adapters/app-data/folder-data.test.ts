@@ -54,6 +54,7 @@ function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   reviews.independent(() => 1).setEnabled(root, true)
   profile.costs.saveBook(root, { sessions: {}, links: {} })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
+  profile.boardSessions.link(root, { kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) })
   profile.interactions.settings.update(root, () => ({ enabled: true }))
   windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })
   windows.tabs.save(root, { tabs: [], active: null } as unknown as Parameters<typeof windows.tabs.save>[1])
