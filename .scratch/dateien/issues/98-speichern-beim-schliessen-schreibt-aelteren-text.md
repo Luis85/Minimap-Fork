@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 98: Beim Schließen geht Text verloren, der während des Sicherns entstand
 
 **What to build:** Schreibt der Nutzer an einer Datei weiter, während Minimap sie beim Schließen sichert, kann der neuere Text verloren gehen. In der Datei steht dann der ältere, und der Tab ist zu. Mit „Automatisch speichern“ geschieht das ohne jede Rückfrage.
