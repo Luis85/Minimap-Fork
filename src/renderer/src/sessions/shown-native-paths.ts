@@ -13,9 +13,13 @@ export function shownNativePaths(root: string | undefined, ...entries: (string |
   return { root, paths: [...paths] }
 }
 
-/** Codex zeigt „alter → neuer Pfad“ und anschließend einen Patch. Der Patch bleibt im Fenster.
- * Die übrigen Änderungen dieser Freigabe liegen unter dem geprüften Arbeitsordner. */
+/** Ein Pfeil kann auch im Namen stehen. Hinter der ersten Zeile können weitere Ziele oder
+ * Patch-Inhalte folgen. Diese bleiben im Fenster und verhindern eine sichere Zuordnung. */
 export function shownRequest(root: string | undefined, request: { kind: string; subject: string }) {
-  const files = request.kind === 'file' ? request.subject.split(/\r?\n/, 1)[0]?.split(' → ') : undefined
-  return shownNativePaths(root, ...(files ?? []))
+  if (request.kind !== 'file') return shownNativePaths(root)
+  const [line = ''] = request.subject.split(/[\r\n]/, 1)
+  const names = line.split(' → ')
+  const shown = shownNativePaths(root, line, ...names)
+  if (!line || line !== request.subject || names.length > 2) return { ...shown, root: undefined }
+  return shown
 }

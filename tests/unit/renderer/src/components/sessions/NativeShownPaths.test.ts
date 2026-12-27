@@ -62,7 +62,11 @@ it('meldet Freigabe und Umbenennung samt Arbeitsordner, ohne den Patch zu übert
   check(cwd, pending.subject)
   await wrapper.setProps({ snapshot: snapshot('vor.ts → nach.ts\n+Inhalt') })
   expect(wrapper.text()).toContain('+Inhalt')
-  check(cwd, '/worktree/vor.ts', '/worktree/nach.ts')
+  check(undefined, cwd, '/worktree/vor.ts → nach.ts', '/worktree/vor.ts', '/worktree/nach.ts')
+  await wrapper.setProps({ snapshot: snapshot('vor.ts → nach.ts') })
+  check(cwd, '/worktree/vor.ts → nach.ts', '/worktree/vor.ts', '/worktree/nach.ts')
+  await wrapper.setProps({ snapshot: snapshot('a.ts\n+Inhalt\nb.ts\n+Geheim') })
+  check(undefined, cwd, '/worktree/a.ts')
 })
 
 function tool(fields: object) {
