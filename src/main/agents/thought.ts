@@ -32,12 +32,18 @@ export interface AgentThoughts {
   /** Hält die Session, solange der Gedanke läuft; `undefined`: Ein anderer Prozess schreibt in sie. */
   reserve(session: SessionId): Disposable | undefined
   /** Ohne Zugang (Schalter `mcpServerMinimap` aus, Ordner nicht offen) denkt der Agent ohne die Agenten-API. */
-  access(session: { cwd: AbsolutePath; sessionId: SessionId; agentId: string }): ThoughtAccess | undefined
+  access(session: {
+    cwd: AbsolutePath
+    sessionId: SessionId
+    agentId: string
+    agentRevision?: string
+  }): ThoughtAccess | undefined
   promptText: PromptTextOf
 }
 
 interface ThoughtRequest {
   readonly agentId: string
+  readonly agentRevision?: string | undefined
   readonly chat: string
   readonly effectId: string
   readonly environment: AbsolutePath
@@ -80,10 +86,10 @@ export async function runThought(
   { runId, now }: { runId: string; now: number },
   signal: AbortSignal
 ): Promise<ThoughtEnd> {
-  const { agentId, environment: cwd, session } = request
+  const { agentId, agentRevision, environment: cwd, session } = request
   const lease = thoughts.reserve(session.id)
   if (!lease) return { fault: 'session-busy', ...(session.kind === 'resume' && { session: session.id }) }
-  const access = thoughts.access({ cwd, sessionId: session.id, agentId })
+  const access = thoughts.access({ cwd, sessionId: session.id, agentId, ...(agentRevision && { agentRevision }) })
   try {
     const input: TurnInput = {
       cwd,

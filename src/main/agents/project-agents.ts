@@ -12,6 +12,7 @@ import { compareText } from '../../shared/util/compare'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 import { requestedLevel, revisionOf } from './activation'
+import type { AgentRuntimeParts } from './runtime-parts'
 
 type Files = Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'dataFolder' | 'guarded'>
 const direct = { follow: false }
@@ -154,13 +155,21 @@ export async function projectAgents(given: Files, root: AbsolutePath): Promise<P
 export async function withProjectAgents(
   files: Files,
   root: AbsolutePath,
-  active: AgentOverview[]
+  active: AgentOverview[],
+  statusOf?: AgentRuntimeParts['activationStatus']
 ): Promise<AgentOverview[]> {
   const rows = [...active]
   const known = new Set(active.map((agent) => agent.id))
-  for (const { id, name, status, project } of await projectAgents(files, root)) {
+  for (const row of await projectAgents(files, root)) {
     if (rows.length >= MAX_AGENT_OVERVIEWS) break
-    if (!known.has(id)) rows.push({ id, name, status, project, brain: false })
+    const { id, name, status, project } = row
+    if (known.has(id)) {
+      const current = rows.find((item) => item.id === id)
+      if (current) current.project = project
+      continue
+    }
+    const activation = statusOf?.(root, id, 'definition' in row ? row.definition : undefined)
+    rows.push({ id, name, status, project, brain: false, ...(activation && { activation }) })
   }
   return rows
 }

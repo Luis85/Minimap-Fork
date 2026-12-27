@@ -42,8 +42,15 @@ function heldTurns(turns: Turn[]): AgentTurns {
 
 export function agentBench({
   agents = [shippedAgent],
+  activation,
   files = memoryFiles({ 'README.md': '# Demo' })
-}: { agents?: readonly AgentDefinition[]; files?: ReturnType<typeof memoryFiles> } = {}) {
+}: {
+  agents?: readonly AgentDefinition[]
+  activation?: Partial<
+    Pick<Parameters<typeof createAgentRuntime>[0], 'definitions' | 'activationStatus' | 'validate' | 'journalName'>
+  >
+  files?: ReturnType<typeof memoryFiles>
+} = {}) {
   const open: AgentChatMessage[] = []
   const replies: (AgentChatReply & { agentId: string })[] = []
   const turns: Turn[] = []
@@ -108,6 +115,11 @@ export function agentBench({
   const read = vi.fn<AgentOperations['read']>(async () =>
     state.view === undefined ? { reason: 'no-window' } : { text: state.view }
   )
+  const access = vi.fn<Parameters<typeof createAgentRuntime>[0]['thoughts']['access']>(({ sessionId, agentId }) => ({
+    server: { command: 'minimap', args: ['--minimap-mcp-server=minimap'] },
+    variables: { MINIMAP_AGENT_TOKEN: `${TOKEN}_${agentId}` },
+    end: () => void ended.push(sessionId)
+  }))
   const changed = vi.fn()
   const log = { error: vi.fn() }
   let ids = 0
@@ -125,15 +137,12 @@ export function agentBench({
         },
         turns: heldTurns(turns),
         reserve: () => (state.busy ? undefined : { dispose: () => undefined }),
-        access: ({ sessionId, agentId }) => ({
-          server: { command: 'minimap', args: ['--minimap-mcp-server=minimap'] },
-          variables: { MINIMAP_AGENT_TOKEN: `${TOKEN}_${agentId}` },
-          end: () => void ended.push(sessionId)
-        }),
+        access,
         promptText: catalogueTexts('de')
       },
       definitions: () => state.agents,
       activation: () => state.activation,
+      ...activation,
       changed,
       now: () => state.now,
       uuid: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
@@ -150,7 +159,7 @@ export function agentBench({
       deleted.has(given[0]) ? { reason: 'missing' } : Reflect.apply(kind, files, given)
   })
   return {
-    ...{ state, files, changed, log, chats, read, replies, turns, ended, restart },
+    ...{ state, files, changed, log, chats, read, access, replies, turns, ended, restart },
     get runtime() {
       return runtime
     },

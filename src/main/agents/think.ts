@@ -16,6 +16,7 @@ export interface ThoughtSession {
 interface Thinking {
   thoughts: AgentThoughts
   agentId: string
+  agentRevision?: string | undefined
   chat: string
   /** Der Stand des Chats, jeweils der neueste. */
   known(): ChatWorld | undefined
@@ -36,7 +37,7 @@ type Attempt = ThoughtEnd | { waits: ThoughtSession } | undefined
  * geht es weiter. `undefined`: Der Agent ruht.
  */
 export async function think(
-  { thoughts, agentId, chat, known, begun, halted, withdrawn, now, uuid }: Thinking,
+  { thoughts, agentId, agentRevision, chat, known, begun, halted, withdrawn, now, uuid }: Thinking,
   { effectId, message: about, view }: Extract<PlannedEffect, { kind: 'start-thought' }>,
   signal: AbortSignal,
   given?: ThoughtSession
@@ -55,7 +56,7 @@ export async function think(
     if (waits) return { waits: session }
     const earlier = known()?.messages.filter(({ id, reply }) => id !== about && reply) ?? []
     const request = {
-      ...{ agentId, chat, effectId, environment, session, view, message: text },
+      ...{ agentId, agentRevision, chat, effectId, environment, session, view, message: text },
       history: session.kind === 'new' ? earlier.slice(-10).map((one) => ({ message: one.text, reply: one.reply })) : []
     }
     return runThought(thoughts, request, { runId: uuid(), now: now() }, signal)
