@@ -20,6 +20,7 @@ import type {
   ReadLinesResult,
   Refused,
   TextOptions,
+  ConfirmWrite,
   WriteExpectation,
   Resolved,
   WriteTextResult
@@ -35,7 +36,15 @@ import { removeTree } from './remove-tree'
 import { LINES_BYTES, readLinesAt } from './read-lines'
 import { sha256OfBytes, sha256OfText } from '../node-hash'
 import { resolve } from './resolve'
-import { createExclusiveAt, locked, makeFolderAt, removeAt, removeEmptyFolderAt, writeUnlocked } from './write'
+import {
+  createExclusiveAt,
+  fileIdentity,
+  locked,
+  makeFolderAt,
+  removeAt,
+  removeEmptyFolderAt,
+  writeUnlocked
+} from './write'
 
 /** So groß darf ein Text ohne `maxBytes` sein. */
 const TEXT_BYTES = 1_000_000
@@ -178,11 +187,12 @@ export async function writeText(
   environment: string,
   entry: string,
   text: string,
-  expect: WriteExpectation
+  expect: WriteExpectation,
+  onWritten?: ConfirmWrite
 ): Promise<WriteTextResult> {
   const found = await place(door, environment, entry)
   if ('reason' in found) return found
-  const save = (path: string) => written(path, () => writeUnlocked(path, text, asTarget(expect)), text)
+  const save = (path: string) => written(path, () => writeUnlocked(path, text, asTarget(expect), onWritten), text)
   // `too-large` und `not-text` gibt es beim Schreiben nicht.
   return locked(found.target, () =>
     caught(() => door.near(found.target, save, { writes: true }))
@@ -329,8 +339,7 @@ async function statAt(path: string): Promise<EntryStat> {
     kind: kindOf(info) as EntryStat['kind'],
     // Workflows speichern Kennung und Stand. Die Vorschau unterscheidet zusätzlich
     // über die Erstellungszeit, ob eine gelöschte Datei ihre Nummer freigegeben hat.
-    identity: `${dev}:${ino}`,
-    ...(info.isFile() && { generation: info.birthtimeNs.toString() }),
+    ...fileIdentity(info),
     modifiedAt: Number(mtimeNs / 1_000_000n),
     stamp: [dev, ino, mode, size, mtimeNs, ctimeNs].join(':'),
     executable: (mode & 0o111n) !== 0n,

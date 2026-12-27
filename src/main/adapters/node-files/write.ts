@@ -5,7 +5,7 @@
  * und `resolve.ts`, zusammengefasst in `text-files.ts`.
  */
 import { randomBytes } from 'node:crypto'
-import { constants, realpathSync } from 'node:fs'
+import { constants, realpathSync, type BigIntStats } from 'node:fs'
 import {
   chmod,
   link,
@@ -22,7 +22,7 @@ import {
 import { basename, dirname, join } from 'node:path'
 import { containsPath } from '../../../shared/path-containment'
 import { sha256OfBytes } from '../node-hash'
-import type { Refused } from '../../ports/environment-files'
+import type { ConfirmWrite, Refused, WrittenFile } from '../../ports/environment-files'
 import { pathPlatform, platform } from '../platform'
 import { openNoFollow } from './no-follow'
 
@@ -168,14 +168,14 @@ async function createFrom(
   data: string | Uint8Array,
   canPublish?: () => Promise<boolean>,
   mode?: 'atomic'
-): Promise<'saved' | 'exists' | 'changed'> {
+): Promise<'saved' | 'copied' | 'exists' | 'changed'> {
   if (canPublish && !(await canPublish())) return 'changed'
   const result = await linkNewFile(temp, target, mode)
   if (result !== 'fallback') return result
   if (canPublish && !(await canPublish())) return 'changed'
   try {
     await writeFile(target, data, { ...encodingOf(data), flag: 'wx', flush: true })
-    return 'saved'
+    return 'copied'
   } catch (error) {
     if (codeOf(error) === 'EEXIST') return 'exists'
     throw error
@@ -238,6 +238,14 @@ export function locked<T>(target: string, run: () => Promise<T>): Promise<T> {
   return result
 }
 
+/** Beim Vorbereiten und beim späteren Lesen dieselbe Kennung bilden. */
+export function fileIdentity(info: BigIntStats): WrittenFile {
+  return {
+    identity: `${info.dev}:${info.ino}`,
+    ...(info.isFile() && { generation: info.birthtimeNs.toString() })
+  }
+}
+
 /**
  * Schreibt `text` nach `target`, siehe `writeText` im Port. `changed`: Der Stand
  * passt nicht mehr (`{ sha256 }`), `exists`: Es gibt das Ziel (`'absent'`). Fehler
@@ -246,7 +254,8 @@ export function locked<T>(target: string, run: () => Promise<T>): Promise<T> {
 export function writeUnlocked(
   target: string,
   text: string,
-  expect: TargetExpectation
+  expect: TargetExpectation,
+  onWritten?: ConfirmWrite
 ): Promise<'saved' | 'changed' | 'exists'> {
   return marked(target, async () => {
     await sweep(target)
@@ -256,7 +265,17 @@ export function writeUnlocked(
       await writeFile(temp, text, { encoding: 'utf8', flag: 'wx', flush: true })
       const mode = await modeOf(target)
       if (mode !== undefined) await chmod(temp, mode)
-      return expect === 'absent' ? await createFrom(temp, target, text) : await replaceWith(temp, target, expect)
+      // Das Ziel könnte nach dem Veröffentlichen bereits eine andere Datei sein.
+      const prepared = onWritten && (await lstat(temp, { bigint: true }).then(fileIdentity, () => undefined))
+      const result =
+        expect === 'absent' ? await createFrom(temp, target, text) : await replaceWith(temp, target, expect)
+      if (result === 'copied') {
+        // Ohne harte Verweise hat die Kopie am Ziel eine eigene Kennung.
+        onWritten?.(undefined)
+        return 'saved'
+      }
+      if (result === 'saved') onWritten?.(prepared)
+      return result
     } finally {
       // Nach `rename` gibt es sie nicht mehr, nach `link` ist sie der zweite Name des Ziels.
       await rm(temp, { force: true }).catch(() => undefined)
@@ -288,7 +307,7 @@ export function createExclusiveAt(
     try {
       await writeFile(temp, data, { ...encodingOf(data), flag: 'wx', flush: true })
       const result = await createFrom(temp, target, data, canPublish, mode)
-      return result === 'saved' ? 'created' : result
+      return result === 'saved' || result === 'copied' ? 'created' : result
     } finally {
       await rm(temp, { force: true }).catch(() => undefined)
     }

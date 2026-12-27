@@ -3,12 +3,12 @@ import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/bran
 import { isMarkdownName } from '../../shared/explorer'
 import { markdownPath } from '../../shared/markdown-draft'
 import { relativePath } from '../../shared/workflow/paths'
-import type { EntryStat, EnvironmentFiles } from '../ports/environment-files'
+import type { EnvironmentFiles, WrittenFile } from '../ports/environment-files'
 
 const noMatch = { movedTo: undefined }
 
 /** Nur für die Vorschau. Die Kennung kann nach dem Löschen erneut vergeben werden. */
-export function renameIdentity({ identity, generation }: EntryStat): string {
+export function renameIdentity({ identity, generation }: WrittenFile): string {
   return JSON.stringify([identity, generation])
 }
 
