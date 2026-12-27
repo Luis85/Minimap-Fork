@@ -6,16 +6,16 @@
  * ohne Verweis auskommt. Kanonischer Pfad, Gerät, Inode und SHA-256 des Inhalts binden die Freigabe: Wird die
  * Datei ersetzt, umgeschrieben oder zeigt der Weg woandershin, passt sie nicht mehr, und es wird nichts kopiert.
  * Gelesen wird genau die geprüfte Datei. Die Seite gehört dem Agenten: Eine Datei in Minimaps Datenordner lässt sich
- * nicht freigeben (agenten-zugriff/65).
+ * nicht freigeben (agenten-zugriff/65), ebenso wenig eine mit Zugangsdaten (73).
  */
 import { constants } from 'node:fs'
 import { lstat, mkdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Refused } from '../../../shared/file-problem'
-import { RECIPIENT, type DataFolder } from '../../ports/data-folder'
+import { closedAt, RECIPIENT, type DataFolder } from '../../ports/data-folder'
 import type { InteractionFileCopies } from '../../ports/interaction-packages'
 import { sha256OfBytes } from '../node-hash'
-import { guardedDoor, isClosed, openDoor, outside, type Door, type Opened } from './door'
+import { contentRefusal, guardedDoor, openDoor, type Door, type DoorRefusal, type Opened } from './door'
 import { openNoFollow } from './no-follow'
 
 /** Höchstens so groß ist eine kopierte Datei. */
@@ -55,7 +55,7 @@ async function inspectAt(
   door: Door,
   workdir: string,
   path: string
-): Promise<Inspected | Refused<'outside' | 'missing' | 'too-large'>> {
+): Promise<Inspected | Refused<'missing' | 'too-large'> | DoorRefusal> {
   let expected: string
   try {
     expected = join(await realpath(workdir), ...path.split('/'))
@@ -87,12 +87,15 @@ export async function readFileCopy(
 }
 
 /** Die Kopien unter `folder` (dem Ordner der Stände in den App-Daten). */
-export function interactionFileCopies(folder: string, dataFolder?: Pick<DataFolder, 'closed'>): InteractionFileCopies {
+export function interactionFileCopies(
+  folder: string,
+  dataFolder?: Pick<DataFolder, 'closed' | 'credentials'>
+): InteractionFileCopies {
   const rootOf = (instance: string) => join(folder, '.copies', instance)
-  const door = dataFolder ? guardedDoor((path, options) => dataFolder.closed(path, RECIPIENT, options)) : openDoor
+  const door = dataFolder ? guardedDoor(closedAt(dataFolder, RECIPIENT)) : openDoor
   // Vorweg für alles, was fehlt oder kein Lesen ist: Auch davon erfährt die Seite nichts.
   const inspect = async (workdir: string, path: string) =>
-    (await isClosed(door, join(workdir, path))) ? outside : inspectAt(door, workdir, path)
+    (await contentRefusal(door, join(workdir, path))) ?? inspectAt(door, workdir, path)
   return {
     async locate(workdir, path) {
       const found = await inspect(workdir, path)

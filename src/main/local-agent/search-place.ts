@@ -21,6 +21,8 @@ interface SearchPlace {
   scope: string
   /** Ob ein Fund in Minimaps Datenordner liegt (agenten-zugriff/65): Er zählt nicht und wird nicht genannt. */
   closed(entry: string): boolean
+  /** Ob ein Fund Zugangsdaten enthält (agenten-zugriff/73): Seine Zeilen zeigt keine Suche, seinen Namen schon. */
+  isCredential(entry: string): boolean
   /** Von den Funden die, die der Agent auch selbst fände; ohne Datenordner alle. */
   confirmed<T extends { path: string; text?: string }>(finds: T[]): Promise<T[]>
 }
@@ -34,16 +36,18 @@ export async function searchPlace(
   const { folder } = context
   const named = entryIn(context, path, true)
   if (typeof named !== 'string') return named
+  const isCredential = files.dataFolder?.credentialNames(RECIPIENT) ?? (() => false)
   const confirmed: SearchPlace['confirmed'] = async (finds) =>
     files.dataFolder ? confirmedFinds(files, folder, finds) : finds
-  if (!named && !files.dataFolder) return { named, scope: '', closed: () => false, confirmed }
+  if (!named && !files.dataFolder) return { named, scope: '', closed: () => false, isCredential, confirmed }
   const kind = await files.kind(folder, named)
   if (typeof kind !== 'string') return kind
+  if (kind === 'file' && isCredential(named)) return { reason: 'credential-file' }
   const closed = (await files.dataFolder?.closedUnder(folder, RECIPIENT)) ?? (() => false)
-  if (!named) return { named, scope: '', closed, confirmed }
+  if (!named) return { named, scope: '', closed, isCredential, confirmed }
   const resolved = await files.resolve(folder, named)
   const scope = resolved.kind === 'entry' ? targetEntry(folder, resolved.target) : undefined
-  return scope === undefined ? { reason: 'outside' } : { named, scope, closed, confirmed }
+  return scope === undefined ? { reason: 'outside' } : { named, scope, closed, isCredential, confirmed }
 }
 
 const within = (scope: string, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
@@ -69,6 +73,8 @@ export async function collect<T extends { path: string; text?: string }, E>(
     const end = await run(stop.signal, (items) => {
       for (const item of items) {
         if (!within(place.scope, item.path) || place.closed(item.path)) continue
+        // Mit einem Text ist der Fund eine Zeile der Datei, sonst nur ihr Name.
+        if (item.text !== undefined && place.isCredential(item.path)) continue
         if (kept.length < most) kept.push({ ...item, path: renamed(place, item.path) })
         else more = true
       }

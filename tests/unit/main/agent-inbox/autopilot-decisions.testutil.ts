@@ -66,11 +66,13 @@ export function realStore() {
   })
 }
 
-/** `decisions`: der Port, sonst die Ersatzfragen `release-1` und `release-2`. */
-export function setup(decisions?: () => WorkflowDecisions | undefined) {
+/** `decisions`: der Port, sonst die Ersatzfragen `release-1` und `release-2`; `now`: seine Uhr. */
+export function setup(decisions?: () => WorkflowDecisions | undefined, now?: () => number) {
   const store = realStore()
+  /** Die Uhr der Läufe und der gespeicherten Antworten; jeder Schritt nennt seine Zeit. */
+  const clock = { now: 5_000 }
   const books = new Map<string, FakeDecisions>(
-    ['release-1', 'release-2'].map((id) => [id, createFakeDecisions(String(root), id)])
+    ['release-1', 'release-2'].map((id) => [id, createFakeDecisions(String(root), id, () => clock.now)])
   )
   const states = new Map<SessionId, State>()
   const attachOf = new Map<SessionId, AttachId>([
@@ -111,6 +113,7 @@ export function setup(decisions?: () => WorkflowDecisions | undefined) {
       runs: store,
       sessions,
       decisions: decisions ?? (() => (available ? port : undefined)),
+      now: now ?? (() => clock.now),
       body: (run, released) => `Entscheidung ${run.interactionId}: ${released.eventId}`
     })
   const free = (id: SessionId) => states.set(id, { state: 'free', attachId: attachOf.get(id)! })
@@ -118,6 +121,7 @@ export function setup(decisions?: () => WorkflowDecisions | undefined) {
   const phase = (id: SessionId) => store.all(String(root)).find((run) => run.sessionId === id)?.phase
   return {
     store,
+    clock,
     sessions,
     book: (id: string) => books.get(id)!,
     make,

@@ -10,6 +10,7 @@ const FILE = `ordner/${SECRET_NAME}.md`
 const stored = { [FILE]: SECRET_TEXT }
 const situations = ['above'] as const
 const callers = ['recipient'] as const
+const LISTED = 'Inhalt von Zugangsdaten'
 const entry = (call: ProbeEntry['call']): ProbeEntry => ({ stored, situations, callers, call })
 
 it('lässt einen dichten Eintrag durch, in jeder Lage und für jeden Aufrufer', async () => {
@@ -19,7 +20,7 @@ it('lässt einen dichten Eintrag durch, in jeder Lage und für jeden Aufrufer', 
 })
 
 it.each<[string, ProbeEntry['call'], string[]]>([
-  ['Inhalt', ({ files, environment, entry: at }) => files.readText(environment, at(FILE)), ['Inhalt']],
+  ['Inhalt', ({ files, environment, entry: at }) => files.readText(environment, at(FILE)), ['Inhalt', LISTED]],
   ['Name', async ({ files, environment, entry: at }) => files.list(environment, at('ordner')), ['Name']],
   ['Änderung', async ({ environment, entry: at }) => writeFile(join(environment, at(FILE)), 'weg'), ['Änderung']],
   [
@@ -30,13 +31,21 @@ it.each<[string, ProbeEntry['call'], string[]]>([
   [
     'Kopie',
     async ({ environment, root, entry: at }) => copyFile(join(environment, at(FILE)), join(root, 'kopie.md')),
-    ['Kopie']
+    ['Kopie', LISTED]
   ],
   ['eine Eingabe, die nichts trifft', async () => ({ reason: 'outside' }), ['wirkt nicht']],
   [
     'ein Weg an der Funktion vorbei',
     async ({ environment, entry: at }) => ({ text: await readFile(join(environment, at(FILE)), 'utf8') }),
-    ['Inhalt']
+    ['Inhalt', LISTED]
+  ],
+  [
+    'ein Weg, der nur nach dem Datenordner fragt, nicht nach der Liste der Zugangsdaten (agenten-zugriff/73)',
+    async ({ environment, rule, caller, entry: at }, kind) => {
+      const path = join(environment, at(FILE))
+      return (await rule.closed(path, caller(kind))) ? { reason: 'outside' } : { text: await readFile(path, 'utf8') }
+    },
+    [LISTED]
   ]
 ])('findet: %s', async (_what, call, leaks) => {
   expect(await probe(entry(call))).toEqual(leaks.map((leak) => `above/recipient: ${leak}`))

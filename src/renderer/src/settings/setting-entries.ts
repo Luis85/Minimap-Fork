@@ -31,6 +31,11 @@ function generalEntries(t: Messages, labels: ReturnType<typeof inboxLabels>): Se
       section: 'general' as const,
       setting: `context-threshold-${index}`
     })),
+    ...[w.credentials.title, w.credentials.patterns, w.credentials.exceptions].map((label) => ({
+      label,
+      section: 'general' as const,
+      setting: 'credential-files'
+    })),
     ...(labels
       ? [
           {

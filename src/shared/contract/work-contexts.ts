@@ -133,7 +133,7 @@ export const workContexts = {
   }),
   /**
    * Ändert gegen die gelesene Revision (`base`) und führt je Eintrag zusammen; Widersprüche
-   * bleiben als Konflikt. Mit `draftId` entfällt der bestätigte Entwurf in derselben Transaktion.
+   * bleiben als Konflikt. Mit `draftId` und `draftSaved` entfällt der bestätigte Entwurf in derselben Transaktion.
    */
   update: request('work-contexts.update', {
     in: v.object({
@@ -144,6 +144,11 @@ export const workContexts = {
       titleBase: v.optional(revisionSchema),
       changes,
       draftId: v.optional(idSchema),
+      /**
+       * Der Sicherungsstand der Zeile, den diese Änderung bestätigt. Sicherte ein anderes Fenster sie seither neu, bleibt sie;
+       * ohne ihn bleibt sie immer (native-agent-sessions/105).
+       */
+      draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       /** Konflikte, die diese Änderung entscheidet, und abgelehnte, die sie wieder öffnet (55). */
       resolve: v.optional(conflictIds),
       reopen: v.optional(conflictIds)

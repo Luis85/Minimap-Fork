@@ -221,9 +221,12 @@ export const useEditingStore = defineStore('editing', () => {
   async function prepareLeave(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined> {
     if (!current()) return undefined
     const dirty = dirtyIn(panes)
-    const saving = (pane: PaneId, guard: EditGuard): LeaveDecision => ({
-      // Ein Konflikt nach der Rückfrage bricht den Wechsel ab, ohne eine Datei zu überschreiben.
-      save: () => (guards.get(pane) === guard ? guard.autoSave() : Promise.resolve(false))
+    const saving = (pane: PaneId, guard: EditGuard, chosen = false): LeaveDecision => ({
+      save: () => {
+        // Während der Rückfrage zu einer anderen Datei kann der automatische Versuch scheitern.
+        if (guards.get(pane) !== guard || (!chosen && !guard.canAutoSave())) return Promise.resolve(false)
+        return guard.autoSave()
+      }
     })
     const automatic = dirty.filter(({ guard }) => autoSave.value && guard.canAutoSave())
     const asking = dirty.filter((entry) => !automatic.includes(entry))
@@ -233,7 +236,7 @@ export const useEditingStore = defineStore('editing', () => {
     if (choice === 'cancel' || !current() || asking.some(({ pane, guard }) => guards.get(pane) !== guard))
       return undefined
     for (const { pane, guard } of asking) {
-      if (choice === 'save') decisions.push(saving(pane, guard))
+      if (choice === 'save') decisions.push(saving(pane, guard, true))
       else if (guard.discardDraft) decisions.push({ finish: guard.discardDraft })
     }
     return decisions
