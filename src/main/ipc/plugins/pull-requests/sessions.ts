@@ -10,6 +10,10 @@ type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'change' | '
 const RETRY_MS = [200, 600, 1500]
 const passing: readonly PrReason[] = ['busy', 'stale']
 
+/** Beide Methoden geben bei einem Aktenproblem nur den Grund weiter. */
+const shownReason = (reason: PrReason) =>
+  reason === 'missing' || reason === 'copies' || reason === 'damaged' ? reason : 'unavailable'
+
 export function pullRequestSessions(
   service: Service,
   wait: (ms: number) => Promise<unknown> = delay
@@ -19,7 +23,7 @@ export function pullRequestSessions(
       const place = await service.place(root, id)
       if ('value' in place) return place
       const { reason } = place
-      return { reason: reason === 'busy' || reason === 'missing' || reason === 'conflict' ? reason : 'unavailable' }
+      return { reason: reason === 'busy' || reason === 'conflict' ? reason : shownReason(reason) }
     },
     async link({ root, id, session }) {
       let reason = await linkSession(service, root, { id, session })
@@ -30,7 +34,7 @@ export function pullRequestSessions(
       }
       if (!reason) return { value: true }
       if (passing.includes(reason)) return { reason: 'busy' }
-      return { reason: reason === 'missing' ? 'missing' : 'unavailable' }
+      return { reason: shownReason(reason) }
     }
   }
 }

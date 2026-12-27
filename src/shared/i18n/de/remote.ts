@@ -232,6 +232,8 @@ export const remote = {
       differs: 'Auf der Plattform steht ein anderer Stand',
       missing: 'Branch auf dem Rechner nicht gefunden',
       conflict: 'Angaben auf dem Rechner widersprechen sich',
+      copies: 'Maßgebliche Fassung der Akte unklar',
+      damaged: 'Dieser Datensatz lässt sich nicht ändern',
       busy: 'Eine andere Aktion läuft',
       unsupported: 'Repository nicht unterstützt'
     }

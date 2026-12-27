@@ -162,7 +162,8 @@ const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
   stale: 'stale',
   missing: 'missing',
   conflict: 'conflict',
-  copies: 'conflict',
+  copies: 'copies',
+  damaged: 'damaged',
   busy: 'busy',
   unsupported: 'unsupported'
 }

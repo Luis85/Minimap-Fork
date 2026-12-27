@@ -17,19 +17,20 @@ export const pullRequestSessions = defineCapability({
     methods: {
       /**
        * Der Stand jetzt, nur für offene Pull Requests. `worktree`: wo der Branch des Pull Requests gerade ausgecheckt
-       * ist. `conflict`: Seine Angaben auf dem Rechner widersprechen sich.
+       * ist. `conflict`: Seine Angaben auf dem Rechner widersprechen sich. Bei `copies` und `damaged` kommt nur
+       * der Grund, ohne Ort der Akte.
        */
       place: method({
         input: v.object(pull),
         output: v.object({ worktree: v.nullable(v.string()), sessions: v.array(v.string()) }),
-        reasons: ['busy', 'missing', 'conflict'],
+        reasons: ['busy', 'missing', 'conflict', 'copies', 'damaged'],
         sync: false
       }),
       /** Verknüpft eine Session wie der Rechner beim Start aus einem Pull Request; doppelt schadet nicht. */
       link: method({
         input: v.object({ ...pull, session: v.string() }),
         output: v.literal(true),
-        reasons: ['busy', 'missing', 'uncertain'],
+        reasons: ['busy', 'missing', 'uncertain', 'copies', 'damaged'],
         sync: false,
         writes: { maybe: 'uncertain' }
       })
