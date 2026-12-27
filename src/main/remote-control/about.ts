@@ -5,6 +5,7 @@
  */
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
+import type { AbsolutePath } from '../../shared/brands'
 import { worktreeName } from '../../shared/git/worktrees'
 import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
 import type { RemotePageRow } from '../../shared/remote/page-row'
@@ -29,6 +30,8 @@ interface AboutParts {
   pagesOf: (target: RemoteTarget) => Promise<RemotePageRow[]>
   sessions: Pick<NativeSessions, 'relations'>
   workOf: ReturnType<typeof chatWork>
+  /** Die Kennungen fürs Handy zu diesen Sessions des Projekts. */
+  chatsOf: (root: AbsolutePath, sessions: readonly string[]) => string[]
   current: () => boolean
   now: () => number
 }
@@ -98,6 +101,7 @@ export function remoteAbouts({
   pagesOf,
   sessions,
   workOf,
+  chatsOf,
   current,
   now
 }: AboutParts): RemoteAbouts {
@@ -145,7 +149,8 @@ export function remoteAbouts({
       const item = target?.open && current() ? chatAt(target) : undefined
       const found = item && (await links.look(item, link))
       // Das Projekt kann inzwischen zugegangen sein.
-      return found && current() && targetOf(id)?.open ? found : undefined
+      if (!target || !found || !current() || !targetOf(id)?.open) return undefined
+      return { ...found.read, sessions: [...new Set([id, ...chatsOf(target.environment.path, found.sessions)])] }
     }
   }
 }

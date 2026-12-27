@@ -27,6 +27,8 @@ interface PagesParts {
   projects: Pick<ReturnType<typeof projectIds>, 'idOf' | 'projectOf'>
   /** Die Pull Requests, die das Backlog dieses Projekts kennt. */
   pullsIn: (project: Pick<Project, 'path' | 'name'>) => Promise<ReadonlyMap<string, RemotePull>>
+  /** Die Chats, die mit diesem Ticket verknüpft sind, wie das Handy sie kennt; `ticket`: Bereich und Nummer wie in der Datei. */
+  linkedTo: (root: AbsolutePath, ticket: string) => Promise<string[]>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
   now: () => number
@@ -42,7 +44,7 @@ const PAGE_EVENTS: readonly string[] = [
   ...['environment.opened', 'environment.closed']
 ]
 
-export function remotePages({ source, files, events, remote, projects, pullsIn, current, now }: PagesParts) {
+export function remotePages({ source, files, events, remote, projects, pullsIn, linkedTo, current, now }: PagesParts) {
   const rowOf = ({ id, title, purpose, changedAt, revised }: PageGlance, project: string): RemotePageRow => ({
     ...{ id, title, purpose, project },
     changedMs: Math.max(0, now() - changedAt),
@@ -95,7 +97,7 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
         ({ name, kind }) => kind === 'file' && ISSUE_FILE.test(name) && Number.parseInt(name) === Number(number)
       )
       const entry = file && childEntry(folder, file.name)
-      if (entry) return { root, entry, ticket: `${area}/${number}` }
+      if (entry) return { root, entry, ticket: `${area}/${number}`, id: `${area}/${file.name.split('-')[0]}` }
     }
     return undefined
   }
@@ -146,7 +148,9 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
       const link = [...linksIn(report).values()].find((one) => 'area' in one && `${one.area}/${one.number}` === ticket)
       const file = link && 'area' in link && (await ticketAt(new Set([folder, project.path]), link))
       const read = file && (await readDocument(files, file, ticket))
-      return read && current() && remote.isOpen(project.path) ? { ticket, ...read } : undefined
+      if (!read) return undefined
+      const sessions = await linkedTo(project.path, file.id).catch(() => [])
+      return current() && remote.isOpen(project.path) ? { ticket, ...read, sessions } : undefined
     },
     async allow({ project, on }, authorized): Promise<RemotePageDone> {
       const root = projects.projectOf(project)?.path

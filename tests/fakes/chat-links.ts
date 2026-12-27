@@ -34,6 +34,8 @@ export function memoryLinks(targets: LinkTarget[] = []) {
     targets: async () => ({ targets: state.targets, unread: state.unread }),
     sourceOf: async (_root, ref) =>
       state.targets.some((one) => sameLink(one, ref)) ? { title: ref.id, text: 'Text' } : undefined,
+    ticketSessions: async (_root, id) =>
+      state.targets.find((one) => sameLink(one, { kind: 'ticket', id }))?.sessions ?? [],
     onlyInWorktree: async (_root, ref) => state.unmerged.some((one) => sameLink(one, ref)),
     link: async (_root, ref, { sessionId }) =>
       onlyMarked(ref.kind) ? undefined : put(ref, (sessions) => [...sessions, sessionId]),

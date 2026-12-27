@@ -56,6 +56,7 @@ function computer() {
     remote: { openProjects: () => [...open], isOpen: (path: string) => open.some((one) => one.path === path) },
     projects: { idOf: () => id, projectOf: (asked: string) => (asked === id ? open[0] : undefined) },
     pullsIn: async () => new Map([['p12', pull]]),
+    linkedTo: async (folder: string, ticket: string) => (folder === root && ticket === 'shop/07' ? ['chat'] : []),
     current: () => state.current,
     now: fakeClock(1_000_000).now
   } as unknown as Parameters<typeof remotePages>[0])
@@ -108,7 +109,10 @@ describe('Berichte', () => {
 
   it('liest ein genanntes Ticket, zuerst im Ordner des Laufs, dann im Projekt', async () => {
     const { pages, files, tickets } = computer()
-    expect(await pages.ticket('stand', 'shop/7')).toEqual({ ticket: 'shop/7', title: '07: Kasse', text: 'Inhalt' })
+    expect(await pages.ticket('stand', 'shop/7')).toEqual({
+      ...{ ticket: 'shop/7', title: '07: Kasse', text: 'Inhalt' },
+      sessions: ['chat']
+    })
     expect(files.readText.mock.calls[0]?.slice(0, 2)).toEqual([tree, '.scratch/shop/issues/07-kasse.md'])
     tickets.set(root, ['07-kasse.md'])
     tickets.delete(tree)

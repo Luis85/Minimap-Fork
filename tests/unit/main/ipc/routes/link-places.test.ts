@@ -108,6 +108,15 @@ function setup() {
 describe('Ablagen der Verknüpfungen', () => {
   const feature: LinkRef = { kind: 'feature', id: 'chat' }
 
+  it('nennt die Sessions eines Tickets, vom Agenten und vom Menschen verknüpft (274)', async () => {
+    const { places, byHuman } = setup()
+    expect(await places.ticketSessions(root, 'chat/01')).toEqual([])
+    await places.link(root, ticket, { ...chat, sessionId: sid('s2') })
+    await byHuman('ticket')
+    expect([...(await places.ticketSessions(root, 'chat/01'))].sort()).toEqual(['s1', 's2'])
+    expect(await places.ticketSessions(root, 'chat/09')).toEqual([])
+  })
+
   it.each([ticket, feature])('merkt $kind $id nur auf dem Rechner, auch nach einem Neustart', async (target) => {
     const { places, read, of, board, appData } = setup()
     expect(await places.link(root, target, chat)).toBeUndefined()

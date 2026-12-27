@@ -40,6 +40,8 @@ export interface LinkPlaces {
   targets(root: AbsolutePath, chat: LinkChat, human: boolean): Promise<{ targets: LinkTarget[]; unread: LinkKind[] }>
   /** Wo der Text eines Ziels steht: in einer Datei oder, beim Epic, in der Konfiguration des Boards. */
   sourceOf(root: AbsolutePath, target: LinkRef): Promise<LinkSource | undefined>
+  /** Die Sessions eines Tickets, ohne die übrigen Ziele zu lesen. */
+  ticketSessions(root: AbsolutePath, id: string): Promise<readonly string[]>
   /** Ob es ein Ticket, Feature oder Epic erst in einem Worktree des Projekts gibt; dann fehlt es unter `targets`. */
   onlyInWorktree(root: AbsolutePath, target: LinkRef): Promise<boolean>
   link(root: AbsolutePath, target: LinkRef, chat: LinkChat): Promise<LinkFailure | undefined>

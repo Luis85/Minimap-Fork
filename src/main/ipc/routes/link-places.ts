@@ -2,7 +2,7 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import type { ImplOf } from '../../../shared/capabilities'
 import { processLanguage } from '../../../shared/i18n/current'
-import { onlyMarked, type LinkKind } from '../../../shared/sessions/chat-links'
+import { onlyMarked, sameLink, type LinkKind } from '../../../shared/sessions/chat-links'
 import type { LinkFailure, LinkPlaces, LinkTarget } from '../../ports/chat-links'
 import {
   boardSource,
@@ -70,6 +70,7 @@ export function linkPlaces(parts: PlaceParts, pulls: () => PullLinks | undefined
     const write = await boardWriteOf(parts, root)
     return [write, await parts.board.inFiles(root, write.config.root)] as const
   }
+  const boardSessions = (root: AbsolutePath) => parts.board.state.sessions?.of(root) ?? []
   return {
     async targets(root, chat, human) {
       const config = await workflowConfigOf(parts, root)
@@ -89,7 +90,7 @@ export function linkPlaces(parts: PlaceParts, pulls: () => PullLinks | undefined
       ]
       return {
         targets: [
-          ...boardTargets(root, board, parts.board.state.sessions?.of(root) ?? []),
+          ...boardTargets(root, board, boardSessions(root)),
           ...config.epics.map(({ id, title }) => ({ kind: 'epic' as const, id, title, sessions: linked[id] ?? [] })),
           ...(pulled ?? []).map(pullTarget),
           ...local.targets,
@@ -105,6 +106,11 @@ export function linkPlaces(parts: PlaceParts, pulls: () => PullLinks | undefined
       if (target.kind !== 'epic') return boardSource(write, await parts.board.read(root, write.config.root), target)
       const epic = write.config.epics.find(({ id }) => id === target.id)
       return epic && { title: epic.title, text: epic.description }
+    },
+    async ticketSessions(root, id) {
+      const config = await workflowConfigOf(parts, root)
+      const targets = boardTargets(root, await parts.board.inFiles(root, config.root), boardSessions(root))
+      return targets.find((one) => sameLink(one, { kind: 'ticket', id }))?.sessions ?? []
     },
     async onlyInWorktree(root, target) {
       const { root: tickets } = await workflowConfigOf(parts, root)

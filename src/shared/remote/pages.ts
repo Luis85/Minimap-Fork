@@ -41,7 +41,13 @@ export const remotePageAnswer = v.union([remotePage, v.object({ reason: v.litera
 export type RemotePageAnswer = v.InferOutput<typeof remotePageAnswer>
 
 /** Ein Ticket zum Lesen; `ticket` ist Bereich und Nummer, etwa `remote-control/143`. */
-export const remotePageTicket = v.object({ ticket: v.string(), title: v.string(), text: v.string() })
+export const remotePageTicket = v.object({
+  ticket: v.string(),
+  title: v.string(),
+  text: v.string(),
+  /** Die Chats, die damit verknüpft sind (remote-control/274), soweit das Handy sie kennt. */
+  sessions: v.optional(v.array(v.string()))
+})
 export type RemotePageTicket = v.InferOutput<typeof remotePageTicket>
 
 export const pageTicketPath = (page: string, ticket: string): string => `${remoteItems.pageTicket}${page}/${ticket}`

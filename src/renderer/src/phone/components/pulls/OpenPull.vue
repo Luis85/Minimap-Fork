@@ -28,6 +28,7 @@ const { starting, problem } = starts
     @start="starts.start"
     @release="target.release"
     @open="navigation.openSession"
+    @map="navigation.openMap"
     @session="navigation.openForm"
     @ci="backlog.noteCi(pull.id, $event)"
     @handed="backlog.handed"

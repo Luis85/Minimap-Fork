@@ -19,6 +19,7 @@ import { ciOf, failedNames, missingParts, pullNumber, pullTabWord, stateWords } 
 import type { Continuation, PullTab } from '../../route'
 import AgeWord from '../ui/AgeWord.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import MapButton from '../sessions/MapButton.vue'
 import SessionStart from '../start/SessionStart.vue'
 import PullActions from './PullActions.vue'
 import PullDock from './PullDock.vue'
@@ -51,6 +52,7 @@ const emit = defineEmits<{
   handed: []
   /** `suggested`: ein Vorschlag für die Nachricht. */
   open: [row: RemoteRow, suggested?: string]
+  map: [at: RemoteRow]
   /** Eine neue Session dazu. */
   session: [from: Continuation, suggested?: string]
   start: [order: Omit<RemoteStart, 'request'>]
@@ -163,6 +165,9 @@ const unread = computed(() => {
           >
           <AgeWord v-if="answer?.agoMs !== undefined" :ms="answer.agoMs" />
         </p>
+        <template #end
+          ><MapButton :chats="sessions.map(({ id }) => id)" :rows="rows" @open="$emit('map', $event)"
+        /></template>
       </ScreenTop>
       <PullTabs v-model="tab" :panel="panel" />
       <ScreenNotice :text="unread">

@@ -86,8 +86,19 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   }
   /** Die nächste Session, die wartet. */
   const openNext = (row: RemoteRow): void => go({ tab: 'chats', session: row })
-  /** Die Mindmap eines Gesprächs, bei diesem Chat. */
-  const openMap = (row: RemoteRow): void => go({ ...origin(), session: row, map: true })
+  /** Die Mindmap eines Gesprächs, bei diesem Chat; über einem Ticket bleibt dieses darunter offen. */
+  function openMap(row: RemoteRow): void {
+    const { ticket, link } = route.value
+    go({ ...origin(), session: row, map: true }, undefined, !!(ticket || link))
+  }
+  /** Zurück zum Pull Request oder Ticket, von dem aus sie aufging, sonst in ihren Chat. */
+  function closeMap(): void {
+    const { session } = route.value
+    const { routes, index } = trail.value
+    const under = routes[index - 1]
+    if (under?.ticket || under?.link || (under?.pull && !under.session)) go(under)
+    else go({ ...origin(), ...(session && { session }) })
+  }
   /** Ein neuer Chat im geöffneten Pull Request. */
   function openForm(from: Continuation, suggested?: string): void {
     const { pull } = route.value
@@ -148,6 +159,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     closeSession,
     openNext,
     openMap,
+    closeMap,
     openForm,
     openInbox,
     openAgents,
