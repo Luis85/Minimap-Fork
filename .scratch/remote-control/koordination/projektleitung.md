@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 01:14 Uhr, `feedback.md` gelesen bis FB-047, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 01:22 Uhr, `feedback.md` gelesen bis FB-049, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -26,6 +26,7 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 | 1 | remote-control/233 mit 234 und dem Satz aus 235: Ereignis im Verlauf als eigene Zeile, Kopierknopf unter der eigenen Nachricht, verständliche Bitte beim Abo | **freigegeben, vor 133** (FB-037 bis FB-039). Zuerst das Handy. Aus 235 nur der Satz statt Ereignisname und JSON. Gebaut: pushen, CI abwarten. |
 | 1a | remote-control/219, wieder offen: Messung am iPhone | **vor allem anderen**, auch vor dem Rest von 143 (FB-029, dritte Meldung). Nur die Messung aus den Comments, klein, eigener Push. Zurück aus der Prüfspalte. Keine dritte Korrektur auf Verdacht; die Antwort des Nutzers zu „Bewegung reduzieren“ kommt über Feedback. |
 | 2 | remote-control/143: Berichte in Remote Control öffnen | **freigegeben, neu, vor 85** (Nutzer, 27.12.2026): Er kann Artefakte bei claude.ai am Handy nicht öffnen. |
+| 2a | remote-control/244 mit 245: wartende Nachrichten gehen in der richtigen Reihenfolge ab, der Status stimmt | **freigegeben, neu, vor 241** (FB-048, FB-049): Eine Nachricht des Nutzers blieb unbemerkt liegen. |
 | 3 | remote-control/241: Kontextknopf zeigt den Füllstand | **freigegeben**, klein (FB-045). Entscheidungen stehen im Ticket. |
 | 4 | remote-control/236, zuerst nur: neue Commits in einem beliebigen Branch | **freigegeben**: Das braucht der Nutzer ausdrücklich (FB-040). Eigener Push. |
 | 5 | remote-control/144: Clickdummys in Remote Control öffnen | **freigegeben, neu** |
@@ -124,4 +125,6 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-045:** angenommen, 241 nach 143. Beide Festlegungen ändern sich am Handy wie vorgeschlagen, am Rechner vorerst nicht.
 - **FB-046:** angenommen, 242 mit 134, Unteragenten später als eigener Schritt.
 - **FB-047:** angenommen, 243 mit 134 und 231. Die Auswahl von iOS wird vorher am Gerät geprüft; die Annahmen zu Kamera und Text gelten.
+- **FB-048 und FB-049:** angenommen, 244 mit 245 direkt nach 143, noch vor 241. Eure Annahmen gelten. Sehr gute Ursachensuche.
+- **FB-037 und FB-038:** Der Nutzer hat 233 und 234 hier abgenommen, beide sind geschlossen. Nicht noch einmal fragen.
 - **FB-029, wieder offen:** ja, vor 143 und 241. Erst die Messung am Gerät, dann die Korrektur. Sehr gute Vorarbeit.

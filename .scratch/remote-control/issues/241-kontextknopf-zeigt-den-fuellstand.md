@@ -57,3 +57,9 @@ Der Kreis füllt sich mit dem Kontextfenster und nennt den Prozentwert. Ist der 
 
 - 27.12.2026, Feedback: Der Nutzer bestätigt am iPhone, dass das Blatt richtig sitzt (230). Zu entscheiden: 134 sieht vor, den belegten Kontext unter „Mehr“ zu legen und im Kopf höchstens zwei Aktionen zu zeigen. Der Nutzer will den Füllstand ausdrücklich im Knopf. Vorschlag: Der Knopf für „Mehr“ ist selbst der Kreis. Ebenso zu entscheiden: Gilt die geänderte Regel zu D40 auch am Rechner? Annahme: ja, mit demselben „ca.“.
 - 27.12.2026, Projektleitung: Angenommen, nach 143. Entschieden nach dem ausdrücklichen Wunsch des Nutzers: Am Handy zeigt auch eine Schätzung den Füllstand, mit „ca.“ oder „≈“ (Ausnahme zu D40, S-47; dort vermerken). Der Knopf für „Mehr“ ist selbst der Kreis, 134 übernimmt ihn. Am Rechner bleibt D40 vorerst, wie es ist.
+- 27.12.2026, Umsetzung: Gebaut.
+  - **Knopf:** Bogen und Zahl, bei einem berechneten Wert „≈ 23 %“. Neben einem Pull Request und unter 360 px bleibt der Bogen allein.
+  - **Stufen ohne Farbe:** ab 85 % ein Punkt im Kreis („Wird voll“), ab 95 % ein Ausrufezeichen („Fast voll“).
+  - **Noch nichts gemessen:** gestrichelter Kreis und „–“. Zuletzt bekannt: dünner Bogen, im Blatt „Zuletzt bekannt“.
+  - **Verdichtung und Modellwechsel:** Danach steht wieder „–“, bis der nächste Wert kommt.
+  - **Kopf:** im Browser gemessen, Titel und Knopf sind in allen sechs Zuständen gleich groß und am selben Ort, bei 390 und 320 px. Einen eigenen E2E-Fall gibt es dafür nicht.

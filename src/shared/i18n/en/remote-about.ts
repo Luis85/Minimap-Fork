@@ -10,6 +10,8 @@ export const remoteAbout: typeof german = {
   limitUntil: (time) => `Limit reached until ${time}`,
   context: 'Context',
   ofTokens: (used, limit) => `${used} of ${limit} tokens`,
+  about: (percent) => `approx. ${percent}`,
+  levels: { 2: 'Filling up', 3: 'Almost full' },
   usage: 'Usage',
   tokens: 'Tokens',
   inOut: (input, output) => `${input} in · ${output} out`,

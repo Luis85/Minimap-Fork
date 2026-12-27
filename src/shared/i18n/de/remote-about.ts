@@ -9,6 +9,10 @@ export const remoteAbout = {
   limitUntil: (time: string) => `Limit erreicht bis ${time}`,
   context: 'Kontext',
   ofTokens: (used: string, limit: string) => `${used} von ${limit} Token`,
+  /** Ein berechneter, nicht vom Anbieter gemeldeter Anteil. */
+  about: (percent: string): string => `ca. ${percent}`,
+  /** Ab 85 und ab 95 Prozent. */
+  levels: { 2: 'Wird voll', 3: 'Fast voll' },
   usage: 'Verbrauch',
   tokens: 'Token',
   inOut: (input: string, output: string) => `${input} ein · ${output} aus`,

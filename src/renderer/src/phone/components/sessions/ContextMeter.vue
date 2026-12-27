@@ -6,12 +6,14 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { RemoteContext } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
-import { fractionPercent } from '../../../util/format'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { contextWords } from '../../sessions/context-words'
 
 const props = defineProps<{
   /** Fehlt, solange ihn niemand misst. */
   context: RemoteContext | undefined
+  /** Bei diesem Chat misst ihn der Rechner, sobald er geantwortet hat. */
+  measured: boolean
   /** Nur der Kreis, wo der Kopf den Platz braucht. */
   short?: boolean
   open: boolean
@@ -19,10 +21,14 @@ const props = defineProps<{
 defineEmits<{ show: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
-const percent = computed(() => props.context && fractionPercent(props.context.fraction))
+const words = computed(
+  () =>
+    props.context &&
+    contextWords(props.context, { about: t.value.about, states: messages.value.nativeOptions.measure.states })
+)
 const label = computed(() => {
-  const usage = percent.value && `${messages.value.nativeOptions.usage} ${percent.value}`
-  return [t.value.about.title, usage].filter(Boolean).join(', ')
+  const usage = words.value && `${messages.value.nativeOptions.usage} ${words.value.spoken}`
+  return [t.value.about.title, usage, ...(words.value?.notes ?? [])].filter(Boolean).join(', ')
 })
 const button = useTemplateRef('button')
 // Das Blatt ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
@@ -55,9 +61,10 @@ watch(
       stroke-width="2"
       aria-hidden="true"
     >
-      <circle cx="8" cy="8" r="6.5" opacity="0.3" />
+      <!-- Gestrichelt: noch nichts gemessen; das unterscheidet ihn von 0 %. -->
+      <circle cx="8" cy="8" r="6.5" opacity="0.3" :stroke-dasharray="context ? undefined : '2.1 2'" />
       <circle
-        v-if="context?.fraction !== undefined"
+        v-if="context"
         cx="8"
         cy="8"
         r="6.5"
@@ -65,8 +72,11 @@ watch(
         :stroke-dasharray="Math.min(100, 100 * context.fraction) + ' 100'"
         transform="rotate(-90 8 8)"
       />
+      <!-- Die Stufe auch ohne Farbe: ein Punkt, wenn es eng wird, ein Ausrufezeichen kurz vor dem Ende. -->
+      <circle v-if="context?.level === 2" cx="8" cy="8" r="1" />
+      <path v-if="context?.level === 3" d="M8 4.8v3.4M8 11v.1" stroke-linecap="round" />
     </svg>
-    <span v-if="percent && !short">{{ percent }}</span>
+    <span v-if="measured && !short">{{ words?.short ?? '–' }}</span>
   </button>
 </template>
 
@@ -85,12 +95,23 @@ watch(
   color: var(--muted);
 }
 
+/* Zuletzt bekannt: auch ohne Farbe dünner als ein aktueller Wert. */
+.old circle {
+  stroke-width: 1;
+}
+
 .filling svg {
   color: var(--amber);
 }
 
 .full svg {
   color: var(--red);
+}
+
+/* Fester Platz: Der Titel daneben bricht nicht neu um, wenn die Zahl kommt oder wächst. */
+span {
+  min-width: 6ch;
+  text-align: center;
 }
 
 /* Auf dem schmalsten Handy gehört der Platz dem Namen; der Kreis bleibt. */

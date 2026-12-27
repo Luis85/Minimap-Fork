@@ -51,10 +51,8 @@ export function contextOf(state: NativeSnapshot): { context?: RemoteContext } {
   const view = contextView(usage, selectedModel(state, undefined))
   if (view.used === undefined || view.limit === undefined) return {}
   const { used, limit, level } = view
-  const fraction = usage?.origin === 'reported' ? used / limit : undefined
-  return {
-    context: { used, limit, level, current: view.state !== 'last-known', ...(fraction !== undefined && { fraction }) }
-  }
+  const estimated = usage?.origin !== 'reported' && { estimated: true as const }
+  return { context: { used, limit, fraction: used / limit, ...estimated, level, current: view.state !== 'last-known' } }
 }
 
 /** Wie der letzte Auftrag endete, wenn nicht wie gewünscht; solange einer läuft, nichts. */

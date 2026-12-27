@@ -354,11 +354,15 @@ const remoteEnding = v.object({
 })
 export type RemoteEnding = v.InferOutput<typeof remoteEnding>
 
-/** `fraction` nur aus gemeldeten Werten; ohne `current` der zuletzt bekannte Stand. `level` wie am Rechner (`contextView`). */
+/**
+ * Wie voll der Kontext ist. Anders als am Rechner nennt das Handy den Anteil auch, wenn er berechnet und nicht gemeldet
+ * ist (`estimated`, remote-control/241). Ohne `current` der zuletzt bekannte Stand; `level` wie dort (`contextView`).
+ */
 const remoteContext = v.object({
   used: v.number(),
   limit: v.number(),
-  fraction: v.optional(v.number()),
+  fraction: v.number(),
+  estimated: v.optional(v.literal(true)),
   current: v.boolean(),
   level: v.picklist([0, 1, 2, 3])
 })

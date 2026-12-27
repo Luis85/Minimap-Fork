@@ -56,11 +56,17 @@ it('entwertet eine Nachricht nicht mit einer Anfrage, die Minimap selbst beantwo
 })
 
 // remote-control/60
-it('nennt den belegten Kontext, einen Anteil nur aus gemeldeten Werten', () => {
+it('nennt den belegten Kontext mit Anteil und sagt, wenn er berechnet ist', () => {
   const usage = { used: 180_000, limit: 200_000, origin: 'reported' as const, model: 'm', current: true }
   const at = (contextUsage: object) => contextOf({ ...running(true), contextUsage } as ReturnType<typeof running>)
   expect(at(usage)).toEqual({ context: { used: 180_000, limit: 200_000, fraction: 0.9, level: 2, current: true } })
   expect(at({ ...usage, current: false }).context).toMatchObject({ fraction: 0.9, level: 0, current: false })
-  expect(at({ ...usage, origin: 'estimated' }).context).not.toHaveProperty('fraction')
+  const estimated = { fraction: 0.9, estimated: true, level: 2, current: true }
+  expect(at({ ...usage, origin: 'estimated' }).context).toMatchObject(estimated)
+  expect(at({ ...usage, origin: 'estimated', used: 195_000 }).context).toMatchObject({ level: 3 })
+  // Ein Stand aus einer früheren Fassung nennt seine Herkunft nicht.
+  expect(at({ ...usage, origin: undefined }).context).toMatchObject({ estimated: true, current: false })
+  // Nach einem Wechsel gehört der Wert zu einem anderen Modell.
+  expect(at({ ...usage, model: 'anderes' })).toEqual({})
   expect(contextOf(running(true))).toEqual({})
 })

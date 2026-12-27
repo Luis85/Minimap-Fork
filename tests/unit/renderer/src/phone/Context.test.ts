@@ -51,6 +51,28 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   expect(page.text()).not.toContain('nicht mehr verfügbar')
 })
 
+// remote-control/241
+it('zeigt auch einen berechneten Wert, seine Stufe ohne Farbe und unterscheidet „nicht gemessen“ von 0 %', async () => {
+  const view = computer.views.get('chat')!
+  view.context = { ...context, fraction: 0.96, used: 192_000, estimated: true, level: 3 }
+  const page = await pairedPage()
+  await open(page)
+  expect(meter(page).text()).toMatch(/^≈\s96\s%$/)
+  expect(meter(page).attributes('aria-label')).toMatch(/ca\. 96\s%, Geschätzt, Fast voll$/)
+  expect(meter(page).find('path').exists()).toBe(true)
+  await meter(page).trigger('click')
+  expect(page.get('dialog').text()).toMatch(/ca\. 96\s%/)
+  expect(page.get('dialog').text()).toContain('Geschätzt · Fast voll')
+  const arcs = async (next: typeof view.context) => {
+    view.context = next
+    computer.changed()
+    await settle(1_000)
+    return [meter(page).findAll('circle').length, meter(page).text()]
+  }
+  expect(await arcs({ ...context, used: 0, fraction: 0 })).toEqual([2, '0\u00a0%'])
+  expect(await arcs(undefined)).toEqual([1, '–'])
+})
+
 it('archiviert nicht, solange der Agent arbeitet, und bietet es ohne das Recht und bei fremden Sessions nicht an', async () => {
   Object.assign(computer.views.get('chat')!, { status: 'running' })
   const page = await pairedPage()

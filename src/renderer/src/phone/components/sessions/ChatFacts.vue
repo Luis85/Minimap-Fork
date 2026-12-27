@@ -8,6 +8,7 @@ import { quotaPeriod } from '../../../settings/accounts'
 import { formatWhen, fractionPercent } from '../../../util/format'
 import { useAbout } from '../../composables/use-about'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { contextWords } from '../../sessions/context-words'
 import { factsOf, timeWord } from '../../sessions/facts'
 
 const props = defineProps<{
@@ -49,12 +50,14 @@ const limit = computed(() => {
 const fill = computed(() => {
   if (!props.context) return undefined
   const number = new Intl.NumberFormat(currentLocale())
-  const { used, limit: most, fraction, current } = props.context
+  const { used, limit: most, fraction } = props.context
+  const { states } = messages.value.nativeOptions.measure
+  const { spoken, notes } = contextWords(props.context, { about: t.value.about, states })
   return {
-    used: fraction === undefined ? 0 : Math.min(100, fraction * 100),
-    percent: fractionPercent(fraction),
+    used: Math.min(100, fraction * 100),
+    percent: spoken,
     text: t.value.about.ofTokens(number.format(used), number.format(most)),
-    state: current ? undefined : messages.value.nativeOptions.measure.states['last-known']
+    state: notes.join(' · ')
   }
 })
 const facts = computed(() =>
@@ -78,7 +81,7 @@ const facts = computed(() =>
     <h3>{{ t.about.context }}</h3>
     <div v-if="fill" class="gauge" :class="{ high: (context?.level ?? 0) > 1 }">
       <span>{{ fill.text }}</span><b>{{ fill.percent }}</b>
-      <i v-if="fill.percent" class="track" aria-hidden="true"><i :style="{ width: `${fill.used}%` }" /></i>
+      <i class="track" aria-hidden="true"><i :style="{ width: `${fill.used}%` }" /></i>
       <small v-if="fill.state">{{ fill.state }}</small>
     </div>
     <p v-else>{{ t.about.unknown }}</p>

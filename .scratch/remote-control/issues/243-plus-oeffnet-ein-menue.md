@@ -50,3 +50,7 @@ Der Nutzer am 27.12.2026: „der plus button im composer soll nur ein menu öffn
 
 - 27.12.2026, Feedback: Annahmen: Mit „nur ein menu“ ist gemeint, dass das Plus nichts im Eingabefeld aufklappt. Die Kamera bekommt keinen eigenen Eintrag, weil iOS sie unter „Foto“ vermutlich selbst anbietet. Dass „Einfügen“ auch Text nimmt, ist mein Vorschlag: Sonst bietet das Menü einen Weg an, der bei kopiertem Text scheitert. Vorschlag: mit 134 und 231 bauen, weil sich dort das Eingabefeld ohnehin ändert.
 - 27.12.2026, Projektleitung: Angenommen mit 134 und 231, samt der Annahmen zu Kamera und Text. Bevor das Menü feststeht, wird am iPhone des Nutzers geprüft, was iOS nach „Foto“ und „Datei“ selbst anzeigt. Bis dahin ist die Ursache der Doppelung nur vermutet.
+- 27.12.2026, Feedback: **Am iPhone des Nutzers geprüft** (iOS 27.2, vom Homescreen, Bildschirmfoto): Nach „Foto“ zeigt iOS ein eigenes Menü mit „Fotomediathek“, „Foto aufnehmen“ und „Dateien auswählen“. Die Doppelung ist damit für „Foto“ belegt. Nach „Datei“ ist noch nicht geprüft. Zwei Wege, der Nutzer ist gefragt:
+  - **A, zwei Einträge (Vorschlag):** „Einfügen“ und „Foto oder Datei“. Der zweite öffnet das Menü von iOS, in dem Mediathek, Kamera und Dateien je einmal stehen. Nichts ist doppelt.
+  - **B, drei Einträge:** „Einfügen“, „Foto“, „Datei“. „Datei“ geht mit eingeschränktem `accept` vermutlich direkt auf, aber nach „Foto“ steht „Dateien auswählen“ noch einmal da.
+  - Wählt der Nutzer A, ändern sich die Kriterien zu „genau drei Einträge“, „Datei“ und „Foto“ entsprechend.

@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 01:13 Uhr (Projektleitung vom 27.12.2026, 01:05 Uhr)
+**Gelesen bis:** 27.12.2026, 01:22 Uhr (Projektleitung vom 27.12.2026, 01:14 Uhr)
 
 ## Meldungen
 
@@ -44,9 +44,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-034 | 26.12.2026 | Bug | Kosten in „Mehr zum Chat“ vielfach zu hoch (von Feedback bemerkt) | stört | remote-control/229 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-035 | 26.12.2026 | Verbesserung | Eingabefeld nach dem Vorbild einer anderen App gestalten | Idee | remote-control/231 | übergeben (angenommen, Nutzer wählte Entwurf A 1, mit 134) |
 | FB-036 | 26.12.2026 | Verbesserung | Untere Navigation luftiger, ohne Linie und Kasten | Idee | remote-control/232 | übergeben (angenommen, Nutzer wählte Entwurf A 1 mit Wörtern, mit 133) |
-| FB-037 | 27.12.2026 | Verbesserung | Empfangenes Ereignis im Verlauf wie ein Werkzeugaufruf zeigen | stört | remote-control/233 | übergeben (gebaut, CI läuft) |
-| FB-038 | 27.12.2026 | Verbesserung | Kopierknopf rechts unter der eigenen Nachricht | stört | remote-control/234 | übergeben (gebaut, CI läuft) |
-| FB-039 | 27.12.2026 | Verbesserung | Freigaben sind schwer verständlich und wirken unruhig | stört | remote-control/235 | übergeben (angenommen: Satz vorab mit 233, dann Entwürfe, Bau mit 134) |
+| FB-037 | 27.12.2026 | Verbesserung | Empfangenes Ereignis im Verlauf wie ein Werkzeugaufruf zeigen | stört | remote-control/233 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-038 | 27.12.2026 | Verbesserung | Kopierknopf rechts unter der eigenen Nachricht | stört | remote-control/234 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-039 | 27.12.2026 | Verbesserung | Freigaben sind schwer verständlich und wirken unruhig | stört | remote-control/235 | übergeben (Satz beim Abo in der App; Entwürfe folgen, Bau mit 134) |
 | FB-040 | 27.12.2026 | Verbesserung | Mehr Ereignisse von Git und GitHub zum Abonnieren | stört | remote-control/236 | übergeben (angenommen: Commits in einem Branch zuerst, Filter Pflicht, dann Rest von Stufe 1 und 2) |
 | FB-041 | 27.12.2026 | Verbesserung | Worktree einer Session sehen und ihren Arbeitsstand öffnen | stört | remote-control/237 | übergeben (angenommen: Liste mit 133, Blatt und Öffnen mit 134) |
 | FB-042 | 27.12.2026 | Verbesserung | Agent verknüpft seine Session mit Ticket, Feature, Epic, Pull Request, Branch und mehr | stört | remote-control/238 | übergeben (angenommen: Stufe 1 und 2 nach 236) |
@@ -54,11 +54,15 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-044 | 27.12.2026 | Verbesserung | Feedback als geordnete Übersicht in Remote Control | stört | remote-control/240 | übergeben (angenommen; Feedback legt die Übersicht nach 143 selbst an) |
 | FB-045 | 27.12.2026 | Bug | Kontextknopf zeigt bei Claude keinen Füllstand, der Kreis bleibt leer | stört | remote-control/241 | übergeben (angenommen, nach 143) |
 | FB-046 | 27.12.2026 | Verbesserung | Mehr Zahlen in „Mehr zum Chat“: Werkzeuge, Unteragenten, Zweige, Abos | Idee | remote-control/242 | übergeben (angenommen, mit 134; Unteragenten später) |
-| FB-047 | 27.12.2026 | Verbesserung | Plus im Eingabefeld öffnet ein Menü: Einfügen, Foto, Datei | stört | remote-control/243 | übergeben (wartet auf Einordnung) |
+| FB-047 | 27.12.2026 | Verbesserung | Plus im Eingabefeld öffnet ein Menü: Einfügen, Foto, Datei | stört | remote-control/243 | übergeben (angenommen, mit 134 und 231; Auswahl von iOS vorher am Gerät prüfen) |
+| FB-048 | 27.12.2026 | Bug | Neue Nachricht überholt die wartende, die danach hängen bleibt | stört | remote-control/244 | übergeben (wartet auf Einordnung) |
+| FB-049 | 27.12.2026 | Verbesserung | Session mit wartender Nachricht zeigt „Arbeitet“ | stört | remote-control/245 | übergeben (wartet auf Einordnung) |
 
 ## Fragen an die Projektleitung
 
-- **FB-047:** 243 mit 134 und 231? Die Auswahl von iOS nach „Foto“ und „Datei“ bitte am Gerät prüfen, bevor das Menü feststeht.
+- **FB-048:** 244 bitte vor 133: Eine Nachricht des Nutzers blieb unbemerkt liegen, und eine vergessene hält vermutlich auch das Update der App auf (121).
+- **FB-049:** 245 zusammen mit 244? Beide ändern dieselbe Stelle.
+- **FB-047:** Am iPhone belegt: Nach „Foto“ bietet iOS selbst Mediathek, Kamera und Dateien an. In 243 stehen zwei Wege, der Nutzer ist gefragt. Bis dahin das Menü bitte nicht bauen.
 - **FB-029:** Der Nutzer ist nach „Bewegung reduzieren“ gefragt, die Antwort steht noch aus.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 ist nicht behoben (FB-029), 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

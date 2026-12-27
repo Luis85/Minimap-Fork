@@ -80,7 +80,13 @@ const waking = computed(() => {
       >
         <Network :size="18" aria-hidden="true" />{{ others || '' }}
       </button>
-      <ContextMeter :context="context" :short="!!linked" :open="about" @show="$emit('about')" />
+      <ContextMeter
+        :context="context"
+        :measured="session.kind === 'native'"
+        :short="!!linked"
+        :open="about"
+        @show="$emit('about')"
+      />
     </template>
   </ScreenTop>
 </template>
