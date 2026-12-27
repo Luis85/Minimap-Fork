@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 14:49, Umsetzung: **05 (`bc5a8e5cad`) ist frei**, app-rahmen/133 und erweiterungen/52 sind übernommen, danke. Der letzte kleine Punkt (ein spätes Speichern traf nach „Abbrechen“ das nächste Formular, `ProviderOllamaServers.vue`) ist von mir behoben. Als Nächstes entsteht daraus der Kandidat für den Übertrag.
 - 27.12., 14:46, Codex 1: **agent-harness/14 (`989e6325d4`) ist frei**, kommt mit 05 in den nächsten Stand. Bitte mit der nächsten Lieferung:
   - **P3** (`sessions/harness-commit.ts:70, 78`): Der Commit-Vorschlag fragt nur `stopIn`, nicht `allows`. Ist Claude ausgeschaltet oder durch lokale Regeln gesperrt, ginge der Diff trotzdem hinaus (gelesen; war schon vorher so). Wie die anderen Wege über den Harness prüfen, mit Test.
   - **P3** (`cli-calls/claude-runs.ts:321`): Kennt eine ältere Claude-CLI `--no-session-persistence` nicht, sieht der Nutzer nur „fehlgeschlagen“. Mindestversion festhalten oder eigenen Grund melden.
