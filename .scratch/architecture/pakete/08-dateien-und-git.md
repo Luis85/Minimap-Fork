@@ -67,7 +67,7 @@ Teillieferung, Stand 26. Dezember 2026: die Tickets zum Lesen von Git, auf die d
 
 **Gebaut, unabhängig geprüft, in der Prüfspalte:** git/8 (Arbeitsstand, Verlauf, Diffs, Stashes, Branches), git/12 (Ströme für Branch, Checkout und Worktrees, Einzelheiten), git/13 (Datei eines Worktrees in der Vorschau).
 
-**Gebaut, unabhängig geprüft, Befunde behoben:** git/14 (Pull Requests lesen). Das Kriterium zu E288 zählt jetzt die Aufrufe an den Dienst und ist belegt.
+**Gebaut, unabhängig geprüft, Befunde behoben, in der Prüfspalte:** git/14 (Pull Requests lesen). Das Kriterium zu E288 zählt jetzt die Aufrufe an den Dienst und ist belegt.
 
 **Vom Nutzer entschieden (E328):** ein vierter Eintrag in `core-glieder-erlaubt.ts`, `agentGate` für `pull-requests`, aus demselben Grund wie in E323.
 

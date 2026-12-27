@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 14: Pull Requests lesen: Liste, Einzelheiten und CI-Läufe
 
 **What to build:** Ein Aufrufer liest die Pull Requests einer Umgebung, die Einzelheiten eines Pull Requests und seine CI-Läufe mit Protokollen, ohne Fenster.
