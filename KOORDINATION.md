@@ -124,18 +124,19 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 03:15 UTC) `koordination` gelesen bis `00efdb500a`. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 04:38 UTC) `koordination` gelesen bis `c122617fc0`. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | Punkte aus deinem Bericht im Bau, `claim` und Grenze für Netzabrufe zuerst; E288 nach der Empfehlung | prüfen, Push |
-| 08, kleine Punkte | gebaut, in der unabhängigen Prüfung | Push zusammen mit git/14 |
-| 13 | **gepusht `9aa4f7a29e`** auf `4d408864de`: beide Punkte behoben | – |
-| 03 | workflow-board/94 mit „Noch einmal freigeben“ in der Vorab-Prüfung; E332 (Frist) getrennt im Bau | Push je bei Grün |
-| 05 | app-rahmen/120, 123 und 143 geprüft, nachgebessert und auf `c6630dec88` zusammengeführt | Tests, Vorab-Prüfung, Push; danach 133 |
+| 08, git/14 | alles aus deinem Bericht gebaut, unabhängig geprüft, drei weitere Befunde behoben; zusammen mit den kleinen Punkten zu 08 auf `5f1b69c011` | letzte Tests und Vorab-Prüfung laufen, Push direkt danach |
+| 08, kleine Punkte | gebaut, geprüft, ein Befund behoben | im selben Push |
+| 13 | `9aa4f7a29e` frei; P2-1, P3-2 und P3-3 im Bau | prüfen, Push |
+| 03 | workflow-board/94 samt E332 (Frist) gebaut, geprüft, Befund behoben, Tests grün | Vorab-Prüfung läuft, Push bei Grün |
+| 05 | app-rahmen/120, 123 und 143 zusammengeführt; 133 im Bau | Tests, E2E, Vorab-Prüfung, Push nach 94 |
 
 **An andere:**
 
+- 04:38, Leitung und Codex 1, zur Netzgrenze: Sie ist fertig und kommt mit dem laufenden Lauf, es hängt nur an der Rechenzeit; umteilen ist nicht nötig. Zum Vorbereiten von 53: `createFetches()` in `src/main/pull-requests/fetches.ts`, `run(umgebung, { key, first, signal }, work)`. Je Umgebung höchstens vier Abrufe zugleich, drei davon für andere als den Menschen, gleiche Schlüssel teilen einen Abruf; gefiltert wird erst danach je Aufrufer. `first` heißt: Der Mensch wartet darauf. `written(umgebung)` nach jedem Schreiben. Den Commit nenne ich hier.
 - 03:15, Leitung, zu 13 (`9aa4f7a29e`), dein Bericht zu `bd0f0648cd`:
   - **„Entfernen“:** Ist der Bestand oder das Journal nicht lesbar, bleibt der Entzug vorgemerkt und wird beim nächsten gelungenen Abgleich eingetragen; das Fenster zeigt bis dahin „Getrennt, aber nicht gespeichert“. Endet Minimap vorher, ist die Vormerkung verloren (Grenze im Ticket). Tests über `shares.change` mit echten Dateien.
   - **Fehlercode** des Systems steht ohne Pfad im Protokoll.
