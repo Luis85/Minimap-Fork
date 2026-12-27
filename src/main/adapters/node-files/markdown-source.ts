@@ -33,13 +33,16 @@ interface Walk {
   closed: (entry: string) => boolean
 }
 
+/** Ein Pfad im Ergebnis: in NFC, gleich wie das System die Namen schreibt. */
+const composed = (path: string): string => path.normalize('NFC')
+
 /** Die Einträge eines Ordners; ein Unterordner, der sich nicht lesen lässt, steht in der Liste. Die Quelle selbst wirft. */
 async function entriesOf(relative: string, disk: string, state: Walk): Promise<Dirent[]> {
   try {
     return await readdir(disk, { withFileTypes: true })
   } catch (error) {
     if (!relative) throw error
-    state.skipped.push({ path: relative, reason: 'failed' })
+    state.skipped.push({ path: composed(relative), reason: 'failed' })
     return []
   }
 }
@@ -55,16 +58,19 @@ function note(entry: Dirent, path: string, at: string, state: Walk): void {
   else if (entry.isSymbolicLink()) state.skipped.push({ path, reason: 'link' })
 }
 
-/** Sammelt die Markdown-Dateien unter `relative`; `false`, sobald es mehr als `maxFiles` sind. */
+/**
+ * Sammelt die Markdown-Dateien unter `relative`; `false`, sobald es mehr als `maxFiles` sind. `relative` und die Frage
+ * an `closed` nehmen die Namen des Systems: Linux hält NFC und NFD für zwei Namen, die Sperre auch.
+ */
 async function walk(relative: string, disk: string, state: Walk): Promise<boolean> {
   for (const entry of await entriesOf(relative, disk, state)) {
-    const path = (relative ? `${relative}/${entry.name}` : entry.name).normalize('NFC')
+    const path = relative ? `${relative}/${entry.name}` : entry.name
     if (state.closed(path)) continue
     const at = join(disk, entry.name)
     // Ohne Verweise: `isDirectory` ist bei einem Verweis falsch.
     const folder = entry.isDirectory() && !SKIPPED_SOURCE_FOLDERS.includes(entry.name)
     if (folder && !(await walk(path, at, state))) return false
-    note(entry, path, at, state)
+    note(entry, composed(path), at, state)
     if (state.found.length > state.maxFiles) return false
   }
   return true

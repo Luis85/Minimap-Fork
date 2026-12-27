@@ -51,8 +51,9 @@ export function memoryMarkdownSource(
       if (!inside.length) return { reason: 'missing' }
       const found = inside
         .map((path) => ({ key: path, path: path.slice(prefix.length).normalize('NFC') }))
-        .filter(({ path }) => {
-          const parts = path.split('/')
+        .filter(({ key }) => {
+          // Gefragt wird mit dem Namen, wie er im Baum steht, nicht in NFC.
+          const parts = key.slice(prefix.length).split('/')
           if (parts.some((_, depth) => closed(parts.slice(0, depth + 1).join('/')))) return false
           return (
             isSourceMarkdown(parts.at(-1)!) && !parts.slice(0, -1).some((part) => SKIPPED_SOURCE_FOLDERS.includes(part))

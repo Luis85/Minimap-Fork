@@ -49,8 +49,9 @@ export type MarkdownSourceReason = 'missing' | 'not-a-folder' | 'too-many' | 'to
 
 export interface MarkdownSource {
   /**
-   * `folder`: der volle Pfad, wie der Ordnerdialog des Systems ihn liefert. `closed` (Pfad relativ zur Quelle mit `/`)
-   * nimmt aus, was der Aufrufer nicht sehen darf (Minimaps Datenordner): Es wird weder gelesen noch genannt oder gezählt.
+   * `folder`: der volle Pfad, wie der Ordnerdialog des Systems ihn liefert. `closed` (Pfad relativ zur Quelle mit `/`,
+   * die Namen wie auf der Platte, nicht in NFC) nimmt aus, was der Aufrufer nicht sehen darf (Minimaps Datenordner): Es
+   * wird weder gelesen noch genannt oder gezählt.
    */
   readMarkdown(
     folder: string,

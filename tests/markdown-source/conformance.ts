@@ -67,6 +67,21 @@ export function markdownSourceConformance(name: string, create: MarkdownSourceFa
       expect(read).toEqual({ files: [{ path: 'Dom\u00e4ne/Leser.md', text: 'L' }], skipped: [] })
     })
 
+    it('gefragt wird nach dem Namen, wie ihn das System liefert, auch in NFD', async () => {
+      const office = 'Bu\u0308ro'
+      const setup = await create({
+        'src/a.md': 'A',
+        [`src/${office}/geheim.md`]: 'nein',
+        [`src/tief/${office}/geheim.md`]: 'nein',
+        [`src/tief/${office}/gross.md`]: 'x'.repeat(1001)
+      })
+      const shut = [office, `tief/${office}`]
+      expect(await setup.source.readMarkdown(setup.at('src'), limits, (entry) => shut.includes(entry))).toEqual({
+        files: [{ path: 'a.md', text: 'A' }],
+        skipped: []
+      })
+    })
+
     it('eine zu große oder nicht lesbare Datei steht mit Grund daneben, der Rest wird gelesen', async () => {
       const setup = await create({
         'src/gut.md': 'ok',
