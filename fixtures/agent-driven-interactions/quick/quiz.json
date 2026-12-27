@@ -91,6 +91,58 @@
       "rule": "unique_ids"
     },
     {
+      "name": "Aufgaben-ID eines Objektglieds",
+      "content": {
+        "type": "quiz",
+        "title": "Glied",
+        "items": [{ "id": "constructor", "kind": "true_false", "question": "Eins?", "correct": true }]
+      },
+      "path": "/content/items/0/id",
+      "rule": "invalid_value"
+    },
+    {
+      "name": "Vorgaben-ID eines Objektglieds",
+      "content": {
+        "type": "quiz",
+        "title": "Glied",
+        "items": [
+          {
+            "id": "a",
+            "kind": "matching",
+            "question": "Zuordnen",
+            "prompts": [
+              { "id": "p1", "label": "Eins", "match": "x" },
+              { "id": "toString", "label": "Zwei", "match": "y" }
+            ],
+            "options": [
+              { "id": "x", "label": "X" },
+              { "id": "y", "label": "Y" }
+            ]
+          }
+        ]
+      },
+      "path": "/content/items/0/prompts/1/id",
+      "rule": "invalid_value"
+    },
+    {
+      "name": "Lücken-ID prototype",
+      "content": {
+        "type": "quiz",
+        "title": "Glied",
+        "items": [
+          {
+            "id": "a",
+            "kind": "cloze",
+            "question": "Ergänze",
+            "text": "[[prototype]]",
+            "gaps": [{ "id": "prototype", "accepted": ["x"] }]
+          }
+        ]
+      },
+      "path": "/content/items/0/gaps/0/id",
+      "rule": "invalid_value"
+    },
+    {
       "name": "Lösung ohne angebotene Option",
       "content": {
         "type": "quiz",

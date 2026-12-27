@@ -1,4 +1,4 @@
-Zeilen: 132
+Zeilen: 131
 src/renderer/src/components/frame/EmptyPane.vue → src/renderer/src/stores/new-session.ts
 src/renderer/src/components/frame/EmptyPaneChoices.vue → src/renderer/src/stores/new-session.ts
 src/renderer/src/components/frame/EnvironmentTerminals.vue → src/renderer/src/stores/terminals.ts
@@ -115,8 +115,7 @@ src/renderer/src/frame/sidebar-memory.ts → src/shared/session.ts
 src/renderer/src/frame/studio-sidebar-follow.ts → src/shared/session.ts
 src/renderer/src/frame/tab-attention.ts → src/shared/session.ts
 src/renderer/src/frame/workspace-view.ts → src/renderer/src/sessions/start-steps.ts
-src/renderer/src/search/sources/sessions.ts → src/renderer/src/sessions/session-tree.ts
-src/renderer/src/search/sources/sessions.ts → src/shared/session-title.ts
+src/renderer/src/search/sources/sessions.ts → src/shared/sessions/session-hits.ts
 src/renderer/src/search/sources/sessions.ts → src/shared/session.ts
 src/renderer/src/setup/setup-state.ts → src/renderer/src/sessions/new-session-form.ts
 src/renderer/src/start/start-page.ts → src/shared/session.ts

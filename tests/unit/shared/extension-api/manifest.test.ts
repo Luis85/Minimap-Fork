@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
 import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json'
+import gueltigMitDefinitionen from '@fixtures/erweiterungen/manifeste/gueltig/mit-definitionen.json'
 import gueltigMitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
 import gueltigMitMenue from '@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json'
 import gueltigMitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json'
@@ -35,6 +36,12 @@ import ungueltigBefehlName from '@fixtures/erweiterungen/manifeste/ungueltig/bef
 import ungueltigEreignisFreierText from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-freier-text.json'
 import ungueltigEreignisName from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-name.json'
 import ungueltigEreignisTitelFehlt from '@fixtures/erweiterungen/manifeste/ungueltig/ereignis-titel-fehlt.json'
+import ungueltigEinstellungFremderNamensraum from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-fremder-namensraum.json'
+import ungueltigEinstellungGeheimnisImProjekt from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-geheimnis-im-projekt.json'
+import ungueltigEinstellungGeheimnisMitVorgabe from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-geheimnis-mit-vorgabe.json'
+import ungueltigEinstellungMuster from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-muster.json'
+import ungueltigEinstellungRechteImProjekt from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-rechte-im-projekt.json'
+import ungueltigEinstellungRechteAeltereForm from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-rechte-aeltere-form.json'
 import ungueltigEinstellungArt from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-art.json'
 import ungueltigEinstiegAbsolut from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-absolut.json'
 import ungueltigEinstiegNachDraussen from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-nach-draussen.json'
@@ -50,6 +57,7 @@ import ungueltigVorgabeAusserhalb from '@fixtures/erweiterungen/manifeste/unguel
 
 const valid: Record<string, unknown> = {
   'mit-aktivierung.json': gueltigMitAktivierung,
+  'mit-definitionen.json': gueltigMitDefinitionen,
   'mit-faehigkeit.json': gueltigMitFaehigkeit,
   'mit-haupt-faehigkeit.json': gueltigMitHauptFaehigkeit,
   'mit-menue.json': gueltigMitMenue,
@@ -76,6 +84,12 @@ const invalid: Record<string, unknown> = {
   'ribbon-go-befehl.json': ungueltigRibbonGoBefehl,
   'ribbon-uebersicht-ohne-seite.json': ungueltigRibbonUebersichtOhneSeite,
   'bietet-dienst.json': ungueltigBietetDienst,
+  'einstellung-fremder-namensraum.json': ungueltigEinstellungFremderNamensraum,
+  'einstellung-geheimnis-im-projekt.json': ungueltigEinstellungGeheimnisImProjekt,
+  'einstellung-geheimnis-mit-vorgabe.json': ungueltigEinstellungGeheimnisMitVorgabe,
+  'einstellung-muster.json': ungueltigEinstellungMuster,
+  'einstellung-rechte-im-projekt.json': ungueltigEinstellungRechteImProjekt,
+  'einstellung-rechte-aeltere-form.json': ungueltigEinstellungRechteAeltereForm,
   'einstellung-art.json': ungueltigEinstellungArt,
   'ereignis-freier-text.json': ungueltigEreignisFreierText,
   'ereignis-name.json': ungueltigEreignisName,
@@ -128,6 +142,12 @@ const failing: Record<string, string> = {
   'vorgabe-ausserhalb.json': 'settings.grenze.default',
   'auswahl-ohne-vorgabe.json': 'settings.ansicht.default',
   'einstellung-art.json': 'settings.farbe',
+  'einstellung-fremder-namensraum.json': 'settings.laut.visible.when.key',
+  'einstellung-geheimnis-im-projekt.json': 'settings.token.local',
+  'einstellung-geheimnis-mit-vorgabe.json': 'settings.token.default',
+  'einstellung-muster.json': 'settings.ort.pattern',
+  'einstellung-rechte-aeltere-form.json': 'settings.senden.rights',
+  'einstellung-rechte-im-projekt.json': 'settings.senden.local',
   'nutzt-sich-selbst.json': 'uses',
   'bietet-dienst.json': 'provides',
   'ereignis-titel-fehlt.json': 'events.gezaehlt.title',

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { useInboxActionDrafts } from '../../stores/inbox-action-drafts'
+import { computed } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import type { QuestionAction } from '../../../../shared/agent-inbox/questions'
 import { nameOf } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxDialogMessage from './InboxDialogMessage.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
@@ -16,13 +18,19 @@ const props = defineProps<{
   busy: boolean
   failed: boolean
 }>()
-const emit = defineEmits<{ close: []; send: [action: QuestionAction['action']] }>()
+const emit = defineEmits<{ close: []; jump: [id: string]; send: [action: QuestionAction['action']] }>()
 const t = useMessages()
+function jump(id: string) {
+  emit('close')
+  emit('jump', id)
+}
 const words = computed(() => t.value.inbox.questions)
-const recipient = ref(props.recipients[0] ?? '')
-const note = ref('')
-const inform = ref(true)
-const ready = computed(() => !props.busy && (props.kind !== 'dismiss' ? !!recipient.value : !!note.value.trim()))
+const draft = useInboxActionDrafts().question(props.question.id, props.kind)
+const recipient = draft.recipient(props.recipients[0] ?? '')
+const { note, inform } = draft
+const ready = computed(
+  () => !props.busy && (props.kind !== 'dismiss' ? props.recipients.includes(recipient.value) : !!note.value.trim())
+)
 
 function submit(): void {
   if (!ready.value) return
@@ -58,7 +66,10 @@ function submit(): void {
       </button>
     </header>
     <form class="question-action" @submit.prevent="submit">
-      <p v-if="kind !== 'dismiss'" class="question-context">{{ question.body }}</p>
+      <blockquote v-if="kind !== 'dismiss'" class="question-context">
+        <bdi>{{ nameOf(question.from, profiles, t.inbox.owner) }}</bdi>
+        <InboxDialogMessage :message="question" @jump="jump" />
+      </blockquote>
       <label v-if="kind !== 'dismiss'" class="field"
         >{{ words.addressedTo }}
         <select v-model="recipient">
@@ -104,6 +115,12 @@ p {
 }
 .question-context {
   color: var(--muted);
+  border-inline-start: 3px solid var(--line);
+  padding-inline-start: 12px;
+  margin: 0;
+  min-width: 0;
+  max-height: min(35vh, 300px);
+  overflow: auto;
 }
 .checkbox,
 .actions {

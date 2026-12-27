@@ -15,11 +15,14 @@ import { providerId, threadId } from '../../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Disposable } from '../../ports/disposable'
+import type { Logger } from '../../ports/logger'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
+import { sentImage } from './sent-images'
 import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
 import { checkAccess } from './access'
+import type { Discard } from './activities'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
@@ -112,6 +115,7 @@ async function run(
   stdin: ComposedInput,
   accept: () => void,
   quota: (data: unknown) => void,
+  discarded: (reason: Discard) => void,
   owners?: CheckoutOwners
 ) {
   const { input, answers, stop } = active
@@ -162,7 +166,9 @@ async function run(
     ...usageEvents(session, input),
     settled: answers.settled,
     denied: answers.denied,
-    result: answers.end
+    refusal: answers.refusal,
+    result: answers.end,
+    discarded
   })
   const { accountId, threadId } = session.state
   let denied = false
@@ -194,7 +200,10 @@ async function run(
   // Ohne Belegung wurde keine Eingabe zugelassen. Der Auftrag bleibt wiederholbar.
   if (denied) return { kind: 'busy' } as const
   const outcome = output.end(result)
-  if (answers.waiting() && outcome.kind === 'completed') return { kind: 'connection-lost' } as const
+  if (answers.waiting() && outcome.kind === 'completed') {
+    discarded('waiting')
+    return { kind: 'connection-lost' } as const
+  }
   return outcome
 }
 
@@ -208,7 +217,9 @@ export function nativeClaudeProvider(
   /** Der Startdienst (cli-aufrufe/02): Er setzt den Aufruf der Turns und der Prüfung zusammen; ohne ihn keine Turns. */
   calls?: CliCalls,
   /** Die Prompttexte in der Sprache der App (cli-aufrufe/42), etwa der Satz einer Ablehnung; ohne die englischen. */
-  texts?: PromptTextOf
+  texts?: PromptTextOf,
+  /** Warum der Ausgang eines Laufs offen blieb (remote-control/223). */
+  log?: Pick<Logger, 'warn'>
 ): NativeAgentProvider & Disposable {
   // Turns und Proben brauchen die CLI über Pipes und den Startdienst.
   const id = v.parse(providerId, platform.instanceId ?? 'claude')
@@ -294,8 +305,9 @@ export function nativeClaudeProvider(
       }
     }
     session.active = active
+    const discarded = (reason: Discard) => log?.warn('claude-native.discarded', { reason, sessionId, runId })
     active.done = Promise.resolve()
-      .then(() => run(calls, session, active, stdin, accept, reports.fromClaude, owners))
+      .then(() => run(calls, session, active, stdin, accept, reports.fromClaude, discarded, owners))
       .catch(() => ({ kind: 'connection-lost' }) as const)
       .then((outcome) => {
         session.active = undefined
@@ -383,6 +395,7 @@ export function nativeClaudeProvider(
     start,
     interrupt,
     close,
+    sentImage: (query) => sentImage(platform.claudeDir(), query),
     dispose,
     // Die CLI verwaltet allein die Anmeldung. Minimap liest nur den Status.
     signIn: connection,

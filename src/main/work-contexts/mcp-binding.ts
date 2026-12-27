@@ -81,6 +81,6 @@ async function revokeIn(
   const orphans = state.value.grants.filter(
     (grant) => grant.revoked === undefined && grant.account.startsWith(MCP_ACCOUNT) && !live(grant.account)
   )
-  await Promise.all(orphans.map((grant) => contexts.revoke(environment, id, grant.id)))
+  await Promise.all(orphans.map((grant) => contexts.revoke(environment, id, grant.id, 'cleanup')))
   return orphans.length > 0
 }

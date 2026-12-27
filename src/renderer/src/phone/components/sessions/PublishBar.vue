@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Unter einer Idee: wohin ihr Draft-PR geht, das Anlegen, und was dabei schiefging. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import type { IdeaPlace } from '../../../../../shared/remote/publish'
 import type { PublishProblem } from '../../api/ideas'
@@ -42,7 +43,7 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
   <ScreenBar v-if="shown" class="publish">
     <template v-if="!allowed">
       <span>{{ t.noRight }}</span>
-      <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
+      <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
     </template>
     <span v-else-if="running" role="status">{{ t.idea.publishing }}</span>
     <template v-else>
@@ -50,15 +51,14 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
         ><b v-if="problem" class="problem" role="alert">{{ t.idea.problem[problem] }}</b
         ><span v-if="!lost">{{ target }}</span></span
       >
-      <button
-        type="button"
-        class="button"
-        :class="{ primary: action.primary }"
+      <UButton
+        :color="action.primary ? 'primary' : 'neutral'"
+        :variant="action.primary ? 'solid' : 'outline'"
         :disabled="action.disabled"
         @click="action.run"
       >
         {{ action.word }}
-      </button>
+      </UButton>
     </template>
   </ScreenBar>
 </template>

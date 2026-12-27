@@ -54,7 +54,7 @@ export async function createFeature(write: BoardWrite, input: NewFeature): Promi
   const refusal = await claimFeatureFolder(files, environmentPath, rootPath, input, folder, created)
   if (refusal) return refusal
   const problem = await writeFeatureFiles(files, environmentPath, folder, input, created, language)
-  if (problem) return { kind: 'failed', ...problem, created }
+  if (problem) return { kind: 'failed', ...problem, created: await takenBack(files, environmentPath, folder, created) }
   return {
     kind: 'created',
     path: folder,
@@ -126,6 +126,25 @@ async function claimFeatureFolder(
   return undefined
 }
 
+/**
+ * Räumt nach einem Fehler weg, was dieser Aufruf im Feature-Ordner angelegt hat (workflow-board/80): Ohne `spec.md` oder
+ * `issues/` stünde sonst ein halbes Feature auf dem Board. Was inzwischen jemand anderes hineinlegte, bleibt. Heraus
+ * kommt, was noch da ist; der Basisordner bleibt.
+ */
+async function takenBack(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  folder: EntryPath,
+  created: readonly string[]
+): Promise<string[]> {
+  const gone = new Set<string>()
+  const spec = childEntry(folder, 'spec.md')
+  if (created.includes(spec) && (await files.remove(environmentPath, spec)) === 'removed') gone.add(spec)
+  if (created.includes(folder) && (await files.removeEmptyFolder(environmentPath, folder)) === 'removed')
+    gone.add(folder)
+  return created.filter((entry) => !gone.has(entry))
+}
+
 /** Schreibt `spec.md` und legt `issues/` an. Mit `complete` bleibt eine vorhandene `spec.md` stehen. Warum es scheiterte, wenn es scheitert. */
 async function writeFeatureFiles(
   files: EnvironmentFiles,
@@ -149,6 +168,8 @@ async function writeFeatureFiles(
     const problem = await setExistingSpecEpic(files, environmentPath, spec, input.epic)
     if (problem) return problem
   }
+  // Sie bleibt, wie sie ist; `update` nennt ihren Stand dem, der ihn sich merkt (`board-features.ts`).
+  else await files.update(environmentPath, spec, (text) => text)
   const issues = childEntry(folder, 'issues')
   const folderMade = await files.makeFolder(environmentPath, issues)
   if (typeof folderMade === 'object') return fileProblem(folderMade.reason, issues)

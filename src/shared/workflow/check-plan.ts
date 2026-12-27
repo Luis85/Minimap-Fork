@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { joinLines } from '../text-shape'
 
 /** Eine Referenz benennt einen Prüfweg. Sie enthält weder einen Befehl noch eine Freigabe. */
 const identifier = v.pipe(v.string(), v.maxLength(128), v.regex(/^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/))
@@ -27,5 +28,5 @@ function planReference(reference: CheckPlan['reference']): string {
 }
 
 export function planLine({ kind, expectation, reference }: CheckPlan): string {
-  return `Prüfung: ${kind} · ${expectation} · ${planReference(reference)}`
+  return `Prüfung: ${kind} · ${joinLines(expectation)} · ${planReference(reference)}`
 }

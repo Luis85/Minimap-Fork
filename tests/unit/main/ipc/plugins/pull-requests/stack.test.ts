@@ -1,22 +1,27 @@
 /** Ansprüche und Fastlane für den Stapel (workflows/90): was jedes Fenster sieht, und der Klick auf „Fastlane“. */
 import { describe, expect, it, vi } from 'vitest'
 import { pullRequests } from '@src/shared/contract/pull-requests'
+import type { ClaimStand } from '@src/shared/pull-request-claim'
+import type { AbsolutePath } from '@src/shared/brands'
+import { codex } from '@tests/support/agent-api-example'
+import { firstOf } from '@tests/support/stream-reader'
 import { labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
-import { root, settled, setUp } from './plugin-harness'
+import { otherRoot, root, settled, setUp } from './plugin-harness'
 
 const home = { machineId: 'id-2', machine: 'Zuhause' }
 const office = { machineId: 'id-1', machine: 'Büro' }
 
 async function opened() {
   const all = setUp()
-  const { github, world, contributions, activate, route, page, other } = all
+  const { github, world, contributions, activate, stand } = all
   github.claim(1, office)
   github.claim(2, home)
   github.claim(3, home)
   world.reply = pullsRead([pull(1, { labels: labels('fastlane') }), pull(2), pull(4, { labels: labels('done') })])
-  const claims = (from = page) => route.call(pullRequests.claims, undefined, from)
+  const claims = async (environment = root) =>
+    ((await stand('pull-requests.watch-claims', environment)) as { stands: ClaimStand[] }).stands
   expect(await claims()).toEqual([])
-  expect(await claims(other)).toEqual([])
+  expect(await claims(otherRoot)).toEqual([])
   contributions.environmentOpened(root)
   activate()
   await vi.waitFor(async () => expect((await claims())[0]?.claims).toHaveLength(2))
@@ -26,31 +31,42 @@ async function opened() {
 
 describe('Ansprüche für den Stapel', () => {
   it('nennt eigene und fremde auf offene Pull Requests, je Fenster mit dem Ordner', async () => {
-    const { claims, other } = await opened()
+    const { claims } = await opened()
     const [stand] = await claims()
     expect(stand).toMatchObject({ folder: 'demo', own: true, repository: 'org/demo', fastlane: ['org/demo#1'] })
     expect(stand?.claims.map(({ key, machine, own }) => [key, machine, own])).toEqual([
       ['org/demo#1', 'Büro', true],
       ['org/demo#2', 'Zuhause', false]
     ])
-    expect((await claims(other))[0]).toMatchObject({ folder: 'demo', own: false })
+    expect((await claims(otherRoot))[0]).toMatchObject({ folder: 'demo', own: false })
   })
 
   it('meldet jedem Fenster, das ihn kennt, einen freigegebenen Anspruch', async () => {
-    const { claims, route, page, other } = await opened()
+    const { claims, route, page, follow } = await opened()
     const [stand] = await claims()
-    await claims(other)
+    const own = await follow('pull-requests.watch-claims')
+    const foreignWindow = await follow('pull-requests.watch-claims', otherRoot)
     const foreign = stand?.claims.find(({ own }) => !own)
     if (!foreign) throw new Error('Anspruch fehlt')
-    page.send.mockClear()
-    other.send.mockClear()
     const target = { repository: 'org/demo', number: 2, tag: foreign.tag }
     expect(await route.call(pullRequests.releaseClaim, target, page)).toEqual({ value: null })
-    for (const one of [page, other]) {
-      const sent = one.send.mock.calls.filter(([channel]) => channel === pullRequests.claimsChanged.channel)
-      expect(sent).toHaveLength(1)
-      expect(sent[0]?.[1]).toMatchObject([{ claims: [{ number: 1 }] }])
+    for (const one of [own, foreignWindow]) {
+      await vi.waitFor(() => expect(one.elements).toHaveLength(2))
+      expect(one.elements[1]).toMatchObject({ change: { stands: [{ claims: [{ number: 1 }] }] } })
+      await one.stop()
     }
+  })
+})
+
+describe('Ansprüche für einen Agenten (git/14)', () => {
+  it('nennt nur den eigenen Ordner, nie einen anderen offenen', async () => {
+    const { gate } = await opened()
+    const seen = async (environment: AbsolutePath) => {
+      const call = { operation: 'pull-requests.watch-claims', caller: { ...codex, environment }, input: {} }
+      return firstOf((signal) => gate.subscribe({ ...call, signal }))
+    }
+    expect(await seen(root)).toMatchObject({ snapshot: { stands: [{ folder: 'demo', own: true, claims: [{}, {}] }] } })
+    expect(await seen(otherRoot)).toMatchObject({ snapshot: { stands: [] } })
   })
 })
 

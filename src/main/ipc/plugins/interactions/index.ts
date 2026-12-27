@@ -5,6 +5,7 @@
  * sagt dem Kern, ob eine Seite ein Gast ist. Abgeschaltet endet all das mit dem Bereich der Erweiterung: Kein Lauf hat
  * die Werkzeuge, kein Gast bleibt offen; der Speicher in den App-Daten bleibt, wie er ist.
  */
+import { forAgents } from '../for-agents'
 import type { SystemHost } from '../../../host'
 import { messages } from '../../../../shared/i18n/current'
 import { interactionsWithContract } from '../../../../shared/plugins/interactions/contract'
@@ -30,6 +31,7 @@ import {
   createVersionHistory
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { NativeSessions } from '../../../sessions'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
@@ -49,6 +51,7 @@ import type { CoreFields } from '../core-fields'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, type InteractionPorts } from './parts'
+import { agentPagesOf } from './agent-pages'
 import { interactionHandlers, interactionsOn } from './operations'
 import { studioExchangeOf } from './studio-exchange'
 
@@ -61,6 +64,8 @@ interface InteractionParts {
   /** Die Zuordnung Prototyp → Session des Studios (Ticket 20). */
   studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
+  /** Solange es eine Session gibt, bleiben ihre Seiten (remote-control/255). */
+  nativeSessions: Pick<NativeSessions, 'exists'>
   log: Logger
   registry: WindowRegistry
   /** Die Läufe mit gültigem Token der Agenten-API. */
@@ -75,7 +80,10 @@ interface InteractionParts {
    * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
    * `.minimap/templates/` auflisten, lesen und nach der Bereinigungsvorschau anlegen (Ticket 23).
    */
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list'>
+  files: Pick<
+    EnvironmentFiles,
+    'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list' | 'dataFolder' | 'guarded'
+  >
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
   contributions?: Pick<PluginContributions, 'handoverInbox' | 'decisionWaits'> | undefined
   /** Der Speicherdialog des Exports (Ticket 24). */
@@ -117,7 +125,12 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
-      library
+      onDefaultChange: (listener) =>
+        parts.settings.onSet((key) => {
+          if (key === 'interactionsDefault') listener()
+        }),
+      library,
+      lives: (id) => parts.nativeSessions.exists(id)
     }
   )
   const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
@@ -196,7 +209,12 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
-    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
+    agentPages: agentPagesOf(composed.controller, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
+    workflowDecisions: createWorkflowDecisions({
+      interactionsOf: (id) => composed.controller.interactionsOf(id),
+      answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
+      awaited: composed.awaited
+    })
   }
 }
 
@@ -215,18 +233,28 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     interactionProfile: true,
     studioProfile: { assignments: true },
     appFiles: true,
+    nativeSessions: { exists: true },
     log: true,
     registry: true,
     agentRuns: true,
     sessionServerFiles: { start: true },
     scopes: { scopeOf: true },
     settings: { get: true, onSet: true },
-    files: { readText: true, update: true, makeFolder: true, createExclusive: true, remove: true, list: true },
+    files: {
+      readText: true,
+      update: true,
+      makeFolder: true,
+      createExclusive: true,
+      remove: true,
+      list: true,
+      dataFolder: true,
+      guarded: true
+    },
     contributions: { handoverInbox: true, decisionWaits: true },
     system: { dialog: { chooseSaveFile: true } }
   } satisfies CoreFields<InteractionParts>,
   provides: (context: CoreContext<InteractionParts, Record<never, never>, typeof interactionsWithContract>) =>
-    provideInteractions(context.core, context),
+    provideInteractions(forAgents(context.core), context),
   routes: (router, { core }, { provided }) => ({
     interactions: routeInteractions(router, {
       ...core,
@@ -298,6 +326,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
   }),
   operations: ({ provided }) => interactionHandlers(provided.agentController),
   operationsOn: interactionsOn,
+  capabilities: { 'agent-pages': ({ provided }) => provided.agentPages },
   contributes: {
     isGuest: ({ provided }, page) => provided.frame.isGuest(page),
     // Wartende Workflow-Zweige lesen benannte Entscheidungen, nie den Speicher (Ticket 22).

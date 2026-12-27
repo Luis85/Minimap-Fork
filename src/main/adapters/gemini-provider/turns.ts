@@ -15,6 +15,7 @@ import type { AgentCli, CliCalls } from '../../ports/agent-cli'
 import type { PlatformId } from '../../ports/host-platform'
 import { composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
 import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
+import { refusal } from '../turn-events'
 import { GeminiTurnOutput } from './turn-output'
 
 export interface GeminiPrintOptions {
@@ -97,17 +98,17 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       // Vor `started`: Ohne Programm beginnt kein Turn; der Startdienst sucht es beim Start noch einmal.
       const found = await calls.programs.locate('antigravity')
       if ('reason' in found) {
-        yield { kind: 'failure', reason: stopReasonOf(found.reason) }
+        yield refusal(stopReasonOf(found.reason), signal)
         return
       }
       const refused = accessFailure(await deps.access().catch(() => 'unknown' as const))
       if (refused) {
-        yield { kind: 'failure', reason: refused }
+        yield refusal(refused, signal)
         return
       }
       const prompt = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'argument')
       if ('reason' in prompt) {
-        yield { kind: 'failure', reason: turnRefusal(prompt) }
+        yield refusal(turnRefusal(prompt), signal)
         return
       }
       const values = antigravityTurnValues(input, now())

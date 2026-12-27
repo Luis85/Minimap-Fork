@@ -57,6 +57,15 @@ describe('Rückfragen eines MCP-Servers', () => {
     }
   )
 
+  it('ein Aufruf über call-operation wird beantwortet wie das eigene Werkzeug: nach dem Server, nicht nach dem Namen (agenten-zugriff/41)', async () => {
+    const tools = { open_view: {}, 'search-catalog': {}, 'call-operation': {} }
+    const { ask } = await running({ statuses: [status({ tools })] })
+    const direct = await ask({ ...toolCall, message: 'Allow open_view?' }, 71)
+    const fixed = await ask({ ...toolCall, message: 'Allow call-operation?' }, 72)
+    expect(direct).toMatchObject({ result: { action: 'accept' } })
+    expect(fixed).toEqual({ ...direct, id: 72 })
+  })
+
   it('jede andere Rückfrage wird abgelehnt, und der Lauf geht weiter', async () => {
     const { ask, latest, events } = await running()
     expect(await ask({ ...toolCall, serverName: 'fremd' }, 71)).toMatchObject({ result: { action: 'decline' } })

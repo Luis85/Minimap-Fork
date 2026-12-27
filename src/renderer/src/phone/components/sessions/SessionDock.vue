@@ -3,13 +3,23 @@
  * Der untere Rand einer Session: was dieses Handy hier darf (`dockOf`), also schreiben, eine Anfrage beantworten, das
  * Terminal bedienen oder nur lesen. Steht der Entwurf einer Idee da, führt er zur offenen Anfrage.
  */
-import { computed, ref } from 'vue'
-import { MESSAGE_LIMIT, type RemoteRequest, type RemoteRow, type RemoteView } from '../../../../../shared/remote'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { computed } from 'vue'
+import {
+  MESSAGE_LIMIT,
+  type RemoteQueued,
+  type RemoteRequest,
+  type RemoteRow,
+  type RemoteView
+} from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { useHalt } from '../../composables/use-halt'
+import { useAllowAll } from '../../composables/use-allow-all'
 import { useImages } from '../../composables/use-images'
 import type { ChatPlace } from '../../composables/use-branches'
+import { useWork, type LinkedPull } from '../../composables/use-work'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import { answerKey } from '../../composables/use-drafts'
 import type { useSession } from '../../composables/use-session'
@@ -18,8 +28,10 @@ import { dockOf, readOnlyReason } from '../../sessions/session-dock'
 import ComposeDock from './ComposeDock.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import DecisionDock from './DecisionDock.vue'
+import HaltDock from './HaltDock.vue'
 import ReadOnlyDock from './ReadOnlyDock.vue'
 import TerminalDock from './TerminalDock.vue'
+import WorkBar from './WorkBar.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
@@ -49,10 +61,18 @@ const props = defineProps<{
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
   tree: ChatPlace
+  /** Der offene Pull Request, zu dem der Chat gehört. */
+  linked: LinkedPull | undefined
   /** Beginnt einen Chat aus diesem. */
   begin: ReturnType<typeof useTreeStart>
 }>()
-const emit = defineEmits<{ device: []; continue: [from: Continuation]; look: []; spot: [spot: undefined] }>()
+const emit = defineEmits<{
+  device: []
+  continue: [from: Continuation]
+  look: []
+  spot: [spot: undefined]
+  withdraw: [message: RemoteQueued['messages'][number]]
+}>()
 /** Der nicht abgeschickte Text. */
 const draft = defineModel<string>({ required: true })
 /** Die eigene Antwort auf die offene Frage; ein angefangener Auftrag bleibt daneben stehen. */
@@ -69,7 +89,6 @@ const dock = computed(() => {
 /** Antworten gelten nur dem, was gerade wirklich offen ist. */
 const held = computed(() => props.locked || !props.fresh || props.settled)
 const readOnly = computed(() => readOnlyReason(dock.value))
-const place = computed(() => props.view?.place ?? props.session.place)
 /** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
 const composes = computed(() => {
   const { kind, closed } = props.session
@@ -83,51 +102,42 @@ const composer = computed(() => ({
 }))
 const images = useImages(
   () => props.session.id,
-  () => props.view?.images
+  () => props.view?.images,
+  () => props.sending,
+  () => ({ session: props.session.id })
 )
 const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.reply : t.value.toRequest))
 /** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
 const answer = computed(() => [props.choice, reply.value.trim()].filter(Boolean).join('\n\n'))
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
-/** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
-const continueIn = computed(() => props.view?.continueIn)
 
-/** „Alles erlauben“ fragt hier nach wie an einer Anfrage. */
-const confirming = ref(false)
-function setAllowAll(on: boolean): void {
-  confirming.value = on
-  if (!on) void props.orders.allowAll(false)
-}
-async function allowAll(): Promise<void> {
-  await props.orders.allowAll(true)
-  confirming.value = false
-}
+const work = useWork(props)
+defineExpose({ work, regain })
 
+const { confirming, choose: setAllowAll, allow: allowAll } = useAllowAll((on) => props.orders.allowAll(on))
+
+/** Beginnt im selben Projekt einen neuen Chat, der weiterführt, was man hier nur liest. */
 function continueChat(): void {
-  if (continueIn.value) emit('continue', { projectId: continueIn.value })
+  const projectId = props.view?.continueIn
+  if (projectId) emit('continue', { projectId })
 }
-function interrupt(): void {
-  if (props.view?.runId) void props.orders.interrupt(props.view.runId)
-}
-function sendMessage(): Promise<void> {
-  const { id } = props.session
-  const { list, files, clear } = images
-  return sendDraft(async (text) => {
-    const sent = await props.orders.prompt(text, { images: list, files })
-    if (sent) clear(id)
-    return sent
-  })
-}
-/** Die Nachricht beginnt einen eigenen Chat, am Ende oder ab der gewählten Antwort; dieser bleibt, wie er ist. */
+const { halting, halt, confirm, cancel } = useHalt(() => props.view, props.orders.interrupt)
+const sendMessage = (): Promise<void> =>
+  sendDraft((text) => images.handOver((attached, lost) => props.orders.prompt(text, attached, lost)))
+/** Die Nachricht beginnt einen eigenen Chat ab der gewählten Antwort; dieser bleibt, wie er ist. */
 async function branchOff(): Promise<void> {
   const { id } = props.session
   const text = draft.value
-  const { list, files, clear } = images
   const turn = props.tree.spot?.turn
   const branches = [{ session: id, ...(turn !== undefined && { turn }) }]
-  if (!(await props.begin(props.session, { branches, prompt: text.trim(), images: list, files }))) return
-  clear(id)
-  props.delivered(id, text)
+  const order = { branches, prompt: text.trim() }
+  if (await images.handOver((attached) => props.begin(props.session, { ...order, ...attached })))
+    props.delivered(id, text)
+}
+/** Eine zurückgenommene Nachricht steht wieder im Feld, vor dem, was dort schon steht. */
+function regain({ text, mentions = [] }: RemoteQueued['messages'][number]): void {
+  images.mentions.add(mentions)
+  draft.value = [text, draft.value].filter((part) => part.trim()).join('\n\n')
 }
 async function sendReply(): Promise<void> {
   const text = reply.value
@@ -144,11 +154,19 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 </script>
 
 <template>
-  <ScreenDock v-if="showsDraft && request" choice>
-    <button type="button" class="button primary" @click="showsDraft = false">{{ toRequest }}</button>
+  <HaltDock
+    v-if="halting"
+    :message="halting"
+    :locked="locked"
+    @confirm="confirm"
+    @cancel="cancel"
+    @withdraw="$emit('withdraw', halting)"
+  />
+  <ScreenDock v-else-if="showsDraft && request" choice>
+    <UButton @click="showsDraft = false">{{ toRequest }}</UButton>
   </ScreenDock>
   <ScreenDock v-else-if="dock === 'decision' && request && below" choice>
-    <button type="button" class="button primary" @click="$emit('look')">{{ t.toRequest }}</button>
+    <UButton @click="$emit('look')">{{ t.toRequest }}</UButton>
   </ScreenDock>
   <DecisionDock
     v-else-if="dock === 'decision' && request"
@@ -158,7 +176,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :answered="answered"
     :allowable="view?.allowsAll === false"
     :interruptible="!!view?.runId"
-    @interrupt="interrupt"
+    @interrupt="halt"
     :locked="held"
     @decide="orders.decide(request, $event)"
     @allow-all="orders.allowAll(true)"
@@ -181,30 +199,33 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     @confirm="allowAll"
     @cancel="confirming = false"
   />
-  <ComposeDock
-    v-else-if="composes"
-    :model-value="composer.text"
-    :writable="composer.writable"
-    :running="status === 'running'"
-    :queues="!!view?.queues"
-    :interruptible="composer.interruptible"
-    :allows-all="composer.allowsAll"
-    :images="images"
-    :locked="locked"
-    :splits="tree.splits"
-    :spot="tree.spot?.text"
-    @send="tree.spot ? branchOff() : sendMessage()"
-    @branch="branchOff"
-    @end="$emit('spot', undefined)"
-    @update:model-value="draft = $event"
-    @interrupt="interrupt"
-    @allow-all="setAllowAll"
-  />
+  <template v-else-if="composes">
+    <WorkBar v-if="work.open && work.available" :work="work" :locked="locked" />
+    <ComposeDock
+      :model-value="composer.text"
+      :writable="composer.writable"
+      :running="status === 'running'"
+      :queues="!!view?.queues"
+      :interruptible="composer.interruptible"
+      :allows-all="composer.allowsAll"
+      :images="images"
+      :locked="locked"
+      :pull="work.available ? { blocked: !!work.refusal, count: work.count ?? 0 } : undefined"
+      :spot="tree.spot?.text"
+      @send="tree.spot ? branchOff() : sendMessage()"
+      @pull="work.toggle(!work.open)"
+      @end="$emit('spot', undefined)"
+      @update:model-value="draft = $event"
+      @interrupt="halt"
+      @allow-all="setAllowAll"
+    />
+  </template>
   <ReadOnlyDock
     v-else-if="readOnly"
     :reason="readOnly"
-    :place="place"
-    :continuable="!!continueIn"
+    :project="session.project"
+    :place="view?.place ?? session.place"
+    :continuable="!!view?.continueIn"
     :locked="!online"
     @device="$emit('device')"
     @continue="continueChat"

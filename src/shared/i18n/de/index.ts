@@ -51,6 +51,7 @@ import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
+import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
 import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
@@ -90,6 +91,11 @@ const coreDe = {
     file: 'Dateiänderung erlauben?',
     question: 'Rückfrage',
     tool: 'Werkzeug ausführen?',
+    branch: 'Zweig beginnen?',
+    events: 'Sich selbst wecken lassen?',
+    pages: 'Berichte anlegen lassen?',
+    links: 'Verknüpfung ändern?',
+    allow: 'Erlauben',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
     all: 'Alles erlauben',
@@ -135,6 +141,7 @@ const coreDe = {
   clientTokens,
   agentCli,
   agentReasons,
+  agentCatalog,
   costs,
   tabs,
   whiteboard,

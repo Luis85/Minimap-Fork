@@ -206,6 +206,14 @@ describe('Fenster-Register nach Seite (architecture/41, architecture/61)', () =>
     expect(registry().environmentPages()).toEqual([])
   })
 
+  it('reloadPage lädt nur die Seite mit dieser id neu; ohne Fenster geschieht nichts (erweiterungen/96)', () => {
+    const window = openWindow(environment)
+    registry().reloadPage(createFakeWindow().webContents.id)
+    expect(window.webContents.reload).not.toHaveBeenCalled()
+    registry().reloadPage(window.webContents.id)
+    expect(window.webContents.reload).toHaveBeenCalledOnce()
+  })
+
   it('setProgress zeigt den Fortschritt in Taskleiste und Titel und nimmt ihn wieder weg', () => {
     const window = openWindow(environment)
     const id = window.webContents.id

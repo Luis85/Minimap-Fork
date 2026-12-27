@@ -75,11 +75,15 @@ export const mcpEndpoint = {
   stop: request('mcp-endpoint.stop', { in: none, out: state }),
   /**
    * Der Token des Rechners für die Zeile zum Kopieren der Einstellungen (Ticket 07, Q9, Q24): nur für Fenster, die
-   * Oberfläche zeigt ihn gekürzt und kopiert ihn ganz. Sonst bleibt er im Hauptprozess.
+   * Oberfläche zeigt ihn gekürzt und kopiert ihn ganz. Sonst bleibt er im Hauptprozess. `unreadable`: Seine Datei ist
+   * unlesbar oder ungültig, es gilt keiner, bis der Mensch ihn erneuert (E136, app-rahmen/143).
    */
   token: request('mcp-endpoint.token', {
     in: none,
-    out: v.object({ token: v.pipe(v.string(), v.regex(MCP_TOKEN_PATTERN)) }),
+    out: v.union([
+      v.object({ token: v.pipe(v.string(), v.regex(MCP_TOKEN_PATTERN)) }),
+      v.object({ reason: v.literal('unreadable') })
+    ]),
     reads: true
   }),
   /** Ein neuer Token des Rechners; alle offenen Verbindungen enden, der alte bekommt 401. */

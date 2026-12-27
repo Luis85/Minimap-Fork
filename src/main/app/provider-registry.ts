@@ -1,6 +1,7 @@
+import { singleRun } from '../sessions'
 import { sessionServersOf, type SessionServerEndpoint } from './session-servers'
 import type { SessionBindings } from '../ports/session-origins'
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -117,12 +118,12 @@ export function automaticTurns(
     /** Das Limit der Konten für den Autopiloten (mehrere-konten/10). */
     accountLimits: providers.quota,
     reserveTurn(id: SessionId) {
-      const lease = turnOwnership.reserve(id)
+      const lease = turnOwnership.reserve(id, 'autopilot')
       return lease && { dispose: () => lease.release(true) }
     },
-    turnsFor(id: string) {
+    turnsFor(id: string, environment?: AbsolutePath) {
       const turns = providers.resolve(id)?.turns
-      return turns && policy.turns(turns, id)
+      return turns && policy.turns(turns, id, 'autopilot', environment)
     }
   }
 }
@@ -161,11 +162,14 @@ export function composeProviders(
    */
   {
     environment,
+    sessionRegister,
     endpoint,
     claudeCalls,
     programs,
-    overrides
+    overrides,
+    log
   }: {
+    sessionRegister?: import('../sessions').SessionRegister
     environment?: EndpointVariables
     endpoint?: SessionServerEndpoint
     /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für Codex und das Kontingent. */
@@ -174,6 +178,7 @@ export function composeProviders(
     programs?: ProgramLookup | undefined
     /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
     overrides?: Pick<CliCallOverrides, 'of'> | undefined
+    log?: Pick<Logger, 'warn'> | undefined
   } = {},
   runtime?: import('../ports/runtime-observer').RuntimeObserver
 ) {
@@ -192,7 +197,8 @@ export function composeProviders(
   const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis.codex))
   const claudeChat = parts.native.claude
   const turnParts = {
-    ...{ sessionTokens, promptText, stored, programs, accounts },
+    files: parts.files,
+    ...{ sessionTokens, promptText, stored, programs, accounts, log },
     agentApi: agentApis.claude
   }
   const chatOf = claudeChat && ((account?: AccountPlace) => claudeChat(owners, environment, { ...turnParts, account }))
@@ -227,7 +233,7 @@ export function composeProviders(
   const instances = own(createAccountInstances(providers, status, accountAgent, chatOf, furtherQuota))
   // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
   if (localServers) own(localServers)
-  const ownership = createSessionOwnership()
+  const ownership = createSessionOwnership(sessionRegister)
   const session = composeSessionParts(
     agentProvider,
     providers,
@@ -243,7 +249,8 @@ export function composeProviders(
     preferences.enabled,
     parts.platform.gitSupport?.ready,
     quotaAfterRun(providers.quota, runtime),
-    profile.accountChoice
+    profile.accountChoice,
+    (source, provider, cwd, environment) => singleRun(sessionRegister, source, provider, cwd, undefined, environment)
   )
   return {
     preferences,

@@ -1,6 +1,5 @@
 import type {
   RemoteAction,
-  RemoteDetails,
   RemoteHistory,
   RemoteOffer,
   RemoteProject,
@@ -8,19 +7,33 @@ import type {
   RemoteRow,
   RemoteStart,
   RemoteStarted,
-  RemoteUnsaved,
   RemoteView
 } from '../../shared/remote'
-import type { RemoteAttached } from '../../shared/remote/images'
+import type { RemoteDetails } from '../../shared/remote/settings'
+import type { StartProgress } from '../../shared/remote/start-steps'
+import type { DeviceRights } from '../../shared/agent-api/devices'
+import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
+import type { LinkRef } from '../../shared/sessions/chat-links'
+import type { FindScope, RemoteFound } from '../../shared/remote/mentions'
+import type { RemoteAttached, RemoteImage } from '../../shared/remote/images'
 import type {
   RemoteAgentAnswer,
   RemoteAgentDone,
   RemoteAgentOrder,
   RemoteAgentProject
 } from '../../shared/remote/agents'
+import type { RemoteGroup, RemoteGroupDone, RemoteGroupOrder } from '../../shared/remote/groups'
 import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOrder } from '../../shared/remote/inbox'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '../../shared/remote/projects'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
+import type {
+  RemotePage,
+  RemotePageDone,
+  RemotePageList,
+  RemotePageOrder,
+  RemotePageTicket
+} from '../../shared/remote/pages'
+import type { RemoteWork, RemoteWorkDone, RemoteWorkOrder } from '../../shared/remote/work'
 import type {
   RemoteHanded,
   RemoteHandover,
@@ -29,7 +42,9 @@ import type {
   RemotePullSessions,
   RemoteWaiting
 } from '../../shared/remote/pulls'
+import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
+import type { WriteFailure } from './write-failure'
 
 /**
  * Vorgang der Fehlversuche, die keine Einladung beenden und deren Menge offen ist: bei offener Einladung ohne Code oder
@@ -40,22 +55,58 @@ export const UNLIMITED_ATTEMPT = 'remote-control.pairing.unlimited'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
-  projects(): RemoteProject[]
+  projects(): RemoteProject[] | Promise<RemoteProject[]>
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
-  start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
+  /** `report` erfährt jeden Schritt; ein zweiter Aufruf mit derselben Kennung wartet nur mit. */
+  start(
+    input: RemoteStart,
+    authorized: () => boolean,
+    report?: (progress: StartProgress) => void
+  ): Promise<RemoteStarted>
 }
-/** Der Projektumschalter (remote-control/83). */
+/** Die Projektauswahl (remote-control/83). */
 export interface RemoteProjects {
   /** Die offenen Projekte, dann die zuletzt geöffneten; `closed` nimmt der Server Geräten ohne das Recht zu starten. */
   list(): RemoteKnownProject[]
   /** Öffnet am Rechner ein Fenster für das Projekt; braucht wie ein Start das Recht dazu. */
   open(order: RemoteProjectOpen, authorized: () => boolean): Promise<RemoteProjectOpened>
 }
+/** Eigene Gruppen für Chats (remote-control/120). Lesen darf sie jedes gekoppelte Gerät; ändern braucht das Recht wie ein Favorit. */
+export interface RemoteGroups {
+  /** Nach Namen geordnet. */
+  list(): RemoteGroup[]
+  order(order: RemoteGroupOrder, authorized: () => boolean): RemoteGroupDone
+}
 /** Der Draft-PR einer Idee (remote-control/22); braucht wie ein Start das Recht dazu. */
 export interface RemoteIdeas {
+  /** Wohin ein Draft-PR aus diesem Chat ginge, ob Idee oder nicht. */
   place(id: string): Promise<RemoteTarget>
   publish(input: RemotePublish, authorized: () => boolean): Promise<RemotePublished>
+}
+/** Der Draft-PR aus den Änderungen eines anderen Chats (remote-control/212), mit demselben Recht. */
+export interface RemoteWorks {
+  look(id: string): Promise<RemoteWork>
+  publish(input: RemoteWorkOrder, authorized: () => boolean): Promise<RemoteWorkDone>
+}
+/** Eine eigene Seite zum Ansehen: welche Fassung, und die Datei, mit der sie beginnt (remote-control/144). */
+export interface RemoteDrawn {
+  version: number
+  entry: string
+}
+/** Eine gelesene Seite; woher das Handy eine eigene lädt, bestimmt der Server. */
+export type RemotePageRead = (Omit<RemotePage, 'draft'> & { drawn?: RemoteDrawn }) | { reason: 'unavailable' }
+/** Die Berichte der offenen Projekte (remote-control/143). Lesen darf sie jedes gekoppelte Gerät. */
+export interface RemotePages {
+  list(): Promise<RemotePageList>
+  /** Ohne diese Seite in einem offenen Projekt nichts. */
+  read(id: string): Promise<RemotePageRead | undefined>
+  /** Eine Datei aus dem veröffentlichten Stand einer eigenen Seite. */
+  file(id: string, version: number, file: string): Promise<{ data: Uint8Array; type: string } | undefined>
+  /** Ein Ticket, das die Seite nennt. */
+  ticket(id: string, ticket: string): Promise<RemotePageTicket | undefined>
+  /** Ob die Chats eines Projekts welche anlegen dürfen; braucht das Recht, Freigaben zu erteilen. */
+  allow(order: RemotePageOrder, authorized: () => boolean): Promise<RemotePageDone>
 }
 /** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lässt sich nur die Übergabe an den Autopiloten. */
 export interface RemotePulls {
@@ -68,6 +119,8 @@ export interface RemotePulls {
   sync(): Promise<object>
   /** Ohne diesen Pull Request in einem offenen Projekt nichts. */
   read(id: string): Promise<RemotePullAnswer | undefined>
+  /** Dasselbe, ohne auf die Plattform zu warten: der letzte Stand oder der aus Git (remote-control/214). */
+  readAtOnce(id: string): Promise<RemotePullAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */
@@ -89,51 +142,111 @@ export interface RemoteAgents {
   read(project: string, id: string): Promise<RemoteAgentAnswer | undefined>
   order(order: RemoteAgentOrder, authorized: () => boolean): Promise<RemoteAgentDone>
 }
-/** Die Rechte, die ein Gerät einzeln bekommt; anfangs hat es keines. */
-export interface RemoteRights {
-  control: boolean
-  start: boolean
+/** Kontingent, Verbrauch und Umgebung eines Chats (remote-control/221). Lesen darf sie jedes gekoppelte Gerät. */
+export interface RemoteAbouts {
+  /** Was der Rechner schon weiß. */
+  readAtOnce(id: string): Promise<RemoteAbout | undefined>
+  /** Dasselbe mit frisch gelesenem Kontingent; das kann viele Sekunden dauern. */
+  read(id: string): Promise<RemoteAbout | undefined>
+  /** Was dieser Chat verknüpft hat, zum Lesen (remote-control/238); nichts anderes aus dem Projekt. */
+  linked(id: string, link: LinkRef): Promise<RemoteLinked | undefined>
 }
 export interface RemoteChat {
+  withToken(token: string): RemoteChat
+  /** Bereits vom Server abgewiesen, ein Start (`start`) noch vor dem Lesen: Das Tor protokolliert den Versuch, ohne ihn auszuführen. */
+  refused(input: 'start' | RemoteAction): Promise<void>
   id: string
   current(): boolean
   list(): Promise<RemoteRow[]>
   read(id: string): Promise<RemoteView | undefined>
   /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
   earlier(id: string, before: number): Promise<RemoteHistory | undefined>
-  /** `mayStart`: ob das Gerät Sessions starten darf; der Chat einer Idee beginnt nach seinem Ende einen neuen Lauf. */
+  /** Das `index`-te Bild, das mit dem Auftrag `turn` in diesem Chat gesendet wurde. */
+  image(id: string, turn: string, index: number): Promise<RemoteImage | undefined>
+  /** Sucht Einträge im Projekt dieses Chats oder in diesem offenen Projekt (remote-control/246); sonst nichts. */
+  find(scope: FindScope, query: string): Promise<RemoteFound | undefined>
+  /**
+   * Eine Nachricht an eine Session. Welches Gerät sie schickt und was es darf, weiß das Tor: Der Chat einer Idee beginnt nach
+   * seinem Ende einen neuen Lauf nur mit dem Recht zu starten, und am Server gehört eine wartende Nachricht nur ihrem Gerät.
+   */
   send(
     id: string,
     prompt: string,
     sequence: number,
     authorized?: () => boolean,
-    mayStart?: () => boolean,
-    attached?: RemoteAttached
+    attached?: RemoteAttached,
+    /** Die Kennung, unter der das Handy den Auftrag kennt; an ihr findet es ihn im Verlauf wieder. */
+    request?: string
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   projects: RemoteProjects
+  groups: RemoteGroups
+  /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */
+  update(): RemoteUpdate
   starts: RemoteStarts
   ideas: RemoteIdeas
+  works: RemoteWorks
+  abouts: RemoteAbouts
   pulls: RemotePulls
   inbox: RemoteInbox
   agents: RemoteAgents
-  watch(id: string, changed: () => void): { dispose(): void }
+  pages: RemotePages
+  watch(id: string, changed: () => void, ended?: () => void): { dispose(): void }
 }
+/** Ein Gerät, das der Rechner an seinem Token erkennt, mit den Rechten von jetzt. */
+export interface PairedDevice extends DeviceRights {
+  readonly id: string
+}
+/**
+ * Die gekoppelten Geräte, wie der Server sie braucht (agenten-zugriff/59). Den Bestand führt der Kern
+ * (`src/main/agent-api/paired-devices.ts`); der Server erkennt daraus Aufrufer und koppelt, er verwaltet nicht.
+ */
+export interface PairedDevices {
+  /** Das Gerät zu diesem Token; ein widerrufenes, abgelaufenes oder fremdes Token ergibt nichts. */
+  recognize(token: string): PairedDevice | undefined
+  /** Ist mindestens eines gekoppelt, und passt noch eines dazu? */
+  any(): boolean
+  full(): boolean
+  /** Koppelt ein neues Gerät ohne Rechte; das Token kommt nur hier, einmal. */
+  pair(name: string): Promise<{ token: string } | { reason: 'full' | 'not-saved' }>
+  /** Meldet jede Änderung an Kopplungen und Rechten, sobald sie gilt; zurück kommt das Abmelden. */
+  onChange(listener: () => void): () => void
+}
+
+/** Ein Zertifikat, das der Server vorzeigen will. */
+export interface PresentedCertificate {
+  readonly fingerprint: string
+  /** Hinterlegt als `cert.pem`, nicht von Minimap erzeugt. */
+  readonly custom: boolean
+  /** Nur wenn Minimap es eben erzeugt hat, weil dieses abgelaufen war oder zur Adresse nicht passte. */
+  readonly replaces?: string
+  /**
+   * Nur bei einem eben erzeugten: legt es im Ordner des Kontos ab. Erst danach liegt es beim
+   * nächsten Einschalten wieder vor; darum ruft der Kern es, bevor er das Zertifikat als bekannt merkt.
+   */
+  keep?(): Promise<{ ok: true } | WriteFailure>
+}
+/**
+ * Ob der Server mit einem Zertifikat starten darf (agenten-zugriff/63); den bekannten Fingerabdruck führt der Kern
+ * (`src/main/agent-api/remote-certificate.ts`). `certificate-changed`: erst, wenn der Besitzer es am Fenster bestätigt.
+ * `certificate-not-saved`: Es ließ sich nicht festhalten, `certificate`: Es ließ sich nicht ablegen; er startet nicht.
+ */
+export interface CertificateTrust {
+  check(
+    presented: PresentedCertificate
+  ): Promise<{ ok: true } | { reason: 'certificate' | 'certificate-changed' | 'certificate-not-saved' }>
+}
+
+/** Wie die Kennung des Profils entsteht, aus der Seite und alter Bestand ihren Prüfwert bilden. */
+export const remoteProfileId = (profile: string): string => 'minimap-app:' + profile
+
 export interface RemoteShare {
   url: string
   code: string
-  remembered(): boolean
   details(): RemoteDetails
   invite(): void
-  /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. Ein Entzug gilt mit dem Aufruf, auch ungespeichert. */
-  manage(id: string, rights?: Partial<RemoteRights>): Promise<RemoteUnsaved | undefined>
-  /** Entfernt alle Geräte; geht auch nach `dispose` und noch einmal, wenn es sich nicht speichern ließ. */
-  forget(): Promise<RemoteUnsaved | undefined>
-  /** Der Entzug, der gilt, aber noch nicht in der Datei steht; stimmt auch nach `dispose`. */
-  unsaved(): RemoteUnsaved['reason'] | undefined
-  /** Schreibt diesen Entzug noch einmal und ändert sonst nichts; geht auch nach `dispose`. */
-  save(): Promise<void>
-  dispose(): void
+  /** Beendet den Server und eine offene Einladung; `forgotten`: weil der Nutzer alle Geräte entfernt hat. */
+  dispose(cause?: 'forgotten'): void
 }
 
 /**
@@ -143,6 +256,10 @@ export interface RemoteShare {
  */
 export type RemoteControl = (
   chat: RemoteChat,
+  devices: PairedDevices,
+  certificate: CertificateTrust,
   log: Pick<Logger, 'info' | 'warn' | 'error'>,
   invites?: boolean
-) => Promise<RemoteShare | { reason: 'certificate' | 'network' | 'unbuilt' }>
+) => Promise<
+  RemoteShare | { reason: 'certificate' | 'certificate-changed' | 'certificate-not-saved' | 'network' | 'unbuilt' }
+>

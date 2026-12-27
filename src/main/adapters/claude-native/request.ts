@@ -48,6 +48,8 @@ export function capabilities(
       stream: 'confirmed',
       history: 'confirmed',
       resume: 'confirmed',
+      'system-prompt': 'unsupported',
+      'before-model-call': 'unsupported',
       interrupt: 'confirmed',
       references: 'confirmed',
       attachments: 'confirmed',
@@ -161,6 +163,7 @@ function addPart(
   payload: string | undefined,
   skills: ReadonlyMap<string, string>
 ): boolean {
+  if (ref.kind === 'minimap-item') return payload === undefined
   if (ref.kind === 'skill') return addSkill(input, ref.id, payload, skills)
   const imageName = imageNameOf(ref)
   if (imageName !== undefined) return addImage(input, imageName, payload)

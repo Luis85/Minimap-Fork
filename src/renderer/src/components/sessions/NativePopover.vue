@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { onMounted, onScopeDispose, useTemplateRef } from 'vue'
 import { useOverlay } from '../../composables/use-overlay'
 import { useDomEvent } from '../../composables/use-dom-event'
 
-const props = defineProps<{ anchor?: HTMLElement | undefined; width: number; right?: boolean }>()
+const props = defineProps<{ paths?: string[]; anchor?: HTMLElement | undefined; width: number; right?: boolean }>()
 const panel = useTemplateRef('panel')
 const emit = defineEmits<{ dismiss: [] }>()
 useOverlay('menu', () => !!props.anchor)
+useShownSurface(() => (props.paths ? { paths: props.paths } : {}))
 function outside(event: Event) {
   const target = event.target
   if (!props.anchor || !(target instanceof Node) || props.anchor.contains(target) || panel.value?.contains(target))

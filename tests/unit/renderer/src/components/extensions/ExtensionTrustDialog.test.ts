@@ -40,6 +40,24 @@ describe('ExtensionTrustDialog', () => {
     wrapper.unmount()
   })
 
+  it('aus den Nutzerdaten: eigener Titel, und der Kopf sagt, dass das Vertrauen in jedem Ordner gilt (erweiterungen/97)', () => {
+    const own = (change?: ExtensionEntry['change']) => ({ ...entry('eigen', 'main', change), origin: 'user' as const })
+    const wrapper = mount([own()])
+    expect(wrapper.get('h1').text()).toBe('Erweiterungen für alle Ordner vertrauen?')
+    expect(wrapper.get('.subtitle').text()).toBe(
+      'Aus deinen Nutzerdaten. Das Vertrauen gilt in jedem Ordner, den du öffnest.'
+    )
+    const described = wrapper.get('dialog').attributes('aria-describedby')?.split(' ')
+    expect(described).toEqual([wrapper.get('.subtitle').attributes('id'), wrapper.get('.risk').attributes('id')])
+    expect((wrapper.get('.actions button').element as HTMLButtonElement).autofocus).toBe(true)
+    wrapper.unmount()
+    // Auch bei einer geänderten steht die Herkunft da.
+    const changed = mount([own('changed')])
+    expect(changed.get('h1').text()).toBe('Geänderte Erweiterungen vertrauen?')
+    expect(changed.get('.subtitle').text()).toContain('Nutzerdaten')
+    changed.unmount()
+  })
+
   it('eine Zeile zum Risiko nur, wenn eine Erweiterung Node braucht (Abnahme 06)', () => {
     const without = mount([entry('team', 'renderer')])
     expect(without.find('.risk').exists()).toBe(false)

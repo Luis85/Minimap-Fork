@@ -18,7 +18,7 @@ const GRILLING_LIMITS = { steps: 20, options: 50 } as const
 
 /**
  * Eine Schritt-ID taugt als Schlüssel der Antwortwerte (`valuesOf`): kein Name, den jedes Objekt schon erbt
- * (`constructor`, `toString` …).
+ * (`constructor`, `toString` …). `prototype` weist nur eine neue Runde ab (`newRules`, 83): Gespeicherte bleiben lesbar.
  */
 const stepId = v.pipe(
   localIdSchema,

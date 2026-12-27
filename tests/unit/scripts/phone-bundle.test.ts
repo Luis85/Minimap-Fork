@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { isPointerState } from '../../../scripts/phone/still-styles'
+import { personalized } from '@src/main/adapters/remote-control/page-files'
 
 let folder: string
 let html: string
@@ -27,7 +29,13 @@ it('hat kein Skript und keinen Stil in der Seite und lädt nur eigene Dateien', 
   const targets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]!)
   expect(targets.length).toBeGreaterThan(2)
   expect(targets.filter((target) => !/^\/[\w./-]+$/.test(target))).toEqual([])
-  expect(html).toContain('<html lang="de" data-scope="">')
+})
+
+it('behält ihr dunkles Thema, wenn der Server Sprache und Kennung einsetzt', () => {
+  const served = personalized({ data: html, kind: 'text/html' }, 'en', 'kennung', 'fassung')
+  expect(served.match(/<html[^>]*>/)?.[0]).toBe(
+    '<html class="dark" lang="en" data-scope="kennung" data-version="fassung">'
+  )
 })
 
 it('bindet Schriften als Dateien ein, nichts als data: oder aus dem Internet', async () => {
@@ -41,4 +49,10 @@ it('kommt ohne eval aus und bringt weder Syntaxfarben noch Formeln mit', async (
   // Ein Bündel: Shiki, KaTeX und Diagramme kämen als viele nachgeladene Teile.
   expect(scripts).toHaveLength(1)
   expect(scripts[0]).not.toMatch(/\beval\(|new Function\(/)
+})
+
+it('hat keinen Hover- und keinen Druckzustand, auch keinen aus Nuxt UI, und behält den Rahmen für die Tastatur', async () => {
+  const selectors = (await text('.css')).flatMap((css) => css.match(/[^{};]+(?=\{)/g) ?? [])
+  expect(selectors.filter((selector) => !selector.startsWith('@') && isPointerState(selector))).toEqual([])
+  expect(selectors.some((selector) => selector.includes(':focus-visible'))).toBe(true)
 })

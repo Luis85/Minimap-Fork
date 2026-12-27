@@ -45,6 +45,7 @@ function swappable(first: InteractionStore) {
   const store: InteractionStore = {
     load: (environment) => current.load(environment),
     latest: (environment, id) => current.latest(environment, id),
+    answeredAt: (environment, id, eventId) => current.answeredAt(environment, id, eventId),
     versions: (environment, id) => current.versions(environment, id),
     pending: (environment) => current.pending(environment),
     save: (environment, write) => current.save(environment, write),

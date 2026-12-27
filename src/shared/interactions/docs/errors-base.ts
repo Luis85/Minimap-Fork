@@ -32,7 +32,11 @@ export const BASE_ERRORS = {
   compose: [
     { path: '/content/children', rule: 'too_few', when: 'empty tree, or a data node without a leaf' },
     { path: '/content/children/<i>', rule: 'unique_ids', when: 'two nodes, steps or leaves share an id' },
-    { path: '/content/children/<i>/id', rule: 'invalid_value', when: 'id is a built-in object member' },
+    {
+      path: '/content/children/<i>/id',
+      rule: 'invalid_value',
+      when: 'node id is a built-in object member, or leaf id is prototype'
+    },
     {
       path: '/content/children/<i>/steps/<i>/children/<i>/kind',
       rule: 'allowed_value',
@@ -144,6 +148,9 @@ export const BASE_ERRORS = {
   quiz: [
     { path: '/content/items', rule: 'too_few', when: 'no item' },
     { path: '/content/items/<i>/id', rule: 'unique_ids', when: 'two items share an id' },
+    { path: '/content/items/<i>/id', rule: 'invalid_value', when: 'item id is a built-in object member' },
+    { path: '/content/items/<i>/prompts/<i>/id', rule: 'invalid_value', when: 'prompt id is a built-in object member' },
+    { path: '/content/items/<i>/gaps/<i>/id', rule: 'invalid_value', when: 'gap id is a built-in object member' },
     { path: '/content/items/<i>/correct/<i>', rule: 'known_option', when: 'solution names no option' },
     { path: '/content/items/<i>/accepted', rule: 'required', when: 'short text item without accepted answers' },
     { path: '/content/items/<i>/when', rule: 'invalid_value', when: 'conditions form a cycle' }

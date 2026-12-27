@@ -269,6 +269,7 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
     exists: '`.minimap/workflow.json` already exists. It applies now and stays unchanged.',
     refused: 'The `.scratch` folder leads outside this folder; Minimap does not save there.',
     changed: '`.minimap/workflow.json` has changed in the meantime. Minimap wrote nothing.',
+    changedLocal: 'The configuration has changed in the meantime. Minimap wrote nothing.',
     changedWhileEditing: 'The configuration was changed elsewhere.',
     reload: 'Reload',
     keepEditing: 'Keep editing',

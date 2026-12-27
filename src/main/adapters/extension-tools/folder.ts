@@ -9,6 +9,7 @@ import { lstat, realpath } from 'node:fs/promises'
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 import { blockedWrite } from '../../../shared/extension-api/guards'
 import { CLI_NAME } from '../../../shared/plugins/define'
+import type { DataFolder } from '../../ports/data-folder'
 import { resolvedThroughLinks } from '../node-files/real-folder'
 
 type Refusal = { reason: 'no-folder' | 'blocked' | 'outside' }
@@ -27,12 +28,18 @@ const BLOCKED_FOLDERS = ['.claude', '.claude-plugin']
 
 /**
  * Ob der Ordner der Erweiterung taugt: absolut, sein Name eine Kennung wie die der Erweiterung, kein Teil unter
- * einem gesperrten Ordner. Gibt den aufgelösten Ordner zurück.
+ * einem gesperrten Ordner. Gibt den aufgelösten Ordner zurück. In Minimaps Datenordner taugt nur `extensions/<id>`
+ * selbst (agenten-zugriff/65): Ein Verweis irgendwohin darin ist `outside`, auch in eine andere Erweiterung.
  */
-export async function extensionFolder(folder: string | undefined): Promise<{ folder: string } | Refusal> {
+export async function extensionFolder(
+  folder: string | undefined,
+  dataFolder?: Pick<DataFolder, 'closed'>
+): Promise<{ folder: string } | Refusal> {
   if (!folder || !isAbsolute(folder) || !CLI_NAME.test(basename(folder))) return { reason: 'no-folder' }
   const real = await resolvedThroughLinks(resolve(folder))
   if (real === undefined) return { reason: 'no-folder' }
+  // Gefragt nach dem Ziel, das herausgeht: Den Verweis kann eben jemand getauscht haben.
+  if (await dataFolder?.closed(real, { kind: 'extension-tools', folder })) return { reason: 'outside' }
   const parts = real.toLowerCase().split(/[/\\]/)
   if (parts.some((part) => BLOCKED_FOLDERS.includes(part))) return { reason: 'blocked' }
   return { folder: real }

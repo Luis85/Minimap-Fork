@@ -204,7 +204,7 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     ['mit leerem Diff', { ...file, patch: '' }],
     ['mit abgeschnittenem Diff', { ...file, additions: 3 }]
   ])('eine Datei %s verdeckt die übrigen Angaben nicht und steht als unvollständig da', async (_name, broken) => {
-    const second = { ...file, filename: 'zweite' }
+    const second = { ...file, filename: 'zweite', previous_filename: 'früher' }
     const { git, pr } = await setup((path) => {
       if (path === root + '/pulls/1') return { ...entry(1), changed_files: 2, additions: 1 + broken.additions }
       return path.includes('/files') ? [broken, second] : undefined
@@ -217,7 +217,7 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
       comments: ['Kim · Feedback'],
       files: [
         { path: broken.filename, added: broken.additions, complete: false },
-        { path: 'zweite', added: 1, removed: 0, lines: 2, complete: true }
+        { path: 'zweite', from: 'früher', added: 1, removed: 0, lines: 2, complete: true }
       ]
     })
     expect(answer.value.diff).toContain('zweite\n' + file.patch)
@@ -256,7 +256,16 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     })
     const complete = gh.getMockImplementation()!
     gh.mockImplementation(async (args) => (args[3]?.includes('/check-runs') ? undefined : complete(args)))
-    expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'unavailable' } })
+    // Ohne die Prüfungen bleibt die Diskussion lesbar; als Nachweis für eine Freigabe zählt das nicht.
+    const partial = await client.inspect(repository, pr, local)
+    expect(partial).toMatchObject({ value: { diff: 'lokal', checks: [], messages: [{ body: 'Feedback' }] } })
+    expect(partial).toMatchObject({ value: { remoteProblem: 'unavailable' } })
+    expect(partial).not.toHaveProperty('value.checksPassed')
+    gh.mockImplementation(async (args) => (args[3]?.includes('/comments') ? undefined : complete(args)))
+    const silent = await client.inspect(repository, pr, local)
+    expect(silent).toMatchObject({ value: { runs: [{ name: 'CI' }], remoteProblem: 'unavailable' } })
+    expect(silent).not.toHaveProperty('value.messages')
+    expect(silent).not.toHaveProperty('value.checksPassed')
     gh.mockImplementation(async () => undefined)
     expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'signed-out' } })
   })

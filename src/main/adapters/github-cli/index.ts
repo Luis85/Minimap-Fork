@@ -8,7 +8,8 @@ import { ideaPulls } from './idea-pulls'
 import { createFastlaneWriter } from './labels'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
 import { loginOf, list, online, publish, mergeRemote, repositoryOf } from './pr-remote'
-import { readPulls, type GitHubAsk } from './pr-watch'
+import { readPulls } from './pr-watch'
+import type { GitHubAsk } from './query'
 import { commitTexts, refreshPulls } from './refresh'
 import { githubAction, remotePulls } from './publish'
 import { createRequest, type GitHubRequest } from './request'
@@ -23,7 +24,7 @@ function askVia(gh: GitHubCall): GitHubAsk {
 
 /** Jeder Aufruf eines Abrufs endet mit ihm; nach dem Abbruch beginnt keiner mehr. */
 function until(gh: GitHubCall, signal: AbortSignal | undefined): GitHubCall {
-  return signal ? async (args) => (signal.aborted ? undefined : gh(args, signal)) : gh
+  return signal ? async (args, _own, failed) => (signal.aborted ? undefined : gh(args, signal, failed)) : gh
 }
 
 /** Eine Instanz pro App. Die Anmeldung wird bei jedem Zugriff neu ermittelt. */
@@ -41,7 +42,7 @@ export function createGitHubClient(
     },
     ideas: ideaPulls(gh),
     handed: handedPulls(gh),
-    workflows: (repository, input) => workflows(gh, repository, input),
+    workflows: (repository, input, signal) => workflows(until(gh, signal), repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),
     nativeAction: (status, input, baseHash, allowed) => githubAction(gh, status, input, baseHash, allowed),
@@ -49,7 +50,7 @@ export function createGitHubClient(
     refresh: (repository, known) => refreshPulls(gh, repository, known),
     texts: (repository, files) => commitTexts(gh, repository, files),
     handOver: (repository, order) => handOver(gh, repository, order),
-    watched: (repository, known) => readPulls(ask, repository, known),
+    watched: (repository, known, branches) => readPulls(ask, repository, known, branches),
     claims: createClaimRemotes(request),
     fastlane: createFastlaneWriter(request),
     inspect: (repository, pr, local, signal) => online(until(gh, signal), repository, pr, local),

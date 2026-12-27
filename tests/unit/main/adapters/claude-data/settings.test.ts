@@ -203,14 +203,14 @@ describe('defaultsFrom: Effort', async () => {
     project({
       model: 'opus',
       effortLevel: 'low',
-      modelSettings: { 'claude-opus-5-5': { effortLevel: 'high' } }
+      modelSettings: { 'claude-opus-5-6': { effortLevel: 'high' } }
     })
 
     expect((await defaults()).effort).toBe('high')
   })
 
   it('erkennt das Model unter Alias, mit „[1m]“, Datum und eigener Zuordnung', async () => {
-    project({ modelSettings: { 'Claude-Sonnet-5-5-20261101[1m]': { effortLevel: 'medium' } } })
+    project({ modelSettings: { 'Claude-Sonnet-5-6-20261201[1m]': { effortLevel: 'medium' } } })
     expect((await defaults({}, 'sonnet')).effort).toBe('medium')
 
     project({ modelSettings: { 'mein-haiku': { effortLevel: 'low' } } })

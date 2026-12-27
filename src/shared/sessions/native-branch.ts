@@ -12,5 +12,8 @@ export const MAX_ORIGINS = 20
 const origin = v.strictObject({ sessionId: nativeSessionId, turn: v.optional(identifier) })
 export type NativeOrigin = v.InferOutput<typeof origin>
 
-/** Leer: ein eigener Baum. */
-export const nativeBranch = v.strictObject({ from: v.pipe(v.array(origin), v.maxLength(MAX_ORIGINS)) })
+/** `from` leer: ein eigener Baum. `agent`: Der Agent des Ursprungs begann ihn (remote-control/211). */
+export const nativeBranch = v.strictObject({
+  from: v.pipe(v.array(origin), v.maxLength(MAX_ORIGINS)),
+  agent: v.optional(v.literal(true))
+})

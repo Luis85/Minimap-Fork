@@ -40,7 +40,7 @@ const focused = () => {
   return `${tagName} ${textContent.trim()}`
 }
 async function openRow(page: Page, title: string): Promise<void> {
-  const row = page.findAll<HTMLElement>('.row-button').find((item) => item.text().includes(title))!
+  const row = page.findAll<HTMLElement>('[data-slot=row]').find((item) => item.text().includes(title))!
   row.element.focus()
   await row.trigger('click')
   await settle()
@@ -75,7 +75,7 @@ it('findet vom Pull Request aus auch die Zeile, die erst nach dem Wechsel ersche
   await back(page)
   expect(focused()).toMatch(/^BUTTON Export schreiben/)
   await back(page)
-  expect(focused()).toMatch(/^BUTTON minimap #12CSV-Export/)
+  expect(focused()).toMatch(/^BUTTON CSV-Export#12/)
 })
 
 it('nimmt den Fokus nicht weg, wenn man inzwischen woanders ist', async () => {
@@ -97,7 +97,7 @@ it('steht nach „Neue Idee“ im Eingabefeld und zurück auf seinem Knopf', asy
   await click(page, 'Neue Idee')
   expect(document.activeElement?.tagName).toBe('TEXTAREA')
   await back(page)
-  expect(document.activeElement?.getAttribute('aria-label')).toBe('Neue Idee')
+  expect(focused()).toBe('BUTTON Neue Idee')
 })
 
 it('steht auf der Liste, wenn die geöffnete Session endet', async () => {
@@ -108,7 +108,7 @@ it('steht auf der Liste, wenn die geöffnete Session endet', async () => {
   computer.views.delete('a')
   computer.changed()
   await settle(16_000)
-  expect(focused()).toBe('H1 Chats')
+  expect(focused()).toBe('H1 minimap')
 })
 
 it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', async () => {
@@ -124,5 +124,5 @@ it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', a
   computer.views.set('a', { ...open, sequence: 2, status: 'needs-you', requests: [request as never] })
   computer.changed()
   await settle(5_000)
-  expect(document.activeElement).toBe(page.get('.request').element)
+  expect(document.activeElement).toBe(page.get('.approval').element)
 })

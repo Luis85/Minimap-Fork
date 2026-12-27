@@ -81,7 +81,7 @@ async function panel({
   store.support = support
   store.worktrees = worktrees
   useSessionsStore().sessions = [session({ id: 'b1', title: 'Läuft', status: 'running', worktree: board.path })]
-  api.emit('git.branch', 'main')
+  api.streams.change('git.watch-branch', { branch: 'main' })
   await flushPromises()
   return { wrapper, api }
 }

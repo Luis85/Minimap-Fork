@@ -105,6 +105,22 @@ describe('Lokale Workflow-Entscheidung', () => {
     expect(wrapper.get('[type=submit]').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
+  it.each([
+    [undefined, 'Wartet auf die Antwort zur Entscheidung „release-1“.'],
+    [
+      'e1',
+      'Wartet auf eine neue Antwort zur Entscheidung „release-1“. Die bisherige gilt nicht für diesen Lauf; unter „Entscheidungen“ lässt sie sich noch einmal freigeben.'
+    ]
+  ])('sagt am Entscheidungsschritt, worauf der Lauf wartet (verbraucht: %s)', (spent, text) => {
+    const { run } = question()
+    const point = run.checkpoints[0]!
+    point.state.pending[0]!.questionId = JSON.stringify({ decision: true, interactionId: 'release-1', spent })
+    const { wrapper } = mountWithApp(PendingDecisions, { props: { run, point } })
+    expect(wrapper.text()).toContain('a · ' + text)
+    // Beantworten lässt sie sich nur auf der Interaktionsseite, nicht am Lauf.
+    expect(wrapper.find('form').exists()).toBe(false)
+    wrapper.unmount()
+  })
   it('verwirft eine veraltete Frage', async () => {
     const { wrapper } = open()
     await wrapper.setProps({ questionId: 'fremd' })

@@ -40,32 +40,32 @@ describe('EnvironmentView: Stores folgen dem Hauptprozess, solange die Ansicht s
 describe('EnvironmentView: Git-Branch in der Statusleiste', () => {
   it('meldet sich an, zeigt den Branch und folgt einem Wechsel', async () => {
     const { wrapper, api } = await view()
-    expect(api.git.watchBranch).toHaveBeenCalledOnce()
+    expect(api.streams.open('git.watch-branch')).toHaveLength(1)
     expect(wrapper.find('.statusbar .branch').exists()).toBe(false)
     expect(wrapper.get('.statusbar').text()).toContain('/projekte/demo')
 
-    api.emit('git.branch', 'codex/anzeige')
+    api.streams.change('git.watch-branch', { branch: 'codex/anzeige' })
     await flushPromises()
     const branch = wrapper.get('.statusbar .branch')
     expect(branch.text()).toBe('codex/anzeige')
     expect(branch.attributes('title')).toBe('Branch: codex/anzeige')
 
     // Ein abgetrennter HEAD kommt als kurze Commit-ID aus dem Hauptprozess.
-    api.emit('git.branch', 'a1b2c3d')
+    api.streams.change('git.watch-branch', { branch: 'a1b2c3d' })
     await flushPromises()
     expect(wrapper.get('.statusbar .branch').text()).toBe('a1b2c3d')
 
-    api.emit('git.branch', null)
+    api.streams.change('git.watch-branch', { branch: null })
     await flushPromises()
     expect(wrapper.find('.statusbar .branch').exists()).toBe(false)
   })
 
   it('meldet sich beim Schließen ab', async () => {
     const { wrapper, api } = await view()
-    expect(api.listeners('git.branch')).toBe(1)
+    expect(api.streams.open('git.watch-branch')).toHaveLength(1)
     wrapper.unmount()
     mounted = undefined
-    expect(api.listeners('git.branch')).toBe(0)
+    expect(api.streams.open('git.watch-branch')).toHaveLength(0)
   })
 })
 
@@ -74,17 +74,19 @@ describe('EnvironmentView: Zustand des Checkouts in der Statusleiste (app-rahmen
 
   it('meldet sich an und zeigt „sauber“ grün neben dem Branch', async () => {
     const { wrapper, api } = await view()
-    expect(api.git.watchCheckout).toHaveBeenCalledOnce()
-    api.emit('git.branch', 'main')
-    api.emit('git.checkout', clean)
+    expect(api.streams.open('git.watch-checkout')).toHaveLength(1)
+    api.streams.change('git.watch-branch', { branch: 'main' })
+    api.streams.change('git.watch-checkout', { checkout: clean })
     await flushPromises()
     expect(wrapper.get(".statusbar .checkout [data-kind='clean']").text()).toBe('sauber')
   })
 
   it('zeigt Änderungen, Konflikte, Operation und Abstand zum Upstream', async () => {
     const { wrapper, api } = await view()
-    api.emit('git.branch', 'main')
-    api.emit('git.checkout', { changes: 4, conflicts: 1, ahead: 2, behind: 1, operation: 'merge' })
+    api.streams.change('git.watch-branch', { branch: 'main' })
+    api.streams.change('git.watch-checkout', {
+      checkout: { changes: 4, conflicts: 1, ahead: 2, behind: 1, operation: 'merge' }
+    })
     await flushPromises()
     expect(wrapper.get('.statusbar .checkout').text()).toBe('Merge läuft1 Konflikt4 Änderungen↑2↓1')
     expect(wrapper.find(".statusbar .checkout [data-kind='clean']").exists()).toBe(false)
@@ -95,22 +97,22 @@ describe('EnvironmentView: Zustand des Checkouts in der Statusleiste (app-rahmen
 
   it('ohne Git oder ohne Branch nur der Branch', async () => {
     const { wrapper, api } = await view()
-    api.emit('git.branch', 'main')
-    api.emit('git.checkout', null)
+    api.streams.change('git.watch-branch', { branch: 'main' })
+    api.streams.change('git.watch-checkout', { checkout: null })
     await flushPromises()
     expect(wrapper.find('.statusbar .checkout').exists()).toBe(false)
-    api.emit('git.checkout', clean)
-    api.emit('git.branch', null)
+    api.streams.change('git.watch-checkout', { checkout: clean })
+    api.streams.change('git.watch-branch', { branch: null })
     await flushPromises()
     expect(wrapper.find('.statusbar .checkout').exists()).toBe(false)
   })
 
   it('meldet sich beim Schließen ab', async () => {
     const { wrapper, api } = await view()
-    expect(api.listeners('git.checkout')).toBe(1)
+    expect(api.streams.open('git.watch-checkout')).toHaveLength(1)
     wrapper.unmount()
     mounted = undefined
-    expect(api.listeners('git.checkout')).toBe(0)
+    expect(api.streams.open('git.watch-checkout')).toHaveLength(0)
   })
 })
 

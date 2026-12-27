@@ -2,7 +2,7 @@
 /**
  * Gruppe „Erweiterungen“ der Seite Einstellungen (erweiterungen/06, 07; Teile für 11 bis 13): je Ort ein Abschnitt
  * (Q16), eingebaut mit Schaltern für die optionalen und einer Zeile für die festen Kernteile (Q11), für alle Ordner und
- * aus diesem Ordner mit Vertrauen und dessen Rücknahme (Q7, 11). Im abgesicherten Start steht oben, dass er gilt, mit
+ * aus diesem Ordner je mit Vertrauen und dessen Rücknahme (Q7, 11, 97). Im abgesicherten Start steht oben, dass er gilt, mit
  * dem Weg zurück (Q23). Den Entwicklermodus bringt seit erweiterungen/32 die Kern-Erweiterung „Erweiterungs-Entwicklung“
  * als Abschnitt unter ihrer Zeile (`settingsSections`); `expand` klappt eine Zeile auf und setzt den Fokus in ihren
  * Abschnitt (Befehl „Neue Erweiterung…“). Sind welche fehlgeschlagen,
@@ -11,6 +11,7 @@
  * nach oben.
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import type { ExtensionPlace } from '../../../../shared/extension-api/discover'
 import { useMessages } from '../../composables/use-i18n'
 import {
   awaitingTrust,
@@ -21,6 +22,7 @@ import {
   type ExtensionOrigin
 } from '../../extensions/extension-view'
 import ExtensionRow from './ExtensionRow.vue'
+import ExtensionTrustButton from './ExtensionTrustButton.vue'
 
 const props = defineProps<{
   entries: readonly ExtensionEntry[]
@@ -36,8 +38,9 @@ const emit = defineEmits<{
   toggle: [id: string, on: boolean]
   setting: [id: string, key: string, value: boolean | string | number]
   reload: [id: string]
-  trust: []
-  revokeTrust: []
+  reloadWindow: []
+  trust: [origin: ExtensionPlace]
+  revokeTrust: [origin: ExtensionPlace]
   restart: []
 }>()
 
@@ -82,20 +85,13 @@ watch(
 )
 
 const failed = computed(() => failedCount(props.entries))
-const untrusted = computed(() => awaitingTrust(props.entries).length > 0)
-/** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11): Vertrauen erfragen oder zurücknehmen. */
-const folderTrust = (origin: ExtensionOrigin, count: number): 'trust' | 'revokeTrust' | undefined => {
-  if (origin !== 'folder' || props.safeMode || !count) return undefined
-  return untrusted.value ? 'trust' : 'revokeTrust'
-}
-const TRUST_BUTTONS = {
-  trust: { class: 'button', popup: 'dialog', press: () => emit('trust') },
-  revokeTrust: { class: 'button quiet', popup: undefined, press: () => emit('revokeTrust') }
-} as const
+/** Der Ort für den Knopf im Kopf eines Abschnitts von Nutzern (Ticket 11, 97), im abgesicherten Start keiner. */
+const trustOf = (origin: ExtensionOrigin, count: number): ExtensionPlace | undefined =>
+  origin === 'core' || props.safeMode || count === 0 ? undefined : origin
 const sections = computed(() =>
   (props.origins ?? EXTENSION_ORIGINS).map((origin) => {
     const entries = ofOrigin(props.entries, origin)
-    return { origin, entries, trust: folderTrust(origin, entries.length) }
+    return { origin, entries, trust: trustOf(origin, entries.length) }
   })
 )
 </script>
@@ -115,15 +111,13 @@ const sections = computed(() =>
     >
       <div class="section-head">
         <h3 :id="`${headingId}-${origin}`">{{ t.origins[origin] }}</h3>
-        <button
+        <ExtensionTrustButton
           v-if="trust"
-          type="button"
-          :class="TRUST_BUTTONS[trust].class"
-          :aria-haspopup="TRUST_BUTTONS[trust].popup"
-          @click="TRUST_BUTTONS[trust].press()"
-        >
-          {{ t[trust] }}
-        </button>
+          :origin="trust"
+          :untrusted="awaitingTrust(list, trust).length > 0"
+          @trust="emit('trust', trust)"
+          @revoke-trust="emit('revokeTrust', trust)"
+        />
       </div>
       <ul v-if="list.length" class="switch-list">
         <ExtensionRow
@@ -135,6 +129,7 @@ const sections = computed(() =>
           @toggle="(on) => emit('toggle', entry.id, on)"
           @setting="(key, value) => emit('setting', entry.id, key, value)"
           @reload="emit('reload', entry.id)"
+          @reload-window="emit('reloadWindow')"
         />
       </ul>
       <p v-else class="settings-empty">{{ t.none }}</p>

@@ -132,6 +132,8 @@ interface ToolCall {
   name: string
   /** Datei, Befehl, Suchmuster oder Adresse; fehlt, wenn unbekannt. */
   target?: string | undefined
+  /** Warum Minimap ihn selbst ablehnte. */
+  note?: string | undefined
 }
 
 /** Eine Zeile des Verlaufs: eine Nachricht oder eine Reihe Werkzeug-Aufrufe in einer Zeile. */
@@ -166,7 +168,7 @@ export function groupHistory(entries: readonly HistoryEntry[], from = 0): Readin
         : { kind: 'tools' as const, tools: [], calls: [], count: 0, subagents: 0, key: from + index }
     if (row !== last) rows.push(row)
     row.count += 1
-    row.calls.push({ name: entry.name, target: entry.target })
+    row.calls.push({ name: entry.name, target: entry.target, ...(entry.note !== undefined && { note: entry.note }) })
     if (entry.subagent) row.subagents += 1
     const tally = row.tools.find(({ name }) => name === entry.name)
     if (tally) tally.count += 1

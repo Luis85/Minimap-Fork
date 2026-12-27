@@ -169,5 +169,7 @@ export function referenceLabel(reference: NativeDraft['references'][number]): st
       return reference.entry + ':' + reference.line
     case 'quote':
       return reference.text
+    case 'minimap-item':
+      return reference.title
   }
 }

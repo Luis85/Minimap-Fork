@@ -1,0 +1,72 @@
+/** Die Geräteansichten von E200. Der Aufrufer kennt nur Kennungen der Freigabe, keine lokalen Ordner. */
+import * as v from 'valibot'
+import { sessionIdSchema } from '../brands'
+import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
+
+const profile = v.strictObject({})
+const session = sessionIdSchema
+const one = v.strictObject({ session })
+const before = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(999_999_999))
+const { id: _id, ...command } = remoteCommand.entries
+const { sequence, prompt } = command
+const message = v.strictObject({ session, ...command })
+const action = v.pipe(
+  v.strictObject({ session, action: remoteAction }),
+  v.check((input) => input.action.id === input.session)
+)
+const project = remoteStart.entries.project
+const inProject = v.strictObject({ project })
+
+// Dieselben Tasten und derselbe wörtliche Text wie auf der Handyseite.
+const terminalInput = v.pipe(
+  v.strictObject({
+    session,
+    sequence,
+    kind: v.picklist(['prompt', 'key', 'text']),
+    prompt: v.optional(prompt),
+    key: v.optional(remoteTerminalKey),
+    text: v.optional(remoteTerminalText)
+  }),
+  v.check(
+    (input) =>
+      input[input.kind] !== undefined &&
+      ['prompt', 'key', 'text'].filter((key) => Object.hasOwn(input, key)).length === 1
+  ),
+  v.transform(({ session, sequence, kind, prompt, key, text }) => {
+    if (kind === 'prompt') return { session, sequence, kind, prompt: prompt! } as const
+    if (kind === 'key') return { session, sequence, kind, key: key! } as const
+    return { session, sequence, kind, text: text! } as const
+  })
+)
+
+export const deviceInputs = Object.freeze({
+  'sessions.list': profile,
+  'sessions.watch': profile,
+  'remote.projects': profile,
+  'sessions.get': one,
+  'sessions.read': v.strictObject({ session, before }),
+  'sessions.timeline': one,
+  'sessions.send': message,
+  'sessions.steer': message,
+  'pull-requests.list': inProject,
+  'pull-requests.inspect': v.strictObject({ project, id: project }),
+  'remote.screen': one,
+  'remote.input': terminalInput,
+  'sessions.answer': v.pipe(
+    action,
+    v.check(({ action: { decision } }) => ['approve', 'approve-session', 'deny', 'reply'].includes(decision))
+  ),
+  'sessions.interrupt': v.pipe(
+    action,
+    v.check(({ action: { decision } }) => decision === 'interrupt')
+  ),
+  'sessions.start': v.strictObject({ ...remoteStart.entries, kind: v.literal('native') }),
+  'providers.connection': inProject,
+  'providers.capabilities': inProject
+})
+
+type DeviceOperationId = keyof typeof deviceInputs
+
+export function deviceInput(id: string): v.GenericSchema | undefined {
+  return Object.hasOwn(deviceInputs, id) ? deviceInputs[id as DeviceOperationId] : undefined
+}

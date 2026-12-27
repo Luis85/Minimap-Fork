@@ -24,7 +24,8 @@ describe('Anfrage an GitHub', () => {
           'message=@geheim.txt',
           '-f',
           'tagger[name]=Minimap'
-        ]
+        ],
+        undefined
       ]
     ])
   })
@@ -33,6 +34,16 @@ describe('Anfrage an GitHub', () => {
     expect(await createRequest(async () => '\n')({ ...get, method: 'DELETE' })).toEqual({ value: undefined })
     expect(await createRequest(async () => '<html>')(get)).toEqual({ reason: 'unavailable' })
     expect(await createRequest(async () => undefined)(get)).toEqual({ reason: 'unavailable' })
+  })
+
+  it('gibt das Signal an gh weiter; nach dem Abbruch beginnt keine Anfrage mehr', async () => {
+    const run = vi.fn<GhRun>(async () => '{}')
+    const gone = new AbortController()
+    await createRequest(run)(get, gone.signal)
+    expect(run.mock.calls[0]?.[1]).toBe(gone.signal)
+    gone.abort()
+    expect(await createRequest(run)(get, gone.signal)).toEqual({ reason: 'unavailable' })
+    expect(run).toHaveBeenCalledOnce()
   })
 
   it('hält einen Fehler mit `errors` im Körper für einen Fehler', async () => {

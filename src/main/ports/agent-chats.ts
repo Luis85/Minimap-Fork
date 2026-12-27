@@ -39,6 +39,12 @@ type AgentChatsUnsure = Refused<'unavailable'>
 
 type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 
+/** Was die Inbox anhält: mit `all` den ganzen Agenten, sonst die einzeln pausierten Chats. */
+export interface AgentHalts {
+  all?: AgentHalt
+  chats: readonly string[]
+}
+
 /** Was der Nutzer in der Inbox anhält oder fortsetzt. */
 export interface AgentPauseListener {
   /** Die Pause oder `halt` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
@@ -67,19 +73,20 @@ export interface AgentChats {
    * Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. Steht dort unter der Adresse des Agenten
    * schon eine, die nicht von ihm ist, bleibt es bei dieser einen (`ok`): Ein Profil des Projekts war inzwischen da.
    * Das zeigt immer der Chat, auch wenn der Agent nach einem Absturz nur weiß, dass er zu schreiben begann.
+   * `unavailable`: Ein Commit kam dazwischen; vielleicht steht sie schon im Chat. Dieselbe Antwort bald erneut schicken.
    */
   reply(
     root: AbsolutePath,
     agentId: string,
     reply: AgentChatReply
-  ): Promise<{ ok: true } | { reason: AgentChatRefusal }>
+  ): Promise<{ ok: true } | { reason: AgentChatRefusal } | AgentChatsUnsure>
   /**
    * Welche Chats der Nutzer gerade anhält: mit der Pause der Inbox alle, sonst die einzeln pausierten. Ist der Stand
    * nicht lesbar, gelten alle als pausiert, wie bei der Zustellung der Inbox.
    */
   paused(root: AbsolutePath, agentId: string): Promise<(chat: string) => boolean>
-  /** Warum die Inbox hier anhält, ohne dass der Nutzer pausierte; `paused` hält dann schon alles an. */
-  halt(root: AbsolutePath): Promise<AgentHalt | undefined>
+  /** Warum `paused` hier anhält, für die Anzeige; nichts, solange der Stand noch nicht bekannt ist. */
+  halt(root: AbsolutePath, agentId: string): Promise<AgentHalts | undefined>
   /** Meldet Pausen und Notstopps aller Ordner; das Ergebnis meldet ab. */
   follow(listener: AgentPauseListener): Disposable
 }

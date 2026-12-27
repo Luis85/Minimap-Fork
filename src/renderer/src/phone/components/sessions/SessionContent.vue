@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Was es in einer Session zu lesen gibt: den Bildschirm ihres Terminals oder den Verlauf. */
-import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
-import type { Attached } from '../../api/sessions'
+import type { RemoteHistory, RemoteQueued, RemoteRequest, RemoteRow, RemoteView } from '../../../../../shared/remote'
+import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import ChatHistory from '../chat/ChatHistory.vue'
 import LoadingState from '../ui/LoadingState.vue'
@@ -10,20 +10,24 @@ import TerminalScreen from './TerminalScreen.vue'
 defineProps<{
   /** Fehlt, bis die Session geladen ist. */
   view: RemoteView | undefined
+  /** Die Kennung der Session. */
+  session: string
   /** Der Rechner antwortete, aber nicht mit einem Stand. */
   failed: boolean
   history: RemoteHistory | undefined
   /** Älteres ist unterwegs. */
   loading: boolean
   provider: RemoteRow['provider']
-  /** Eine Anfrage steht darunter. */
-  asked: boolean
-  /** Der eigene Text, solange er unterwegs ist. */
-  sending: string | undefined
-  /** Was mit ihm geht. */
-  carried: Attached
+  /** Die offene Anfrage. */
+  asked: RemoteRequest | undefined
+  /** Die eigene Nachricht, solange sie unterwegs ist. */
+  sending: Message | undefined
+  /** Sie steht im Verlauf, ihr Auftrag hat aber noch nicht begonnen. */
+  awaited: boolean
   tree: ChatPlace
   locked: boolean
+  /** Die letzte Antwort lässt sich mit einem Daumen beantworten. */
+  judges: boolean
 }>()
 defineEmits<{
   earlier: []
@@ -31,7 +35,7 @@ defineEmits<{
   open: [row: RemoteRow]
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
-  'go-on': []
+  judge: [text: string]
 }>()
 </script>
 
@@ -41,16 +45,18 @@ defineEmits<{
   <ChatHistory
     v-else
     :view="view"
+    :session="session"
     :history="history"
     :loading="loading"
     :provider="provider"
     :asked="asked"
     :sending="sending"
-    :carried="carried"
+    :awaited="awaited"
     :tree="tree"
     :locked="locked"
+    :judges="judges"
+    @judge="$emit('judge', $event)"
     @withdraw="$emit('withdraw', $event)"
-    @go-on="$emit('go-on')"
     @earlier="$emit('earlier')"
     @open="$emit('open', $event)"
     @spot="$emit('spot', $event)"

@@ -40,7 +40,7 @@ interface World {
 
 async function show({ works = [], stands = [stand()], sure = true, ...world }: World = {}) {
   const api = createFakeApi()
-  api.answer(pullRequests.claims, () => stands)
+  api.streams.stream('pull-requests.watch-claims', () => ({ stands }))
   api.answer(costs.machineLabel, () => ({ label: 'DESKTOP-B' }))
   const { wrapper } = mountWithApp(PrStack, { api, attach: true })
   useWorkflowRunsStore().stack = { works, haltedTickets: [], ...(world.lane && { lane: world.lane }) }
@@ -172,7 +172,7 @@ describe('Freigeben', () => {
     await no.wrapper.get('[aria-label="PR 344 freigeben"]').trigger('click')
     await flushPromises()
     expect(release.mock.calls[0]).toEqual([{ repository: 'org/demo', number: 344, tag: commitOf('b') }])
-    no.api.emit('pullRequests.claimsChanged', [stand()])
+    no.api.streams.change('pull-requests.watch-claims', { stands: [stand()] })
     await flushPromises()
     expect(no.wrapper.find('[data-claim]').exists()).toBe(false)
   })
@@ -213,7 +213,7 @@ describe('Fastlane', () => {
     const control = wrapper.get('[role=switch]')
     expect(control.attributes('aria-checked')).toBe('true')
     await control.trigger('click')
-    api.emit('pullRequests.claimsChanged', [stand({})])
+    api.streams.change('pull-requests.watch-claims', { stands: [stand({})] })
     await flushPromises()
     expect(control.attributes('aria-checked')).toBe('false')
     expect(wrapper.find('[role=alert]').exists()).toBe(false)

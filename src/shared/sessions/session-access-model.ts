@@ -14,6 +14,7 @@ export const noAccess: SessionAccess = {
   stopping: {},
   rounds: {},
   typing: {},
+  queuedKeys: {},
   attaching: {}
 }
 
@@ -111,6 +112,8 @@ export interface SessionAccess {
   /** Je Session, wie oft ein Beenden begonnen hat. */
   readonly rounds: Readonly<Record<string, number>>
   /** Nur eine automatisierte Eingabe je Terminal. */
+  /** Manuelle Eingaben während einer Anweisung, gebunden an Besitzer und PTY. */
+  readonly queuedKeys: Readonly<Record<string, readonly { owner: ConnectionId; pty: number; data: string }[]>>
   readonly typing: Readonly<Record<string, 'rename' | 'prompt'>>
   /** Die Anhängen, nach Nummer. */
   readonly attaching: Readonly<Record<string, Attempt>>

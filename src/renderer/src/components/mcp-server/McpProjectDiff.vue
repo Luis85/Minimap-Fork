@@ -22,6 +22,8 @@ defineProps<{
   changed: boolean
   /** Das Schreiben läuft; Esc schließt dann nicht. */
   busy: boolean
+  /** Lange gleiche Läufe falten (das Projekt-Kit hat Tausende Zeilen, geteilte-domaene/11). */
+  fold?: boolean
 }>()
 const emit = defineEmits<{ confirm: []; close: [] }>()
 
@@ -32,6 +34,7 @@ const t = useMessages()
   <ModalDialog
     v-slot="{ close }"
     :busy="busy"
+    return-focus
     class="modal-dialog question-dialog mcp-diff-dialog"
     role="alertdialog"
     aria-labelledby="mcp-diff-title"
@@ -56,6 +59,7 @@ const t = useMessages()
       :failure="undefined"
       :words="{ binary: '', empty: t.mcpServer.diff.empty, truncated: '' }"
       wrap
+      :fold="fold"
     />
     <div class="actions">
       <button type="button" class="button quiet" autofocus :disabled="busy" @click="close">
@@ -86,6 +90,8 @@ const t = useMessages()
 
 /* Die Wurzel von DiffBody trägt den Bereich dieser Komponente mit. */
 .mcp-diff-dialog .diff {
+  /* Hält die verborgenen Zeilentexte (absolut gesetzt) im eigenen Scrollbereich; sonst rollte auch der Dialog. */
+  position: relative;
   max-height: min(420px, 55vh);
   padding-bottom: 8px;
 }

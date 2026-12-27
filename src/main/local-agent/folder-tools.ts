@@ -8,6 +8,7 @@ import type { Refused } from '../../shared/file-problem'
 import { FOLDER_TOOL_LIMITS, type ToolReason } from '../../shared/local-agent/tools'
 import type { TextLineMatch } from '../../shared/text-search'
 import { sniffImageType } from '../../shared/workflow/images'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FolderSearch, FolderSearchEnd } from '../ports/folder-search'
 import { ownTool } from './own-tool'
@@ -31,7 +32,7 @@ const findFilesTool = ({ files, search }: FolderPorts): LocalTool =>
   ownTool('find_files', 'none', async ({ pattern, path = '' }, context) => {
     const place = await searchPlace(files, context, path)
     if ('reason' in place) return refusedStep(place.reason)
-    const { end, kept, more } = await collect<{ path: string }, FolderSearchEnd>(
+    const { end, kept, stopped } = await collect<{ path: string }, FolderSearchEnd>(
       { place, signal: context.signal, most: FOLDER_TOOL_LIMITS.files },
       (signal, found) =>
         search.files(
@@ -43,7 +44,7 @@ const findFilesTool = ({ files, search }: FolderPorts): LocalTool =>
     return foundStep(
       context,
       kept.map((item) => item.path),
-      more && FOLDER_TOOL_LIMITS.files
+      stopped
     )
   })
 
@@ -51,7 +52,7 @@ const grepTool = ({ files, search }: FolderPorts): LocalTool =>
   ownTool('grep', 'none', async ({ pattern, path = '', glob, ignore_case: ignoreCase = false }, context) => {
     const place = await searchPlace(files, context, path)
     if ('reason' in place) return refusedStep(place.reason)
-    const { end, kept, more } = await collect<TextLineMatch, FolderSearchEnd>(
+    const { end, kept, stopped } = await collect<TextLineMatch, FolderSearchEnd>(
       { place, signal: context.signal, most: FOLDER_TOOL_LIMITS.matches },
       (signal, found) =>
         search.lines(
@@ -69,7 +70,7 @@ const grepTool = ({ files, search }: FolderPorts): LocalTool =>
         )
     )
     if ('reason' in end) return refusedStep(SEARCH_REASONS[end.reason])
-    return foundStep(context, kept.map(matchLine), more && FOLDER_TOOL_LIMITS.matches)
+    return foundStep(context, kept.map(matchLine), stopped)
   })
 
 /** Der Typ kommt aus den ersten Bytes, nicht aus der Endung. */
@@ -85,10 +86,14 @@ const viewImageTool = ({ files }: FolderPorts): LocalTool =>
     return resultStep({ text: entry, images: [{ mimeType, data: Buffer.from(read.data).toString('base64') }] })
   })
 
-export const folderTools = (ports: FolderPorts): LocalTool[] => [
-  readFileTool(ports.files, true),
-  listDirTool(ports.files),
-  findFilesTool(ports),
-  grepTool(ports),
-  viewImageTool(ports)
-]
+export function folderTools({ files, search }: FolderPorts): LocalTool[] {
+  // Minimaps Datenordner liegt für jedes Werkzeug außerhalb (agenten-zugriff/65).
+  const ports = { files: agentView(files), search }
+  return [
+    readFileTool(ports.files, true),
+    listDirTool(ports.files),
+    findFilesTool(ports),
+    grepTool(ports),
+    viewImageTool(ports)
+  ]
+}

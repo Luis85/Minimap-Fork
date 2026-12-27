@@ -1,32 +1,139 @@
+import { preflightHandlers } from './sessions/preflight'
+import { turnHandlers } from './sessions/turns'
+import { sessionCommands } from './sessions/commands'
 /**
  * Das Register der Handler (agenten-zugriff/14): je Operation des Kerns (`KERNEL_OPERATIONS`) genau ein Handler.
  * Fehlt einer, scheitert das Übersetzen (`OperationHandlers`), wie bei `router.area`. Der Handler bekommt den
  * Aufrufer und die geprüfte Eingabe und läuft erst nach dem Zugriff (`./gate.ts`). Die Ports des Kerns kommen als
  * Teile dieser Fabrik herein.
  */
+import { sessionHandlers, type SessionReaders } from './sessions/handlers'
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
+import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
+import { boardChangeHandlers, type BoardChangeHandlerParts } from './board/change-handlers'
+import { boardHandlers, type BoardHandlerParts } from './board/handlers'
+import { boardFeatureHandlers, type BoardFeatureHandlerParts } from './board/feature-handlers'
+import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
+import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
+import { boardReviewWriteHandlers, type BoardReviewWriteHandlerParts } from './board/review-write-handlers'
+import { boardSettingsHandlers, type BoardSettingsHandlerParts } from './board/settings-handlers'
+import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
+import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
+import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
+import { coreHandlers, type CoreHandlerParts } from './core/handlers'
+import { pullView } from './device-pulls'
+import { withViews } from './device-views'
+import { deviceOperations, deviceViews } from './devices/views'
+import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
+import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sessions'
+import type { probeOperations } from './probe-operations'
+import { projectHandlers } from './devices/project-handlers'
+import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
+import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
+import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
+import { ownChatHandlers, type OwnChatHandlerParts } from './own-chat/handlers'
+import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
+import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
+import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
+import { workflowRightsHandlers } from './workflows/rights-handlers'
+import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
+import { workflowRunHandlers } from './workflows/run-handlers'
+import { workflowStartHandlers } from './workflows/start-handlers'
+import { workflowSteerHandlers } from './workflows/steer-handlers'
 
 /**
  * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08),
  * Anwendungsfall 2 dazu den Weg zu einem Fenster, die Dateien und die Namen der Aufrufer (agenten-zugriff/10), das ECS
- * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78).
+ * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78), der eigene Chat
+ * die nativen Chats (remote-control/127),
+ * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
+ * `board.*` und `workflows.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
+ * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
+ * `devices.*` das Register der gekoppelten Geräte (agenten-zugriff/59),
+ * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42),
+ * `project-kit.*` den Dienst des Projekt-Kits der Umgebung (geteilte-domaene/11).
  */
 export type AgentApiHandlerParts = ViewHandlerParts &
   ShowHandlerParts &
-  EcsHandlerParts & { autopilots: AutopilotHandlerParts }
-
-export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
-  return {
-    ...viewHandlers(parts),
-    ...showHandlers(parts),
-    ...ecsHandlers(parts),
-    ...ecsDecisionHandlers,
-    ...autopilotHandlers(parts.autopilots)
+  EcsHandlerParts &
+  CoreHandlerParts &
+  CatalogHandlerParts &
+  BoardHandlerParts &
+  BoardChangeHandlerParts &
+  BoardFeatureHandlerParts &
+  BoardSettingsHandlerParts &
+  EventHandlerParts &
+  ProjectKitHandlerParts &
+  BoardWatchHandlerParts &
+  BoardLookUpHandlerParts &
+  BoardReviewHandlerParts &
+  BoardReviewWriteHandlerParts &
+  TicketCopyHandlerParts &
+  WorkflowReadingHandlerParts &
+  WorkflowRunHandlerParts &
+  WorkflowAssistantHandlerParts &
+  AccessHandlerParts &
+  DeviceHandlerParts & {
+    sessionReaders?: SessionReaders | undefined
+    autopilots: AutopilotHandlerParts
+    chats: OwnChatHandlerParts
   }
+
+export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations>
+export function agentApiHandlers(parts: { probe: true }): OperationHandlers<typeof probeOperations>
+export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) {
+  if ('probe' in parts) {
+    const views = [...deviceSessionOperations, ...deviceWriteOperations] as const
+    return withViews<typeof probeOperations, typeof views>(
+      { ...sessionHandlers(), ...turnHandlers(), ...projectHandlers() },
+      views,
+      { ...deviceSessionHandlers, ...deviceWriteHandlers }
+    )
+  }
+  return withViews<KernelOperations, typeof deviceOperations>(
+    {
+      ...sessionHandlers(parts.sessionReaders),
+      ...sessionCommands(parts.sessionReaders),
+      ...turnHandlers(parts.sessionReaders),
+      ...preflightHandlers(parts.sessionReaders),
+      ...viewHandlers(parts),
+      ...showHandlers(parts),
+      ...ecsHandlers(parts),
+      ...ecsDecisionHandlers,
+      ...autopilotHandlers(parts.autopilots),
+      ...ownChatHandlers(parts.chats),
+      ...coreHandlers(parts),
+      ...catalogHandlers(parts),
+      ...boardHandlers(parts),
+      ...boardChangeHandlers(parts),
+      ...boardFeatureHandlers(parts),
+      ...boardSettingsHandlers(parts),
+      ...boardWatchHandlers(parts),
+      ...boardLookUpHandlers(parts),
+      ...boardReviewHandlers(parts),
+      ...boardReviewWriteHandlers(parts),
+      ...ticketCopyHandlers(parts),
+      ...workflowReadingHandlers(parts),
+      ...workflowRunHandlers(parts),
+      ...workflowRightsHandlers(parts),
+      ...workflowStartHandlers(parts),
+      ...workflowSteerHandlers(parts),
+      ...workflowAssistantHandlers(parts),
+      ...accessHandlers(parts),
+      ...deviceHandlers(parts),
+      ...remoteTerminalHandlers(),
+      ...projectHandlers(),
+      ...eventHandlers(parts),
+      ...projectKitHandlers(parts)
+    },
+    deviceOperations,
+    deviceViews,
+    pullView
+  )
 }

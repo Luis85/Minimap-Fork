@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/48, agenten-zugriff/42, agenten-zugriff/41, agent-inbox/62, agent-inbox/63, 77, app-rahmen/133, agent-inbox/64, mcp-server/15, 95
+**Blocked by:** agenten-zugriff/48, agenten-zugriff/42, agenten-zugriff/41, agent-inbox/70, agent-inbox/63, 77, app-rahmen/133, agent-inbox/64, mcp-server/15, 95
 
 **Status:** ready-for-agent
 

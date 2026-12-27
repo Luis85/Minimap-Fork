@@ -6,6 +6,7 @@ import { providerOfInstance } from '../../../../shared/accounts/instance'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import { readOffer, type StartProblem } from '../api/starts'
 import type { Attached } from '../api/sessions'
+import { refsOf } from '../api/mentions'
 import { chosen } from '../start/start-choice'
 import { useConnection } from './use-connection'
 import { treeForm, type useNewSession } from './use-new-session'
@@ -23,7 +24,10 @@ export function useTreeStart(start: ReturnType<typeof useNewSession>['start'], {
   const { send } = useConnection()
 
   /** `at`: der Chat, bei dem das Eingabefeld steht. `true`: Der neue hat begonnen. */
-  return (at: RemoteRow, { branches, prompt, concept, images = [], files = [] }: TreeStart): Promise<boolean> =>
+  return (
+    at: RemoteRow,
+    { branches, prompt, concept, images = [], files = [], mentions = [] }: TreeStart
+  ): Promise<boolean> =>
     start(async (): Promise<Omit<RemoteStart, 'request'> | StartProblem> => {
       if (at.projectId === undefined) return { reason: 'closed' }
       const offer = await readOffer(send, at.projectId)
@@ -40,7 +44,8 @@ export function useTreeStart(start: ReturnType<typeof useNewSession>['start'], {
         prompt,
         branches,
         ...(images.length && { images: [...images] }),
-        ...(files.length && { files: [...files] })
+        ...(files.length && { files: [...files] }),
+        ...(mentions.length && { mentions: refsOf(mentions) })
       }
     }, treeForm(at.id))
 }

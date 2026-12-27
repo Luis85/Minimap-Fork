@@ -7,7 +7,7 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
 import { fakeAppData } from '../../../fakes/app-data'
 import { fakeGitCli } from '../../../fakes/git-cli'
-import { CLEAN, folders, HEAD, listing, settle, VERSION } from './worktree-watch-fakes'
+import { CLEAN, folders, HEAD, listing, settle, showIn, VERSION } from './worktree-watch-fakes'
 import { fakePage } from '@tests/fakes/connection'
 
 /** Eine Seite, die mitschreibt, was sie bekommt; `looked`: wie oft und von wem „nachgesehen“. */
@@ -38,45 +38,52 @@ describe('Nachgesehen, und nichts war anders (worktree-management/30)', () => {
       worktreeProfile: jsonWorktrees(fakeAppData()),
       rootsChanged: vi.fn()
     })
-    // Ohne Beobachter im Fenster gibt es nichts anzumelden.
-    worktrees.announceNextLook(page, scopeOf)
-    worktrees.show('/repo', page, scopeOf)
-    await vi.waitFor(() => expect(sent('git.worktrees')).toHaveLength(1))
+    // Der Wunsch gilt der Umgebung, die das Fenster zeigt; ein Blick auf eine andere erfüllt ihn nicht.
+    worktrees.announceNextLook('/andere', page, scopeOf)
+    showIn(worktrees, '/repo', page, scopeOf)
+    await vi.waitFor(() => expect(sent('worktrees')).toHaveLength(1))
     const look = async () => {
       worktrees.sessionsChanged('/repo')
       await settle(20)
     }
     await look()
     expect(looked()).toEqual([])
-    worktrees.announceNextLook(page, scopeOf)
+    worktrees.announceNextLook('/repo', page, scopeOf)
     await look()
     await vi.waitFor(() => expect(looked()).toEqual(['worktrees']))
     await look()
     expect(looked()).toEqual(['worktrees'])
-    expect(sent('git.worktrees')).toHaveLength(1)
+    expect(sent('worktrees')).toHaveLength(1)
     endScopeOf(page)
   })
 
   it('der Beobachter des Checkouts ebenso', async () => {
     const { scopeOf, endScopeOf } = createConnectionScopes(vi.fn())
-    const { page, sent, looked } = pageWith()
-    const checkouts = createCheckoutWatch()
-    checkouts.showGitCheckout(absolutePath('/repo'), page, scopeOf, {
+    const { page, looked } = pageWith()
+    const checkouts = createCheckoutWatch({
       cli: cli(),
       files: { kind: async (path) => (/\.git$/.test(path) ? 'directory' : undefined), readText: async () => undefined }
     })
-    await vi.waitFor(() => expect(sent('git.checkout')).toHaveLength(1))
+    const repo = absolutePath('/repo')
+    const seen = vi.fn()
+    const following = checkouts.follow(repo, seen)
+    await vi.waitFor(() => expect(seen).toHaveBeenCalledTimes(1))
     const look = async () => {
-      checkouts.refreshGitCheckout(page, scopeOf)
+      checkouts.refreshGitCheckout(repo)
       await settle(20)
     }
     await look()
     expect(looked()).toEqual([])
-    checkouts.announceNextLook(page, scopeOf)
+    checkouts.announceNextLook(repo, page, scopeOf)
     await look()
     await vi.waitFor(() => expect(looked()).toEqual(['checkout']))
     await look()
     expect(looked()).toEqual(['checkout'])
+    // Ist das Fenster fort, geht auch sein Wunsch.
+    checkouts.announceNextLook(repo, page, scopeOf)
     endScopeOf(page)
+    await look()
+    expect(looked()).toEqual(['checkout'])
+    following.dispose()
   })
 })

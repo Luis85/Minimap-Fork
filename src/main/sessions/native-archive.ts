@@ -37,6 +37,12 @@ export function nativeArchive<T extends ArchiveItem>(
     return item?.entry.environment === root ? { value: { all: all.value, item } } : { reason: 'missing' as const }
   }
 
+  /** Ob es sie noch gibt, auch im Archiv und in einem Projekt, das zu ist. Lässt es sich nicht lesen, gilt sie als vorhanden. */
+  function exists(id: string): boolean {
+    const all = registry()
+    return 'reason' in all || all.value.has(id as SessionId)
+  }
+
   function shelve(root: AbsolutePath, id: SessionId, archived: boolean): NativeArchiveReply {
     const found = owned(root, id)
     if ('reason' in found) return { reason: found.reason === 'missing' ? 'gone' : 'storage' }
@@ -84,6 +90,7 @@ export function nativeArchive<T extends ArchiveItem>(
       save()
       changed(item.entry.environment)
     },
-    deleteHistory
+    deleteHistory,
+    exists
   }
 }

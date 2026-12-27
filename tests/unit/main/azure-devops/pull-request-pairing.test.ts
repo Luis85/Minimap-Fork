@@ -93,7 +93,7 @@ it('fragt bei fremdem origin oder unbestätigtem Projekt nichts, bleibt gekoppel
   expect(await record()).toBe(before)
 })
 it('hält einen Datensatz mit bösartigen Angaben für ungültig: kein Aufruf, kein lokaler Merge', async () => {
-  const { root, git, service, file, change, remote, record, calls, pair, merge } = await setup()
+  const { root, id, git, service, file, change, remote, record, calls, pair, merge } = await setup()
   ok(await remote(pair))
   const text = await record()
   const [main, asked] = [await git('rev-parse', 'main'), calls()]
@@ -104,14 +104,16 @@ it('hält einen Datensatz mit bösartigen Angaben für ungültig: kein Aufruf, k
   ] as const) {
     expect(text).toContain(from)
     await writeFile(file, text.replace(from, to))
-    expect(ok(await service.list(root))).toMatchObject({ items: [], invalid: 1 })
-    expect(await change(merge)).toEqual({ reason: 'missing' })
+    // Er steht als nicht lesbar in der Liste, ohne Plattform (native-pull-requests/29), und nichts lässt sich an ihm tun.
+    const damage = { kind: 'not-valid', field: 'azure_devops', unread: true }
+    expect(ok(await service.list(root))).toMatchObject({ items: [{ id, platform: null, damage }], invalid: 1 })
+    expect(await change(merge)).toEqual({ reason: 'damaged' })
   }
   expect(await git('rev-parse', 'main')).toBe(main)
   expect(calls()).toBe(asked)
 })
 it.each(['älteren', 'unlesbaren'] as const)(
-  'hält eine ältere Kopie neben einem unlesbaren Datensatz für einen Konflikt, geöffnet mit dem %s',
+  'sperrt eine ältere Kopie neben einem unlesbaren Datensatz und nennt den Schaden, geöffnet mit dem %s',
   async (opened) => {
     const { parts, git, service, remote, record, commit, pair, file, worktree, id } = await setup()
     const old = absolutePath(join(testFolder(), 'alt'))
@@ -128,7 +130,7 @@ it.each(['älteren', 'unlesbaren'] as const)(
     const at = opened === 'älteren' ? old : absolutePath(worktree)
     for (const kind of ['approve', 'merge', 'publish'] as const) {
       const { revision } = ok(await service.list(at))
-      expect(await service.change(at, revision, { ...version, kind }), kind).toEqual({ reason: 'conflict' })
+      expect(await service.change(at, revision, { ...version, kind }), kind).toEqual({ reason: 'damaged' })
     }
     expect(await git('rev-parse', 'main')).toBe(main)
   }

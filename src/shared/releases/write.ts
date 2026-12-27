@@ -2,7 +2,6 @@
  * Der Text einer Release-Datei nach dem Schreiben: eine Änderung an einer gelesenen Datei und eine neue Datei. Ob die
  * Werte taugen, entscheidet dasselbe Lesen wie sonst (`readRelease`) am fertigen Text. Rein, ohne Dateizugriff.
  */
-import { splitHead } from '../frontmatter'
 import {
   MAX_RELEASE_BYTES,
   type NewRelease,
@@ -10,10 +9,11 @@ import {
   type ReleaseFields,
   type ReleaseWriteReason
 } from './change'
-import { withHeadValue, type HeadValue } from './edit'
+import { withLastBreak } from '../yaml-write'
+import { pendingChanges, withHeadValues, type HeadValue } from './edit'
 import { RELEASE_SCHEMA, type ReadRelease, type ReleaseField, type ReleaseProblem } from './model'
 import { fitsReleaseNotes, withReleaseNotes } from './notes'
-import { readRelease } from './read'
+import { READING, readRelease, readReleaseHead, releaseOf, type ReleaseHead } from './read'
 import { isReleaseVersion, releaseFileName } from './version'
 
 type Written = { readonly text: string } | { readonly reason: ReleaseWriteReason }
@@ -43,23 +43,38 @@ function headValues({ scope, criteria, ...fields }: ReleaseChange['fields']): [R
   })
 }
 
+/** Ob jeder Schlüssel, der nicht geändert wurde, noch denselben Wert hat wie in der Datei `source`. */
+function keepsOthers(source: string, before: ReleaseHead, after: ReleaseHead, changed: readonly string[]): boolean {
+  const others = (data: ReleaseHead['data']): string =>
+    JSON.stringify(Object.entries(data).filter(([key]) => !changed.includes(key)))
+  const left = others(after.data)
+  return left === others(before.data) || left === others(withLastBreak(source, READING, before.data, before.data))
+}
+
 /**
- * Der Text mit den neuen Werten in der Frontmatter; BOM, Linien und alles darunter bleiben. Beim Veröffentlichen steht
- * auch ein leeres `shipped` da: Nichts ausgeliefert ist eine Aussage, ein fehlender Schlüssel nicht.
+ * Die Datei mit den neuen Werten in der Frontmatter, geschrieben und wieder gelesen; BOM, Linien und alles darunter
+ * bleiben. Beim Veröffentlichen steht auch ein leeres `shipped` da: Nichts ausgeliefert ist eine Aussage, ein fehlender
+ * Schlüssel nicht.
  */
-function withHead(source: string, values: readonly [ReleaseField, HeadValue][]): string {
-  const yaml = splitHead(source)?.yaml
-  if (yaml === undefined || values.length === 0) return source
-  const before = yaml.replace(/\r\n/g, '\n')
+function withHead(
+  source: string,
+  before: ReleaseHead,
+  values: readonly [ReleaseField, HeadValue][]
+): { text: string; head: ReleaseHead } | { reason: ReleaseWriteReason } {
   const releasing = values.some(([key, value]) => key === 'status' && value === 'released')
-  const after = values.reduce(
-    (text, [key, value]) => withHeadValue(text, key, value, releasing && key === 'shipped'),
-    before
+  const changes = pendingChanges(
+    before.data,
+    values.map(([key, value]) => ({ key, value, explicit: releasing && key === 'shipped' }))
   )
-  if (after === before) return source
-  const from = source.indexOf('\n') + 1
-  const eol = source[from - 2] === '\r' ? '\r\n' : '\n'
-  return source.slice(0, from) + after.replace(/\n/g, eol) + source.slice(from + yaml.length)
+  if (changes.length === 0) return { text: source, head: before }
+  const text = withHeadValues(source, before, changes)
+  if (text === undefined) return { reason: 'invalid-file' }
+  const head = readReleaseHead(text)
+  if ('reason' in head) return { reason: 'invalid-fields' }
+  const changed = changes.map(({ key }) => key)
+  return keepsOthers(source, before, head, changed) && pendingChanges(head.data, changes).length === 0
+    ? { text, head }
+    : { reason: 'invalid-file' }
 }
 
 const problemsOf = (read: ReadRelease): readonly ReleaseProblem[] =>
@@ -77,14 +92,18 @@ const fits = (text: string): boolean => new TextEncoder().encode(text).length <=
 /** Der Text der Datei `current` nach `change`, oder warum Minimap sie nicht schreibt. Den Stand prüft der Aufrufer. */
 export function changedRelease(current: string, change: Omit<ReleaseChange, 'hash'>): Written {
   const { fileName, fields, releaseNotes } = change
-  const before = readRelease(fileName, current)
+  const head = readReleaseHead(current)
+  if ('reason' in head) return { reason: 'invalid-file' }
+  const before = releaseOf(fileName, head)
   if (before.state === 'invalid') return { reason: 'invalid-file' }
   const values = headValues(fields)
   const changed = values.map(([key]) => key)
   if (before.release.status === 'released' && changed.some((key) => key !== 'follow_ups')) return { reason: 'released' }
   if (releaseNotes !== undefined && !fitsReleaseNotes(releaseNotes)) return { reason: 'invalid-fields' }
-  let text = withHead(current, values)
-  if (!accepted(before, readRelease(fileName, text), changed)) return { reason: 'invalid-fields' }
+  const next = withHead(current, head, values)
+  if ('reason' in next) return next
+  if (!accepted(before, releaseOf(fileName, next.head), changed)) return { reason: 'invalid-fields' }
+  let { text } = next
   if (releaseNotes !== undefined) {
     const bodyAt = text.length - before.release.body.length
     text = withReleaseNotes(text, bodyAt, releaseNotes, text.includes('\r\n') ? '\r\n' : '\n')

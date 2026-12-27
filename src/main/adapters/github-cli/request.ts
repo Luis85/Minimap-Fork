@@ -17,8 +17,8 @@ interface RestRequest {
   fields?: Readonly<Record<string, string>>
 }
 
-/** Führt `gh` mit diesen Argumenten aus; wirft wie `execFile`, `undefined` ohne `gh`. */
-export type GhRun = (args: string[]) => Promise<string | undefined>
+/** Führt `gh` mit diesen Argumenten aus; wirft wie `execFile`, `undefined` ohne `gh`. `signal` beendet es. */
+export type GhRun = (args: string[], signal?: AbortSignal) => Promise<string | undefined>
 
 /**
  * GitHub beantwortet das Schreiben ohne Recht mit 403 oder, damit niemand das Repository errät, mit 404. Die Texte kommen
@@ -37,13 +37,15 @@ export function requestFailure(error: unknown, method: RestRequest['method']): {
   return { reason: 'unavailable' }
 }
 
-export type GitHubRequest = (request: RestRequest) => Promise<RequestReply>
+/** Nach dem Abbruch durch `signal` beginnt keine Anfrage mehr. */
+export type GitHubRequest = (request: RestRequest, signal?: AbortSignal) => Promise<RequestReply>
 
 export function createRequest(run: GhRun = runGh): GitHubRequest {
-  return async ({ method, path, fields = {} }) => {
+  return async ({ method, path, fields = {} }, signal) => {
+    if (signal?.aborted) return { reason: 'unavailable' }
     const pairs = Object.entries(fields).flatMap(([name, value]) => ['-f', name + '=' + value])
     try {
-      const stdout = await run(['api', '--hostname', 'github.com', '-X', method, path, ...pairs])
+      const stdout = await run(['api', '--hostname', 'github.com', '-X', method, path, ...pairs], signal)
       if (stdout === undefined) return { reason: 'unavailable' }
       return { value: stdout.trim() ? (JSON.parse(stdout) as unknown) : undefined }
     } catch (error) {

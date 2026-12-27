@@ -13,11 +13,11 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartChoice } from '../../composables/use-start-choice'
 import { useStartImages } from '../../composables/use-start-images'
 import StartDock from '../start/StartDock.vue'
-import { startProblemText, writing } from '../../start/start-choice'
+import { writing } from '../../start/start-choice'
 import OfferState from '../start/OfferState.vue'
 import StartOptions from '../start/StartOptions.vue'
 import StartPlace from '../start/StartPlace.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import StartProgress from '../start/StartProgress.vue'
 
 const props = defineProps<{
   pull: RemotePull
@@ -36,7 +36,7 @@ const { allowed, projects, project, closed, offer: listed, failed, hint, load } 
 
 const offer = computed(() => listed.value && writing(listed.value))
 const { choice, pick } = useStartChoice(offer)
-const { images, attached } = useStartImages(props.pull.id, offer, choice)
+const { images, attached } = useStartImages(props.pull.id, offer, choice, project)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const message = computed(() => [props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!message.value)
@@ -49,20 +49,20 @@ function submit(): void {
 </script>
 
 <template>
-  <div class="stand">
+  <div class="flex-none px-4">
     <OfferState v-if="allowed" :hint="missing" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
-    <p v-if="starting" class="starting" role="status">{{ t.starting }}</p>
   </div>
-  <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
+  <StartProgress docked :starting="starting" :problem="problem" :text="message" :images="images" @retry="submit" />
   <StartDock
-    v-model="prompt"
+    :model-value="starting ? '' : prompt"
     :allowed="allowed"
-    :images="images"
+    :images="starting ? undefined : images"
     rests
     :ready="ready"
     :starting="starting"
     :label="t.ownAnswer"
     :action="t.reply"
+    @update:model-value="prompt = $event"
     @device="$emit('device')"
     @send="submit"
   >
@@ -72,16 +72,3 @@ function submit(): void {
     <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
   </StartDock>
 </template>
-
-<style scoped>
-.stand {
-  flex: none;
-  padding: 0 16px;
-}
-
-.starting {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-</style>

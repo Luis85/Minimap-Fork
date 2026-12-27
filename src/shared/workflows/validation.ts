@@ -1,5 +1,6 @@
 import { observedWaitSchema, triggerSchema, waitSchema } from './triggers'
 import { unwatchedPath } from './trigger-events'
+import { hearsOutsiders, lacksBranch } from './required-filter'
 import { fitsInputs } from './trigger-inputs'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
@@ -34,6 +35,8 @@ type FindingCode =
   | 'invalidCondition'
   | 'typeMismatch'
   | 'unwatchedPath'
+  | 'missingBranch'
+  | 'foreignComments'
   | 'triggerInputs'
   | 'commandPrompt'
   | 'sessionRights'
@@ -143,17 +146,22 @@ function allowedEvents(node: WorkflowNode, settings: TaskSettings) {
   )
 }
 
-/** Ein Pfad, den der Wächter der Umgebung nicht sieht, bekäme nie ein Ereignis (architecture/129). */
-function unwatched(settings: TaskSettings) {
-  return [v.safeParse(triggerSchema, settings['trigger']), v.safeParse(observedWaitSchema, settings['wait'])].some(
-    (parsed) => parsed.success && unwatchedPath(parsed.output)
-  )
+/** Worauf der Schritt hört und nie ein Ereignis bekäme: ein Pfad, den der Wächter nicht sieht (architecture/129), oder Commits ohne Branch (remote-control/236). */
+function deaf(settings: TaskSettings): FindingCode | undefined {
+  const heard = [
+    v.safeParse(triggerSchema, settings['trigger']),
+    v.safeParse(observedWaitSchema, settings['wait'])
+  ].flatMap((parsed) => (parsed.success ? [parsed.output] : []))
+  if (heard.some(unwatchedPath)) return 'unwatchedPath'
+  if (heard.some(lacksBranch)) return 'missingBranch'
+  return heard.some(hearsOutsiders) ? 'foreignComments' : undefined
 }
 
 function checkTask(node: WorkflowNode, settings: TaskSettings, report: Report) {
   const { completion, taskList } = settings
+  const unheard = deaf(settings)
   if (!allowedEvents(node, settings)) report(node.id, 'invalidSettings')
-  else if (unwatched(settings)) report(node.id, 'unwatchedPath')
+  else if (unheard) report(node.id, unheard)
   if (['human', 'prompt', 'agent', 'service'].includes(node.kind) && !completion) report(node.id, 'missingCompletion')
   if (node.kind === 'agent' && !node.agentId) report(node.id, 'invalidReference')
   if (node.kind === 'call' && (!node.calledWorkflowId || !node.calledVersion)) report(node.id, 'invalidReference')

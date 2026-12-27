@@ -21,8 +21,9 @@ import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { AbsolutePath } from '../../shared/brands'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
-import { switchedOff, switchedOrder } from '../../shared/plugins/order'
+import { isSwitchedOff, switchedOff, USER_EXTENSIONS, switchedOrder } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
+import type { ContributedOperations } from '../agent-api'
 import type { AppFiles } from '../host'
 import type { AppLanguage } from '../i18n'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
@@ -34,9 +35,10 @@ import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extensio
 import { createExtensionStatus } from '../ipc/plugins/extension-status'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
 import { createExtensionToolAnswers, type ExtensionToolAnswers } from '../ipc/plugins/extension-tool-answers'
+import { hostCallers } from '../ipc/plugins/host-callers'
 import { hostCapabilities } from '../ipc/plugins/host-capabilities'
 import { developmentFolderOf } from '../ipc/plugins/trust-exemption'
-import type { UserExtensions } from '../ipc/plugins/user-extensions'
+import type { MainPart, UserExtensions } from '../ipc/plugins/user-extensions'
 import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
 import type { McpEndpoint } from '../mcp-endpoint'
@@ -48,6 +50,7 @@ import type { LocalEvents } from '../page/local-events'
 import type { Broadcast } from '../page/publish'
 import { createUserMenu, type UserMenu } from '../ipc/plugins/user-menu'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
+import type { DataFolder, KnowsDataFolder } from '../ports/data-folder'
 import type { ExtensionToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -98,6 +101,8 @@ interface Options {
   broadcast: Broadcast
   /** Das Register der Fähigkeiten im Hauptprozess: Haupt-Teile bieten über den Host an (erweiterungen/35). */
   capabilities?: Pick<Capabilities, 'add' | 'get' | 'onChange'>
+  /** Wo sich anmeldet, wer das Tor rufen darf (agenten-zugriff/48). */
+  operations: Pick<ContributedOperations, 'add'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Trennt der Kern den Host wegen `slow-consumer`, erfährt die Aufsicht den Cursor zum Nachlesen (ADR 0027). */
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
@@ -118,6 +123,8 @@ interface Options {
    * `isQuitting`: ob sie gerade endet (für die Erweiterungs-Entwicklung, erweiterungen/32).
    */
   quit(): { request(cancelled: () => void): void; isQuitting?(): boolean }
+  /** Minimaps Datenordner für die Werkzeuge „extensions“ (agenten-zugriff/65). */
+  dataFolder?: DataFolder | undefined
 }
 
 /**
@@ -128,10 +135,18 @@ export const hostOf = (
   app: {
     readonly extensionHost?: ExtensionHostAppParts | undefined
     readonly coreConnection?: CoreConnectionIpc | undefined
+    readonly files?: KnowsDataFolder | undefined
   },
   quit: Options['quit'],
-  needs: Omit<Options, 'parts' | 'core' | 'quit'>
-) => extensionHostParts({ ...needs, parts: app.extensionHost, core: app.coreConnection, quit })
+  needs: Omit<Options, 'parts' | 'core' | 'quit' | 'dataFolder'>
+) =>
+  extensionHostParts({
+    ...needs,
+    parts: app.extensionHost,
+    core: app.coreConnection,
+    dataFolder: app.files?.dataFolder,
+    quit
+  })
 
 /** Die Aufsicht mit den Routen dazu, der Start nach den Routen und der Neustart als Schritt beim Beenden. */
 export function extensionHostParts(options: Options): Disposable &
@@ -151,6 +166,7 @@ export function extensionHostParts(options: Options): Disposable &
     inProcess: ExtensionToolCalls | undefined
     /** Die Befehle der Nutzer-Erweiterungen für das App-Menü (erweiterungen/28). */
     userMenu: UserMenu
+    waitingForTrust(): Promise<boolean>
     start(): void
     /** Ein Neustart ist vorgemerkt: Das Beenden gilt dann nur ihm (sandbox-projekt/09). */
     restarting(): boolean
@@ -177,20 +193,23 @@ export function extensionHostParts(options: Options): Disposable &
     isCore: (id) => corePlugins.some((plugin) => plugin.id === id),
     environmentOf: userExtensions.environmentOf
   })
+  const isOff = (id: string) => isSwitchedOff(id, corePlugins, settings.get('pluginSwitches'))
+  /** Gilt die Instanz in der Umgebung, ohne für das ganze Profil: aus den Nutzerdaten überall, aus einem Ordner nur dort? */
+  function appliesIn(part: Pick<MainPart, 'id' | 'key'>, environment: string | undefined): boolean {
+    const root = userExtensions.environmentOf(part.key)
+    if (part.key !== part.id && root !== environment) return false
+    return userExtensions.keyOf(part.id, root) === part.key
+  }
   const host = createExtensionHost({
     runtime: parts ? options.runtime : undefined,
     start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
-    disabled: () => switchedOff(corePlugins, settings.get('pluginSwitches')),
+    isOff,
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
     environmentOf: userExtensions.environmentOf,
-    mayIntercept(part, environment) {
-      const root = userExtensions.environmentOf(part.key)
-      if (part.key !== part.id && root !== environment) return false
-      return userExtensions.keyOf(part.id, root) === part.key
-    },
+    mayIntercept: appliesIn,
     environmentOpen(key) {
       const pages = options.registry.environmentPages()
       const root = userExtensions.environmentOf(key)
@@ -206,7 +225,7 @@ export function extensionHostParts(options: Options): Disposable &
   const diagnostics = bindExtensionDiagnostics(host, options.diagnostics, {
     environmentOf: userExtensions.environmentOf,
     keyOf: userExtensions.keyOf,
-    disabled: () => switchedOff(corePlugins, settings.get('pluginSwitches'))
+    isOff
   })
   const userMenu = createUserMenu({
     extensions: userExtensions,
@@ -215,11 +234,19 @@ export function extensionHostParts(options: Options): Disposable &
     host: options.platform.id
   })
   const status = createExtensionStatus(host, options.broadcast)
-  const { capabilities } = options
+  const { capabilities, operations } = options
+  // Der Schalter gilt sofort, noch vor dem Abgleich des Hosts.
+  const callers = hostCallers({
+    host,
+    operations,
+    appliesIn: (part, environment) => !isOff(part.id) && appliesIn(part, environment)
+  })
   // Geht die Ausnahme von der Vertrauensfrage an oder aus, gilt das sofort, ohne Neustart (erweiterungen/32).
   const exemption = capabilities?.onChange('trust-exemption', () => {
     userExtensions.exemptionChanged()
     void host.refresh()
+    // Was auch ohne die Ausnahme vertraut ist oder jetzt unter sie fällt, auch ohne Fenster (erweiterungen/97).
+    if (initial) void userExtensions.list().then(() => host.refresh())
   })
   const offered =
     options.capabilities &&
@@ -248,7 +275,10 @@ export function extensionHostParts(options: Options): Disposable &
   })
   const template = options.appFiles.bundled('packages', 'extension-api', 'template')
   const platform = pathPlatformFor(options.platform.id)
-  const inProcess = parts?.inProcess?.(extensionToolsServed({ tools, registry: options.registry, platform, template }))
+  const { dataFolder } = options
+  const inProcess = parts?.inProcess?.(
+    extensionToolsServed({ tools, registry: options.registry, platform, template, dataFolder })
+  )
   const httpServer = parts?.httpServer
   const overHttp =
     httpServer &&
@@ -259,7 +289,8 @@ export function extensionHostParts(options: Options): Disposable &
       tools,
       registry: options.registry,
       platform,
-      template
+      template,
+      dataFolder
     })
   let served: Disposable | undefined
   // Über den Katalog statt an den Einstellungen; ein Fehlschlag der Aufsicht gleicht sie selbst ab.
@@ -267,16 +298,32 @@ export function extensionHostParts(options: Options): Disposable &
     options.localEvents.on('extension.enabled', () => void host.refresh()),
     options.localEvents.on('extension.disabled', () => void host.refresh(), { where: { reason: 'switched-off' } })
   ]
-  const unsubscribe = () => switched.forEach((off) => off())
+  // Sind auf einmal alle Nutzer-Erweiterungen aus (Einstellung unlesbar, app-rahmen/133), nennt kein Ereignis jede einzeln.
+  const allOff = () => settings.get('pluginSwitches')[USER_EXTENSIONS] === 'off'
+  let wereAllOff = allOff()
+  const stopWatching = settings.onSet((key) => {
+    if (key !== 'pluginSwitches' || allOff() === wereAllOff) return
+    wereAllOff = allOff()
+    void host.refresh()
+  })
+  const unsubscribe = () => [...switched, stopWatching].forEach((off) => off())
   const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
     // Die Kern-Verbindung hat dieselbe Art, wird aber nie getrennt; sie zählt nie für den Host.
     if (connection.kind === 'extension-host' && !connection.core) host.slowConsumer(cursor)
   })
   let relaunch: boolean | undefined
   // Die erste Pflichtprüfung wartet auch auf die Ermittlung der installierten Erweiterungen.
+  let waiting: Promise<boolean> | undefined
+  function firstList() {
+    return (waiting ??= parts
+      ? userExtensions
+          .list()
+          .then((items) => items.some((item) => item.place === 'user' && item.state.kind === 'untrusted'))
+      : Promise.resolve(false))
+  }
   let initial: Promise<void> | undefined
   function checksReady() {
-    return (initial ??= parts ? userExtensions.list().then(() => host.refresh()) : Promise.resolve())
+    return (initial ??= parts ? firstList().then(() => host.refresh()) : Promise.resolve())
   }
   const routed: ExtensionHost & HostRoutes = {
     checksReady,
@@ -291,6 +338,7 @@ export function extensionHostParts(options: Options): Disposable &
     }
   }
   return {
+    waitingForTrust: () => firstList().catch(() => false),
     host: routed,
     routes: {
       extensionHost: routed,
@@ -311,7 +359,8 @@ export function extensionHostParts(options: Options): Disposable &
           diagnostics.opened(sender)
         }
       })
-      void checksReady()
+      // Nur den Hintergrundstart protokollieren. Pflichtprüfungen erhalten weiter die abgelehnte Zusage.
+      void checksReady().catch((error: unknown) => options.log.error('extensions.start', error))
     },
     closed(root) {
       userExtensions.release(root)
@@ -327,6 +376,7 @@ export function extensionHostParts(options: Options): Disposable &
       userMenu.dispose()
       status.dispose()
       offered?.dispose()
+      callers.dispose()
       exemption?.dispose()
       switchEvents.dispose()
       overHttp?.dispose()

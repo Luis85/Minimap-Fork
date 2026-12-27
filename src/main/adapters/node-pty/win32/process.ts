@@ -8,13 +8,6 @@ import { fatalExit, ptyHost, type PtyMessage, type PtyRequest } from './host'
 import { loadProcessJobs } from './job-object'
 import { readEnv } from '../../../../shared/env-catalog'
 
-declare global {
-  interface ImportMetaEnv {
-    /** Nur im E2E-Bau gesetzt, auf `on` (tests/e2e/build/electron.vite.config.ts). */
-    MINIMAP_E2E_SEAMS?: string | undefined
-  }
-}
-
 /**
  * Der Helfer für alle Terminals unter Windows (`pty.ts`). Er läuft ab
  * dem Start der App. node-pty ist nicht für mehrere Threads gebaut; ein eigener

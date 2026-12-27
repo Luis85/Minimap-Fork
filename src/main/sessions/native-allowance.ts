@@ -17,9 +17,16 @@ function lastingAllowance(entry: Pick<NativeEntry, 'allowsAll'>, save: () => Nat
   }
 }
 
-/** Was in diesem Chat ohne Rückfrage geht: das Erlaubte des Nutzers und das, was Minimap selbst prüft. */
+/** Was in diesem Chat ohne Rückfrage geht: das Erlaubte des Nutzers und das, was Minimap selbst prüft; dazu, was unbeantwortet blieb. */
 export const nativeAllowances = (
   entry: NativeEntry,
   save: () => NativeReply<true>,
   files: Parameters<typeof unaskedActions>[1]
-) => ({ lasting: lastingAllowance(entry, save), unasked: unaskedActions(entry, files) })
+) => ({
+  lasting: lastingAllowance(entry, save),
+  unasked: unaskedActions(entry, files),
+  unanswered(run: string) {
+    entry.unanswered = run
+    save()
+  }
+})

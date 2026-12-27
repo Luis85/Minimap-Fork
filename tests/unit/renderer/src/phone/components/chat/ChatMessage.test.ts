@@ -21,3 +21,11 @@ it('lässt deinen Auftrag im Wortlaut', () => {
   expect(wrapper.find('h1, b').exists()).toBe(false)
   expect(wrapper.get('.text').text()).toBe('# kein Titel\n<b>')
 })
+
+it('stellt das Kopieren unter deine Nachricht und ihre Anhänge', () => {
+  const wrapper = mount(ChatMessage, { props: { text: 'Los', images: 2, files: ['plan.md'] } })
+  const parts = [...wrapper.get('.own').element.children].map(({ className }) => className)
+  expect(parts.at(-1)).toContain('under')
+  expect(parts.indexOf('text')).toBe(1)
+  expect(wrapper.findAll('.own button')).toHaveLength(1)
+})

@@ -45,6 +45,7 @@ const session = schemaOf<Session>()(
       providerId: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
       account: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
       accountNumber: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
+      unclear: v.optional(v.literal(true)),
       hasNativeDraft: v.optional(v.boolean()),
       historyUnsaved: v.optional(v.boolean()),
       id: sessionId,
