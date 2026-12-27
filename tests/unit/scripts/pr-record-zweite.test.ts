@@ -317,3 +317,53 @@ describe('geschlossener Flow-Kopf mit doppeltem Schlüssel (E295/E296)', () => {
     })
   })
 })
+
+const yamlRecord = (head: string) => `---\n${head}\n---\n\n# Alt\n`
+const escapedBranch = String.raw`"feat\U00000075re/csv"`
+const duplicateMap = `{schema_version: 3, id: pr-alt, title: Alt, title: Neu, branch: ${escapedBranch}, base: main, extra: {branch: fremd}}`
+const duplicateBlock = [
+  'schema_version: 3',
+  'id: pr-alt',
+  'title: Alt',
+  String.raw`"br\x61nch": ` + escapedBranch,
+  'base: main',
+  'extra: {branch: fremd}',
+  'title: Neu'
+].join('\n')
+
+it.each([
+  ['Tag !!map', `!!map ${duplicateMap}`],
+  ['maskierter Blockschlüssel', duplicateBlock],
+  ['Kommentar nach ...', `${duplicateMap}\n...\n# branch: fremd`]
+])('sperrt bei anders geschriebenem YAML-Kopf nur die eigene Akte bei %s', (_, head) => {
+  const text = yamlRecord(head)
+  put('pr-alt.md', text)
+  const own = fresh('feature/csv')
+  expect.soft(own).toMatchObject({ status: 1, stdout: '' })
+  expect.soft(own.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+  expect.soft(contents(folder)).toEqual({ 'pr-alt.md': text })
+  const other = fresh('fremd')
+  const synced = run(['--sync'], [pull(8, 'abgleich')])
+  const stored = contents(folder)
+  expect.soft(stored['pr-alt.md']).toBe(text)
+  expect.soft({ other, synced }).toMatchObject({
+    other: { status: 0, stderr: '' },
+    synced: { status: 0, stderr: expect.stringMatching(/pr-alt\.md: .*übersprungen/) }
+  })
+  expect(Object.keys(stored)).toHaveLength(3)
+})
+
+it.each([
+  ['achtstelliger Escape', escapedBranch],
+  ['Backslash-Zeilenfortsetzung', '"feat\\\n  ure/csv"']
+])('sperrt einen ganzen Branch trotz kaputtem Syntaxrest bei %s (E295)', (_, source) => {
+  const text = yamlRecord(
+    `{schema_version: 3, id: pr-alt, title: Alt, title: Neu, branch: ${source}, base: main, rest: [}`
+  )
+  put('pr-alt.md', text)
+  expect(identityIn(text).branch).toBeUndefined()
+  const result = fresh('feature/csv')
+  expect.soft(result).toMatchObject({ status: 1, stdout: '' })
+  expect.soft(result.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+  expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+})
