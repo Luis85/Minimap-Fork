@@ -37,7 +37,10 @@ const props = defineProps<{
 const emit = defineEmits<{ open: [pull: RemotePull]; create: []; show: [place: DoingsPlace] }>()
 const t = useRemoteText()
 const messages = useMessages()
-const { about, loading, failed, refresh } = useAbout(props.session.id, () => props.status)
+const { about, loading, failed, refresh } = useAbout(
+  props.session.id,
+  () => props.status + (props.session.closed ? ' closed' : '')
+)
 const words = computed(() => messages.value.providerSettings.quotaPanel)
 const windows = computed(() =>
   (about.value?.quota ?? []).map((one) => ({

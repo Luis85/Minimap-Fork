@@ -89,6 +89,31 @@ it('öffnet sofort mit dem letzten Stand und seinem Alter; der neue kommt nach',
   expect(sheet(page).text()).toContain('86')
 })
 
+it.each([
+  ['danach', false],
+  ['mitten in einem Lesen', true]
+])('liest nach, wenn sein Projekt am Rechner aufgeht, %s', async (_when, reading) => {
+  Object.assign(computer.rows[0]!, { closed: true })
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => (answer = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const response = await computer.fetch(path, init)
+    // Was vorher zu lesen begann, kennt die Verknüpfung noch nicht.
+    if (reading && path.startsWith('/about/')) await waiting
+    return response
+  })
+  const page = await opened()
+  expect(sheet(page).text()).not.toContain('Vom Agenten')
+  const links = [{ kind: 'ticket' as const, id: 'export/7', title: 'Export bauen', by: 'agent' as const }]
+  computer.abouts.set('chat', { known: { ...known, links }, fresh: { ...fresh, links } })
+  Object.assign(computer.rows[0]!, { closed: undefined })
+  computer.changed()
+  await settle()
+  answer()
+  await settle()
+  expect(sheet(page).text()).toContain('Vom Agenten')
+})
+
 it('behält den letzten Stand, wenn das Lesen scheitert, und sagt es', async () => {
   const quota = slow()
   const page = await opened()
