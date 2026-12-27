@@ -26,7 +26,7 @@ export function terminalService(
     async () => undefined,
     (id) => updates.get(id)?.schedule()
   )
-  function observe(id: Session['id'], root: OpenEnvironment['path']) {
+  function observe(id: Session['id'], root: OpenEnvironment['path'], identity: string | undefined) {
     const changes = createStateSource<[]>()
     let count = 0
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -43,6 +43,8 @@ export function terminalService(
       if (path === root) schedule()
     })
     return {
+      root,
+      identity,
       schedule,
       subscribe(refresh: () => void) {
         const listener = changes.on(refresh)
@@ -54,7 +56,7 @@ export function terminalService(
             stopped = true
             listener.dispose()
             if (--count > 0) return
-            updates.delete(id)
+            if (updates.get(id)?.schedule === schedule) updates.delete(id)
             clearTimeout(timer)
             output?.dispose()
             listed.dispose()
@@ -91,6 +93,7 @@ export function terminalService(
         const attached = () => sources.terminals.terminalForInput(session.id)?.identity
         const original = attached()
         async function snapshot() {
+          if (attached() !== original) throw new Error('gone')
           const value = await terminal.read()
           if (!value?.terminal || !active() || attached() !== original) throw new Error('gone')
           return { seq: ++seq, value }
@@ -124,8 +127,13 @@ export function terminalService(
                 reading = false
               }
             }
-            const shared = updates.get(session.id) ?? observe(session.id, environment.path)
-            updates.set(session.id, shared)
+            // observeOutput bleibt an die ursprüngliche PTY gebunden, auch bei gleicher Sessionkennung.
+            let shared = updates.get(session.id)
+            if (!shared || shared.identity !== original || shared.root !== environment.path) {
+              shared?.schedule()
+              shared = observe(session.id, environment.path, original)
+              updates.set(session.id, shared)
+            }
             const listener = shared.subscribe(() => void refresh())
             return {
               dispose() {
