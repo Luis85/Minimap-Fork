@@ -67,8 +67,21 @@ describe('Die Zahl am Reiter', () => {
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
     computer.pullViews.set('p', { row: pull, view })
     await settle(5_000)
-    expect(page.find('.failed').exists()).toBe(true)
+    expect(page.find('[data-slot=failed-checks]').exists()).toBe(true)
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
+  })
+
+  it('nennt mit der Zahl am Reiter genau, was unter „Braucht dich“ steht, auch aus anderen Projekten', async () => {
+    computer.addPull({ id: 'a', number: 12, title: 'CSV-Export', ci: 'pending' })
+    computer.addPull({ id: 'b', title: 'Rot', ci: 'failed' })
+    computer.addPull({ id: 'c', title: 'Suche', handover: 'question', project: 'shop' })
+    const page = await pairedPage()
+    await openTab(page, 'Backlog')
+    expect(page.get('.master h2').text()).toBe('Braucht dich · 2')
+    expect(page.get('nav.tabs [aria-current]').text()).toContain('2')
+    await page.get('.master select[aria-label="Projekt"]').setValue('minimap')
+    expect(page.get('.master h2').text()).toBe('Braucht dich · 1')
+    expect(page.get('.master header').text()).toContain('1 weitere braucht dich')
   })
 
   it('zählt über einer offenen Session weiter, auch nach dem Neuladen dort', async () => {

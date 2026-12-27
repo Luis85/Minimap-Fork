@@ -3,6 +3,7 @@
  * Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion.
  * In der Übersicht führt ein Knopf in die Session dazu; fragt der Autopilot, antwortet man dort im Eingabefeld.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
@@ -127,9 +128,11 @@ const giving = computed(() => !!row.value.ready && mayHand.value)
 /** Außerhalb der Übersicht nur bei roten Prüfungen: Dort geht es darum, dass sie bestehen. */
 const acts = computed(() => (overview.value || !!suggested.value) && (giving.value || !!chat.value || !!beginIn.value))
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
+/** Die CI zuerst: Auf schmalem Schirm fällt das Letzte weg. Was ihn blockiert, steht in der Übersicht. */
 const states = computed(() => {
   const ci = checked.value ?? row.value.ci
-  return stateWords({ ...row.value, ...(ci && { ci }) }, messages.value.pullRequests, t.value.pulls)
+  const shown = { ...row.value, ...(ci && { ci }), blocked: false }
+  return stateWords(shown, messages.value.pullRequests, t.value.pulls).toSorted((a, b) => +!!b.look - +!!a.look)
 })
 const unread = computed(() => {
   if (failed.value) return t.value.pulls.oneUnread
@@ -145,7 +148,7 @@ const unread = computed(() => {
   <ScreenView>
     <template #header>
       <ScreenTop :title="row.title" long @back="$emit('back')">
-        <p class="state">
+        <p data-slot="pull-state" class="m-0 flex min-w-0 gap-2.5 overflow-hidden">
           <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
           <template v-for="{ text, look } in states" :key="text"
             ><StateWord v-if="look" :look="look" :text="text" /><span v-else>{{ text }}</span></template
@@ -155,7 +158,9 @@ const unread = computed(() => {
       </ScreenTop>
       <PullTabs v-model="tab" :panel="panel" />
       <ScreenNotice :text="unread">
-        <button type="button" class="button" :disabled="loading" @click="load">{{ t.retry }}</button>
+        <UButton class="flex-none" color="neutral" variant="ghost" :disabled="loading" @click="load">{{
+          t.retry
+        }}</UButton>
       </ScreenNotice>
       <ScreenNotice alert :text="unhanded && t.autopilot.problem[unhanded]" />
     </template>
@@ -176,6 +181,7 @@ const unread = computed(() => {
         :locked="locked"
         :question="question"
         :failed="failing"
+        :blockers="row.blocked ? row.blockers : undefined"
         :sessions="sessions"
         @hand="hand(row.id, $event)"
         @checks="reveal('checks')"
@@ -194,7 +200,7 @@ const unread = computed(() => {
     </ScreenContent>
     <template #footer>
       <ScreenDock v-if="answerIn && !overview" choice>
-        <button type="button" class="button primary" @click="reveal('overview')">{{ t.reply }}</button>
+        <UButton class="flex-1" @click="reveal('overview')">{{ t.reply }}</UButton>
       </ScreenDock>
       <PullDock
         v-else-if="answerIn"
@@ -231,13 +237,3 @@ const unread = computed(() => {
     </template>
   </ScreenView>
 </template>
-
-<style scoped>
-.state {
-  display: flex;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-}
-</style>

@@ -49,9 +49,9 @@ function submit(): void {
 </script>
 
 <template>
-  <div class="stand">
+  <div class="flex-none px-4">
     <OfferState v-if="allowed" :hint="missing" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
-    <p v-if="starting" class="starting" role="status">{{ t.starting }}</p>
+    <p v-if="starting" class="mt-3 mb-0 text-sm text-muted" role="status">{{ t.starting }}</p>
   </div>
   <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
   <StartDock
@@ -72,16 +72,3 @@ function submit(): void {
     <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
   </StartDock>
 </template>
-
-<style scoped>
-.stand {
-  flex: none;
-  padding: 0 16px;
-}
-
-.starting {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-</style>

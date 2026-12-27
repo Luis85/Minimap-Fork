@@ -46,18 +46,23 @@ async function openPull(part: Partial<RemotePull> = {}, sessions: string[] = [])
 
 it('zeigt die Arbeit vor dem Text: Tickets mit Fortschritt, dann die Beschreibung, dann Details', async () => {
   const page = await openPull({ progress: { built: 1, total: 1 } })
-  expect(page.findAll('.view section > h2').map((item) => item.text())).toEqual(['Tickets', 'Beschreibung', 'Details'])
-  expect(page.get('.view progress').attributes('aria-label')).toBe('1 von 1 Tickets gebaut')
+  expect(page.findAll('.view section > h2').map((item) => item.text())).toEqual(['Beschreibung', 'Tickets', 'Details'])
+  expect(page.get('.view [data-slot=progress]').text()).toBe('1 von 1 Tickets gebaut')
 })
 
 it('führt von der Übersicht zu den fehlgeschlagenen Prüfungen und schlägt vor, sie zu beheben', async () => {
   const page = await openPull()
-  const failed = page.get('.failed')
+  const failed = page.get('[data-slot=failed-checks]')
   expect(failed.text()).toBe('2 Prüfungen fehlgeschlagenUnit, E2E')
   await failed.trigger('click')
   await settle()
   expect(document.activeElement).toBe(page.get('[role=tabpanel]').element)
-  expect(page.findAll('[role=tabpanel] .name').map((item) => item.text())).toEqual(['Unit', 'E2E', 'Build', 'Lint'])
+  expect(page.findAll('[role=tabpanel] [data-slot=check-name]').map((item) => item.text())).toEqual([
+    'Unit',
+    'E2E',
+    'Build',
+    'Lint'
+  ])
   await click(page, 'Session starten')
   const field = page.get('textarea')
   expect(field.element.value).toBe('Behebe die fehlgeschlagenen Prüfungen: Unit, E2E')

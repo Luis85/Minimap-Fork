@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Über einem Teil des Pull Requests, der von der Plattform kommt: warum er fehlt, alt ist oder abweicht. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 defineProps<{ reason: string; loading: boolean }>()
@@ -8,25 +9,10 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <div class="part">
-    <p class="quiet" role="status">{{ reason }}</p>
-    <button type="button" class="button" :disabled="loading" @click="$emit('retry')">{{ t.retry }}</button>
+  <div class="flex min-h-11 items-center justify-between gap-3">
+    <p class="m-0 min-w-0 flex-1 text-sm wrap-anywhere text-muted" role="status">{{ reason }}</p>
+    <UButton class="flex-none" color="neutral" variant="outline" :disabled="loading" @click="$emit('retry')">{{
+      t.retry
+    }}</UButton>
   </div>
 </template>
-
-<style scoped>
-.part {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-}
-
-.part > p {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-</style>

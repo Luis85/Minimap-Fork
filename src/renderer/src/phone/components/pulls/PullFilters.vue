@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** Filter und Sortierung über dem Backlog, in einer Zeile, die seitlich rollt. Zur Wahl steht nur, was in der Liste vorkommt. */
-import { ArrowDownUp } from '@lucide/vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { ArrowDownUp, X } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
-import AppIcon from '../../../components/ui/AppIcon.vue'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { isFiltered, laneOf, pullGroups, pullSorts, unfiltered, type PullFilter } from '../../pulls/pull-list'
@@ -88,44 +88,17 @@ function clear(): void {
       :options="checks"
       @pick="change({ ci: $event })"
     />
-    <span v-if="narrowed" class="clears">
-      <button type="button" class="clear" :aria-label="t.pulls.filter.clear" @click="clear">
-        <AppIcon name="close" />
-      </button>
+    <!-- Am Ende, damit die Filter stehen bleiben, und immer im Bild: Was darunter durchrollt, endet vor dem Knopf. -->
+    <span v-if="narrowed" class="sticky -right-4 -mr-4 -ml-2 flex flex-none bg-default pr-4 pl-2">
+      <UButton
+        class="rounded-full"
+        :icon="X"
+        color="neutral"
+        variant="outline"
+        square
+        :aria-label="t.pulls.filter.clear"
+        @click="clear"
+      />
     </span>
   </div>
 </template>
-
-<style scoped>
-/* Am Ende, damit die Filter stehen bleiben, und immer im Bild: Was darunter durchrollt, endet vor dem Knopf. */
-.clears {
-  position: sticky;
-  right: -16px;
-  display: flex;
-  flex: none;
-  margin: 0 -16px 0 -8px;
-  padding: 0 16px 0 8px;
-  background: var(--base);
-}
-
-.clear {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-round);
-  cursor: pointer;
-}
-
-.clear::after {
-  position: absolute;
-  inset: -6px -5px;
-  content: '';
-}
-</style>

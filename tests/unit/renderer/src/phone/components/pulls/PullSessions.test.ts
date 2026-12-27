@@ -94,7 +94,7 @@ describe('Laufende Sessions', () => {
     expect(view(page).get('h1').text()).toBe('CSV-Export')
     await back(page)
     expect(page.find('.view').exists()).toBe(false)
-    expect(page.get('.master h1').text()).toBe('Backlog')
+    expect(page.get('.master header').text()).toContain('Backlog')
   })
 
   it('sehen aus wie in der Liste, mit Grund des Wartens und Schloss, dazu der Status', async () => {
@@ -147,7 +147,7 @@ describe('Neue Session', () => {
 
   it('fehlt ohne Worktree, und das steht bei den Details', async () => {
     const page = await openPull({ sessions: [], worktree: false, startIn: undefined })
-    expect(page.get('.facts').text()).toContain('WorktreeKeiner')
+    expect(page.get('.view dl').text()).toContain('WorktreeKeiner')
     expect(starter(page)).toBeUndefined()
   })
 
