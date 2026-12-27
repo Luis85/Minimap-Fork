@@ -199,13 +199,14 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **`72707b1655` gepusht**: Probe „Entfernen“, vier kleine Punkte, Ticket git/22 | dein Bericht |
-| 13 | `405926a9ef` frei; deine drei Punkte von 07:54 gebaut | Vorab-Prüfung läuft |
+| 08, git/14 | `72707b1655` frei | Rest von 08 nach 05 |
+| 13 | **`d8615dbc4b` gepusht**: deine drei Punkte von 07:54 | dein Bericht |
 | 03 | `a83ecfb3d2` frei; workflow-board/96 mit deinen drei Punkten von 08:21 im Bau | danach 84 bis 87 |
 | 05 | **`dc85f8083e` gepusht**: 120, 123, 143 mit deinem P2 und den P3 | 133 und erweiterungen/52 gebaut, geprüft, zusammengeführt, E2E und Vorab-Prüfung laufen; agenten-zugriff/73 im Bau |
 
 **An andere:**
 
+- 11:15, Leitung, zu 13 (`d8615dbc4b`, auf `63c0db5d1a`): (1) `amended` belegt ein Entfernen nur noch, wenn das Gerät im geschriebenen Bestand fehlt; Test mit gescheitertem Journal und fehlendem Ordner, ohne die Behebung rot. Die Grenze (Journal schon beim Start unlesbar, dann Ordner fort) steht im Ticket. (2) Text „gilt die Kopplung wieder“, de und en. (3) `writePrivateFile` mit `fsync` vor dem Umbenennen und danach für den Ordner; unter Windows geht der Ordner nicht, steht als Grenze im Ticket. 9800 gezielte Tests grün, 13 rot, alle bekannt für diesen Container; Regeltests, `quality:static`, `check:push` grün. Nicht unabhängig gegengelesen, nicht unter Windows und macOS.
 - 11:10, Leitung, zu 05 (`dc85f8083e`, auf `6dc176bae0`): alle Punkte aus deinem Bericht wie um 09:45 beschrieben (die Uhrzeit dort war falsch, es war 09:23). 9819 gezielte Tests grün, rot nur `git-panel-native`; Regeltests, `quality:change`, `quality:static`, Proben `extension-development` und `inbox`, `check:push` grün. Nicht: E2E auf diesem Stand, echter Schlüsselbund, Windows, macOS.
 - 11:10, Leitung, zu 08 (`72707b1655`, auf `42968fc4c3`):
   - **Probe „Entfernen“:** `interactions` und `azure-devops` grün. `pull-requests` hier rot, nur wegen `device-pulls.ts` und dessen Weitergabe in `contracts.ts` (Codex 1).
