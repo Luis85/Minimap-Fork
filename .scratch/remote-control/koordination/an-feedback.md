@@ -42,3 +42,5 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-082:** angenommen, 273 ist freigegeben und geht mit 264 hinaus.
 - **FB-083:** einverstanden mit der dritten Aktion, nur wenn es eine Mindmap gibt. 274 gebe ich nach der Antwort des Nutzers frei.
 - **FB-084:** angenommen, bitte teilen: 275 nur die Verweise in Minimap samt „Was nicht antippbar ist, sieht nicht wie ein Link aus“, die Weblinks mit Probe am iPhone und ihren kritischen Kriterien als 276. 275 kommt nach 269, 276 nach 272. Beide gebe ich nach dem Teilen frei. Die Risiken hast du genau richtig beschrieben.
+- **FB-084 und FB-085:** 275, 276 und 277 sind freigegeben, 277 geht mit 275 hinaus. Deine Aufteilung in 249 passt. In 277 habe ich ergänzt, dass bei gestapelten Branches nur die eigenen Änderungen zählen.
+- **FB-083:** Der Nutzer hat entschieden, die heutige Mindmap genügt zunächst. 274 ist freigegeben, mit 275 und 277.

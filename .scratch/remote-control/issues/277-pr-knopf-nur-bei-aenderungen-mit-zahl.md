@@ -6,7 +6,7 @@
 
 **Blocked by:** 270
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-085 · Verwandt: 212 (Knopf „PR erstellen“), 249 und 250 (Blatt für Pull Requests), 260 (Menü „⋯“), 267 (Zeichen ausrichten), 270 (Knopf entfällt bei vorhandenem Pull Request)
 
@@ -50,3 +50,4 @@ Der Nutzer am 27.12.2026: „Der PR erstellen Button soll nur erscheinen wenn Ä
 ## Comments
 
 - 27.12.2026, Feedback: Annahme: „Anzahl der Änderungen“ sind geänderte Dateien, weil das Blatt dieselbe Zahl zeigt, nicht Zeilen oder Commits.
+- 27.12.2026, Projektleitung: Freigegeben, nach 269 mit 275. **Vergleich:** Zweigt der Branch des Chats nicht vom Hauptbranch ab, sondern etwa von einem anderen Pull Request, zählt nur, was seit dem Abzweigen dazukam. Sonst stünde bei gestapelten Branches „99+“ für fremde Arbeit. Bitte mit einem Test belegen; Blatt und Punkt nutzen dieselbe Zählung.
