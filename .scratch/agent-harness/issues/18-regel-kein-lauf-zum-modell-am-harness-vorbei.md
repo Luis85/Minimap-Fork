@@ -22,3 +22,10 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: standard · Zeile in der Tabelle · manual
 
 ## Comments
+
+### 27.12.2026 · Aufrufstellen
+
+- `adc4e0c97e` und `4b12fd4314`: Der Grenztest prüft den Hauptprozess auf Adapterimporte und direkte Zugriffe auf Modellmethoden. Die in A8 und E72 genannten Terminal- und Hintergrundaufrufe sind einzeln aufgeführt. Die Prüfung wertet die Syntax aus. Sie führt keine fremden Module aus.
+- Vor der Umstellung blieb im Bestand allein `studio-assistants/model-proposals.ts` rot. `5c616138ac` bindet diesen Aufruf an einen isolierten Assistentenlauf mit Prüfung der Einwilligung und der Kontofreigabe. Die Git- und Studio-Erweiterungen erhalten keinen allgemeinen Zugang zum Sessionregister.
+- Linux mit Ersatzanbietern. 36 Tests zum isolierten Port und 27 Grenztests grün. Keine echte Modellabfrage. Paketprüfung offen.
+- `2640dac335` ergänzt die Gegenproben zu Kontowahl, Klammerung, Typzusätzen und berechneten Methodennamen. Einschließlich der Prüfung des Bestands sind 36 Grenztests grün.
