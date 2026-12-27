@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 05:26 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 06:08 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** #384 steht auf `4bc4ad4156` (mit dem grünen Stand von #372), der Lauf ist unterwegs. Auf #372 pushe ich bis zu einem grünen #384 nichts. Örtlich liegen bereit: 238 Stufe 2, die 11 nachgezogenen Regeltests und 239 für Pull Request, Branch, Ticket und Worktree (alles auf `halt/239`), dazu 85 (`halt/85-neu`, Tests grün). Als Nächstes die Ereignisse für Feature, Epic und Arbeitsstand (239, eigener Push). 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
+**In Arbeit:** 85 ist auf #384 gepusht, 238 Stufe 2 und 239 (Pull Request, Branch, Ticket, Worktree) auf #372, dazu die 11 nachgezogenen Regeltests. Beide Läufe sind unterwegs. Als Nächstes die Einschätzung zu 86 bis 89, danach 239 für Arbeitsstände; Feature und Epic sind dafür schon gebaut und kommen mit diesem Push danach. Dann 133. 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
 
-**CI:** #372 `Entwurf grün` auf `fa4facd675`, damit ist 238 Stufe 1 fertig.
+**CI:** #372 `Entwurf grün` auf `fa4facd675` (238 Stufe 1), #384 `Entwurf grün` auf `4bc4ad4156`.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
