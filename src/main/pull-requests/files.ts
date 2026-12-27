@@ -408,7 +408,7 @@ export async function persist(
   root: AbsolutePath,
   item: PullRequest,
   original?: Source,
-  stillAllowed?: () => Promise<boolean>
+  beforeWrite?: () => Promise<'busy' | 'stale' | undefined>
 ): Promise<PrResult<PullRequest>> {
   if (original?.item.damage?.kind === 'copies') return { reason: 'copies' }
   const path = original?.path ?? childEntry(directory, item.id + '.md')
@@ -416,11 +416,13 @@ export async function persist(
   if ('reason' in next) return next
   if (!path) return { reason: 'invalid' }
   if (!original) {
-    if (stillAllowed && !(await stillAllowed())) return { reason: 'busy' }
+    const denied = beforeWrite && (await beforeWrite())
+    if (denied) return { reason: denied }
     const made = await files.makeFolder(root, directory, { parents: true })
     if (typeof made !== 'string') return { reason: 'unavailable' }
   }
-  if (stillAllowed && !(await stillAllowed())) return { reason: 'busy' }
+  const denied = beforeWrite && (await beforeWrite())
+  if (denied) return { reason: denied }
   const result = await files.writeText(root, path, next.text, original ? { version: original.version } : 'absent')
   if ('reason' in result) return failure(result.reason)
   return { value: item }

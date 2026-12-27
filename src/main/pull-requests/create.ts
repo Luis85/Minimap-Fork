@@ -110,6 +110,15 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     const found = w.view.items.find((p) => open(p) && p.branch === input.branch)
     return found && duplicate(found, input)
   }
+  /** Zwischen dem Reservieren und Schreiben kann Git den Branch wechseln. Die Zusage des
+   * Schreibers nach der letzten Abfrage noch einmal ohne weitere Wartezeit auswerten. */
+  async function beforeRecord(w: Workspace, branch: string, held: Held): Promise<'stale' | 'busy' | undefined> {
+    const valid = await held.lease.checkWriters?.()
+    if ((await checkouts(w.root, git)).get(branch) !== held.path) return 'stale'
+    const project = await workContexts.projectId(w.root)
+    if (!('value' in project) || project.value !== w.project) return 'stale'
+    if (valid && !valid()) return 'busy'
+  }
   async function create(w: Workspace, input: PrCreate, held?: Held): Promise<PrResult<PullRequest>> {
     const { contextId, branch, base } = input
     const failure = await validate(w, input)
@@ -129,7 +138,7 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     item.worktree = path
     const copy = await copyTickets(parts, w.root, path, item, input.copyPackageTickets)
     if (copy) return { reason: copy }
-    const stored = await persist(files, path, item, undefined, held && (() => stillFree(held)))
+    const stored = await persist(files, path, item, undefined, held && (() => beforeRecord(w, branch, held)))
     if ('value' in stored) {
       delete w.state.pending[key]
       w.state.order = [...w.view.items.filter(open).map((p) => p.id), item.id]

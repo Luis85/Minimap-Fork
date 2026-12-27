@@ -75,6 +75,7 @@ async function provision(
   const id = created.value.id
   const original = await version(parts, path, id)
   if (!original) return unavailable
+  if (!(await make.current())) return { reason: 'stale' }
   const value = { username, contextId, id, version: original }
   const saved = parts.prProfile.records.change((previous) =>
     previous?.[key] ? undefined : { ...previous, [key]: value }
