@@ -4,7 +4,15 @@
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, find, restartApp, switchTo, test, waitUntil, windows } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { allowStarts, environment, pairPhone, panel, shareComputer, useStartState } from './ausgangslage.mjs'
+import {
+  allowStarts,
+  environment,
+  expectChats,
+  pairPhone,
+  panel,
+  shareComputer,
+  useStartState
+} from './ausgangslage.mjs'
 
 /** Die Zeile nennt nach dem Projekt, dass der Rechner es öffnet. */
 const projectRow = new RegExp(`^${projectName}`)
@@ -43,7 +51,8 @@ nordlicht(() => {
         const opened = await waitUntil(() => windows().find((window) => !before.includes(window)), {
           timeoutMsg: 'Das Fenster von Nordlicht ging nicht auf.'
         })
-        await expect(byRole('heading', 'Chats', phone.page)).toBeVisible()
+        await expectChats(phone.page)
+        await expect(byRole('heading', projectName, phone.page)).toBeVisible()
         expect(windows()).toHaveLength(2)
         return opened
       })
