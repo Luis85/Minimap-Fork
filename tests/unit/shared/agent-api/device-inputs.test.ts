@@ -77,3 +77,17 @@ describe('Eingaben der Geräte am Tor (E200)', () => {
     expect(v.parse(schema, { ...message, kind: 'prompt', prompt: ' Hallo ' })).toEqual({ ...message, kind: 'prompt' })
   })
 })
+
+const request = { ...run, requestId: 'A', actionId: 'B' }
+it.each([
+  { ...run, decision: 'interrupt' },
+  { ...request, decision: 'approve' },
+  { ...request, decision: 'deny' },
+  { ...request, decision: 'reply', text: 'Antwort' },
+  { id: session, sequence: 1, decision: 'key', key: 'escape' },
+  { id: session, sequence: 1, decision: 'type', text: 'Eingabe' }
+])('trennt Unterbrechen, Antworten und Terminaleingaben für $decision', (action) => {
+  const input = { session, action }
+  expect(v.is(deviceInputs['sessions.interrupt'], input)).toBe(action.decision === 'interrupt')
+  expect(v.is(deviceInputs['sessions.answer'], input)).toBe(['approve', 'deny', 'reply'].includes(action.decision))
+})

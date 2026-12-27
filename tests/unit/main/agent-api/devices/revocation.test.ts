@@ -119,3 +119,34 @@ it.each([false, true])('begrenzt auch die erste Aufnahme am Gerät mit Zusatzrec
   expect((await result[Symbol.asyncIterator]().next()).value).toEqual({ reason: 'reply-too-large' })
   expect(seen).toHaveBeenCalledWith(control)
 })
+
+it('misst die gleitende Minute unabhängig von Sprüngen der Systemzeit', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  try {
+    const gate = createAgentApiGate({
+      devices: { recognize: () => ({ id: 'A', control: false, start: false }), onChange: () => () => {} },
+      operations: [sessionsSend] as const,
+      access: { check: vi.fn() },
+      handlers: {
+        'sessions.send': {
+          device: true,
+          scope: callerScope,
+          async run({ input }) {
+            return { ok: true, value: { session: input.session, sequence: 1 } }
+          }
+        }
+      }
+    })
+    const phone = gate.forDevice('A', targets)
+    const send = () => phone.call('sessions.send', { session: 's', sequence: 0, prompt: 'Test' })
+    for (let i = 0; i < 30; i++) expect(await send()).toHaveProperty('ok', true)
+    vi.setSystemTime(Date.now() + 86_400_000)
+    vi.advanceTimersByTime(59_999)
+    expect(await send()).toEqual({ reason: 'rate-limited' })
+    vi.setSystemTime(0)
+    vi.advanceTimersByTime(1)
+    expect(await send()).toHaveProperty('ok', true)
+  } finally {
+    vi.useRealTimers()
+  }
+})

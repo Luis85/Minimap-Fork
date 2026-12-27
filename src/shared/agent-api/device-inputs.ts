@@ -51,8 +51,14 @@ export const deviceInputs = Object.freeze({
   'pull-requests.inspect': v.strictObject({ project, id: project }),
   'remote.screen': one,
   'remote.input': terminalInput,
-  'sessions.answer': action,
-  'sessions.interrupt': action,
+  'sessions.answer': v.pipe(
+    action,
+    v.check(({ action: { decision } }) => decision === 'approve' || decision === 'deny' || decision === 'reply')
+  ),
+  'sessions.interrupt': v.pipe(
+    action,
+    v.check(({ action: { decision } }) => decision === 'interrupt')
+  ),
   'sessions.start': v.strictObject({ ...remoteStart.entries, kind: v.literal('native') }),
   'providers.connection': inProject,
   'providers.capabilities': inProject
