@@ -6,6 +6,7 @@ import { globSync, readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { expect, it } from 'vitest'
 import { parse } from 'vue/compiler-sfc'
+import { reportsSurface, unreported } from './aufnahmen-flaechen'
 
 const root = 'src/renderer/src'
 const read = (file: string) => readFileSync(`${root}/${file}`, 'utf8')
@@ -68,10 +69,37 @@ it('erkennt eine neue Feldart trotz Auffangzweig und Erweiterungen einer Ausnahm
   expect(exceptions(store, 'COUNTED')).toEqual(['...more', 'open'])
 })
 
+function includesSurfaceCheck(node: ts.Expression): boolean {
+  if (ts.isParenthesizedExpression(node)) return includesSurfaceCheck(node.expression)
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.BarBarToken) {
+    return includesSurfaceCheck(node.left) || includesSurfaceCheck(node.right)
+  }
+  return node.getText() === 'surfaces.size > 0'
+}
+
+function surfacesBlock(store: ts.SourceFile) {
+  const shown = all(store, ts.isVariableDeclaration).find((node) => node.name.getText() === 'shown')?.initializer
+  if (!shown || !ts.isCallExpression(shown)) return false
+  const result = all(shown, ts.isReturnStatement).find((node) => node.parent.parent === shown.arguments[0])?.expression
+  if (!result || !ts.isCallExpression(result) || result.expression.getText() !== 'bounded') return false
+  const other = result.arguments[1]
+  return !!other && includesSurfaceCheck(other)
+}
+
+it.each(['false', 'surfaces.size > 1', 'false && surfaces.size > 0', '!(surfaces.size > 0)'])(
+  'erkennt eine unwirksame Sperre trotz Zugriff auf surfaces.size bei %s',
+  (condition) => {
+    const store = script(
+      `const shown = computed(() => { const present = surfaces.size > 0; return bounded([], covered || ${condition}) })`
+    )
+    expect(surfacesBlock(store)).toBe(false)
+  }
+)
+
 it('behandelt jede Feldart und hält die Ausnahmen für Seiten und Seitenbereiche geschlossen', () => {
   const store = script(read('stores/shown-files.ts'))
   expect(cases(store).sort()).toEqual(kinds(script(read('frame/layout.ts'))).sort())
-  expect(exceptions(store, 'COUNTED')).toEqual(['board', 'costs', 'features', 'grid', 'open', 'review', 'starting'])
+  expect(exceptions(store, 'COUNTED')).toEqual(['board', 'costs', 'features', 'grid', 'open', 'starting'])
   expect(exceptions(store, 'COUNTED_AREAS')).toEqual(['explorer', 'features'])
   const fallback = fields(store)?.caseBlock.clauses.find(ts.isDefaultClause)
   expect(fallback?.statements.find(ts.isReturnStatement)?.expression?.getText()).toBe('undefined')
@@ -81,6 +109,7 @@ it('behandelt jede Feldart und hält die Ausnahmen für Seiten und Seitenbereich
   )
   const checks = all(store, ts.isCallExpression).map((node) => node.getText())
   expect(checks).toContain('contents.includes(undefined)')
+  expect(surfacesBlock(store)).toBe(true)
   const properties = all(store, ts.isPropertyAccessExpression).map((node) => node.getText())
   for (const member of [
     'overlays.covered',
@@ -96,6 +125,7 @@ it('behandelt jede Feldart und hält die Ausnahmen für Seiten und Seitenbereich
 it('erfasst auch native Popover unabhängig von ihrem Namen und Menüs hinter beiden Hilfen', () => {
   const store = calls(read('stores/shown-files.ts'))
   expect(store).toContain('popovers.follow')
+  expect(store).toContain('popovers.refresh')
   const events = all(script(read('stores/shown-popovers.ts')), ts.isCallExpression)
     .filter((node) => {
       const [target, , , options] = node.arguments
@@ -118,6 +148,10 @@ it('erfasst auch native Popover unabhängig von ihrem Namen und Menüs hinter be
 })
 
 it.each([
+  'workflow/TicketDetails',
+  'sessions/NativeReview',
+  'sessions/NativeActivity',
+  'sessions/NativeDecision',
   'sessions/NativePopover',
   'sessions/NativeSubmitted',
   'sessions/NativeDraftReferences',
@@ -126,69 +160,12 @@ it.each([
   'preview/LinkExcerpt'
 ])('%s meldet sich auch ohne Menüanker oder geöffnete Dialoge', (path) => {
   const { descriptor } = parse(read('components/' + path + '.vue'))
-  expect(calls(descriptor.scriptSetup?.content ?? '')).toContain('useShownSurface')
+  expect(all(script(descriptor.scriptSetup?.content ?? ''), ts.isCallExpression).some(reportsSurface)).toBe(true)
 })
 
 // Echte Aufrufe, keine Importe, Kommentare oder Beispiele im Text.
 function calls(text: string) {
   return all(script(text), ts.isCallExpression).map(({ expression }) => expression.getText())
-}
-
-type Template = NonNullable<ReturnType<typeof parse>['descriptor']['template']>
-type Child = NonNullable<Template['ast']>['children'][number]
-type Element = Extract<Child, { type: 1 }>
-const named = /(?:Menu|Popover|Tooltip|Tip|Hint|Notices?|Toast|PreviewCard|HoverCard|Excerpt)\.vue$/i
-const role = /^(menu|listbox|dialog|tooltip)$/
-const layers = new Set(['useOverlay', 'usePopupMenu', 'useButtonMenu', 'useShownSurface'])
-const wrappers = new Set(['ModalDialog', 'NativePopover', 'SearchDialog', 'ContextMenu'])
-const delegates = new Set([
-  ...wrappers,
-  'MovePaneDialog',
-  'SandboxRemoveDialog',
-  'TemplatePicker',
-  'LinkTicketDialog',
-  'DocumentHistory',
-  'DocumentComparison'
-])
-
-function surface(node: Element) {
-  if (node.tag.toLowerCase() === 'dialog') return 'dialog'
-  if (node.tag.toLowerCase() === 'teleport') {
-    const children = node.children.filter((child) => child.type !== 3)
-    if (!children.length || children.some((child) => child.type !== 1 || !delegates.has(child.tag))) return 'Teleport'
-  }
-  for (const prop of node.props) {
-    if (prop.type === 6 && prop.name === 'role' && role.test(prop.value?.content ?? '')) return prop.value?.content
-    if (
-      prop.type === 7 &&
-      prop.arg?.loc.source === 'role' &&
-      /\b(menu|listbox|dialog|tooltip)\b/.test(prop.exp?.loc.source ?? '')
-    )
-      return 'role'
-  }
-}
-
-/** Ein Dialog schützt seine Kinder, nicht ein Menü daneben. Native Popover erfasst das Fenster zentral. */
-function unreported(path: string, text: string) {
-  const { descriptor, errors } = parse(text, { filename: path })
-  if (errors.length) throw new Error(`${path}: ${String(errors[0])}`)
-  const setup = descriptor.scriptSetup?.content ?? ''
-  if (calls(setup).some((call) => layers.has(call))) return []
-  const findings: string[] = []
-  let delegated = false
-  function visit(node: Child) {
-    if (node.type !== 1) return
-    if (wrappers.has(node.tag)) {
-      delegated = true
-      return
-    }
-    const issue = surface(node)
-    if (issue) findings.push(issue)
-    node.children.forEach(visit)
-  }
-  descriptor.template?.ast?.children.forEach(visit)
-  if (named.test(path) && !delegated && !findings.length) findings.push('Name')
-  return findings.map((kind) => `${path} (${kind})`)
 }
 
 it.each([
@@ -205,7 +182,7 @@ it.each([
 ])('verlangt eine Meldung für %s mit %s', (file, template) => {
   const vue = (js: string) => `<script setup lang="ts">\n${js}\n</script><template>${template}</template>`
   expect(unreported(file, vue('// useShownSurface()'))).toHaveLength(1)
-  expect(unreported(file, vue('useShownSurface()'))).toEqual([])
+  expect(unreported(file, vue('useShownSurface(() => ({}))'))).toEqual([])
 })
 
 it('erkennt den Schutz einer Auswahl im Popover und eines Menüs über dem Fenster', () => {
@@ -217,6 +194,15 @@ it('erkennt den Schutz einer Auswahl im Popover und eines Menüs über dem Fenst
 
 // Je Ausnahme genau die geprüfte Fläche. Eine zweite im selben Modul fällt wieder auf.
 const reviewed = [
+  // Dynamische Rollen von Statusmeldungen und einzelnen Menüeinträgen, je Bindung.
+  'canvas/CanvasBanners.vue (role=openBanner.role)',
+  'git-bar/GitOutcomeBanner.vue (role=role)',
+  'search/FolderSearch.vue (role=hint.role)',
+  'sessions/FullConfirmation.vue (role=role)',
+  'sessions/FullConfirmation.vue (role=role)',
+  'sessions/SessionFilterItem.vue (role=role)',
+  'workflow/ConfigSourceLine.vue (role=resultRole)',
+  'workflow/TicketNotices.vue (role=noticeRole)',
   // Nur Werkzeuge, ohne Dateinamen oder Inhalte.
   'canvas/CanvasPenPanel.vue (dialog)',
   'frame/SplitDivider.vue (Teleport)',
@@ -266,12 +252,46 @@ it('jede weitere schwebende Fläche meldet sich an oder verwendet eine erfasste 
   const files = globSync('**/*.vue', { cwd: root })
   const results = files.flatMap((file) => {
     const text = read(file)
-    if (
-      !named.test(file) &&
-      !/<(?:dialog|teleport)\b|:role\s*=|\brole\s*=\s*["'](?:dialog|menu|tooltip|listbox)["']/i.test(text)
-    )
-      return []
     return unreported(file.replaceAll('\\', '/').replace(/^components\//, ''), text)
   })
   expect(results.sort()).toEqual([...reviewed].sort())
+})
+
+it.each(['<aside style="position: fixed"/>', '<section :role="dynamicRole" />', '<div v-bind:role="layer.role"/>'])(
+  'erkennt eine neue feste oder dynamische Fläche %s',
+  (template) => {
+    expect(unreported('Neu.vue', `<template>${template}</template>`)).toHaveLength(1)
+  }
+)
+
+it('prüft feste Seitenflächen auch bei einer Regel im Stylesheet', () => {
+  expect(
+    unreported('Neu.vue', '<template><aside class="card" /></template><style>.card { position: fixed }</style>')
+  ).toEqual(['Neu.vue (aside)'])
+})
+
+it.each([
+  '() => undefined',
+  '() => (() => undefined)()',
+  '() => { const inner = () => { return {} }; return undefined }',
+  '() => { return undefined }',
+  '() => visible ? undefined : undefined',
+  '() => {}'
+])('zählt eine leere Meldung %s nicht', (read) => {
+  expect(
+    unreported('Neu.vue', `<script setup>useShownSurface(${read})</script><template><dialog /></template>`)
+  ).toHaveLength(1)
+})
+
+it('eine Meldung deckt keine zweite unabhängige Fläche', () => {
+  const script = '<script setup>useShownSurface(() => open ? {} : undefined)</script>'
+  expect(
+    unreported('Neu.vue', script + '<template><div role="menu" v-if="open" /><div role="tooltip" /></template>')
+  ).toEqual(['Neu.vue (tooltip)'])
+})
+
+it('zählt auch getrennte Flächen innerhalb eines Teleports', () => {
+  const component =
+    '<script setup>useOverlay("menu")</script><template><Teleport to="body"><div role="menu" /><aside style="position:fixed" /></Teleport></template>'
+  expect(unreported('Neu.vue', component)).toEqual(['Neu.vue (aside)'])
 })
