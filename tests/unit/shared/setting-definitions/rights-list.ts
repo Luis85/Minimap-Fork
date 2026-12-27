@@ -21,9 +21,9 @@ export const RIGHTS: readonly RightsEntry[] = [
   { name: 'mcpServerInbox', ticket: 'app-rahmen/133', strictest: false },
   { name: 'mcpServerMinimap', ticket: 'app-rahmen/133', strictest: false },
   { name: 'ollamaMcpServers', ticket: 'app-rahmen/133', strictest: [] },
-  // Unlesbar heißt: jede Nutzer-Erweiterung aus, eine des Kerns nach `defaultSwitch`. Welcher Wert das sagt, legt 133 fest.
+  // Unlesbar heißt: jede Nutzer-Erweiterung aus (`USER_EXTENSIONS`), eine des Kerns nach `defaultSwitch`.
   // Der Schalter des Entwicklungsmodus ist einer davon (`extension-development`).
-  { name: 'pluginSwitches', ticket: 'app-rahmen/133' },
+  { name: 'pluginSwitches', ticket: 'app-rahmen/133', strictest: { '*': 'off' } },
   { file: 'interaction-settings.json', ticket: 'app-rahmen/140' },
   { file: 'extension-development.json', ticket: 'app-rahmen/140' },
   // Fernzugriff: die gekoppelten Geräte (E149).

@@ -36,6 +36,24 @@ const loader = (appVersion = '0.1.0') =>
 const text = (body: Uint8Array | undefined) => new TextDecoder().decode(body)
 
 describe('Orte und Vorrang (erweiterungen/10, Q16)', () => {
+  // `core.<name>` sind die Einstellungen des Kerns: Eine Erweiterung dieses Namens läse und setzte sie (erweiterungen/52).
+  it('eine Erweiterung namens `core` ist reserviert', async () => {
+    const manifest = { id: 'core', name: 'X', version: '1.0.0', minAppVersion: '0.1.0', messages: { en: {} } }
+    const extensions = createUserExtensions({
+      files: {
+        list: async () => [{ name: 'core', kind: 'folder' }] as never,
+        readText: async () => ({ text: JSON.stringify(manifest), version: '1' }) as never,
+        readBytes: async () => ({ reason: 'missing' })
+      },
+      userFolder: absolutePath('/nutzerdaten'),
+      appVersion: '0.1.0',
+      reserved: [],
+      data: jsonExtensions(memoryAppData().appData, { error: () => {} })
+    })
+    const state = { kind: 'failed', reason: 'reserved-id' }
+    expect(await extensions.list(absolutePath('/repo'))).toMatchObject([{ id: 'core', place: 'user', state }])
+  })
+
   it('liest Nutzerdaten und Ordner: Vorrang des Nutzers, reservierte IDs, Gründe als Wort', async () => {
     const listed = await loader().list(folder)
     expect(listed.map(({ id, place, state }) => ({ id, place, state }))).toEqual([

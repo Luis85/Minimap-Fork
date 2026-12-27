@@ -1,7 +1,7 @@
 /**
  * Erweiterung an oder aus als Ereignis (erweiterungen/20, Q29, ADR 0027), an einer Stelle für beide Quellen:
  *
- * - der Schalter der Liste: Jedes Setzen von `pluginSwitches` vergleicht die Abgeschalteten (`switchedOff`) mit dem
+ * - der Schalter der Liste: Jedes Setzen von `pluginSwitches` vergleicht die Abgeschalteten (`isSwitchedOff`) mit dem
  *   Stand davor. Eine ID, die hinzukam, meldet `extension.disabled` mit `switched-off`, eine, die wegfiel, `extension.enabled`. Der Stand beim
  *   Start meldet nichts; er gilt für alle Instanzen, darum ohne `environment`.
  * - die Aufsicht des Erweiterungs-Hosts, wenn sie eine Instanz nach Fehlschlägen abschaltet (`failed`, Grund aus
@@ -17,7 +17,7 @@ import { extensionId, type OFF_REASONS } from '../../../shared/contract/events/e
 import { idOfInstance } from '../../../shared/extension-api/discover'
 import { corePlugins } from '../../../shared/plugins'
 import type { FailureReason } from '../../../shared/plugins/failure'
-import { switchedOff } from '../../../shared/plugins/order'
+import { isSwitchedOff, type PluginSwitches } from '../../../shared/plugins/order'
 import type { EventSink } from '../../ports/event-sink'
 import type { Settings } from '../../settings'
 
@@ -49,18 +49,29 @@ export function createExtensionSwitchEvents({ events, settings, isCore, environm
       reason,
       ...(environment && { environment })
     })
-  const offNow = () =>
-    // Feste Kern-Erweiterungen (architecture/130) nimmt `switchedOff` heraus: Ihr gespeichertes „aus“ meldet nichts.
-    new Set(switchedOff(corePlugins, settings.get('pluginSwitches')).flatMap((id) => asExtensionId(id) ?? []))
-  let off = offNow()
+  /**
+   * Die Abgeschalteten nach `switches`, unter ihnen jede Nutzer-Erweiterung aus `named`. Feste Kern-Erweiterungen
+   * (architecture/130) nimmt `isSwitchedOff` heraus: Ihr gespeichertes „aus“ meldet nichts.
+   */
+  const offIn = (switches: PluginSwitches, named: readonly string[]) =>
+    new Set(
+      [...corePlugins.map(({ id }) => id), ...named]
+        .filter((id) => isSwitchedOff(id, corePlugins, switches))
+        .flatMap((id) => asExtensionId(id) ?? [])
+    )
+  let before = settings.get('pluginSwitches')
 
+  /** Sind alle Nutzer-Erweiterungen aus (`USER_EXTENSIONS`), zählt für eine genannte auch das. */
   function compare(): void {
-    const now = offNow()
+    const switches = settings.get('pluginSwitches')
+    const named = Object.keys({ ...before, ...switches })
+    const off = offIn(before, named)
+    const now = offIn(switches, named)
+    before = switches
     for (const id of now) {
       if (!off.has(id)) disabled(id, 'switched-off')
     }
     for (const id of off) if (!now.has(id)) events.publish('extension.enabled', { extension: id, kind: kindOf(id) })
-    off = now
   }
 
   const unsubscribe = settings.onSet((key) => {

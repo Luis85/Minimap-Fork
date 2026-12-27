@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { mcpServer, mcpServersFor } from '@src/shared/local-agent/mcp-servers'
+import { mcpServer, mcpServerInput, mcpServerList, mergedServers } from '@src/shared/local-agent/mcp-servers'
 
 const http = (name: string, url = 'http://127.0.0.1:3000/mcp') => ({ name, transport: { type: 'http' as const, url } })
 const stdio = (name: string) => ({ name, transport: { type: 'stdio' as const, command: 'node', args: ['s.js'] } })
@@ -20,47 +20,16 @@ describe('MCP-Server aus Minimaps Einstellungen (ollama-integration/11, G12)', (
       expect(v.is(mcpServer, http(name)), name).toBe(false)
   })
 
-  it('nimmt für einen Ordner seine eigenen Server vor denen für alle Ordner, gleicher Name verdeckt', () => {
-    const values = {
-      ollamaMcpServers: [http('docs'), stdio('files')],
-      ollamaFolderMcpServers: { '/repo': [stdio('docs')], '/other': [http('other')] }
-    }
-    expect(mcpServersFor(values, '/repo')).toEqual([stdio('docs'), stdio('files')])
-    expect(mcpServersFor(values, '/elsewhere')).toEqual([http('docs'), stdio('files')])
+  it('nimmt die eigenen Server vor denen für alle Ordner; ein Name gilt einmal, der erste zählt', () => {
+    expect(mergedServers([stdio('docs')], [http('docs'), stdio('files')])).toEqual([stdio('docs'), stdio('files')])
+    expect(mergedServers([], [http('a'), stdio('a')])).toEqual([http('a')])
   })
 
-  it('gilt für einen Worktree im Ordner wie für den Ordner, der nächste Ordner zuerst', () => {
-    const values = {
-      ollamaMcpServers: [],
-      ollamaFolderMcpServers: { '/repo': [http('outer')], '/repo/.claude/worktrees/a': [http('inner')] }
-    }
-    expect(mcpServersFor(values, '/repo/.claude/worktrees/a')).toEqual([http('inner')])
-    expect(mcpServersFor(values, '/repo/sub')).toEqual([http('outer')])
-    expect(mcpServersFor(values, '/repository')).toEqual([])
-    expect(mcpServersFor({ ...values, ollamaFolderMcpServers: { 'C:\\repo': [http('win')] } }, 'C:\\repo\\wt')).toEqual(
-      [http('win')]
-    )
-  })
-
-  it('gilt für einen Worktree am Ort ab Werk neben dem Ordner (`<Ordner>.worktrees/<Name>`) wie für den Ordner', () => {
-    const values = { ollamaMcpServers: [], ollamaFolderMcpServers: { '/repo': [http('repo')] } }
-    expect(mcpServersFor(values, '/repo.worktrees/feature')).toEqual([http('repo')])
-    expect(mcpServersFor(values, '/repo.worktrees/feature/sub')).toEqual([http('repo')])
-    expect(mcpServersFor(values, '/repo.worktrees')).toEqual([])
-    expect(mcpServersFor(values, '/repo.other/feature')).toEqual([])
-    const win = { ollamaMcpServers: [], ollamaFolderMcpServers: { 'C:\\repo\\': [http('win')] } }
-    expect(mcpServersFor(win, 'C:\\repo.worktrees\\feature')).toEqual([http('win')])
-    // Ein eigener Eintrag des Worktrees geht vor.
-    const both = {
-      ...values,
-      ollamaFolderMcpServers: { ...values.ollamaFolderMcpServers, '/repo.worktrees/a': [http('a')] }
-    }
-    expect(mcpServersFor(both, '/repo.worktrees/a')).toEqual([http('a')])
-  })
-
-  it('nennt einen Namen doppelt nur einmal, der erste gilt', () => {
-    expect(mcpServersFor({ ollamaMcpServers: [http('a'), stdio('a')], ollamaFolderMcpServers: {} }, '/x')).toEqual([
-      http('a')
-    ])
+  it('lässt in Einstellung und Fenster nur Verweise zu, vom Formular auch neue Werte (app-rahmen/133)', () => {
+    const withEnv = (env: unknown) => ({ name: 'a', transport: { type: 'stdio', command: 'node', args: [], env } })
+    const ref = { secret: '0b0e7a3c-6f0e-4d0b-9f43-2f6f1c1f0a11' }
+    expect(v.is(mcpServerList, [withEnv({ KEY: ref })])).toBe(true)
+    expect(v.is(mcpServerList, [withEnv({ KEY: 'geheim' })])).toBe(false)
+    expect(v.is(mcpServerInput, withEnv({ KEY: ref, NEU: 'geheim' }))).toBe(true)
   })
 })
