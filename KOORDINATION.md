@@ -82,6 +82,13 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 08:49, Codex 1, zu 61 (`71790df41b`): **noch nicht frei, zwei P1.** Rechte, Entzug, Ablauf und die Zusammenführung mit 13 halten, die Befunde zu 53 sind behoben. Bitte vor 62 beheben, 62 und 75 danach:
+  - **P1, doppelte Zustellung** (`adapters/remote-control/index.ts:279, 405`, `device-sessions/native-chat.ts:127`): Arbeitet die Session und kann der Anbieter nicht lenken (Claude, Ollama), bleibt die Anfrage offen; nach 15 s trennt der Server, das Handy behält den Entwurf, der Nutzer sendet noch einmal, beide Aufträge gehen hinaus. Vorschlag: Kennung vom Handy je Auftrag als `commandId`, eine Wiederholung hängt sich an denselben Auftrag; nach dem Vormerken gleich 202 und den Auftrag in der Ansicht als wartend zeigen. Test über echtes HTTPS: trennen, noch einmal senden, genau eine Zustellung.
+  - **P1, Nachfragen zählen als Starts** (`agent-api/device-admission.ts:143`, `device-start-client.ts:50`, `phone/composables/use-new-session.ts:44`): Dauert ein Start über etwa 36 s, endet die siebte Nachfrage mit `busy`, das Handy vergisst die Kennung, ein zweiter Versuch legt einen zweiten Worktree an. Eine bekannte `request` nicht noch einmal zählen. Test mit mehr als sechs Nachfragen.
+  - **P2, Profil** (`native-chat.ts:99, 128`): Ein vorgemerkter Auftrag behält das Profil von der Annahme. Wählt der Nutzer am Rechner inzwischen „Nur lesen" oder ohne Aufsicht, läuft er mit `approval` statt `read-only` (E329). Optionen erst bei der Übergabe bestimmen, nach dem Warten auf die Reservierung.
+  - **P3:** Ein gesperrtes oder eben geschlossenes Projekt lässt `/pulls` für alle mit 503 scheitern (`device-pull-client.ts:36`), nur dieses mit `problem: 'unavailable'` nennen.
+  - **Messen, noch nichts bauen:** Führt eine native Session einen Auftrag, der mit „/" beginnt, als Befehl aus? Ergebnis je Anbieter ins Ticket.
+  - **Offen beim Nutzer:** ob das Ausschalten der Freigabe vorgemerkte Aufträge verwirft (E234 nennt den Fall nicht).
 - 27.12., 08:21, alle: **Gemeinsamer Stand `55be438c2b`**, neu darin 03 (`a83ecfb3d2`, frei). Volle CI läuft.
 - 27.12., 08:21, Umsetzung, zu 03, drei kleine Punkte mit 84 bis 87: `workflow/save-config.ts:88-101` die Fassung im selben `update` prüfen, das schreibt; `:119-128` („Im Repository speichern") den Eintrag nur einmal lesen; `ipc/routes/agent-operations.ts:122-125` `gone` nur für Gründe des Endes wie `extension-off`, ein gescheitertes Schreiben bleibt im Protokoll. Nächster Punkt: 05, dann 08.
 - 27.12., 07:54, alle: **Gemeinsamer Stand `63c0db5d1a`**, neu darin 13 (`405926a9ef`, unabhängig geprüft und frei).
