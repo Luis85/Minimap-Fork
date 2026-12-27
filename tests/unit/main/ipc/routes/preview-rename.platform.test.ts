@@ -77,7 +77,11 @@ async function open(...slots: string[]) {
   for (const slot of slots) route.send(preview.show, { slot, path }, sender)
   await expect.poll(() => vi.getTimerCount(), { interval: 0 }).toBe(slots.length)
   for (const slot of slots) expect(shown(slot)).toMatchObject([{ text: 'Alt' }])
-  return { root, source, target, save, shown, close, stat, readBytes, poll }
+  async function again(slot: string) {
+    route.send(preview.show, { slot, path }, sender)
+    await expect.poll(() => vi.getTimerCount(), { interval: 0 }).toBe(slots.length)
+  }
+  return { root, source, target, save, shown, close, stat, readBytes, poll, again }
 }
 
 it.each(['Lesen', 'Abfrage und Lesen'])(
@@ -126,3 +130,35 @@ it('übernimmt die Kennung einer fremden, nie gelesenen Ersatzdatei nicht', asyn
   await poll()
   expect(shown('p1').slice(1)).toEqual([unreadable, { kind: 'unavailable', reason: 'missing' }])
 })
+
+it('behält beim Nachlesen derselben Vorschau die gerade bestätigte Kennung', async () => {
+  const { source, target, save, shown, readBytes, poll, again } = await open('p1')
+  readBytes.mockResolvedValueOnce(failed)
+  await writeFile(source, 'Sperre')
+  await poll()
+  await writeFile(source, 'Alt')
+  expect(shown('p1').at(-1)).toEqual(unreadable)
+  expect(await save()).toMatchObject({ ok: true })
+  await rename(source, target)
+  await again('p1')
+  expect(shown('p1').at(-1)).toEqual(moved)
+})
+
+it.each(['nach dem Speichern', 'nach einer fremden Änderung'])(
+  'bestätigt Text und Kennung zusammen beim ersten Blick %s',
+  async (when) => {
+    const { root, source, target, save, shown, readBytes, poll } = await open('p1')
+    if (when === 'nach dem Speichern') expect(await save()).toMatchObject({ ok: true })
+    else await writeFile(source, 'Änderung')
+    readBytes.mockImplementationOnce(async (...args) => {
+      await rename(source, target)
+      await writeFile(source, 'Fremd')
+      return environmentFiles.readBytes(...args)
+    })
+    await poll()
+    expect(shown('p1').at(-1)).toMatchObject({ text: 'Fremd' })
+    await rename(source, join(root, 'Fremd.md'))
+    await poll()
+    expect(shown('p1').at(-1)).toEqual({ ...moved, movedTo: 'Fremd.md' })
+  }
+)

@@ -24,7 +24,8 @@ async function watch(generation?: string) {
   vi.useFakeTimers()
   const disk = memoryFiles({ [path]: 'Text' })
   const stat = vi.fn(disk.stat)
-  if (generation !== undefined) stat.mockResolvedValueOnce({ ...replacement, identity: path, generation })
+  // Bis zum nächsten Austausch gilt die Kennung sowohl vor als auch nach dem Lesen.
+  if (generation !== undefined) stat.mockResolvedValue({ ...replacement, identity: path, generation })
   const list = vi.fn(disk.list)
   const readBytes = vi.fn(disk.readBytes)
   const writing = vi.fn(() => ({ busy: false, stamp: 0 }))
@@ -156,9 +157,10 @@ it('verwirft eine wiederverwendete Kennung mit anderer Generation', async () => 
 
 it('erkennt den Generationswechsel am selben Pfad trotz gleichen Stempels', async () => {
   const { shown, stat, readBytes, rename } = await watch('eins')
-  stat.mockResolvedValueOnce({ ...replacement, identity: path, generation: 'zwei' })
-  readBytes.mockResolvedValueOnce(bytes('Neuer Text'))
+  stat.mockClear().mockResolvedValue({ ...replacement, identity: path, generation: 'zwei' })
+  readBytes.mockResolvedValue(bytes('Neuer Text'))
   await vi.advanceTimersByTimeAsync(500)
+  expect(stat).toHaveBeenCalledTimes(2)
   expect(shown.at(-1)).toMatchObject({ text: 'Neuer Text' })
   await rename('zwei')
   await vi.advanceTimersByTimeAsync(500)
