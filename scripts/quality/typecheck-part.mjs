@@ -24,19 +24,28 @@ function report(diagnostics) {
  * Die Konfiguration des Projekts samt der Optionen aus dem Aufruf, oder nichts, wenn sie sich nicht lesen lässt (gemeldet).
  * @param {string} project
  * @param {ts.CompilerOptions} options
- * @param {ts.FileExtensionInfo[]} [extensions]
+ * @param {VueSupport} [vue]
  */
-const readConfig = (project, options, extensions) =>
+const readConfig = (project, options, vue) =>
   ts.getParsedCommandLineOfConfigFile(
     ts.sys.resolvePath(project),
     options,
     { ...ts.sys, onUnRecoverableConfigFileDiagnostic: (diagnostic) => report([diagnostic]) },
     undefined,
     undefined,
-    extensions
+    vue?.fileExtensions
   )
 
 /** @typedef {ReturnType<typeof import('../lib/vue-program.mjs').vueSupport>} VueSupport */
+
+/** Ohne `.vue`: nichts zusätzlich laden, Optionen und Programm wie `tsc`. */
+const PLAIN = {
+  /** @type {string[]} */
+  globalTypes: [],
+  /** @param {ts.CompilerOptions} options */
+  withVue: (options) => options,
+  createBuilder: ts.createSemanticDiagnosticsBuilderProgram
+}
 
 /**
  * Das Programm des Teils; `mine` sind die Dateien, die er prüft, `strict` die ohne Recht auf globale Typen. `everywhere` sind die
@@ -47,35 +56,33 @@ const readConfig = (project, options, extensions) =>
  */
 function load({ id, parts }, config, vue) {
   const { fileNames, options } = config
+  const { globalTypes, withVue, createBuilder } = vue ?? PLAIN
   const { roots, checks } = partFiles(parts, id, fileNames, dirname(String(options.configFilePath)))
   const host = ts.createIncrementalCompilerHost(options)
   // Wie `tsc`: Doc-Kommentare nur lesen, wo ein Typfehler sie braucht. Das spart Speicher.
   host.jsDocParsingMode = ts.JSDocParsingMode.ParseForTypeErrors
-  const declarations = [...roots.filter((file) => file.endsWith('.d.ts')), ...(vue?.globalTypes ?? [])]
+  const declarations = [...roots.filter((file) => file.endsWith('.d.ts')), ...globalTypes]
   const builder = ts.createIncrementalProgram({
-    rootNames: [...roots, ...(vue?.globalTypes ?? [])],
-    options: vue ? vue.withVue(options) : options,
+    rootNames: [...roots, ...globalTypes],
+    options: withVue(options),
     configFileParsingDiagnostics: ts.getConfigFileParsingDiagnostics(config),
     host,
-    createProgram: vue ? vue.createBuilder : ts.createSemanticDiagnosticsBuilderProgram
+    createProgram: createBuilder
   })
-  const everywhere = vue && ts.createProgram({ rootNames: declarations, options, host }).getSourceFiles()
   const mine = builder.getSourceFiles().filter(({ fileName }) => checks(fileName))
   // Was jeder Teil lädt, darf globale Typen enthalten; Pakete prüft das Projekt nicht (`skipLibCheck`).
   const shared = new Set(declarations)
   const strict = mine.filter(({ fileName }) => !shared.has(fileName) && !isFromPackage(fileName))
-  return { builder, mine, strict, everywhere: everywhere && new Set(everywhere.map(({ fileName }) => fileName)) }
+  const loadedByAll = () => ts.createProgram({ rootNames: declarations, options, host }).getSourceFiles()
+  const everywhere = vue && new Set(loadedByAll().map(({ fileName }) => fileName))
+  return { builder, mine, strict, everywhere }
 }
 
 /**
- * Die Diagnosen in der Reihenfolge von `tsc`: Typfehler erst, wenn Konfiguration, Syntax und globale Typen stimmen.
+ * Die Typfehler der eigenen Dateien und die Verstöße gegen die Regeln für globale Typen.
  * @param {ReturnType<typeof load>} loaded
  */
-function diagnose({ builder, mine, strict, everywhere }) {
-  const early = [...builder.getConfigFileParsingDiagnostics(), ...builder.getSyntacticDiagnostics()]
-  if (early.length > 0) return early
-  const general = [...builder.getOptionsDiagnostics(), ...builder.getGlobalDiagnostics()]
-  if (general.length > 0) return general
+function typeErrors({ builder, mine, strict, everywhere }) {
   // Erst alles, was sich seit dem Stand in .tsbuildinfo/ geändert hat, dann jede eigene Datei: Der zweite Blick nimmt das
   // Ergebnis des ersten oder des Stands und prüft nach, was dort fehlt.
   const own = new Set(mine)
@@ -88,6 +95,18 @@ function diagnose({ builder, mine, strict, everywhere }) {
     ...strict.flatMap(globalTypeErrors),
     ...mine.flatMap((file) => [...builder.getSemanticDiagnostics(file)])
   ]
+}
+
+/**
+ * Die Diagnosen in der Reihenfolge von `tsc`: Typfehler erst, wenn Konfiguration, Syntax und globale Typen stimmen.
+ * @param {ReturnType<typeof load>} loaded
+ */
+function diagnose(loaded) {
+  const { builder } = loaded
+  const early = [...builder.getConfigFileParsingDiagnostics(), ...builder.getSyntacticDiagnostics()]
+  if (early.length > 0) return early
+  const general = [...builder.getOptionsDiagnostics(), ...builder.getGlobalDiagnostics()]
+  return general.length > 0 ? general : typeErrors(loaded)
 }
 
 /**
@@ -130,6 +149,13 @@ function check(part, loaded) {
 }
 
 /**
+ * Die Übersetzer von Vue; nur die Teile der Oberfläche laden sie.
+ * @param {{ vue?: boolean | undefined, path: string }} call
+ */
+const vueFor = async ({ vue, path }) =>
+  vue ? (await import('../lib/vue-program.mjs')).vueSupport(ts.sys.resolvePath(path)) : undefined
+
+/**
  * Der Exit-Code des Laufs. Kein `process.exit`: Es schnitte eine lange Ausgabe in eine Pipe ab.
  * @param {string[]} argv
  */
@@ -140,9 +166,8 @@ async function main(argv) {
     console.error(`Aufruf: typecheck-part.mjs <${ids.join('|')}> -p <tsconfig> [--incremental …]`)
     return 2
   }
-  // Nur die Teile der Oberfläche laden die Übersetzer von Vue.
-  const vue = call.vue ? (await import('../lib/vue-program.mjs')).vueSupport(ts.sys.resolvePath(call.path)) : undefined
-  const config = readConfig(call.path, call.options, vue?.fileExtensions)
+  const vue = await vueFor(call)
+  const config = readConfig(call.path, call.options, vue)
   if (!config) return 1
   const loaded = load(call, config, vue)
   if (!config.options.listFilesOnly) return check(call, loaded)
