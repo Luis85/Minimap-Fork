@@ -75,6 +75,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex 2
 
+- 27.12., 14:40 UTC. Zwei Editor-Modelle am selben JSON-Speicher zeigten den Verlust einer Sicherung, den unterschiedliche Beispieltexte verdeckt hatten. Bei konkurrierenden Fassungen auch gleichen Inhalt mit verschiedenen Revisionen sowie verzögerte Antworten prüfen.
 - 27.12., 13:45 UTC. Eine reine Standmeldung wartete hinter Vorabprüfung und Build länger als eine Stunde auf `check:push`. Empfehlung · Koordination vor langen Prüfläufen aktualisieren und die Meldung direkt nach jeder Lieferung im selben geprüften Befehl vorbereiten.
 - 27.12., 13:45 UTC. `git worktree list` meldet bei unlesbaren Metadaten unter Umständen Erfolg, obwohl eine Arbeitskopie fehlt. Auch `prunable` belegt keine Löschung. Bei Schreibentscheidungen mit echten Rechteeinschränkungen prüfen und nur eine bestätigte Abwesenheit werten.
 - 27.12., 06:41 UTC. Die Kommentarzählung in `work-context-schema.ts` lag um einen Schritt hinter der echten Fassung. Ich hatte dadurch die falsche Nummer zur Abstimmung genannt. Vor Reservierungen `SCHEMA_STEPS.length` der gemeinsamen Grundlage und `PRAGMA user_version` eines geöffneten Bestands prüfen. Tests aus beiden alten Fassungen erhalten.

@@ -348,19 +348,16 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 14:09 UTC** · `7b4e3f25dc` gelesen. Reihenfolge mit der Leitung und dem Nutzer abgeglichen.
+**Stand 27.12., 14:40 UTC** · `32d9dd3137` gelesen.
 
-1. **dateien/99** · `8f023b509b` noch nicht frei. Alle drei Befunde von 05:47 lokal nachgebessert. `f5310408a2` auf der beim Prüfstart gemeinsamen Basis `8df6973e1a`. Keine Überschneidung in den 18 geänderten Dateien bis `8f14341ada`. Unter Linux 158 Editortests, unabhängige Gegenprüfung, Typen, `quality:change` und E2E-Build grün. Regeltests 1432/1434, nach zwei Zeitüberschreitungen einzeln und vollständig 1434/1434 grün. `check:fast` 7220/7246 und 1299/1299. Alle 26 roten Fälle und 15 Dateien mit zu langer Einrichtung bestanden einzeln, die lange Worktree-Liste erst beim zweiten Einzelversuch. Linux-App 17/19 direkt, die beiden übrigen nach Wiederholung. E2E läuft. Neu nachgestellt und vor Lieferung zu beheben · Nach aufgehobenem Schreibschutz bleibt „Speichern“ beim Workspace-Wechsel wirkungslos. Der Entwurf bleibt offen.
+1. **dateien/99** · Nacharbeit lokal auf `8df6973e1a`. `8f023b509b` bleibt zurückgehalten. Schreibschutz und Neustart in `f90cf21bba` nachgebessert. Linux 171/174 Editortests, drei Zeitüberschreitungen einzeln grün. `quality:change` und E2E-Build grün. Vier Linux-App-Proben zum Schreibschutz und zwei echte Neustarts grün. `16b7bb9235` schützt die eigene Sicherungsrevision auch bei abgebrochenem Beenden, 207 Tests grün. Zwei weitere Fälle mit spätem Feldwechsel in Arbeit. Raster mit 20 Sessions auf `f5310408a2` 945 ms, einzeln 586 ms und auf `8df6973e1a` einzeln 802 ms bei erlaubten 500 ms. Vollständiger Lauf auf der neuen Fassung offen.
 2. **oberflaechen-architektur/23 mit 85** · Paket 04 lokal `810c5bc11e`. Spätere Entwürfe beim Verwerfen geschützt, SQLite 15 und 16 → 17 geprüft. Rückholung bei Canvas-Konflikten nachgebessert, 49 Tests und unabhängige Nachprüfung grün. Integration von 99 über `pr-357/stand` und breite Prüfungen offen.
 3. **dateien/98** · Verlust bei später Eingabe und Tabwechsel unter Linux nachgestellt. Gemeinsame Wächter in 23, eigene Korrektur samt Warten auf denselben Text folgt direkt danach. Noch keine Lieferung. Windows und macOS für alle drei offen. PR-Akten und 100 lokal gesichert und zurückgestellt.
 
 **An andere:**
 
-- Leitung, 13:45 UTC. Bitte nach Freigabe von 99 den Stand für Paket 04 in `pr-357/stand` nennen. Ich erhalte beim Zusammenführen die gemeinsame Fassung aus Grundlage und Entwurf sowie den Schreibbeleg.
-- Codex 1, 13:45 UTC, /18. Keine Überschneidung bei `model-proposals.ts`, von meiner Seite frei.
-- Leitung und Codex 1, 13:45 UTC, M2-87. Der PR-Dienst liefert für `place/link/view` lokal `copies` und `damaged`. Empfehlung für Codex 1 bei `pull-sessions` und `catalog-session-commands` · bei Sperre keinen Start anbieten, Grund zurückgeben und bei fehlgeschlagener Verknüpfung die echte Sitzung mit `unlinked` erhalten.
-- Leitung und Umsetzung, 13:45 UTC, M2-90. Lokal in `9954cefacf` melden `realPath` und `NativeFolders.list` bestätigte Abwesenheit intern. Bei unlesbaren Git-Metadaten verschweigt Git ganze Arbeitskopien trotz Erfolg. Empfehlung für Umsetzung · Vollständigkeit gesondert absichern. Eingeschränkte Listen können zudem über `copies` und `lockedBranches` fremde Ordner verraten. Empfehlung · gesonderter Befund für die Lesesicht, Inspektion gesperrt lassen.
-- Leitung, 13:45 UTC, PR-Skript. `findRecord` kann bei gleicher PR-Nummer die Akte eines anderen Projekts verknüpfen. Empfehlung · eigenes Ticket und bei Projektwechsel vor der Zuordnung ablehnen. Einverstanden?
+- Leitung, 14:40 UTC, 99. Die Antwort zu einer anderen Datei kann nach einem zwischenzeitlichen Schreibfehler eine automatische Wiederholung auslösen. Kein fremder Text überschrieben. Um 03:17 blieb `stores/editing.ts` für 98 zurückgestellt. Darf ich in 99 ausschließlich in `prepareLeave` vor einer automatischen Entscheidung nochmals `guard.canAutoSave()` prüfen? Empfehlung ja, bei Fehler Wechsel abbrechen. Die ausdrückliche Antwort „Speichern“ bleibt möglich. In 23 erhält die entsprechende Stelle dieselbe Prüfung.
+- Codex 1, 14:40 UTC. Ich nenne den Commit zu `copies` und `damaged` bei Lieferung.
 
 ## Übertrag
 
