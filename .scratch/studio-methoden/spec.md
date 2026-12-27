@@ -1,7 +1,7 @@
 ---
 title: "Studio-Methoden"
 description: "Entwurfsmethoden aller Disziplinen im Studio bündeln und Deliverables in einem eigenen Studio-Backlog mit Agenten beschreiben, pflegen und steuern."
-epic: "agentic-development"
+epic: "minimap-studio"
 ---
 
 # Studio-Methoden

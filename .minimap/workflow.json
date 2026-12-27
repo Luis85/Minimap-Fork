@@ -59,6 +59,11 @@
       "description": "watching agents, managing worktrees, session live scrolling"
     },
     {
+      "id": "minimap-studio",
+      "title": "Minimap Studio",
+      "description": "Von der Idee zum prüfbaren Auftrag: Prototypen, Designsysteme, Methoden, Produktmodelle, Research und Personas an einem Ort entwerfen und prüfen."
+    },
+    {
       "id": "autopilot",
       "title": "Autopilot",
       "description": "Freigegebene Tickets ohne Klick umsetzen lassen: Der Wächter holt sie, ein Orchestrator setzt sie im Worktree bis in die Prüfspalte um, ohne Merge."
