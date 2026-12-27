@@ -6,7 +6,8 @@
  * `AbortSignal`.
  */
 import type path from 'node:path'
-import { absolutePath, type AbsolutePath } from '../../shared/brands'
+import { parse } from 'valibot'
+import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import {
   buildCommitSuggestPrompt,
   type CommitSuggestOutcome,
@@ -41,7 +42,7 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
 
   async function checkoutRoot(folder: AbsolutePath): Promise<string | 'no-repo' | 'worktree'> {
     const location = await locateGit(folder, parts.files, paths).catch(() => undefined)
-    if (!location) return 'no-repo'
+    if (!location || !paths.isAbsolute(location.folder)) return 'no-repo'
     return location.gitDir && isWorktreeGitDir(location.gitDir) ? 'worktree' : location.folder
   }
 
@@ -57,7 +58,7 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
     const diff = await stagedDiff(repo, signal)
     if (typeof diff !== 'string') return diff
 
-    return turn(absolutePath(repo), buildCommitSuggestPrompt(diff, parts.promptText), signal)
+    return turn(parse(absolutePathSchema, repo), buildCommitSuggestPrompt(diff, parts.promptText), signal)
   }
 
   /** Schlägt eine Commit-Nachricht für die vorgemerkten Änderungen im Ordner vor. */
