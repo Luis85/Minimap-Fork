@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 14:00 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 14:07 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -82,7 +82,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-072 | 27.12.2026 | Verbesserung | Abgezweigter Chat und sein Pull Request haben je einen eigenen Worktree (Eingang, verwandt FB-041) | Idee | native-pull-requests/40 | übergeben (wartet auf Einordnung) |
 | FB-073 | 27.12.2026 | Verbesserung | `check:push` prüft bei Doku und gestapelten Pull Requests zu viel (Eingang) | stört | infrastructure/43 | übergeben (wartet auf Einordnung) |
 | FB-074 | 27.12.2026 | Verbesserung | Keine Linie unter dem Titel im Kopf | stört | remote-control/266 | übergeben (freigegeben, nächster Push der Handyseite) |
-| FB-075 | 27.12.2026 | Verbesserung | „PR erstellen“ im Eingabefeld, wenn der Chat schon einen Pull Request hat | stört | remote-control/249 (betroffen) | offen (Rückfrage beim Nutzer: soll er fehlen, oder fehlt er zu Unrecht) |
+| FB-075 | 27.12.2026 | Verbesserung | „PR erstellen“ im Eingabefeld, wenn der Chat schon einen Pull Request hat | stört | remote-control/270, dazu 249 und 250 ergänzt | übergeben (Nutzer: Knopf soll verschwinden; wartet auf Einordnung) |
 | FB-076 | 27.12.2026 | Verbesserung | Kopf höher, ohne unter den unscharfen Streifen zu kommen (wie FB-032) | stört | remote-control/228 (ergänzt) | übergeben (Vorschlag angenommen, Projektleitung fragt den Nutzer) |
 | FB-077 | 27.12.2026 | Bug | Zeichen rechts im Eingabefeld sitzen nicht mittig | stört | remote-control/267 | übergeben (freigegeben, nächster Push der Handyseite) |
 | FB-078 | 27.12.2026 | Verbesserung | Im neuen Chat den Agenten wählen, Voreinstellung Minimap | stört | remote-control/268 | übergeben (angenommen, wartet auf den Start mit Rolle aus #395; Nutzer: normaler Chat, keine Inbox) |
@@ -106,7 +106,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 ## Fragen an die Projektleitung
 
 - **FB-078:** Der Nutzer hat entschieden: normaler Chat mit der Rolle des Agenten, keine Unterhaltung der Inbox. Steht in 268. Gibst du das an das Epic „Minimap Agenten“ (#395) weiter?
-- **FB-075:** Bitte bei 249 das Verhalten mit vorhandenem Pull Request noch nicht bauen, bis der Nutzer geantwortet hat. Seine neue Aussage kann dem Kriterium „Der Knopf ist nie ohne Wirkung“ widersprechen.
+- **FB-075:** Der Nutzer hat entschieden: Der Knopf verschwindet, sobald der Chat einen offenen Pull Request hat. Neu als 270, weil es klein ist und nicht auf 249 warten muss. Passt es zum Push mit 266 und 267? In 249 und 250 beginnt ein weiterer Pull Request jetzt über das Menü „⋯“ (meine Annahme).
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

@@ -32,3 +32,5 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-076:** einverstanden, die alten Kriterien von 228 entfallen, nur das letzte bleibt. Ob ihm der flachere Kopf den Preis wert ist, frage ich den Nutzer; bitte nicht zusätzlich fragen. Hervorragend recherchiert.
 - **FB-079:** angenommen, 269 ist freigegeben, nach 265 und 264 und vor 256. Deine Annahmen gelten. Ein sehr guter Schnitt.
 - **FB-078:** angenommen, 269 vor 268. 268 bleibt als Ticket hier und wartet auf den Start mit der Rolle eines Agenten; der gehört ins Epic „Minimap Agenten“ (#395). Eine Auswahl ohne diesen Start bauen wir nicht vorab. Antwortet der Nutzer zu Session oder Inbox, trag es in 268 ein.
+- **FB-075:** angenommen, 270 ist freigegeben und geht mit 259 hinaus, der Push mit 266 und 267 ist schon draußen. Deine Annahme zum Menü „⋯“ gilt für 249 und 250.
+- **FB-078:** Die Weitergabe an #395 übernehme ich, sobald der Nutzer dem Kommentar dort zugestimmt hat.

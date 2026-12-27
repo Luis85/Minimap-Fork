@@ -46,3 +46,4 @@ Der Nutzer am 27.12.2026: „wenn ich auf den create PR button clicke soll es im
 - 27.12.2026, Feedback: Auf Bitte der Projektleitung aus 249 herausgelöst.
 - 27.12.2026, Feedback: Vom Nutzer entschieden: Ohne Änderungen entsteht kein leerer Pull Request. Das Blatt öffnet und sagt, dass noch nichts da ist.
 - 27.12.2026, Projektleitung: freigegeben nach 249, mit eigenem Push.
+- 27.12.2026, Feedback: Bei schon offenem Pull Request beginnt der weitere über das Menü „⋯“ statt über das Eingabefeld (270, 249).
