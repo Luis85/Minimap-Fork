@@ -31,6 +31,54 @@ async function opened(options: Parameters<typeof server>[0] = {}, contextLength?
 }
 
 describe('Die Schleife von Ollama', () => {
+  it('schwärzt beim Fortsetzen Verlauf, System, Werkzeuge und geteilte Textstücke nur für Modell und Speicher', async () => {
+    const args = { path: 'secret.md', extras: [{ 'secret-key': 'secret-value' }] }
+    const { fake, data, cwd, made, record, sessionId, snapshot } = await opened({
+      script: (_, count) => ({
+        lines: chatLines({
+          text: ['Antwort: se', 'cret'],
+          ...(count === 1 && { calls: [{ id: 'secret-call', name: 'read_file', arguments: args }] })
+        })
+      })
+    })
+    const old = startInput(sessionId, cwd, 'old secret')
+    await made.native.start(old)
+    await record.ended(old.runId)
+    record.events.length = 0
+    const input = parse(nativeStart, {
+      ...startInput(sessionId, cwd, 'new secret'),
+      references: [{ kind: 'quote', text: 'Zeile eins\nZeile zwei' }]
+    })
+    const redact = (text: string) =>
+      text.replace(/Zeile eins\nZeile zwei|secret|Regel aus AGENTS|Read a file\.|list_dir/gu, '████')
+    expect(await made.native.start({ ...input, harness: { redact } })).toEqual({ value: true })
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
+    const bodies = chatBodies(fake.requests).slice(1)
+    expect(bodies).toHaveLength(2)
+    expect(JSON.stringify(bodies)).not.toMatch(/Zeile eins|secret|Regel aus AGENTS|Read a file\.|list_dir/u)
+    expect(bodies[1]!.messages.at(-1)).toMatchObject({ role: 'tool', content: '1: # ████.md' })
+    expect(made.prompt(sessionId)).not.toContain('Regel aus AGENTS')
+    expect(await readFile(join(data, `${snapshot.threadId}.json`), 'utf8')).not.toContain('secret')
+    expect(made.tools.calls[0]!.input).toEqual(args)
+    const text = record.events.map((event) => (event.kind === 'text-delta' ? event.text : '')).join('')
+    expect(text).toContain('Antwort: secret')
+  })
+
+  it.each([1, 2])('endet nach einem Schritt ohne Rückfrage bei %i Werkzeugvorschlägen', async (count) => {
+    const calls = Array.from({ length: count }, (_, index) => ({
+      id: `call_${index}`,
+      name: 'read_file',
+      arguments: { path: 'README.md' }
+    }))
+    const { fake, cwd, made, record, sessionId } = await opened({ script: () => ({ lines: chatLines({ calls }) }) })
+    const input = startInput(sessionId, cwd, 'Lies')
+    expect(made.native.supportsStepLimit).toBe(true)
+    await made.native.start({ ...input, harness: { steps: 1 } })
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'failed', reason: 'step-limit' })
+    expect(made.tools.calls).toHaveLength(1)
+    expect(chatBodies(fake.requests)).toHaveLength(1)
+  })
+
   it('ruft ein Werkzeug, gibt das Ergebnis als Nachricht `tool` zurück und endet mit der Antwort', async () => {
     const { fake, data, cwd, made, record, sessionId, snapshot } = await opened()
     const input = startInput(sessionId, cwd, 'Wie heißt das Projekt?')

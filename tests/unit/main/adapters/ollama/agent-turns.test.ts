@@ -34,7 +34,12 @@ function scripted(steps: OllamaStep[], more: Partial<Parameters<typeof fakeOllam
 }
 
 type Fake = ReturnType<typeof fakeOllamaTurns>
-async function run({ turns }: Fake, change: Partial<TurnInput> = {}, signal = new AbortController().signal) {
+async function run(
+  { turns }: Fake,
+  change: Partial<TurnInput> = {},
+  signal = new AbortController().signal,
+  harness?: Parameters<Fake['turns']['startTurn']>[2]
+) {
   const input: TurnInput = {
     cwd: folder,
     threadId: 'thread',
@@ -49,13 +54,38 @@ async function run({ turns }: Fake, change: Partial<TurnInput> = {}, signal = ne
     ...change
   }
   const events: TurnEvent[] = []
-  for await (const event of turns.startTurn(input, signal)) events.push(event)
+  for await (const event of turns.startTurn(input, signal, harness)) events.push(event)
   return events
 }
 const toolsOf = (request: OllamaChatRequest | undefined) => (request?.tools ?? []).map((tool) => tool.name)
 const fails = (reason: TurnFailureReason) => expect.objectContaining({ kind: 'failure', reason })
 
 describe('Verlauf', () => {
+  it('schützt die zweite Entscheidungsanfrage und den gespeicherten Verlauf, liefert die echte Antwort', async () => {
+    await writeFile(join(folder, 'plan.md'), 'secret tool')
+    const fake = scripted([
+      call('read_file', { path: 'plan.md' }),
+      { text: 'secret prosa' },
+      { text: '{"kind":"reply","body":"secret decision"}' }
+    ])
+    const events = await run(fake, { prompt: 'secret prompt' }, undefined, {
+      redact: (text) => text.replaceAll('secret', '████')
+    })
+    expect(fake.requests).toHaveLength(3)
+    expect(JSON.stringify(fake.requests)).not.toContain('secret')
+    expect(JSON.stringify(fake.requests[1])).toContain('████ tool')
+    expect(fake.requests[2]!.format).toBeDefined()
+    expect(JSON.stringify(fake.contexts.get(id))).not.toContain('secret')
+    expect(events.at(-1)).toMatchObject({ kind: 'result', decision: { body: 'secret decision' } })
+  })
+
+  it('endet am letzten erlaubten Aufruf vor einer weiteren Antwort oder Entscheidung', async () => {
+    const fake = scripted([call('read_file', { path: 'plan.md' })])
+    const events = await run(fake, {}, undefined, { steps: 1 })
+    expect(events.at(-1)).toMatchObject({ kind: 'failure', reached: 'steps' })
+    expect(fake.requests).toHaveLength(1)
+  })
+
   it('setzt eine Session mit allem fort, was gesagt wurde', async () => {
     const fake = scripted([])
     await run(fake)
