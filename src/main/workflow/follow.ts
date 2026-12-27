@@ -50,11 +50,19 @@ export type RevisedConfig = WorkflowConfigState & { revision: string }
  * hält alle Umgebungen. Nicht der der gelesenen Konfiguration: Ihre Vorgaben folgen der Sprache der App. Beide kommen aus
  * einem Lesen: Sonst trüge, was jemand währenddessen speichert, die Fassung davor (workflow-board/95).
  */
-export async function revisedConfig(parts: ConfigParts, environmentPath: AbsolutePath): Promise<RevisedConfig> {
+export const revisedConfig = async (parts: ConfigParts, environmentPath: AbsolutePath): Promise<RevisedConfig> =>
+  (await revisedConfigWithEntry(parts, environmentPath)).state
+
+/** Dazu der lokale Eintrag aus demselben Lesen (`workflowConfigWithEntry`). */
+export async function revisedConfigWithEntry(parts: ConfigParts, environmentPath: AbsolutePath) {
   const { boardConfig, files } = parts
-  const { state, entry } = await workflowConfigWithEntry(boardConfig, files, environmentPath, processLanguage())
-  return { ...state, revision: state.hash ?? files.hash.sha256OfText(JSON.stringify(entry ?? null)) }
+  const { state, ...stored } = await workflowConfigWithEntry(boardConfig, files, environmentPath, processLanguage())
+  return { state: { ...state, revision: state.hash ?? entryRevision(files, stored.entry) }, ...stored }
 }
+
+/** Der Stand der lokalen Konfiguration: der des gespeicherten Eintrags. */
+export const entryRevision = ({ hash }: Pick<EnvironmentFiles, 'hash'>, entry: unknown): string =>
+  hash.sha256OfText(JSON.stringify(entry ?? null))
 
 /**
  * Ein eingestellter Ordner (Basisordner, Ort der Worktrees), absolut oder zur Umgebung, wie `viewer` ihn sieht: `''`,

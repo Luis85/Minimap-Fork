@@ -1,12 +1,9 @@
 // Stufe „sprache“ (Feinschliff 21): Die App läuft ohne MINIMAP_LANGUAGE. Die im
-// Menü gewählte Sprache steht in `userData/settings.json` und gilt nach einem
+// Menü gewählte Sprache steht in `userData/setting-values.json` und gilt nach einem
 // Neustart weiter (offenes Kriterium in .scratch/app-rahmen/issues/06).
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { expect, find, inPage, restartApp, test, waitUntil, e2eRoot } from '../support/harness.mjs'
+import { expect, find, inPage, restartApp, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-
-const settingsFile = join(e2eRoot, 'profile', 'settings.json')
+import { storedInLayer } from '../support/start-state.mjs'
 
 /** Wählt im Menü „Ansicht → Sprache“ den Eintrag mit diesem Namen. */
 const chooseLanguage = (label) => host.menu.chooseRadio(label)
@@ -21,7 +18,7 @@ test.describe('Sprache ohne MINIMAP_LANGUAGE', () => {
 
     await chooseLanguage('English')
     await expect(find('h1=Home')).toBeVisible()
-    expect(JSON.parse(await readFile(settingsFile, 'utf8')).language).toBe('en')
+    expect(await storedInLayer('language')).toBe('en')
 
     // Beendet die App und startet sie mit demselben Profil neu.
     await restartApp()

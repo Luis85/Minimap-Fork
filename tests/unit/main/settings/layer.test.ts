@@ -97,11 +97,11 @@ describe('Setzen', () => {
     expect(store.read(appPlace)).toEqual({ reason: 'unsupported-version' })
   })
 
-  it('legt ein Geheimnis nie in eine Datei und gibt es nie heraus', async () => {
+  it('legt ein Geheimnis ohne Schlüsselbund nie in eine Datei und gibt es nie heraus (mehr in `secrets.test.ts`)', async () => {
     const { layer, store } = setUp(memorySettingValues({ 'core.exampleSecret': 'klartext' }))
-    expect(await layer.set('core.exampleSecret', 'geheim', owner)).toEqual({ reason: 'failed' })
+    expect(await layer.set('core.exampleSecret', 'geheim', owner)).toEqual({ reason: 'unavailable' })
     expect(store.read(appPlace)).toEqual({ values: { 'core.exampleSecret': 'klartext' } })
-    expect(await layer.get('core.exampleSecret')).toEqual({ reason: 'secret' })
+    expect(await layer.get('core.exampleSecret')).toEqual({ secret: 'unset', invalid: true })
   })
 })
 

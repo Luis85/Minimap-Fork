@@ -5,6 +5,8 @@
 export const clientTokens = {
   section: 'Client-Tokens',
   none: 'Keine Clients',
+  /** Die Datei der Tokens ist unlesbar (app-rahmen/143). */
+  unreadable: 'Tokens nicht lesbar. Keines gilt.',
   /** Wann angelegt, in der Zeile. */
   created: (when: string) => `angelegt ${when}`,
   add: 'Neuer Client',

@@ -19,7 +19,7 @@ export function routeMcpEndpoint(
     state: () => endpoint.state(),
     start: () => endpoint.start(),
     stop: () => endpoint.stop(),
-    token: async () => ({ token: await endpoint.token() }),
+    token: () => endpoint.token(),
     renewToken: () => endpoint.renewToken(),
     startupHint: () => endpoint.takeStartupHint(),
     monitor: () => endpoint.monitor(),

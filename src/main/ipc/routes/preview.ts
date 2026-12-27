@@ -34,7 +34,7 @@ import { environmentPathIn } from './window'
 interface PreviewParts {
   imageNetwork: ImageNetwork
   editor: EditorProfile
-  settings: Pick<Settings, 'get'>
+  settings: Pick<Settings, 'get' | 'applied'>
   host: PlatformId
   files: EnvironmentFiles
   registry: Pick<WindowRegistry, 'environmentOf'>
@@ -61,7 +61,11 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
       markdownCurrent(files, environmentPathOf(sender), path, expectedHash),
     externalImage: (request, sender) => {
       const root = environmentPathOf(sender)
-      return loadExternalImage(parts.imageNetwork, request, () => parts.settings.get('markdownImageAccess')[root] ?? {})
+      return loadExternalImage(
+        parts.imageNetwork,
+        request,
+        () => parts.settings.applied('markdownImageAccess')[root] ?? {}
+      )
     },
     markdownHistory: (input, sender) => history.run(environmentPathOf(sender), input),
     exportDiagram: (request, sender) => exportDiagram(files, environmentPathOf(sender), request),

@@ -5,6 +5,7 @@
  * bis der Nutzer sie einschaltet: je Umgebung oder als Vorgabe für alle (Q75, Q92, Ticket 10).
  */
 import { randomUUID } from 'node:crypto'
+import type { CredentialFiles } from '../../../../shared/credential-files'
 import type { GuestProposal } from '../../../../shared/interactions/guest-bridge'
 import type { SavedGuestState } from '../../../../shared/interactions/guest-checkpoint'
 import * as v from 'valibot'
@@ -37,6 +38,7 @@ import {
   createDocs,
   createLiveState,
   createStoredController,
+  type DeliveryGrant,
   type Publication,
   type StoredController,
   type TemplateLibrary
@@ -54,7 +56,6 @@ import type {
   InteractionPackages,
   PackageDrafts
 } from '../../../ports/interaction-packages'
-import { NO_REACH } from '../../../ports/interaction-reach'
 import type { ExportFiles, ExportRenderer } from '../../../ports/interaction-export'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
@@ -87,8 +88,11 @@ export interface InteractionPorts {
   interactionPackages?(appFiles: AppFiles): InteractionPackages & PackageDrafts
   /** Die eingefrorenen Stände nur lesen, für die Kopie einer Fassung ins Studio (Ticket 20); ohne geht keine. */
   interactionSnapshots?(appFiles: AppFiles): FrozenSnapshots
-  /** Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. */
-  interactionFileCopies?(appFiles: AppFiles): InteractionFileCopies
+  /**
+   * Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. `credentialFiles`: die
+   * Liste „Dateien mit Zugangsdaten“, wie die Einstellungen sie jetzt halten (agenten-zugriff/73).
+   */
+  interactionFileCopies?(appFiles: AppFiles, credentialFiles?: () => CredentialFiles): InteractionFileCopies
   /**
    * Der Transport der freigegebenen Netzaufrufe (Ticket 35); ohne vermittelt der Host keinen, und der Rahmen zeigt
    * keine Netzanfragen. Eine echte Umsetzung fehlt noch, Tests nutzen einen simulierten Transport.
@@ -115,7 +119,10 @@ export function composeInteractions(
     own,
     runs,
     globalDefault,
-    library
+    onDefaultChange,
+    deliveryGrant,
+    library,
+    credentialFiles
   }: {
     /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
     profile: InteractionProfile
@@ -126,8 +133,13 @@ export function composeInteractions(
     runs: () => readonly LiveRun[]
     /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
     globalDefault?: () => boolean
+    onDefaultChange?: (listener: () => void) => () => void
+    /** Keine Freigabe durch den Schalter der Umgebung (Q28, #343). */
+    deliveryGrant?: DeliveryGrant
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
     library?: TemplateLibrary
+    /** Die Liste „Dateien mit Zugangsdaten“, wie die Einstellungen sie jetzt halten; ohne liest die Regel sie aus der Datei. */
+    credentialFiles?: () => CredentialFiles
   }
 ) {
   const platform = pathPlatformFor(parts.platform.id)
@@ -141,13 +153,30 @@ export function composeInteractions(
       profile.questions((stored, asked) => sameFolder(stored, asked, platform))
     )
   )
-  // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend; mit
-  // `NO_REACH` hört sie darum gar nicht erst zu.
+  const settings = createInteractionSettings(profile.settings, globalDefault)
+  // Bis zur ausdrücklichen Erlaubnis (#343) bleibt die Antwort ohne offenes Warten ausstehend.
   const following = followDeliveries({
     deliveries: (id) => controller.deliveries(id),
-    reach: NO_REACH,
+    grant: deliveryGrant,
+    enabled: settings.enabled,
     log,
-    onChange: (listener) => controller.onChange((interaction) => listener(interaction.owner.environmentId))
+    onChange(listener) {
+      const offChange = controller.onChange((interaction) => listener(interaction.owner.environmentId))
+      const offWait = controller.onWait(({ kind, interaction }) => {
+        if (kind === 'waiting') listener(interaction.owner.environmentId, interaction.id)
+      })
+      const recheck = () => {
+        if (deliveryGrant) listener(deliveryGrant.environment)
+      }
+      const choice = profile.settings.onChange(recheck)
+      const offDefault = onDefaultChange?.(recheck)
+      return () => {
+        offChange()
+        offWait()
+        choice.dispose()
+        offDefault?.()
+      }
+    }
   })
   own({ dispose: following })
   // Ein Stand der Pakete je Erweiterung: Veröffentlichung und Rahmen teilen ihn, damit ein Öffnen auf das Binden
@@ -156,7 +185,6 @@ export function composeInteractions(
   void packages?.sweep(Date.now()).catch((error: unknown) => log.error('Interaktionspakete aufräumen', error))
   const publication =
     packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
-  const settings = createInteractionSettings(profile.settings, globalDefault)
   // Eigene Komponenten (Ticket 59): je Umgebung in den App-Daten, nur über define_component geschrieben.
   const components = createComponentLibrary({
     stored: profile.components,
@@ -184,7 +212,7 @@ export function composeInteractions(
   })
   const agentRuns = interactionRuns({ runs, enabled: settings.enabled, platform, now: Date.now })
   // Freigaben für Dateikopien stehen nur im Speicher: Ein Neustart beginnt ohne (Ticket 10).
-  const fileCopies = parts.interactionFileCopies?.(appFiles)
+  const fileCopies = parts.interactionFileCopies?.(appFiles, credentialFiles)
   const fileGrants = fileCopies && createFileGrants(fileCopies)
   // Freigaben und letzter Stand der Netzaufrufe ebenso nur im Speicher (Ticket 35).
   const transport = parts.networkTransport?.()

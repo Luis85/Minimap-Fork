@@ -11,6 +11,7 @@ import NativeQueueControls from './NativeQueueControls.vue'
 import NativeQueueList from './NativeQueueList.vue'
 
 const props = defineProps<{
+  cwd?: string | undefined
   sessionId: SessionId
   snapshot: NativeSnapshot | undefined
   capabilities?: NativeCapabilities | undefined
@@ -56,7 +57,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
       </button>
     </div>
     <p v-if="queue.failed" role="alert">{{ t.failed }}</p>
-    <NativeQueueList :draft="draft" v-model="edit" />
+    <NativeQueueList :cwd="cwd" :draft="draft" v-model="edit" />
     <small v-if="queue.waiting">{{ t.hint }}</small>
   </section>
   <NativeQueueControls

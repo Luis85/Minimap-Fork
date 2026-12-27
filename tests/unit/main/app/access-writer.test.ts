@@ -21,7 +21,7 @@ function setup(saves: boolean) {
   let access = before
   const settings = {
     get: () => access,
-    set: (_key: string, value: PreGrantedAccess) => void (access = value),
+    setAtGate: (_key: string, value: PreGrantedAccess) => void (access = value),
     onSet: () => () => {},
     isSaved: () => saves
   }
@@ -50,6 +50,32 @@ it('am Journal: ebenso, und die Zeilen dafür kommen nach', () => {
   ])
 })
 
+it('nennt der Einstellung immer den Stand, aus dem die Änderung entstand: Was die Datei mehr weiß, bleibt (app-rahmen/133)', () => {
+  const setAtGate = vi.fn()
+  const settings = {
+    get: () => ({ '/u': { 'client:x': 'off' } }),
+    setAtGate,
+    onSet: () => () => {},
+    isSaved: () => false
+  }
+  const journal = createGrantJournal({ file: memoryGrantJournalFile(), now: () => 7, platform: 'posix', log: { error: vi.fn() } }) // prettier-ignore
+  const access: PreGrantedAccess = { '/u': { 'client:neu': 'see' } }
+  // Beim Lesen davor war die Datei noch gesperrt: Gesehen hat der Schreiber nichts.
+  expect(accessWriter({ settings: settings as never, journal }, 'posix')(access, 'settings', {}, {})).toEqual({
+    reason: 'not-saved'
+  })
+  expect(setAtGate.mock.calls).toEqual([
+    ['agentApiAccess', access, {}],
+    ['agentApiAccess', {}, access]
+  ])
+})
+
+it('bleibt dabei in einem Ordner nichts, behält er einen leeren Eintrag, sonst erbte ein Worktree wieder (app-rahmen/133)', () => {
+  const { write, access } = setup(false)
+  expect(write({ '/u': { 'client:neu': 'see' }, '/leer': {} })).toEqual({ reason: 'not-saved' })
+  expect(access()).toEqual({ '/u': {}, '/leer': {} })
+})
+
 it.each(['view', 'control'] as const)(
   'steht nach „Beenden“ wieder „Steuern“ in der Einstellung, gilt es nicht; „%s“ vorab erteilt braucht seine eigene Zeile',
   (level) => {
@@ -60,7 +86,7 @@ it.each(['view', 'control'] as const)(
     const listeners: ((key: string) => void)[] = []
     const settings = {
       get: () => stored,
-      set(key: string, value: PreGrantedAccess) {
+      setAtGate(key: string, value: PreGrantedAccess) {
         stored = value
         for (const listener of listeners) listener(key)
       },
@@ -78,7 +104,7 @@ it.each(['view', 'control'] as const)(
     const holder = { kind: 'client', clientId } as const
     access.preGrant(holder, U, 'see', 'settings')
     access.revoke(holder, U, 'window-list')
-    settings.set('agentApiAccess', { [U]: { [`client:${clientId}`]: 'control' } })
+    settings.setAtGate('agentApiAccess', { [U]: { [`client:${clientId}`]: 'control' } })
     expect(access.overview(U).grants).toEqual([])
     file.failWrites = true
     expect(access.preGrant(holder, U, level, 'settings')).toEqual({ reason: 'not-recorded' })

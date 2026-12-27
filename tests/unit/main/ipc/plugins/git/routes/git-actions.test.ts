@@ -8,6 +8,8 @@ import type { GitFiles } from '@src/main/ports/git-files'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
+import { commitTurns } from '@src/main/sessions'
+import type { UnattendedAccount } from '@src/main/ports/unattended-account'
 import { targets } from '@src/shared/provider-settings'
 import { gitActions } from '@src/shared/contract/git-actions'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
@@ -59,8 +61,10 @@ function setup({ platform, sessions, installation, ...overrides }: Overrides = {
     gitFiles: files,
     pty: ptys.port,
     platform: platform ?? { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
-    claudeCalls: platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}),
-    unattendedAccount: { of: () => targets.background.instanceId, stopIn: () => undefined },
+    commitTurns: commitTurns(undefined, platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}), {
+      of: () => targets.background.instanceId,
+      stopIn: () => undefined
+    }),
     pathPlatform: 'posix',
     promptText: catalogueTexts('en'),
     registry,
@@ -85,12 +89,11 @@ describe('Route git-actions (git-integration/04)', () => {
         stdout('Nachricht')
         return { exitCode: 0, stderr: '' }
       })
-    const of = vi.fn<GitActionsRouteParts['unattendedAccount']['of']>(() => arbeit)
+    const of = vi.fn<UnattendedAccount['of']>(() => arbeit)
     const stopIn = vi.fn<() => 'account-off' | undefined>(() => undefined)
     const { route, page } = setup({
       gitCli: fakeGitCli({ status, stagedDiff: gitOutput('+neu') }),
-      claudeCalls: { ...callsOf('claude'), forAccount: callsOf },
-      unattendedAccount: { of, stopIn }
+      commitTurns: commitTurns(undefined, { ...callsOf('claude'), forAccount: callsOf }, { of, stopIn })
     })
     expect(await route.call(gitActions.suggestCommit, { requestId: 1 }, page)).toEqual({
       ok: true,

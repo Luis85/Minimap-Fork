@@ -9,6 +9,7 @@ export const inboxArtifacts = {
   noPreview: (bytes: number) => 'Keine Textvorschau · ' + bytes + ' Byte',
   errors: {
     outside: 'Kein sicherer relativer Projektpfad',
+    'credential-file': 'Die Datei enthält Zugangsdaten.',
     missing: 'Datei fehlt',
     'too-large': 'Die Datei ist zu groß.',
     archived: 'Die Unterhaltung ist nicht geöffnet.',

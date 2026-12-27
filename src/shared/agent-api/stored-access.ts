@@ -5,7 +5,7 @@
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../brands'
-import type { PathPlatform } from '../path-containment'
+import { sameFolderKey, type PathPlatform } from '../path-containment'
 import { covers, type AccessLevel } from './access'
 import { holderFromKey } from './caller'
 import { grantFolderSchema, holdingKey, type HeldLevel, type StoredLevels } from './grant-journal'
@@ -38,7 +38,8 @@ const sameLevels = (one: StoredLevels, other: StoredLevels): boolean =>
 
 /**
  * `next` ohne das, was es gegenüber `held` neu gibt oder hebt: Dort bleibt, was galt. Jedes Ende und jede Senkung darin
- * bleibt. Nimmt es nichts, ist es `held` selbst.
+ * bleibt. Nimmt es nichts, ist es `held` selbst. Ein Ordner, in dem nichts bleibt, behält einen leeren Eintrag, wenn dort
+ * etwas galt oder er schon leer war: Ohne ihn erbte ein Worktree wieder von seinem Hauptordner (app-rahmen/133).
  */
 export function withoutGains(next: PreGrantedAccess, held: PreGrantedAccess, platform: PathPlatform): PreGrantedAccess {
   const before = storedLevels(held, platform)
@@ -48,10 +49,13 @@ export function withoutGains(next: PreGrantedAccess, held: PreGrantedAccess, pla
       const stays = isGain(level, now) ? now : level
       return stays ? [[holder, stays] as const] : []
     })
+  const folders = new Set([...before.values()].map(({ environment }) => sameFolderKey(environment, platform)))
   const kept = Object.fromEntries(
     Object.entries(next).flatMap(([folder, byHolder]) => {
       const levels = keptIn(folder, byHolder)
-      return levels.length ? [[folder, Object.fromEntries(levels)] as const] : []
+      const isKept =
+        levels.length > 0 || Object.keys(byHolder).length === 0 || folders.has(sameFolderKey(folder, platform))
+      return isKept ? [[folder, Object.fromEntries(levels)] as const] : []
     })
   )
   return sameLevels(storedLevels(kept, platform), before) ? held : kept

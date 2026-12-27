@@ -8,7 +8,7 @@ export type MediaCue = NonNullable<MediaBlock['cues']>[number]
 type Words = Messages['nativeChat']['blocks']['media']
 
 /** Was der geprüfte Lesepfad für Bilder (`preview.documentImage`) ablehnen kann. */
-type LoadReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'failed' | 'type'
+type LoadReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'credential-file' | 'failed' | 'type'
 
 /** Warum ein Medium nicht im Verlauf erscheint: eine geschlossene Menge mit je einem Wort im Katalog. */
 export type MediaReason = LoadReason | 'external' | 'no-source' | 'no-player' | 'no-viewer'

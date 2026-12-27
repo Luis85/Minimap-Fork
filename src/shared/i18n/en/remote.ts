@@ -32,6 +32,25 @@ export const remote = {
   unknown: 'Firewall status unknown.',
   blocked: 'Windows reports an inbound block for this app. Your phone may not connect.',
   checked: 'HTTPS works on this PC. Phone access still needs a check.',
+  lastSeen: 'Last seen',
+  lastAction: 'Last successful action',
+  recentActions: 'Recent actions',
+  activitySession: 'Session',
+  multipleActivitySessions: 'Multiple sessions',
+  noActivitySession: 'No session',
+  activityCount: (count: number) => `${count} times`,
+  activityResult: { ok: 'Completed', expired: 'Expired', denied: 'Rejected', failed: 'Failed' },
+  activityOperation: {
+    'sessions.send': 'Send prompt',
+    'sessions.steer': 'Steer run',
+    'sessions.interrupt': 'Interrupt run',
+    'sessions.answer': 'Answer request',
+    'sessions.start': 'Start session',
+    'remote.input': 'Terminal input'
+  },
+  never: 'Never',
+  activityWriteFailed: 'Activity is not being recorded. You can still send prompts.',
+  activityUnavailable: 'Activity unavailable',
   expires: 'Expires',
   limit: 'Remove a device before pairing another.',
   allow: 'Allow approvals and terminal input',
@@ -71,7 +90,7 @@ export const remote = {
     accept: 'Accept certificate and turn on'
   },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
-  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the device is paired again.',
+  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
   'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
   notice: {
@@ -96,6 +115,7 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
+  orderExpired: 'The queued request expired.',
   orderPending: 'Waiting for delivery.',
   inputRefused: {
     busy: 'Busy right now.',

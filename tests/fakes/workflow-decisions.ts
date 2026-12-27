@@ -6,7 +6,7 @@
  *
  * Steuerung: `answer(optionId)`, `correct(optionId)` (ersetzt das jüngste Ergebnis), `custom(text)`, `decline()`, `close()`, `handOver()`,
  * `revise()` (neue Fassung, wieder offen), `expire()` (die Uhr springt
- * auf das Ablaufdatum), `readable = false`: Der Speicher der Fragen ist gerade nicht zu lesen; `calls` zählt die Abfragen.
+ * auf das Ablaufdatum), `turnBack()` (sie geht zurück), `readable = false`: Der Speicher der Fragen ist gerade nicht zu lesen; `calls` zählt die Abfragen.
  */
 import * as v from 'valibot'
 import { createAwaitedAnswers, createWorkflowDecisions } from '@src/main/interaction-frame'
@@ -41,6 +41,8 @@ export interface FakeDecisions {
   handOver(): void
   revise(): void
   expire(): void
+  /** Die Uhr geht vor das Ablaufdatum zurück. */
+  turnBack(): void
   current(): Interaction
 }
 
@@ -115,6 +117,9 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
     expire() {
       clock = T0 + 60_000
       interaction = expireIfDue(interaction, clock, eventId())?.interaction ?? interaction
+    },
+    turnBack() {
+      clock = T0
     },
     current: () => interaction
   }

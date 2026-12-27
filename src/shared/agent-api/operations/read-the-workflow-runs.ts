@@ -47,6 +47,7 @@ export const workflowsWatchTriggers = defineOperation({
   description:
     'Follows the activated triggers (autopilots) of your environment: workflow, version, status (waiting, active or ' +
     'paused with its reason), how many runs may work in parallel, how many events wait and what was missed. ' +
+    '"grantsUnreadable": no grant counts right now, so none of them starts a run. ' +
     `${PROBLEM}First all of them, then all again after each change.`
 })
 

@@ -13,6 +13,8 @@ import { catalogueTexts, type PromptTextOf } from '../../shared/prompts/text-of'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import { reviewRun } from './harness-review'
+import type { SessionRegister } from './session-register'
 
 interface ReviewRequest {
   providerId: v.InferOutput<typeof providerId>
@@ -86,7 +88,8 @@ export function independentReview(
   providerFor: (id: ReviewRequest['providerId']) => NativeAgentProvider | undefined,
   files: Files | undefined,
   permits: Access,
-  promptText: PromptTextOf = defaultTexts
+  promptText: PromptTextOf = defaultTexts,
+  sessionRegister?: SessionRegister
 ) {
   return async (root: AbsolutePath, input: ReviewRequest): Promise<NativeReply<Report>> => {
     try {
@@ -109,9 +112,9 @@ export function independentReview(
       if (!allowed()) return denied
       if (!prompt) return { reason: 'invalid-input' }
       const sessionId = v.parse(nativeSessionId, randomUUID())
-      const result = await provider.review({ sessionId, model, prompt, signal, allowed })
-      if (!allowed()) return denied
-      return 'reason' in result ? result : validate(result.value, sessionId, revision)
+      return await reviewRun(sessionRegister, root, provider, { sessionId, model, prompt, signal, allowed }, (text) =>
+        validate(text, sessionId, revision)
+      )
     } catch {
       return { reason: 'unavailable' }
     }

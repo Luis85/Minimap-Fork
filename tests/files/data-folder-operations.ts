@@ -56,6 +56,7 @@ import { located } from './data-folder-events'
 import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
 import { routeHarness } from '../support/route-harness'
+import { extensionSettingsParts } from '../support/extension-settings'
 
 /** Die Aufrufer, die das Tor kennt. */
 const GATE_CALLERS = ['minimap-agent', 'external'] as const
@@ -351,6 +352,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
+  'devices.activity': none({ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
   ...deviceRows(none),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS
@@ -361,6 +363,14 @@ export const ANSWERED = ['not-found', 'missing', 'no-previous-view', 'not-loaded
 
 const window = fakePage(1)
 const host = fakeConnection('extension-host-1', 'extension-host')
+
+const extension = 'probe'
+
+/** Eine Einstellung im Projektordner, mit einer Vorgabe, die nichts verrät, und eine für alle Ordner im Profil. */
+const WERT = {
+  wert: { kind: 'text', scope: 'folder', default: '', title: 'wert' },
+  zahl: { kind: 'number', scope: 'app', default: 0, title: 'zahl' }
+} as const
 
 /** Die Routen der API v1 über Dateien der Welt; Board, Vorlagen und Git lesen wie im Zusammenbau. */
 export function extensionApiOver(world: GateWorld, more: Partial<ExtensionApiParts> = {}) {
@@ -379,6 +389,7 @@ export function extensionApiOver(world: GateWorld, more: Partial<ExtensionApiPar
     git: { state: async () => ({ reason: 'failed' }) },
     commands: { run: vi.fn() },
     extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
+    settings: extensionSettingsParts([{ id: extension, settings: WERT }], { files }),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
     ...more
   }
@@ -390,8 +401,6 @@ export function extensionApiOver(world: GateWorld, more: Partial<ExtensionApiPar
     log: (input: unknown) => route.send(extensionApi.log, input as never, host)
   }
 }
-
-const extension = 'probe'
 
 /** Eine Methode, der die Eingabe einen Pfad der Umgebung nennt oder die feste Orte darin liest. */
 const method = (
@@ -461,14 +470,14 @@ export const EXTENSION_API_ROWS: Readonly<Record<string, OperationRow>> = {
     { [SETTINGS]: JSON.stringify({ wert: SECRET_TEXT }) },
     FIXED_PLACE
   ),
-  'setSetting#app': none({ scope: 'app', extension, key: 'wert', value: 1 }),
+  'setSetting#app': none({ scope: 'app', extension, key: 'zahl', value: 1 }),
   'setSetting#folder': method(
     (world) =>
       extensionApiOver(world).call('setSetting', {
         scope: 'folder',
         extension,
         key: 'wert',
-        value: 1,
+        value: 'neu',
         environment: world.environment
       }),
     { [SETTINGS]: '{}' },

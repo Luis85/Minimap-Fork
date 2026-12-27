@@ -11,6 +11,8 @@
  *   mit neuem Token. Ein altes Token gilt nicht mehr.
  * - **Fragen:** Je Verbindung eine Zeile `{ token, op }`; die Antwort geben die Regeln des Kerns
  *   (`../extension-tool-answers.ts`), mit dem Grant dieses Tokens.
+ * - **Register zuerst:** Eine Frage gilt nur, solange ihr Grant im Register steht. Ist die Datei unlesbar oder ungültig
+ *   oder ließ sich der Grant nicht speichern, ist die Antwort `not-granted` (E136, app-rahmen/143).
  * - **Abschalten** (`close`): Läuft die App weiter, steht in jeder Datei eines Grants `{ off: true }`, und der
  *   MCP-Prozess antwortet `switched-off`. Beim Beenden bleiben die Dateien; die tote Pipe heißt `app-not-running`.
  *
@@ -68,7 +70,7 @@ export function createToolsGateway(options: Options): ToolsGateway {
     const read = v.safeParse(gatewayRequestSchema, message)
     if (!read.success) return { reason: 'invalid-input' }
     const grant = byToken.get(read.output.token)
-    if (!grant) return { reason: 'not-granted' }
+    if (!grant || !Object.hasOwn(stored(), answers.keyOf(grant))) return { reason: 'not-granted' }
     return answers.answer(grant, read.output.op, read.output.since)
   }
 
