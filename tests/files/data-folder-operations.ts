@@ -351,6 +351,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'remote.input': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
   'devices.revoke-all': none(),
   'devices.accept-certificate': none({ fingerprint: 'AB:'.repeat(31) + 'AB' }),
+  'devices.activity': none({ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS
 }

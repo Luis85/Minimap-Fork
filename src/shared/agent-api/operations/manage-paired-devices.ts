@@ -1,7 +1,8 @@
 /**
  * Anwendungsfall „Gekoppelte Geräte verwalten“ (agenten-zugriff/59, A23, E149): `devices.set-rights` gibt oder entzieht
  * einem Gerät von Remote Control ein Recht, `devices.revoke` entfernt es, `devices.revoke-all` entfernt alle.
- * `devices.accept-certificate` übernimmt ein Zertifikat, das dieses Profil nicht kannte (agenten-zugriff/63). Alle vier
+ * `devices.accept-certificate` übernimmt ein Zertifikat, das dieses Profil nicht kannte (agenten-zugriff/63).
+ * `devices.activity` zeigt den letzten Besuch und die letzte erfolgreiche Handlung (agenten-zugriff/62). Alle
  * löst nur der Mensch am Fenster aus, auch auf der Startseite und während Remote Control aus ist: Ein Gerät gehört zum
  * Profil, nicht zu einem Ordner (E148). Rein.
  */
@@ -10,7 +11,7 @@ import { defineOperation } from '../define-operation'
 import { deviceIdSchema } from '../devices'
 import { fingerprintSchema } from '../remote-certificate'
 
-/** Was die vier gemeinsam haben. */
+/** Vorgaben für die schreibenden Operationen. */
 const management = {
   useCase: 'manage-paired-devices',
   access: 'control',
@@ -72,4 +73,19 @@ export const devicesAcceptCertificate = defineOperation({
     'renewing it. fingerprint: its SHA-256 as shown in the window. not-found: this certificate is not waiting for ' +
     'approval. not-recorded: the journal of access grants cannot be written. not-saved: the fingerprint could not be ' +
     'stored. In all three cases nothing was accepted.'
+})
+
+const timestamp = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(8_640_000_000_000_000))
+
+export const devicesActivity = defineOperation({
+  ...management,
+  id: 'devices.activity',
+  access: 'see',
+  effect: 'read',
+  input: v.strictObject({ id: deviceIdSchema }),
+  output: v.strictObject({ seen: v.optional(timestamp), acted: v.optional(timestamp) }),
+  reasons: { 'not-loaded': 'other' },
+  description:
+    `${FOR_THE_HUMAN}shows when this device last connected ("seen") and last acted successfully ("acted"), ` +
+    'in milliseconds since the Unix epoch. Missing times have not been recorded. not-loaded: no device journal.'
 })
