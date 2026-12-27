@@ -43,10 +43,8 @@ export function callerOfTokens(
     const session = parts.sessions.recognize(agentToken)
     if (!session) return parts.sessions.ended(agentToken) ? revoked : noCaller
     return {
-      kind: 'minimap-agent',
-      agentId: session.agentId,
+      ...minimapAgentCaller(session.agentId, session.environment, session.agentRevision),
       ...(session.sessionId !== undefined && { sessionId: session.sessionId }),
-      environment: session.environment,
       ...(session.run && { run: session.run }),
       hold: session.hold
     }
@@ -73,6 +71,6 @@ export function operationsOfRun(gate: Pick<AgentApiGate, 'available'>, environme
 }
 
 /** Das Mini-Brain ruft das Tor ohne Session: ein `minimap-agent` mit Kennung, ohne `sessionId`. */
-export function minimapAgentCaller(agentId: AgentId, environment: AbsolutePath): MinimapAgent {
-  return { kind: 'minimap-agent', agentId, environment }
+export function minimapAgentCaller(agentId: AgentId, environment: AbsolutePath, agentRevision?: string): MinimapAgent {
+  return { kind: 'minimap-agent', agentId, environment, ...(agentRevision !== undefined && { agentRevision }) }
 }

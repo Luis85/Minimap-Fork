@@ -130,7 +130,7 @@ export function composeMcpEndpoint(
   sessionTokens: SessionTokens
   tokenOfSession: SessionVariables
   /** Wie `tokenOfSession`, gebunden an einen Minimap-Agenten (agents-actors-and-personas/71). */
-  tokenOfAgent(agentId: AgentId): SessionVariables
+  tokenOfAgent(agentId: AgentId, agentRevision?: string): SessionVariables
   /** Bekäme eine Session in diesem Ordner ein Token (er gehört zu einer Umgebung)? */
   inEnvironment(cwd: string): boolean
   /** Die Operationen, die ein eigener Lauf in diesem Ordner jetzt hat. */
@@ -157,8 +157,8 @@ export function composeMcpEndpoint(
   const sessionTokens = createSessionTokens(undefined, { canonical, platform, rootsOf })
   own({ dispose: () => sessionTokens.dispose() })
   const environmentOf = (cwd: string) => environmentOfRun(cwd, later().places(), platform, parts.canonicalPathNow)
-  const tokenOfAgent = (agentId: AgentId): SessionVariables => {
-    const tokens = sessionVariables(sessionTokens, environmentOf, agentId)
+  const tokenOfAgent = (agentId: AgentId, agentRevision?: string): SessionVariables => {
+    const tokens = sessionVariables(sessionTokens, environmentOf, agentId, agentRevision)
     return (session) => {
       const issued = tokens(session)
       return issued && { ...issued, variables: { ...later().doorVariables(), ...issued.variables } }

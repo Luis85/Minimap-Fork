@@ -28,6 +28,7 @@ import { createTokenHold, type FolderForm, type TokenHold } from './token-hold'
 /** Woran ein Token je Session gebunden ist. */
 interface SessionBinding {
   readonly agentId: AgentId
+  readonly agentRevision?: string
   readonly environment: AbsolutePath
   readonly sessionId?: SessionId
   /** Der Lauf, dessen Ordner das Token beschränken (`token-hold.ts`); ohne gilt es aus jedem Ordner. */
@@ -166,7 +167,8 @@ export type SessionTokens = ReturnType<typeof createSessionTokens>
 export function sessionVariables(
   tokens: SessionTokens,
   environmentOf: (cwd: string) => AbsolutePath | undefined,
-  agentId: AgentId = SESSION_AGENT_ID
+  agentId: AgentId = SESSION_AGENT_ID,
+  agentRevision?: string
 ) {
   return (session: {
     readonly cwd: string
@@ -180,6 +182,7 @@ export function sessionVariables(
     const issued = tokens.issue(
       {
         agentId,
+        ...(agentRevision !== undefined && { agentRevision }),
         environment,
         ...(sessionId !== undefined && { sessionId }),
         ...(provider && { run: { provider, workdir: v.parse(absolutePathSchema, session.cwd), runId: randomUUID() } })

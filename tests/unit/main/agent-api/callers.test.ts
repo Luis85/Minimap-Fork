@@ -2,6 +2,7 @@
  * Den Aufrufer erkennen (agenten-zugriff/15): Token je Session, Client-Token, Vorrang, das Token des Rechners allein
  * und dass weder Token noch Hash in Aufrufer, Liste, Ereignissen oder Überwachung erscheinen.
  */
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import {
   callerOfTokens,
@@ -18,6 +19,7 @@ import type { McpToolCall } from '@src/main/ports/mcp-endpoint'
 import {
   AGENT_TOKEN_VARIABLE,
   CLIENT_ENTRY_HEADERS,
+  profileAgentId,
   SESSION_AGENT_ID,
   SESSION_TOKEN_PATTERN,
   shortToken
@@ -121,6 +123,23 @@ describe('Token je Session', () => {
     access.revoke({ kind: 'agent', agentId: SESSION_AGENT_ID }, U)
     expect(ask(one)).toMatchObject({ reason: 'access-revoked' })
     expect(ask(two)).toMatchObject({ reason: 'access-revoked' })
+  })
+
+  it('bindet die Revision nur intern an den jeweiligen Turn und den direkten Mini-Brain-Aufruf', () => {
+    const { sessions, callerOf } = parts()
+    const id = v.parse(profileAgentId, 'assistant')
+    const issue = (revision?: string) => sessionVariables(sessions, () => U, id, revision)({ cwd: U, provider: 'claude' })
+    const old = issue('alte-revision')
+    const next = issue('neue-revision')
+    const shipped = issue()
+    for (const [issued, revision] of [[old, 'alte-revision'], [next, 'neue-revision']] as const) {
+      expect(issued?.variables).toEqual({ [AGENT_TOKEN_VARIABLE]: expect.stringMatching(SESSION_TOKEN_PATTERN) })
+      const direct = minimapAgentCaller(id, U, revision)
+      expect(direct.agentRevision).toBe(revision)
+      expect(callerOf(call({ agentToken: tokenOf(issued) }))).toMatchObject(direct)
+    }
+    expect(callerOf(call({ agentToken: tokenOf(shipped) }))).not.toHaveProperty('agentRevision')
+    for (const run of sessions.runs()) expect(run).not.toHaveProperty('agentRevision')
   })
 
   it('das Mini-Brain ruft ohne Session mit demselben Halter wie seine Sessions', () => {

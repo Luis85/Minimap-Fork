@@ -61,7 +61,15 @@ export interface DeviceCaller {
 
 export type Caller =
   | DeviceCaller
-  | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath; run?: CallerRun }
+  | {
+      kind: 'minimap-agent'
+      agentId: AgentId
+      /** Nur intern: der beim Start verwendete Inhalt. Gehört weder zum Halter noch ins Protokoll. */
+      agentRevision?: string
+      sessionId?: SessionId
+      environment: AbsolutePath
+      run?: CallerRun
+    }
   | { kind: 'external'; client: ClientId; connection: string; environment: AbsolutePath }
   | { kind: 'owner'; environment?: AbsolutePath | undefined }
   | { kind: 'plugin'; id: string; environment?: AbsolutePath | undefined }
