@@ -6,7 +6,6 @@ import { createApp } from 'vue'
 import { addCollection } from '@iconify/vue'
 // @ts-expect-error Erzeugt build.mjs.
 import collection from 'virtual:icons'
-// @ts-expect-error Liegt nur im ignorierten Ordner des Prototyps (README).
 import ui from '@nuxt/ui/vue-plugin'
 import Prototype from './Prototype.vue'
 import './theme.css'

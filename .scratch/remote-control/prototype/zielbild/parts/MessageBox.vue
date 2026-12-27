@@ -8,7 +8,12 @@ import { s } from '../store'
 
 const props = defineProps<{ place: string; label: string; running?: boolean; attach?: boolean }>()
 const emit = defineEmits<{ send: [text: string]; stop: [] }>()
-const images = useImages(() => props.place, () => true)
+const images = useImages(
+  () => props.place,
+  () => true,
+  () => false,
+  () => undefined
+)
 const text = computed({
   get: () => s.drafts[props.place] ?? '',
   set: (value: string) => (s.drafts[props.place] = value)
@@ -17,7 +22,7 @@ function submit() {
   const sent = text.value.trim()
   if (!sent) return
   text.value = ''
-  images.clear(props.place)
+  void images.handOver(() => Promise.resolve(true))
   emit('send', sent)
 }
 </script>
