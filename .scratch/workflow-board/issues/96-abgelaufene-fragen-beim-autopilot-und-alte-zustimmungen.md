@@ -16,15 +16,36 @@ Beide Fälle fand die Prüfung von 94. Der Nutzer hat sie am 27. Dezember 2026 e
 
 ## Abnahmekriterien
 
-- [ ] Wartet ein Autopilot-Lauf nach der Frist noch auf eine Antwort, gilt die Frage als abgelehnt, mit der Frist als Grund, auch wenn ein früherer Lauf die Antwort verbraucht hat und auch nach einem Neustart.
+- [x] Wartet ein Autopilot-Lauf nach der Frist noch auf eine Antwort, gilt die Frage als abgelehnt, mit der Frist als Grund, auch wenn ein früherer Lauf die Antwort verbraucht hat und auch nach einem Neustart.
   - Prüfung: review · Test mit zwei Läufen, Frist und Neustart · manual
-- [ ] Vor der Frist lässt sich ein solcher Lauf am Fenster „Noch einmal freigeben“, wie ein Workflow-Schritt.
+  - Beleg: test · tests/unit/main/agent-inbox/autopilot-decisions.deadline.test.ts: zwei Läufe an einer Frage, einer nutzte die Antwort, mit und ohne Neustart, dazu zwei Fenster · bd94a02b8
+  - Beleg: test · tests/unit/main/app/autopilot-release-again.test.ts: Frist am echten Buch der Fragen, der Lauf endet mit `expired` · bd94a02b8
+- [x] Vor der Frist lässt sich ein solcher Lauf am Fenster „Noch einmal freigeben“, wie ein Workflow-Schritt.
   - Prüfung: review · Test von der Route des Fensters bis zum fortgesetzten Lauf · manual
-- [ ] Eine vor der Frist gegebene Zustimmung, die kein Lauf bis dahin genutzt hat, gibt nach der Frist nichts frei, weder einen Workflow-Schritt noch einen Autopilot-Lauf. Eine genutzte gilt für ihren Lauf weiter.
+  - Beleg: test · tests/unit/main/app/autopilot-release-again.test.ts: von der Route des Fensters bis zum fortgesetzten Lauf, auch nach einem Neustart · bd94a02b8
+- [x] Eine vor der Frist gegebene Zustimmung, die kein Lauf bis dahin genutzt hat, gibt nach der Frist nichts frei, weder einen Workflow-Schritt noch einen Autopilot-Lauf. Eine genutzte gilt für ihren Lauf weiter.
   - Prüfung: review · Test mit neuem Lauf nach der Frist und mit genutzter Antwort nach Neustart · manual
-- [ ] Ist der Speicher der Fragen unlesbar, wird weder freigegeben noch abgelehnt.
+  - Beleg: test · tests/unit/main/agent-inbox/autopilot-decisions.deadline.test.ts: neuer Lauf nach der Frist, ungenutzte Antwort eines wartenden Laufs, genutzte Antwort nach Neustart · bd94a02b8
+  - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: dasselbe für den Workflow-Schritt, mit zwei Läufen, zwei Fenstern und Absturz nach der genutzten Antwort · bd94a02b8
+- [x] Ist der Speicher der Fragen unlesbar, wird weder freigegeben noch abgelehnt.
   - Prüfung: standard · Test · manual
+  - Beleg: test · tests/unit/main/agent-inbox/autopilot-decisions.deadline.test.ts: angehalten, mit und ohne genutzte Freigabe · bd94a02b8
+  - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: der Workflow-Schritt wartet, solange die Frage nicht zu lesen ist · bd94a02b8
 
 ## Comments
 
 27.12.2026 · Angelegt nach der Entscheidung des Nutzers.
+- 27.12.2026 (gebaut):
+  - **Eine Regel für beide:** Nach der Frist gilt eine Freigabe nur noch für den Lauf, der sie genutzt hat (`isLapsed` in `src/shared/interactions/decision-release.ts`). Genutzt heißt: beim Workflow steht sie als `usedAnswer` im Laufjournal, beim Autopilot als `released` im Speicher der Läufe. Jeder andere ist abgelehnt, mit `expired` als Grund.
+  - **„Noch einmal freigeben“:** Der Takt des Autopiloten meldet wartende Läufe über denselben Weg wie die Workflows (`awaited`). Beide Meldungen stehen getrennt, keine löscht die andere. Der Weg bleibt allein beim Fenster, das die Frage zeigt. Auch eigener Text lässt sich so wiederholen, denn er gibt einen Ticketlauf frei. Der Hinweis am Knopf sagt jetzt „Ein Lauf wartet“ statt „Ein Workflow-Lauf wartet“.
+  - **Neustart:** Ging nach der Nutzung sicher nichts hinaus, bleibt `released` jetzt stehen, und der Lauf geht auch nach der Frist damit weiter. Endete die App mitten im Fortsetzen, bleibt er wie bisher `uncertain`, denn niemand weiß, ob die Session die Antwort bekam.
+  - **Uhr geht zurück:** Eine Ablehnung bleibt, und eine einmal verfallene Antwort gilt bis zum Neustart der App nicht wieder.
+  - **Geänderte Erwartungen aus 94:** Dort gab eine Antwort von vor der Frist auch dann noch frei, wenn der Lauf sie erst danach las. Das widerspricht E334. Vier Tests in `decision-deadline.test.ts` und einer in `decision-wait.test.ts` erwarten jetzt die Ablehnung, einer in `autopilot-decisions.test.ts` das bleibende `released`. Die Ausnahme für ältere Journale mit unbekannter Antwortzeit entfällt damit; nur ein ungeklärter Schritt, der die Freigabe schon nutzte, ohne sie zu nennen, behält sie.
+  - **Inbox (Codex 2):** geändert sind dort nur `src/main/agent-inbox/autopilot-decisions.ts` und Kommentare in `src/main/ports/autopilot-decisions.ts`, dazu ihre Tests. Am Tor und an Sessions hat dieses Ticket nichts geändert.
+- 27.12.2026, **Frage an den Nutzer:** Antwortet der Mensch in den letzten Sekunden vor der Frist, kann der nächste Takt (Workflow 5 s, Autopilot 1,5 s) zu spät kommen; dann ist der Lauf trotz Zustimmung abgelehnt. Länger wird die Lücke, wenn die Umgebung zu ist, die Session noch arbeitet oder im Terminal ein Entwurf steht. Soll das so bleiben? **Empfehlung:** ja, denn E334 sagt es so und im Zweifel läuft nichts ohne Zustimmung. Stört es, könnte ein schon wartender Lauf die Antwort gleich beim Senden nutzen; das wäre ein eigenes Ticket. Gebaut ist die wörtliche Regel.
+- 27.12.2026 (Grenzen):
+  - Warten zwei Ticketläufe schon vor der Antwort auf dieselbe Frage, gibt eine Antwort vor der Frist wie bisher beide frei. E322 (eine Freigabe, ein Lauf) spricht nur von Workflows, und Fragen ohne Frist sollten sich nicht ändern. Nutzte sie einer vor der Frist, ist der andere danach abgelehnt.
+  - Holt der Agent die Antwort selbst mit `wait_for_response`, bekommt er sie auch nach der Frist; der Lauf endet dann als `delivered`.
+  - Die Frist wirkt mit dem nächsten Takt der offenen Umgebung. Arbeitet die Session noch, erst wenn ihr Zug endet.
+  - Der Grund steht im Speicher der Läufe; das Fenster zeigt ihn beim Autopilot nicht eigens an, wie schon bei einer nie beantworteten Frage.
+- 27.12.2026 (nicht geprüft): E2E, Build, die laufende App, macOS und Windows, zwei echte Prozesse, ein echter Absturz und eine echte Hintergrund-Session.
