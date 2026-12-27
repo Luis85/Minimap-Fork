@@ -119,10 +119,11 @@ async function setup() {
   )
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
+  const readers = sessionReaders(U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
-      sessionReaders: sessionReaders(U),
+      sessionReaders: readers,
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
@@ -144,6 +145,7 @@ async function setup() {
     const created = await clients.create('Codex', U)
     if ('reason' in created) throw new Error(created.reason)
     const { clientId } = created.entry
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: 'client:' + clientId } })
     if (level) access.grant({ kind: 'client', clientId }, U, level)
     return { clientId, token: created.token, faces: await facesOf({ clientToken: created.token }) }
   }

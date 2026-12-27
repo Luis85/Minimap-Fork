@@ -38,13 +38,19 @@ export async function lookupSession(
   native: Pick<NativeSessions['overview'], 'list'>,
   sessions: Pick<Sessions, 'environmentSessions' | 'cwdInEnvironment' | 'isHiddenSession'>,
   root: AbsolutePath,
-  id: SessionId
+  id: SessionId,
+  onListFailure?: (error: unknown) => void
 ): Promise<SessionRecord | undefined> {
   const chat = native.list(root).sessions.find((row) => row.id === id)
   const known = book.get(id)
   if (chat) return known?.place.environment === root ? known : transient(root, chat)
   if (known?.kind === 'native') return
-  const rows = await sessions.environmentSessions(root)
+  // Der Transcript-Pfad wird unabhängig von der Liste für diesen Ordner geprüft.
+  const rows = await sessions.environmentSessions(root).catch((error: unknown) => {
+    if (!onListFailure) throw error
+    onListFailure(error)
+    return []
+  })
   const current = book.get(id)
   const handle = current?.backend.catalogueId ?? current?.backend.handles.at(-1) ?? id
   if (current?.place.environment === root) {
