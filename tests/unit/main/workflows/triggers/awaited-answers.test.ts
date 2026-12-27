@@ -36,11 +36,11 @@ async function oneWaiting() {
 it('ein neuer Monitor nimmt zurück, was der vorige meldete, und danach bleibt die Erweiterung ungestört', async () => {
   const { monitor, stop, awaited } = await oneWaiting()
   monitor()()
-  expect(awaited).toHaveBeenLastCalledWith(environment, [{ interactionId: 'release-1', eventId: 'e1' }])
+  expect(awaited).toHaveBeenLastCalledWith(environment, [{ interactionId: 'release-1', eventId: 'e1' }], 'workflow')
   stop()
   const next = monitor()
   next()
-  expect(awaited).toHaveBeenLastCalledWith(environment, [])
+  expect(awaited).toHaveBeenLastCalledWith(environment, [], 'workflow')
   next()
   monitor()()
   expect(awaited).toHaveBeenCalledTimes(2)
@@ -55,5 +55,5 @@ it('endet der Lauf, während die Erweiterung aus ist, holt die nächste Meldung 
   report()
   extension.on = true
   report()
-  expect(awaited).toHaveBeenLastCalledWith(environment, [])
+  expect(awaited).toHaveBeenLastCalledWith(environment, [], 'workflow')
 })

@@ -3,6 +3,7 @@
  * dann bietet das Fenster „Noch einmal freigeben“ an. Maßgeblich ist das Laufjournal; ist es nicht zu lesen, wartet keiner.
  */
 import type { AbsolutePath } from '../../../shared/brands'
+import { awaitedReporter } from '../../../shared/interactions/awaited-report'
 import { readDecisionQuestion } from '../../../shared/workflows/decision-question'
 import type { UsedAnswer, WorkflowRun } from '../../../shared/workflows/journal'
 import type { createWorkflowRuns } from '../runs'
@@ -29,16 +30,9 @@ export function createAwaitedReport(
   runs: Pick<ReturnType<typeof createWorkflowRuns>, 'list'>,
   awaiting: AwaitingEnvironments
 ) {
+  const report = awaitedReporter(decisions, 'workflow', awaiting)
   return () => {
     const all = runs.list()
-    const answers = 'reason' in all ? [] : all.runs.flatMap(awaitedOf)
-    // Wartet und wartete keiner, bleibt die Erweiterung ungestört: Schon die Frage nach dem Port startet sie.
-    if (answers.length === 0 && !awaiting.has(environment)) return
-    const port = decisions()
-    // Abgeschaltet nimmt niemand die Meldung an; der bisherige Stand gilt dann weiter als gemeldet.
-    if (!port) return
-    if (answers.length > 0) awaiting.add(environment)
-    else awaiting.delete(environment)
-    port.awaited(environment, answers)
+    report(environment, 'reason' in all ? [] : all.runs.flatMap(awaitedOf))
   }
 }

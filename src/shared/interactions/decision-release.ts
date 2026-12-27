@@ -7,8 +7,9 @@
  * `field` eine der Optionen aus `values` trägt. Eigener Text, auch als Korrektur, und eine ausstehende Antwort lassen
  * den Zweig warten. Eine andere Option, Ablehnung, Ablauf und Schließen lehnen ab, auch nach einer früheren Freigabe:
  * Der Zweig rückt erst vor, wenn der Workflow die Freigabe gesehen und im Journal festgehalten hat. Eine beantwortete
- * Frage läuft nicht ab; eine Freigabe vor dem Ablaufdatum gilt auch, wenn der Workflow sie erst danach liest.
- * Hat die Frage dann keine Freigabe, kommt auch keine mehr: Was noch auf eine wartet, ist abgelehnt (E332).
+ * Frage läuft nicht ab.
+ * Hat die Frage dann keine Freigabe, kommt auch keine mehr: Was noch auf eine wartet, ist abgelehnt (E332). Hat sie eine,
+ * gilt sie nur noch für den Lauf, der sie bis dahin genutzt hat (`isLapsed`, E334); das prüft, wer den Lauf kennt.
  * Eine Übergabe (Ticket 21) ändert nur den Besitzer, kein Ergebnis.
  */
 import type { InteractionEventId } from './ids'
@@ -31,7 +32,10 @@ export type DecisionVerdict =
       version: number
       /** Wann die Antwort gespeichert wurde, in ms; fehlt, wenn der Port es nicht weiß. */
       at?: number
-      /** Die Frist der Frage ist um: Eine neuere Antwort kommt nicht mehr (E332). Sagt nur der Port für Workflows. */
+      /**
+       * Die Frist der Frage ist um: Eine neuere Antwort kommt nicht mehr (E332), und diese gilt nur noch für den Lauf, der
+       * sie schon genutzt hat (E334). Sagt nur der Port für wartende Läufe.
+       */
       expired?: true
     }
   | { kind: 'refused'; cause: 'declined' | 'expired' | 'closed' | 'other_choice' | 'not_decision' }
@@ -56,7 +60,7 @@ type Refused = Extract<DecisionVerdict, { kind: 'refused' }>['cause']
 function endedCause(interaction: Interaction, now: number): Refused | undefined {
   if (interaction.purpose !== 'decision') return 'not_decision'
   if (interaction.state === 'declined' || interaction.state === 'closed') return interaction.state
-  // Eine beantwortete Frage läuft nicht mehr ab (`isOpen`): Eine Freigabe vor dem Ablaufdatum bleibt eine.
+  // Eine beantwortete Frage läuft nicht mehr ab (`isOpen`): Wer ihre Freigabe genutzt hat, behält sie.
   const due = interaction.state === 'expired' || (isOpen(interaction.state) && isDue(interaction, now))
   return due ? 'expired' : undefined
 }
@@ -86,6 +90,13 @@ function verdictOf(interaction: Interaction, release: DecisionRelease, now: numb
   if (typeof value !== 'string' || !release.values.includes(value)) return { kind: 'refused', cause: 'other_choice' }
   return { kind: 'released', eventId: result.eventId, version: result.version }
 }
+
+/**
+ * Ist die Frist um und die Frage nicht durch den Menschen abgelehnt? Dann ist ein Lauf abgelehnt, der noch keine Freigabe
+ * genutzt hat, auch wenn eine von vor der Frist da ist; was er genutzt hat, bleibt gültig (E332, E334).
+ */
+export const isLapsed = (verdict: DecisionVerdict): boolean =>
+  verdict.kind === 'released' ? verdict.expired === true : verdict.cause === 'expired'
 
 /**
  * Eine Freigabe gilt je Lauf einmal: Ein Ergebnis, das schon galt, als das Warten begann, oder das ein früherer

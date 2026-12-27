@@ -15,13 +15,14 @@
  *
  * Eine Freigabe gilt nur für einen Lauf (E322): Welche Antwort er nutzte, steht im Laufjournal, bevor der Schritt dahinter
  * läuft (`../runs/used-answers.ts`). Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine
- * wartet, ist dann abgelehnt (E332), mit der Frist als Grund im Journal (`expired`). Was ein Lauf davor genutzt hat, bleibt
- * gültig, auch wenn zur Frage noch eigener Text oder eine neue Fassung kam (`keepsUsed`).
+ * wartet, ist dann abgelehnt (E332), mit der Frist als Grund im Journal (`expired`), auch wenn eine Freigabe von vor der
+ * Frist da ist, die er bis dahin nicht genutzt hat (E334, `overdue`). Was ein Lauf davor genutzt hat, bleibt gültig, auch
+ * wenn zur Frage noch eigener Text oder eine neue Fassung kam.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { DECISION_ID, readDecisionQuestion, type DecisionQuestion } from '../../../shared/workflows/decision-question'
-import { unspent, type DecisionVerdict } from '../../../shared/interactions/decision-release'
+import { isLapsed, unspent, type DecisionVerdict } from '../../../shared/interactions/decision-release'
 import { templateReferences } from '../../../shared/workflows/bindings'
 import type { RunControl } from '../../../shared/contract/workflow-runs'
 import type { UsedAnswer, WorkflowRun } from '../../../shared/workflows/journal'
@@ -105,10 +106,6 @@ async function askFor(
 const issuingOf = (run: WorkflowRun, invocationId: number) =>
   run.checkpoints.find((point) => point.issued.includes(invocationId))
 
-/** Die Frist nimmt einem Lauf nicht, was er schon genutzt hat (E332); eine Ablehnung durch den Menschen schon. */
-const keepsUsed = (verdict: DecisionVerdict, used: UsedAnswer | undefined) =>
-  used !== undefined && verdict.kind === 'refused' && verdict.cause === 'expired'
-
 /** Die Fortsetzung: nur mit Freigabe, die beim erneuten Lesen noch gilt. */
 async function resumed(
   port: WorkflowDecisions,
@@ -120,7 +117,8 @@ async function resumed(
   if (!asked) return false
   // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur liegen.
   const verdict = await verdictFor(port, environment, asked, wait)
-  return verdict.kind === 'released' || keepsUsed(verdict, used)
+  // Die Frist nimmt einem Lauf nicht, was er schon genutzt hat (E332); eine Ablehnung durch den Menschen schon.
+  return isLapsed(verdict) ? used !== undefined : verdict.kind === 'released'
 }
 
 /** `journal` liest die Läufe der Umgebung: Aus ihnen folgt, welche Antwort schon genutzt ist. */
@@ -234,39 +232,30 @@ function release(
 }
 
 /**
- * Die Frist ist um, und für den Schritt zählt die letzte Antwort nicht: Er ist abgelehnt (E332). Nur wenn das sicher ist:
- * Ohne lesbares Journal, oder wenn unbekannt ist, ob ein älteres Journal gerade diese Antwort nutzte, wartet er weiter. Hat
- * sie doch kein anderer Lauf genutzt, kam sie vor der Frist und gibt noch frei; dafür fragt der Schritt ohne sie neu.
+ * Die Frist ist um: Was der Lauf genutzt hat, bleibt gültig (E332), jeder andere Schritt ist abgelehnt, auch wenn eine
+ * Freigabe von vor der Frist da ist (E334).
  */
-function overdue(
-  run: WorkflowRun,
-  pending: Pending,
-  { wait, asked: { interactionId } }: Gate,
-  { eventId, at }: Released,
-  runs: Runs
-): Change | undefined {
-  const sequence = run.checkpoints.length
-  const refuse = () => runs.apply(stepFor(pending, 'expired'), sequence)
-  // Bei fester ID galt sie schon, als der Schritt fragte; ungewiss ist nur noch, ob die Ablehnung ankam.
-  if (isFixed(wait) || !pending.questionId) return refuse()
-  const all = runs.list()
-  if ('reason' in all) return undefined
-  const used = (since: number) => usedElsewhere(run.runId, { interactionId, eventId }, all.runs, since)
-  if (!used(at ?? 0)) {
-    const question = JSON.stringify({ decision: true, interactionId })
-    return runs.askAgain(run.runId, sequence, pending.invocationId, question)
-  }
-  // Mit `Infinity` zählt nur, wer die Antwort beim Namen nennt.
-  return at !== undefined || used(Infinity) ? refuse() : undefined
+function overdue(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
+  if (verdict.kind === 'released' && usedUnnamed(run, pending, gate, verdict))
+    return release(run, pending, gate, verdict, runs)
+  const step = gate.used ? { ...stepFor(pending), usedAnswer: gate.used } : stepFor(pending, 'expired')
+  return runs.apply(step, run.checkpoints.length)
+}
+
+/**
+ * Nutzte der ungeklärte Schritt diese Freigabe schon, ohne sie zu nennen? So steht es in Journalen von vor
+ * workflow-board/94. Kam sie erst nach seinem Prüfpunkt, kann er sie nicht genutzt haben.
+ */
+function usedUnnamed(run: WorkflowRun, { questionId, invocationId }: Pending, { used }: Gate, { at }: Released) {
+  const issuing = questionId ? undefined : issuingOf(run, invocationId)
+  return !used && !!issuing && (at === undefined || at <= issuing.at)
 }
 
 function decide(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
   if (verdict.kind === 'open') return undefined
-  if (keepsUsed(verdict, gate.used))
-    return runs.apply({ ...stepFor(pending), usedAnswer: gate.used }, run.checkpoints.length)
+  if (isLapsed(verdict)) return overdue(run, pending, gate, verdict, runs)
   if (verdict.kind === 'refused') return runs.apply(stepFor(pending, verdict.cause), run.checkpoints.length)
-  if (verdict.eventId !== gate.asked.spent) return release(run, pending, gate, verdict, runs)
-  return verdict.expired && overdue(run, pending, gate, verdict, runs)
+  return verdict.eventId === gate.asked.spent ? undefined : release(run, pending, gate, verdict, runs)
 }
 
 /** Antwortet einem wartenden Entscheidungsschritt, sobald die Entscheidung freigibt oder ablehnt; einer je Takt. */
