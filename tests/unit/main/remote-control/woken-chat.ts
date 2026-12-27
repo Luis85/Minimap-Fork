@@ -23,9 +23,10 @@ function eventFeed(now: () => number) {
   let boot = 'a'
   const since: WakeFeed['since'] = async (cursor, keep = () => true) => {
     const at = cursor === undefined ? 0 : kept.findIndex(({ id }) => id === cursor) + 1
-    return cursor !== undefined && !at
-      ? { reason: 'expired' }
-      : { events: kept.slice(at).filter((event) => keep(event)), more: false }
+    if (cursor !== undefined && !at) return { reason: 'expired' }
+    const events: CoreEvent[] = []
+    for (const event of kept.slice(at)) if (await keep(event)) events.push(event)
+    return { events, more: false }
   }
   const feed: WakeFeed = {
     every(handler) {
