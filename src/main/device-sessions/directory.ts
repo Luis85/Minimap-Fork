@@ -35,7 +35,7 @@ export function directory(
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
-  const { idOf, targetOf, keepOnly, checked } = sessionIds()
+  const { idOf, idForPull, targetOf, keepOnly, checked } = sessionIds()
   const projects = openProjectIds(remote, current)
   function kind(id: string) {
     const row = targetOf(id)
@@ -106,7 +106,7 @@ export function directory(
     remote,
     targetOf: pulls.targetOf,
     at: pulls.at,
-    idOf,
+    idOf: idForPull,
     projectOf: projects.idOf
   })
   const pullBackend = createPullBackend(pulls, pullSessions, projects)
