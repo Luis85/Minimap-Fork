@@ -92,6 +92,27 @@ it('Ein zweites Gerät geht bei unlesbarem Journal ebenso, auch wenn das erste s
   expect([next.recognize(lost), next.recognize(kept)]).toEqual([undefined, undefined])
 })
 
+it('„Alle Geräte entfernen“, während ein Gerät entfernt wird, nimmt bei unlesbarem Journal wirklich alle', async () => {
+  const { shares, stock, start, device, block, folder, lost, kept, names } = await computer()
+  const restore = await block(join(folder, 'grants-0001.jsonl'))
+  await stock.devices.start()
+  // Es kommt, während der Abgleich des ersten Aufrufs den Bestand liest.
+  const read = stock.file.read.bind(stock.file)
+  let all: ReturnType<typeof shares.change> | undefined
+  stock.file.read = async () => {
+    stock.file.read = read
+    all = shares.change({ ...off, forget: true })
+    return read()
+  }
+  const answers = [await shares.change({ ...off, device }), await all!]
+  expect(answers.map(({ unsaved }) => unsaved)).toEqual([undefined, undefined])
+  expect(await names()).toEqual([])
+  await restore()
+  await stock.devices.check()
+  for (const one of [stock.devices, await start()])
+    expect([one.recognize(lost), one.recognize(kept)]).toEqual([undefined, undefined])
+})
+
 it('Fehlt die Kennung im gelesenen Bestand, bleibt er stehen, und der Entzug heißt ungespeichert', async () => {
   const { shares, stock, block, folder, path } = await computer()
   const restore = await block(join(folder, 'grants-0001.jsonl'))

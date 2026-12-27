@@ -242,6 +242,15 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     for (const { id } of losses) amended.add(id)
   }
 
+  /**
+   * War der Bestand vorher nicht bekannt, geht der Entzug erst jetzt hinein: in das eben Gelesene. Kam währenddessen „Alle
+   * Geräte entfernen“, bleibt davon nichts; zurückgeschrieben gälte jedes Gerät wieder.
+   */
+  async function carry(stored: Awaited<ReturnType<DeviceFile['read']>>): Promise<void> {
+    if (ground === 'read' || cleared) await write(active())
+    else if (!('reason' in stored)) await amend(stored)
+  }
+
   async function reconcile(): Promise<void> {
     journal.take()
     const isKnown = ground === 'read' || cleared !== undefined
@@ -260,10 +269,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     notices = [...covered.notices.filter(isForeign), ...(pairsAgain(old, stand) ? [OLD_DEVICES] : [])]
     if (notices.length > 0) log.warn(OPERATION, { notices: notices.map(({ kind }) => kind) })
     apply(covered.devices)
-    // War der Bestand vorher nicht bekannt, geht der Entzug erst jetzt hinein: in das eben Gelesene.
-    if (!lag || isKnown) return
-    if (ground === 'read') await write(active())
-    else if (!('reason' in stored)) await amend(stored)
+    if (lag && !isKnown) await carry(stored)
   }
 
   /** Gibt ein Recht, wenn seit `since` niemand diesem Gerät etwas nahm. */
@@ -287,7 +293,8 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   /** `since`: So oft hatte der Nutzer alle Geräte entfernt, als die Kopplung begann. */
   async function add(name: string, since: number): ReturnType<PairedDevices['pair']> {
     if (ground !== 'read') await reconcile()
-    if (ground === 'unread') return { reason: 'not-saved' }
+    // Sind inzwischen alle entfernt, kommt es gar nicht erst in die Datei: Der Entzug gälte sonst als geschrieben.
+    if (ground === 'unread' || since !== removedAll) return { reason: 'not-saved' }
     if (active().length >= MAX_DEVICES) return { reason: 'full' }
     const token = randomBytes(32).toString('hex')
     const pairedAt = now()
