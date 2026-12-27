@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 151: Endet die Freigabe am Server, gilt eine offene Rückfrage als abgelehnt
 
 **What to build:** Schließt jemand das Terminal des Servers, während ein Agent auf eine Erlaubnis wartet, lehnt Minimap sie ab. Der Lauf geht damit zu Ende, der Server endet, und ein neuer Start klappt sofort.
@@ -16,15 +20,15 @@ Beim Durchspielen am 27.12.2026 gefunden: Das Terminal wurde geschlossen, ohne S
 
 ## Abnahmekriterien
 
-- [ ] Endet die Freigabe am Server, werden offene Freigaben und Fragen aller Chats abgelehnt, nie erlaubt. Der Befehl läuft nicht.
+- [x] Endet die Freigabe am Server, werden offene Freigaben und Fragen aller Chats abgelehnt, nie erlaubt. Der Befehl läuft nicht.
   - Prüfung: critical · Unit-Test je Art der Rückfrage
-- [ ] Fragt der Agent im selben Lauf noch einmal, gilt dasselbe.
+- [x] Fragt der Agent im selben Lauf noch einmal, gilt dasselbe.
   - Prüfung: critical · Unit-Test
 - [ ] Danach endet der Server mit dem Lauf von selbst, und ein neuer Start geht ohne Warten.
   - Prüfung: standard · Durchspielen mit dem gebauten Programm
-- [ ] Beim nächsten Verbinden steht am Chat, warum abgelehnt wurde.
+- [x] Beim nächsten Verbinden steht am Chat, warum abgelehnt wurde.
   - Prüfung: standard · Komponententest
-- [ ] Die App ist nicht betroffen: Schaltet man dort die Freigabe aus, bleibt die Rückfrage am Rechner offen.
+- [x] Die App ist nicht betroffen: Schaltet man dort die Freigabe aus, bleibt die Rückfrage am Rechner offen.
   - Prüfung: critical · Unit-Test
 
 ## Comments
@@ -34,3 +38,4 @@ Beim Durchspielen am 27.12.2026 gefunden: Das Terminal wurde geschlossen, ohne S
   - Tests: `native-unattended.test.ts` je Art (Datei, Befehl, Werkzeug, Frage; Minimaps eigene nach Zweig, Ereignissen, Berichten, Verknüpfung), offen wie später und nach einem Abriss; `serve-share.test.ts` am echten Server samt Gegenprobe der App; `ChatRun.test.ts` für den Hinweis.
   - **Durchgespielt** mit dem gebauten Programm (Linux, eigenes HOME und Profil, Port 47832, nachgestelltes `claude`), je einmal mit offener Freigabe und offener Frage: Terminal hart geschlossen, nach 0,15 Sekunden abgelehnt, der Befehl lief nicht. Der neue Start ging nach rund 2 Sekunden, beim zweiten Versuch; der erste, sofort danach, endete noch mit `core-running`. Der Grund stand am Chat, und er ging mit der nächsten Nachricht weiter.
   - Darüber steht bei Claude „Auftrag fehlgeschlagen“, wie nach jeder abgelehnten Freigabe schon bisher.
+- 27.12.2026, Umsetzung: CI von `0a5aa98c28` ist grün (Lauf 52122690714, `Entwurf grün`). Offen: „ohne Warten“. Der neue Start gelang erst beim zweiten Versuch nach rund 2 Sekunden; der erste, sofort danach, endete mit `core-running`.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 147: Server am Handy freigeben und mit einem Handy durchspielen
 
 **What to build:** `serve` stellt Remote Control im Netz bereit, mit eigenem Gerätebestand. Ein Handy koppelt, liest und schreibt in einem Chat und wird wieder entfernt.
@@ -22,13 +26,13 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
 
 ## Abnahmekriterien
 
-- [ ] Der Server führt einen eigenen Gerätebestand. Ein in der App gekoppeltes Handy hat im Server keinen Zugriff und umgekehrt.
+- [x] Der Server führt einen eigenen Gerätebestand. Ein in der App gekoppeltes Handy hat im Server keinen Zugriff und umgekehrt.
   - Prüfung: critical · Zugriff mit den Anmeldedaten des jeweils anderen Bestands wird abgewiesen, auch nach einem Neustart · manual
-- [ ] Ohne ausdrückliche Angabe beim Start lauscht der Server nicht im Netz. App und Server belegen nie denselben Port.
+- [x] Ohne ausdrückliche Angabe beim Start lauscht der Server nicht im Netz. App und Server belegen nie denselben Port.
   - Prüfung: critical · Start ohne Angabe, Start bei laufender App · manual
-- [ ] Endet die Freigabe, sind neue Zugriffe gesperrt und Verbindungen getrennt; ein laufender Chat arbeitet weiter.
+- [x] Endet die Freigabe, sind neue Zugriffe gesperrt und Verbindungen getrennt; ein laufender Chat arbeitet weiter.
   - Prüfung: critical · Beenden während eines Auftrags · manual
-- [ ] Beschrieben ist, wie der Nutzer von der App zum Server wechselt und zurück und was dabei mit dem gemeinsamen Profil geschieht. Beides zugleich am selben Profil startet nicht unbemerkt.
+- [x] Beschrieben ist, wie der Nutzer von der App zum Server wechselt und zurück und was dabei mit dem gemeinsamen Profil geschieht. Beides zugleich am selben Profil startet nicht unbemerkt.
   - Prüfung: review · Anleitung und Meldung beim zweiten Start · manual
 - [ ] Ein echtes Handy spielt den Weg durch: koppeln, Projekt wählen, Chat starten, Rückfrage beantworten, Gerät entfernen.
   - Prüfung: review · am Gerät · Nutzer · manual
@@ -54,6 +58,7 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
 - 27.12.2026, Umsetzung: Das Letzte ist mit 151 behoben.
 - 27.12.2026, Probe des Nutzers am eigenen Handy (über die Projektleitung, Stand `631978c4c0`, 14:15 bis 14:32 Uhr): „beim server hat alles geklappt“. Gekoppelt, Projekt gewählt, Chat begonnen, Rückfrage beantwortet, zweite Nachricht geschickt. Speicher 318 MB, Spitze 576 MB, keine Warnung. „Gerät entfernen“ hat der Nutzer nicht probiert; mit dem Browser als Handy ist es durchgespielt.
 - **Offen:** „Gerät entfernen“ am Handy des Nutzers. Nicht geprobt: Windows und macOS, das Programm im Paket.
+- 27.12.2026, Umsetzung: CI von `0a5aa98c28` ist grün (Lauf 52122690714, `Entwurf grün`).
 
 ## Anleitung für die Probe
 
