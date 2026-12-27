@@ -36,6 +36,8 @@ export function settingsWrites(store: SettingsStore, log: Pick<Logger, 'error'>)
   }
   return {
     write,
+    /** Die Änderung kam nicht an, ohne dass es jemand versuchte. */
+    fail: (key: SettingKey, reason: 'io'): void => report(key, { reason }),
     /** Kam die letzte Änderung an? Speichert der Speicher später, gilt sie bis zu seiner Antwort als angekommen. */
     saved: (key: SettingKey): boolean => !unsaved.has(key),
     shutdown() {

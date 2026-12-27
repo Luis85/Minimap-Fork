@@ -5,7 +5,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 import type { Broadcast } from '../page/publish'
 import type { Logger } from '../ports/logger'
 import type { WorktreeLinks } from '../ports/project-places'
-import type { SettingCaller, SettingsSource, SettingsStore } from '../ports/settings-store'
+import type { SettingsSource, SettingsStore } from '../ports/settings-store'
 import { layeredSettings } from './layered-store'
 import { moveSettings, type CoreSettingsLayer } from './moves'
 import { ollamaServersIn } from './ollama'
@@ -52,7 +52,7 @@ export function openSettings({
     move()
     return false
   }
-  const servers = createServerLists({ layer, source: store, secrets, log, paths })
+  const servers = createServerLists({ layer, source: store, secrets, log, worktrees, paths })
   const settings = createSettings({
     store: layeredSettings(store, layer, servers, worktrees, paths, isWaiting),
     broadcast,
@@ -60,12 +60,8 @@ export function openSettings({
   })
   return {
     ...settings,
-    /** Die MCP-Server von Ollama aus dem Formular, nur vom Besitzer. */
-    saveServers: (changes: Parameters<typeof servers.save>[0], caller: SettingCaller) =>
-      servers.save(
-        changes.map((one) => ({ shown: settings.shownServers(one.folder), ...one })),
-        caller
-      ),
+    /** Ändert die MCP-Server von Ollama aus dem Formular, nur vom Besitzer. */
+    saveServers: servers.save,
     /** Die MCP-Server für einen Lauf in `folder`, mit Klartext: nur für den Kern, der sie gleich startet. */
     ollamaServers: (folder: AbsolutePath): Promise<McpServer[]> => ollamaServersIn(servers, folder, worktrees, paths),
     /** Bringt Klartext in den Schlüsselbund; erst, wenn die Hülle bereit ist. */

@@ -52,7 +52,7 @@ describe('Umzug in den Schlüsselbund', () => {
     await settings.bringSecrets()
     profile.secrets.break('failed')
     expect(await settings.ollamaServers(other)).toHaveLength(1)
-    await settings.saveServers([{ servers: [stdio('neu', { KEY: SECRETS[0] })] }], ownWindow)
+    await settings.saveServers([{ change: { set: stdio('neu', { KEY: SECRETS[0] }) } }], ownWindow)
     expect(profile.log.error).toHaveBeenCalled()
     for (const secret of SECRETS) expect(told()).not.toContain(secret)
   })
@@ -117,24 +117,30 @@ describe('Speichern aus dem Formular', () => {
     await settings.bringSecrets()
     const [wetter] = settings.get('ollamaMcpServers')
     const kept = { ...wetter!, name: 'wetter2' }
-    expect(await settings.saveServers([{ servers: [kept, stdio('neu', { KEY: 'frisch' })] }], ownWindow)).toEqual({
+    expect(await settings.saveServers([{ change: { set: kept, replaces: 'wetter' } }], ownWindow)).toEqual({
       ok: true
     })
+    const added = { set: stdio('neu', { KEY: 'frisch' }) }
+    expect(await settings.saveServers([{ change: added }], ownWindow)).toEqual({ ok: true })
     const servers = await settings.ollamaServers(other)
+    expect(servers.map(({ name }) => name)).toEqual(['wetter2', 'docs', 'neu'])
     expect(envIn(servers)).toBe(SECRETS[0])
-    expect(envIn(servers.slice(1), 'KEY')).toBe('frisch')
+    expect(envIn(servers.slice(2), 'KEY')).toBe('frisch')
     expect(JSON.stringify(profile.files())).not.toContain('frisch')
-    expect(await settings.saveServers([{ servers: [] }], ownWindow)).toEqual({ ok: true })
+    for (const remove of ['wetter2', 'docs', 'neu'])
+      expect(await settings.saveServers([{ change: { remove } }], ownWindow)).toEqual({ ok: true })
     expect(profile.secrets.values()).toEqual([SECRETS[2]])
   })
 
   it('nimmt Werte nur vom Besitzer und nur Verweise, die schon in einer Liste stehen', async () => {
     const settings = profile.start()
     const foreign = await profile.secrets.put('fremdes-geheimnis')
-    const servers = [stdio('neu', { KEY: 'ref' in foreign ? foreign.ref : '' })]
-    expect(await settings.saveServers([{ servers }], ownWindow)).toEqual({ reason: 'invalid' })
+    const set = stdio('neu', { KEY: 'ref' in foreign ? foreign.ref : '' })
+    expect(await settings.saveServers([{ change: { set } }], ownWindow)).toEqual({ reason: 'invalid' })
     for (const kind of ['core', 'gate', 'external'] as const)
-      expect(await settings.saveServers([{ servers: [] }], { kind })).toEqual({ reason: 'not-allowed' })
+      expect(await settings.saveServers([{ change: { remove: 'wetter' } }], { kind })).toEqual({
+        reason: 'not-allowed'
+      })
     expect(await settings.ollamaServers(other)).toHaveLength(2)
   })
 
@@ -142,10 +148,15 @@ describe('Speichern aus dem Formular', () => {
     profile.secrets.break('unavailable')
     const settings = profile.start()
     const old = profile.files()
-    expect(await settings.saveServers([{ servers: [stdio('neu', { KEY: 'frisch' })] }], ownWindow)).toEqual({ reason: 'unavailable' }) // prettier-ignore
+    expect(await settings.saveServers([{ change: { set: stdio('neu', { KEY: 'frisch' }) } }], ownWindow)).toEqual({ reason: 'unavailable' }) // prettier-ignore
     expect(profile.files()).toEqual(old)
     const [wetter] = settings.get('ollamaMcpServers')
-    expect(await settings.saveServers([{ servers: [{ ...wetter!, name: 'umbenannt' }] }], ownWindow)).toEqual({
+    expect(
+      await settings.saveServers(
+        [{ change: { set: { ...wetter!, name: 'umbenannt' }, replaces: 'wetter' } }],
+        ownWindow
+      )
+    ).toEqual({
       ok: true
     })
     const [renamed] = await settings.ollamaServers(other)

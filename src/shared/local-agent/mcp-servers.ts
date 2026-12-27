@@ -14,7 +14,7 @@ import { secretRefSchema, type SecretRef } from '../setting-definitions/secret'
 /** Längster Name eines Servers; mit dem Werkzeugnamen bleibt der Name für das Modell kurz. */
 const MCP_SERVER_NAME_MAX = 32
 /** So viele Server je Liste. */
-const MCP_SERVERS_MAX = 50
+export const MCP_SERVERS_MAX = 50
 
 /**
  * Buchstaben und Ziffern, einzeln durch `-` oder `_` getrennt: kein `__` und kein `_` am Ende. So ist der Name vor
@@ -59,6 +59,16 @@ export type StoredMcpServer = v.InferOutput<typeof storedMcpServer>
 export const mcpServerInput = serverWith(v.union([plainValue, secretRefSchema]))
 export type McpServerInput = v.InferOutput<typeof mcpServerInput>
 
+/**
+ * Eine Änderung an der Liste eines Orts, nie die ganze Liste: Was das Fenster nicht zeigt oder was sich seither änderte,
+ * bleibt so. `set` ersetzt den Server `replaces` an seiner Stelle und kommt sonst ans Ende.
+ */
+export const mcpServerChange = v.union([
+  v.strictObject({ set: mcpServerInput, replaces: v.optional(mcpServerName) }),
+  v.strictObject({ remove: mcpServerName })
+])
+export type McpServerChange = v.InferOutput<typeof mcpServerChange>
+
 type EnvOf<T> = Record<string, T>
 type WithEnv<T> = {
   name: string
@@ -97,7 +107,6 @@ const listOf = <S extends v.GenericSchema>(server: S) => v.pipe(v.array(server),
 export const mcpServerList = listOf(storedMcpServer)
 /** Die Liste, wie sie bis app-rahmen/133 in `settings.json` stand. */
 export const plainMcpServerList = listOf(mcpServer)
-export const mcpServerInputs = listOf(mcpServerInput)
 
 /** Die Server für einen Ordner (G23): seine eigenen vor denen für alle Ordner; ein Name gilt einmal, der erste zählt. */
 export function mergedServers<S extends { readonly name: string }>(own: readonly S[], all: readonly S[]): S[] {

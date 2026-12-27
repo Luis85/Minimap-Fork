@@ -23,7 +23,10 @@ describe('Vertrag der Einstellungen (app-rahmen/50)', () => {
     const ref = { secret: '0b0e7a3c-6f0e-4d0b-9f43-2f6f1c1f0a11' }
     expect(SETTING_KEYS.filter((key) => !isWindowKey(key))).toEqual(['agentApiAccess', 'ollamaMcpServers', 'ollamaFolderMcpServers']) // prettier-ignore
     expect(v.is(settings.set.input, { key: 'ollamaMcpServers', value: list(ref) })).toBe(false)
-    expect(v.is(settings.saveServers.input, { all: list('geheim'), folder: list(ref) })).toBe(true)
+    const [plain, kept] = [list('geheim')[0], list(ref)[0]]
+    expect(v.is(settings.saveServers.input, { all: { set: plain }, folder: { set: kept, replaces: 'x' } })).toBe(true)
+    expect(v.is(settings.saveServers.input, { all: { remove: 'x' } })).toBe(true)
+    expect(v.is(settings.saveServers.input, { all: list(ref) })).toBe(false)
     expect(v.is(settings.changed.value, { key: 'ollamaMcpServers', value: list(ref) })).toBe(true)
     expect(v.is(settings.changed.value, { key: 'ollamaMcpServers', value: list('geheim') })).toBe(false)
     expect(v.is(settings.all.output, { ...settingDefaults(), ollamaFolderMcpServers: { '/a': list('geheim') } })).toBe(false) // prettier-ignore

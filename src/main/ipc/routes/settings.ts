@@ -5,7 +5,7 @@
  * agenten-zugriff/44).
  */
 import { settings as settingsContract } from '../../../shared/contract/settings'
-import type { McpServerInput } from '../../../shared/local-agent/mcp-servers'
+import type { McpServerChange } from '../../../shared/local-agent/mcp-servers'
 import type { OpenedSettings } from '../../settings'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -26,8 +26,8 @@ export function routeSettings(
       // Den Ordner sagt das Fenster, nie die Eingabe.
       const here = registry.environmentOf(sender)?.path
       if (folder && !here) return { reason: 'no-folder' }
-      const listed = (at: typeof here, servers: readonly McpServerInput[] | undefined) => (servers ? [{ folder: at, servers }] : []) // prettier-ignore
-      return settings.saveServers([...listed(undefined, all), ...listed(here, folder)], sender)
+      const at = (place: typeof here, change: McpServerChange | undefined) => (change ? [{ folder: place, change }] : []) // prettier-ignore
+      return settings.saveServers([...at(undefined, all), ...at(here, folder)], sender)
     }
   })
 }

@@ -22,11 +22,26 @@ const refs = (settings: Started) => [
   ...settings.get('ollamaMcpServers'),
   ...(settings.get('ollamaFolderMcpServers')[a] ?? [])
 ]
-/** So schickt es das Fenster: beide Listen, die für alle Ordner zuerst. */
+type Listed = ReturnType<typeof refs>
+/** Wie das Fenster „b“ setzt: Steht er nach einem halben Verschieben schon dort, ersetzt er ihn. */
+const setB = (servers: Listed, there: Listed) => {
+  const names = there.map(({ name }) => name)
+  return { set: servers.find(({ name }) => name === 'b')!, ...(names.includes('b') && { replaces: 'b' }) }
+}
+/** So schickt es das Fenster: beide Änderungen in einem Zug, die für alle Ordner zuerst. */
 const toAll = (settings: Started, servers = refs(settings)) =>
-  settings.saveServers([{ servers }, { folder: a, servers: [] }], ownWindow)
+  settings.saveServers(
+    [{ change: setB(servers, settings.get('ollamaMcpServers')) }, { folder: a, change: { remove: 'b' } }],
+    ownWindow
+  )
 const toFolder = (settings: Started, servers = refs(settings)) =>
-  settings.saveServers([{ servers: [] }, { folder: a, servers }], ownWindow)
+  settings.saveServers(
+    [
+      { change: { remove: 'b' } },
+      { folder: a, change: setB(servers, settings.get('ollamaFolderMcpServers')[a] ?? []) }
+    ],
+    ownWindow
+  )
 
 const failing =
   (file: string, isBroken: () => boolean) =>
@@ -92,7 +107,7 @@ describe('Ein Schreiben scheitert', () => {
 
   it('ein neuer Wert, der in keiner Liste ankam, bleibt nicht im Schlüsselbund', async () => {
     const settings = profile.start(failing(APP_FILES.settingValues, () => true))
-    expect(await settings.saveServers([{ servers: [b] }], ownWindow)).toEqual({ reason: 'failed' })
+    expect(await settings.saveServers([{ change: { set: b } }], ownWindow)).toEqual({ reason: 'failed' })
     expect(profile.secrets.values()).toEqual([])
   })
 })
@@ -119,7 +134,7 @@ describe('Eine Liste ist beim Nachlesen gesperrt', () => {
     const settings = profile.start(change)
     await settings.bringSecrets()
     state.isArmed = true
-    expect(await settings.saveServers([{ servers: [] }], ownWindow)).toEqual({ ok: true })
+    expect(await settings.saveServers([{ change: { remove: 'g' } }], ownWindow)).toEqual({ ok: true })
     expect(profile.secrets.values()).toEqual([SECRET])
     expect(await profile.start().ollamaServers(a)).toEqual([b])
   })

@@ -17,7 +17,8 @@ import type { SettingChange, SettingKey, SettingValues, UnreadableSetting } from
 import { maySetRights, type SettingCaller, type SettingsStanding, type SettingsStore } from '../ports/settings-store'
 import type { WorktreeLinks } from '../ports/project-places'
 import { MOVES, type CoreSettings, type CoreSettingsLayer, type SettingsMove } from './moves'
-import type { OllamaServerLists, ServerLists } from './server-lists'
+import type { OllamaServerLists } from './server-lists'
+import type { ServerLists } from './stored-server-lists'
 import { mainsWithoutEntry, withoutEffect, withWorktrees } from './worktree-values'
 
 type MovedKey = keyof CoreSettings
@@ -197,14 +198,17 @@ export function layeredSettings(
       // Eine Wahl ginge vor (E325), und was die gesperrte alte Datei zu diesem Ordner sagt, käme nie mehr herüber.
       const step = stepOf(key)
       if (isRights(key) && step && isWaiting() && !layer.hasMoved(step.version, step.target)) return { reason: 'io' }
+      // Wer das Ereignis einer anderen hört, speichert vielleicht selbst etwas nach (`./choices.ts`).
+      const outer = own
       own = appNames.get(key) ?? folderNames.get(key)
       try {
         return assign(key, value, caller) ? { reason: 'refused' } : undefined
       } finally {
-        own = undefined
+        own = outer
       }
     },
     hasRights: isRights,
+    folderId: (folder) => folderKey(folder, paths),
     fresh(key) {
       if (!isRights(key)) return undefined
       isWaiting()

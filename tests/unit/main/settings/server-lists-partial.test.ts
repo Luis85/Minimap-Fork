@@ -92,7 +92,8 @@ describe('Windows: ein Ordner in zwei Schreibweisen', () => {
   it('Speichern ohne Schlüsselbund ersetzt beide', async () => {
     profile.write('settings.json', { ollamaFolderMcpServers: { [one]: [stdio('x', 'S1')], [two]: [stdio('y', 'S2')] } })
     profile.secrets.break('unavailable')
-    expect(await profile.start().saveServers([{ folder: two, servers: [] }], ownWindow)).toEqual({ ok: true })
+    for (const remove of ['x', 'y'])
+      expect(await profile.start().saveServers([{ folder: two, change: { remove } }], ownWindow)).toEqual({ ok: true })
     expect(await profile.start().ollamaServers(one)).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 /**
  * Die reinen Teile der MCP-Server im Eintrag „Ollama“ unter Anbieter (ollama-integration/11, G12, G23): ein Entwurf
- * aus den Feldern des Formulars, geprüft mit dem Schema der Einstellung, und die neuen Listen. Argumente und Variablen
+ * aus den Feldern des Formulars, geprüft mit dem Schema der Einstellung. Argumente und Variablen
  * stehen im Formular je Zeile, ohne Shell und ohne Quoting.
  *
  * Den Wert einer gespeicherten Variable kennt das Fenster nicht (app-rahmen/133): Ihre Zeile nennt nur den Namen und
@@ -104,16 +104,9 @@ export function serverOf(
   return read.success ? { value: read.output } : { reason: 'invalid', field: fieldOf(read.issues) }
 }
 
-/** Die Liste mit `server`, an der Stelle von `replacing`, sonst am Ende; ein anderer mit gleichem Namen: `duplicate`. */
-export function withServer(
-  list: readonly McpServerInput[],
-  server: McpServerInput,
-  replacing?: string
-): { value: McpServerInput[] } | { reason: 'duplicate' } {
-  if (list.some((item) => item.name === server.name && item.name !== replacing)) return { reason: 'duplicate' }
-  if (replacing === undefined || !list.some((item) => item.name === replacing)) return { value: [...list, server] }
-  return { value: list.map((item) => (item.name === replacing ? server : item)) }
-}
+/** Heißt ein anderer Server der Liste schon so? `replacing` ist der, den `name` ersetzt. */
+export const isTaken = (list: readonly { readonly name: string }[], name: string, replacing?: string): boolean =>
+  list.some((item) => item.name === name && item.name !== replacing)
 
 /** Ein Verschieben, das scheiterte: Vielleicht steht der Server am neuen Ort schon, denn dorthin kommt er zuerst. */
 export interface TriedMove {
@@ -129,9 +122,6 @@ export function leftByMove(list: readonly StoredMcpServer[], tried: TriedMove | 
   const shapeOf = (one: McpServerInput) => canonicalJson(mapEnv<string | SecretRef, ''>(one, () => ''))
   return tried && list.find((one) => shapeOf(one) === shapeOf(tried.server))?.name
 }
-
-export const withoutServer = (list: readonly McpServerInput[], name: string): McpServerInput[] =>
-  list.filter((item) => item.name !== name)
 
 /** Ein Server in einer Zeile: Befehl mit Argumenten, oder die URL. */
 export const serverSummary = (server: StoredMcpServer): string =>

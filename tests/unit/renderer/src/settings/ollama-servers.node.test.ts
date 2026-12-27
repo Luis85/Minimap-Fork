@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  draftOf,
-  emptyDraft,
-  serverOf,
-  serverSummary,
-  withServer,
-  withoutServer
-} from '@src/renderer/src/settings/ollama-servers'
+import { draftOf, emptyDraft, serverOf, serverSummary, isTaken } from '@src/renderer/src/settings/ollama-servers'
 import type { StoredMcpServer } from '@src/shared/local-agent/mcp-servers'
 
 const docs: StoredMcpServer = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
@@ -61,14 +54,11 @@ describe('MCP-Server im Eintrag Ollama (ollama-integration/11)', () => {
     expect(serverOf({ ...emptyDraft('all'), name: 'x', type: 'http', url: 'ftp://a' })).toEqual(invalid('url'))
   })
 
-  it('fügt hinzu, ersetzt unter altem Namen und lehnt einen vergebenen Namen ab', () => {
-    expect(withServer([docs], files)).toEqual({ value: [docs, files] })
-    expect(withServer([docs, files], { ...docs, name: 'docs2' }, 'docs')).toEqual({
-      value: [{ ...docs, name: 'docs2' }, files]
-    })
-    expect(withServer([docs, files], { ...files, name: 'docs' }, 'files')).toEqual({ reason: 'duplicate' })
-    expect(withServer([docs], docs)).toEqual({ reason: 'duplicate' })
-    expect(withoutServer([docs, files], 'docs')).toEqual([files])
+  it('kennt einen vergebenen Namen, außer am Server, den er ersetzt', () => {
+    expect(isTaken([docs, files], 'docs')).toBe(true)
+    expect(isTaken([docs, files], 'docs', 'files')).toBe(true)
+    expect(isTaken([docs, files], 'docs', 'docs')).toBe(false)
+    expect(isTaken([docs], 'files')).toBe(false)
   })
 
   it('fasst einen Server in einer Zeile zusammen', () => {

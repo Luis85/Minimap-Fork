@@ -56,13 +56,14 @@ describe('settings.json ist gesperrt, solange die MCP-Server noch dort liegen', 
     const { lock, settings } = lockable(APP_FILES.settings, isAtStart)
     settings.all()
     lock.isBusy = true
-    const lists = [{ servers: [] }, { folder: a, servers: [http('neu')] }]
-    for (const one of lists) expect(await settings.saveServers([one], ownWindow)).toEqual({ reason: 'failed' })
+    const changes = [{ change: { remove: 'x' } }, { folder: a, change: { set: http('neu') } }]
+    for (const one of changes) expect(await settings.saveServers([one], ownWindow)).toEqual({ reason: 'failed' })
     lock.isBusy = false
     for (const one of [settings, profile.start()]) expect(names(await one.ollamaServers(a))).toEqual(['alt', 'x', 'y'])
     // Danach gelingt das Entfernen, und es bleibt dabei.
     settings.all()
-    expect(await settings.saveServers([{ servers: [] }], ownWindow)).toEqual({ ok: true })
+    for (const remove of ['x', 'y'])
+      expect(await settings.saveServers([{ change: { remove } }], ownWindow)).toEqual({ ok: true })
     expect(names(await profile.start().ollamaServers(a))).toEqual(['alt'])
   })
 
@@ -75,7 +76,7 @@ describe('settings.json ist gesperrt, solange die MCP-Server noch dort liegen', 
     await settings.bringSecrets()
     expect(settings.standing().secrets).toEqual({ reason: 'failed' })
     lock.isBusy = false
-    expect(await settings.saveServers([{ servers: [http('neu')] }], ownWindow)).toEqual({ ok: true })
+    expect(await settings.saveServers([{ change: { set: http('neu') } }], ownWindow)).toEqual({ ok: true })
     expect(await profile.start().ollamaServers(c)).toEqual(expect.arrayContaining([...both, http('neu')]))
   })
 
@@ -85,7 +86,7 @@ describe('settings.json ist gesperrt, solange die MCP-Server noch dort liegen', 
     profile.write('settings.json', '{ kaputt')
     expect(await settings.ollamaServers(a)).toEqual([])
     expect(settings.standing().unreadable).toContainEqual({ key: 'ollamaMcpServers' })
-    const lists = [{ servers: [http('neu')] }, { folder: a, servers: [http('eigen')] }]
+    const lists = [{ change: { set: http('neu') } }, { folder: a, change: { set: http('eigen') } }]
     expect(await settings.saveServers(lists, ownWindow)).toEqual({ ok: true })
     profile.write('settings.json', { ...saved, ollamaFolderMcpServers: { ...saved.ollamaFolderMcpServers, [c]: both } })
     profile.secrets.break(undefined)
@@ -176,7 +177,7 @@ describe('Ein Worktree, in dem gerade nichts gilt', () => {
 
     const value = { [w]: { 'good.example': 'allow' as const } }
     settings.fromWindow({ key: 'markdownImageAccess', value }, ownWindow, w)
-    expect(await settings.saveServers([{ folder: w, servers: [http('neu')] }], ownWindow)).toEqual({ ok: true })
+    expect(await settings.saveServers([{ folder: w, change: { set: http('neu') } }], ownWindow)).toEqual({ ok: true })
     expect(profile.secrets.values()).toEqual(['TOKEN'])
 
     link = { kind: 'own' }
@@ -199,7 +200,7 @@ describe('Ein Worktree, in dem gerade nichts gilt', () => {
     settings.all()
     link = { kind: 'unknown' }
     settings.fromWindow({ key: 'markdownImageAccess', value: { [w]: {} } }, ownWindow, w)
-    await settings.saveServers([{ folder: w, servers: [] }], ownWindow)
+    await settings.saveServers([{ folder: w, change: { remove: 'own' } }], ownWindow)
     link = { kind: 'own' }
     const next = profile.start()
     expect(next.all().markdownImageAccess[w]).toEqual({})
@@ -236,9 +237,8 @@ describe('Windows: Der Ordner heißt jetzt anders geschrieben', () => {
       expect(Object.keys(settings.all().ollamaFolderMcpServers)).toEqual([now])
       expect(settings.all().markdownImageAccess).toEqual({ [now]: { 'evil.example': 'block' } })
     }
-    const listed = settings.all().ollamaFolderMcpServers[now]!
-    const servers = [...listed, http('neu')]
-    expect(await settings.saveServers([{ folder: now, servers }], ownWindow)).toEqual({ ok: true })
+    const change = { set: http('neu') }
+    expect(await settings.saveServers([{ folder: now, change }], ownWindow)).toEqual({ ok: true })
     const value = { [now]: { 'evil.example': 'block' as const, 'good.example': 'allow' as const } }
     settings.fromWindow({ key: 'markdownImageAccess', value }, ownWindow, now)
     const next = profile.start()

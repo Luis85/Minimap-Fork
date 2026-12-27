@@ -47,7 +47,8 @@ it('nimmt für einen Ordner seine eigenen Server vor denen für alle Ordner, gle
   const { servers, started } = profileWith(folders, { all: [http('docs'), stdio('files')] })
   expect(await servers('/repo')).toEqual([stdio('docs'), stdio('files')])
   expect(await servers('/elsewhere')).toEqual([http('docs'), stdio('files')])
-  expect(await started.saveServers([{ servers: [] }], ownWindow)).toEqual({ ok: true })
+  expect(await started.saveServers([{ change: { remove: 'docs' } }], ownWindow)).toEqual({ ok: true })
+  expect(await started.saveServers([{ change: { remove: 'files' } }], ownWindow)).toEqual({ ok: true })
   expect(await servers('/elsewhere')).toEqual([])
 })
 

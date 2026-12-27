@@ -55,11 +55,15 @@ export function jsonSettings(data: Pick<AppData, 'read' | 'update'>): SettingsSt
       return reason && { reason }
     },
     put,
-    contents: (versions) =>
-      filesOf(versions).flatMap((one) => {
+    contents(versions) {
+      const found: Record<string, unknown>[] = []
+      for (const one of filesOf(versions)) {
         const read = data.read(one)
-        return read.ok && read.value ? [asObject(read.value)] : []
-      }),
+        if (!read.ok) return { reason: read.reason }
+        if (read.value) found.push(asObject(read.value))
+      }
+      return found
+    },
     rewrite(versions, change) {
       const kept = (current: unknown) => (isRecord(current) ? change(current) : undefined)
       const reasons = filesOf(versions).flatMap((one) => writeFailure(data.update(one, kept, { onCorrupt: 'preserve' })) ?? []) // prettier-ignore

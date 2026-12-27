@@ -9,7 +9,8 @@ import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { ollamaContextOf } from '../../shared/sessions/ollama'
 import type { OllamaSettings } from '../ports/ollama-api'
 import type { WorktreeLinks } from '../ports/project-places'
-import type { OllamaServerLists, ServerLists } from './server-lists'
+import type { OllamaServerLists } from './server-lists'
+import type { ServerLists } from './stored-server-lists'
 import type { Settings } from './settings'
 
 export function ollamaSettings(settings: () => Pick<Settings, 'get'>): OllamaSettings {

@@ -268,6 +268,62 @@ describe('Ein Worktree erbt den Zugriff seines Hauptordners (app-rahmen/133, E32
     expect(levels(one.access)).toEqual({})
   })
 
+  it.each([
+    ['ein Speichern scheiterte in diesem Lauf', true],
+    ['noch keines', false]
+  ])('folder-settings.json war beim Start gesperrt, %s: Eine Stufe verdrängt keinen anderen Halter', (_case, fails) => {
+    const levelsBefore = { 'client:anderer': 'off', 'client:gemini': 'see' } as const
+    const { profile } = inherited(levelsBefore)
+    const lock = { isBusy: true }
+    const { access, settings } = composed(profile, (data) => ({
+      ...data,
+      read: (file) =>
+        lock.isBusy && file === APP_FILES.folderSettings ? { ok: false, reason: 'io' } : data.read(file),
+      update: (file, ...rest) =>
+        lock.isBusy && file === APP_FILES.folderSettings ? { ok: false, reason: 'io' } : data.update(file, ...rest)
+    }))
+    if (fails) expect(access.preGrant(client, U, 'control', 'settings')).toEqual({ reason: 'not-saved' })
+    expect(levels(access, U)).toEqual({})
+    lock.isBusy = false
+    expect(access.preGrant(client, U, 'see', 'settings')).toEqual({ ok: true })
+    const expected = { [U]: { ...levelsBefore, 'client:codex-1': 'see' } }
+    for (const one of [settings, profile.start()]) expect(one.get('agentApiAccess')).toEqual(expected)
+    expect(levels(access, U)).toEqual({ 'client:gemini': 'see', 'client:codex-1': 'see' })
+  })
+
+  it('eine Stufe, die sich nicht speichern ließ, hebt auch später kein „Aus“ auf, das niemand las', () => {
+    const { profile } = inherited({ 'client:codex-1': 'off' })
+    const lock = { isBusy: true }
+    const busy = (file: string) => lock.isBusy && file === APP_FILES.folderSettings
+    const { access, settings } = composed(profile, (data) => ({
+      ...data,
+      read: (file) => (busy(file) ? { ok: false, reason: 'io' } : data.read(file)),
+      update: (file, ...rest) => (busy(file) ? { ok: false, reason: 'io' } : data.update(file, ...rest))
+    }))
+    expect(access.preGrant(client, U, 'control', 'settings')).toEqual({ reason: 'not-saved' })
+    lock.isBusy = false
+    expect(settings.get('agentApiAccess')).toEqual({ [U]: { 'client:codex-1': 'off' } })
+    void settings.shutdown()
+    expect(levels(access, U)).toEqual({})
+    expect(profile.start().get('agentApiAccess')).toEqual({ [U]: { 'client:codex-1': 'off' } })
+  })
+
+  it('ein „Beenden“, das sich nicht speichern ließ, holt Minimap nach', () => {
+    const { profile } = inherited({ 'client:codex-1': 'control', 'client:anderer': 'see' })
+    let isFull = true
+    const { access, settings } = composed(profile, (data) => ({
+      ...data,
+      update: (file, ...rest) =>
+        isFull && file === APP_FILES.folderSettings ? { ok: false, reason: 'io' } : data.update(file, ...rest)
+    }))
+    access.revoke(client, U, 'window-list')
+    expect(levels(access, U)).toEqual({ 'client:anderer': 'see' })
+    isFull = false
+    void settings.shutdown()
+    expect(levels(access, U)).toEqual({ 'client:anderer': 'see' })
+    expect(profile.start().get('agentApiAccess')).toEqual({ [U]: { 'client:anderer': 'see' } })
+  })
+
   it('ein „Aus“ im Hauptordner lockert der Worktree nicht', () => {
     const { access } = inherited({ 'client:codex-1': 'off' })
     expect(access.preGrant(client, W, 'control', 'settings')).toEqual({ ok: true })

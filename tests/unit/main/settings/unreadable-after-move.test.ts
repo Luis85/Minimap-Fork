@@ -75,7 +75,7 @@ describe('Zugriffe und Bildfreigaben', () => {
 describe('MCP-Server von Ollama', () => {
   const old = { ollamaMcpServers: [http('g')], ollamaFolderMcpServers: { [a]: [http('b')] } }
   const removeAll = (settings: ReturnType<typeof profile.start>) =>
-    settings.saveServers([{ servers: [] }, { folder: a, servers: [] }], ownWindow)
+    settings.saveServers([{ change: { remove: 'g' } }, { folder: a, change: { remove: 'b' } }], ownWindow)
 
   it('ein entfernter Server startet nicht wieder: im selben Lauf, nach einem Neustart und mit neuen Dateien', async () => {
     profile.write('settings.json', old)
@@ -95,7 +95,7 @@ describe('MCP-Server von Ollama', () => {
     expect(next.standing().unreadable).toContainEqual({ key: 'ollamaMcpServers' })
     expect(next.standing().unreadable).toContainEqual({ key: 'ollamaFolderMcpServers', folder: a })
     // Eine neue Liste gilt wieder.
-    expect(await next.saveServers([{ folder: a, servers: [http('neu')] }], ownWindow)).toEqual({ ok: true })
+    expect(await next.saveServers([{ folder: a, change: { set: http('neu') } }], ownWindow)).toEqual({ ok: true })
     expect(await profile.start().ollamaServers(a)).toEqual([http('neu')])
   })
 
@@ -123,7 +123,7 @@ describe('Ein Worktree, dessen Hauptordner keinen lesbaren Eintrag hat', () => {
     const settings = profile.start()
     settings.setAtGate('agentApiAccess', { [w]: { 'client:a': 'control' } })
     settings.fromWindow({ key: 'markdownImageAccess', value: { [w]: { 'x.example.org': 'allow' } } }, ownWindow, w)
-    expect(await settings.saveServers([{ folder: w, servers: [http('eigen')] }], ownWindow)).toEqual({ ok: true })
+    expect(await settings.saveServers([{ folder: w, change: { set: http('eigen') } }], ownWindow)).toEqual({ ok: true })
     return settings
   }
 
@@ -142,7 +142,7 @@ describe('Ein Worktree, dessen Hauptordner keinen lesbaren Eintrag hat', () => {
     // Wählt der Nutzer im Hauptordner, gilt der Worktree wieder.
     settings.setAtGate('agentApiAccess', { ...settings.get('agentApiAccess'), [a]: { 'client:b': 'see' } })
     expect(settings.applied('agentApiAccess')[w]).toEqual({ 'client:a': 'control' })
-    await settings.saveServers([{ folder: a, servers: [] }], ownWindow)
+    await settings.saveServers([{ folder: a, change: { remove: 'b' } }], ownWindow)
     expect(await settings.ollamaServers(w)).toEqual([http('eigen')])
   })
 

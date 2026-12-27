@@ -74,30 +74,31 @@ const arrived = (settings: AccessSources['settings']): boolean => settings.isSav
 /**
  * Setzt `agentApiAccess`, sobald jede neue Stufe darin im Journal steht. Steht sie dort nicht (`not-recorded`) oder lässt es
  * sich nicht speichern (`not-saved`), gilt keine neue oder höhere Stufe daraus; was es nimmt, wirkt trotzdem, ohne
- * Speichern bis zum nächsten Start. `held` ist, was gerade gilt; ohne Angabe, was die Einstellung hält.
+ * Speichern, bis es nachgeholt ist. `held` ist, was gerade gilt; ohne Angabe, was die Einstellung hält. `seen` ist der Stand
+ * der Einstellung, aus dem `access` entstand: Nur der Unterschied dazu kommt in die Datei, ein „Aus“ darin, das hier noch
+ * niemand las, bleibt.
  */
 export function accessWriter(
   { settings, journal }: Pick<AccessSources, 'settings' | 'journal'>,
   platform: PathPlatform
 ) {
-  return (access: PreGrantedAccess, way: GrantWay = 'settings', held = settings.get(KEY)): Stored => {
-    const before = settings.get(KEY)
+  return (access: PreGrantedAccess, way: GrantWay = 'settings', held = settings.get(KEY), seen = held): Stored => {
     /** Was statt `access` gelten darf; nimmt es nichts, bleibt die Einstellung, wie sie war. */
     const allowed = (): PreGrantedAccess => {
       const kept = withoutGains(access, held, platform)
-      return kept === held ? before : kept
+      return kept === held ? seen : kept
     }
     const recorded = journal?.storing(access, way, held) ?? { ok: true, gives: false }
     if ('reason' in recorded) {
       const rest = allowed()
-      if (rest === before) return recorded
+      if (rest === seen) return recorded
       journal?.storing(rest, way, held)
-      settings.setAtGate(KEY, rest)
+      settings.setAtGate(KEY, rest, seen)
       return recorded
     }
-    settings.setAtGate(KEY, access)
+    settings.setAtGate(KEY, access, seen)
     if (!recorded.gives || arrived(settings)) return { ok: true }
-    settings.setAtGate(KEY, allowed())
+    settings.setAtGate(KEY, allowed(), access)
     return { reason: 'not-saved' }
   }
 }
@@ -151,7 +152,7 @@ function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter
     const merged = byHolder.size || spellings.length ? [[folder, Object.fromEntries(byHolder)] as const] : []
     const next = Object.fromEntries([...all.filter(([one]) => !isHere(one)), ...merged])
     const before = { ...stored, ...Object.fromEntries(spellings) }
-    return write(next, way, revoked ? withoutHolder(before, holderKey(holder), isHere) : before)
+    return write(next, way, revoked ? withoutHolder(before, holderKey(holder), isHere) : before, stored)
   }
 }
 

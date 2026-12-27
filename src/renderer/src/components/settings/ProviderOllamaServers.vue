@@ -9,16 +9,15 @@
  * nennt den Grund. In der Überschrift steht als Wort, was noch im Klartext liegt oder sich nicht lesen ließ.
  */
 import { computed, ref } from 'vue'
-import type { McpServerInput, StoredMcpServer } from '../../../../shared/local-agent/mcp-servers'
+import type { McpServerChange, StoredMcpServer } from '../../../../shared/local-agent/mcp-servers'
 import { useMessages } from '../../composables/use-i18n'
 import {
   draftOf,
   emptyDraft,
+  isTaken,
   leftByMove,
   serverOf,
   serverSummary,
-  withServer,
-  withoutServer,
   type ServerDraft,
   type ServerFailure,
   type ServerScope,
@@ -51,11 +50,12 @@ const listed = computed<Listed[]>(() => [
   ...listOf('all').map((server) => ({ server, scope: 'all' as const }))
 ])
 
-/** Schreibt die genannten Listen in einem Zug; der Hauptprozess meldet sie danach allen Fenstern. */
-async function write(lists: Partial<Record<ServerScope, McpServerInput[]>>): Promise<ServerFailure | undefined> {
-  const saved = await settings.saveServers(lists)
+/** Macht die Änderungen in einem Zug; der Hauptprozess meldet die Listen danach allen Fenstern. */
+async function write(changes: Partial<Record<ServerScope, McpServerChange>>): Promise<ServerFailure | undefined> {
+  const saved = await settings.saveServers(changes)
   if ('ok' in saved) return undefined
-  return { reason: saved.reason === 'unavailable' ? 'unavailable' : 'failed' }
+  const { reason } = saved
+  return { reason: reason === 'unavailable' || reason === 'duplicate' ? reason : 'failed' }
 }
 
 const unreadable = computed(
@@ -80,14 +80,12 @@ function open(next: { draft: ServerDraft; replacing?: Listed }): void {
 const add = () => open({ draft: emptyDraft(folder.value ? 'folder' : 'all') })
 const edit = (item: Listed) => open({ draft: draftOf(item.server, item.scope), replacing: item })
 async function remove(item: Listed): Promise<void> {
-  notRemoved.value = !!(await write({ [item.scope]: withoutServer(listOf(item.scope), item.server.name) }))
+  notRemoved.value = !!(await write({ [item.scope]: { remove: item.server.name } }))
 }
 
-/** Die Liste ohne das, was ein gescheitertes Verschieben aus diesem Formular dort schon ablegte. */
-function startOf(scope: ServerScope): McpServerInput[] {
-  const left = tried?.scope === scope ? leftByMove(listOf(scope), tried) : undefined
-  return left === undefined ? [...listOf(scope)] : withoutServer(listOf(scope), left)
-}
+/** Was ein gescheitertes Verschieben aus diesem Formular an diesem Ort schon ablegte. */
+const leftAt = (scope: ServerScope): string | undefined =>
+  tried?.scope === scope ? leftByMove(listOf(scope), tried) : undefined
 
 async function save(draft: ServerDraft): Promise<void> {
   const read = serverOf(draft)
@@ -97,15 +95,18 @@ async function save(draft: ServerDraft): Promise<void> {
   }
   const before = editing.value?.replacing
   const moved = before && before.scope !== draft.scope
-  const next = withServer(startOf(draft.scope), read.value, moved ? undefined : before?.server.name)
-  if ('reason' in next) {
-    failure.value = next
+  const replaces = moved || !before ? leftAt(draft.scope) : before.server.name
+  if (isTaken(listOf(draft.scope), read.value.name, replaces)) {
+    failure.value = { reason: 'duplicate' }
     return
   }
-  const left = before && moved && { [before.scope]: withoutServer(listOf(before.scope), before.server.name) }
   // Wählte der Nutzer nach dem Scheitern wieder den alten Ort, geht auch der halb verschobene Server.
-  const undone = tried && tried.scope !== draft.scope && { [tried.scope]: startOf(tried.scope) }
-  failure.value = await write({ ...undone, ...left, [draft.scope]: next.value })
+  const undone = tried && tried.scope !== draft.scope ? leftAt(tried.scope) : undefined
+  failure.value = await write({
+    ...(tried && undone !== undefined && { [tried.scope]: { remove: undone } }),
+    ...(moved && { [before.scope]: { remove: before.server.name } }),
+    [draft.scope]: { set: read.value, ...(replaces !== undefined && { replaces }) }
+  })
   if (failure.value && moved) tried = { scope: draft.scope, server: read.value }
   if (!failure.value) editing.value = undefined
 }

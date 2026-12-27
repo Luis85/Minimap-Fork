@@ -26,6 +26,8 @@ export interface SettingsStore {
    * Datei gerade nur nicht lesen lässt: Dann gilt, was dieser Lauf schon weiß.
    */
   fresh?(key: SettingKey): { readonly value: unknown } | undefined
+  /** Der Schlüssel eines Ordners in einem Wert je Ordner: für jede Schreibweise desselben gleich. Ohne die Methode sein Name. */
+  folderId?(folder: string): string
   /** Ein Wert je Ordner, wie er gilt: mit dem, was Worktrees erben (app-rahmen/133). Andere bleiben, wie sie sind. */
   applied?<K extends SettingKey>(key: K, own: SettingValues[K]): SettingValues[K]
   /** Die Schlüssel mit Rechten, deren gespeicherter Wert sich selbst nicht lesen lässt, ganz oder in einem Ordner. */
@@ -54,8 +56,8 @@ export interface SettingsStanding {
   readonly secrets: SecretMoveResult
 }
 
-/** Warum die MCP-Server nicht gespeichert sind; geändert ist dann nichts. */
-export type ServersRefusal = SecretFailure | 'invalid' | 'not-allowed'
+/** Warum die MCP-Server nicht gespeichert sind. `duplicate`: An dem Ort steht schon ein anderer Server dieses Namens. */
+export type ServersRefusal = SecretFailure | 'invalid' | 'duplicate' | 'not-allowed'
 
 type Content = Readonly<Record<string, unknown>>
 
@@ -73,8 +75,8 @@ export interface SettingsSource {
   backUp(version: number, without?: (content: Content) => Content): Failure | undefined
   /** Setzt einen Schlüssel in der alten Datei, ungeprüft; nur für Werte, deren Umzug nicht gelang. */
   put(key: string, value: unknown): Failure | undefined
-  /** Die alte Datei und jede Kopie aus `versions`, die es gibt und die sich lesen lässt. */
-  contents(versions: readonly number[]): readonly Content[]
+  /** Die alte Datei und jede Kopie aus `versions`, die es gibt. Lässt sich eine nicht lesen, weiß niemand, was darin steht. */
+  contents(versions: readonly number[]): readonly Content[] | Failure
   /** Ändert die alte Datei und jede Kopie aus `versions`; `undefined` lässt eine, wie sie ist. */
   rewrite(versions: readonly number[], change: (content: Content) => Content | undefined): Failure | undefined
 }

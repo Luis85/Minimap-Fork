@@ -5,7 +5,9 @@
  * über einen Neustart; jede Änderung geht als `settings.changed` an alle Fenster.
  *
  * Was Rechte trägt (app-rahmen/133), liest `get` jedes Mal frisch, und `set` nimmt es vom Kern nicht an: Setzen darf nur
- * der Besitzer, über `fromWindow` (der Kanal der Fenster) oder `setAtGate` (das Tor, nur für `agentApiAccess`).
+ * der Besitzer, über `fromWindow` (der Kanal der Fenster) oder `setAtGate` (das Tor, nur für `agentApiAccess`). Von einem
+ * Wert mit Namen darin zählt nur, was der Wählende gegenüber dem änderte, was er sah. Eine Wahl, die sich nicht speichern
+ * ließ, gilt überall, bis sie gespeichert ist (`./choices.ts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { settings as settingsContract } from '../../shared/contract/settings'
@@ -18,14 +20,13 @@ import {
   type SettingValues
 } from '../../shared/settings'
 import { asObject } from '../../shared/util/as-object'
+import { createChoices } from './choices'
+import { same } from './edits'
 import type { WindowConnection } from '../ports/connection'
 import type { SettingCaller, SettingsStanding, SettingsStore } from '../ports/settings-store'
 import { settingsWrites } from './writes'
 import type { Broadcast } from '../page/publish'
 import type { Logger } from '../ports/logger'
-
-/** Zwei Werte einer Einstellung sind gleich, wenn sie als JSON gleich sind (Listen, Objekte je Ordner). */
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 const CORE = { kind: 'core' } as const
 const GATE = { kind: 'gate' } as const
@@ -33,8 +34,8 @@ const NOTHING_WRONG: SettingsStanding = { unreadable: [], secrets: { moved: true
 
 /** Werte je Ordner, die das Fenster mit dem bekommt, was Worktrees erben. */
 const APPLIED = ['markdownImageAccess', 'ollamaFolderMcpServers'] as const
-/** Werte mit Namen darin, von denen ein Fenster das Ganze zurückschickt; dafür zählt, was es zu sehen bekam (`shown`). */
-const SHOWN = [...APPLIED, 'ollamaMcpServers'] as const
+/** Werte, zu denen zählt, was die Fenster zu sehen bekamen (`shown`). */
+const SHOWN = [...APPLIED, 'ollamaMcpServers', 'pluginSwitches'] as const
 type ShownKey = (typeof SHOWN)[number]
 const isShown = (key: SettingKey): key is ShownKey => (SHOWN as readonly SettingKey[]).includes(key)
 
@@ -45,14 +46,19 @@ const isApplied = (key: SettingKey): key is (typeof APPLIED)[number] => (APPLIED
 export function createSettings({
   store,
   broadcast,
-  log
+  log,
+  now = Date.now
 }: {
   store: SettingsStore
   broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
+  now?: () => number
 }) {
   const writes = settingsWrites(store, log)
+  const choices = createChoices(store, writes, (key) => (values(), loaded?.[key]), now)
   let current: SettingValues | undefined
+  /** Der Stand vom Start, ohne was seither gewählt wurde. */
+  let loaded: SettingValues | undefined
   /** Schlüssel, deren gespeicherter Wert sich nicht lesen ließ; statt seiner gilt die Vorgabe. */
   let unread: 'all' | readonly SettingKey[] = []
   /** Dasselbe für Umgezogenes mit Rechten; statt seiner gilt der strengste Wert. */
@@ -74,6 +80,7 @@ export function createSettings({
       unread = read.invalid
       current = read.values
     }
+    loaded = current
     unreadAtStart = new Set(store.unread?.() ?? [])
     return current
   }
@@ -93,12 +100,28 @@ export function createSettings({
     return { ...values(), ...Object.fromEntries(now) }
   }
 
-  /** Trägt der Wert Rechte, zählt, was jetzt gespeichert ist: Ein anderer Prozess kann ihn enger gesetzt haben. */
+  /**
+   * Trägt der Wert Rechte, zählt, was jetzt gespeichert ist: Ein anderer Prozess kann ihn enger gesetzt haben. Darüber
+   * liegt, was sich noch nicht speichern ließ.
+   */
   function get<K extends SettingKey>(key: K): SettingValue<K> {
     values()
-    const fresh = writes.saved(key) ? store.fresh?.(key) : undefined
-    if (fresh && !same(values()[key], fresh.value)) adopt({ key, value: fresh.value } as SettingChange)
+    const fresh = choices.read(key)
+    if (fresh && !same(values()[key], fresh.value)) take({ key, value: fresh.value } as SettingChange)
+    catchUpSoon(key)
     return values()[key]
+  }
+
+  /** Speichert nach, was noch aussteht, sobald es geht. */
+  function catchUp(key: SettingKey, isLast = false): void {
+    if (!choices.catchUp(key, isLast)) return
+    for (const listener of [...listeners]) listener(key)
+    tellStanding()
+  }
+
+  /** Nachholen, aber nicht mitten im Lesen: Vielleicht liest jemand gerade, um gleich eine neue Wahl zu treffen. */
+  function catchUpSoon(key: SettingKey): void {
+    if (choices.isOpen(key)) queueMicrotask(() => catchUp(key))
   }
 
   /** Kam der Wert beim Start aus der Datei (oder gab es keinen), statt dass er unlesbar oder ungültig war? */
@@ -131,73 +154,71 @@ export function createSettings({
    * Merkt eine Änderung, schreibt sie und sagt es allen Fenstern. Die übrigen
    * Schlüssel der Datei bleiben. Wer sich mit `onSet` anmeldet, hört jedes Setzen,
    * auch ohne Änderung (das Häkchen im Menü hat Electron beim Klick schon umgelegt).
+   * `seen` ist, was der Wählende sah; ohne Angabe, was hier zuletzt galt.
    */
-  function change(next: SettingChange, caller: SettingCaller = CORE): void {
-    if (store.refuses?.(next.key, caller)) {
+  function change(next: SettingChange, caller: SettingCaller = CORE, seen: unknown = values()[next.key]): void {
+    const { key } = next
+    if (store.refuses?.(key, caller)) {
       log.error('settings.write', 'not-allowed')
       return
     }
-    const wasUnreadable = hasRights(next.key) && standing().unreadable.some(({ key }) => key === next.key)
+    const wasUnreadable = hasRights(key) && standing().unreadable.some((one) => one.key === key)
+    const before = get(key)
     // War der alte Wert unlesbar oder kam er nie in die Datei, ist auch derselbe Wert eine Wahl: Er muss hinein.
-    const isUnsaved = hasRights(next.key) && !writes.saved(next.key)
-    const changed = wasUnreadable || isUnsaved || !same(get(next.key), next.value)
-    current = { ...values(), [next.key]: next.value }
-    if (changed) writes.write(next, caller)
+    const isUnsaved = hasRights(key) && !writes.saved(key)
+    const value = choices.choose(key, seen, next.value, caller)
+    const changed = wasUnreadable || isUnsaved || !same(before, value)
+    current = { ...values(), [key]: value }
+    if (changed) choices.save(key)
+    else choices.forget(key)
     // Die Schicht kann den Wert anders halten, etwa mit leerem Eintrag statt keinem.
-    const kept = writes.saved(next.key) ? store.fresh?.(next.key) : undefined
-    if (kept) current = { ...values(), [next.key]: kept.value }
-    for (const listener of [...listeners]) listener(next.key)
-    if (changed) tell(next.key)
+    const kept = choices.read(key)
+    if (kept) current = { ...values(), [key]: kept.value }
+    for (const listener of [...listeners]) listener(key)
+    if (changed) tell(key)
   }
 
   /**
-   * Eine Änderung aus einem Fenster, also vom Besitzer. Von einem Wert je Ordner zählt nur der Ordner des Fensters
-   * (`folder`): Für die übrigen kann es einen alten Stand halten. Was ein Worktree nur erbt, bleibt geerbt, solange das
-   * Fenster nichts daran ändert; danach hat er einen eigenen Eintrag, auch einen leeren. Ein Name im eigenen Eintrag, den
-   * das Fenster nicht zu sehen bekam, bleibt: Es kann ihn nicht entfernt haben.
+   * Eine Änderung aus einem Fenster, also vom Besitzer. Von einem Wert mit Namen darin zählt nur der Unterschied zu dem,
+   * was die Fenster sahen: Es kann nicht entfernt haben, was es nicht zeigte. Von einem Wert je Ordner zählt außerdem nur
+   * der Ordner des Fensters (`folder`). Was ein Worktree nur erbt, bleibt geerbt, solange das Fenster nichts daran ändert;
+   * danach hat er einen eigenen Eintrag mit allem, was dort galt, auch einen leeren.
    */
   function fromWindow(next: SettingChange, window: WindowConnection, folder: AbsolutePath | undefined): void {
-    if (!isApplied(next.key)) {
+    const { key } = next
+    if (!isShown(key)) {
       change(next, window)
       return
     }
+    const seen = shown.has(key) ? shown.get(key) : applied(key)
+    if (!isApplied(key)) {
+      change(next, window, seen)
+      return
+    }
     if (folder === undefined) return
-    const now = (applied(next.key) as Entries)[folder] ?? {}
-    // Ließ sich zuletzt nichts speichern, hält `get` weniger als die Datei.
-    const stored = asObject(store.fresh?.(next.key)?.value ?? get(next.key))
-    const chosen = withUnseen(next.key, folder, asObject((next.value as Entries)[folder]), asObject(stored[folder]))
-    const wasUnreadable = standing().unreadable.some((one) => one.key === next.key && (one.folder ?? folder) === folder)
-    if (same(chosen, now) && !wasUnreadable && writes.saved(next.key)) return
-    change(
-      { key: next.key, value: { ...stored, ...asObject(get(next.key)), [folder]: chosen } } as SettingChange,
-      window
-    )
+    const before = asObject(asObject(seen)[folder])
+    const chosen = asObject((next.value as Entries)[folder])
+    const wasUnreadable = standing().unreadable.some((one) => one.key === key && (one.folder ?? folder) === folder)
+    if (same(chosen, before) && !wasUnreadable && writes.saved(key)) return
+    const hasOwn = Object.hasOwn(get(key), folder)
+    change({ key, value: { [folder]: chosen } } as SettingChange, window, hasOwn ? { [folder]: before } : {})
   }
 
-  /** `chosen` mit dem, was in `own`, dem gespeicherten Eintrag von `folder`, steht und das Fenster nicht zeigte. */
-  function withUnseen(key: ShownKey, folder: AbsolutePath, chosen: Entries, own: Entries): Entries {
-    if (!shown.has(key)) return chosen
-    const seen = { ...asObject(asObject(shown.get(key))[folder]), ...chosen }
-    const unseen = Object.entries(own).filter(([name]) => !Object.hasOwn(seen, name))
-    return { ...Object.fromEntries(unseen), ...chosen }
+  /** Übernimmt, was an dieser Tür vorbeikam: Fenster und Zuhörer erfahren es, geschrieben ist es schon. */
+  function take(next: SettingChange): void {
+    current = { ...values(), [next.key]: next.value }
+    for (const listener of [...listeners]) listener(next.key)
+    tell(next.key)
   }
 
-  /** Die Namen der MCP-Server, die ein Fenster in `folder` (ohne: für alle Ordner) zeigt; `undefined`, solange keines fragte. */
-  function shownServers(folder: AbsolutePath | undefined): ReadonlySet<string> | undefined {
-    const key = folder === undefined ? 'ollamaMcpServers' : 'ollamaFolderMcpServers'
-    if (!shown.has(key)) return undefined
-    const value = shown.get(key)
-    const list = folder === undefined ? value : asObject(value)[folder]
-    return new Set(((list ?? []) as SettingValues['ollamaMcpServers']).map(({ name }) => name))
-  }
-
-  /** Eine Änderung, die an dieser Tür vorbeikam: Fenster und Zuhörer erfahren sie, geschrieben ist sie schon. */
-  function adopt(next: SettingChange): void {
-    if (!same(values()[next.key], next.value)) {
-      current = { ...values(), [next.key]: next.value }
-      for (const listener of [...listeners]) listener(next.key)
-      tell(next.key)
-    } else tellStanding()
+  /** Der Speicher meldet eine Änderung. Steht hier noch eine Wahl aus, geht sie vor. */
+  function adopt({ key, value }: SettingChange): void {
+    values()
+    if (writes.saved(key)) choices.told(key, value)
+    const next = writes.saved(key) ? { value } : choices.read(key)
+    if (next && !same(values()[key], next.value)) take({ key, value: next.value } as SettingChange)
+    else tellStanding()
+    catchUpSoon(key)
   }
   store.follow?.(adopt)
 
@@ -205,9 +226,22 @@ export function createSettings({
     change({ key, value } as SettingChange)
   }
 
-  /** Speichert den Zugriff, den der Mensch am Tor erteilt oder genommen hat; nur für `app/access-parts.ts`. */
-  function setAtGate(key: 'agentApiAccess', value: SettingValue<'agentApiAccess'>): void {
-    change({ key, value }, GATE)
+  /**
+   * Speichert den Zugriff, den der Mensch am Tor erteilt oder genommen hat; nur für `app/access-parts.ts`. `seen` ist der
+   * Stand, aus dem `value` entstand: Was die Datei darüber hinaus nennt, etwa ein „Aus“, bleibt.
+   */
+  function setAtGate(
+    key: 'agentApiAccess',
+    value: SettingValue<'agentApiAccess'>,
+    seen?: SettingValue<'agentApiAccess'>
+  ): void {
+    change({ key, value }, GATE, seen)
+  }
+
+  /** Beim Beenden der letzte Versuch für alles, was noch aussteht. */
+  function shutdown(): Promise<void> | undefined {
+    for (const key of choices.waiting()) catchUp(key, true)
+    return writes.shutdown()
   }
 
   /** Hört jedes `set`, mit dem Schlüssel. Gibt das Abmelden zurück. */
@@ -217,9 +251,9 @@ export function createSettings({
   }
 
   return {
-    ...{ all, get, applied, set, setAtGate, change, fromWindow, onSet, readAsStored, standing, shownServers },
+    ...{ all, get, applied, set, setAtGate, change, fromWindow, onSet, readAsStored, standing },
     isSaved: writes.saved,
-    shutdown: writes.shutdown
+    shutdown
   }
 }
 

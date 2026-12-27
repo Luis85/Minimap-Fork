@@ -50,6 +50,26 @@ it('am Journal: ebenso, und die Zeilen dafür kommen nach', () => {
   ])
 })
 
+it('nennt der Einstellung immer den Stand, aus dem die Änderung entstand: Was die Datei mehr weiß, bleibt (app-rahmen/133)', () => {
+  const setAtGate = vi.fn()
+  const settings = {
+    get: () => ({ '/u': { 'client:x': 'off' } }),
+    setAtGate,
+    onSet: () => () => {},
+    isSaved: () => false
+  }
+  const journal = createGrantJournal({ file: memoryGrantJournalFile(), now: () => 7, platform: 'posix', log: { error: vi.fn() } }) // prettier-ignore
+  const access: PreGrantedAccess = { '/u': { 'client:neu': 'see' } }
+  // Beim Lesen davor war die Datei noch gesperrt: Gesehen hat der Schreiber nichts.
+  expect(accessWriter({ settings: settings as never, journal }, 'posix')(access, 'settings', {}, {})).toEqual({
+    reason: 'not-saved'
+  })
+  expect(setAtGate.mock.calls).toEqual([
+    ['agentApiAccess', access, {}],
+    ['agentApiAccess', {}, access]
+  ])
+})
+
 it('bleibt dabei in einem Ordner nichts, behält er einen leeren Eintrag, sonst erbte ein Worktree wieder (app-rahmen/133)', () => {
   const { write, access } = setup(false)
   expect(write({ '/u': { 'client:neu': 'see' }, '/leer': {} })).toEqual({ reason: 'not-saved' })
