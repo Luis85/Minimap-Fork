@@ -127,3 +127,86 @@ it('erkennt nur die Zeile im geteilten Abschnitt als vorhandene Mitarbeit', () =
   expect(next.rest).toContain('- rae')
   expect(next.description).toBe(pr.body)
 })
+
+it('lässt den harten Markdown-Umbruch an der geteilten Zeile, auch beim Erneuern des Spiegels', () => {
+  const shared = 'Text\n\n' + mirror + '\n\n- A'
+  const other = '## Übergaben\n\n- Bleibt'
+  const first = sync(shared + '  \n\n' + other, ['Eins'], target, shared)
+  const next = sync(first, ['Zwei'])
+  const cleared = sync(next, [])
+  expect(next).toContain('- A  \n')
+  expect(next).not.toContain('Eins')
+  expect(cleared).not.toContain('Zwei')
+  expect(cleared).toContain('- A  \n')
+  expect(cleared).toContain(other)
+  expect(sync(cleared, [])).toBe(cleared)
+})
+
+it('erneuert den in die Beschreibung kopierten Spiegel schon beim ersten Abgleich', () => {
+  const original = 'Text\n\n' + mirror + '\n\nPrivat'
+  const copied = sync(original, ['Alt'])
+  const changed = sync(copied, ['Zwei'], target, copied)
+  expect(readBody(changed, undefined, target.id).description).toBe(copied)
+  expect(countOf(changed, 'Privat')).toBe(1)
+  expect(sync(changed, ['Zwei'], target, copied)).toBe(changed)
+  const cleared = sync(changed, [])
+  expect(cleared).not.toContain('Zwei')
+  expect(cleared).not.toContain('Alt')
+  expect(cleared).toContain(original)
+  expect(sync(cleared, [])).toBe(cleared)
+})
+
+it('findet die belegten Kommentarzeilen beiderseits eines eingefügten eigenen Abschnitts', () => {
+  const original = sync(origin, ['Alt', 'Zwei'])
+  const note = '## Notizen\n\n  Privat'
+  const edited = original.replace('Alt\n', 'Alt\n' + note + '\n\n')
+  const cleared = sync(edited, [])
+  expect(cleared).toContain(note)
+  expect(cleared).not.toContain('Zwei')
+  expect(cleared).not.toContain('Alt')
+  expect(sync(cleared, [])).toBe(cleared)
+})
+
+it('behält beim echten Abgleich eine eingerückte erste Überschrift mit und ohne ID-Zeile', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'minimap-einzug-'))
+  try {
+    const folder = join(dir, '.minimap', 'pull-requests')
+    mkdirSync(folder, { recursive: true })
+    const file = join(folder, target.id + '.md')
+    const head = 'schema_version: 3\nid: hier\ntitle: Titel\nstage: design\nbranch: x\nbase: main\ngithub: null'
+    const script = '.claude/skills/claim-pr/pr-record.mjs'
+    const pr = { ...target, title: 'Neu', headRefName: 'x', baseRefName: 'main', state: 'OPEN', body: 'Text' }
+    const note = '  ' + mirror + '\n\n  Privat  '
+    const comment = { body: 'GitHub', author: { login: 'kim' }, createdAt: '2026-12-22' }
+    for (const label of ['', '`hier` · Stufe: design\n\n']) {
+      writeFileSync(
+        file,
+        '---\n' + head + '\n---\n\n   # Eigen\n\n' + label + 'Alt\n\n' + note + '\n\n ## Übergaben\n\nNotiz\n'
+      )
+      for (const comments of [[comment], []]) {
+        execFileSync(process.execPath, [script, '--dir', dir, '--sync'], { input: JSON.stringify({ ...pr, comments }) })
+        const text = readFileSync(file, 'utf8')
+        expect(text.match(/^ {0,3}# .*/gm)).toEqual(['   # Eigen'])
+        expect(text).toContain(note + '\n')
+        expect(countOf(text, mirror)).toBe(1)
+        expect(countOf(text, ' · GitHub')).toBe(comments.length)
+        expect(text).toContain(' ## Übergaben\n\nNotiz')
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+it('teilt die lokalen Abschnitte auch über neu hinzugekommene Kommentare hinweg', () => {
+  const first = 'Text\n\n  ' + mirror + '\n\n- Zeile eins'
+  const both = first + '  \n\n ## Zweite\n\n  Notiz'
+  const local = both + '\n\n## Übergaben\n\n- Bleibt'
+  const one = sync(local, ['Dazu'], target, first)
+  const two = sync(one, ['Geändert'], target, both)
+  expect(countOf(two, '- Zeile eins')).toBe(1)
+  expect(countOf(two, '  Notiz')).toBe(1)
+  expect(readBody(two, undefined, target.id).description).toBe(both)
+  expect(sync(two, ['Geändert'], target, both)).toBe(two)
+  expect(sync(two, [])).toBe(local)
+})

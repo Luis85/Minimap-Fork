@@ -29,3 +29,37 @@ it.each(headings)('bewahrt beim Teilen von „%s“ auch die ursprünglichen Umb
     exercise(intro + 'Teil eins', '## Teil zwei', ending)
   }
 })
+
+it('erkennt ATX-Abschnitte mit bis zu drei Leerzeichen, auch mit Tabulator hinter den Rauten', () => {
+  for (const heading of headings) {
+    for (const spaces of [1, 2, 3]) {
+      const section = ' '.repeat(spaces) + heading.replace('## ', '##\t') + ' ##\n\n  Privat'
+      expect(read('Text\n\n' + section)).toMatchObject({ description: 'Text', rest: section })
+      const description = 'Text\n\n' + section
+      const once = sync('Text\n\n' + own, description)
+      expect(read(once).description).toBe(description)
+      expect(sync(once, description)).toBe(once)
+    }
+    const code = 'Text\n\n    ' + heading + '\n    Beispiel'
+    expect(read(code).description).toBe(code)
+  }
+})
+
+it('unterscheidet zwei eigene Spiegelüberschriften auch nach dem Teilen der ersten', () => {
+  const first = 'Text\n\n## Kommentare auf GitHub\n\nPrivat'
+  for (const between of ['', '## Übergaben\n\nNotiz\n\n']) {
+    const original = first + '\n\n' + between + '## Kommentare auf GitHub\n\nZusatz'
+    expect(sync(sync(original, first), 'Neu')).toBe('Neu' + original.slice(4))
+  }
+})
+
+it('erhält den Einzug der ersten Zeile auch bei einer Beschreibung ohne Vorwort', () => {
+  const section = '  ## Kommentare auf GitHub\n\n  Notiz'
+  const original = 'Text\n\n' + section
+  const saved = sync(original, section)
+  expect(read(saved).description).toBe(section)
+  expect(countOf(saved, '  Notiz')).toBe(1)
+  expect(sync(saved, 'Text')).toBe(original)
+  const code = '    ## Kommentare\n    Beispiel'
+  expect(read(code).description).toBe(code)
+})

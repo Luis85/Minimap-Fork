@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: abb5521de63d4037472477b484e7b9ba1557d91213ab7917dd43601e46511080
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 944102bc824d56a9573ad1d185225569abe6cc21c219754770242d5860ccd165
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11851,14 +11851,14 @@ const prActionSchema = union([
 ]);
 
 /** Die Überschrift des Spiegels; schreiben kann ihn nur das Skript (`scripts/lib/pr-record.mjs`). */
-const MIRROR = /^## Kommentare auf GitHub[ \t]*$/;
+const MIRROR = "## Kommentare auf GitHub";
 /** Steht unter der Beschreibung, wenn es darunter noch nichts gibt. */
 const EMPTY_REST = "## Kommentare";
 /** Hier endet die Beschreibung einer Akte ohne Endezeile. */
-const OWN_SECTION = /(?<![^\n])## (?:Kommentare|Übergaben|Mitarbeit)(?![^ \t\n])/;
+const OWN_SECTION = /(?<![^\n]) {0,3}##[ \t]+(?:Kommentare|Übergaben|Mitarbeit)(?![^ \t\n])/;
 const BEGIN = /(?<![^\n])<!-- minimap: Beschreibung (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) -->(?![^\n])/;
-const SECTION = /(?<![^\n])## /;
-const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8})( auch lokal)? -->(?![^\n])/g;
+const SECTION = /(?<![^\n]) {0,3}##(?=[ \t\n]|$)/;
+const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8})( auch lokal(?: (\d+))?)? -->(?![^\n])/g;
 /** An so vielen Zeilen sucht der Leser eigenen Text, den jemand in die Beschreibung schrieb. */
 const MAX_PLACES = 2e3;
 function cutAt(text, heading) {
@@ -11884,7 +11884,7 @@ function unmarked(content, suspect) {
 		at = first < suspect ? first : 0;
 	}
 	return {
-		description: content.slice(0, at).trim(),
+		description: content.slice(0, at).trimEnd(),
 		rest: stripped(content.slice(at))
 	};
 }
@@ -11911,7 +11911,7 @@ function uncertain(content, prefix, end) {
 	const part = content.slice(prefix.length, end?.index);
 	const rest = end ? content.slice(end.index + end[0].length) : "";
 	return {
-		description: prefix.trim(),
+		description: prefix.trimEnd(),
 		rest: joined(stripped(part), stripped(rest))
 	};
 }
@@ -11920,9 +11920,10 @@ function marked(content, prefix, mark) {
 	const ends = matches.slice(-16).map((match) => {
 		const above = content.slice(0, match.index);
 		return {
-			description: above.trim(),
+			description: above.trimEnd(),
 			mark,
 			alsoLocal: Boolean(match[2]),
+			localLength: match[3] ? Number(match[3]) : void 0,
 			localBreak: match[2] ? above.slice(above.trimEnd().length) : void 0,
 			rest: stripped(content.slice(match.index + match[0].length))
 		};
@@ -11955,7 +11956,13 @@ function readContent(content, id = "") {
 	};
 	return marked(body, prefix, start[3]);
 }
-const HEADING = /(?<![^\n])# [^\n]*/;
+/** Eine ATX-Überschrift darf bis zu drei Leerzeichen vor den Rauten haben. Vier leiten Code ein. */
+const HEADING = /(?<![^\n])( {0,3}#(?:[ \t]+|(?=\n|$)))([^\n]*)/;
+/** Der Name einer Überschrift zweiter Ebene, einschließlich der Rauten wie bei `EMPTY_REST`. */
+function sectionHeading(line) {
+	if (!SECTION.test(line)) return;
+	return "## " + line.trimEnd().replace(/(?<![ \t])[ \t]+#+$/, "").replace(/^ {0,3}##[ \t]*/, "");
+}
 const LABEL = /(?<![^\n])`([a-zA-Z0-9._-]+)` · (?:[^\n]* · )?Stufe: [^\n]*/;
 /**
 * Alles vor der Kennung bleibt bei der Akte, auch ein Vorwort. In alten Akten ohne Kennung übernimmt diese Rolle
@@ -11998,10 +12005,10 @@ function insertedIn(tail, mark) {
 	if (extra <= 0 || !length) return void 0;
 	const at = [length, ...lineStarts(tail)].find((start) => (start === length || tail[start + extra - 1] === "\n") && checksum(tail.slice(0, start) + tail.slice(start + extra)) === mark);
 	if (at === void 0) return void 0;
-	const heading = tail.slice(0, at).split("\n").findLast((line) => line.startsWith("## "));
+	const heading = tail.slice(0, at).split("\n").findLast((line) => SECTION.test(line));
 	return {
 		before: tail.slice(0, at) + tail.slice(at + extra),
-		heading: !heading || MIRROR.test(heading) ? EMPTY_REST : heading,
+		heading: !heading || sectionHeading(heading) === "## Kommentare auf GitHub" ? EMPTY_REST : heading,
 		text: stripped(tail.slice(at, at + extra))
 	};
 }

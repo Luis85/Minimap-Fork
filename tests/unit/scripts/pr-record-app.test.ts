@@ -62,7 +62,7 @@ function differences(text: string) {
 
 /** Je Akte die Abweichungen. Eine leere Liste heißt: beide lesen dasselbe. */
 const EXPECTED: Record<string, string | string[]> = {
-  // Auch längere Überschriften wie „Kommentare der Leser“ bleiben Teil der Beschreibung (E306).
+  // Ohne Herkunftsbeleg bleibt „Kommentare der Leser“ bei den lokalen Abschnitten der Akte.
   'abweichend-abschnitt.md': [],
   // Die App lehnt YAML mit Verweisen ab.
   'abweichend-anker.md': 'nur das Skript liest',

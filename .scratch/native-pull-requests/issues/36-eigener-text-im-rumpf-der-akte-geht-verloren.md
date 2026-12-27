@@ -152,3 +152,26 @@ AssertionError: expected 2 to be 1 // Object.is equality
 Der Abstand vor der Endezeile der geteilten Beschreibung bewahrt jetzt den ursprünglichen Trenner. Beim Verlängern und Kürzen werden beide Teile wieder genau damit verbunden. Der Eintrag zur Mitarbeit berücksichtigt die mitbenutzten lokalen Zeilen. Eine Zeile allein im öffentlichen Teil der Beschreibung gilt weiterhin nicht als Eintrag der Akte.
 
 Abschließend bestanden unter Linux alle 180 Tests in zehn Dateien mit `npx vitest run --maxWorkers=1` (Exit 0), einschließlich der 648 Übergänge und beider Wege für die Mitarbeit. Die unabhängigen Prüfhilfen liefen mit allen elf Dienstfällen und allen drei Skriptproben erfolgreich. Die bisherigen 800 und 32 Abgleiche im Speicher bestanden weiterhin. Dieselbe kleine Aufrufprobe für `addLine` und `syncedBody` bestand unter strengem TypeScript gegen die Deklaration und in Node gegen die Implementierung. Format, gezieltes ESLint, Kit-Bau und Kit-Prüfsumme bestanden. Keine Prüfung am Fenster, gegen echtes GitHub oder unter Windows oder macOS in diesem Schritt. Gesamtprüfung und unabhängige Nachprüfung stehen aus.
+
+27.12.2026 · Gegenprüfung 36c auf `10f15ab77d`. Alle acht roten Skriptproben und alle sechs roten Dienstfälle waren auch einzeln mit Exit 1 nachstellbar. Vor dem Ersetzen erschien eine eingerückte lokale Notiz in der Beschreibung, danach fehlte sie in der Datei. Weitere Fehler betrafen die eigene erste Überschrift, den Markdown-Umbruch mit zwei Leerzeichen, die Reihenfolge zweier eigener Abschnitte und das Erneuern kopierter oder unterbrochener Kommentarlisten. Acht neue Regressionstests scheiterten zusammen und einzeln ebenfalls mit Exit 1.
+
+```text
+Tests  6 failed | 11 passed (17)
+AssertionError: expected 'Export\n\n  ## Kommentare auf GitHub\…' not to contain 'Privat'
+Tests  8 failed | 14 skipped (22)
+AssertionError: expected 'Text\n\n## Kommentare auf GitHub\n\n-…' to contain '- A  \n'
+AssertionError: expected [ '# Neu' ] to deeply equal [ '   # Eigen' ]
+```
+
+Der gemeinsame Leser erkennt ATX-Überschriften mit bis zu drei führenden Leerzeichen. Den Abstand vor und hinter einer eigenen Zeile behält die Akte auch dann, wenn die Beschreibung einen Teil des Abschnitts mitbenutzt. Der Abgleich setzt die eigenen Abschnitte vor dem Erneuern des Spiegels wieder zusammen. Er braucht keine Hilfsüberschrift, die mit einer zweiten eigenen Überschrift verwechselt werden könnte. Reicht eine belegte Kommentarliste über eine neu eingefügte Überschrift hinaus, bleiben die eigenen Zeilen dazwischen stehen. Bei einer Kopie der früheren Liste in der Beschreibung gibt eine Länge am Vermerk `auch lokal` an, wie viel Text noch gemeinsam ist.
+
+Die erste Korrektur bestand alle 188 Prüfungen in elf Dateien. Eine zusätzliche Prüfreihe zeigte in 512 von 3.216 Vergleichen eine Verdoppelung, wenn sich die Beschreibung über neue Kommentare hinweg bis zur nächsten eigenen Überschrift verlängerte. Außerdem verlor eine Beschreibung ohne Vorwort die Einrückung ihrer ersten Zeile. Die beiden neuen Prüfungen dazu scheiterten jeweils zweimal einzeln mit Exit 1.
+
+```text
+AssertionError: expected 2 to be 1
+AssertionError: expected '## Kommentare auf GitHub\n\n  Notiz' to be '  ## Kommentare auf GitHub\n\n  Notiz'
+```
+
+Eine eingefügte Liste darf jetzt zwischen den beiden Abschnitten stehen bleiben, wenn die Prüfsumme der Beschreibung den Einschub eindeutig abgrenzt. Beim Lesen und Übernehmen bleibt auch die erste Zeile eingerückt.
+
+Abschließend bestanden mit `npx vitest run --maxWorkers=1` unter Linux 123 Prüfungen in zehn Dateien, alle 17 Dienstproben der Gegenprüfung und die Skriptproben aus 36c. Alle 24 zuvor roten Fälle bestanden nach der jeweiligen Behebung auch einzeln. Dazu kamen die 3.216 Vergleiche, die 648, 800 und 32 früheren Abgleiche und zwei Migrationen mit je 68 unveränderten Rümpfen. Format, gezieltes ESLint, Kit-Bau und Vergleich der Prüfsumme bestanden. Die 67 Fälle in `pr-record-rumpf.test.ts` liefen im ersten Satz von 188 Tests, nach den beiden zusätzlichen Korrekturen nicht nochmals vollständig. Git und Plattformdienst sind in den Dienstproben nachgebildet. Keine Gesamtprüfung, Typprüfung, Prüfung am Fenster, gegen echtes GitHub oder unter Windows oder macOS in diesem Schritt.

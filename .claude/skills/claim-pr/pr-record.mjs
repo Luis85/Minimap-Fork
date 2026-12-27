@@ -32,6 +32,7 @@ import {
   FIELDS,
   STAGES,
   addLine,
+  changeSections,
   emptyDescription,
   findRecord,
   idFromBody,
@@ -176,7 +177,7 @@ function update() {
   return onRecord(found.file, () => {
     const meta = updateMeta(found.meta, null, options())
     const { body } = found.parsed
-    return write(meta, { ...body, rest: withContributor(body.rest, body) }, found)
+    return write(meta, changeSections(body, (local) => withContributor(local, body)), found)
   })
 }
 

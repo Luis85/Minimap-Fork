@@ -102,6 +102,7 @@ export declare function isLossy(text: string): boolean
 export declare function newerVersion(text: string): number | null
 export declare function readRecord(text: string): ParsedRecord | LockedRecord
 export declare function parseRecordFile(text: string): ParsedRecord | null
+export { changeSections } from '../../src/shared/record-body.ts'
 export declare function addLine(sections: string, section: string, line: string, body?: RecordBody): string
 export declare function mirrorOf(
   comments: { author?: { login?: string }; body?: string; createdAt?: string; url?: string }[] | undefined
