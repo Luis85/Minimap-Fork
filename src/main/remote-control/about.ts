@@ -3,10 +3,12 @@
  * schon weiß; `read` liest das Kontingent vorher über den Zwischenspeicher der App nach. Scheitert das, bleibt der
  * letzte Stand mit seinem Alter.
  */
+import { isClaudeInstance } from '../../shared/accounts/instance'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { worktreeName } from '../../shared/git/worktrees'
 import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
 import { chatCost } from '../../shared/sessions/native-cost'
+import { incomingTokens } from '../../shared/sessions/native-meter'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { RemoteAbouts } from '../ports/remote-control'
 import type { NativeSessions } from '../sessions'
@@ -51,13 +53,18 @@ function usageOf({ snapshot, entry }: NativeItem, now: number): RemoteUsage {
   const reports = history.flatMap(
     ({ events }) => events.findLast((event): event is Usage => event.kind === 'usage') ?? []
   )
-  const inputTokens = sum(reports.map((report) => report.inputTokens))
+  const inputTokens = sum(reports.map(incomingTokens))
+  const cachedTokens = sum(reports.map(({ meter }) => meter?.cached?.read))
+  // Claude meldet den Zwischenspeicher immer getrennt; ohne ihn stammt der Auftrag aus der Zeit, als Minimap ihn wegließ.
+  const partial = isClaudeInstance(snapshot.providerId) && reports.some(({ meter }) => !meter?.cached)
   const outputTokens = sum(reports.map((report) => report.outputTokens))
   const costUSD = chatCost(snapshot.providerId, history)
   const ms = sum(history.map((turn) => spanOf(turn, snapshot.phase === 'active' && turn === history.at(-1), now)))
   return {
     runs: history.length,
     ...(inputTokens !== undefined && { inputTokens }),
+    ...(cachedTokens !== undefined && { cachedTokens }),
+    ...(partial && { partial }),
     ...(outputTokens !== undefined && { outputTokens }),
     ...(costUSD !== undefined && { costUSD }),
     ...(ms !== undefined && { ms })

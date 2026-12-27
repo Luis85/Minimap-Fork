@@ -73,10 +73,26 @@ function slow(): { answer(failed?: boolean): Promise<void> } {
 
 it('nennt Kontingent und Kontext zuerst, dann Verbrauch, womit und wo', async () => {
   const text = (await opened()).get('dialog').text()
-  const order = ['Kontingent', '42', '86', 'Kontext', '45.000 von 200.000 Token', 'Verbrauch', '12.345 ein · 678 aus']
+  const order = [
+    'Kontingent',
+    '42',
+    '86',
+    'Kontext jetzt',
+    '45.000 von 200.000 Token',
+    'Verbrauch aller Aufträge',
+    '12.345 ein · 678 aus'
+  ]
   const places = [...order, 'claude-opus-5-6', 'feature/csv', 'csv-export'].map((word) => text.indexOf(word))
   expect(places).not.toContain(-1)
   expect(places).toEqual(places.toSorted((a, b) => a - b))
+})
+
+it('rundet große Zahlen und nennt den Zwischenspeicher und Unvollständiges klein darunter', async () => {
+  const usage = { runs: 2, inputTokens: 82_414_029, cachedTokens: 79_557_465, partial: true as const }
+  computer.abouts.set('chat', { known, fresh: { ...fresh, usage: { ...usage, outputTokens: 373_155 } } })
+  const text = (await opened()).get('dialog').text()
+  expect(text).toMatch(/82,4\sMio\. ein · 373\.155 aus/)
+  expect(text).toMatch(/davon 79,6\sMio\. aus dem Zwischenspeicher · Ältere Aufträge unvollständig/)
 })
 
 it('öffnet sofort mit dem letzten Stand und seinem Alter; der neue kommt nach', async () => {

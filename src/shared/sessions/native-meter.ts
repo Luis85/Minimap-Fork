@@ -19,3 +19,8 @@ export const runMeter = v.object({
   models: v.pipe(v.array(modelSpend), v.maxLength(64))
 })
 export type RunMeter = v.InferOutput<typeof runMeter>
+
+/** Alle eingehenden Token eines Laufs, samt denen aus dem Zwischenspeicher, soweit der Anbieter sie getrennt meldet. */
+export function incomingTokens({ inputTokens, meter }: { inputTokens: number; meter?: RunMeter | undefined }): number {
+  return inputTokens + (meter?.cached?.read ?? 0) + (meter?.cached?.written ?? 0)
+}

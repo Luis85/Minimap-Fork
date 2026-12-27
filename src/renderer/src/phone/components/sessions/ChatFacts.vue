@@ -144,9 +144,9 @@ const facts = computed(() =>
   <section v-for="group in facts" :key="group.title">
     <h3>{{ group.title }}</h3>
     <dl>
-      <div v-for="[name, value] in group.rows" :key="name">
+      <div v-for="[name, value, note] in group.rows" :key="name">
         <dt>{{ name }}</dt>
-        <dd>{{ value ?? t.about.unknown }}</dd>
+        <dd>{{ value ?? t.about.unknown }}<small v-if="note">{{ note }}</small></dd>
       </div>
     </dl>
   </section>
@@ -246,6 +246,10 @@ dl > div {
 
 dt {
   flex: none;
+}
+
+dd small {
+  display: block;
 }
 
 dd {

@@ -112,15 +112,15 @@ it('nennt Verbrauch, Modell, Berechtigung und Ort eines nativen Chats; Ungemelde
   expect([sessions, provider]).toHaveLength(2)
 })
 
-it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeicherten Chats; Token je Lauf schon', async () => {
-  const turn = (costUSD: number, sequence: number) => ({
+/** Die Angaben zu einem Chat dieses Anbieters mit diesen Läufen. */
+async function usageAfter(providerId: string, reports: readonly object[]) {
+  const history = reports.map((report, sequence) => ({
     ...{ commandId: `lauf-${sequence}`, prompt: 'Weiter' },
-    events: [{ kind: 'usage', runId: 'r', sessionId: 's', sequence, inputTokens: 10, outputTokens: 5, costUSD }]
-  })
-  const snapshot = { providerId: 'claude', phase: 'free', lastRun: null }
-  const history = [turn(0.17, 1), turn(0.21, 2), turn(0.9, 3)]
+    events: [{ kind: 'usage', runId: 'r', sessionId: 's', sequence, inputTokens: 10, outputTokens: 5, ...report }]
+  }))
+  const snapshot = { providerId, phase: 'free', lastRun: null }
   const target = {
-    session: { kind: 'native', cwd: '/root', providerId: 'claude' },
+    session: { kind: 'native', cwd: '/root', providerId },
     environment: { name: 'A', path: '/root' }
   }
   const abouts = remoteAbouts({
@@ -133,8 +133,35 @@ it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeiche
     current: () => true,
     now: () => at
   })
-  const usage = (await abouts.readAtOnce('chat'))?.usage
+  return (await abouts.readAtOnce('chat'))?.usage
+}
+
+it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeicherten Chats; Token je Lauf schon', async () => {
+  const usage = await usageAfter('claude', [{ costUSD: 0.17 }, { costUSD: 0.21 }, { costUSD: 0.9 }])
   expect(usage).toMatchObject({ runs: 3, inputTokens: 30, outputTokens: 15, costUSD: 0.9 })
+})
+
+describe('Token aus dem Zwischenspeicher (remote-control/257)', () => {
+  const cached = (read: number, written: number) => ({ meter: { calls: [], models: [], cached: { read, written } } })
+  it('zählt neue, geschriebene und gelesene zusammen und nennt die gelesenen für sich', async () => {
+    const usage = await usageAfter('claude', [cached(79_557_465, 2_855_592), cached(1000, 0)])
+    expect(usage).toMatchObject({ inputTokens: 20 + 79_557_465 + 2_855_592 + 1000, cachedTokens: 79_558_465 })
+    expect(usage).not.toHaveProperty('partial')
+  })
+  it('nennt die Summe unvollständig, wenn ältere Aufträge von Claude nichts dazu enthalten, auch mit weiterem Konto', async () => {
+    expect(await usageAfter('claude', [{}, cached(100, 20)])).toMatchObject({ inputTokens: 140, partial: true })
+    const further = await usageAfter(FURTHER, [{}])
+    expect(further).toMatchObject({ inputTokens: 10, partial: true })
+    expect(further).not.toHaveProperty('cachedTokens')
+  })
+  it('sagt bei Codex und Ollama nichts dazu: Sie melden ihn nicht getrennt', async () => {
+    for (const provider of ['codex', 'ollama']) {
+      const usage = await usageAfter(provider, [{}])
+      expect(usage).toMatchObject({ inputTokens: 10 })
+      expect(Object.keys(usage!)).not.toEqual(expect.arrayContaining(['cachedTokens']))
+      expect(usage).not.toHaveProperty('partial')
+    }
+  })
 })
 
 it('gibt weder Pfade noch Konten hinaus', async () => {

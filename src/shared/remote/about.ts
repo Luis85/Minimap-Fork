@@ -13,7 +13,12 @@ const amount = v.pipe(v.number(), v.minValue(0))
 const remoteUsage = v.object({
   /** So viele Aufträge bekam der Chat selbst; der geerbte Verlauf eines Zweigs zählt nicht. */
   runs: amount,
+  /** Samt dem Zwischenspeicher, soweit der Anbieter ihn meldet. */
   inputTokens: v.optional(amount),
+  /** So viele davon kamen aus dem Zwischenspeicher; fehlt, wo es niemand meldete. */
+  cachedTokens: v.optional(amount),
+  /** Bei manchen Aufträgen fehlt der Zwischenspeicher (remote-control/257): Die eingehenden waren mehr. */
+  partial: v.optional(v.literal(true)),
   outputTokens: v.optional(amount),
   /** Nur, was der Anbieter meldete, nie geschätzt. */
   costUSD: v.optional(amount),

@@ -6,7 +6,8 @@ import type { RemoteAbout } from '../../../../shared/remote/about'
 import { currentLocale } from '../../composables/use-i18n'
 import { durationWord } from '../pulls/pull-words'
 
-type Row = [name: string, value: string | undefined]
+/** `note`: steht klein unter dem Wert. */
+type Row = [name: string, value: string | undefined, note?: string]
 interface Facts {
   session: Pick<RemoteRow, 'kind' | 'provider' | 'project'>
   /** Fehlt, bis der Rechner geantwortet hat. */
@@ -37,16 +38,24 @@ function accessWord({ about, allowsAll }: Facts, messages: Messages): string | u
   return about.asksFirst ? messages.nativeOptions.askFirst : messages.nativeOptions.profiles[about.profile]
 }
 
+/** Ab einer Million gerundet. */
+const tokenWord = (tokens: number): string =>
+  new Intl.NumberFormat(
+    currentLocale(),
+    tokens < 1_000_000 ? {} : { notation: 'compact', maximumFractionDigits: 1 }
+  ).format(tokens)
+
 function usageRows({ about, words }: Facts): Row[] {
-  const { inputTokens, outputTokens, costUSD, runs, ms } = about?.usage ?? {}
+  const { inputTokens, cachedTokens, partial, outputTokens, costUSD, runs, ms } = about?.usage ?? {}
   const count = new Intl.NumberFormat(currentLocale())
   const dollars = new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: 'USD' })
   const tokens =
     inputTokens === undefined || outputTokens === undefined
       ? undefined
-      : words.inOut(count.format(inputTokens), count.format(outputTokens))
+      : words.inOut(tokenWord(inputTokens), tokenWord(outputTokens))
+  const notes = [cachedTokens && words.cached(tokenWord(cachedTokens)), partial && words.partial]
   return [
-    [words.tokens, tokens],
+    [words.tokens, tokens, tokens && notes.filter(Boolean).join(' · ')],
     [words.cost, costUSD === undefined ? undefined : dollars.format(costUSD)],
     [words.runs, runs === undefined ? undefined : count.format(runs)],
     [words.time, ms === undefined ? undefined : durationWord(ms)]
