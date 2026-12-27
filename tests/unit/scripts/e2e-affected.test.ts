@@ -82,6 +82,7 @@ describe('affectedSpecs', () => {
     ['src/renderer/src/phone/views/SessionList.vue', ['jobs/18-']],
     ['src/renderer/src/components/sessions/RemoteControl.vue', ['jobs/18-']],
     ['src/main/remote-control/starts.ts', ['jobs/18-']],
+    ['src/main/device-sessions/starts.ts', ['jobs/18-']],
     ['src/main/adapters/remote-control/index.ts', ['jobs/18-']],
     ['src/renderer/src/git-bar/diff-rows.ts', ['jobs/06-', 'jobs/07-', 'jobs/13-']],
     ['src/renderer/src/autopilot/rows.ts', autopilot],

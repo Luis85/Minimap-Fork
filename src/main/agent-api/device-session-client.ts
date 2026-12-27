@@ -1,9 +1,9 @@
 /** Das Handy erhält nur den vom Tor für diese Kopplung geprüften Stand. */
 import * as v from 'valibot'
 import { remoteRows, remoteHistory, remoteProjects, remoteView } from '../../shared/remote'
-import type { AgentApiGate } from '../agent-api'
+import type { AgentApiGate } from './gate'
 import type { RemoteChat } from '../ports/remote-control'
-import { terminalClient } from './terminal-client'
+import { terminalClient } from './device-terminal-client'
 
 export function sessionClient(
   gate: ReturnType<AgentApiGate['forDevice']> | undefined,

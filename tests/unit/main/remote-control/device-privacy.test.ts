@@ -1,8 +1,8 @@
 /** Der Schutz gilt beim Auflisten und erneut, sobald ein Gerät eine der ausgegebenen Kennungen benutzt. */
 import { expect, it, vi } from 'vitest'
 import { createDataFolder } from '@src/main/data-folder'
-import { openProjectIds, sessionIds } from '@src/main/remote-control/phone-ids'
-import { remoteSessions, type RemoteTarget } from '@src/main/remote-control/visible-sessions'
+import { openProjectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
+import { remoteSessions, type RemoteTarget } from '@src/main/device-sessions/visible-sessions'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import { sid } from '@tests/fakes/session-id'
