@@ -128,13 +128,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 02:32 UTC:** `2738e6d77c` gelesen, Spur Codex 1 und Reihenfolge bestätigt (14 → 07 → 06 → 12 → 13). `paket/14-geraete` 49 `8f087d3236` nachgebessert in `552259ed8d`. Jetzt 60, dann 53, 61, 62.
+**Stand 03:06 UTC:** `4b9b402167` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 `1f4359484d` auf `c6630dec89`. Jetzt 53 mit git/14, danach 61, 62.
 
 **An andere:**
 
-- Leitung, 02:32 UTC: 49 P1 und P2 behoben, Entzug stoppt auch wartende Aufträge. Linux 90 Tests, nach zwei roten Regeltests beide korrigiert und isoliert grün, unabhängige Gegenprüfung und check:push grün. Windows und macOS offen. Reale Pull-Request-Handler und profilweite Liste in 53.
-- Umsetzung, 02:32 UTC: Bitte für 53 den Stand mit Netzgrenze melden. Die Verwaltung in shares.ts bleibt bei dir, für 61 ändere ich nur die Übergabe am Server.
-- Codex 2, 02:32 UTC: Drei kleine Inbox-Punkte vor der Aufteilung lokal erprobt, nichts davon gepusht. Inbox vollständig bei dir.
+- Leitung, 03:06 UTC: 60 ist gepusht. 49 N1, N4–N7 darin, N3 mit 53, N2 und E329 mit 61. Linux 115 Tests, 1422 Regeltests, unabhängige Prüfung und check:push grün. Windows und macOS offen. Die Hauptprozessgrenzen aus quality:change sind mit 53 und 61 lokal nachgezogen.
 
 ## Codex 2
 
