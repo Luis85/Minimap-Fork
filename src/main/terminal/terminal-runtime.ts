@@ -34,6 +34,8 @@ import { terminalIdOf } from './terminal-ids'
 /** Was zu einer PTY gehört, solange der Lebenszyklus sie kennt. */
 export interface Runtime {
   pty: PtyHandle
+  /** Vor dem Echo im Bildschirm ist eine Eingabe bereits geschrieben. */
+  inputRevision?: number
   /** Die Kennung, unter der das Fenster das Terminal anspricht (terminal/77), aus der Nummer der PTY. */
   terminalId: TerminalId
   /** Die Art des Terminals (ADR 0026 Q37). */
@@ -164,7 +166,12 @@ export function lifecyclePerformers(
     spawn(effect, spawn) {
       if (spawn) runtimes.set(effect.pty, spawn(effect))
     },
-    write: ({ pty, data, connection }) => connected(pty, connection)?.pty.write(data),
+    write: ({ pty, data, connection }) => {
+      const target = connected(pty, connection)
+      if (!target) return
+      target.inputRevision = (target.inputRevision ?? 0) + 1
+      target.pty.write(data)
+    },
     resize({ pty, size, connection }) {
       const own = connected(pty, connection)
       own?.timings?.resized()

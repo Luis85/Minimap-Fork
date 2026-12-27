@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import type { SessionLocation, SessionStatus } from '@src/shared/session'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import { terminalAccess } from '@src/main/remote-control/terminal'
+import { terminalAccess } from '@src/main/agent-api/devices/terminal'
 import { nativeComputer, page } from './native-computer'
 
 /** Ein Anbieter nur aus Daten, dessen Sessions anders als bei Claude Code als *Terminal* in der Liste stehen. */
@@ -16,28 +16,54 @@ vi.mock('@src/shared/rename/prompt-patterns', async (original) => {
 function connected(first: SessionStatus = 'free', providerId?: string, location: SessionLocation = 'background') {
   const environment = { path: absolutePath('/repo'), name: 'Repo' }
   const owner = page(1)
-  const state = { attached: true, value: '', status: first, identity: 'eins' }
+  const state = {
+    attached: true,
+    value: '',
+    status: first,
+    identity: 'eins',
+    owner,
+    revision: 0,
+    writer: true,
+    allowed: true,
+    changing: false,
+    typing: false,
+    prompt: '❯ '
+  }
   const screen = async () => {
     const line = '─'.repeat(30)
     return {
-      rows: [line, '❯ ' + state.value, line].map((text) => ({ text, solid: text })),
+      rows: [line, state.prompt + state.value, line].map((text) => ({ text, solid: text })),
       cursorRow: 1,
       cursorColumn: 2 + state.value.length
     }
   }
+  const pasted = Promise.withResolvers<void>()
   const write = vi.fn((data: string) => {
+    state.revision++
+    pasted.resolve()
     state.value = data === '\r' ? '' : data.slice(6, -6)
     return true
   })
   const listed = async () => ({ location, status: state.status })
   const readOnly = { sequence: 0, status: 'free' as const, writable: false, turns: [] }
   const { sources } = nativeComputer()
-  sources.registry = { environmentPages: () => [{ page: owner, environment }] }
+  sources.registry = { environmentPages: () => [{ page: state.owner, environment }] }
+  sources.permitted = () => state.allowed
   Object.assign(sources.list, { listedNow: listed, listedAfresh: listed })
   Object.assign(sources.terminals, {
-    terminalOwner: () => (state.attached ? owner : undefined),
+    terminalOwner: () => (state.attached ? state.owner : undefined),
     terminalForInput: () => ({ identity: state.identity, screen, write }),
-    beginPrompt: () => true
+    inputRevision: () => state.revision,
+    currentWriter: () => state.writer,
+    isChanging: () => state.changing,
+    beginPrompt: () => {
+      if (state.typing) return false
+      state.typing = true
+      return true
+    },
+    endPrompt: () => {
+      state.typing = false
+    }
   })
   const terminal = terminalAccess(sources, async () => readOnly)
   const access = terminal(
@@ -45,7 +71,7 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     environment,
     () => true
   )
-  return { access, state, write, readOnly }
+  return { access, state, write, readOnly, pasted: pasted.promise }
 }
 
 it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Eingaben ab', async () => {
@@ -84,14 +110,17 @@ it('tippt mit dem Muster des Anbieters der Session, nicht mit dem von Claude Cod
   expect(write).toHaveBeenCalledTimes(2)
 })
 
-it.each(['unbekannt'])('lehnt einen Auftrag an %s ohne Muster ab und tippt nichts; Tasten gehen', async (id) => {
-  const { access, write } = connected('free', id)
-  const { sequence, writable } = (await access.read())!
-  expect(writable).toBe(false)
-  expect(await access.send('Weiter', sequence)).toEqual({ reason: 'unsuited' })
-  expect(write).not.toHaveBeenCalled()
-  expect(await access.act({ id: 'a', decision: 'key', key: 'escape', sequence })).toEqual({ value: true })
-})
+it.each(['codex', 'gemini', 'unbekannt'])(
+  'lehnt einen Auftrag an %s ohne Muster ab und tippt nichts; Tasten gehen',
+  async (id) => {
+    const { access, write } = connected('free', id)
+    const { sequence, writable } = (await access.read())!
+    expect(writable).toBe(false)
+    expect(await access.send('Weiter', sequence)).toEqual({ reason: 'unsuited' })
+    expect(write).not.toHaveBeenCalled()
+    expect(await access.act({ id: 'a', decision: 'key', key: 'escape', sequence })).toEqual({ value: true })
+  }
+)
 
 describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {
   type Access = ReturnType<typeof connected>['access']
@@ -149,5 +178,94 @@ it.each(['# Titel', '!ls', '\n /exit'])(
     expect(write).not.toHaveBeenCalled()
     // Der Stand bleibt gültig: Der verbesserte Auftrag geht gleich hinaus.
     expect(await access.send('Weiter', sequence)).toEqual({ value: true })
+  }
+)
+
+describe('Ein Schreiber für Fenster und Geräte', () => {
+  const key = (sequence: number) => ({ id: 'a', sequence, decision: 'key', key: 'enter' }) as const
+
+  it('erkennt die Eingabe am Fenster auch vor dem Echo und akzeptiert die neu gelesene Fassung', async () => {
+    const { access, state, write } = connected()
+    const old = (await access.read())!
+    state.revision++
+    expect(await access.act(key(old.sequence))).toEqual({ reason: 'changed' })
+    const fresh = (await access.read())!
+    expect(fresh.sequence).not.toBe(old.sequence)
+    expect(await access.act(key(fresh.sequence))).toEqual({ value: true })
+    expect(await access.act(key(fresh.sequence))).toEqual({ reason: 'changed' })
+    expect(write.mock.calls).toEqual([['\r']])
+  })
+
+  it.each([
+    ['anderes Fenster', { owner: page(2) }],
+    ['Reservierung verloren', { writer: false }],
+    ['Wechsel der Session', { changing: true }],
+    ['Auftrag am Fenster', { typing: true }]
+  ])('weist Taste, Text und Auftrag ohne Vormerken ab bei %s', async (_title, change) => {
+    const { access, state, write } = connected()
+    const { sequence } = (await access.read())!
+    Object.assign(state, change)
+    expect(await access.act(key(sequence))).toEqual({ reason: 'changed' })
+    expect(await access.act({ id: 'a', sequence, decision: 'type', text: 'Test' })).toEqual({ reason: 'changed' })
+    expect(await access.send('Test', sequence)).toEqual({ reason: 'changed' })
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('weist ein zweites Gerät auch mit neu gelesenem Stand zwischen Einfügen und Enter ab', async () => {
+    const { access, write, pasted } = connected()
+    const { sequence } = (await access.read())!
+    const first = access.send('Eins', sequence)
+    await pasted
+    const next = (await access.read())!
+    expect(await access.act(key(next.sequence))).toEqual({ reason: 'changed' })
+    expect(await access.send('Zwei', next.sequence)).toEqual({ reason: 'changed' })
+    expect(await first).toEqual({ value: true })
+    expect(write.mock.calls).toEqual([['\x1b[200~Eins\x1b[201~'], ['\r']])
+  })
+
+  it('prüft die Reservierung auch unmittelbar vor Enter', async () => {
+    const { access, state, write } = connected()
+    const { sequence } = (await access.read())!
+    write.mockImplementationOnce(() => {
+      state.value = 'Eins'
+      state.writer = false
+      return true
+    })
+    expect(await access.send('Eins', sequence)).toEqual({ reason: 'failed' })
+    expect(write.mock.calls).toEqual([['\x1b[200~Eins\x1b[201~']])
+    expect(state.typing).toBe(false)
+  })
+
+  it('liest und schreibt nach Entzug durch die Richtlinie nichts mehr', async () => {
+    const { access, state, write } = connected()
+    const { sequence } = (await access.read())!
+    state.allowed = false
+    expect(await access.read()).toBeUndefined()
+    expect(await access.act(key(sequence))).toEqual({ reason: 'gone' })
+    expect(write).not.toHaveBeenCalled()
+  })
+})
+
+it('prüft die gekürzte Eingabe auf Steuerzeichen und Länge', async () => {
+  const { access, write } = connected()
+  const { sequence } = (await access.read())!
+  for (const invalid of [' \n ', 'x'.repeat(4001), 'a\tb', 'a\rb', 'a\x1bb']) {
+    expect(await access.send(invalid, sequence)).toEqual({ reason: 'unsuited' })
+  }
+  expect(write).not.toHaveBeenCalled()
+  const prompt = 'a\n' + 'x'.repeat(3998)
+  expect(await access.send('  ' + prompt + ' \n', sequence)).toEqual({ value: true })
+  expect(write.mock.calls).toEqual([['\x1b[200~' + prompt + '\x1b[201~'], ['\r']])
+})
+
+it.each([{ value: 'Entwurf' }, { prompt: '? ' }, { status: 'running' as const }])(
+  'wartet nicht auf eine spätere freie Eingabe bei %j',
+  async (change) => {
+    const { access, state, write } = connected()
+    Object.assign(state, change)
+    const shown = (await access.read())!
+    expect(shown.writable).toBe(false)
+    expect(await access.send('Weiter', shown.sequence)).toEqual({ reason: 'unsuited' })
+    expect(write).not.toHaveBeenCalled()
   }
 )

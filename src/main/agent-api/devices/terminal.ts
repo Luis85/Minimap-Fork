@@ -1,0 +1,216 @@
+/**
+ * Eine Session der CLI im Terminal eines offenen Fensters, vom Handy: ihr Bildschirm und die Eingaben dahin. Jede
+ * Eingabe ist an einen gezeigten Stand gebunden; was sich inzwischen änderte, nimmt der Rechner nicht an.
+ */
+import type { RemoteAction, RemoteReceipt, RemoteView } from '../../../shared/remote'
+import type { TerminalScreen } from '../../../shared/terminal'
+import type { Session } from '../../../shared/session'
+import type { OpenEnvironment, WindowRegistry } from '../../ports/window-registry'
+import { deliverPrompt, type Terminals } from '../../terminal'
+import type { Sessions } from '../../sessions'
+import { bracketedPaste } from '../../../shared/prompts/encode/terminal'
+import { promptReaderOf } from '../../../shared/rename/prompt-screen'
+
+interface TerminalSources {
+  registry: Pick<WindowRegistry, 'environmentPages'>
+  list: Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'listedAfresh'>
+  terminals: Pick<Terminals, 'terminalOwner' | 'terminalForInput' | 'isChanging' | 'beginPrompt' | 'endPrompt'> &
+    Partial<Pick<Terminals, 'inputRevision' | 'currentWriter'>>
+  permitted(root: string, cwd: string, model?: string): boolean
+}
+
+const keys = {
+  up: '\x1b[A',
+  down: '\x1b[B',
+  left: '\x1b[D',
+  right: '\x1b[C',
+  enter: '\r',
+  escape: '\x1b',
+  tab: '\t',
+  backspace: '\x7f',
+  interrupt: '\x03'
+}
+const frame = (screen: TerminalScreen) => JSON.stringify([screen.cursorRow, screen.cursorColumn, screen.rows])
+/**
+ * Was das Gerät zuletzt sah. `source` und `running`: das Terminal und ob die Session darin arbeitet; `since`: die erste Nummer, seit der
+ * beides gilt. Strg+C meint den Lauf, alles andere genau diesen Bildschirm.
+ */
+interface Ticket {
+  source: string
+  sequence: number
+  frame: string
+  writable: boolean
+  running: boolean
+  since: number
+}
+const running = (status: RemoteView['status']) => status === 'running' || status === 'needs-you'
+
+const written = (done: boolean): RemoteReceipt => (done ? { value: true } : { reason: 'failed' })
+
+/** `readOnly` liest eine Session, deren Eingabe hier nicht verbunden ist (`reading.ts`). */
+export function terminalAccess(
+  { registry, list, terminals, permitted }: TerminalSources,
+  readOnly: (session: Session, environment: OpenEnvironment) => Promise<RemoteView | undefined>
+) {
+  let sequence = 0
+  const tickets = new Map<string, Ticket>()
+  return (session: Session, environment: OpenEnvironment, live: () => boolean) => {
+    const { id } = session
+    const reader = promptReaderOf(session.providerId)
+    const root = environment.path
+    const key = JSON.stringify([root, id])
+    const allowed = () => live() && permitted(root, session.cwd, session.model)
+    const source = () => {
+      const owner = terminals.terminalOwner(id)
+      if (!owner || owner.isClosed() || terminals.isChanging(id) || !allowed()) return
+      if (!registry.environmentPages().some((row) => row.page.id === owner.id && row.environment.path === root)) return
+      const connection = terminals.terminalForInput(id)
+      if (!connection) return
+      const stampOf = () => JSON.stringify([owner.id, connection.identity, terminals.inputRevision?.(id)])
+      return { connection, stamp: stampOf(), stampOf }
+    }
+    const statusOf = async () => {
+      const listed = await list.listedNow(id)
+      return { listed, status: listed?.status ?? session.status ?? 'running' }
+    }
+    async function read(): Promise<RemoteView | undefined> {
+      if (!(await list.sessionInEnvironment(root, id)) || !allowed()) return
+      const { listed, status } = await statusOf()
+      if (status === 'ended') {
+        tickets.delete(key)
+        return
+      }
+      const target = source()
+      const screen = await target?.connection.screen()
+      if (!allowed() || target?.stamp !== source()?.stamp) return
+      if (!screen || !target) {
+        tickets.delete(key)
+        const view = await readOnly(session, environment)
+        // Das Lesen dauert: Inzwischen kann die Freigabe enden oder das Projekt zugehen.
+        return allowed() ? view : undefined
+      }
+      const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
+      return rendered(screen, target.stamp, writable, status)
+    }
+    function rendered(
+      screen: TerminalScreen,
+      stamp: string,
+      writable: boolean,
+      status: RemoteView['status']
+    ): RemoteView {
+      const signature = frame(screen)
+      const previous = tickets.get(key)
+      const sameRun = previous?.source === stamp && previous.running === running(status)
+      const version =
+        sameRun && previous.frame === signature && previous.writable === writable ? previous.sequence : ++sequence
+      const since = sameRun ? previous.since : version
+      tickets.set(key, {
+        source: stamp,
+        sequence: version,
+        frame: signature,
+        writable,
+        running: running(status),
+        since
+      })
+      return {
+        sequence: version,
+        status,
+        writable,
+        turns: [],
+        terminal: {
+          lines: screen.rows.map((row) => row.text),
+          row: screen.cursorRow,
+          column: screen.cursorColumn,
+          interactive: true
+        }
+      }
+    }
+    /** Schreibt Strg+C, solange im selben Terminal derselbe Lauf arbeitet, auch wenn der Bildschirm weiterlief. */
+    async function interrupt(version: number): Promise<RemoteReceipt> {
+      const shown = tickets.get(key)
+      if (!shown?.running || version < shown.since || version > shown.sequence) return { reason: 'changed' }
+      return exclusively(shown, async () => {
+        const { status } = await statusOf()
+        const target = source()
+        if (
+          !running(status) ||
+          tickets.get(key)?.since !== shown.since ||
+          target?.stamp !== shown.source ||
+          !reserved()
+        )
+          return { reason: 'changed' }
+        tickets.delete(key)
+        return written(target.connection.write(keys.interrupt))
+      })
+    }
+    const reserved = () => terminals.currentWriter?.(id) ?? true
+    /** Gerät und Fenster sind derselbe Schreiber. Während einer Eingabe gilt kein älterer Stand. */
+    async function exclusively(ticket: Ticket, work: () => Promise<RemoteReceipt>): Promise<RemoteReceipt> {
+      if (!allowed()) return { reason: 'gone' }
+      if (source()?.stamp !== ticket.source || !terminals.beginPrompt(id)) return { reason: 'changed' }
+      try {
+        if (!(await list.sessionInEnvironment(root, id))) return { reason: 'gone' }
+        if (!reserved() || source()?.stamp !== ticket.source) return { reason: 'changed' }
+        return await work()
+      } finally {
+        terminals.endPrompt(id)
+      }
+    }
+    async function apply(version: number, input: { prompt: string } | { keys: string }): Promise<RemoteReceipt> {
+      const ticket = tickets.get(key)
+      if (!ticket || ticket.sequence !== version) return { reason: 'changed' }
+      return exclusively(ticket, async () => {
+        const target = source()
+        if (!target || target.stamp !== ticket.source) return { reason: 'changed' }
+        const { connection, stampOf } = target
+        const shown = (screen: TerminalScreen) => frame(screen) === ticket.frame
+        let stamp = ticket.source
+        let started = false
+        const current = () =>
+          reserved() && source()?.stamp === stamp && (started || tickets.get(key)?.sequence === version)
+        function write(data: string) {
+          if (!current()) return false
+          tickets.delete(key)
+          if (!connection.write(data)) return false
+          started = true
+          // Das eigene Einfügen zählt als Eingabe. Enter gilt nur noch der Fassung danach.
+          stamp = stampOf()
+          return true
+        }
+        if ('keys' in input) {
+          const screen = await connection.screen()
+          if (!screen || !shown(screen) || !current()) return { reason: 'changed' }
+          return written(write(input.keys))
+        }
+        if (!reader || !ticket.writable) return { reason: 'unsuited' }
+        const delivered = await deliverPrompt(
+          {
+            input: reader,
+            shown,
+            current,
+            stillAllowed: async () => current(),
+            verifyTarget: () => list.sessionInEnvironment(root, id),
+            connection: () => ({ screen: () => connection.screen(), write }),
+            listed: () => list.listedAfresh(id)
+          },
+          input.prompt
+        )
+        return started ? written(delivered) : { reason: 'changed' }
+      })
+    }
+    async function act(input: RemoteAction): Promise<RemoteReceipt> {
+      if (input.decision === 'key' && input.key === 'interrupt') return interrupt(input.sequence)
+      if (input.decision === 'key') return apply(input.sequence, { keys: keys[input.key] })
+      if (input.decision === 'type') return apply(input.sequence, { keys: bracketedPaste(input.text) })
+      return { reason: 'unsuited' }
+    }
+    async function send(prompt: string, version: number): Promise<RemoteReceipt> {
+      prompt = prompt.trim()
+      if (!reader || !prompt || prompt.length > 4000) return { reason: 'unsuited' }
+      if (reader.readsAsCommand(prompt)) return { reason: 'command' }
+      if (/\p{Cc}/u.test(prompt.replaceAll('\n', ' '))) return { reason: 'unsuited' }
+      return apply(version, { prompt })
+    }
+    return { read, send, act }
+  }
+}

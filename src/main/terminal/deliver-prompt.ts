@@ -11,6 +11,8 @@ interface Connection {
 interface Access {
   /** Wie der Anbieter der Session seine Eingabe zeigt (`promptReaderOf`). */
   input: PromptReader
+  /** Eine Eingabe vom Gerät gilt nur dem angezeigten Bildschirm und wartet nicht auf eine freie Eingabe. */
+  shown?(screen: TerminalScreen): boolean
   current(): boolean
   stillAllowed(): Promise<boolean>
   verifyTarget?(): Promise<boolean>
@@ -44,6 +46,7 @@ async function ready(access: Access) {
   if (!input.isFree(listed)) return undefined
   if (!(await allowed(access))) return undefined
   const before = await connection.screen()
+  if (before && access.shown && !access.shown(before)) return undefined
   return before && input.showsEmptyPrompt(before, listed.name) ? { connection, name: listed.name } : undefined
 }
 
@@ -55,7 +58,7 @@ async function write(access: Access, connection: Connection, data: string) {
 
 export async function deliverPrompt(access: Access, prompt: string) {
   const { input } = access
-  const slot = await waitFor(access, () => ready(access))
+  const slot = access.shown ? await ready(access) : await waitFor(access, () => ready(access))
   if (!slot || !access.current()) return false
   const { connection, name } = slot
   // Das Terminal verarbeitet Zeilenumbrüche nur innerhalb eines eingefügten Blocks als Text.
