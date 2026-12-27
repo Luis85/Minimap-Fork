@@ -222,20 +222,36 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
     )
     if (!now) return refuse('not-found')
     if (highestBase(draft.base, draft.titleBase, draft.changes) > now.revision) return refuse('invalid')
-    const { known: _known, fallbackId, ...stored } = draft
+    const { known: _known, pending, fallbackId, ...stored } = draft
     const owner = ownerOf(db, draft.id)
     if (owner && owner.contextId !== id) return refuse('invalid')
     // Zwei Fenster überschreiben nie gegenseitig ihren Entwurf (P1-7): nur über den zuletzt gekannten Stand.
-    if (owner?.saved === draft.known)
-      // Streng steigend, auch in derselben Millisekunde; sonst glichen sich zwei Stände.
-      return writeDraft(db, id, { ...stored, saved: owner ? Math.max(at, owner.saved + 1) : at })
-    if (fallbackId === undefined || ownerOf(db, fallbackId) || isKept(db, id, stored)) return refuse('stale')
+    // Oder über sein eigenes voriges Sichern, dessen Antwort es noch nicht hat.
+    const isOwn = owner?.saved === draft.known || (pending !== undefined && isStored(db, draft.id, pending))
+    // Ohne Zeile kann der Entwurf schon bestätigt sein, auch einer, der nie gesichert war.
+    if (fallbackId !== undefined && !(owner && isOwn) && isKept(db, id, stored)) return refuse('stale')
+    if (isOwn) return writeDraft(db, id, { ...stored, saved: owner ? nextSaved(db, owner.saved, stored, at) : at })
+    if (fallbackId === undefined || ownerOf(db, fallbackId)) return refuse('stale')
     return writeDraft(db, id, { ...stored, id: fallbackId, saved: at })
   })
 }
 
 const ownerOf = (db: DatabaseSync, draftId: string) =>
   rowOf(ownerRow, db.prepare('SELECT contextId,saved FROM drafts WHERE draftId=?').get(draftId))
+
+type Texts = Pick<WorkContextDraftState, 'title' | 'changes'>
+/** Steht in der Zeile genau dieser Text? */
+const isStored = (db: DatabaseSync, draftId: string, { title = null, changes }: Texts) =>
+  db
+    .prepare('SELECT 1 FROM drafts WHERE draftId=? AND title IS ? AND changes=?')
+    .get(draftId, title, JSON.stringify(changes)) !== undefined
+
+/**
+ * Derselbe Text behält seinen Stand: Sonst gälte er einem anderen Fenster, das ihn zeigt, als neuere Fassung (118).
+ * Anderer Text steigt streng, auch in derselben Millisekunde; sonst glichen sich zwei Stände.
+ */
+const nextSaved = (db: DatabaseSync, saved: number, draft: Unsaved, at: number) =>
+  isStored(db, draft.id, draft) ? saved : Math.max(at, saved + 1)
 
 function writeDraft(db: DatabaseSync, id: string, draft: WorkContextDraftState) {
   nextGeneration(db)
@@ -256,8 +272,7 @@ type Unsaved = Omit<WorkContextDraftState, 'saved'>
 /** Steht der Entwurf schon genau so in seiner Zeile, oder ist alles daraus seit seiner Basis bestätigt? */
 function isKept(db: DatabaseSync, id: string, draft: Unsaved): boolean {
   const { title = null, changes } = draft
-  const same = 'SELECT 1 FROM drafts WHERE draftId=? AND title IS ? AND changes=?'
-  if (db.prepare(same).get(draft.id, title, JSON.stringify(changes))) return true
+  if (isStored(db, draft.id, draft)) return true
   const written = db.prepare(
     'SELECT 1 FROM entry_versions WHERE contextId=? AND entryId=? AND revision>? AND text IS ?'
   )

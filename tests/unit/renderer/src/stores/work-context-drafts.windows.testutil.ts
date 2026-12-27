@@ -35,7 +35,10 @@ export async function twoWindows() {
   api.answer(workContexts.discardDraft, ({ draftId, draftSaved }) =>
     store.discardDraft(projectId, id, draftId, draftSaved)
   )
-  api.answer(workContexts.update, ({ id: _id, ...change }) => store.update(projectId, id, { ...change, provenance }))
+  /** Ebenso auf eine Bestätigung. */
+  const confirm = ({ id: _id, ...change }: Parameters<typeof api.workContexts.update>[0]) =>
+    store.update(projectId, id, { ...change, provenance })
+  api.answer(workContexts.update, confirm)
   const adopt = async (drafts: Drafts) => {
     const [row] = (await drafts.loadStored(id)) ?? []
     expect(await drafts.adopt(id, row!.id)).toBe(true)
@@ -43,7 +46,7 @@ export async function twoWindows() {
   const texts = async () =>
     (await rows()).map(({ changes }) => changes.map((change) => (change.kind === 'add' ? change.entry.text : '')))
   const entries = async () => (await current()).entries.map(({ text }) => text)
-  return { id, api, save, first: openWindow(), second: openWindow(), adopt, texts, entries }
+  return { id, api, save, confirm, first: openWindow(), second: openWindow(), adopt, texts, entries }
 }
 
 export async function close(drafts: Drafts) {

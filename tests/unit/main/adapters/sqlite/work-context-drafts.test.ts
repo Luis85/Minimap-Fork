@@ -114,6 +114,21 @@ describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () =>
     expect(valueOf(await store.drafts(projectId, id))).toEqual([])
   })
 
+  it('behält beim erneuten Sichern desselben Textes den Stand und überschreibt nur das eigene vorige Sichern (118)', async () => {
+    const draftId = crypto.randomUUID()
+    const save = (text: string, more: object = {}) =>
+      store.saveDraft(projectId, id, { ...draftOf(draftId, text), ...more })
+    const { saved: known } = valueOf(await save('eins'))
+    clock.now += 50
+    expect(valueOf(await save('eins', { known })).saved).toBe(known)
+    expect(valueOf(await save('eins', { known, title: 'Neu' })).saved).toBeGreaterThan(known)
+    const { changes } = draftOf(draftId, 'eins')
+    // Nur der Titel weicht ab: Das ist nicht das eigene Sichern.
+    expect(await save('zwei', { known, pending: { changes } })).toEqual({ reason: 'stale' })
+    expect(await save('zwei', { known, pending: { title: 'Neu', changes } })).toHaveProperty('value')
+    expect(valueOf(await store.drafts(projectId, id))).toMatchObject([{ changes: [{ text: 'zwei' }] }])
+  })
+
   it('legt statt `stale` unter der Ersatz-ID an, außer der Entwurf steht schon so da oder ist bestätigt (118)', async () => {
     const draftId = crypto.randomUUID()
     const first = valueOf(await store.saveDraft(projectId, id, draftOf(draftId, 'eins')))

@@ -189,7 +189,13 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   /** Schickt den Entwurf an den Bestand und merkt den Stand seiner Zeile. */
   async function write(id: string, draft: LocalDraft, fallbackId?: string) {
     const stamp = known.get(draft.id)?.saved
-    const more = { ...(stamp !== undefined && { known: stamp }), ...(fallbackId !== undefined && { fallbackId }) }
+    // Steht das vorige Sichern schon in der Zeile, ist es die eigene Fassung und keine fremde.
+    const previous = writing.get(draft.id)?.draft
+    const more = {
+      ...(stamp !== undefined && { known: stamp }),
+      ...(previous && isFrom(draft, previous) && { pending: previous }),
+      ...(fallbackId !== undefined && { fallbackId })
+    }
     const request = api.workContexts
       .saveDraft({ id, draft: { ...draft, ...more } })
       .catch(() => ({ reason: 'storage' as const }))
@@ -200,7 +206,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     // Öffnete der Nutzer die Zeile inzwischen neu, zeigt er das hier Gesicherte nicht: Mit dessen Stand löschte ein Verwerfen es.
     const now = drafts.value[id]
     const isReopened = now?.id === draft.id && !isFrom(now, draft)
-    if ('value' in reply && !isReopened) known.set(draft.id, { saved: reply.value.saved, draft })
+    // Überholte ein späteres Sichern diese Antwort, gilt dessen Stand.
+    const isLatest = 'value' in reply && (known.get(draft.id)?.saved ?? 0) <= reply.value.saved
+    if (isLatest && !isReopened) known.set(draft.id, { saved: reply.value.saved, draft })
     return reply
   }
   /** `fallbackId`: Die Seite endet und hört keine Antwort mehr; statt `stale` legt der Bestand den Entwurf dort an. */
