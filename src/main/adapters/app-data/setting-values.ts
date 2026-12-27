@@ -15,11 +15,14 @@ import { settingKeyParts } from '../../../shared/setting-definitions/key'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
-import type { ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../../ports/setting-values'
+import type { MovedValues, ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../../ports/setting-values'
 import { writeFailure, type StoredFailure } from '../../ports/stored-content'
 
 /** Diese Datei trat an die Stelle einer kaputten. */
 const REPLACED = '$replaced'
+
+/** Die Fassungen der Schritte des Umzugs, die schon liefen. */
+const MOVED = '$moved'
 
 /** Die Fassung einer Datei im Projekt; ohne Angabe 1. Im Profil führt sie `AppData`. */
 const VERSION = '$version'
@@ -32,8 +35,18 @@ const withoutMarks = (stored: Record<string, unknown>) =>
 
 const isReplaced = (stored: Record<string, unknown>): boolean => stored[REPLACED] === true
 
+function movedIn(stored: Record<string, unknown>): number[] {
+  const steps = stored[MOVED]
+  return Array.isArray(steps) ? steps.filter((step) => typeof step === 'number') : []
+}
+
 function storedSettings(content: Record<string, unknown>, isMarked = isReplaced(content)): StoredSettings {
-  return { values: withoutMarks(content), ...(isMarked && { replaced: true as const }) }
+  const moved = movedIn(content)
+  return {
+    values: withoutMarks(content),
+    ...(isMarked && { replaced: true as const }),
+    ...(moved.length > 0 && { moved })
+  }
 }
 
 const mark = (isMarked: boolean) => (isMarked ? { [REPLACED]: true } : {})
@@ -73,7 +86,19 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
     return reason && { reason }
   }
 
-  return { read, write }
+  function move({ version, values }: MovedValues): ReturnType<SettingValues['move']> {
+    let refused: 'moved' | 'replaced' | undefined
+    const change = (current: unknown) => {
+      const all = asObject(current)
+      const steps = movedIn(all)
+      refused = isReplaced(all) ? 'replaced' : steps.includes(version) ? 'moved' : undefined
+      return refused ? undefined : { ...values, ...all, [MOVED]: [...steps, version] }
+    }
+    const reason = writeFailure(data.update(APP_FILES.settingValues, change, { onCorrupt: 'preserve' })) ?? refused
+    return reason && { reason }
+  }
+
+  return { read, write, move }
 }
 
 /** Der Inhalt einer Datei im Projekt, oder warum sie nicht gilt. */

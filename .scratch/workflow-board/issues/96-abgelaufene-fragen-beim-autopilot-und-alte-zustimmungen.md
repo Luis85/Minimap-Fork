@@ -1,5 +1,5 @@
 ---
-stage: refine
+stage: verify
 ---
 
 # 96: Nach der Frist wartet kein Autopilot-Lauf mehr, und eine ungenutzte Zustimmung gilt nicht weiter

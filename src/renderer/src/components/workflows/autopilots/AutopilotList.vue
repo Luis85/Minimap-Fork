@@ -17,6 +17,7 @@ import { detailsOf, problemText, triggerLine } from '../../../workflows/autopilo
 import type { Autopilot } from '../../../../../shared/workflows/autopilots/list'
 import { texts } from '../../../workflows/autopilots/texts'
 import AppIcon from '../../ui/AppIcon.vue'
+import UnreadableGrants from '../monitor/UnreadableGrants.vue'
 import AutopilotDialog from './AutopilotDialog.vue'
 import AutopilotGithub from './AutopilotGithub.vue'
 import AutopilotProposalRow from './AutopilotProposalRow.vue'
@@ -82,6 +83,7 @@ async function toggle(autopilot: Autopilot, on: boolean) {
     </button>
   </div>
   <p v-if="problem" class="notice problem" role="alert">{{ problem }}</p>
+  <UnreadableGrants />
   <div class="autopilots">
     <ul class="rows" :aria-label="l.title">
       <TicketAutopilotRow @problem="problem = $event" />

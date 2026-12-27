@@ -703,6 +703,7 @@
       "tests/unit/main/interaction-frame/handover.test.ts",
       "tests/unit/main/interaction-frame/report-followup.test.ts",
       "tests/unit/main/interaction-frame/style-rules.test.ts",
+      "tests/unit/main/app/workflow-release-again.test.ts",
       "tests/unit/main/ipc/routes/interactions.test.ts",
       "tests/unit/renderer/src/components/interactions/**",
       "tests/unit/renderer/src/components/sessions/NativeChat.context.test.ts",
@@ -730,9 +731,10 @@
       "src/shared/i18n/en/pull-request-autopilots.ts",
       "src/shared/i18n/*/pull-request-reasons.ts",
       "tests/support/pull-request-operations.ts",
-      "tests/support/pull-request-world.ts",
+      "tests/unit/main/app/pull-request-callers.test.ts",
       "tests/unit/main/app/pull-request-parity.test.ts",
       "tests/unit/main/app/serve-core.pull-requests.test.ts",
+      "tests/unit/main/pull-requests/shared-reading.test.ts",
       "tests/unit/renderer/src/components/pull-requests/PrStack.test.ts",
       "tests/unit/renderer/src/components/workflows/autopilots/AutopilotGithub.test.ts",
       "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
@@ -802,6 +804,7 @@
       "tests/unit/renderer/src/stores/extension-development.node.test.ts",
       "tests/unit/renderer/src/plugins/extension-development/**",
       "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.test.ts",
+      "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.unreadable.test.ts",
       "tests/web/plugins/extension-development.ts"
     ],
     "except": [

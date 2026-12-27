@@ -28,3 +28,5 @@ Zeilen der Einordnung (2 von 67): `extension-data/<id>/settings.json`, `.minimap
   - Prüfung: critical · Test mit einem Manifest unter `fixtures/`: kein Klartext in der Datei · manual
 
 ## Comments
+
+27.12.2026 · Entscheidungen des Nutzers: kein eigenes Textmuster im Manifest (E348); der Haupt-Teil darf ihr eigenes Geheimnis lesen, unter den dort genannten Bedingungen (E349).

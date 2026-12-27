@@ -22,13 +22,13 @@ export function createPullBackend(
     return (await projects.checked(project)) ? value : { rows: [], projects: [] }
   }
 
-  async function inspect(project: string, id: string) {
+  async function inspect(project: string, id: string, signal: AbortSignal) {
     const root = await projects.checked(project)
-    if (!root || !pulls.available()) return
+    if (signal.aborted || !root || !pulls.available()) return
     const target = pulls.targetOf(id, root.path)
     if (!target) return
-    const [details, sessions] = await Promise.all([pulls.readAt(id, target), pullSessions.listAt(id, target)])
-    if (!details && !sessions) return
+    const [details, sessions] = await Promise.all([pulls.readAt(id, target, signal), pullSessions.listAt(id, target)])
+    if (signal.aborted || (!details && !sessions)) return
     if (!(await projects.checked(project)) || !pulls.available() || !pulls.targetOf(id, root.path)) return
     return { ...(details && { details }), ...(sessions && { sessions }) }
   }

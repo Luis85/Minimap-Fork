@@ -6,17 +6,17 @@ import type { DeviceCaller } from '../../shared/agent-api/caller'
 import type { AgentApiReason } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
-import type { PairedDevices } from '../ports/remote-control'
+import type { PairedDevices, PairedDevice } from '../ports/remote-control'
 
 import type { DeviceTargets } from '../ports/device-gate'
 
 export type Admission =
   | {
       caller: DeviceCaller
-      allowed(): Promise<boolean>
       paired(): boolean
+      allowed(): Promise<boolean>
       reserve(): boolean
-      recheck(): AgentApiReason | undefined
+      recheck(phase?: 'delivery'): AgentApiReason | undefined
       watch(changed: () => void): Disposable
     }
   | { reason: AgentApiReason }
@@ -58,24 +58,77 @@ function field(input: unknown, key: string): unknown {
 
 // Gleitende Minute: Auch über eine Minutengrenze hinweg gilt dieselbe Obergrenze.
 function budget(limit: number) {
-  const calls = new Map<string, number[]>()
-  return (id: string, now: number): boolean => {
+  const calls = new Map<string, { at: number; key: string | undefined }[]>()
+  return (id: string, now: number, key?: string): boolean => {
     for (const [device, times] of calls) {
-      while (times.length && times[0]! <= now - 60_000) times.shift()
+      while (times.length && times[0]!.at <= now - 60_000) times.shift()
       if (!times.length) calls.delete(device)
     }
     const times = calls.get(id) ?? []
+    if (key && times.some((call) => call.key === key)) return true
     if (times.length >= limit) return false
-    times.push(now)
+    times.push({ at: now, key })
     calls.set(id, times)
     return true
   }
+}
+
+/** Bei einer Ansicht bleiben die schon gezeigten Felder geschützt. Schreiben benötigt nur das jeweilige Recht. */
+function permissionFor(
+  right: Rule['right'],
+  sendsPrompt: boolean,
+  initial: PairedDevice
+): (current: PairedDevice) => boolean {
+  if (sendsPrompt) return () => true
+  switch (right) {
+    case 'either':
+      return (current) => current.control || current.start
+    case 'control':
+    case 'input':
+      return (current) => current.control
+    case 'native':
+    case 'start':
+      return (current) => current.start
+    case 'paired':
+      return (current) => (!initial.control || current.control) && (!initial.start || current.start)
+  }
+}
+
+/** Das erforderliche Recht gilt bei der Annahme und bei jeder späteren Prüfung. */
+function accessFor(operation: string, input: unknown, device: PairedDevice) {
+  const rule = Object.hasOwn(rules, operation) ? rules[operation] : undefined
+  if (!rule) return
+  const { right } = rule
+  if (right === 'native' && field(input, 'kind') !== 'native') return
+  const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
+  const permits = permissionFor(right, !!sendsPrompt, device)
+  return permits(device) ? { rule, sendsPrompt, permits } : undefined
+}
+
+function location(target: Rule['target'], targets: DeviceTargets, input: unknown) {
+  let allowed = async () => true
+  let resolve: (() => AbsolutePath | undefined) | undefined
+  if (target !== 'profile') {
+    const key = field(input, target)
+    if (typeof key !== 'string' || !key) return undefined
+    resolve = () => targets[target](key)
+    if (targets.allowed) allowed = () => targets.allowed!(target, key)
+  }
+
+  return { resolve, allowed }
 }
 
 /** Einmal je Profil anlegen, damit ein Verbindungswechsel keine neuen Aufträge freigibt. */
 export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
   const start = budget(6)
+  // Gleichzeitige Nachfragen teilen die Reservierung schon vor der Übergabe an den Starter.
+  // Auch nach einer Minute kennt dieser noch den laufenden Aufruf oder sein Ergebnis.
+  function reserveStart(id: string, root: AbsolutePath | undefined, targets: DeviceTargets, input: unknown) {
+    const request = field(input, 'request')
+    if (!root || typeof request !== 'string') return start(id, now())
+    return targets.starts?.known?.(request, root) || start(id, now(), JSON.stringify([root, request]))
+  }
   // Der Zusammenbau meldet Entzug, Ablauf und das Schließen eines Fensters; auch ruhende Ströme enden dann. Wechselt eine
   // Session ihr Projekt oder endet die Freigabe, merkt es erst die Prüfung vor dem nächsten Element.
   const watch = (changed: () => void): Disposable => ({ dispose: devices.onChange(changed) })
@@ -83,40 +136,31 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     const device = devices.recognize(token)
     if (!device) return { reason: 'no-caller' }
     const { id, control, start: canStart } = device
-    const rule = Object.hasOwn(rules, operation) ? rules[operation] : undefined
-    if (!rule) return { reason: 'no-access' }
-    const { right, target } = rule
-    const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
-    if ((right === 'control' || (right === 'input' && !sendsPrompt)) && !control) return { reason: 'no-access' }
-    if (right === 'either' && !control && !canStart) return { reason: 'no-access' }
-    if (right === 'start' && !canStart) return { reason: 'no-access' }
-    if (right === 'native' && (!canStart || field(input, 'kind') !== 'native')) return { reason: 'no-access' }
-
-    let allowed = async () => true
-    let resolve: (() => AbsolutePath | undefined) | undefined
-    if (target !== 'profile') {
-      const key = field(input, target)
-      if (typeof key !== 'string' || !key) return { reason: 'invalid-input' }
-      resolve = () => targets[target](key)
-      if (targets.allowed) allowed = () => targets.allowed!(target, key)
-    }
+    const access = accessFor(operation, input, device)
+    if (!access) return { reason: 'no-access' }
+    const { rule, sendsPrompt, permits } = access
+    const place = location(rule.target, targets, input)
+    if (!place) return { reason: 'invalid-input' }
+    const { resolve, allowed } = place
     const environment = resolve?.()
     if (resolve && !environment) return { reason: 'outside-scope' }
     if (rule.window && environment && !targets.hasWindow(environment)) return { reason: 'no-window' }
     return {
       allowed,
       paired: () => devices.recognize(token)?.id === id,
-      reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
+      reserve: () =>
+        (!sendsPrompt || prompt(id, now())) &&
+        (rule.right !== 'native' || reserveStart(id, environment, targets, input)),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,
-      recheck() {
+      recheck(phase) {
         try {
           // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
           const current = devices.recognize(token)
-          if (!current || current.id !== id) return 'access-revoked'
-          if (right === 'input') {
-            if (!sendsPrompt && !current.control) return 'access-revoked'
-          } else if ((control && !current.control) || (canStart && !current.start)) return 'access-revoked'
+          if (!current || current.id !== id || !permits(current)) return 'access-revoked'
+          // Eine angenommene Vormerkung bleibt an die Session gebunden, auch ohne
+          // offenes Fenster. Die Kopplung und ihr Recht gelten bis zur Zustellung.
+          if (phase === 'delivery') return
           if (resolve?.() !== environment) return 'outside-scope'
           if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
           return undefined

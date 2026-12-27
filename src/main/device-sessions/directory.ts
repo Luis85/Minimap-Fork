@@ -18,23 +18,25 @@ import { createPullBackend } from './pull-backend'
 import { pullClient } from '../agent-api'
 import { terminalService } from './screen'
 import { remoteReading } from './reading'
-import type { RemoteSources } from './sources'
+import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { sessionClient } from '../agent-api'
 import type { DeviceConnection } from '../ports/device-gate'
-import { terminalClient } from '../agent-api'
+import { writeClient, startClient } from '../agent-api'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
 export function directory(
   sessions: NativeSessions,
   sources: RemoteSources,
   current: () => boolean,
-  gate?: ContextGate
+  steering: WeakSet<NativeItem>,
+  gate?: ContextGate,
+  stopped?: AbortSignal
 ): RemoteChat {
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
-  const { idOf, targetOf, keepOnly, checked } = sessionIds()
+  const { idOf, idForPull, targetOf, keepOnly, checked } = sessionIds()
   const projects = openProjectIds(remote, current)
   function kind(id: string) {
     const row = targetOf(id)
@@ -61,6 +63,8 @@ export function directory(
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
       terminal,
+      starts,
+      writer: readable,
       pulls: pullBackend,
       isTerminal: (id) => targetOf(id)?.session.kind !== 'native',
       allowed: async (type, id) =>
@@ -68,13 +72,22 @@ export function directory(
       projects: projects.visible,
       sessions: backend
     })
-    return sessionClient(connection, connected(connection), kind)
+    return connected(connection)
   }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
-  function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
+  async function begun(environment: OpenEnvironment, sessionId: SessionId): Promise<RemoteRow | undefined> {
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
     const target = session && { environment, open: true, session }
-    return target && rowOf(idOf(target), target, now())
+    // Auch ein wiederholter Start kann auf einen inzwischen gesperrten Worktree zeigen.
+    if (
+      !target ||
+      target.session.archived ||
+      target.session.worktreeRemoved ||
+      !(await remote.allowedLocation(target)) ||
+      !writable(target)
+    )
+      return
+    return rowOf(idOf(target), target, now())
   }
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
@@ -94,7 +107,7 @@ export function directory(
     remote,
     targetOf: pulls.targetOf,
     at: pulls.at,
-    idOf,
+    idOf: idForPull,
     projectOf: projects.idOf
   })
   const pullBackend = createPullBackend(pulls, pullSessions, projects)
@@ -109,96 +122,117 @@ export function directory(
     continued: remoteContinuation(sources, remote, targetOf),
     inPull: pullSessions.startIn
   })
-  const backend = connected()
-  return sessionClient(undefined, backend, kind)
-  function connected(connection?: DeviceConnection): RemoteChat {
-    /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
-    function select(id: string, authorized = () => true) {
-      const target = targetOf(id)
-      if (!target) return { reason: 'gone' } as const
-      if (!writable(target)) return { reason: current() ? 'closed' : 'gone' } as const
-      const { session, environment } = target
-      function valid() {
-        const latest = targetOf(id)
-        return authorized() && !!latest && writable(latest) && latest.environment.path === environment.path
-      }
-      if (session.kind !== 'native') return terminalClient(connection, id, valid)
-      const find = () => sessions.find(environment.path, session.id)
-      const found = find()
-      if ('reason' in found || found.value.snapshot.phase === 'ended') return { reason: 'gone' } as const
-      return nativeAccess(
-        sessions,
-        found.value,
-        () => {
-          if (!valid()) return false
-          const latest = find()
-          return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
-        },
-        sources.promptText,
-        gate
+
+  /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
+  function select(id: string, authorized = () => true, order?: import('./native-chat').DeviceOrder) {
+    const target = targetOf(id)
+    if (!target) return { reason: 'gone' } as const
+    if (!writable(target)) return { reason: current() ? 'closed' : 'gone' } as const
+    const { session, environment } = target
+    const { cwd, worktree } = session
+    function valid() {
+      const latest = targetOf(id)
+      return (
+        authorized() &&
+        !!latest &&
+        writable(latest) &&
+        latest.environment.path === environment.path &&
+        latest.session.cwd === cwd &&
+        latest.session.worktree === worktree
       )
     }
-    function readable(id: string) {
-      const chosen = select(id)
-      return 'reason' in chosen ? undefined : chosen
-    }
-    async function readNow(id: string): Promise<RemoteView | undefined> {
+    if (session.kind !== 'native') return { reason: 'unsuited' } as const
+    const find = () => sessions.find(environment.path, session.id)
+    const found = find()
+    if ('reason' in found || found.value.snapshot.phase === 'ended') return { reason: 'gone' } as const
+    return nativeAccess(
+      steering,
+      sessions,
+      found.value,
+      () => {
+        if (!valid()) return false
+        const latest = find()
+        return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
+      },
+      sources.promptText,
+      gate,
+      order && stopped ? { ...order, stopped } : order,
+      async () =>
+        (await remote.allowed(target)) &&
+        found.value.entry.environment === environment.path &&
+        found.value.entry.cwd === cwd &&
+        session.cwd === cwd &&
+        session.worktree === worktree
+    )
+  }
+  function readable(id: string, authorized?: () => boolean, order?: import('./native-chat').DeviceOrder) {
+    const chosen = select(id, authorized, order)
+    return 'reason' in chosen ? undefined : chosen
+  }
+  async function readNow(id: string): Promise<RemoteView | undefined> {
+    const target = targetOf(id)
+    const view =
+      target && (!target.open || target.session.kind !== 'native')
+        ? await reading.read(target)
+        : await readable(id)?.read()
+    if (!target || !view || !continuable(target, view)) return view
+    const project = projects.idOf(target.environment.path)
+    return project === undefined ? view : { ...view, continueIn: project }
+  }
+  async function read(id: string) {
+    if (!current()) return
+    const view = await readNow(id)
+    if (view || !targetOf(id)) return current() ? view : undefined
+    // Das Projekt kann inzwischen auf- oder zugegangen sein: Die Session behält ihre Kennung.
+    await list()
+    return current() ? readNow(id) : undefined
+  }
+  const backend: Pick<RemoteChat, 'list' | 'read' | 'earlier' | 'watch'> = {
+    list,
+    read,
+    async earlier(id, before) {
       const target = targetOf(id)
-      const view =
-        target && (!target.open || target.session.kind !== 'native')
-          ? await reading.read(target)
-          : await readable(id)?.read()
-      if (!target || !view || !continuable(target, view)) return view
-      const project = projects.idOf(target.environment.path)
-      return project === undefined ? view : { ...view, continueIn: project }
-    }
-    async function read(id: string) {
-      if (!current()) return
-      const view = await readNow(id)
-      if (view || !targetOf(id)) return current() ? view : undefined
-      // Das Projekt kann inzwischen auf- oder zugegangen sein: Die Session behält ihre Kennung.
-      await list()
-      return current() ? readNow(id) : undefined
-    }
-    return {
-      withToken,
-      id: remoteProfileId(sources.profile),
-      current,
-      list,
-      read,
-      async earlier(id, before) {
-        const target = targetOf(id)
-        const page = target && current() ? await reading.earlier(target, before) : undefined
-        // Trennen oder Ausblenden gilt auch, während gelesen wird.
-        return current() && targetOf(id) ? page : undefined
-      },
-      starts,
-      pulls: pullClient(connection, pulls.available, pullBackend),
-      watch(id, changed) {
-        const target = targetOf(id)
-        if (target) {
-          if (target.session.kind === 'native') {
-            const found = sessions.find(target.environment.path, target.session.id)
-            if ('value' in found) return found.value.subscribe(changed, changed)
-          }
+      const page = target && current() ? await reading.earlier(target, before) : undefined
+      // Trennen oder Ausblenden gilt auch, während gelesen wird.
+      return current() && targetOf(id) ? page : undefined
+    },
+
+    watch(id, changed) {
+      const target = targetOf(id)
+      if (target) {
+        if (target.session.kind === 'native') {
+          const found = sessions.find(target.environment.path, target.session.id)
+          if ('value' in found) return found.value.subscribe(changed, changed)
         }
-        const native = sessions.overview.onChanged(changed)
-        const other = sources.list.onListed(changed)
-        return {
-          dispose() {
-            native.dispose()
-            other.dispose()
-          }
+      }
+      const native = sessions.overview.onChanged(changed)
+      const other = sources.list.onListed(changed)
+      return {
+        dispose() {
+          native.dispose()
+          other.dispose()
         }
-      },
-      async act(input, authorized) {
-        const chosen = select(input.id, authorized)
-        return 'reason' in chosen ? chosen : chosen.act(input)
-      },
-      async send(id, prompt, sequence, authorized) {
-        const chosen = select(id, authorized)
-        return 'reason' in chosen ? chosen : chosen.send(prompt, sequence)
       }
     }
   }
+  function connected(connection?: DeviceConnection): RemoteChat {
+    return sessionClient(
+      connection,
+      {
+        ...backend,
+        withToken,
+        id: remoteProfileId(sources.profile),
+        current,
+        starts: startClient(connection),
+        pulls: pullClient(connection, pulls.available, pullBackend),
+        ...writeClient(connection, (id) => {
+          const target = targetOf(id)
+          if (target && target.session.kind !== 'native') return 'remote.input'
+          return readable(id)?.canSteer() ? 'sessions.steer' : 'sessions.send'
+        })
+      },
+      kind
+    )
+  }
+  return connected()
 }

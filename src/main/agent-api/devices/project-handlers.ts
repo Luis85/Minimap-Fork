@@ -1,4 +1,4 @@
-/** Ein gekoppeltes Gerät sieht nur Kennung und Anzeigenamen der offenen Projekte. */
+/** Startangaben nur für Geräte, die Sessions starten dürfen. */
 import type { remoteProjectsOperation as remoteProjects } from '../../../shared/agent-api/operations/remote-projects'
 import { callerScope, type OperationHandler } from '../gate'
 
@@ -9,7 +9,11 @@ export function projectHandlers() {
     async run({ device }) {
       const open = await device?.targets.projects?.()
       if (!open) return { reason: 'operation-failed' }
-      return { ok: true, value: open.map(({ id, name }) => ({ id, name })) }
+      const starts = device?.caller.start && device.targets.starts
+      const value = await Promise.all(
+        open.map(async ({ id, name }) => (starts ? { id, name, worktree: await starts.worktree(id) } : { id, name }))
+      )
+      return { ok: true, value }
     }
   }
   return { 'remote.projects': projects }

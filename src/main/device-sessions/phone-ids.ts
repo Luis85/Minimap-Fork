@@ -9,15 +9,19 @@ import type { remoteSessions, RemoteTarget } from './visible-sessions'
 export function sessionIds() {
   const ids = new Map<string, string>()
   const targets = new Map<string, RemoteTarget>()
+  /** Die Kennung der Session; sie bleibt, wenn ihr Projekt auf- oder zugeht. */
+  function idOf(target: RemoteTarget): string {
+    const identity = identityOf(target.session)
+    const id = ids.get(identity) ?? crypto.randomUUID()
+    ids.set(identity, id)
+    targets.set(id, target)
+    return id
+  }
   return {
-    /** Die Kennung der Session; sie bleibt, wenn ihr Projekt auf- oder zugeht. */
-    idOf(target: RemoteTarget): string {
-      const identity = identityOf(target.session)
-      const id = ids.get(identity) ?? crypto.randomUUID()
-      ids.set(identity, id)
-      targets.set(id, target)
-      return id
-    },
+    idOf,
+    // Die Liste eines einzelnen Projekts kennt weder das Fenster der Session noch
+    // ein näheres offenes Projekt. Nur die vollständige Liste darf ein Ziel ändern.
+    idForPull: (target: RemoteTarget) => ids.get(identityOf(target.session)) ?? idOf(target),
     targetOf: (id: string): RemoteTarget | undefined => targets.get(id),
     /** Auch für bekannte Kennungen zählen der heutige Ort und das Ziel nach der Prüfung. */
     async checked(id: string, allowed: (target: RemoteTarget) => Promise<boolean>) {

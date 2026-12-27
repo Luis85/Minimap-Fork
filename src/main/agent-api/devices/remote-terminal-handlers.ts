@@ -5,7 +5,11 @@ import type { DevicePass } from '../device-entrance'
 
 export function remoteTerminalHandlers() {
   function target(device: DevicePass | undefined, id: string, signal: AbortSignal) {
-    return device?.targets.terminal?.(id, () => !signal.aborted && !device.recheck(), device.allowed)
+    return device?.targets.terminal?.(
+      id,
+      () => !signal.aborted && !device.recheck() && (device.current?.() ?? true),
+      device.allowed
+    )
   }
   const screen: StreamHandler<typeof remoteScreen> = {
     device: true,

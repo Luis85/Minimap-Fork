@@ -23,7 +23,7 @@ it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts me
   const sequence = first!.sequence
   expect(await Promise.all([chat.send(id, 'Weiter', sequence), chat.send(id, 'Doppelt', sequence)])).toEqual([
     { value: true },
-    { reason: 'busy' }
+    { reason: 'changed' }
   ])
   expect((await chat.read(id))?.turns.at(-1)?.prompt).toBe('Weiter')
   expect((await chat.read(other.id))?.turns.at(-1)?.prompt).toBe('Zwei')
