@@ -385,6 +385,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 **An andere:**
 
 - Leitung, 15:17 UTC: /17, Vorschlag für die Muster sind begrenzte literale Teilstrings, unlesbare Muster sperren die Übergabe. Schritt wie bei Ollama ein Werkzeugaufruf. Kosten ohne bindende native Kostengrenze lehnen wir vorab ab. Einverstanden?
+- Umsetzung und Leitung, 15:17 UTC: für agents-actors-and-personas/77 (E102) plane ich Umzugsmarke 6 nach den Serverlisten 4 und 5. Bitte bei Überschneidung melden.
 
 ## Codex 2
 
