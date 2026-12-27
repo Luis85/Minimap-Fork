@@ -96,8 +96,7 @@
       ]
     }
   ],
-  // vue-tsc läuft in `npm run typecheck` als `node --max-old-space-size=8192 … node_modules/vue-tsc/bin/vue-tsc.js`
-  // (größerer Heap, plattformneutral; app-rahmen/75). Diesen Aufruf über den Pfad erkennt fallow nicht als Nutzung
+  // vue-tsc lädt scripts/lib/vue-program.mjs mit `createRequire` (testarchitektur/111). Das erkennt fallow nicht als Nutzung
   // des Pakets und meldete es sonst als ungenutzte devDependency.
   // vue-eslint-parser ist Peer-Abhängigkeit von eslint-plugin-vue (^10.4.2) und wird nur von dort geladen,
   // nie direkt importiert.
