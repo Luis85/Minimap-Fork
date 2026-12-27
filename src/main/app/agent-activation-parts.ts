@@ -6,7 +6,7 @@ import { profileAgentId, SESSION_AGENT_ID } from '../../shared/agent-api/caller-
 import type { AgentDefinition } from '../../shared/agents/model'
 import type { AbsolutePath } from '../../shared/brands'
 import { MAX_AGENT_OVERVIEWS, type AgentOverview } from '../../shared/contract/minimap-agents'
-import type { PathPlatform } from '../../shared/path-containment'
+import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import { createStateSource } from '../page/state-source'
 import type { AccessRegister, GrantJournal } from '../agent-api'
 import {
@@ -36,7 +36,9 @@ const ok = { ok: true } as const
 export function composeActivations({ files, store, journal, platform, changed }: Sources) {
   const updates = createStateSource<[AbsolutePath]>()
   const verified = new Map<string, { revision: string; requested: GrantLevel }>()
-  const key = (root: AbsolutePath, id: string) => JSON.stringify([root, id])
+  const key = (root: AbsolutePath, id: string) => JSON.stringify([folderKey(root, platform), id])
+  // Zwei Fenster desselben Ordners dürfen gleichzeitig prüfen. Nur die letzte Entscheidung gilt.
+  const pending = new Map<string, symbol>()
   const activation = (root: AbsolutePath, id: string) => {
     const saved = store.current(root, id)
     return saved?.suspended ? undefined : saved?.revision
@@ -62,9 +64,10 @@ export function composeActivations({ files, store, journal, platform, changed }:
     updates.emit(root)
   }
 
-  async function inspect(root: AbsolutePath, id: string) {
+  async function inspect(root: AbsolutePath, id: string, attempt?: symbol) {
     const before = activation(root, id)
     const read = await readActivation(files, root, id)
+    if (attempt && pending.get(key(root, id)) !== attempt) return
     if (before && before !== read?.revision) suspend(root, id, before)
     return read
   }
@@ -92,7 +95,16 @@ export function composeActivations({ files, store, journal, platform, changed }:
     const environment = caller.environment
     const agent = v.safeParse(profileAgentId, id)
     if (!environment || !agent.success) return changedProfile
-    const read = await inspect(environment, id)
+    const target = key(environment, id)
+    const attempt = Symbol()
+    pending.set(target, attempt)
+    let read: Awaited<ReturnType<typeof inspect>>
+    try {
+      read = await inspect(environment, id, attempt)
+      if (pending.get(target) !== attempt) return notSaved
+    } finally {
+      if (pending.get(target) === attempt) pending.delete(target)
+    }
     if (!read || read.revision !== revision) return changedProfile
     const holder = holderKey({ kind: 'agent', agentId: agent.output })
     const fact = { environment, holder, level: effectiveLevel(read.requested, level) }
@@ -101,7 +113,7 @@ export function composeActivations({ files, store, journal, platform, changed }:
       journal.take({ kind: 'agent-deactivated', environment, holder, way: 'not-saved' })
       return notSaved
     }
-    verified.set(key(environment, id), { revision, requested: read.requested })
+    verified.set(target, { revision, requested: read.requested })
     changed()
     updates.emit(environment)
     return ok
@@ -112,6 +124,7 @@ export function composeActivations({ files, store, journal, platform, changed }:
     const agent = v.safeParse(profileAgentId, id)
     if (!environment || !agent.success) return notSaved
     const holder = holderKey({ kind: 'agent', agentId: agent.output })
+    pending.delete(key(environment, id))
     const saved = store.set(caller, id, undefined)
     verified.delete(key(environment, id))
     journal?.take({

@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs'
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { callerScope, createAgentApiGate, type AccessRegister } from '@src/main/agent-api'
+import { deferred } from '@tests/support/deferred'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { follow, peek } from '@tests/support/agent-api-example'
 import { createAgentActivations } from '@src/main/agents'
 import { composeActivations } from '@src/main/app/agent-activation-parts'
 import { agentIdSchema } from '@src/shared/agent-api/caller'
 import { absolutePath, entryPath } from '@src/shared/brands'
+import { folderKey, type PathPlatform } from '@src/shared/path-containment'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
 const environment = absolutePath('/repo')
@@ -21,11 +23,11 @@ const profile = readFileSync('fixtures/agents/project/profile.md', 'utf8').repla
 const caller = { kind: 'minimap-agent', agentId, environment } as const
 const question = { caller, environment, required: 'see', pageIncluded: true } as const
 
-function setup(source = profile) {
+function setup(source = profile, platform: PathPlatform = 'posix') {
   const files = memoryFiles({ [file]: source })
   let raw: unknown
   const store = createAgentActivations({
-    key: (root) => root,
+    key: (root) => folderKey(root, platform),
     read: () => ({ ok: true, value: raw }),
     update: (_, change) => {
       const next = change(raw)
@@ -36,7 +38,7 @@ function setup(source = profile) {
   })
   const give = vi.fn<() => { ok: true } | { reason: 'not-recorded' }>(() => ({ ok: true }))
   const take = vi.fn()
-  const start = () => composeActivations({ files, store, journal: { give, take }, platform: 'posix', changed: vi.fn() })
+  const start = () => composeActivations({ files, store, journal: { give, take }, platform, changed: vi.fn() })
   return { start, files, give, take, api: start() }
 }
 
@@ -188,4 +190,33 @@ it('liefert nach einem Profilwechsel auch eine gepufferte Änderung nicht mehr a
   await change()
   expect(await lines.next()).toMatchObject({ value: { reason: 'no-access' } })
   expect(source.subscribers()).toBe(0)
+})
+
+it.each(['Widerruf', 'Senkung'])('überholt keinen späteren Beschluss im zweiten Fenster (%s)', async (action) => {
+  const { api, files, give, start } = setup(profile, 'win32')
+  const first = { ...owner, environment: absolutePath('C:\\Projekt') }
+  const second = { ...owner, environment: absolutePath('c:/projekt') }
+  const shown = await api.preview(first, agentId)
+  const revision = shown!.revision
+  expect(await api.activate(first, agentId, revision, 'see')).toEqual({ ok: true })
+
+  const entered = deferred<void>()
+  const resume = deferred<void>()
+  const read = files.readText
+  vi.spyOn(files, 'readText').mockImplementationOnce(async (...args) => {
+    const result = await read(...args)
+    entered.resolve()
+    await resume.promise
+    return result
+  })
+  const renewal = api.activate(first, agentId, revision, 'see')
+  await entered.promise
+  const withdraw = action === 'Widerruf'
+  const result = withdraw ? api.revoke(second, agentId) : await api.activate(second, agentId, revision, 'view')
+  resume.resolve()
+  expect(result).toEqual({ ok: true })
+  expect(await renewal).toEqual({ reason: 'not-saved' })
+  expect(give).toHaveBeenCalledTimes(withdraw ? 1 : 2)
+  const saved = await start().preview(first, agentId)
+  expect(saved?.granted).toBe(withdraw ? undefined : 'view')
 })
