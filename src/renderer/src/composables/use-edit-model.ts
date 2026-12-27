@@ -199,6 +199,8 @@ export function createEditModel(options: EditModelOptions) {
     let saved = false
     try {
       if (!ask || !(await options.confirmOverwrite())) return undefined
+      // Die Entscheidung gilt auch für eine schon vor dem Speichern sichtbare Meldung.
+      notice.value = undefined
       const next = await options.save(options.path, text, hash, true)
       saved = next.ok
       return next

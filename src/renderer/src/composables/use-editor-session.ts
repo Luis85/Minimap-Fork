@@ -3,6 +3,7 @@
  * automatische Speichern (`auto-saver`) und was beide verbindet. Die Ansicht
  * ruft nur noch auf, was der Nutzer tut. Ohne Oberfläche, aber reaktiv über das Modell aus `use-edit-model.ts`.
  */
+import { watch } from 'vue'
 import type { FilePreview, FileSaveResult } from '../../../shared/explorer'
 import { createEditModel } from './use-edit-model'
 import { createAutoSaver } from '../preview/auto-saver'
@@ -44,6 +45,12 @@ export function createEditorSession(options: EditorSessionOptions) {
     // Steht eine Entscheidung zur Änderung von außen aus, wartet das Speichern.
     ready: () => model.dirty.value && !model.notice.value,
     save: () => model.save({ silent: true })
+  })
+
+  // Eine Speicherfrist kann während einer Rückfrage oder einer Lesesperre ablaufen.
+  // Klärt ein Schreiben oder die nächste Meldung den Konflikt, zählt die offene Eingabe wieder.
+  const stopWatching = watch(model.notice, (current, previous) => {
+    if (previous && !current && model.dirty.value) autoSaver.touch()
   })
 
   /** Cmd+S, und beim Verlassen. Gespeichert wird sofort. */
@@ -91,6 +98,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     },
     /** Beim Schließen der Ansicht. */
     dispose(): void {
+      stopWatching()
       autoSaver.cancel()
     }
   }
