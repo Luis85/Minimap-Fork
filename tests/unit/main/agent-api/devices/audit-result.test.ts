@@ -43,7 +43,9 @@ async function setup() {
     const receipt = deferred<RemoteReceipt>()
     const start = vi.fn(() => reply.promise)
     const send = vi.fn(() => receipt.promise)
+    const allowed = vi.fn(async (_kind: 'session' | 'project') => true)
     const targets = {
+      allowed,
       project: () => absolutePath('/repo'),
       session: () => absolutePath('/repo'),
       sessionId: () => session,
@@ -58,6 +60,12 @@ async function setup() {
       send,
       reply,
       receipt,
+      allowed,
+      continueChat: () =>
+        connect().call('sessions.start', {
+          ...input,
+          source: { session, parts: { ask: true, latest: true, files: true } }
+        }),
       begin: () => connect().call('sessions.start', input),
       prompt: () => connect().call('sessions.send', { session, sequence: 1, prompt: 'Text' }),
       revoke: () => devices.revoke(id),
@@ -126,4 +134,32 @@ it('eine Ablehnung kann den später zugelassenen Start mit derselben Kennung nic
     [phone.id, 'sessions.start', undefined, 'no-access'],
     [phone.id, 'sessions.start', session, 'ok']
   ])
+})
+
+it.each(['ok', 'worktree'])('eine Nachfrage ohne erlaubte Quelle überholt den Start nicht (%s)', async (result) => {
+  const { pair, record } = await setup()
+  const phone = await pair('Handy')
+  const pending = phone.continueChat()
+  await vi.waitFor(() => expect(phone.start).toHaveBeenCalledOnce())
+  phone.allowed.mockImplementation(async (kind) => kind !== 'session')
+  expect(await phone.continueChat()).toEqual({ ok: true, value: { reason: 'no-history' } })
+  expect(record).not.toHaveBeenCalled()
+  phone.reply.resolve(result === 'ok' ? started : { reason: 'worktree', worktree: 'intern' })
+  await pending
+  expect(record.mock.calls).toEqual([[phone.id, 'sessions.start', result === 'ok' ? session : undefined, result]])
+})
+
+it('die fachliche Ablehnung zählt auch vor der späteren Ablehnung am Tor', async () => {
+  const { pair, record } = await setup()
+  const phone = await pair('Handy')
+  const pending = phone.begin()
+  await vi.waitFor(() => expect(phone.start).toHaveBeenCalledOnce())
+  const check = deferred<boolean>()
+  phone.allowed.mockImplementationOnce(() => check.promise)
+  const lookup = phone.begin()
+  phone.reply.resolve({ reason: 'worktree', worktree: 'intern' })
+  await pending
+  check.resolve(false)
+  expect(await lookup).toEqual({ reason: 'outside-scope' })
+  expect(record.mock.calls).toEqual([[phone.id, 'sessions.start', undefined, 'worktree']])
 })

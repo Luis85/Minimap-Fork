@@ -104,7 +104,8 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
       }
       const answer = await invoke()
       const result = actual ?? answer
-      if (!report || report(result)) audit?.finish(result)
+      const logged = report ? report(result) : result
+      if (logged) audit?.finish(logged)
       return answer
     }
     return {
