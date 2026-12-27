@@ -50,6 +50,7 @@ interface PreviewCheck {
   identity?: string
   writable?: boolean
   recovered?: PreviewRead
+  search?: { movedTo: EntryPath | undefined }
 }
 
 const sameCheck = (a: PreviewCheck, b: PreviewCheck) => a.state === b.state && a.writable === b.writable
@@ -61,26 +62,52 @@ const unreadable = (preview: PreviewRead) => preview.kind === 'unavailable' && p
  * nach 500 ms, dann nach 1 s, 2 s usw. erneut lesen, später einmal je Minute.
  * Bleibt der Fehler, ist das für den Zeitgeber keine Änderung.
  */
-function retryRead(check: PreviewCheck, read: () => Promise<PreviewRead>) {
+function retryLater(check: PreviewCheck, probe: () => Promise<Pick<PreviewCheck, 'recovered' | 'search'> | undefined>) {
   let delay = CHECK_MS
   let due = performance.now() + delay
   return async (next: PreviewCheck): Promise<PreviewCheck | undefined> => {
     if (!sameCheck(check, next)) return next
     if (performance.now() < due) return undefined
-    const preview = await read()
-    if (!unreadable(preview)) return { ...next, recovered: preview }
+    const result = await probe()
+    if (result) return { ...next, ...result }
     delay = Math.min(delay * 2, 60_000)
     due = performance.now() + delay
     return undefined
   }
 }
 
-/** Eine vorübergehende Sperre soll nicht die Kennung einer umbenannten
- * Markdown-Datei verbrauchen. Eine andere Datei am selben Ort beendet die Suche. */
-function nextIdentity(previous: string | undefined, check: PreviewCheck, preview: PreviewRead) {
+function retryRead(check: PreviewCheck, read: () => Promise<PreviewRead>) {
+  let confirmMissing = true
+  return retryLater(check, async () => {
+    const recovered = await read()
+    if (unreadable(recovered)) return undefined
+    // Der Stempel ist noch da, nur das Nachlesen findet nichts. Einmal bestätigen.
+    if (
+      confirmMissing &&
+      check.identity !== undefined &&
+      recovered.kind === 'unavailable' &&
+      recovered.reason === 'missing'
+    ) {
+      confirmMissing = false
+      return undefined
+    }
+    return { recovered }
+  })
+}
+
+/** Kennung und Fassung der zuletzt gelesenen Markdown-Datei. */
+interface LastText {
+  identity: string
+  hash: string
+}
+
+function nextText(previous: LastText | undefined, check: PreviewCheck, preview: PreviewRead) {
   const { identity } = check
-  if (preview.kind === 'text') return identity
-  if (identity !== undefined && identity !== previous) return undefined
+  if (preview.kind === 'text') {
+    if (identity !== undefined) return { identity, hash: preview.hash }
+    return !preview.truncated && previous?.hash === preview.hash ? previous : undefined
+  }
+  if (identity !== undefined && identity !== previous?.identity) return undefined
   if (preview.kind !== 'unavailable' || preview.reason === 'outside') return undefined
   return missing(check) ? undefined : previous
 }
@@ -88,12 +115,24 @@ function nextIdentity(previous: string | undefined, check: PreviewCheck, preview
 async function checkedPreview(check: PreviewCheck, read: () => Promise<PreviewRead>): Promise<PreviewRead> {
   // Fehlt der Pfad bereits, kann ein zweiter Zugriff gerade beim Löschen
   // widersprechen. Die Wiederanlage bemerkt der nächste Blick.
-  if (missing(check)) return { kind: 'unavailable', reason: 'missing' }
+  if (check.search || missing(check)) return { kind: 'unavailable', reason: 'missing' }
   if (!check.recovered) return read()
   // Der Zeitgeber behält nur den Stand, keinen möglicherweise langen Text.
   const preview = check.recovered
   delete check.recovered
   return preview
+}
+
+function toShow(
+  check: PreviewCheck,
+  preview: PreviewRead,
+  markdown: boolean,
+  movedTo?: EntryPath
+): PreviewRead | undefined {
+  // Ohne eindeutiges Ziel gilt das schon gemeldete Fehlen unverändert.
+  if (check.search && !movedTo) return undefined
+  if (preview.kind === 'text' && markdown && check.writable !== true) return { ...preview, readOnly: true }
+  return movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview
 }
 
 /**
@@ -109,11 +148,42 @@ export function watchPreview(
   log: Pick<Logger, 'error'>,
   checkMs = CHECK_MS
 ): () => void {
-  let previousIdentity: string | undefined
+  let previous: LastText | undefined
   let retryingRename = false
-  let retry: ReturnType<typeof retryRead> | undefined
+  let retry: ReturnType<typeof retryLater> | undefined
   const markdown = isMarkdownName(entry)
   const read = () => timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
+
+  // Bei ausgefallenem stat kann selbst derselbe Text zu einer neuen Datei
+  // gehören. Die Kennung nachprüfen, die Schreibfreigabe erst beim nächsten Blick.
+  async function identify(check: PreviewCheck, preview: PreviewRead) {
+    if (markdown && preview.kind === 'text' && check.identity === undefined) {
+      const confirmed = await files.stat(environmentPath, entry)
+      if (!('reason' in confirmed)) return { identity: confirmed.identity, hash: preview.hash }
+    }
+    return nextText(previous, check, preview)
+  }
+
+  function accept(
+    check: PreviewCheck,
+    preview: PreviewRead,
+    identity: LastText | undefined,
+    search: (() => ReturnType<typeof renamedMarkdown>) | undefined,
+    result: PreviewCheck['search']
+  ) {
+    if (search && !result) {
+      retry = retryLater(check, async () => {
+        const found = await search()
+        return found && { search: found }
+      })
+    } else {
+      retry = unreadable(preview) ? retryRead(check, read) : undefined
+      if (!result?.movedTo) previous = identity
+    }
+    const update = toShow(check, preview, markdown, result?.movedTo)
+    if (update) show(update)
+  }
+
   const poller = poll<PreviewCheck>({
     // Ein eigenes Schreiben vor oder während des Lesens macht den Versuch ungültig.
     async look() {
@@ -126,28 +196,24 @@ export function watchPreview(
           : { state: found.stamp, stamp, identity: found.identity, writable: found.writable }
       return retry ? retry(next) : next
     },
-    same: (previous, next) => !next.recovered && sameCheck(previous, next),
+    same: (last, next) => !next.recovered && !next.search && sameCheck(last, next),
     async apply(check, live) {
-      const { stamp, writable } = check
+      const { stamp } = check
       const preview = await checkedPreview(check, read)
-      const lost = markdown && preview.kind === 'unavailable' && preview.reason === 'missing' && previousIdentity
+      const lost = markdown && preview.kind === 'unavailable' && preview.reason === 'missing' && previous
       // Bei einer Umbenennung zwischen stat und Lesen oder einem misslungenen
       // stat den Stand einmal neu prüfen, bevor die Dateikennung verbraucht ist.
-      if (lost && !missing(check) && !retryingRename) {
+      if (lost && !check.search && !missing(check) && !retryingRename) {
         retryingRename = true
         return false
       }
       retryingRename = false
-      const movedTo = lost ? await renamedMarkdown(files, environmentPath, entry, lost) : undefined
+      const search = lost ? () => renamedMarkdown(files, environmentPath, entry, lost.identity) : undefined
+      const result = check.search ?? (await search?.())
+      const identity = await identify(check, preview)
       const writing = files.writing(environmentPath)
       if (writing.busy || writing.stamp !== stamp) return false
-      if (!live()) return true
-      retry = unreadable(preview) ? retryRead(check, read) : undefined
-      // Ein bestätigtes Ziel bei der nächsten Störung über dieselbe Kennung
-      // erneut prüfen. Eine bloße Löschung beendet die Suche.
-      if (!movedTo) previousIdentity = nextIdentity(previousIdentity, check, preview)
-      if (preview.kind === 'text' && writable === false && markdown) show({ ...preview, readOnly: true })
-      else show(movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview)
+      if (live()) accept(check, preview, identity, search, result)
       return true
     },
     ms: checkMs,

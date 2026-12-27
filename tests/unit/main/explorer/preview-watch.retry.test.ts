@@ -107,3 +107,12 @@ it('meldet ein laufendes Nachlesen nach der Abmeldung nicht mehr', async () => {
   expect(shown).toHaveLength(count)
   expect(readBytes).toHaveBeenCalledTimes(2)
 })
+
+it('liest noch einmal, wenn die Datei beim ersten Nachlesen kurz fehlt und der Stempel bleibt', async () => {
+  const { readBytes, shown, start } = preview()
+  readBytes.mockResolvedValueOnce(failed).mockResolvedValueOnce(missing)
+  start()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(shown).toEqual([unreadable, expect.objectContaining({ text: 'alt' })])
+  expect(readBytes).toHaveBeenCalledTimes(3)
+})
