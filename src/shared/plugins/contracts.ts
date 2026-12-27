@@ -39,6 +39,6 @@ export const corePluginsWithContract = [
 ] as const satisfies readonly Plugin[]
 
 /** Auch die Geräteansichten des Tors verwenden die Operationen aus dem Vertrag der Erweiterung. */
-export const pullRequestOperations = pullRequestsWithContract.operations ?? []
+export { pullRequestOperations } from './pull-requests/contract'
 
 export type CorePluginsWithContract = typeof corePluginsWithContract

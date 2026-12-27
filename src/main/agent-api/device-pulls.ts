@@ -6,16 +6,10 @@ import type { OperationHandlers, AnyOperationHandler } from './operation-handler
 import type { DeviceView } from './device-views'
 import { callerScope } from './caller-scope'
 
-// Die Operationen der angemeldeten Erweiterung behalten ihre Kennungen und Gründe.
-type PullOperation = (typeof pullRequestOperations)[number]
-function registered<Id extends 'pull-requests.list' | 'pull-requests.inspect'>(id: Id) {
-  const operation = pullRequestOperations.find((op): op is Extract<PullOperation, { id: Id }> => op.id === id)
-  if (!operation) throw new Error(id)
-  return operation
-}
+const [pullRequestsList, pullRequestsInspect] = pullRequestOperations
 const operations = [
-  { ...registered('pull-requests.list'), input: deviceInputs['pull-requests.list'], output: remotePullList },
-  { ...registered('pull-requests.inspect'), input: deviceInputs['pull-requests.inspect'], output: remoteInspection }
+  { ...pullRequestsList, input: deviceInputs['pull-requests.list'], output: remotePullList },
+  { ...pullRequestsInspect, input: deviceInputs['pull-requests.inspect'], output: remoteInspection }
 ] as const
 const handlers: OperationHandlers<typeof operations> = {
   'pull-requests.list': {
