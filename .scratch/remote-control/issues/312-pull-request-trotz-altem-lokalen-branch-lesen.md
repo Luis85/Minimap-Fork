@@ -58,3 +58,9 @@ Prüfungen, Diskussion und Änderungen von GitHub stehen da. Weicht der Rechner 
 
 - 27.12.2026, Feedback: Schnelle Spur vorgeschlagen. Betroffen ist gerade der Pull Request, den der Nutzer am häufigsten öffnet.
 - 27.12.2026, Projektleitung: Freigegeben, schnelle Spur, direkt nach 313. Freigeben und Mergen gegen genau den gezeigten Commit bleibt unverändert streng.
+- 27.12.2026, Umsetzung: **Gebaut, noch nicht gepusht** (`halt/372-312`), kommt nach 313.
+  - Die Plattform bestimmt, welcher Stand zu sehen ist, bei GitHub und Azure DevOps. Die Änderungen dazu liest der Rechner aus Git, wenn sie geholt sind, sonst kommen sie von GitHub. Bei Azure DevOps steht dann wie bisher „Diff nicht verfügbar“ mit „Commits holen“.
+  - Der Hinweis nennt eigene Commits und einen umgeschriebenen Branch, am Handy und am Rechner mit denselben Worten und ohne „Erneut versuchen“. Der alte Satz „Auf der Plattform steht ein anderer Stand“ ist weg.
+  - Sieben Fälle laufen mit echtem Git, jeder vergleicht vorher und nachher Branches, `HEAD` und Arbeitsordner.
+  - **Schreiben bleibt streng, mit einer Folge:** Vor dem Mergen zählt weiter der lokale Branch. Ist er älter als der gezeigte Stand, lehnt Minimap mit „veraltet“ ab, bis er nachgezogen ist. Das war vorher auch so.
+  - **Grenze:** Ob ein Branch umgeschrieben wurde, liest Minimap aus dem örtlichen Verlauf des geholten Branches. Fehlt der, erscheint nur die Zahl der eigenen Commits. Bei Forks ebenso.

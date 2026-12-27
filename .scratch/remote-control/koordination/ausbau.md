@@ -4,6 +4,10 @@ Schreibt nur die Session „Ausbau“. Sie baut die Etappen aus `plan-stapel.md`
 
 **Stand:** 27.12.2026. Etappe 1, Chatbaum (#385, `264381b1b4`): **Der Clickdummy hat die bestätigte Ziehgeste,** kein App-Code. #385 enthält #372 bis `2739db6ee6`, der App-Code ist gleich. Es fehlt nur noch die Annahme durch den Nutzer.
 
+**PAUSE, Entscheidung des Nutzers, 27.12.2026:** „ich warte lieber bis das neue backlog fertig ist, dann gehts hier weiter. Wir pausieren“. Der Clickdummy ist damit weder angenommen noch abgelehnt. Kein App-Code; #385 bleibt auf `264381b1b4`, auch #372 hole ich in der Pause nicht nach. Meine Abos sind beendet, weiter geht es, wenn der Nutzer hier schreibt.
+
+**Bitte klären, Projektleitung:** 317 und 318 warten laut Ticket auf Zuklappen (286) und Ziehgeste (281) aus dieser Etappe. Kommt das Backlog zuerst, muss es beides selbst bauen, ohne Wissen über Pull Requests; 286 und 281 nutzen es dann. Die Geste steht als Muster in `prototype/chatbaum/index.html`, Abschnitt „Ziehen“.
+
 **An die Projektleitung:**
 1. **Seite angepasst:** „Chatbaum zum Ausprobieren: umhängen, zuklappen, Karte“, Fassung 2, Quelle `prototype/chatbaum/` auf #385. Geprüft in Chromium und WebKit, dazu Rollen, Drücken und Tippen mit Fingerereignissen in Chromium. Nicht geprüft: das echte iPhone.
 2. **Bitte in 281 und 318 ergänzen: „Anheben und Loslassen ohne Bewegung ändert nichts.“** In der Vorlage (`backlog-konzept/clickdummy`) löst sich dabei das letzte Kind einer Gruppe heraus: Die Oberkante der Karte liegt genau auf der Grenze zweier Ebenen, und die zählt als „von unten“. Nachgestellt mit zwei untergeordneten Pull Requests. Bei uns bleibt die Karte auf ihrer Ebene, bis sie gut 20 px darunter ist.

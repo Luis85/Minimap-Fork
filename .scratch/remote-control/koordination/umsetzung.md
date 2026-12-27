@@ -2,9 +2,17 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:05 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:14 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## 312 gebaut, 313 in der CI (27.12.2026)
+
+**313, Schritt 1 und 2 sind gepusht** (`5869932925`). Die Schnellprüfung ist grün, der Rest läuft. Der Vergleichswert der laufenden App vor der Behebung liegt über fünf Minuten im Mittel bei 75 % Hauptthread.
+
+**312 ist fertig und wartet örtlich.** Ein Pull Request zeigt jetzt immer den Stand von GitHub, mit Prüfungen und Diskussion. Hat der Rechner eigene Commits oder wurde der Branch umgeschrieben, sagt das ein Satz. Mergen bleibt streng: Ist der lokale Branch älter, lehnt Minimap wie bisher ab, bis er nachgezogen ist.
+
+**Als Nächstes:** Sobald die CI grün ist, beende ich den Zug, damit die App das Update holt. Dann messe ich sie erneut und pushe 312.
 
 ## 313: Verursacher gefunden, zwei Schritte gebaut (27.12.2026)
 
@@ -17,8 +25,6 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 | mit Schritt 2, nur berührte Worktrees neu lesen | 8,5 % |
 
 Für die laufende App ist das noch nicht gemessen, dort arbeiten zusätzlich Chats. Anteile und Messweg stehen in 313. **Das Speichern der Verläufe** verursacht fast die ganze Schreibmenge, aber nur etwa 14 % eines Kerns, darum kommt es als Schritt 3 nach deinen Bedingungen.
-
-**Nächste Pushes:** Schritt 1, sobald `2739db6ee6` in der App läuft, dann Schritt 2, dann 312.
 
 **Auf #372:** 306, 155 und 157 (`2739db6ee6`), CI grün, belegte Kriterien abgehakt. Die App startet damit, sobald kein Chat arbeitet.
 
