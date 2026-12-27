@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-backlog-pflege-87d1c17"
 title: "Backlog aufräumen: elf Pläne aus offenen Pull Requests an einem Platz"
 stage: "refinement"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-27T20:56:56.160Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/backlog-pflege"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-27T20:56:56.160Z"
-updated_at: "2026-12-27T20:56:56.160Z"
-github: null
+updated_at: "2026-12-27T20:59:15.722Z"
+github:
+  number: 399
+  url: "https://github.com/MichaelKayos/Minimap/pull/399"
+  node_id: "PR_kwDOWAAyNc8AAAABarmsIw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:refinement"
+  milestone: null
+  head_sha: "bb5e17b844fb44014aac748f548ab53fab8c24b4"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 14920
+  deletions: 14
+  changed_files: 169
+  commits: 12
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-27T20:59:12Z"
+  updated_at: "2026-12-27T20:59:14Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-27T20:59:15.722Z"
 ---
 
 # Backlog aufräumen: elf Pläne aus offenen Pull Requests an einem Platz
 
-`pr-docs-backlog-pflege-87d1c17` · noch nicht auf GitHub · Stufe: refinement
+`pr-docs-backlog-pflege-87d1c17` · [#399](https://github.com/MichaelKayos/Minimap/pull/399) · Stufe: refinement
 
 ## Worum es geht
 
@@ -85,5 +123,10 @@ github: null
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-backlog-pflege-87d1c17 -->
 
 ## Kommentare
