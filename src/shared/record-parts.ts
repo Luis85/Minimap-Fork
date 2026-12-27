@@ -25,6 +25,8 @@ export interface RecordBody {
 /** Ein Abschnitt im Rumpf. Die Zeilen zählen ab null, der Text beginnt bei `content`, `end` gehört schon zum nächsten. */
 export interface RecordSection {
   name: string
+  /** Nur lokal. Die Klammerüberschrift könnte nach Wegfall einer Definition noch einen belegten Spiegel enthalten. */
+  unresolvedMirror?: boolean
   start: number
   content: number
   end: number

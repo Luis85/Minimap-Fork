@@ -1,0 +1,87 @@
+/** E306: Ein neuer Markdown-Verweis ist kein Nachweis für die Herkunft einer alten Zeile. */
+import { expect, it } from 'vitest'
+import { appendUnder, bodyText, MIRROR, readBody, withoutMirror } from '@src/shared/record-body'
+import { syncedBody } from '@scripts/lib/pr-record.mjs'
+
+const source = { number: 7, url: 'https://github.com/o/r/pull/7' }
+const label = 'Kommentare auf GitHub'
+const heading = '## [' + label + ']'
+const text = 'Text\n\n## Übergaben\n\nNur intern\n\n'
+const defined = 'Text\n\n[' + label + ']: ' + source.url
+const url = source.url + '#issuecomment-120'
+const own = '- 2026-12-22 · kim · Eigener Auszug ([Link](' + url + '))'
+const excerpt = heading + '\n\n' + own
+
+function sync(input: string, body: string, messages?: string[]) {
+  const comments = messages?.map((message) => ({
+    body: message,
+    url,
+    author: { login: 'kim' },
+    createdAt: '2026-12-22'
+  }))
+  return bodyText(syncedBody(readBody(input, undefined, 'hier'), { ...source, body, comments }, (local) => local))
+}
+
+it('schützt die Zeile auch bei einem ersten Abgleich ohne Kommentarliste', () => {
+  const current = sync(text + excerpt, defined)
+  const next = sync(current, defined, [])
+  expect(next).toContain(excerpt)
+  expect(next).toBe(current)
+})
+
+it('unterscheidet in lokalen Abschnitten lose Klammern vom Namen eines Abschnitts', () => {
+  const local = excerpt + '\n\n## [Mitarbeit]\n\nNotiz'
+  const body = readBody(text + local)
+  expect(withoutMirror(local, body)).toBe(local)
+  expect(appendUnder(local, '## Mitarbeit', '- kim', body)).toBe(local + '\n\n## Mitarbeit\n- kim')
+})
+
+it('lässt den Auszug bei einem weiteren echten Spiegel in Ruhe', () => {
+  const local = text + excerpt + '\n\n' + MIRROR + '\n\nNotiz'
+  const updated = sync(local, 'Text', ['Neu'])
+  expect(updated).toContain(local + '\n- 2026-12-22 · kim · Neu')
+  expect(sync(updated, 'Text', [])).toBe(local)
+})
+
+it('löscht ein gleichlautendes Zitat nicht anhand der Marke eines anderen Spiegels', () => {
+  const first = sync(text + MIRROR + '\n\nNotiz', 'Text', ['Eigener Auszug'])
+  const edited = first
+    .replace(own, own.replace('Eigener Auszug', 'Bearbeitet'))
+    .replace(MIRROR, excerpt + '\n\n' + MIRROR)
+  expect(sync(edited, 'Text', [])).toBe(edited)
+})
+
+it('bewahrt alte Linkzeilen unter unaufgelösten langen Verweisen', () => {
+  for (const suffix of ['[]', '[gh]']) {
+    const section = heading + suffix + '\n\n' + own
+    expect(sync(text + section, 'Text', [])).toBe(text + section)
+    const next = sync(text + section, defined + '\n\n[gh]: ' + source.url, [])
+    expect(sync(next, defined + '\n\n[gh]: ' + source.url, [])).toContain(section)
+  }
+})
+
+it('bewahrt ein identisches Zitat noch nach dem Auflösen des Verweises', () => {
+  const first = sync(text + MIRROR + '\n\nNotiz', 'Text', ['Eigener Auszug'])
+  const edited = first
+    .replace(own, own.replace('Eigener Auszug', 'Bearbeitet'))
+    .replace(MIRROR, excerpt + '\n\n' + MIRROR)
+  const updated = sync(edited, defined, [])
+  expect(updated).toContain(excerpt)
+  expect(sync(updated, defined, [])).toBe(updated)
+})
+
+it('erkennt die belegte geteilte Liste auch nach Wegfall der Definition', () => {
+  const local = heading + '\n\nEigene Zeile'
+  const first = sync(defined + '\n\n' + local, 'Text', ['Erster', 'Zweiter'])
+  const second = '- 2026-12-22 · kim · Zweiter'
+  for (const title of ['## Notizen', MIRROR, heading]) {
+    const next = title + '\n\nPrivat'
+    const edited = first.replace(second, next + '\n\n' + second)
+    const updated = sync(edited, 'Text', [])
+    expect(updated).toContain(local)
+    expect(updated).toContain(next)
+    expect(updated).not.toContain('Erster')
+    expect(updated).not.toContain('Zweiter')
+    expect(sync(updated, 'Text', [])).toBe(updated)
+  }
+})

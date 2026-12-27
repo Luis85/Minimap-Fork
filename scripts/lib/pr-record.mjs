@@ -612,6 +612,7 @@ function traced(lines, mirrors, stamp) {
   const keys = new Map()
   const comments = new Set()
   const markers = new Set()
+  if (!mirrors.length) return { comments, markers }
   let owner = 0
   for (let i = mirrors[0].content; i < lines.length; i++) {
     if (mirrors[owner + 1]?.content === i) owner++
@@ -652,27 +653,55 @@ function legacy(lines, { content, end }, pr) {
   return comments
 }
 
+/** Bei einer eingefügten Überschrift muss die Marke beide Teile lückenlos belegen.
+ * Ein Zitat aus einem anderen Spiegel oder eine leere Schutzmarke genügt nicht. */
+function mayTrace(lines, { content, end, unresolvedMirror }, next, stamp) {
+  let protectedLinks = false
+  for (let i = content; i < end; i++) {
+    const keys = mirrorStamps(lines[i])
+    if (keys?.length) return true
+    if (keys) protectedLinks = true
+  }
+  if (protectedLinks || !unresolvedMirror) return !protectedLinks
+  const limit = next?.end ?? lines.length
+  for (let row = end + 1; row < limit; row++) {
+    const keys = mirrorStamps(lines[row])
+    if (!keys) continue
+    let split = keys.length
+    while (split && row > end + 1 && lines[row - 1].startsWith('- ') && stamp(lines[row - 1]) === keys[split - 1]) {
+      row--
+      split--
+    }
+    if (!split || split === keys.length || split > end - content) return false
+    return keys.slice(0, split).every((key, i) => stamp(lines[end - split + i]) === key)
+  }
+  return false
+}
+
 /** Eine fremde Kopie kann auch ihre eigene Überschrift mitbringen. Dann zählt der belegte Spiegel der Akte. */
 function mirrorTarget({ lines, sections }, pr, stamp) {
-  const mirrors = sections.filter((section) => section.name === MIRROR)
+  const mirrors = sections.filter((section) => section.name === MIRROR || section.unresolvedMirror)
   if (!mirrors.length) return
-  const proof = { pr, ...traced(lines, mirrors, stamp) }
+  const known = mirrors.filter((section) => section.name === MIRROR)
+  const fallback = known[0] ?? mirrors[0]
+  const candidates = mirrors.filter((section, index) => mayTrace(lines, section, mirrors[index + 1], stamp))
+  const proof = { pr, ...traced(lines, candidates, stamp) }
   if (proof.comments.size) {
     let first = lines.length
     for (const at of proof.comments) first = Math.min(first, at)
-    return { ...mirrors.findLast((s) => s.content <= first), ...proof }
+    return { ...candidates.findLast((s) => s.content <= first), ...proof }
   }
   // Die Marke kann hinter einer nachträglich eingesetzten Überschrift stehen. Passt keine ihrer
   // Zeilen mehr, sind auch die Zeilen davor nicht als alte, unmarkierte Liste belegt.
-  if (lines.slice(mirrors[0].content).some((line) => mirrorStamps(line)?.length)) return { ...mirrors[0], ...proof }
+  if (lines.slice(mirrors[0].content).some((line) => mirrorStamps(line)?.length)) return { ...fallback, ...proof }
   // Auch eine alte Liste ohne Marke kann sich über mehrere gleichnamige Abschnitte verteilen.
   let linked
-  for (const section of mirrors) {
+  for (const section of known) {
     const comments = legacy(lines, section, pr)
     if (comments.size) linked ??= section
     for (const at of comments) proof.comments.add(at)
   }
-  return { ...(linked ?? mirrors[0]), ...proof }
+  return { ...(linked ?? fallback), ...proof }
 }
 
 /** Die letzte eigene Zeile in der alten Linkform, die nach dem Erneuern keine Marke mehr schützen würde. */
@@ -686,10 +715,13 @@ function unmarkedLink(visible, target, { content, end } = target) {
   return link
 }
 
-/** Eine aufgeteilte Liste kann auch außerhalb des erneuerten Abschnitts bearbeitete Linkzeilen enthalten. */
-function protectSplit(lines, layout, target) {
-  for (const section of layout.sections) {
-    if (section.name !== MIRROR || section.start === target.start) continue
+/** Schutz außerhalb der erneuerten Liste. Wenn erst die neue Beschreibung einen Verweis auflöst,
+ * darf der nächste Abgleich die bisherigen eigenen Zeilen nicht als alte GitHub-Liste lesen. */
+function protectSplit(lines, layout, target, updating, current) {
+  for (const [index, section] of layout.sections.entries()) {
+    if (updating && section.start === target.start) continue
+    const newlyLinked = section.unresolvedMirror && current.sections[index].name === MIRROR
+    if (!newlyLinked && !(updating && section.name === MIRROR)) continue
     const at = unmarkedLink(layout.lines, target, section)
     if (at !== undefined) lines[at] += '\n<!-- minimap: GitHub -->'
   }
@@ -717,17 +749,22 @@ function replaceLines(lines, visible, target, fresh, mark) {
 }
 
 /** Neue Kommentare stehen im Spiegel, auch wenn alte Zeilen hinter eine eigene Überschrift gerückt sind. */
-function withMirror(rest, pr, body) {
+function withMirror(rest, pr, body, previous = body) {
   const stamp = stampFor(body.id, pr)
   const lines = rest.split('\n')
-  const layout = recordLayout(rest, body)
+  // Für alte Linkzeilen zählt die Definition vor dem Ersetzen der Beschreibung.
+  const layout = recordLayout(rest, previous)
   const target = mirrorTarget(layout, pr, stamp)
-  const fresh = pr.comments.map(commentLine)
-  if (!fresh.length && !target?.comments.size) return rest
+  const fresh = Array.isArray(pr.comments) ? pr.comments.map(commentLine) : []
+  const updating = Array.isArray(pr.comments) && Boolean(fresh.length || target?.comments.size)
+  if (target) {
+    const changed = previous.description !== body.description && layout.sections.some((s) => s.unresolvedMirror)
+    protectSplit(lines, layout, target, updating, changed ? recordLayout(rest, body) : layout)
+  }
+  if (!updating) return lines.join('\n')
   const mark = `<!-- minimap: GitHub${fresh.map((line) => ' ' + stamp(line)).join('')} -->`
   if (!target) return [...(rest ? [rest, ''] : []), MIRROR, '', ...fresh, mark].join('\n')
   const { start, content, end, comments, markers } = target
-  protectSplit(lines, layout, target)
   const inside = replaceLines(lines, layout.lines, target, fresh, mark)
   const after = lines.slice(end).filter((_, i) => !comments.has(i + end) && !markers.has(i + end))
   return [...lines.slice(0, inside.length ? content : start), ...inside, ...after].join('\n').replace(/(?<!\n)\n+$/, '')
@@ -738,7 +775,7 @@ export function syncedBody(previous, pr, change) {
   const body = withDescription(previous ?? { description: '', rest: '' }, pr.body ?? '')
   return changeSections(body, (local) => {
     const sections = change(local, body) || EMPTY_REST
-    return Array.isArray(pr.comments) ? withMirror(sections, pr, body) : sections
+    return withMirror(sections, pr, body, previous)
   })
 }
 
