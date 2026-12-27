@@ -43,7 +43,8 @@ export const chatSchedule = defineOperation({
     'not answered yet; call again with the same input before you end your turn, because an open question ends with it. ' +
     'declined: they said no; do not ask again. not-allowed: they took the permission back; only they can give it ' +
     `again. too-soon: less than ${SOONEST_MINUTES} minutes. too-late: more than ${LATEST_MINUTES} minutes. ` +
-    `already-scheduled: one is open; take it back with chat.unschedule first. ${nowhere}`,
+    'already-scheduled: one is open; take it back first. chat.scheduled shows what is ' +
+    `open, chat.unschedule takes it back; if they are not among your tools, use call-operation with that id. ${nowhere}`,
   example: { minutes: 30, reason: 'Check whether the migration finished' }
 })
 

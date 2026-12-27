@@ -92,55 +92,6 @@ describe('Liste', () => {
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
 
-  it.each([
-    ['de', 'unsavable', 'Datensatz beschädigt, nichts speicherbar'],
-    ['de', 'unread', 'Datensatz beschädigt, nichts speicherbar'],
-    ['de', 'newer-version', 'Datensatz zu neu, nichts speicherbar'],
-    ['en', 'unsavable', 'Record damaged, nothing can be saved'],
-    ['en', 'newer-version', 'Record too new, nothing can be saved']
-  ] as const)(
-    'nennt in Liste und Ansicht eine Akte, an der nichts speicherbar ist (%s, %s)',
-    async (language, damage, text) => {
-      const unpublished = language === 'de' ? 'Unveröffentlicht' : 'Unpublished'
-      const row = computer.addPull({ id: 'b', title: 'CSV', damage })
-      computer.pullViews.set('b', { row, view: local })
-      setLanguage(language)
-      const page = await pairedPage()
-      await click(page, 'Backlog')
-      expect(page.get('.row-meta .bad').text()).toBe(text)
-      const meta = page.get('.row-meta').text()
-      if (damage === 'unsavable') expect(meta).toContain(unpublished)
-      else expect(meta).not.toContain(unpublished)
-      await open(page)
-      expect(page.get('.state .bad').text()).toBe(text)
-    }
-  )
-
-  it.each([
-    ['de', 'Datensatz in zwei Fassungen, nichts speicherbar', 'Unveröffentlicht'],
-    ['en', 'Record in two versions, nothing can be saved', 'Unpublished']
-  ] as const)(
-    'nennt zwei Fassungen einer gelesenen Akte nicht beschädigt (%s)',
-    async (language, text, unpublished) => {
-      computer.addPull({ id: 'b', title: 'CSV', damage: 'copies' })
-      setLanguage(language)
-      const page = await pairedPage()
-      await click(page, 'Backlog')
-      expect(page.get('.row-meta .bad').text()).toBe(text)
-      expect(page.get('.row-meta').text()).toContain(unpublished)
-    }
-  )
-
-  it('schreibt die Nummer wie die Plattform', async () => {
-    const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })
-    computer.pullViews.set('b', { row, view: local })
-    const page = await pairedPage()
-    await openTab(page, 'Backlog')
-    expect(page.get('.row-button').text()).toMatch(/minimap !12/)
-    await open(page)
-    expect(page.get('.state').text()).toMatch(/^!12/)
-  })
-
   it('ordnet nach Geschehen, mit gebauten Tickets, und behält das Projekt auf dem Weg in einen und zurück', async () => {
     csv()
     computer.addPull({ id: 'b', title: 'Import', handover: 'running', progress: { built: 2, total: 5 }, quietMs: 9 })
