@@ -1,12 +1,15 @@
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
-import { mount } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import PhoneComposer from '@src/renderer/src/phone/components/composer/PhoneComposer.vue'
 
 const composer = (props: Partial<InstanceType<typeof PhoneComposer>['$props']> = {}) =>
   mount(PhoneComposer, {
+    attachTo: document.body,
     props: { label: 'Nachricht', placeholder: 'Nachricht', ready: true, modelValue: 'Weiter', ...props }
   })
+enableAutoUnmount(afterEach)
+afterEach(() => vi.restoreAllMocks())
 const send = 'button[aria-label="Senden"]'
 const stop = 'button[aria-label="Unterbrechen"]'
 
@@ -72,4 +75,53 @@ it('lässt die Eingabetaste eine neue Zeile beginnen', async () => {
   const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
   view.get('textarea').element.dispatchEvent(enter)
   expect([enter.defaultPrevented, view.emitted('send')]).toEqual([false, undefined])
+})
+
+// remote-control/243
+describe('das Menü am Plus', () => {
+  const add = 'button[aria-label="Hinzufügen"]'
+  const words = (view: ReturnType<typeof composer>) => view.findAll('[role=menuitem]').map((item) => item.text())
+
+  it('bietet genau zwei Wege, ohne dem Text Fokus und Schreibmarke zu nehmen', async () => {
+    const view = composer({ rests: true })
+    const { element } = view.get('textarea')
+    element.focus()
+    element.setSelectionRange(3, 3)
+    await view.get(add).trigger('click', { detail: 1 })
+    expect(words(view)).toEqual(['Einfügen', 'Foto oder Datei'])
+    expect([document.activeElement, element.selectionStart]).toEqual([element, 3])
+    await view.get('.layer').trigger('click')
+    expect(words(view)).toEqual([])
+    expect([element.value, document.activeElement]).toEqual(['Weiter', element])
+  })
+
+  it('nennt den Grund, wo nur Text geht, und lässt das Einfügen weg, wo der Browser es nicht kann', async () => {
+    vi.spyOn(navigator.clipboard, 'read', 'get' as never).mockReturnValue(undefined as never)
+    const view = composer()
+    await view.get(add).trigger('click', { detail: 1 })
+    expect(words(view)).toEqual(['Foto oder Datei'])
+    expect(view.get('[role=menuitem]').attributes('disabled')).toBeDefined()
+    expect(view.get('[role=menu]').text()).toContain('Hier geht nur Text.')
+  })
+
+  it('geht mit der Tastatur auf den ersten Eintrag und mit Esc zurück ans Plus', async () => {
+    const view = composer()
+    view.get<HTMLButtonElement>(add).element.focus()
+    await view.get(add).trigger('click', { detail: 0 })
+    expect(document.activeElement?.textContent).toBe('Einfügen')
+    await view.get('[role=menuitem]').trigger('keydown', { key: 'Escape' })
+    expect([words(view), document.activeElement]).toEqual([[], view.get(add).element])
+  })
+})
+
+// remote-control/231
+it('ist in Ruhe eine Kapsel und zeigt den Fokus deutlich, wenn die Tab-Taste hineinführt', async () => {
+  const view = composer({ rests: true, modelValue: '' })
+  const form = view.get('form')
+  expect(form.classes()).not.toContain('open')
+  await view.get('textarea').trigger('focusin')
+  await view.get('textarea').trigger('keyup', { key: 'Tab' })
+  expect(form.classes()).toEqual(expect.arrayContaining(['open', 'tabbed']))
+  await view.get('textarea').trigger('pointerdown')
+  expect(form.classes()).not.toContain('tabbed')
 })

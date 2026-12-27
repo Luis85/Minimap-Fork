@@ -4,11 +4,11 @@
  */
 import { computed, inject, provide, reactive, ref, shallowReactive, type InjectionKey } from 'vue'
 import { MAX_IMAGES, type RemoteFile } from '../../../../shared/remote/images'
-import { copiedImages, isImage, pastesImages } from '../clipboard'
+import { isImage } from '../clipboard'
 import { readTextFile } from '../composer/read-text-file'
 import { shrinkImage } from '../composer/shrink-image'
 
-type Problem = 'limit' | 'model' | 'unreadable' | 'none' | 'denied' | 'file' | 'large'
+type Problem = 'limit' | 'model' | 'unreadable' | 'file' | 'large'
 interface Store {
   /** Die Bilder je Eingabefeld, als `data:`-Adressen. */
   images: Map<string, readonly string[]>
@@ -91,7 +91,7 @@ export function useImages(place: () => string, allowed: () => boolean | undefine
   }
   async function add(found: readonly Blob[]): Promise<void> {
     if (reading.value) return
-    problem.value = found.length ? undefined : 'none'
+    problem.value = undefined
     const at = place()
     const began = era()
     // Inzwischen entkoppelt: Nichts davon bleibt.
@@ -110,17 +110,6 @@ export function useImages(place: () => string, allowed: () => boolean | undefine
     } finally {
       reading.value = false
     }
-  }
-  /** Aus der Zwischenablage, auf Knopfdruck: iOS bietet „Einfügen“ in einem Textfeld bei einem Bild nicht an. */
-  async function paste(): Promise<void> {
-    let found: Blob[]
-    try {
-      found = await copiedImages()
-    } catch {
-      problem.value = 'denied'
-      return
-    }
-    await add(found)
   }
   function remove(index: number): void {
     problem.value = undefined
@@ -142,9 +131,7 @@ export function useImages(place: () => string, allowed: () => boolean | undefine
     allowed: computed(allowed),
     /** Mehr nimmt eine Nachricht nicht. */
     full: computed(() => count.value >= MAX_IMAGES),
-    pastes: pastesImages(),
     add,
-    paste,
     remove,
     removeFile,
     /** Vergisst, was gerade hinausging; auch wenn inzwischen ein anderes Feld dasteht. */

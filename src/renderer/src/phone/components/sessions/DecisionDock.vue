@@ -105,9 +105,8 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
 </template>
 
 <style scoped>
-.dock .actions .button.deny {
+.deny {
   margin-right: auto;
-  font-size: var(--text-m);
 }
 
 /* „Ablehnen“ bleibt schmaler; beide stehen auch bei 320 px in einer Zeile. */

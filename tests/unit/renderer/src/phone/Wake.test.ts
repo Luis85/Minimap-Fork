@@ -41,7 +41,7 @@ it('schaltet das Wecken mit Datei und Nachricht ein', async () => {
   await click(page, 'Wecken')
   await settle()
   expect(last()).toMatchObject({ id: 'chat', decision: 'wake', on: wake })
-  expect(page.find('.dock input').exists()).toBe(false)
+  expect(page.find('.dock input:not([type=file])').exists()).toBe(false)
 })
 
 it('zeigt als Wort, dass der Chat geweckt wird, und schaltet es dort aus', async () => {

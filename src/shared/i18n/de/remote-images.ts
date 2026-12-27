@@ -2,8 +2,7 @@
 export const remoteImages = {
   add: 'Hinzufügen',
   paste: 'Einfügen',
-  pick: 'Foto',
-  file: 'Datei',
+  pick: 'Foto oder Datei',
   removeFile: (name: string): string => `${name} entfernen`,
   /** Bilder und Dateien zusammen. */
   count: (count: number): string => (count === 1 ? '1 Anhang' : `${count} Anhänge`),
@@ -20,7 +19,7 @@ export const remoteImages = {
     unreadable: 'Bild nicht lesbar.',
     file: 'Nur Textdateien und Bilder.',
     large: 'Datei zu groß.',
-    none: 'Kein Bild in der Zwischenablage.',
+    none: 'Nichts zum Einfügen.',
     denied: 'Kein Zugriff auf die Zwischenablage.',
     here: 'Hier geht nur Text.'
   }

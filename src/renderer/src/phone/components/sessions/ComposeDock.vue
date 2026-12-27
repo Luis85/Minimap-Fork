@@ -69,7 +69,6 @@ const hint = computed(() => {
           :value="allowsAll ? 'all' : 'ask'"
           :shown="allowsAll ? messages.nativeDecision.all : messages.nativeOptions.askFirst"
           :disabled="locked"
-          class="access"
           @pick="$emit('allow-all', $event === 'all')"
         >
           <template #icon><ShieldCheck aria-hidden="true" /></template>
@@ -87,14 +86,5 @@ const hint = computed(() => {
   padding: 6px 6px 0;
   color: var(--muted);
   font-size: var(--text-m);
-}
-
-.access {
-  margin-right: auto;
-}
-
-/* „PR erstellen“ steht vor „Senden“ und „Unterbrechen“ (`PullButton.vue`). */
-.dock :deep(:is(.send, .interrupt)) {
-  order: 2;
 }
 </style>
