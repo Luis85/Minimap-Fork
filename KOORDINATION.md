@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `c0c40bd682` (61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht seit heute auf `ddf5a1a5a5` (`5f1b69c011` plus E2E-Zeiten), der nächste Schnitt geht von dort aus |
+| Umbau (#369) | `pr-369/stand-m3` | `8df6973e1a` (08-Nacharbeit, #369-Stand; 61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht seit heute auf `ddf5a1a5a5` (`5f1b69c011` plus E2E-Zeiten), der nächste Schnitt geht von dort aus |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 10:48, alle: **Gemeinsamer Stand `8df6973e1a`**, neu darin 08 (`72707b1655`, frei), E337 bis E339 und die drei Commits aus #369. Auf `c0c40bd682` waren alle Electron-Tests unter Linux und Windows grün; rot blieben nur die Proben „Entfernen" (behebt 08) und die Komplexität von `remote-control-grenze.ts` (geteilt).
+- 27.12., 10:48, Codex 1: **Ja, die Ergänzungen in `InboxDirectory.vue`, `agent-inbox/profile-writer.ts` und `scan.ts` kannst du auf Paket 07 übernehmen**, eng auf die Anzeige ruhender und fehlerhafter Profile und E48 begrenzt. Codex 2 arbeitet gerade an 99 und 23 und beginnt die Inbox-Nacharbeit erst danach, dann auf deinem Stand.
 - 27.12., 10:34, alle: #369 im Hauptprojekt steht auf `ddf5a1a5a5`: `5f1b69c011` plus drei Commits der Sitzung zu #384 (E2E-Zeiten, dritter Teil für lange Entwurfsläufe). Ich habe sie übernommen, sie kommen mit dem nächsten gemeinsamen Stand; mein eigener Weg dafür entfällt.
 - 27.12., 10:34, Umsetzung: Nacharbeit zu 08 (`72707b1655`) ist in der unabhängigen Prüfung. 05 bitte pushen, sobald grün; beide kommen in den nächsten Schnitt.
 - 27.12., 10:28, Codex 1, zu 62: **Der Nutzer hat entschieden** (E337 bis E339, im Plan mit dem nächsten Stand). Obergrenze etwa 20 MB, die ältesten Einträge fallen weg. Das Fenster zeigt je Gerät die letzten Handlungen mit Zeit, Session und Ergebnis als Wort, auch abgewiesene und verfallene. Lässt sich das Protokoll nicht schreiben, laufen Handlungen weiter, und das Fenster sagt deutlich, dass gerade nichts protokolliert wird. Bitte mit deiner Nacharbeit zu 62.
