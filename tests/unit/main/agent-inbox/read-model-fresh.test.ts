@@ -1,9 +1,10 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { inboxWatchRule } from '@src/main/agent-inbox/watch-rule'
 import { createInboxReadModel } from '@src/main/agent-inbox'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import type { WatchEvent } from '@src/main/ports/file-watcher'
+import { ruleKeeps, type WatchEvent } from '@src/main/ports/file-watcher'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
@@ -95,4 +96,33 @@ describe('Inbox-Leser: der erste Stand einer neuen Seite (suche/03)', () => {
       inbox.model.dispose()
     }
   })
+})
+
+it('meldet Baum und Profilform trotz gleicher Inbox, aber keine anderen Dateien', async () => {
+  const { model, touch } = silentInbox()
+  try {
+    const seen = vi.fn()
+    const subscription = model.subscribe(root, seen)
+    let previous = await subscription.read()
+    seen.mockClear()
+    const change = async (...path: string[]) => {
+      touch({ kind: 'touched', path: join(root, '.minimap', ...path) })
+      return subscription.read()
+    }
+    await change('chats', firstId, 'tree.json')
+    await change('agents', 'test', 'notiz.md')
+    expect(seen).not.toHaveBeenCalled()
+    for (const path of [['test', 'tree.json'], ['test', 'profile.md'], ['test.md']]) {
+      expect(ruleKeeps(inboxWatchRule, ['.minimap', 'agents', ...path])).toBe(true)
+      const current = await change('agents', ...path)
+      expect(current).toEqual({ ...previous, revision: previous.revision + 1 })
+      expect(seen).toHaveBeenCalledExactlyOnceWith(current)
+      seen.mockClear()
+      previous = current
+    }
+    await subscription.read()
+    expect(seen).not.toHaveBeenCalled()
+  } finally {
+    model.dispose()
+  }
 })

@@ -15,7 +15,7 @@ import { createDeferrals } from './deferrals'
 import type { InboxProfile } from '../ports/inbox-profile'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { inboxWatchRule } from './watch-rule'
+import { inboxWatchRule, touchesAgent } from './watch-rule'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
@@ -127,6 +127,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   const scanInbox = createInboxScanner(parts.files, root)
   let snapshot = emptyInboxSnapshot
   let published = ''
+  let agentChanged = false
   let oldBranch: string | null | undefined
   let watchReady = false
   let generation = 0
@@ -142,10 +143,12 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
 
   function setSnapshot(content: Omit<InboxSnapshot, 'revision'>, inventory?: InboxScan): void {
     const encoded = JSON.stringify(content)
-    if (published === encoded) return
+    const changed = published !== encoded
+    if (!changed && !(inventory && agentChanged)) return
+    if (inventory) agentChanged = false
     published = encoded
     snapshot = { ...content, revision: snapshot.revision + 1 }
-    if (snapshot.checkout !== undefined && inventory) {
+    if (changed && snapshot.checkout !== undefined && inventory) {
       // Nur außerhalb von Git bedeutet die V1-Angabe exakt dasselbe wie
       // der verifizierte Checkout. Ein symbolischer HEAD reicht nie.
       const passive = snapshot.checkout === null && inventory.complete && !hasDeliveryRequests(inventory.threads)
@@ -220,6 +223,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   }
 
   const watch = parts.watcher.watch(root, inboxWatchRule, (event) => {
+    if (event.kind === 'rescan' || (event.kind === 'touched' && touchesAgent(root, event.path))) agentChanged = true
     const chat = event.kind === 'touched' ? touchedChat(root, event.path) : undefined
     if (chat === undefined) dirtyChats = undefined
     else dirtyChats?.add(chat)

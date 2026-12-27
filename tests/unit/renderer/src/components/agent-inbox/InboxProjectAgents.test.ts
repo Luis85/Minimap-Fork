@@ -89,3 +89,22 @@ it('liest nach dem Speichern den Ordner neu und behält bei später Antwort die 
   expect(wrapper.get('tbody .state').text()).toBe('Doppelt')
   expect(wrapper.find('tbody button').exists()).toBe(false)
 })
+
+it('übernimmt im offenen Verzeichnis den Wechsel zum Ordner und einen Baumfehler auch bei gleichem Profil', async () => {
+  const item: AgentOverview = { ...inactive, id: 'tester', name: 'tester', project: 'file' }
+  const { wrapper, store } = await directory([item])
+  store.snapshot = snapshot([message(1)])
+  await flushPromises()
+  await wrapper.get('input').setValue('tester')
+  expect(wrapper.get('tbody').text()).toContain('Datei')
+  const change = async (agent: AgentOverview) => {
+    fakeApi().answer(minimapAgents.list, () => [agent])
+    store.snapshot = { ...store.snapshot, revision: store.snapshot.revision + 1 }
+    await flushPromises()
+  }
+  await change({ ...item, project: 'folder' })
+  expect(wrapper.get('tbody').text()).toContain('Ordner')
+  await change({ ...item, project: 'folder', status: 'behavior-invalid' })
+  expect(wrapper.get('tbody .state').text()).toBe('Verhalten fehlerhaft')
+  expect(wrapper.find('tbody button').exists()).toBe(false)
+})

@@ -45,13 +45,9 @@ onMounted(() => {
   void access.load()
   void agents.refresh()
 })
-// Änderungen an Chats allein erfordern kein erneutes Lesen der Projektagenten.
+// Baum und Profilform können sich ändern, obwohl der Inhalt der Inbox gleich bleibt.
 watch(
-  () =>
-    JSON.stringify([
-      store.snapshot.profiles.map(({ id, name }) => [id, name]),
-      store.snapshot.diagnostics.filter(({ kind }) => kind === 'profile')
-    ]),
+  () => store.snapshot,
   () => void agents.refresh()
 )
 /** Wofür der mitgelieferte Agent da ist, sagt der Katalog, in der Sprache des Fensters und nur in der Anzeige (REL-8). */
