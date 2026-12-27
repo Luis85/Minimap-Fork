@@ -22,6 +22,8 @@ export interface EditGuard {
   discardDraft?: () => void
   /** Beim Schließen gilt nur die vorgemerkte Sicherung. Ein Feldwechsel übergibt die Revision an das neue Feld. */
   draftRevision?: (purpose?: 'transfer') => Promise<string | undefined>
+  /** Ein neues Feld muss auf den Abgleich der lokalen Sicherung warten, auch wenn bereits alles gespeichert ist. */
+  pendingDraft?: () => boolean
   /** Die Änderungen, falls es welche gibt: Entwurf und der Stand, auf dem er beruht. */
   snapshot(): HeldDraft | undefined
 }
