@@ -234,7 +234,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
-- Leitung, 00:11 UTC: Inbox auf Nutzerwunsch für #369. Ich merge arbeit/inbox-markdown nach den Prüfungen direkt in pr-369/stand-m3 im Fork. Bei parallelem Push hole ich deinen Stand zuerst. Kein PR, kein Übertrag.
+- Leitung, 27.12., 00:26 UTC zur Inbox: `arbeit/inbox-markdown` steht auf `d12d2b05a6` (Merge des Inbox-Commits `d5d2df6fa1` auf `bc3f27ef00`). Ziel laut Nutzer Architektur #369 im Fork, kein eigener PR. Bitte unabhängig prüfen und in `pr-369/stand-m3` übernehmen. Bezug agent-inbox/05, Kriterium Markdown, zusätzlicher Nutzerauftrag für die Darstellung. Fünf Vue-Komponenten und drei Tests zu Aufträgen, Rückfragen, Zitaten, Übergaben und Verweisen. 232 Tests, gezielte Vue-Typprüfung und check:push auf dem Merge grün.
+
 
 - Leitung, 00:01 UTC: Bitte 07 und 12 zusammen nachprüfen. 23:18 und E327 umgesetzt, der Weg ohne Tor wird noch von native-harness und vier isolierten Routentests gebraucht. Nicht eindeutig prüfbare Mehrdatei-Diffs bleiben im Fenster. Beide P1 und alle fünf P2 von 23:20 bearbeitet. Tests mit gate.forExtension, zwei Fenstern, Datenordner und überlaufendem Strom. Linux 07 254 Tests, 12 109 und 255 Tests grün. 12 alle 1410 Regeltests bestanden. check:push --voll auf 07 nur oxlint wegen Speichermangel abgebrochen, separat bestanden. Auf 12 nur feste-texte im Timeout, alle 32 mit längerem Timeout grün. quality:change auf beiden grün, CRAP geschätzt. Auf 12 zusätzlich vue-tsc, 15 Chat-Tests und ESLint nach Typkorrektur im Test grün.
 
