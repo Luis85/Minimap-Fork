@@ -25,6 +25,7 @@ import { remoteFavorites } from './favorites'
 import { groupAccess } from './groups'
 import { remoteOrder } from './order'
 import { imageModels } from './image-models'
+import { lapsedMessages } from './lapsed-messages'
 import { goesOn, type GoesOn } from './resting'
 import { fileFinder } from './file-finder'
 import { remoteMentions } from './mentions'
@@ -62,9 +63,13 @@ export function directory(
   stopped?: AbortSignal
 ): SharedChat {
   const { now } = sources.clock
-  const waiting = waitingMessages()
-  /** Auch ein beendeter Chat, für den noch eine Nachricht wartet, bleibt stehen, bis der Nutzer über sie entscheidet. */
-  const stays: GoesOn = (item) => waiting.has(item) || goesOn(item, sources.wakes)
+  const lapsed = lapsedMessages({
+    store: sources.heldMessages,
+    isPaired: (device) => !!sources.devices?.list().some(({ id }) => id === device)
+  })
+  const waiting = waitingMessages(lapsed)
+  /** Auch ein beendeter Chat, für den noch eine Nachricht wartet oder verfiel, bleibt stehen, bis der Nutzer über sie entscheidet. */
+  const stays: GoesOn = (item) => waiting.has(item) || lapsed.has(item) || goesOn(item, sources.wakes)
   const remote = remoteSessions(sessions, sources, stays)
   const reading = remoteReading(sessions, sources, remote, stays)
   const nameOf = phoneNames(sources.phoneKey.read())
@@ -151,7 +156,21 @@ export function directory(
     now
   })
   const { list, begun } = sessionRows({
-    ...{ sessions, remote, projects, favorites, groups, order, waiting, pullsOf, chatAt, writable, current, now },
+    ...{
+      sessions,
+      remote,
+      projects,
+      favorites,
+      groups,
+      order,
+      waiting,
+      lapsed,
+      pullsOf,
+      chatAt,
+      writable,
+      current,
+      now
+    },
     ids: { idOf, knownId, keepOnly }
   })
   const pages = remotePages({
@@ -257,7 +276,7 @@ export function directory(
       },
       {
         ...sources,
-        ...{ publisher, readsImages, arrivals, waiting, wakes, links, mentions },
+        ...{ publisher, readsImages, arrivals, waiting, lapsed, wakes, links, mentions },
         goesOn: stays,
         held: () => pullSessions.isHeld(target),
         order: order && { ...order, valid: () => current() && order.valid(), ...(stopped && { stopped }) },
@@ -319,10 +338,13 @@ export function directory(
       const target = targetOf(id)
       const item = target && chatAt(target)
       const parts = item
-        ? [item.subscribe(changed, changed), ...[publisher, waiting, wakes, pages].map((own) => own.onChanged(changed))]
+        ? [
+            item.subscribe(changed, changed),
+            ...[publisher, waiting, lapsed, wakes, pages].map((own) => own.onChanged(changed))
+          ]
         : [
             sources.list.onListed(changed),
-            ...[sessions.overview, favorites, groups, order, waiting].map((own) => own.onChanged(changed))
+            ...[sessions.overview, favorites, groups, order, waiting, lapsed].map((own) => own.onChanged(changed))
           ]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     }

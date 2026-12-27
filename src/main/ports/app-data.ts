@@ -51,6 +51,8 @@ export const APP_FILES = {
   /** Die eigene Reihenfolge der Chats (remote-control/210). */
   chatOrder: 'chat-order.json',
   remoteIds: 'remote-ids.json',
+  /** Die Nachrichten vom Handy, die noch warten oder verfallen sind (remote-control/157). */
+  heldMessages: 'held-messages.json',
   /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
   chatWakes: 'chat-wakes.json',
   /** Was Agenten an ihren Chats verknüpft haben (remote-control/238). */

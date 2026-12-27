@@ -18,6 +18,7 @@ import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
+import { remoteLapsed } from './remote-lapsed'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -98,6 +99,7 @@ export const remote = {
   /** Im Lauf geht nichts ab; der Text bleibt im Feld. */
   afterwards: 'Entwurf für danach',
   waiting: remoteWaiting,
+  lapsed: remoteLapsed,
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   'certificate-changed': 'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.',

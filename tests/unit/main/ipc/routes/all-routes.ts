@@ -33,6 +33,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       chatGroups: profile.chatGroups,
       chatOrder: profile.chatOrder,
       chatWakes: profile.chatWakes,
+      heldMessages: profile.heldMessages,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},

@@ -1,6 +1,6 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
 import { computed, ref, shallowRef } from 'vue'
-import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
+import type { RemoteAction, RemoteLapsed, RemoteRequest, RemoteView } from '../../../../shared/remote'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import { mentionKey, type RemoteMentionRef } from '../../../../shared/remote/mentions'
 import {
@@ -152,6 +152,11 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     judged = unconfirmed(await hand(message), message)
   }
 
+  /** Eine verfallene geht unter ihrer alten Kennung: So kommt sie genau einmal an, und der Rechner legt ihre Anhänge dazu. */
+  async function resend({ id: request, text, mentions = [] }: RemoteLapsed): Promise<void> {
+    if (!busy.value) await hand({ ...nothingAttached, request, text, mentions })
+  }
+
   async function answer(order: (target: { id: string; sequence: number }) => Promise<Delivery>): Promise<boolean> {
     return deliver(async (target) => {
       const result = await order(target)
@@ -191,6 +196,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     decided,
     prompt,
     judge,
+    resend,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>
       answer((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>

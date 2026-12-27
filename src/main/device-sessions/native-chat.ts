@@ -17,6 +17,7 @@ import type { remoteArrivals } from './arrivals'
 import { treePage } from './branches'
 import type { ChatLinks } from './chat-links'
 import { ideaDraft } from './idea-draft'
+import type { LapsedMessages } from './lapsed-messages'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
 import { startWaiting } from './waiting-start'
@@ -65,6 +66,7 @@ export function nativeAccess(
     readsImages,
     arrivals,
     waiting,
+    lapsed,
     wakes,
     links,
     mentions,
@@ -78,6 +80,7 @@ export function nativeAccess(
     readsImages: ReadsImages
     arrivals: ReturnType<typeof remoteArrivals>
     waiting: WaitingMessages
+    lapsed: LapsedMessages
     wakes: Wakes
     links: Pick<ChatLinks, 'disconnect'>
     mentions: Pick<Mentions, 'resolve'>
@@ -121,6 +124,94 @@ export function nativeAccess(
   }
   const authorized = () => !order || order.valid()
   const sender = served ? order?.id : undefined
+  async function hand(
+    prompt: string,
+    sequence: number,
+    { request, attached, mayStart }: DeviceMessage & { request: string }
+  ): Promise<RemoteReceipt> {
+    if (!current()) return { reason: 'gone' }
+    // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
+    if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
+    const mentioned = await mentions.resolve(item.entry.environment, attached?.mentions)
+    if ('reason' in mentioned) return mentioned
+    const { items, named } = mentioned.value
+    if (!(await pathsAllowed()) || !current()) return { reason: 'gone' }
+    // Inzwischen noch einmal geschickt.
+    if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
+    /**
+     * Stellt sie an: Ist der Chat frei, beginnt sie sofort, sonst nach dem Lauf. Eine offene Rückfrage beantwortet sie
+     * damit nie.
+     */
+    const enqueue = async (): Promise<RemoteReceipt> => {
+      const over = item.snapshot.phase === 'ended' && !resting()
+      if (over || (resting() && !mayStart()) || !(await optionsFor(item, sessions))) return { reason: 'unsuited' }
+      if (!current()) return { reason: 'gone' }
+      const start = startWaiting(item, {
+        sessions,
+        prompt,
+        attached,
+        mentions,
+        current,
+        held,
+        authorized,
+        mayStart,
+        gate,
+        promptText,
+        pathsAllowed
+      })
+      const expired = order && (() => order.expired())
+      return waiting.add(item, { request, text: prompt, attached, named, start, sender, expired })
+    }
+    const state = item.snapshot
+    const moved = messageVersion(item) !== sequence
+    // Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist.
+    if (waiting.has(item) || queues() || (moved && !(working() && knew(sequence)))) return enqueue()
+    // In einen laufenden Auftrag lässt sich nur Text nachreichen.
+    if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
+      return { reason: 'unsuited' }
+    const options = await optionsFor(item, sessions)
+    if (!options || !item.permits(options)) return { reason: 'unsuited' }
+    if (!current()) return { reason: 'gone' }
+    if (state.phase === 'active') {
+      // Bis sie an der Reihe ist, kann der Zugang weg oder der Lauf vorbei sein.
+      const steered = await arrivals.steer(item, request, async () =>
+        current()
+          ? item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt })
+          : { reason: 'wrong-run' as const }
+      )
+      // Ein Adapter kann Nachreichen anbieten, obwohl die laufende Version es nicht unterstützt.
+      const unknown = 'reason' in steered && steered.reason === 'unsupported'
+      return missed(steered) || unknown ? enqueue() : receipt(steered)
+    }
+    const valid = () => current() && messageVersion(item) === sequence && writable()
+    if (!valid()) return enqueue()
+    const start = async (expectedSequence: number, still: () => boolean): Promise<RemoteReceipt> => {
+      const started = await startNative(
+        item,
+        {
+          sessionId: state.sessionId,
+          commandId: request,
+          expectedSequence,
+          options,
+          prompt,
+          ...attachmentsOf(attached ?? {}, items)
+        },
+        {
+          ...{ gate, promptText, profileSource: 'device' as const },
+          ...{ current: still, permission: still, checkReferences: pathsAllowed }
+        }
+      )
+      // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
+      if (missed(started)) return enqueue()
+      const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
+      return attached && refused ? { reason: 'unsuited' } : receipt(started)
+    }
+    if (!resting()) return start(sequence, valid)
+    const resumed = await item.resume()
+    if ('reason' in resumed) return receipt(resumed)
+    const version = messageVersion(item)
+    return start(version, () => current() && mayStart() && messageVersion(item) === version && writable())
+  }
   return {
     /** Ob die nächste Nachricht in den laufenden Auftrag geht. */
     canSteer: () => working() && steers() && mine(),
@@ -138,7 +229,7 @@ export function nativeAccess(
         sequence: before,
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
-        status: waiting.statusOf(item, status()),
+        status: lapsed.statusOf(item, waiting.statusOf(item, status())),
         history: arrivals.on(item, treePage(sessions, item, promptText)),
         ...(ending && { ending }),
         ...(unanswered(item) && { unanswered: true as const }),
@@ -149,6 +240,7 @@ export function nativeAccess(
         ...(resting() && { restarts: true as const }),
         ...(options && queues() && { queues: true as const }),
         ...waiting.viewOf(item),
+        ...lapsed.viewOf(item),
         ...wakes.viewOf(item),
         writable: !!options && writable() && item.permits(options) && before === messageVersion(item)
       }
@@ -160,7 +252,10 @@ export function nativeAccess(
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
       if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
       if (input.decision === 'rename') return rename(input.name)
-      if (input.decision === 'withdraw') return waiting.withdraw(item, input.message, sender)
+      if (input.decision === 'withdraw') {
+        const waits = waiting.withdraw(item, input.message, sender)
+        return 'value' in waits ? waits : lapsed.withdraw(item, input.message, sender)
+      }
       if (input.decision === 'go-on') return waiting.goOn(item, sender)
       if (input.decision === 'wake') return wakes.set(item, input)
       if (input.decision === 'daily') return wakes.setDaily(item, input)
@@ -187,94 +282,14 @@ export function nativeAccess(
       )
       return receipt(answer)
     },
-    async send(
+    /** `request`: Die Kennung des Auftrags; so steht er auch im Verlauf. Eine verfallene geht unter ihrer alten noch einmal. */
+    send: (
       prompt: string,
       sequence: number,
-      /** `request`: Die Kennung des Auftrags; so steht er auch im Verlauf. */
       { request = crypto.randomUUID(), attached, mayStart }: DeviceMessage
-    ): Promise<RemoteReceipt> {
-      if (!current()) return { reason: 'gone' }
-      // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
-      if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
-      const mentioned = await mentions.resolve(item.entry.environment, attached?.mentions)
-      if ('reason' in mentioned) return mentioned
-      const { items, named } = mentioned.value
-      if (!(await pathsAllowed()) || !current()) return { reason: 'gone' }
-      // Inzwischen noch einmal geschickt.
-      if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
-      /**
-       * Stellt sie an: Ist der Chat frei, beginnt sie sofort, sonst nach dem Lauf. Eine offene Rückfrage beantwortet sie
-       * damit nie.
-       */
-      const enqueue = async (): Promise<RemoteReceipt> => {
-        const over = item.snapshot.phase === 'ended' && !resting()
-        if (over || (resting() && !mayStart()) || !(await optionsFor(item, sessions))) return { reason: 'unsuited' }
-        if (!current()) return { reason: 'gone' }
-        const start = startWaiting(item, {
-          sessions,
-          prompt,
-          attached,
-          mentions,
-          current,
-          held,
-          authorized,
-          mayStart,
-          gate,
-          promptText,
-          pathsAllowed
-        })
-        const expired = order && (() => order.expired())
-        return waiting.add(item, { request, text: prompt, attached, named, start, sender, expired })
-      }
-      const state = item.snapshot
-      const moved = messageVersion(item) !== sequence
-      // Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist.
-      if (waiting.has(item) || queues() || (moved && !(working() && knew(sequence)))) return enqueue()
-      // In einen laufenden Auftrag lässt sich nur Text nachreichen.
-      if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
-        return { reason: 'unsuited' }
-      const options = await optionsFor(item, sessions)
-      if (!options || !item.permits(options)) return { reason: 'unsuited' }
-      if (!current()) return { reason: 'gone' }
-      if (state.phase === 'active') {
-        // Bis sie an der Reihe ist, kann der Zugang weg oder der Lauf vorbei sein.
-        const steered = await arrivals.steer(item, request, async () =>
-          current()
-            ? item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt })
-            : { reason: 'wrong-run' as const }
-        )
-        // Ein Adapter kann Nachreichen anbieten, obwohl die laufende Version es nicht unterstützt.
-        const unknown = 'reason' in steered && steered.reason === 'unsupported'
-        return missed(steered) || unknown ? enqueue() : receipt(steered)
-      }
-      const valid = () => current() && messageVersion(item) === sequence && writable()
-      if (!valid()) return enqueue()
-      const start = async (expectedSequence: number, still: () => boolean): Promise<RemoteReceipt> => {
-        const started = await startNative(
-          item,
-          {
-            sessionId: state.sessionId,
-            commandId: request,
-            expectedSequence,
-            options,
-            prompt,
-            ...attachmentsOf(attached ?? {}, items)
-          },
-          {
-            ...{ gate, promptText, profileSource: 'device' as const },
-            ...{ current: still, permission: still, checkReferences: pathsAllowed }
-          }
-        )
-        // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
-        if (missed(started)) return enqueue()
-        const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
-        return attached && refused ? { reason: 'unsuited' } : receipt(started)
-      }
-      if (!resting()) return start(sequence, valid)
-      const resumed = await item.resume()
-      if ('reason' in resumed) return receipt(resumed)
-      const version = messageVersion(item)
-      return start(version, () => current() && mayStart() && messageVersion(item) === version && writable())
-    }
+    ): Promise<RemoteReceipt> =>
+      lapsed.resend(item, { request, attached, sender }, (all) =>
+        hand(prompt, sequence, { request, attached: all, mayStart })
+      )
   }
 }
