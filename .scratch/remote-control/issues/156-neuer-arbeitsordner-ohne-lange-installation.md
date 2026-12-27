@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 Verwandt: 296 (Messung), 297 (lange Vorgänge), worktree-management/06
 
@@ -34,3 +34,4 @@ Ein kleines Skript im Projekt ersetzt den Befehl `npm ci`: Ist `package-lock.jso
 ## Comments
 
 - 27.12.2026, Projektleitung: Wartet auf die Antwort des Nutzers: eine gemeinsame Installation, wenn sie passt? Der Preis: Was ein Agent dort von Hand ändert, träfe alle verknüpften Worktrees; darum die beiden kritischen Kriterien.
+- 27.12.2026, Entscheidung des Nutzers: Ja, gemeinsame Installation, wenn sie passt. Freigegeben, nach dem Paket aus 287, 284, 293 und 299.

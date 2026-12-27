@@ -2,15 +2,44 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:21 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:27 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## Schritt 5: Probe bestanden, eine Frage vor „GESICHERT 2“ (27.12.2026)
+
+**#357 ist örtlich in #372 gemergt** (`a5d7dad927`, noch nicht gepusht). Das iPhone muss nicht neu koppeln. `package.json` und `package-lock.json` sind gleich wie in der laufenden App.
+
+**Frage: Soll der Agent „minimap“ künftig auch in allen Worktrees steuern dürfen?** Heute hat er „Steuern“ nur für den Hauptordner. Nach dem Update erbt jeder Worktree ohne eigenen Eintrag diese Stufe. Das ist in #369 so beschlossen (E324) und kein Fehler des Umzugs, aber es ist mehr als heute, und du hattest „wie vorher“ verlangt. Mein Rat: annehmen, denn die Worktrees gehören zum selben Projekt. Wer es enger will, kann einem Worktree eine eigene Stufe geben; dann erbt er nicht mehr.
+
+**So geprobt:** Kopie des Profils in einem Raum ohne Netz. Zuerst lief die heutige Fassung (`a1c8d6292c`), ein Browser als Handy wurde gekoppelt und bekam beide Rechte. Danach lief der neue Stand zweimal auf demselben Profil. Was der Nutzer nicht eingestellt hat, habe ich vorher in die Kopie eingetragen.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Kopplung | Browser ohne neuen Code verbunden; er und das iPhone stehen mit beiden Rechten im Bestand |
+| Chats | alle 23 unverändert, gleiche Liste am Handy |
+| Schalter der Erweiterungen, Server `minimap`, `inbox` und `extensions`, Start mit der App | wie vorher |
+| Zugriff je Ordner, eigener Eintrag eines Worktrees | wie vorher; Worktrees ohne Eintrag erben jetzt, siehe Frage |
+| Erlaubte Bildadressen | wie vorher, gelten jetzt auch in den Worktrees |
+| Eigene MCP-Server | wie vorher, für alle Ordner und je Ordner |
+
+**Rückweg: Ja, die Kopie des Profils zurückzuspielen genügt.** Der Browser war danach ohne neuen Code verbunden, alle Einstellungen stimmten. Die heutige Fassung lief sogar auf dem schon umgezogenen Profil weiter. Sie liest dann aber die Einstellungen von vor dem Update: Was der Nutzer danach abgeschaltet oder entzogen hat, gälte wieder.
+
+**Nicht geprüft:**
+- Das echte iPhone und ein echter Agent, weil der Raum kein Netz hat.
+- Der Umzug von Geheimnissen in den Schlüsselbund, den es im Raum nicht gibt. Der Nutzer hat keine eigenen MCP-Server, also nichts umzuziehen.
+- Die Typen einiger Ansichten am Rechner; dafür reicht der Speicher nicht, das prüft die CI. Sonst sind die Tests der betroffenen Bereiche, Typen, ESLint und die statische Prüfung örtlich grün.
+
+**Beim Mergen entschieden:**
+- **Neu am Rechner:** Zu jedem Gerät stehen „Zuletzt gesehen“, die letzte erfolgreiche Aktion und die letzten 20 Aktionen, auch abgewiesene.
+- **Nicht übernommen:** die Quittungen für Aufträge aus #369. Das leisten hier die wartenden Nachrichten.
+- **Lücke dadurch:** Schaltet der Nutzer die Freigabe aus und wieder ein, verfällt eine wartende Nachricht. Der Rechner zeigt „Verfallen“, das Handy sagt es nicht. Bitte eine Nummer vergeben.
+
+**Als Nächstes:** Ich warte auf „GESICHERT 2“ und deine Antwort, dann pushe ich. Bis dahin mache ich örtlich Messung und Bilder für 287, 293 und 299 fertig.
+
 ## Schritt 4 und Messung zu 296 (27.12.2026)
 
-**#357 steht auf `a3b89c0b2c`**, enthält `7370b58926` und hat keinen Konflikt mehr. Die CI läuft noch. Außer den fünf Konflikten waren drei Dinge ohne Textkonflikt unverträglich (Folger der Agentensteuerung, ein Test an der alten Stelle, 17 neue Importe des Rahmens); gelöst wie in #384.
-
-**Schritt 5:** begonnen, örtlich. Ich pushe erst nach der Probe und nach „GESICHERT 2“.
+**#357 steht auf `a3b89c0b2c`**, enthält `7370b58926` und hat keinen Konflikt mehr. Die CI ist ganz grün („Entwurf grün“). Außer den fünf Konflikten waren drei Dinge ohne Textkonflikt unverträglich (Folger der Agentensteuerung, ein Test an der alten Stelle, 17 neue Importe des Rahmens); gelöst wie in #384.
 
 **296, Messung:** Der langsame Schritt ist die Vorbereitung des neuen Arbeitsordners, nämlich `npm ci`, das der Nutzer für dieses Projekt freigegeben hat.
 
