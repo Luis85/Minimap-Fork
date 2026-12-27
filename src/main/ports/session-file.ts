@@ -4,6 +4,10 @@ import type { StoredFile } from './call-files'
 
 export interface TurnProcess {
   pid: number
+  /** Startzeit in Millisekunden seit 1970, für alle Register des eigenen Prozesses gleich. */
+  startedAt: number
+  /** Vom Betriebssystem belegter Start, auch für fremde Prozesse, sofern verlässlich lesbar. */
+  startOf?(pid: number): string | undefined
   exited(pid: number): boolean
 }
 
