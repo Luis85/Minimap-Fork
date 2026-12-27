@@ -129,6 +129,29 @@ describe('Eingaben und Meldungen beim Schreiben', () => {
     expect(model.dirty.value).toBe(false)
   })
 
+  it('lädt nach dem Schreibfehler die jüngere Meldung des neuen Feldes', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model: first } = setup(() => write.promise)
+    first.accept(text('x', 'h1'))
+    first.input('EINS')
+    const saved = first.save()
+    await Promise.resolve()
+    first.input('x')
+    first.accept(text('ÄLTER', 'h2'))
+    const { model } = setup()
+    model.restore(first.snapshot()!)
+    model.accept(text('JÜNGER', 'h3'))
+    write.resolve({ ok: false, reason: 'failed', message: 'Keine Rechte' })
+    expect(await saved).toBe(false)
+    await vi.waitFor(() => expect(model.saving.value).toBe(false))
+    expect(model.draft.value).toBe('x')
+    expect(model.notice.value).toBe('changed')
+    model.reload()
+    expect(model.draft.value).toBe('JÜNGER')
+    expect(model.base.value).toEqual({ text: 'JÜNGER', hash: 'h3' })
+    expect(model.dirty.value).toBe(false)
+  })
+
   it.each(['vorher', 'danach', 'angestellt', 'alte Meldung'])(
     'erhält bei zwei Aufträgen die behaltene Rücknahme bis zur ersten fremden Meldung (%s)',
     async (when) => {
