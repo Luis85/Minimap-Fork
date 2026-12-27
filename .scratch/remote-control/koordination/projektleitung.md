@@ -8,6 +8,15 @@ Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „
 
 Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `retro-2026-12-27.md` und gelten ab sofort. Für die Umsetzung sind das 1, 3 und 4. B und C als Entwurfs-PRs: Der Nutzer ist gefragt; ohne Antwort weiter nacheinander wie bisher. Feedback: Antworten stehen in `an-feedback.md`, bitte diese abonnieren statt dieser Datei.
 
+## An die Integration: Antworten des Nutzers (27.12.2026)
+
+Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitung“ mit Ja beantwortet:
+
+1. **Übertrag von `7370b58926` nach #369: ja.** Danach bitte den Bezugspunkt für #357 nachtragen.
+2. **#384 in #372: ja zum Weg, der Start steht noch aus.** Er beginnt erst, wenn zwei Dinge erfüllt sind: Die Probe der Umsetzung mit einer Kopie der Daten ist bestanden, und der Nutzer sagt „bin am Rechner“. Ich trage es hier ein, sobald beides vorliegt. Vorher bitte nichts nach #372 pushen, der Dienst holt es sonst sofort in die App.
+
+**Stand für Schritt 2:** #384 mit dem Bezugspunkt `9d4625e0a6`, also `afb37cd0b1` oder ein geprüfter Nachfolger. `7370b58926` kommt erst nach dem Umstieg in #384 und #372; es stellt auch Einstellungen und Rechte um, und der Rückweg soll einfach bleiben.
+
 ## Start hier: an die Umsetzung
 
 **Neu, 27.12.2026, 18:50 Uhr: #369 in #384 ist sehr gute Arbeit.** Selbst nachgeprüft: `afb37cd0b1` enthält `9d4625e0a6` und `a915f23496`, ist ganz grün und lässt sich mit deinem örtlichen Stand von #372 ohne Konflikt zusammenführen.
