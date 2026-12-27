@@ -19,6 +19,7 @@ import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
 import { chatWord, statusWords } from '../parts/words'
 import {
+  areaBlock,
   back,
   copyText,
   folderOf,
@@ -47,7 +48,8 @@ const pullAction = computed(() => chat.value && chatPullAction(chat.value))
 const blocked = computed(() => {
   if (!chat.value) return
   if (studio.value && revision.value?.result !== 'accepted') return 'Prüfe zuerst den Entwurf im Studio.'
-  if (s.is.noBacklog) return 'Das Backlog ist am Rechner ausgeschaltet.'
+  const reason = areaBlock('B1')
+  if (reason) return reason
   if (s.is.noGit) return 'Dieser Ordner hat kein Git. Plane den PR lokal im Backlog.'
   if (folderOf(chat.value) === 'Hauptordner') return 'Im Hauptordner geht das nicht. Beginne einen Chat in einem neuen Worktree.'
   if (chat.value.status === 'running') return 'Warte auf das Ende des Laufs.'

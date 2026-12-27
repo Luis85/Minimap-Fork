@@ -12,7 +12,7 @@
 | `GroupTitle` und `StateWord` | Überschrift, UBadge oder UIcon mit Wort | Das Wort folgt [der Liste der Stände](../../prototype/zielbild/parts/words.ts). Nur die Zahl am Reiter zählt, was dich im aktiven Projekt braucht. Bei Arbeitsständen zählt die Gruppe einmal. |
 | Hinweise | UAlert über dem Kopf oder neben der betroffenen Stelle | Verbindung und Update lassen sich schließen. Vor dem Neuladen warnt die Seite bei Anhängen. Bei Entzug ersetzt Z3 die ganze Ansicht einschließlich der Navigation. |
 
-Eine Detailseite behält den Reiter, über den sie betreten wurde. Eine Prüfansicht nennt vor der Aktion Ziel, Leserkreis, Inhalt und gegebenenfalls Basis. Das gilt für C7, I2 und F2. Schließen und Abbrechen führen zur Quelle. Bei unklarem Ausgang prüft die Seite den Stand vor einem weiteren Versuch.
+Eine Detailseite behält den Reiter, über den sie betreten wurde. Wird ein Bereich abgeschaltet, fallen seine Ansichten aus beiden Richtungen des Verlaufs. Ein offener Chat bleibt erreichbar. Der Rückweg führt dann zur Chatliste. Eine Prüfansicht nennt vor der Aktion Ziel, Leserkreis, Inhalt und gegebenenfalls Basis. Das gilt für C7, I2 und F2. Schließen und Abbrechen führen zur Quelle. Bei unklarem Ausgang prüft die Seite den Stand vor einem weiteren Versuch.
 
 **Berührung.** Nur offene Menüs und Blätter, ausgewählte Reiter, Filter und Einträge sowie Sperren werden hervorgehoben (259). Auch die Bausteine von Nuxt UI und das ältere Eingabefeld bleiben beim Darüberfahren und Drücken ruhig. Der Prototyp entfernt diese Regeln beim Bauen und beim lokalen Start.
 

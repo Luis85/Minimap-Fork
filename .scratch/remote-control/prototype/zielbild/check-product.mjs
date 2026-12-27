@@ -42,6 +42,31 @@ export async function checkProduct({
     assert.equal(await access.textContent(), before)
   }
 
+  // Backlog ausblenden, während der zugehörige Chat offen bleibt. Auch der Rückweg überspringt das Backlog.
+  await start('B2=p41')
+  await tap('Zur Session')
+  await toggle('Backlog aus')
+  await title('Suchindex bauen')
+  assert.equal(await button(/^Backlog/).count(), 0)
+  assert.equal(await button(/^Chats/).getAttribute('aria-current'), 'page')
+  await back()
+  await title(/Shop.*Chats/)
+  await measure('Rückweg bei ausgeschaltetem Backlog')
+  await tap('Prototyp')
+  await role('tab', 'Ansichten').tap()
+  await tap(/^B5 Backlog/)
+  await closed()
+  await title(/Shop.*Chats/)
+  await text('Das Backlog ist am Rechner ausgeschaltet.')
+  await start('I2')
+  await toggle('Inbox aus')
+  await title(/Shop.*Chats/)
+  assert.equal(await button(/^Inbox/).count(), 0)
+  await start('E3')
+  await toggle('Rechner ohne Fenster (#384)')
+  await title('Einstellungen')
+  assert.equal(await button(/^Agenten/).count(), 0)
+
   // Ein anderer PR im anderen Projekt darf keine Änderungen, Kommentare oder Aufträge aus „Shop“ übernehmen.
   await start('B2=p7')
   await role('tab', 'Änderungen').tap()

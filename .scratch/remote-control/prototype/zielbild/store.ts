@@ -124,8 +124,30 @@ export function startAccess(parent?: Chat) {
 
 export const here = computed<Place>(() => s.way.at(-1) ?? { view: 'H1' })
 
+/** Dieselbe Regel für die Leiste, das Sprungziel und beide Richtungen im Verlauf. */
+export function areaBlock(view: ViewId) {
+  if (view.startsWith('B') && s.is.noBacklog) return 'Das Backlog ist am Rechner ausgeschaltet.'
+  if (view.startsWith('I') && (s.is.noInbox || s.is.serverMode)) return 'Die Inbox ist am Rechner nicht verfügbar.'
+  if ((view === 'E2' || view === 'E3') && s.is.serverMode) return 'Öffne am Rechner ein Fenster für die Agentenverwaltung.'
+}
+
+const alternative = (view: ViewId): ViewId => (view.startsWith('E') ? 'E1' : 'C1')
+watch(
+  () => [s.is.serverMode, s.is.noInbox, s.is.noBacklog],
+  () => {
+    const visible = (place: Place) => !areaBlock(place.view)
+    const first = s.way[0]?.view
+    s.future = s.future.filter(visible)
+    const path = s.way.filter(visible)
+    if (first && areaBlock(first) && path[0]?.view !== alternative(first)) path.unshift({ view: alternative(first) })
+    s.way = path
+  }
+)
+
 /** Öffnet eine Ansicht über der jetzigen. */
 export function go(view: ViewId, id?: string, panel?: Place['panel']): void {
+  const reason = areaBlock(view)
+  if (reason) return say(reason)
   s.future = []
   const place: Place = id === undefined ? { view } : { view, id }
   if (panel) place.panel = panel
@@ -190,6 +212,11 @@ export function jump(view: ViewId, id = views[view].sample): void {
     return
   }
   s.paired = true
+  const reason = areaBlock(view)
+  if (reason) {
+    openTab(alternative(view))
+    return say(reason)
+  }
   const device = view === 'E1' || view === 'F1' || view === 'F2'
   if (s.is.noProjects && !device) return openTab('H1')
   const project = [...s.chats, ...s.pulls, ...s.threads, ...s.watchers].find((item) => item.id === id)?.project
@@ -429,8 +456,9 @@ export function forward(): void {
 /** Nur ein erreichbares Detail darf am Haus wieder angeboten werden (131). */
 export function targetOf({ view, id }: Place) {
   if (view === 'C3') return chatOf(id)
-  if (view === 'I2' && !s.is.noInbox && !s.is.serverMode) return s.threads.find((one) => one.id === id)
-  if (view === 'B2' && !s.is.noBacklog) {
+  if (areaBlock(view)) return
+  if (view === 'I2') return s.threads.find((one) => one.id === id)
+  if (view === 'B2') {
     const pull = pullOf(id)
     if (pull && visiblePull(pull)) return pull
   }
@@ -455,6 +483,7 @@ export function folderOf(chat: Chat): string {
 /** Auch ein alter Direktlink endet in einem verständlichen Zustand mit Rückweg. */
 export const missing = computed(() => {
   const { view, id } = here.value
+  if (areaBlock(view)) return true
   switch (view) {
     case 'C3':
     case 'I2':

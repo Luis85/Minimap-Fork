@@ -37,15 +37,6 @@ watch(
   () => s.revision,
   () => attachments.forget()
 )
-watch(
-  () => [s.is.serverMode, s.is.noInbox, s.is.noBacklog],
-  () => {
-    const { view } = here.value
-    if ((s.is.serverMode || s.is.noInbox) && view.startsWith('I')) jump('C1')
-    if (s.is.serverMode && ['E2', 'E3'].includes(view)) jump('E1')
-    if (s.is.noBacklog && view.startsWith('B')) jump('C1')
-  }
-)
 
 const page = ref<'phone' | 'style' | 'system'>('phone')
 const open = ref(false)

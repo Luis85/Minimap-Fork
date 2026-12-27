@@ -6,16 +6,12 @@ import { firstChat } from '../first-project'
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { back, chatOf, checkingPull, go, here, ideaFor, pullOf, s, visiblePull } from '../store'
+import { areaBlock, back, chatOf, checkingPull, go, here, ideaFor, pullOf, s, visiblePull } from '../store'
 
 const chat = computed(() => chatOf(here.value.id))
 const pull = computed(() => pullOf(chat.value?.pull))
-const unavailable = computed(() =>
-  s.is.noBacklog
-    ? 'Das Backlog ist am Rechner ausgeschaltet.'
-    : pull.value && !visiblePull(pull.value)
-      ? 'Der PR ist in diesem Ordner nicht verfügbar.'
-      : undefined
+const unavailable = computed(
+  () => areaBlock('B1') ?? (pull.value && !visiblePull(pull.value) ? 'Der PR ist in diesem Ordner nicht verfügbar.' : undefined)
 )
 const plan = computed(() => chat.value && ideaFor(chat.value))
 const parts = computed(() =>
