@@ -98,7 +98,7 @@ it('öffnet ein Artefakt des Chats, springt nur zu bekannten Nachrichten und ver
   const chat = '.minimap/chats/' + entry.threadId + '/'
   const plan = chat + 'artifacts/plan.md'
   entry.references = [{ kind: 'artifact', path: plan }]
-  entry.body = `[Plan](${plan}) [Zeile](src/x.ts:12) [Da](${chat}${uid(1)}.md) [Weg](${chat}${uid(9)}.md)`
+  entry.body = `[Plan](${plan}) [Zeile](src/x.ts:12) [Da](${chat}${uid(1)}.md) [Weg](${chat}${uid(9)}.md) [Kopf](${chat}thread.md) [Stelle](src/x.ts:4-8)`
   const { wrapper, pinia } = mountWithApp(InboxMessageRow, { props: { message: entry, profiles: [] } })
   useInboxStore(pinia).snapshot = snapshot([message(1), entry])
   const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(true)
@@ -111,6 +111,11 @@ it('öffnet ein Artefakt des Chats, springt nur zu bekannten Nachrichten und ver
   ])
   expect(wrapper.emitted('jump')).toEqual([[uid(1)]])
   expect(wrapper.find('[role=status]').exists()).toBe(false)
+  for (const link of links.slice(4)) await link.trigger('click')
+  expect(file.mock.calls.slice(2)).toEqual([
+    [chat + 'thread.md', undefined],
+    ['src/x.ts', { line: 4, endLine: 8 }]
+  ])
   await links[3]!.trigger('click')
   expect(wrapper.emitted('jump')).toHaveLength(1)
   expect(wrapper.get('[role=status]').text()).toBe('Ziel nicht gefunden')
