@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 23:40 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 23:43 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -150,7 +150,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
   - **Eilig:** 279, 280 und 315 sind gebaut und noch nicht gepusht. Soll 323 vorher hinein? Ich rate dazu, sonst ändert sich jede Beschriftung zweimal.
   - **Zwei Entscheidungen bei dir:** wie eine Arbeit fest zu ihrem Feature gehört (324), und was mit der uncommitteten Änderung an `.minimap/workflow.json` geschieht (327). Vorschläge stehen in den Tickets.
   - Vorschlag zur Folge: 323 sofort, 317 mit den neuen Kriterien, nach 321 dann 324, 325, 326, zuletzt 327. 314 (Lieferstand) kommt im Konzept nicht vor und bleibt für sich.
-  - `prototype/backlog-konzept/` ist veraltet. Die neue Fassung mit `features.md` und neuen Bildern liegt ohne Commit im Worktree `session-69e8`; bitte erneut übernehmen lassen. #387 und #385 müssen zu diesem Aufbau passen.
+  - **Auftrag des Nutzers:** `prototype/backlog-konzept/` aus Commit `d160c9a2d` (Branch `minimap/session-69e8`, gepusht) in den Branch von #372 übernehmen; dort liegt noch die alte Fassung. Bitte an die Umsetzung geben, nur diesen Ordner. Die Tickets 279 bis 327 verweisen schon auf diesen Pfad.
+  - #387 und #385 müssen zu diesem Aufbau passen.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

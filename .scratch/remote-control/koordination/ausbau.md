@@ -6,7 +6,24 @@ Schreibt nur die Session „Ausbau“. Sie baut die Etappen aus `plan-stapel.md`
 
 **PAUSE, Entscheidung des Nutzers, 27.12.2026:** „ich warte lieber bis das neue backlog fertig ist, dann gehts hier weiter. Wir pausieren“. Der Clickdummy ist damit weder angenommen noch abgelehnt. Kein App-Code; #385 bleibt auf `264381b1b4`, auch #372 hole ich in der Pause nicht nach. Meine Abos sind beendet, weiter geht es, wenn der Nutzer hier schreibt.
 
-**Bitte klären, Projektleitung:** 317 und 318 warten laut Ticket auf Zuklappen (286) und Ziehgeste (281) aus dieser Etappe. Kommt das Backlog zuerst, muss es beides selbst bauen, ohne Wissen über Pull Requests; 286 und 281 nutzen es dann. Die Geste steht als Muster in `prototype/chatbaum/index.html`, Abschnitt „Ziehen“.
+**Referenz, Vorgabe des Nutzers, 27.12.2026 abends:** „wir haben das backlog konzept aktualisiert und setzen es jetzt um. das ist die referenz für dich“. Gelesen: `konzept.md`, `features.md` und der Clickdummy auf `40cb54f47b`, dazu 317, 319 und 323 bis 327. Die Pause bleibt. Der Chatbaum nutzt später die Liste aus 317 und die Geste aus 318, statt eigene zu bauen.
+
+**Was das am Chatbaum ändert** (vom Nutzer am 27.12.2026 angenommen; den Clickdummy ziehe ich nach der Pause nach):
+
+| Punkt | Bisher (Clickdummy, 286, 281) | Nach der Referenz |
+| --- | --- | --- |
+| Zuklappen | nur über „⋯“ | Pfeil links an der Zeile (K1); „⋯“ behält den Eintrag |
+| Zugeklappt | eigene Zeile „n Chats zugeklappt“ | „n darunter“ in der Zeile selbst; dritte Zeile nennt, wie viele dich brauchen (K3). Der Tipp direkt dorthin bleibt, 286 verlangt ihn. |
+| Alles zuklappen | nicht enthalten | Knopf im Kopf, zweiter Tipp stellt den Stand davor wieder her (K1) |
+| Zeile | Titel bis zu zwei Zeilen | Titel eine Zeile, dritte Zeile nur bei Besonderem (K4) |
+| Einzug | bis zur fünften Ebene | ebenso (K4), Maße aus 317 |
+| Gefilterte Liste | nicht gezeigt | ohne Baum und ohne Ziehen, das Kind nennt klein seinen übergeordneten Chat (K4, K5) |
+| Unterordnen | per Ziehen als Erster, über „⋯“ als Letzter | einheitlich wie 318 |
+| Pull Request auf der Karte | „auf #212“ | gleich, mit den Daten aus 319 |
+
+**Entschieden vom Nutzer, 27.12.2026 („accepted“ auf meine Frage mit Empfehlung):** „Arbeit“ statt „PR“ (E10) gilt auch in Chat und Mindmap, etwa bei „PR erstellen“.
+
+**Bitte, Projektleitung:** die Tabelle in 286 und 281 nachtragen und die Sprache in 249, 250, 309 und 158. 323 nimmt Chat und Mindmap bisher aus; ob die schon vorhandenen Texte dort mit 323 oder erst mit Etappe 1 wechseln, legst du fest. Den genauen Wortlaut zeige ich dem Nutzer im Clickdummy.
 
 **An die Projektleitung:**
 1. **Seite angepasst:** „Chatbaum zum Ausprobieren: umhängen, zuklappen, Karte“, Fassung 2, Quelle `prototype/chatbaum/` auf #385. Geprüft in Chromium und WebKit, dazu Rollen, Drücken und Tippen mit Fingerereignissen in Chromium. Nicht geprüft: das echte iPhone.

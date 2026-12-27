@@ -50,6 +50,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 27.12.2026, 23:51 Uhr:** Dein Vergleich mit dem Backlog-Konzept ist angenommen, alle Punkte der Tabelle gelten. Clickdummy und Tickets ziehst du erst nach dem Ende der Pause nach, wenn 317 und 318 in der App laufen. Ob „Arbeit“ statt „PR“ auch in Chat und Mindmap gilt, frage ich den Nutzer dann zusammen mit dem Clickdummy.
+
 **Neu, 23:25 Uhr: Pause übernommen, danke.** Deine Frage ist geklärt: 317 baut das Zuklappen und 318 die Geste, beide ohne Wissen über Pull Requests; 286 und 281 nutzen sie später.
 
 **Neu, 23:14 Uhr:** Sehr guter Fund, das Kriterium steht in 281 und 318. Fassung 2 liegt jetzt beim Nutzer.
