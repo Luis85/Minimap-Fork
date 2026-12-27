@@ -11,6 +11,8 @@ interface Connection {
 interface Access {
   /** Wie der Anbieter der Session seine Eingabe zeigt (`promptReaderOf`). */
   input: PromptReader
+  /** Eine Eingabe vom Gerät gilt nur dem angezeigten Bildschirm und wartet nicht auf eine freie Eingabe. */
+  shown?(screen: TerminalScreen): boolean
   current(): boolean
   stillAllowed(): Promise<boolean>
   verifyTarget?(): Promise<boolean>
@@ -44,27 +46,41 @@ async function ready(access: Access) {
   if (!input.isFree(listed)) return undefined
   if (!(await allowed(access))) return undefined
   const before = await connection.screen()
+  if (before && access.shown && !access.shown(before)) return undefined
   return before && input.showsEmptyPrompt(before, listed.name) ? { connection, name: listed.name } : undefined
 }
 
-async function write(access: Access, connection: Connection, data: string) {
+async function write(
+  access: Access,
+  connection: Connection,
+  data: string,
+  matches?: (screen: TerminalScreen) => boolean
+) {
   if (access.verifyTarget && !(await access.verifyTarget())) return false
   if (!(await allowed(access)) || !access.current()) return false
+  // Während der Prüfung kann das Terminal eine Freigabe erfragen. Vor dem Einfügen zählt
+  // das vom Gerät gesehene Bild, vor Enter die Eingabe mit dem Auftrag in derselben Session.
+  // Eine wechselnde Fußzeile außerhalb der Eingabe darf den Versand nicht verhindern.
+  if (access.shown) {
+    const latest = await connection.screen()
+    if (!latest || !(matches ?? access.shown)(latest) || !access.current()) return false
+  }
   return connection.write(data)
 }
 
 export async function deliverPrompt(access: Access, prompt: string) {
   const { input } = access
-  const slot = await waitFor(access, () => ready(access))
+  const slot = access.shown ? await ready(access) : await waitFor(access, () => ready(access))
   if (!slot || !access.current()) return false
   const { connection, name } = slot
   // Das Terminal verarbeitet Zeilenumbrüche nur innerhalb eines eingefügten Blocks als Text.
   if (!(await write(access, connection, bracketedPaste(prompt)))) return false
+  const matches = (screen: TerminalScreen) => input.holdsCommand(screen, prompt, name)
   const typed = await waitFor(access, async () => {
     const screen = await connection.screen()
-    return screen && input.holdsCommand(screen, prompt, name) ? true : undefined
+    return screen && matches(screen) ? true : undefined
   })
-  if (!typed || !(await write(access, connection, '\r'))) return false
+  if (!typed || !(await write(access, connection, '\r', matches))) return false
   return !!(await waitFor(access, async () => {
     const screen = await connection.screen()
     return screen && input.showsEmptyInput(screen) ? true : undefined

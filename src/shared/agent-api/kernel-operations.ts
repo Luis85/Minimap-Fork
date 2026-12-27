@@ -30,6 +30,7 @@ import {
   nativeFolderSkills,
   nativeFolders
 } from './operations/native-preflight'
+import { remoteScreen, remoteInput } from './operations/remote-terminal'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
@@ -348,7 +349,9 @@ export const KERNEL_OPERATIONS = [
   nativeFolderFiles,
   nativeFolderSkills,
   nativeFolders,
-  sessionsRename
+  sessionsRename,
+  remoteScreen,
+  remoteInput
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

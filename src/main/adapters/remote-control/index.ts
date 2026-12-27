@@ -301,7 +301,14 @@ async function respond(
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
   const { patienceMs = PATIENCE_MS } = serving
-  const scope = { token, chat, devices, finish, patienceMs, allowed: () => chat.current() && devices.allows(token) }
+  const scope = {
+    token,
+    chat: chat.withToken?.(token) ?? chat,
+    devices,
+    finish,
+    patienceMs,
+    allowed: () => chat.current() && devices.allows(token)
+  }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
   if (method === 'GET') return read(url, response, scope)

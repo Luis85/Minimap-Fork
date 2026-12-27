@@ -72,7 +72,7 @@ it('eine Erweiterung (plugin) erreicht sie auch dann nicht, wenn sie sie unter `
   expect(devices.recognize(token)).toMatchObject({ control: false, start: false })
 })
 
-it('ein Gerätetoken ist kein Aufrufer am Tor', async () => {
+it('ein Gerätetoken ersetzt kein Client-Token am normalen Eingang', async () => {
   const { calls, devices, gate, token } = await setup()
   for (const { operation, input } of calls)
     expect(await gate.answer({ operation, caller: { reason: 'no-caller' }, input })).toEqual({ reason: 'no-caller' })

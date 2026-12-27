@@ -41,7 +41,7 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  remote?: RemoteSources & { admin: DeviceAdminOf; operations?: AgentOperationParts },
+  remote?: RemoteSources & { operations?: AgentOperationParts; admin: DeviceAdminOf },
   glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
