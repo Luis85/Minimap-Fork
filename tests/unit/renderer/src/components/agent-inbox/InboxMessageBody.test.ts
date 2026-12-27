@@ -32,3 +32,33 @@ it('zeigt Verweise über Abschnittsgrenzen und belässt Quelltext und HTML als T
   expect(wrapper.find('script').exists()).toBe(false)
   expect(wrapper.get('.handoff details:last-child pre').text()).toBe(body)
 })
+
+it('erhält Typen, Dateinamen und Code auch im Titel einer zusammengeklappten Übergabe', () => {
+  const body = '## Map<string, User> in __init__.py\n\n## `<Foo>`\n\n## **Ende**'
+  const { wrapper } = mountWithApp(InboxMessageBody, { props: { message: message(1, { kind: 'handoff', body }) } })
+  cleanups.push(() => wrapper.unmount())
+  expect(wrapper.get('.handoff').attributes('open')).toBeUndefined()
+  expect(wrapper.get('.handoff > summary').text()).toContain('Map<string, User> in __init__.py')
+  expect(
+    wrapper
+      .findAll('.handoff details summary')
+      .slice(0, 3)
+      .map((title) => title.text())
+  ).toEqual(['Map<string, User> in __init__.py', '<Foo>', 'Ende'])
+  expect(wrapper.find('foo').exists()).toBe(false)
+})
+
+it('zeigt im aufgeklappten Modus alle Abschnitte einer Übergabe, den Quelltext erst auf Wunsch', () => {
+  const body = '## Plan\n\nA\n\n## Mitte\n\nB\n\n## Ende\n\nC'
+  const { wrapper } = mountWithApp(InboxMessageBody, {
+    props: { expanded: true, message: message(1, { kind: 'handoff', body }) }
+  })
+  cleanups.push(() => wrapper.unmount())
+  expect(wrapper.get('.handoff').attributes('open')).toBeDefined()
+  expect(wrapper.findAll('.handoff details').map((d) => d.attributes('open') !== undefined)).toEqual([
+    true,
+    true,
+    true,
+    false
+  ])
+})

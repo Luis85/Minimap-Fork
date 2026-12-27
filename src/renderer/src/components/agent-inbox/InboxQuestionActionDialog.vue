@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useInboxLink } from '../../composables/use-inbox-references'
 import { computed, ref } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
@@ -19,6 +20,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; send: [action: QuestionAction['action']] }>()
 const t = useMessages()
+const { follow, linkFailed } = useInboxLink(() => props.question.references)
 const words = computed(() => t.value.inbox.questions)
 const recipient = ref(props.recipients[0] ?? '')
 const note = ref('')
@@ -59,7 +61,11 @@ function submit(): void {
       </button>
     </header>
     <form class="question-action" @submit.prevent="submit">
-      <div v-if="kind !== 'dismiss'" class="question-context"><InboxMessageBody :message="question" /></div>
+      <blockquote v-if="kind !== 'dismiss'" class="question-context">
+        <bdi>{{ nameOf(question.from, profiles, t.inbox.owner) }}</bdi>
+        <InboxMessageBody :message="question" @follow="follow" />
+      </blockquote>
+      <p v-if="linkFailed" role="status">{{ t.inbox.chatWrites.lost }}</p>
       <label v-if="kind !== 'dismiss'" class="field"
         >{{ words.addressedTo }}
         <select v-model="recipient">
@@ -104,6 +110,10 @@ p {
   overflow-wrap: anywhere;
 }
 .question-context {
+  color: var(--muted);
+  border-inline-start: 3px solid var(--line);
+  padding-inline-start: 12px;
+  margin: 0;
   min-width: 0;
   max-height: min(35vh, 300px);
   overflow: auto;
