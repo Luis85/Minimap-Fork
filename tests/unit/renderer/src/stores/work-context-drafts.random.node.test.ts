@@ -6,8 +6,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { LOST_BY_DISCARD, randomDrafts, REMOVED_BEFORE } from './work-context-drafts.random.testutil'
 
-vi.mock('@src/main/adapters/sqlite/work-context-worker?modulePath', () => ({ default: '' }))
-
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 

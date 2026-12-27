@@ -8,8 +8,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
-import { workContextClient } from '@src/main/ports/work-context-store'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
+import { workContextStock } from '@tests/support/work-context-stock'
 import { fakeApi } from '../../../api-module'
 
 /**
@@ -24,7 +24,6 @@ export const REMOVED_BEFORE = [32569] as const
 const STEPS = 32
 /** Jeder Ablauf beginnt zur selben Zeit. */
 const START = Date.parse('2026-12-27T10:00:00Z')
-const FIRST_ENTRY = '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a01'
 
 type Drafts = ReturnType<typeof useWorkContextDraftsStore>
 type Texts = Pick<WorkContextDraftState, 'changes'>
@@ -56,11 +55,6 @@ async function finished<T>(work: Promise<T>, limit: number): Promise<T> {
 const textsOf = (drafts: readonly Texts[]) =>
   drafts.flatMap(({ changes }) => changes.flatMap((change) => (change.kind === 'add' ? [change.entry.text] : [])))
 
-function valueOf<T>(reply: { value: T } | { reason: string }): T {
-  if ('reason' in reply) throw new Error(reply.reason)
-  return reply.value
-}
-
 /** Gleichverteilt in [0, 1), aus `seed` immer dieselbe Folge. */
 function numbers(seed: number) {
   let state = seed * 7919
@@ -69,27 +63,7 @@ function numbers(seed: number) {
 
 /** Der echte Bestand hinter einer Leitung, die zögert und Antworten verliert; er arbeitet Anfragen der Reihe nach ab. */
 async function world(random: () => number, faults: number) {
-  // Als Name geladen: Das Modul gehört zum Hauptprozess, und seine Typen kennt die Prüfung der Oberfläche nicht.
-  const { workContextDatabase } = await vi.importActual<{
-    workContextDatabase: (path: string) => (request: unknown) => unknown
-  }>('@src/main/adapters/sqlite/work-context-worker')
-  const execute = workContextDatabase(':memory:')
-  const store = workContextClient(
-    async (request) => execute(structuredClone(request)) as never,
-    () => Date.now()
-  )
-  const place = { kind: 'git', path: '/a/main', folder: 'f-a', anchor: 'g-a', anchorPath: '/a/main/.git' }
-  const binding = valueOf(await store.bind(place as never))
-  if (binding.kind !== 'bound') throw new Error('Projekt nicht zugeordnet')
-  const { projectId } = binding
-  const { id } = valueOf(
-    await store.create(projectId, {
-      operationId: crypto.randomUUID(),
-      title: 'S',
-      entries: [{ id: FIRST_ENTRY, section: 'notes', text: 'Ziel' }],
-      provenance: { origin: 'user' }
-    } as never)
-  )
+  const { id, store, projectId, provenance, ...stock } = await workContextStock()
   const net = { faults }
   let last = 0
   async function wired<T>(run: () => Promise<T>, canFail = false): Promise<T | { reason: 'storage' }> {
@@ -103,24 +77,13 @@ async function world(random: () => number, faults: number) {
   }
   const api = fakeApi()
   const { saveDraft, update, drafts, discardDraft } = contract.workContexts
-  api.answer(saveDraft, ({ draft }) => wired(() => store.saveDraft(projectId, id, draft as never)) as never)
-  api.answer(
-    update,
-    ({ id: _id, ...change }) =>
-      wired(() => store.update(projectId, id, { ...change, provenance: { origin: 'user' } } as never), true) as never
+  api.answer(saveDraft, ({ draft }) => wired(() => store.saveDraft(projectId, id, draft)))
+  api.answer(update, ({ id: _id, ...change }) =>
+    wired(() => store.update(projectId, id, { ...change, provenance }), true)
   )
-  api.answer(drafts, () => wired(() => store.drafts(projectId, id)) as never)
-  api.answer(discardDraft, ({ draftId }) => wired(() => store.discardDraft(projectId, id, draftId)) as never)
-  const rows = async () => valueOf(await store.drafts(projectId, id))
-  const current = async () => valueOf(await store.read(projectId, id))
-  /** Jeder Text, der je in einer bestätigten Fassung stand. */
-  async function confirmed() {
-    const texts = new Set<string>()
-    for (let revision = 1; revision <= (await current()).revision; revision++)
-      for (const { text } of valueOf(await store.revision(projectId, id, revision)).entries) texts.add(text)
-    return texts
-  }
-  return { id, net, rows, current, confirmed }
+  api.answer(drafts, () => wired(() => store.drafts(projectId, id)))
+  api.answer(discardDraft, ({ draftId }) => wired(() => store.discardDraft(projectId, id, draftId)))
+  return { id, net, ...stock }
 }
 
 function openWindow(): Drafts {
@@ -153,7 +116,7 @@ export async function randomDrafts(seed: number): Promise<RandomResult> {
 async function run(seed: number): Promise<RandomResult> {
   const random = numbers(seed)
   const hasTwo = seed % 8 >= 6
-  const { id, net, rows, current, confirmed } = await world(random, seed % 2 === 0 ? 0.4 : 0)
+  const { id, net, rows, current, everConfirmed } = await world(random, seed % 2 === 0 ? 0.4 : 0)
   const windows = [openWindow(), openWindow()] as const
   const trail: string[] = []
   const pending: Promise<unknown>[] = []
@@ -215,7 +178,7 @@ async function run(seed: number): Promise<RandomResult> {
   async function look() {
     const shown = [...(await current()).entries.map(({ text }) => text), ...textsOf(await rows())]
     const here = new Set([...shown, ...windows.flatMap(openIn)])
-    const ever = await confirmed()
+    const ever = await everConfirmed()
     for (const text of typed) if (!here.has(text) && !dropped.has(text)) (ever.has(text) ? removed : lost).add(text)
   }
   await look()
