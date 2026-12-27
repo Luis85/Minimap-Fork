@@ -5,18 +5,11 @@
  */
 import type { RemoteSettings, RemoteUnsaved } from '../../shared/remote'
 import type { Disposable } from '../ports/disposable'
-import type { RemoteControl, RemoteShare } from '../ports/remote-control'
-import type { NativeSessions } from '../sessions'
-import type { ContextGate } from '../work-contexts'
-import { directory } from './directory'
+import type { RemoteShare } from '../ports/remote-control'
 import type { DeviceAdmin, RemoteSources } from './sources'
 
-export function remoteShares(
-  host: RemoteControl | undefined,
-  sessions: NativeSessions,
-  sources?: RemoteSources,
-  gate?: ContextGate
-) {
+export function remoteShares(sources?: RemoteSources) {
+  const host = sources?.host
   /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
   type Slot = { share?: RemoteShare; watching?: Disposable | undefined }
   let slot: Slot | undefined
@@ -98,13 +91,13 @@ export function remoteShares(
   async function start() {
     if (slot) return inspect()
     if (!host || !sources || !devices || !certificate) return { reason: 'unavailable' } as const
-    const owner: Slot = { watching: sources.list.keepWatching() }
+    const owner: Slot = { watching: sources.gate.keepWatching() }
     slot = owner
     const current = () => slot === owner
     // Vor dem Server: Was nur im Bestand steht und nicht im Journal, kommt nicht herein (E169).
     await devices.check()
     if (!current()) return { reason: 'off' } as const
-    const result = await host(directory(sessions, sources, current, gate), devices, certificate, sources.log)
+    const result = await host(sources.gate.connect(current), devices, certificate, sources.log)
     if ('reason' in result) {
       if (current()) stop()
       return result
