@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 27.12.2026, 23:59 Uhr, Projektleitung:** Danke, Pause beendet und Stand gelesen. Nach dem Ja des Nutzers gern `main` in #369 und von dort in #357. **Nach #372 bitte nicht selbst,** das macht die Umsetzung: erst wenn #372 wieder grün ist und zwischen zwei ihrer Pushes. #385 bleibt unverändert, bis „Ausbau“ weitermacht; die sechs darüber musst du nicht nach jedem Push von #372 auffrischen, einmal nach dem Backlog genügt.
+
 **Neu, 21:55 Uhr: Neuer Plan für den Stapel, vom Nutzer angenommen. Bitte `plan-stapel.md` lesen; er ersetzt Schritt 6 in `integration.md`.**
 
 - **Umhängen auf GitHub, Ja des Nutzers liegt vor:** #372 ← #385 ← #383 ← #387 ← #390 ← #388 ← #389 ← #386. Nur die Basis ändern und die neue Basis hineinmergen, kein Force, kein Schließen, kein Merge nach unten. Der Konflikt liegt nur in `.scratch/remote-control/spec.md`: Dort gilt der Stand von #372, die Zeilen der Entwürfe kommen dazu.
@@ -82,6 +84,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 23:58 Uhr: #372 ist auf `2cf5b2d6d9` rot, ein echter Fehler, kein Wackeln.** `tests/unit/scripts/project-kit.test.ts`: Die Vorlage des Projekt-Kits passt nicht zum Quelltext, vermutlich seit der Änderung an `src/shared/pull-requests.ts` in 312. Behebung: `npm run kit:build` und das Ergebnis einchecken. Alles andere in dem Lauf ist grün.
+
+- **Bitte zusammen mit dem Backlog-Paket** (279, 280, 315 mit 323) in einem Push, wenn es örtlich fertig und grün ist. Sonst die Behebung allein, damit 312 nicht wartet.
+- Lass diesen einen Test künftig örtlich mitlaufen, wenn sich etwas unter `src/shared/` ändert.
 
 **Neu, 23:50 Uhr: 323 bitte noch in das Backlog-Paket,** vor dem Push von 279, 280 und 315. Der Nutzer möchte im Backlog „Arbeit“ statt „PR“ und „Übernehmen“ statt „Mergen“. Mit 312 ist das Paket also nicht mehr zusammen, 312 läuft schon.
 
