@@ -7,7 +7,7 @@ import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import { agentBlock, assistant, contextFor, initialSelection, openEvidence } from '../first-project'
-import { chatOf, folderOf, here, newId, projectName, pullOf, reply, s, say, swap } from '../store'
+import { chatOf, folderOf, here, newId, projectName, pullOf, reply, s, say, startAccess, swap } from '../store'
 
 const source = computed(() => chatOf(here.value.id))
 const project = s.project ?? 'shop'
@@ -24,7 +24,7 @@ const draftKey = origin
       : 'new-' + project
 s.startOptions[draftKey] ??= {
   place: source.value || origin ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main',
-  access: s.defaults.access === 'Nur lesen' ? 'read' : 'ask',
+  access: startAccess() === 'Nur lesen' ? 'read' : 'ask',
   model: s.defaults.model,
   effort: 'Mittel',
   take: { message: true, answer: true, files: false }

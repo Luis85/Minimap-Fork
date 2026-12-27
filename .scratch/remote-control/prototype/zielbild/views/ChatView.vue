@@ -2,7 +2,7 @@
 /** Ein Chat (C3) mit seinen Sonderformen „Nur lesen“ und Terminal, dazu „Mehr“ (C8) als Blatt darüber. */
 import { logo } from '../brand'
 import { computed, nextTick, ref, watch } from 'vue'
-import { titleFrom, type Message } from '../data'
+import { titleFrom, type Chat, type Message } from '../data'
 import ApprovalCard from '../parts/ApprovalCard.vue'
 import ChatActions from '../parts/ChatActions.vue'
 import ChatDetails from '../parts/ChatDetails.vue'
@@ -34,6 +34,7 @@ import {
   visiblePull,
   reply,
   sendNext,
+  startAccess,
   s,
   say
 } from '../store'
@@ -134,29 +135,25 @@ function restore() {
 function branch(text: string) {
   if (!s.is.canStart || s.is.offline) return
   const one = chat.value!
-  const made = {
-    ...one,
+  const made: Chat = {
     id: newId('zweig'),
-    watcher: undefined,
-    references: undefined,
-    changedFiles: undefined,
+    project: one.project,
+    parent: one.id,
     title: titleFrom(text),
     gist: text,
-    parent: one.id,
-    pull: undefined,
-    favorite: false,
-    createdByAgent: false,
-    group: undefined,
-    request: undefined,
-    queued: [],
-    activity: undefined,
-    usage: undefined,
-    subscriptions: [],
-    wake: false,
+    status: 'running',
+    age: 'gerade eben',
+    context: null,
+    access: startAccess(one),
+    model: one.model,
+    provider: one.provider,
+    agentName: one.agentName,
+    worktree: one.worktree,
+    ...(one.effort && { effort: one.effort }),
     // Die neue Session übernimmt das Gespräch. Erstellte Seiten gehören weiterhin zur Quelle.
     messages: [
       ...one.messages.slice(0, from.value! + 1).map(({ report: _report, evidence: _evidence, ...message }) => message),
-      { from: 'me' as const, text }
+      { from: 'me', text }
     ]
   }
   s.chats.splice(s.chats.indexOf(one) + 1, 0, made)
@@ -506,7 +503,7 @@ const confirmEnter = ref(false)
       "
       :place="place"
       :blocked="opening ? seedBlock : branchBlocked"
-      :access="chat.access ?? 'Erst fragen'"
+      :access="from !== undefined ? startAccess(chat) : (chat.access ?? 'Erst fragen')"
       :running="chat.status === 'running'"
       attach
       :label="opening ? 'Deine Idee' : from !== undefined ? 'Neuer Zweig' : chat.request ? 'Eigene Antwort' : 'Nachricht'"

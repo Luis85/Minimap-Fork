@@ -117,6 +117,11 @@ export const manageBlock = computed(() => {
   if (!s.is.canStart || !s.is.canApprove) return 'Erlaube am Rechner „Sessions starten“ und „Freigaben und Terminaleingaben“.'
 })
 
+/** Eine Ausnahme oder „Alles erlauben“ gehört nur zur Session, in der die Person zugestimmt hat. */
+export function startAccess(parent?: Chat) {
+  return parent?.access === 'Nur lesen' || s.defaults.access === 'Nur lesen' ? 'Nur lesen' : 'Erst fragen'
+}
+
 export const here = computed<Place>(() => s.way.at(-1) ?? { view: 'H1' })
 
 /** Öffnet eine Ansicht über der jetzigen. */

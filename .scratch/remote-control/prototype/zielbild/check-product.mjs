@@ -21,6 +21,27 @@ export async function checkProduct({
   const closed = () => page.getByRole('dialog').waitFor({ state: 'hidden' })
   const noExample = async (pattern) => assert.doesNotMatch(await phone.innerText(), pattern)
 
+  // Die Ausnahme gilt nur in der ursprünglichen Session, auch bei weiter bestehendem Recht.
+  for (const all of [true, false]) {
+    await start('C3=index')
+    if (all) {
+      await tap('Alles erlauben')
+      await tap('Alles erlauben')
+    } else await tap(/Für diese Session erlauben/)
+    await text(/Alle 18 lokalen Tests/)
+    if (all) await toggle('Recht „Freigaben und Terminaleingaben“')
+    const access = phone.locator('.phone-composer .choice')
+    const before = all ? 'Alles erlauben' : 'Erst fragen · 1 Ausnahme'
+    assert.equal(await access.textContent(), before)
+    await button('Abzweigen').last().tap()
+    assert.equal(await access.textContent(), 'Erst fragen')
+    await send('Weiter im Zweig')
+    await title('Weiter im Zweig')
+    assert.equal(await access.textContent(), 'Erst fragen')
+    await back()
+    assert.equal(await access.textContent(), before)
+  }
+
   // Ein anderer PR im anderen Projekt darf keine Änderungen, Kommentare oder Aufträge aus „Shop“ übernehmen.
   await start('B2=p7')
   await role('tab', 'Änderungen').tap()

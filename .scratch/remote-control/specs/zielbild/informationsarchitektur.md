@@ -62,6 +62,8 @@ flowchart LR
 
 **Erststart vom 27.12.2026.** R0 öffnet das erste C3. Die Antwort macht das Gespräch zur Wurzel. C5 zeigt die Übergabe an einen freigegebenen Agenten. Im Prüfchat gehört jede Beobachtung zu einer einzelnen Fassung. Der PR erhält das bestätigte Ziel als Ticket. In C6 stehen Projektwissen und Herkunft, in C4 die auswählbaren Angaben für den nächsten Auftrag. Im Folgechat öffnet jede übernommene Aussage ihre eigene Quelle. Fehlt der Zugriff, bleibt nur ein Hinweis sichtbar. Die erste Einrichtung und das Zusammenspiel mit dem Studio sind [Entwurf](projektkarte.md#abgrenzung-zum-gelesenen-code).
 
+**Abzweigen.** Der neue Chat übernimmt die Beiträge bis zur gewählten Antwort. Seine Berechtigung folgt der Vorgabe für neue Chats. „Nur lesen“ bleibt erhalten. Eine Ausnahme oder „Alles erlauben“ gilt nur im ursprünglichen Chat. Das Eingabefeld zeigt die neue Berechtigung schon vor dem Senden (134, 235).
+
 **Zusammenführen.** Das erste gewählte Gespräch ist der Ursprung. Weitere ausgewählte Gespräche bleiben als Querverweise erhalten. C2 markiert sie für die Auswahl gepunktet. C6 nennt erreichbare Quellen im Klartext und bietet den Rückweg zur vorherigen Stelle. Auf diese Weise bleiben Verzweigungen und weitere Ursprünge über denselben Bestand auffindbar.
 
 ## Wo man was sucht
