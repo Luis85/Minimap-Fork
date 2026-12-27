@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ab556629c2bf65b21e8dfd2a4f452a620352425df5d863c8daf931774ff0a2ff
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: abb5521de63d4037472477b484e7b9ba1557d91213ab7917dd43601e46511080
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11917,12 +11917,16 @@ function uncertain(content, prefix, end) {
 }
 function marked(content, prefix, mark) {
 	const matches = Array.from(content.matchAll(END)).filter((match) => match[1] === mark);
-	const ends = matches.slice(-16).map((match) => ({
-		description: content.slice(0, match.index).trim(),
-		mark,
-		alsoLocal: Boolean(match[2]),
-		rest: stripped(content.slice(match.index + match[0].length))
-	}));
+	const ends = matches.slice(-16).map((match) => {
+		const above = content.slice(0, match.index);
+		return {
+			description: above.trim(),
+			mark,
+			alsoLocal: Boolean(match[2]),
+			localBreak: match[2] ? above.slice(above.trimEnd().length) : void 0,
+			rest: stripped(content.slice(match.index + match[0].length))
+		};
+	});
 	const exact = ends.findLast(({ description }) => description.startsWith(prefix) && checksum(description.slice(prefix.length)) === mark);
 	if (exact) return exact;
 	const last = ends.at(-1);

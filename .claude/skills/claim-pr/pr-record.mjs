@@ -142,10 +142,10 @@ function write(meta, body, previous) {
   return file
 }
 
-function withContributor(sections) {
+function withContributor(sections, body) {
   if (!args.contributor) return sections
   const line = `- ${now.slice(0, 10)} · ${args.contributor}${args.worktree ? ` · ${args.worktree}` : ''}`
-  return addLine(sections, 'Mitarbeit', line)
+  return addLine(sections, 'Mitarbeit', line, body)
 }
 
 function checkStage() {
@@ -176,7 +176,7 @@ function update() {
   return onRecord(found.file, () => {
     const meta = updateMeta(found.meta, null, options())
     const { body } = found.parsed
-    return write(meta, { ...body, rest: withContributor(body.rest) }, found)
+    return write(meta, { ...body, rest: withContributor(body.rest, body) }, found)
   })
 }
 

@@ -1,7 +1,11 @@
 /** Die Prüfsummen im Spiegel sind an die Akte und ihren Pull Request gebunden (native-pull-requests/36). */
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { bodyText, readBody } from '@src/shared/record-body'
-import { syncedBody } from '@scripts/lib/pr-record.mjs'
+import { addLine, syncedBody } from '@scripts/lib/pr-record.mjs'
 import { countOf } from '../shared/record-headings.testutil'
 
 const mirror = '## Kommentare auf GitHub'
@@ -70,4 +74,56 @@ it('erneuert bei einem vorangestellten fremden Abschnitt nur den eigenen Spiegel
     expect(countOf(text, 'Änderung')).toBe(lines.includes('Änderung') ? 1 : 0)
     expect(sync(text, lines)).toBe(text)
   }
+})
+
+it.each(['--set', '--sync'])(
+  'beachtet bei %s eine bereits mit der Beschreibung geteilte Mitarbeit',
+  (mode) => {
+    const dir = mkdtempSync(join(tmpdir(), 'minimap-mitarbeit-'))
+    try {
+      const folder = join(dir, '.minimap', 'pull-requests')
+      mkdirSync(folder, { recursive: true })
+      const file = join(folder, target.id + '.md')
+      const head = 'schema_version: 3\nid: hier\ntitle: Titel\nstage: design\nbranch: x\nbase: main\ngithub: null'
+      writeFileSync(file, '---\n' + head + '\n---\n\n# Titel\n\nText\n\n## Kommentare\n\n- Eigen\n')
+      const run = (args: string[], body?: string) => {
+        const input = {
+          ...target,
+          title: 'Titel',
+          headRefName: 'x',
+          baseRefName: 'main',
+          state: 'OPEN',
+          body,
+          comments: []
+        }
+        const script = '.claude/skills/claim-pr/pr-record.mjs'
+        execFileSync(process.execPath, [script, '--dir', dir, ...args], { input: body ? JSON.stringify(input) : '' })
+        return readFileSync(file, 'utf8')
+      }
+      const add = ['--set', '--id', target.id, '--contributor', 'kim']
+      const description = run(add).split('Stufe: design\n\n')[1]!.trim()
+      run(['--sync'], description)
+      if (mode === '--set') run(add)
+      else run(['--sync', '--contributor', 'kim'], description)
+      const next = run(['--sync'], 'Neu')
+      expect(countOf(next, '## Mitarbeit')).toBe(1)
+      expect(countOf(next, ' · kim')).toBe(1)
+      expect(next).toContain('- Eigen')
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+    }
+  },
+  60_000
+)
+
+it('erkennt nur die Zeile im geteilten Abschnitt als vorhandene Mitarbeit', () => {
+  const section = '## Mitarbeit\n\n- kim'
+  const original = readBody('Text\n\n' + section)
+  const pr = { body: '- rae\n\n' + section }
+  const next = syncedBody(original, pr, (rest, body) => {
+    expect(addLine(rest, 'Mitarbeit', '- kim', body)).toBe(rest)
+    return addLine(rest, 'Mitarbeit', '- rae', body)
+  })
+  expect(next.rest).toContain('- rae')
+  expect(next.description).toBe(pr.body)
 })

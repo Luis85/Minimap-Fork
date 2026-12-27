@@ -102,7 +102,7 @@ export declare function isLossy(text: string): boolean
 export declare function newerVersion(text: string): number | null
 export declare function readRecord(text: string): ParsedRecord | LockedRecord
 export declare function parseRecordFile(text: string): ParsedRecord | null
-export declare function addLine(sections: string, section: string, line: string): string
+export declare function addLine(sections: string, section: string, line: string, body?: RecordBody): string
 export declare function mirrorOf(
   comments: { author?: { login?: string }; body?: string; createdAt?: string; url?: string }[] | undefined
 ): string
@@ -116,7 +116,7 @@ export declare function renderRecord(
 export declare function syncedBody(
   previous: RecordBody | undefined,
   pr: Record<string, unknown>,
-  change: (sections: string) => string
+  change: (sections: string, body: RecordBody) => string
 ): RecordBody
 export declare function renderWithBody(meta: PrMeta, body: RecordBody, previous?: string): string
 export declare function findRecord<R extends { meta: PrMeta }>(

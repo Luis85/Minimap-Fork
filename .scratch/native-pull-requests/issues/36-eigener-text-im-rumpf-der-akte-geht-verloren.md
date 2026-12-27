@@ -136,3 +136,19 @@ Eine mehrdeutige Beschreibung trägt jetzt auch am Anfang eine Marke. Sie verbin
 Eine weitere Gegenprobe kopierte den fremden Spiegel mitsamt Überschrift vor den hiesigen. Der eigene Kommentar stand danach zweimal da (`Tests  1 failed | 170 passed (171)`, einzeln wieder `AssertionError: expected 2 to be 1`, Exit 1). Unter mehreren Spiegeln sucht der Abgleich jetzt zuerst den belegten Abschnitt dieser Akte. Erst ohne passenden Herkunftsbeleg zählt eine alte Kommentarzeile mit Link auf denselben Pull Request.
 
 Abschließend bestanden unter Linux mit `npx vitest run --maxWorkers=1` alle 171 Prüfungen in neun Dateien (Exit 0). Darunter sind 67 Fälle über das echte Skript und 33 Dienstfälle mit Dateien. Dazu bestanden die neun Dienstproben der Gegenprüfung. Deren Skripte zeigten die fremden Zeilen nach dem Abgleich weiterhin einmal, die Notiz nur lokal und beim Wechsel der Beschreibung einen aktuellen Spiegel. Zwei Migrationen von Kopien aller 68 Akten ließen die Rümpfe unverändert. Format, gezieltes ESLint, Kit-Bau und Vergleich der Kit-Prüfsumme bestanden. Git und Plattformdienst sind in den Dienstproben nachgebildet. Das Fenster, echtes GitHub, Windows und macOS wurden hier nicht geprüft. Die Gesamtprüfung und unabhängige Nachprüfung gehören zum Paket.
+
+27.12.2026 · Nachprüfung auf `85bab2400a`. Übernimmt die Beschreibung erst die erste von zwei eigenen Zeilen und dann beide, ersetzte der Abgleich den ursprünglichen Umbruch durch eine Leerzeile. Beide Zeilen standen doppelt da. Beim Wechsel zu einer neuen Beschreibung blieb der Absatz getrennt. Das echte Skript meldete in der Gegenprobe zweimal `AssertionError [ERR_ASSERTION]: Fehlender Originalabsatz`. Beide Dienstproben (Holen, Formular) waren zusammen und einzeln rot, ebenso die sechs neuen Fälle zu den Überschriften. Mit Listen, Fließtext, einer folgenden Überschrift und sechs Kombinationen von Umbrüchen, Leerzeichen und Tabulatoren scheiterten 288 von 648 Übergängen.
+
+Eine bereits vorhandene Zeile unter „Mitarbeit“ kam mit `--contributor` nochmals hinzu, wenn die Beschreibung sie inzwischen mitbenutzte. Das echte Skript zeigte den Fehler bei `--set` und `--sync` zusammen und einzeln. Alle genannten Fehler hatten Exit 1.
+
+```text
+Tests  2 failed | 9 skipped (11)
+AssertionError: expected '---\nschema_version: 3\ncreated_at: 2…' to contain 'Meine Zeile eins\nMeine Zeile zwei'
+Tests  6 failed (6)
+Tests  2 failed | 5 skipped (7)
+AssertionError: expected 2 to be 1 // Object.is equality
+```
+
+Der Abstand vor der Endezeile der geteilten Beschreibung bewahrt jetzt den ursprünglichen Trenner. Beim Verlängern und Kürzen werden beide Teile wieder genau damit verbunden. Der Eintrag zur Mitarbeit berücksichtigt die mitbenutzten lokalen Zeilen. Eine Zeile allein im öffentlichen Teil der Beschreibung gilt weiterhin nicht als Eintrag der Akte.
+
+Abschließend bestanden unter Linux alle 180 Tests in zehn Dateien mit `npx vitest run --maxWorkers=1` (Exit 0), einschließlich der 648 Übergänge und beider Wege für die Mitarbeit. Die unabhängigen Prüfhilfen liefen mit allen elf Dienstfällen und allen drei Skriptproben erfolgreich. Die bisherigen 800 und 32 Abgleiche im Speicher bestanden weiterhin. Dieselbe kleine Aufrufprobe für `addLine` und `syncedBody` bestand unter strengem TypeScript gegen die Deklaration und in Node gegen die Implementierung. Format, gezieltes ESLint, Kit-Bau und Kit-Prüfsumme bestanden. Keine Prüfung am Fenster, gegen echtes GitHub oder unter Windows oder macOS in diesem Schritt. Gesamtprüfung und unabhängige Nachprüfung stehen aus.

@@ -23,6 +23,8 @@ export interface RecordBody {
   mark?: string | undefined
   /** Der Teil ab der ersten mehrdeutigen Überschrift stand zuvor auch bei den eigenen Abschnitten. */
   alsoLocal?: boolean | undefined
+  /** Der ursprüngliche Abstand zur nächsten eigenen Zeile, solange die Beschreibung den Teil davor mitbenutzt. */
+  localBreak?: string | undefined
   /** Ein einziger nachträglicher Einschub. Er bleibt an Ort und Stelle, solange die Beschreibung dieselbe ist. */
   edit?: { original: string; heading: string; text: string } | undefined
   /** Alles vor der Kennung einschließlich der ersten Überschrift. */
@@ -100,12 +102,16 @@ function uncertain(content: string, prefix: string, end?: RegExpMatchArray): Rec
 
 function marked(content: string, prefix: string, mark: string): RecordBody {
   const matches = Array.from(content.matchAll(END)).filter((match) => match[1] === mark)
-  const ends = matches.slice(-MAX_ENDS).map((match) => ({
-    description: content.slice(0, match.index).trim(),
-    mark,
-    alsoLocal: Boolean(match[2]),
-    rest: stripped(content.slice(match.index + match[0].length))
-  }))
+  const ends = matches.slice(-MAX_ENDS).map((match) => {
+    const above = content.slice(0, match.index)
+    return {
+      description: above.trim(),
+      mark,
+      alsoLocal: Boolean(match[2]),
+      localBreak: match[2] ? above.slice(above.trimEnd().length) : undefined,
+      rest: stripped(content.slice(match.index + match[0].length))
+    }
+  })
   const exact = ends.findLast(
     ({ description }) => description.startsWith(prefix) && checksum(description.slice(prefix.length)) === mark
   )
@@ -163,7 +169,7 @@ export function bodyHeading({ intro = '', title: previous }: RecordBody, title: 
 }
 
 /** Der Rumpf als Text; ohne `mark` mit Endezeile nur, wenn er sich ohne sie anders läse. */
-export function bodyText({ description, rest, mark, alsoLocal, edit, id = '' }: RecordBody): string {
+export function bodyText({ description, rest, mark, alsoLocal, localBreak, edit, id = '' }: RecordBody): string {
   const below = rest || (alsoLocal ? '' : EMPTY_REST)
   const plain = joined(description, below)
   const read = mark === undefined ? readContent(plain, id) : undefined
@@ -171,12 +177,10 @@ export function bodyText({ description, rest, mark, alsoLocal, edit, id = '' }: 
   const tail = ambiguous(description)
   const prefix = description.slice(0, description.length - tail.length)
   const sum = mark ?? checksum(tail)
-  return joined(
-    `<!-- minimap: Beschreibung ${checksum(id)} ${checksum(prefix)} ${sum} -->`,
-    edit?.original ?? description,
-    `<!-- minimap: Ende der Beschreibung ${sum}${alsoLocal ? ' auch lokal' : ''} -->`,
-    below
-  )
+  const begin = `<!-- minimap: Beschreibung ${checksum(id)} ${checksum(prefix)} ${sum} -->`
+  const end = `<!-- minimap: Ende der Beschreibung ${sum}${alsoLocal ? ' auch lokal' : ''} -->`
+  // Der Abstand vor der Endezeile bewahrt auch einzelne Umbrüche, Leerzeilen und Markdown-Zeilenenden.
+  return joined(begin, edit?.original ?? description) + (localBreak ?? '\n\n') + joined(end, below)
 }
 
 /** Fügt Text am Ende des Abschnitts `heading` an und legt ihn bei Bedarf darunter an. */
@@ -236,32 +240,50 @@ function insertedIn(tail: string, mark: string) {
 }
 
 /** Ergänzt einen bisher doppelt belegten Spiegel um die neuen Kommentare, unter derselben Überschrift. */
-function restored(local: string, rest: string): string {
+function restored(local: string, rest: string, gap = '\n\n'): string {
+  if (!rest) return local
   const title = /(?<![^\n])## Kommentare auf GitHub[ \t]*(?![^\n])/
   const before = title.exec(local)
   const current = title.exec(rest)
-  if (!before || !current) return joined(local, rest)
+  if (!before || !current) return local + gap + rest
   const end = before.index + before[0].length
   const at = end + cutAt(local.slice(end), SECTION)
   const below = rest.slice(current.index + current[0].length)
+  // Die beim Teilen ergänzte Überschrift gehört nur zum vorübergehend abgetrennten Rest.
+  if (at === local.length && !current.index) return local + gap + stripped(below)
   const next = cutAt(below, SECTION)
-  return joined(
-    stripped(local.slice(0, at)),
-    stripped(below.slice(0, next)),
-    stripped(local.slice(at)),
-    stripped(rest.slice(0, current.index)),
-    stripped(below.slice(next))
-  )
+  const front = stripped(local.slice(0, at))
+  const amended = joined(front, stripped(below.slice(0, next))) + local.slice(front.length)
+  const other = stripped(rest.slice(0, current.index) + below.slice(next))
+  return other ? amended + gap + other : amended
+}
+
+/** Die Zeilen der Beschreibung, die zugleich zur Akte gehören. */
+export function sharedPart(body: RecordBody): string {
+  return body.alsoLocal ? ambiguous(body.description) : ''
 }
 
 /** Ein doppelt belegter Abschnitt gehört nach dem Austausch weiter zur Akte. Ebenso eine lokale Ergänzung. */
-function ownText({ description, rest, alsoLocal, edit }: RecordBody): string {
-  const kept = alsoLocal ? restored(ambiguous(description), rest) : rest
+function ownText(body: RecordBody): string {
+  const { rest, edit } = body
+  const local = sharedPart(body)
+  const kept = local ? restored(local, rest, body.localBreak) : rest
   return edit ? appendUnder(kept, edit.heading, edit.text) : kept
 }
 
-const startsWithLines = (text: string, start: string): boolean =>
-  text.startsWith(start) && (text.length === start.length || text[start.length] === '\n')
+/** Nur ganze Zeilen können zugleich lokal und in der Beschreibung stehen. */
+function sharedLines(kept: string, tail: string) {
+  if (!tail.includes('\n') || !kept.startsWith(tail)) return
+  const suffix = kept.slice(tail.length)
+  const localBreak = /^(?:[ \t]*\n)+/.exec(suffix)?.[0]
+  if (suffix && !localBreak) return
+  let rest = suffix.slice(localBreak?.length)
+  if (rest && !rest.startsWith('## ')) {
+    const heading = tail.split('\n').findLast((line) => line.startsWith('## '))
+    if (heading && MIRROR.test(heading)) rest = joined(heading, rest)
+  }
+  return { localBreak, rest }
+}
 
 /**
  * Der Rumpf mit dieser Beschreibung statt der bisherigen. Dieselbe noch einmal ändert nichts, eine andere ersetzt die
@@ -273,11 +295,14 @@ export function withDescription(body: RecordBody, next: string): RecordBody {
   const tail = ambiguous(description)
   const kept = ownText(body)
   // Gleichlautender Text belegt keine Herkunft. Der Zusatz an der Endezeile bewahrt den lokalen Anteil.
-  const alsoLocal = tail.includes('\n') && startsWithLines(kept, tail)
-  let rest = alsoLocal ? stripped(kept.slice(tail.length)) : kept
-  if (alsoLocal && rest && !rest.startsWith('## ')) {
-    const heading = tail.split('\n').findLast((line) => line.startsWith('## '))
-    if (heading && MIRROR.test(heading)) rest = joined(heading, rest)
+  const shared = sharedLines(kept, tail)
+  return {
+    ...body,
+    description,
+    rest: shared?.rest ?? kept,
+    edit: undefined,
+    alsoLocal: Boolean(shared),
+    localBreak: shared?.localBreak,
+    mark: tail ? checksum(tail) : undefined
   }
-  return { ...body, description, rest, edit: undefined, alsoLocal, mark: tail ? checksum(tail) : undefined }
 }

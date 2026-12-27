@@ -13,6 +13,7 @@ import {
   bodyHeading,
   bodyText,
   readBody,
+  sharedPart,
   withDescription,
   withoutMirror
 } from '../../src/shared/record-body.ts'
@@ -556,7 +557,8 @@ export function parseRecordFile(text) {
 }
 
 /** Fügt eine Zeile unter `## <section>` an, legt den Abschnitt bei Bedarf an; eine vorhandene Zeile bleibt einmal. */
-export function addLine(sections, section, line) {
+export function addLine(sections, section, line, body) {
+  if (body && sharedPart(body).split('\n').includes(line)) return sections
   return sections.split('\n').includes(line) ? sections : appendUnder(sections, `## ${section}`, line)
 }
 
@@ -698,7 +700,7 @@ function withMirror(rest, pr, id) {
 /** Der Rumpf nach dem Abgleich. `change` ergänzt gegebenenfalls die Mitarbeit in den eigenen Abschnitten. */
 export function syncedBody(previous, pr, change) {
   const body = withDescription(previous ?? { description: '', rest: '' }, pr.body ?? '')
-  const sections = change(body.rest) || (body.alsoLocal ? '' : EMPTY_REST)
+  const sections = change(body.rest, body) || (body.alsoLocal ? '' : EMPTY_REST)
   const rest = Array.isArray(pr.comments) ? withMirror(sections, pr, body.id) : sections
   return { ...body, rest }
 }
