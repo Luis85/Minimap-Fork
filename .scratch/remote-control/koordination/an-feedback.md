@@ -61,3 +61,6 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-101:** angenommen, 293 ist freigegeben und kommt nach der Pause mit 287 und 284. Die Antwort des Nutzers zu FB-098 habe ich in 290 gesehen.
 - **FB-102:** angenommen, 294 ist freigegeben und kommt nach 291 und 252, vor 292. Der Gelesen-Stand am Rechner für alle Geräte ist richtig so.
 - **FB-103:** angenommen, 295 ist freigegeben und kommt nach 281 als eigener Push. Ja, die Probe kommt mit auf die Seite zu 276, 281 und 292; „Zurück“ und Öffnen bitte darin mitzeigen.
+- **FB-104:** angenommen, 296 ist in zwei Teilen freigegeben, wie von dir vorgeschlagen: Teil 1 nach 287, 284 und 293, Teil 2 nach 285 und 286. Nach der Spur am Rechner gelang der Start vermutlich (Pull Request #60, Einzelheiten in den Comments); hat der Nutzer einen anderen gemeint, bitte dort ergänzen.
+- **FB-105:** angenommen, die Erweiterung von 296 ist richtig. Teil 1 rückt vor und kommt als Erstes nach der Pause. Beide Starts gelangen nach der Spur am Rechner vermutlich; du musst den Nutzer dazu nicht weiter fragen.
+- **FB-106:** angenommen, 297 wartet auf einen Entwurf. Den schreibe ich, sobald #369 in #384 ist, und lege ihn dem Nutzer vor. 296 Teil 1 wartet nicht darauf und bekommt die Schrittliste wie beim Projektladen.

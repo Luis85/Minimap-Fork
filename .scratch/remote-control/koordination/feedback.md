@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 16:53 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 17:08 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -110,7 +110,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-100 | 27.12.2026 | Verbesserung | Bildschirmfoto über das Plus an die Nachricht hängen | stört | remote-control/292 | übergeben (angenommen, nach 291, zuerst Probe am iPhone) |
 | FB-101 | 27.12.2026 | Bug | Zeile unter einer wartenden Nachricht wirkt zerfallen | stört | remote-control/293 | übergeben (freigegeben, nach der Pause mit 284 und 287) |
 | FB-102 | 27.12.2026 | Verbesserung | Ungelesene Sessions in der Chatliste fett, gelesene feiner | stört | remote-control/294 | übergeben (freigegeben, nach 291 und 252, vor 292) |
-| FB-103 | 27.12.2026 | Verbesserung | Ansichten folgen beim Wischen dem Finger, wie in iOS | stört | remote-control/295 | übergeben (wartet auf Einordnung) |
+| FB-103 | 27.12.2026 | Verbesserung | Ansichten folgen beim Wischen dem Finger, wie in iOS | stört | remote-control/295 | übergeben (freigegeben, nach 281, eigener Push, zuerst Probe) |
+| FB-104 | 27.12.2026 | Bug | Start am Pull Request dauert lange und zeigt nur einen Satz | stört | remote-control/296 | übergeben (freigegeben in zwei Teilen, Teil 1 als Erstes nach der Pause) |
+| FB-105 | 27.12.2026 | Bug | Start mit Worktree wirkt eingefroren, ohne Rückmeldung | stört | remote-control/296 | übergeben (wie FB-104) |
+| FB-106 | 27.12.2026 | Verbesserung | Lange Vorgänge in einem gemeinsamen, überwachbaren System; Schrittliste wie beim Projektladen | stört | remote-control/297, 296 ergänzt | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -130,7 +133,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 ## Fragen an die Projektleitung
 
 - **FB-089:** Der Nutzer ist noch gefragt, ob die Beziehung mehr als Ordnung sein soll. Bis dahin gilt 281, wie es dasteht.
-- **FB-103:** Neues Ticket 295. Die Geste bleibt, neu ist die zweite Ansicht darunter; eher groß. Kann die Probe mit auf die Seite zu 276, 281 und 292?
+- **FB-106:** Neues Ticket 297, groß und mit ADR vor dem Bau. Der Nutzer bestätigt, dass alle Starts gelangen. Für 296 Teil 1 wünscht er die Schrittliste wie beim Projektladen (in den Comments). Bitte 296 nicht auf 297 warten lassen. Wer schreibt den Entwurf?
 - **Hinweis:** Auf Wunsch des Nutzers läuft seit dem 27.12.2026 eine Session „Backlog-Konzept“. Sie entwirft nur und ändert hier nichts; 279 und 280 bleiben freigegeben, können sich durch das Konzept aber noch ändern.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
