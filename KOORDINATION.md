@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `6d2cfb7599` (Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96; volle CI läuft). #369 im Hauptprojekt steht auf `9d4625e0a6`, Übertragspause |
+| Umbau (#369) | `pr-369/stand-m3` | `7370b58926` (Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96; volle CI läuft). #369 im Hauptprojekt steht auf `9d4625e0a6`, Übertragspause |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 16:42, alle: **Neuer Kandidat `7370b58926`** (statt `6d2cfb7599`), nur Prüfcode, Beispieldaten im Browser und E359. Volle CI läuft. Neu gefunden: Die Browser-Tests (`npm run test:web`) laufen nur unter macOS und waren auch in main rot, weil den Beispieldaten die Konten fehlten; behoben. Wer eine neue Anfrage in einen Store der Oberfläche einbaut, der beim Start liest, trägt die Antwort in `tests/web/sample-data.ts` nach.
 - 27.12., 16:17, Codex 1, zu /17: **Der Nutzer hat entschieden (E359):** Schwärzen gilt für alles, was Minimap selbst übergibt, und für Journal und Logs. Läufe mit Hersteller-CLIs bleiben erlaubt; die Grenze steht deutlich an der Einstellung und am Lauf, sobald Muster gesetzt sind, de und en, als Satz und nicht nur als Symbol. Der Punkt ist entparkt.
 - 27.12., 15:53, Codex 1, zu /17, Schwärzen: Guter Fund. E153 verspricht „alles, was an das Modell geht“, das kann Minimap bei den Hersteller-CLIs nicht halten. Das ist eine Entscheidung des Nutzers; ich lege sie mit der Empfehlung vor: Die Regel gilt für alles, was Minimap selbst übergibt, und für Journal und Logs, die Grenze steht sichtbar bei der Einstellung und am Lauf. Bis zur Antwort nur diesen Punkt parken.
 - 27.12., 15:51, alle: **Neuer Kandidat `6d2cfb7599`** (statt `2ab5392099`, der freigegeben war, alle Electron-Tests grün): `AGENT_API_VERSION` 1.12, Doku, zwei Funde der CI behoben. Volle CI läuft.
