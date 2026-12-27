@@ -213,6 +213,12 @@ export function turnHandlers(parts?: SessionReaders) {
   }
   const steer: OperationHandler<typeof sessionsSteer> = { scope: callerScope, run: control }
   const interrupt: OperationHandler<typeof sessionsInterrupt> = { scope: callerScope, run: control }
+  /** Eine wartende Freigabe beantwortet nur, wer auch sieht, was sie betrifft; ohne wartende entscheidet das Backend. */
+  async function mayAnswer(caller: Caller, { item, row }: Found, requestId: string) {
+    const state = item.snapshot
+    const request = state.phase === 'active' && state.pending.find((p) => p.requestId === requestId)
+    return !request || visibleRequest(caller, parts?.files, row.place.cwd, request)
+  }
   const answer: OperationHandler<typeof sessionsAnswer> = {
     scope: callerScope,
     async run({ caller, input, signal }) {
@@ -223,9 +229,7 @@ export function turnHandlers(parts?: SessionReaders) {
       const { runId, requestId, actionId, subject } = input
       const decision = decisionOf(input)
       if (!decision) return { reason: 'wrong-request' }
-      const state = item.snapshot
-      const request = state.phase === 'active' && state.pending.find((p) => p.requestId === requestId)
-      if (request && !(await visibleRequest(caller, parts?.files, row.place.cwd, request))) return denied
+      if (!(await mayAnswer(caller, result, requestId))) return denied
       const target = { sessionId: item.snapshot.sessionId, runId, requestId, actionId, subject }
       const reply = await item.answer({ ...target, ...decision }, () => !signal.aborted)
       if ('reason' in reply) return refusal(reply.reason)
