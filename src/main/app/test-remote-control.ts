@@ -75,6 +75,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     },
     ideas: { place: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
     works: { look: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
+    measured: () => false,
     watch: () => ({ dispose: () => {} })
   })
   const stop = () => {
