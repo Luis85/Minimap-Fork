@@ -218,6 +218,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, allow
   }
 
   return {
+    known: (request: string, root: AbsolutePath) => requests.get(request)?.root === root,
     /** Beginnt die Session oder sagt, warum nicht. `authorized`: ob das Gerät noch starten darf. */
     begin(input: SessionStart, authorized: () => boolean): Promise<Started> {
       const running = requests.get(input.request)

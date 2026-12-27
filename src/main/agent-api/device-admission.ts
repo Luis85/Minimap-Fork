@@ -58,15 +58,16 @@ function field(input: unknown, key: string): unknown {
 
 // Gleitende Minute: Auch über eine Minutengrenze hinweg gilt dieselbe Obergrenze.
 function budget(limit: number) {
-  const calls = new Map<string, number[]>()
-  return (id: string, now: number): boolean => {
+  const calls = new Map<string, { at: number; key: string | undefined }[]>()
+  return (id: string, now: number, key?: string): boolean => {
     for (const [device, times] of calls) {
-      while (times.length && times[0]! <= now - 60_000) times.shift()
+      while (times.length && times[0]!.at <= now - 60_000) times.shift()
       if (!times.length) calls.delete(device)
     }
     const times = calls.get(id) ?? []
+    if (key && times.some((call) => call.key === key)) return true
     if (times.length >= limit) return false
-    times.push(now)
+    times.push({ at: now, key })
     calls.set(id, times)
     return true
   }
@@ -121,6 +122,13 @@ function location(target: Rule['target'], targets: DeviceTargets, input: unknown
 export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
   const start = budget(6)
+  // Gleichzeitige Nachfragen teilen die Reservierung schon vor der Übergabe an den Starter.
+  // Auch nach einer Minute kennt dieser noch den laufenden Aufruf oder sein Ergebnis.
+  function reserveStart(id: string, root: AbsolutePath | undefined, targets: DeviceTargets, input: unknown) {
+    const request = field(input, 'request')
+    if (!root || typeof request !== 'string') return start(id, now())
+    return targets.starts?.known?.(request, root) || start(id, now(), JSON.stringify([root, request]))
+  }
   // Der Zusammenbau meldet Entzug, Ablauf und das Schließen eines Fensters; auch ruhende Ströme enden dann. Wechselt eine
   // Session ihr Projekt oder endet die Freigabe, merkt es erst die Prüfung vor dem nächsten Element.
   const watch = (changed: () => void): Disposable => ({ dispose: devices.onChange(changed) })
@@ -140,7 +148,9 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     return {
       allowed,
       paired: () => devices.recognize(token)?.id === id,
-      reserve: () => (!sendsPrompt || prompt(id, now())) && (rule.right !== 'native' || start(id, now())),
+      reserve: () =>
+        (!sendsPrompt || prompt(id, now())) &&
+        (rule.right !== 'native' || reserveStart(id, environment, targets, input)),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,
       recheck(phase) {

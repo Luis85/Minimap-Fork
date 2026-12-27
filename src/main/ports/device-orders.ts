@@ -1,4 +1,5 @@
 /** Schreibzugriff des Gerätetors auf einzelne Chats und Starts in einem offenen Projekt. */
+import type { AbsolutePath } from '../../shared/brands'
 import type { RemoteAction, RemoteProvider, RemoteReceipt } from '../../shared/remote'
 import type { RemoteStarts } from './remote-control'
 
@@ -16,6 +17,8 @@ export interface DeviceWriter {
 }
 
 export interface DeviceStarts extends Pick<RemoteStarts, 'start'> {
+  /** Eine Nachfrage zu einem laufenden oder abgeschlossenen Start legt keine weitere Session an. */
+  known?(request: string, root: AbsolutePath): boolean
   worktree(project: string): Promise<boolean>
   connection(project: string): Promise<Pick<RemoteProvider, 'id' | 'state'>[] | undefined>
   capabilities(project: string): Promise<RemoteProvider[] | undefined>
