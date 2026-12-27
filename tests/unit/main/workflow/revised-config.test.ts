@@ -45,11 +45,10 @@ it('speichert ein anderer Prozess zwischen zwei Blicken ins Profil, passen Konfi
     save('neu')
     return result
   }
-  const { read, exportEntry } = parts.boardConfig
+  const { read } = parts.boardConfig
   const boardConfig: ConfigParts['boardConfig'] = {
     ...parts.boardConfig,
-    read: (...asked) => after(read(...asked)),
-    exportEntry: (root) => after(exportEntry(root))
+    read: (...asked) => after(read(...asked))
   }
   expect(await revisedConfig({ ...parts, boardConfig }, environment)).toEqual(old)
 })

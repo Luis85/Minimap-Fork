@@ -1,3 +1,4 @@
+import { commandReceipts } from './command-receipts'
 import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
@@ -50,7 +51,10 @@ const CONTENT_SECURITY_POLICY =
 const PATIENCE_MS = 6000
 
 /** Der Wert, oder nichts, wenn er nach `patienceMs` nicht da ist; die Arbeit läuft weiter. */
-async function soon<T>({ patienceMs }: RequestScope, work: Promise<T>): Promise<{ value: T } | undefined> {
+async function soon<T>(
+  { patienceMs }: Pick<RequestScope, 'patienceMs'>,
+  work: Promise<T>
+): Promise<{ value: T } | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => resolve(undefined), patienceMs)
@@ -86,6 +90,7 @@ function finishResponse(response: ServerResponse) {
 type Devices = ReturnType<typeof pairing>
 type Finish = (status: number, data?: string | Buffer, kind?: string) => void
 interface RequestScope {
+  receipts: ReturnType<typeof commandReceipts>
   token: string
   chat: RemoteChat
   devices: Devices
@@ -275,8 +280,15 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
-  const { id, prompt, sequence } = parsed.output
-  received(scope, await chat.send(id, prompt, sequence, allowed))
+  const { id, prompt, sequence, commandId } = parsed.output
+  const send = () => chat.send(id, prompt, sequence, allowed)
+  if (!commandId) return received(scope, await send())
+  const work = scope.receipts(scope.token, commandId, [id, sequence, prompt], send)
+  const receipt =
+    work instanceof Promise ? (await soon({ patienceMs: Math.min(150, scope.patienceMs) }, work))?.value : work
+  if (!allowed()) return finish(401)
+  if (!receipt) return finish(202)
+  received(scope, receipt)
 }
 
 function trusted(request: IncomingMessage, host: string) {
@@ -291,7 +303,7 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  serving: Serving
+  serving: Serving & Pick<RequestScope, 'receipts'>
 ) {
   const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
@@ -302,8 +314,9 @@ async function respond(
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
   const { patienceMs = PATIENCE_MS } = serving
   const scope = {
+    receipts: serving.receipts,
     token,
-    chat: chat.withToken?.(token) ?? chat,
+    chat: chat.withToken(token),
     devices,
     finish,
     patienceMs,
@@ -311,7 +324,11 @@ async function respond(
   }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
-  if (method === 'GET') return read(url, response, scope)
+  if (method === 'GET')
+    return read(url, response, scope).catch(() => {
+      if (response.headersSent) return response.destroy()
+      finish(scope.allowed() ? 503 : 401)
+    })
   if (method === 'POST') return post(request, scope)
   finish(405)
 }
@@ -390,10 +407,11 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
+  const settings = { ...serving, receipts: commandReceipts() }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
-      void respond(req, res, chat, devices, serving).catch(() => res.destroy())
+      void respond(req, res, chat, devices, settings).catch(() => res.destroy())
     }
   )
   server.maxConnections = 64

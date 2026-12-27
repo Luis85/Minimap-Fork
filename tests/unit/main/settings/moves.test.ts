@@ -240,6 +240,7 @@ describe('Der Weg der Schicht (E325)', () => {
     const steps: SettingsMove[] = [{ version: 7, keys: { language: 'core.language', ollamaModel: 'core.token' } }]
     moveSettings({ layer: layerOver(definitions), source: jsonSettings(disk()), definitions, steps })
     expect(json(NEW)).toEqual({ version: 1, 'core.language': 'en', $moved: [7] })
+    expect(json('settings-before-7.json')).toEqual({ version: 1, language: 'en' })
   })
 
   it('prüft unter der Sperre: Was ein anderer nach dem Lesen schrieb, bleibt', () => {

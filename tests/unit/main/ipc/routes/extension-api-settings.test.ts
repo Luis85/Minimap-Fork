@@ -326,6 +326,28 @@ describe('Eine neue Fassung gibt einer Einstellung Rechte', () => {
     expect(await shown()).toEqual({ senden: true })
   })
 
+  it.each(['wetter', 'wetter.f1'])(
+    '%s: lag der alte Wert im Projektordner, gilt der strengste, bis der Besitzer wählt, nie der Wert daraus',
+    async (key) => {
+      const manifest = oneSetting({ ...PLAIN, scope: 'folder', local: true, ...RIGHTS })
+      const { routes, files } = setup([{ key, manifest }])
+      const shown = () => routes.read({ ...read, instance: key }, host)
+      expect(await shown()).toEqual({ app: {}, folder: { senden: true } })
+      await files.makeFolder(root, '.minimap/extension-settings' as never, { parents: true })
+      const file = '.minimap/extension-settings/wetter.json' as never
+      for (const text of ['{"senden":false}', '{"senden":true}', '{ kaputt']) {
+        await files.update(root, file, () => text, { create: true })
+        expect(await shown(), text).toEqual({ app: {}, folder: { senden: false } })
+      }
+      await files.update(root, file, () => '{"ort":"Bonn"}')
+      expect(await shown()).toEqual({ app: {}, folder: { senden: true } })
+      await files.update(root, file, () => '{"senden":false}')
+      const chosen = { ...ask, instance: key, key: 'senden', value: true, environment: root }
+      expect(await routes.set(chosen, window)).toEqual({ saved: true })
+      expect(await shown()).toEqual({ app: {}, folder: { senden: true } })
+    }
+  )
+
   it('aus einem Text wird ein Geheimnis: Der Klartext von vorher geht nie heraus, und Setzen geht', async () => {
     const profile = memoryAppData()
     const secrets = memorySecretStore()

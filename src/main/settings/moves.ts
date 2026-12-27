@@ -195,11 +195,17 @@ function unknownIn(step: SettingsMove, definitions: SettingDefinitions, stored: 
   return keysOf(step).flatMap(([old, key]) => (definitions[key]?.rights && isUnknown(old) ? [key] : []))
 }
 
-/** Für die Kopie: nur, was der Schritt liest, denn der Rest der Datei nennt auch Schlüssel von MCP-Servern (E134). */
+/**
+ * Für die Kopie: nur, was der Schritt liest, und nie ein Geheimnis. Der Rest der Datei nennt auch Schlüssel von
+ * MCP-Servern (E134).
+ */
 const partOf =
-  ({ keys, also = [] }: SettingsMove) =>
-  (stored: Old): Old =>
-    Object.fromEntries(Object.entries(stored).filter(([name]) => Object.hasOwn(keys, name) || also.includes(name)))
+  (step: SettingsMove, definitions: SettingDefinitions) =>
+  (stored: Old): Old => {
+    const plain = keysOf(step).flatMap(([old, key]) => (definitions[key]?.kind === 'secret' ? [] : [old]))
+    const read = new Set<string>([...plain, ...(step.also ?? [])])
+    return Object.fromEntries(Object.entries(stored).filter(([name]) => read.has(name)))
+  }
 
 /**
  * Lässt jeden Schritt laufen, der noch nicht lief. Ohne alte Datei gibt es nichts zu tun, und es entsteht keine neue. Ist
@@ -236,7 +242,7 @@ export function moveSettings({
     }
     layer.withhold(brokenFolders(step, old.values))
     const isEmpty = 'folders' in next ? next.folders.size === 0 : Object.keys(next.values).length === 0
-    layer.move(next, () => (isEmpty ? undefined : source.backUp(step.version, partOf(step))))
+    layer.move(next, () => (isEmpty ? undefined : source.backUp(step.version, partOf(step, definitions))))
   }
 }
 

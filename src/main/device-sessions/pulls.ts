@@ -6,6 +6,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { pullDetails, pullRow } from '../../shared/remote/pull-rows'
 import type { RemotePull, RemotePullList } from '../../shared/remote/pulls'
+import { untilAborted } from '../../shared/util/until-aborted'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemotePulls } from '../ports/remote-control'
 import type { PullViews } from './sources'
@@ -37,14 +38,47 @@ const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
 const PROBLEM_FRESH_MS = 3_000
 
+/** Endet die letzte Geräteanfrage vor der Antwort, bricht auch der Netzabruf ab. Ein späterer Versuch fragt dann neu. */
+function sharedViews(now: () => number) {
+  interface Demand {
+    work: Promise<Read>
+    controller: AbortController
+    readers: number
+    until: number
+  }
+  const views = new Map<string, Demand>()
+  function begin(key: string, load: (signal: AbortSignal) => Promise<Read>): Demand {
+    const controller = new AbortController()
+    const work = load(controller.signal).catch(() => unavailable)
+    const demand = { work, controller, readers: 0, until: Infinity }
+    views.set(key, demand)
+    void work.then((read) => {
+      const problem = 'value' in read ? read.value.view.problem : read.reason
+      demand.until = now() + (!problem || problem === 'differs' ? VIEW_FRESH_MS : PROBLEM_FRESH_MS)
+    })
+    return demand
+  }
+  return async (key: string, signal: AbortSignal, load: (signal: AbortSignal) => Promise<Read>) => {
+    if (signal.aborted) return
+    for (const [id, { until }] of views) if (now() >= until) views.delete(id)
+    const demand = views.get(key) ?? begin(key, load)
+    demand.readers++
+    try {
+      return await untilAborted<Read | undefined>(demand.work, signal, undefined)
+    } finally {
+      if (--demand.readers === 0 && demand.until === Infinity) {
+        views.delete(key)
+        demand.controller.abort()
+      }
+    }
+  }
+}
+
 export function remotePulls({ source, remote, current, now }: PullsParts) {
   const ids = new Map<string, string>()
   const repositories = new Map<AbsolutePath, { repo: string; targets: Map<string, PullTarget> }>()
   const lists = shortMemory<Listed>(() => LIST_FRESH_MS, now)
-  const views = shortMemory<Read>((read) => {
-    const problem = 'value' in read ? read.value.view.problem : read.reason
-    return !problem || problem === 'differs' ? VIEW_FRESH_MS : PROBLEM_FRESH_MS
-  }, now)
+  const views = sharedViews(now)
 
   /** Eine Kopie darf nur mit einer Kennung arbeiten, die ihre eigene Liste kennt. */
   function targetOf(id: string, root?: AbsolutePath): PullTarget | undefined {
@@ -110,14 +144,14 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
     return target && work(target)
   }
 
-  async function readAt(id: string, target: PullTarget): ReturnType<RemotePulls['read']> {
+  async function readAt(id: string, target: PullTarget, signal: AbortSignal): ReturnType<RemotePulls['read']> {
     const offer = source()
     if (!offer || targetOf(id, target.root)?.pull !== target.pull) return
     const { root, pull } = target
-    const answer = await views(JSON.stringify([root, id]), () =>
-      offer.read({ root, id: pull }).catch(() => unavailable)
+    const answer = await views(JSON.stringify([root, id]), signal, (shared) =>
+      offer.read({ root, id: pull, signal: shared })
     )
-    if (!targetOf(id, root) || !source()) return
+    if (!answer || signal.aborted || !targetOf(id, root) || !source()) return
     if ('value' in answer) {
       const { glance, view } = answer.value
       return pullDetails(pullRow(id, target.project, glance, now()), view, now())
@@ -134,6 +168,6 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
     at,
     available: () => current() && !!source(),
     list,
-    read: (id: string) => at(id, (target) => readAt(id, target))
+    read: (id: string) => at(id, (target) => readAt(id, target, new AbortController().signal))
   }
 }

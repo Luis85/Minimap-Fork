@@ -46,6 +46,7 @@ interface StartParts {
   providers: ReturnType<typeof remoteProviders>
   worktrees: ChatWorktrees
   platform: PathPlatform
+  allowed(path: string): Promise<boolean>
   /** Das Fenster des Projekts; ohne ist es nicht offen. */
   pageOf(root: AbsolutePath): WindowConnection | undefined
   gate?: ContextGate | undefined
@@ -76,8 +77,9 @@ function causeOf(error: unknown, prompt = ''): Error {
   return cause
 }
 
-export function sessionStarter({ sessions, providers, worktrees, platform, pageOf, gate, log }: StartParts) {
-  const requests = new Map<string, Promise<Started>>()
+export function sessionStarter({ sessions, providers, worktrees, platform, allowed, pageOf, gate, log }: StartParts) {
+  const requests = new Map<string, { root: AbsolutePath; started: Promise<Started> }>()
+  const finished: string[] = []
 
   /** Protokolliert, warum ein Start misslang. */
   function failed(error: unknown, prompt?: string): { reason: 'failed' } {
@@ -94,6 +96,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   }
 
   async function keyOf(root: AbsolutePath, path: string): Promise<string | undefined> {
+    if (!(await allowed(path))) return
     const folders = await sessions.folders(root)
     return 'value' in folders ? folders.value.find((item) => sameFolder(item.path, path, platform))?.key : undefined
   }
@@ -125,6 +128,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     valid: () => boolean
   ) {
     const { root, request, model, effort, profile } = input
+    if (!(await allowed(root)) || !valid()) return { reason: 'closed' as const }
     const opened = await sessions.open(root, key, instance)
     if ('reason' in opened) return { reason: refusalOf(opened.reason) }
     const { sessionId, sequence } = opened.value.snapshot
@@ -140,7 +144,14 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
       references: []
     }
     // Vom Handy sieht niemand, wer im Ordner arbeitet: Der Start teilt ihn nie mit einem anderen Schreiber.
-    const shared = { gate, current: valid, permission: valid, attended: false }
+    // Der beim Öffnen gefundene Arbeitsordner kann inzwischen anders aufgelöst werden.
+    const { cwd } = item.entry
+    const checkReferences = async () =>
+      (await allowed(root)) &&
+      (cwd === root || (await allowed(cwd))) &&
+      item.entry.environment === root &&
+      item.entry.cwd === cwd
+    const shared = { gate, current: valid, permission: valid, attended: false, checkReferences }
     const sent = await startNative(item, draft, shared).catch((error: unknown) => {
       const refusal = failed(error, prompt)
       // Der Auftrag steht im Verlauf, unmittelbar bevor er zum Anbieter geht: Dann ist der Ausgang ungewiss (D22).
@@ -156,10 +167,9 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   async function run(input: SessionStart, authorized: () => boolean): Promise<Started> {
     const { root } = input
     const stopped = (): RemoteStartRefusal | undefined => {
-      if (!authorized()) return { reason: 'right' }
-      return pageOf(root) ? undefined : { reason: 'closed' }
+      if (!pageOf(root)) return { reason: 'closed' }
+      return authorized() ? undefined : { reason: 'right' }
     }
-    const valid = () => !stopped()
     const page = pageOf(root)
     const before = stopped()
     if (before || !page) return before ?? { reason: 'closed' }
@@ -169,17 +179,30 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     if (!provider) return { reason: 'changed' }
     if (provider.state !== 'ready') return { reason: provider.state }
     if (!offers(provider, input)) return { reason: 'changed' }
+    const expired = stopped()
+    if (expired) return expired
     const text = await input.prompt()
     const halted = stopped()
     if (halted) return halted
     if ('reason' in text) return text
-    const place = await placeFor(input, { providerId: provider.instance, page, current: valid })
-    if ('reason' in place) return stopped() ? { ...place, ...stopped() } : place
+    return launchAt(input, text.value, provider.instance, page, stopped)
+  }
+
+  /** Nach der Wahl des Anbieters den Arbeitsordner bestimmen und auch bei einem Fehler den neuen Branch nennen. */
+  async function launchAt(
+    input: SessionStart,
+    prompt: string,
+    instance: NativeSnapshot['providerId'],
+    page: WindowConnection,
+    stopped: () => RemoteStartRefusal | undefined
+  ): Promise<Started> {
+    const valid = () => !stopped()
+    const place = await placeFor(input, { providerId: instance, page, current: valid })
+    if ('reason' in place) return { ...place, ...stopped() }
     const result =
       stopped() ??
-      // Auch nach einem Fehler nennt das Ergebnis den Worktree, der schon steht.
-      (await launch(input, text.value, provider.instance, place.key, valid).catch((error: unknown): Started =>
-        failed(error, text.value)
+      (await launch(input, prompt, instance, place.key, valid).catch((error: unknown): Started =>
+        failed(error, prompt)
       ))
     if ('value' in result) return result
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
@@ -196,16 +219,20 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   }
 
   return {
+    known: (request: string, root: AbsolutePath) => requests.get(request)?.root === root,
     /** Beginnt die Session oder sagt, warum nicht. `authorized`: ob das Gerät noch starten darf. */
     begin(input: SessionStart, authorized: () => boolean): Promise<Started> {
       const running = requests.get(input.request)
-      if (running) return running
+      if (running) return running.root === input.root ? running.started : Promise.resolve({ reason: 'changed' })
       const started = run(input, authorized)
         .catch((error: unknown): Started => failed(error))
         .then((result) => linked(input, result))
-      requests.set(input.request, started)
-      const [oldest] = requests.keys()
-      if (requests.size > REMEMBERED && oldest !== undefined) requests.delete(oldest)
+        .finally(() => {
+          // Ein langes Setup darf unter späteren Aufrufen nicht aus dem Gedächtnis fallen.
+          finished.push(input.request)
+          if (finished.length > REMEMBERED) requests.delete(finished.shift()!)
+        })
+      requests.set(input.request, { root: input.root, started })
       return started
     }
   }

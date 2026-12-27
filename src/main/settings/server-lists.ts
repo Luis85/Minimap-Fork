@@ -229,14 +229,19 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
     return 'reason' in contents || contents.some((content) => plaintextsIn(content, idOf).length > 0)
   }
 
-  /** Welcher Klartext nach dem Umzug noch dasteht: Gleicher geht, abweichender bleibt. */
+  /**
+   * Welcher Klartext nach dem Umzug noch dasteht: In `settings.json` geht gleicher, abweichender bleibt. Aus den Kopien
+   * geht jeder, auch der eines Servers, den es nicht mehr gibt: Ein früherer Stand legte sie mit der ganzen Datei an.
+   */
   async function clean(): Promise<SecretMoveResult> {
     if (TARGETS.some(oldPlace.isUnread)) return { reason: 'failed' }
     if (TARGETS.some((target) => pendingAt(target))) return { moved: true }
     if (!hasPlaintext()) return { moved: true }
     const held = await heldValues()
-    const isHeld = (place: string, value: string) => held.get(place) === value
-    const failed = source.rewrite(COPIES, (one) => withoutPlaintexts(one, idOf, isHeld))
+    const isMoved = TARGETS.every((target) => layer.hasMoved(STEPS[target], target))
+    const failed = source.rewrite(COPIES, (one, isCopy) =>
+      withoutPlaintexts(one, idOf, (place, value) => (isCopy && isMoved) || held.get(place) === value)
+    )
     return failed || hasPlaintext() ? { reason: 'plaintext-left' } : { moved: true }
   }
 

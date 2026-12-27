@@ -437,13 +437,14 @@ function findingsOf(file: string, text: string): string[] {
 }
 
 describe('Fester Text an der Oberfläche', () => {
+  // Einmal für beide Fälle: Die Suche über alle Quellen dauert Sekunden.
+  const findings = sources.flatMap(({ file, text }) => findingsOf(file, text))
+
   it('kommt nur aus dem Katalog', () => {
-    const findings = sources.flatMap(({ file, text }) => findingsOf(file, text))
     expect(findings.filter((finding) => !isAllowed(finding))).toEqual([])
   })
 
   it('jede Ausnahme wird noch gebraucht', () => {
-    const findings = sources.flatMap(({ file, text }) => findingsOf(file, text))
     const unused = allowed.filter((exception) => !findings.some((finding) => matches(finding, exception)))
     expect(unused).toEqual([])
   })

@@ -293,3 +293,17 @@ it('lässt eine Erweiterung weder den Datenordner mitsenden noch Freigaben beant
     )
   ).toHaveProperty('reason', 'permission-required')
 })
+
+it('behandelt einen generischen Fensteraufruf ohne Entwurf nicht als Profilwahl', async () => {
+  const { gate, native, session } = await setup()
+  const found = native.find(U, session)
+  if ('reason' in found) throw Error(found.reason)
+  const chosen = { profile: 'approval' as const, model: 'm', effort: 'low' }
+  found.value.entry.ownerOptions = chosen
+  const input = { session, prompt: 'Lies' }
+  expect(await gate.forWindow.answer({ operation: 'sessions.send', caller: owner, input })).toHaveProperty(
+    'value.session',
+    session
+  )
+  expect(found.value.entry.ownerOptions).toEqual(chosen)
+})

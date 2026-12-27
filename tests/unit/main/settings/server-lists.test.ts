@@ -89,6 +89,22 @@ describe('Umzug in den Schlüsselbund', () => {
     expect(plaintextIn()).toEqual([])
   })
 
+  it('räumt eine volle Kopie aus einem früheren Stand auf, auch von Servern, die es nicht mehr gibt', async () => {
+    const gone = [stdio('entfernt', { KEY: 'nur-noch-in-der-kopie' })]
+    profile.write('settings-before-1.json', {
+      ...profile.json('settings.json'),
+      ollamaFolderMcpServers: { [a]: gone, '/projekte/fort': gone },
+      language: 'en'
+    })
+    const settings = profile.start()
+    await settings.bringSecrets()
+    expect(JSON.stringify(profile.files())).not.toContain('nur-noch-in-der-kopie')
+    expect(plaintextIn()).toEqual([])
+    expect(profile.json('settings-before-1.json')).toMatchObject({ language: 'en' })
+    expect(settings.standing().secrets).toEqual({ moved: true })
+    expect(envIn(await settings.ollamaServers(other))).toBe(SECRETS[0])
+  })
+
   it('zwei Prozesse zugleich: Einer legt ab, keiner verliert einen Wert', async () => {
     const [one, two] = [profile.start(), profile.start()]
     await Promise.all([one.bringSecrets(), two.bringSecrets()])

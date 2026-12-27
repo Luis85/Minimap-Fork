@@ -7,9 +7,10 @@ import type { Disposable } from '../ports/disposable'
 export function terminalClient(gate: DeviceConnection | undefined, id: string, authorized: () => boolean) {
   async function input(fields: object): Promise<RemoteReceipt> {
     if (!gate || !authorized()) return { reason: 'gone' }
-    const result = await gate.call('remote.input', { session: id, ...fields })
+    const result = await gate.call('remote.input', { session: id, ...fields }, { deviceCurrent: authorized })
     if (!('reason' in result)) return { value: true }
     if (result.reason === 'no-window') return { reason: 'closed' }
+    if (result.reason === 'rate-limited') return { reason: 'busy' }
     const known = v.safeParse(remoteRefused, result)
     return known.success ? known.output : { reason: 'gone' }
   }

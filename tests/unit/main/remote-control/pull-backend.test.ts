@@ -9,6 +9,7 @@ import type { PullViews, PullSessions } from '@src/main/device-sessions/sources'
 import { remoteSessions } from '@src/main/device-sessions/visible-sessions'
 import { absolutePath } from '@src/shared/brands'
 import type { PrGlance, PrView } from '@src/shared/pull-request-view'
+import { deferred } from '@tests/support/deferred'
 import { sid } from '@tests/fakes/session-id'
 import { nativeComputer } from './native-computer'
 
@@ -77,11 +78,11 @@ it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks,
   const { backend, first, third, list, read, place, local, elsewhere } = setup()
   const { id } = (await backend.list(first)).rows[0]!
   expect(list).toHaveBeenCalledExactlyOnceWith({ root: '/repo0' })
-  expect(await backend.inspect(third, id)).toBeUndefined()
-  expect(await backend.inspect(first, crypto.randomUUID())).toBeUndefined()
+  expect(await backend.inspect(third, id, new AbortController().signal)).toBeUndefined()
+  expect(await backend.inspect(first, crypto.randomUUID(), new AbortController().signal)).toBeUndefined()
   expect(read).not.toHaveBeenCalled()
   expect(place).not.toHaveBeenCalled()
-  const result = await backend.inspect(first, id)
+  const result = await backend.inspect(first, id, new AbortController().signal)
   expect(result).toMatchObject({
     details: { row: { id }, view: { checks: view.checks, tickets: view.tickets } },
     sessions: { worktree: true, startIn: first, sessions: [expect.any(String)] }
@@ -89,7 +90,7 @@ it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks,
   expect(JSON.stringify(result)).not.toContain('/repo')
   expect(local).toHaveBeenCalledExactlyOnceWith('/repo0')
   expect(elsewhere).not.toHaveBeenCalled()
-  expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
+  expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr', signal: expect.any(AbortSignal) })
   expect(place).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
 })
 
@@ -109,11 +110,11 @@ it('fasst Arbeitskopien unabhängig von der Lesereihenfolge zusammen und wechsel
   expect(joined.rows.map((row) => row.id)).toEqual([id, c.rows[0]!.id])
   expect(backend.project(id)).toBe(first)
   pages.shift()
-  expect(await backend.inspect(first, id)).toBeUndefined()
+  expect(await backend.inspect(first, id, new AbortController().signal)).toBeUndefined()
   expect(read).not.toHaveBeenCalled()
   expect(backend.project(id)).toBe(copy)
-  expect(await backend.inspect(copy, id)).toHaveProperty('details.row.id', id)
-  expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo1', id: 'pr' })
+  expect(await backend.inspect(copy, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
+  expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo1', id: 'pr', signal: expect.any(AbortSignal) })
 })
 
 it('gibt bekannte Kennungen nach einer Sperre und beim Schließen während des Lesens nicht mehr heraus', async () => {
@@ -122,7 +123,7 @@ it('gibt bekannte Kennungen nach einer Sperre und beim Schließen während des L
   blocked.add('/repo0')
   expect(await backend.list(first)).toEqual({ rows: [], projects: [] })
   expect(list).toHaveBeenCalledOnce()
-  expect(await backend.inspect(first, id)).toBeUndefined()
+  expect(await backend.inspect(first, id, new AbortController().signal)).toBeUndefined()
   expect(read).not.toHaveBeenCalled()
   expect(place).not.toHaveBeenCalled()
   blocked.clear()
@@ -130,7 +131,7 @@ it('gibt bekannte Kennungen nach einer Sperre und beim Schließen während des L
     pages.shift()
     return { value: { glance, view } }
   })
-  expect(await backend.inspect(first, id)).toBeUndefined()
+  expect(await backend.inspect(first, id, new AbortController().signal)).toBeUndefined()
   expect(backend.project(id)).toBeUndefined()
 })
 
@@ -143,4 +144,30 @@ it('fasst auch leere Projektlisten anhand des Repositories zusammen', async () =
       { project: copy, value: await backend.list(copy) }
     ])
   ).toEqual({ rows: [], projects: [{ name: 'Projekt 0' }] })
+})
+
+it('beendet bei Entzug nur die eigene Ansicht und den Abruf erst nach dem letzten Leser', async () => {
+  const { backend, first, read, local } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  const one = new AbortController()
+  const two = new AbortController()
+  const waiting = deferred<void>()
+  read.mockImplementationOnce(async () => {
+    await waiting.promise
+    return { reason: 'busy' }
+  })
+  const a = backend.inspect(first, id, one.signal)
+  const b = backend.inspect(first, id, two.signal)
+  await expect.poll(() => local.mock.calls.length).toBe(2)
+  expect(read).toHaveBeenCalledOnce()
+  const { signal } = read.mock.calls[0]![0]
+  one.abort()
+  expect(await a).toBeUndefined()
+  expect(signal.aborted).toBe(false)
+  two.abort()
+  expect(await b).toBeUndefined()
+  expect(signal.aborted).toBe(true)
+  waiting.resolve()
+  expect(await backend.inspect(first, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
+  expect(read).toHaveBeenCalledTimes(2)
 })
