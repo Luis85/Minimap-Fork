@@ -387,6 +387,31 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     await observe(await engine())
     expect(starts).toHaveLength(1)
   }, 30000)
+  it('bietet nach einer Antwort durch die Laufzeit keinen wartenden Postfachanspruch erneut an', async () => {
+    await profile('mailbox')
+    const { threadId, messageId } = await publish()
+    expect(await dispatch().offer(root)).toMatchObject({ value: [{ messageId, state: 'queued' }] })
+    await profile()
+    const result = await coordinator.publish(
+      root,
+      {
+        actor: target,
+        inboxId,
+        threadId,
+        replyTo: messageId,
+        to: [owner],
+        idempotencyKey: randomUUID(),
+        body: 'Erledigt',
+        kind: 'response',
+        expectsResponse: false,
+        references: []
+      },
+      live
+    )
+    expect(result).toHaveProperty('ok')
+    await profile('mailbox')
+    expect(await dispatch().offer(root)).toEqual({ value: [] })
+  }, 30000)
   it('zeigt die Übernahme im externen Postfach, ohne eine Ausführung zu starten', async () => {
     await profile('mailbox')
     await publish()
