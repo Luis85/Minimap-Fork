@@ -25,7 +25,7 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 
 **Bis ihr geantwortet habt, pushe ich nichts.** Die Behebung für #372 liegt bereit (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
 
-**In Arbeit:** nichts Neues, die Reihenfolge ist bis 137 örtlich gebaut. Es fehlen nur eure Antwort zur Typprüfung, dann die Pushes. 135, 136 und 137 sind örtlich fertig, ihre Typen warten auf freien Speicher.
+**In Arbeit:** nichts Neues, die Reihenfolge ist bis 137 örtlich gebaut. Es fehlen nur eure Antwort zur Typprüfung, dann die Pushes. 135, 136 und 137 sind örtlich fertig, die Typen ihrer Komponenten sind geprüft und fehlerfrei.
 
 **Frage zu 137:** Einiges bleibt neben Nuxt UI eigen (Blatt, native Felder und Auswahllisten, Eingabefeld, Freigabekarte, Zeilen als Knopf; Liste mit Gründen im Ticket). Bleibt das so und kommt als Ausnahme ins Design-System, oder soll etwas davon noch umgestellt werden?
 
