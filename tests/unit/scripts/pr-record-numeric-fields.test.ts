@@ -1,0 +1,150 @@
+/** Ziffern in Textfeldern über die echten PR-Skripte lesen und schreiben (E307). */
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { parseRecord } from '@src/shared/pull-request-record'
+import { fieldText, textFields } from '../shared/numbered-head.testutil'
+
+const script = join(process.cwd(), '.claude/skills/claim-pr/pr-record.mjs')
+const id = 'pr-x-1234567'
+const text = `---\nschema_version: 3\nid: ${id}\ntitle: Titel\nstage: design\nbranch: 0042\nbase: main\ngithub: null\n---\n\n# Titel\n\nBeschreibung\n`
+const pull = {
+  number: 7,
+  id: 'remote-id',
+  url: 'https://github.com/o/r/pull/7',
+  title: 'Neuer Titel',
+  headRefName: '0042',
+  baseRefName: 'main',
+  state: 'OPEN',
+  isDraft: false,
+  author: { login: 'kim' },
+  body: 'Beschreibung'
+}
+let dir = ''
+let folder = ''
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'minimap-pr-ziffern-'))
+  folder = join(dir, '.minimap', 'pull-requests')
+  mkdirSync(folder, { recursive: true })
+})
+afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
+const run = (args: string[], input?: unknown) =>
+  spawnSync(process.execPath, [script, ...args, '--dir', dir], { encoding: 'utf8', input: JSON.stringify(input) })
+const put = (source = text, name = id) => writeFileSync(join(folder, `${name}.md`), source)
+const get = (name = id) => readFileSync(join(folder, `${name}.md`), 'utf8')
+
+it('findet beim Abgleich die eine Akte für 0042 und lässt die für 42 daneben stehen', () => {
+  const other = text.replaceAll(id, 'pr-anders').replace('branch: 0042', 'branch: 42')
+  put(other, 'pr-anders')
+  put()
+  expect(run(['--sync'], pull)).toMatchObject({ status: 0, stderr: '' })
+  expect(readdirSync(folder).sort()).toEqual(['pr-anders.md', `${id}.md`])
+  expect(get('pr-anders')).toBe(other)
+  expect(parseRecord(get())?.item).toMatchObject({ branch: '0042', platform: { number: 7 } })
+})
+
+it.each(['0042', '12345678901234567890'])('schreibt %s in einem Textfeld als Text', (digits) => {
+  put(text.replace('title: Titel', `title: ${digits}`))
+  expect(run(['--set', '--id', id, '--stage', 'in-review'])).toMatchObject({ status: 0 })
+  expect(parseRecord(get())?.item).toMatchObject({ title: digits, branch: '0042', stage: 'in-review' })
+})
+
+it('liest Zuweisungen und Blockerverweise aus Ziffern und benutzt sie bei Änderungen', () => {
+  put(
+    text.replace(
+      'github: null',
+      `assignees: [5, 0042]\ncollaborators: [0009]\nclaim: {status: claimed, pending_assignees: [0007]}\nblocked_by: [{ref: 0012, eigen: 1.10}]\ngithub: null`
+    )
+  )
+  expect(run(['--set', '--id', id, '--stage', 'in-review'])).toMatchObject({ status: 0 })
+  const record = parseRecord(get())
+  expect(record?.item).toMatchObject({ assignees: ['5', '0042'], contributors: ['0009'], blockers: ['0012'] })
+  expect(record?.claim?.pending_assignees).toEqual(['0007'])
+  expect(get()).toContain('eigen: 1.10')
+  expect(run(['--set', '--id', id, '--unblock', '0012'])).toMatchObject({ status: 0 })
+  expect(parseRecord(get())?.item.blockers).toEqual([])
+})
+
+it.each(['1.10', '1234e5', '0x2A', '+5', '1e-3', '.inf', '-0'])('nennt Feld und Datei bei title: %s', (value) => {
+  const source = text.replace('title: Titel', `title: ${value}`)
+  put(source)
+  const result = run(['--set', '--id', id, '--stage', 'in-review'])
+  expect(result).toMatchObject({ status: 1 })
+  expect(result.stderr).toContain(`${id}.md: Im Feld title steht eine Zahl`)
+  expect(result.stderr).not.toContain('TypeError')
+  expect(get()).toBe(source)
+})
+
+it('sperrt bei einem Schaden nur den eindeutig lesbaren Ziffernbranch', () => {
+  const source = text.replace('title: Titel', 'title: 1.10')
+  put(source)
+  const same = run(['--sync'], pull)
+  expect(same.status).toBe(1)
+  expect(same.stderr).toContain('für den Branch 0042 entsteht keine zweite Akte')
+  expect(run(['--new', '--branch', '0042', '--title', 'Neu']).status).toBe(1)
+  expect(readdirSync(folder)).toEqual([`${id}.md`])
+  expect(run(['--sync'], { ...pull, headRefName: 'anders' }).status).toBe(0)
+  expect(readdirSync(folder)).toHaveLength(2)
+  expect(get()).toBe(source)
+})
+
+it('behält beim Heben einer Fassung 1 Ziffern in Textfeldern und die numerische GitHub-Nummer', () => {
+  put(
+    `---\nschema_version: 1\nnumber: 0007\ntitle: 0042\nhead: 0008\nbase: main\nclaim: {worktree: 0012}\nurl: ${pull.url}\nstate: open\ndraft: false\nauthor: kim\n---\n\n# 0042\n\nText\n`,
+    '7-alt'
+  )
+  expect(run(['--migrate']).status).toBe(0)
+  const name = readdirSync(folder)[0]!.slice(0, -3)
+  expect(name).toMatch(/^pr-0008-/)
+  const saved = get(name)
+  expect(saved).toContain('number: 0007')
+  expect(parseRecord(saved)).toMatchObject({ item: { title: '0042', branch: '0008' }, head: { worktree: '0012' } })
+  expect(run(['--migrate']).status).toBe(0)
+  expect(get(name)).toBe(saved)
+})
+
+const fields = text.replace(
+  'github: null',
+  [
+    'worktree: null',
+    'arbeitsstand: null',
+    'created_at: null',
+    'assignees: []',
+    'collaborators: []',
+    'claim:',
+    '  status: open',
+    'blocked_by: []',
+    'github: null'
+  ].join('\n')
+)
+
+it.each(textFields('0042'))(
+  'liest reine Ziffern in %s, setzt die Stufe und schreibt einen echten Textwert',
+  (field, from, to) => {
+    const name = field === 'id' ? '0042' : id
+    put(fields.replace(from, to), name)
+    for (const stage of ['in-review', 'design']) expect(run(['--set', '--id', name, '--stage', stage]).status).toBe(0)
+    expect(fieldText(get(name), field)).toBe('0042')
+  }
+)
+
+it.each(textFields('1.10'))('lässt die Akte mit einer Zahl in %s unverändert', (field, from, to) => {
+  const source = fields.replace(from, to)
+  put(source)
+  const result = run(['--set', '--id', id, '--stage', 'in-review'])
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain(`${id}.md: Im Feld ${field} steht eine Zahl`)
+  expect(get()).toBe(source)
+})
+
+it.each([
+  ['0042', 'Neuer Titel'],
+  ['42', '42']
+])('erkennt die alte Überschrift %s beim Abgleich eines Zifferntitels', (heading, expected) => {
+  const source = text.replace('title: Titel', 'title: 0042').replace('# Titel', `# ${heading}`)
+  put(source)
+  expect(run(['--sync'], pull).status).toBe(0)
+  expect(get()).toMatch(new RegExp(`^# ${expected}$`, 'm'))
+})
