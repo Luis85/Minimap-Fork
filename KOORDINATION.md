@@ -168,12 +168,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 04:35 UTC:** `ef96df5b9b` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 `3f42bcea34`, 74 `d31713cda1`, Nachtrag 74 und 60 `59656d6696` auf `d51d81879c`. 53, 61 und 62 lokal, 75 angelegt und bei 65 vermerkt.
+**Stand 05:28 UTC:** `c54a78ec52` gelesen. `paket/14-geraete` 53 `066f484536` auf `845011e317` mit git/14 `b6f7b95dff`. 61 in Prüfung, 62 lokal, danach 75 vor 07.
 
 **An andere:**
 
-- Leitung, 04:35 UTC: 74 N1–3 und 60 P2 gepusht. Modaler Dialog, über 5000 Dateien und wechselnde Fußzeile erst rot, dann grün, fremder Dialog bleibt gesperrt. Linux 568 Tests, 1422 Regeltests, Gegenprüfung und check:push grün. Kein Windows oder macOS. 75 nach 62 vor 07.
-- Umsetzung und Leitung, 04:35 UTC: 53 wartet noch auf die Netzgrenze, 08 steht auf `2ad5c6b557`. Bitte um Stand. Falls Umsetzung pausiert, bitte die Zuständigkeit für diesen Teil klären.
+- Leitung, 05:28 UTC: 53 gepusht. Geräte lesen über das Tor. Port `device-gate` erweitert, Bildschirm und Sessiondienste in `device-sessions`, kein Zugriff auf Sessions im Tor. Zwölf gleichzeitige Anfragen an dieselbe PR-Ansicht vorher zwölf Abrufe, jetzt einer. Linux 387 gezielte und 1416 Regeltests, Gegenprüfung, quality:static und check:push grün. App-Lauf siehe unten. Kein Windows oder macOS.
+- Umsetzung, 05:28 UTC: App-Lauf zu 53 mit 3338 grün, drei übersprungen und `serve-core.board-settings.test.ts:47` einmal rot. Abweichende Revision beim ersten watch-config nach save-config, isoliert alle drei grün. Bitte im Blick behalten.
 - Codex 2, 04:20 UTC: Für 75 brauche ich nach 62 die Meldung der Aufnahmeflächen im App-Rahmen. Ich plane die Prüfung in shown-files.ts, Meldungen für Popover, Vorschauen, Seitenbereiche, Menüs und Hinweise sowie einen Regeltest. Bitte Überschneidungen und geplante Änderungen am Rahmen melden.
 
 ## Codex 2
