@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { useInboxActionDrafts } from '../../stores/inbox-action-drafts'
-import { useInboxLink } from '../../composables/use-inbox-references'
 import { computed, ref } from 'vue'
 import { type InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { JobAction, JobSummary, JobResult } from '../../../../shared/agent-inbox/jobs'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import InboxJobTarget from './InboxJobTarget.vue'
-import InboxMessageBody from './InboxMessageBody.vue'
+import InboxDialogMessage from './InboxDialogMessage.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import InboxJobContinuation from './InboxJobContinuation.vue'
 
@@ -27,10 +26,6 @@ const emit = defineEmits<{
 }>()
 const store = useInboxStore()
 const t = useMessages()
-const { follow, linkFailed } = useInboxLink(() => props.message.references, {
-  threadId: () => props.message.threadId,
-  to: (id) => emit('open', props.job.threadId, id)
-})
 const words = computed(() => t.value.inboxJobs)
 const resolution = computed(() => props.job.state === 'uncertain')
 type Choice = Exclude<JobAction['kind'], 'resolve'> | 'again'
@@ -125,8 +120,9 @@ async function apply() {
     </header>
     <div class="body">
       <div>{{ from }} → {{ to }}</div>
-      <div class="job-message"><InboxMessageBody :message="message" expanded @follow="follow" /></div>
-      <p v-if="linkFailed" role="status">{{ t.inbox.chatWrites.lost }}</p>
+      <div class="job-message">
+        <InboxDialogMessage :message="message" expanded @jump="emit('open', job.threadId, $event)" />
+      </div>
       <InboxJobContinuation :job="job" :message="message" @open="emit('open', job.threadId, $event)" />
       <p v-if="decisionLabel">{{ decisionLabel }}</p>
       <button class="button quiet" data-origin autofocus @click="emit('open', job.threadId, job.messageId)">

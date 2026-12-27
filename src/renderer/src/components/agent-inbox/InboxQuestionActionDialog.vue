@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useInboxActionDrafts } from '../../stores/inbox-action-drafts'
-import { useInboxLink } from '../../composables/use-inbox-references'
 import { computed } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
@@ -8,7 +7,7 @@ import type { QuestionAction } from '../../../../shared/agent-inbox/questions'
 import { nameOf } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
-import InboxMessageBody from './InboxMessageBody.vue'
+import InboxDialogMessage from './InboxDialogMessage.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
@@ -21,13 +20,10 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; jump: [id: string]; send: [action: QuestionAction['action']] }>()
 const t = useMessages()
-const { follow, linkFailed } = useInboxLink(() => props.question.references, {
-  threadId: () => props.question.threadId,
-  to(id) {
-    emit('close')
-    emit('jump', id)
-  }
-})
+function jump(id: string) {
+  emit('close')
+  emit('jump', id)
+}
 const words = computed(() => t.value.inbox.questions)
 const draft = useInboxActionDrafts().question(props.question.id, props.kind)
 const recipient = draft.recipient(props.recipients[0] ?? '')
@@ -72,9 +68,8 @@ function submit(): void {
     <form class="question-action" @submit.prevent="submit">
       <blockquote v-if="kind !== 'dismiss'" class="question-context">
         <bdi>{{ nameOf(question.from, profiles, t.inbox.owner) }}</bdi>
-        <InboxMessageBody :message="question" @follow="follow" />
+        <InboxDialogMessage :message="question" @jump="jump" />
       </blockquote>
-      <p v-if="linkFailed" role="status">{{ t.inbox.chatWrites.lost }}</p>
       <label v-if="kind !== 'dismiss'" class="field"
         >{{ words.addressedTo }}
         <select v-model="recipient">
