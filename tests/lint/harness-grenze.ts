@@ -275,11 +275,11 @@ const modelRoute =
 
 function safePreparation(file: string, node: ts.Node) {
   if (!ts.isBindingElement(node) || !ts.isIdentifier(node.name)) return false
-  const local = node.name.text
+  const local = node.name
   const parameter = node.parent.parent
   if (!ts.isParameter(parameter)) return false
   function unsafe(use: ts.Node): boolean {
-    if (use !== node.name && ts.isIdentifier(use) && use.text === local)
+    if (use !== local && ts.isIdentifier(use) && use.text === local.text)
       return !cliAllowed(file, 'prepare', pathOf(use))
     return !!ts.forEachChild(use, unsafeChild)
   }
