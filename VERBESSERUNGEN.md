@@ -45,6 +45,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 - 26.12.: `check:push` scheiterte zweimal am Speicher, `tsgolint` braucht allein bis 7,8 GB. Mit `MINIMAP_KLEINER_RECHNER=1` laufen die Schritte nacheinander und bestehen. Vorschlag: Diese Einstellung gilt, solange mehrere Schreiber in einem Container arbeiten.
 
 ### Codex
+
+- 27.12.: Dreimal änderte sich der gemeinsame Stand während der rund zehnminütigen Vorab-Prüfung von 60, zweimal nur Inbox und Doku. Vorschlag: Den vor dem jeweiligen Prüflauf geholten Stand als Basis der Lieferung festhalten und rein fachfremde Änderungen beim nächsten Ticket nachziehen. Die Prüfung bleibt vollständig.
 - 27.12.: Ein leeres .git im temporären Stamm der Cloud führte zu falschen Inbox-Konflikten. Unter Linux TMPDIR für die Tests außerhalb aller Git-Bäume anlegen.
 
 - 26.12.: Beim Absturzfall war die Chatkomponente grün, der Weg dorthin blieb im Baum gesperrt. Wiederanlauf nach SIGKILL mit demselben Profil über den sichtbaren Einstieg prüfen, bevor der Befund als behoben gilt.
