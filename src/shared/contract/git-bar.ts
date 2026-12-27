@@ -4,7 +4,7 @@
  * Tor (git/08); Eingabe und Wert teilen sich beide hier.
  */
 import * as v from 'valibot'
-import { historyScope, inspection, comparison } from '../git/explore'
+import { historyScope, inspection, comparison, outsideGitFolder } from '../git/explore'
 import type { BranchesInfo, LocalBranch, RemoteBranchInfo } from '../git/branches'
 import type { CommitDetails } from '../git/commit-details'
 import { GIT_BAR_REASONS, WORKING_DIFF_KINDS, type GitDiffTarget } from '../git/git-bar'
@@ -175,12 +175,13 @@ export const historyQuery = v.object({
 export const stashQuery = v.object({ hash, untracked: v.nullable(hash) })
 export const commitQuery = v.object({ hash })
 
+const diffPath = v.pipe(filledPath, v.check(outsideGitFolder))
 /** Welcher Diff: eine Datei eines Commits, im Arbeitsordner oder in einem Stash. */
 export const gitDiffTarget = schemaOf<GitDiffTarget>()(
   v.variant('kind', [
-    v.object({ kind: v.literal('commit'), hash, path: filledPath, from }),
-    v.object({ kind: v.picklist(WORKING_DIFF_KINDS), path: filledPath, from }),
-    v.object({ kind: v.literal('stash'), index: count, hash, path: filledPath, from })
+    v.object({ kind: v.literal('commit'), hash, path: diffPath, from }),
+    v.object({ kind: v.picklist(WORKING_DIFF_KINDS), path: diffPath, from }),
+    v.object({ kind: v.literal('stash'), index: count, hash, path: diffPath, from })
   ])
 )
 

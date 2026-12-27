@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 120, 119
+**Blocked by:** 120, 119, 133
 
 **Status:** ready-for-agent
 
@@ -30,7 +30,9 @@ Zeilen der Einordnung (5 von 67): `provider-policy.json`, `provider-settings.jso
   - Prüfung: critical · Test der Schicht mit mehreren Ordnern, davon einer beschädigt; Test: Kontoauswahl für Unterordner und Worktree vor und nach dem Umzug gleich · manual
 - [ ] Ist ein Wert dieses Tickets mit Rechten unlesbar oder ungültig, zeigt das Fenster den Zustand als Wort (E133).
   - Prüfung: standard · Komponententest je Zeile mit unlesbarem Wert · manual
+- [ ] Die Richtlinie der Anbieter erbt ein Worktree ohne eigenen Eintrag vom Hauptordner, mit der Regel aus 133 (E324); ein eigener Eintrag kann sie nur enger machen, nie `trusted` von `false` auf `true` setzen.
+  - Prüfung: critical · Test: Hauptordner nicht vertraut, Worktree mit und ohne eigenen Eintrag; Test mit unlesbarem Hauptordner · manual
 
 ## Comments
 
-- 2026-12-26: Das Kriterium zu den Einträgen aller Ordner kommt aus der Gegenprüfung von 117 bis 119 (6cc5eb9e87, P2-4): `get` je Ordner fiele in einem Unterordner auf die Vorgabe, also alle Konten. Ob ein Wert je Ordner allgemein auch in Worktrees gilt, ist die offene Frage in 118 und hier nicht vorweggenommen.
+- 2026-12-26: Das Kriterium zu den Einträgen aller Ordner kommt aus der Gegenprüfung von 117 bis 119 (6cc5eb9e87, P2-4): `get` je Ordner fiele in einem Unterordner auf die Vorgabe, also alle Konten. Die Frage zu Worktrees aus 118 ist entschieden (E324); die Regel baut 133.

@@ -137,6 +137,9 @@ it('lässt nur eine angebotene Antwort zu und weist auch den eigenen Agenten ab'
   const answer = vi.spyOn(provider, 'answer')
   expect(await call('sessions.answer', input, true)).toEqual({ reason: 'permission-required' })
   expect(await call('sessions.answer', { ...input, decision: 'approve', text: undefined })).toHaveProperty('reason')
+  // Text und Entscheidung müssen zusammenpassen, bevor der Anbieter etwas erfährt.
+  for (const wrong of [{ decision: 'approve' }, { text: undefined }])
+    expect(await call('sessions.answer', { ...input, ...wrong })).toEqual({ reason: 'wrong-request' })
   expect(answer).not.toHaveBeenCalled()
   const replies = await Promise.all([call('sessions.answer', input), call('sessions.answer', input)])
   expect(replies.filter((result) => 'value' in result)).toHaveLength(1)

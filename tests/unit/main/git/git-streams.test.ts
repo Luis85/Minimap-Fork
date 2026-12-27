@@ -135,14 +135,23 @@ it('schließt die Umgebung, während ein Strom noch öffnet, beginnt er nicht me
   expect(vi.getTimerCount()).toBe(0)
 })
 
-it('sagt Git beim ersten Blick nichts Lesbares, beginnt git.watch-worktrees nicht mit einer leeren Liste', async () => {
+it('sagt Git beim ersten Blick nichts Lesbares, beginnt git.watch-worktrees mit `silent`, das der Reiter als Satz zeigt', async () => {
   const { gate, cli } = setup()
+  const { listWorktrees } = cli
   cli.listWorktrees = async () => gitOutput('', 128)
   const gone = new AbortController()
   const asked = gate.subscribe({ operation: 'git.watch-worktrees', caller: ownAgent, input: {}, signal: gone.signal })
   await look()
-  expect(await asked).toEqual({ reason: 'git-failed' })
-  expect(vi.getTimerCount()).toBe(0)
+  const stream = await asked
+  if ('reason' in stream) throw new Error(stream.reason)
+  const elements = stream[Symbol.asyncIterator]()
+  expect((await elements.next()).value).toMatchObject({ snapshot: { support: 'silent', worktrees: [] } })
+  // Antwortet Git wieder, kommt die Liste.
+  cli.listWorktrees = listWorktrees
+  const next = elements.next()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect((await next).value).toMatchObject({ change: { support: 'git' } })
+  gone.abort()
 })
 
 describe('git.watch-checkout für einen Agenten, der nicht jede Datei sieht', () => {
