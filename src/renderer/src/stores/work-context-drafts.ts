@@ -46,13 +46,26 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   /** Die Folge der Entwürfe dieses Fensters: Eine Bestätigung nimmt nie eine Zeile mit, in der schon Späteres steht. */
   const order = new WeakMap<LocalDraft, number>()
   let changes = 0
-  const inOrder = (draft: LocalDraft): LocalDraft => {
+  /** Woraus ein Entwurf hervorging. Die ID genügt nicht: In ihrer Zeile kann die Fassung eines anderen Fensters stehen. */
+  const origins = new WeakMap<LocalDraft, object>()
+  /** Merkt `draft` als jüngsten; mit `from` geht er aus diesem hervor, sonst steht er für sich. */
+  const inOrder = (draft: LocalDraft, from?: LocalDraft): LocalDraft => {
     order.set(draft, ++changes)
+    origins.set(draft, (from && origins.get(from)) ?? {})
     return draft
   }
-  /** Aus welchem Entwurf eine gegabelte ID hervorging; jede andere steht für sich. */
-  const origins = new Map<string, string>()
-  const originOf = ({ id }: LocalDraft) => origins.get(id) ?? id
+  const isFrom = (now: LocalDraft, draft: LocalDraft) => origins.get(now) === origins.get(draft)
+  /** Ein gesicherter Entwurf als offener: Sicherte ihn dieses Fenster selbst so, zählt er wie zuvor. */
+  function opened(stored: WorkContextDraftState): LocalDraft {
+    const draft = inOrder(localDraftOf(stored))
+    const own = known.get(stored.id)
+    if (own?.saved === stored.saved) {
+      order.set(draft, order.get(own.draft) ?? 0)
+      origins.set(draft, origins.get(own.draft) ?? {})
+    }
+    known.set(stored.id, { saved: stored.saved, draft })
+    return draft
+  }
   /** Der Sicherungsstand, den die Bestätigung von `draft` beendet; `undefined`: keiner. */
   function confirmed(draft: LocalDraft): number | undefined {
     const row = known.get(draft.id)
@@ -76,7 +89,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     revokeLeave?.()
     revokeLeave = undefined
     discarded.delete(id)
-    drafts.value = { ...drafts.value, [id]: inOrder(draft) }
+    drafts.value = { ...drafts.value, [id]: inOrder(draft, drafts.value[id]) }
     mark(id, false)
     clearTimeout(timers.get(id))
     timers.set(
@@ -146,8 +159,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   function fork(id: string, draft: LocalDraft): Promise<boolean> {
     const now = drafts.value[id]
     if (!now || now.id !== draft.id) return Promise.resolve(false)
-    const own = inOrder({ ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() })
-    origins.set(own.id, originOf(now))
+    const own = inOrder({ ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() }, now)
     drafts.value = { ...drafts.value, [id]: own }
     return save(id)
   }
@@ -179,11 +191,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     sent.set(id, draft)
     const draftSaved = confirmed(draft)
     const reply = await send(id, draft, draftSaved)
-    if ('reason' in reply) return refused(id, reply)
+    if ('reason' in reply) return refused(id, reply, draft)
     if (sent.get(id) !== draft) {
       // Ein zweiter Klick glich denselben Vorgang schon ab: Den Rest noch einmal zu heben, nähme Bestätigtes zurück.
       const shown = contexts.show(contexts.settle(reply))
-      return retry && drafts.value[id] ? commit(id) : shown
+      const now = drafts.value[id]
+      return retry && now && isFrom(now, draft) ? commit(id) : shown
     }
     sent.delete(id)
     // Die Bestätigung nahm die gesicherte Zeile mit; ein Rest beginnt eine neue. Steht schon Späteres darin, sichert er sie.
@@ -193,13 +206,15 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return retry && rest ? commit(id) : context
   }
   /** Bei offenem Ausgang bleibt der gesendete Vorgang für den Abgleich; der Entwurf bleibt in jedem Fall. */
-  function refused(id: string, reply: Problem) {
-    if (!UNCERTAIN.includes(reply.reason)) sent.delete(id)
+  function refused(id: string, reply: Problem, sentDraft: LocalDraft) {
     contexts.settle(reply)
+    // Inzwischen verworfen oder ein anderer unterwegs: Die späte Ablehnung geht den nichts an.
+    if (sent.get(id) !== sentDraft) return undefined
+    if (!UNCERTAIN.includes(reply.reason)) sent.delete(id)
     // Diese ID ist vergeben: Der Entwurf bekommt eine neue, sonst bliebe er dauerhaft abgewiesen.
     const draft = drafts.value[id]
     if (reply.reason === 'operation-reused' && draft)
-      drafts.value = { ...drafts.value, [id]: inOrder({ ...draft, operationId: crypto.randomUUID() }) }
+      drafts.value = { ...drafts.value, [id]: inOrder({ ...draft, operationId: crypto.randomUUID() }, draft) }
     if (drafts.value[id]) void persist(id)
     return undefined
   }
@@ -209,9 +224,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    */
   function advance(id: string, draft: LocalDraft, { revision, conflicts }: WorkContext) {
     const now = drafts.value[id]
-    if (now && originOf(now) !== originOf(draft)) return true
-    const opened = new Set(conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId))
-    const next = now && rebase(now, draft, { revision, conflicts: opened }, crypto.randomUUID())
+    if (now && !isFrom(now, draft)) return true
+    const conflicted = new Set(conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId))
+    const next = now && rebase(now, draft, { revision, conflicts: conflicted }, crypto.randomUUID())
     if (!next || isEmpty(next)) {
       drop(id)
       return false
@@ -237,8 +252,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const stored = await loadStored(id)
     const latest = stored?.at(-1)
     if (!latest || drafts.value[id]) return drafts.value[id]
-    const draft = inOrder(localDraftOf(latest))
-    known.set(latest.id, { saved: latest.saved, draft })
+    const draft = opened(latest)
     drafts.value = { ...drafts.value, [id]: draft }
     return draft
   }
@@ -259,9 +273,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!chosen) return false
     if (drafts.value[id] && !(await persist(id))) return false
     clearTimeout(timers.get(id))
-    const draft = inOrder(localDraftOf(chosen))
-    known.set(chosen.id, { saved: chosen.saved, draft })
-    drafts.value = { ...drafts.value, [id]: draft }
+    drafts.value = { ...drafts.value, [id]: opened(chosen) }
     mark(id, true)
     await loadStored(id)
     return true

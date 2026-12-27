@@ -188,6 +188,52 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     expect(retried).not.toHaveProperty('draftSaved')
     expect(last).toMatchObject({ draftId: other.id, changes: [edit('Y')] })
   })
+  it('eine fremde Fassung unter derselben ID gilt nicht als der gesendete Entwurf', async () => {
+    const drafts = useWorkContextDraftsStore()
+    const added = { kind: 'add', entry: { id: crypto.randomUUID(), section: 'notes', text: 'von-1' } } as const
+    let saved = 0
+    api.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: ++saved } }))
+    drafts.change(id, 1, edit('gemeinsam'))
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+    const shared = drafts.drafts[id]!
+    // Fenster 2 sicherte dieselbe Zeile neu; dieses Fenster gabelt.
+    const theirs = { ...shared, changes: [edit('von-2')], saved: 50 }
+    api.answer(contract.workContexts.drafts, () => ({ value: [theirs] }))
+    api.answer(contract.workContexts.saveDraft, ({ draft }) =>
+      draft.id === shared.id ? { reason: 'stale' } : { value: { ...draft, saved: ++saved } }
+    )
+    drafts.change(id, 1, added)
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+    expect(drafts.drafts[id]!.id).not.toBe(shared.id)
+    api.answer(contract.workContexts.update, () => ({ reason: 'storage' }))
+    await drafts.commit(id)
+    await drafts.loadStored(id)
+    expect(await drafts.adopt(id, shared.id)).toBe(true)
+    api.answer(contract.workContexts.update, () => ({ value: { ...context, revision: 2 } }))
+    await drafts.commit(id)
+    const last = vi.mocked(api.workContexts.update).mock.lastCall![0]
+    expect(last).toMatchObject({ draftId: shared.id, draftSaved: 50, changes: [edit('von-2')] })
+    expect(last.changes).toHaveLength(1)
+  })
+  it('eine späte Ablehnung nach dem Verwerfen berührt den neuen Entwurf nicht', async () => {
+    const drafts = useWorkContextDraftsStore()
+    const answers: ((reply: { reason: 'invalid' } | { value: typeof context }) => void)[] = []
+    api.answer(contract.workContexts.update, () => new Promise((resolve) => answers.push(resolve)))
+    api.answer(contract.workContexts.discardDraft, () => ({ value: true }))
+    drafts.change(id, 1, edit('alt'))
+    const first = drafts.commit(id)
+    await vi.advanceTimersByTimeAsync(0)
+    await drafts.discard(id)
+    drafts.change(id, 1, edit('neu'))
+    const second = drafts.commit(id)
+    await vi.advanceTimersByTimeAsync(0)
+    answers[0]!({ reason: 'invalid' })
+    expect(await first).toBeUndefined()
+    answers[1]!({ value: { ...context, revision: 2 } })
+    expect(await second).toMatchObject({ revision: 2 })
+    expect(drafts.drafts[id]).toBeUndefined()
+    expect(api.workContexts.saveDraft).not.toHaveBeenCalled()
+  })
   it('behält den Entwurf bei endgültiger Ablehnung', async () => {
     const drafts = useWorkContextDraftsStore()
     drafts.change(id, 1, edit('b'))
