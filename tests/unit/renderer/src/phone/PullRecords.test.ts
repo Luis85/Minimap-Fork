@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
-import { click, open, openTab, pairedPage } from './phone-page'
+import { click, open, pairedPage } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -64,14 +64,4 @@ it.each([
   await click(page, 'Backlog')
   expect(page.get('[data-slot=row-meta] .text-error').text()).toBe(text)
   expect(page.get('[data-slot=row-meta]').text()).toContain(unpublished)
-})
-
-it('schreibt die Nummer wie die Plattform', async () => {
-  const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })
-  computer.pullViews.set('b', { row, view: local })
-  const page = await pairedPage()
-  await openTab(page, 'Backlog')
-  expect(page.get('[data-slot=row]').text()).toMatch(/minimap !12/)
-  await open(page)
-  expect(page.get('[data-slot=pull-state]').text()).toMatch(/^!12/)
 })

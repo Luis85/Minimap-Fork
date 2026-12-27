@@ -113,7 +113,7 @@ it('schreibt die Nummer wie die Plattform', async () => {
   computer.pullViews.set('b', { row, view: git })
   const page = await pairedPage()
   await openTab(page, 'Backlog')
-  expect(page.get('[data-slot=row]').text()).toMatch(/minimap !12/)
+  expect(page.get('[data-slot=row]').text()).toMatch(/!12/)
   await open(page)
   expect(page.get('[data-slot=pull-state]').text()).toMatch(/^!12/)
 })

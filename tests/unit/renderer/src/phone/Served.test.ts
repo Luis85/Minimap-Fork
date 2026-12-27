@@ -57,7 +57,7 @@ it.each([
   const page = await pairedPage()
   await click(page, 'Projekte')
   await settle()
-  expect(page.text()).toContain('Alle Projekte')
+  expect(page.text()).toContain('Projekt wählen')
   expect(page.findAll('button').some((one) => one.text() === 'Berichte')).toBe(offered)
 })
 
