@@ -42,7 +42,7 @@ type Unsaved = Exclude<TicketWriteResult, { kind: 'saved' }>
 export type BoardRefusal = Extract<TicketWriteResult, { kind: 'refused' }>['reason']
 
 /** Die Gründe, die jede Änderung haben kann. */
-type AnyChange = 'not-found' | 'revision-changed' | 'write-failed'
+type AnyChange = 'credential-file' | 'not-found' | 'revision-changed' | 'write-failed'
 
 /**
  * Warum die Datei blieb, wie sie ist. `words`: die Gründe der Operation je Ablehnung des Boards. Fehlt eine, kann diese
@@ -55,6 +55,7 @@ export function unchanged<Reason extends string = never>(
   if (result.kind === 'changed') return { reason: result.ticket ? 'revision-changed' : 'not-found' }
   if (result.kind === 'failed') {
     const { reason, entry } = result
+    if (reason === 'credential-file') return { reason }
     return reason === 'missing'
       ? { reason: 'not-found' }
       : { reason: 'write-failed', detail: { file: { reason, entry } } }

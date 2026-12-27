@@ -32,6 +32,7 @@
     "tests/support/board-gate.ts",
     "tests/support/board-writers.ts",
     "tests/support/device-stock.ts",
+    "tests/support/extension-settings.ts",
     "tests/support/extension-tools-server.ts",
     "tests/support/pull-request-world.ts",
     "tests/support/review-route.ts",

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 36: Ein Worktree, den Git verschweigt, gilt nicht als fort

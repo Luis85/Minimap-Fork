@@ -75,7 +75,7 @@ async function integratedHead(run: GitCall, env: string, head: string, base: str
 }
 
 // Feste Vorsätze: Eigene Einstellungen des Nutzers (`diff.noprefix`) ändern sonst die Pfade im Diff.
-const DIFF = ['--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/']
+const DIFF = ['--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short', '--src-prefix=a/', '--dst-prefix=b/']
 
 /** Diff und Commits zwischen zwei lokal vorhandenen Commits; `undefined`, wenn einer fehlt. */
 export async function changesBetween(run: GitCall, env: string, head: string, base: string) {

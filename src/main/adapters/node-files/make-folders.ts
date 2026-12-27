@@ -30,7 +30,7 @@ async function stepByStep(door: Door, environment: string, relative: string): Pr
     const target = join(at, name)
     const real = await existing(target)
     if (real === undefined) {
-      const made = await door.near(target, (path) => makeFolderAt(path, false), { writes: true })
+      const made = await door.near(target, (path) => makeFolderAt(path, false), { writes: true, content: false })
       if (typeof made === 'object') return made
       if (made === 'created') result = made
     }

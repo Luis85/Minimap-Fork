@@ -13,6 +13,7 @@ import {
   type CommitSuggestOutcome,
   type CommitSuggestReason
 } from '../../shared/git/commit-suggest'
+import { withoutCredentials } from '../../shared/git/diff-parts'
 import { locateGit } from '../../shared/git/git-location'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { pathRulesFor } from '../platform'
@@ -20,6 +21,7 @@ import { isWorktreeGitDir } from '../../shared/git/repo-path'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { CommitTurn, CommitTurns } from '../ports/commit-turn'
 import type { GitBarCli } from '../ports/git-cli'
+import { RECIPIENT } from '../ports/data-folder'
 import type { GitFiles } from '../ports/git-files'
 
 interface CommitSuggestParts {
@@ -51,7 +53,10 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
     const diffRun = await parts.cli.stagedDiff(repo)
     if (signal.aborted) return fail('cancelled')
     if ('reason' in diffRun || diffRun.exitCode !== 0) return fail('failed')
-    return diffRun.stdout.trim() === '' ? fail('nothing-staged') : diffRun.stdout
+    if (diffRun.stdout.trim() === '') return fail('nothing-staged')
+    // Der Diff geht an ein Modell: Von einer Datei mit Zugangsdaten bleibt nur, dass sie sich änderte (agenten-zugriff/73).
+    const isListed = parts.files.dataFolder?.credentialNames(RECIPIENT)
+    return isListed ? withoutCredentials(diffRun.stdout, isListed) : diffRun.stdout
   }
 
   async function runInRepo(turn: CommitTurn, repo: string, signal: AbortSignal): Promise<CommitSuggestOutcome> {

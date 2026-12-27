@@ -31,7 +31,7 @@ import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import { checkUse, endFreeSessions, type WorktreeGuard } from './worktree-holds'
 import { completeListOf, listOf, NOT_MAIN, stateOf } from './worktree-list'
-import type { OpenRows } from '../ports/repository-view'
+import type { CredentialRows, OpenRows } from '../ports/repository-view'
 import { deletePlanned, type BranchPlan } from './squash-branch'
 import type { WorktreeMemory } from './worktree-memory'
 
@@ -43,6 +43,8 @@ export interface CleanUpSources {
   log: Pick<Logger, 'error'>
   /** Lässt aus Listen weg, was für den Aufrufer zu ist (git/12); ohne Angabe steht alles darin. */
   open?: OpenRows | undefined
+  /** Für wen gelesen wird: Zeilen, deren Inhalt er nicht bekommt (agenten-zugriff/73); ohne Angabe keine. */
+  credentials?: CredentialRows | undefined
 }
 
 /** Was die Rückfrage beim Aufräumen nennt (Q18, Q25); die Sessions kennt die Seite selbst. */
