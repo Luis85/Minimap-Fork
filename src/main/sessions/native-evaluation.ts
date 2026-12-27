@@ -34,13 +34,17 @@ function limits(event: NativeEvent): Evaluation['limits'] {
   return []
 }
 
+function duration(turn: NativeEntry['conversation']['history'][number] | undefined, event: NativeEvent) {
+  const at = turn?.observed?.[event.sequence]
+  const start = turn?.submittedAt
+  return at != null && start != null && at >= start ? at - start : null
+}
+
 export function nativeEvaluation(entry: Pick<NativeEntry, 'conversation'>, event: NativeEvent): Evaluation | undefined {
   const end = outcome(entry, event)
   if (!end) return
   const turn = entry.conversation.history.at(-1)
-  const at = turn?.observed?.[event.sequence]
-  const start = turn?.submittedAt
-  const durationMs = at != null && start != null && at >= start ? at - start : null
+  const durationMs = duration(turn, event)
   const interventions: Evaluation['interventions'] = interventionsOf(entry, end.runId)
   let usage: Extract<NativeEvent, { kind: 'usage' }> | undefined
   for (const item of turn?.events ?? []) {
