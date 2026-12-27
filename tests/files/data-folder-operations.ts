@@ -3,6 +3,7 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { deviceRows, deviceAnswer, probeDevices } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
 import { expect, vi } from 'vitest'
@@ -11,7 +12,6 @@ import {
   agentApiHandlers,
   createAgentApiGate,
   createGrantJournal,
-  type AgentApiGate,
   type AgentApiHandlerParts
 } from '../../src/main/agent-api'
 import { routeExtensionApi, type ExtensionApiParts } from '../../src/main/ipc/routes/extension-api'
@@ -75,51 +75,6 @@ interface GateWorld {
   files: EnvironmentFiles
 }
 
-/** Geräteoperationen brauchen die Kopplung, sonst erreicht die Probe den Handler nicht.
- * Anstelle eines Fensters liefern die Ports ein offenes Projekt mit einem beschreibbaren Terminal. */
-function paired(gate: AgentApiGate, environment: AbsolutePath) {
-  const page = fakePage(1)
-  const root = { path: environment, name: 'Test' }
-  const listed = async () => ({ status: 'free', location: 'background' }) as const
-  const line = '─'.repeat(30)
-  let draft = ''
-  const screen = async () => ({
-    rows: [line, '❯ ' + draft, line].map((text) => ({ text, solid: text })),
-    cursorRow: 1,
-    cursorColumn: 2 + draft.length
-  })
-  const write = (value: string) => {
-    draft = value.slice(6, -6)
-    return true
-  }
-  return gate.forDevice('probe', {
-    session: (id) => (id === 's1' ? environment : undefined),
-    project: () => undefined,
-    hasWindow: (path) => path === environment,
-    terminal: [
-      {
-        list: {
-          onListed: () => ({ dispose() {} }),
-          listedNow: listed,
-          listedAfresh: listed,
-          sessionInEnvironment: async () => true
-        },
-        permitted: () => true,
-        registry: { environmentPages: () => [{ page, environment: root }] },
-        terminals: {
-          terminalOwner: () => page,
-          terminalForInput: () => ({ identity: 'pty', screen, write }),
-          beginPrompt: () => true,
-          endPrompt() {},
-          isChanging: () => false,
-          observeOutput: () => ({ dispose() {} })
-        }
-      },
-      () => ({ session: { id: sid('s1'), cwd: environment, archived: false, lastActivity: 1 }, environment: root })
-    ]
-  })
-}
-
 /** Das Tor über Dateien der Welt; ein offenes Fenster der Umgebung nimmt jede Aktion an, `shown` hält sie fest. */
 export function gateOver({ environment, files }: GateWorld, more: Partial<AgentApiHandlerParts> = {}) {
   const view = fakeViewWindows()
@@ -144,10 +99,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
   const readers = sessionReaders(environment)
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
-    devices: {
-      recognize: (token) => (token === 'probe' ? { id: 'A', control: true, start: false } : undefined),
-      onChange: () => () => {}
-    },
+    devices: probeDevices,
     handlers: agentApiHandlers({
       views: view.views,
       capture: fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } }).capture,
@@ -199,15 +151,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
     }
     if (onlyDevice.has(operation)) {
-      const device = paired(gate, environment)
-      if (!streams.has(operation)) {
-        const first = await firstOf((signal) => device.subscribe('remote.screen', { session: 's1' }, { signal }))
-        expect(first).toHaveProperty('snapshot')
-      }
-      const reply = streams.has(operation)
-        ? await firstOf((signal) => device.subscribe(operation, input, { signal }))
-        : await device.call(operation, input)
-      expect(reply).toHaveProperty(streams.has(operation) ? 'snapshot' : 'ok')
+      const reply = await deviceAnswer(gate, environment, operation, input, streams.has(operation))
       return { answer: reply, shown }
     }
     const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
@@ -407,14 +351,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
-  'devices.set-rights': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }),
-  'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
-  'remote.screen': none({ session: 's1' }),
-  'remote.input#prompt': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
-  'remote.input#key': none({ session: 's1', kind: 'key', key: 'enter', sequence: 1 }),
-  'remote.input#text': none({ session: 's1', kind: 'text', text: 'Test', sequence: 1 }),
-  'devices.revoke-all': none(),
-  'devices.accept-certificate': none({ fingerprint: 'AB:'.repeat(31) + 'AB' }),
+  ...deviceRows(none),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS
 }
