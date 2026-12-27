@@ -1,0 +1,153 @@
+/** Das Geräteprotokoll in einem eigenen Profil, auch nach Neustart und beim Drehen (agenten-zugriff/62). */
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, it, onTestFinished, vi } from 'vitest'
+import { fileDeviceJournal } from '@src/main/adapters/device-journal'
+import { DEVICE_OPERATIONS, type DeviceOperation } from '@src/main/ports/device-journal'
+
+async function setup() {
+  const folder = await mkdtemp(join(tmpdir(), 'device-journal-'))
+  onTestFinished(() => rm(folder, { recursive: true, force: true }))
+  let time = 10
+  const id = crypto.randomUUID()
+  const session = crypto.randomUUID()
+  const log = { warn: vi.fn() }
+  const open = (limit?: number) => fileDeviceJournal(folder, () => time, log, limit)
+  const path = (n = 1) => join(folder, `device-actions-000${n}.jsonl`)
+  const text = (n = 1) => readFile(path(n), 'utf8')
+  return {
+    folder,
+    id,
+    session,
+    log,
+    open,
+    path,
+    text,
+    clock: (value: number) => {
+      time = value
+    }
+  }
+}
+
+it('schreibt genau die sechs Handlungen und nur ihre Kennungen und Ergebniswörter', async () => {
+  const { open, text, id, session, path } = await setup()
+  const journal = open()
+  for (const operation of DEVICE_OPERATIONS) journal.record(id, operation, session, 'ok')
+  journal.record(id, 'sessions.list' as DeviceOperation, session, 'ok')
+  await journal.read(id)
+  const lines = (await text()).trim().split('\n')
+  expect(lines).toEqual(
+    DEVICE_OPERATIONS.map((operation) => JSON.stringify({ v: 1, at: 10, device: id, operation, session, result: 'ok' }))
+  )
+  if (process.platform !== 'win32') expect((await stat(path())).mode & 0o777).toBe(0o600)
+  expect(await open().read(id)).toEqual({ acted: 10 })
+})
+
+it('übernimmt aus einer ungültigen Eingabe weder Text noch Taste oder Token', async () => {
+  const { open, text, id } = await setup()
+  const journal = open()
+  const token = 'a'.repeat(64)
+  journal.record(id, 'sessions.send', token, 'no-access')
+  journal.record(id, 'remote.input', 'enter', 'Mein Auftrag')
+  journal.record(id, 'sessions.send', undefined, 'expired')
+  journal.record(token, 'sessions.start', undefined, 'ok')
+  expect(await journal.read(id)).toEqual({})
+  const saved = await text()
+  expect(saved).not.toContain(token)
+  expect(saved).not.toContain('enter')
+  expect(saved).not.toContain('Mein Auftrag')
+  expect(saved).toContain('"result":"no-access"')
+  expect(saved).toContain('"result":"expired"')
+  expect(saved.trim().split('\n')).toHaveLength(3)
+})
+
+it('zählt Grenzverletzungen einmal je Gerät in der Minute und behält nur die letzte erfolgreiche Handlung', async () => {
+  const { open, text, id, session, clock } = await setup()
+  const other = crypto.randomUUID()
+  const journal = open()
+  journal.record(id, 'sessions.send', session, 'ok')
+  clock(100)
+  for (let i = 0; i < 100; i++) journal.record(id, 'sessions.steer', session, 'rate-limited')
+  journal.record(other, 'sessions.send', session, 'rate-limited')
+  expect(await journal.read(id)).toEqual({ acted: 10 })
+  const next = open()
+  clock(60_099)
+  next.record(id, 'sessions.start', undefined, 'rate-limited')
+  expect(await next.read(other)).toEqual({})
+  expect((await text()).trim().split('\n')).toHaveLength(3)
+  clock(60_100)
+  next.record(id, 'remote.input', session, 'rate-limited')
+  expect(await next.read(id)).toEqual({ acted: 10 })
+  expect((await text()).trim().split('\n')).toHaveLength(4)
+})
+
+it('merkt Lesen sofort, speichert je Minute nur den Zeitpunkt und erzeugt keine Protokollzeile', async () => {
+  const { folder, id, open, clock } = await setup()
+  const journal = open()
+  journal.seen(id)
+  clock(60_009)
+  journal.seen(id)
+  expect(await journal.read(id)).toEqual({ seen: 60_009 })
+  expect(await readdir(folder)).toEqual([`device-seen-${id}.json`])
+  expect(await open().read(id)).toEqual({ seen: 10 })
+  const next = open()
+  next.seen(id)
+  await next.read(id)
+  expect(await open().read(id)).toEqual({ seen: 10 })
+  clock(60_010)
+  next.seen(id)
+  await next.read(id)
+  expect(await open().read(id)).toEqual({ seen: 60_010 })
+})
+
+it('dreht vor der Grenze und erhält die ältere Datei auch nach Neustart unverändert', async () => {
+  const { open, text, id, session, clock, folder } = await setup()
+  const journal = open(220)
+  journal.record(id, 'sessions.send', session, 'ok')
+  await journal.read(id)
+  const first = await text()
+  clock(30)
+  journal.record(id, 'sessions.start', session, 'no-access')
+  expect(await journal.read(id)).toEqual({ acted: 10 })
+  expect(await text()).toBe(first)
+  expect(await text(2)).toContain('"at":30')
+  expect(await readdir(folder)).toHaveLength(2)
+  expect(await open(220).read(id)).toEqual({ acted: 10 })
+})
+
+it.each(['{"v":2,"neuer":true}\n', '{"abgerissen"'])(
+  'erhält unbekannte oder unvollständige Dateien (%#)',
+  async (raw) => {
+    const { folder, path, open, text, id } = await setup()
+    const last = join(folder, `device-seen-${id}.json`)
+    await writeFile(path(), raw)
+    await writeFile(last, raw)
+    const journal = open()
+    journal.seen(id)
+    journal.record(id, 'sessions.answer', undefined, 'ok')
+    await journal.read(id)
+    expect(await text()).toBe(raw)
+    expect(await text(2)).toContain('sessions.answer')
+    expect(await readFile(last, 'utf8')).toBe(raw)
+  }
+)
+
+it('lässt eine während des Betriebs erschienene neuere Fassung beider Dateien stehen', async () => {
+  const { open, folder, clock, path, text, id } = await setup()
+  const journal = open()
+  journal.record(id, 'sessions.answer', undefined, 'ok')
+  journal.seen(id)
+  await journal.read(id)
+  const last = join(folder, `device-seen-${id}.json`)
+  const newer = '{"v":2,"seen":12}\n'
+  await writeFile(last, newer)
+  await writeFile(path(), newer)
+  clock(61_000)
+  journal.seen(id)
+  journal.record(id, 'sessions.steer', undefined, 'ok')
+  expect(await journal.read(id)).toEqual({ seen: 61_000, acted: 61_000 })
+  expect(await readFile(last, 'utf8')).toBe(newer)
+  expect(await text()).toBe(newer)
+  expect(await text(2)).toContain('sessions.steer')
+})
