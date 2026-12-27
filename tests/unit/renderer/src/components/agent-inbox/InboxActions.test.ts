@@ -1,3 +1,4 @@
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
@@ -11,9 +12,14 @@ async function show() {
   const question = {
     from: 'agent:tester',
     to: ['human:owner'],
-    question: { reason: 'Grund', recommendation: 'Bevorzugt **A**', waiting: ['Prüfer'], options: ['A', 'B'] }
+    question: {
+      reason: '[Grund](./src/reason.ts)',
+      recommendation: 'Bevorzugt **A**',
+      waiting: ['Prüfer'],
+      options: ['A', 'B']
+    }
   }
-  const first = message(1, { ...question, body: '**Freigabe** für `test.ts`?' })
+  const first = message(1, { ...question, body: '**Freigabe** für `test.ts`? [Datei](./test.ts)' })
   const second = message(2, { ...question, kind: 'decision_request' })
   const answer = vi.fn().mockResolvedValue({ ok: true, id: message(3).id })
   const { wrapper, pinia, api } = mountWithApp(InboxView, {
@@ -24,7 +30,7 @@ async function show() {
   await flushPromises()
   const one = wrapper.get('[data-inbox-message="' + first.id + '"]')
   const two = wrapper.get('[data-inbox-message="' + second.id + '"]')
-  return { wrapper, api, one, two, first, second, answer, attention: useInboxAttentionStore(pinia) }
+  return { wrapper, pinia, api, one, two, first, second, answer, attention: useInboxAttentionStore(pinia) }
 }
 afterEach(() => mounted?.unmount())
 describe('Aktionen derselben Unterhaltung', () => {
@@ -48,11 +54,17 @@ describe('Aktionen derselben Unterhaltung', () => {
     expect(two.get('.ask-actions>button').attributes('disabled')).toBeDefined()
   })
   it('behält nach einer Meinung die Zuständigkeit und gewährt keine Rechte', async () => {
-    const { wrapper, one, first, answer, attention } = await show()
+    const { wrapper, pinia, one, first, answer, attention } = await show()
+    const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(true)
+    await one.get('dd a').trigger('click')
+    expect(file).toHaveBeenCalledWith('src/reason.ts', undefined)
     await one.get('.question-menu button').trigger('click')
     const dialog = wrapper.get('.question-action-dialog')
     expect(dialog.get('.question-context strong').text()).toBe('Freigabe')
     expect(dialog.get('.question-context code').text()).toBe('test.ts')
+    expect(dialog.get('blockquote bdi').text()).toMatch(/tester/i)
+    await dialog.get('.question-context a').trigger('click')
+    expect(file).toHaveBeenCalledWith('test.ts', undefined)
     await dialog.get('textarea').setValue('Was meinst du?')
     await dialog.get('form').trigger('submit')
     await flushPromises()
