@@ -55,6 +55,12 @@ const place = computed(() => view.value?.place ?? props.session.place)
 const writes = computed(() => props.session.kind === 'native' && !view.value?.closed)
 const pending = computed(() => props.orders.pending(props.session.id))
 const locked = computed(() => busy.value || !online.value)
+const terminalLocked = computed(() => locked.value || pending.value)
+const writable = computed(() => !!view.value?.writable && !pending.value)
+function stopRun() {
+  const runId = view.value?.runId
+  if (runId) void interrupt(runId)
+}
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
 const requestKey = computed(() => (request.value ? request.value.requestId + ' ' + request.value.actionId : ''))
@@ -148,7 +154,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       v-else-if="dock === 'terminal' && view"
       v-model="draft"
       :view="view"
-      :locked="locked || pending"
+      :locked="terminalLocked"
       @press="press"
       @type="sendDraft(type)"
       @send="prompt(draft)"
@@ -156,12 +162,12 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     <ComposeDock
       v-else-if="dock === 'compose' && view"
       v-model="draft"
-      :writable="view.writable && !pending"
+      :writable="writable"
       :running="view.status === 'running'"
       :interruptible="!!view.runId"
       :locked="locked"
       @send="prompt(draft)"
-      @interrupt="view.runId && interrupt(view.runId)"
+      @interrupt="stopRun"
     />
     <ReadOnlyDock
       v-else-if="readOnly"
