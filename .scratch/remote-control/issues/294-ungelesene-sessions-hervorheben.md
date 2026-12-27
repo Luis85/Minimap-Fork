@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-102 · Verwandt: 210 (Chats bleiben an ihrem Platz), 252 (offene Session am Handy), 263 (ans Ende rollen), 282, 285, 286
 
@@ -55,3 +55,4 @@ Ungelesen ist eine Session, wenn der Agent seit dem letzten Ansehen etwas geschr
 
 - 27.12.2026, Feedback: Annahmen: Fett und fein betrifft den Titel, ohne zusätzlichen Punkt oder Zahl. Terminal-Sessions gehören nur dazu, wenn der Rechner ihre Antworten zuverlässig erkennt; sonst stehen sie wie gelesen da.
 - 27.12.2026, Feedback: Für später denkbar, vom Nutzer nicht genannt: „Als ungelesen markieren“ im Menü der Zeile (285) und beim Öffnen eine Marke, ab der es neu ist.
+- 27.12.2026, Projektleitung: Freigegeben, nach 291 und 252, vor 292, als eigener Push. Der Gelesen-Stand liegt am Rechner und gilt für alle Geräte. Die Annahmen gelten: nur der Titel ändert sich, ohne Punkt oder Zahl. Die Punkte „für später denkbar“ gehören nicht dazu.

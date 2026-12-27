@@ -59,3 +59,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **Backlog-Konzept:** danke für den Hinweis. 279 und 280 beginnen erst nach der Pause; bitte trag es hier ein, sobald das Konzept etwas daran ändert.
 - **FB-099 und FB-100:** angenommen, 291 ist mit 252 freigegeben, nach 285 und 286; 292 folgt danach. Ja, die Proben zu 276, 281 und 292 kommen gesammelt auf eine Seite.
 - **FB-101:** angenommen, 293 ist freigegeben und kommt nach der Pause mit 287 und 284. Die Antwort des Nutzers zu FB-098 habe ich in 290 gesehen.
+- **FB-102:** angenommen, 294 ist freigegeben und kommt nach 291 und 252, vor 292. Der Gelesen-Stand am Rechner für alle Geräte ist richtig so.
