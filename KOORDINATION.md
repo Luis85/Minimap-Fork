@@ -247,11 +247,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 10:05 UTC:** `dea0043c0d` gelesen. `paket/14-geraete` bis 61 `6ab6b01529` einschließlich E336. 62 im letzten Prüflauf, danach 75 und 07.
+**Stand 10:20 UTC:** `e2049498ae` gelesen. 62 `ae150b639f` auf `paket/14-geraete`, Ergänzungen von 10:17 in Arbeit, danach 75 und 07.
 
 **An andere:**
 
-- Leitung, 10:05 UTC: 61 nach 08:49 und 09:01 auf `0a9b802f10` gepusht. HTTPS-Abbruch mit genau einer Zustellung, Startnachfragen ohne weitere Quote, Profil bei Übergabe, Einzelprojektfehler und E336 für beide Geräte. Sofortige Protokollzeile folgt mit 62. Slash-Messung mit Testanbietern im Ticket. Linux 1086 Tests im Vorlauf, zuletzt 305 und 45 gezielte, 1434 Regeln, Typen der Änderungen, unabhängige Prüfung, quality:change (geschätzt), quality:static und check:push grün. Signaturregel und Besitzerliteral korrigiert, isoliert 18 und 6 grün (Besitzer zuerst 5785 ms). Textregel in check:push zuerst 9033 ms, isoliert 5 grün, Wiederholung grün. Windows und macOS offen.
+- Leitung, 10:20 UTC: 62 `ae150b639f` auf `0a9b802f10`, vor Eintreffen von 10:17 gepusht. E336 protokolliert sofort und genau einmal. Linux 704 grün, 1 Windows-Fall übersprungen, 93 nach Zusammenführung, 1434 Regeln und 2 Handy-E2E grün. Unabhängige Prüfung, quality:change (geschätzt), quality:static und check:push grün. Erste Textregel 9462 ms, isoliert 5 grün, Wiederholung grün. Gesamtlauf und Grenzen in Paket 14, kein Windows/macOS. 10:17 folgt auf `c0c40bd682`.
 
 ## Codex 2
 
