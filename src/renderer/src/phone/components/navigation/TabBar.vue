@@ -42,7 +42,7 @@ const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !==
       >
         <!-- Den Rand zeigt nur, wer mit eigenen Farben liest: Dort fehlt der Grund der Kapsel. -->
         <span
-          class="relative grid h-10 w-15 max-w-full place-items-center rounded-full group-active:bg-accented group-aria-[current]:border group-aria-[current]:border-transparent group-aria-[current]:bg-accented"
+          class="relative grid h-10 w-15 max-w-full place-items-center rounded-full group-aria-[current]:border group-aria-[current]:border-transparent group-aria-[current]:bg-accented"
         >
           <component :is="icons[item]" :size="23" :stroke-width="tab === item ? 2.5 : 1.75" aria-hidden="true" />
           <span class="sr-only">{{ t.tabs[item] }}</span>

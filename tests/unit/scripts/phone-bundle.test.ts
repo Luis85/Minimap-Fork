@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { isPointerState } from '../../../scripts/phone/still-styles'
 import { personalized } from '@src/main/adapters/remote-control/page-files'
 
 let folder: string
@@ -48,4 +49,10 @@ it('kommt ohne eval aus und bringt weder Syntaxfarben noch Formeln mit', async (
   // Ein Bündel: Shiki, KaTeX und Diagramme kämen als viele nachgeladene Teile.
   expect(scripts).toHaveLength(1)
   expect(scripts[0]).not.toMatch(/\beval\(|new Function\(/)
+})
+
+it('hat keinen Hover- und keinen Druckzustand, auch keinen aus Nuxt UI, und behält den Rahmen für die Tastatur', async () => {
+  const selectors = (await text('.css')).flatMap((css) => css.match(/[^{};]+(?=\{)/g) ?? [])
+  expect(selectors.filter((selector) => !selector.startsWith('@') && isPointerState(selector))).toEqual([])
+  expect(selectors.some((selector) => selector.includes(':focus-visible'))).toBe(true)
 })

@@ -50,10 +50,6 @@ const about = computed(() => {
   cursor: pointer;
 }
 
-.hit:is(:hover, :active):not(:disabled) {
-  background: var(--hover);
-}
-
 .hit:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;

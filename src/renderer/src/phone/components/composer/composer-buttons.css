@@ -40,7 +40,6 @@
   cursor: pointer;
 }
 
-.round:active:not(:disabled)::before,
 .add[aria-expanded='true']::before {
   filter: brightness(1.25);
 }
