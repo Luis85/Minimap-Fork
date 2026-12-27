@@ -1,0 +1,39 @@
+# 324: Eine Arbeit gehört fest zu ihren Features
+
+**What to build:** Für jeden Pull Request steht eindeutig fest, zu welchen Features er gehört.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Meldung: FB-118 · Verwandt: 325, 238 (Verknüpfungen einer Session), native-pull-requests
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 27.12.2026 nach dem Clickdummy bestätigt.
+
+**Nutzen:** Die Ansicht „Features“ zeigt Arbeit am richtigen Ort, statt zu raten.
+
+## Befund
+
+- Der Datensatz unter `.minimap/pull-requests/` hat kein Feld für Features. Heute steht die Zuordnung laut Konzept nur in Beschreibung und Tickets.
+- Am 27.12.2026 nannten von 19 offenen Pull Requests 11 einen Bereich, 2 zwei, #357 zehn, #369 siebzehn und 4 keinen.
+- **Vorschlag:** ein Feld im Datensatz, das beim Anlegen aus den Tickets vorbelegt wird. Ohne Feld gelten die Bereiche der verknüpften Tickets. Fließtext wird nicht gedeutet.
+
+## Abnahmekriterien
+
+- [ ] Vor dem Bau legt die Projektleitung die Regel fest; sie steht hier und in der Dokumentation des Datensatzes.
+  - Prüfung: critical · review
+- [ ] Dieselbe Eingabe ergibt überall dieselben Features. Unbekannte oder umbenannte Features führen zu keinem Fehler und keiner falschen Zuordnung.
+  - Prüfung: critical · Unit-Test
+- [ ] Bestehende Datensätze ohne das Neue bleiben lesbar und werden nicht still umgeschrieben.
+  - Prüfung: critical · Unit-Test mit alten Datensätzen
+- [ ] Mensch und Agent können die Zuordnung ändern, ohne den Text der Beschreibung anzufassen.
+  - Prüfung: standard · Test am Hauptprozess
+
+## Comments
+
+- 27.12.2026, Feedback: Entscheidung der Projektleitung nötig. Der Vorschlag ist von mir, nicht vom Nutzer.
+- 27.12.2026, Projektleitung: Freigegeben, nach 321. **Regel:** Der Datensatz bekommt ein optionales Feld `features` mit den Namen der Bereichsordner. Beim Anlegen wird es aus den Tickets vorbelegt, danach gilt nur noch, was dort steht. Fehlt das Feld, gelten die Bereiche der verknüpften Tickets. Eine leere Liste heißt „bewusst keinem Feature zugeordnet“. Unbekannte Namen bleiben im Datensatz stehen, zählen aber nicht. Fließtext wird nie gedeutet. Bestehende Datensätze werden nicht umgeschrieben.

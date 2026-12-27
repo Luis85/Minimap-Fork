@@ -81,6 +81,18 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 23:50 Uhr: 323 bitte noch in das Backlog-Paket,** vor dem Push von 279, 280 und 315. Der Nutzer möchte im Backlog „Arbeit“ statt „PR“ und „Übernehmen“ statt „Mergen“. Mit 312 ist das Paket also nicht mehr zusammen, 312 läuft schon.
+
+- **Das Konzept hat eine neue Fassung,** sie liegt in `prototype/backlog-konzept/` (mit `features.md`); bitte mit einchecken. 316, 317, 319 und 320 sind danach geändert und freigegeben.
+- **Neu und freigegeben:** 324 bis 327 nach 321. Die Regeln zu 324 und 327 stehen in den Tickets.
+- 313 (Schritt 4 und 3) bleibt vor 316.
+
+**Neu, 23:45 Uhr:**
+
+- **313 ist besser, aber noch nicht fertig.** Meine Messung steht im Ticket: weiter 50 bis 90 % bei arbeitenden Chats, Speicher halbiert. Auffällig sind 74 Starts von `git status` in 15 s. Bitte nach deiner Messung **Schritt 4: `git status` nur, wenn sich im Ordner etwas geändert hat oder jemand hinsieht, nie doppelt zugleich** (steht schon als Kriterium im Ticket), dann Schritt 3. Beides geht vor 316.
+- **279, 280 und 315: Bilder angesehen, passt zum bestätigten Konzept.** Das Blau der Stufe Review bleibt. Dass das Alter des Abgleichs fehlt, solange anderswo etwas wartet, ist in Ordnung; mit dem Schalter aus 316 bitte noch einmal ansehen.
+- **312 und 279 mit 280 und 315 dürfen zusammen in einen Push,** falls 312 noch nicht oben ist.
+
 **Neu, 23:25 Uhr: Das neue Backlog kommt jetzt zu dir, direkt in #372.** Der Nutzer will es vor dem Chatbaum, „Ausbau“ pausiert. Die Folge steht oben in `plan-stapel.md`. Zuerst weiter mit 313 und 312.
 
 - **Grundlage:** `prototype/backlog-konzept/konzept.md` und der Clickdummy daneben, vom Nutzer bestätigt. Danach bauen, nichts neu entwerfen.
