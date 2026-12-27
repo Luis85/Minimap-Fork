@@ -70,3 +70,27 @@ it('schreibt den Grund eines offenen Ausgangs ohne Inhalte ins Protokoll (remote
   const { runId } = request
   expect(warn.mock.calls).toEqual([['claude-native.discarded', { reason: 'line', sessionId, runId }]])
 })
+
+// remote-control/153: Zu große Ausgabe bricht Minimap selbst ab. Der Prozess ist weg, der Chat geht mit dem nächsten Auftrag weiter.
+it('setzt den Chat nach einer zu großen Ausgabe mit der nächsten Nachricht fort', async () => {
+  const huge = { ...delta, event: { ...delta.event, delta: { type: 'text_delta', text: 'x'.repeat(270_000) } } }
+  const turn = vi
+    .fn<Print>()
+    .mockImplementationOnce(async (_args, options, stdout) => {
+      stdout(line(init) + line(huge))
+      return options.signal?.aborted ? { reason: 'canceled' } : exit
+    })
+    .mockImplementation(async (_args, _options, stdout) => {
+      stdout(line(init) + line(delta) + line(result))
+      return exit
+    })
+  const { provider, connect, events } = setup(turn)
+  await connect()
+  await provider.start(request)
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'failed', reason: 'output-limit' }))
+  expect(await provider.start({ ...request, runId: v.parse(nativeStart.entries.runId, 'two') })).toEqual({
+    value: true
+  })
+  await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('completed'))
+  expect(turn.mock.calls[1]?.[0]).toContain('--resume')
+})

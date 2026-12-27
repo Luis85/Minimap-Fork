@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
 Verwandt: 239 (Ereignisse der Verknüpfungen), 272 (Eventlog in der Inbox), FB-081
 
@@ -39,3 +39,4 @@ Ein Ereignis steht für eine Änderung. Wer Ereignisse abonniert oder einen Auto
 ## Comments
 
 - 27.12.2026, Projektleitung: Angelegt nach dem Hinweis von Feedback zu 272. Vor 272 bauen. Liegt die Ursache in einem Teil, den #369 gerade umbaut, dort nichts doppelt lösen, sondern hier melden.
+- 27.12.2026, Projektleitung: **Zurückgezogen, mein Fehler.** 130 hat beide Ursachen schon am 26.12.2026 behoben, meine Zahlen stammten fast ganz aus der Zeit davor. Seit 19 Uhr am 26.12. gab es höchstens 30-mal `ticket.created` je Stunde. `ticket.review-changed` kommt noch etwa einmal je Minute ohne Ticket; das fasst 272 zu einer Zeile zusammen.

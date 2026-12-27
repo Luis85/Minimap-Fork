@@ -20,6 +20,8 @@ defineSlots<{
   notice?(): unknown
   list(): unknown
   view(): unknown
+  /** Unter Liste und Ansicht, über die ganze Breite. */
+  foot?(): unknown
   /** Schwebt über Liste und Ansicht und nimmt nichts an. */
   over?(): unknown
   navigation(): unknown
@@ -40,6 +42,7 @@ useVisibleArea(() => ({ frame: frame.value, panes: panes.value }))
         <div v-if="detail" class="view"><slot name="view" /></div>
         <slot name="over" />
       </main>
+      <div class="foot"><slot name="foot" /></div>
       <div class="navigation"><slot name="navigation" /></div>
     </template>
   </div>
@@ -94,8 +97,17 @@ useVisibleArea(() => ({ frame: frame.value, panes: panes.value }))
 }
 
 /* Breit bleiben Verlauf und Eingabefeld lesbar schmal und an derselben Kante. */
-.wide .view {
+.wide :is(.view, .foot) {
   --reading-inset: max(16px, calc((100% - 760px) / 2));
+}
+
+/* Reicht die Höhe nicht (quer, neben der Tastatur), gibt er nach wie der Fuß einer Ansicht. */
+.foot {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
 .navigation {

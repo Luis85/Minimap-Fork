@@ -19,7 +19,7 @@ import type { ContextReading } from '../../../shared/sessions/native-context-usa
 
 type Tool = v.InferOutput<typeof tool>
 /**
- * Warum der Leser einen Lauf verwirft. `line`: Zeile unlesbar. `limit`: zu lang. `init`, `session`, `control`: Bindung
+ * Warum der Leser einen Lauf verwirft. `line`: Zeile unlesbar. `limit`: zu lang (`output.ts`). `init`, `session`, `control`: Bindung
  * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
  * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
  * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.

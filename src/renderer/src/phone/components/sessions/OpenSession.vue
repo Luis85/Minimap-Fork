@@ -48,7 +48,7 @@ function leave(id: string): void {
     @pull="(number, known) => navigation.openPull(session!.project, number, known)"
     @continue="go({ ...origin(), session, form: true, from: $event })"
     @device="navigation.toSettings"
-    @back="go(origin(), session.id)"
+    @back="navigation.closeSession(session.id)"
     @gone="navigation.lost(origin(), t.gone)"
   >
     <OpenImage v-if="route.picture" :session="session.id" :picture="route.picture" @close="navigation.closePicture()" />

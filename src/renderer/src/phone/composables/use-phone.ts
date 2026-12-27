@@ -30,6 +30,7 @@ import { useRemoteText } from './use-remote-text'
 import { useRoute } from './use-route'
 import { useSessions } from './use-sessions'
 import { useSheet } from './use-sheet'
+import { useTarget } from './use-target'
 import { useTreeStart } from './use-tree-start'
 import { createRow, useViewFocus } from './use-view-focus'
 import { useWaitingPulls } from './use-waiting-pulls'
@@ -120,6 +121,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     openPull,
     closePull,
     openSession,
+    openAside,
+    closeSession,
     openNext,
     openMap,
     openForm,
@@ -155,6 +158,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     projects,
     go
   })
+  const target = useTarget({ route, opened, rows, openAside })
   watch(needsPulls, (needed) => (homePulls.value = needed), { immediate: true })
   const { composing, named, problemHere, startingHere, written } = useSheet({
     rows,
@@ -271,6 +275,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openPull,
         closePull,
         openSession,
+        closeSession,
         openNext,
         openMap,
         openForm,
@@ -295,6 +300,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       projects,
       /** Womit es am Haus weitergeht. */
       last: { place: last, resume },
+      /** Die Session, der das Eingabefeld außerhalb eines Chats gilt. */
+      target,
       sessions: { rows, failed, refresh, nextAfter, archived, favor, move: arrange, drafts, draftOf, clearDraft },
       groups,
       backlog: { ...pulls, handed },

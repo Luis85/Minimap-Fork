@@ -7,6 +7,7 @@ import type { RemoteRow } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
 import { useOpenProjects } from '../../composables/use-projects'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { readOnlyWords } from '../../sessions/read-only-words'
 import type { ReadOnlyReason } from '../../sessions/session-dock'
 import ScreenDock from '../frame/ScreenDock.vue'
 
@@ -23,13 +24,7 @@ const messages = useMessages()
 const opening = useOpenProjects()?.opening
 /** Der Rechner öffnet das Projekt gerade: Gleich lässt sich hier schreiben. */
 const soon = computed(() => props.reason === 'closed' && opening?.value === props.project)
-const why = computed(() => {
-  const place = props.place && t.value.place[props.place]
-  if (props.reason === 'right') return t.value.noRight
-  if (props.reason === 'closed') return place ? `${place} · ${t.value.closedProject}` : t.value.closedProject
-  // Ein Chat, der gerade nichts annimmt: Sein Ort erklärt das nicht.
-  return place && props.place !== 'chat' ? place : t.value.checkThere
-})
+const why = computed(() => readOnlyWords(props.reason, props.place, t.value))
 </script>
 
 <template>

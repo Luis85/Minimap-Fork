@@ -118,10 +118,15 @@ const ending = computed(() => {
   return [words[end.kind], end.reason && words.reason[end.reason]].filter(Boolean).join(' · ')
 })
 const unanswered = computed(() => props.view.unanswered && props.sending === undefined && !props.awaited)
-/** Bei offenem Ausgang: dass der Auftrag ausgeführt sein kann, und wie es weitergeht (remote-control/223). */
+/**
+ * Bei offenem Ausgang, dass der Auftrag ausgeführt sein kann, und wie es weitergeht (remote-control/223); das auch, wenn
+ * Minimap wegen der Größe abbrach (153).
+ */
 const afterwards = computed(() => {
-  if (!ending.value || props.view.ending?.kind !== 'unknown') return undefined
+  const end = ending.value === undefined ? undefined : props.view.ending
   const { maybeDone, goesOn } = t.value.ending
+  if (end?.reason === 'output-limit') return props.view.writable ? goesOn : undefined
+  if (end?.kind !== 'unknown') return undefined
   return props.view.writable ? `${maybeDone} ${goesOn}` : maybeDone
 })
 </script>

@@ -22,6 +22,8 @@ export type PullTab = (typeof pullTabs)[number]
 export interface Route {
   tab: Tab
   session?: RemoteRow
+  /** `session` ging über einer anderen Seite auf, vom verknüpften Eingabefeld aus: „Zurück“ führt wieder auf diese (remote-control/269). */
+  aside?: true
   /** Ein neuer Chat steht offen, noch ohne Session. */
   form?: true
   /** Er beginnt als Idee; der Ort bleibt zu ändern. */

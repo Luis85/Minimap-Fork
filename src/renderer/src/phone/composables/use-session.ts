@@ -25,7 +25,7 @@ export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 export function useSession(id: string, gone: () => void, following: () => boolean) {
   const { send } = useConnection()
   const { report } = useNotifications()
-  const { last, keep } = useSeen(id)
+  const { last, keep, open, leaveOpen } = useSeen(id)
   /** Anfangs, was hier zuletzt stand; bis der Rechner antwortet, lässt sich darauf nichts tun (`fresh`). */
   const view = shallowRef<RemoteView | undefined>(last?.view)
   const fresh = ref(false)
@@ -96,14 +96,14 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     return result === 'done'
   }
 
-  /** Eine Nachricht, von der offen ist, ob sie ankam: Unverändert noch einmal geschickt, kommt sie nicht doppelt an. */
-  let open: Message | undefined
   const parts = ({ images, files, mentions }: Attached) => [...images, ...files, ...mentions.map(mentionKey)]
+  /** Unverändert noch einmal geschickt, kommt eine nicht doppelt an, solange offen ist, ob sie ankam. */
   function messageOf(text: string, attached: Attached): Message {
     const now = parts(attached)
-    const before = open && parts(open)
+    const earlier = open()
+    const before = earlier && parts(earlier)
     const same = before?.length === now.length && before.every((item, index) => item === now[index])
-    if (open?.text === text && same) return open
+    if (earlier?.text === text && same) return earlier
     return { request: crypto.randomUUID(), text, ...attached }
   }
 
@@ -129,8 +129,10 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     if (busy.value) return false
     const message = messageOf(text, attached)
     handing.value = true
+    // Schon jetzt: Wer den Chat öffnet, während sie unterwegs ist, schickt dieselbe.
+    leaveOpen(message)
     const sent = await hand(message, lost)
-    open = unconfirmed(sent, message)
+    leaveOpen(unconfirmed(sent, message))
     handing.value = false
     return sent
   }

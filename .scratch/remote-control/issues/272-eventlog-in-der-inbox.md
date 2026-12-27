@@ -68,4 +68,4 @@ Das Neueste steht oben. Ein Tipp auf eine Zeile öffnet das Ziel, wenn es am Han
 
 - 27.12.2026, Feedback: Annahmen: gemeint ist die Inbox am Handy; das Eventlog folgt dem gewählten Projekt wie die übrige Inbox. Für das Journal wurden nur Namen und Zeiten der Ereignisse gezählt, keine Nutzlast gelesen. Warum so viele Ereignisse zu Tickets entstehen, ist nicht untersucht.
 - 27.12.2026, Feedback: Der Nutzer hat die Zusammenfassung mit den Annahmen angenommen: Inbox am Handy, gewähltes Projekt und Ereignisse der App selbst.
-- 27.12.2026, Projektleitung: Freigegeben, nach 269 und 152 (weniger Wiederholungen bei Ereignissen zu Tickets), mit eigenem Push. Das Zusammenfassen bleibt trotzdem nötig.
+- 27.12.2026, Projektleitung: Freigegeben, nach 269, mit eigenem Push. 152 ist zurückgezogen, 130 hatte die Schübe schon behoben. Das Zusammenfassen bleibt trotzdem nötig.

@@ -76,6 +76,14 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     go({ ...origin(), session: row })
     if (row.status !== 'needs-you') suggest(drafts, row.id, suggested)
   }
+  /** Über dem, was gerade offen ist; „Zurück“ führt wieder dorthin. */
+  const openAside = (row: RemoteRow): void => go({ tab: 'chats', session: row, aside: true }, undefined, true)
+  function closeSession(id: string): void {
+    const { routes, index } = trail.value
+    const under = routes[index - 1]
+    if (route.value.aside && under) go(under)
+    else go(origin(), id)
+  }
   /** Die nächste Session, die wartet. */
   const openNext = (row: RemoteRow): void => go({ tab: 'chats', session: row })
   /** Die Mindmap eines Gesprächs, bei diesem Chat. */
@@ -136,6 +144,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     openPull,
     closePull,
     openSession,
+    openAside,
+    closeSession,
     openNext,
     openMap,
     openForm,

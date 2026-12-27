@@ -5,7 +5,8 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import PullView from './PullView.vue'
 
 const t = useRemoteText()
-const { navigation, opened, sessions, backlog, starts } = usePhone()
+const { navigation, opened, sessions, backlog, starts, target } = usePhone()
+const { shown: linked } = target
 const { part } = navigation
 const { pull } = opened
 const { rows } = sessions
@@ -17,6 +18,7 @@ const { starting, problem } = starts
     v-if="pull"
     :pull="pull"
     :rows="rows"
+    :linked="!!linked"
     :tab="part"
     :model-value="starts.written(pull.id)"
     :starting="starting"
@@ -24,6 +26,7 @@ const { starting, problem } = starts
     @update:tab="navigation.show({ part: $event })"
     @update:model-value="starts.write(pull.id, $event)"
     @start="starts.start"
+    @release="target.release"
     @open="navigation.openSession"
     @session="navigation.openForm"
     @ci="backlog.noteCi(pull.id, $event)"

@@ -11,9 +11,11 @@ import NewVersion from './components/navigation/NewVersion.vue'
 import TabBar from './components/navigation/TabBar.vue'
 import PairingView from './components/pairing/PairingView.vue'
 import ListStart from './components/start/ListStart.vue'
+import TargetDock from './components/target/TargetDock.vue'
 import { useConnection } from './composables/use-connection'
 import { useEdgeSwipe } from './composables/use-edge-swipe'
 import { providePhone } from './composables/use-phone'
+import { provideReading } from './composables/use-reading'
 import { useViews } from './composables/use-views'
 import { provideWayBack } from './composables/use-way-back'
 import { isAtEnd } from '../sessions/reading'
@@ -22,9 +24,13 @@ const frame = useTemplateRef('frame')
 const panes = computed(() => frame.value?.panes ?? null)
 const { phone, wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading } = providePhone(panes)
 const { route, toTab } = phone.navigation
+const { shown: linked } = phone.target
+/** Solange eine Gruppe ihren Namen bekommt, steht unten ihr Feld. */
+const { editing } = phone.groups
 const { list, detail: open } = useViews(phone)
 const { device } = useConnection()
 const back = provideWayBack()
+provideReading(panes)
 const pull = useEdgeSwipe(panes, { left: () => back() ?? wayBack(), right: wayForward })
 </script>
 
@@ -48,6 +54,7 @@ const pull = useEdgeSwipe(panes, { left: () => back() ?? wayBack(), right: wayFo
         ><component :is="open.view"
       /></ViewPlace>
     </template>
+    <template v-if="linked && !editing" #foot><TargetDock :key="linked.id" :session="linked" /></template>
     <template #over><SwipeHint v-if="pull" :pull="pull" /></template>
     <template #navigation>
       <TabBar :tab="route.tab" :waiting="waiting" :offered="device" @select="toTab" />

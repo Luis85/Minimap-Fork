@@ -24,6 +24,7 @@ const allowed: Record<string, string> = {
   // … ihre Vorgaben für neue Chats (remote-control/45)
   'renderer/src/phone/defaults-store.ts': 'localStorage',
   'renderer/src/phone/last-store.ts': 'localStorage',
+  'renderer/src/phone/target-store.ts': 'localStorage',
   // … was sie vom Backlog behält (remote-control/213, 215)
   'renderer/src/phone/pulls-store.ts': 'localStorage',
   // … wie hoch seine Tastatur ist (remote-control/219)

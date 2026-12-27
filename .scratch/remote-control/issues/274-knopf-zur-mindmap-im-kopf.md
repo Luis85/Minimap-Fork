@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-083 · Verwandt: 71 (Mindmap), 238 (Verknüpfungen), 248 (Mindmap behält Beendetes), 260 (Menü „⋯“), 273 (Kreis ohne Zahl)
 
@@ -47,3 +47,4 @@ Der Knopf erscheint nur, wenn es etwas zu sehen gibt, also ab zwei Chats im Gesp
 
 - 27.12.2026, Feedback: Annahme: „Minimap“ meint hier die Mindmap. Ob der „Knowledge Graph“ die heutige Mindmap ist oder ein größerer Graph mit Tickets, Features und Pull Requests als Knoten, ist beim Nutzer angefragt (FB-083). Der größere Graph wäre ein eigenes Ticket.
 - 27.12.2026, Projektleitung: Mit drei Aktionen im Kopf einverstanden, aber nur, wenn es eine Mindmap gibt. Freigabe nach der Antwort des Nutzers; ein größerer Graph wäre ein eigenes Ticket und hält den Knopf nicht auf.
+- 27.12.2026, Entscheidung des Nutzers: Die heutige Mindmap genügt zunächst. Freigegeben, mit 275 und 277. Ein größerer Graph wird hier nicht vorbereitet.

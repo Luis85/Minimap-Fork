@@ -37,6 +37,8 @@ const props = defineProps<{
   pull: RemotePull
   /** Die Liste der Sessions; ohne ist die erste noch unterwegs. */
   rows: RemoteRow[] | undefined
+  /** Darunter schreibt das Eingabefeld an eine verknüpfte Session (remote-control/269). */
+  linked: boolean
   /** Eine Session dazu beginnt gerade, oder warum es nicht ging. */
   starting: boolean
   problem: StartProblem | undefined
@@ -52,6 +54,8 @@ const emit = defineEmits<{
   /** Eine neue Session dazu. */
   session: [from: Continuation, suggested?: string]
   start: [order: Omit<RemoteStart, 'request'>]
+  /** Hier antworten statt an die verknüpfte Session schreiben. */
+  release: []
   device: []
 }>()
 /** Die Nachricht im Eingabefeld. */
@@ -83,6 +87,10 @@ async function reveal(part: PullTab): Promise<void> {
   tab.value = part
   await nextTick()
   shown.value?.$el.focus()
+}
+function answerHere(): void {
+  if (props.linked) emit('release')
+  void reveal('overview')
 }
 // Bis zum vollen Stand gilt die Zeile der Liste: Sie kann jünger sein als der gemerkte.
 const row = computed(() => (answer.value && !answer.value.pending ? answer.value.row : props.pull))
@@ -199,8 +207,8 @@ const unread = computed(() => {
       <LoadingState v-else-if="loading" />
     </ScreenContent>
     <template #footer>
-      <ScreenDock v-if="answerIn && !overview" choice>
-        <UButton class="flex-1" @click="reveal('overview')">{{ t.reply }}</UButton>
+      <ScreenDock v-if="answerIn && (linked || !overview)" choice>
+        <UButton class="flex-1" @click="answerHere">{{ t.reply }}</UButton>
       </ScreenDock>
       <PullDock
         v-else-if="answerIn"
@@ -226,7 +234,7 @@ const unread = computed(() => {
           @begin="$emit('session', { projectId: $event }, suggested)"
         />
         <SessionStart
-          v-if="beginIn"
+          v-if="beginIn && !linked"
           v-model="prompt"
           :pull="{ id: pull.id, project: beginIn }"
           :starting="starting"
