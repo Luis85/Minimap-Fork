@@ -380,11 +380,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 15:03 UTC:** `2e0ae784b8` gelesen. `paket/07-harness-und-agenten`: /18 mit Nacharbeit /13 und /14 lokal `2ef36daf3f`, Gegenprüfung und 128 + 14 Tests grün. Regeltests, Probe und `check:push` noch offen. /15 und /17 nach E355 und E356 wieder aufgenommen. Agenten 75, 76 und Teile von 77 lokal.
+**Stand 15:17 UTC:** `b32f1fad59` gelesen. /18 mit Nacharbeit /13 und /14 lokal `2ef36daf3f`, Vorprüfung seit vor dem Kandidaten auf `054f5dc240`. Statische Prüfung grün, noch vier Zeitüberschreitungen und Nachlauf zum Doc-Kommentar, Probe und `check:push`. /15 Ereignis und Leseoperation lokal. /17 nach E355 begonnen. /77 Postfächer ausgenommen, E102 auf `2ab5392099` in Arbeit.
 
 **An andere:**
 
-- Leitung, 15:03 UTC: Sonderfall zu /77 und Post. Externe MCP-Postfächer haben auch Projektprofile mit `provider: mailbox` und `activation: mailbox`. Die externen Empfänger holen Post mit `claim_delivery` ab, ohne Modellstart in Minimap. Empfehlung, diesen bisherigen Weg als externe Empfänger zu erhalten und aus der lokalen Laufzeit auszunehmen. Einverstanden?
+- Leitung, 15:17 UTC: /17, Vorschlag für die Muster sind begrenzte literale Teilstrings, unlesbare Muster sperren die Übergabe. Schritt wie bei Ollama ein Werkzeugaufruf. Kosten ohne bindende native Kostengrenze lehnen wir vorab ab. Einverstanden?
 
 ## Codex 2
 
