@@ -6,7 +6,13 @@ import { promisify } from 'node:util'
 import * as v from 'valibot'
 import type { PrWatchReason } from '../../../shared/pull-request-watch'
 import type { GitHubAsk } from './pr-watch'
-export type GitHubCall = (args: string[], signal?: AbortSignal) => Promise<unknown>
+/** Ein Aufruf von `gh`; ohne Antwort `undefined`, und `failed` erfährt den Grund, wenn das Programm einen nennt. */
+export type GitHubCall = (
+  args: string[],
+  signal?: AbortSignal,
+  failed?: (reason: GitHubFailure) => void
+) => Promise<unknown>
+export type GitHubFailure = ReturnType<typeof failureReason>
 // Nur feste Installationsorte. Das Projekt ist weder Suchpfad noch Arbeitsordner der CLI.
 function executable() {
   const paths = ['/usr/local/bin/gh', '/opt/homebrew/bin/gh', '/usr/bin/gh']
@@ -64,11 +70,13 @@ function response(args: string[], stdout: string): unknown {
   return JSON.parse(stdout)
 }
 
-export const systemGh: GitHubCall = async (args, signal) => {
+export const systemGh: GitHubCall = async (args, signal, failed) => {
   try {
     const stdout = await runGh(args, signal)
     return stdout === undefined ? undefined : response(args, stdout)
-  } catch {
+  } catch (error) {
+    const told = v.safeParse(cliFailure, error)
+    failed?.(told.success ? failureReason(told.output) : 'unavailable')
     return undefined
   }
 }

@@ -39,7 +39,10 @@ describe('das Fenster behält Kennung und Antwortform', () => {
     ...{ head: HEAD, labels: [], author: 'Ada' }
   }
   function opened() {
-    const { pullRequestGit: remote, ...all } = setUp([], recorded('pr-eins', { platform }).file)
+    const { pullRequestGit: remote, ...all } = setUp([], {
+      ...recorded('pr-eins', { platform }).file,
+      ...recorded('pr-zwei', { platform: { ...platform, number: 2 } }).file
+    })
     return { ...all, remote }
   }
 
@@ -47,7 +50,7 @@ describe('das Fenster behält Kennung und Antwortform', () => {
     const { route, page, remote } = opened()
     remote.inspect = vi.fn(async () => ({ value: inspection }))
     expect(await route.call(pullRequests.list, undefined, page)).toMatchObject({
-      value: { items: [{ id: 'pr-eins' }] }
+      value: { items: [{ id: 'pr-eins' }, { id: 'pr-zwei' }] }
     })
     expect(await route.call(pullRequests.inspect, { id: 'pr-eins', call: 1 }, page)).toMatchObject({
       value: { head: HEAD }
@@ -90,7 +93,9 @@ describe('das Fenster behält Kennung und Antwortform', () => {
       await Promise.race([waiting, new Promise<void>((stop) => signal?.addEventListener('abort', () => stop()))])
       return { value: inspection }
     }
-    const [first, second] = [1, 2].map((call) => route.call(pullRequests.inspect, { id: 'pr-eins', call }, page))
+    const [first, second] = ['pr-eins', 'pr-zwei'].map((id, index) =>
+      route.call(pullRequests.inspect, { id, call: index + 1 }, page)
+    )
     await vi.waitFor(() => expect(signals).toHaveLength(2))
     await route.call(pullRequests.cancel, { read: 'inspect', call: 1 }, page)
     expect(await first).toEqual({ reason: 'cancelled' })

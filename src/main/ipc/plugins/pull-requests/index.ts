@@ -14,6 +14,7 @@ import type { Settings } from '../../../settings'
 import type { Autopilot } from '../../../autopilot'
 import type { MachineLabels } from '../../../costs'
 import {
+  createFetches,
   createPullRequestClaims,
   createPullRequests,
   createReads,
@@ -87,8 +88,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   } satisfies CoreFields<PullRequestsCore>,
   provides(context: Context) {
     const { core } = context
+    // Eine Grenze für alles, was ein Aufrufer bei der Plattform nachliest (git/14).
+    const fetches = createFetches()
     const service = createPullRequests({
       ...core,
+      fetches,
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
@@ -97,6 +101,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       machine: () => core.machine.identity(),
       readings: () => watch.readings(),
       limit: () => core.settings.get('pullRequestsAtOnce'),
+      fetches,
       changed: () => streams.tell()
     })
     // Der Stapel zeigt sie in jedem Fenster, nicht nur in dem ihres Ordners (workflows/90).
@@ -115,7 +120,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     })
     context.own({ dispose: unlisten })
     return {
-      service: { ...service, claims, streams, watch, features },
+      service: { ...service, fetches, claims, streams, watch, features },
       reads: context.own(createReads()),
       view: pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
@@ -150,7 +155,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if (input.op === 'list' || input.op === 'logs') return lookUps.workflows(input, sender)
           const path = root(sender)
           const { pr: _pr, ...request } = input
-          return (path && (await core.ports.pullRequestGit.workflows?.(path, request))) ?? absent
+          if (!path) return absent
+          const outcome = await core.ports.pullRequestGit.workflows?.(path, request)
+          // Eine Liste, die gerade noch geholt wird, kennt den neuen Versuch nicht.
+          service.fetches.written(path)
+          return outcome ?? absent
         },
         personal: (_, sender) => {
           const environment = core.registry.environmentOf(sender)

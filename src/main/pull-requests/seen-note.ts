@@ -5,7 +5,7 @@
  */
 import { unquoted } from '../../shared/git/quoted-path'
 import type { PullRequest } from '../../shared/pull-requests'
-import { anyShut, pathsIn, shutRows, textSeen, ticketPathsIn, type Shut } from './named-paths'
+import { anyShut, namesIn, shutRows, textSeen, type Shut } from './named-paths'
 
 type Note = PullRequest['notes'][number]
 
@@ -16,7 +16,6 @@ export interface NoteRules {
   file: Shut
 }
 
-const namesIn = (row: string): string[] => [...pathsIn(row), ...ticketPathsIn(row)]
 /** Der Diff stellt dem Pfad `a/` oder `b/` voran. */
 const diffNamesIn = (row: string): string[] =>
   namesIn(row).flatMap((path) => (/^[ab]\//.test(path) ? [path, path.slice(2)] : [path]))
@@ -48,7 +47,7 @@ async function excerptOpen(excerpt: string, { named, file }: NoteRules): Promise
 /** Der Text ohne Zeilen, die etwas Gesperrtes nennen; nach dem Ticket einer Prüfung folgt der Wortlaut des Kriteriums. */
 async function findingSeen({ text, verdict }: Note, { named }: NoteRules): Promise<string> {
   const rows = text.split('\n')
-  const closed = await shutRows(rows, namesIn, named)
+  const closed = await shutRows(rows, named)
   if (!closed.includes(true)) return text
   const label = verdict !== undefined && closed[1] ? 2 : -1
   return rows.filter((_, index) => !closed[index] && index !== label).join('\n')
@@ -61,7 +60,7 @@ export async function noteSeen({ excerpt, replies, ...note }: Note, rules: NoteR
     ...(excerpt !== undefined && (await excerptOpen(excerpt, rules)) && { excerpt }),
     ...(replies && {
       replies: await Promise.all(
-        replies.map(async (reply) => ({ ...reply, text: await textSeen(reply.text, namesIn, rules.named) }))
+        replies.map(async (reply) => ({ ...reply, text: await textSeen(reply.text, rules.named) }))
       )
     })
   }
