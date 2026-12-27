@@ -65,7 +65,11 @@ export interface Catalog {
 
 /** Je Branch sein Ordner; `hidden`: Branches, deren Ordner es gibt, aber hier nicht zu lesen ist. */
 async function worktreesOf(root: AbsolutePath, git: Git) {
-  const [raw, known] = await Promise.all([git.workflow.listWorktrees(root), git.nativeFolders.list(root)])
+  const absent = new Set<string>()
+  const [raw, known] = await Promise.all([
+    git.workflow.listWorktrees(root),
+    git.nativeFolders.list(root, { onAbsentLinked: (path) => absent.add(path) })
+  ])
   const available = 'value' in known ? known.value.map((f) => f.path) : [root]
   const entries = 'value' in raw ? parseWorktreeList(raw.value) : undefined
   const branches = new Map<string, AbsolutePath>()
@@ -75,6 +79,7 @@ async function worktreesOf(root: AbsolutePath, git: Git) {
     const path = available.find((p) => p.replaceAll('\\', '/') === folder.replaceAll('\\', '/'))
     // Git kann auch einen vorübergehend unzugänglichen Ordner als verwaist melden (M2-91).
     // Erst wenn die Arbeitskopie zweifelsfrei fehlt, darf eine andere Fassung für sie gelten.
+    if (prunable && 'value' in known && !path && absent.has(folder)) continue
     if (path && !prunable) branches.set(branch, path)
     else hidden.add(branch)
   }

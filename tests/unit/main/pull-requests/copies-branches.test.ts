@@ -255,3 +255,46 @@ it.each([2, 3])('M2-90 behält bei %i Fassungen die Sperre neben einem Schaden b
   )
   expect(copiesFor(catalog, 'frei')).toBeUndefined()
 })
+
+it('M2-91 gibt nur einen übereinstimmend als entfernt bestätigten Arbeitsordner frei', async () => {
+  const { root, second, hidden, git, confirmed, open } = await project()
+  const text = record('neu')
+  await writeFile(join(root, file), text)
+  await rm(second, { recursive: true })
+  confirmed.delete(second)
+  const list = git.nativeFolders.list
+  const entries = await git.workflow.listWorktrees(root)
+  if ('reason' in entries) throw Error(entries.reason)
+  const stale = entries.value.replace(
+    'refs/heads/neu\n',
+    'refs/heads/neu\nprunable gitdir file points to non-existent location\n'
+  )
+  // Gleicher zur Entfernung vorgemerkter Ordner, aber ohne passenden Nachweis oder mit fehlgeschlagener Liste.
+  git.workflow.listWorktrees = async () => ({ value: stale })
+  expect((await open()).records.get(id)?.item.damage?.kind).toBe('copies')
+  git.nativeFolders.list = async (project, options) => {
+    options?.onAbsentLinked(hidden)
+    return list(project)
+  }
+  expect((await open()).records.get(id)?.item.damage?.kind).toBe('copies')
+  git.nativeFolders.list = async (_project, options) => {
+    options?.onAbsentLinked(second)
+    return { reason: 'missing-folder' }
+  }
+  expect((await open()).records.get(id)?.item.damage?.kind).toBe('copies')
+  git.nativeFolders.list = async (project, options) => {
+    options?.onAbsentLinked(second)
+    return list(project)
+  }
+  git.workflow.listWorktrees = async () => entries
+  expect((await open()).records.get(id)?.item.damage?.kind).toBe('copies')
+  git.workflow.listWorktrees = async () => ({ value: stale })
+  const free = await open()
+  expect(free.records.get(id)?.item.damage).toBeUndefined()
+  expect(free.branches.has('neu')).toBe(false)
+  expect(await lockedBranches(environmentFiles, free)).toEqual([])
+  expect(await readFile(join(root, file), 'utf8')).toBe(text)
+  // Nach dem Scan gilt der Nachweis nicht weiter.
+  git.nativeFolders.list = list
+  expect((await open()).records.get(id)?.item.damage?.kind).toBe('copies')
+})
