@@ -4,6 +4,10 @@
 // Keine eigene tsconfig je Teil: `tsc` prüft jede geladene Datei, also prüfte jeder Lauf der Tests auch alle Quellen, die sie
 // importieren; allein der Lauf für tests/unit/main brauchte so 3,6 GB. Projektverweise verlangen Deklarationen,
 // und die meldet `tsc` in rund 250 Stellen der Quellen als nicht darstellbar (TS4058, TS4023, TS7056).
+//
+// Grenzen gegenüber einem Lauf über alles: Globale Typen dürfen nur in `.d.ts` des Projekts stehen (global-types.mjs). Bringt ein
+// Paket globale Typen mit und importiert es nur ein Teil, prüfen die anderen ohne sie. Zwei Schreibweisen eines Dateinamens
+// (TS1149, nur unter Windows und macOS ohne Unterscheidung der Groß- und Kleinschreibung) fallen nur im selben Teil auf.
 
 /**
  * Die Teile mit den Ordnern ihrer Dateien; der längste passende Ordner gewinnt. `tests/` und der leere Ordner nehmen alles Übrige,

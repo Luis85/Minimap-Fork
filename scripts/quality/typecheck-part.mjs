@@ -4,6 +4,7 @@
 // mit `--extendedDiagnostics` Dateien, Typen und Speicher wie `tsc`. Exit 1 bei Typfehlern, 2 bei falschem Aufruf.
 import { dirname } from 'node:path'
 import ts from 'typescript'
+import { globalTypeErrors } from '../lib/global-types.mjs'
 import { PARTS, limitNotice, partFiles } from '../lib/typecheck-parts.mjs'
 
 /** @param {readonly ts.Diagnostic[]} diagnostics */
@@ -31,7 +32,7 @@ const readConfig = (project, options) =>
   })
 
 /**
- * Das Programm des Teils; `mine` sind die Dateien, die er prüft.
+ * Das Programm des Teils; `mine` sind die Dateien, die er prüft, `strict` die ohne Recht auf globale Typen.
  * @param {string} id
  * @param {ts.ParsedCommandLine} config
  */
@@ -48,14 +49,18 @@ function load(id, config) {
     host,
     createProgram: ts.createSemanticDiagnosticsBuilderProgram
   })
-  return { builder, mine: builder.getSourceFiles().filter(({ fileName }) => checks(fileName)) }
+  const mine = builder.getSourceFiles().filter(({ fileName }) => checks(fileName))
+  // Was jeder Teil lädt, darf globale Typen enthalten; Pakete prüft das Projekt nicht (`skipLibCheck`).
+  const shared = new Set(roots.filter((file) => file.endsWith('.d.ts')))
+  const strict = mine.filter(({ fileName }) => !shared.has(fileName) && !fileName.includes('/node_modules/'))
+  return { builder, mine, strict }
 }
 
 /**
  * Die Diagnosen in der Reihenfolge von `tsc`: Typfehler erst, wenn Konfiguration, Syntax und globale Typen stimmen.
  * @param {ReturnType<typeof load>} loaded
  */
-function diagnose({ builder, mine }) {
+function diagnose({ builder, mine, strict }) {
   const early = [...builder.getConfigFileParsingDiagnostics(), ...builder.getSyntacticDiagnostics()]
   if (early.length > 0) return early
   const general = [...builder.getOptionsDiagnostics(), ...builder.getGlobalDiagnostics()]
@@ -66,7 +71,7 @@ function diagnose({ builder, mine }) {
   while (builder.getSemanticDiagnosticsOfNextAffectedFile(undefined, (file) => !own.has(file))) {
     // Die Ergebnisse merkt sich `builder`.
   }
-  return mine.flatMap((file) => [...builder.getSemanticDiagnostics(file)])
+  return [...strict.flatMap(globalTypeErrors), ...mine.flatMap((file) => [...builder.getSemanticDiagnostics(file)])]
 }
 
 /**
@@ -103,8 +108,9 @@ function main([id = '', ...args]) {
     process.stdout.write(loaded.mine.map(({ fileName }) => `${fileName}\n`).join(''))
     return 0
   }
-  const errors = report(diagnose(loaded))
-  loaded.builder.emit()
+  const found = diagnose(loaded)
+  // Schreibt nur den Stand; scheitert das, steht der Grund in den Diagnosen.
+  const errors = report([...found, ...loaded.builder.emit().diagnostics])
   reportUse(id, loaded.builder.getProgram())
   return errors > 0 ? 1 : 0
 }
