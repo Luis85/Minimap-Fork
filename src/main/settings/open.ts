@@ -1,23 +1,50 @@
 /** Die Einstellungen der App, wie jeder Einstieg sie öffnet (app-rahmen/120): erst der Umzug, dann alte und neue Ablage als eine. */
+import type { AbsolutePath } from '../../shared/brands'
+import type { McpServer } from '../../shared/local-agent/mcp-servers'
+import type { PathPlatform } from '../../shared/path-containment'
 import type { Broadcast } from '../page/publish'
 import type { Logger } from '../ports/logger'
+import type { WorktreeLinks } from '../ports/project-places'
 import type { SettingsSource, SettingsStore } from '../ports/settings-store'
 import { layeredSettings } from './layered-store'
 import { moveSettings, type CoreSettingsLayer } from './moves'
+import { ollamaServersIn } from './ollama'
+import type { SecretBox } from './secret-move'
+import { createServerLists } from './server-lists'
 import { createSettings } from './settings'
+
+/** Worauf die Einstellungen eines Profils ruhen; der Zusammenbau wählt es (`app/settings-layer-parts.ts`). */
+export interface SettingsBase {
+  layer: CoreSettingsLayer
+  secrets: SecretBox
+  worktrees: WorktreeLinks
+  paths: PathPlatform
+}
 
 export function openSettings({
   store,
-  layer,
+  base,
   broadcast,
   log
 }: {
   /** `settings.json`: die alte Datei, zugleich der Ort der Schlüssel, die noch nicht umgezogen sind. */
   store: SettingsStore & SettingsSource
-  layer: CoreSettingsLayer
+  base: SettingsBase
   broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
 }) {
-  moveSettings({ layer, source: store })
-  return createSettings({ store: layeredSettings(store, layer), broadcast, log })
+  const { layer, secrets, worktrees, paths } = base
+  moveSettings({ layer, source: store, paths })
+  const servers = createServerLists({ layer, source: store, secrets, log, paths })
+  const settings = createSettings({ store: layeredSettings(store, layer, servers, worktrees, paths), broadcast, log })
+  return {
+    ...settings,
+    /** Die MCP-Server von Ollama aus dem Formular, nur vom Besitzer. */
+    saveServers: servers.save,
+    /** Die MCP-Server für einen Lauf in `folder`, mit Klartext: nur für den Kern, der sie gleich startet. */
+    ollamaServers: (folder: AbsolutePath): Promise<McpServer[]> => ollamaServersIn(servers, folder, worktrees, paths),
+    /** Bringt Klartext in den Schlüsselbund; erst, wenn die Hülle bereit ist. */
+    bringSecrets: servers.bringSecrets
+  }
 }
+export type OpenedSettings = Omit<ReturnType<typeof openSettings>, 'shutdown'>

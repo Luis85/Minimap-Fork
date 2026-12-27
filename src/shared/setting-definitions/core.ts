@@ -1,13 +1,16 @@
 /**
  * Die Definitionen des Kerns, Namensraum `core` (app-rahmen/117). Seit app-rahmen/120 stehen hier die 22 Einstellungen
- * ohne Rechte aus `CORE_SETTINGS` (`../settings.ts`), alle mit Geltung `app`; dort bleiben Name und Schema für den
+ * ohne Rechte aus `CORE_SETTINGS` (`../settings.ts`), alle mit Geltung `app`, seit app-rahmen/133 die neun mit Rechten;
+ * dort bleiben Name und Schema für den
  * Vertrag der Fenster. Dass beide dasselbe annehmen und dieselbe Vorgabe haben, prüft
  * `tests/unit/shared/setting-definitions/core.test.ts`. Den alten Namen zum neuen nennt der Umzug
  * (`src/main/settings/moves.ts`).
  */
+import { ACCESS_LEVELS } from '../agent-api/access'
 import { AGENT_PROVIDER_IDS, DEFAULT_PROVIDER_ID } from '../agent-provider'
 import { HISTORY_LIMITS } from '../markdown-history-policy'
 import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from '../mcp/endpoint'
+import { CLI_NAME } from '../plugins/define'
 import { LISTED_RIBBON_AREAS, USER_AREA } from '../ribbon-areas'
 import {
   OLLAMA_DEFAULT_PORT,
@@ -16,7 +19,7 @@ import {
   OLLAMA_MIN_CONTEXT,
   OLLAMA_MODEL_NAME_MAX
 } from '../sessions/ollama'
-import { MAX_USER_AREAS, readerDefaults } from '../settings'
+import { MAX_PLUGIN_SWITCHES, MAX_USER_AREAS, readerDefaults } from '../settings'
 import type { CheckedDefinition, SettingDefinitions } from './definition'
 import type { CatalogText } from './texts'
 
@@ -73,6 +76,89 @@ const providerAction = {
       }
     }
   }
+} as const
+
+/** Ein Server, den Minimap nach außen anbietet: unlesbar heißt aus. */
+const serverSwitch = { ...on, rights: true, strictest: false } as const
+
+/** Je Ordner im Profil, nie im Projekt; unlesbar heißt: nichts erteilt. */
+const folderRights = { scope: 'folder', local: true, rights: true } as const
+
+/**
+ * Die eigenen MCP-Server von Ollama. Die Form lässt `command` und `url` je für sich offen, denn das Format kennt keine
+ * Wahl zwischen zwei Gruppen; dass sie zur Verbindung passen, prüft `mcpServerList` beim Lesen und Schreiben
+ * (`src/main/settings/server-lists.ts`). Je Variable steht nur der Verweis in den Schlüsselbund: Klartext macht den Wert
+ * ungültig.
+ */
+const mcpServers = {
+  kind: 'list',
+  default: [],
+  strictest: [],
+  maxItems: 50,
+  item: {
+    kind: 'group',
+    fields: {
+      name: {
+        kind: 'text',
+        maxLength: 32,
+        pattern: '^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$',
+        title: 'providerSettings.ollamaSettings.name'
+      },
+      transport: {
+        kind: 'group',
+        title: 'providerSettings.ollamaSettings.transport',
+        fields: {
+          type: {
+            kind: 'choice',
+            options: [
+              { value: 'stdio', title: 'providerSettings.ollamaSettings.stdio' },
+              { value: 'http', title: 'providerSettings.ollamaSettings.http' }
+            ],
+            title: 'providerSettings.ollamaSettings.transport'
+          },
+          command: {
+            kind: 'multiline',
+            optional: true,
+            minLength: 1,
+            maxLength: 4096,
+            title: 'providerSettings.ollamaSettings.command'
+          },
+          args: {
+            kind: 'list',
+            optional: true,
+            item: { kind: 'multiline', maxLength: 4096 },
+            maxItems: 100,
+            title: 'providerSettings.ollamaSettings.args'
+          },
+          env: {
+            kind: 'list',
+            optional: true,
+            keys: { maxLength: 1000, pattern: '^[A-Za-z_][A-Za-z0-9_]*$' },
+            item: {
+              kind: 'group',
+              fields: {
+                secret: {
+                  kind: 'text',
+                  pattern: '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$',
+                  title: 'providerSettings.ollamaSettings.env'
+                }
+              }
+            },
+            maxItems: 100,
+            title: 'providerSettings.ollamaSettings.env'
+          },
+          url: {
+            kind: 'text',
+            optional: true,
+            maxLength: 2048,
+            pattern: '^[Hh][Tt][Tt][Pp][Ss]?://',
+            title: 'providerSettings.ollamaSettings.url'
+          }
+        }
+      }
+    }
+  },
+  title: 'providerSettings.ollamaSettings.servers'
 } as const
 
 export const coreSettings = defineSettings({
@@ -233,5 +319,52 @@ export const coreSettings = defineSettings({
     item: { ...wholeNumber, min: OLLAMA_MIN_CONTEXT, max: OLLAMA_MAX_CONTEXT },
     maxItems: 1000,
     title: 'providerSettings.ollamaSettings.contexts'
-  }
+  },
+  'core.markdownImageAccess': {
+    ...folderRights,
+    kind: 'list',
+    default: {},
+    strictest: {},
+    keys: { maxLength: 253 },
+    item: {
+      kind: 'choice',
+      options: [
+        { value: 'allow', title: 'settingsPage.decisions.allow' },
+        { value: 'block', title: 'settingsPage.decisions.block' }
+      ]
+    },
+    maxItems: 1000,
+    title: 'settingsPage.images'
+  },
+  'core.pluginSwitches': {
+    kind: 'list',
+    scope: 'app',
+    rights: true,
+    default: {},
+    strictest: { '*': 'off' },
+    keys: { maxLength: 100, pattern: `^\\*$|${CLI_NAME.source}` },
+    item: { kind: 'choice', options: optionsOf(['on', 'off']) },
+    maxItems: MAX_PLUGIN_SWITCHES,
+    title: 'settingsPage.groups.extensions'
+  },
+  'core.mcpEndpointAutoStart': { ...off, rights: true, strictest: false, title: 'mcpServer.endpoint.withApp' },
+  'core.mcpServerExtensions': { ...serverSwitch, title: 'mcpServer.servers.extensions' },
+  'core.mcpServerInbox': { ...serverSwitch, title: 'mcpServer.servers.inbox' },
+  'core.mcpServerMinimap': { ...serverSwitch, title: 'mcpServer.servers.minimap' },
+  'core.agentApiAccess': {
+    ...folderRights,
+    kind: 'list',
+    default: {},
+    strictest: {},
+    // Wie `holderKeySchema` (`../agent-api/caller.ts`); dass beide dasselbe annehmen, prüft `core-rights.test.ts`.
+    keys: {
+      maxLength: 120,
+      pattern: '^(?:agent:(?=.{1,100}$)[a-z0-9]+(?:-[a-z0-9]+)*|client:[A-Za-z0-9_-]{1,64})$'
+    },
+    item: { kind: 'choice', options: optionsOf(ACCESS_LEVELS) },
+    maxItems: 1000,
+    title: 'agentAccess.request.title'
+  },
+  'core.ollamaMcpServers': { ...mcpServers, scope: 'app', rights: true },
+  'core.ollamaFolderMcpServers': { ...mcpServers, ...folderRights }
 })

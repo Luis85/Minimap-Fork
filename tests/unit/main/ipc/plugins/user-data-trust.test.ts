@@ -211,7 +211,7 @@ describe('Ohne Fenster', () => {
       const host = createExtensionHost({
         start,
         parts: () => extensions.mainParts(),
-        disabled: () => [],
+        isOff: () => false,
         safeMode: false,
         notify: vi.fn(),
         log: { error: vi.fn(), info: vi.fn() }

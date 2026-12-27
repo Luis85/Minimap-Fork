@@ -37,7 +37,7 @@ export function settingsParts(
   const events = settingsEvents()
   const settings = openSettings({
     store: profile.settings,
-    layer: parts.settingsLayer(file, log, paths, events),
+    base: parts.settingsLayer(file, log, paths, events),
     broadcast: (entry, value) => broadcast()(entry, value),
     log
   })

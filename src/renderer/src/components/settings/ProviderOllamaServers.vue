@@ -4,16 +4,18 @@
  * denen für alle Ordner, je Server eine Zeile mit Geltung als Wort und Befehl oder URL; hinzufügen, bearbeiten und
  * entfernen im Formular (`ProviderOllamaServerForm.vue`). Gespeichert wird sofort in `ollamaMcpServers` und
  * `ollamaFolderMcpServers`; ein Eintrag gilt ab dem nächsten Lauf. Nie aus `.mcp.json`.
+ *
+ * Neue Werte von Variablen gehen in den Schlüsselbund (app-rahmen/133): Gelingt das nicht, bleibt das Formular offen und
+ * nennt den Grund. In der Überschrift steht als Wort, was noch im Klartext liegt oder sich nicht lesen ließ.
  */
 import { computed, ref } from 'vue'
-import type { McpServer } from '../../../../shared/local-agent/mcp-servers'
+import type { McpServerInput, StoredMcpServer } from '../../../../shared/local-agent/mcp-servers'
 import { useMessages } from '../../composables/use-i18n'
 import {
   draftOf,
   emptyDraft,
   serverOf,
   serverSummary,
-  withFolderServers,
   withServer,
   withoutServer,
   type ServerDraft,
@@ -23,10 +25,12 @@ import {
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
 import ProviderOllamaServerForm from './ProviderOllamaServerForm.vue'
+import SecretMoveState from './SecretMoveState.vue'
+import SettingRightsState from './SettingRightsState.vue'
 import SettingsRow from './SettingsRow.vue'
 
 interface Listed {
-  server: McpServer
+  server: StoredMcpServer
   scope: ServerScope
 }
 
@@ -36,7 +40,7 @@ const settings = useSettingsStore()
 const environments = useEnvironmentStore()
 const folder = computed(() => environments.environment?.path)
 
-function listOf(scope: ServerScope): readonly McpServer[] {
+function listOf(scope: ServerScope): readonly StoredMcpServer[] {
   if (scope === 'all') return settings.values.ollamaMcpServers
   return (folder.value && settings.values.ollamaFolderMcpServers[folder.value]) || []
 }
@@ -45,14 +49,18 @@ const listed = computed<Listed[]>(() => [
   ...listOf('all').map((server) => ({ server, scope: 'all' as const }))
 ])
 
-function write(scope: ServerScope, list: readonly McpServer[]): void {
-  if (scope === 'all') settings.set('ollamaMcpServers', [...list])
-  else if (folder.value)
-    settings.set(
-      'ollamaFolderMcpServers',
-      withFolderServers(settings.values.ollamaFolderMcpServers, folder.value, list)
-    )
+/** Schreibt die genannten Listen in einem Zug; der Hauptprozess meldet sie danach allen Fenstern. */
+async function write(lists: Partial<Record<ServerScope, McpServerInput[]>>): Promise<ServerFailure | undefined> {
+  const saved = await settings.saveServers(lists)
+  if ('ok' in saved) return undefined
+  return { reason: saved.reason === 'unavailable' ? 'unavailable' : 'failed' }
 }
+
+const unreadable = computed(
+  () => settings.isUnreadable('ollamaMcpServers') || settings.isUnreadable('ollamaFolderMcpServers', folder.value)
+)
+/** Ein Entfernen, das nicht ankam; am Formular steht der Grund dort. */
+const notRemoved = ref(false)
 
 /** Was das Formular gerade bearbeitet: einen neuen Server, oder einen vorhandenen (`replacing`). */
 const editing = ref<{ draft: ServerDraft; replacing?: Listed }>()
@@ -66,9 +74,11 @@ function open(next: { draft: ServerDraft; replacing?: Listed }): void {
 }
 const add = () => open({ draft: emptyDraft(folder.value ? 'folder' : 'all') })
 const edit = (item: Listed) => open({ draft: draftOf(item.server, item.scope), replacing: item })
-const remove = (item: Listed) => write(item.scope, withoutServer(listOf(item.scope), item.server.name))
+async function remove(item: Listed): Promise<void> {
+  notRemoved.value = !!(await write({ [item.scope]: withoutServer(listOf(item.scope), item.server.name) }))
+}
 
-function save(draft: ServerDraft): void {
+async function save(draft: ServerDraft): Promise<void> {
   const read = serverOf(draft)
   if ('reason' in read) {
     failure.value = read
@@ -81,9 +91,9 @@ function save(draft: ServerDraft): void {
     failure.value = next
     return
   }
-  if (before && moved) write(before.scope, withoutServer(listOf(before.scope), before.server.name))
-  write(draft.scope, next.value)
-  editing.value = undefined
+  const left = before && moved && { [before.scope]: withoutServer(listOf(before.scope), before.server.name) }
+  failure.value = await write({ ...left, [draft.scope]: next.value })
+  if (!failure.value) editing.value = undefined
 }
 </script>
 
@@ -91,6 +101,9 @@ function save(draft: ServerDraft): void {
   <h2 class="with-action" data-setting="ollama-servers">
     {{ own.servers }}
     <span class="heading-end">
+      <SettingRightsState v-if="unreadable" source="strictest" :effect="t.settingsPage.strictest.ollamaServers" />
+      <SecretMoveState :result="settings.standing.secrets" />
+      <span v-if="notRemoved" class="state error" role="status">{{ t.settingsPage.notSaved }}</span>
       <button type="button" class="button quiet add-server" :disabled="!!editing" @click="add">
         {{ own.addServer }}
       </button>

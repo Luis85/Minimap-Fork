@@ -332,7 +332,7 @@ export function routeAll(
         prompts: parts.prompts,
         skillWrites: projectWrites
       }),
-      routeSettings(router, parts.settings),
+      routeSettings(router, parts.settings, registry),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeAgentAccess(router, parts.agentAccess, operations),

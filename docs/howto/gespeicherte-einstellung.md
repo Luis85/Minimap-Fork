@@ -1,6 +1,6 @@
 # Gespeicherte Einstellung
 
-Einstellungen der App liegen in `userData/settings.json`, ein Schlüssel je Einstellung; 22 ohne Rechte liegen seit app-rahmen/120 in der Einstellungsschicht ([unten](#definition-für-die-einstellungsschicht)), für Fenster und Fachmodule unter demselben Namen. Welche es gibt, mit Schema und Vorgabe, sagt eine Liste: `SETTINGS` in `src/shared/settings.ts` (app-rahmen/50). Daraus entstehen der Typ, das Lesen mit Vorgaben, der Vertrag (`src/shared/contract/settings.ts`: `all`, `set`, `changed`) und die Vorgaben der Fake-API. Die einzige Tür dorthin ist `createSettings` in `src/main/settings/settings.ts`; die Oberfläche hält einen Spiegel im Store `src/renderer/src/stores/settings.ts`. Die Oberfläche merkt sich nichts selbst (kein `localStorage`, `tests/lint/speicher-der-oberflaeche.test.ts`).
+Einstellungen der App liegen in `userData/settings.json`, ein Schlüssel je Einstellung; 22 ohne Rechte (app-rahmen/120) und neun mit Rechten (app-rahmen/133) liegen in der Einstellungsschicht ([unten](#definition-für-die-einstellungsschicht)), für Fenster und Fachmodule unter demselben Namen. Welche es gibt, mit Schema und Vorgabe, sagt eine Liste: `SETTINGS` in `src/shared/settings.ts` (app-rahmen/50). Daraus entstehen der Typ, das Lesen mit Vorgaben, der Vertrag (`src/shared/contract/settings.ts`: `all`, `set`, `changed`) und die Vorgaben der Fake-API. Die einzige Tür dorthin ist `createSettings` in `src/main/settings/settings.ts`; die Oberfläche hält einen Spiegel im Store `src/renderer/src/stores/settings.ts`. Die Oberfläche merkt sich nichts selbst (kein `localStorage`, `tests/lint/speicher-der-oberflaeche.test.ts`).
 
 Gelesen wird nach dem Muster aus 2.12: Ein Wert, der nicht zum Schema passt, gilt als Vorgabe und steht im Protokoll (`settings.invalid` mit dem Schlüssel); aus Listen und Objekten je Ordner fallen nur die fremden Einträge. Schlüssel sind stabil: Wer einen umbenennt, bricht gespeicherte Dateien ([breaking-changes.md](../breaking-changes.md)).
 
@@ -10,7 +10,7 @@ Gehört die Einstellung zu einer Kern-Erweiterung, steht ihr Schema in deren Dat
 
 Was jemandem ein Recht erteilt (Freigaben, Auslöser, Automationen, Tokens), ist keine Einstellung, sondern ein Register von Erteilungen mit eigenen Regeln: siehe „Register von Erteilungen“ in [architecture.md](../architecture.md) (app-rahmen/143).
 
-Künftig führt die Einstellungsschicht alle Einstellungen aus Definitionen ([unten](#definition-für-die-einstellungsschicht)). Eine neue Einstellung des Kerns für alle Ordner und ohne Rechte bekommt zusätzlich zum Weg hier eine Definition und einen [Schritt des Umzugs](#umzug-alter-schlüssel); der verbindet ihren Namen mit dem in der Schicht. Alles andere geht vorerst nur den Weg hier, bis das Ticket seiner Gruppe es umzieht (app-rahmen/133 bis 140).
+Künftig führt die Einstellungsschicht alle Einstellungen aus Definitionen ([unten](#definition-für-die-einstellungsschicht)). Eine neue Einstellung des Kerns für alle Ordner und ohne Rechte bekommt zusätzlich zum Weg hier eine Definition und einen [Schritt des Umzugs](#umzug-alter-schlüssel); der verbindet ihren Namen mit dem in der Schicht. Alles andere geht vorerst nur den Weg hier, bis das Ticket seiner Gruppe es umzieht (app-rahmen/134 bis 140).
 
 ## Dateien in dieser Reihenfolge
 
@@ -75,7 +75,14 @@ Ein weiterer Schritt:
 2. Der Schritt am Ende von `MOVES`, mit der nächsten Fassung. Einen ausgelieferten nie ändern: Wo er lief, liefe er nicht noch einmal.
 3. Ein Eintrag in [breaking-changes.md](../breaking-changes.md). Die alte Datei bleibt liegen, mit einer Kopie `settings-before-<fassung>.json`; eine ältere App sieht dort die Werte von vor dem Umzug.
 
-`MOVES` kennt nur Quellen in `settings.json` und Ziele für alle Ordner. Werte je Ordner, aus anderen Dateien oder mit eigener Umrechnung brauchen eine Erweiterung des Umzugs (app-rahmen/133 bis 140). Was umzieht und Rechte trägt, setzt `createSettings` nicht: `assign` antwortet dort mit `not-allowed`.
+Weitere Formen eines Schritts (app-rahmen/133):
+
+- **Je Ordner:** `target: 'folders'`. Der alte Wert ist ein Objekt je Ordner, jeder Eintrag zieht nach `folder-settings.json`. Diese Datei führt ihre eigenen Schritte. Fachmodule sehen weiter das Objekt je Ordner (`src/main/settings/layered-store.ts`).
+- **Aus mehreren Schlüsseln:** `from: { <alter Schlüssel>: (alt) => wert }`, Vorbild `disabledPlugins`. Im Zweifel die engere Lesart.
+- **Mit Rechten:** Der Schritt sperrt von selbst. Lässt sich `settings.json` nicht lesen, oder trat sie an die Stelle einer kaputten, gilt für fehlende Werte der strengste (`withhold`).
+- **Mit Geheimnissen in einer Liste:** Vorbild `src/main/settings/server-lists.ts`, mit eigenen Fassungen (4 und 5) neben `MOVES`. Die ganze Liste bleibt an der alten Stelle, bis alle Werte im Schlüsselbund liegen.
+
+`MOVES` kennt nur Quellen in `settings.json`; andere Dateien brauchen eine Erweiterung (app-rahmen/137 bis 140). Was Rechte trägt, nimmt `createSettings` vom Kern nicht an: `set` lässt es, `assign` antwortet mit `not-allowed`. Vom Fenster kommt es über `fromWindow`, ein Zugriff vom Tor über `setAtGate`.
 
 ### Geheimnis
 
@@ -99,7 +106,8 @@ Rechte trägt, was jemandem Zugang gibt oder etwas ohne Klick startet (E88, E132
 1. `rights: true` und `strictest`: der Wert, bei dem nichts ohne Klick startet und kein Agent, Client, Server und keine Nutzer-Erweiterung Zugang hat. Die Vorgabe darf eine andere sein.
 2. Je Ordner immer mit `local: true`. Ein gleichnamiger Wert unter `.minimap/` wird nie gelesen.
 3. Eintrag in `RIGHTS` mit `name` und dem strengsten Wert. Steht ein Schlüssel auf der Liste, scheitert `rights.test.ts` ohne Merkmal, ohne strengsten Wert oder mit einem anderen; trägt eine Definition Rechte und fehlt auf der Liste, scheitert er auch.
-4. In der Zeile der Einstellungsseite `SettingRightsState` neben dem Bedienelement, mit der Herkunft aus `get` und dem Wort für das, was gilt („Server aus“).
+4. In der Zeile der Einstellungsseite `SettingRightsState` neben dem Bedienelement, sobald `useSettingsStore().isUnreadable('<schlüssel>', ordner)` ja sagt, mit dem Wort für das, was gilt (`settingsPage.strictest`, etwa „Server aus“).
+5. Je Ordner erbt ein Worktree (E324). Gibt es in der Liste ein Wort, das verbietet (`block`, `off`), steht es in `FORBIDDING` (`src/main/settings/worktree-values.ts`): Dann lockert ein eigener Eintrag es nicht.
 
 `set` antwortet jedem außer dem Besitzer mit `not-allowed`, auch dem Kern selbst. Ungültig ist der ganze Wert schon, wenn ein Eintrag nicht passt oder eine Gruppe ein unbekanntes Feld hat; ohne Rechte fiele nur dieser Teil weg. Der strengste Wert gilt, bis der Nutzer neu wählt.
 

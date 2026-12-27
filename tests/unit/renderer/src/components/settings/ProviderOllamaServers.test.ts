@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { settings as settingsContract } from '@src/shared/contract/settings'
-import type { McpServer } from '@src/shared/local-agent/mcp-servers'
+import type { StoredMcpServer } from '@src/shared/local-agent/mcp-servers'
 import { settingDefaults } from '@src/shared/settings'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -10,8 +10,9 @@ import ProviderOllamaServers from '@src/renderer/src/components/settings/Provide
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 
-const docs: McpServer = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
-const files: McpServer = { name: 'files', transport: { type: 'stdio', command: 'npx', args: ['-y', 'files'] } }
+const docs: StoredMcpServer = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
+const token = { secret: '0b0e7a3c-6f0e-4d0b-9f43-2f6f1c1f0a11' }
+const files: StoredMcpServer = { name: 'files', transport: { type: 'stdio', command: 'npx', args: ['-y', 'files'] } }
 
 async function entry(
   options: { folder?: string; stored?: Partial<ReturnType<typeof settingDefaults>>; language?: 'de' | 'en' } = {}
@@ -51,10 +52,10 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
     await wrapper.get('.server-args').setValue('-y\nfiles')
     await wrapper.get('.server-env').setValue('TOKEN=abc')
     await wrapper.get('.save').trigger('click')
-    expect(api.settings.set).toHaveBeenCalledExactlyOnceWith({
-      key: 'ollamaFolderMcpServers',
-      value: { '/demo': [{ ...files, transport: { ...files.transport, env: { TOKEN: 'abc' } } }] }
+    expect(api.settings.saveServers).toHaveBeenCalledExactlyOnceWith({
+      folder: [{ ...files, transport: { ...files.transport, env: { TOKEN: 'abc' } } }]
     })
+    await flushPromises()
     expect(wrapper.find('.server-form').exists()).toBe(false)
   })
 
@@ -67,7 +68,7 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
     expect(wrapper.find('.server-command').exists()).toBe(false)
     await wrapper.get('.server-url').setValue('http://127.0.0.1:3000/mcp')
     await wrapper.get('.save').trigger('click')
-    expect(api.settings.set).toHaveBeenCalledExactlyOnceWith({ key: 'ollamaMcpServers', value: [docs] })
+    expect(api.settings.saveServers).toHaveBeenCalledExactlyOnceWith({ all: [docs] })
   })
 
   it('ein ungültiger Eintrag oder ein vergebener Name schreibt nichts und sagt es als Wort', async () => {
@@ -98,7 +99,7 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
     await wrapper.get('.save').trigger('click')
     expect(wrapper.get('.server-form .state.error').text()).toBe('Adresse ungültig')
     expect(invalid()).toEqual(['server-url'])
-    expect(api.settings.set).not.toHaveBeenCalled()
+    expect(api.settings.saveServers).not.toHaveBeenCalled()
     await wrapper.get('.cancel').trigger('click')
     expect(wrapper.find('.server-form').exists()).toBe(false)
   })
@@ -121,21 +122,54 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
     expect((wrapper.get('.server-command').element as HTMLInputElement).value).toBe('npx')
     await wrapper.get('.server-name').setValue('dateien')
     await wrapper.get('.save').trigger('click')
-    expect(api.settings.set).toHaveBeenLastCalledWith({
-      key: 'ollamaMcpServers',
-      value: [docs, { ...files, name: 'dateien' }]
-    })
+    expect(api.settings.saveServers).toHaveBeenLastCalledWith({ all: [docs, { ...files, name: 'dateien' }] })
+    // Der Hauptprozess meldet, was jetzt gilt.
+    api.emit('settings.changed', { key: 'ollamaMcpServers', value: [docs, { ...files, name: 'dateien' }] })
+    await flushPromises()
     await wrapper.findAll('.edit')[0]!.trigger('click')
     await wrapper.get('.server-scope').setValue('folder')
     await wrapper.get('.save').trigger('click')
-    expect(api.settings.set).toHaveBeenCalledWith({ key: 'ollamaMcpServers', value: [{ ...files, name: 'dateien' }] })
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'ollamaFolderMcpServers', value: { '/demo': [docs] } })
+    expect(api.settings.saveServers).toHaveBeenLastCalledWith({
+      all: [{ ...files, name: 'dateien' }],
+      folder: [docs]
+    })
   })
 
   it('entfernt einen Server', async () => {
     const { wrapper, api } = await entry({ stored: { ollamaMcpServers: [docs, files] } })
     await wrapper.findAll('.remove')[0]!.trigger('click')
-    expect(api.settings.set).toHaveBeenCalledExactlyOnceWith({ key: 'ollamaMcpServers', value: [files] })
+    expect(api.settings.saveServers).toHaveBeenCalledExactlyOnceWith({ all: [files] })
+  })
+
+  it('zeigt von einer Variable nur den Namen und behält sie über ihren Verweis (app-rahmen/133)', async () => {
+    const secret = { ...files, transport: { ...files.transport, env: { TOKEN: token } } } as StoredMcpServer
+    const { wrapper, api } = await entry({ stored: { ollamaMcpServers: [secret] } })
+    await wrapper.get('.edit').trigger('click')
+    expect((wrapper.get('.server-env').element as HTMLTextAreaElement).value).toBe('TOKEN')
+    await wrapper.get('.save').trigger('click')
+    expect(api.settings.saveServers).toHaveBeenLastCalledWith({ all: [secret] })
+  })
+
+  it('hält das Formular offen und nennt den Grund, wenn es keinen Schlüsselbund gibt', async () => {
+    const { wrapper, api } = await entry()
+    api.settings.saveServers.mockResolvedValue({ reason: 'unavailable' })
+    await wrapper.get('.add-server').trigger('click')
+    await wrapper.get('.server-name').setValue('files')
+    await wrapper.get('.server-command').setValue('npx')
+    await wrapper.get('.server-env').setValue('TOKEN=abc')
+    await wrapper.get('.save').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.server-form .state.error').text()).toBe('Nicht gespeichert · Kein Schlüsselbund')
+  })
+
+  it('nennt unlesbare Listen und Klartext, der nicht umzog, als Wort', async () => {
+    const { wrapper, api } = await entry({ folder: '/demo' })
+    const words = () => wrapper.findAll('[data-setting="ollama-servers"] [role=status]').map((one) => one.text())
+    expect(words()).toEqual([])
+    const unreadable = [{ key: 'ollamaFolderMcpServers' as const, folder: '/demo' }]
+    api.emit('settings.standingChanged', { unreadable, secrets: { reason: 'unavailable' } })
+    await flushPromises()
+    expect(words()).toEqual(['Nicht lesbar · Keine eigenen Server', 'Im Klartext · Kein Schlüsselbund'])
   })
 
   it('Englisch aus dem Katalog', async () => {

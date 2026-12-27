@@ -31,7 +31,7 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
   const listeners: ((key: SettingKey) => void)[] = []
   const settings = {
     get: <K extends SettingKey>(key: K) => values[key],
-    set: <K extends SettingKey>(key: K, value: SettingValues[K]) => {
+    setAtGate: <K extends SettingKey>(key: K, value: SettingValues[K]) => {
       values[key] = value
       for (const listener of listeners) listener(key)
     },

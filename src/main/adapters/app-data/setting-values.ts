@@ -9,13 +9,21 @@
  *
  * Eigene Angaben neben den Werten beginnen mit `$` und sind darum nie ein Schlüssel.
  */
-import { childEntry, ROOT_ENTRY } from '../../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
 import { folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { settingKeyParts } from '../../../shared/setting-definitions/key'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
-import type { MovedValues, ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../../ports/setting-values'
+import type {
+  MovedFolders,
+  MovedValues,
+  ProfilePlace,
+  ProjectPlace,
+  SettingValues,
+  StoredFolders,
+  StoredSettings
+} from '../../ports/setting-values'
 import { writeFailure, type StoredFailure } from '../../ports/stored-content'
 
 /** Diese Datei trat an die Stelle einer kaputten. */
@@ -23,6 +31,9 @@ const REPLACED = '$replaced'
 
 /** Die Fassungen der Schritte des Umzugs, die schon liefen. */
 const MOVED = '$moved'
+
+/** Der Ordner, wie er geschrieben wurde; steht nur da, wo der Schlüssel (`folderKey`, unter Windows klein) anders ist. */
+const SPELLING = '$folder'
 
 /** Die Fassung einer Datei im Projekt; ohne Angabe 1. Im Profil führt sie `AppData`. */
 const VERSION = '$version'
@@ -52,6 +63,7 @@ function storedSettings(content: Record<string, unknown>, isMarked = isReplaced(
 const mark = (isMarked: boolean) => (isMarked ? { [REPLACED]: true } : {})
 
 function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatform) {
+  const spelled = (folder: AbsolutePath) => (folderKey(folder, paths) === folder ? {} : { [SPELLING]: folder })
   const file = ({ storage }: ProfilePlace) => (storage === 'app' ? APP_FILES.settingValues : APP_FILES.folderSettings)
 
   function read(place: ProfilePlace): StoredSettings {
@@ -78,7 +90,8 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
           if (place.storage === 'app') return { ...all, [key]: value }
           const folder = folderKey(place.folder, paths)
           const own = all[folder]
-          return { ...all, [folder]: { ...asObject(own), ...mark(own !== undefined && !isRecord(own)), [key]: value } }
+          const wasBroken = own !== undefined && !isRecord(own)
+          return { ...all, [folder]: { ...asObject(own), ...mark(wasBroken), ...spelled(place.folder), [key]: value } }
         },
         { onCorrupt: 'copy' }
       )
@@ -86,19 +99,46 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
     return reason && { reason }
   }
 
-  function move({ version, values }: MovedValues): ReturnType<SettingValues['move']> {
+  function readFolders(): StoredFolders {
+    const stored = data.read(APP_FILES.folderSettings)
+    if (!stored.ok) return { reason: stored.reason }
+    const all = stored.value ?? {}
+    const replaced = isReplaced(all)
+    const folders = Object.entries(withoutMarks(all)).map(([key, own]): [AbsolutePath, StoredSettings] => {
+      if (!isRecord(own)) return [key as AbsolutePath, { reason: 'corrupt' }]
+      const spelling = own[SPELLING]
+      return [(typeof spelling === 'string' ? spelling : key) as AbsolutePath, storedSettings(own, replaced || isReplaced(own))] // prettier-ignore
+    })
+    const moved = movedIn(all)
+    return { folders: new Map(folders), ...(replaced && { replaced }), ...(moved.length > 0 && { moved }) }
+  }
+
+  /** `all` mit dem, was je Ordner noch fehlt. Ein kaputter oder ersetzter Eintrag bleibt, wie er ist. */
+  function withFolders(all: Record<string, unknown>, { folders }: MovedFolders): Record<string, unknown> {
+    const added = [...folders].flatMap(([folder, values]) => {
+      const own = all[folderKey(folder, paths)]
+      if (own !== undefined && (!isRecord(own) || isReplaced(own))) return []
+      return [[folderKey(folder, paths), { ...values, ...spelled(folder), ...own }] as const]
+    })
+    return { ...all, ...Object.fromEntries(added) }
+  }
+
+  function move(step: MovedValues | MovedFolders): ReturnType<SettingValues['move']> {
     let refused: 'moved' | 'replaced' | undefined
     const change = (current: unknown) => {
       const all = asObject(current)
       const steps = movedIn(all)
-      refused = isReplaced(all) ? 'replaced' : steps.includes(version) ? 'moved' : undefined
-      return refused ? undefined : { ...values, ...all, [MOVED]: [...steps, version] }
+      refused = isReplaced(all) ? 'replaced' : steps.includes(step.version) ? 'moved' : undefined
+      if (refused) return undefined
+      const next = 'folders' in step ? withFolders(all, step) : { ...step.values, ...all }
+      return { ...next, [MOVED]: [...steps, step.version] }
     }
-    const reason = writeFailure(data.update(APP_FILES.settingValues, change, { onCorrupt: 'preserve' })) ?? refused
+    const target = 'folders' in step ? APP_FILES.folderSettings : APP_FILES.settingValues
+    const reason = writeFailure(data.update(target, change, { onCorrupt: 'preserve' })) ?? refused
     return reason && { reason }
   }
 
-  return { read, write, move }
+  return { read, readFolders, write, move }
 }
 
 /** Der Inhalt einer Datei im Projekt, oder warum sie nicht gilt. */

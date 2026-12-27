@@ -6,8 +6,9 @@ import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createEventSink } from '@src/main/page/event-sink'
 import { localEvents } from '@src/main/page/local-events'
-import { createSettingsLayer, openSettings } from '@src/main/settings'
+import { createSecretBox, createSettingsLayer, noWorktrees, openSettings } from '@src/main/settings'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { memorySecretStore } from '@tests/fakes/secret-store'
 import { appPlace, memorySettingValues } from '@tests/fakes/setting-values'
 
 const core = { caller: { kind: 'core' } } as const
@@ -20,7 +21,13 @@ function setUp(old: Record<string, unknown> = {}) {
   const log = { error: vi.fn(), info: vi.fn() }
   const broadcast = vi.fn()
   const layer = createSettingsLayer({ definitions: coreSettings, store: values, events, log })
-  const settings = openSettings({ store: jsonSettings(appData), layer, broadcast, log })
+  const base = {
+    layer,
+    secrets: createSecretBox(memorySecretStore(), log),
+    worktrees: noWorktrees,
+    paths: 'posix'
+  } as const
+  const settings = openSettings({ store: jsonSettings(appData), base, broadcast, log })
   const heard: string[] = []
   settings.onSet((key) => heard.push(key))
   return { settings, layer, values, broadcast, log, heard, old: () => files.get(APP_FILES.settings) }

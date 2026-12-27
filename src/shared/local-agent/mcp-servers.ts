@@ -3,8 +3,13 @@
  * Minimaps Einstellungen, nie aus `.mcp.json` oder der Konfiguration von Claude. Je Server Name und Transport, stdio
  * (Befehl mit Argumenten, ohne Shell) oder HTTP (Streamable HTTP). Einstellungen `ollamaMcpServers` (alle Ordner) und
  * `ollamaFolderMcpServers` (je Ordner, G23); Schemas ohne `v.transform`, sie gehen ins Manifest des Vertrags.
+ *
+ * Der Wert einer Umgebungsvariable ist ein Geheimnis (app-rahmen/133, E134): In Einstellung, Antwort und Ereignis steht
+ * nur sein Verweis (`StoredMcpServer`), das Fenster schickt einen neuen Wert (`McpServerInput`), und nur der Start eines
+ * Servers bekommt ihn im Klartext (`McpServer`).
  */
 import * as v from 'valibot'
+import { secretRefSchema, type SecretRef } from '../setting-definitions/secret'
 
 /** Längster Name eines Servers; mit dem Werkzeugnamen bleibt der Name für das Modell kurz. */
 const MCP_SERVER_NAME_MAX = 32
@@ -23,24 +28,57 @@ const mcpServerName = v.pipe(
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
 
-const stdioTransport = v.object({
-  type: v.literal('stdio'),
-  command: v.pipe(v.string(), v.minLength(1), v.maxLength(4096)),
-  args: v.pipe(v.array(text(4096)), v.maxLength(100)),
-  env: v.optional(
-    v.pipe(v.record(v.pipe(v.string(), v.regex(/^[A-Za-z_][A-Za-z0-9_]*$/)), text(8192)), v.maxEntries(100))
-  )
-})
+/** Die Verbindung über stdio, mit Variablen der Form `value`. */
+const stdioWith = <S extends v.GenericSchema>(value: S) =>
+  v.object({
+    type: v.literal('stdio'),
+    command: v.pipe(v.string(), v.minLength(1), v.maxLength(4096)),
+    args: v.pipe(v.array(text(4096)), v.maxLength(100)),
+    env: v.optional(v.pipe(v.record(v.pipe(v.string(), v.regex(/^[A-Za-z_][A-Za-z0-9_]*$/)), value), v.maxEntries(100)))
+  })
 
 const httpTransport = v.object({
   type: v.literal('http'),
   url: v.pipe(v.string(), v.maxLength(2048), v.url(), v.regex(/^[Hh][Tt][Tt][Pp][Ss]?:\/\//))
 })
 
-const mcpTransport = v.variant('type', [stdioTransport, httpTransport])
+const serverWith = <S extends v.GenericSchema>(value: S) =>
+  v.object({ name: mcpServerName, transport: v.variant('type', [stdioWith(value), httpTransport]) })
 
-export const mcpServer = v.object({ name: mcpServerName, transport: mcpTransport })
+const plainValue = text(8192)
+
+/** Ein Server, wie er startet: die Variablen im Klartext. So stand er bis app-rahmen/133 auch in `settings.json`. */
+export const mcpServer = serverWith(plainValue)
 export type McpServer = v.InferOutput<typeof mcpServer>
+
+/** Ein Server, wie Einstellung und Fenster ihn kennen: je Variable der Verweis. */
+const storedMcpServer = serverWith(secretRefSchema)
+export type StoredMcpServer = v.InferOutput<typeof storedMcpServer>
+
+/** Ein Server aus dem Formular: je Variable ein neuer Wert oder der Verweis, der bleiben soll. */
+export const mcpServerInput = serverWith(v.union([plainValue, secretRefSchema]))
+export type McpServerInput = v.InferOutput<typeof mcpServerInput>
+
+type EnvOf<T> = Record<string, T>
+type WithEnv<T> = {
+  name: string
+  transport: { type: 'stdio'; command: string; args: string[]; env?: EnvOf<T> | undefined } | Extract<McpServer['transport'], { type: 'http' }> // prettier-ignore
+}
+
+/** Die Variablen eines Servers; über HTTP hat er keine. */
+export const envOf = <T>({ transport }: WithEnv<T>): EnvOf<T> =>
+  transport.type === 'stdio' ? (transport.env ?? {}) : {}
+
+/** Derselbe Server mit jeder Variable, wie `change` sie macht. */
+export function mapEnv<From, To>(server: WithEnv<From>, change: (value: From, name: string) => To): WithEnv<To> {
+  const { name, transport } = server
+  if (transport.type === 'http') return { name, transport }
+  const { env, ...rest } = transport
+  const next = env && Object.fromEntries(Object.entries(env).map(([key, value]) => [key, change(value, key)]))
+  return { name, transport: { ...rest, ...(next && { env: next }) } }
+}
+
+export const isSecretRef = (value: string | SecretRef): value is SecretRef => typeof value !== 'string'
 
 /**
  * Warum ein fremder MCP-Server nichts lieferte (ollama-integration/11), Teil von `ToolReason`:
@@ -54,38 +92,15 @@ export type McpServer = v.InferOutput<typeof mcpServer>
 export const MCP_REASONS = ['server-unavailable', 'server-exited', 'aborted', 'timeout', 'invalid-reply'] as const
 export type McpReason = (typeof MCP_REASONS)[number]
 
-export const mcpServerList = v.pipe(v.array(mcpServer), v.maxLength(MCP_SERVERS_MAX))
+const listOf = <S extends v.GenericSchema>(server: S) => v.pipe(v.array(server), v.maxLength(MCP_SERVERS_MAX))
 
-interface StoredServers {
-  ollamaMcpServers: readonly McpServer[]
-  ollamaFolderMcpServers: Readonly<Record<string, readonly McpServer[]>>
-}
+export const mcpServerList = listOf(storedMcpServer)
+/** Die Liste, wie sie bis app-rahmen/133 in `settings.json` stand. */
+export const plainMcpServerList = listOf(mcpServer)
+export const mcpServerInputs = listOf(mcpServerInput)
 
-/** Ob `folder` der Ordner `base` ist oder darin liegt, unter Windows auch mit `\`. */
-const inside = (folder: string, base: string) =>
-  folder === base || folder.startsWith(base + '/') || folder.startsWith(base + '\\')
-
-/**
- * Ob `folder` zum Ordner `key` gehört: der Ordner selbst, darin (ein Worktree im Repo) oder ein Worktree am Ort ab
- * Werk neben ihm (`<Ordner>.worktrees/<Name>`, `worktreeLocation`). Ein eigener Ort aus „Workflow konfigurieren“
- * gehört nicht dazu.
- */
-function within(folder: string, key: string): boolean {
-  const base = key.replace(/[\\/]+$/, '')
-  if (folder === key || inside(folder, base)) return true
-  const sibling = `${base}.worktrees`
-  return folder !== sibling && inside(folder, sibling)
-}
-
-/**
- * Die Server für eine Session in `folder` (G23): die des nächsten eingetragenen Ordners vor denen für alle Ordner;
- * ein Name gilt einmal, der erste zählt.
- */
-export function mcpServersFor(values: StoredServers, folder: string): McpServer[] {
-  const closest = Object.keys(values.ollamaFolderMcpServers)
-    .filter((key) => within(folder, key))
-    .sort((one, other) => other.length - one.length)[0]
-  const own = closest === undefined ? [] : (values.ollamaFolderMcpServers[closest] ?? [])
+/** Die Server für einen Ordner (G23): seine eigenen vor denen für alle Ordner; ein Name gilt einmal, der erste zählt. */
+export function mergedServers<S extends { readonly name: string }>(own: readonly S[], all: readonly S[]): S[] {
   const seen = new Set<string>()
-  return [...own, ...values.ollamaMcpServers].filter((server) => !seen.has(server.name) && !!seen.add(server.name))
+  return [...own, ...all].filter((server) => !seen.has(server.name) && !!seen.add(server.name))
 }

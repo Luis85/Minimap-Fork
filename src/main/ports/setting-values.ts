@@ -40,16 +40,32 @@ export interface MovedValues {
   readonly values: Readonly<Record<string, unknown>>
 }
 
+/** Dasselbe für Werte je Ordner: je Ordner die Werte unter ihrem neuen Schlüssel (app-rahmen/133). */
+export interface MovedFolders {
+  readonly version: number
+  readonly folders: ReadonlyMap<AbsolutePath, Readonly<Record<string, unknown>>>
+}
+
+/** Alle Ordner mit Werten im Profil, jeder in der Schreibweise, in der er zuletzt gesetzt wurde. */
+export type StoredFolders =
+  | {
+      readonly folders: ReadonlyMap<AbsolutePath, StoredSettings>
+      readonly replaced?: true
+      readonly moved?: readonly number[]
+    }
+  | { readonly reason: StoredFailure }
+
 export interface SettingValues {
   read(place: ProfilePlace): StoredSettings
+  readFolders(): StoredFolders
   /** Setzt einen Wert; die übrigen bleiben. Eine kaputte Datei bleibt daneben als Sicherung liegen. */
   write(place: ProfilePlace, key: string, value: unknown): Saved
   /**
-   * Schreibt für alle Ordner in einem Zug, was in der Datei noch fehlt, und merkt den Schritt darin; ein vorhandener Wert
-   * bleibt (E325). Nichts schreibt es, wenn der Schritt schon lief (`moved`), die Datei nicht lesbar ist oder sie eine
+   * Schreibt in einem Zug, was in der Datei noch fehlt, und merkt den Schritt darin; ein vorhandener Wert bleibt (E325).
+   * Werte für alle Ordner und Werte je Ordner liegen in zwei Dateien, darum hat jede ihre eigenen Schritte. Nichts schreibt es, wenn der Schritt schon lief (`moved`), die Datei nicht lesbar ist oder sie eine
    * kaputte ersetzt (`replaced`). Geprüft wird unter derselben Sperre, unter der es schreibt.
    */
-  move(step: MovedValues): { readonly reason: StoredFailure | 'moved' | 'replaced' } | undefined
+  move(step: MovedValues | MovedFolders): { readonly reason: StoredFailure | 'moved' | 'replaced' } | undefined
   readProject(place: ProjectPlace): Promise<StoredSettings>
   /** Wie `write`; eine kaputte Datei im Projekt bleibt aber unverändert, denn sie gehört dem Team (`corrupt`). */
   writeProject(place: ProjectPlace, key: string, value: unknown): Promise<Saved>

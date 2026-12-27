@@ -1,5 +1,5 @@
 import type { SettingChange, SettingKey } from '../../shared/settings'
-import type { SettingsStore } from '../ports/settings-store'
+import type { SettingCaller, SettingsStore } from '../ports/settings-store'
 import type { Logger } from '../ports/logger'
 
 /** Der erste Auftrag beginnt sofort. Nur bei asynchronem Speichern entsteht eine Warteschlange. */
@@ -13,9 +13,9 @@ export function settingsWrites(store: SettingsStore, log: Pick<Logger, 'error'>)
     if (result) unsaved.add(key)
     else unsaved.delete(key)
   }
-  function save(change: SettingChange) {
+  function save(change: SettingChange, caller?: SettingCaller) {
     const { key } = change
-    const result = store.save(change)
+    const result = store.save(change, caller)
     if (result instanceof Promise)
       return result.then(
         (saved) => report(key, saved),
@@ -24,10 +24,10 @@ export function settingsWrites(store: SettingsStore, log: Pick<Logger, 'error'>)
     report(key, result)
     return undefined
   }
-  function write(change: SettingChange) {
+  function write(change: SettingChange, caller?: SettingCaller) {
     if (closed) return
     const copy = structuredClone(change)
-    const next = pending ? pending.then(() => save(copy)) : save(copy)
+    const next = pending ? pending.then(() => save(copy, caller)) : save(copy, caller)
     if (!next) return
     pending = next
     void next.then(() => {

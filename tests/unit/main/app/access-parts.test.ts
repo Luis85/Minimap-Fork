@@ -1,17 +1,20 @@
 import * as v from 'valibot'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createGrantJournal } from '@src/main/agent-api'
 import { composeAccess } from '@src/main/app/access-parts'
 import { routeAgentAccess } from '@src/main/ipc/routes/agent-access'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { PreGrantedAccess } from '@src/main/agent-api'
-import { agentIdSchema, clientIdSchema, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
+import { agentIdSchema, clientIdSchema, holderKey, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
 import { absolutePath } from '@src/shared/brands'
 import { agentAccess } from '@src/shared/contract/agent-access'
 import type { SettingKey } from '@src/shared/settings'
+import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakePage } from '@tests/fakes/connection'
 import { accessGate } from '@tests/support/access-gate'
 import { routeHarness } from '@tests/support/route-harness'
+import { settingsProfile } from '@tests/unit/main/settings/settings-profile.testutil'
 
 const U = absolutePath('/u')
 const V = absolutePath('/v')
@@ -28,7 +31,7 @@ function setup(platform: 'linux' | 'win32' = 'linux') {
   const listeners = new Set<(key: SettingKey) => void>()
   const settings = {
     get: () => stored,
-    set: (_key: 'agentApiAccess', value: PreGrantedAccess) => {
+    setAtGate: (_key: 'agentApiAccess', value: PreGrantedAccess) => {
       stored = value
       for (const listener of listeners) listener('agentApiAccess')
     },
@@ -172,4 +175,68 @@ it('steht ein Ordner zweimal in der Einstellung, zählt am Terminal wie überall
   expect(access.grantBlockedBy(client, U, 'control')).toBeUndefined()
   stored = { '/u': { 'client:codex-1': 'off' }, '/u/': { 'client:codex-1': 'off' } }
   expect(access.grantBlockedBy(client, U, 'control')).toBe('access-off')
+})
+
+describe('Ein Worktree erbt den Zugriff seines Hauptordners (app-rahmen/133, E324)', () => {
+  const W = absolutePath('/w')
+  const other: AccessHolder = { kind: 'client', clientId: v.parse(clientIdSchema, 'anderer') }
+  const levels = (access: ReturnType<typeof composeAccess>['access'], environment = W) =>
+    Object.fromEntries(access.overview(environment).grants.map(({ holder, level }) => [holderKey(holder), level]))
+
+  function inherited(main: PreGrantedAccess[string]) {
+    const profile = settingsProfile({
+      worktrees: {
+        linkOf: (path) => (path === W ? { kind: 'worktree', folder: W, counterpart: U } : { kind: 'own' }),
+        worktreesOf: (path) => (path === U ? [W] : []),
+        realPath: (path) => path
+      }
+    })
+    profile.write('settings.json', { agentApiAccess: { [U]: main } })
+    const settings = profile.start()
+    const file = memoryGrantJournalFile()
+    const { access, forgetClient } = composeAccess({
+      events: recordingEvents('test', () => 1),
+      platform: 'linux',
+      settings,
+      files: { list: async () => [] },
+      registry: { pages: () => [], environmentOf: () => null },
+      own: (resource) => resource,
+      journal: createGrantJournal({ file, now: () => 1, platform: 'posix', log: { error: vi.fn() } })
+    })
+    const environmentsIn = () => new Set(file.entries.flatMap((one) => ('environment' in one ? [one.environment] : [])))
+    return { access, settings, environmentsIn, forgetClient }
+  }
+
+  it('ohne eigenen Eintrag; Journal und Einstellung führen nur den Hauptordner', () => {
+    const { access, settings, environmentsIn } = inherited({ 'client:codex-1': 'see' })
+    expect(levels(access)).toEqual({ 'client:codex-1': 'see' })
+    expect(Object.keys(settings.get('agentApiAccess'))).toEqual([U])
+    expect([...environmentsIn()]).toEqual([U])
+  })
+
+  it('die erste Wahl dort behält die übrigen Halter; „Beenden“ nimmt nur den einen und lässt den Hauptordner stehen', () => {
+    const { access, settings } = inherited({ 'client:codex-1': 'see', 'client:anderer': 'control' })
+    access.revoke(client, W, 'window-list')
+    expect(levels(access)).toEqual({ 'client:anderer': 'control' })
+    expect(settings.get('agentApiAccess')).toEqual({
+      [U]: { 'client:codex-1': 'see', 'client:anderer': 'control' },
+      [W]: { 'client:anderer': 'control' }
+    })
+    access.preGrant(client, W, 'view', 'settings')
+    expect(levels(access)).toEqual({ 'client:anderer': 'control', 'client:codex-1': 'view' })
+  })
+
+  it('ein „Aus“ im Hauptordner lockert der Worktree nicht', () => {
+    const { access } = inherited({ 'client:codex-1': 'off' })
+    expect(access.preGrant(client, W, 'control', 'settings')).toEqual({ ok: true })
+    expect(levels(access)).toEqual({})
+  })
+
+  it('ein widerrufenes Token fällt überall weg, ohne dass der Worktree dafür einen eigenen Eintrag bekommt', () => {
+    const { access, settings, forgetClient } = inherited({ 'client:codex-1': 'see', 'client:anderer': 'see' })
+    forgetClient(clientId)
+    access.endAllOf(client)
+    expect(levels(access)).toEqual({ [holderKey(other)]: 'see' })
+    expect(Object.keys(settings.get('agentApiAccess'))).toEqual([U])
+  })
 })

@@ -54,6 +54,14 @@ export const settingsPage: SettingsPageMessages = {
   range: (min: number, max: number) => `${min} to ${max}`,
   noLimit: 'No limit',
   unreadable: 'Unreadable',
+  strictest: {
+    server: 'Server off',
+    endpoint: 'Does not start with the app',
+    extensions: 'Your extensions off',
+    images: 'No host allowed',
+    access: 'Nothing granted in advance',
+    ollamaServers: 'No servers of your own'
+  },
   secretMove: {
     plain: 'In plain text',
     unavailable: 'No keychain',

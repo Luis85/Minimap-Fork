@@ -18,11 +18,13 @@
  *
  * Die Schlüssel aus `src/shared/settings.ts` ziehen seit app-rahmen/120 Schritt für Schritt um (`./moves.ts`). Alte
  * Werte bringt nur `move` herein, nie `set` (E325). Steht ein Schritt noch nicht in der Datei, gelten die alten Werte
- * trotzdem, solange dort nichts anderes steht.
+ * trotzdem, solange dort nichts anderes steht; ließen auch sie sich nicht lesen, gilt der strengste (`withhold`).
+ *
+ * Eine Einstellung je Ordner im Profil erbt ein Worktree von seinem Hauptordner (E324, `./worktree-values.ts`).
  */
 import * as v from 'valibot'
-import { isOwner, type Caller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
+import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import {
   storageOf,
   type SettingDefinition,
@@ -41,18 +43,28 @@ import { createSerially } from '../../shared/util/serially'
 import type { LocalEvents } from '../page/local-events'
 import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
+import type { WorktreeLinks } from '../ports/project-places'
+import { maySetRights, type SettingCaller } from '../ports/settings-store'
 import type { SecretStore } from '../ports/secret-store'
 import type { StoredFailure } from '../ports/stored-content'
-import type { MovedValues, ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../ports/setting-values'
+import type {
+  MovedFolders,
+  MovedValues,
+  ProfilePlace,
+  ProjectPlace,
+  SettingValues,
+  StoredSettings
+} from '../ports/setting-values'
+import { createDelivered } from './delivered'
 import { createSecretRemover, noSecretStore, secretReading, storedSecret } from './secrets'
+import { noWorktrees, readingInFolder } from './worktree-values'
 
 /** Warum ein Wert nicht gesetzt ist; geändert ist dann nichts. `unavailable` nur bei einem Geheimnis: kein Schlüsselbund. */
 type SettingRefusal = 'unknown-key' | 'invalid' | 'not-allowed' | 'failed' | 'unavailable'
 
 /** `set` mit Ordner für eine Einstellung mit Geltung `folder`; ohne ihn ist sie `invalid`. */
 interface SettingWriter {
-  /** Wer schreibt: der Aufrufer am Tor, oder der Kern für sich selbst. */
-  readonly caller: Pick<Caller, 'kind'> | { readonly kind: 'core' }
+  readonly caller: SettingCaller
   readonly folder?: AbsolutePath | undefined
 }
 
@@ -101,6 +113,10 @@ function storedIn(stored: StoredSettings, key: string): StoredSetting {
   return stored.replaced ? 'unreadable' : 'missing'
 }
 
+/** Die alten Werte unter dem, was schon gespeichert ist. */
+const filled = (stored: StoredSettings, old: Readonly<Record<string, unknown>> | undefined): StoredSettings =>
+  'reason' in stored || stored.replaced || !old ? stored : { ...stored, values: { ...old, ...stored.values } }
+
 /** Gerade nicht lesbar: Das kann gleich vorbei sein, etwa wenn ein anderes Programm die Datei hält. */
 const isBusy = (stored: StoredSettings): boolean => 'reason' in stored && stored.reason === 'io'
 
@@ -120,40 +136,23 @@ const readingIn = (definition: SettingDefinition, stored: StoredSetting): Settin
  */
 const isOwned = ({ rights, kind }: SettingDefinition): boolean => rights === true || kind === 'secret'
 
+/** Den Zugriff der Agenten speichert das Tor, wo der Mensch ihn erteilt (agenten-zugriff/44). */
+const GATE_KEY = 'core.agentApiAccess'
+
 /** Zwei Werte sind gleich, wenn sie als JSON gleich sind. */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-type Shown = Pick<SettingReading, 'value' | 'invalid'>
-
 const placeId = (place: Place): string =>
   JSON.stringify('project' in place ? ['project', place.project.folder, place.project.owner] : place.profile)
-
-/** Merkt je Ablage und Einstellung, was die Schicht seit der letzten Meldung herausgab, gleich welcher Tür. */
-function createDelivered() {
-  const places = new Map<string, Map<string, string>>()
-  const at = (place: Place) => places.get(placeId(place))
-  const stateOf = ({ value, invalid }: Shown) => JSON.stringify([value, invalid === true])
-  return {
-    note(key: string, place: Place, reading: Shown): void {
-      const states = at(place) ?? new Map<string, string>()
-      places.set(placeId(place), states.set(key, stateOf(reading)))
-    },
-    /** Was hier zuletzt herausging, ist `now`. */
-    holds: (key: string, place: Place, now: Shown): boolean => at(place)?.get(key) === stateOf(now),
-    /** Hier ging zuletzt etwas anderes heraus als `now`. */
-    differs: (key: string, place: Place, now: Shown): boolean =>
-      at(place)?.has(key) === true && at(place)?.get(key) !== stateOf(now),
-    keys: (place: Place): string[] => [...(at(place)?.keys() ?? [])],
-    forget: (key: string, place: Place): void => void at(place)?.delete(key)
-  }
-}
 
 export function createSettingsLayer<const D extends SettingDefinitions>({
   definitions,
   store,
   events,
   log,
-  secrets = noSecretStore
+  secrets = noSecretStore,
+  worktrees = noWorktrees,
+  paths = 'posix'
 }: {
   definitions: D
   store: SettingValues
@@ -161,14 +160,21 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   log: Pick<Logger, 'error' | 'info'>
   /** Der Schlüsselbund. Ohne ihn lässt sich kein Geheimnis setzen (`unavailable`). */
   secrets?: SecretStore
+  /** Was Git über Worktrees sagt. Ohne den Port erbt niemand. */
+  worktrees?: WorktreeLinks
+  paths?: PathPlatform
 }) {
   const serially = createSerially()
-  const delivered = createDelivered()
+  const delivered = createDelivered(placeId)
   const dropSecrets = createSecretRemover(secrets, log)
   /** Die Werte für alle Ordner, wie zuletzt gelesen; gilt nur, wo `isOwned` nicht gilt. */
   let app: StoredSettings | undefined
   /** Alte Werte eines Schritts des Umzugs, der sich nicht schreiben ließ. */
   let carried: Readonly<Record<string, unknown>> = {}
+  /** Dasselbe je Ordner (`folderKey`). */
+  const carriedIn = new Map<string, Readonly<Record<string, unknown>>>()
+  /** Schlüssel, deren alter Wert sich nicht lesen ließ: Fehlt der neue, ist er unlesbar, nicht die Vorgabe. */
+  const withheld = new Set<string>()
   /** Seit `app` wurde hier geschrieben: Das nächste Lesen holt die Datei neu. */
   let isStale = false
 
@@ -176,15 +182,41 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     Object.hasOwn(definitions, key) ? (definitions as SettingDefinitions)[key as keyof SettingDefinitions] : undefined
 
   /** Die Ablage im Profil, wo ein Wert fehlt, mit dem alten: Ersetzt sie eine kaputte, ist sein Fehlen kein Fehlen. */
-  function readProfile(profile: ProfilePlace): StoredSettings {
-    const stored = store.read(profile)
-    if (profile.storage !== 'app' || 'reason' in stored || stored.replaced) return stored
-    return { ...stored, values: { ...carried, ...stored.values } }
+  const readProfile = (profile: ProfilePlace): StoredSettings =>
+    filled(store.read(profile), profile.storage === 'app' ? carried : carriedIn.get(folderKey(profile.folder, paths)))
+
+  function storedOf(stored: StoredSettings, key: string): StoredSetting {
+    const found = storedIn(stored, key)
+    return found === 'missing' && withheld.has(key) ? 'unreadable' : found
+  }
+
+  /** Der Eintrag des Hauptordners, auch wenn er dort unter einem Pfad mit Verknüpfungen steht. */
+  function storedInMain(key: string, main: string): StoredSetting {
+    const direct = storedOf(readProfile({ storage: 'local', folder: main as AbsolutePath }), key)
+    if (direct !== 'missing') return direct
+    const all = store.readFolders()
+    if ('reason' in all) return 'unreadable'
+    const other = [...all.folders.keys()].find((folder) => folder !== main && worktrees.realPath(folder) === main)
+    return other === undefined ? direct : storedOf(readProfile({ storage: 'local', folder: other }), key)
+  }
+
+  /** Was gilt: In einem Worktree zählt auch der Hauptordner. `own` ist, was der Eintrag selbst sagt. */
+  function effective(
+    key: string,
+    place: Place,
+    definition: SettingDefinition,
+    stored: StoredSettings,
+    own: SettingReading
+  ) {
+    // prettier-ignore
+    if (definition.kind === 'secret' || !('profile' in place) || place.profile.storage !== 'local') return own
+    const link = worktrees.linkOf(place.profile.folder)
+    return readingInFolder(key, definition, storedOf(stored, key), link, (main) => storedInMain(key, main))
   }
 
   /** Der geltende Wert. Ein unlesbarer oder ungültiger kommt ins Protokoll, bis er herausging; ein ungültiger nur mit seinem Schlüssel. */
   function readingOf(key: string, place: Place, definition: SettingDefinition, stored: StoredSettings): SettingReading {
-    const reading = readingIn(definition, storedIn(stored, key))
+    const reading = readingIn(definition, storedOf(stored, key))
     if (!reading.invalid || delivered.holds(key, place, reading)) return reading
     if ('reason' in stored) log.error('setting-values.read', stored.reason)
     else if (Object.hasOwn(stored.values, key)) log.info('setting-values.invalid', { keys: [key] })
@@ -216,7 +248,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     const deviating = delivered.keys(place).filter((key) => {
       const definition = definitionOf(key) as SettingDefinition
       if (isOwnedOnly && !isOwned(definition)) return false
-      return delivered.differs(key, place, readingIn(definition, storedIn(stored, key)))
+      return delivered.differs(key, place, readingIn(definition, storedOf(stored, key)))
     })
     // Erst alle vergessen: Wer das erste Ereignis hört und dabei liest, meldete die übrigen sonst ein zweites Mal.
     for (const key of deviating) delivered.forget(key, place)
@@ -280,7 +312,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     const stored = readProfile(profile)
     const inFile = readingOf(key, place, definition, stored)
     // Was bisher galt, ist nicht immer, was in der Datei steht: Nur daran misst sich, ob sich etwas ändert.
-    const before = readingIn(definition, storedIn(heldOver(profile, definition, stored), key))
+    const before = readingIn(definition, storedOf(heldOver(profile, definition, stored), key))
     const saved = isSettled(inFile, value) ? undefined : store.write(profile, key, value)
     if (profile.storage === 'app') outdate(key, value, saved === undefined)
     const answer = settle(key, place, before, value, saved?.reason)
@@ -301,7 +333,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   function refAt(profile: ProfilePlace, key: string, definition: Secret) {
     const stored = storedAt(profile, definition)
     if ('reason' in stored) return { unreadable: stored.reason }
-    return { ref: storedSecret(storedIn(stored, key)).value }
+    return { ref: storedSecret(storedOf(stored, key)).value }
   }
 
   /**
@@ -331,11 +363,29 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     definition.kind === 'secret' && value === null ? { value } : acceptedValue(definition, value)
 
   /** Was `definition` von `value` annimmt, oder warum `caller` ihn nicht setzen darf. */
-  function admitted(definition: SettingDefinition | undefined, value: unknown, caller: SettingWriter['caller']) {
+  function admitted(key: string, value: unknown, caller: SettingCaller) {
+    const definition = definitionOf(key)
     if (!definition) return { reason: 'unknown-key' } as const
-    if (isOwned(definition) && !isOwner(caller)) return { reason: 'not-allowed' } as const
+    if (isOwned(definition) && !maySetRights(caller, key === GATE_KEY)) return { reason: 'not-allowed' } as const
     const accepted = acceptedBy(definition, value)
     return accepted ? { ...accepted, definition } : ({ reason: 'invalid' } as const)
+  }
+
+  function hold(step: MovedValues | MovedFolders): void {
+    if ('values' in step) carried = { ...carried, ...step.values }
+    else
+      for (const [folder, values] of step.folders) {
+        const id = folderKey(folder, paths)
+        carriedIn.set(id, { ...carriedIn.get(id), ...values })
+      }
+  }
+
+  function reading(key: string, folder?: AbsolutePath): SettingReading | undefined {
+    const definition = definitionOf(key)
+    const place = definition && placeOf(key, definition, folder)
+    if (!definition || definition.kind === 'secret' || !place || !('profile' in place)) return undefined
+    const stored = storedAt(place.profile, definition)
+    return effective(key, place, definition, stored, handOut(key, place, definition, stored))
   }
 
   return {
@@ -351,8 +401,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       const place = placeOf(key, definition, folder)
       if (!place) return { reason: 'folder-required' }
       const stored = 'profile' in place ? storedAt(place.profile, definition) : await reloadProject(place.project)
-      const reading = handOut(key, place, definition, stored)
-      return definition.kind === 'secret' ? secretReading(storedSecret(storedIn(stored, key)), secrets) : reading
+      const reading = effective(key, place, definition, stored, handOut(key, place, definition, stored))
+      return definition.kind === 'secret' ? secretReading(storedSecret(storedOf(stored, key)), secrets) : reading
     },
 
     /**
@@ -375,14 +425,33 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       return { reason: read.reason === 'missing' ? 'unset' : read.reason }
     },
 
+    /** Der geltende Wert mit seiner Herkunft ohne Warten, für den Kern selbst; `undefined` ohne Definition im Profil. */
+    reading,
+
+    /**
+     * Je Ordner, was er selbst zu `key` stehen hat, ohne Worktrees; `reason`, wenn die Ablage unlesbar ist. Ein Ordner ohne
+     * eigenen Eintrag fehlt. Bis ein Schritt des Umzugs steht, zählen die alten Werte mit.
+     */
+    ownReadings(key: LocalKey<D> & string): ReadonlyMap<AbsolutePath, SettingReading> | { reason: StoredFailure } {
+      const definition = definitions[key as keyof D] as unknown as Plain
+      const all = store.readFolders()
+      if ('reason' in all) return all
+      const found = new Map([...all.folders].map(([folder, stored]) => [folderKey(folder, paths), { folder, stored }]))
+      for (const id of carriedIn.keys())
+        if (!found.has(id)) found.set(id, { folder: id as AbsolutePath, stored: { values: {} } })
+      const readings = [...found].flatMap(([id, { folder, stored }]) => {
+        const own = storedOf(filled(stored, carriedIn.get(id)), key)
+        return own === 'missing' ? [] : [[folder, readSetting(definition, own)] as const]
+      })
+      return new Map(readings)
+    },
+
     /** Der geltende Wert ohne Warten, für den Kern selbst: jede Einstellung, deren Wert im Profil liegt. */
     current<K extends (AppKey<D> | LocalKey<D>) & string>(
       key: K,
       ...[folder]: K extends LocalKey<D> ? [folder: AbsolutePath] : []
     ): DefinedValue<D[K]> {
-      const definition = definitions[key as keyof D] as unknown as Plain
-      const profile: ProfilePlace = folder === undefined ? { storage: 'app' } : { storage: 'local', folder }
-      return handOut(key, { profile }, definition, storedAt(profile, definition)).value as DefinedValue<D[K]>
+      return (reading(key, folder) as SettingReading).value as DefinedValue<D[K]>
     },
 
     /**
@@ -395,7 +464,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       value: unknown,
       { caller, folder }: SettingWriter
     ): Promise<{ readonly value: unknown } | SecretReading | { readonly reason: SettingRefusal }> {
-      const accepted = admitted(definitionOf(key), value, caller)
+      const accepted = admitted(key, value, caller)
       if ('reason' in accepted) return accepted
       const { definition } = accepted
       const place = placeOf(key, definition, folder)
@@ -409,36 +478,78 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       return serially(project.folder, () => setInProject(project, key, definition, accepted.value))
     },
 
+    /**
+     * Wie `set` ohne Warten, für einen Wert im Profil, der kein Geheimnis ist: Der Weg vom Fenster (`createSettings`) weiß
+     * so sofort, ob die Wahl steht. Dieselbe Prüfung des Aufrufers.
+     */
+    setNow(
+      key: string,
+      value: unknown,
+      { caller, folder }: SettingWriter
+    ): { readonly value: unknown } | { readonly reason: SettingRefusal } {
+      const accepted = admitted(key, value, caller)
+      if ('reason' in accepted) return accepted
+      const place = placeOf(key, accepted.definition, folder)
+      if (!place || !('profile' in place) || accepted.definition.kind === 'secret') return { reason: 'invalid' }
+      return setInProfile(place.profile, key, accepted.definition, accepted.value)
+    },
+
     /** Wie `set` ohne Warten, für den Kern selbst: eine Einstellung für alle Ordner; ohne Rechte, denn die setzt er nie. */
     assign<K extends AppKey<D> & string>(
       key: K,
       value: unknown
     ): { readonly value: unknown } | { readonly reason: SettingRefusal } {
-      const accepted = admitted(definitionOf(key), value, { kind: 'core' })
+      const accepted = admitted(key, value, { kind: 'core' })
       if ('reason' in accepted) return accepted
       return setInProfile({ storage: 'app' }, key, accepted.definition as Plain, accepted.value)
     },
 
-    /** Steht der Schritt `version` des Umzugs schon in der Datei? */
-    hasMoved(version: number): boolean {
-      const stored = store.read({ storage: 'app' })
-      return 'values' in stored && stored.moved?.includes(version) === true
+    /** Steht der Schritt `version` des Umzugs schon in der Datei? Werte je Ordner haben eine eigene (`folders`). */
+    hasMoved(version: number, target: 'app' | 'folders' = 'app'): boolean {
+      const stored = target === 'app' ? store.read({ storage: 'app' }) : store.readFolders()
+      return !('reason' in stored) && stored.moved?.includes(version) === true
     },
 
     /**
      * Der eine Weg, auf dem alte Werte hereinkommen (app-rahmen/120, E325), auch solche mit Rechten: Er schreibt je
      * Schlüssel nur, wenn der neue Wert fehlt, und nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Die
      * Werte kommen, wie sie waren, auch ungültige; geprüft werden sie beim Lesen wie jeder gespeicherte. `backUp` sichert
-     * vorher die alte Datei; scheitert es, schreibt `move` nichts. Bis ein Schritt steht, gelten seine Werte trotzdem.
+     * vorher die alte Datei; scheitert es, schreibt `move` nichts. Bis ein Schritt steht, gelten seine Werte trotzdem,
+     * außer mit `carry: false`: Dann bleibt der Aufrufer bei der alten Stelle.
      */
-    move(step: MovedValues, backUp: () => { readonly reason: StoredFailure } | undefined): void {
+    move(
+      step: MovedValues | MovedFolders,
+      backUp: () => { readonly reason: StoredFailure } | undefined,
+      { carry = true }: { carry?: boolean } = {}
+    ): ReturnType<SettingValues['move']> {
       const refused = backUp() ?? store.move(step)
       if (refused && refused.reason !== 'moved') {
         log.error('setting-values.move', refused.reason)
-        carried = { ...carried, ...step.values }
+        if (carry) hold(step)
       }
       reload({ storage: 'app' })
+      return refused
     },
+
+    /** Lässt alte Werte aus dem Speicher gelten, solange der neue fehlt, ohne sie zu schreiben. */
+    hold,
+
+    /**
+     * Die alten Werte dieser Schlüssel lassen sich gerade nicht lesen: Fehlt der neue, gilt bis zum Ende der App der
+     * strengste statt der Vorgabe, denn der Nutzer hatte vielleicht etwas abgeschaltet (E133).
+     */
+    withhold(keys: readonly string[]): void {
+      for (const key of keys) withheld.add(key)
+    },
+
+    /** Ob sich die Ablage im Profil gerade nur nicht lesen lässt, etwa weil ein anderes Programm sie hält. */
+    isBusy(target: 'app' | 'folders'): boolean {
+      const stored = target === 'app' ? store.read({ storage: 'app' }) : store.readFolders()
+      return 'reason' in stored && stored.reason === 'io'
+    },
+
+    /** Ob ein fehlender Wert zu `key` gerade als unlesbar zählt (`withhold`). */
+    isWithheld: (key: string): boolean => withheld.has(key),
 
     /** Hört jede Änderung im Hauptprozess, über das Ereignis des Katalogs. Gibt das Abmelden zurück. */
     watch(listener: (change: SettingChanged) => void): () => void {

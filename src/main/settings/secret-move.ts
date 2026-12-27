@@ -117,3 +117,20 @@ export async function moveToSecretStore(
   if (reason) return { reason }
   return (await plain.clear()) ? { reason: 'plaintext-left' } : { moved: true }
 }
+
+/**
+ * Der Schlüsselbund für eine Stelle, deren Geheimnisse in einer Liste stecken (app-rahmen/133): Dort steht je Wert der
+ * Verweis, und die Schicht kennt die Werte darin nicht einzeln. Nur für den Kern; durch keine Tür geht, was `open` gibt.
+ */
+export function createSecretBox(store: SecretStore, log: Pick<Logger, 'error'>) {
+  const drop = createSecretRemover(store, log)
+  return {
+    /** Legt Werte ab, alle oder keinen. */
+    put: (values: PlaintextSecrets['values']) => putAll({ store, drop }, values),
+    open: (ref: SecretRef) => store.read(ref),
+    /** Entfernt Werte, auf die keine Liste mehr verweist. */
+    drop,
+    move: (plain: PlaintextSecrets) => moveToSecretStore(store, plain, log)
+  }
+}
+export type SecretBox = ReturnType<typeof createSecretBox>

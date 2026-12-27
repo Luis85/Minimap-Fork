@@ -21,7 +21,7 @@ function setup(saves: boolean) {
   let access = before
   const settings = {
     get: () => access,
-    set: (_key: string, value: PreGrantedAccess) => void (access = value),
+    setAtGate: (_key: string, value: PreGrantedAccess) => void (access = value),
     onSet: () => () => {},
     isSaved: () => saves
   }
@@ -60,7 +60,7 @@ it.each(['view', 'control'] as const)(
     const listeners: ((key: string) => void)[] = []
     const settings = {
       get: () => stored,
-      set(key: string, value: PreGrantedAccess) {
+      setAtGate(key: string, value: PreGrantedAccess) {
         stored = value
         for (const listener of listeners) listener(key)
       },
@@ -78,7 +78,7 @@ it.each(['view', 'control'] as const)(
     const holder = { kind: 'client', clientId } as const
     access.preGrant(holder, U, 'see', 'settings')
     access.revoke(holder, U, 'window-list')
-    settings.set('agentApiAccess', { [U]: { [`client:${clientId}`]: 'control' } })
+    settings.setAtGate('agentApiAccess', { [U]: { [`client:${clientId}`]: 'control' } })
     expect(access.overview(U).grants).toEqual([])
     file.failWrites = true
     expect(access.preGrant(holder, U, level, 'settings')).toEqual({ reason: 'not-recorded' })

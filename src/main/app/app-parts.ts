@@ -11,7 +11,7 @@ import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { OllamaProbe } from '../ports/ollama-api'
 import type { LocalToolSources } from '../ports/local-tools'
-import type { Settings } from '../settings'
+import type { OpenedSettings } from '../settings'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
@@ -182,7 +182,7 @@ export interface AppParts {
     log: Logger,
     paths: PathPlatform,
     events: import('../settings').SettingsEvents
-  ): import('../settings').CoreSettingsLayer
+  ): import('../settings').SettingsBase
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
@@ -284,7 +284,7 @@ export interface AppParts {
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
-    settings?: () => Pick<Settings, 'get'>,
+    settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers'>,
     localTools?: () => LocalToolSources,
     prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
