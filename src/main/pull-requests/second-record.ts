@@ -2,12 +2,13 @@
  * Neben einer beschädigten Akte entsteht für denselben Branch keine zweite (native-pull-requests/29, E298). Den Branch
  * liest Minimap dafür wie das Skript der Skills (E295) auch aus einem Kopf mit Fehlern, und nur für diese eine Frage: Er
  * kommt in keinen Eintrag der Liste, sonst fiele dieser mit einem fremden Pull Request zusammen (`unread.ts`).
+ * Zwei nicht auflösbare Fassungen sperren zusätzlich jeden Branch, den sie nennen (M2-90).
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrDamage } from '../../shared/pull-requests'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { identityAt, identityIn } from './damaged-identity'
-import type { Catalog, DamagedFile } from './files'
+import { identityIn } from './damaged-identity'
+import { identityOf, type Catalog, type DamagedFile } from './files'
 
 /** Der Branch, den der Text einer beschädigten Akte noch sicher nennt; im Zweifel `undefined`. */
 export const branchIn = (text: string): string | undefined => identityIn(text).branch
@@ -21,11 +22,11 @@ function counts({ records }: Catalog, { item }: DamagedFile, branch: string): bo
   return !valid || Boolean(valid.damage) || valid.branch !== branch
 }
 
-type Files = Pick<EnvironmentFiles, 'readBytes'>
+type Files = Pick<EnvironmentFiles, 'readBytes' | 'dataFolder' | 'guarded'>
 
 /** Die Branches, die diese Datei nennt, sicher oder zweifelhaft: Neben ihr entsteht für sie keine zweite Akte. */
 async function branchesOf(files: Files, catalog: Catalog, damaged: DamagedFile): Promise<string[]> {
-  const found = await identityAt(files, damaged.root, damaged.path)
+  const found = await identityOf(files, catalog, damaged.root, damaged.path)
   const names = found ? [...(found.branch === undefined ? [] : [found.branch]), ...found.doubtful] : []
   return names.filter((branch) => counts(catalog, damaged, branch))
 }
@@ -33,7 +34,12 @@ async function branchesOf(files: Files, catalog: Catalog, damaged: DamagedFile):
 /** Alle diese Branches, damit niemand sie zur Auswahl anbietet. */
 export async function lockedBranches(files: Files, catalog: Catalog): Promise<string[]> {
   const names = await Promise.all(catalog.damaged.map((one) => branchesOf(files, catalog, one)))
-  return [...new Set(names.flat())].sort()
+  return [...new Set([...names.flat(), ...catalog.copyConflicts.keys()])].sort()
+}
+
+/** Der Kopienkonflikt, der für den Branch eine zusätzliche Akte verhindert (M2-90). */
+export function copiesFor(catalog: Catalog, branch: string): PrDamage | undefined {
+  return catalog.copyConflicts.get(branch)
 }
 
 /** Erst der geöffnete Ordner, dann nach dem Pfad: So nennt der Hinweis immer dieselbe Datei. */
