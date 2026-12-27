@@ -2,6 +2,8 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PullRequestsPage from '@src/renderer/src/components/pull-requests/PullRequestsPage.vue'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { usePrEditsStore } from '@src/renderer/src/stores/pr-edits'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import type { Language } from '@src/shared/i18n'
@@ -9,13 +11,15 @@ import { pullRequestMessages } from '@src/shared/i18n/pull-requests'
 import { workContextConflicts as conflictsDe } from '@src/shared/i18n/de/work-context-conflicts'
 import { workContextConflicts as conflictsEn } from '@src/shared/i18n/en/work-context-conflicts'
 import type { PrAction, PrInspection, PrSnapshot, PullRequest } from '@src/shared/pull-requests'
+import { deferred } from '@tests/support/deferred'
+import { withTickets } from '@src/shared/record-tickets'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 
 const pr: PullRequest = {
   ...{ id: 'pr-csv', title: 'CSV', description: 'Export als CSV', stage: 'design', branch: 'csv', base: 'main' },
   ...{ assignees: [], worktree: null, contextId: null, platform: null, merged: false, closed: false },
-  ...{ blockers: ['#1'], tickets: ['a.md'], notes: [], favorite: false, approval: null, local: true }
+  ...{ blockers: ['#1'], tickets: [], notes: [], favorite: false, approval: null, local: true }
 }
 const inspection: PrInspection = {
   ...{ head: 'abc', base: 'def', diff: '', dirty: false, checks: [], commits: [], comments: [] },
@@ -23,7 +27,7 @@ const inspection: PrInspection = {
 }
 
 /** Die Seite mit einer Akte im Speicher; `outside` ändert sie an Minimap vorbei, `change` prüft wie der Kern die Fassung. */
-async function page(language: Language = 'de') {
+async function page(language: Language = 'de', wait?: Promise<void>) {
   const words = pullRequestMessages[language]
   const disk = { revision: 1, items: [pr] }
   const list = (): PrSnapshot => ({ ...disk, items: [...disk.items], syncedAt: null, invalid: 0, login: 'Ada' })
@@ -36,12 +40,13 @@ async function page(language: Language = 'de') {
   api.answer(pullRequests.list, () => ({ value: list() }))
   api.answer(pullRequests.inspect, () => ({ value: inspection }))
   api.answer(pullRequests.cancel, () => undefined)
-  api.answer(pullRequests.change, ({ revision, action }) => {
+  api.answer(pullRequests.change, async ({ revision, action }) => {
+    if (wait) await wait
     if (revision !== disk.revision) return { reason: 'stale' }
     sent.push(action)
     if (action.kind === 'edit') {
-      const { title, description, tickets } = action
-      outside({ title, description, tickets })
+      const { title, tickets } = action
+      outside({ title, description: withTickets(action), tickets })
     } else if (action.kind === 'dependencies')
       outside(action.request.op === 'blockers' ? { blockers: [...action.request.refs] } : { base: action.request.base })
     return { value: list() }
@@ -270,5 +275,50 @@ describe('Abhängigkeiten, die sich außen geändert haben', () => {
     await view.press(conflictsDe.keep, form)
     await view.press(links.change, form)
     expect(view.disk.items[0]!.base).toBe('develop')
+  })
+})
+
+describe('Späte Antwort auf Speichern', () => {
+  it('gehört nicht zum neu geöffneten Formular derselben Akte', async () => {
+    const ready = deferred<void>()
+    const view = await page('de', ready.promise)
+    await view.edit()
+    await view.text().setValue('Unterwegs')
+    const saving = view.save()
+    await view.cancel()
+    await view.edit()
+    await view.text().setValue('Neuer Entwurf')
+    ready.resolve()
+    await saving
+    expect(view.text().element.value).toBe('Neuer Entwurf')
+    expect(view.cards()).toHaveLength(1)
+    const card = view.cards()[0]!
+    expect(card.findAll('.copy').map((copy) => copy.element.textContent)).toEqual([
+      pr.description,
+      'Neuer Entwurf',
+      'Unterwegs'
+    ])
+    await view.save()
+    expect(view.disk.items[0]!.description).toBe('Unterwegs')
+  })
+
+  it('lässt die Akte derselben Kennung im anderen Ordner unberührt', async () => {
+    const ready = deferred<void>()
+    const view = await page('de', ready.promise)
+    const folders = useEnvironmentStore()
+    const drafts = usePrEditsStore()
+    folders.environment = { name: 'A', path: '/a' }
+    await view.edit()
+    await view.text().setValue('Aus A')
+    const saving = view.save()
+    await view.text().setValue('Weiter in A')
+    folders.environment = { name: 'B', path: '/b' }
+    drafts.open({ ...pr, description: 'Aus B' }, ['title', 'description', 'tickets'])
+    const other = drafts.editsOf(pr.id)
+    ready.resolve()
+    await saving
+    expect(drafts.editsOf(pr.id)).toBe(other)
+    folders.environment = { name: 'A', path: '/a' }
+    expect(drafts.editsOf(pr.id).description).toMatchObject({ from: 'Aus A', to: 'Weiter in A' })
   })
 })

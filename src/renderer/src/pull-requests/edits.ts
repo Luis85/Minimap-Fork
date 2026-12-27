@@ -2,7 +2,10 @@
  * Eingaben an einer Akte, bis sie gespeichert sind (REL-154): je Feld der Text und der Wert, auf dem er beruht. So
  * überschreibt Speichern nie etwas, das der Nutzer nicht gesehen hat, auch wenn die Akte dazwischen neu gelesen wurde.
  */
-import type { PullRequest } from '../../../shared/pull-requests'
+import type { PrAction, PullRequest } from '../../../shared/pull-requests'
+import { withDescription } from '../../../shared/record-body'
+import { ticketList } from '../../../shared/record-ticket-list'
+import { withTickets } from '../../../shared/record-tickets'
 
 export type PrField = 'title' | 'description' | 'tickets' | 'base' | 'blockers'
 
@@ -10,8 +13,8 @@ interface FieldEdit {
   /** Der Wert der Akte, den der Nutzer vor sich hatte. */
   readonly from: string
   readonly to: string
-  /** Seit dem Öffnen des Formulars gemerkt: Eine fremde Änderung fragt auch ohne eigene Eingabe. */
-  readonly held?: true
+  /** Kennung der gemerkten Fassung. Bis zum Schließen fragt eine fremde Änderung auch ohne eigene Eingabe. */
+  readonly held?: symbol
 }
 export type PrEdits = { readonly [F in PrField]?: FieldEdit }
 
@@ -38,37 +41,49 @@ export function recordValue(pr: PullRequest, field: PrField): string {
   return pr[field] ?? ''
 }
 
-/** Eine Zeile, die nur ein Ticket nennt; mit Erläuterung ist sie Text der Beschreibung. */
-const TICKET_LINE = /^- `[\w.\-/]+\/issues\/[^\s`/]+\.md`$/
+/** Wie beim Schreiben fallen äußere Leerzeilen weg, der Einzug der ersten Zeile bleibt. */
+const descriptionOf = (text: string) => withDescription({ description: '', rest: '' }, text).description
 
-/** Die Beschreibung ohne die bloße Liste unter `## Tickets`: Diese gehört zum Feld „Tickets“ und fragt nur dort. */
-function withoutTicketList(text: string): string {
-  const lines = text.split('\n')
-  const start = lines.findIndex((line) => /^## Tickets\s*$/.test(line))
-  if (start < 0) return text
-  const next = lines.findIndex((line, at) => at > start && line.startsWith('## '))
-  const end = next < 0 ? lines.length : next
-  const words = lines.slice(start + 1, end).filter((line) => line.trim() && !TICKET_LINE.test(line))
-  return [...lines.slice(0, start), ...words, ...lines.slice(end)].join('\n')
+/** Lässt ausschließlich die schlichten, vom Schreiber erzeugten Ticketzeilen aus. */
+function prose(text: string, list: ReturnType<typeof ticketList>): string {
+  return text
+    .split('\n')
+    .filter((line, at) => {
+      const row = list.rows.get(at)
+      return !row || line !== '- `' + row[0]!.path + '`'
+    })
+    .join('\n')
+    .trimEnd()
 }
 
-/** Was das Feld speichert: Leerraum am Rand und leere Zeilen einer Liste zählen nicht. */
-function storedValue(field: PrField, text: string): string {
-  if (field === 'tickets' || field === 'blockers') return entriesOf(text).join('\n')
-  const plain = text.replaceAll('\r\n', '\n')
-  return (field === 'description' ? withoutTicketList(plain) : plain).trim()
+/**
+ * Nur wenn die neue Auswahl genau diesen Text erzeugt, genügt eine Karte für die Tickets. Selbst dann
+ * bleibt eine geänderte Erläuterung eine eigene Entscheidung, etwa nach dem Entfernen ihres Ticketpfads.
+ */
+function onlyTickets(before: string, after: string): boolean {
+  const next = ticketList(after)
+  if (withTickets({ description: before, tickets: next.paths }).trimEnd() !== after) return false
+  const previous = ticketList(before)
+  return previous.start === undefined || prose(before, previous) === prose(after, next)
 }
 
-/** Ob beide Texte dasselbe speichern. */
-export const sameValue = (field: PrField, one: string, other: string): boolean =>
-  storedValue(field, one) === storedValue(field, other)
+/** Ob beide Texte im Formular denselben Wert speichern. */
+export function sameValue(field: PrField, one: string, other: string): boolean {
+  if (one === other) return true
+  if (field === 'tickets' || field === 'blockers') return entriesOf(one).join('\n') === entriesOf(other).join('\n')
+  if (field !== 'description') return one.replaceAll('\r\n', '\n').trim() === other.replaceAll('\r\n', '\n').trim()
+  if (!one.includes('\n') && !other.includes('\n')) return one.trimEnd() === other.trimEnd()
+  const before = descriptionOf(one)
+  const after = descriptionOf(other)
+  return before === after || onlyTickets(before, after)
+}
 
 /** Die Werte beim Öffnen des Formulars; bis zum Speichern oder Verwerfen beruht jede Eingabe auf ihnen. */
 export const openedEdits = (pr: PullRequest, fields: readonly PrField[]): PrEdits =>
   Object.fromEntries(fields.map((field) => [field, heldAt(recordValue(pr, field))]))
 
 /** Ein gemerktes Feld ohne eigene Änderung an diesem Wert. */
-export const heldAt = (value: string): FieldEdit => ({ from: value, to: value, held: true })
+export const heldAt = (value: string): FieldEdit => ({ from: value, to: value, held: Symbol() })
 
 /** Eine Eingabe, die nichts ändert, weicht einem neuen Stand der Akte, eine gemerkte nur, wenn er dasselbe speichert. */
 function liveEdit(edits: PrEdits, field: PrField, today: string): FieldEdit | undefined {
@@ -100,12 +115,22 @@ export function conflictOf(edits: PrEdits, field: PrField, pr: PullRequest): Fie
   return { base: edit.from, own: edit.to, other }
 }
 
-/** Nach dem Speichern von `sent`: Was seitdem getippt wurde, bleibt und beruht auf dem Gespeicherten. */
-export function withoutSent(edits: PrEdits, sent: PrEdits): PrEdits {
+/**
+ * Was während des Speicherns getippt wurde, beruht auf dem gesendeten Stand samt eigener Ticketänderung.
+ * Die Antwort kann bereits wieder fremde Änderungen enthalten. Sie ist nie eine Zustimmung zu diesem Stand.
+ */
+export function withoutSent(edits: PrEdits, sent: PrEdits, action?: PrAction): PrEdits {
+  const written: Partial<Record<PrField, string>> =
+    action?.kind === 'edit'
+      ? { title: action.title, description: descriptionOf(withTickets(action)), tickets: action.tickets.join('\n') }
+      : {}
   const kept = Object.entries(edits).flatMap(([field, edit]) => {
     const saved = sent[field as PrField]
     if (!saved) return [[field, edit]]
-    if (edit.held) return [[field, { ...edit, from: saved.to }]]
+    if (edit.held) {
+      const from = written[field as PrField] ?? saved.to
+      return [[field, { ...edit, from, to: saved === edit ? from : edit.to }]]
+    }
     return saved === edit ? [] : [[field, { from: saved.to, to: edit.to }]]
   })
   return Object.fromEntries(kept) as PrEdits

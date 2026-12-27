@@ -26,8 +26,8 @@ afterEach(async () => {
   for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true })
 })
 
-async function page() {
-  const { folder, service, interact, now, write } = await prOnDisk({ id, ...start })
+async function page({ description = start.description, second }: { description?: string; second?: string } = {}) {
+  const { folder, service, interact, now, write } = await prOnDisk({ id, ...start, description })
   folders.push(folder)
   const api = createFakeApi()
   /** Antworten, auf die die Seite noch wartet: Der Dienst liest echte Dateien. */
@@ -40,7 +40,17 @@ async function page() {
   api.answer(pullRequests.sync, () => track(service.sync(folder, new AbortController().signal)))
   api.answer(pullRequests.inspect, ({ id: target }) => track(service.inspect(folder, target)))
   api.answer(pullRequests.cancel, () => undefined)
-  api.answer(pullRequests.change, ({ revision, action }) => track(service.change(folder, revision, action)))
+  // Der Kern liest nach dem Schreiben neu. Dieser Stand kann bereits eine andere Fassung zeigen.
+  api.answer(pullRequests.change, ({ revision, action }) =>
+    track(
+      service.change(folder, revision, action).then((reply) => {
+        if (!second || action.kind !== 'edit' || 'reason' in reply) return reply
+        const description = second
+        second = undefined
+        return service.change(folder, reply.value.revision, { ...action, description })
+      })
+    )
+  )
   const { wrapper } = mountWithApp(PullRequestsPage, { api, attach: true })
   const settle = async () => {
     do {
@@ -259,4 +269,124 @@ describe('Fremde Änderung an der Akte, während ihr Formular offen ist', () => 
     expect(view.field('title').element.value).toBe('Mein Titel')
     expect(view.cards().map((card) => card.get('h3').text())).toEqual([words.pullRequests.description])
   })
+})
+
+describe('Text neben der Ticketliste', () => {
+  it.each([
+    ['Absatzgrenze', 'Absatz eins\n\nAbsatz zwei', 'Absatz eins\nAbsatz zwei'],
+    ['Fortsetzung', '  Zum Ticket', '    Zum Ticket'],
+    [
+      'Beispiel',
+      '\n\n```\n## Tickets\n\n' + list(paths.b) + '\n```',
+      '\n\n```\n## Tickets\n\n' + list(paths.c) + '\n```'
+    ]
+  ])('fragt bei einer fremden Änderung an %s', async (_case, before, after) => {
+    const initial = start.description + '\n' + before
+    const view = await page({ description: initial })
+    await view.edit()
+    const own = initial.replace('Export', 'Ausgabe')
+    await view.field('description').setValue(own)
+    await view.outside(before, after)
+    const disk = await view.now()
+    await view.reload()
+    await view.save()
+    expect(await view.now()).toBe(disk)
+    const card = view.cards()[0]!
+    const other = initial.replace(before, after)
+    expect(card.findAll('.versions .copy').map((line) => line.element.textContent)).toEqual([own, other])
+    await view.press(conflicts.take, card)
+    await view.save()
+    expect(await view.now()).toContain(other)
+  })
+
+  it('schützt die Einrückung der ersten Zeile auch nach abgelehntem Speichern', async () => {
+    const view = await page()
+    await view.edit()
+    await view.field('description').setValue(fields.description.own)
+    await view.outside('Export als CSV', '    Export als CSV')
+    const disk = await view.now()
+    await view.save()
+    expect(view.wrapper.text()).toContain(words.pullRequests.errors.stale)
+    await view.reload()
+    await view.save()
+    expect(await view.now()).toBe(disk)
+    expect(view.cards()[0]!.get('.versions section:last-child .copy').element.textContent).toBe(
+      '    ' + start.description
+    )
+    await view.press(conflicts.keep, view.cards()[0])
+    await view.save()
+    expect(await view.now()).toContain(fields.description.own)
+  })
+})
+
+describe('Eingaben während des Speicherns', () => {
+  const withNote = start.description + ' zuerst'
+  const withoutPath = 'Export als CSV\n\n## Tickets\n\n- `01-a.md` zuerst'
+
+  it.each([false, true])(
+    'fragt nicht wegen der eigenen Abwahl mit Erläuterung, Text mitgeschickt: %s',
+    async (typed) => {
+      const view = await page({ description: withNote })
+      await view.edit()
+      const text = typed ? withNote.replace('Export', 'Ausgabe') : withNote
+      if (typed) await view.field('description').setValue(text)
+      await view.field('tickets').setValue('')
+      const saving = view.save()
+      expect(view.store.saving).toBe(true)
+      const next = text + '\n\nWeiter'
+      await view.field('description').setValue(next)
+      await saving
+      expect(view.cards()).toHaveLength(0)
+      expect(view.field('description').element.value).toBe(next)
+      const saved = typed ? withoutPath.replace('Export', 'Ausgabe') : withoutPath
+      expect(await view.now()).toContain(saved)
+      await view.save()
+      expect(await view.now()).toContain(saved + '\n\nWeiter')
+      expect((await view.record()).tickets).toEqual([])
+    }
+  )
+
+  it('gleicht eine zurückgenommene Eingabe mit dem gesendeten Text ab', async () => {
+    const view = await page()
+    await view.edit()
+    await view.field('description').setValue(fields.description.own)
+    const saving = view.save()
+    await view.field('description').setValue(start.description)
+    await saving
+    expect(view.cards()).toHaveLength(0)
+    expect(view.field('description').element.value).toBe(start.description)
+    expect(await view.now()).toContain(fields.description.own)
+    await view.save()
+    expect(await view.now()).toContain(start.description)
+  })
+
+  it.each([false, true])(
+    'fragt auch bei einer zweiten Dienständerung bereits in der Antwort, weitergetippt: %s',
+    async (typed) => {
+      const view = await page({ description: withNote, second: 'Nach dem Schreiben' })
+      await view.edit()
+      await view.field('tickets').setValue('')
+      const saving = view.save()
+      expect(view.store.saving).toBe(true)
+      if (typed) await view.field('description').setValue('Weitergetippt')
+      await saving
+      const disk = await view.now()
+      expect(disk).toContain('Nach dem Schreiben')
+      expect(view.cards()).toHaveLength(1)
+      const card = view.cards()[0]!
+      expect(card.findAll('.copy').map((copy) => copy.element.textContent)).toEqual([
+        withoutPath,
+        typed ? 'Weitergetippt' : withoutPath,
+        'Nach dem Schreiben'
+      ])
+      await view.save()
+      expect(await view.now()).toBe(disk)
+      await view.press(conflicts.keep, card)
+      await view.outside('Nach dem Schreiben', 'Noch neuer')
+      await view.reload()
+      await view.save()
+      expect(await view.now()).toContain('Noch neuer')
+      expect(view.cards()[0]!.text()).toContain('Noch neuer')
+    }
+  )
 })

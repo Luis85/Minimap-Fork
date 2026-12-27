@@ -1,6 +1,7 @@
 import { nextTick } from 'vue'
 import type { PrAction, PullRequest } from '../../../shared/pull-requests'
-import { conflictOf, editedValue, type PrEdits, type PrField } from '../pull-requests/edits'
+import { conflictOf, editedValue, type PrField } from '../pull-requests/edits'
+import { usePullRequestsStore } from '../stores/pull-requests'
 import { usePrEditsStore } from '../stores/pr-edits'
 
 /** Zum nächsten offenen Konflikt im Formular, sonst zum Speichern. Nie auf eine Wahl: Ein zweites Enter träfe sie. */
@@ -20,6 +21,7 @@ export async function focusNextEdit(form: Element | null): Promise<void> {
  */
 export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => Promise<boolean>) {
   const store = usePrEditsStore()
+  const requests = usePullRequestsStore()
   const value = (field: PrField) => editedValue(store.editsOf(pr().id), field, pr())
   const input = (field: PrField, to: string) => store.input(pr(), field, to)
 
@@ -29,11 +31,11 @@ export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => 
       await focusNextEdit(form)
       return false
     }
-    const edits = store.editsOf(id)
-    const sent: PrEdits = Object.fromEntries(fields.flatMap((field) => (edits[field] ? [[field, edits[field]]] : [])))
-    if (!(await change(action))) return false
-    store.saved(id, sent)
-    return true
+    const complete = store.beginSave(id, fields, action)
+    if (!(await change(action)) || !complete()) return false
+    // Ein schon wieder anderer Stand braucht eine Wahl. Das Formular bleibt dafür offen.
+    const now = requests.items.find((item) => item.id === id)
+    return !!now && !fields.some((field) => conflictOf(store.editsOf(id), field, now))
   }
   return { value, input, save }
 }

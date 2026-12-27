@@ -17,6 +17,11 @@ import {
 } from '@src/renderer/src/pull-requests/edits'
 import type { PullRequest } from '@src/shared/pull-requests'
 
+const initial: PullRequest = {
+  ...{ id: 'csv', title: 'a', description: 'a', tickets: ['a'], blockers: ['a'], base: 'a', branch: 'csv' },
+  ...{ stage: 'design', assignees: [], worktree: null, contextId: null, platform: null, merged: false, closed: false },
+  ...{ notes: [], favorite: false, approval: null, local: true }
+}
 const text = fc.constantFrom('', 'a', 'b', 'c', 'a ', 'a\nb', 'b\na', ' b\n', 'a\r\nb')
 const field = fc.constantFrom<PrField>('title', 'description', 'tickets', 'blockers', 'base')
 const step = fc.oneof(
@@ -27,7 +32,7 @@ const listed = (name: PrField) => name === 'tickets' || name === 'blockers'
 const stored = (name: PrField, value: string) => ({ [name]: listed(name) ? value.split('\n').filter(Boolean) : value })
 
 function run(steps: readonly { kind: string; field: PrField; text: string }[]) {
-  let pr = { title: 'a', description: 'a', tickets: ['a'], blockers: ['a'], base: 'a' } as unknown as PullRequest
+  let pr = initial
   let edits: PrEdits = {}
   /** Je Feld, was es zuletzt aus der Akte zeigte, und was der Nutzer zuletzt tippte. */
   const seen = new Map<PrField, string>()
@@ -92,7 +97,7 @@ const formStep = fc.record({
 
 /** Dieselben Schritte im offenen Formular gegen ein Modell: der Wert, dem der Nutzer zuletzt zugestimmt hat, und seiner. */
 function runForm(steps: readonly { kind: string; field: (typeof formFields)[number]; text: string }[]) {
-  let pr = { title: 'a', description: 'a', tickets: ['a'], blockers: ['a'], base: 'a' } as unknown as PullRequest
+  let pr = initial
   let edits: PrEdits = openedEdits(pr, formFields)
   const agreed = { title: 'a', description: 'a', tickets: 'a' }
   const own = { ...agreed }
@@ -139,4 +144,40 @@ it('fragt im offenen Formular nach jeder fremden Änderung, sonst nie, und behä
     fc.property(fc.array(formStep, { maxLength: 30 }), (steps) => runForm(steps)),
     { seed: 35, numRuns: 3000 }
   )
+})
+
+const row = '- `a/issues/1.md`'
+const added = '- `a/issues/2.md`'
+const listedText = 'Einleitung\n\n## Tickets\n\n' + row
+const code = 'Beispiel\n\n```\n## Tickets\n\n' + row + '\n```\n\n'
+
+it.each([
+  ['das erste Ticket', 'Einleitung', listedText],
+  ['eine zusätzliche Zeile', listedText, listedText + '\n' + added],
+  ['die reine Liste bei Windows-Umbrüchen', listedText.replaceAll('\n', '\r\n'), listedText + '\n' + added]
+])('fragt nur beim Feld Tickets für %s', (_what, before, after) => {
+  expect(sameValue('description', before, after)).toBe(true)
+})
+
+it.each([
+  ['Beispiel vor der Liste', code + listedText, code.replace(row, added) + listedText],
+  ['Leerzeile vor der Liste', listedText, listedText.replace(row, '\n' + row)],
+  ['doppelte Nennung', listedText, listedText + '\n' + row],
+  ['verschobene Erläuterung', listedText + '\n  Notiz', listedText + '\n' + added + '\n  Notiz']
+])('fragt zur Beschreibung bei einer Änderung neben den Ticketpfaden: %s', (_what, before, after) => {
+  expect(sameValue('description', before, after)).toBe(false)
+})
+
+it('erkennt die fremde Wiederherstellung des alten Textes nach der eigenen Abwahl', () => {
+  const title = 'CSV'
+  const description = listedText + ' zuerst'
+  const pr = { ...initial, title, description, tickets: ['a/issues/1.md'] }
+  const sent = withInput(openedEdits(pr, formFields), 'tickets', '', pr)
+  const own = withInput(sent, 'description', 'Weiter', pr)
+  const after = withoutSent(own, sent, { kind: 'edit', id: 'csv', title, description, tickets: [] })
+  expect(conflictOf(after, 'description', pr)).toEqual({
+    base: 'Einleitung\n\n## Tickets\n\n- `1.md` zuerst',
+    own: 'Weiter',
+    other: description
+  })
 })

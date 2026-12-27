@@ -4,7 +4,7 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
-import type { PullRequest } from '../../../shared/pull-requests'
+import type { PrAction, PullRequest } from '../../../shared/pull-requests'
 import { heldAt, openedEdits, withInput, withoutSent, type PrEdits, type PrField } from '../pull-requests/edits'
 import { useEnvironmentStore } from './environment'
 
@@ -16,12 +16,14 @@ export const usePrEditsStore = defineStore('pr-edits', () => {
   const key = (id: string) => JSON.stringify([environment.environment?.path, id])
 
   const editsOf = (id: string): PrEdits => edits.value.get(key(id)) ?? NO_EDITS
-  function set(id: string, next: PrEdits): void {
+  function put(at: string, next: PrEdits): void {
     const all = new Map(edits.value)
-    if (Object.keys(next).length) all.set(key(id), next)
-    else all.delete(key(id))
+    if (Object.keys(next).length) all.set(at, next)
+    else all.delete(at)
     edits.value = all
   }
+
+  const set = (id: string, next: PrEdits) => put(key(id), next)
 
   /** Öffnet das Formular dieser Felder: Ab jetzt fragt jede fremde Änderung daran (native-pull-requests/35). */
   const open = (pr: PullRequest, fields: readonly PrField[]): void =>
@@ -49,7 +51,18 @@ export const usePrEditsStore = defineStore('pr-edits', () => {
     set(id, Object.fromEntries(kept) as PrEdits)
   }
 
-  const saved = (id: string, sent: PrEdits): void => set(id, withoutSent(editsOf(id), sent))
+  /** Bindet die Antwort an diesen Ordner und dieses Öffnen. Abbrechen beendet die Bindung auch bei gleicher Akte. */
+  function beginSave(id: string, fields: readonly PrField[], action: PrAction) {
+    const at = key(id)
+    const before = editsOf(id)
+    const sent: PrEdits = Object.fromEntries(fields.flatMap((field) => (before[field] ? [[field, before[field]]] : [])))
+    return (): boolean => {
+      const current = edits.value.get(at) ?? NO_EDITS
+      if (fields.some((field) => current[field]?.held !== sent[field]?.held)) return false
+      put(at, withoutSent(current, sent, action))
+      return at === key(id)
+    }
+  }
 
-  return { editsOf, open, isOpen, input, keep, take, drop, saved }
+  return { editsOf, open, isOpen, input, keep, take, drop, beginSave }
 })
