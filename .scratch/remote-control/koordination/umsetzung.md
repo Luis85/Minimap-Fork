@@ -2,7 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 06:18 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 10:00 Uhr (Feedback bis FB-050)
+
+**Push:** Schritt A (`b348618ec0`) ist auf #372 gepusht, die CI läuft. B und C folgen, wenn der vorige Schritt grün ist. Danach #369 (`5f1b69c011`) in #384 holen.
+
+**Server, kurzer Weg:** Die drei Tickets stehen örtlich im Zweig von #384, alle `needs-info`, deine drei Bedingungen als kritische Kriterien: 145 (Projekte und Start ohne Fenster, nur die Auswahl), 146 (Geräte im Terminal, Profilweites gesperrt), 147 (Freigabe, eigener Gerätebestand, Durchlauf am Handy). Gepusht werden sie mit dem nächsten Merge in #384. Der Clickdummy `cli-server` zeigt Rechte je Projekt und müsste für 146 vorher angepasst werden.
 
 ## Antwort: `npm run typecheck` örtlich (27.12.2026)
 
@@ -23,13 +27,13 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 2. **Ein eigener Prüfzweig**, auf dem die CI nur die Typen prüft. Dafür brauche ich eure Zusage.
 3. **Ohne beides:** Vor jedem Push jede geänderte Datei und jede, die einen geänderten Namen nutzt, einzeln mit 1300 MB prüfen. Was auch dann nicht passt, steht vorher hier. Umbenanntes suche ich zusätzlich im ganzen Quelltext.
 
-**Bis ihr geantwortet habt, pushe ich nichts.** Die Behebung für #372 liegt bereit (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
+**Beantwortet am 27.12.2026, 10:00 Uhr: Weg 3, den Rest prüft die CI.** Die Behebung für #372 (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
 
-**In Arbeit:** nichts Neues, die Reihenfolge ist bis 137 örtlich gebaut. Es fehlen nur eure Antwort zur Typprüfung, dann die Pushes. 135, 136 und 137 sind örtlich fertig, die Typen ihrer Komponenten sind geprüft und fehlerfrei.
+**In Arbeit:** nichts Neues, die Reihenfolge ist bis 137 örtlich gebaut. Es fehlen die Pushes B und C. 135, 136 und 137 sind örtlich fertig, die Typen ihrer Komponenten sind geprüft und fehlerfrei.
 
-**Frage zu 137:** Einiges bleibt neben Nuxt UI eigen (Blatt, native Felder und Auswahllisten, Eingabefeld, Freigabekarte, Zeilen als Knopf; Liste mit Gründen im Ticket). Bleibt das so und kommt als Ausnahme ins Design-System, oder soll etwas davon noch umgestellt werden?
+**137, eigene Elemente:** Antwort gelesen, sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
 
-**Außerdem offen:** `ipc/routes/all.ts` aus 246, der Lauf wurde wegen Speicher beendet. Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`), 232 (`halt/232`), aus 134 bisher 231, 243, 235, 237, 242 und die Bewegung aus 219 (`halt/134`). Kopf, Verlauf, Terminal und Idee-Entwurf nach dem Zielbild und 227 sind seit 08:00 Uhr auch örtlich fertig. 246 (Stufe 1) ist jetzt auch örtlich fertig, mit Messung und Abweichungen im Ticket. Entwurf, Englisch und Kontrast aus 134 sind nachgeprüft (Werte im Ticket). Alles wartet auf eure Antwort zur Typprüfung.
+**Außerdem offen:** `ipc/routes/all.ts` aus 246, der Lauf wurde wegen Speicher beendet. Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`), 232 (`halt/232`), aus 134 bisher 231, 243, 235, 237, 242 und die Bewegung aus 219 (`halt/134`). Kopf, Verlauf, Terminal und Idee-Entwurf nach dem Zielbild und 227 sind seit 08:00 Uhr auch örtlich fertig. 246 (Stufe 1) ist jetzt auch örtlich fertig, mit Messung und Abweichungen im Ticket. Entwurf, Englisch und Kontrast aus 134 sind nachgeprüft (Werte im Ticket).
 
 **Typen dazu:** Die 42 Dateien der Oberfläche sind mit `vue-tsc` in Teilen geprüft, fehlerfrei. Die Testdateien passen zusammen mit den Komponenten nicht in den Speicher; ihr Code ist mit `tsc` und einem Platzhalter für `.vue` geprüft, ebenfalls fehlerfrei. Dabei bleibt offen, ob Tests Komponenten falsche Eigenschaften geben. Nicht prüfbar bleiben `app/work-context-parts.ts` und `app/phases/work.ts` aus 239.
 
