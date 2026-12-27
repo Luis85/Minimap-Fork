@@ -65,6 +65,19 @@ it('koppeln, Neustart, entfernen: Das Gerät gilt weiter und nach dem Entfernen 
   for (const text of [written, log]) expect(text).not.toContain(token)
 })
 
+it('ein ungespeicherter Entzug kommt beim Beenden noch hinein, wenn sich dann wieder schreiben lässt', async () => {
+  const { app, change, entries, file, server } = await running()
+  const token = await pairOne(server)
+  const { id } = server.recognize(token)!
+  file.failWrites = entries.failWrites = true
+  expect(await change({ enabled: false, device: id })).toMatchObject({ unsaved: 'removal-unsaved' })
+  file.failWrites = entries.failWrites = false
+  await app.quit()
+  expect(file.stored).toEqual([])
+  const next = await running(file, entries)
+  expect(next.server.recognize(token)).toBeUndefined()
+})
+
 it('ein Client mit „Steuern“ gibt keinem Gerät ein Recht und entfernt keines', async () => {
   const { app, server } = await running()
   const token = await pairOne(server)

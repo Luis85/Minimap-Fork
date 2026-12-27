@@ -52,11 +52,12 @@ export function createRemoteCertificate({ file, journal, devicesNamed, onRecorde
     return { reason: 'not-saved' } as const
   }
 
-  /** Merkt den Fingerabdruck; danach startet der Server damit ohne Frage. */
+  /** Merkt den Fingerabdruck; danach startet der Server damit ohne Frage. Was währenddessen erst vorlag, wartet weiter. */
   async function remember(fingerprint: string) {
+    const answered = waiting?.fingerprint
     const written = await write(fingerprint)
     if ('reason' in written) return written
-    waiting = undefined
+    if (waiting?.fingerprint === answered) waiting = undefined
     return ok
   }
 
