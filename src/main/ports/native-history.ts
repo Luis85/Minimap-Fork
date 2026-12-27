@@ -16,7 +16,7 @@ export const nativeHistoryEntry = v.strictObject({
   ),
   verifiedDiffs: v.optional(v.fallback(v.optional(v.array(savedDiff)), undefined)),
   retainedThrough: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
-  /** Letzte Wahl des Besitzers. Auch ein fremder Leselauf lässt sie stehen (E329). */
+  /** Letzte Wahl des Besitzers. Auch ein fremder Leselauf lässt sie stehen (E329). Gespeichert in einer eigenen Datei. */
   ownerOptions: v.optional(options),
   mailTools: v.optional(v.literal(true)),
   /** Archiviert (native-agent-sessions/81); ohne Angabe oder bei ungültiger Angabe nicht. */
