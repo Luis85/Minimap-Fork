@@ -80,18 +80,24 @@ async function mainBranch(run: GitCall, cwd: string): Promise<string | undefined
   return undefined
 }
 
+/** Der Commit, bei dem der Branch begann; ohne Aufzeichnung unbekannt. */
+async function beginning(run: GitCall, cwd: string, branch: string): Promise<string | undefined> {
+  const moves = await run(cwd, ['reflog', 'show', '--format=%H', `refs/heads/${branch}`, '--'])
+  const began = moves?.trim().split('\n').at(-1)
+  return began && oid.test(began) ? began : undefined
+}
+
 /** Ob alle Commits, die der Hauptbranch nicht hat, erst in diesem Branch entstanden. Ohne Aufzeichnung gilt: nein. */
 async function ownCommits(run: GitCall, cwd: string, branch: string, base: string): Promise<boolean> {
   const ahead = await run(cwd, ['rev-list', '--count', `${base}..HEAD`, '--'])
   if (ahead?.trim() === '0') return true
-  const moves = await run(cwd, ['reflog', 'show', '--format=%H', `refs/heads/${branch}`, '--'])
-  const began = moves?.trim().split('\n').at(-1)
-  if (!began || !oid.test(began)) return false
+  const began = await beginning(run, cwd, branch)
+  if (!began) return false
   return (await run(cwd, ['merge-base', '--is-ancestor', began, base])) !== undefined
 }
 
-/** Was sich gegenüber `from` geändert hat, committet und offen. */
-async function changesSince(run: GitCall, cwd: string, from: string) {
+/** Was sich gegenüber `from` geändert hat, committet und offen, nur mit Namen. */
+async function namesSince(run: GitCall, cwd: string, from: string) {
   const names = ['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=dirty']
   const [all, open, left, added] = await Promise.all([
     run(cwd, [...names, from, '--']),
@@ -100,12 +106,44 @@ async function changesSince(run: GitCall, cwd: string, from: string) {
     newFiles(run, cwd)
   ])
   if (all === undefined || open === undefined || left === undefined || !added) return undefined
-  const content = await contents(run, cwd, [...listed(left), ...added])
-  if (!content) return undefined
   const files = [...new Set([...listed(all), ...listed(open), ...added])].toSorted()
   // Ein Name, der kein UTF-8 ist, ließe sich weder zeigen noch wiederfinden.
   if (files.some((path) => path.includes('\ufffd'))) return undefined
-  return { files, open: listed(open), added, content }
+  return { files, open: listed(open), left: listed(left), added }
+}
+
+/** Dasselbe mit dem Inhalt der offenen Änderungen. */
+async function changesSince(run: GitCall, cwd: string, from: string) {
+  const found = await namesSince(run, cwd, from)
+  const content = found && (await contents(run, cwd, [...found.left, ...found.added]))
+  return content && { ...found, content }
+}
+
+/** Was der Branch selbst seit seinem Beginn änderte, ohne das, was ein Merge aus einem anderen mitbrachte. */
+async function ownSince(run: GitCall, cwd: string, began: string): Promise<string[] | undefined> {
+  // Nach einem Rebase beginnt er woanders, als die Aufzeichnung sagt.
+  if ((await run(cwd, ['merge-base', '--is-ancestor', began, 'HEAD'])) === undefined) return undefined
+  const own = ['log', '--first-parent', '--no-merges', '--format=', '--name-only', '-z', '--no-renames']
+  const [found, touched] = await Promise.all([
+    namesSince(run, cwd, began),
+    run(cwd, [...own, '--no-ext-diff', `${began}..HEAD`, '--'])
+  ])
+  if (!found || touched === undefined) return undefined
+  const mine = new Set([...listed(touched), ...found.open, ...found.added])
+  return found.files.filter((file) => mine.has(file))
+}
+
+/** Wie viele Dateien der Branch ändert; dieselbe Zählung wie in `look`, wo daraus ein Pull Request werden kann. */
+async function count(run: GitCall, cwd: string): Promise<number | undefined> {
+  const [state, base] = await Promise.all([identity(run, cwd), mainBranch(run, cwd)])
+  if (!state || !base || state.branch === base) return undefined
+  const main = `refs/remotes/origin/${base}`
+  if (!(await ownCommits(run, cwd, state.branch, main))) {
+    const began = await beginning(run, cwd, state.branch)
+    return began === undefined ? undefined : (await ownSince(run, cwd, began))?.length
+  }
+  const from = (await run(cwd, ['merge-base', main, state.head]))?.trim()
+  return from ? (await namesSince(run, cwd, from))?.files.length : undefined
 }
 
 async function look(run: GitCall, github: Pick<GitHubClient, 'repositoryOf'>, cwd: string): Promise<WorkReply<Work>> {
@@ -205,6 +243,13 @@ export function workPublish(
         return 'reason' in found ? found : { value: { files: found.value.files, version: found.value.version } }
       } catch {
         return { reason: 'commit' }
+      }
+    },
+    async count(cwd) {
+      try {
+        return await count(run, cwd)
+      } catch {
+        return undefined
       }
     },
     async publish(cwd, order) {

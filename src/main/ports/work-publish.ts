@@ -27,6 +27,11 @@ interface WorkOrder extends IdeaPlace {
 export interface WorkPublish {
   /** Liest nur den Rechner, nie das Netz. */
   look(cwd: AbsolutePath): Promise<WorkReply<FoundWork>>
+  /**
+   * Wie viele Dateien der Branch ändert, auch wenn daraus gerade kein Pull Request werden kann. Zweigt er nicht vom
+   * Hauptbranch ab, zählt nur, was seitdem dazukam. `undefined`: Das ist nicht festzustellen.
+   */
+  count(cwd: AbsolutePath): Promise<number | undefined>
   /** Die Nummer des einen offenen Pull Requests zum Branch; gibt es ihn schon, geht nichts mehr hinaus. */
   publish(cwd: AbsolutePath, order: WorkOrder): Promise<WorkReply<number>>
 }

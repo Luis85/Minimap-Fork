@@ -23,6 +23,8 @@ interface ChatPublisherParts {
   /** Ein Pull Request ist entstanden. */
   created: () => void
 }
+/** Hier gibt es keinen eigenen Branch, oder es steht schon fest, dass er nichts ändert. */
+const UNCOUNTED: readonly WorkReason[] = ['main', 'gone', 'empty']
 type Entry = NativeItem['entry']
 const idOf = ({ conversation }: Pick<Entry, 'conversation'>): SessionId => conversation.snapshot.sessionId
 const atWork = ({ snapshot }: Pick<NativeItem, 'snapshot'>): boolean =>
@@ -73,15 +75,22 @@ export function chatPublisher({ sessions, port, find, workOf, created }: ChatPub
     return undefined
   }
 
+  /** Aus den Änderungen kann gerade kein Pull Request werden; wie viele es sind, sagt das Handy trotzdem. */
+  async function withheld(reason: WorkReason, { entry }: NativeItem): Promise<RemoteWork> {
+    const total = UNCOUNTED.includes(reason) ? undefined : await port?.count(entry.cwd)
+    if (total === 0 && reason !== 'busy') return { reason: 'empty' }
+    return { reason, ...(total !== undefined && { total }) }
+  }
+
   async function look(id: string): Promise<RemoteWork> {
     const item = find(id)
     if (!item || !port) return { reason: 'gone' }
     const known = await existing(id, idOf(item.entry))
     if (known) return known
     const refused = refusal(item)
-    if (refused) return { reason: refused }
+    if (refused) return withheld(refused, item)
     const found = await port.look(item.entry.cwd)
-    if ('reason' in found) return found
+    if ('reason' in found) return withheld(found.reason, item)
     const { files, version } = found.value
     const title = publishTitle(item, undefined, item.entry.cwd.split(/[\\/]/).at(-1) ?? id)
     return { title, files: files.slice(0, WORK_FILES), total: files.length, version }

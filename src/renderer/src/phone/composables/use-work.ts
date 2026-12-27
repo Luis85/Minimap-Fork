@@ -58,10 +58,13 @@ export function useWork(chat: Readonly<WorkChat>) {
   const shown = computed<RemoteWorkShown | undefined>(() =>
     work.value && 'files' in work.value ? work.value : undefined
   )
-  /** Ob es einen gibt, steht fest; bis dahin fehlt der Knopf, statt kurz aufzublitzen (remote-control/270). */
-  const settled = ref(false)
-  /** Der Knopf im Eingabefeld: nur, wo es noch keinen gibt. */
-  const available = computed(() => offered.value && settled.value && !chat.linked && !found.value)
+  /**
+   * So viele Dateien ändert der Branch (remote-control/277). Im Lauf gilt die letzte Zahl weiter; bis eine feststeht,
+   * fehlt der Knopf, statt kurz aufzublitzen (270).
+   */
+  const count = ref<number>()
+  /** Der Knopf im Eingabefeld: nur, wo es Änderungen gibt und noch keinen Pull Request. */
+  const available = computed(() => offered.value && !!count.value && !chat.linked && !found.value)
   /** Warum hier gerade keiner entstehen kann; dann ist der Knopf gesperrt. */
   const refusal = computed<WorkProblem | undefined>(() => {
     if (working.value) return 'busy'
@@ -70,6 +73,12 @@ export function useWork(chat: Readonly<WorkChat>) {
 
   /** Aus den Änderungen dieses Chats kann jetzt einer entstehen. */
   const creatable = computed(() => available.value && !refusal.value)
+
+  function recount(answer: Exclude<RemoteWork, { exists: true }>): void {
+    const busy = 'reason' in answer && answer.reason === 'busy'
+    if (busy && count.value !== undefined) return
+    count.value = answer.total
+  }
 
   let latest = 0
   async function look(): Promise<void> {
@@ -81,7 +90,7 @@ export function useWork(chat: Readonly<WorkChat>) {
     // Dass er im Lauf beschäftigt war, gilt danach nicht mehr.
     work.value = during && answer && 'reason' in answer && answer.reason === 'busy' ? undefined : answer
     if (!answer) failed.value ??= 'unconfirmed'
-    settled.value = true
+    if (answer && !('exists' in answer)) recount(answer)
   }
   async function load(): Promise<void> {
     failed.value = undefined
@@ -126,6 +135,7 @@ export function useWork(chat: Readonly<WorkChat>) {
   }
   return reactive({
     available,
+    count,
     creatable,
     found,
     refusal,

@@ -75,7 +75,7 @@ it('steht statt „Abzweigen“ neben „Senden“; abgezweigt wird an der Antwo
   computer.histories.clear()
   computer.marks.set(ID, { turns: [{ at: 2, turn: 't1' }] })
   const page = await chat()
-  expect(pull(page).attributes('aria-label')).toBe('PR erstellen')
+  expect(pull(page).attributes('aria-label')).toBe('PR erstellen, 2 geänderte Dateien')
   expect(page.find('.dock').text()).not.toContain('Abzweigen')
   await click(page, 'Abzweigen')
   expect(page.find('.spot').exists()).toBe(true)
@@ -168,20 +168,22 @@ describe('Fehler', () => {
 
 describe('Gesperrt', () => {
   it.each<[WorkReason, string]>([
-    ['main', 'Der Chat arbeitet im Hauptordner.'],
-    ['empty', 'Keine Änderungen.'],
     ['shared', 'In diesem Worktree hat auch ein anderer Chat gearbeitet.'],
     ['foreign', 'Der Branch enthält Commits von vor diesem Chat. Am Rechner prüfen.']
   ])('%s: sagt beim Antippen, warum', async (reason, text) => {
-    computer.works.set(ID, { reason })
+    computer.works.set(ID, { reason, total: 12 })
     const page = await chat()
-    expect(pull(page).attributes('aria-disabled')).toBe('true')
+    expect(pull(page).attributes()).toMatchObject({
+      'aria-disabled': 'true',
+      'aria-label': 'PR erstellen, 12 geänderte Dateien'
+    })
     await tap(page)
     expect(bar(page).get('[role=alert]').text()).toBe(text)
     expect(bar(page).findAll('button')).toHaveLength(1)
   })
 
   it('solange der Agent arbeitet', async () => {
+    computer.works.set(ID, { reason: 'busy', total: 2 })
     const page = await chat({ status: 'running' }, { status: 'running' })
     expect(pull(page).attributes('aria-disabled')).toBe('true')
     await tap(page)
@@ -189,7 +191,49 @@ describe('Gesperrt', () => {
   })
 })
 
+describe('Die Zahl der Änderungen (remote-control/277)', () => {
+  const shows = (page: VueWrapper) => pull(page).get('.count').text()
+  it.each([
+    [1, '1', 'PR erstellen, 1 geänderte Datei'],
+    [99, '99', 'PR erstellen, 99 geänderte Dateien'],
+    [100, '99+', 'PR erstellen, 100 geänderte Dateien']
+  ])('steht am Knopf und stimmt mit dem Blatt überein: %i', async (total, dot, label) => {
+    computer.works.set(ID, { title: 'Export', files, total, version })
+    const page = await chat()
+    expect(shows(page)).toBe(dot)
+    expect(pull(page).attributes('aria-label')).toBe(label)
+    await tap(page)
+    expect(label).toContain(bar(page).get('ul').attributes('aria-label'))
+  })
+
+  it('bleibt im Lauf stehen und stimmt danach von selbst', async () => {
+    const page = await chat()
+    expect(shows(page)).toBe('2')
+    const becomes = async (status: 'running' | 'free') => {
+      computer.rows[0]!.status = status
+      computer.views.get(ID)!.status = status
+      computer.changed()
+      await settle()
+    }
+    computer.works.set(ID, { reason: 'busy', total: 5 })
+    await becomes('running')
+    expect(shows(page)).toBe('2')
+    computer.works.set(ID, { title: 'Export', files, total: 7, version })
+    await becomes('free')
+    expect(shows(page)).toBe('7')
+    await becomes('running')
+    computer.works.set(ID, { reason: 'empty' })
+    await becomes('free')
+    expect(pull(page).exists()).toBe(false)
+  })
+})
+
 describe('Kein Knopf', () => {
+  it.each<WorkReason>(['main', 'empty'])('wo nichts zu zeigen ist: %s', async (reason) => {
+    computer.works.set(ID, { reason })
+    expect(pull(await chat()).exists()).toBe(false)
+  })
+
   it('ohne das Recht zu starten', async () => {
     computer.state.start = false
     expect(pull(await chat()).exists()).toBe(false)
@@ -233,7 +277,7 @@ describe('Ein Chat mit offenem Pull Request', () => {
     delete computer.rows.find(({ id }) => id === ID)!.pull
     computer.changed()
     await settle()
-    expect(pull(page).attributes('aria-label')).toBe('PR erstellen')
+    expect(pull(page).attributes('aria-label')).toBe('PR erstellen, 2 geänderte Dateien')
   })
 
   it('führt aus dem Pull Request in den Chat zurück, aus dem man ihn öffnete, und umgekehrt', async () => {

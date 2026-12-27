@@ -14,6 +14,8 @@ import { remotePull } from './pulls'
 const workReasons = [...publishReasons, 'main', 'shared'] as const
 export type WorkReason = (typeof workReasons)[number]
 const refused = v.object({ reason: v.picklist(workReasons) })
+/** `total`: So viele Dateien ändert der Branch trotzdem (remote-control/277); fehlt, wo das nicht feststeht. */
+const withheld = v.object({ ...refused.entries, total: v.optional(v.number()) })
 
 const title = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200))
 const version = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
@@ -35,7 +37,7 @@ const remoteWorkExists = v.object({
   number: v.optional(pullNumberSchema),
   pull: v.optional(remotePull)
 })
-export const remoteWork = v.union([remoteWorkShown, remoteWorkExists, refused])
+export const remoteWork = v.union([remoteWorkShown, remoteWorkExists, withheld])
 export type RemoteWork = v.InferOutput<typeof remoteWork>
 
 /** Der Auftrag nennt, was das Handy zeigte. `request`: Derselbe Aufruf legt nie zweimal an. */

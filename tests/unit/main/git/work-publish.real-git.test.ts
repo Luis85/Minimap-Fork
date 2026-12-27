@@ -64,6 +64,7 @@ async function setup() {
   )!
   const cwd = absolutePath(tree)
   const look = () => service.look(cwd)
+  const count = () => service.count(cwd)
   const shown = async () => {
     const found = await look()
     if ('reason' in found) throw new Error(found.reason)
@@ -80,7 +81,7 @@ async function setup() {
     })
   const put = (path: string, text: string) => putAt(tree, path, text)
   const onHub = async () => (await inMain('--git-dir', hub, 'rev-parse', branch)).trim()
-  return { repo, tree, inMain, git, putAt, put, begin, state, pulls, pushes, look, shown, publish, onHub }
+  return { repo, tree, inMain, git, putAt, put, begin, state, pulls, pushes, look, count, shown, publish, onHub }
 }
 
 /** Dazu eine geänderte, eine neue, eine gelöschte und eine schon committete Datei. */
@@ -201,5 +202,76 @@ describe('Ablehnen, ohne dass etwas committet wird oder hinausgeht', () => {
     await parts.begin()
     await change(parts)
     expect(await parts.look()).toEqual({ reason })
+  })
+})
+
+describe('Zählen (remote-control/277)', () => {
+  it('zählt committete, geänderte, gelöschte und neue Dateien wie das Blatt', async () => {
+    const { count, shown } = await worked()
+    expect(await count()).toBe((await shown()).files.length)
+  })
+
+  it.each<[string, (parts: Awaited<ReturnType<typeof setup>>) => unknown]>([
+    ['geändert', ({ put }) => put('README.md', 'Neu')],
+    ['gelöscht', ({ tree }) => rm(join(tree, 'alt.txt'))],
+    ['neu', ({ put }) => put('neu.txt', 'Neu')],
+    [
+      'committet',
+      async ({ put, git }) => {
+        await put('neu.txt', 'Neu')
+        await git('add', '.')
+        await git('commit', '-qm', 'Neu')
+      }
+    ]
+  ])('nennt je Art der Änderung eine: %s', async (_name, change) => {
+    const parts = await setup()
+    await parts.begin()
+    expect(await parts.count()).toBe(0)
+    await change(parts)
+    expect(await parts.count()).toBe(1)
+  })
+
+  /** Ein Branch auf dem eines anderen Pull Requests, der selbst zwei Dateien ändert. */
+  async function stacked() {
+    const parts = await setup()
+    const { repo, tree, inMain, putAt } = parts
+    await inMain('checkout', '-q', '-b', 'darunter')
+    for (const name of ['x.txt', 'y.txt']) await putAt(repo, name, 'Fremd')
+    await inMain('add', '.')
+    await inMain('commit', '-qm', 'Darunter')
+    await inMain('worktree', 'add', '-q', '-b', branch, tree, 'darunter')
+    return parts
+  }
+
+  it('zählt auf einem anderen Pull Request nur, was seit dem Abzweigen dazukam', async () => {
+    const { count, look, put, git } = await stacked()
+    expect(await look()).toEqual({ reason: 'foreign' })
+    expect(await count()).toBe(0)
+    for (const name of ['a.txt', 'b.txt']) {
+      await put(name, 'Eigen')
+      await git('add', '.')
+      await git('commit', '-qm', name)
+    }
+    await put('offen.txt', 'Eigen')
+    expect(await count()).toBe(3)
+  })
+
+  it('zählt dort nicht mit, was ein Merge von darunter mitbringt', async () => {
+    const { count, put, git, repo, inMain, putAt } = await stacked()
+    await put('a.txt', 'Eigen')
+    await git('add', '.')
+    await git('commit', '-qm', 'Eigen')
+    await putAt(repo, 'spaeter.txt', 'Fremd')
+    await inMain('add', '.')
+    await inMain('commit', '-qm', 'Später')
+    await git('merge', '-q', '--no-edit', 'darunter')
+    expect(await count()).toBe(1)
+  })
+
+  it('sagt nichts, wo es keinen eigenen Branch gibt', async () => {
+    const { begin, count, git } = await setup()
+    await begin()
+    await git('checkout', '-q', '--detach')
+    expect(await count()).toBeUndefined()
   })
 })
