@@ -118,7 +118,10 @@ export interface WorkContextChange {
   reopen?: string[] | undefined
 }
 
-export type DraftInput = Omit<WorkContextDraftState, 'saved'> & { known?: number | undefined }
+export type DraftInput = Omit<WorkContextDraftState, 'saved'> & {
+  known?: number | undefined
+  fallbackId?: string | undefined
+}
 
 /**
  * Mit `as` prüft der Bestand jeden Zugriff zentral (Ticket 51) in derselben Transaktion: Liste und
@@ -158,8 +161,11 @@ export interface WorkContextStore
   drafts(projectId: string, id: string): Promise<StoreReply<WorkContextDraftState[]>>
   /** Sichert einen Entwurf, ohne den bestätigten Inhalt zu berühren. */
   saveDraft(projectId: string, id: string, draft: DraftInput): Promise<StoreReply<WorkContextDraftState>>
-  /** Verwirft ausdrücklich; ein schon fehlender Entwurf gilt als verworfen. */
-  discardDraft(projectId: string, id: string, draftId: string): Promise<StoreReply<true>>
+  /**
+   * Verwirft ausdrücklich, aber nur den Sicherungsstand `draftSaved`: Eine andere Fassung bleibt mit `newer-draft`, ohne
+   * Angabe jede. Ein schon fehlender Entwurf gilt als verworfen.
+   */
+  discardDraft(projectId: string, id: string, draftId: string, draftSaved?: number): Promise<StoreReply<true>>
   close(): Promise<StoreReply<true>>
 }
 
@@ -176,7 +182,7 @@ export type WorkContextRequest =
   | ContextOp<'update', WorkContextChange & { at: number } & Guarded>
   | ContextOp<'drafts'>
   | ContextOp<'save-draft', { draft: DraftInput; at: number }>
-  | ContextOp<'discard-draft', { draftId: string }>
+  | ContextOp<'discard-draft', { draftId: string; draftSaved?: number | undefined }>
   | AccessRequest
   | StructureRequest
   | LifecycleRequest
@@ -251,7 +257,13 @@ const draftInput = v.object({
    * Der Sicherungsstand der Zeile, den das Fenster zuletzt kannte (P1-7); ohne ihn darf es keine Zeile geben.
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
-  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Weicht der Stand ab, geht der Entwurf unter diese neue ID, statt abgewiesen zu werden (118). */
+  fallbackId: v.optional(idSchema)
+})
+const discardInput = v.object({
+  draftId: idSchema,
+  draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 })
 const ids = v.object({ projectId: idSchema, id: idSchema })
 
@@ -367,12 +379,12 @@ export function workContextClient(
         (draft) => ({ op: 'save-draft', projectId, id, draft: withoutUndefined(draft), at: now() }),
         draftSchema
       ),
-    discardDraft: (projectId, id, draftId) =>
+    discardDraft: (projectId, id, draftId, draftSaved) =>
       inContext(
         projectId,
         id,
-        [idSchema, draftId],
-        (draft) => ({ op: 'discard-draft', projectId, id, draftId: draft }),
+        [discardInput, { draftId, draftSaved }],
+        (input) => ({ op: 'discard-draft', projectId, id, ...withoutUndefined(input) }),
         v.literal(true)
       ),
     close: () => call({ op: 'close' }, v.literal(true))
