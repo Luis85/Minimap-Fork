@@ -38,6 +38,10 @@ export interface ChatPage {
 
 const unavailable = { reason: 'unavailable' } as const
 const MOST_TICKET_BYTES = 200_000
+const PAGE_EVENTS: readonly string[] = [
+  ...['interactions.changed', 'interactions.access-changed'],
+  ...['environment.opened', 'environment.closed']
+]
 
 export function remotePages({ source, files, events, remote, projects, pullsIn, current, now }: PagesParts) {
   const rowOf = ({ id, title, purpose, changedAt, revised }: PageGlance, project: string): RemotePageRow => ({
@@ -157,9 +161,10 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
         .filter((page) => page.session === session)
         .map((page) => ({ createdAt: page.createdAt, page: rowOf(page, name) }))
     },
+    /** Neue Seiten, und ein Projekt geht auf oder zu: Nur ein offenes zeigt seine Seiten, auch nach einem Neustart. */
     onChanged(changed: () => void): Disposable {
       const dispose = events?.every(({ name }) => {
-        if (name === 'interactions.changed' || name === 'interactions.access-changed') changed()
+        if (PAGE_EVENTS.includes(name)) changed()
       })
       return { dispose: () => dispose?.() }
     }

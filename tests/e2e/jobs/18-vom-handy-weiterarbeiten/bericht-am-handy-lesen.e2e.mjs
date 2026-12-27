@@ -27,7 +27,15 @@ function report(session) {
   const content = {
     ...{ type: 'report', title: 'Stand der Arbeit', revision: 'r1' },
     summary: `${ticket} ist fertig, fremd/9 kennt niemand.`,
-    findings: []
+    findings: [],
+    // Ohne Befund und ohne Tabelle wäre der Bericht leer, und der Speicher nähme ihn nicht an.
+    tables: [
+      {
+        ...{ id: 'arbeit', title: 'In Arbeit' },
+        columns: [{ key: 'was', label: 'Was', kind: 'text' }],
+        rows: [{ rowId: 'eins', cells: ['Anzeige'] }]
+      }
+    ]
   }
   const revisions = record.revisions.map((revision) => ({
     ...revision,

@@ -145,4 +145,16 @@ describe('Berichte', () => {
     emit.changed({ name: 'git.head-moved' })
     expect(changed).toHaveBeenCalledOnce()
   })
+
+  it('fehlt, solange das Projekt zu ist, und meldet sich, wenn es aufgeht', async () => {
+    const { pages, emit, open } = computer()
+    const project = open.pop()!
+    expect(await pages.ofChat(project, session)).toEqual([])
+    const changed = vi.fn()
+    pages.onChanged(changed)
+    open.push(project)
+    emit.changed({ name: 'environment.opened' })
+    expect(changed).toHaveBeenCalledOnce()
+    expect(await pages.ofChat(project, session)).toHaveLength(1)
+  })
 })
