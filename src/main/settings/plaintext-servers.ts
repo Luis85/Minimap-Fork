@@ -2,6 +2,9 @@
  * Die Variablen der MCP-Server von Ollama, wie sie bis app-rahmen/133 im Klartext in `settings.json` standen: finden und
  * herausnehmen, auch aus Servern, die sonst nicht passen. Rein; die Dateien hält `SettingsSource`.
  */
+import * as v from 'valibot'
+import { sameJson } from '../../shared/interactions/canonical-json'
+import { plainMcpServerList, type McpServer } from '../../shared/local-agent/mcp-servers'
 import type { SettingKey } from '../../shared/settings'
 import { isRecord } from '../../shared/util/as-object'
 
@@ -9,6 +12,29 @@ type Content = Readonly<Record<string, unknown>>
 
 export const ALL: SettingKey = 'ollamaMcpServers'
 export const FOLDERS: SettingKey = 'ollamaFolderMcpServers'
+
+/** Eine Liste, wie sie bis app-rahmen/133 aussah; passt etwas nicht ganz, keine: Es könnte gerade etwas verbieten. */
+export function plainList(raw: unknown): McpServer[] | undefined {
+  const read = v.safeParse(plainMcpServerList, raw)
+  return read.success && sameJson(read.output, raw) ? read.output : undefined
+}
+
+/**
+ * `content` nur mit den Listen, die passen. In einer anderen kann ein Geheimnis an jeder Stelle stehen, etwa in `env` als
+ * Liste oder in `headers`; finden und einzeln herausnehmen lässt es sich dort nicht.
+ */
+export function fittingOnly(content: Content): Content {
+  const { [ALL]: all, [FOLDERS]: folders, ...others } = content
+  const fitting = isRecord(folders) && Object.entries(folders).filter(([, list]) => plainList(list) !== undefined)
+  return {
+    ...others,
+    ...(all !== undefined && plainList(all) && { [ALL]: all }),
+    ...(fitting && { [FOLDERS]: Object.fromEntries(fitting) })
+  }
+}
+
+/** Steht darin eine Liste, die nicht passt? Dann kann niemand sagen, ob sie Klartext enthält. */
+export const hasUnfitting = (content: Content): boolean => !sameJson(fittingOnly(content), content)
 
 /** Wo ein Wert steht: Ordner (`null` für alle), Server und Variable, als Text für eine Liste mit Namen. */
 export const placeOf = (folder: string | null, server: string, variable: string): string =>

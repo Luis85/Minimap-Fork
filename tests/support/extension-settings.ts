@@ -6,6 +6,7 @@ import { extensionSettingValues, jsonSettingValues } from '@src/main/adapters/ap
 import type { FindInstance, ExtensionSettingsParts } from '@src/main/ipc/routes/extension-api-settings'
 import type { AppData } from '@src/main/ports/app-data'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { WorktreeLinks } from '@src/main/ports/project-places'
 import { createExtensionSettings, type ExtensionInstance } from '@src/main/settings'
 import type { SettingsEvents } from '@src/main/settings'
 import { readManifest } from '@src/shared/extension-api/manifest'
@@ -20,19 +21,22 @@ export const extensionSettingsOver = ({
   files = memoryFiles({}),
   secrets = memorySecretStore(),
   events = silent,
-  log = { error: () => {}, info: () => {} }
+  log = { error: () => {}, info: () => {} },
+  worktrees
 }: {
   data?: Pick<AppData, 'read' | 'update'>
   files?: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'dataFolder' | 'guarded'>
   secrets?: MemorySecretStore
   events?: SettingsEvents
   log?: Parameters<typeof createExtensionSettings>[0]['log']
+  worktrees?: WorktreeLinks
 } = {}) =>
   createExtensionSettings({
     stores: extensionSettingValues(data, jsonSettingValues(data, files, 'posix')),
     events,
     log,
-    secrets
+    secrets,
+    ...(worktrees && { worktrees })
   })
 
 /** Die Einstellungen eines Manifests, gelesen wie vom Lader. */

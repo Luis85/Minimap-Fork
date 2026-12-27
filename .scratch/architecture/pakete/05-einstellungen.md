@@ -67,22 +67,19 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 Teillieferung, Stand 27. Dezember 2026.
 
-**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen), 120 (22 Einstellungen des Kerns mit dem Umzug der alten Schlüssel), 133 (neun Einstellungen mit Rechten, vier Prüfungen).
+**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen), 120 (22 Einstellungen des Kerns mit dem Umzug der alten Schlüssel), 133 (neun Einstellungen mit Rechten, vier Prüfungen), erweiterungen/52 (Einstellungen der Erweiterungen, geprüft im Kern).
 
 **Gebaut, unabhängig geprüft, Befunde behoben, Kriterien offen:**
 
 - app-rahmen/123 (Schlüsselbund und Art `secret`): Den echten Schlüsselbund unter Windows, macOS und Linux mit Anzeige hat niemand geprüft; das Wort im Fenster fehlt noch bei den CLI-Aufrufen (138).
 - app-rahmen/143 (Register von Erteilungen): `settings.list` gibt es erst mit 122.
-- erweiterungen/52 (Einstellungen der Erweiterungen, geprüft im Kern): Das Manifest nimmt `pattern` nicht an, siehe Fragen.
 
 **Jetzt wirksam in der App:** Die 22 Schlüssel aus 120 und die neun aus 133 liegen in `setting-values.json` und `folder-settings.json`, die Variablen der MCP-Server von Ollama im Schlüsselbund. Eine ältere App am selben Profil zeigt dafür die Werte von vor dem Umzug, und was sie daran ändert, übernimmt die neuere nicht ([breaking-changes](../../../docs/breaking-changes.md)).
 
-**Vom Nutzer entschieden:** E324 (ein Worktree erbt vom Hauptordner, gebaut mit 133) und E325 (`set` weist auch den Kern ab, zwei benannte Wege in 120 und 140).
+**Vom Nutzer entschieden:** E324 (ein Worktree erbt vom Hauptordner, gebaut mit 133) und E325 (`set` weist auch den Kern ab, benannte Wege in 120, 133 und 140), E346 bis E349 zu 133 und erweiterungen/52. Das Lesen des eigenen Geheimnisses folgt mit erweiterungen/99.
 
 **Fragen, je mit Empfehlung im Ticket:**
 
-- 133: `setAtGate` als eigener Weg neben E325? Engt auch eine niedrigere Stufe im Hauptordner den Worktree ein?
-- erweiterungen/52: `pattern` im Manifest weglassen? Darf eine Erweiterung ihr eigenes Geheimnis lesen?
 - 123: fünf Punkte zu Geheimnissen vor 138.
 - 143: erster Token des MCP-Endpunkts ohne Klick; Archivieren eines eingeschalteten Autopiloten.
 

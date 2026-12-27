@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 52: Einstellungen der Erweiterungen im selben Format, geprüft im Kern
 
 **What to build:** Das Manifest einer Erweiterung nennt seine Einstellungen im Format der Schicht, und der Kern prüft jeden Wert gegen das Manifest.
@@ -16,8 +20,9 @@ Zeilen der Einordnung (2 von 67): `extension-data/<id>/settings.json`, `.minimap
 
 ## Abnahmekriterien
 
-- [ ] `extension.json` nimmt die Definition der Schicht an; die vier bestehenden Arten (`boolean`, `number`, `string`, `choice`) bleiben gültig.
+- [x] `extension.json` nimmt die Definition der Schicht an, ohne `pattern` (E348); die vier bestehenden Arten (`boolean`, `number`, `string`, `choice`) bleiben gültig.
   - Prüfung: standard · Test mit einem alten und einem neuen Manifest · manual
+  - Beleg: test · `tests/unit/shared/extension-api/manifest-settings.test.ts` und `manifest.test.ts`, bestanden · 949e2af35
 - [x] Der Hauptprozess weist einen Wert ab, der nicht zur Definition passt (`invalid`); heute prüft nur der Client.
   - Prüfung: critical · Test der Route mit einem ungültigen Wert · manual
   - Beleg: test · `tests/unit/main/ipc/routes/extension-api-settings.test.ts`: „weist für … den Wert … als `invalid` ab, für den Host wie für das Fenster, und schreibt nichts“, bestanden · 949e2af35
@@ -39,8 +44,8 @@ Zeilen der Einordnung (2 von 67): `extension-data/<id>/settings.json`, `.minimap
 - 2026-12-27, Umsetzung: Schema und Prüfung des Manifests in `src/shared/extension-api/manifest-settings.ts`, je Erweiterung eine Schicht in `src/main/settings/extensions.ts`, Ablagen `extensionSettingValues` in `src/main/adapters/app-data/setting-values.ts`, wer fragt in `src/main/ipc/routes/extension-api-settings.ts` (ersetzt `extension-api-store.ts`). Prüfen, Rechte, Schlüsselbund, Worktrees und Ereignis kommen aus der Schicht; `layer.ts` ist unverändert.
 - **Geändert an app-rahmen/133:** `src/main/settings/open.ts` und `index.ts` (Typ `ProfileSettingsBase`), `src/main/app/settings-layer-parts.ts`, `prompt-parts.ts`, `host-parts.ts`, `app-parts.ts` (die Schicht der Erweiterungen daneben), `src/main/adapters/app-data/setting-values.ts` (neue Ablagen, `isCorruptAt` herausgezogen). Am Verhalten des Kerns ändert sich nichts. Nichts unter `src/main/agent-api`.
 - **Fremdes Projekt:** Eine Erweiterung aus einem Projekt wählt ihre `id` selbst. Sie bekäme sonst Geheimnisse und Rechte der installierten mit demselben Namen, oder könnte sie ohne das Merkmal `rights` lockern. Darum gelten beide für sie nur in ihrem Ordner, auch mit `scope: 'app'`, unter eigenem Schlüssel (`project/<id>.<name>`); bei der installierten stehen sie getrennt unter `$owned`. Tests: „Ein fremdes Projekt mit derselben `id`“. Es erreicht Einstellungen nur noch im eigenen Ordner.
-- **Kriterium 1 bleibt offen**, wegen eines Merkmals: `pattern` nimmt das Manifest nicht an. Alle übrigen Merkmale und Arten der Schicht und die vier älteren gelten (Tests: `tests/unit/shared/extension-api/manifest-settings.test.ts`, `manifest.test.ts`, bestanden auf 949e2af35). Der Ausdruck liefe im Hauptprozess, auch bei einer Erweiterung, der niemand vertraut, denn die Vorgabe wird beim Lesen geprüft; `^(a+)+$` hielte die App an. **Frage:** Darf `pattern` im Manifest wegfallen? Empfehlung: ja, bis es eine Prüfung mit fester Laufzeit gibt; dann ist das Kriterium erfüllt.
-- **Frage:** Darf eine Erweiterung ihr eigenes Geheimnis lesen? Plan und Ticket sagen nur „gesetzt“ oder „nicht gesetzt“; so ist es gebaut, und ohne das nützt ihr ein Geheimnis noch nichts. Empfehlung: ja, aber nur der Haupt-Teil, nur sein eigenes, über einen eigenen Aufruf statt `settings.get`, den die Vertrauensfrage nennt; nicht der Fenster-Teil. Vorher braucht der Host je Instanz eine eigene Verbindung (nächster Punkt).
+- **Kriterium 1**, ein Merkmal fehlt mit Absicht (E348): `pattern` nimmt das Manifest nicht an. Alle übrigen Merkmale und Arten der Schicht und die vier älteren gelten (Tests: `tests/unit/shared/extension-api/manifest-settings.test.ts`, `manifest.test.ts`, bestanden auf 949e2af35). Der Ausdruck liefe im Hauptprozess, auch bei einer Erweiterung, der niemand vertraut, denn die Vorgabe wird beim Lesen geprüft; `^(a+)+$` hielte die App an.
+- **Eigenes Geheimnis lesen:** Gebaut ist nur „gesetzt“ oder „nicht gesetzt“. Der Haupt-Teil darf es nach E349 lesen; das baut 99.
 - Grenze: Alle Haupt-Teile laufen in einem Prozess über eine Verbindung. Die API bindet jede an ihre Kennung, und der Kern nimmt nur laufende an; gegen eine andere Erweiterung, die im selben Prozess an der API vorbeigreift, schützt das nicht. Die eigene Kennung am Tor bringt 62.
 - Grenze: Das Fenster ist der Besitzer samt dem Fenster-Teil vertrauter Erweiterungen (E86). Der Kern kann nicht unterscheiden, ob dort der Nutzer klickt oder eine Erweiterung Rechte oder ein Geheimnis setzt.
 - Grenze: Werte ohne Rechte für alle Ordner und `loadData`/`saveData` teilen sich weiter alle Erweiterungen derselben `id`, auch die aus einem Projekt; bei den Daten nennt der Aufrufer die `id` weiter selbst (75).
@@ -55,3 +60,4 @@ Zeilen der Einordnung (2 von 67): `extension-data/<id>/settings.json`, `.minimap
   - **Tausch zwischen Frage und Zugriff:** Der Haupt-Teil liest und schreibt den Projektordner in einem Schritt über `agentView(files, MAIN_PART)`, nicht mehr nach einer getrennten Frage. Die Dateien hinter der Schicht kannten den Datenordner im echten Zusammenbau bisher gar nicht; `settingStoresOn` in `host-parts.ts` gibt ihn mit. `outside` merkt und meldet die Schicht nicht als Änderung.
 - **Rechte in einer neuen Fassung, alter Wert im Projektordner** (von der Leitung bestätigt, folgt aus E133): Lag ein Wert ohne `local` im Projekt und bekommt die Einstellung `local: true, rights: true`, gilt der strengste Wert statt der Vorgabe, solange der Name dort noch steht oder die Datei nicht zu lesen ist und im Profil niemand wählte. Der Wert daraus gilt nie (E88); ein geklontes Projekt kann so nur strenger machen. Test: `extension-api-settings.test.ts`, „lag der alte Wert im Projektordner …“. Grenze: Wechselt dabei auch die Geltung von `folder` zu `app`, gilt die Vorgabe, denn für alle Ordner gibt es keinen einen Projektordner.
 - Grenze: Ein Wert ohne Rechte für alle Ordner gehört allen Erweiterungen derselben `id`. Setzt ihn eine aus einem Projekt, gilt für die gleichnamige mit Rechten der strengste Wert, bis der Besitzer dort wählt: nie lockerer, aber vielleicht unerwartet aus. Verliert eine Einstellung ihre Rechte, gilt wieder die Vorgabe, nicht die alte Wahl.
+- 2026-12-27: Entscheidungen des Nutzers: kein eigenes Textmuster im Manifest (E348); der Haupt-Teil darf ihr eigenes Geheimnis lesen, unter den dort genannten Bedingungen (E349). Kriterium 1 ist damit erfüllt; das Lesen steht als eigenes Ticket [99](99-haupt-teil-liest-das-eigene-geheimnis.md), denn es wartet auf die eigene Verbindung je Instanz.
