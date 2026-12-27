@@ -9,15 +9,16 @@ export async function openDraft(path: string, waitForWrite?: Promise<void>) {
   const first = await open(text('x'), { path })
   let stored: StoredDraft | null = null
   let revision = 0
+  const currentRevision = () => stored?.revision ?? null
   first.api.preview.readMarkdownDraft.mockImplementation(async () => ({ draft: stored }))
   const removing = deferred<void>()
   let pause = false
   first.api.preview.writeMarkdownDraft.mockImplementation(async ({ draft, expected }) => {
     if (waitForWrite && draft) await waitForWrite
     if (pause && !draft) await removing.promise
-    if (expected !== (stored?.revision ?? null)) return { reason: 'changed' }
+    if (expected !== currentRevision()) return { reason: 'changed' }
     stored = draft && { ...draft, revision: String(++revision) }
-    return { revision: stored?.revision ?? null }
+    return { revision: currentRevision() }
   })
   await first.wrapper.get('[data-mode=source]').trigger('click')
   await vi.dynamicImportSettled()
