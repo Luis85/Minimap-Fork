@@ -129,3 +129,25 @@ it('erhält bei wechselnden vollen Listen überlappende Treffer aus beiden Regel
   expect(save([entry], false)).toEqual({ value: true })
   expect(store.load()).toMatchObject({ value: [{ conversation: { history: [{ prompt: '██████' }] } }] })
 })
+
+it('zählt auch eine Schwärzung ausschließlich in der offenen Vorschau und verwirft veraltete Leseergebnisse', () => {
+  const hidden = new WeakSet<object>()
+  let patterns: string[] | undefined = ['nur-Vorschau']
+  const save = createJournalWriter(jsonNativeHistory(nativeAppData()), () => ({ limits: {}, patterns }), hidden)
+  const entry = active()
+  const { snapshot, history } = entry.conversation
+  if (snapshot.phase !== 'active') throw Error('Kein Lauf')
+  snapshot.pending[0]!.change!.preview = 'nur-Vorschau'
+  expect(save([entry], false)).toEqual({ value: true })
+  expect(hidden.has(history[0]!)).toBe(true)
+  const first = save.read([entry])
+  expect(first.current?.()).toBe(true)
+  patterns = ['privat']
+  expect(first.current?.()).toBe(false)
+  const next = save.read([entry])
+  expect(JSON.stringify(next)).not.toMatch(/privat|nur-Vorschau/)
+  expect(next.mask?.(snapshot.sessionId)?.('privat')).toBe('██████')
+  patterns = undefined
+  expect(next.current?.()).toBe(false)
+  expect(save.read([entry])).toEqual({ reason: 'storage' })
+})

@@ -2,6 +2,8 @@
 import type { NativeBlock } from '../../shared/sessions/native-blocks'
 import type { MailVoice } from '../../shared/sessions/native-mail'
 import type { NativeEvent } from '../../shared/sessions/native-session'
+import type { NativeReply } from '../ports/native-agent-provider'
+import type { AbsolutePath } from '../../shared/brands'
 import type { NativeHistory } from '../ports/native-history'
 import { retainTimings, type NativeEntry } from './native-store'
 import { readablePatterns, redact } from './harness-redaction'
@@ -140,6 +142,14 @@ function maskTurn(turn: NativeEntry['conversation']['history'][number], mask: Ma
   for (const event of turn.events) maskEvent(event, mask)
 }
 
+function tracking(mask: Mask, hidden: WeakSet<object>, turn: object): Mask {
+  return (text) => {
+    const result = mask(text)
+    if (text !== result) hidden.add(turn)
+    return result
+  }
+}
+
 function journalCopy(entry: NativeEntry, patterns: string[], hidden: WeakSet<object>) {
   if (!patterns.length) return entry
   const mask = journalMask(patterns)
@@ -147,20 +157,17 @@ function journalCopy(entry: NativeEntry, patterns: string[], hidden: WeakSet<obj
   maskMail(copy, mask)
   if (copy.title) copy.title = mask(copy.title)
   const { snapshot, history } = copy.conversation
-  if (snapshot.phase === 'active') for (const request of snapshot.pending) maskRequest(request, mask)
+  const last = entry.conversation.history.at(-1)
+  if (snapshot.phase === 'active') {
+    for (const request of snapshot.pending) maskRequest(request, last ? tracking(mask, hidden, last) : mask)
+  }
   for (const diff of copy.verifiedDiffs ?? []) {
     for (const file of diff.files) {
       file.patch = mask(file.patch)
       file.path = mask(file.path)
     }
   }
-  history.forEach((turn, index) => {
-    maskTurn(turn, (text) => {
-      const result = mask(text)
-      if (text !== result) hidden.add(entry.conversation.history[index]!)
-      return result
-    })
-  })
+  history.forEach((turn, index) => maskTurn(turn, tracking(mask, hidden, entry.conversation.history[index]!)))
   return copy
 }
 
@@ -184,10 +191,12 @@ export function createJournalWriter(store: NativeHistory, rules?: RulesFor, hidd
   function remember(entry: NativeEntry) {
     const patterns = rulesFor(rules, entry.environment, entry.cwd).patterns
     if (!readablePatterns(patterns)) return empty(entry)
-    if (patterns.length) seen.set(entry, [...new Set([...(seen.get(entry) ?? []), ...patterns])])
+    const previous = seen.get(entry) ?? []
+    if (patterns.some((pattern) => !previous.includes(pattern)))
+      seen.set(entry, [...new Set([...previous, ...patterns])])
     return true
   }
-  return (entries: NativeEntry[], keep: boolean): ReturnType<NativeHistory['replace']> => {
+  function save(entries: NativeEntry[], keep: boolean): ReturnType<NativeHistory['replace']> {
     try {
       if (entries.map(remember).includes(false)) return { reason: 'storage' }
       return store.replace(
@@ -196,5 +205,39 @@ export function createJournalWriter(store: NativeHistory, rules?: RulesFor, hidd
     } catch {
       return { reason: 'storage' }
     }
+  }
+
+  function read(entries: NativeEntry[]): LogView {
+    try {
+      if (!entries.every(remember)) return { reason: 'storage' }
+      const previous = entries.map((entry) => seen.get(entry))
+      const value = entries.map((entry, index) => journalCopy(entry, previous[index] ?? [], hidden))
+      const masks = new Map<string, Mask>()
+      entries.forEach((entry, index) => {
+        const words = previous[index]
+        if (words) masks.set(entry.conversation.snapshot.sessionId, journalMask(words))
+      })
+      return {
+        value,
+        mask: (id) => masks.get(id),
+        current: () => entries.every((entry, index) => remember(entry) && previous[index] === seen.get(entry))
+      }
+    } catch {
+      return { reason: 'storage' }
+    }
+  }
+  return Object.assign(save, { read })
+}
+
+type LogView = NativeReply<NativeEntry[]> & { mask?: (session: string) => Mask | undefined; current?: () => boolean }
+
+/** Nur lesende Protokollwege sehen Kopien. Aufbewahrung und Löschen brauchen die Originale. */
+export function withLogView(
+  relations: (root: AbsolutePath) => NativeReply<NativeEntry[]>,
+  writer: ReturnType<typeof createJournalWriter>
+) {
+  return (root: AbsolutePath, view?: 'log'): LogView => {
+    const rows = relations(root)
+    return view === 'log' && 'value' in rows ? writer.read(rows.value) : rows
   }
 }

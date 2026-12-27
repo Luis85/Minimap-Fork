@@ -1,4 +1,4 @@
-import { createJournalWriter } from './harness-journal'
+import { createJournalWriter, withLogView } from './harness-journal'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
@@ -400,7 +400,7 @@ export function createNativeSessions(
     openLinked: openBound,
     claimFolder: folders.claim,
     claimWriter: folders.claimWriter,
-    relations,
+    relations: withLogView(relations, persist),
     retainRunLogs: logs.retainRunLogs,
     logBusy: logs.busy,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
