@@ -102,6 +102,16 @@ describe('Entwürfe in Tabs dahinter', () => {
     expect(editing.hasUnsaved()).toBe(true)
   })
 
+  it('ein verworfener Entwurf eines geschlossenen Tabs zählt beim Abgleich mit der Review nicht mehr', async () => {
+    const { first } = await twoTabs()
+    expect(editing.matchesReviewSource('a.md', 'a.md')).toBe(false)
+    const closing = viewTabs.closeTab(first)
+    await vi.waitFor(() => expect(editing.asking).toBeDefined())
+    editing.asking!.resolve('discard')
+    expect(await closing).toBe(true)
+    expect(editing.matchesReviewSource('a.md', 'a.md')).toBe(true)
+  })
+
   it('Verwerfen verwirft die gehaltenen Entwürfe, und danach ist nichts mehr ungespeichert', async () => {
     const { first, a, b } = await twoTabs()
     const closing = viewTabs.closeTab(first)

@@ -227,6 +227,7 @@ export const useEditingStore = defineStore('editing', () => {
   const leaving = createLeavingFiles({
     guards,
     dirtyIn,
+    stale: parked.stale,
     autoSave: () => autoSave.value,
     ask: askAllUnsaved,
     asking: () => asking.value !== undefined
@@ -312,7 +313,7 @@ export const useEditingStore = defineStore('editing', () => {
   function matchesReviewSource(path: string, source: string) {
     const text = toLf(source)
     for (const guard of guards.values()) {
-      if (guard.path !== path) continue
+      if (guard.path !== path || parked.stale(guard)) continue
       const state = guard.snapshot()
       if (state && toLf(state.draft) !== text) return false
     }
