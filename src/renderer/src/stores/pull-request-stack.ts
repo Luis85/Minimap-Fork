@@ -4,10 +4,10 @@
  */
 import { computed, ref, shallowReactive, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
-import { followValue } from '../../../shared/contract/follow-value'
-import type { ClaimReason, ClaimRelease, ClaimStand } from '../../../shared/pull-request-claim'
+import type { ClaimReason, ClaimRelease, ClaimStand, ClaimStream } from '../../../shared/pull-request-claim'
 import type { PrReason } from '../../../shared/pull-requests'
 import { api } from '../app/api'
+import { followStream } from '../app/follow-stream'
 import { followOnce } from '../composables/use-followers'
 import { requestClient } from '../pull-requests/client'
 import { stackOf, type ForeignRow, type StackRow } from '../pull-requests/stack'
@@ -30,14 +30,17 @@ export const usePullRequestStackStore = defineStore('pull-request-stack', () => 
   /** Die Ansprüche dieses Ordners sind einmal gelesen. */
   const read = computed(() => stands.value.some(({ own, repository }) => own && repository !== undefined))
 
-  const follow = followOnce(() => {
-    const client = requestClient(api)
-    return [
-      followValue(client.onClaimsChanged, client.claims, (next) => (stands.value = next), {
-        onError: () => (stands.value = [])
-      })
-    ]
-  })
+  const follow = followOnce(() => [
+    followStream<ClaimStream>(
+      'pull-requests.watch-claims',
+      {},
+      {
+        snapshot: (next) => (stands.value = next.stands),
+        change: (next) => (stands.value = next.stands),
+        failed: () => (stands.value = [])
+      }
+    )
+  ])
 
   async function write(key: string, change: () => Promise<StackProblem | undefined>): Promise<void> {
     if (pending.has(key)) return

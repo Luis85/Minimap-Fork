@@ -1,18 +1,19 @@
 /** Eine Freigabe teilt die Fassungen unter ihren Geräten. Nur der Strom liest den Bildschirm. */
+import type { DeviceTerminal } from '../ports/device-terminal'
 import type { Session } from '../../shared/session'
-import type { DeviceTerminal } from '../ports/device-gate'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { Sessions } from '../sessions'
-import { createPulse, type Terminals } from '../terminal'
-import { terminalAccess } from './terminal-access'
+import type { Terminals } from '../terminal'
+import { terminalAccess } from './terminal'
 
 export function terminalService(
   sources: Parameters<typeof terminalAccess>[0] & {
     terminals: Pick<Terminals, 'observeOutput'>
+    screenChanges(): { on(listener: () => void): { dispose(): void }; emit(): void }
     list: Pick<Sessions, 'onListed'>
   },
   target: (id: string) => { session: Session; environment: OpenEnvironment } | undefined
-) {
+): DeviceTerminal {
   // Pro Terminal nur ein Wecker. Auch Tasten ohne Echo verbrauchen die angezeigte Fassung.
   const updates = new Map<Session['id'], ReturnType<typeof observe>>()
   const access = terminalAccess(
@@ -21,8 +22,16 @@ export function terminalService(
     (id) => updates.get(id)?.schedule()
   )
   function observe(id: Session['id'], root: OpenEnvironment['path'], identity: string | undefined) {
-    const { on, schedule, stop } = createPulse(120)
+    const changes = sources.screenChanges()
     let count = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function schedule() {
+      if (timer !== undefined) return
+      timer = setTimeout(() => {
+        timer = undefined
+        changes.emit()
+      }, 120)
+    }
     const output = sources.terminals.observeOutput(id, schedule)
     // Auch ohne weitere PTY-Ausgabe kann die Session enden oder auf eine Antwort warten.
     const listed = sources.list.onListed((path) => {
@@ -33,7 +42,7 @@ export function terminalService(
       identity,
       schedule,
       subscribe(refresh: () => void) {
-        const listener = on(refresh)
+        const listener = changes.on(refresh)
         count++
         let stopped = false
         return {
@@ -43,7 +52,7 @@ export function terminalService(
             listener.dispose()
             if (--count > 0) return
             if (updates.get(id)?.schedule === schedule) updates.delete(id)
-            stop()
+            clearTimeout(timer)
             output?.dispose()
             listed.dispose()
           }
@@ -51,7 +60,7 @@ export function terminalService(
       }
     }
   }
-  return (id: string, current: () => boolean): DeviceTerminal | undefined => {
+  return (id, current, allowed) => {
     const row = target(id)
     if (!row || row.session.kind === 'native') return
     const { session, environment } = row
@@ -70,18 +79,20 @@ export function terminalService(
         next.account === account
       )
     }
-    const terminal = access(session, environment, active)
+    const terminal = access(session, environment, active, allowed)
     return {
-      ...terminal,
+      send: terminal.send,
+      act: terminal.act,
       screen() {
         let seq = 0
         let sent: number | undefined
         const attached = () => sources.terminals.terminalForInput(session.id)?.identity
         const original = attached()
         async function snapshot() {
+          if (!(await allowed()) || !active()) throw new Error('gone')
           if (attached() !== original) throw new Error('gone')
           const value = await terminal.read()
-          if (!value?.terminal || !active() || attached() !== original) throw new Error('gone')
+          if (!value?.terminal || !(await allowed()) || !active() || attached() !== original) throw new Error('gone')
           // Auch wenn das Tippen gerade endet und kein Echo kommt, ein bedienbares Bild nachreichen.
           if (!value.terminal.interactive) updates.get(session.id)?.schedule()
           return { seq: ++seq, value }

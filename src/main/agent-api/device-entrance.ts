@@ -8,10 +8,9 @@ import {
   type OperationCatalog
 } from '../../shared/agent-api/define-operation'
 import type { OperationRequest } from './operation-handler'
-import type { DeviceTargets } from '../ports/device-gate'
-import type { PairedDevices } from '../ports/remote-control'
 import type { Onward } from './onward'
 import { createAdmission, type Admission } from './device-admission'
+import type { DeviceTargets } from '../ports/device-gate'
 
 export type DevicePass = Exclude<Admission, { reason: string }> & { targets: DeviceTargets }
 
@@ -21,7 +20,7 @@ interface Routes {
   subscribe(operation: AgentStream, request: OperationRequest, pass: DevicePass): ReturnType<Onward['subscribe']>
 }
 
-export type DeviceRegister = Pick<PairedDevices, 'recognize' | 'onChange'>
+export type DeviceRegister = Parameters<typeof createAdmission>[0]
 
 export function deviceEntrance(devices: DeviceRegister | undefined, routes: Routes) {
   const admit = devices && createAdmission(devices, () => performance.now())
@@ -36,6 +35,9 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         const pass = admit?.(token, targets, operation, input)
         if (!pass) return { reason: 'no-caller' }
         if ('reason' in pass) return pass
+        if (!(await pass.allowed())) return { reason: 'outside-scope' }
+        const revoked = pass.recheck()
+        if (revoked) return { reason: revoked }
         return await go(
           operation,
           { caller: pass.caller, input, signal: options?.signal ?? new AbortController().signal },

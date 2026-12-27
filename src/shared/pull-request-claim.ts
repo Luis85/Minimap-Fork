@@ -3,6 +3,7 @@
  * Markierung auf GitHub; welches Format sie hat, weiß nur der Adapter (`src/main/adapters/github-cli/claims.ts`).
  */
 import * as v from 'valibot'
+import type { AgentStream } from './agent-api/define-operation'
 import { commitHash } from './git/checkout-ids'
 import { PR_WATCH_REASONS } from './pull-request-watch'
 
@@ -67,4 +68,13 @@ const claimStand = v.object({
 })
 export type ClaimStand = v.InferOutput<typeof claimStand>
 /** Je offenem Ordner, in dem etwas auf Pull Requests hört. */
-export const claimStands = v.array(claimStand)
+export const claimStands = v.object({ stands: v.array(claimStand) })
+
+/** Der Strom dazu, wie die Oberfläche ihn abonniert: Der Kern dort importiert die Erweiterung nicht. */
+export type ClaimStream = AgentStream<
+  'pull-requests.watch-claims',
+  v.StrictObjectSchema<Record<never, never>, undefined>,
+  typeof claimStands,
+  typeof claimStands,
+  never
+>

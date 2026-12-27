@@ -139,6 +139,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.answer('yes')
     const port = decisions.port
     decisions.port = {
+      ...port,
       async verdict(...args) {
         const result = await port.verdict(...args)
         leave()

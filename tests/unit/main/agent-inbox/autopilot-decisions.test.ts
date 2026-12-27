@@ -102,7 +102,8 @@ function setup() {
     verdict: vi.fn(
       async (environment, id, release) =>
         (await books.get(id)?.port.verdict(environment, id, release)) ?? ({ kind: 'open', cause: 'missing' } as const)
-    )
+    ),
+    awaited: vi.fn()
   }
   let available = true
   const make = () =>

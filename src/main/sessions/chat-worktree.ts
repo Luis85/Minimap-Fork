@@ -1,6 +1,6 @@
 /**
  * Ein neuer Worktree für einen nativen Chat: für den Dialog (`newSession.provision`) mit der Vorschau, die der Nutzer
- * sah, und für einen Start vom Handy (`src/main/remote-control/worktrees.ts`) mit den Namen, die jetzt frei sind.
+ * sah, und für einen Start vom Handy (`src/main/device-sessions/worktrees.ts`) mit den Namen, die jetzt frei sind.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { ChatWorktreeRequest } from '../../shared/contract/new-session'

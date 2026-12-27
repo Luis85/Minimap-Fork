@@ -104,6 +104,11 @@ export interface FrameItem {
   annotations?: Annotation[]
   /** Die Felder der gezeigten Fassung, die der Agent live liest (Ticket 18); fehlt ohne Freigabe. */
   live?: string[]
+  /**
+   * Die geltende Antwort, wenn ein Workflow-Lauf auf eine neue wartet (workflow-board/94): Der Rahmen bietet „Noch einmal
+   * freigeben“ an. Fehlt sonst.
+   */
+  releaseAgain?: string
   /** Die Option dieser Custom-Seite wählt der Rahmen, nicht ihr Gast (Ticket 20, Studio-Stand); fehlt sonst. */
   frameAnswer?: true
 }
@@ -149,6 +154,7 @@ type LocalParts = Pick<
   | 'recheck'
   | 'annotations'
   | 'live'
+  | 'releaseAgain'
 >
 
 /** Was die gezeigte Frage an Baustein, Baum und Inhalt mitbringt; Fehlendes entfällt. */

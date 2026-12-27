@@ -8,22 +8,22 @@ import { pullRequests } from '@src/shared/contract/pull-requests'
 import { fakePage } from '@tests/fakes/connection'
 import { expectEvent } from '@tests/fakes/event-sink'
 import { labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
-import { root, settled, setUp } from './plugin-harness'
+import { otherRoot, root, settled, setUp } from './plugin-harness'
 
 describe('Ereignisse der Pull Requests (workflows/71)', () => {
   it('liest ohne aktiven Autopiloten nicht, mit einem gleich, und hört mit ihm auf', async () => {
-    const { contributions, watched, activate, activations, route } = setUp()
+    const { contributions, watched, activate, activations, route, stand } = setUp()
     contributions.environmentOpened(root)
     await settled()
     expect(watched).not.toHaveBeenCalled()
-    const off = { value: { on: false, at: null } }
-    expect(await route.call(pullRequests.watchState, undefined, fakePage(1))).toEqual(off)
+    const off = { on: false, at: null }
+    expect(await stand('pull-requests.watch-state')).toEqual(off)
     expect(activate()).toBe(true)
     await settled()
     expect(watched).toHaveBeenCalledTimes(1)
-    expect(await route.call(pullRequests.watchState, undefined, fakePage(1))).toMatchObject({ value: { on: true } })
+    expect(await stand('pull-requests.watch-state')).toMatchObject({ on: true })
     activations.remove('review.bpmn')
-    expect(await route.call(pullRequests.readNow, undefined, fakePage(1))).toEqual(off)
+    expect(await route.call(pullRequests.readNow, undefined, fakePage(1))).toEqual({ value: off })
     expect(watched).toHaveBeenCalledTimes(1)
   })
 
@@ -77,19 +77,24 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
   })
 
   it('sagt den Fenstern der Umgebung jeden neuen Stand des Lesens, anderen nicht (workflows/76)', async () => {
-    const { contributions, world, activate, route, page, other } = setUp()
-    contributions.environmentOpened(root)
+    const { contributions, world, activate, route, page, follow } = setUp()
+    const opened = contributions.environmentOpened(root)
+    const state = await follow('pull-requests.watch-state')
+    const elsewhere = await follow('pull-requests.watch-state', otherRoot)
+    expect(await state.next()).toMatchObject({ snapshot: { on: false, at: null } })
     activate()
-    await settled()
+    await vi.waitFor(() =>
+      expect(state.elements.at(-1)).toMatchObject({ change: { on: true, at: expect.any(Number) } })
+    )
     world.reply = { reason: 'signed-out' }
     await route.call(pullRequests.readNow, undefined, page)
-    const sent = page.send.mock.calls.filter(([channel]) => channel === 'pull-requests.watch-changed')
-    expect(sent.map(([, state]) => state)).toEqual([
-      { on: true, at: null },
-      { on: true, at: expect.any(Number) },
-      { on: true, at: expect.any(Number), reason: 'signed-out' }
-    ])
-    expect(other.send).not.toHaveBeenCalled()
+    const refused = { change: { on: true, at: expect.any(Number), reason: 'signed-out' } }
+    await vi.waitFor(() => expect(state.elements.at(-1)).toMatchObject(refused))
+    expect(elsewhere.elements).toMatchObject([{ snapshot: { on: false, at: null } }])
+    // Schließt der Ordner, endet sein Strom mit einem Grund statt still offen zu bleiben.
+    opened.dispose()
+    await vi.waitFor(() => expect(state.elements.at(-1)).toEqual({ reason: 'environment-not-open' }))
+    await Promise.all([state.stop(), elsewhere.stop()])
   })
 
   it('meldet jede Art von Änderung mit ihrer Nutzlast, einen Fork nie', async () => {
