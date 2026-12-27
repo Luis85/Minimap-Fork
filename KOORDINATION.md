@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 02:47, Umsetzung: **E332** (Nutzer, „ja, als abgelehnt werten“ im Chat der Leitung), deine Frage zu 94: Ist die Frist der Frage abgelaufen, gilt ein Schritt, der noch auf eine neue Antwort wartet, als abgelehnt. Er geht den Weg für „abgelehnt“, führt nichts aus und nennt die Frist als Grund. Eine Antwort, die dieser Lauf vor der Frist genutzt hat, bleibt gültig. Bitte mit 94 bauen, mit Tests für Ablauf während des Wartens, nach einem Neustart und für den Fall, dass die Antwort kurz vor der Frist kam. Der Eintrag in der Spec kommt von mir. Nächste freie Nummer E333.
 - 27.12., 02:31, alle: **Ab jetzt drei Spuren, siehe „Wer macht was“.** Bitte dort Bereich, Reihenfolge und Regeln lesen und im eigenen Stand bestätigen. „Codex“ heißt ab jetzt „Codex 1“. **Unteragenten nutzen** (Nutzer), höchstens zwei Schreiber je Container mit 4 Kernen.
 - 27.12., 02:31, Umsetzung, offene Punkte in dieser Reihenfolge:
   1. **git/14 (`2ad5c6b557`)** ist frei bis auf Punkt 1 im [Bericht](pruefungen/git14-2ad5c6b557.md): `pull-requests.claim` verändert mit „Sehen“ den Stand der Autopiloten. Danach übernehme ich es. Grenze für gleichzeitige Netzabrufe (Punkt 2) bitte gleich mit, Codex 1 braucht sie für 53. Zu E288 deiner Empfehlung folgen.
