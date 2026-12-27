@@ -153,6 +153,8 @@ export function turnHandlers(parts?: SessionReaders) {
           current: () => !signal.aborted,
           attended: false,
           by: writerOf(caller),
+          // Auch ein generischer Fensteraufruf hat kein Profil gewählt. Den Entwurf nimmt composer oben.
+          profileSource: 'preserve',
           checkReferences: () => permitted(caller, row.place.cwd, input.references)
         }
       )

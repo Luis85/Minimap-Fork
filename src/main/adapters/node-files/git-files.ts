@@ -9,7 +9,15 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { absolutePath, childEntry, ROOT_ENTRY } from '../../../shared/brands'
 import { environmentFiles } from './text-files'
 import { containsPath, isRelativeInside } from '../../../shared/path-containment'
-import type { FileCopy, FileStart, GitFiles, PlainCopy, PreparationFiles, WorktreeFiles } from '../../ports/git-files'
+import type {
+  FileCopy,
+  FileStart,
+  GitFiles,
+  PlainCopy,
+  PreparationFiles,
+  SureKind,
+  WorktreeFiles
+} from '../../ports/git-files'
 import { pathPlatform } from '../platform'
 import { decodeText } from '../../../shared/text-shape'
 import { reviewPath } from '../../../shared/git/review-diff'
@@ -154,6 +162,22 @@ async function absentEntry(entry: string): Promise<boolean> {
   }
 }
 
+const isMissing = (error: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes(codeOf(error) ?? '')
+
+/** Folgt Verweisen wie `stat`; einer ins Leere ist `unknown`, denn seinen Namen gibt es. */
+async function sureKind(entry: string): Promise<SureKind> {
+  try {
+    const info = await stat(entry)
+    return info.isDirectory() ? 'directory' : info.isFile() ? 'file' : 'other'
+  } catch (error) {
+    if (!isMissing(error)) return 'unknown'
+  }
+  return lstat(entry).then(
+    () => 'unknown',
+    (error: unknown) => (isMissing(error) ? 'missing' : 'unknown')
+  )
+}
+
 type NodeGitFiles = GitFiles & WorktreeFiles & PreparationFiles
 
 export const nodeGitFiles: NodeGitFiles = {
@@ -183,13 +207,10 @@ export const nodeGitFiles: NodeGitFiles = {
   secureFile,
   bareHead,
   async kind(entry) {
-    try {
-      const info = await stat(entry)
-      return info.isDirectory() ? 'directory' : info.isFile() ? 'file' : undefined
-    } catch {
-      return undefined
-    }
+    const found = await sureKind(entry)
+    return found === 'directory' || found === 'file' ? found : undefined
   },
+  sureKind,
   async readText(file) {
     try {
       // Nie größer als ein paar Zeilen. Mehr ist kein `HEAD` und keine `.git`-Datei.

@@ -319,3 +319,33 @@ describe('nodeGitFiles.realPath: beobachtetes Fehlen eines Arbeitsordners (M2-91
     expect(onAbsent).toHaveBeenCalledExactlyOnceWith()
   })
 })
+
+describe('nodeGitFiles.sureKind: „gibt es nicht“ und „nicht feststellbar“ (git/08)', () => {
+  let root: string
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'minimap-git-files-'))
+    await mkdir(join(root, 'ordner'))
+    await writeFile(join(root, 'datei'), '')
+  })
+  afterEach(() => rm(root, { recursive: true, force: true }))
+
+  it.each([
+    ['ordner', 'directory'],
+    ['datei', 'file'],
+    ['fehlt', 'missing'],
+    ['fehlt/HEAD', 'missing'],
+    ['datei/HEAD', 'missing']
+  ] as const)('%s ist %s', async (name, kind) => {
+    expect(await nodeGitFiles.sureKind!(join(root, name))).toBe(kind)
+    expect(await nodeGitFiles.kind(join(root, name))).toBe(kind === 'missing' ? undefined : kind)
+  })
+
+  it('ein Verweis ins Leere oder auf sich selbst ist unknown, nicht missing', async () => {
+    await symlink(join(root, 'weg'), join(root, 'leer'), 'junction')
+    await symlink(join(root, 'kreis'), join(root, 'kreis'), 'junction')
+    for (const name of ['leer', 'kreis']) {
+      expect(await nodeGitFiles.sureKind!(join(root, name)), name).toBe('unknown')
+      expect(await nodeGitFiles.kind(join(root, name)), name).toBeUndefined()
+    }
+  })
+})

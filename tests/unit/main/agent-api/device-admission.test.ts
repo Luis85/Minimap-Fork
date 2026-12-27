@@ -136,3 +136,27 @@ describe('Zulassung am Gerätetor', () => {
     expect(call(operation)).toHaveProperty('caller')
   })
 })
+
+it.each([
+  ['sessions.send', 'prompt', false, false, true],
+  ['sessions.steer', 'prompt', false, false, true],
+  ['remote.input', 'prompt', false, false, true],
+  ['remote.input', 'key', false, true, false],
+  ['remote.input', 'text', true, false, true],
+  ['sessions.answer', '', true, false, true],
+  ['sessions.answer', '', false, true, false],
+  ['sessions.start', 'native', false, true, true],
+  ['sessions.start', 'native', true, false, false],
+  ['sessions.interrupt', '', false, true, true],
+  ['sessions.interrupt', '', true, false, true],
+  ['sessions.interrupt', '', false, false, false]
+] as const)(
+  'prüft bei %s (%s) genau das nötige Recht nach (control %s, start %s)',
+  (operation, kind, control, start, ok) => {
+    const { call, devices } = setup()
+    const result = call(operation, 'A', kind)
+    if ('reason' in result) throw Error(result.reason)
+    devices.set('A', { id: 'A', control, start })
+    expect(result.recheck()).toBe(ok ? undefined : 'access-revoked')
+  }
+)

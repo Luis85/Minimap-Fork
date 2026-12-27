@@ -313,6 +313,20 @@ it('sendet kein Enter, wenn sich der Arbeitsordner nach dem Einfügen auf den Da
   expect(write.mock.calls).toEqual([['\x1b[200~Test\x1b[201~']])
 })
 
+it('sendet trotz gültiger Kopplung kein Enter, wenn nach dem Einfügen die Freigabe des Aufrufs endet', async () => {
+  const { device, write } = setup()
+  const caller = device()
+  const { stream, first } = await openScreen(caller)
+  await stream.return?.()
+  const result = await caller.call(
+    typing.operation,
+    { ...typing.input, sequence: first.sequence },
+    { deviceCurrent: () => write.mock.calls.length === 0 }
+  )
+  expect(result).toHaveProperty('reason')
+  expect(write.mock.calls).toEqual([['\x1b[200~Test\x1b[201~']])
+})
+
 it.each([
   { input: { kind: 'key', key: 'enter' }, afterPaste: false },
   { input: { kind: 'text', text: 'Antwort' }, afterPaste: false },
