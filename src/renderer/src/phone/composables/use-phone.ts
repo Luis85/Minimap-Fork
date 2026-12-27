@@ -18,6 +18,7 @@ import { useGroups } from './use-groups'
 import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
+import { useLastChat } from './use-last-chat'
 import { useLastPlace } from './use-last-place'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
@@ -52,6 +53,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     route,
     trail,
     go: move,
+    reopen,
     reset: startOver,
     wayBack,
     wayForward,
@@ -204,8 +206,13 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     go(to)
     news.value = text
   }
+  const lastChat = useLastChat({ route, rows, project: projects.name, reading })
   const { toTab } = useProjectGate({
-    ...{ route, opened, rows, projects, go },
+    ...{ route, opened, rows, projects, go, chat: lastChat },
+    reopen({ session, place }) {
+      reopen({ tab: 'chats' }, { tab: 'chats', session }, place)
+      settle()
+    },
     refuse() {
       // Wer schon dort ist, behält den Weg nach vorn.
       if (!samePlace(route.value, home())) go(home())
@@ -245,6 +252,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   watch(paired, (now) => {
     if (now) return
     startOver()
+    lastChat.forget()
     settle()
     forgetPlace()
     rows.value = undefined
