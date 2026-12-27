@@ -26,13 +26,13 @@ Der Nutzer am 27.12.2026: „In der more about this chat modal sollten die erste
 
 ## Abnahmekriterien
 
-- [ ] Ein Abschnitt „Erstellt“ nennt alle Seiten, die der Agent dieser Session angelegt hat, mit Titel, Art und Zeitpunkt der letzten Änderung, die neuesten zuerst. Jede steht einmal da, auch nach vielen Aktualisierungen.
+- [x] Ein Abschnitt „Erstellt“ nennt alle Seiten, die der Agent dieser Session angelegt hat, mit Titel, Art und Zeitpunkt der letzten Änderung, die neuesten zuerst. Jede steht einmal da, auch nach vielen Aktualisierungen.
   - Prüfung: standard · Unit-Test, Komponententest
 - [ ] Ein Tipp öffnet den neuesten Stand, „Zurück“ führt wieder ins Blatt an dieselbe Stelle. Was sich nur am Rechner öffnen lässt, sagt das.
   - Prüfung: standard · Komponententest · Nutzer
 - [ ] Die Liste ist nach Neuladen, Neustart der App und App-Update vollständig, ebenso nach dem Beenden der Session und nach Archivieren und Wiederherstellen.
   - Prüfung: critical · Integrationstest
-- [ ] Ein Bericht verschwindet nicht durch die Frist von 30 Tagen, solange es die Session gibt, auch wenn der Agent ihn geschlossen hat.
+- [x] Ein Bericht verschwindet nicht durch die Frist von 30 Tagen, solange es die Session gibt, auch wenn der Agent ihn geschlossen hat.
   - Prüfung: critical · Unit-Test mit gestellter Uhr
 - [ ] Bei mehr als fünf Seiten stehen die neuesten fünf da, der Rest öffnet sich mit einem Tipp. Ohne Seiten fehlt der Abschnitt. Kontingent und Kontext bleiben oben ohne Rollen sichtbar.
   - Prüfung: review · Komponententest, Bilder bei 390 und 320 px · Nutzer
@@ -48,3 +48,4 @@ Der Nutzer am 27.12.2026: „In der more about this chat modal sollten die erste
   - Die Frist von 30 Tagen beginnt für die Seiten eines Chats erst, wenn er endgültig gelöscht ist. Lässt sich das nicht lesen, gilt der Chat als vorhanden.
   - **Grenze:** Das gilt für Chats aus Minimap. Seiten fremder Sessions behalten die 30 Tage, und dort gibt es kein „Erstellt“.
   - „Zurück“ aus einer Seite führt in denselben Reiter auf dieselbe Zeile.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 4 belegt. Offen: 3: Integrationstest. 6: Test der Liste an einem Zweig. 2, 5: Nutzer.

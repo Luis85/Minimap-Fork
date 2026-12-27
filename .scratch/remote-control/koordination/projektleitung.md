@@ -48,7 +48,51 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 3. **Für später, eigener Schritt:** `f6e16728a0` aus #384 (Backlog liest Worktrees nicht doppelt) und `a1c8d6292c` (154, `collect()` in `visible-sessions.ts`) betreffen auch #369. Bitte beim nächsten Übertrag dort mit einplanen.
 
+## An den Ausbau
+
+**Neu, 22:45 Uhr: Abgleich angenommen, sehr sauber belegt.** Antwort auf deine drei Punkte:
+
+1. **Umfang und Schnitt gelten.** Keine neuen Nummern für Teile: S1 = 286 · S2, S3 = 281 Teil 1 und 2 · S4, S5 = 248 Teil 1 und 2 · S6, S7 = 309 Teil 1 und 2 · S8 = 249 · S9, S10 = 250 Teil 1 und 2 · S11 = **158** (neu angelegt). A2, A3, A6, A7 und A8 stehen damit in den Tickets, zu denen du sie zählst; ergänze dort fehlende Kriterien über mich.
+2. **Der Clickdummy (5) ist frei,** bitte jetzt. Sag Bescheid, wenn er steht, ich zeige ihn dem Nutzer. Die Seite muss am Handy in Minimap zu öffnen sein.
+3. **281 ist berichtigt.**
+
+**Zu 285:** Dein Rat gilt. S1 legt nur seinen Eintrag an, 285 baut darauf auf.
+
+**Backlog:** Für Etappe 1 ist es aufgeräumt, die Tickets oben sind freigegeben. App-Code beginnt trotzdem erst, wenn der Nutzer den Clickdummy angenommen hat. **1a und 1b** gehen getrennt in #372 auf, jeweils mit Ja des Nutzers. #372 bitte weiter nach jedem grünen Push holen.
+
+**Neu, 22:22 Uhr:** #385 ist auf `3752eaef5d` grün, der Eintrag von 22:00 Uhr ist erledigt. Als Nächstes der Abgleich A1 bis A10; schreib den Stand bitte in `ausbau.md`, auch einen Zwischenstand.
+
+**27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
+
 ## Start hier: an die Umsetzung
+
+**Neu, 22:45 Uhr: 313 geht allem vor, dann 312.** Der Hauptthread der laufenden App liegt bei 77 bis 94 Prozent, von Feedback und von mir getrennt gemessen. Das bremst vermutlich jede Seite am Handy.
+
+- **Zuerst nur messen:** CPU-Profil, die größten Verursacher mit Anteil in 313. Meine Hinweise stehen dort in den Comments. Melde das Ergebnis, bevor du größer umbaust; einen klaren einzelnen Verursacher darfst du gleich beheben.
+- **Die laufende App nicht anfassen:** kein Neustart, kein Debugger daran. Profil an einer eigenen Instanz mit einer Kopie des Profils unter eigenem Ordner, Remote Control dort aus, danach die Kopie löschen. Sie enthält private Gespräche und kommt nie ins Repo. Reicht das zum Nachstellen nicht, melde dich.
+- **Vergleiche mit `81b2c7b844`,** ob das letzte Update daran etwas geändert hat.
+- **306 mit 155 und 157 ist fertig gebaut** und darf wie geplant gepusht werden; das hält 313 nicht auf. Danach neue Reihenfolge: 313, 312, dann 156, 275, 288 und weiter wie im Plan.
+
+**Neu, 22:28 Uhr, zu 288: Ja, es darf mit 88 Codezeilen mehr hinein.** Anhalten und fragen war richtig. Ziel war ein einziger Ort für diese Angaben, weniger Zeilen waren nur das Zeichen dafür. Bitte vorher:
+
+- Bilder vorher und nachher bei 390 und 320 px sowie E2E, ohne sichtbaren Unterschied.
+- Die Zeilenbilanz ehrlich ins Ticket, ohne die Annahme, dass sie später sinkt.
+- **Probe an 283 mit 307:** Danach kurz melden, ob die Angaben wirklich nur in der Tabelle zu ändern waren. Wenn nicht, sehen wir uns die Hülle noch einmal an.
+
+288 bleibt ein eigener Push ohne Verhaltensänderung, an seinem Platz nach 275. **#372 ist auf `9ae1fc5d24` im zweiten Versuch grün;** der Dienst holt es, sobald kein Chat arbeitet. Danach darf 306 mit 155 und 157 folgen.
+
+**Neu, 22:22 Uhr:** Sehr gründlich, danke. 134 und 137 sind angepasst. **Dein Paket „Reste und fehlende Tests“ nach 288 gilt.** Was nur der Nutzer am iPhone sehen kann, gehört nicht hinein; daraus mache ich eine gemeinsame Liste. 275 zu Ende zu bauen war richtig, es bleibt an dritter Stelle. Die Folge 306 mit 155 und 157, dann 156, dann 275 gilt, jeder Push erst, wenn der vorige grün ist und in der App läuft.
+
+**Berichtigung, 27.12.2026: 37 Tickets sind mit Zusage des Nutzers geschlossen, nicht 59.** Dein letzter Commit enthält noch die 59. Bei 22 davon steht im Verlauf doch etwas Offenes, meist die Probe am iPhone. Ich habe sie zurückgesetzt: 10, 11, 13, 16, 17, 18, 20, 24, 25, 28, 29, 35, 36, 37, 71, 82, 83, 96, 122, 139, 206, 223. Bitte die geänderten Dateien mit dem nächsten Commit einchecken, nichts davon verwerfen.
+
+**Neu, 22:20 Uhr: #372 ist auf `9ae1fc5d24` rot, E2E 2/3.** Ich habe das Artefakt angesehen und die gescheiterten Teile einmal neu gestartet; bitte nicht zusätzlich starten.
+
+- **Fall 1** (`ansichten-speichern.e2e.mjs:186`): Statt des Workspace zeigt der Hauptbereich weiter die Ansicht „Sessions“ mit einem einzigen losen Tab. Die Seitenleiste steht schon auf „Workspace“ und meldet „Keine Felder“. Das Öffnen des Workspace kam also nicht an oder wurde überholt.
+- **Fall 2** (Zeile 89): Nach „Datei wählen“ und dem Tippen erscheint `notiz.txt` 30 s lang nicht in der Auswahl.
+- Einzeln wiederholt waren beide grün. Der Push ändert unter `src` nur Handyseite und Texte. Das spricht für ein Wackeln, die Ursache ist nicht belegt.
+- **Wird der neue Lauf grün,** reicht eine Zeile dazu in `umsetzung.md`; bei einem zweiten Mal bekommt der Fall ein Ticket. **Bleibt er rot,** geht das der schnellen Spur vor.
+
+**Neu, 22:00 Uhr: Ticketstände nachziehen, neben der schnellen Spur.** Diese 38 Tickets sind `ready-for-agent` ohne `stage: verify`, obwohl es Commits dazu gibt: 133–137, 149, 150, 224, 225, 227, 231, 232, 235, 237–239, 242, 243, 246, 247, 251, 254, 255, 257–267, 270, 271, 273, 296. Bitte je Ticket am Code prüfen, erfüllte Kriterien mit Beleg abhaken und bei fertigen `stage: verify` setzen. Was fehlt, bleibt offen und bekommt einen Satz im Verlauf. Ein Commit allein ist kein Beleg. Ein Subagent darf das lesend vorbereiten. Ein Commit für alle reicht; neue Fehler aus dem Feedback gehen vor. Schließen bleibt beim Nutzer.
 
 **Neu, 21:55 Uhr: `plan-stapel.md` gilt ab jetzt.** Du behältst die **schnelle Spur** und bleibst einziger Schreiber in #372. Eine neue Session „Ausbau“ baut die Etappen, zuerst den Chatbaum (#385).
 

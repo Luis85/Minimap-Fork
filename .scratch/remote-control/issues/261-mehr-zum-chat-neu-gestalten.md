@@ -34,11 +34,11 @@ Drei Entwürfe mit denselben echten Angaben, hell und dunkel:
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau liegen drei Entwürfe als Seite vor, die der Nutzer am iPhone öffnet, mit einem kurzen und einem sehr vollen Chat. Er wählt einen, die Wahl steht hier.
+- [x] Vor dem Bau liegen drei Entwürfe als Seite vor, die der Nutzer am iPhone öffnet, mit einem kurzen und einem sehr vollen Chat. Er wählt einen, die Wahl steht hier.
   - Prüfung: review · am iPhone · Nutzer
-- [ ] Kontext und Kontingent stehen beim Öffnen ohne Rollen da, auch bei einem vollen Chat.
+- [x] Kontext und Kontingent stehen beim Öffnen ohne Rollen da, auch bei einem vollen Chat.
   - Prüfung: standard · Test im Browser bei 390 × 844 und 320 px
-- [ ] Keine heutige Angabe geht verloren; was nicht sofort zu sehen ist, ist mit einem Tipp erreichbar.
+- [x] Keine heutige Angabe geht verloren; was nicht sofort zu sehen ist, ist mit einem Tipp erreichbar.
   - Prüfung: standard · Komponententest
 - [ ] Beim Nachladen von Angaben springt das Blatt nicht, und es öffnet nicht langsamer als heute.
   - Prüfung: standard · Test im Browser, der Lage und Zeit misst
@@ -62,3 +62,4 @@ Drei Entwürfe mit denselben echten Angaben, hell und dunkel:
   - Kleinster Kontrast 7,46:1. Die Handyseite gibt es nur dunkel, darum ist Hell nicht geprüft.
   - Der Reiter „Verlauf“ rollt bei vielen Seiten und voller Aktivität weiterhin.
   - Bei fremden Sessions steht unter „Umgebung“ nur, was der Rechner weiß.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3 belegt. Offen: 4: Zeit beim Öffnen nicht gemessen. 5: große Schrift und Vorleser. 6: Nutzer.

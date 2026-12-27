@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 225: Vor und Zurück gehen mit einem Wisch von überall
 
 **What to build:** In der Homescreen-App führt ein Wisch nach rechts von jeder Stelle des Bildschirms zurück und ein Wisch nach links wieder vor, nicht nur vom äußersten Rand.
@@ -38,7 +42,7 @@ Der Nutzer am 26.12.2026, nachdem 201 am iPhone lief: „das wischen ist komisch
   - Prüfung: standard · Komponententest · manual
 - [ ] Der Wisch vom Rand geht weiter wie in 201, auch über Codeblöcken. Zurückziehen bricht ab, und ein Wisch bewegt genau eine Ansicht.
   - Prüfung: standard · vorhandene Tests · manual
-- [ ] In Safari und auf Android bleibt es bei der Geste des Browsers.
+- [x] In Safari und auf Android bleibt es bei der Geste des Browsers.
   - Prüfung: standard · vorhandene Tests
 
 ## Comments
@@ -46,3 +50,4 @@ Der Nutzer am 26.12.2026, nachdem 201 am iPhone lief: „das wischen ist komisch
 - 26.12.2026, Feedback: Annahme: Der Wisch wechselt weiter nicht zwischen den Reitern der unteren Leiste. Wie weit man in der Mitte wischen muss, ist am iPhone abzustimmen; dort darf es mehr sein als am Rand.
 - 26.12.2026, Projektleitung: Angenommen, zusammen mit 224 und 133, weil beide Gesten dieselben Zeilen betreffen.
 - 27.12.2026, Umsetzung: **Gebaut**, zusammen mit 133, örtlich auf `halt/133`. Mitten im Inhalt gilt der Wisch ab 104 px, ein schneller ab 48 px; am Rand bleiben 72 und 28 px. Er muss dort anderthalbmal so weit quer wie senkrecht gehen. Tabellen und Auszüge in Berichten zählen wie Mindmap und Terminal: Dort gilt nur der Rand. Die geänderte Erwartung aus 201: Ein Wisch mitten im Inhalt wechselt jetzt die Ansicht. Die Maße sind am iPhone abzustimmen.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 7 belegt. Offen: 1–6: iPhone; Komponententests dazu gibt es.

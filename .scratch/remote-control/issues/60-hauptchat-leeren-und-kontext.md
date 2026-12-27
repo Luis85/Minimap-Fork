@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 60: Hauptchat leeren, und wie voll sein Kontext ist
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20, 61, 62
 
@@ -36,3 +37,4 @@ Vom Nutzer am 25.12.2026: „ich brauche auch die möglichkeit einen hauptchat z
 - 25.12.2026: Ohne Messwert (direkt nach dem Verdichten oder wenn der Anbieter nichts nennt) bleibt der Kreis als Weg zum Leeren stehen. Vom Handy ist das geleerte Gespräch danach nicht mehr zu lesen, siehe Ticket 65.
 - 26.12.2026: Gebaut, `Entwurf grün` für `b27efff720` ([Lauf 51862974244](https://github.com/MichaelKayos/Minimap/actions/runs/51862974244)).
 - 26.12.2026: Archivieren ersetzt „Chat leeren“, siehe Tickets 67 und 69. Die Anzeige des Kontexts bleibt.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.
