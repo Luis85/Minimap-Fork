@@ -32,6 +32,10 @@ function turnOptions(
   return ownerOptions(entry) ?? { model: draft.options.model, effort: null, profile: 'read-only' }
 }
 
+function deviceDraft(draft: NativeDraft, { model, effort, profile }: Turn['owner']): NativeDraft {
+  return { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
+}
+
 interface Parts extends ReturnType<typeof conversationAccess> {
   entry: NativeEntry
   harness: HarnessRuntime
@@ -117,10 +121,7 @@ export function nativeTurns({
       if (repeated) return repeated
       if (!ready()) return { reason: 'busy' }
       const owner = turnOptions(entry, draft, by, profileSource)
-      if (profileSource === 'device') {
-        const { model, effort, profile } = owner
-        draft = { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
-      }
+      if (profileSource === 'device') draft = deviceDraft(draft, owner)
       return await dispatch(draft, { fence: turn.fence, owner }, guard, attended, currentPermission, handover, glance)
     } finally {
       finishIdle(turn.fence)
