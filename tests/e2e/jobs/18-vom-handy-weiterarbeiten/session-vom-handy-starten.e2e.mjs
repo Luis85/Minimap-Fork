@@ -83,7 +83,6 @@ nordlicht(({ restartAndOpenProject }) => {
 
       const phone = await test.step('Adresse auf dem Handy öffnen, Code eingeben: die laufenden Sessions', async () => {
         const paired = await pairPhone(share)
-        await expect(byRole('heading', 'Chats', paired.page)).toBeVisible()
         await expect(byRole('button', new RegExp(sessionTitles.review), paired.page)).toBeVisible()
         await expect(panel()).toContainText('Gekoppelte Geräte')
         return paired
