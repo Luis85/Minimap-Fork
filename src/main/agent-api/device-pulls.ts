@@ -10,19 +10,19 @@ export function pullView(original: AgentOperation): DeviceView | undefined {
   if (original.kind === 'stream' || original.effect !== 'read' || original.access !== 'see') return
   const { id } = original
   if (id === 'pull-requests.list') {
-    const operation = { ...original, id, input: deviceInputs[id], output: remotePullList }
-    const handler: OperationHandler<typeof operation> = {
+    const operation = { ...original, id, input: deviceInputs[id], output: remotePullList } as const
+    const handler = {
       scope: callerScope,
       async run({ input, device }) {
         const value = await device?.targets.pulls?.list(input.project)
         return value ? { ok: true, value } : { reason: 'outside-scope' }
       }
-    }
+    } satisfies OperationHandler<typeof operation>
     return { operation, handler }
   }
   if (id === 'pull-requests.inspect') {
-    const operation = { ...original, id, input: deviceInputs[id], output: remoteInspection }
-    const handler: OperationHandler<typeof operation> = {
+    const operation = { ...original, id, input: deviceInputs[id], output: remoteInspection } as const
+    const handler = {
       scope: callerScope,
       async run({ input, device, signal }) {
         const value = await device?.targets.pulls?.inspect(input.project, input.id, signal)
@@ -34,7 +34,7 @@ export function pullView(original: AgentOperation): DeviceView | undefined {
         }
         return { ok: true, value }
       }
-    }
+    } satisfies OperationHandler<typeof operation>
     return { operation, handler }
   }
 }

@@ -42,9 +42,9 @@ export function deviceCatalog(operations: OperationCatalog, kernel: Kernel) {
     const input = deviceInput(operation.id)
     return input ? { ...selected, input } : selected
   })
-  function handlerFor(id: string, handler: AnyOperationHandler | undefined, device: boolean) {
+  function selectHandler(id: string, handler: AnyOperationHandler | undefined, device: boolean) {
     if (!device || !handler || handler.device === true) return handler
     return handlers.get(id)
   }
-  return { operations: catalog, handlerFor }
+  return { operations: catalog, selectHandler }
 }
