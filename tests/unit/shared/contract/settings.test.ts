@@ -27,6 +27,9 @@ describe('Vertrag der Einstellungen (app-rahmen/50)', () => {
     expect(v.is(settings.saveServers.input, { all: { set: plain }, folder: { set: kept, replaces: 'x' } })).toBe(true)
     expect(v.is(settings.saveServers.input, { all: { remove: 'x' } })).toBe(true)
     expect(v.is(settings.saveServers.input, { all: list(ref) })).toBe(false)
+    // Was von einem halben Verschieben schon steht, geht nur mit Verweis hinaus.
+    expect(v.is(settings.saveServers.output, { reason: 'failed', written: kept })).toBe(true)
+    expect(v.is(settings.saveServers.output, { reason: 'failed', written: plain })).toBe(false)
     expect(v.is(settings.changed.value, { key: 'ollamaMcpServers', value: list(ref) })).toBe(true)
     expect(v.is(settings.changed.value, { key: 'ollamaMcpServers', value: list('geheim') })).toBe(false)
     expect(v.is(settings.all.output, { ...settingDefaults(), ollamaFolderMcpServers: { '/a': list('geheim') } })).toBe(false) // prettier-ignore

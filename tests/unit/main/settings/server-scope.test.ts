@@ -84,18 +84,20 @@ describe('Der Klartext liegt noch an der alten Stelle', () => {
 
 describe('Ein Schreiben scheitert', () => {
   it.each([
-    ['der Ordner', forAll, toFolder, APP_FILES.folderSettings],
-    ['der Ordner als Zweites', inFolder, toAll, APP_FILES.folderSettings],
-    ['alle Ordner', inFolder, toAll, APP_FILES.settingValues],
-    ['alle Ordner als Zweites', forAll, toFolder, APP_FILES.settingValues]
-  ])('%s: Server und Wert bleiben, und der zweite Versuch gelingt', async (_case, old, move, file) => {
+    ['der Ordner', forAll, toFolder, APP_FILES.folderSettings, false],
+    ['der Ordner als Zweites', inFolder, toAll, APP_FILES.folderSettings, true],
+    ['alle Ordner', inFolder, toAll, APP_FILES.settingValues, false],
+    ['alle Ordner als Zweites', forAll, toFolder, APP_FILES.settingValues, true]
+  ])('%s: Server und Wert bleiben, und der zweite Versuch gelingt', async (_case, old, move, file, isHalf) => {
     profile.write('settings.json', old)
     let isBroken = false
     const settings = profile.start(failing(file, () => isBroken))
     await settings.bringSecrets()
     const servers = refs(settings)
     isBroken = true
-    expect(await move(settings, servers)).toEqual({ reason: 'failed' })
+    // Nur bei einem halben Verschieben nennt die Antwort den Server, wie er am neuen Ort schon steht.
+    const written = servers.find(({ name }) => name === 'b')
+    expect(await move(settings, servers)).toEqual({ reason: 'failed', ...(isHalf && { written }) })
     expect(await settings.ollamaServers(a)).toEqual([b])
     expect(profile.secrets.values()).toEqual([SECRET])
     isBroken = false

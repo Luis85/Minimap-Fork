@@ -4,6 +4,7 @@
  * die Datei gesperrt war. Werte mit Namen darin ändert sie je Name, die je Ordner je Ordner und Name; sonst zählt der
  * Wert als Ganzes. Rein.
  */
+import { ACCESS_LEVELS } from '../../shared/agent-api/access'
 import type { SettingKey } from '../../shared/settings'
 import { asObject } from '../../shared/util/as-object'
 
@@ -12,6 +13,16 @@ const TABLES: Partial<Record<SettingKey, 'names' | 'folders'>> = {
   pluginSwitches: 'names',
   markdownImageAccess: 'folders',
   agentApiAccess: 'folders'
+}
+
+/**
+ * Was ein Wert erlaubt, vom Strengsten an; `undefined` steht für keinen Eintrag. Für Werte mit Rechten, die als Ganzes
+ * zählen, gilt aus vor an.
+ */
+const ORDER: Partial<Record<SettingKey, readonly unknown[]>> = {
+  pluginSwitches: ['off', undefined, 'on'],
+  markdownImageAccess: ['block', undefined, 'allow'],
+  agentApiAccess: ['off', undefined, ...ACCESS_LEVELS.filter((level) => level !== 'off')]
 }
 
 /** Ein Name mit seinem Wert, `undefined` für entfernt. Ohne `name` steht er für den Eintrag des Ordners selbst. */
@@ -65,6 +76,23 @@ export function createEdits(idOf: (folder: string) => string) {
     return { leaves: new Map([...new Map(all)].filter(([id, { value }]) => !same(known.get(id)?.value, value))) }
   }
 
+  /**
+   * Was von einer offenen Änderung bleibt, wenn statt `known` jetzt `stored` gespeichert ist: Einen Wert, den inzwischen
+   * jemand anders setzte, macht sie nur noch enger. `undefined`, wenn nichts bleibt. Nur für Werte mit Rechten.
+   */
+  function upheld(key: SettingKey, edits: Edits, known: unknown, stored: unknown): Edits | undefined {
+    const order = ORDER[key] ?? [false, true]
+    const holds = (value: unknown, before: unknown, now: unknown) =>
+      same(before, now) || order.indexOf(value) <= order.indexOf(now)
+    if ('whole' in edits) return holds(edits.whole, known, stored) ? edits : undefined
+    const [before, now] = [leavesOf(key, known), leavesOf(key, stored)]
+    const left = [...edits.leaves].filter(
+      ([id, leaf]) => isEntry(leaf) || holds(leaf.value, before.get(id)?.value, now.get(id)?.value)
+    )
+    if (left.length === edits.leaves.size) return edits
+    return left.length > 0 ? { leaves: new Map(left) } : undefined
+  }
+
   /** Der Wert aus seinen Teilen. */
   function valueOf(key: SettingKey, leaves: Leaves): unknown {
     const all = [...leaves.values()]
@@ -92,5 +120,5 @@ export function createEdits(idOf: (folder: string) => string) {
     return valueOf(key, merged)
   }
 
-  return { between, joined, patched }
+  return { between, joined, upheld, patched }
 }

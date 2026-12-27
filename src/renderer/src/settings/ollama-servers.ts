@@ -9,12 +9,11 @@
 import * as v from 'valibot'
 import {
   envOf,
-  mapEnv,
   mcpServerInput,
   type McpServerInput,
   type StoredMcpServer
 } from '../../../shared/local-agent/mcp-servers'
-import { canonicalJson } from '../../../shared/interactions/canonical-json'
+import { sameJson } from '../../../shared/interactions/canonical-json'
 import type { SecretRef } from '../../../shared/setting-definitions/secret'
 
 export type ServerScope = 'all' | 'folder'
@@ -108,20 +107,18 @@ export function serverOf(
 export const isTaken = (list: readonly { readonly name: string }[], name: string, replacing?: string): boolean =>
   list.some((item) => item.name === name && item.name !== replacing)
 
-/** Ein Verschieben, das scheiterte: Vielleicht steht der Server am neuen Ort schon, denn dorthin kommt er zuerst. */
-export interface TriedMove {
+/** Ein halb gelungenes Verschieben: Am neuen Ort steht `server` schon, wie ihn der Hauptprozess dort speicherte. */
+export interface HalfMove {
   readonly scope: ServerScope
-  readonly server: McpServerInput
+  readonly server: StoredMcpServer
 }
 
 /**
- * Der Server aus `list`, den das gescheiterte Verschieben `tried` dort ablegte: derselbe Name und Befehl, dieselben
- * Variablen. Deren Werte vergleicht es nicht, denn abgelegt stehen sie als Verweis da.
+ * Der Name des Servers, den `half` in `list` ablegte. Er muss noch genau so dastehen, auch mit denselben Verweisen: Sonst
+ * steht dort inzwischen ein anderer.
  */
-export function leftByMove(list: readonly StoredMcpServer[], tried: TriedMove | undefined): string | undefined {
-  const shapeOf = (one: McpServerInput) => canonicalJson(mapEnv<string | SecretRef, ''>(one, () => ''))
-  return tried && list.find((one) => shapeOf(one) === shapeOf(tried.server))?.name
-}
+export const leftByMove = (list: readonly StoredMcpServer[], half: HalfMove): string | undefined =>
+  list.find((one) => sameJson(one, half.server))?.name
 
 /** Ein Server in einer Zeile: Befehl mit Argumenten, oder die URL. */
 export const serverSummary = (server: StoredMcpServer): string =>

@@ -14,6 +14,11 @@ const docs: StoredMcpServer = { name: 'docs', transport: { type: 'http', url: 'h
 const token = { secret: '0b0e7a3c-6f0e-4d0b-9f43-2f6f1c1f0a11' }
 const files: StoredMcpServer = { name: 'files', transport: { type: 'stdio', command: 'npx', args: ['-y', 'files'] } }
 
+/** Zwei Server, die gleich aussehen: derselbe Name, Befehl und dieselbe Variable, aber ein anderer Wert. */
+const withToken = (secret: string) => ({ ...files, transport: { ...files.transport, env: { TOKEN: { secret } } } }) as StoredMcpServer // prettier-ignore
+const own = withToken(token.secret)
+const foreign = withToken('5d0f2a51-94f1-4a55-8a35-0c9a1f0d7b22')
+
 async function entry(
   options: { folder?: string; stored?: Partial<ReturnType<typeof settingDefaults>>; language?: 'de' | 'en' } = {}
 ) {
@@ -184,7 +189,7 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
       await wrapper.findAll('.edit')[0]!.trigger('click')
       await wrapper.get('.server-env').setValue(env)
       await wrapper.get('.server-scope').setValue('all')
-      api.settings.saveServers.mockResolvedValueOnce({ reason: 'failed' })
+      api.settings.saveServers.mockResolvedValueOnce({ reason: 'failed', written: inFolder })
       await wrapper.get('.save').trigger('click')
       api.emit('settings.changed', { key: 'ollamaMcpServers', value: [docs, inFolder] })
       await flushPromises()
@@ -224,7 +229,61 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
       expect(api.settings.saveServers).toHaveBeenCalledTimes(1)
       expect(wrapper.get('.server-form .state.error').text()).toBe('Name schon vergeben')
     })
+
+    it('auch einer mit gleichem Aufbau und anderem Wert', async () => {
+      const { wrapper, api } = await halfMoved()
+      api.emit('settings.changed', { key: 'ollamaMcpServers', value: [docs, foreign] })
+      await flushPromises()
+      await wrapper.get('.save').trigger('click')
+      expect(api.settings.saveServers).toHaveBeenCalledTimes(1)
+      expect(wrapper.get('.server-form .state.error').text()).toBe('Name schon vergeben')
+    })
+
+    it('und scheitert der zweite Versuch ganz, weiß das Formular noch vom ersten', async () => {
+      const { wrapper, api } = await halfMoved()
+      api.settings.saveServers.mockResolvedValueOnce({ reason: 'failed' })
+      await wrapper.get('.server-name').setValue('dateien')
+      for (let round = 0; round < 2; round += 1) {
+        await wrapper.get('.save').trigger('click')
+        await flushPromises()
+        expect(api.settings.saveServers).toHaveBeenLastCalledWith({
+          all: { set: { ...inFolder, name: 'dateien' }, replaces: 'files' },
+          folder: { remove: 'files' }
+        })
+      }
+    })
   })
+
+  describe.each(['duplicate', 'failed', 'unavailable'] as const)(
+    'Ein Verschieben, bei dem nichts geschrieben wurde (%s)',
+    (reason) => {
+      /** Der Ordner hat schon einen gleich aussehenden Server; das Fenster erfährt es erst mit der Antwort. */
+      async function refusedMove() {
+        const { wrapper, api } = await entry({ folder: '/demo', stored: { ollamaMcpServers: [own] } })
+        await wrapper.get('.edit').trigger('click')
+        await wrapper.get('.server-scope').setValue('folder')
+        api.settings.saveServers.mockResolvedValueOnce({ reason })
+        await wrapper.get('.save').trigger('click')
+        api.emit('settings.changed', { key: 'ollamaFolderMcpServers', value: { '/demo': [foreign] } })
+        await flushPromises()
+        return { wrapper, api }
+      }
+
+      it('ein zweiter Klick ersetzt den fremden Server nicht', async () => {
+        const { wrapper, api } = await refusedMove()
+        await wrapper.get('.save').trigger('click')
+        expect(api.settings.saveServers).toHaveBeenCalledTimes(1)
+        expect(wrapper.get('.server-form .state.error').text()).toBe('Name schon vergeben')
+      })
+
+      it('und zurück am alten Ort entfernt das Speichern ihn nicht', async () => {
+        const { wrapper, api } = await refusedMove()
+        await wrapper.get('.server-scope').setValue('all')
+        await wrapper.get('.save').trigger('click')
+        expect(api.settings.saveServers).toHaveBeenLastCalledWith({ all: { set: own, replaces: 'files' } })
+      })
+    }
+  )
 
   it('nennt unlesbare Listen und Klartext, der nicht umzog, als Wort', async () => {
     const { wrapper, api } = await entry({ folder: '/demo' })

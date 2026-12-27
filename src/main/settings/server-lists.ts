@@ -17,6 +17,9 @@
  * hinter dem Schlüsselbund, und bis es dran ist, hat ein anderes etwas entfernt. Angewandt wird sie auf die Liste, die
  * dann gespeichert ist, erst nach dem letzten Warten.
  *
+ * Scheitert ein Verschieben auf halbem Weg, sagt die Antwort, was am neuen Ort schon steht (`written`): Das Fenster kann es
+ * nicht erraten, denn dort steht vielleicht ein fremder Server, der gleich aussieht.
+ *
  * Nach außen gehen nur Verweise, auch für Klartext an der alten Stelle: Dafür gibt es Verweise, die nur dieser Lauf kennt.
  */
 import type { AbsolutePath } from '../../shared/brands'
@@ -354,12 +357,30 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
     return (listAt(folder) ?? []).some(({ name }) => !names.has(name))
   }
 
-  /** Eine nach der anderen, bis eine scheitert. */
-  function writeAll(lists: readonly ReadyList[], caller: SettingCaller): { reason: string } | undefined {
+  /** Eine nach der anderen, bis eine scheitert; `written` sind die davor. */
+  function writeAll(
+    lists: readonly ReadyList[],
+    caller: SettingCaller
+  ): { reason: string; written: readonly ReadyList[] } | undefined {
     const [last, first] = [lists.filter(losesServer), lists.filter((one) => !losesServer(one))]
-    for (const one of [...first, ...last]) {
+    const ordered = [...first, ...last]
+    for (const [index, one] of ordered.entries()) {
       const failed = write(one, caller)
-      if (failed) return failed
+      if (failed) return { ...failed, written: ordered.slice(0, index) }
+    }
+    return undefined
+  }
+
+  /** Der gesetzte Server, wenn seine Liste unter den geschriebenen ist, mit den Verweisen, die auch das Fenster bekommt. */
+  function writtenServer(
+    changes: readonly ServerListChange[],
+    lists: readonly ReadyList[],
+    written: readonly ReadyList[]
+  ): StoredMcpServer | undefined {
+    for (const [index, { change }] of changes.entries()) {
+      const ready = lists[index]
+      if (!('set' in change) || !ready || !written.includes(ready)) continue
+      return (listAt(ready.folder) ?? ready.list).find(({ name }) => name === change.set.name)
     }
     return undefined
   }
@@ -394,7 +415,7 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
   }
 
   /** Ob sich die Änderungen gerade machen lassen, gemessen an den Listen, wie sie jetzt gespeichert sind. */
-  function checked(changes: readonly ServerListChange[]): { reason: ServersRefusal } | undefined {
+  function checked(changes: readonly ServerListChange[]): ServersRefusal | undefined {
     if (changes.some(isBlind)) return refused('io')
     const reason = changes.map(refusalOf).find((one) => one !== undefined)
     // Das Fenster kannte den anderen Server vielleicht nicht.
@@ -405,7 +426,7 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
   async function save(
     changes: readonly ServerListChange[],
     caller: SettingCaller
-  ): Promise<{ ok: true } | { reason: ServersRefusal }> {
+  ): Promise<{ ok: true } | ServersRefusal> {
     if (!maySetRights(caller, false)) return { reason: 'not-allowed' }
     const early = checked(changes)
     if (early) return early
@@ -425,7 +446,9 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
     const failed = writeAll(lists, caller)
     tidy(added, before.values(), !failed)
     tell()
-    return failed ? refused(failed.reason) : { ok: true }
+    if (!failed) return { ok: true }
+    const written = writtenServer(changes, lists, failed.written)
+    return { ...refused(failed.reason), ...(written && { written }) }
   }
 
   /** Der Server mit seinen Variablen im Klartext; `undefined`, wenn sich eine nicht öffnen lässt: Ohne sie startet er nicht. */

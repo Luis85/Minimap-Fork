@@ -183,6 +183,14 @@ export function layeredSettings(
     return changes.filter(([folder, one]) => 'reason' in layer.setNow(folders, one, { caller, folder })).length > 0
   }
 
+  /** Liegt der Wert noch in der gesperrten alten Datei? Dann kennt ihn niemand, und was hier steht, ist nur der Ersatz. */
+  function isBehind(key: SettingKey): boolean {
+    // Zuerst fragen: Das holt den Umzug nach, wenn die Sperre vorbei ist.
+    if (!isWaiting()) return false
+    const step = stepOf(key)
+    return step !== undefined && !layer.hasMoved(step.version, step.target)
+  }
+
   return {
     load() {
       const read = rest.load()
@@ -196,8 +204,7 @@ export function layeredSettings(
       const { key, value } = change
       if (!movedKeys.includes(key)) return rest.save(change)
       // Eine Wahl ginge vor (E325), und was die gesperrte alte Datei zu diesem Ordner sagt, käme nie mehr herüber.
-      const step = stepOf(key)
-      if (isRights(key) && step && isWaiting() && !layer.hasMoved(step.version, step.target)) return { reason: 'io' }
+      if (isRights(key) && isBehind(key)) return { reason: 'io' }
       // Wer das Ereignis einer anderen hört, speichert vielleicht selbst etwas nach (`./choices.ts`).
       const outer = own
       own = appNames.get(key) ?? folderNames.get(key)
@@ -211,8 +218,7 @@ export function layeredSettings(
     folderId: (folder) => folderKey(folder, paths),
     fresh(key) {
       if (!isRights(key)) return undefined
-      isWaiting()
-      return layer.isBusy(targetOf(key)) ? undefined : valueAt(key)
+      return isBehind(key) || layer.isBusy(targetOf(key)) ? undefined : valueAt(key)
     },
     applied(key, value) {
       const name =

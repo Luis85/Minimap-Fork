@@ -111,6 +111,19 @@ describe('Bildregeln', () => {
     expect(profile.start().get('markdownImageAccess')[a]).toEqual({ 'z.example': 'block' })
   })
 
+  it('settings.json vor dem Umzug gesperrt: Setzen und wieder Entfernen lässt keine Freigabe zurück', async () => {
+    profile.write('settings.json', { markdownImageAccess: { [a]: { 'x.example': 'allow', 'z.example': 'block' } } })
+    const { lock, settings } = lockable(APP_FILES.settings, 'read')
+    expect(settings.all().markdownImageAccess).toEqual({})
+    choose(settings, images({ 'x.example': 'allow' }))
+    choose(settings, images({}))
+    lock.isBusy = 'no'
+    expect(settings.get('markdownImageAccess')[a]).toEqual({ 'z.example': 'block' })
+    await Promise.resolve()
+    void settings.shutdown()
+    expect(profile.start().applied('markdownImageAccess')[a]).toEqual({ 'z.example': 'block' })
+  })
+
   it('was ein anderer Prozess danach in einem anderen Ordner wählte, bleibt beim Nachholen', () => {
     const { lock, settings } = lockable(APP_FILES.folderSettings)
     settings.all()
@@ -138,6 +151,92 @@ it('Schalter: War die Datei nur beim Start gesperrt, löscht ein Klick kein gesp
   const switches = profile.start().get('pluginSwitches')
   expect(switches).toEqual({ [plugin!.id]: 'off', meins: 'on' })
   expect(isSwitchedOff(plugin!.id, corePlugins, switches)).toBe(true)
+})
+
+it('settings.json vor dem Umzug gesperrt: Ein an- und wieder abgeschalteter Schalter bleibt aus', () => {
+  profile.write('settings.json', { mcpEndpointAutoStart: true, pluginSwitches: { u: 'on' } })
+  const { lock, settings } = lockable(APP_FILES.settings, 'read')
+  const seen = settings.all().pluginSwitches
+  for (const value of [true, false]) choose(settings, { key: 'mcpEndpointAutoStart', value })
+  for (const u of ['on', 'off']) choose(settings, { key: 'pluginSwitches', value: { ...seen, u } })
+  lock.isBusy = 'no'
+  void settings.shutdown()
+  const next = profile.start()
+  expect(next.get('mcpEndpointAutoStart')).toBe(false)
+  expect(next.get('pluginSwitches')).toEqual({ u: 'off' })
+})
+
+describe('Ein anderer Prozess speicherte inzwischen etwas zum selben Eintrag', () => {
+  const FILES = {
+    mcpServerInbox: APP_FILES.settingValues,
+    pluginSwitches: APP_FILES.settingValues,
+    markdownImageAccess: APP_FILES.folderSettings
+  }
+  type Key = keyof typeof FILES
+  const inA = (value: object) => ({ [a]: value })
+
+  /** Hier wartet `mine`; der andere Prozess speichert nacheinander `theirs`, dann endet die Sperre. */
+  async function race(key: Key, before: unknown, mine: unknown, ...theirs: unknown[]): Promise<unknown> {
+    const other = profile.start()
+    choose(other, { key, value: before })
+    const { lock, settings } = lockable(FILES[key])
+    settings.all()
+    lock.isBusy = 'write'
+    choose(settings, { key, value: mine })
+    for (const value of theirs) {
+      choose(other, { key, value })
+      settings.get(key)
+    }
+    lock.isBusy = 'no'
+    const now = settings.get(key)
+    await Promise.resolve()
+    void settings.shutdown()
+    expect(settings.isSaved(key)).toBe(true)
+    const stored = profile.start().get(key)
+    expect(now).toEqual(stored)
+    return stored
+  }
+
+  it.each<[Key, unknown, unknown, unknown[]]>([
+    ['mcpServerInbox', false, true, [true, false]],
+    ['pluginSwitches', {}, { u: 'on' }, [{ u: 'off' }]],
+    ['markdownImageAccess', inA({}), inA({ h: 'allow' }), [inA({ h: 'block' })]]
+  ])('%s: Eine wartende Erlaubnis hebt die spätere Sperre nicht auf', async (key, before, mine, theirs) => {
+    expect(await race(key, before, mine, ...theirs)).toEqual(theirs.at(-1))
+  })
+
+  it.each<[Key, unknown, unknown, unknown]>([
+    ['mcpServerInbox', true, false, true],
+    ['pluginSwitches', {}, { u: 'off' }, { u: 'on' }],
+    ['markdownImageAccess', inA({}), inA({ h: 'block' }), inA({ h: 'allow' })]
+  ])('%s: Eine wartende Sperre kommt über die spätere Erlaubnis', async (key, before, mine, theirs) => {
+    expect(await race(key, before, mine, theirs)).toEqual(mine)
+  })
+
+  it('ein wartendes Entfernen löscht keine Sperre, die inzwischen dort steht', async () => {
+    const block = inA({ h: 'block' })
+    expect(await race('markdownImageAccess', inA({ h: 'allow' }), inA({}), block)).toEqual(block)
+  })
+
+  it('was der andere nicht berührte, holt die Wahl weiter nach', async () => {
+    const mine = inA({ h: 'allow', y: 'allow' })
+    const stored = await race('markdownImageAccess', inA({}), mine, inA({ h: 'block' }))
+    expect(stored).toEqual(inA({ h: 'block', y: 'allow' }))
+  })
+
+  it('ein wartendes „Beenden“ eines Zugriffs löscht kein „Aus“, das inzwischen dort steht', () => {
+    const at = (level?: 'see' | 'off') => ({ [a]: level ? { 'agent:codex': level } : {} })
+    const other = profile.start()
+    other.setAtGate('agentApiAccess', at('see'))
+    const { lock, settings } = lockable(APP_FILES.folderSettings)
+    settings.all()
+    lock.isBusy = 'write'
+    settings.setAtGate('agentApiAccess', at())
+    other.setAtGate('agentApiAccess', at('off'))
+    lock.isBusy = 'no'
+    void settings.shutdown()
+    expect(profile.start().get('agentApiAccess')).toEqual(at('off'))
+  })
 })
 
 it('lesbar, aber nicht zu schreiben: Minimap versucht es nicht bei jedem Lesen, und beim Beenden zuletzt', async () => {

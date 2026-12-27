@@ -7,7 +7,7 @@
  * Verweis, und ein neuer Wert kommt nur herein.
  */
 import * as v from 'valibot'
-import { mcpServerChange } from '../local-agent/mcp-servers'
+import { mcpServerChange, storedMcpServer } from '../local-agent/mcp-servers'
 import {
   isWindowKey,
   SETTING_KEYS,
@@ -54,13 +54,15 @@ export const settings = {
   /**
    * Eine Änderung an den MCP-Servern von Ollama: für alle Ordner, für den Ordner des Fensters oder, wenn ein Server den Ort
    * wechselt, beides in einem Zug. Eine Variable ist ein neuer Wert oder der Verweis, der bleiben soll. `duplicate`: Ein
-   * anderer Server an diesem Ort heißt schon so.
+   * anderer Server an diesem Ort heißt schon so. `written` steht bei `failed`, wenn der gesetzte Server trotzdem schon an
+   * seinem Ort steht und nur die andere Hälfte scheiterte: so, wie er dort gespeichert ist. Ohne ist nichts geschrieben.
    */
   saveServers: request('settings.save-servers', {
     in: v.object({ all: v.optional(mcpServerChange), folder: v.optional(mcpServerChange) }),
     out: v.union([
       v.object({ ok: v.literal(true) }),
-      refusal(['unavailable', 'failed', 'invalid', 'duplicate', 'not-allowed', 'no-folder'])
+      v.object({ reason: v.literal('failed'), written: v.optional(storedMcpServer) }),
+      refusal(['unavailable', 'invalid', 'duplicate', 'not-allowed', 'no-folder'])
     ])
   }),
   standing: request('settings.standing', { in: none, out: standing, reads: true }),

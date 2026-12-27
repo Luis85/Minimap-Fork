@@ -52,7 +52,7 @@ export const mcpServer = serverWith(plainValue)
 export type McpServer = v.InferOutput<typeof mcpServer>
 
 /** Ein Server, wie Einstellung und Fenster ihn kennen: je Variable der Verweis. */
-const storedMcpServer = serverWith(secretRefSchema)
+export const storedMcpServer = serverWith(secretRefSchema)
 export type StoredMcpServer = v.InferOutput<typeof storedMcpServer>
 
 /** Ein Server aus dem Formular: je Variable ein neuer Wert oder der Verweis, der bleiben soll. */

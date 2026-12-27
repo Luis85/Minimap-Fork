@@ -1,5 +1,6 @@
 import type { SettingChange, SettingKey, SettingValues, UnreadableSetting } from '../../shared/settings'
 import type { SecretFailure, SecretMoveResult } from '../../shared/setting-definitions/secret'
+import type { StoredMcpServer } from '../../shared/local-agent/mcp-servers'
 import { isOwner, type Caller } from '../../shared/agent-api/caller'
 import type { WindowConnection } from './connection'
 import type { StoredFailure } from './stored-content'
@@ -57,7 +58,10 @@ export interface SettingsStanding {
 }
 
 /** Warum die MCP-Server nicht gespeichert sind. `duplicate`: An dem Ort steht schon ein anderer Server dieses Namens. */
-export type ServersRefusal = SecretFailure | 'invalid' | 'duplicate' | 'not-allowed'
+export type ServersRefusal =
+  | { readonly reason: Exclude<SecretFailure, 'failed'> | 'invalid' | 'duplicate' | 'not-allowed' }
+  /** `written`: Der gesetzte Server steht trotzdem schon an seinem Ort, so gespeichert; nur der Rest scheiterte. */
+  | { readonly reason: 'failed'; readonly written?: StoredMcpServer }
 
 type Content = Readonly<Record<string, unknown>>
 

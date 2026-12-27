@@ -4,6 +4,10 @@
  * rückgängig. Sie wartet als Änderung (`./edits.ts`) und kommt über das, was die Datei dann sagt. Sobald sie sich wieder
  * lesen lässt, spätestens beim Beenden, versucht `catchUp` es noch einmal.
  *
+ * Eine Wahl, die etwas erlaubt, überschreibt dabei keinen Wert, den inzwischen jemand anders speicherte, etwa ein zweiter
+ * Minimap-Prozess: Dann bleibt der gespeicherte. Las dieser Lauf die Datei noch nie, zählt als bekannt, was er statt ihrer
+ * zeigte.
+ *
  * Ist die Datei beim Speichern nicht lesbar, schreibt niemand: Was darin steht, ginge verloren.
  */
 import type { SettingChange, SettingKey } from '../../shared/settings'
@@ -16,7 +20,7 @@ const WAIT_MS = 1_000
 const LONGEST_WAIT_MS = 60_000
 
 interface Open {
-  readonly edits: Edits
+  edits: Edits
   readonly caller: SettingCaller
   /** Frühestens dann der nächste Versuch. */
   due: number
@@ -30,7 +34,7 @@ export function createChoices(
   loaded: (key: SettingKey) => unknown,
   now: () => number
 ) {
-  const { between, joined, patched } = createEdits((folder) => store.folderId?.(folder) ?? folder)
+  const { between, joined, upheld, patched } = createEdits((folder) => store.folderId?.(folder) ?? folder)
   const open = new Map<SettingKey, Open>()
   /** Was zuletzt ohne die offenen Wahlen galt; `isRead`: so stand es in der Datei. */
   const base = new Map<SettingKey, { readonly value: unknown; readonly isRead: boolean }>()
@@ -39,8 +43,23 @@ export function createChoices(
 
   function read(key: SettingKey): { readonly value: unknown } | undefined {
     const fresh = store.fresh?.(key)
-    if (fresh) base.set(key, { value: fresh.value, isRead: true })
+    if (!fresh) return undefined
+    yieldTo(key, fresh.value)
+    base.set(key, { value: fresh.value, isRead: true })
     return fresh
+  }
+
+  /** Nimmt aus der offenen Wahl, was `stored` lockern würde, wenn es inzwischen jemand anders setzte. */
+  function yieldTo(key: SettingKey, stored: unknown): void {
+    const waiting = open.get(key)
+    if (!waiting || !hasRights(key)) return
+    const left = upheld(key, waiting.edits, baseOf(key).value, stored)
+    if (left) {
+      waiting.edits = left
+      return
+    }
+    open.delete(key)
+    writes.settle(key)
   }
 
   /** `stored` mit der offenen Wahl darüber. */
@@ -52,6 +71,8 @@ export function createChoices(
   /** Speichert, was offen ist, über dem frisch gelesenen Stand; `true`, wenn es ankam. */
   function save(key: SettingKey, { caller }: Open): boolean {
     const fresh = read(key)
+    // Beim Lesen erledigt: Was gespeichert ist, geht vor.
+    if (!open.has(key)) return true
     if (hasRights(key) && !fresh) writes.fail(key, 'io')
     else writes.write({ key, value: over(key, baseOf(key).value) } as SettingChange, caller)
     if (!writes.saved(key)) return false
