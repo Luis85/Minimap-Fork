@@ -142,6 +142,17 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     if (right === 'start' && !canStart) return { reason: 'no-access' }
     if (right === 'native' && (!canStart || field(input, 'kind') !== 'native')) return { reason: 'no-access' }
 
+    // Eine laufende Ansicht kann noch Felder aus den bisherigen Rechten enthalten.
+    // Ein Schreibauftrag hängt allein von dem Recht ab, das ihn erlaubt hat.
+    function stillAuthorized(current: NonNullable<ReturnType<typeof devices.recognize>>) {
+      if (current.id !== id) return false
+      if (sendsPrompt) return true
+      if (right === 'either') return current.control || current.start
+      if (right === 'control' || right === 'input') return current.control
+      if (right === 'native' || right === 'start') return current.start
+      return (!control || current.control) && (!canStart || current.start)
+    }
+
     let allowed = async () => true
     let resolve: (() => AbsolutePath | undefined) | undefined
     if (target !== 'profile') {
@@ -160,13 +171,17 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,
       recheck() {
-        // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
-        const current = devices.recognize(token)
-        if (!current || current.id !== id || (control && !current.control) || (canStart && !current.start))
+        try {
+          // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
+          const current = devices.recognize(token)
+          if (!current || !stillAuthorized(current)) return 'access-revoked'
+          if (resolve?.() !== environment) return 'outside-scope'
+          if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
+          return undefined
+        } catch {
+          // Ein fehlgeschlagener Bestandszugriff darf weder den Zeitgeber noch weitere Beobachter abbrechen.
           return 'access-revoked'
-        if (resolve?.() !== environment) return 'outside-scope'
-        if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
-        return undefined
+        }
       }
     }
   }

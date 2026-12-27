@@ -9,7 +9,7 @@ import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { acceptsPlan, recordPrompt, checkCommand, refusedStart } from './native-commands'
 import type { createReview } from './native-review'
-import type { NativeEntry } from './native-store'
+import { ownerOptions, type NativeEntry } from './native-store'
 import type { nativeWriter } from './native-writer'
 import type { nativeFirstMessage } from './native-first-message'
 import type { conversationAccess } from './native-access'
@@ -82,7 +82,8 @@ export function nativeTurns({
     currentPermission?: () => boolean,
     handover?: () => void,
     glance?: GlanceSource,
-    by?: string
+    by?: string,
+    inheritProfile = false
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
@@ -99,7 +100,8 @@ export function nativeTurns({
       const repeated = checkCommand(entry, draft)
       if (repeated) return repeated
       if (!ready()) return { reason: 'busy' }
-      return await dispatch(draft, turn.fence, guard, attended, currentPermission, handover, glance)
+      const chosen = by === 'interactive' && !inheritProfile && !draft.after && !draft.planAction
+      return await dispatch(draft, { fence: turn.fence, chosen }, guard, attended, currentPermission, handover, glance)
     } finally {
       finishIdle(turn.fence)
     }
@@ -107,7 +109,7 @@ export function nativeTurns({
 
   async function dispatch(
     draft: NativeDraft,
-    fence: number,
+    turn: { fence: number; chosen: boolean },
     guard: (() => Promise<boolean>) | undefined,
     attended: boolean,
     currentPermission?: () => boolean,
@@ -126,14 +128,14 @@ export function nativeTurns({
         release()
         return allowed(draft.options) ? { reason: 'permission-required' } : denied()
       }
-      return await send(draft, fence, currentPermission, handover, glance)
+      return await send(draft, turn, currentPermission, handover, glance)
     } finally {
       starting(false)
     }
   }
   async function send(
     draft: NativeDraft,
-    fence: number,
+    { fence, chosen }: { fence: number; chosen: boolean },
     currentPermission?: () => boolean,
     handover?: () => void,
     glance?: GlanceSource
@@ -162,8 +164,13 @@ export function nativeTurns({
     const expected = parse(runId, randomUUID())
     expectRun(expected)
     const sent = recordPrompt(history, draft)
+    const previous = entry.ownerOptions
+    entry.ownerOptions = chosen
+      ? options
+      : (ownerOptions(entry) ?? { model: options.model, effort: null, profile: 'read-only' })
     const saved = save()
     if ('reason' in saved) {
+      entry.ownerOptions = previous
       history.pop()
       release()
       return saved
@@ -182,6 +189,7 @@ export function nativeTurns({
       const refusal = refusedStart(entry, result.reason)
       if (refusal.reason === 'unclear') lost()
       else {
+        entry.ownerOptions = previous
         release()
         save()
       }

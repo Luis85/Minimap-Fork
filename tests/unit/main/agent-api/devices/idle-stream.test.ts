@@ -11,11 +11,14 @@ async function setup() {
   const screen = { ...follow, id: 'remote.screen', input: v.strictObject({ session: v.string() }) } as const
   const watch = { ...follow, id: 'sessions.watch', wholeProfile: true } as const
   const counters = { screen: counterStream(), watch: counterStream() }
-  const state = { valid: true, open: true, control: true, start: false }
+  const state = { broken: false, valid: true, open: true, control: true, start: false }
   const listeners = new Set<() => void>()
   const gate = createAgentApiGate({
     devices: {
-      recognize: () => (state.valid ? { id: 'telefon', control: state.control, start: state.start } : undefined),
+      recognize: () => {
+        if (state.broken) throw Error()
+        return state.valid ? { id: 'telefon', control: state.control, start: state.start } : undefined
+      },
       onChange(listener) {
         listeners.add(listener)
         return () => listeners.delete(listener)
@@ -74,4 +77,13 @@ it('lässt einen Strom bei mehr Rechten offen und beendet ihn beim Verlust des u
   expect((await screen.next()).value).toEqual({ reason: 'access-revoked' })
   expect(vi.getTimerCount()).toBe(0)
   expect(listeners.size).toBe(0)
+})
+
+it('beendet bei einem Wurf in der Nachprüfung alle betroffenen Ströme und den gemeinsamen Zeitgeber', async () => {
+  const { screen, watch, state, listeners } = await setup()
+  state.broken = true
+  expect(() => vi.advanceTimersByTime(1000)).not.toThrow()
+  for (const stream of [screen, watch]) expect((await stream.next()).value).toEqual({ reason: 'access-revoked' })
+  expect(listeners.size).toBe(0)
+  expect(vi.getTimerCount()).toBe(0)
 })

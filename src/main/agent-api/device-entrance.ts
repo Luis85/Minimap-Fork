@@ -90,7 +90,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         enter(args, async (id, request, pass) => {
           const operation = findOperation(routes.operations, id)
           if (!operation || !isCall(operation)) return { reason: 'no-access' }
-          return guarded(request, pass, (active) => routes.call(operation, active, pass))
+          return guarded(operation, request, pass, (active) => routes.call(operation, active, pass))
         }),
       subscribe: (...args) =>
         enter(args, async (id, request, pass) => {
@@ -119,6 +119,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
 /** Auch während der Handler wartet, endet sein Auftrag mit der Kopplung. Das Schließen
  * eines Fensters lässt einen bereits angenommenen Auftrag dagegen vorgemerkt (E234). */
 async function guarded(
+  operation: AgentCall,
   request: OperationRequest,
   pass: DevicePass,
   run: (request: OperationRequest) => ReturnType<Routes['call']>
@@ -134,6 +135,8 @@ async function guarded(
       const result = await run({ ...request, signal: AbortSignal.any([request.signal, lost.signal]) })
       check()
       if (!lost.signal.aborted) return result
+      // Eine zugestellte Eingabe darf bei späterem Rechteverlust nicht erneut gesendet werden.
+      if (operation.effect === 'write' && 'ok' in result && pass.paired()) return result
     }
     return { reason: 'access-revoked' } as const
   } catch (error) {
