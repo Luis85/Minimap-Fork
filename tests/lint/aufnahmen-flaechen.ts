@@ -164,12 +164,16 @@ const prefixes = new Map([
   ['id', '#']
 ])
 
+/** Feste Namen: Klassen einzeln, eine Kennung als Ganzes. */
+const staticNames = (attribute: string, value = '') => (attribute === 'class' ? value.split(/\s+/) : [value])
+
 function namesOf(prop: Element['props'][number]): string[] {
   const attribute = prop.type === 6 ? prop.name : prop.name === 'bind' ? prop.arg?.loc.source : undefined
   const prefix = prefixes.get(attribute ?? '')
   if (!prefix) return []
-  const names = prop.type === 6 ? prop.value?.content.split(/\s+/) : prop.exp?.loc.source.split(/[^\w-]+/)
-  return (names ?? []).map((name) => prefix + name)
+  const names =
+    prop.type === 6 ? staticNames(prop.name, prop.value?.content) : (prop.exp?.loc.source.split(/[^\w-]+/) ?? [])
+  return names.map((name) => prefix + name)
 }
 
 const matches = (node: Element, selectors: ReadonlySet<string>) =>
