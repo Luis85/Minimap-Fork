@@ -46,8 +46,6 @@ export const remotePaths = {
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
   agents: '/agents',
-  /** Messwerte zur Tastatur (`./motion`), nur zum Schreiben. */
-  motion: '/motion',
   /** Die Berichte der Projekte lesen (`./pages`); ob ihre Chats welche anlegen dürfen, geht an dieselbe Adresse. */
   pages: '/pages'
 } as const

@@ -23,7 +23,6 @@ import type { RemoteGroup, RemoteGroupDone, RemoteGroupOrder } from '../../share
 import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOrder } from '../../shared/remote/inbox'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '../../shared/remote/projects'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
-import type { RemoteMotion } from '../../shared/remote/motion'
 import type {
   RemotePage,
   RemotePageDone,
@@ -176,8 +175,6 @@ export interface RemoteChat {
   pulls: RemotePulls
   inbox: RemoteInbox
   agents: RemoteAgents
-  /** Schreibt Messwerte des Handys ins Protokoll; `false`, wenn es dafür zu viele sind. */
-  measured(motion: RemoteMotion): boolean
   pages: RemotePages
   watch(id: string, changed: () => void): { dispose(): void }
 }
