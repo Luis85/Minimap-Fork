@@ -56,3 +56,9 @@ export type RemotePullSessions = v.InferOutput<typeof remotePullSessions>
 /** Mit `reason` ließ sich der Pull Request gerade nicht lesen; seine Zeile aus der Liste gilt weiter. */
 export const remotePullAnswer = v.union([remotePullView, v.object({ reason: v.picklist(['busy', 'unavailable']) })])
 export type RemotePullAnswer = v.InferOutput<typeof remotePullAnswer>
+
+/** Beide Einzelansichten des Handys aus einer Antwort des Tors. */
+export const remoteInspection = v.strictObject({
+  details: v.optional(remotePullAnswer),
+  sessions: v.optional(remotePullSessions)
+})

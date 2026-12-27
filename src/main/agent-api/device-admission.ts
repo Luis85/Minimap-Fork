@@ -5,13 +5,15 @@
 import type { DeviceCaller } from '../../shared/agent-api/caller'
 import type { AgentApiReason } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
-import type { DeviceTargets } from '../ports/device-gate'
 import type { Disposable } from '../ports/disposable'
 import type { PairedDevices } from '../ports/remote-control'
+
+import type { DeviceTargets } from '../ports/device-gate'
 
 export type Admission =
   | {
       caller: DeviceCaller
+      allowed(): Promise<boolean>
       paired(): boolean
       reserve(): boolean
       recheck(): AgentApiReason | undefined
@@ -90,16 +92,19 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     if (right === 'start' && !canStart) return { reason: 'no-access' }
     if (right === 'native' && (!canStart || field(input, 'kind') !== 'native')) return { reason: 'no-access' }
 
+    let allowed = async () => true
     let resolve: (() => AbsolutePath | undefined) | undefined
     if (target !== 'profile') {
       const key = field(input, target)
       if (typeof key !== 'string' || !key) return { reason: 'invalid-input' }
       resolve = () => targets[target](key)
+      if (targets.allowed) allowed = () => targets.allowed!(target, key)
     }
     const environment = resolve?.()
     if (resolve && !environment) return { reason: 'outside-scope' }
     if (rule.window && environment && !targets.hasWindow(environment)) return { reason: 'no-window' }
     return {
+      allowed,
       paired: () => devices.recognize(token)?.id === id,
       reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },

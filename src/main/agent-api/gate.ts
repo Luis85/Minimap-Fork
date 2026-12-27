@@ -48,7 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
-import type { Caller, HeldCaller, Owner } from '../../shared/agent-api/caller'
+import { hasHolder, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -69,7 +69,6 @@ import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
-import { hasHolder } from '../../shared/agent-api/caller'
 import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
@@ -188,6 +187,15 @@ function explained(operation: AgentOperation, input: unknown, refused: Refused) 
   return docs === undefined ? detail : { ...detail, docs }
 }
 
+/** Nur Gründe des Vertrags erreichen den Aufrufer, keine fremden Einzelheiten aus dem Handler. */
+function checkedReply<T extends object>(operation: AgentOperation, input: unknown, answer: T | Refused): T | Refused {
+  if (!isRefused(answer)) return answer
+  const { reason } = answer
+  if (!Object.hasOwn(operation.reasons, reason) && !(AGENT_API_REASONS as readonly string[]).includes(reason))
+    return failed
+  return refusalFields({ reason, detail: explained(operation, input, answer) })
+}
+
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
 async function admitted(
   { callers }: AgentOperation,
@@ -226,9 +234,6 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (caller?.kind === 'device' && !kernel[id] && contributed?.extensionOf?.(id) !== 'pull-requests') return
     return deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
   }
-
-  const known = (operation: AgentOperation, reason: string): boolean =>
-    Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
 
   /**
    * Fehlt das Ziel oder liegt es in einer anderen Umgebung, zählt zuerst der Zugriff in der Umgebung des Aufrufers
@@ -358,6 +363,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
       snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,
+      allowed: passage.device?.allowed,
       open: (until) =>
         handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
       watches: [
@@ -380,18 +386,14 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
     const closed = closedTo(operation, caller)
     if (closed) return closed
-    if (caller.kind === 'device') {
-      return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
-    }
-    if (caller.environment === undefined) return operation.wholeProfile ? undefined : notOpen
-    const opened = (await parts.environmentOpen?.(caller)) ?? true
+    if (caller.kind === 'device') return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
+    const opened = caller.environment !== undefined && ((await parts.environmentOpen?.(caller)) ?? true)
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
   function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
-    return caller.kind === 'owner' && operation.id === 'sessions.send' && call.windowTurn
-      ? { windowTurn: call.windowTurn }
-      : {}
+    if (caller.kind !== 'owner' || operation.id !== 'sessions.send' || !call.windowTurn) return {}
+    return { windowTurn: call.windowTurn }
   }
 
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
@@ -412,17 +414,16 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       return refusalFields({ ...refused, detail: explained(operation, given, refused) })
     }
     if (passage.device && !passage.device.reserve()) return { reason: 'rate-limited' }
-    const answer = await go(
-      operation,
-      { caller, input: input.output, signal, device: passage.device, ...extra },
-      passage
-    )
+    const request = { caller, input: input.output, signal, device: passage.device, ...extra }
+    const answer = await go(operation, request, passage)
     if (passage.ended?.aborted) return revoked
-    const lost = operation.effect === 'read' && passage.device?.recheck()
-    if (lost) return { reason: lost }
-    if (!isRefused(answer)) return answer
-    if (!known(operation, answer.reason)) return failed
-    return refusalFields({ reason: answer.reason, detail: explained(operation, given, answer) })
+    // Bei einem Strom prüft openStream selbst und meldet die Quelle bei Ablehnung gleich ab.
+    if (operation.effect === 'read' && isCall(operation) && passage.device) {
+      if (!(await passage.device.allowed())) return foreign
+      const lost = passage.device.recheck()
+      if (lost) return { reason: lost }
+    }
+    return checkedReply(operation, given, answer)
   }
 
   /**

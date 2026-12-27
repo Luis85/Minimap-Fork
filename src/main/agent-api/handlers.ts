@@ -22,6 +22,10 @@ import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-h
 import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
+import { pullView } from './device-pulls'
+import { withViews } from './device-views'
+import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
+import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
@@ -73,37 +77,43 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
-  return {
-    ...sessionHandlers(parts.sessionReaders),
-    ...sessionCommands(parts.sessionReaders),
-    ...turnHandlers(parts.sessionReaders),
-    ...preflightHandlers(parts.sessionReaders),
-    ...viewHandlers(parts),
-    ...showHandlers(parts),
-    ...ecsHandlers(parts),
-    ...ecsDecisionHandlers,
-    ...autopilotHandlers(parts.autopilots),
-    ...coreHandlers(parts),
-    ...catalogHandlers(parts),
-    ...boardHandlers(parts),
-    ...boardChangeHandlers(parts),
-    ...boardFeatureHandlers(parts),
-    ...boardSettingsHandlers(parts),
-    ...boardWatchHandlers(parts),
-    ...boardLookUpHandlers(parts),
-    ...boardReviewHandlers(parts),
-    ...boardReviewWriteHandlers(parts),
-    ...ticketCopyHandlers(parts),
-    ...workflowReadingHandlers(parts),
-    ...workflowRunHandlers(parts),
-    ...workflowRightsHandlers(parts),
-    ...workflowStartHandlers(parts),
-    ...workflowSteerHandlers(parts),
-    ...workflowAssistantHandlers(parts),
-    ...accessHandlers(parts),
-    ...deviceHandlers(parts),
-    ...remoteTerminalHandlers(),
-    ...eventHandlers(parts),
-    ...projectKitHandlers(parts)
-  }
+  return withViews<KernelOperations, typeof deviceSessionOperations>(
+    {
+      ...sessionHandlers(parts.sessionReaders),
+      ...sessionCommands(parts.sessionReaders),
+      ...turnHandlers(parts.sessionReaders),
+      ...preflightHandlers(parts.sessionReaders),
+      ...viewHandlers(parts),
+      ...showHandlers(parts),
+      ...ecsHandlers(parts),
+      ...ecsDecisionHandlers,
+      ...autopilotHandlers(parts.autopilots),
+      ...coreHandlers(parts),
+      ...catalogHandlers(parts),
+      ...boardHandlers(parts),
+      ...boardChangeHandlers(parts),
+      ...boardFeatureHandlers(parts),
+      ...boardSettingsHandlers(parts),
+      ...boardWatchHandlers(parts),
+      ...boardLookUpHandlers(parts),
+      ...boardReviewHandlers(parts),
+      ...boardReviewWriteHandlers(parts),
+      ...ticketCopyHandlers(parts),
+      ...workflowReadingHandlers(parts),
+      ...workflowRunHandlers(parts),
+      ...workflowRightsHandlers(parts),
+      ...workflowStartHandlers(parts),
+      ...workflowSteerHandlers(parts),
+      ...workflowAssistantHandlers(parts),
+      ...accessHandlers(parts),
+      ...deviceHandlers(parts),
+      ...remoteTerminalHandlers(),
+      ...projectHandlers(),
+      ...eventHandlers(parts),
+      ...projectKitHandlers(parts)
+    },
+    deviceSessionOperations,
+    deviceSessionHandlers,
+    pullView
+  )
 }

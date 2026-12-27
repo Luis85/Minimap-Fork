@@ -5,28 +5,16 @@
  */
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import type { AbsolutePath } from '../../shared/brands'
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
-import type { Disposable } from './disposable'
-
-interface DeviceScreenView {
-  readonly seq: number
-  readonly value: RemoteView
-}
-
-/** Das Terminal einer Session für ein Gerät: sein Bildschirm als Strom und die Eingaben, gebunden an die gezeigte Fassung. */
-export interface DeviceTerminal {
-  screen(): {
-    snapshot(): Promise<DeviceScreenView>
-    subscribe(report: (view: DeviceScreenView) => void, fail?: () => void): Disposable
-  }
-  send(prompt: string, sequence: number): Promise<RemoteReceipt>
-  act(input: RemoteAction): Promise<RemoteReceipt>
-}
-
 /** Der Bestand hinter den Kennungen, die ein Gerät nennt; ein Pfad kommt nie von ihm. */
 export interface DeviceTargets {
-  /** `live` sagt, ob das Gerät noch darf; ohne lesbares Terminal nichts. */
-  terminal?(id: string, live: () => boolean): DeviceTerminal | undefined
+  pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect'>
+  sessions?: Pick<import('./remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
+  isTerminal?: (id: string) => boolean
+  projects?: () =>
+    | import('../../shared/remote').RemoteProject[]
+    | Promise<import('../../shared/remote').RemoteProject[]>
+  allowed?: (type: 'session' | 'project', id: string) => Promise<boolean>
+  terminal?: import('./device-terminal').DeviceTerminal
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

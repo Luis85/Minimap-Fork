@@ -148,6 +148,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
   - **Im Fenster:** `settings.set` nimmt den Schlüssel `agentApiAccess` nicht mehr an, auch nicht aus einer Nutzer-Erweiterung. Zugriff erteilen die Karte und „Vorab erteilt“, nur für den Ordner des Fensters. `minimap token` bleibt, wie es ist.
 - **Terminal am Gerätetor** (agenten-zugriff/60, Stand 27. Dezember 2026). Die Leitung hebt `AGENT_API_VERSION` je Welle.
   - Der Besitzer sieht `remote.screen` und `remote.input` im Katalog. Aufrufen kann sie nur ein gekoppeltes Gerät. Die allgemeinen Gründe umfassen jetzt `no-window` und `rate-limited`.
+  - Auch `remote.projects` (agenten-zugriff/53) ist nur für Geräte aufrufbar. Die Antwort enthält Kennungen und Anzeigenamen der offenen Projekte. Die Geräteansichten der Session- und Pull-Request-Operationen ändern den Vertrag der anderen Aufrufer nicht.
 - **Gekoppelte Geräte im Katalog** (agenten-zugriff/59, Stand 26. Dezember 2026); `AGENT_API_VERSION` hebt die Leitung je Welle:
   - **Dazu nur für den Menschen:** `devices.accept-certificate` (agenten-zugriff/63) mit `fingerprint`. Nur hinzugefügt.
   - **Neu im Katalog, nur für den Menschen:** `devices.set-rights`, `devices.revoke` und `devices.revoke-all`. Sie gelten für das ganze Profil, also auch von der Startseite, und stehen für keinen Agenten in `catalog.list`. Nur hinzugefügt.

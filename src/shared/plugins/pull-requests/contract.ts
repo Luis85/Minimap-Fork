@@ -11,3 +11,6 @@ import { pullRequestOperations } from './operations'
 const plugin = definePlugin({ ...pullRequestsPlugin, operations: pullRequestOperations })
 
 export const pullRequestsWithContract = withContract(plugin, { pullRequests })
+
+/** Dieselbe Liste mit den einzelnen Eingabe- und Antworttypen für die Geräteansichten. */
+export { pullRequestOperations }
