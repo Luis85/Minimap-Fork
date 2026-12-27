@@ -62,14 +62,15 @@ async function inspect(work: Work, item: Template, owned?: Owned): Promise<Plan>
 
 async function plansFor(work: Work, item: Template, state: Record<string, Owned>): Promise<Plan[]> {
   const plan = await inspect(work, item, state[item.path])
-  if (item.group !== 'profiles' || plan.file.status !== 'missing') return [plan]
+  if (item.group !== 'profiles') return [plan]
   const id = item.path.split('/')[2]
   if (!id) return [{ file: { ...item, status: 'preserved' } }]
 
   // Frühere Installationen bleiben widerrufbar. Auch eine fremde oder defekte Einzeldatei belegt die Kennung.
   const path = '.minimap/agents/' + id + '.md'
   const flat = await inspect(work, { ...item, path }, state[path])
-  if (flat.file.status !== 'missing') return [flat]
+  const existing = [plan, flat].filter(({ file }) => file.status !== 'missing')
+  if (existing.length) return existing
 
   const ignore = await inspect(work, {
     group: 'profiles',

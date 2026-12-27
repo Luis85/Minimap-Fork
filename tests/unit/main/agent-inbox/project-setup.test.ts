@@ -120,6 +120,29 @@ describe('Optionale Inbox-Einrichtung', { timeout: 30000 }, () => {
     expect(await readFile(join(agents, 'architect.md'), 'utf8')).toBe('alte Rolle')
   })
 
+  it('widerruft bei einer Doppelung nur die früher verwaltete Einzeldatei', async () => {
+    const flat = '.minimap/agents/reviewer.md'
+    const folder = '.minimap/agents/reviewer/profile.md'
+    const previous = 'Früher installiert'
+    await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
+    await writeFile(join(root, flat), previous)
+    const data = jsonInbox(createAppData((name) => join(dir, name)))
+    expect(data.saveSetup(id, { [flat]: { hash: files.hash.sha256OfText(previous) } })).toBe(true)
+    const before = await preview()
+
+    await mkdir(join(root, '.minimap', 'agents', 'reviewer'))
+    await writeFile(join(root, folder), 'Eigenes Profil')
+    const revoke = (token: string) => run({ action: 'revoke', token, groups: ['profiles'] })
+    expect(await revoke(before.token)).toEqual({ reason: 'stale' })
+    const plan = await preview()
+    expect(plan.files.find((file) => file.path === flat)?.status).toBe('managed')
+    expect(plan.files.find((file) => file.path === folder)?.status).toBe('preserved')
+    expect(await revoke(plan.token)).toEqual({ state: 'done', count: 1 })
+    await expect(readFile(join(root, flat))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readFile(join(root, folder), 'utf8')).toBe('Eigenes Profil')
+    expect((await preview()).files.some((file) => file.path === flat)).toBe(false)
+  })
+
   it('legt neben einer fremden Git-Regel kein unsichtbares Profil an', async () => {
     const agents = join(root, '.minimap', 'agents')
     await mkdir(join(agents, 'reviewer'), { recursive: true })
