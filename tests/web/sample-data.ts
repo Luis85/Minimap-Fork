@@ -356,6 +356,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(settings.standing, () => ({ unreadable: [], secrets: { moved: true } }))
+  answer(settings.harness, () => ({ all: {}, patterns: [] }))
   answer(environments.recent, same(recent))
   // Keine Sandbox zieht um (sandbox-projekt/09).
   answer(contract.sandbox.moving, same([]))

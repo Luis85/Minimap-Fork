@@ -1,41 +1,12 @@
 /** E26, E42, E153, E355. Eingriffe im Hauptprozess, ausschließlich aus Daten. Kein Interzeptor erhält einen Anbieter. */
 import { readablePatterns, redact } from './harness-redaction'
+import { dimensions, stricterLimits, type RunLimits, type HarnessRules } from '../../shared/sessions/harness-rules'
 export { redact, redactionStream } from './harness-redaction'
-
-export interface RunLimits {
-  /** Ein Schritt ist ein Werkzeugaufruf. */
-  readonly steps?: number
-  readonly timeMs?: number
-  readonly costUSD?: number
-}
-
-export interface HarnessRules {
-  readonly limits: RunLimits
-  /** Leere Liste: keine Muster. Fehlende Liste: unlesbar. */
-  readonly patterns: readonly string[] | undefined
-}
-
-const dimensions = [
-  ['steps', 'steps', 'step-limit'],
-  ['timeMs', 'time', 'time-limit'],
-  ['costUSD', 'cost', 'cost-limit']
-] as const
+export { stricterLimits, type RunLimits, type HarnessRules } from '../../shared/sessions/harness-rules'
 
 export type LimitKind = (typeof dimensions)[number][1]
 export type HarnessRefusal = (typeof dimensions)[number][2] | 'redaction-unavailable'
 export type Intervention = 'redacted' | 'tightened' | 'steered' | 'resolved' | 'answered' | 'queued' | 'stop-suggested'
-
-/** Eine fehlende Grenze ist offen. Auch null als Zahl darf nicht zur offenen Grenze werden. */
-export function stricterLimits(a: RunLimits, b: RunLimits): RunLimits {
-  const limits: { -readonly [K in keyof RunLimits]: number } = {}
-  for (const [field] of dimensions) {
-    const first = a[field]
-    const second = b[field]
-    if (first === undefined && second === undefined) continue
-    limits[field] = Math.min(first ?? Infinity, second ?? Infinity)
-  }
-  return limits
-}
 
 /** Nur gemessene Werte vergleichen. Die Zusage, die Grenze einzuhalten, prüft beforePrompt vor der Übergabe. */
 export function reachedLimit(limits: RunLimits, usage: RunLimits): LimitKind | undefined {

@@ -11,6 +11,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
+import type { harnessSettings } from '../../shared/setting-definitions/harness'
 import { coreSettings } from '../../shared/setting-definitions/core'
 import type { SettingReading } from '../../shared/setting-definitions/read'
 import type { SettingChange, SettingKey, SettingValues, UnreadableSetting } from '../../shared/settings'
@@ -21,7 +22,8 @@ import type { OllamaServerLists } from './server-lists'
 import type { ServerLists } from './stored-server-lists'
 import { mainsWithoutEntry, withoutEffect, withWorktrees } from './worktree-values'
 
-type MovedKey = keyof CoreSettings
+// Die Laufgrenzen und Muster lagen nie in der alten Liste der Einstellungen.
+type MovedKey = Exclude<keyof CoreSettings, keyof typeof harnessSettings>
 type FolderKey = 'core.markdownImageAccess' | 'core.agentApiAccess'
 type AppKey = Exclude<MovedKey, FolderKey | 'core.ollamaMcpServers' | 'core.ollamaFolderMcpServers'>
 type Layer = Pick<
