@@ -401,11 +401,11 @@ const remoteContext = v.object({
 export type RemoteContext = v.InferOutput<typeof remoteContext>
 
 /**
- * Warum wartende Nachrichten pausieren (remote-control/244): Im Lauf davor lehnte jemand eine Freigabe ab oder ließ sie
- * offen, er wurde unterbrochen oder scheiterte, oder der Chat nahm die Nachricht nicht an. `missing`: Ein Eintrag, der
- * mitgehen soll, ist nicht mehr da.
+ * Warum wartende Nachrichten pausieren (remote-control/244, 251). `failed`: Zwei Läufe scheiterten nacheinander.
+ * `blocked`: Der Chat nimmt sie gerade nicht an; sobald er es wieder kann, geht es von selbst weiter. `missing`: Ein
+ * Eintrag, der mitgehen soll, ist nicht mehr da.
  */
-const remotePause = v.picklist(['denied', 'unanswered', 'interrupted', 'failed', 'blocked', 'missing'])
+const remotePause = v.picklist(['failed', 'blocked', 'missing'])
 export type RemotePause = v.InferOutput<typeof remotePause>
 
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */

@@ -1,14 +1,16 @@
 /**
  * Nachrichten vom Handy, die auf das Ende des laufenden Auftrags warten, weil der Anbieter im Lauf nichts annimmt
- * (remote-control/64). Sie liegen am Rechner und gehen der Reihe nach ab, auch wenn die Handyseite geschlossen ist. Nur ein
- * abgeschlossener Lauf löst die nächste aus; nach einem Abbruch, einem Fehler oder einer Ablehnung pausieren sie, bis
- * jemand sie fortsetzt oder eine weitere schreibt (remote-control/244). Sie enden mit der Freigabe: Danach gilt kein Zugang mehr, für den sie gingen.
+ * (remote-control/64). Sie liegen am Rechner und gehen der Reihe nach ab, auch wenn die Handyseite geschlossen ist. Jedes
+ * Ende eines Laufs löst die nächste aus, auch eine Unterbrechung oder ein Fehler (remote-control/251). Sie halten an, wenn
+ * zwei Läufe nacheinander scheitern, wenn offen ist, ob die erste ankam, oder wenn einer ihrer Einträge fehlt; dann
+ * entscheidet der Nutzer. Nimmt der Chat sie gerade nicht an, geht sie ab, sobald er es wieder kann. Sie enden mit der
+ * Freigabe: Danach gilt kein Zugang mehr, für den sie gingen.
  */
 import { randomUUID } from 'node:crypto'
 import type { RemotePause, RemoteReceipt, RemoteRow, RemoteView } from '../../shared/remote'
 import type { RemoteAttached } from '../../shared/remote/images'
 import { mentionKey, type RemoteMention } from '../../shared/remote/mentions'
-import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
+import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { Disposable } from '../ports/disposable'
 import type { Mentioned } from './mentions'
 import type { NativeItem } from './sources'
@@ -17,10 +19,11 @@ type RunId = Extract<NativeSnapshot, { phase: 'active' }>['runId']
 /** Diese Einträge, die mitgehen sollten, gibt es nicht mehr. */
 type Missing = Extract<Mentioned, { reason: unknown }>
 /**
- * `early`: Es ging nichts hinaus, gleich noch einmal. `refused`: Sie bleibt liegen. `unclear`: Ob sie ankam, ist offen.
- * `revoked`: Der Zugang des Geräts ist entzogen.
+ * `early`: Es ging nichts hinaus, gleich noch einmal. `refused`: Es geht gerade nicht, etwa weil das Projekt zu ist.
+ * `declined`: Der Anbieter nahm sie nicht an, etwa weil das Konto abgemeldet ist. `unsuited`: So nimmt er sie nie an.
+ * `unclear`: Ob sie ankam, ist offen. `revoked`: Der Zugang des Geräts ist entzogen.
  */
-export type WaitingOutcome = 'sent' | 'early' | 'refused' | 'unclear' | 'revoked' | Missing
+export type WaitingOutcome = 'sent' | 'early' | 'refused' | 'declined' | 'unsuited' | 'unclear' | 'revoked' | Missing
 /** Mit `after` geht sie von selbst auf diesen Lauf; ohne hat gerade jemand „Fortsetzen“ gewählt. */
 export type StartWaiting = (commandId: string, after: RunId | undefined) => Promise<WaitingOutcome>
 interface Message {
@@ -42,13 +45,18 @@ interface Waiting extends Message {
 }
 interface Queue {
   messages: Waiting[]
-  /** Der Lauf, auf dessen Abschluss sie warten. */
+  /** Der Lauf, auf dessen Ende sie warten. */
   after: RunId | undefined
   /** Warum sie pausieren. */
   paused: RemotePause | undefined
   sending: boolean
   /** Bei der ersten ist offen, ob sie ankam. */
   unclear: boolean
+  /** Der Stand des Chats, als er sie nicht annahm; ein anderer ist ein Grund, es wieder zu versuchen. */
+  refusedAt: string | undefined
+  /** Wie oft der Anbieter sie nacheinander nicht annahm. */
+  declines: number
+  retry: ReturnType<typeof setTimeout> | undefined
   listening: Disposable
 }
 
@@ -56,17 +64,22 @@ const MOST = 10
 /** So oft und in diesem Abstand geht eine Nachricht noch einmal los, wenn der Chat seinen Lauf noch abschließt. */
 const TRIES = 20
 const PAUSE_MS = 250
+/** So oft sieht Minimap nach, ob der Chat sie wieder annimmt. */
+const AGAIN_MS = 15_000
+/** Lehnte der Anbieter ab, hinterlässt jeder Versuch dort eine Spur: erst nach einer Minute, dann in wachsendem Abstand. */
+const DECLINED_MS = 60_000
+const LONGEST_MS = 15 * 60_000
 
 const turnOf = (item: NativeItem, id: string) =>
   item.entry.conversation.history.find(({ commandId }) => commandId === id)
 const arrived = (item: NativeItem, id: string): boolean =>
   !!turnOf(item, id)?.events.some(({ kind }) => kind === 'started')
-/** Eine abgelehnte oder ungeklärte Freigabe hält an, was danach kommen sollte. */
-function pauseBy(event: NativeEvent): RemotePause | undefined {
-  if (event.kind !== 'resolved') return undefined
-  if (event.decision === 'deny') return 'denied'
-  return event.decision === 'unknown' ? 'unanswered' : undefined
+/** Ob schon der Lauf davor scheiterte: Dann beginnt nichts mehr von selbst, sonst reihte sich Fehler an Fehler. */
+const failedTwice = (item: NativeItem): boolean => {
+  const last = item.entry.conversation.history.slice(-2)
+  return last.length === 2 && last.every(({ events }) => events.some(({ kind }) => kind === 'failed'))
 }
+const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
 
 export type WaitingMessages = ReturnType<typeof waitingMessages>
 
@@ -78,6 +91,7 @@ export function waitingMessages() {
   const changed = (): void => listeners.forEach((listener) => listener())
 
   function drop(item: NativeItem, queue: Queue): void {
+    clearTimeout(queue.retry)
     queue.listening.dispose()
     queues.delete(item)
   }
@@ -91,56 +105,89 @@ export function waitingMessages() {
     queue.paused = why
     changed()
   }
+  /** Der Chat nimmt sie nicht an: Sie wartet, bis er es wieder kann, ohne `delay` bis sich an ihm etwas ändert. */
+  function block(item: NativeItem, queue: Queue, delay: number | undefined): void {
+    pause(queue, 'blocked')
+    queue.refusedAt = standOf(item)
+    clearTimeout(queue.retry)
+    queue.retry = delay === undefined ? undefined : setTimeout(() => again(item, queue), delay)
+  }
+  function again(item: NativeItem, queue: Queue): void {
+    if (queues.get(item) === queue && queue.paused === 'blocked') resume(item, queue, true)
+  }
   /** Ein Ereignis oder ein neuer Stand des Chats: Ist der erwartete Lauf vorbei? */
   function follow(item: NativeItem, queue: Queue): void {
     const { phase, lastRun } = item.snapshot
-    if (queue.sending || queue.after === undefined || phase === 'active') return
-    if (lastRun?.runId !== queue.after) return pause(queue, 'blocked')
-    const { kind } = lastRun.result
-    if (kind === 'completed') void next(item, queue)
-    else pause(queue, kind === 'interrupted' ? 'interrupted' : 'failed')
+    if (queue.sending || queue.unclear) return
+    if (queue.paused) {
+      if (queue.paused === 'blocked' && phase !== 'ended' && queue.refusedAt !== standOf(item)) again(item, queue)
+      return
+    }
+    if (queue.after === undefined || phase === 'active') return
+    const kind = lastRun?.result.kind
+    if (kind === 'failed' && failedTwice(item)) pause(queue, 'failed')
+    // Die Verbindung riss ab, oder jemand beendete den Chat: Erst wenn er wieder da ist, geht es weiter.
+    else if (phase === 'ended' && kind !== 'failed') block(item, queue, undefined)
+    else void next(item, queue, true)
   }
-  /** Es geht weiter, die älteste zuerst: gleich, wenn der Chat frei ist, sonst nach dem laufenden Auftrag. */
-  function resume(item: NativeItem, queue: Queue): void {
+  /**
+   * Es geht weiter, die älteste zuerst: gleich, wenn der Chat frei ist, sonst nach dem laufenden Auftrag. `alone`: von
+   * selbst, nicht weil es jemand wählte.
+   */
+  function resume(item: NativeItem, queue: Queue, alone = false): void {
     const [first] = queue.messages
     if (!first || queue.sending) return
     // War sie doch angekommen, geht sie nicht noch einmal; sonst ist es ein neuer Auftrag.
     if (arrived(item, first.id)) shift(item, queue)
     else if (first.tried) first.id = randomUUID()
+    if (queues.get(item) !== queue) return
+    clearTimeout(queue.retry)
     queue.unclear = false
     queue.paused = undefined
     const state = item.snapshot
     queue.after = state.phase === 'active' ? state.runId : undefined
-    if (state.phase !== 'active') void next(item, queue)
+    if (state.phase !== 'active') void next(item, queue, alone)
+    else changed()
   }
   /** Schickt die erste und wartet dann auf ihren Lauf. */
-  async function next(item: NativeItem, queue: Queue): Promise<void> {
+  async function next(item: NativeItem, queue: Queue, alone: boolean): Promise<void> {
     const [first] = queue.messages
     if (!first || queue.sending) return
     queue.sending = true
-    const outcome = await deliver(item, first, queue.after)
+    const outcome = await deliver(item, first, alone)
     queue.sending = false
+    // Inzwischen endete die Freigabe.
+    if (queues.get(item) !== queue) return
     const missing = typeof outcome === 'object' ? outcome.missing : []
     first.missing = new Set(missing.map(mentionKey))
     if (outcome === 'sent') shift(item, queue)
     if (outcome === 'revoked') {
       shift(item, queue)
       changed()
-      return next(item, queue)
+      return next(item, queue, alone)
     }
     const state = item.snapshot
     const sent = outcome === 'sent'
     // Kam ihr jemand mit einem eigenen Auftrag zuvor, wartet sie auch den ab.
     if (sent || (outcome === 'early' && state.phase === 'active'))
       queue.after = state.phase === 'active' ? state.runId : state.lastRun?.runId
-    else pause(queue, missing.length ? 'missing' : 'blocked')
+    else if (missing.length) pause(queue, 'missing')
+    else block(item, queue, delayAfter(queue, outcome))
+    if (sent) queue.declines = 0
     queue.unclear = outcome === 'unclear'
     follow(item, queue)
     changed()
   }
-  async function deliver(item: NativeItem, message: Waiting, after: RunId | undefined) {
+  /** Wann es der nächste Versuch wert ist; `undefined`: nicht von selbst. */
+  function delayAfter(queue: Queue, outcome: WaitingOutcome): number | undefined {
+    if (outcome === 'early' || outcome === 'refused') return AGAIN_MS
+    return outcome === 'declined' ? Math.min(DECLINED_MS * 2 ** queue.declines++, LONGEST_MS) : undefined
+  }
+  async function deliver(item: NativeItem, message: Waiting, alone: boolean): Promise<WaitingOutcome> {
     message.tried = true
     for (let tries = 1; ; tries++) {
+      const after = alone ? item.snapshot.lastRun?.runId : undefined
+      if (alone && after === undefined) return 'refused'
       // Wirft die Übergabe, kann sie schon hinausgegangen sein: nie von selbst noch einmal.
       const outcome = await message.start(message.id, after).catch(() => 'unclear' as const)
       if (outcome !== 'early' || item.snapshot.phase === 'active' || tries === TRIES) return outcome
@@ -151,11 +198,7 @@ export function waitingMessages() {
     const known = queues.get(item)
     if (known) return known
     const listening = item.subscribe(
-      (event) => {
-        const why = pauseBy(event)
-        if (why) pause(queue, why)
-        follow(item, queue)
-      },
+      () => follow(item, queue),
       () => follow(item, queue)
     )
     const queue: Queue = {
@@ -164,6 +207,9 @@ export function waitingMessages() {
       paused: undefined,
       sending: false,
       unclear: false,
+      refusedAt: undefined,
+      declines: 0,
+      retry: undefined,
       listening
     }
     queues.set(item, queue)
@@ -205,16 +251,18 @@ export function waitingMessages() {
       const at = queue?.messages.findIndex((message) => message.id === id) ?? -1
       if (!queue || at < 0 || (queue.sending && at === 0)) return { reason: 'changed' }
       const { request } = queue.messages[at]!
-      const answered = at === 0 && queue.unclear
+      const answered = at === 0 && (queue.unclear || queue.paused === 'missing' || queue.paused === 'blocked')
       if (at === 0) shift(item, queue)
       else queue.messages.splice(at, 1)
       // Der Text steht wieder im Eingabefeld und darf unverändert noch einmal kommen.
       taken.get(item)?.delete(request)
-      // Nur ihr Ausgang hielt die übrigen auf.
+      // Nur sie hielt die übrigen auf.
       if (answered) resume(item, queue)
       changed()
       return { value: true }
     },
+    /** Die Freigabe endete: Nichts geht mehr ab. */
+    dispose: (): void => queues.forEach((queue, item) => drop(item, queue)),
     /** Setzt pausierte fort. */
     goOn(item: NativeItem): RemoteReceipt {
       const queue = queues.get(item)

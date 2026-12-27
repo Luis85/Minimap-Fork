@@ -1,46 +1,9 @@
-/** Nachrichten, die auf das Ende des Laufs warten (remote-control/64): genau einmal, und nur nach einem Abschluss. */
+/** Nachrichten, die auf das Ende des Laufs warten (remote-control/64): genau einmal und der Reihe nach. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import type { RemoteSources } from '@src/main/remote-control/sources'
-import { root, shared, startable } from './computer'
+import { running, texts } from './waiting-chat'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
 afterEach(() => void vi.useRealTimers())
-
-/** Ein Chat, dessen Auftrag läuft, bei einem Anbieter, der im Lauf nichts annimmt. */
-async function running(sources: Partial<RemoteSources> = {}) {
-  const provider = fakeNativeProvider('wait')
-  provider.capabilities = async () => ({ value: startable })
-  const begin = provider.start.bind(provider)
-  const start = vi.spyOn(provider, 'start')
-  const parts = await shared({ provider, sources })
-  const opened = await parts.open()
-  await opened.start()
-  const { chat, sessions } = parts
-  const id = (await chat.list())[0]!.id
-  const found = sessions.find(root, opened.sessionId)
-  if ('reason' in found) throw Error(found.reason)
-  const item = found.value
-  const read = async () => (await chat.read(id))!
-  const send = async (text: string, authorized = () => true, request?: string) =>
-    chat.send(id, text, (await read()).sequence, authorized, undefined, undefined, request)
-  /** Der laufende Auftrag meldet etwas. */
-  const report = (fields: object) => {
-    const state = item.snapshot
-    if (state.phase !== 'active') throw Error('kein Lauf')
-    provider.report(state.sessionId, { runId: state.runId, ...fields })
-  }
-  const act = async (decision: 'go-on' | 'withdraw', message = '') => {
-    const target = { id, sequence: 0 }
-    return chat.act(decision === 'go-on' ? { ...target, decision } : { ...target, decision, message }, () => true)
-  }
-  const prompts = () => start.mock.calls.map(([{ prompt }]) => prompt)
-  const settle = () => vi.advanceTimersByTimeAsync(10_000)
-  const row = async () => (await chat.list()).find((one) => one.id === id)!
-  return { ...parts, provider, begin, start, id, item, read, row, send, report, act, prompts, settle }
-}
-const texts = ({ waiting }: { waiting?: { messages: { text: string }[] } | undefined }) =>
-  waiting?.messages.map(({ text }) => text)
 
 it('hält Nachrichten im Lauf und schickt sie der Reihe nach, je eine nach einem Abschluss', async () => {
   const { send, read, report, prompts, settle } = await running()
@@ -79,34 +42,6 @@ it('geht auch nach einem gescheiterten Werkzeug im Lauf ab', async () => {
   expect(prompts().slice(1)).toEqual(['Eins'])
 })
 
-it('pausiert nach einem Abbruch und geht erst mit „Fortsetzen“ weiter', async () => {
-  const { send, read, report, prompts, settle, act } = await running()
-  await send('Eins')
-  report({ kind: 'interrupted' })
-  await settle()
-  expect(await read()).toMatchObject({
-    status: 'needs-you',
-    waiting: { paused: true, why: 'interrupted', messages: [{ text: 'Eins' }] }
-  })
-  expect(prompts()).toHaveLength(1)
-  expect(await act('go-on')).toEqual({ value: true })
-  await settle()
-  expect(prompts().slice(1)).toEqual(['Eins'])
-  expect(await act('go-on')).toEqual({ reason: 'changed' })
-})
-
-it('pausiert, wenn jemand im Lauf etwas ablehnt', async () => {
-  const { send, read, report, prompts, settle } = await running()
-  await send('Eins')
-  const request = { requestId: 'q', actionId: 'a', subject: 'Weiter?' }
-  report({ kind: 'requested', request: { ...request, kind: 'question' } })
-  report({ kind: 'resolved', requestId: 'q', actionId: 'a', decision: 'deny' })
-  report({ kind: 'completed' })
-  await settle()
-  expect(prompts()).toHaveLength(1)
-  expect((await read()).waiting).toMatchObject({ paused: true, why: 'denied' })
-})
-
 it('lässt sich zurücknehmen, auch die erste von zweien', async () => {
   const { send, read, report, prompts, settle, act } = await running()
   await send('Eins')
@@ -140,20 +75,6 @@ it('geht nach dem Ende der Freigabe nicht mehr ab', async () => {
   expect(prompts()).toHaveLength(1)
 })
 
-it('bleibt liegen, solange das Projekt zu ist', async () => {
-  const { send, report, prompts, settle, windows, read, act } = await running()
-  await send('Eins')
-  const [a, b] = windows.splice(0, 2)
-  report({ kind: 'completed' })
-  await settle()
-  expect(prompts()).toHaveLength(1)
-  windows.unshift(a!, b!)
-  expect((await read()).waiting?.paused).toBe(true)
-  await act('go-on')
-  await settle()
-  expect(prompts().slice(1)).toEqual(['Eins'])
-})
-
 it('schickt nie von selbst noch einmal, wenn offen ist, ob sie ankam', async () => {
   const { send, report, prompts, settle, start, read } = await running()
   await send('Eins')
@@ -178,12 +99,10 @@ it('meldet dem offenen Chat, wenn etwas wartet, und nimmt höchstens zehn', asyn
 it('sagt der App, ob noch eine Nachricht wartet, auch eine pausierte (remote-control/121)', async () => {
   let share: () => { messageWaits(): boolean } | undefined = () => undefined
   const waits = () => share()?.messageWaits()
-  const { send, report, settle, act, read } = await running({ shared: (current) => void (share = current) })
+  const { held, act, read } = await running({ shared: (current) => void (share = current) })
   expect(waits()).toBe(false)
-  await send('Danach')
-  expect(waits()).toBe(true)
-  report({ kind: 'interrupted' })
-  await settle()
+  await held(['Danach'])
+  expect((await read()).waiting).toMatchObject({ paused: true })
   expect(waits()).toBe(true)
   await act('withdraw', (await read()).waiting!.messages[0]!.id)
   expect(waits()).toBe(false)
@@ -224,17 +143,15 @@ it('erkennt auch eine nachgereichte Nachricht im Verlauf', async () => {
 
 describe('eine neue Nachricht, während schon eine wartet (remote-control/244)', () => {
   it('setzt die pausierte fort und geht erst nach ihr ab', async () => {
-    const { send, report, prompts, settle, read } = await running()
-    await send('Eins')
-    report({ kind: 'interrupted' })
-    await settle()
+    const { held, send, report, went, settle, read } = await running()
+    await held(['Eins'])
     expect(await send('Zwei')).toEqual({ value: true })
     await settle()
-    expect(prompts().slice(1)).toEqual(['Eins'])
+    expect(went()).toEqual(['Eins'])
     expect(texts(await read())).toEqual(['Zwei'])
     report({ kind: 'completed' })
     await settle()
-    expect(prompts().slice(1)).toEqual(['Eins', 'Zwei'])
+    expect(went()).toEqual(['Eins', 'Zwei'])
     expect((await read()).waiting).toBeUndefined()
   })
 
@@ -283,12 +200,10 @@ describe('eine neue Nachricht, während schon eine wartet (remote-control/244)',
   })
 
   it('geht bei Doppeltipp, Neuladen und gleichzeitigem Fortsetzen genau einmal ab', async () => {
-    const { send, report, prompts, settle, act } = await running()
+    const { held, send, report, went, settle, act } = await running()
     const eins = '00000000-0000-4000-8000-000000000001'
     const zwei = '00000000-0000-4000-8000-000000000002'
-    await send('Eins', undefined, eins)
-    report({ kind: 'interrupted' })
-    await settle()
+    await held(['Eins', eins])
     await Promise.all([send('Zwei', undefined, zwei), act('go-on'), send('Zwei', undefined, zwei), act('go-on')])
     await settle()
     expect(await send('Eins', undefined, eins)).toEqual({ value: true })
@@ -298,7 +213,7 @@ describe('eine neue Nachricht, während schon eine wartet (remote-control/244)',
     expect(await send('Zwei', undefined, zwei)).toEqual({ value: true })
     report({ kind: 'completed' })
     await settle()
-    expect(prompts().slice(1)).toEqual(['Eins', 'Zwei'])
+    expect(went()).toEqual(['Eins', 'Zwei'])
   })
 
   it('nimmt eine zurückgenommene unverändert wieder an', async () => {
@@ -337,14 +252,14 @@ describe('Status mit wartender Nachricht (remote-control/245)', () => {
   })
 
   it('heißt „Braucht dich“, wenn sie festhängt, und stimmt nach dem Zurücknehmen sofort wieder', async () => {
-    const { chat, send, report, settle, read, row, act } = await running()
+    const { chat, send, held, read, row, act } = await running()
     const listed = vi.fn()
     const watching = chat.watch('', listed)
-    await send('Eins')
+    await send('Null')
     expect(listed).toHaveBeenCalled()
     expect(await row()).toMatchObject({ status: 'running', waits: 1 })
-    report({ kind: 'interrupted' })
-    await settle()
+    await act('withdraw', (await read()).waiting!.messages[0]!.id)
+    await held(['Eins'])
     expect(await row()).toMatchObject({ status: 'needs-you', waits: 1 })
     // Zu tun gibt es nichts Laufendes: Senden geht, Unterbrechen nicht.
     const view = await read()

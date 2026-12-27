@@ -8,6 +8,7 @@ import ScreenDock from '../frame/ScreenDock.vue'
 
 defineProps<{ question: string; action: string; locked: boolean }>()
 defineEmits<{ confirm: []; cancel: [] }>()
+defineSlots<{ default?(): unknown }>()
 const t = useRemoteText()
 const waiting = useTapGuard()
 const group = useTemplateRef<{ $el: HTMLElement }>('group')
@@ -18,6 +19,7 @@ onMounted(() => group.value?.$el.focus({ preventScroll: true }))
 <template>
   <ScreenDock ref="group" choice role="group" tabindex="-1" :aria-label="question">
     <p>{{ question }}</p>
+    <slot />
     <UButton class="flex-1" color="neutral" variant="outline" @click="$emit('cancel')">{{ t.cancel }}</UButton>
     <UButton class="flex-1" :disabled="locked || waiting" @click="$emit('confirm')">{{ action }}</UButton>
   </ScreenDock>

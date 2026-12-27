@@ -153,11 +153,8 @@ describe('Lauf', () => {
   const paused = (fields: object) => ({ messages: [{ id: 'm', text: 'Danach' }], paused: true as const, ...fields })
 
   it.each([
-    ['denied', 'Angehalten, weil du eine Freigabe abgelehnt hast.'],
-    ['unanswered', 'Angehalten, weil eine Freigabe offen blieb.'],
-    ['interrupted', 'Angehalten, weil der Auftrag davor unterbrochen wurde.'],
-    ['failed', 'Angehalten, weil der Auftrag davor scheiterte.'],
-    ['blocked', 'Angehalten, weil der Chat sie nicht annahm.']
+    ['failed', 'Angehalten, weil zwei Aufträge nacheinander scheiterten.'],
+    ['blocked', 'Angehalten, weil der Chat sie gerade nicht annimmt.']
   ] as const)(
     'sagt über dem Eingabefeld, warum Nachrichten festhängen (%s), und schickt sie weiter',
     async (why, said) => {
@@ -175,7 +172,7 @@ describe('Lauf', () => {
   )
 
   it('verspricht im Lauf nicht, dass sie sofort gehen', async () => {
-    const waiting = paused({ why: 'denied' })
+    const waiting = paused({ why: 'failed' })
     computer.add({ id: ID, status: 'running' }, { status: 'running', queues: true, runId: 'r', waiting })
     const page = await pairedPage()
     await open(page)

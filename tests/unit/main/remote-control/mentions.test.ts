@@ -181,7 +181,8 @@ describe('Senden', () => {
     const { sessionId, runId } = start.mock.lastCall![0]
     start.mockClear()
     provider.report(sessionId, { runId, kind: 'completed' })
-    await vi.advanceTimersByTimeAsync(10_000)
+    // Auch später nicht von selbst (251).
+    await vi.advanceTimersByTimeAsync(3_600_000)
     expect(start).not.toHaveBeenCalled()
     expect((await chat.read(id))!.waiting).toMatchObject({
       paused: true,

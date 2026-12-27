@@ -309,6 +309,7 @@ watch(showsDraft, async (shown) => {
         @pull="(number, known) => $emit('pull', number, known)"
         :begin="begin"
         @spot="tree.spot = $event"
+        @withdraw="withdraw"
         @device="$emit('device')"
         @continue="$emit('continue', $event)"
       />

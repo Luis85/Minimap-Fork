@@ -16,6 +16,7 @@ import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { useHalt } from '../../composables/use-halt'
 import { useAllowAll } from '../../composables/use-allow-all'
 import { useImages } from '../../composables/use-images'
 import type { ChatPlace } from '../../composables/use-branches'
@@ -28,6 +29,7 @@ import { dockOf, readOnlyReason } from '../../sessions/session-dock'
 import ComposeDock from './ComposeDock.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import DecisionDock from './DecisionDock.vue'
+import HaltDock from './HaltDock.vue'
 import ReadOnlyDock from './ReadOnlyDock.vue'
 import TerminalDock from './TerminalDock.vue'
 import WorkBar from './WorkBar.vue'
@@ -71,6 +73,7 @@ const emit = defineEmits<{
   look: []
   spot: [spot: undefined]
   pull: [number: number | undefined, known: RemotePull | undefined]
+  withdraw: [message: RemoteQueued['messages'][number]]
 }>()
 /** Der nicht abgeschickte Text. */
 const draft = defineModel<string>({ required: true })
@@ -120,7 +123,7 @@ function continueChat(): void {
   const projectId = props.view?.continueIn
   if (projectId) emit('continue', { projectId })
 }
-const interrupt = (): unknown => props.view?.runId && props.orders.interrupt(props.view.runId)
+const { halting, halt, confirm, cancel } = useHalt(() => props.view, props.orders.interrupt)
 const sendMessage = (): Promise<void> =>
   sendDraft((text) => images.handOver((attached, lost) => props.orders.prompt(text, attached, lost)))
 /** Die Nachricht beginnt einen eigenen Chat ab der gewählten Antwort; dieser bleibt, wie er ist. */
@@ -153,7 +156,15 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 </script>
 
 <template>
-  <ScreenDock v-if="showsDraft && request" choice>
+  <HaltDock
+    v-if="halting"
+    :message="halting"
+    :locked="locked"
+    @confirm="confirm"
+    @cancel="cancel"
+    @withdraw="$emit('withdraw', halting)"
+  />
+  <ScreenDock v-else-if="showsDraft && request" choice>
     <UButton @click="showsDraft = false">{{ toRequest }}</UButton>
   </ScreenDock>
   <ScreenDock v-else-if="dock === 'decision' && request && below" choice>
@@ -167,7 +178,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :answered="answered"
     :allowable="view?.allowsAll === false"
     :interruptible="!!view?.runId"
-    @interrupt="interrupt"
+    @interrupt="halt"
     :locked="held"
     @decide="orders.decide(request, $event)"
     @allow-all="orders.allowAll(true)"
@@ -207,7 +218,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       @pull="work.tap"
       @end="$emit('spot', undefined)"
       @update:model-value="draft = $event"
-      @interrupt="interrupt"
+      @interrupt="halt"
       @allow-all="setAllowAll"
     />
   </template>

@@ -6,12 +6,10 @@ export const remoteWaiting: typeof german = {
   paused: 'Paused',
   withdraw: 'Take back',
   count: (count) => (count === 1 ? '1 message waiting' : `${count} messages waiting`),
+  after: 'Your waiting message goes out next.',
   why: {
-    denied: 'On hold because you denied a request.',
-    unanswered: 'On hold because a request was left open.',
-    interrupted: 'On hold because the previous task was interrupted.',
-    failed: 'On hold because the previous task failed.',
-    blocked: 'On hold because the chat did not accept it.',
+    failed: 'On hold because two tasks failed in a row.',
+    blocked: 'On hold because the chat is not accepting it right now.',
     missing: 'On hold because an item is no longer there.'
   },
   unclear: 'It is unclear whether your message arrived.',
