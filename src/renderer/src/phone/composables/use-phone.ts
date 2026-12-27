@@ -38,7 +38,7 @@ import { useWide } from './use-wide'
 function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const t = useRemoteText()
   const { forget, defaults, mentions } = providePage()
-  const { paired, pairing, unsaved, device } = useConnection()
+  const { paired, pairing, unsaved, barred, device } = useConnection()
   // Ohne Zugang gibt es nichts, wohin es zurückginge.
   if (!paired.value && !pairing.value) {
     forgetPlace()
@@ -159,10 +159,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     filter: projects.shown,
     start
   })
+  /** Was gerade geschah. Bietet der Rechner etwas nicht an, zählt das mehr als die Folge davon. */
+  const said = computed(() => (barred.value ? t.value.notServed : news.value))
   /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
-  const banner = computed(() => (detail.value ? news.value : undefined))
+  const banner = computed(() => (detail.value ? said.value : undefined))
   const notice = computed(() => {
-    if (news.value) return detail.value ? undefined : news.value
+    if (said.value) return detail.value ? undefined : said.value
     if (start.problem.value && !problemHere.value) return startProblemText(start.problem.value, t.value)
     return unsaved.value ? t.value.unsaved : undefined
   })
@@ -176,6 +178,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   }
   function settle(from?: string): void {
     news.value = undefined
+    barred.value = false
     withdraw()
     void settleFocus(from)
   }

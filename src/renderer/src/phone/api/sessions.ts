@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import {
   historyPath,
   remoteHistory,
+  NOT_SERVED,
   remoteItems,
   remotePaths,
   remoteRefused,
@@ -22,13 +23,14 @@ export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
 /**
  * `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe
- * nennt der Rechner (`RemoteInputRefusal`).
+ * nennt der Rechner (`RemoteInputRefusal`). `not-served`: Im Servermodus gibt es das nicht.
  */
 export type Delivery =
   | 'done'
   | 'stale'
   | 'unconfirmed'
   | 'offline'
+  | 'not-served'
   | 'closed'
   | 'busy'
   | 'unsuited'
@@ -74,6 +76,7 @@ function delivered(answer: Answer): Delivery {
   if ('reason' in answer) return 'offline'
   if (answer.status === 204) return 'done'
   if (answer.status === 409) return refusedFor(answer.text)
+  if (answer.text === NOT_SERVED) return 'not-served'
   return answer.status === 403 ? 'stale' : 'unconfirmed'
 }
 

@@ -13,8 +13,8 @@ export function useRefusal(
   return computed(() => {
     const problem = unstarted()
     if (problem) return startProblemText(problem, t.value)
-    // Dass die Verbindung fehlt, sagt schon der Rahmen.
-    if (!refused.value || refused.value === 'offline') return undefined
+    // Dass die Verbindung fehlt oder der Rechner etwas nicht anbietet, sagt schon der Rahmen.
+    if (!refused.value || refused.value === 'offline' || refused.value === 'not-served') return undefined
     return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
   })
 }

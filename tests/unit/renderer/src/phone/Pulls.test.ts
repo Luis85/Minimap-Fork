@@ -92,16 +92,6 @@ describe('Liste', () => {
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
 
-  it('schreibt die Nummer wie die Plattform', async () => {
-    const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })
-    computer.pullViews.set('b', { row, view: local })
-    const page = await pairedPage()
-    await openTab(page, 'Backlog')
-    expect(page.get('[data-slot=row]').text()).toMatch(/minimap !12/)
-    await open(page)
-    expect(page.get('.state').text()).toMatch(/^!12/)
-  })
-
   it('ordnet nach Geschehen, mit gebauten Tickets, und behält das Projekt auf dem Weg in einen und zurück', async () => {
     csv()
     computer.addPull({ id: 'b', title: 'Import', handover: 'running', progress: { built: 2, total: 5 }, quietMs: 9 })

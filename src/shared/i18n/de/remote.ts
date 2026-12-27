@@ -162,6 +162,8 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `Stand ${time}`,
   disconnected: 'Verbindung verloren',
+  /** Der Rechner läuft als Server und bietet das vom Handy aus nicht an. */
+  notServed: 'Am Server geht das nicht vom Handy aus.',
   back: 'Zurück',
   cancel: 'Abbrechen',
   /** Wo eine Session läuft (`RemoteRow.place`). */

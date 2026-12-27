@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import * as v from 'valibot'
 import {
+  NOT_SERVED,
   remoteAction,
   remoteCommand,
   remoteOutcome,
@@ -23,7 +24,7 @@ import { remoteHandover } from '../../../shared/remote/pulls'
 import { withoutRequest } from './device-rights'
 import type { Outcome } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
-import { NOT_SERVED, servedDecision, servedStart } from './served-ways'
+import { servedDecision, servedStart } from './served-ways'
 
 /** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768

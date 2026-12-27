@@ -43,6 +43,3 @@ export const servedDecision = (decision: RemoteAction['decision']): boolean => D
 
 /** Kein Betrieb ohne Rückfragen vom Handy aus, auch nicht gleich beim Start. */
 export const servedStart = ({ profile }: Pick<RemoteStart, 'profile'>): boolean => profile !== 'allow-all'
-
-/** Die Antwort auf alles Gesperrte: Es geschah sicher nichts, und das Handy kann sagen, warum. */
-export const NOT_SERVED = JSON.stringify({ reason: 'not-served' })

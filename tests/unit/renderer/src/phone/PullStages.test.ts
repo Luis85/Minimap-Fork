@@ -107,3 +107,13 @@ it('zeigt beim erneuten Öffnen den letzten Stand mit seinem Alter, bis der neue
   expect(panel()).toMatch(/Lint.*Fehlgeschlagen/s)
   expect(page.get('.state').text()).not.toContain('vor 5 Min.')
 })
+
+it('schreibt die Nummer wie die Plattform', async () => {
+  const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })
+  computer.pullViews.set('b', { row, view: git })
+  const page = await pairedPage()
+  await openTab(page, 'Backlog')
+  expect(page.get('[data-slot=row]').text()).toMatch(/minimap !12/)
+  await open(page)
+  expect(page.get('.state').text()).toMatch(/^!12/)
+})
