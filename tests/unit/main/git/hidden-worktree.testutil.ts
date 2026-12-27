@@ -1,5 +1,5 @@
 /** Ein echtes Repository, in dem Git Einträge von Worktrees verschweigt (worktree-management/36). */
-import { mkdir, rename, rmdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { vi } from 'vitest'
 import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
@@ -33,6 +33,18 @@ export async function hiddenWorktreeRepo(branch = 'test') {
     await rmdir(gitdir(name))
     await rename(aside(name), gitdir(name))
   }
+  const head = join(repo, '.git', 'worktrees', 'repo-wt', 'HEAD')
+  /** Macht `HEAD` des Worktrees unlesbar: Git nennt ihn dann, aber nicht seinen Branch. Gibt den Weg zurück. */
+  async function hideHead(how: 'kaputt' | 'fehlt' | 'Ordner') {
+    const before = await readFile(head, 'utf8')
+    await rm(head)
+    if (how === 'kaputt') await writeFile(head, 'kein Verweis\n')
+    if (how === 'Ordner') await mkdir(head)
+    return async () => {
+      await rm(head, { recursive: true, force: true })
+      await writeFile(head, before)
+    }
+  }
   const branches = async () => (await git('for-each-ref', '--format=%(refname:short)', 'refs/heads')).trim().split('\n')
-  return { repo, env, path, cli, git, memory, sources, hide, show, branches }
+  return { repo, env, path, cli, git, memory, sources, hide, show, hideHead, branches }
 }

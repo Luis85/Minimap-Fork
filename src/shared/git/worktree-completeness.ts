@@ -1,7 +1,7 @@
 /**
  * Nennt `git worktree list` jeden Worktree (worktree-management/36)? Git führt je Worktree einen Ordner unter
  * `<Git-Ordner>/worktrees/` und überspringt ihn still, wenn sich darin `gitdir` nicht lesen lässt; der Befehl meldet
- * trotzdem Erfolg. Wer aus dem Fehlen in der Liste etwas ändert oder löscht, fragt vorher hier. Anzeigen brauchen das
+ * trotzdem Erfolg. Lässt sich darin `HEAD` nicht lesen, nennt er den Ordner, aber nicht den Branch. Wer aus dem Fehlen in der Liste etwas ändert oder löscht, fragt vorher hier. Anzeigen brauchen das
  * nicht. Ohne `git`, aus Dateien; der Zugriff kommt herein wie bei `git-location.ts`.
  */
 import { sameFolder, type PathPlatform } from '../path-containment'
@@ -39,6 +39,15 @@ async function commonDirOf(main: string, files: AdminFacts, paths: Paths): Promi
   return kind === 'missing' && (await files.sureKind(paths.join(main, 'HEAD'))) === 'file' ? main : undefined
 }
 
+/** Was die Prüfung von einer Zeile der Liste braucht; ohne `head` und `branch` geht es nur um den Ordner. */
+type ListedRow = Pick<WorktreeEntry, 'path'> & Partial<Pick<WorktreeEntry, 'head' | 'branch' | 'bare'>>
+
+/**
+ * Verschweigt Git zu dieser Zeile, was ausgecheckt ist? Ist `HEAD` nicht lesbar, steht dort ein Commit aus Nullen und kein
+ * Branch, und `git branch -d` löschte ihn. Ein Branch ohne Commit hat auch Nullen, aber seinen Namen.
+ */
+const hidesBranch = ({ head, branch, bare }: ListedRow): boolean => !branch && !bare && !!head && /^0+$/.test(head)
+
 /** Der Worktree, auf den ein Ordner unter `worktrees/` zeigt; `gone`: sicher kein `gitdir` darin. */
 async function targetOf(
   admin: string,
@@ -53,18 +62,19 @@ async function targetOf(
 
 /**
  * Steht jeder Worktree in `entries`, der ganzen Ausgabe von `git worktree list` mit dem Hauptordner zuerst? Nein auch,
- * wenn es sich nicht feststellen lässt, und wenn eben einer dazukam; den nennt die nächste Liste. Ein Ordner unter
+ * wenn es sich nicht feststellen lässt, wenn Git zu einem nicht sagt, was darin ausgecheckt ist, und wenn eben einer dazukam;
+ * den nennt die nächste Liste. Ein Ordner unter
  * `worktrees/`, der sicher kein `gitdir` hat, ist kein Worktree mehr.
  */
 export async function everyWorktreeListed(
-  entries: readonly Pick<WorktreeEntry, 'path'>[],
+  entries: readonly ListedRow[],
   files: AdminFacts,
   paths: Paths,
   platform: PathPlatform
 ): Promise<boolean> {
   const [main, ...linked] = entries
   const common = main && (await commonDirOf(main.path, files, paths))
-  if (!common) return false
+  if (!common || entries.some(hidesBranch)) return false
   const folder = paths.join(common, 'worktrees')
   const names = await files.namesIn(folder)
   if (!names) return (await files.sureKind(folder)) === 'missing'

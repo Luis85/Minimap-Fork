@@ -28,5 +28,5 @@ export async function worktreesSettled(
   if (!main) return false
   const facts = { readText: files.readText, sureKind, namesIn, realPath }
   // Der Git-Ordner steht schon fest, auch bei einem Submodul oder einem getrennten Git-Ordner.
-  return everyWorktreeListed([{ path: target.gitDir }, ...linked], facts, paths, platform)
+  return everyWorktreeListed([{ ...main, path: target.gitDir }, ...linked], facts, paths, platform)
 }

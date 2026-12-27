@@ -45,6 +45,15 @@ describe.each(ACTIONS)('%s', (_name, action) => {
     expect(await branches()).toEqual(['main', 'test'])
   })
 
+  it('lehnt ab, solange Git den Worktree nennt, aber nicht seinen Branch', async () => {
+    const world = await hiddenWorktreeRepo()
+    const back = await world.hideHead('kaputt')
+    expect(await bar(world).run(action)).toEqual(REFUSED)
+    expect(await world.branches()).toEqual(['main', 'test'])
+    await back()
+    expect(await bar(world).run(action)).toMatchObject({ ok: false, reason: 'failed' })
+  })
+
   it('geht aus einer vollständigen Liste', async () => {
     const world = await hiddenWorktreeRepo()
     const { git, path, branches } = world

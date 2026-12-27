@@ -39,6 +39,28 @@ it('lässt sich `gitdir` nicht lesen, meldet Git Erfolg, und die Liste ist unvol
   expect(await complete()).toBe(true)
 })
 
+it.each(['kaputt', 'fehlt', 'Ordner'] as const)(
+  'ist `HEAD` nicht lesbar (%s), nennt Git den Worktree ohne Branch, und die Liste ist unvollständig',
+  async (how) => {
+    const { hideHead, rows, complete, path: tree } = await setup()
+    const back = await hideHead(how)
+    expect((await rows())[1]).toMatchObject({ path: tree, branch: null, head: '0'.repeat(40) })
+    expect(await complete()).toBe(false)
+    await back()
+    expect(await complete()).toBe(true)
+  }
+)
+
+it('ein Branch ohne Commit und ein losgelöster Commit sind keine Lücke', async () => {
+  const { git, path: tree, rows, complete } = await setup()
+  await git('-C', tree, 'checkout', '--orphan', 'frisch')
+  expect((await rows())[1]).toMatchObject({ branch: 'frisch', head: '0'.repeat(40) })
+  expect(await complete()).toBe(true)
+  await git('-C', tree, 'checkout', '--detach', '--force', 'main')
+  expect((await rows())[1]).toMatchObject({ branch: null })
+  expect(await complete()).toBe(true)
+})
+
 it('ein Ordner, der sicher kein `gitdir` hat, ist kein Worktree mehr; ein leeres `gitdir` ist nicht sicher', async () => {
   const { admin, complete } = await setup()
   await mkdir(path.join(admin, 'leer'))
