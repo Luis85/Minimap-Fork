@@ -151,7 +151,12 @@ export function routeAll(
     worktreeHolds,
     setupAllowed,
     machine,
-    assistants: { ...assistants, providers: parts.providers, policy: parts.policy, accounts: parts.unattendedAccount }
+    assistants: {
+      ...assistants,
+      isolatedAssistants: parts.isolatedAssistants,
+      policy: parts.policy,
+      accounts: parts.unattendedAccount
+    }
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
