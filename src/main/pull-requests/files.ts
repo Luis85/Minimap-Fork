@@ -89,17 +89,16 @@ interface Reading {
 const isReadable = (copy: Copy): copy is Source => copy.version !== undefined
 
 /**
- * Welche von mehreren Kopien gilt (native-pull-requests/33): die im Ordner, der den Branch ausgecheckt hat; liegt dort
- * keine oder ist er nirgends ausgecheckt, die im geöffneten Ordner. Sonst gilt nur, worin alle gleich sind; `undefined`:
- * Minimap weiß es nicht, auch wenn es den Ordner des Branches nicht lesen kann. `named`: die Branches, die sie nennen.
- * Die maßgebliche kann auch eine sein, die sich nicht lesen ließ; woanders sperrt eine solche nichts (M2-86).
+ * Maßgeblich ist die Kopie am ausgecheckten Branch, sonst die geöffnete, sonst gleiche Fassungen (/33).
+ * Ohne Zugriff auf den Branchordner bleibt die Wahl offen. Eine unlesbare führende Kopie sperrt (M2-86).
  */
 function leading(copies: readonly Copy[], named: readonly string[], { catalog, hidden }: Reading): Copy | undefined {
   const { branches, opened } = catalog
+  if (named.some((branch) => hidden.has(branch))) return
   const [first, ...rest] = copies
   const homes = new Set(named.map((branch) => branches.get(branch)))
   const atHome = copies.filter(({ root }) => homes.has(root))
-  const inOpened = named.some((branch) => hidden.has(branch)) ? undefined : copies.find(({ root }) => root === opened)
+  const inOpened = copies.find(({ root }) => root === opened)
   const leader = atHome.length ? (named.length === 1 ? atHome[0] : undefined) : inOpened
   return leader ?? (rest.every(({ version }) => version === first?.version) ? first : undefined)
 }
@@ -164,8 +163,8 @@ function lockOf(shown: Source, broken: Broken | undefined, copies: readonly Copy
     const { unread: _unread, ...damage } = damageAt(broken, opened)
     return { ...damage, ...at }
   }
-  const second = copies.find((copy) => copy.version !== version)!
-  return { kind: 'copies', file: path, folder: second.root, ...at }
+  const second = copies.find((copy) => copy.version !== version)
+  return { kind: 'copies', file: path, ...(second && { folder: second.root }), ...at }
 }
 
 /** Sperrt die gezeigte Kopie; `leader`: die maßgebliche, wenn sie sich nicht lesen ließ. */
@@ -379,6 +378,7 @@ export async function persist(
   item: PullRequest,
   original?: Source
 ): Promise<PrResult<PullRequest>> {
+  if (original?.item.damage?.kind === 'copies') return { reason: 'copies' }
   const path = original?.path ?? childEntry(directory, item.id + '.md')
   const next = recordText(item, original)
   if ('reason' in next) return next

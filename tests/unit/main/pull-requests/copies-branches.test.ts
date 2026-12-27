@@ -1,10 +1,11 @@
 /** Sperren für alle Branches einer Akte, solange ihre maßgebliche Kopie nicht feststeht (M2-90, M2-91). */
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { scan } from '@src/main/pull-requests/files'
+import { persist, scan } from '@src/main/pull-requests/files'
+import { lockedBy } from '@src/main/pull-requests/place'
 import { copiesFor, damagedFor, lockedBranches } from '@src/main/pull-requests/second-record'
 import { WHOLE_REPOSITORY, type RepositoryView } from '@src/main/ports/repository-view'
 import { absolutePath } from '@src/shared/brands'
@@ -119,3 +120,44 @@ it('git/14 prüft den Ort beim erneuten Lesen des Branches einer beschädigten A
   expect(await lockedBranches(environmentFiles, visible)).toEqual([])
   expect(await damagedFor(environmentFiles, visible, 'neu')).toBeUndefined()
 })
+
+it.each([1, 2])(
+  'M2-91 sperrt %i gleiche sichtbare Kopien ohne Ordnerangabe, bis der Branchordner sichtbar ist',
+  async (count) => {
+    const { root, second, hidden, confirmed, open } = await project()
+    const text = record('csv')
+    const secret = record('verborgen')
+    await writeFile(join(root, file), text)
+    if (count === 2) await writeFile(join(second, file), text)
+    await writeFile(join(hidden, file), secret)
+
+    const catalog = await open()
+    expect(catalog.invalid).toBe(0)
+    const shown = catalog.records.get(id)!
+    expect(shown.item.damage).toEqual({ kind: 'copies', file })
+    expect(lockedBy(catalog, shown.item)).toBe('copies')
+    expect(await lockedBranches(environmentFiles, catalog)).toEqual(['csv'])
+    expect(copiesFor(catalog, 'csv')).toEqual({ kind: 'copies', file })
+    expect(copiesFor(catalog, 'verborgen')).toBeUndefined()
+    expect(await persist(environmentFiles, shown.root, { ...shown.item, stage: 'in-review' }, shown)).toEqual({
+      reason: 'copies'
+    })
+    expect(await readFile(join(root, file), 'utf8')).toBe(text)
+    if (count === 2) expect(await readFile(join(second, file), 'utf8')).toBe(text)
+    expect(await readFile(join(hidden, file), 'utf8')).toBe(secret)
+
+    await writeFile(join(hidden, file), text)
+    confirmed.add(hidden)
+    const openCatalog = await open()
+    const source = openCatalog.records.get(id)!
+    expect(source.root).toBe(hidden)
+    expect(source.item.damage).toBeUndefined()
+    expect(lockedBy(openCatalog, source.item)).toBeUndefined()
+    expect(await lockedBranches(environmentFiles, openCatalog)).toEqual([])
+    expect(await persist(environmentFiles, source.root, { ...source.item, stage: 'in-review' }, source)).toHaveProperty(
+      'value'
+    )
+    expect(await readFile(join(hidden, file), 'utf8')).toContain('stage: in-review')
+    expect(await readFile(join(root, file), 'utf8')).toBe(text)
+  }
+)
