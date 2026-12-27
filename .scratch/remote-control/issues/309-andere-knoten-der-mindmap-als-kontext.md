@@ -6,7 +6,7 @@
 
 **Blocked by:** 308
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-112 · Verwandt: 71, 238 (Verknüpfungen), 246 (Einträge aus Minimap anhängen), 255 (erstellte Seiten), 274
 
@@ -46,3 +46,4 @@ Der Nutzer: „wenn das aktive element keine session ist, bleibt die zuletzt gew
 ## Comments
 
 - 27.12.2026, Feedback: Annahme zum Umfang: nur, was mit einer Session der Karte verknüpft ist, ohne Branches, Worktrees und Dateien, sonst wird die Karte unlesbar. Erstellte Seiten (255) und Arbeitsstände könnten später folgen.
+- 27.12.2026, Projektleitung: Freigegeben, nach 248: Erst steht fest, welche Sessions die Karte behält, dann kommen weitere Knoten dazu. Der Umfang bleibt wie angenommen, ohne Branches, Worktrees und Dateien. Ob Pull Requests als Eintrag mitgehen können, klärt die Umsetzung vor dem Bau und meldet es, falls es deutlich größer wird.

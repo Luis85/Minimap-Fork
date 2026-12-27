@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-112 · Verwandt: 71 (Mindmap), 248 (Beendetes bleibt), 269 (Feld mit Session verknüpfen), 307 (Weg zurück im Feld), 309 (andere Knoten als Kontext)
 
@@ -50,3 +50,4 @@ Der Nutzer: „Wenn ich auf einer minimap bin, tappe ich die einzelnen sessions,
 
 - 27.12.2026, Feedback: Annahme: „für diese session aktiv“ heißt, die Nachricht geht in diese Session. Heute zweigt das Feld ab. Der Nutzer ist gefragt.
 - 27.12.2026, Feedback: Damit ändert sich 307: Der Weg zurück führt in die aktive Session, nicht immer in die, aus der man kam.
+- 27.12.2026, Projektleitung: Freigegeben, gleich nach 283 und 307, als eigener Push. Senden schreibt in die aktive Session, wie angenommen; so lese ich auch den Nutzer. „Abzweigen“ bleibt daneben. Sagt der Nutzer etwas anderes, trägt Feedback es hier ein. 307 baut den Knopf gleich so, dass er später zur aktiven Session führt. Vor dem Push bitte ein Bild mit gewählter Session für den Nutzer.
