@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 86: Board: Abnahme, Autopilot-Marke und unabhängige Prüfung, nur der Mensch
 
 **What to build:** Abnehmen und zurückgeben, schnell abnehmen, ein Prüfergebnis übernehmen, die Autopilot-Marke setzen und die unabhängige Prüfung schalten sind Operationen, die das Tor nur vom Fenster annimmt.
@@ -34,8 +38,9 @@ Einträge (5): `workflow.decide`, `workflow.quickAccept`, `workflow.adoptReview`
 - [x] `workflow.setIndependentReview` trägt Rechte, weil eingeschaltet Prüfläufe ohne Klick starten (E132): Der Wert liegt nie im Projektordner, und ist er unlesbar, gilt „aus“ (A28).
   - Prüfung: critical · Test mit unlesbarer Datei: kein Prüflauf startet · manual
   - Beleg: test · `tests/unit/main/independent-review/automatic-review.test.ts` und `tests/unit/main/app/serve-core.board-decisions.test.ts` grün: unlesbar oder ungültig startet kein Prüflauf, eine Datei im Projekt bleibt ohne Wirkung · ca643cae
-- [ ] Abnahme, Rückgabe, Autopilot-Marke und Schalter arbeiten im Fenster unverändert, jetzt durch das Tor als `owner`.
+- [x] Abnahme, Rückgabe, Autopilot-Marke und Schalter arbeiten im Fenster unverändert, jetzt durch das Tor als `owner`.
   - Prüfung: standard · Bestehende Tests der Prüfung laufen; die betroffenen E2E-Journeys · manual
+  - Beleg: test · E2E auf Linux: `ticket-pruefen`, `ticket-anlegen`, `ticket-weiterschieben`, `abnahme-im-worktree`, `tickets-im-worktree`, `feature-vorrang-geben`, 23 Fälle, 20 im ersten Lauf und die drei mit Schreibschutz in einem zweiten · dd8145456
 
 ## Comments
 
@@ -54,3 +59,4 @@ Einträge (5): `workflow.decide`, `workflow.quickAccept`, `workflow.adoptReview`
   - Die Prüfläufe selbst starten weiter nur, solange ein Fenster die Umgebung zeigt (`wire-reviews.ts`); daran ändert dieses Ticket nichts.
 - 2026-12-27, geprüft an `ca643cae`: die Tests unter `tests/unit/main/app/` (Board, Tor, Datenordner, Zusammenbau), `tests/unit/main/{workflow,agent-api,ipc/routes,independent-review}`, `tests/unit/shared/{agent-api,contract,i18n}`, Stores und Komponenten der Prüfung und der Marken; `npm run typecheck` und `vue-tsc`; ESLint über die geänderten Dateien; `quality:change` gegen den Stand davor ohne sicheren neuen Befund (CRAP geschätzt); 17 Regeltests einzeln. Das siebte Kriterium bleibt offen: Seine Tests laufen, die E2E-Journeys (Prüfung, schnelle Abnahme, Schalter an Feature und Epic) liefen hier nicht. Nicht geprüft: laufende App, E2E, Bau, CI, Windows und macOS.
 - Schon vorher rot und nicht von hier: 16 Fälle in `tests/unit/main/workflows/files.test.ts` (seit `17e23eea` nennt eine Ablehnung auch `entry`, der Test erwartet nur `reason`; gehört zu 85) und `npm run format:check` an `tests/lint/feste-texte.test.ts`. `check:push` ist darum hier rot; `oxlint` über alles brach zudem am Speicher ab (SIGKILL), über die geänderten Dateien besteht es.
+- 2026-12-27, E2E an `dd8145456`: Als `root` wirkt Schreibschutz nicht, darum scheiterten im ersten Lauf die drei Fälle, die ein schreibgeschütztes Ticket erwarten. Ohne die Rechte `dac_override` und `dac_read_search` (`setpriv`) bestehen sie, zusammen mit den übrigen ihrer Dateien (10 von 10). Nicht geprüft: Windows und macOS.
