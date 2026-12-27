@@ -247,6 +247,12 @@ describe('track: Status, Ort und Angaben aus der Liste', () => {
     expect(changed.mock.calls.length).toBe(before + 1)
   })
 
+  it('nennt auch bei der frischen Prüfung vor Strg+C den Beginn aus der Liste', async () => {
+    const { watch, afterPoll } = watchWith([[session({ startedAt: 12 })], [session({ startedAt: 42 })]])
+    await afterPoll(1)
+    expect(await watch.listedAfresh(sid('s1'))).toMatchObject({ runningSince: 42 })
+  })
+
   it('übernimmt nur einen vergebenen Namen, nicht die kurze ID als Ersatz', async () => {
     const { watch, afterPoll } = watchWith([
       [

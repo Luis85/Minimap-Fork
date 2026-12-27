@@ -144,8 +144,10 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
         try {
           // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
           const current = devices.recognize(token)
-          if (!current || current.id !== id || (control && !current.control) || (canStart && !current.start))
-            return 'access-revoked'
+          if (!current || current.id !== id) return 'access-revoked'
+          if (right === 'input') {
+            if (!sendsPrompt && !current.control) return 'access-revoked'
+          } else if ((control && !current.control) || (canStart && !current.start)) return 'access-revoked'
           if (resolve?.() !== environment) return 'outside-scope'
           if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
           return undefined
