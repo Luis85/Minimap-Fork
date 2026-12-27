@@ -1,6 +1,6 @@
 # Skills des Wertstroms
 
-58 Skills unter `.claude/skills/`: 39 kamen nicht aus dem Wertstrom, 19 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
+59 Skills unter `.claude/skills/`: 39 kamen nicht aus dem Wertstrom, 20 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
 
 ## Vertrag
 
@@ -21,6 +21,7 @@ Jeder neue Skill trägt oben eine Tabelle „Contract“: Auslöser, Voraussetzu
 | `review-quality-attributes` | ISO 25010, Sicherheit, Leistung | Plan oder Commits | Urteil je Merkmal | Gate |
 | `trace-value` | Lücken in der Spur | Plan | Abdeckung, Lücken | Gate |
 | `deliver-pr` | Delivery Manager für große und kritische Pull Requests: führt ihn und den Nutzer bis zum Merge nach `main`, klärt Abhängigkeiten, lässt Inkremente von Factory Workern bauen, hält die CI im Fluss | Pull Request | Weg nach `main`, Lieferakte, Merge auf das Ja des Nutzers | `pr-retro`, `evaluate-outcome` |
+| `integrate-stack` | Integration Manager für aufeinander aufbauende Pull Requests (PR-Stapel): zeigt, wo er zurückliegt oder Konflikte hat, nimmt Lieferungen aus Forks an, legt die Reihenfolge des Nachziehens fest | Unterster Pull Request, wahlweise Fork | Stand des Stapels, Integrationsakte, Aufträge | `continue-pr`, `deliver-pr` |
 | `factory` | Delivery Manager eines großen Vorhabens: schneidet Pakete, gibt Startprompts für Sitzungen auf anderen Maschinen und Abos aus, prüft und übernimmt Lieferungen, spricht allein mit dem Nutzer. Gesteuert über Dateien auf dem Koordinationsbranch. Nicht für einzelne Tickets | Pull Request | Pakete, Koordination, übernommener Stand | `factory-worker`, `final-check`, `prepare-pr-review` |
 | `factory-worker` | Nimmt ein Paket einer Factory, baut es auf eigenem Branch und liefert es an den Delivery Manager | Pull Request, wahlweise Paket | Commits, Paket-PR, Ergebnis in der Paketdatei | `factory` |
 | `support-users` | Support: hilft Nutzern, nimmt Feedback und Beschwerden auf, pflegt die FAQ, bereitet Nutzerprobleme auf | Meldung, Issue | Antwort, `feedback.md`, `docs/faq.md` | `manage-product`, `analyze-incident` |

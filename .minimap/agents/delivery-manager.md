@@ -11,6 +11,7 @@ allowed_targets:
   - human:owner
   - agent:product-manager
   - agent:factory-worker
+  - agent:integration-manager
 capability_profile: read-only
 max_concurrent_runs: 1
 capabilities: []

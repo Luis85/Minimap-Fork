@@ -374,6 +374,18 @@ _English_: Orchestrator (Code)
 Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Delivery Manager* teilt einen Pull Request in *Pakete*, die Sitzungen auf mehreren Rechnern und Abos nebeneinander bauen, abgestimmt nur über Dateien und Branches. Kein Teil der App.
 _Avoid_: Fabrik, Schwarm
 
+**Integration Manager**:
+Die Sitzung, die einen *PR-Stapel* mergebar hält und *Lieferungen* annimmt (Skill `integrate-stack`). Sie legt fest, in welcher Reihenfolge nachgezogen wird, und sorgt dafür, dass ein Konflikt nur einmal gelöst wird. Einen einzelnen Pull Request nach `main` führt der *Delivery Manager*. Nur in Skills und Doku.
+_Avoid_: Merge-Manager
+
+**PR-Stapel**:
+Offene Pull Requests, die aufeinander aufbauen: Die Basis des einen ist der Branch des anderen, der unterste geht nach `main`. `npm run stapel` zeigt seinen Stand. Nur in Skills und Doku.
+_Avoid_: *Stapel* allein (das ist die Arbeitsliste eines Rechners)
+
+**Lieferung**:
+Ein fertiger, geprüfter Stand, den eine Sitzung auf einem Fork für einen Pull Request bereitlegt (`pr-<nr>/uebertrag`). Übertragen wird er erst mit dem Ja des Nutzers. Nur in Skills und Doku.
+_Avoid_: Übertrag (das ist der Push)
+
 **Delivery Manager**:
 Die Sitzung, die einen großen oder kritischen Pull Request bis zum Merge nach `main` führt und den Nutzer dabei berät (Skill `deliver-pr`). Sie klärt Abhängigkeiten, lässt *Inkremente* bauen und prüfen und ist dafür der einzige Ansprechpartner des Nutzers. Normale Features führt das Produktmanagement mit eigenem Team selbst. Bei großen Vorhaben schneidet sie mit dem Skill `factory` *Pakete* für *Umsetzer*. Ziele, Bereitsetzen und Merge entscheidet der Nutzer. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator

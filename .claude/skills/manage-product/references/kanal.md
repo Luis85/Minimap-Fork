@@ -7,6 +7,7 @@ Ordner `.scratch/<bereich>/koordination/` im Worktree, in dem gebaut wird. Je Se
 | `projektleitung.md` | Produktmanagement | Reihenfolge, wer welchen Pull Request führt, Antworten des Nutzers, Regeln, Antworten an Feedback |
 | `feedback.md` | Support (`support-users`) | Meldungen `FB-001`, Nutzerprobleme `NP-001`; Format in `.claude/skills/support-users/references/feedback.md` |
 | `umsetzung.md` | Umsetzung | Stand, Fragen an den Nutzer |
+| `integration.md` | Integration Manager (`integrate-stack`) | Reihenfolge im PR-Stapel, Übertragspause, Lieferungen, Aufträge |
 | `lieferung-<nr>.md` | Delivery Manager (`deliver-pr`) | Weg eines Pull Requests nach `main`, Inkremente, Entscheidungen |
 
 ```markdown

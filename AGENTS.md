@@ -12,7 +12,7 @@ After implementing a ticket (also via `/implement`), tick the met acceptance cri
 
 ### Roles
 
-Four agents work together, each with a skill and a profile in `.minimap/agents/`: Product Manager (`manage-product`: goals, order, decisions, and normal features with an own team of factory workers), Support Manager (`support-users`: helps users, feedback, FAQ), Delivery Manager (`deliver-pr`: called in for large or critical pull requests, up to the merge into `main`) and Factory Worker (`factory-worker`: builds an increment; as subagent `.claude/agents/factory-worker.md`). They coordinate through the channel files (`.claude/skills/manage-product/references/kanal.md`), one writer per file. The user decides goals, merge and release.
+Five agents work together, each with a skill and a profile in `.minimap/agents/`: Product Manager (`manage-product`: goals, order, decisions, and normal features with an own team of factory workers), Support Manager (`support-users`: helps users, feedback, FAQ), Delivery Manager (`deliver-pr`: called in for large or critical pull requests, up to the merge into `main`), Integration Manager (`integrate-stack`: keeps pull requests that build on each other mergeable and takes in deliveries from a fork) and Factory Worker (`factory-worker`: builds an increment; as subagent `.claude/agents/factory-worker.md`). They coordinate through the channel files (`.claude/skills/manage-product/references/kanal.md`), one writer per file. The user decides goals, merge and release.
 
 ### Handoff to the Autopilot
 
