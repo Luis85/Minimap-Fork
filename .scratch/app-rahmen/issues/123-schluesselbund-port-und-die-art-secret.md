@@ -22,6 +22,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - [x] Der Umzug eines Klartextwerts in den Schlüsselbund ist ein Baustein mit Sicherung: Scheitert er, bleibt der alte Wert unverändert liegen, und das Fenster zeigt es als Wort. Die drei Stellen aus E134 ziehen damit im Schritt ihres Tickets um: `ollamaMcpServers[].env` und `ollamaFolderMcpServers[].env` in 133, die Variablen aus `cli-calls.json` in 138.
   - Prüfung: critical · Test des Bausteins mit einem Profil alter Form und einem Schlüsselbund, der scheitert · manual
   - Beleg: test · `tests/unit/main/settings/secret-move.test.ts` mit `fixtures/app-settings/plaintext-secrets-2026-12.json`: „Ein Umzug, der scheitert, lässt den alten Wert liegen“ und „Bleibt der Klartext nach dem Umzug stehen“, bestanden · e9a015370
+  - Beleg: test · `tests/unit/main/settings/secret-move.test.ts`: „Kommt nach einem Lauf wieder Klartext an den alten Ort“, bestanden · d1cacd8a1
   - Beleg: test · `tests/unit/renderer/src/components/settings/SecretMoveState.test.ts`: das Wort je Grund, deutsch und englisch, bestanden; die Zeilen dazu bringen 133 und 138 · e9a015370
 - [x] Ein Geheimnis erscheint in keinem Log, Journal oder Ereignis.
   - Prüfung: critical · Test sucht den Wert in allen drei · manual
