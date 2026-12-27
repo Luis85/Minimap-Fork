@@ -67,6 +67,7 @@ vi.mock('@src/main/workflow/write-sunset', () => ({ setFeatureSunset: vi.fn() })
 vi.mock('@src/main/workflow/write-ticket', () => ({ createTicket: vi.fn(), updateTicket: vi.fn() }))
 vi.mock('@src/main/workflow/repo-config', () => ({
   workflowConfigState: mocks.workflowConfigState,
+  workflowConfigWithEntry: async (...asked: unknown[]) => ({ state: await mocks.workflowConfigState(...asked) }),
   writeRepoConfig: mocks.writeRepoConfig
 }))
 vi.mock('@src/main/workflow/templates', () => ({

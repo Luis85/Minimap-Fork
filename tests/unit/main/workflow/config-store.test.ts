@@ -27,7 +27,7 @@ const changed = (base: WorkflowConfig, root: string, title: string): WorkflowCon
 
 describe('Workflow-Einstellungen je Umgebung', () => {
   it('gilt ohne Datei die Vorgabe der Sprache', () => {
-    expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(workflowDefaults('de'))
+    expect(workflowConfig(data, absolutePath('/env/a'), 'de').config).toEqual(workflowDefaults('de'))
     expect(workflowDefaults('en').columns.map((column) => column.title)).not.toEqual(
       workflowDefaults('de').columns.map((column) => column.title)
     )
@@ -44,21 +44,21 @@ describe('Workflow-Einstellungen je Umgebung', () => {
     expect(saved.root).toBe('docs/tickets')
     expect(saved.columns[0]?.title).toBe('Eingang neu')
     // Ein späterer Aufruf liest nur die Datei, nichts Gemerktes.
-    expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(saved)
+    expect(workflowConfig(data, absolutePath('/env/a'), 'de').config).toEqual(saved)
   })
 
   it('hält die Umgebungen auseinander und lässt die anderen beim Speichern stehen', () => {
     const defaults = workflowDefaults('de')
     const a = saveWorkflowConfig(data, absolutePath('/env/a'), changed(defaults, 'a-root', 'A'), 'de')
     const b = saveWorkflowConfig(data, absolutePath('/env/b'), changed(defaults, 'b-root', 'B'), 'de')
-    expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(a)
-    expect(workflowConfig(data, absolutePath('/env/b'), 'de')).toEqual(b)
-    expect(workflowConfig(data, absolutePath('/env/c'), 'de')).toEqual(defaults)
+    expect(workflowConfig(data, absolutePath('/env/a'), 'de').config).toEqual(a)
+    expect(workflowConfig(data, absolutePath('/env/b'), 'de').config).toEqual(b)
+    expect(workflowConfig(data, absolutePath('/env/c'), 'de').config).toEqual(defaults)
   })
 
   it('prüft, was von Hand in der Datei geändert wurde', async () => {
     await writeFile(file, JSON.stringify({ '/env/a': { root: 42, columns: 'kaputt' } }))
-    expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(workflowDefaults('de'))
+    expect(workflowConfig(data, absolutePath('/env/a'), 'de').config).toEqual(workflowDefaults('de'))
   })
 
   it('schreibt stabiles JSON, das die Datei bei einer unveränderten Wahl nicht verändert', async () => {
@@ -76,7 +76,7 @@ describe('Workflow-Einstellungen je Umgebung', () => {
       team: 'Dorf'
     }
     await writeFile(file, JSON.stringify({ '/env/a': stored }))
-    const read = workflowConfig(data, absolutePath('/env/a'), 'de')
+    const read = workflowConfig(data, absolutePath('/env/a'), 'de').config
     expect(read.epics).toEqual([{ id: 'farm', title: 'Farm', description: 'Felder.', features: [] }])
     const saved = saveWorkflowConfig(data, absolutePath('/env/a'), { ...read, root: 'docs' }, 'de')
     expect(saved).not.toHaveProperty('team')
@@ -87,7 +87,7 @@ describe('Workflow-Einstellungen je Umgebung', () => {
       team: 'Dorf',
       epics: [{ id: 'farm', title: 'Farm', description: 'Felder.', features: [], farbe: 'moss' }]
     })
-    expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(saved)
+    expect(workflowConfig(data, absolutePath('/env/a'), 'de').config).toEqual(saved)
   })
 
   it('speichert die Prioritätslisten lokal und liest sie nach einem Neustart (workflow-board/60)', async () => {
@@ -109,6 +109,6 @@ describe('Workflow-Einstellungen je Umgebung', () => {
       looseFeatures: ['notizen'],
       team: 1
     })
-    expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(saved)
+    expect(workflowConfig(data, absolutePath('/env/a'), 'de').config).toEqual(saved)
   })
 })

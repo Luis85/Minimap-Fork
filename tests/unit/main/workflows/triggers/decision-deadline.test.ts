@@ -73,7 +73,7 @@ describe('Nach der Frist der Frage wartet kein Schritt mehr auf eine neue Antwor
     await refusedByDeadline(world, world.second)
   })
 
-  it('stürzte die App nach der Ablehnung ab, ist der Schritt danach gescheitert, nicht für immer ungewiss', async () => {
+  it('stürzte die App nach der Ablehnung ab, ist der Schritt danach abgelehnt, nicht für immer ungewiss', async () => {
     const world = await oneLeft()
     const { decisions, journal, second, step, last, open, ran } = world
     decisions.expire()
@@ -81,7 +81,8 @@ describe('Nach der Frist der Frage wartet kein Schritt mehr auf eine neue Antwor
     const said = { kind: 'answer', runId: second, revision, invocationId, questionId, answer: 'refused' } as const
     ok(journal.apply({ ...said, refused: true, expired: true }, last(second)!.sequence))
     await world.ticks(open())
-    expect(last(second)).toMatchObject({ kind: 'reconcile', outcome: 'failed' })
+    expect(last(second)).toMatchObject({ kind: 'reject', state: { status: 'rejected' } })
+    expect(checkpoints(world, second).filter(({ expired }) => expired)).toHaveLength(1)
     expect(ran).toHaveLength(1)
   })
 
@@ -217,7 +218,7 @@ describe('Was ein Lauf vor der Frist genutzt hat, bleibt gültig, auch wenn zur 
     decisions.correct('no')
     decisions.expire()
     await ticks(open())
-    expect(last(runId)).toMatchObject({ kind: 'reconcile', outcome: 'failed' })
+    expect(last(runId)).toMatchObject({ kind: 'reject', state: { status: 'rejected' } })
     expect(ran).toEqual([])
   })
 })

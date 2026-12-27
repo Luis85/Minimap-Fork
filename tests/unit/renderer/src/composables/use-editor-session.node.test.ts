@@ -168,3 +168,253 @@ it('ein unveränderter Lesestand darf nach der Rücknahme die Antwort des Schrei
   expect(save).toHaveBeenLastCalledWith({ path: 'a.txt', text: 'x', expectedHash: 'h2', overwrite: false })
   expect(model.dirty.value).toBe(false)
 })
+
+it('bietet bei laufendem Überschreiben keine zweite Entscheidung über den alten Stand an', async () => {
+  const { session, save } = setup(false)
+  const writing = deferred<FileSaveResult>()
+  save.mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Geändert' }).mockReturnValueOnce(writing.promise)
+  session.input('EINS')
+  const result = session.saveNow()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(save).toHaveBeenLastCalledWith({ path: 'a.txt', text: 'EINS', expectedHash: 'h1', overwrite: true })
+  session.input('alt')
+  if (session.model.notice.value) session.keepMine()
+  writing.resolve({ ok: false, reason: 'failed', message: 'Schreibgeschützt' })
+  expect(await result).toBe(false)
+  session.model.accept(text('FREMD', 'h3'))
+  expect(session.model.draft.value).toBe('alt')
+  expect(session.guard.isDirty()).toBe(true)
+  expect(session.model.notice.value).toBe('changed')
+})
+
+it('sichert die Rücknahme nach Ablauf der Frist während des bestätigten Überschreibens', async () => {
+  const { session, save } = setup()
+  const writing = deferred<FileSaveResult>()
+  save.mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Geändert' }).mockReturnValueOnce(writing.promise)
+  session.input('EINS')
+  const result = session.saveNow()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(save).toHaveBeenCalledTimes(2)
+  session.input('alt')
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  expect(save).toHaveBeenCalledTimes(2)
+  writing.resolve({ ok: true, hash: 'eins' })
+  expect(await result).toBe(true)
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  expect(save).toHaveBeenLastCalledWith({ path: 'a.txt', text: 'alt', expectedHash: 'eins', overwrite: false })
+  expect(session.guard.isDirty()).toBe(false)
+})
+
+it.each(['vor der ersten Antwort', 'beim Überschreiben', 'ohne Überschreiben'])(
+  'setzt bei einem bekannten Konflikt die verstrichene Frist erneut an (%s)',
+  async (when) => {
+    const { session, save } = setup()
+    const first = deferred<FileSaveResult>()
+    const second = deferred<FileSaveResult>()
+    save.mockReturnValueOnce(first.promise)
+    const overwrite = when !== 'ohne Überschreiben'
+    if (overwrite) save.mockReturnValueOnce(second.promise)
+    session.input('EINS')
+    session.model.accept(text('FREMD', 'fremd'))
+    const saved = session.saveNow()
+    await vi.advanceTimersByTimeAsync(0)
+    if (when !== 'beim Überschreiben') {
+      session.input('alt')
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    }
+    const ok = { ok: true, hash: 'eins' } as const
+    first.resolve(overwrite ? { ok: false, reason: 'changed', message: 'Geändert' } : ok)
+    await vi.advanceTimersByTimeAsync(0)
+    if (overwrite) {
+      expect(save).toHaveBeenLastCalledWith({ path: 'a.txt', text: 'EINS', expectedHash: 'h1', overwrite: true })
+      if (when === 'beim Überschreiben') {
+        session.input('alt')
+        await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+      }
+      second.resolve(ok)
+    }
+    expect(await saved).toBe(true)
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    expect(save).toHaveBeenLastCalledWith({ path: 'a.txt', text: 'alt', expectedHash: 'eins', overwrite: false })
+    expect(session.guard.isDirty()).toBe(false)
+    session.dispose()
+  }
+)
+
+it('nimmt den bisherigen Konflikthinweis bei Zustimmung zurück und zeigt ihn nach einem Fehler wieder', async () => {
+  const { session, save } = setup(false)
+  const second = deferred<void>()
+  save.mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Geändert' }).mockReturnValueOnce(
+    second.promise.then(() => {
+      throw new Error('Schreibschutz')
+    })
+  )
+  session.input('EINS')
+  session.model.accept(text('FREMD', 'fremd'))
+  expect(session.model.notice.value).toBe('changed')
+  const saved = session.saveNow()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(session.model.notice.value).toBeUndefined()
+  second.resolve()
+  expect(await saved).toBe(false)
+  expect(session.model.notice.value).toBe('changed')
+  expect(session.model.failure.value).toBe('Schreibschutz')
+  session.dispose()
+})
+
+it.each([
+  ['ohne Wechsel', true, true, false],
+  ['nach Wechsel', true, true, true],
+  ['nach schnellem Schreiben und Wechsel', false, false, true],
+  ['nach langsamem Schreiben und Wechsel', false, true, true]
+] as const)(
+  'versucht nach einem Schreibfehler ohne Eingabe keinen zweiten Auftrag (%s)',
+  async (_, conflict, late, swap) => {
+    const { session, save } = setup()
+    const writing = deferred<FileSaveResult>()
+    session.input('EINS')
+    if (conflict) {
+      session.model.accept(text('FREMD', 'fremd'))
+      save.mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Geändert' })
+    }
+    save.mockReturnValueOnce(writing.promise)
+    const result = session.saveNow()
+    await vi.advanceTimersByTimeAsync(0)
+    const next = swap ? setup() : { session, save }
+    if (swap) {
+      const held = session.model.snapshot()!
+      session.dispose()
+      next.session.model.restore(held)
+      next.session.autoSaveChanged(true)
+    }
+    if (late) await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    writing.resolve({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+    expect(await result).toBe(false)
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 3)
+    expect(next.save).toHaveBeenCalledTimes(swap ? 0 : 2)
+    expect(next.session.model.failure.value).toBe('Schreibschutz')
+    expect(next.session.model.dirty.value).toBe(true)
+    if (conflict) expect(next.session.model.notice.value).toBe('changed')
+    else {
+      next.session.input('ZWEI')
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+      expect(next.save).toHaveBeenCalledOnce()
+    }
+    next.session.dispose()
+  }
+)
+
+it('hält eine bereits fällige stille Sicherung bei erneut offenem Konflikt an', async () => {
+  const { session, save } = setup()
+  const writing = deferred<FileSaveResult>()
+  session.input('EINS')
+  save.mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Geändert' }).mockReturnValueOnce(writing.promise)
+  const result = session.saveNow()
+  await vi.advanceTimersByTimeAsync(0)
+  session.input('ZWEI')
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  writing.resolve({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+  expect(await result).toBe(false)
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 3)
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(session.model.failure.value).toBe('Schreibschutz')
+  expect(session.model.notice.value).toBe('changed')
+  expect(session.model.draft.value).toBe('ZWEI')
+  session.keepMine()
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  expect(save).toHaveBeenCalledTimes(3)
+  session.dispose()
+})
+
+it.each([true, false])(
+  'sichert nach einem Feldwechsel die Rücknahme auf den ersten von zwei Aufträgen (Frist abgelaufen %s)',
+  async (late) => {
+    const { session, save } = setup()
+    const first = deferred<FileSaveResult>()
+    const second = deferred<FileSaveResult>()
+    save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    session.input('EINS')
+    const one = session.saveNow()
+    await vi.advanceTimersByTimeAsync(0)
+    session.input('DREI')
+    const three = session.saveNow()
+    await vi.advanceTimersByTimeAsync(0)
+    const held = session.model.snapshot()!
+    session.dispose()
+    const next = setup()
+    next.session.model.restore(held)
+    next.session.autoSaveChanged(true)
+    first.resolve({ ok: true, hash: 'eins' })
+    expect(await one).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(save).toHaveBeenLastCalledWith({ path: 'a.txt', text: 'DREI', expectedHash: 'eins', overwrite: false })
+    next.session.model.accept(text('EINS', 'eins'))
+    next.session.input('EINS')
+    if (late) await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    second.resolve({ ok: true, hash: 'drei' })
+    expect(await three).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    next.session.model.accept(text('DREI', 'drei'))
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    expect(next.save).toHaveBeenCalledExactlyOnceWith({
+      path: 'a.txt',
+      text: 'EINS',
+      expectedHash: 'drei',
+      overwrite: false
+    })
+    expect(next.session.model.dirty.value).toBe(false)
+    next.session.dispose()
+  }
+)
+
+it.each(['Eingabe', 'Speicherbefehl'])(
+  'behält beim Wiederöffnen den Fehler bis zur nächsten Aktion (%s)',
+  async (how) => {
+    const { session, save } = setup()
+    save.mockResolvedValueOnce({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+    session.input('EINS')
+    expect(await session.saveNow()).toBe(false)
+    const held = session.model.snapshot()!
+    session.dispose()
+    const next = setup()
+    next.session.model.restore(held)
+    next.session.autoSaveChanged(true)
+    next.session.model.accept(text('alt', 'h1'))
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 3)
+    expect(next.save).not.toHaveBeenCalled()
+    expect(next.session.model.failure.value).toBe('Schreibschutz')
+    expect(next.session.model.draft.value).toBe('EINS')
+    if (how === 'Eingabe') {
+      next.session.input('ZWEI')
+      next.session.input('EINS')
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    } else expect(await next.session.saveNow()).toBe(true)
+    expect(next.save).toHaveBeenCalledExactlyOnceWith({
+      path: 'a.txt',
+      text: 'EINS',
+      expectedHash: 'h1',
+      overwrite: false
+    })
+    expect(next.session.model.failure.value).toBe('')
+    next.session.dispose()
+  }
+)
+
+it('wiederholt nach einer Lesesperre keinen fehlgeschlagenen Schreibversuch ohne neue Eingabe', async () => {
+  const { session, save } = setup()
+  save.mockResolvedValueOnce({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+  session.input('EINS')
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  expect(session.model.failure.value).toBe('Schreibschutz')
+  session.model.accept({ kind: 'unavailable', reason: 'unreadable' })
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  session.model.accept(text('alt', 'h1'))
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 3)
+  expect(save).toHaveBeenCalledOnce()
+  expect(session.model.failure.value).toBe('Schreibschutz')
+  session.input('ZWEI')
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(session.model.dirty.value).toBe(false)
+  session.dispose()
+})

@@ -108,11 +108,21 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     (on) => session.autoSaveChanged(on)
   )
 
-  // Derselbe Inhalt kann noch vor dem Schreiben oder erst nach einer fremden Rücknahme gelesen worden sein.
-  // Wenn der gemeldete Text vom bestätigten Stand abweicht, die Datei nach der Schreibantwort erneut lesen.
-  let checkAfterSave = false
+  let reading: 'requested' | 'edited' | undefined
+  function checkDisk(): void {
+    reading = 'requested'
+    reload()
+  }
+
   function received(update: FilePreview): void {
-    if (model.saving.value) checkAfterSave = update.kind === 'text'
+    const edited = reading === 'edited'
+    reading = undefined
+    // Das Nachlesen kann vor einer weiteren Eingabe begonnen haben. Eine ältere Meldung darf
+    // diese Eingabe nicht als schon gesichert bestätigen, auch wenn der Text zufällig passt.
+    if (edited && model.dirty.value && update.kind === 'text' && toLf(update.text) === model.draft.value) {
+      checkDisk()
+      return
+    }
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
@@ -144,11 +154,16 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),
+      // Auch eine Eingabe mit anschließender Rücknahme ist neuer als die angeforderte Lesung.
+      watch(
+        model.draft,
+        () => {
+          if (reading) reading = 'edited'
+        },
+        { flush: 'sync' }
+      ),
       watch(model.saving, (saving) => {
-        if (saving || !checkAfterSave) return
-        checkAfterSave = false
-        const update = model.latest.value
-        if (update?.kind === 'text' && update.hash !== model.base.value?.hash) reload()
+        if (!saving && model.needsRead()) checkDisk()
       }),
       services.preview.onUpdate((update) => {
         // Kann noch zur vorigen Datei gehören oder zu einem anderen Feld.
