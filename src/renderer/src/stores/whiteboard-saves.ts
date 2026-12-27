@@ -23,6 +23,13 @@ interface Attempt {
   result: Promise<boolean>
 }
 
+interface WindowCheck {
+  revoke: () => void
+  surfaceChecked: boolean
+  /** Pro Zeichnung der letzte Auftrag dieser Prüfung. Nach dem Ende widerruft ein neuer Auftrag die Zustimmung. */
+  pending: Map<Drawing, Attempt> | undefined
+}
+
 /** Wohin geschrieben wird, wie der Vertrag es annimmt. */
 type Target = Parameters<typeof api.whiteboards.save>[0]['target']
 type FileTarget = Extract<Target, { kind: 'file' }>
@@ -79,7 +86,7 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   }
 
   /** Jede Prüfung gilt nur bis zur nächsten Eingabe, die sie nicht mehr berücksichtigt. */
-  let leaving: { revoke: () => void; surfaceChecked: boolean; savesChecked: boolean } | undefined
+  let leaving: WindowCheck | undefined
   // Lädt das Whiteboard erst nach dem Ja des Fensters, hat es noch keinen eigenen Widerruf.
   // Der Rahmen beobachtet bis zur nächsten Frage auch die Eingaben neu angemeldeter Bereiche.
   const unaskedChange = ref(false)
@@ -92,13 +99,15 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   /** Läuft für diese Zeichnung schon eines, folgt `run` darauf und schreibt, was seitdem dazukam. */
   function save(drawing: Drawing, run: Attempt['run']): Promise<boolean> {
     // Auf eine Wiederholung nach einem Fehler wartet das Fenster noch selbst.
-    if (!leaving || leaving.savesChecked) withdraw()
+    const pending = leaving?.pending
+    if (!pending) withdraw()
     const before = running.get(drawing)
     const result = (before ? before.result.then((saved) => saved && run()) : run()).finally(() => {
       if (running.get(drawing) === attempt) running.delete(drawing)
     })
     const attempt: Attempt = { run, result }
     running.set(drawing, attempt)
+    pending?.set(drawing, attempt)
     return result
   }
 
@@ -132,15 +141,6 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     return true
   }
 
-  /** Scheitert, was beim Schließen des Fensters noch läuft, entscheidet der Nutzer. */
-  async function finishRunning(): Promise<boolean> {
-    for (let next = [...running][0]; next; next = [...running][0]) {
-      const [drawing, { run, result }] = next
-      if (!(await result) && !(await confirm(drawing, run))) return false
-    }
-    return true
-  }
-
   /** Nur die gezeigte Fläche hat ein offenes Notizfeld oder eine Frage vor dem Schließen. */
   let surface: { confirmLeave: () => Promise<boolean>; commitNote: () => void } | undefined
   function askBeforeLeaving(confirmLeave: () => Promise<boolean>, commitNote: () => void): () => void {
@@ -151,20 +151,37 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     }
   }
 
-  // Beim Schließen des Fensters. Wer nach der Zustimmung weiterzeichnet, widerruft sie.
-  editing.addLeaveCheck(
-    async (invalidate, acknowledge) => {
-      // Die Fläche übernimmt die offene Notiz sofort. Was danach im Textfeld entsteht, fehlt in der Zeichnung.
-      const current = { revoke: invalidate, surfaceChecked: false, savesChecked: false }
-      unaskedChange.value = false
-      leaving = current
+  /**
+   * Während eine Zeichnung noch schreibt oder die Fläche fragt, können andere Aufträge schon aus `running`
+   * verschwinden. Darum behält jede Fensterfrage ihre eigenen Aufträge bis zur Entscheidung über deren Ergebnis.
+   */
+  async function checkWindow(revoke: () => void, acknowledge: () => void): Promise<boolean> {
+    const pending = new Map(running)
+    const current: WindowCheck = { revoke, surfaceChecked: false, pending }
+    unaskedChange.value = false
+    leaving = current
+    try {
       acknowledge()
+      // Nur zur leeren Fläche fragt die Oberfläche selbst. Sie übernimmt dabei sofort die offene Notiz.
+      const shown = surface && store.blank && store.drawingOf(BLANK_PAGE)
       if (surface && !(await surface.confirmLeave())) return false
       current.surfaceChecked = true
-      if (!(await finishRunning())) return false
-      current.savesChecked = true
+      if (shown && !running.has(shown)) pending.delete(shown)
+
+      // Vor dem Warten herausnehmen. Ein neuer Versuch derselben Zeichnung reiht sich dann hinten ein.
+      for (const [drawing, { run, result }] of pending) {
+        pending.delete(drawing)
+        if ((await result) || pending.has(drawing)) continue
+        if (!(await confirm(drawing, run))) return false
+      }
       return leaving === current
-    },
+    } finally {
+      current.pending = undefined
+    }
+  }
+
+  editing.addLeaveCheck(
+    checkWindow,
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
     () => running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
     () => unsavedOf(store, () => unaskedChange.value)
