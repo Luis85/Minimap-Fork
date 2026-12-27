@@ -5,6 +5,11 @@ import { callerScope, createAgentApiGate } from '@src/main/agent-api'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { echo, follow, U } from '@tests/support/agent-api-example'
 
+const session = crypto.randomUUID()
+const answerInput = {
+  session,
+  action: { id: session, sequence: 1, decision: 'approve', runId: 'R', requestId: 'Q', actionId: 'A' }
+}
 function setup() {
   const operation = { ...echo, id: 'sessions.answer', input: v.strictObject({ session: v.string() }) } as const
   const list = { ...echo, id: 'sessions.list', wholeProfile: true } as const
@@ -43,7 +48,7 @@ function setup() {
   })
   const connect = (token = 'paired') =>
     gate.forDevice(token, {
-      session: (id) => (id === 's' ? U : undefined),
+      session: (id) => (id === session ? U : undefined),
       project: () => undefined,
       hasWindow: () => open
     })
@@ -70,14 +75,14 @@ function setup() {
 it('bestimmt die Umgebung aus der Session, ohne Ordner zu öffnen oder Zugriffe anzufragen', async () => {
   const { connect, run, check, environmentOpen, close } = setup()
   const device = connect()
-  expect(await connect('wrong').call('sessions.list', { text: 'list' })).toEqual({ reason: 'no-caller' })
-  expect(await device.call('sessions.answer', { session: 's' })).toHaveProperty('ok', true)
+  expect(await connect('wrong').call('sessions.list', {})).toEqual({ reason: 'no-caller' })
+  expect(await device.call('sessions.answer', answerInput)).toHaveProperty('ok', true)
   expect(run).toHaveBeenCalledWith(
     expect.objectContaining({ caller: { kind: 'device', id: 'phone', control: true, start: false, environment: U } })
   )
   close()
-  expect(await device.call('sessions.answer', { session: 's' })).toEqual({ reason: 'no-window' })
-  expect(await device.call('sessions.list', { text: 'list' })).toHaveProperty('ok', true)
+  expect(await device.call('sessions.answer', answerInput)).toEqual({ reason: 'no-window' })
+  expect(await device.call('sessions.list', {})).toHaveProperty('ok', true)
   expect(run).toHaveBeenLastCalledWith(
     expect.objectContaining({ caller: expect.objectContaining({ environment: undefined }) })
   )
@@ -89,7 +94,7 @@ it('prüft beim Zustellen erneut, auch nach einer wartenden Zielauflösung', asy
   const { connect, delay, revoke, run } = setup()
   const pending = deferred<void>()
   delay(pending.promise)
-  const answer = connect().call('sessions.answer', { session: 's' })
+  const answer = connect().call('sessions.answer', answerInput)
   await Promise.resolve()
   revoke()
   pending.resolve()
