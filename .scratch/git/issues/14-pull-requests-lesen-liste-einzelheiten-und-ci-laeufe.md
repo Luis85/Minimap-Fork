@@ -33,6 +33,7 @@ Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests
   - Beleg: test · `serve-core.pull-requests.test.ts` grün: alle sieben Operationen in zwei Ordnern ohne Fenster, der Pull Request des anderen ist `missing`; `plugins/pull-requests/stack.test.ts` grün: Ein Agent im einen Ordner sieht keine Ansprüche des anderen · faa1714a
   - Beleg: test · `plugins/pull-requests/data-folder.platform.test.ts` grün: Probe in jeder Lage zu Minimaps Datenordner, auch am Ort im Hauptordner und unter dem alten Namen · faa1714a
   - Beleg: test · `plugins/pull-requests/data-folder.platform.test.ts` und `pull-requests/seen-pull-request.test.ts` grün: auch Notizen, Beschreibungen und Blocker nennen nichts aus dem Datenordner · 48485292
+  - Beleg: test · `plugins/pull-requests/data-folder-spaces.platform.test.ts` und `data-folder/named.test.ts` grün: auch ein Datenordner mit Leerzeichen im Pfad fehlt in jedem Text · cb7e1417
 - [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
   - Beleg: test · `pull-request-parity.test.ts` grün: ohne Stufe und mit „Ansicht“ `access-pending`, und `gh` wird nicht gerufen; das Protokoll kommt ohne Token an · faa1714a
