@@ -72,13 +72,20 @@ async function send(page: VueWrapper, text = 'Baue den Export', where = ''): Pro
   await page.get(`${where} form`).trigger('submit')
   await settle()
 }
-const choose = (page: VueWrapper, folder: string) => page.get('select[aria-label="Arbeitsordner"]').setValue(folder)
+/** Ein neuer Chat im Worktree; eine Idee beginnt im Backlog. */
+async function begin(folder: string): Promise<VueWrapper> {
+  if (folder === 'worktree') localStorage.setItem('minimap-start-defaults', JSON.stringify({ folder }))
+  const page = await pairedPage()
+  if (folder !== 'idea') return page
+  await click(page, 'Backlog')
+  await click(page, 'Neue Idee')
+  return page
+}
 
 it.each(['worktree', 'idea'])(
   'zeigt bei „%s“ sofort Nachricht und Schritte, dann jeden Fortschritt',
   async (folder) => {
-    const page = await pairedPage()
-    await choose(page, folder)
+    const page = await begin(folder)
     await send(page)
     // Der Rechner hat noch nicht geantwortet.
     expect(page.get('.message.own').text()).toContain('Baue den Export')
@@ -118,8 +125,7 @@ it('zeigt sie auch am Pull Request, dessen Branch noch fehlt', async () => {
 })
 
 it('sagt nach einer halben Minute im selben Schritt, dass man die Ansicht verlassen kann', async () => {
-  const page = await pairedPage()
-  await choose(page, 'worktree')
+  const page = await begin('worktree')
   await send(page)
   await settle(29_000)
   expect(page.find('.start .slow').exists()).toBe(false)
@@ -131,8 +137,7 @@ it('sagt nach einer halben Minute im selben Schritt, dass man die Ansicht verlas
 })
 
 it('nennt den Grund am Schritt und beginnt mit „Erneut versuchen“ neu', async () => {
-  const page = await pairedPage()
-  await choose(page, 'worktree')
+  const page = await begin('worktree')
   await send(page)
   await next({ reason: 'worktree', step: 'folder' })
   expect(page.get('[data-state="failed"]').attributes('data-step')).toBe('folder')
@@ -148,8 +153,7 @@ it('lässt andere Chats bedienen und sagt bei einem zweiten Start, dass der erst
   computer.add({ id: 'a', title: 'Alter Chat', project: 'minimap', projectId: PROJECT }, { writable: true })
   addPull()
   computer.state.control = true
-  const page = await pairedPage()
-  await choose(page, 'worktree')
+  const page = await begin('worktree')
   await send(page)
   await open(page)
   await send(page, 'Weiter', '.view')

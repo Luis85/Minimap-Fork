@@ -58,8 +58,10 @@ it('stellt eine wartende Nachricht nach Aus- und Einschalten der Freigabe nicht 
     // Dasselbe Gerät liest weiter, ohne sich neu zu koppeln.
     await restart(host.mock.calls[1]![0])
     expect((await read()).waiting).toBeUndefined()
+    // Sie verfiel, und das Handy sagt es (157).
+    expect((await read()).lapsed).toMatchObject([{ id: command.request, text: 'Danach', why: 'off' }])
     provider.report(sessionId, { kind: 'completed', runId: start.mock.calls[0]![0].runId })
-    await vi.waitFor(async () => expect((await read()).status).toBe('free'))
+    await vi.waitFor(async () => expect((await read()).status).toBe('needs-you'))
     expect(start).toHaveBeenCalledOnce()
   } finally {
     for (const cleanup of cleanups.reverse()) await cleanup()

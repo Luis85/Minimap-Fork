@@ -17,6 +17,8 @@ import type { Logger } from '../ports/logger'
 /** Die gekoppelten Geräte des Kerns (`src/main/agent-api/paired-devices.ts`): für den Server und zum Auflisten. */
 export interface RemoteDeviceStock extends PairedDevices {
   list(): RemoteDevice[]
+  /** Ist dieses Gerät sicher nicht mehr gekoppelt? Lässt sich der Bestand nicht lesen, nein. */
+  isGone(id: string): boolean
   notices(): readonly DeviceNotice[]
   unsaved(): RemoteUnsaved['reason'] | undefined
   save(): Promise<void> | undefined

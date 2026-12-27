@@ -1,5 +1,6 @@
 /** Was die Handyseite einmal für alle Ansichten bereitstellt: Vorgaben, Anhänge und zuletzt Gelesenes. */
 import { provideImages } from './use-images'
+import { provideKnown } from './use-known'
 import { provideSeen } from './use-seen'
 import { provideStartDefaults } from './use-start-defaults'
 
@@ -7,6 +8,7 @@ export function providePage() {
   const defaults = provideStartDefaults()
   const images = provideImages()
   const seen = provideSeen()
+  const known = provideKnown()
   return {
     defaults,
     /** Die gewählten Einträge aus Minimap je Eingabefeld. */
@@ -14,7 +16,9 @@ export function providePage() {
     /** Die Anhänge eines Eingabefelds, ohne Angabe alles. */
     forget(place?: string): void {
       images.forget(place)
-      if (place === undefined) seen.forget()
+      if (place !== undefined) return
+      seen.forget()
+      known.forget()
     }
   }
 }

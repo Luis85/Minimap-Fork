@@ -35,15 +35,15 @@ Der Nutzer am 27.12.2026: „ich möchte auch sehen auf welchem worktree eine se
   - Prüfung: standard · E2E bei 390 und 320 px
 - [ ] Ein Tipp auf den Arbeitsstand in „Mehr zum Chat“ öffnet ihn im Backlog, ob Pull Request auf GitHub oder nur auf dem Rechner. „Zurück“ führt in denselben Chat an dieselbe Stelle.
   - Prüfung: standard · E2E je Fall
-- [ ] Ist der Pull Request gemergt oder geschlossen, steht das dabei, und er lässt sich weiter öffnen.
+- [x] Ist der Pull Request gemergt oder geschlossen, steht das dabei, und er lässt sich weiter öffnen.
   - Prüfung: standard · Unit-Test
-- [ ] Gibt es keinen Arbeitsstand, steht das da. Kann aus der Session einer entstehen, führt ein Tipp zu „PR erstellen“ (212).
+- [x] Gibt es keinen Arbeitsstand, steht das da. Kann aus der Session einer entstehen, führt ein Tipp zu „PR erstellen“ (212).
   - Prüfung: standard · Unit-Test
 - [ ] Arbeiten mehrere Sessions im selben Worktree, zeigen sie denselben Namen. Zwei gleich benannte Worktrees verschiedener Projekte sind über das Projekt unterscheidbar.
   - Prüfung: standard · Unit-Test
-- [ ] Wechselt der Branch, während das Handy verbunden ist, stimmt die Anzeige danach, und der Tipp öffnet nie den Arbeitsstand des vorigen Branches.
+- [x] Wechselt der Branch, während das Handy verbunden ist, stimmt die Anzeige danach, und der Tipp öffnet nie den Arbeitsstand des vorigen Branches.
   - Prüfung: critical · Unit-Test
-- [ ] Ans Handy geht nur der Name des Worktrees, nie ein Pfad des Rechners. Ein Gerät sieht ihn und den Arbeitsstand nur bei Sessions und Projekten, für die es berechtigt ist.
+- [x] Ans Handy geht nur der Name des Worktrees, nie ein Pfad des Rechners. Ein Gerät sieht ihn und den Arbeitsstand nur bei Sessions und Projekten, für die es berechtigt ist.
   - Prüfung: critical · Unit-Test
 - [ ] Worktree und Branch stehen ohne Warten auf GitHub da, und die Liste öffnet nicht langsamer als heute.
   - Prüfung: standard · Messung vorher und nachher
@@ -62,3 +62,4 @@ Der Nutzer am 27.12.2026: „ich möchte auch sehen auf welchem worktree eine se
   - Gelesen wird nur der Stand auf dem Rechner. Die Zeit zum Öffnen habe ich nicht vorher und nachher gemessen, E2E ist nicht gelaufen.
   - Ein Branch ganz ohne Datensatz gilt als „Keiner“, denn das Backlog am Handy kann ihn nicht öffnen.
   - Offen: Der Knopf im Kopf nimmt weiter den Pull Request aus der Liste, der bis zu 15 Sekunden alt sein kann und Verknüpfungen vorzieht. Er kann nach einem Branchwechsel vom Blatt abweichen.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 4, 5, 7, 8 belegt. Offen: 6: Test mit zwei gleich benannten Worktrees. 9: Messung. 1–3, 10: E2E.

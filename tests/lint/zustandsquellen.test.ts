@@ -37,6 +37,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Die eigenen Gruppen der Chats an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/order.ts':
     'Die eigene Reihenfolge der Chats an dieselben Listen; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/lapsed-messages.ts':
+    'Welche Nachrichten verfallen sind, an die Ansicht ihres Chats am Handy; ein Zustand in den App-Daten.',
   'src/main/device-sessions/waiting-messages.ts':
     'Welche Nachrichten eines Chats noch warten, an seine Ansicht am Handy; ein Zustand je Session.',
   'src/main/device-sessions/wakes.ts':

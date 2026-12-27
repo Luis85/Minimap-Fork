@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 127: Ein Agent benennt seine eigene Session
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 204
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Meldung: FB-006 · zieht einen Teil von sessions/73 vor
 
@@ -40,3 +41,4 @@ Der Nutzer führt Chats mit festen Rollen und bat einen davon, sich „Projektle
 - 26.12.2026, Projektleitung: Beim Abgleich mit #369 in sessions/73 nachziehen, dass die eigene Session kein `control` braucht (weicht von E115 ab).
 - 26.12.2026, Umsetzung: gebaut als `chat.rename` (Werkzeug `chat_rename`, Agenten-API 1.7). Welcher Chat gemeint ist, sagt nur das Token des Aufrufs; ein Feld für eine Session weist das Tor ab. Nur für eigene Läufe, Stufe „Ansicht“, darum ohne Rückfrage. Gründe: `no-own-chat` (etwa ein Terminal), `unavailable` (nicht gesichert), leere, zu lange und mehrzeilige Namen `invalid-input` mit Regel. Die Regel „Schreiben verlangt Steuern“ nennt den Fall jetzt als zweite Ausnahme (`ecs-catalog.test.ts`).
 - 26.12.2026, Umsetzung: `Entwurf grün` auf `47454cfa7e` ([Lauf 51978799546](https://github.com/MichaelKayos/Minimap/actions/runs/51978799546)) mit Unit-Tests und E2E unter Linux.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

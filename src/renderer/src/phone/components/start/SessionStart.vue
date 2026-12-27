@@ -1,16 +1,17 @@
 <script setup lang="ts">
 /**
  * Das Eingabefeld unter jeder Liste und an einem Pull Request (remote-control/49, 52): Die erste Nachricht beginnt eine
- * neue Session. Ort, Rechte und Modell stehen erst da, wenn man schreibt. Ohne das Recht zu starten fehlt es.
+ * neue Session, im gewählten Projekt und im Ordner aus den Einstellungen (remote-control/284). Rechte und Modell stehen
+ * erst da, wenn man schreibt. Ohne das Recht zu starten fehlt es.
  */
 import { computed } from 'vue'
 import type { RemoteStart } from '../../../../../shared/remote'
 import type { StartProblem } from '../../api/starts'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartForm } from '../../composables/use-start-form'
+import { usePhone } from '../../composables/use-phone'
 import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
-import StartPlace from './StartPlace.vue'
 import StartProgress from './StartProgress.vue'
 import StartDock from './StartDock.vue'
 import ScreenNote from '../frame/ScreenNote.vue'
@@ -18,7 +19,7 @@ import ScreenNote from '../frame/ScreenNote.vue'
 const props = defineProps<{
   starting: boolean
   problem: StartProblem | undefined
-  /** Der Name des Projekts, das anfangs dasteht. */
+  /** Der Name des gewählten Projekts. */
   named?: string | undefined
   /** Der Pull Request, zu dem sie gehört, mit der Kennung seines Projekts. */
   pull?: { id: string; project: string } | undefined
@@ -28,15 +29,19 @@ const props = defineProps<{
 const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>] }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
-const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order, images } = useStartForm({
-  form: props.pull?.id ?? '',
-  fixed: props.pull?.project,
-  named: props.named,
-  starting: () => props.starting,
-  prompt
+const { navigation } = usePhone()
+const { allowed, offer, failed, hint, load, choice, pick, shown, crowded, among, homeless, ready, order, images } =
+  useStartForm({
+    form: props.pull?.id ?? '',
+    fixed: props.pull?.project,
+    named: props.named,
+    starting: () => props.starting,
+    prompt
+  })
+const words = computed(() => {
+  if (!props.pull && among.value) return t.value.newChatIn(among.value)
+  return props.placeholder ?? t.value.newSession
 })
-/** Bei einem Pull Request stehen Projekt und Ordner fest. */
-const where = computed(() => ({ ...place.value, ...(props.pull && { fixed: true, inPull: true, folder: undefined }) }))
 function submit(): void {
   const wanted = order()
   if (wanted) emit('start', props.pull ? { ...wanted, folder: { pull: props.pull.id } } : wanted)
@@ -46,7 +51,16 @@ function submit(): void {
 <template>
   <template v-if="allowed">
     <ScreenNote v-if="prompt || failed || (offer && !choice)">
-      <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
+      <OfferState
+        :hint="hint"
+        :offer="offer"
+        :chosen="!!choice"
+        :failed="failed"
+        :crowded="crowded && !pull"
+        :homeless="homeless"
+        @retry="load"
+        @projects="navigation.toTab('home')"
+      />
     </ScreenNote>
     <StartProgress
       docked
@@ -63,11 +77,10 @@ function submit(): void {
       rests
       :ready="ready"
       :starting="starting"
-      :hint="placeholder ?? t.newSession"
+      :hint="words"
       @update:model-value="prompt = $event"
       @send="submit"
     >
-      <template #place><StartPlace v-bind="where" @choose="choose" @pick="pick" /></template>
       <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
     </StartDock>
   </template>

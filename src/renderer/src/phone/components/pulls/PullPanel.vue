@@ -18,8 +18,10 @@ const props = defineProps<{
   row: RemotePull
   noWorktree: boolean
   loading: boolean
+  /** Ob sich zu roten Prüfungen ein Auftrag vorschlagen lässt; fehlt, wo ihn niemand bekäme. */
+  fix: 'ready' | 'waits' | undefined
 }>()
-defineEmits<{ retry: [] }>()
+defineEmits<{ retry: []; fix: [] }>()
 const t = useRemoteText()
 const view = computed(() => props.answer.view)
 const absent = computed(() => missingParts(view.value).some((part) => part === props.tab))
@@ -45,7 +47,7 @@ const reason = computed(() => {
     <LoadingState v-if="absent && loading && !reason" />
     <template v-else-if="!absent || !reason">
       <PullChanges v-if="tab === 'changes'" :files="view.files" />
-      <PullChecks v-else-if="tab === 'checks'" :checks="view.checks" />
+      <PullChecks v-else-if="tab === 'checks'" :checks="view.checks" :fix="fix" @fix="$emit('fix')" />
       <PullDiscussion v-else :comments="view.comments" />
     </template>
   </template>

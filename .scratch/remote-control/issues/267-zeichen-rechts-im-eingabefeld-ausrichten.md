@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 267: Die Zeichen rechts im Eingabefeld sitzen nicht mittig
 
 **What to build:** „PR erstellen“ und „Senden“ stehen im Eingabefeld auf einer Linie, ihre Zeichen genau in der Mitte ihrer runden Fläche und gleich groß.
@@ -35,13 +39,13 @@ Alle Knöpfe im Eingabefeld wirken wie aus einem Guss: gleiche Höhe, gleiche Gr
 
 ## Abnahmekriterien
 
-- [ ] Bei jedem Knopf im Eingabefeld liegt die Mitte des Zeichens höchstens einen halben Pixel neben der Mitte seiner Fläche, waagerecht und senkrecht.
+- [x] Bei jedem Knopf im Eingabefeld liegt die Mitte des Zeichens höchstens einen halben Pixel neben der Mitte seiner Fläche, waagerecht und senkrecht.
   - Prüfung: standard · Messung im Browser für Plus, „PR erstellen“, „Senden“ und „Unterbrechen“
-- [ ] Die Flächen rechts sind gleich groß und stehen auf einer Linie, in Ruhe und beim Schreiben, auch mit mehreren Zeilen Text.
+- [x] Die Flächen rechts sind gleich groß und stehen auf einer Linie, in Ruhe und beim Schreiben, auch mit mehreren Zeilen Text.
   - Prüfung: standard · Messung im Browser je Zustand
-- [ ] „PR erstellen“ und „Senden“ haben gleich große Zeichen. Das Zeichen für einen vorhandenen Pull Request sitzt ebenso.
+- [x] „PR erstellen“ und „Senden“ haben gleich große Zeichen. Das Zeichen für einen vorhandenen Pull Request sitzt ebenso.
   - Prüfung: standard · Messung im Browser
-- [ ] Die Ziele bleiben 44 Pixel groß.
+- [x] Die Ziele bleiben 44 Pixel groß.
   - Prüfung: standard · Messung im Browser
 - [ ] Am iPhone wirken die Knöpfe ausgerichtet.
   - Prüfung: review · am iPhone · Nutzer
@@ -50,3 +54,4 @@ Alle Knöpfe im Eingabefeld wirken wie aus einem Guss: gleiche Höhe, gleiche Gr
 
 - 27.12.2026, Projektleitung: Freigegeben, mit dem nächsten Push der Handyseite (150, 259).
 - 27.12.2026, Umsetzung: **gebaut**, die CI steht aus. Im Browser gemessen bei 390 und 320 px, in Ruhe, beim Schreiben, mit mehreren Zeilen und während eines Laufs, mit und ohne vorhandenen Pull Request: Die Mitte jedes Zeichens liegt 0 Pixel neben der Mitte seiner Fläche, alle Ziele sind 44 × 44 und stehen auf einer Linie. „PR erstellen“, „Senden“ und das Plus haben 20 Pixel große Zeichen; das Quadrat zum Unterbrechen bleibt mit 14 absichtlich kleiner. Am iPhone offen.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4 belegt. Offen: 5: iPhone.

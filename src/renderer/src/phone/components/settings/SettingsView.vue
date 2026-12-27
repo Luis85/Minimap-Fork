@@ -70,10 +70,19 @@ async function ask(open: boolean): Promise<void> {
         <section data-slot="of-device">
           <GroupTitle>{{ t.thisDevice }}</GroupTitle>
           <StartDefaults />
-          <div v-if="available || checked" class="px-3 pt-5">
+          <div class="px-3 pt-5">
             <h3 class="m-0 text-base font-semibold text-highlighted">{{ t.notifications }}</h3>
-            <SwitchButton v-if="available" class="notify" :on="on" :label="t.whileOpen" @toggle="toggle" />
-            <p v-else class="m-0 pt-1 text-sm text-muted">{{ t.trust }}</p>
+            <div class="min-h-11">
+              <SwitchButton
+                v-if="available || !checked"
+                class="notify"
+                :on="on"
+                :label="t.whileOpen"
+                :disabled="!checked"
+                @toggle="toggle"
+              />
+              <p v-else class="m-0 pt-1 text-sm text-muted">{{ t.trust }}</p>
+            </div>
             <p v-if="denied" class="m-0 text-sm text-error" role="alert">{{ t.notAllowed }}</p>
           </div>
           <dl class="mx-3 mt-5 mb-0 grid gap-3 rounded-xl border border-default bg-elevated px-4 py-3">
@@ -88,7 +97,6 @@ async function ask(open: boolean): Promise<void> {
               ><span :class="{ 'text-success': granted }">{{ granted ? t.allowed : t.off }}</span></FactRow
             >
             <FactRow v-if="version" :name="t.version">{{ version }}</FactRow>
-            <UpdateNews />
           </dl>
           <div class="grid gap-2 px-3 pt-4">
             <UButton
@@ -112,6 +120,7 @@ async function ask(open: boolean): Promise<void> {
               <UButton class="justify-center" color="error" @click="leave">{{ t.signOut }}</UButton>
             </div>
           </div>
+          <UpdateNews />
         </section>
       </div>
     </ScreenContent>
