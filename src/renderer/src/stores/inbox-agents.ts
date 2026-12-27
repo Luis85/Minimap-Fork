@@ -16,7 +16,9 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
   const agents = shallowRef<readonly AgentOverview[]>([])
   /** Sie als Empfänger; der mitgelieferte hat kein Profil im Projekt. */
   const profiles = computed((): AgentProfile[] =>
-    agents.value.flatMap(({ id, name }) => (id === shippedAgentProfile.id ? [{ ...shippedAgentProfile, name }] : []))
+    agents.value.flatMap(({ id, name, project }) =>
+      !project && id === shippedAgentProfile.id ? [{ ...shippedAgentProfile, name }] : []
+    )
   )
   const of = (id: string): AgentOverview | undefined => agents.value.find((agent) => agent.id === id)
 

@@ -56,6 +56,13 @@ export const inboxProfile = {
     mailbox: 'Mailbox only'
   },
   minimapAgent: {
+    project: {
+      label: 'Project profile',
+      file: 'File',
+      folder: 'Folder',
+      duplicate: 'Duplicate',
+      'profile-invalid': 'Invalid profile'
+    },
     description: 'Answers questions about what you are looking at.',
     connect: 'Sign in to Claude Code',
     why: 'Why?',
