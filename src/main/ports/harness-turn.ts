@@ -7,20 +7,24 @@ import type { SessionEndReason } from '../../shared/sessions/session-record'
 import type { AgentTurns } from './agent-provider'
 
 export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought'
+type TurnLimit = 'steps' | 'time'
 type TurnUsage = { inputTokens: number; outputTokens: number }
 export type BeginTurn = (
   source: TurnSource,
   provider: string,
   cwd: AbsolutePath,
   environment?: AbsolutePath
-) => (reason: SessionEndReason, usage?: TurnUsage) => void
+) => (reason: SessionEndReason, usage?: TurnUsage, reached?: TurnLimit) => void
 
 /** Nur Ollama meldet für die gesonderte Entscheidung einen weiteren Verbrauch. Bei Gemini ersetzt der Endstand den Zwischenstand. */
 function turnUsage(provider: string, end: ReturnType<BeginTurn>) {
   let total: TurnUsage | undefined
   let invalid = false
+  let reached: TurnLimit | undefined
   return {
     record(event: TurnEvent) {
+      if (event.kind === 'failure' && v.is(turnEventSchema, event))
+        reached = event.reason === 'timeout' ? 'time' : event.reached
       if (event.kind !== 'usage' || invalid) return
       if (!v.is(turnEventSchema, event)) {
         invalid = true
@@ -33,7 +37,8 @@ function turnUsage(provider: string, end: ReturnType<BeginTurn>) {
       total = { inputTokens, outputTokens }
     },
     finish(reason: SessionEndReason) {
-      if (total && !invalid) end(reason, total)
+      if (reached) end(reason, invalid ? undefined : total, reached)
+      else if (total && !invalid) end(reason, total)
       else end(reason)
     }
   }

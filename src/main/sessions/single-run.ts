@@ -4,6 +4,15 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { SessionRegister } from './session-register'
 
+const results = {
+  exited: 'completed',
+  failed: 'failed',
+  stopped: 'interrupted',
+  closed: 'unknown',
+  'connection-lost': 'unknown',
+  'core-ended': 'unknown'
+} as const
+
 export function singleRun(
   book: SessionRegister | undefined,
   source: NonNullable<SessionRecord['origin']['singleTurn']>,
@@ -21,27 +30,20 @@ export function singleRun(
     origin: { automatic: true, singleTurn: source }
   })
   if (row) book?.change(row.id, { lifecycle: 'live', activity: 'running' })
-  return (reason, usage) => {
+  return (reason, usage, reached) => {
     if (!row || !book) return
     const finished = book.finish(row.id, reason)
     if (!finished) return
     const elapsed = finished.updatedAt - row.createdAt
     book.evaluate(row.id, {
       runId: row.id,
-      result:
-        reason === 'exited'
-          ? 'completed'
-          : reason === 'failed'
-            ? 'failed'
-            : reason === 'stopped'
-              ? 'interrupted'
-              : 'unknown',
+      result: results[reason],
       durationMs: elapsed >= 0 ? elapsed : null,
       inputTokens: usage?.inputTokens ?? null,
       outputTokens: usage?.outputTokens ?? null,
       costUSD: null,
       interventions: [],
-      limits: []
+      limits: reached ? [reached] : []
     })
   }
 }

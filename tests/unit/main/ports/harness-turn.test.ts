@@ -64,3 +64,10 @@ it('meldet weder ungültige Zähler noch ungenaue Summen als Verbrauch', async (
   expect(await run('ollama', usage(4, 2), usage(-1, 3), done)).toEqual([['failed']])
   expect(await run('ollama', usage(Number.MAX_SAFE_INTEGER, 2), usage(1, 3), done)).toEqual([['exited']])
 })
+
+it('hält die erreichte Grenze vom Ergebnis und vom Verbrauch getrennt', async () => {
+  expect(await run('claude', { kind: 'failure', reason: 'timeout' })).toEqual([['failed', undefined, 'time']])
+  expect(await run('ollama', usage(2, 1), { kind: 'failure', reason: 'failed', reached: 'steps' })).toEqual([
+    ['failed', { inputTokens: 2, outputTokens: 1 }, 'steps']
+  ])
+})

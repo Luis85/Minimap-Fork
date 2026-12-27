@@ -167,6 +167,7 @@ export const turnEventSchema = v.variant('kind', [
   v.object({
     kind: v.literal('failure'),
     reason: turnFailureReasonSchema,
+    reached: v.optional(v.literal('steps')),
     limit: v.optional(limitReport),
     sessionEnded: v.optional(v.literal(true))
   })

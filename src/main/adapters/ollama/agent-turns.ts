@@ -343,6 +343,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     if (full && session.kind === 'resume' && !called) return ended(session, failure('session-not-found'))
     const reason = forbidden ? 'permission-required' : end.kind === 'failed' ? reasons[end.reason] : 'canceled'
     if (full) return ended(session, failure(reason))
+    if (end.kind === 'failed' && end.reason === 'step-limit') return { ...failure(reason), reached: 'steps' }
     return forbidden || end.kind !== 'completed' ? failure(reason) : undefined
   }
 
