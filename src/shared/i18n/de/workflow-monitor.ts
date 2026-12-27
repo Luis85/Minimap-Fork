@@ -108,6 +108,8 @@ export const workflowMonitor = {
   awaitsAnswer: (decision: string) => `Wartet auf die Antwort zur Entscheidung „${decision}“.`,
   awaitsNewAnswer: (decision: string) =>
     `Wartet auf eine neue Antwort zur Entscheidung „${decision}“. Die bisherige gilt nicht für diesen Lauf; unter „Entscheidungen“ lässt sie sich noch einmal freigeben.`,
+  /** Ein Entscheidungsschritt ist abgelehnt, weil die Frage vorher ablief (E332). */
+  deadlinePassed: 'Die Frist der Frage ist abgelaufen. Der Schritt gilt als abgelehnt.',
   unknown: 'Ungeklärt',
   kinds: {
     intercepted: 'Eingriff',

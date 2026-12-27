@@ -8,6 +8,7 @@
  * den Zweig warten. Eine andere Option, Ablehnung, Ablauf und Schließen lehnen ab, auch nach einer früheren Freigabe:
  * Der Zweig rückt erst vor, wenn der Workflow die Freigabe gesehen und im Journal festgehalten hat. Eine beantwortete
  * Frage läuft nicht ab; eine Freigabe vor dem Ablaufdatum gilt auch, wenn der Workflow sie erst danach liest.
+ * Hat die Frage dann keine Freigabe, kommt auch keine mehr: Was noch auf eine wartet, ist abgelehnt (E332).
  * Eine Übergabe (Ticket 21) ändert nur den Besitzer, kein Ergebnis.
  */
 import type { InteractionEventId } from './ids'
@@ -30,6 +31,8 @@ export type DecisionVerdict =
       version: number
       /** Wann die Antwort gespeichert wurde, in ms; fehlt, wenn der Port es nicht weiß. */
       at?: number
+      /** Die Frist der Frage ist um: Eine neuere Antwort kommt nicht mehr (E332). Sagt nur der Port für Workflows. */
+      expired?: true
     }
   | { kind: 'refused'; cause: 'declined' | 'expired' | 'closed' | 'other_choice' | 'not_decision' }
   | { kind: 'open'; cause: 'missing' | 'pending' | 'custom_answer' | 'other_version' | 'spent' }
@@ -64,6 +67,12 @@ export function decisionVerdict(
   now: number
 ): DecisionVerdict {
   if (!interaction) return { kind: 'open', cause: 'missing' }
+  const verdict = verdictOf(interaction, release, now)
+  // Nach der Frist nimmt auch eine beantwortete Frage nichts mehr an (`submitResponse`): Warten hätte kein Ende.
+  return verdict.kind === 'open' && isDue(interaction, now) ? { kind: 'refused', cause: 'expired' } : verdict
+}
+
+function verdictOf(interaction: Interaction, release: DecisionRelease, now: number): DecisionVerdict {
   const ended = endedCause(interaction, now)
   if (ended) return { kind: 'refused', cause: ended }
   if (release.version !== undefined && release.version !== interaction.version)

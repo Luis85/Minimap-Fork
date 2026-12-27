@@ -5,7 +5,7 @@
  * dem echten Adapter `createWorkflowDecisions`.
  *
  * Steuerung: `answer(optionId)`, `correct(optionId)` (ersetzt das jüngste Ergebnis), `custom(text)`, `decline()`, `close()`, `handOver()`, `expire()` (die Uhr springt
- * auf das Ablaufdatum), `calls` zählt die Abfragen.
+ * auf das Ablaufdatum), `readable = false`: Der Speicher der Fragen ist gerade nicht zu lesen; `calls` zählt die Abfragen.
  */
 import * as v from 'valibot'
 import { createAwaitedAnswers, createWorkflowDecisions } from '@src/main/interaction-frame'
@@ -27,6 +27,8 @@ import { sid } from './session-id'
 export interface FakeDecisions {
   port: WorkflowDecisions
   calls: number
+  /** Ob der Speicher der Fragen und der Zeiten gerade zu lesen ist. */
+  readable: boolean
   /** Worauf Läufe zuletzt warteten, wie sie es dem Port meldeten. */
   awaited(): readonly AwaitedAnswer[]
   answer(optionId: string): void
@@ -80,6 +82,7 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
     },
     awaited: () => awaited.of(environmentId),
     calls: 0,
+    readable: true,
     answer: (optionId) => submit('answer', { optionId }),
     correct(optionId) {
       const last = interaction.events.findLast((event) =>
@@ -107,7 +110,7 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
     current: () => interaction
   }
   const decisions = createWorkflowDecisions({
-    interactionsOf: () => [interaction],
+    interactionsOf: () => (fake.readable ? [interaction] : []),
     answeredAt: (_interaction, eventId) => times.get(eventId),
     awaited,
     now: () => clock

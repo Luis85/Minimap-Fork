@@ -43,6 +43,14 @@ describe('Entscheidungen für Workflows', () => {
     expect(await decisions.verdict(ENV, 'i7', release)).toEqual({ kind: 'refused', cause: 'expired' })
   })
 
+  it('sagt zu einer Freigabe, ob die Frist um ist und keine neuere Antwort mehr kommt', async () => {
+    const due = { ...inEnv(approved()), expiresAt: T0 + 5 }
+    const at = (now: number) => createWorkflowDecisions({ interactionsOf: () => [due], now: () => now, awaited })
+    const released = { kind: 'released', eventId: 'e1', version: 1 }
+    expect(await at(T0 + 4).verdict(ENV, 'i7', release)).toEqual(released)
+    expect(await at(T0 + 5).verdict(ENV, 'i7', release)).toEqual({ ...released, expired: true })
+  })
+
   it('nennt, wann die Antwort gespeichert wurde, wenn der Speicher es weiß', async () => {
     const answeredAt = vi.fn(() => T0 + 1)
     const decisions = createWorkflowDecisions({ interactionsOf: () => [inEnv(approved())], answeredAt, awaited })

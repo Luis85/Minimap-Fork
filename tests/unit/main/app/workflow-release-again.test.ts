@@ -159,13 +159,40 @@ describe('Der Mensch gibt an der beantworteten Frage noch einmal frei', () => {
     await vi.waitFor(() => expect(ran).toEqual([first, second]))
   })
 
-  it('nach dem Ablaufdatum gibt es ihn nicht: Eine Frage nimmt dann keine Antwort mehr an', async () => {
-    const { item, again, received } = await answeredOnce({ expiresInMs: 10 * TICKS })
+  it('nach dem Ablaufdatum gibt es ihn nicht, und der wartende Lauf ist mit der Frist als Grund abgelehnt (E332)', async () => {
+    const { world, ran, first, second, ticks, item, again, received } = await answeredOnce({ expiresInMs: 10 * TICKS })
     expect(await item()).toHaveProperty('releaseAgain')
     await vi.advanceTimersByTimeAsync(10 * TICKS)
     expect(await item()).not.toHaveProperty('releaseAgain')
-    expect(await again()).toMatchObject({ reason: 'conflict' })
+    // Ein später Klick auf einer alten Anzeige: ein klares Wort, keine Korrektur.
+    expect(await again()).toMatchObject({ reason: 'expired' })
     expect(await received()).toHaveLength(1)
+    await ticks()
+    const points = (runId: string) => world.runs().find((run) => run.runId === runId)!.checkpoints
+    expect(statusOf(world, second)).not.toBe('waiting')
+    expect(points(second).slice(-2)).toMatchObject([
+      { kind: 'answer', refused: true, expired: true },
+      { kind: 'reject', state: { pending: [{ status: 'rejected' }] } }
+    ])
+    expect(statusOf(world, first)).toBe('completed')
+    expect(ran).toEqual([first])
+  })
+
+  it('läuft die Frist ab, während die Umgebung zu ist, ist der Lauf nach dem Öffnen abgelehnt', async () => {
+    const { world, ran, first, second, ticks, again } = await answeredOnce({ expiresInMs: 10 * TICKS })
+    world.closeEnvironment()
+    await vi.advanceTimersByTimeAsync(10 * TICKS)
+    expect(statusOf(world, second)).toBe('waiting')
+    expect(await again()).toMatchObject({ reason: 'expired' })
+    world.openEnvironment()
+    await ticks()
+    expect(
+      world
+        .runs()
+        .find(({ runId }) => runId === second)!
+        .checkpoints.at(-1)?.kind
+    ).toBe('reject')
+    expect(ran).toEqual([first])
   })
 
   it('gilt auch für einen Schritt, der nur eine Fassung der Frage annimmt', async () => {

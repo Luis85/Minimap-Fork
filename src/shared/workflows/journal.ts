@@ -107,6 +107,8 @@ const checkpoint = v.object({
   usedAnswer: v.optional(usedAnswer),
   /** Die Entscheidung gab den Schritt nicht frei (`answer` mit Ablehnung, Ablauf oder Schließen). Älteren Journalen fehlt es. */
   refused: v.optional(v.literal(true)),
+  /** Warum sie ihn nicht freigab: Die Frist der Frage war um (E332); nur mit `refused`. */
+  expired: v.optional(v.literal(true)),
   blockedBy: v.optional(holdReasonSchema),
   /** Minimap hält den Lauf an, nicht ein Mensch (workflows/84); nur mit `pause`. */
   halt: v.optional(haltSchema),
@@ -150,6 +152,14 @@ export function intercepted(run: Pick<WorkflowRun, 'checkpoints'>): 'held' | 're
   const last = run.checkpoints.at(-1)
   if (last?.kind !== 'intercepted') return undefined
   return last.state.status === 'rejected' ? 'rejected' : 'held'
+}
+
+/** Lehnte dieser Prüfpunkt einen Entscheidungsschritt ab, weil die Frist der Frage um war? Auch dort, wo der Schritt endet. */
+export function refusedByDeadline({ checkpoints }: WorkflowRun, point: WorkflowCheckpoint): boolean {
+  const { kind, invocationId } = point
+  if (kind === 'answer') return point.expired === true
+  if (invocationId === undefined || (kind !== 'reject' && kind !== 'reconcile')) return false
+  return checkpoints.some(({ expired, issued }) => expired === true && issued.includes(invocationId))
 }
 
 /**

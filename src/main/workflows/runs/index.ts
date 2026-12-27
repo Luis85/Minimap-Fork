@@ -36,12 +36,13 @@ interface Options {
 }
 /**
  * Ein Ereignis der Ausführung, fürs Journal mit dem Grund des Scheiterns, der Antwort, die den Schritt freigab, oder dem
- * Vermerk, dass die Entscheidung ihn nicht freigab.
+ * Vermerk, dass die Entscheidung ihn nicht freigab, etwa nach ihrer Frist (`expired`).
  */
 type Applied = EngineEvent & {
   blockedBy?: HoldReason | undefined
   usedAnswer?: UsedAnswer | undefined
   refused?: true | undefined
+  expired?: true | undefined
 }
 type Step =
   | Applied
@@ -122,6 +123,7 @@ function record(
     blockedBy: 'blockedBy' in step ? step.blockedBy : undefined,
     usedAnswer: 'usedAnswer' in step ? step.usedAnswer : undefined,
     refused: 'refused' in step ? step.refused : undefined,
+    expired: 'expired' in step ? step.expired : undefined,
     halt: 'halt' in step ? step.halt : undefined,
     ...(interventions.length ? { interventions } : {}),
     state,
