@@ -45,6 +45,7 @@ import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type {
+  FrozenFiles,
   FrozenSnapshots,
   GuestCopies,
   InteractionFileCopies,
@@ -82,8 +83,8 @@ export interface InteractionPorts {
    * ohne öffnet kein Gast und prüft keine Veröffentlichung.
    */
   interactionPackages?(appFiles: AppFiles): InteractionPackages & PackageDrafts
-  /** Die eingefrorenen Stände nur lesen, für die Kopie einer Fassung ins Studio (Ticket 20); ohne geht keine. */
-  interactionSnapshots?(appFiles: AppFiles): FrozenSnapshots
+  /** Die eingefrorenen Stände nur lesen: für die Kopie ins Studio (Ticket 20) und das Handy; ohne geht beides nicht. */
+  interactionSnapshots?(appFiles: AppFiles): FrozenSnapshots & FrozenFiles
   /** Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. */
   interactionFileCopies?(appFiles: AppFiles): InteractionFileCopies
   /**

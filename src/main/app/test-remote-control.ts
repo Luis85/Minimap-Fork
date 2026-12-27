@@ -76,6 +76,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     pages: {
       list: async () => ({ rows: [], projects: [] }),
       read: async () => undefined,
+      file: async () => undefined,
       ticket: async () => undefined,
       allow: async () => ({ reason: 'missing' })
     },

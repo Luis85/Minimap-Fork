@@ -104,6 +104,8 @@ Der Reiter **Inbox** zeigt die Unterhaltungen mit den Agenten der offenen Projek
 
 Legt ein Agent einen Bericht an, erscheint im Chat eine Karte, die ihn öffnet. Alle Berichte der offenen Projekte stehen unter **Projekte**, **Berichte**, die neuesten zuerst, auch die beendeter Chats. Ändert der Agent den Bericht, zeigt die offene Ansicht den neuen Stand mit Uhrzeit. Nennt der Text ein Ticket des Projekts (`remote-control/143`) oder einen Pull Request aus dem Backlog (`#372`), öffnet ihn ein Tipp; alles andere bleibt Text. Fragen und Quiz beantwortest du am Rechner.
 
+Auch eine eigene HTML-Seite, etwa ein Clickdummy, öffnet sich so und lässt sich bedienen. Sie läuft abgeschottet: Sie sieht weder deine Chats noch den Zugang des Geräts und lädt nichts aus dem Internet. Der Kopf mit Titel und **Zurück** gehört immer zu Minimap. Gezeigt wird die Fassung, die der Agent veröffentlicht hat, auch wenn sich die Dateien seither änderten.
+
 Beim ersten Mal fragt der Agent im Chat, ob er Berichte anlegen darf. Das Ja gilt für alle Chats dieses Projekts und nur für ihre Berichte und Fragen. Zurücknehmen kannst du es unter **Berichte** auf dem Handy oder am Rechner unter **Einstellungen**, **Entscheidungen in diesem Ordner**. Auf dem Handy braucht beides das Recht **Freigaben und Terminaleingaben erlauben**.
 
 ## Chats und Zweige

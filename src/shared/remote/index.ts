@@ -73,6 +73,8 @@ export const remoteItems = {
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',
   page: '/page/',
+  /** Eine eigene Seite eines Agenten in ihrem Rahmen (remote-control/144): Karte und Datei, ohne Zugang im Kopf. */
+  draft: '/draft/',
   /** Ein Ticket, das ein Bericht nennt, wie `pageTicketPath` es schreibt. */
   pageTicket: '/page-ticket/'
 } as const

@@ -25,7 +25,7 @@ import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from 
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
 import type { RemoteMotion } from '../../shared/remote/motion'
 import type {
-  RemotePageAnswer,
+  RemotePage,
   RemotePageDone,
   RemotePageList,
   RemotePageOrder,
@@ -81,11 +81,20 @@ export interface RemoteWorks {
   look(id: string): Promise<RemoteWork>
   publish(input: RemoteWorkOrder, authorized: () => boolean): Promise<RemoteWorkDone>
 }
+/** Eine eigene Seite zum Ansehen: welche Fassung, und die Datei, mit der sie beginnt (remote-control/144). */
+export interface RemoteDrawn {
+  version: number
+  entry: string
+}
+/** Eine gelesene Seite; woher das Handy eine eigene lädt, bestimmt der Server. */
+export type RemotePageRead = (Omit<RemotePage, 'draft'> & { drawn?: RemoteDrawn }) | { reason: 'unavailable' }
 /** Die Berichte der offenen Projekte (remote-control/143). Lesen darf sie jedes gekoppelte Gerät. */
 export interface RemotePages {
   list(): Promise<RemotePageList>
   /** Ohne diese Seite in einem offenen Projekt nichts. */
-  read(id: string): Promise<RemotePageAnswer | undefined>
+  read(id: string): Promise<RemotePageRead | undefined>
+  /** Eine Datei aus dem veröffentlichten Stand einer eigenen Seite. */
+  file(id: string, version: number, file: string): Promise<{ data: Uint8Array; type: string } | undefined>
   /** Ein Ticket, das die Seite nennt. */
   ticket(id: string, ticket: string): Promise<RemotePageTicket | undefined>
   /** Ob die Chats eines Projekts welche anlegen dürfen; braucht das Recht, Freigaben zu erteilen. */

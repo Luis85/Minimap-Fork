@@ -1,5 +1,6 @@
 /** Was eine Anfrage vom Handy mitbringt, und wie sie antwortet; gemeinsam für Lesen (`reads.ts`) und Aufträge (`orders.ts`). */
 import type { RemoteChat } from '../../ports/remote-control'
+import type { DraftCards } from './draft-cards'
 import type { pairing } from './identity'
 import type { Outcomes } from './outcomes'
 
@@ -12,6 +13,7 @@ export interface RequestScope {
   finish: Finish
   patienceMs: number
   outcomes: Outcomes
+  cards: DraftCards
   /** Die Fassung der Seite, die der Server ausliefert. */
   version: string
   allowed(): boolean

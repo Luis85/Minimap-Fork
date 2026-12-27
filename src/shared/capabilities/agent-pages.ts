@@ -28,6 +28,8 @@ const glance = v.object({
 })
 export type PageGlance = v.InferOutput<typeof glance>
 
+const drawn = v.object({ version: v.number(), entry: v.string() })
+
 export const agentPages = defineCapability({
   name: 'agent-pages',
   rule: 'one',
@@ -45,9 +47,18 @@ export const agentPages = defineCapability({
           page: glance,
           /** Der Arbeitsordner des Laufs, der sie anlegte: Darin liegen die Tickets, die sie nennt. */
           folder: path,
-          /** Nur ein Bericht; jeden anderen Baustein zeigt der Rechner. */
-          report: v.optional(reportFrameSchema)
+          /** Ein Bericht; jeden anderen Baustein zeigt der Rechner. */
+          report: v.optional(reportFrameSchema),
+          /** Eine eigene Seite zum Ansehen, etwa ein Clickdummy (remote-control/144): Fassung und Einstieg für `file`. */
+          drawn: v.optional(drawn)
         }),
+        reasons: ['missing'],
+        sync: false
+      }),
+      /** Eine Datei aus dem Stand, den der Agent mit dieser Fassung veröffentlichte; nie aus dem Projekt. */
+      file: method({
+        input: v.object({ root: path, id: v.string(), version: v.number(), file: v.string() }),
+        output: v.object({ data: v.custom<Uint8Array>((data) => data instanceof Uint8Array), type: v.string() }),
         reasons: ['missing'],
         sync: false
       }),

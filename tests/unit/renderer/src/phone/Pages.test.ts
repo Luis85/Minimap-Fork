@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   localStorage.clear()
   sessionStorage.clear()
   history.replaceState(null, '', '/')
@@ -201,6 +202,63 @@ describe('Geöffneter Bericht', () => {
     await settle(11_000)
     expect(heading(page)).toBe('Berichte')
     expect(page.text()).toContain('Dieser Bericht ist nicht mehr verfügbar.')
+  })
+})
+
+describe('Eigene Seite eines Agenten (remote-control/144)', () => {
+  const address = (digit: string) => `/draft/${digit.repeat(64)}/index.html`
+  async function drawn(): Promise<VueWrapper> {
+    const row = computer.pages.add({ id: 'entwurf', title: 'Luftig' })
+    computer.pages.opened.set('entwurf', { row, links: {}, draft: address('a') })
+    const page = await pairedPage()
+    await openList(page)
+    await tap(rows(page)[0]!)
+    return page
+  }
+
+  it('läuft im abgeschotteten Rahmen; Titel und „Zurück“ stehen außerhalb und bleiben', async () => {
+    const page = await drawn()
+    const frame = page.get('iframe')
+    expect(frame.attributes()).toMatchObject({
+      ...{ src: address('a'), title: 'Luftig' },
+      ...{ sandbox: 'allow-scripts allow-forms', referrerpolicy: 'no-referrer' }
+    })
+    expect(heading(page)).toBe('Luftig')
+    expect(frame.element.closest('section')!.querySelector('header .back')).not.toBeNull()
+    expect(frame.element.closest('header')).toBeNull()
+    await back(page)
+    expect(heading(page)).toBe('Berichte')
+    expect(page.find('iframe').exists()).toBe(false)
+  })
+
+  it('geht nach „Zurück“ über die Sprünge der Seite hinweg, ohne sie wieder zu öffnen', async () => {
+    const page = await drawn()
+    const own = (history.state as { place: number }).place
+    // Zwei Sprünge in der Seite: Je ein Schritt zurück führt erst zum vorigen, beide tragen die Stelle der Seite.
+    vi.spyOn(history, 'go').mockImplementation(() => {})
+    let left = 2
+    const step = vi.spyOn(history, 'back').mockImplementation(() => {
+      const place = --left ? own : own - 1
+      history.replaceState({ place }, '')
+      dispatchEvent(new PopStateEvent('popstate', { state: { place } }))
+    })
+    await back(page)
+    await settle(2_000)
+    expect(step).toHaveBeenCalledTimes(2)
+    expect(page.find('iframe').exists()).toBe(false)
+    expect(heading(page)).toBe('Berichte')
+  })
+
+  it('lädt erst eine neue Fassung neu', async () => {
+    const page = await drawn()
+    const frame = page.get('iframe').element
+    await settle(11_000)
+    expect(page.get('iframe').element).toBe(frame)
+    expect(page.get('iframe').attributes('src')).toBe(address('a'))
+    const was = computer.pages.opened.get('entwurf')!
+    computer.pages.opened.set('entwurf', { ...was, draft: address('b') })
+    await settle(11_000)
+    expect(page.get('iframe').attributes('src')).toBe(address('b'))
   })
 })
 

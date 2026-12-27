@@ -136,6 +136,14 @@ async function readTicket(rest: string, scope: RequestScope) {
   return readSlowly(scope, scope.chat.pages.ticket(page, ticket))
 }
 
+/** Ein Bericht; eine eigene Seite nennt die Adresse, unter der ihr Rahmen sie für dieses Gerät lädt. */
+async function readPage(id: string, { chat, cards, token }: RequestScope) {
+  const read = await chat.pages.read(id)
+  if (!read || 'reason' in read || !read.drawn) return read
+  const { drawn, ...page } = read
+  return { ...page, draft: cards.address(token, id, drawn) }
+}
+
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
   const { chat: chatOf } = scope
   const {
@@ -178,7 +186,7 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   const profile = idIn(agent, url)
   if (profile !== undefined) return readAgent(profile, scope)
   const report = idIn(page, url)
-  if (report !== undefined) return readSlowly(scope, scope.chat.pages.read(report))
+  if (report !== undefined) return readSlowly(scope, readPage(report, scope))
   const named = idIn(pageTicket, url)
   if (named !== undefined) return readTicket(named, scope)
   const atOnce = idIn(pullAtOnce, url)

@@ -1,5 +1,5 @@
 /** Die Seiten eines Projekts für den Kern (remote-control/143), nachgestellt am Buch der Erweiterung. */
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { agentPagesOf } from '@src/main/ipc/plugins/interactions/agent-pages'
 import { absolutePath } from '@src/shared/brands'
 
@@ -64,4 +64,52 @@ it('schaltet denselben Schalter wie am Rechner', async () => {
     ['/shop', 'on'],
     ['/shop', 'off']
   ])
+})
+
+describe('eigene Seite zum Ansehen (remote-control/144)', () => {
+  const prototype = {
+    ...interaction,
+    ...{ id: 'entwurf', version: 1 },
+    content: { type: 'custom', package: '.scratch/shop/prototype/kasse' }
+  }
+  const asking = {
+    ...prototype,
+    ...{ id: 'frage', purpose: 'decision' },
+    content: {
+      ...prototype.content,
+      question: { id: 'wahl', options: ['a', 'b'].map((id) => ({ id, label: id })) }
+    }
+  }
+  function frozenSetup() {
+    const read = vi.fn(async (_id: string, version: number, entry: string) =>
+      version === 1 && entry === 'index.html'
+        ? new TextEncoder().encode('<h1>Kasse</h1>')
+        : { reason: 'missing' as const }
+    )
+    const frozen = { has: async (_id: string, version: number) => version === 1, read }
+    const controller = { interactionsOf: () => [prototype, asking, interaction], versions: () => [] }
+    const parts = [controller, {}, frozen] as unknown as Parameters<typeof agentPagesOf>
+    return { pages: agentPagesOf(...parts), read }
+  }
+
+  it('nennt Fassung und Einstieg ihres Stands; eine Frage beantwortet nur der Rechner', async () => {
+    const { pages } = frozenSetup()
+    expect(await pages.read({ root, id: 'entwurf' })).toMatchObject({
+      value: { drawn: { version: 1, entry: 'index.html' } }
+    })
+    for (const id of ['frage', 'stand']) expect(await pages.read({ root, id })).not.toHaveProperty('value.drawn')
+  })
+
+  it('liest nur aus dem veröffentlichten Stand', async () => {
+    const { pages, read } = frozenSetup()
+    const answer = await pages.file({ root, id: 'entwurf', version: 1, file: 'index.html' })
+    expect('value' in answer && new TextDecoder().decode(answer.value.data)).toContain('<h1>Kasse</h1>')
+    expect(answer).toMatchObject({ value: { type: 'text/html; charset=utf-8' } })
+    expect(await pages.file({ root, id: 'entwurf', version: 2, file: 'index.html' })).toEqual({ reason: 'missing' })
+    read.mockClear()
+    for (const file of ['../geheim.html', '/etc/passwd', '%2e%2e/geheim.html', '.env', 'a/../b.html', 'C:\\x.html'])
+      expect([file, await pages.file({ root, id: 'entwurf', version: 1, file })]).toEqual([file, { reason: 'missing' }])
+    expect(await pages.file({ root, id: 'frage', version: 1, file: 'index.html' })).toEqual({ reason: 'missing' })
+    expect(read).not.toHaveBeenCalled()
+  })
 })

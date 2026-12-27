@@ -338,7 +338,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (proposal.kind === 'checkpoint') return keepState(interaction, guest.version, proposal.state)
     const page = pageOf(interaction)
     const optionId = page && optionOfProposal(page, proposal)
-    if (!optionId || interaction.state !== 'pending') return
+    if (!page?.question || !optionId || interaction.state !== 'pending') return
     // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
     if (!drafts.set(id, page.question.id, { version: guest.version, optionId })) return
     views.changed(id)

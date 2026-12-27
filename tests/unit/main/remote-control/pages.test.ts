@@ -26,8 +26,13 @@ function computer() {
   const state = { current: true, on: true, folder: tree }
   const list = vi.fn<Pages['list']>(async () => ({ value: { access: 'on', pages: [older, glance] } }))
   const read = vi.fn<Pages['read']>(async ({ id: page }) =>
-    page === 'stand' ? { value: { page: glance, folder: state.folder, report } } : { reason: 'missing' }
+    page === 'stand'
+      ? { value: { page: glance, folder: state.folder, report } }
+      : page === 'entwurf'
+        ? { value: { page: { ...glance, id: page }, folder: state.folder, drawn: { version: 3, entry: 'index.html' } } }
+        : { reason: 'missing' }
   )
+  const file = vi.fn<Pages['file']>(async () => ({ value: { data: new Uint8Array([1]), type: 'text/css' } }))
   const allow = vi.fn<Pages['allow']>(async ({ on }) => ({ value: { access: on ? 'on' : 'off' } }))
   /** Je Ordner die Tickets im Bereich `shop`. */
   const tickets = new Map<string, string[]>([[tree, ['07-kasse.md']]])
@@ -45,7 +50,7 @@ function computer() {
   const pull = { id: 'p12', number: 12, project: 'shop' }
   const emit = { changed: (_event: { name: string }) => {} }
   const pages = remotePages({
-    source: () => (state.on ? { list, read, allow } : undefined),
+    source: () => (state.on ? { list, read, file, allow } : undefined),
     files,
     events: { every: (heard: typeof emit.changed) => ((emit.changed = heard), () => {}) },
     remote: { openProjects: () => [...open], isOpen: (path: string) => open.some((one) => one.path === path) },
@@ -54,7 +59,7 @@ function computer() {
     current: () => state.current,
     now: fakeClock(1_000_000).now
   } as unknown as Parameters<typeof remotePages>[0])
-  return { pages, open, state, id, list, read, allow, files, tickets, emit }
+  return { pages, open, state, id, list, read, file, allow, files, tickets, emit }
 }
 
 describe('Berichte', () => {
@@ -156,5 +161,27 @@ describe('Berichte', () => {
     emit.changed({ name: 'environment.opened' })
     expect(changed).toHaveBeenCalledOnce()
     expect(await pages.ofChat(project, session)).toHaveLength(1)
+  })
+})
+
+describe('Eigene Seite zum Ansehen (remote-control/144)', () => {
+  it('nennt Fassung und Einstieg, keinen Pfad des Rechners', async () => {
+    const { pages } = computer()
+    const read = await pages.read('entwurf')
+    expect(read).toMatchObject({ drawn: { version: 3, entry: 'index.html' } })
+    expect(JSON.stringify(read)).not.toContain('/shop')
+  })
+
+  it('holt eine Datei nur aus einem offenen Projekt und nur bei laufender Freigabe', async () => {
+    const { pages, open, state, file } = computer()
+    expect(await pages.file('entwurf', 3, 'app.css')).toEqual({ data: new Uint8Array([1]), type: 'text/css' })
+    expect(file).toHaveBeenCalledExactlyOnceWith({ root, id: 'entwurf', version: 3, file: 'app.css' })
+    expect(await pages.file('fremd', 3, 'app.css')).toBeUndefined()
+    state.current = false
+    expect(await pages.file('entwurf', 3, 'app.css')).toBeUndefined()
+    state.current = true
+    open.length = 0
+    expect(await pages.file('entwurf', 3, 'app.css')).toBeUndefined()
+    expect(file).toHaveBeenCalledOnce()
   })
 })

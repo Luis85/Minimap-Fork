@@ -37,3 +37,7 @@ Die Entwürfe zu 231 und 232 lagen als Artefakt bei claude.ai. Dort hat der Nutz
 ## Comments
 
 - 27.12.2026, Projektleitung: Folgt auf 143, vor dem Bau von 231, 232 und 235.
+- 27.12.2026, Umsetzung: Gebaut. Eine eigene Seite ohne Frage gilt jetzt als Seite zum Ansehen; der Agent veröffentlicht sie als `custom` mit dem Ordner `.scratch/<Bereich>/prototype/<Thema>`. Das Handy zeigt sie in einem Rahmen ohne eigenen Ursprung unter dem Kopf mit Titel und „Zurück“. Der Rechner liefert nur den eingefrorenen Stand, unter einer zufälligen Adresse für dieses Gerät, diese Seite und diese Fassung, bis zehn Minuten nach dem letzten Lesen.
+  - Im echten Browser (Chromium) gegen den echten Server geprüft: Tippen, Skript und Stil aus dem Paket gehen. Speicher, Kekse, Handyseite, Rechner, Internet, neues Fenster und Wechsel der Ansicht sind gesperrt, auch das Umlenken des Rahmens. Der Clickdummy zu 231 und 232 öffnet sich.
+  - Grenze: WebRTC lässt sich nicht in jedem Browser sperren (ADR 0053). Darüber käme nur hinaus, was die Seite selbst weiß, nie Zugang oder Chats.
+  - Seiten mit einer Frage beantwortet man weiter am Rechner. Auf Safari am iPhone ist nichts geprüft.
