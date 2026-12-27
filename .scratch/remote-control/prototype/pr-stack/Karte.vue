@@ -4,7 +4,7 @@ import { computed, ref, onMounted, onUnmounted, watch, useTemplateRef } from 'vu
 import { Minus, Plus, Maximize2, LocateFixed, MessageSquare, GitPullRequest, Link2 } from '@lucide/vue'
 import { height, width, layout, type Note } from './baum'
 
-const props = defineProps<{ notes: Note[]; selected: string; route: string[]; links: string[] }>()
+const props = defineProps<{ notes: Note[]; selected: string; route: string[]; links: string[]; focused: boolean }>()
 const emit = defineEmits<{ open: [note: Note] }>()
 const map = computed(() => layout(props.notes))
 const frame = useTemplateRef('frame')
@@ -143,17 +143,17 @@ const lines = computed(() =>
     })
     .sort((a, b) => Number(a.lit) - Number(b.lit))
 )
-const recenter = () => center()
+const recenter = () => (props.focused ? fit() : center())
 onMounted(() => {
-  center()
+  recenter()
   window.addEventListener('resize', recenter)
 })
 onUnmounted(() => window.removeEventListener('resize', recenter))
-watch(() => [props.selected, props.notes.length], recenter)
-defineExpose({ center })
+watch(() => [props.selected, props.notes.length, props.focused], recenter)
+defineExpose({ center: recenter })
 </script>
 <template>
-  <div class="workspace">
+  <div class="workspace" :class="{ focused }" :style="{ '--zoom': zoom }">
     <div
       ref="frame"
       class="viewport"
@@ -177,7 +177,8 @@ defineExpose({ center })
             active: note.id === selected,
             route: route.includes(note.id),
             small: zoom < 0.8,
-            tiny: zoom < 0.51
+            tiny: zoom < 0.51,
+            mini: zoom < 0.38
           }"
           :aria-label="
             [
@@ -187,7 +188,12 @@ defineExpose({ center })
             ].join(' · ')
           "
           :aria-current="note.id === selected ? 'location' : undefined"
-          :style="{ left: cx + 'px', top: cy + 'px', width: width + 'px', height: height + 'px' }"
+          :style="{
+            left: cx + 'px',
+            top: cy + 'px',
+            width: focused && zoom < 0.8 ? undefined : width + 'px',
+            height: height + 'px'
+          }"
           @focus="($event.target as HTMLElement).matches(':focus-visible') && center(note.id)"
           @click="activate($event, note)"
         >
@@ -195,9 +201,16 @@ defineExpose({ center })
             ><GitPullRequest v-if="note.branch" /><MessageSquare v-else />
             {{ note.branch ? '#' + note.id : note.parent ? 'Chat' : 'Erster Chat' }}
             <span v-if="note.branch && zoom >= 0.51">Entwurf</span>
-            <Link2 v-if="links.includes(note.id)" class="linked" aria-label="Mit Querverweis" />
+            <span v-if="route.includes(note.id)" class="rank">{{ route.indexOf(note.id) + 1 }}</span>
+            <Link2 v-else-if="links.includes(note.id)" class="linked" aria-label="Mit Querverweis" />
           </span>
-          <strong>{{ zoom < 0.51 ? (short[note.id] ?? note.title) : note.title }}</strong>
+          <strong>{{
+            focused && zoom < 0.38 && note.branch
+              ? '#' + note.id + ' · ' + note.title
+              : !focused && zoom < 0.51
+                ? (short[note.id] ?? note.title)
+                : note.title
+          }}</strong>
           <span class="thought">{{ note.thought }}</span>
         </button>
       </div>
@@ -207,7 +220,7 @@ defineExpose({ center })
       <button aria-label="Originalgröße" @click="scale(1 / zoom)">{{ Math.round(zoom * 100) }} %</button>
       <button aria-label="Vergrößern" @click="scale(1.25)"><Plus /></button>
       <button aria-label="Alles zeigen" title="Alles zeigen" @click="fit"><Maximize2 /></button>
-      <button aria-label="Zur Auswahl" title="Zur Auswahl" @click="recenter"><LocateFixed /></button>
+      <button aria-label="Zur Auswahl" title="Zur Auswahl" @click="center()"><LocateFixed /></button>
     </div>
   </div>
 </template>
@@ -288,6 +301,29 @@ path.lit {
   padding-left: 6px;
   border-left: 1px solid var(--line-strong);
 }
+.card .tag .rank {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 1.55em;
+  height: 1.55em;
+  padding: 0;
+  border: 1px solid var(--line-accent);
+  border-radius: 50%;
+  font-weight: 600;
+  line-height: 1;
+  flex: none;
+}
+.card.active .tag .rank {
+  background: var(--primary-fill);
+  color: var(--on-primary);
+}
+.tiny .tag .rank {
+  font-size: 0.87em;
+}
+.tiny .tag {
+  gap: 4px;
+}
 .route .tag {
   color: var(--accent);
 }
@@ -361,6 +397,38 @@ strong {
 }
 .tiny.active {
   border-width: 5px;
+}
+.focused .card.small {
+  width: calc(min(76vw, 290px) / var(--zoom));
+  transform: translateX(calc(123px - 50%));
+  border-radius: calc(12px / var(--zoom));
+  padding: 0 calc(12px / var(--zoom));
+  gap: calc(3px / var(--zoom));
+}
+.focused .small strong {
+  display: block;
+  font-size: calc(15px / var(--zoom));
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.focused .small .tag {
+  font-size: calc(12px / var(--zoom));
+  gap: calc(5px / var(--zoom));
+}
+.focused .small .tag svg {
+  width: calc(14px / var(--zoom));
+  height: calc(14px / var(--zoom));
+}
+.focused .small .tag .rank {
+  font-size: inherit;
+}
+.focused .card.mini .tag {
+  display: none;
+}
+.focused .card.mini strong {
+  font-size: min(46px, calc(14px / var(--zoom)));
 }
 .tools {
   position: absolute;

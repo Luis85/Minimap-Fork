@@ -8,6 +8,7 @@ import type { BranchTip, PullRequestGit } from '../ports/pull-request-git'
 import type { PullRequestProfile } from '../ports/pull-request-profile'
 import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { WorkContexts } from '../work-contexts'
+import type { Fetches } from './fetches'
 import type { Catalog } from './files'
 import type { ProjectState } from './state'
 
@@ -18,6 +19,8 @@ export interface PrParts {
   prProfile: PullRequestProfile
   workflows: WorkflowProfile
   workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
+  /** Die Abrufe bei der Plattform, geteilt mit den Ansprüchen; ohne Angabe eigene. */
+  fetches?: Fetches | undefined
   ports: { pullRequestGit: PullRequestGit; prPersonalGit?: PersonalGit | undefined }
 }
 

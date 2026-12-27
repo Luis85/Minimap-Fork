@@ -140,7 +140,7 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
     start.mockClear()
     windows.splice(windows.indexOf(page), 1)
     expect(await begin()).toEqual({ reason: 'closed' })
-    const open = chat.starts.projects()[0]!.id
+    const open = (await chat.starts.projects())[0]!.id
     expect(await begin({ project: open })).toEqual({ reason: 'closed' })
     expect(start).not.toHaveBeenCalled()
   })
@@ -150,7 +150,7 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
     const { project } = order()
     sessionHistory.mockClear()
     start.mockClear()
-    const elsewhere = chat.starts.projects().find(({ id }) => id !== project)!.id
+    const elsewhere = (await chat.starts.projects()).find(({ id }) => id !== project)!.id
     expect(await begin({ project: elsewhere })).toEqual({ reason: 'changed' })
     expect(sessionHistory).not.toHaveBeenCalled()
     expect(start).not.toHaveBeenCalled()
@@ -203,7 +203,7 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
 describe('Weg in den neuen Chat', () => {
   it('nennt das Projekt nur für eine fremde Session eines offenen Projekts', async () => {
     const { chat, id, native, windows, other: page } = await outside()
-    const projects = chat.starts.projects().map((project) => project.id)
+    const projects = (await chat.starts.projects()).map((project) => project.id)
     expect(projects).toContain((await chat.read(id))?.continueIn)
     expect(await chat.read(native)).not.toHaveProperty('continueIn')
     windows.splice(windows.indexOf(page), 1)
@@ -221,7 +221,10 @@ describe('Weg in den neuen Chat', () => {
     const source = { session: id, parts: all }
     expect(await phone.post('/start', order({ source: { ...source, text: 'Verlauf' } as typeof source }))).toBe(400)
     expect(start).not.toHaveBeenCalled()
-    expect(await phone.post('/start', order())).toBe(200)
+    const wanted = order()
+    // Zuerst kommt der nächste Schritt, auf dieselbe Kennung danach das Ergebnis.
+    expect(await phone.post('/start', wanted)).toBe(202)
+    expect(await phone.post('/start', wanted)).toBe(200)
     expect(start).toHaveBeenCalledOnce()
   })
 })

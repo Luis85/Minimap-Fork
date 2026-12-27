@@ -7,20 +7,53 @@ interface Branch {
 }
 type Turns = RemoteHistory['turns']
 
-/** Der fertige Auftrag, zu dem die Zeile an dieser Stelle gehört. */
-export const turnAt = (turns: Turns, key: number): string | undefined => turns?.find(({ at }) => at > key)?.turn
+/** Das erste Auftragsende hinter der Zeile. Die Seiten des Verlaufs liefern die Enden aufsteigend. */
+export function turnAt(turns: Turns, key: number): string | undefined {
+  if (!turns) return undefined
+  let low = 0
+  let high = turns.length
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (turns[mid]!.at > key) high = mid
+    else low = mid + 1
+  }
+  return turns[low]?.turn
+}
 
-/** Die Zweige je Zeile, hinter der sie stehen; `rest`: am Ende, weil ihre Stelle unbekannt ist. */
+/** Zweige ohne bekannte Stelle stehen am Ende. Die übrigen behalten je Auftrag ihre Reihenfolge. */
+function groupedBranches(branches: readonly Branch[]) {
+  const rest: RemoteRow[] = []
+  const byTurn = new Map<string, RemoteRow[]>()
+  for (const { turn, row } of branches) {
+    if (turn === undefined) rest.push(row)
+    else {
+      const group = byTurn.get(turn)
+      if (group) group.push(row)
+      else byTurn.set(turn, [row])
+    }
+  }
+  return { byTurn, rest }
+}
+
+/** Zeilen und Auftragsenden stehen in Verlaufsreihenfolge. Der Zeiger läuft nur für Aufträge mit Zweig vor. */
 export function branchesIn(
   keys: readonly number[],
   turns: Turns,
   branches: readonly Branch[]
 ): { after: Map<number, RemoteRow[]>; rest: RemoteRow[] } {
   const after = new Map<number, RemoteRow[]>()
+  const { byTurn, rest } = groupedBranches(branches)
+  if (!byTurn.size) return { after, rest }
+  let position = 0
   for (const { at, turn } of turns ?? []) {
-    const found = branches.filter((branch) => branch.turn === turn).map(({ row }) => row)
-    const key = keys.findLast((one) => one < at)
-    if (found.length && key !== undefined) after.set(key, [...(after.get(key) ?? []), ...found])
+    const found = byTurn.get(turn)
+    if (!found) continue
+    while (position < keys.length && keys[position]! < at) position++
+    if (!position) continue
+    const key = keys[position - 1]!
+    const rows = after.get(key)
+    if (rows) rows.push(...found)
+    else after.set(key, [...found])
   }
-  return { after, rest: branches.filter(({ turn }) => turn === undefined).map(({ row }) => row) }
+  return { after, rest }
 }

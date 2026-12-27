@@ -3,7 +3,7 @@ import type { Answer } from '@src/renderer/src/phone/api/client'
 import { listSessions, readSession, sendPrompt } from '@src/renderer/src/phone/api/sessions'
 
 const answers = (answer: Answer) => async () => answer
-const message = { request: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11', text: 'Weiter', images: [], files: [] }
+const message = { request: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11', text: 'Weiter', images: [], files: [], mentions: [] }
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 const row = { id: 'a', title: 'T', project: 'P', provider: 'codex', status: 'free', kind: 'native' }
@@ -23,8 +23,8 @@ it('nennt, warum nichts gelesen ist', async () => {
 it('unterscheidet angekommen, veraltet und unbestätigt', async () => {
   const send = (answer: Answer) => sendPrompt(answers(answer), { id: 'a', sequence: 1 }, message)
   expect(await send({ status: 204, text: '' })).toBe('done')
-  expect(await send({ status: 409, text: '' })).toBe('stale')
-  expect(await send({ status: 403, text: '' })).toBe('stale')
+  expect(await send({ status: 409, text: '' })).toBe('changed')
+  expect(await send({ status: 403, text: '' })).toBe('forbidden')
   expect(await send({ status: 500, text: '' })).toBe('unconfirmed')
   const lost = send({ reason: 'offline' })
   await vi.advanceTimersByTimeAsync(10_000)
@@ -36,11 +36,11 @@ it.each([
   ['busy', 'busy'],
   ['unsuited', 'unsuited'],
   ['command', 'command'],
-  ['gone', 'stale'],
-  ['changed', 'stale'],
+  ['gone', 'gone'],
+  ['changed', 'changed'],
   // Beim Übergeben gescheitert: Ein Teil kann schon am Rechner stehen.
   ['failed', 'unconfirmed'],
-  ['unbekannt', 'stale']
+  ['unbekannt', 'changed']
 ])('macht aus dem Grund „%s“ des Rechners „%s“', async (reason, delivery) => {
   const answer = { status: 409, text: JSON.stringify({ reason }) }
   expect(await sendPrompt(answers(answer), { id: 'a', sequence: 1 }, message)).toBe(delivery)

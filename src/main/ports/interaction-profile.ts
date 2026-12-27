@@ -1,5 +1,5 @@
 import type { Disposable } from './disposable'
-import type { InteractionStore } from './interaction-store'
+import type { InteractionStore, SessionLives } from './interaction-store'
 import type { ProfileDocument } from './profile-document'
 
 /** Je Ordner ein Eintrag in einer Datei des Profils, ungelesen; die übrigen Ordner bleiben beim Schreiben. */
@@ -15,8 +15,11 @@ export interface WatchedFolderDocument extends FolderDocument {
 
 /** Was die Interaktionsseiten im Profil halten (agent-driven-interactions); nur für den Zusammenbau. */
 export interface InteractionProfile {
-  /** Die Fragen samt Antworten; `sameEnvironment` vergleicht gespeicherte und gefragte Umgebung. */
-  questions(sameEnvironment: (stored: string, asked: string) => boolean): InteractionStore
+  /**
+   * Die Fragen samt Antworten; `sameEnvironment` vergleicht gespeicherte und gefragte Umgebung. Solange es ihre Session
+   * gibt (`lives`), bleiben sie; ohne die Angabe gilt nur die Frist.
+   */
+  questions(sameEnvironment: (stored: string, asked: string) => boolean, lives?: SessionLives): InteractionStore
   /** Die Wahl je Umgebung, ob Läufe den Server bekommen (Ticket 10). */
   settings: WatchedFolderDocument
   /** Verknüpfungen von Hand mit Feature und Ticket (Ticket 19). */

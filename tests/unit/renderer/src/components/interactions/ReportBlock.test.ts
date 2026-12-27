@@ -201,3 +201,15 @@ describe('Bericht im Rahmen', () => {
     expect(wrapper.findAll('button').some((button) => button.text() === 'Ablehnen')).toBe(false)
   })
 })
+
+it('zeigt Übersichten mit Titel und Werten, ohne leere Liste der Befunde (remote-control/143)', async () => {
+  const item = frameItemOf(openInteraction(iid('i31'), owner, ok(readCreateRequest(report.overview))))!
+  const { wrapper } = mount(item)
+  await flushPromises()
+  const tables = wrapper.findAll('[data-test="report-overview"]')
+  expect(tables.map((table) => table.text())).toEqual([
+    expect.stringContaining('Auf einen Blick'),
+    expect.stringContaining('remote-control/230')
+  ])
+  expect(wrapper.find('[data-test="report-table"]').exists()).toBe(false)
+})

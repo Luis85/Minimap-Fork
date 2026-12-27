@@ -1,12 +1,18 @@
 import type { RemoteRow } from '../../../shared/remote'
 import type { RemoteInboxRow } from '../../../shared/remote/inbox'
+import type { RemotePageRow } from '../../../shared/remote/page-row'
 import type { RemotePull } from '../../../shared/remote/pulls'
+import type { LinkRef } from '../../../shared/sessions/chat-links'
 
-/** Die Reiter am unteren Rand, in ihrer Reihenfolge. */
-export const tabs = ['chats', 'inbox', 'pulls', 'device'] as const
+/** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
+export const tabs = ['home', 'pulls', 'chats', 'inbox', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
-export const home = (): Route => ({ tab: 'chats' })
+export const home = (): Route => ({ tab: 'home' })
+
+/** Das Menü einer Session (remote-control/260): die Liste oder ein Feld daraus. */
+export const menuSteps = ['list', 'name', 'wake', 'daily', 'events', 'archive'] as const
+export type MenuStep = (typeof menuSteps)[number]
 
 /** Die Reiter eines Pull Requests. */
 export const pullTabs = ['overview', 'changes', 'checks', 'discussion'] as const
@@ -16,6 +22,8 @@ export type PullTab = (typeof pullTabs)[number]
 export interface Route {
   tab: Tab
   session?: RemoteRow
+  /** `session` ging über einer anderen Seite auf, vom verknüpften Eingabefeld aus: „Zurück“ führt wieder auf diese (remote-control/269). */
+  aside?: true
   /** Ein neuer Chat steht offen, noch ohne Session. */
   form?: true
   /** Er beginnt als Idee; der Ort bleibt zu ändern. */
@@ -26,6 +34,10 @@ export interface Route {
   draft?: true
   /** Über `session` liegt die Mindmap ihres Gesprächs. */
   map?: true
+  /** Über `session` liegt das Blatt mit mehr zu ihr (remote-control/221). */
+  about?: true
+  /** Über `session` liegt ihr Menü (remote-control/260). */
+  menu?: MenuStep
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
@@ -36,6 +48,25 @@ export interface Route {
   agents?: true
   /** Darüber einer von ihnen; ohne `id` ein neuer. */
   agent?: AgentPlace
+  /** Die Berichte der offenen Projekte. */
+  pages?: true
+  /** Darüber, oder über der Session, aus der er kommt, einer von ihnen. */
+  page?: RemotePageRow
+  /** Die Zeile, zu der es von `page` zurückgeht; ohne sie seine eigene. */
+  pageFrom?: string
+  /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
+  ticket?: string
+  /** Über `session` das Ticket, Feature oder Epic, das sie verknüpft hat (remote-control/238). */
+  link?: LinkRef
+  /** Über `session` ein gesendetes Bild (remote-control/227). */
+  picture?: Picture
+}
+
+/** Das `index`-te (ab 0) von `count` Bildern an der Nachricht, mit der der Auftrag `turn` begann. */
+export interface Picture {
+  turn: string
+  index: number
+  count: number
 }
 
 /** Ein Agent und die Kennung seines Projekts. */
@@ -51,20 +82,32 @@ export interface Continuation {
 }
 
 /**
- * Wie viel übereinander offen ist. Die Chats sind der Boden: Ein anderer Reiter liegt über ihnen, darauf eine Session, ein
- * neuer Chat und die Mindmap. So führt „Zurück“ erst zur Liste, bevor es die Seite verlässt.
+ * Wie viel übereinander offen ist. Die Projektauswahl ist der Boden, über ihr liegen die Chats, über ihnen ein anderer
+ * Reiter, darauf eine Session, ein neuer Chat und die Mindmap. So führt „Zurück“ erst zur Liste und zu den Projekten,
+ * bevor es die Seite verlässt.
  */
 export const depthOf = (route: Route): number =>
   [
-    route.tab !== 'chats',
+    route.tab !== 'home',
+    route.tab !== 'home' && route.tab !== 'chats',
     route.pull,
     route.session,
     route.form,
     route.map,
+    route.about,
+    route.menu,
     route.inbox,
     route.agents,
-    route.agent
+    route.agent,
+    route.pages,
+    route.page,
+    route.ticket,
+    route.link,
+    route.picture
   ].filter(Boolean).length
+
+/** Ob über den Listen etwas offen ist. */
+export const isOpen = (route: Route): boolean => depthOf({ ...route, tab: 'home' }) > 0
 
 /** Ob zwei Stellen dasselbe zeigen; die Zeilen selbst können sich inzwischen geändert haben. */
 export function samePlace(one: Route, other: Route): boolean {
@@ -75,9 +118,16 @@ export function samePlace(one: Route, other: Route): boolean {
       route.form,
       route.pull?.id,
       route.map,
+      route.about,
+      route.menu,
       route.inbox?.id,
       route.agents,
-      route.agent
+      route.agent,
+      route.pages,
+      route.page?.id,
+      route.ticket,
+      route.link && [route.link.kind, route.link.id],
+      route.picture && [route.picture.turn, route.picture.index]
     ])
   return key(one) === key(other)
 }

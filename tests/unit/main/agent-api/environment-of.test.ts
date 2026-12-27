@@ -59,10 +59,9 @@ describe('environmentOfRun', () => {
     })
   })
 
-  it('placesOf nennt offene Fenster vor den zuletzt geöffneten Ordnern', () => {
+  it('placesOf nennt offene Umgebungen vor den zuletzt geöffneten Ordnern', () => {
     const known = placesOf({
-      registry: { environmentPages: () => [{ environment: { path: A } }] },
-      opener: { recentEnvironments: () => [{ path: absolutePath('/b') }] },
+      opener: { openEnvironments: () => [A], recentEnvironments: () => [{ path: absolutePath('/b') }] },
       worktrees: { rootsOf: (path) => [path + '-baum'] }
     })
     expect(known.environments).toEqual(['/a', '/b'])

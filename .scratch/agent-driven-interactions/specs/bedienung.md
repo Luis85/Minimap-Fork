@@ -38,7 +38,7 @@ Der Fuß zeigt nur passende Aktionen. Blockierende Fragen bieten Später, Ablehn
 
 Vergleiche unterstützen horizontalen und vertikalen Aufbau, Größenverschiebung, synchrones Scrollen, Ausblenden und Markieren von Änderungen. Feedback legt einen von der App kontrollierten Marker mit Versionsbezug über die Seite. Nach einem Update bleibt ein nicht mehr zuordenbarer Marker im Verlauf. Das System verschiebt ihn nicht stillschweigend auf ein anderes Element.
 
-Die Antwortvorschau zeigt Adressat, menschenlesbare Zusammenfassung und auf Wunsch die technischen Daten. Bei eigener Antwort ersetzt der Text die strukturierte Auswahl. Nach Versand steht „Gespeichert“ bis zur Zustellbestätigung. Bei Korrektur sind ursprüngliche Entscheidung und Folgen sichtbar. Bei Versionskonflikt beide Stände zeigen und neu bestätigen lassen. Wiederherstellung aus dem Verlauf erzeugt eine neue Fassung.
+Die Antwortvorschau zeigt Adressat, menschenlesbare Zusammenfassung und auf Wunsch die technischen Daten. Bei eigener Antwort ersetzt der Text die strukturierte Auswahl. Nach Versand steht „Gespeichert“ bis zur Zustellbestätigung. Bei Korrektur sind ursprüngliche Entscheidung und Folgen sichtbar. Wartet ein Workflow-Lauf auf eine neue Antwort zu einer beantworteten Frage, steht sie wieder unter „Offen“ mit dem Wort „Lauf wartet“, und „Noch einmal freigeben“ schickt dieselbe Antwort als Korrektur (workflow-board/94). Bei Versionskonflikt beide Stände zeigen und neu bestätigen lassen. Wiederherstellung aus dem Verlauf erzeugt eine neue Fassung.
 
 ## Bedienung ohne Maus
 

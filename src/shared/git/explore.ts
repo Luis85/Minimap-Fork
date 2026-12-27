@@ -9,12 +9,11 @@ const text = v.pipe(
   v.maxLength(4096),
   v.check((value) => !value.includes('\0'))
 )
-const file = v.pipe(
-  text,
-  v.nonEmpty(),
-  v.check(isRelativeInside),
-  v.check((value) => !value.split(/[\\/]/).some((part) => /^\.git[. ]*$/i.test(part)))
-)
+/** In den Git-Ordner führt kein Pfad: Dort stehen Zugangsdaten (`config`) und das Reflog. */
+export const outsideGitFolder = (path: string): boolean =>
+  !path.split(/[\\/]/).some((part) => /^\.git[. ]*$/i.test(part))
+
+const file = v.pipe(text, v.nonEmpty(), v.check(isRelativeInside), v.check(outsideGitFolder))
 const date = v.union([v.literal(''), v.pipe(v.string(), v.isoDate())])
 const hash = v.pipe(v.string(), v.regex(FULL_HASH))
 /** Keine freien Revisionsausdrücke oder Git-Schalter zulassen. */

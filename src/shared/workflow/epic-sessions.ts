@@ -67,10 +67,34 @@ export function withEpicSession(
   const own = epicSessionsFrom(stored, environment, platform)
   const known = own[epic] ?? []
   if (known.includes(sessionId)) return undefined
+  return written(stored, environment, { ...own, [epic]: [...known, sessionId].slice(-kept) }, platform)
+}
+
+/** Dasselbe ohne diese Sessions am Epic (remote-control/238); `undefined`, wenn dort keine von ihnen hängt. */
+export function withoutEpicSessions(
+  stored: unknown,
+  environment: string,
+  epic: string,
+  sessionIds: readonly SessionId[],
+  platform: PathPlatform
+): Record<string, unknown> | undefined {
+  const { [epic]: known = [], ...others } = epicSessionsFrom(stored, environment, platform)
+  const rest = known.filter((id) => !sessionIds.includes(id))
+  if (rest.length === known.length) return undefined
+  return written(stored, environment, rest.length ? { ...others, [epic]: rest } : others, platform)
+}
+
+/** Der Inhalt der Datei mit `own` für diese Umgebung, unter der ersten Schreibweise ihres Ordners. */
+function written(
+  stored: unknown,
+  environment: string,
+  own: EpicSessions,
+  platform: PathPlatform
+): Record<string, unknown> {
   const all = isRecord(stored) ? stored : {}
   const [first = environment, ...others] = keysOf(all, environment, platform)
   const rest = Object.fromEntries(Object.entries(all).filter(([key]) => !others.includes(key)))
-  return { ...rest, [first]: { ...own, [epic]: [...known, sessionId].slice(-kept) } }
+  return { ...rest, [first]: own }
 }
 
 /**

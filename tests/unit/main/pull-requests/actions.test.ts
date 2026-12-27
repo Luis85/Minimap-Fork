@@ -8,12 +8,14 @@ import type { PrAction, PrInspection, PrResult, PullRequest } from '@src/shared/
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
+import { parseRecord } from '@src/shared/pull-request-record'
 import { createWorkContexts } from '@src/main/work-contexts'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeGit } from '@tests/fakes/git'
+import { expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const root = absolutePath('/test')
 const id = 'pr-csv'
@@ -104,6 +106,29 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(items.find((item) => item.id === id)).toMatchObject({ title: 'CSV', blockers: [] })
     expect(invalid).toBe(0)
   })
+  // `stringify` rückte je Ebene ein (19 Sekunden bei 56.837 Zeichen) und warf ab rund 1.100 Ebenen.
+  it.each([
+    ['tief', '{a: '.repeat(2500) + '}'.repeat(2500)],
+    ['viele Werte in der Tiefe', `${'{a: '.repeat(900)}[${'1,'.repeat(26_000)}]${'}'.repeat(900)}`]
+  ])(
+    'ändert eine Akte mit teuren fremden Feldern nicht und hält nicht auf (KIT-25): %s',
+    async (_, value) => {
+      const { pr, parts, change } = setup()
+      const path = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests', `${id}.md`)
+      const source = writeRecord(pr).replace('schema_version: 3', `schema_version: 3\nx: ${value}`)
+      await parts.files.update(root, path, () => source)
+      await expectQuick(
+        () => expect(parseRecord(source)).toBeDefined(),
+        async () =>
+          expect(await change({ kind: 'dependencies', id, request: { op: 'blockers', refs: ['b'] } })).toEqual({
+            reason: 'invalid'
+          })
+      )
+      const after = await parts.files.readText(root, path)
+      expect('text' in after && after.text === source).toBe(true)
+    },
+    120_000
+  )
   it('merkt nur die bestätigten Ticketpfade, unabhängig von späterer Erweiterung und Neustart', async () => {
     const a = 'planung/export/issues/01-csv.md'
     const b = 'planung/export/issues/02-neu.md'

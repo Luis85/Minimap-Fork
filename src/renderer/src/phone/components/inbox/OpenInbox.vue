@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die offene Unterhaltung mit ihren Wegen: zurück, ins Archiv, und was sich mit ihren Aufträgen tun lässt. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { Archive } from '@lucide/vue'
 import type { InboxMove, InboxOrder } from '../../../../../shared/inbox-view'
@@ -10,7 +11,7 @@ import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { openQuestion } from '../../inbox/inbox-reply'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
@@ -64,21 +65,21 @@ async function archive(): Promise<void> {
 <template>
   <ScreenView v-if="shown">
     <template #header>
-      <ScreenHeader :title="shown.title" long @back="navigation.go({ tab: 'inbox' }, id)">
+      <ScreenTop :title="shown.title" long @back="navigation.go({ tab: 'inbox' }, id)">
         <span class="truncate">{{ context }}</span>
         <template #end>
-          <button
+          <UButton
             v-if="device.start && chat && !chat.row.archived"
-            type="button"
-            class="icon-button"
+            square
+            :icon="Archive"
+            color="neutral"
+            variant="ghost"
             :aria-label="t.inbox.archiveIt"
             :disabled="acting || !online"
             @click="archive"
-          >
-            <Archive :size="20" :stroke-width="1.5" aria-hidden="true" />
-          </button>
+          />
         </template>
-      </ScreenHeader>
+      </ScreenTop>
     </template>
     <ScreenContent ref="content" chat @scroll.passive="scrolled">
       <LoadingState v-if="!chat" :failed="failed" @retry="refresh" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der Knopf an einer fertigen Antwort: Ab hier geht die nächste Nachricht einen eigenen Weg. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { Split } from '@lucide/vue'
 import { gistOfText } from '../../../../../shared/remote/gist'
 import type { Spot } from '../../composables/use-branches'
@@ -20,28 +21,16 @@ function pick(): void {
 </script>
 
 <template>
-  <button
+  <UButton
     v-if="turn !== undefined"
-    type="button"
-    class="button quiet"
+    class="min-w-11 justify-center px-2 text-xs text-muted aria-pressed:text-primary"
+    :icon="Split"
+    color="neutral"
+    variant="ghost"
+    :ui="{ leadingIcon: 'size-4' }"
     :aria-label="t.branchHere"
     :aria-pressed="chosen === turn"
     @click="pick"
+    ><span class="word">{{ t.branchOff }}</span></UButton
   >
-    <Split :size="16" aria-hidden="true" />{{ t.branchOff }}
-  </button>
 </template>
-
-<style scoped>
-button {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding: 0 8px;
-  font-size: var(--text-s);
-}
-
-button[aria-pressed='true'] {
-  color: var(--accent);
-}
-</style>

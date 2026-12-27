@@ -2,6 +2,8 @@
 import {
   app,
   BrowserWindow,
+  BaseWindow,
+  powerMonitor,
   ipcMain,
   nativeTheme,
   protocol,
@@ -12,8 +14,9 @@ import {
   type IpcMainInvokeEvent,
   type WebContents
 } from 'electron'
-import type { AppShell, AppShellEvents, RouterIpc } from '../../ports/app-shell'
+import type { AppShell, AppShellEvents, RouterIpc, StartKind } from '../../ports/app-shell'
 import type { Disposable } from '../../ports/disposable'
+import { isRecord } from '../../../shared/util/as-object'
 import { pageOf, type ElectronPage } from './window-connection'
 
 /** Ohne Rechte: nach dem Abbau. Ohne Handler gäbe Electron jedes Recht. */
@@ -43,11 +46,64 @@ function onEveryWindow(event: string, listener: Parameters<NodeJS.EventEmitter['
   }
 }
 
+/**
+ * Nur solange kein Browserfenster die Meldung empfängt. So bleibt das letzte echte Fenster auch für
+ * Electron das letzte. Ein BaseWindow besitzt keine Seite und kommt nie ins Register der App.
+ */
+function watchWindowsEnd(end: () => void): Disposable {
+  let receiver: BaseWindow | undefined
+  function listen() {
+    if (receiver || BrowserWindow.getAllWindows().length || app.isReady() === false) return
+    receiver = new BaseWindow({ show: false, skipTaskbar: true, focusable: false })
+    receiver.on('session-end', () => end())
+    receiver.on('closed', () => {
+      receiver = undefined
+    })
+  }
+  function release() {
+    receiver?.destroy()
+  }
+  listen()
+  app.on('browser-window-created', release)
+  app.on('window-all-closed', listen)
+  return {
+    dispose() {
+      app.off('browser-window-created', release)
+      app.off('window-all-closed', listen)
+      release()
+    }
+  }
+}
+
+/**
+ * Unter Linux aktiviert Electron 45.7.0 den Aufschub nicht, wenn shutdown das erste Abonnement ist.
+ * Die Typen lassen außerdem das im Kommentar beschriebene Ereignis aus (agenten-zugriff/67).
+ */
+function watchShutdown(monitor: NodeJS.EventEmitter, end: (event: { preventDefault(): void }) => void): Disposable {
+  const suspend = () => {}
+  monitor.on('suspend', suspend)
+  monitor.on('shutdown', end)
+  return {
+    dispose() {
+      monitor.off('shutdown', end)
+      monitor.off('suspend', suspend)
+    }
+  }
+}
+
 type EmitterListener = Parameters<NodeJS.EventEmitter['on']>[1]
 
-/** Ereignisse, deren Seite der Adapter als Verbindung weitergibt (architecture/112). */
+/** Was der zweite Start mitgab; es kommt aus einem anderen Prozess, vielleicht einer anderen Fassung. */
+function startOf(data: unknown): StartKind | undefined {
+  const start = isRecord(data) ? data['start'] : undefined
+  return start === 'app' || start === 'serve' ? start : undefined
+}
+
+/** Ereignisse, deren Angaben der Adapter übersetzt: die Seite als Verbindung (architecture/112), die Art des Starts. */
 const translated: { [E in keyof AppShellEvents]?: (listener: AppShellEvents[E]) => EmitterListener } = {
-  'web-contents-created': (listener) => (event: unknown, contents: WebContents) => listener(event, pageOf(contents))
+  'web-contents-created': (listener) => (event: unknown, contents: WebContents) => listener(event, pageOf(contents)),
+  'second-instance': (listener) => (_event: unknown, _argv: unknown, _cwd: unknown, data: unknown) =>
+    listener(startOf(data))
 }
 
 /** Ein Ereignis von `ipcMain` mit der Seite als Verbindung (architecture/112). */
@@ -92,7 +148,9 @@ function pageIpc(): RouterIpc<PageIpcEvent> {
 
 export const electronAppShell: AppShell<PageIpcEvent> = {
   setAppUserModelId: (id) => app.setAppUserModelId(id),
-  requestSingleInstance: () => app.requestSingleInstanceLock(),
+  requestSingleInstance: (start) => app.requestSingleInstanceLock({ start }),
+  canShowWindows: () => app.commandLine.getSwitchValue('ozone-platform') !== 'headless',
+  showInDock: (shown) => void (shown ? app.dock?.show() : app.dock?.hide()),
   info: () => ({
     userData: app.getPath('userData'),
     logs: app.getPath('logs'),
@@ -102,6 +160,10 @@ export const electronAppShell: AppShell<PageIpcEvent> = {
     runtime: process.versions.electron
   }),
   whenReady: () => app.whenReady(),
+  watchSessionEnd(system, end) {
+    if (system === 'win32') return watchWindowsEnd(end)
+    return watchShutdown(powerMonitor, end)
+  },
   isReady: () => app.isReady(),
   ipc: pageIpc(),
   restrictPermissions(allows) {

@@ -12,6 +12,7 @@
  * Nutzer. Verknüpfte Dateien liest der Dienst in der Arbeitskopie des Fensters und kennzeichnet,
  * was sich seit dem Verknüpfen änderte oder fehlt.
  */
+import path from 'node:path'
 import type { Disposable } from '../ports/disposable'
 import type {
   AccessPurpose,
@@ -43,6 +44,7 @@ import type { RelinkChoices, RelinkTarget } from '../../shared/work-contexts/rel
 import type { CheckoutFacts } from '../../shared/work-contexts/binding'
 import type { RestoreInput } from '../ports/work-context-history'
 import type { Comparison, Milestone } from '../../shared/work-contexts/history'
+import { RECIPIENT, type KnowsDataFolder } from '../ports/data-folder'
 import { checkoutFacts, type FactFiles } from './checkout-facts'
 import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
@@ -64,6 +66,7 @@ import { continuationMethods, type WorkContextContinuations } from './continuati
 import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 import { importMethods, type WorkContextImport } from './exchange-import'
 import { createExchangeQueue } from './exchange-queue'
+import { contextChanges, type ContextChange } from './changes'
 import { deletionMethods, type WorkContextDeletion } from './deletion'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -117,13 +120,16 @@ export interface WorkContexts
   gate: ContextGate
   /** Nach jeder Abrechnung eines Versands (58, 63, 70), damit offene Fenster neu laden. */
   onSettled(listener: (change: SettledChange) => void): Disposable
+  /** Nach jeder gespeicherten Änderung am Inhalt und jedem Entzug, gleich wer sie auslöste (remote-control/239). */
+  onChanged(listener: (change: ContextChange) => void): Disposable
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
   /** Abschnittsrechte und Freigaben eines Stands; nur für den Nutzer. */
   access(environment: string, id: string): Access<AccessState>
   setSectionRight(environment: string, id: string, right: SectionRight): Access<AccessState>
   grant(environment: string, id: string, grant: NewGrant): Access<Grant>
-  revoke(environment: string, id: string, grantId: string): Access<Grant>
+  /** `cleanup`: Minimap räumt die Freigabe einer beendeten Bindung weg; das ist kein Entzug durch den Nutzer. */
+  revoke(environment: string, id: string, grantId: string, by?: 'cleanup'): Access<Grant>
   /** Struktur der Abschnitte (Ticket 54); nur für den Nutzer, Inhalt und Rechte bleiben unberührt. */
   structure(environment: string, id: string): Access<SectionLayout[]>
   setSection(environment: string, id: string, change: SectionChange): Access<SectionLayout[]>
@@ -155,7 +161,7 @@ type Bound = { projectId: string; checkoutId: string; facts: Exclude<CheckoutFac
 
 export function createWorkContexts(
   store: WorkContextStore,
-  files: FactFiles & LinkFiles,
+  files: FactFiles & LinkFiles & KnowsDataFolder,
   now: () => number = Date.now,
   /** Dateien der Arbeitskopien für den Export (Ticket 67); ohne sie ist er nicht verfügbar. */
   exchangeFiles?: ExchangeFiles,
@@ -173,7 +179,18 @@ export function createWorkContexts(
     if (bound.value.kind !== 'bound') return { reason: 'relink', cause: bound.value.cause }
     return facts.kind === 'unreadable' ? { reason: 'relink', cause: 'unreadable' } : { ...bound.value, facts }
   }
+  /**
+   * Dasselbe für einen Agenten (agenten-zugriff/65): Entscheidet eine Datei in Minimaps Datenordner, zu welchem Projekt
+   * der Ordner gehört, ist es für ihn nicht zu finden. Welche Stände es gibt, steht im Bestand; `.git` liegt im Projekt.
+   */
+  async function projectForAgent(environment: string): Promise<Bound | Refusal> {
+    const closed = async (place: string) => (await files.dataFolder?.closed(place, RECIPIENT)) === true
+    if (await closed(path.join(environment, '.git'))) return { reason: 'unavailable' }
+    const project = await projectOf(environment)
+    return !('reason' in project) && (await closed(project.facts.anchorPath)) ? { reason: 'unavailable' } : project
+  }
   const inProject = projectMethod(projectOf)
+  const { onChanged, telling } = contextChanges()
   /** Entwürfe und Anlegen bleiben beim Nutzer; ein anderer Empfänger erhält den Grund. */
   function ownerOnly<A extends unknown[], T>(
     recipient: Recipient,
@@ -182,6 +199,8 @@ export function createWorkContexts(
     return recipient.kind === 'user' ? inProject(work) : async (): Access<T> => userOnly
   }
   function view(recipient: Recipient): WorkContextView {
+    const projectSeen = recipient.kind === 'user' ? projectOf : projectForAgent
+    const inProject = projectMethod(projectSeen)
     /** Der Zeitpunkt gilt je Anfrage: Erst unmittelbar vor der Wirkung wird geprüft. */
     const as = () => ({ recipient, at: now() })
     const author = <C extends Pick<WorkContextChange, 'provenance'>>(change: C): C =>
@@ -194,8 +213,12 @@ export function createWorkContexts(
       read: inProject((projectId, id: string) => store.read(projectId, id, as())),
       revision: inProject((projectId, id: string, revision: number) => store.revision(projectId, id, revision, as())),
       history: inProject((projectId, id: string) => store.history(projectId, id, as())),
-      update: inProject((projectId, id: string, change: WorkContextChange) =>
-        store.update(projectId, id, author(change), as())
+      update: telling(
+        'content',
+        inProject((projectId, id: string, change: WorkContextChange) =>
+          store.update(projectId, id, author(change), as())
+        ),
+        { by: recipient }
       ),
       drafts: ownerOnly(recipient, (projectId, id: string) => store.drafts(projectId, id)),
       saveDraft: ownerOnly(recipient, (projectId, id: string, draft: DraftInput) =>
@@ -211,17 +234,21 @@ export function createWorkContexts(
       compare: inProject((projectId, id: string, from: number, to: number) =>
         store.compare(projectId, id, from, to, as())
       ),
-      restore: inProject((projectId, id: string, input: RestoreInput) =>
-        store.restore(projectId, id, author(input), as())
+      restore: telling(
+        'content',
+        inProject((projectId, id: string, input: RestoreInput) => store.restore(projectId, id, author(input), as())),
+        { by: recipient }
       ),
       check: inProject((projectId, id: string, purpose: AccessPurpose, section?: string) =>
         store.check(projectId, id, as(), purpose, section)
       ),
-      contribute: inProject((projectId, id: string, input: ContributionInput) =>
-        store.contribute(projectId, id, input, as())
+      contribute: telling(
+        'content',
+        inProject((projectId, id: string, input: ContributionInput) => store.contribute(projectId, id, input, as())),
+        { by: recipient, effective: ({ applied }) => applied > 0 }
       ),
       // Ableitungen (Ticket 64): ein Agent erstellt nie neu, nur der Nutzer ersetzt.
-      ...derivationAccess(store, projectOf, recipient, now)
+      ...derivationAccess(store, projectSeen, recipient, now)
     }
   }
   const links = linkMethods(store, files, projectOf)
@@ -231,12 +258,16 @@ export function createWorkContexts(
   const announce = (change: SettledChange) => {
     for (const listener of settledListeners) listener(change)
   }
+  const suggestions = suggestionMethods(store, projectOf)
+  const imports = importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths)
   const continuations = continuationMethods(store, projectOf, now, announce)
   return {
     as: view,
     ...links,
     ...assignmentMethods(store, files, projectOf),
-    ...suggestionMethods(store, projectOf),
+    ...suggestions,
+    accept: telling('content', suggestions.accept),
+    onChanged,
     ...sessions,
     ...events,
     // Ein Sessionwechsel prüft den bisherigen Stand mit derselben Regel wie die Automatik (Ticket 62).
@@ -246,10 +277,13 @@ export function createWorkContexts(
       ),
     detachSession: (environment, session) =>
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
-    ...knowledgeSourceMethods(store, projectOf, announce),
+    ...knowledgeSourceMethods(store, projectOf, announce, projectForAgent),
     ...derivationMethods(store, projectOf, now),
     ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),
-    ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),
+    ...imports,
+    importApply: telling('content', imports.importApply, {
+      effective: (outcome, _checkout, { expect }) => outcome.kind === 'imported' && outcome.revision > expect.revision
+    }),
     ...deletionMethods(store, projectOf, exchangeFiles),
     // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
     // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.
@@ -263,11 +297,17 @@ export function createWorkContexts(
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),
-    setSectionRight: inProject((projectId, id: string, right: SectionRight) =>
-      store.setSectionRight(projectId, id, right)
+    setSectionRight: telling(
+      'access-revoked',
+      inProject((projectId, id: string, right: SectionRight) => store.setSectionRight(projectId, id, right)),
+      { effective: (_state, { role }) => role === 'private' }
     ),
     grant: inProject((projectId, id: string, grant: NewGrant) => store.grant(projectId, id, grant)),
-    revoke: inProject((projectId, id: string, grantId: string) => store.revoke(projectId, id, grantId)),
+    revoke: telling(
+      'access-revoked',
+      inProject((projectId, id: string, grantId: string, _by?: 'cleanup') => store.revoke(projectId, id, grantId)),
+      { effective: (_grant, _id, by) => by !== 'cleanup' }
+    ),
     structure: inProject((projectId, id: string) => store.structure(projectId, id)),
     setSection: inProject((projectId, id: string, change: SectionChange) => store.setSection(projectId, id, change)),
     moveSection: inProject((projectId, id: string, section: string, position: number) =>

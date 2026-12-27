@@ -5,7 +5,7 @@ import type { RemoteRequest } from '@src/shared/remote'
 import { NEXT_MS } from '@src/renderer/src/phone/composables/use-asked'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, openMenu, openPage, openTab, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -67,8 +67,19 @@ describe('Die Zahl am Reiter', () => {
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
     computer.pullViews.set('p', { row: pull, view })
     await settle(5_000)
-    expect(page.find('.failed').exists()).toBe(true)
+    expect(page.find('[data-slot=failed-checks]').exists()).toBe(true)
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
+  })
+
+  it('nennt mit der Zahl am Reiter auch, was in anderen Projekten wartet, und über der Liste, wie viel das ist', async () => {
+    computer.addPull({ id: 'a', number: 12, title: 'CSV-Export', ci: 'pending' })
+    computer.addPull({ id: 'b', title: 'Rot', ci: 'failed' })
+    computer.addPull({ id: 'c', title: 'Suche', handover: 'question', project: 'shop' })
+    const page = await pairedPage()
+    await openTab(page, 'Backlog')
+    expect(page.get('nav.tabs [aria-current]').text()).toContain('2')
+    expect(page.get('.master h2').text()).toBe('Braucht dich · 1')
+    expect(page.get('.master header').text()).toContain('1 weitere braucht dich')
   })
 
   it('zählt über einer offenen Session weiter, auch nach dem Neuladen dort', async () => {
@@ -95,24 +106,24 @@ describe('Eine Zeile', () => {
   ] as const)('sagt, was die Session will: %s', async (kind, words) => {
     computer.add({ id: 'a', status: 'needs-you', place: 'chat', asks: { kind, subject: 'npm test' } })
     const page = await pairedPage()
-    expect(page.get('.waiting').text()).toBe(words)
-    expect(page.get('.row-meta').text()).not.toContain('Chat')
+    expect(page.get('[data-slot=row-asks]').text()).toBe(words)
+    expect(page.get('[data-slot=row-meta]').text()).not.toContain('Chat')
   })
 
-  it('nennt ihren Pull Request; aus der Session führt ein Knopf zu ihm und „Zurück“ wieder in sie', async () => {
+  it('nennt ihren Pull Request; aus der Session führt ihr Menü zu ihm und „Zurück“ wieder in sie', async () => {
     const pull = computer.addPull({ id: 'p', number: 33, title: 'CSV-Export' })
     computer.add({ id: 'a', title: 'Export bauen', pull })
     const tickets = { items: [], total: 0 }
     const view = { description: '', author: 'kim', assignees: [], branch: 'csv', base: 'main', tickets }
     computer.pullViews.set('p', { row: pull, view })
     const page = await pairedPage()
-    expect(page.get('.row-meta').text()).toContain('#33')
+    expect(page.get('[data-slot=row-meta]').text()).toContain('#33')
     await open(page)
-    await page.get('[aria-label="Pull Request #33"]').trigger('click')
-    await settle()
+    await openMenu(page, 'Pull Request #33')
     expect(page.get('.view h1').text()).toBe('CSV-Export')
     await click(page, 'Zurück')
     expect(page.get('.view h1').text()).toBe('Export bauen')
+    expect(page.find('dialog').exists()).toBe(false)
   })
 })
 
@@ -148,7 +159,7 @@ describe('„Nächste“', () => {
   const asking = { status: 'needs-you' as const, runId: 'l', requests: [command] }
 
   it('führt auch in ein anderes Projekt', async () => {
-    computer.add({ id: 'a', title: 'Chat A', status: 'needs-you' }, asking)
+    computer.add({ id: 'a', title: 'Chat A', status: 'needs-you', quietMs: 1 }, asking)
     computer.add({ id: 'b', title: 'Chat B', project: 'shop', status: 'needs-you', quietMs: 9 })
     const page = await pairedPage()
     await open(page)

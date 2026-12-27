@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Freigaben am Handy</title>
+<meta name="claude:search" content="Klickbarer Entwurf einer dunklen Handyseite mit Chat. Oben wählt man zwischen drei Fassungen einer Freigabe und der heutigen sowie zwischen Befehl, Dateiänderung, Werkzeug, Zweig, Wecken und langem Inhalt. Beispieldaten, Prototyp, Mockup.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Farben und Maße der Handyseite (src/renderer/src/styles/tokens.css), Stand 27.12.2026. */
+:root {
+  color-scheme: dark;
+  --base: #111419; --surface: #1a1f27; --inset: #14181e; --hover: #242c36; --disc: #2b333e; --line: #2b333e; --edge: #45536b;
+  --text: #ebeff5; --muted: #a4afbf; --accent: #b7ceff; --amber: #f0bf78; --green: #83d6af; --red: #f2a3a0;
+  --primary: #c3d6ff; --on-primary: #17233a; --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; color: var(--text); background: var(--base); font: 15px/1.5 Inter, system-ui, sans-serif; }
+button { margin: 0; padding: 0; color: inherit; font: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+p, h1, h2 { margin: 0; overflow-wrap: anywhere; }
+#app { display: flex; flex-direction: column; max-width: 560px; height: 100dvh; margin: 0 auto; }
+
+/* Nicht Teil der App: die Auswahl der Fassungen. */
+#pick { flex: none; padding: 4px 8px; border-bottom: 1px dashed var(--edge); }
+#pick div { display: flex; }
+#pick button { flex: 1 1 auto; min-height: 40px; padding: 0 1px; color: var(--muted); font-size: 12px; }
+#pick i { display: grid; place-items: center; min-height: 32px; padding: 2px 4px; font-style: normal; border: 1px solid transparent; border-radius: 8px; }
+#pick [aria-pressed='true'] { color: var(--text); font-weight: 600; }
+#pick [aria-pressed='true'] i { background: var(--hover); border-color: var(--edge); }
+
+header { flex: none; padding: 8px 16px; }
+h1 { overflow: hidden; font-size: 17px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+header p { color: var(--muted); font-size: 12px; }
+header b { color: var(--amber); font-weight: 600; }
+header .busy { color: var(--accent); }
+
+main { flex: 1 0 24px; padding: 0 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.me { width: fit-content; max-width: 85%; margin: 10px 0 14px auto; padding: 9px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.who { margin: 12px 0 2px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.done { display: flex; gap: 8px; align-items: center; min-height: 44px; margin-top: 8px; color: var(--muted); font-size: 13px; }
+.done svg { flex: none; width: 14px; height: 14px; }
+.done b { flex: none; font-weight: 600; }
+.done span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Die Bitte ---------- */
+.ask h2 { font-size: 16px; font-weight: 650; line-height: 1.35; }
+.from { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.ask > * { flex: none; }
+.ask > .exact { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 62px; }
+.ask > .exact.short { flex-shrink: 0; min-height: 0; }
+.exact { position: relative; margin-top: 10px; }
+.exact pre { min-height: 0; max-height: 34dvh; margin: 0; padding: 10px 12px; overflow: auto; overscroll-behavior: contain; font: 13px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--inset); border-radius: 12px; }
+.exact .path { display: block; margin: 0 -12px 6px; padding: 0 12px 6px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.exact .add, .exact .del { display: block; margin: 0 -12px; padding: 0 12px; }
+.exact .add { color: var(--green); background: #83d6af14; }
+.exact .del { color: var(--red); background: #f2a3a014; }
+.quote { white-space: pre-wrap; background: var(--inset); border-radius: 12px; margin-top: 10px; padding: 10px 12px; }
+.quote small { display: block; color: var(--muted); font-size: 12px; }
+/* Sagt, dass unten noch etwas steht; ein Tipp blättert weiter. */
+.rest { position: absolute; right: 6px; bottom: 0; display: grid; place-items: end; min-width: 44px; height: 44px; }
+.rest span { margin-bottom: 6px; padding: 3px 10px; font-size: 12px; background: var(--disc); border-radius: 99px; }
+.rest[hidden] { display: none; }
+
+.pill { display: grid; flex: 1 1 auto; place-items: center; min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 600; white-space: nowrap; background: var(--disc); border-radius: 99px; }
+.pill.yes { flex-grow: 2; color: var(--on-primary); background: var(--primary); }
+.pill:active, .way:active { filter: brightness(1.2); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.top { display: flex; gap: 8px; }
+.top h2 { flex: 1; }
+.more { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin: -11px -11px -11px 0; color: var(--muted); border-radius: 99px; }
+.sheet { margin-top: 8px; border-top: 1px solid var(--line); }
+.way { display: flex; gap: 12px; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; text-align: left; }
+.way + .way { border-top: 1px solid var(--line); }
+.way svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.way.halt { color: var(--red); }
+
+/* A und C: ein Kasten am unteren Rand, an der Stelle des Eingabefelds, mit derselben feinen Linie. */
+#dock { display: flex; flex: 0 1 auto; flex-direction: column; margin: 4px 8px max(8px, env(safe-area-inset-bottom)); padding: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; }
+#dock:empty { display: none; }
+
+/* B: im Verlauf, ohne Kasten; die Knöpfe bleiben am unteren Rand der Bitte stehen. */
+.inline { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.inline .exact pre { max-height: none; }
+.inline .foot { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 0 16px 14px; background: var(--base); }
+.inline .foot .acts { margin-top: 0; padding-top: 12px; }
+
+/* C: jede Antwort eine Zeile. */
+.ways { margin: 12px -14px -14px; }
+.ways .way { min-height: 46px; padding: 0 16px; border-top: 1px solid var(--line); }
+.ways .way.first { font-weight: 650; color: var(--accent); }
+.ways .gap { height: 8px; background: var(--base); border-top: 1px solid var(--line); }
+
+/* Heute, nachgebaut. */
+.today { margin-top: 16px; padding: 14px; background: #2a241b; border: 1px solid #5c4a2e; border-radius: 12px; }
+.today h2 { font-size: 15px; }
+.today .subject { margin-top: 4px; font: 14px/1.5 var(--mono); white-space: pre-wrap; }
+#dock.old { flex: none; flex-direction: row; gap: 8px; margin: 0; padding: 12px; background: none; border: 0; border-radius: 0; }
+#dock.old .pill { border-radius: 9px; }
+#dock.old .split { display: flex; flex: 2; gap: 1px; }
+#dock.old .split .yes { border-radius: 9px 0 0 9px; }
+#dock.old .split .arrow { flex: none; width: 48px; padding: 0; color: var(--on-primary); background: var(--primary); border-radius: 0 9px 9px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="pick" aria-label="Fassung wählen"></section>
+  <header><h1>Export als CSV für den Bericht</h1><p id="status"></p></header>
+  <main></main>
+  <section id="dock" aria-label="Freigabe"></section>
+</div>
+<script>
+{
+  const $ = (q, from = document) => from.querySelector(q)
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+  const icon = {
+    dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    down: '<path d="m6 9 6 6 6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    stop: '<rect width="14" height="14" x="5" y="5" rx="2"/>'
+  }
+  const looks = { heute: 'Heute', a: 'A Kasten', b: 'B Verlauf', c: 'C Zeilen' }
+  const long = `node scripts/export.mjs \\
+${['datum', 'kunde', 'projekt', 'leistung', 'stunden', 'satz', 'betrag', 'waehrung', 'steuer', 'status', 'rechnung', 'faellig', 'bezahlt', 'konto', 'notiz', 'bearbeiter', 'team', 'quelle'].map((c) => `  --spalte ${c} \\`).join('\n')}
+  --trenner ';' --ziel berichte/2026-q4.csv \\
+  && git add berichte && git commit -m "Bericht Q4"`
+  /* `once`: so lange gilt das Ja; `wider`: ob sich mehr erlauben lässt. */
+  const kinds = {
+    befehl: { name: 'Befehl', said: 'Der Export steht. Ich lasse jetzt die Tests dazu laufen.', ask: 'Diesen Befehl ausführen?', code: 'npm test -- --run export', old: ['Befehl', 'npm test -- --run export'], wider: true },
+    datei: { name: 'Datei', said: 'Die Zahlen brauchen einen Punkt statt eines Kommas.', ask: '„zahlen.ts“ ändern?', path: 'src/export/zahlen.ts', diff: [' export function zahl(wert) {', '-  return wert.toLocaleString("de")', '+  return String(wert)', ' }'], old: ['Dateiänderung · Bearbeiten', 'src/export/zahlen.ts\n-  return wert.toLocaleString("de")\n+  return String(wert)'], wider: true },
+    werkzeug: { name: 'Werkzeug', said: 'Zu dem Fehler gibt es noch kein Ticket. Ich lege eines an.', ask: '„Ticket anlegen“ von „Linear“ benutzen?', code: 'Titel: Export verliert Umlaute\nTeam: Berichte', old: ['Werkzeug', 'linear · create_issue'], wider: true },
+    zweig: { name: 'Zweig', said: 'Die Umlaute sind eine eigene Sache.', ask: 'Einen neuen Chat daraus beginnen?', quote: 'Finde heraus, warum der Export Umlaute verliert, und schlage eine Lösung vor.', yes: 'Chat beginnen', old: ['Zweig beginnen', 'Finde heraus, warum der Export Umlaute verliert, und schlage eine Lösung vor.'] },
+    wecken: { name: 'Wecken', said: 'Ich warte, bis die Prüfungen durch sind.', ask: 'Diesen Chat wecken, wenn die Prüfungen von #369 beendet sind?', yes: 'Für diesen Chat erlauben', old: ['Sich selbst wecken lassen', 'pull-requests.checks-finished {"number":"369"}'] },
+    lang: { name: 'Lang', said: 'Jetzt der ganze Bericht mit allen Spalten.', ask: 'Diesen Befehl ausführen?', code: long, old: ['Befehl', long], wider: true }
+  }
+  let look = 'a', kind = 'befehl', answer = '', more = false, sure = false
+
+  const row = (all, key, now, label) => `<div role="group" aria-label="${label}">${Object.entries(all).map(([v, w]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === now}"><i>${w.name ?? w}</i></button>`).join('')}</div>`
+  function exact(k) {
+    if (k.quote) return `<p class="quote"><small>Auftrag von Claude</small>„${esc(k.quote)}“</p>`
+    const text = k.diff ? `<span class="path">${esc(k.path)}</span>` + k.diff.map((l) => `<span class="${l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : ''}">${esc(l)}</span>${/^[+-]/.test(l) ? '' : '\n'}`).join('') : k.code && esc(k.code)
+    return text ? `<div class="exact"><pre tabindex="0">${text}</pre><button type="button" class="rest" hidden><span></span></button></div>` : ''
+  }
+  const yes = (k) => k.yes ?? 'Einmal erlauben'
+  const act = (a, text, cls = 'pill') => `<button type="button" class="${cls}" data-act="${a}">${text}</button>`
+  const wider = (k) => (k.wider ? act('session', 'Für diesen Chat erlauben', 'way') + act('all', 'Alles erlauben', 'way') : '')
+  const halt = act('halt', `Lauf anhalten${svg(icon.stop)}`, 'way halt')
+
+  function ask(k) {
+    if (sure) return `<h2>Alles Weitere in diesem Chat erlauben?</h2><div class="acts">${act('back', 'Zurück')}${act('sure', 'Alles erlauben', 'pill yes')}</div>`
+    const dots = look === 'c' ? '' : `<button type="button" class="more" data-act="more" aria-label="Weitere Antworten" aria-expanded="${more}">${svg(more ? icon.x : icon.dots)}</button>`
+    const top = `<div class="top"><h2>${esc(k.ask)}</h2>${dots}</div>${exact(k)}`
+    if (look === 'c') return `${top}<div class="ways">${act('yes', yes(k), 'way first')}${wider(k)}${act('no', 'Ablehnen', 'way')}<div class="gap"></div>${halt}</div>`
+    const acts = `<div class="acts">${act('no', 'Ablehnen')}${act('yes', yes(k), 'pill yes')}</div>${more ? `<div class="sheet">${wider(k)}${halt}</div>` : ''}`
+    return look === 'b' ? `${top}<div class="foot">${acts}</div>` : top + acts
+  }
+  function draw(jump = true) {
+    const k = kinds[kind], main = $('main'), dock = $('#dock')
+    $('#pick').innerHTML = row(looks, 'look', look, 'Entwurf') + row(kinds, 'kind', kind, 'Art')
+    $('#status').innerHTML = answer ? (answer === 'halt' ? 'angehalten · Beispiel' : '<b class="busy">läuft</b> · Beispiel') : '<b>braucht dich</b> · Beispiel'
+    const words = { yes: 'Erlaubt', no: 'Abgelehnt', session: 'Für diesen Chat erlaubt', sure: 'Alles erlaubt', halt: 'Lauf angehalten' }
+    const what = k.code?.split('\n')[0] ?? k.path ?? k.quote ?? '#369'
+    let html = `<p class="me">Der Bericht soll sich als CSV exportieren lassen, mit denselben Spalten wie in der Tabelle.</p><div class="who">Claude</div><p>Mache ich. Die Tabelle hat sieben Spalten, zwei davon berechnet.</p><p style="margin-top:10px">${k.said}</p>`
+    if (answer) html += `<div class="done">${svg(answer === 'no' ? icon.x : answer === 'halt' ? icon.stop : icon.check)}<b>${words[answer]}</b><span>${esc(what)}</span></div>`
+    else if (look === 'heute') html += `<section class="today"><h2>${k.old[0]}</h2><p class="subject">${esc(k.old[1])}</p></section>`
+    else if (look === 'b') html += `<section class="ask inline" aria-label="Freigabe">${ask(k)}</section>`
+    main.innerHTML = html
+    dock.className = look === 'heute' ? 'old' : 'ask'
+    dock.innerHTML = answer || look === 'b' ? '' : look === 'heute' ? `${act('no', 'Ablehnen')}<div class="split">${act('yes', k.yes && kind === 'wecken' ? 'Für diese Session erlauben' : 'Einmal erlauben', 'pill yes')}<button type="button" class="pill arrow" aria-label="Weitere Freigaben">${svg(icon.down)}</button></div>` : ask(k)
+    if (jump) {
+      const asked = $('.inline')
+      // Passt die Bitte nicht ganz hin, steht ihr Anfang oben: Man liest von vorn.
+      main.scrollTop = asked && asked.offsetHeight > main.clientHeight ? asked.offsetTop - main.offsetTop : 1e6
+    }
+    for (const box of document.querySelectorAll('.exact')) {
+      const pre = $('pre', box), rest = $('.rest', box)
+      box.classList.toggle('short', pre.scrollHeight < 90)
+      const see = () => { const lines = Math.round((pre.scrollHeight - pre.clientHeight - pre.scrollTop) / 20); rest.hidden = lines < 1; rest.firstChild.textContent = `noch ${lines} ${lines === 1 ? 'Zeile' : 'Zeilen'}` }
+      pre.onscroll = see; see()
+      rest.onclick = () => pre.scrollBy({ top: pre.clientHeight - 40, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
+  }
+  function read() {
+    const [l, k] = location.hash.slice(1).split('-')
+    if (l in looks) look = l
+    if (k in kinds) kind = k
+    answer = ''; more = sure = false; draw()
+  }
+  $('#pick').onclick = ({ target }) => {
+    const b = target.closest('button'); if (!b) return
+    look = b.dataset.look ?? look; kind = b.dataset.kind ?? kind
+    history.replaceState(null, '', `#${look}-${kind}`); read()
+  }
+  document.addEventListener('click', ({ target }) => {
+    const a = target.closest('[data-act]')?.dataset.act; if (!a) return
+    if (a === 'more') { more = !more; draw(look === 'b'); $('[data-act=more]').focus({ preventScroll: true }) }
+    else if (a === 'all' || a === 'back') { sure = a === 'all'; more = false; draw() }
+    else { answer = a; draw() }
+  })
+  addEventListener('hashchange', read); addEventListener('resize', () => draw(false))
+  read()
+}
+</script>
+</body>
+</html>

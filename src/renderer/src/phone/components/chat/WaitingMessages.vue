@@ -1,29 +1,57 @@
 <script setup lang="ts">
-/** Deine Nachrichten, die am Rechner auf das Ende des Laufs warten, unter dem, was gerade geschieht (remote-control/64). */
+/**
+ * Deine Nachrichten, die am Rechner auf das Ende des Laufs warten, unter dem, was gerade geschieht (remote-control/64).
+ * Hängen sie fest, sagt `PausedBar.vue`, warum. Eine, die noch unterwegs ist, steht gleich an ihrem späteren Platz (remote-control/217).
+ */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { computed } from 'vue'
 import type { RemoteQueued } from '../../../../../shared/remote'
 import { useRemoteText } from '../../composables/use-remote-text'
+import type { Message } from '../../api/sessions'
 import ChatMessage from './ChatMessage.vue'
 
-defineProps<{ waiting: RemoteQueued; locked: boolean }>()
-defineEmits<{ withdraw: [message: RemoteQueued['messages'][number]]; 'go-on': [] }>()
+const props = defineProps<{ waiting: RemoteQueued | undefined; sending: Message | undefined; locked: boolean }>()
+defineEmits<{ withdraw: [message: RemoteQueued['messages'][number]] }>()
 const t = useRemoteText()
+const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t.value.waiting.queued))
 </script>
 
 <template>
   <section :aria-label="t.waiting.title">
-    <div v-for="message in waiting.messages" :key="message.id">
-      <ChatMessage :text="message.text" :images="message.images" :files="message.files" />
+    <div v-for="message in waiting?.messages" :key="message.id">
+      <ChatMessage
+        :text="message.text"
+        :images="message.images"
+        :files="message.files"
+        :mentions="message.mentions"
+        waits
+      />
       <div class="state">
-        <span class="quiet">{{ waiting.paused ? t.waiting.paused : t.waiting.queued }}</span>
-        <button type="button" class="button quiet" :disabled="locked" @click="$emit('withdraw', message)">
+        <span class="text-xs text-muted">{{ state }}</span>
+        <UButton
+          class="px-2 font-normal"
+          color="neutral"
+          variant="ghost"
+          :disabled="locked"
+          @click="$emit('withdraw', message)"
+        >
           {{ t.waiting.withdraw }}
-        </button>
+        </UButton>
       </div>
     </div>
-    <p v-if="waiting.unclear" class="bad" role="status">{{ t.refused }}</p>
-    <button v-if="waiting.paused" type="button" class="button go-on" :disabled="locked" @click="$emit('go-on')">
-      {{ t.waiting.goOn }}
-    </button>
+    <div v-if="sending" :key="sending.request">
+      <ChatMessage
+        :text="sending.text"
+        :images="sending.images.length"
+        :files="sending.files.map(({ name }) => name)"
+        :mentions="sending.mentions"
+        pending
+        waits
+      />
+      <div class="state coming">
+        <span class="text-xs text-muted">{{ t.sending }}</span>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -42,21 +70,9 @@ section {
   margin: -2px -8px -14px 0;
 }
 
-.state .quiet {
-  font-size: var(--text-s);
-}
-
-.state .button {
-  padding: 0 8px;
-}
-
-.bad {
-  margin: 14px 0 0;
-  font-size: var(--text-m);
-}
-
-.go-on {
-  justify-self: end;
-  margin-top: 14px;
+/* So hoch wie mit dem Knopf, der gleich dazukommt. */
+.state.coming {
+  min-height: 44px;
+  padding-right: 8px;
 }
 </style>

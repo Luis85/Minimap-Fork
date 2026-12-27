@@ -46,7 +46,7 @@ export function extensionToolsHttpServer(options: ExtensionToolsHttpOptions): Mc
     const opened = await openFolderOf(folder, options.environments(), options.platform)
     if (opened === undefined) return { reason: 'folder-not-open' } as const
     const target = options.target(opened.environment)
-    const place = async () => ('reason' in target ? target : extensionFolder(target.folder))
+    const place = async () => ('reason' in target ? target : extensionFolder(target.folder, options.dataFolder))
     const ask: AskApp = async (op, since) => ('reason' in target ? target : target.ask(op, since))
     return callExtensionTool(tool, input, { place, template: options.template, ask, run: options.run })
   }

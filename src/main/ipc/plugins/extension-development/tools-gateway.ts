@@ -11,6 +11,8 @@
  *   mit neuem Token. Ein altes Token gilt nicht mehr.
  * - **Fragen:** Je Verbindung eine Zeile `{ token, op }`; die Antwort geben die Regeln des Kerns
  *   (`../extension-tool-answers.ts`), mit dem Grant dieses Tokens.
+ * - **Register zuerst:** Eine Frage gilt nur, solange ihr Grant im Register steht. Ist die Datei unlesbar oder ungültig
+ *   oder ließ sich der Grant nicht speichern, ist die Antwort `not-granted` (E136, app-rahmen/143).
  * - **Abschalten** (`close`): Läuft die App weiter, steht in jeder Datei eines Grants `{ off: true }`, und der
  *   MCP-Prozess antwortet `switched-off`. Beim Beenden bleiben die Dateien; die tote Pipe heißt `app-not-running`.
  *
@@ -26,6 +28,7 @@ import {
   type ExtensionTarget,
   type ExtensionToolAnswer
 } from '../../../../shared/extension-tools/tools'
+import type { DataFolder } from '../../../ports/data-folder'
 import type { ExtensionProfile } from '../../../ports/extension-profile'
 import type { StudioPipeListener, LocalToolHost } from '../../../ports/studio-tool'
 import type { ExtensionToolAnswers, StoredGrant } from '../extension-tool-answers'
@@ -37,6 +40,8 @@ interface Options {
   extensionProfile: Pick<ExtensionProfile, 'grants' | 'grant'>
   /** Die Regeln des Kerns für jede Frage. */
   answers: Pick<ExtensionToolAnswers, 'answer' | 'folderOf' | 'keyOf'>
+  /** Minimaps Datenordner: Offen ist darin nur der Ordner der einen Erweiterung (agenten-zugriff/65). */
+  dataFolder?: Pick<DataFolder, 'closed'> | undefined
   /** Ob die App gerade endet: Dann bleiben die Dateien der Grants, wie sie sind. */
   quitting(): boolean
   /** Nur im Test ersetzt: 32 Zufallsbytes. */
@@ -65,7 +70,7 @@ export function createToolsGateway(options: Options): ToolsGateway {
     const read = v.safeParse(gatewayRequestSchema, message)
     if (!read.success) return { reason: 'invalid-input' }
     const grant = byToken.get(read.output.token)
-    if (!grant) return { reason: 'not-granted' }
+    if (!grant || !Object.hasOwn(stored(), answers.keyOf(grant))) return { reason: 'not-granted' }
     return answers.answer(grant, read.output.op, read.output.since)
   }
 
@@ -82,13 +87,15 @@ export function createToolsGateway(options: Options): ToolsGateway {
     const server = host?.server
     const listener = await listen()
     if (!host || !server || !listener) return undefined
+    const folder = answers.folderOf(grant)
+    if (await options.dataFolder?.closed(folder, { kind: 'extension-tools', folder })) return undefined
     const fresh = token()
     const grantFile = await host.writeConfig(
       `${key}-grant`,
       `${JSON.stringify({ address: listener.address, token: fresh })}\n`
     )
     if (typeof grantFile !== 'string') return undefined
-    const config = await host.writeConfig(key, extensionToolsMcpConfig(server, answers.folderOf(grant), grantFile))
+    const config = await host.writeConfig(key, extensionToolsMcpConfig(server, folder, grantFile))
     if (typeof config !== 'string') return undefined
     for (const [old, known] of byToken) if (answers.keyOf(known) === key) byToken.delete(old)
     byToken.set(fresh, grant)

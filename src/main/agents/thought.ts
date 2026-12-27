@@ -1,11 +1,12 @@
 /**
  * Ein Gedanke (agents-actors-and-personas/71, E27, E41): ein Turn eines Anbieters in der Session des Chats. Hier
  * entstehen seine Eingabe und sein Zugang zur Agenten-API; ausgeführt wird er vom Port `AgentTurns`. Er liest nur
- * (`read-only`). Der Umzug an Harness und Session-Register folgt mit agents-actors-and-personas/78.
+ * (`read-only`). Der Harness erfasst den Turn im Session-Register.
  */
+import { harnessTurn } from '../ports/harness-turn'
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'
 import type { TurnDecision, TurnInput } from '../../shared/agent-provider'
-import type { AgentFault } from '../../shared/contract/minimap-agents'
+import type { AgentFault, BrainStop } from '../../shared/contract/minimap-agents'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { thoughtPrompt, type ThoughtTurn } from '../../shared/prompts/agent-thought'
@@ -25,8 +26,8 @@ interface ThoughtAccess {
 }
 
 export interface AgentThoughts {
-  /** Kann der Agent in dieser Umgebung gerade denken (Anbieter angemeldet und erlaubt)? Ohne Modellaufruf. */
-  connected(environment: AbsolutePath): Promise<boolean>
+  /** Kann der Agent in dieser Umgebung gerade denken (Anbieter angemeldet und erlaubt), sonst warum nicht? Ohne Modellaufruf. */
+  connected(environment: AbsolutePath): Promise<true | { reason: BrainStop }>
   readonly turns: AgentTurns
   /** Hält die Session, solange der Gedanke läuft; `undefined`: Ein anderer Prozess schreibt in sie. */
   reserve(session: SessionId): Disposable | undefined
@@ -62,7 +63,7 @@ const answerOf = (decision: TurnDecision): Pick<ThoughtEnd, 'answer' | 'fault'> 
 
 async function collect(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<ThoughtEnd> {
   let bound = input.session.kind === 'resume' ? input.session.id : undefined
-  const read = await readTurn(() => turns.startTurn(input, signal), input.session, {
+  const read = await readTurn(() => harnessTurn(turns, input, signal), input.session, {
     onSessionBound: (id) => (bound = id)
   })
   const kept = bound && { session: bound }

@@ -16,6 +16,12 @@ import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
 type Access = Pick<InboxAccess, 'review' | 'classifyFile' | 'roles'>
 const active = async () => true
 
+/**
+ * Was ein Abgleich ergab. `unsettled`: Anspruch oder Stand waren gerade nicht zu lesen, etwa unter einer Sperre von Git;
+ * ob etwas zu tun ist, bleibt offen, und der Aufrufer fragt bald erneut.
+ */
+type Reconciled = 'changed' | 'unchanged' | 'unsettled'
+
 export function createInboxDispatch(
   coordinator: InboxCoordinator,
   claims: InboxClaims,
@@ -84,18 +90,35 @@ export function createInboxDispatch(
     return { value: result.value.rows.filter((item) => !item.reviewRequired).map((item) => item.claim) }
   }
 
+  /** Holt die Quittung eines bestätigten Abbruchs nach, die etwa an einem laufenden Commit scheiterte. */
+  async function settleCanceled(context: AbsolutePath, rows: readonly Candidate[], journal: DeliveryJournal) {
+    const canceled = new Set(
+      [...journal.deliveries.values()].flatMap(({ status, runId }) => (status === 'canceled' && runId) || [])
+    )
+    let settled = false
+    for (const { claim } of rows) {
+      const { state, bundle, claimId, deliveryId, recipient: actor } = claim
+      if (state !== 'running' || bundle || !claimId || !canceled.has(claimId)) continue
+      const command = { deliveryId, actor, claimId, phase: 'failed', idempotencyKey: randomUUID() } as const
+      settled = 'value' in (await claims.acknowledge(context, command, active)) || settled
+    }
+    return settled
+  }
+
   async function reconcile(
     context: AbsolutePath,
     snapshot: InboxSnapshot,
     journal: DeliveryJournal,
     now: number,
     uuid: () => string
-  ) {
-    const result = await collect(context)
-    if ('reason' in result) return false
+  ): Promise<Reconciled> {
+    let result = await collect(context)
+    if ('reason' in result) return 'unsettled'
+    if (await settleCanceled(context, result.value.rows, journal)) result = await collect(context)
+    if ('reason' in result) return 'unsettled'
     const { rows, id, trust, verifiedCheckout } = result.value
     const occupied = await claims.occupied(context)
-    if ('reason' in occupied) return false
+    if ('reason' in occupied) return 'unsettled'
     const changes: DeliveryRecord[] = []
     for (const item of rows) {
       const old = journal.deliveries.get(item.claim.deliveryId)
@@ -114,7 +137,8 @@ export function createInboxDispatch(
       )
       if (next) changes.push(next)
     }
-    return changes.length > 0 && journal.append({ deliveries: changes })
+    // Nimmt das Journal nichts an, bleibt das so bis zum Neustart: Erneut zu fragen hülfe nicht.
+    return changes.length > 0 && (await journal.append({ deliveries: changes })) ? 'changed' : 'unchanged'
   }
 
   type Outstanding = Extract<Awaited<ReturnType<typeof outstanding>>, { value: unknown }>['value']

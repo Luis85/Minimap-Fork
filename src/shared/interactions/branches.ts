@@ -5,14 +5,16 @@
  * Importkreis über das Verzeichnis der Kurztypen.
  */
 import * as v from 'valibot'
+import { keptRecord } from '../util/whole-record'
 import { localIdSchema } from './ids'
 
 /** Höchstens so viele Einträge je Zuordnung. */
 const MAX_ITEMS = 200
 
+/** Je Kennung ein Eintrag; auch eine gespeicherte Frage `prototype` oder `constructor` behält ihren (83). */
 const entries = <T extends v.GenericSchema>(item: T) =>
   v.pipe(
-    v.record(localIdSchema, item),
+    keptRecord(localIdSchema, item),
     v.check((value) => Object.keys(value).length <= MAX_ITEMS)
   )
 

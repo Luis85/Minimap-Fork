@@ -3,6 +3,7 @@
  * den Zeile und geöffnete Session teilen. Ohne Pfade des Rechners.
  */
 import { DEFAULT_PROVIDER_ID } from '../agent-provider'
+import { worktreeName } from '../git/worktrees'
 import { sessionRank, type Session } from '../session'
 import { startOf } from '../util/cut-text'
 import type { RemoteRow, RemoteView } from './index'
@@ -27,7 +28,8 @@ export function visible({ archived, status, location, worktreeRemoved }: Session
 }
 
 /** Was eine Session über das Öffnen und Schließen von Projekten hinweg erkennt. */
-export const identityOf = ({ kind, id }: Session): string => JSON.stringify([kind ?? 'terminal', id])
+export const identityOf = ({ kind, id }: Pick<Session, 'kind' | 'id'>): string =>
+  JSON.stringify([kind ?? 'terminal', id])
 
 /** Wo die Session läuft, in den Wörtern der Handyseite; ohne festgestellten Ort nichts. */
 function placeOf({ kind, location, hostApp }: Session): RemoteRow['place'] {
@@ -58,7 +60,7 @@ export function rowOf(
   { session, environment, open, idea, asks, gist }: ShownSession,
   now: number
 ): RemoteRow {
-  const { kind, providerId, status, lastActivity } = session
+  const { kind, providerId, status, lastActivity, worktree } = session
   return {
     id,
     kind: kind ?? 'terminal',
@@ -70,6 +72,7 @@ export function rowOf(
     ...(!open && { closed: true }),
     ...(idea && { idea }),
     ...(asks && { asks }),
+    ...(worktree && { worktree: worktreeName(worktree) }),
     ...(gist && { gist: startOf(gist, GIST_CHARS) }),
     // Als Dauer statt als Zeitpunkt: Die Uhr des Handys kann anders gehen.
     ...(lastActivity > 0 && { quietMs: Math.max(0, now - lastActivity) })

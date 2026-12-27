@@ -7,7 +7,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
 import type { PrGlance } from '@src/shared/pull-request-view'
 import type { RemoteStart } from '@src/shared/remote'
-import type { RemoteSources } from '@src/main/remote-control/sources'
+import type { RemoteSources } from '@src/main/device-sessions/sources'
 import type { Session } from '@src/shared/session'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -58,7 +58,9 @@ async function computer() {
       pullSessions: () => ({
         place: async () => ({ value: { worktree: tree, branch: 'minimap/csv/1', sessions: [] } }),
         places: async () => ({ value: [] }),
-        link
+        link,
+        known: async () => ({ value: [] }),
+        unlink: async () => ({ value: true })
       }),
       pullHandover: () => ({ hand, asked }),
       branches: { advance, pushed, start: async () => undefined }

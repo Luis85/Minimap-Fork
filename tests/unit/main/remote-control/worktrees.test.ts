@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { GitWorktrees, PrepareAgain } from '@src/main/ports/git-worktrees'
-import { chatWorktrees } from '@src/main/remote-control'
+import { chatWorktrees } from '@src/main/device-sessions'
 import type { WorktreeForm } from '@src/shared/new-session'
 import { fakePage } from '@tests/fakes/connection'
 import { dependencies, folder, pageId, releaseNewSessionsOf } from '@tests/unit/main/sessions/new-session-fakes'
@@ -16,7 +16,7 @@ describe('Neuer Worktree für einen Start vom Handy (remote-control/10)', () => 
     const form = async () => ({ bases: ['main'], base: 'main', dirty: false, short: 'a', names }) as WorktreeForm
     const worktrees = { ...fakes.worktrees, create, form }
     const chatAllowed = vi.fn(() => true)
-    const start = { providerId: 'claude', page: sender, current: () => true }
+    const start = { providerId: 'claude', owner: sender, current: () => true }
     const needsApproval = vi.fn(async () => false)
     const again = vi.fn<PrepareAgain['run']>(async () => ({ ok: true }))
     const held = vi.fn(async () => false)

@@ -1,34 +1,32 @@
 <script setup lang="ts">
 /** Pull Requests des Backlogs: eine Gruppe mit dem, was mit ihnen geschieht, oder ohne `lane` die ganze Liste. */
-import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { laneTone, type Lane } from '../../pulls/pull-list'
+import type { Lane } from '../../pulls/pull-list'
+import GroupTitle from '../ui/GroupTitle.vue'
 import PullRow from './PullRow.vue'
 
-const props = defineProps<{
+defineProps<{
   lane: Lane | undefined
   rows: RemotePull[]
+  /** Das Projekt, das schon über der Liste steht; leer: keines. */
+  within: string
   /** Die Kennung des geöffneten Pull Requests. */
   selected: string | undefined
 }>()
 defineEmits<{ open: [pull: RemotePull] }>()
 const t = useRemoteText()
-const tone = computed(() => props.lane && laneTone[props.lane])
 </script>
 
 <template>
-  <section :class="tone">
-    <h2 v-if="lane" class="status-label">
-      <span v-if="tone" class="status-dot" /><span :class="{ 'status-word': tone }"
-        >{{ t.pulls.lanes[lane] }} · {{ rows.length }}</span
-      >
-    </h2>
-    <ul class="rows">
+  <section class="-mx-2">
+    <GroupTitle v-if="lane">{{ t.pulls.lanes[lane] }} · {{ rows.length }}</GroupTitle>
+    <ul class="m-0 list-none p-0">
       <li v-for="pull in rows" :key="pull.id">
         <PullRow
           :pull="pull"
           :stated="!lane"
+          :named="pull.project !== within"
           :aria-current="selected === pull.id || undefined"
           @click="$emit('open', pull)"
         />
@@ -36,9 +34,3 @@ const tone = computed(() => props.lane && laneTone[props.lane])
     </ul>
   </section>
 </template>
-
-<style scoped>
-h2 {
-  display: flex;
-}
-</style>

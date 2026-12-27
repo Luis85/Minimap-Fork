@@ -168,3 +168,15 @@ it('verwirft veraltete Vorschauen und rollt Speicherfehler zurück, ohne den Cha
   ).toEqual([second])
   next.dispose()
 })
+it('nennt je Lauf seine eigenen Kosten, obwohl Claude die Summe der Session meldet (remote-control/229)', () => {
+  const entry = fixture()
+  Object.assign(entry.conversation.snapshot, { providerId: 'claude' })
+  const [one] = entry.conversation.history
+  const later = structuredClone(one!)
+  later.commandId = 'two'
+  for (const event of later.events) if (event.kind === 'usage') event.costUSD = 1.5
+  entry.conversation.history.splice(1, Infinity, later)
+  const { rows, detail } = readTurns([entry], { session: first })
+  expect(rows.map((row) => row.metrics?.cost)).toEqual([0.5, 1])
+  expect(detail?.costUSD).toBe(0.5)
+})

@@ -5,7 +5,7 @@ import { runRebasePlan } from './rebase-plan'
 import { configuredRemoteNames } from '../../shared/git/remotes'
 import { runRevision } from './revision-edit'
 import { deleteRemote } from './panel-delete'
-import { preview, discardFiles, type Selection } from './panel-discard'
+import { discardFiles } from './panel-discard'
 /**
  * Die schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04).
  * Höchstens eine je Ordner zugleich: Eine zweite, während die erste läuft,
@@ -316,11 +316,6 @@ export function createGitActions(parts: GitActionParts) {
   }
 
   return {
-    async previewDiscard(folder: string, selection: Selection) {
-      const target = await resources.resolve(folder)
-      if (typeof target === 'string') return null
-      return (await preview({ ...parts, target }, selection))?.proof ?? null
-    },
     run,
     input: (page: number, requestId: number, data: string): void => terminal(page, requestId)?.input(data),
     resize: (page: number, requestId: number, cols: number, rows: number): void =>

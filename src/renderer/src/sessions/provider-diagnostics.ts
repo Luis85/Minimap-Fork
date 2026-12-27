@@ -45,8 +45,7 @@ export function safeVersion(version: string) {
 /** Gründe mit demselben Wort bei jedem Anbieter: das Ende der eigenen Schleife und ein Lauf, der nicht begann. */
 function sharedHint(t: Messages, reason: NativeReason | undefined) {
   // Die Enden eines Laufs der eigenen Schleife (ollama-integration/06): als Wort (G7, G18, G27).
-  if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
-    return t.nativeChat.runEnds[reason]
+  if (reason && reason in t.nativeChat.runEnds) return t.nativeChat.runEnds[reason as keyof typeof t.nativeChat.runEnds]
   if (isCallRefusal(reason)) return t.failures.refusals[reason]
   return undefined
 }

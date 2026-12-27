@@ -1,0 +1,74 @@
+/**
+ * Dieselbe Freigabe, wie sie ein Gerät sieht: Was eine Operation hat, geht mit seinem Token über das Tor, der Rest durch
+ * `deviceWays`. Ohne Token erkennt sie niemanden und gibt nichts heraus.
+ */
+import type { RemoteAction, RemoteReceipt } from '../../shared/remote'
+import type { DeviceConnection, DeviceGate, DeviceTargets } from '../ports/device-gate'
+import type { DevicePulls } from '../ports/device-pulls'
+import type { PairedDevices, RemoteChat } from '../ports/remote-control'
+import { pullClient, sessionClient, startClient, writeClient } from '../agent-api'
+import { deviceWays, isBesideGate, type BesideGate } from './ways'
+
+interface Shared {
+  /** Die Kennung der Freigabe. */
+  id: string
+  current: () => boolean
+  gate: DeviceGate | undefined
+  devices: Pick<PairedDevices, 'recognize'> | undefined
+  /** Was das Tor über Sessions und Projekte erfährt; Projekte nennt es nur, solange die Freigabe läuft. */
+  targets: Omit<DeviceTargets, 'pulls' | 'sessions'>
+  backend: Pick<RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
+  beside: BesideGate
+  /** Führt eine Aktion ohne Operation aus; `device` nennt das Gerät neu. */
+  actBeside: (
+    input: RemoteAction,
+    authorized: () => boolean,
+    device: () => string | undefined
+  ) => Promise<RemoteReceipt>
+  pulls: { backend: DevicePulls; available: () => boolean }
+  kind: Parameters<typeof sessionClient>[2]
+  /** Ob der Autopilot den Pull Request dieser Session hat. */
+  isHeld: (id: string) => Promise<boolean>
+  /** Ob in den laufenden Auftrag dieses Chats noch etwas hineingeht. */
+  canSteer: (id: string) => boolean
+}
+
+export function connectedChats(shared: Shared): RemoteChat {
+  const { current, targets, backend, pulls } = shared
+  function withToken(token: string): RemoteChat {
+    return connected(shared.gate?.(token, { ...targets, pulls: pulls.backend, sessions: backend }), token)
+  }
+  function connected(connection?: DeviceConnection, token = ''): RemoteChat {
+    const device = () => (current() ? shared.devices?.recognize(token) : undefined)
+    const ways = deviceWays(shared.beside, device)
+    const atGate = writeClient(connection, (id) => {
+      if (targets.isTerminal?.(id)) return 'remote.input'
+      return shared.canSteer(id) ? 'sessions.steer' : 'sessions.send'
+    })
+    return sessionClient(
+      connection,
+      {
+        ...backend,
+        ...ways,
+        withToken,
+        id: shared.id,
+        current,
+        starts: startClient(connection),
+        pulls: { ...pullClient(connection, pulls.available, pulls.backend), ...ways.pulls },
+        // Dem Autopiloten in seinem Pull Request redet niemand dazwischen; für Chats fragt das ihr Schreibweg am Tor.
+        send: async (id, ...message) =>
+          targets.isTerminal?.(id) && device() && (await shared.isHeld(id))
+            ? { reason: 'handed' }
+            : atGate.send(id, ...message),
+        act: (input, authorized) =>
+          isBesideGate(input.decision)
+            ? ways.act(input, input.decision, authorized, (allowed) =>
+                shared.actBeside(input, allowed, () => device()?.id)
+              )
+            : atGate.act(input, authorized)
+      },
+      shared.kind
+    )
+  }
+  return connected()
+}

@@ -9,6 +9,7 @@ export const remoteAgents = {
   template: 'Vorlage',
   noTemplate: 'Keine Vorlage',
   name: 'Name',
+  nameMissing: 'Name fehlt.',
   description: 'Beschreibung',
   prompt: 'Rollenprompt',
   run: 'Ausführung',

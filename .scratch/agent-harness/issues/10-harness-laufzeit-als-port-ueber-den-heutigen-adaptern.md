@@ -24,7 +24,12 @@ Naht: `NativeAgentProvider` und `src/main/sessions/native-sessions.ts`. agent-ha
   - Prüfung: critical · Konformitätstest, den jedes Backend besteht · manual
 - [ ] Der Harness verändert keine Konfiguration und setzt keinen Hook in einem Werkzeug eines Herstellers (ADR `0028-eigene-eintraege-in-projektdateien-von-agenten`).
   - Prüfung: critical · Test: Nach einem Lauf sind die Konfigurationsdateien der Anbieter im Testprofil unverändert · manual
-- [ ] `GLOSSARY.md` nennt „Agenten-Laufzeit“ und „Harness-Laufzeit“ als interne Begriffe (E54).
+- [x] `GLOSSARY.md` nennt „Agenten-Laufzeit“ und „Harness-Laufzeit“ als interne Begriffe (E54).
   - Prüfung: standard · Einträge im Glossar · manual
+  - Beleg: review · GLOSSARY.md, beide internen Begriffe · a377e81db9
 
 ## Comments
+
+Teillieferung a377e81db9. tests/unit/main/sessions/harness-runtime.test.ts prüft drei Anbieter mit Ersatzteilen, parallelen Start und Abbruch an der Frist. Ohne vorgegebene Frist gelten 24 Stunden und zwei Sekunden zum Beenden. Ausstehend sind der Livevergleich aller Anbieter, der Nachweis der MCP-Bindung und der Vergleich der Konfigurationsdateien. Begriffe in GLOSSARY.md ergänzt.
+
+Offene Frage an den Nutzer: Soll die Frist für den gesamten Lauf bei 24 Stunden bleiben?

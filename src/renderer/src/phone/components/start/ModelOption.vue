@@ -9,7 +9,7 @@ import NativeProviderMark from '../../../components/sessions/NativeProviderMark.
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import type { StartChoice } from '../../start/start-choice'
 
-const props = defineProps<{ providers: RemoteProvider[]; choice: StartChoice | undefined; arrow?: boolean }>()
+const props = defineProps<{ providers: RemoteProvider[]; choice: StartChoice | undefined; field?: boolean }>()
 const emit = defineEmits<{ pick: [part: Pick<StartChoice, 'provider' | 'model'>] }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -40,7 +40,7 @@ function pickModel(value: string): void {
     :label="messages.nativeOptions.model"
     :value="chosenModel"
     :shown="shown"
-    :arrow="arrow"
+    :field="field"
     @pick="pickModel"
   >
     <template v-if="choice" #icon><NativeProviderMark :provider="choice.provider" /></template>

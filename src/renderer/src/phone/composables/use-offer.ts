@@ -71,7 +71,7 @@ export function useOffer({ fixed, named }: Wanted) {
     if (!now && failed.value) void load()
   })
   // Am Rechner ging ein Projekt auf, solange hier keines zur Wahl stand.
-  const opened = useOpenProjects()
+  const opened = useOpenProjects()?.open
   watch(
     () => opened?.value,
     (now) => {

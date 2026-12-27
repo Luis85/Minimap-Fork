@@ -4,7 +4,7 @@
  * passen, sagen `buildKeyOverview` und `filterOverview` in `src/shared/`.
  */
 import type { FoundRow, TextRange } from '../../../shared/key-overview-filter'
-import type { NamePart } from '../search/name-parts'
+import type { NamePart } from '../../../shared/search/name-parts'
 
 export interface KeyOverviewPress {
   key: string

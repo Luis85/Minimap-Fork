@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownActivity } from '../../sessions/shown-native-paths'
 import { computed, ref } from 'vue'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
@@ -18,6 +20,7 @@ import { targets as providerTargets } from '../../../../shared/provider-settings
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   event: NativeEvent
+  cwd?: string | undefined
   provider?: string | undefined
   hadFailure?: boolean
   retryable?: boolean
@@ -75,6 +78,7 @@ const location = computed(() => {
 const evidence = computed(() =>
   tool.value?.action === 'command' && output.value ? outputEvidence(output.value, props.targets ?? []) : undefined
 )
+useShownSurface(() => shownActivity(props.cwd, props.event, evidence.value?.path, props.provider))
 const origin = computed(() => {
   const labels = t.value
   const sources = {
@@ -97,9 +101,8 @@ const summary = computed(() => {
       ? messages.value.nativeExecution.search
       : t.value.tool[item.action]
   const confirmation = exit ?? (unconfirmed.value ? t.value.review.unconfirmed : undefined)
-  return [action, item.target, label, t.value.activity[item.status], confirmation, base.value]
-    .filter(Boolean)
-    .join(' · ')
+  const status = item.refusal ? t.value.refusedBy(t.value.refusal[item.refusal]) : t.value.activity[item.status]
+  return [action, item.target, label, status, confirmation, base.value].filter(Boolean).join(' · ')
 })
 // Ein beendeter Befehl ohne bestätigten Exit-Code, etwa ein Build, sagt das schon in der eingeklappten Zeile.
 const unconfirmed = computed(

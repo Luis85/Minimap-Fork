@@ -127,7 +127,7 @@ describe('Auswahl', () => {
     computer.state.start = false
     const page = await form()
     expect(page.find('textarea, select').exists()).toBe(false)
-    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
     await click(page, 'Rechte ansehen')
     expect(page.get('.scroll').text()).toMatch(/Sessions starten\s*Aus/)
   })
@@ -162,7 +162,7 @@ describe('Start', () => {
     computer.starts.push('lost', { reason: 'busy' }, { reason: 'busy' })
     const page = await form()
     await submit(page)
-    expect(page.get('.notice').text()).toBe('Start unbestätigt.')
+    expect(page.get('.start [role="alert"]').text()).toBe('Start unbestätigt.')
     // Bis der Rechner wieder antwortet, ist der Start gesperrt.
     await settle(15_000)
     await submit(page)
@@ -188,14 +188,14 @@ describe('Start', () => {
     await click(page, 'Neue Idee')
     await field(page, 'Arbeitsordner').setValue('worktree')
     await submit(page)
-    expect(page.text()).toContain('Startet …')
+    expect(page.get('[data-state="running"]').text()).toBe('Auftrag wird geprüftläuft')
     // Der Auftrag steht schon als Nachricht im Chat.
     expect(page.get('.message.own').text()).toContain('Baue den Export')
     await page.get('.back').trigger('click')
     answer()
     await settle()
     const text = 'Einrichtungsbefehle brauchen eine Zustimmung am Rechner. Angelegt und noch da: minimap/session-a'
-    expect(page.get('.notice').text()).toBe(text)
+    expect(page.get('[role="alert"]').text()).toBe(text)
     expect(page.get('textarea').element.value).toBe(' Baue den Export ')
     expect(page.findAll('button').map((item) => item.text())).not.toContain('Zustimmen')
     await click(page, 'Einstellungen')

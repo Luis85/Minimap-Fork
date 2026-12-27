@@ -30,7 +30,8 @@ import type {
   Unsubscribe
 } from './api'
 import { allowedCommand, updateRefusal } from './guards'
-import { settingSchemaOf, type SettingSpec } from './manifest'
+import type { SettingDefinition } from '../setting-definitions/definition'
+import { acceptsSetting, missingSetting, shownSetting } from './manifest-settings'
 import { CALL_REASONS, checked, extChannel } from './own-contract'
 
 /** Was die API von einer Verbindung braucht. */
@@ -46,8 +47,10 @@ export type Repeat = (tick: () => void, ms: number) => () => void
 interface Options {
   /** Die Kennung der Erweiterung (Manifest). */
   readonly id: string
+  /** Welche Instanz im Erweiterungs-Host ruft (`instanceKeyOf`); im Fenster steht sie durch dessen Ordner fest. */
+  readonly instance?: string
   /** Die Einstellungen aus dem Manifest (`settings`), je Schlüssel. */
-  readonly settings?: Readonly<Record<string, SettingSpec>>
+  readonly settings?: Readonly<Record<string, SettingDefinition>>
   /** Die Erweiterungen, die sie nutzt (Manifest `uses`): Nur deren Ereignisse `ext.<id>.*` darf sie lesen (Q22). */
   readonly uses?: readonly string[]
   /**
@@ -142,6 +145,50 @@ function changes(handler: (state: FileState) => void): (state: FileState) => voi
   }
 }
 
+type SettingAnswer = Awaited<ReturnType<ExtensionApiClient['extensionApi']['setSetting']>>
+
+/** Die Antwort der Route in den Worten der API v1. */
+function settingAnswer(answer: SettingAnswer | Refusal<'unknown-key' | 'not-allowed'>) {
+  if ('saved' in answer) return answer
+  const { reason } = answer
+  if (reason === 'invalid') return { reason: 'invalid-value' } as const
+  return reason === 'unknown-key' ? ({ reason: 'unknown-setting' } as const) : { reason }
+}
+
+/** Die eigenen Einstellungen: geprüft hier und noch einmal im Kern, der als Einziger liest und schreibt (Q18). */
+function ownSettings(
+  area: ExtensionApiClient['extensionApi'],
+  { id: extension, instance, settings: specs = {} }: Options
+): ExtensionApi['settings'] {
+  const self = { extension, ...(instance !== undefined && { instance }) }
+  const folderOf = (environment: string | undefined) =>
+    environment === undefined ? undefined : asEnvironment(environment)
+
+  async function get(environment?: string) {
+    // Ohne Einstellungen im Manifest gibt es nichts zu fragen.
+    if (Object.keys(specs).length === 0) return {}
+    const folder = folderOf(environment)
+    const read = await area.settings({ ...self, ...(folder && { environment: folder }) })
+    const stored = 'reason' in read ? { app: {}, folder: {} } : read
+    const shown = Object.entries(specs).map(([key, one]) => {
+      const values: Readonly<Record<string, unknown>> = stored[one.scope]
+      return [key, shownSetting(one, Object.hasOwn(values, key) ? values[key] : undefined)]
+    })
+    return Object.fromEntries(shown) as Record<string, SettingValue>
+  }
+
+  async function set(key: string, value: unknown, environment?: string) {
+    const one = Object.hasOwn(specs, key) ? specs[key] : undefined
+    if (!one) return settingAnswer({ reason: missingSetting(extension, key) })
+    if (!acceptsSetting(one, value)) return { reason: 'invalid-value' } as const
+    if (one.scope === 'app') return settingAnswer(await area.setSetting({ scope: 'app', ...self, key, value }))
+    const folder = folderOf(environment)
+    if (!folder) return notOpen
+    return settingAnswer(await area.setSetting({ scope: 'folder', ...self, key, value, environment: folder }))
+  }
+  return { get: get as ExtensionApi['settings']['get'], set }
+}
+
 export function createExtensionApi(
   client: ExtensionApiClient,
   options: Options,
@@ -155,7 +202,6 @@ export function createExtensionApi(
   const diagnostic = options.diagnostic
   const { extensionApi: area } = client
   const extension = options.id
-  const specs = options.settings ?? {}
   const owned = new Set<Unsubscribe>()
   const own = (unsubscribe: Unsubscribe): Unsubscribe => {
     owned.add(unsubscribe)
@@ -296,26 +342,7 @@ export function createExtensionApi(
       }
     },
     commands: { run: runCommand },
-    settings: {
-      async get(environment) {
-        const folder = environment === undefined ? undefined : asEnvironment(environment)
-        const stored = await area.settings({ extension, ...(folder ? { environment: folder } : {}) })
-        const values: Record<string, SettingValue> = {}
-        for (const [key, spec] of Object.entries(specs)) {
-          const raw = (spec.scope === 'folder' ? stored.folder : stored.app)[key]
-          values[key] = v.parse(settingSchemaOf(spec), raw) as SettingValue
-        }
-        return values
-      },
-      async set(key, value, environment) {
-        const spec = specs[key]
-        if (!spec) return { reason: 'unknown-setting' }
-        if (!v.is(settingSchemaOf(spec, { strict: true }), value)) return { reason: 'invalid-value' }
-        if (spec.scope === 'app') return area.setSetting({ scope: 'app', extension, key, value })
-        const folder = environment === undefined ? undefined : asEnvironment(environment)
-        return folder ? area.setSetting({ scope: 'folder', extension, key, value, environment: folder }) : notOpen
-      }
-    },
+    settings: ownSettings(area, options),
     data: {
       loadData: () => area.loadData({ extension }),
       async saveData(data) {

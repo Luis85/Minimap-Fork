@@ -74,6 +74,22 @@
       "expected": {
         "text": "\ufeff---\nsessions: [\"0b6c1f9e-1111-4222-8333-944455556666\"]\n---\n\n# 03: Tabelle sortieren\n\n**What to build:** Die Tabelle sortiert nach jeder Spalte.\n\n**Type:** task\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [ ] Spalte sortiert\n- [ ] Test grün\n\n## Comments\n"
       }
+    },
+    {
+      "note": "mit Spalte, Feature eingestellt: nur die Verknüpfung",
+      "path": ".scratch/board/issues/03-tabelle-sortieren.md",
+      "text": "# 03: Tabelle sortieren\n\n**What to build:** Die Tabelle sortiert nach jeder Spalte.\n\n**Type:** task\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [ ] Spalte sortiert\n- [ ] Test grün\n\n## Comments\n",
+      "change": {
+        "kind": "linkSession",
+        "sessionId": "abc",
+        "stage": "build"
+      },
+      "expected": {
+        "text": "---\nsessions: [\"abc\"]\n---\n\n# 03: Tabelle sortieren\n\n**What to build:** Die Tabelle sortiert nach jeder Spalte.\n\n**Type:** task\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [ ] Spalte sortiert\n- [ ] Test grün\n\n## Comments\n"
+      },
+      "facts": {
+        "featureSunset": true
+      }
     }
   ]
 }

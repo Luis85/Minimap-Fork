@@ -10,7 +10,6 @@ import {
   ChevronRight,
   ChevronDown,
   CornerDownRight,
-  ArrowUpToLine,
   Link2,
   Plus,
   X,
@@ -22,6 +21,7 @@ import ScreenHeader from '@src/renderer/src/phone/components/frame/ScreenHeader.
 import '@src/renderer/src/phone/phone.css'
 import { sample, tree, type Note } from './baum'
 import Karte from './Karte.vue'
+import Pfad from './Pfad.vue'
 
 const { state, isOn, load } = useClickdummy()
 const data = sample()
@@ -36,7 +36,7 @@ if (load)
       thought: 'Wie funktioniert die Gerätefreigabe in diesem Entwurf?'
     })
 const notes = ref(isOn('anfang') ? data.slice(0, 1) : data)
-const selected = ref(isOn('anfang') ? 'start' : '384')
+const selected = ref(isOn('anfang') ? 'start' : isOn('pfad') ? 'chat4' : '384')
 const index = computed(() => tree(notes.value))
 const here = computed(() => index.value.byId.get(selected.value)!)
 const route = computed(() => index.value.path(selected.value))
@@ -67,7 +67,7 @@ const rows = computed(() => {
   return result
 })
 const list = useTemplateRef('list')
-const trailBar = useTemplateRef('trailBar')
+const focused = ref(isOn('pfad') && !isOn('anfang'))
 const map = useTemplateRef('map')
 const dialog = useTemplateRef('dialog')
 const mode = ref<'read' | 'chat' | 'pr' | 'link'>('read')
@@ -96,7 +96,6 @@ const label = (n: Note) => (n.branch ? '#' + n.id : n.parent ? n.title : 'Erster
 function reveal() {
   for (const n of route.value) collapsed.value.delete(n.id)
   nextTick(() => {
-    if (trailBar.value) trailBar.value.scrollLeft = trailBar.value.scrollWidth
     list.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
     map.value?.center()
   })
@@ -115,14 +114,24 @@ function open(n: Note) {
     dialog.value?.scrollTo(0, 0)
   })
 }
+function visit(n: Note) {
+  if (dialog.value?.open && n.id === selected.value) return
+  const previous = selected.value
+  const fromTree = !dialog.value?.open
+  open(n)
+  if (fromTree && previous !== n.id) history.value.push(previous)
+}
+const previousNote = computed(() => index.value.byId.get(history.value.at(-1) ?? ''))
 function back() {
   if (mode.value !== 'read') {
     mode.value = 'read'
     return
   }
   const previous = history.value.pop()
-  if (previous) choose(index.value.byId.get(previous)!)
-  else dialog.value?.close()
+  if (previous) {
+    choose(index.value.byId.get(previous)!)
+    dialog.value?.scrollTo(0, 0)
+  } else dialog.value?.close()
 }
 function compose(kind: 'chat' | 'pr') {
   title.value = ''
@@ -174,13 +183,16 @@ watch(state, reveal)
         <button class="switch" :aria-pressed="state === 'karte'" @click="state = 'karte'"><Network />Karte</button>
       </template>
     </ScreenHeader>
-    <nav aria-label="Gedankenpfad">
-      <button class="origin" @click="choose(notes[0]!)"><ArrowUpToLine /> Anfang</button>
-      <div ref="trailBar" class="path">
-        <template v-for="node in route.slice(1)" :key="node.id">
-          <ChevronRight /><button @click="choose(node)"><span>{{ label(node) }}</span></button>
-        </template>
-      </div>
+    <nav aria-label="Herkunft">
+      <Pfad :nodes="route" @visit="visit" />
+      <button
+        v-if="state === 'karte' && notes.length > 1"
+        class="isolate"
+        :aria-pressed="focused"
+        @click="focused = !focused"
+      >
+        {{ focused ? 'Alle Zweige' : 'Nur Pfad' }}
+      </button>
     </nav>
     <div v-if="state === 'liste'" ref="list" class="entries">
       <div class="column">
@@ -227,7 +239,8 @@ watch(state, reveal)
     <Karte
       v-else
       ref="map"
-      :notes="notes"
+      :notes="focused ? route : notes"
+      :focused="focused"
       :selected="selected"
       :route="route.map((n) => n.id)"
       :links="linked"
@@ -236,11 +249,17 @@ watch(state, reveal)
     <dialog ref="dialog" aria-labelledby="heading" @click.self="dialog?.close()" @close="reveal">
       <article>
         <div class="bar">
-          <button v-if="mode !== 'read' || history.length" aria-label="Zurück" @click="back"><ArrowLeft /></button>
-          <span>{{ here.branch ? 'PR #' + here.id + ' · Entwurf' : here.parent ? 'Chat' : 'Erster Chat' }}</span>
+          <button v-if="mode !== 'read'" aria-label="Zurück" @click="back"><ArrowLeft /></button>
+          <span class="context">{{
+            here.branch ? 'PR #' + here.id + ' · Entwurf' : here.parent ? 'Chat' : 'Erster Chat'
+          }}</span>
+          <Pfad compact :nodes="route" :read-only="mode !== 'read'" @visit="visit" />
           <button aria-label="Schließen" @click="dialog?.close()"><X /></button>
         </div>
         <template v-if="mode === 'read'">
+          <button v-if="previousNote" class="return-link" @click="back">
+            <ArrowLeft />Zurück zu {{ previousNote.branch ? '#' + previousNote.id : previousNote.title }}
+          </button>
           <h2 id="heading">{{ here.title }}</h2>
           <p
             class="lead"
@@ -265,6 +284,7 @@ watch(state, reveal)
             <div>Branch · {{ here.branch }}<br />Git-Basis · {{ here.base === 'main' ? 'main' : '#' + here.base }}</div>
           </div>
           <div v-if="stack.length > 1" class="stack" aria-label="PR-Stack">
+            <span>PR-Stack</span>
             <template v-for="(node, i) of stack" :key="node.id">
               <ChevronRight v-if="i" />
               <button :disabled="node.id === selected" @click="open(node)">#{{ node.id }}</button>
@@ -359,7 +379,7 @@ svg {
   flex: none;
 }
 .switch,
-nav button,
+.return-link,
 .bar button,
 .jump,
 .source,
@@ -378,7 +398,6 @@ nav button,
   color: var(--accent);
 }
 nav,
-.path,
 .kind,
 .bar,
 footer {
@@ -386,44 +405,43 @@ footer {
   align-items: center;
 }
 nav {
-  padding: 0 12px;
   border-block: 1px solid var(--line);
   background: var(--sidebar);
-  font-size: var(--text-base);
-  color: var(--muted);
-  gap: 4px;
-}
-.path {
-  overflow: auto;
-  scrollbar-width: none;
+  padding: 0 6px;
   min-width: 0;
-}
-.path > svg {
-  width: 13px;
-}
-.path span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.path button {
-  max-width: 145px;
-}
-nav button {
-  white-space: nowrap;
-  max-width: 185px;
-  overflow: hidden;
-  padding: 0 8px;
   flex: none;
 }
-nav button:hover,
+.isolate {
+  min-height: 44px;
+  font-size: var(--text-m);
+  padding: 0 10px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--accent);
+  white-space: nowrap;
+  flex: none;
+}
+.isolate[aria-pressed='true'] {
+  background: var(--selected);
+  border-radius: var(--radius-l);
+  border-color: transparent;
+}
+.return-link,
 .source,
 .add,
 .jump:hover {
   color: var(--accent);
 }
-.path button:last-child {
-  color: var(--text);
-  font-weight: 600;
+.return-link {
+  font-size: var(--text-base);
+  padding: 0;
+  margin-bottom: 6px;
+  max-width: 100%;
+}
+.context {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 .entries {
   min-height: 0;
@@ -618,7 +636,7 @@ footer {
   width: 44px;
 }
 .bar button:last-child {
-  margin-left: auto;
+  flex: none;
   margin-right: -10px;
 }
 h2,
@@ -655,6 +673,11 @@ section {
   border-radius: var(--radius-l);
   background: var(--selected);
   margin: 8px 0 12px 24px;
+}
+.stack > span {
+  color: var(--muted);
+  font-size: var(--text-m);
+  margin-right: 4px;
 }
 .stack {
   display: flex;
@@ -758,6 +781,15 @@ textarea {
     font-size: var(--text-base);
     white-space: normal;
     text-align: center;
+  }
+}
+@media (max-width: 350px) {
+  .switch {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .switch svg {
+    display: none;
   }
 }
 </style>

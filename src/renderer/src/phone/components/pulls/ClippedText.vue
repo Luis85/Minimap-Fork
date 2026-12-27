@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein langer Text, zuerst nur sein Anfang; ein Knopf zeigt den Rest. Passt er ganz hin, fehlt der Knopf. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 
@@ -20,30 +21,24 @@ onBeforeUnmount(() => observer.disconnect())
 </script>
 
 <template>
-  <div :id="id" ref="box" :class="{ clipped: !open, long }"><slot /></div>
-  <button
+  <div
+    :id="id"
+    ref="box"
+    :class="[
+      !open && 'max-h-[12.5em] overflow-hidden',
+      !open && long && 'mask-[linear-gradient(to_bottom,black_calc(100%-3em),transparent)]'
+    ]"
+  >
+    <slot />
+  </div>
+  <UButton
     v-if="long"
-    type="button"
-    class="button quiet more"
+    class="-ml-3"
+    color="neutral"
+    variant="ghost"
     :aria-expanded="open"
     :aria-controls="id"
     @click="open = !open"
+    >{{ open ? t.less : t.more }}</UButton
   >
-    {{ open ? t.less : t.more }}
-  </button>
 </template>
-
-<style scoped>
-.clipped {
-  max-height: 12.5em;
-  overflow: hidden;
-}
-
-.clipped.long {
-  mask-image: linear-gradient(to bottom, black calc(100% - 3em), transparent);
-}
-
-.more {
-  margin-left: -12px;
-}
-</style>

@@ -12,4 +12,15 @@ declare global {
   interface Window {
     minimap: MinimapApi
   }
+
+  /** Das Angebot des Browsers, die Seite zu installieren (`phone/composables/use-install.ts`). */
+  interface InstallEvent extends Event {
+    prompt(): Promise<unknown>
+  }
+
+  /** Beide Ereignisse kennt nur Chromium, TypeScript darum nicht. */
+  interface WindowEventMap {
+    beforeinstallprompt: InstallEvent
+    appinstalled: Event
+  }
 }

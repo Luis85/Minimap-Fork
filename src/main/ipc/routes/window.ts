@@ -4,7 +4,7 @@ import { sessions } from '../../../shared/contract/sessions'
 import { Failed } from '../../../shared/failure'
 import type { SessionProgress } from '../../../shared/session-progress'
 import { messages } from '../../../shared/i18n/current'
-import type { WindowConnection } from '../../ports/connection'
+import type { Connection, WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
 
@@ -22,7 +22,7 @@ export function environmentPathIn(
  * Auch ein Fenster ohne Umgebung kann seinen bisherigen Zustand behalten. */
 export function windowStillIn(
   registry: Pick<WindowRegistry, 'environmentOf'>,
-  page: WindowConnection,
+  page: Pick<Connection, 'id' | 'isClosed'>,
   expected: AbsolutePath | undefined
 ): boolean {
   return !page.isClosed() && registry.environmentOf(page)?.path === expected

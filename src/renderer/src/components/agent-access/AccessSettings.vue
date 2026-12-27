@@ -16,6 +16,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
 import { useAgentAccessStore } from '../../stores/agent-access'
 import { useEnvironmentStore } from '../../stores/environment'
+import { useSettingsStore } from '../../stores/settings'
+import SettingRightsState from '../settings/SettingRightsState.vue'
 import SettingsRow from '../settings/SettingsRow.vue'
 import AccessList from './AccessList.vue'
 
@@ -27,6 +29,8 @@ const t = useMessages()
 const now = useNow()
 const id = useId()
 const folder = computed(() => environments.environment?.name ?? '')
+const settings = useSettingsStore()
+const unreadable = computed(() => settings.isUnreadable('agentApiAccess', environments.environment?.path))
 const failureAt = (where: 'list' | 'pregrant') => (store.failure?.where === where ? store.failure.text : undefined)
 const listFailure = computed(() => failureAt('list'))
 const preGrantFailure = computed(() => failureAt('pregrant'))
@@ -66,6 +70,7 @@ const { end } = useEndAccess(
     <h4>{{ t.agentAccess.settings.active }}</h4>
     <AccessList :grants="store.access.grants" :folder="folder" :now="now" :failure="listFailure" @end="end" />
     <h4>{{ t.agentAccess.settings.pregrant }}</h4>
+    <SettingRightsState v-if="unreadable" source="strictest" :effect="t.settingsPage.strictest.access" />
     <div v-for="group in groups" :key="group.kind" class="pregrants" role="group" :aria-label="group.title">
       <h5>{{ group.title }}</h5>
       <SettingsRow

@@ -12,9 +12,11 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { WindowPart } from '@src/main/page/connection-scope'
 import { app } from '@src/shared/contract/app'
 import { explorer } from '@src/shared/contract/explorer'
-import { git } from '@src/shared/contract/git'
 import { preview } from '@src/shared/contract/preview'
 import { search } from '@src/shared/contract/search'
+import { settings as settingsContract } from '@src/shared/contract/settings'
+import { view } from '@src/shared/contract/view'
+import { fakePage } from '@tests/fakes/connection'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { fakeShell, host, parts, run, settle, started, useComposeFolder } from './compose-fakes'
 
@@ -111,6 +113,25 @@ describe('compose: Protokoll und Rechte', () => {
     composed.dispose()
   })
 
+  it('zieht ein altes Profil um; das Fenster liest und setzt wie bisher (app-rahmen/120)', async () => {
+    const stored = { closeButton: 'quit', contextThresholds: [10, 20, 30], workflowLayout: 'list' }
+    writeFileSync(join(run.folder, 'settings.json'), JSON.stringify(stored))
+    const { shell, send, invoke } = fakeShell()
+    const composed = compose(parts(), shell)
+    await settle()
+    const page = fakePage(1)
+    await expect(invoke(settingsContract.all.channel, page)).resolves.toMatchObject(stored)
+    send(settingsContract.set.channel, page, { key: 'closeButton', value: 'tray' })
+    await expect(invoke(settingsContract.all.channel, page)).resolves.toMatchObject({ ...stored, closeButton: 'tray' })
+    const read = (name: string): unknown => JSON.parse(readFileSync(join(run.folder, name), 'utf8'))
+    expect(read('settings.json')).toEqual(stored)
+    expect(read('setting-values.json')).toMatchObject({
+      'core.closeButton': 'tray',
+      'core.contextThresholds': [10, 20, 30]
+    })
+    composed.dispose()
+  })
+
   it('verweigert jedes Recht und folgt dem Lebenszyklus', async () => {
     const { shell, spy, emit, permissions } = fakeShell()
 
@@ -137,6 +158,24 @@ describe('compose: Protokoll und Rechte', () => {
     // Unter Linux endet die App mit dem letzten Fenster, über den Ablauf zum Beenden.
     emit('window-all-closed')
     expect(spy.quit).toHaveBeenCalledOnce()
+    composed.dispose()
+  })
+})
+
+describe('compose: das Fenster am Tor (agenten-zugriff/43)', () => {
+  it('eine Route auf den Katalog kommt beim echten Tor an, auch ohne den MCP-Server von Minimap', async () => {
+    writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ mcpServerMinimap: false }))
+    const { shell, send, invoke } = fakeShell()
+    const composed = compose(parts(), shell)
+    await settle()
+    const page = fakePage(1)
+    const subject = { kind: 'page', page: 'archive' }
+    send(view.changed.channel, page, { subject, included: false })
+    // Dasselbe Tor (`agentGate`) nimmt der Verweis „Bild“; seinen Weg dorthin prüft `../ipc/routes/native-glance.test.ts`.
+    await expect(invoke(view.show.channel, page, {})).resolves.toMatchObject({
+      ok: true,
+      value: { environment: run.folder, subject }
+    })
     composed.dispose()
   })
 })
@@ -178,7 +217,7 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
     two.dispose()
   })
 
-  it('teilen keinen WindowPart: Explorer, Vorschau, Canvas, Suche, Branch und Checkout baut jeder Zusammenbau selbst (architecture/99)', async () => {
+  it('teilen keinen WindowPart: Explorer, Vorschau, Canvas und Suche baut jeder Zusammenbau selbst (architecture/99)', async () => {
     const used = [vi.spyOn(WindowPart.prototype, 'of'), vi.spyOn(WindowPart.prototype, 'find')]
     const partsOf = (shell: ReturnType<typeof fakeShell>): Set<unknown> => {
       for (const spy of used) spy.mockClear()
@@ -188,8 +227,6 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
       // Der Kanal als Text: Der Test übersetzt auch ohne die Kern-Erweiterung Canvas (erweiterungen/22).
       shell.send('canvas.show', page, { slot: 'p1' })
       shell.send(search.stop.channel, page)
-      shell.send(git.watchBranch.channel, page)
-      shell.send(git.watchCheckout.channel, page)
       return new Set(used.flatMap((spy) => spy.mock.contexts))
     }
     const first = fakeShell()
@@ -201,9 +238,9 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
     const partsOne = partsOf(first)
     const partsTwo = partsOf(second)
 
-    // Je Bereich ein Teil: Explorer, Vorschau, Canvas, Suche, Branch, Checkout.
-    expect(partsOne.size).toBe(6)
-    expect(partsTwo.size).toBe(6)
+    // Je Bereich ein Teil: Explorer, Vorschau, Canvas, Suche. Branch und Checkout gehören der Umgebung (git/12).
+    expect(partsOne.size).toBe(4)
+    expect(partsTwo.size).toBe(4)
     expect([...partsOne].filter((part) => partsTwo.has(part))).toEqual([])
     for (const spy of used) spy.mockRestore()
     one.dispose()

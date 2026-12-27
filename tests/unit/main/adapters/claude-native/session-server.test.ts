@@ -133,6 +133,27 @@ describe('Prüfung beim init', () => {
     expect(read.end(exit)).toEqual({ kind: 'completed' })
   })
 
+  it('zeigt bei call-operation die gerufene Operation, sonst nichts aus der Eingabe (agenten-zugriff/41)', () => {
+    const { write, read, calls, initialized } = output(true)
+    const name = 'mcp__minimap__call-operation'
+    const use = (id: string, input: unknown) => ({ type: 'tool_use', id, name, input })
+    const content = [
+      use('t1', { operation: 'view.show', input: { window: 'geheim' } }),
+      use('t2', { operation: 'geheim.text' }),
+      { ...use('t3', { query: 'geheim' }), name: 'mcp__minimap__search-catalog' }
+    ]
+    write({ ...withServer, tools: [...tools, name, 'mcp__minimap__search-catalog'] })
+    write({ session_id: sessionId, type: 'assistant', message: { content } })
+    const answers = ['t1', 't2', 't3'].map((id) => ({ type: 'tool_result', tool_use_id: id, content: 'x' }))
+    write({ session_id: sessionId, type: 'user', message: { content: answers } })
+    write(result)
+    expect(initialized).toHaveBeenCalledOnce()
+    const done = calls.filter(({ status }) => status === 'completed')
+    expect(done.map(({ target }) => target)).toEqual(['mcp__minimap__view_show', name, 'mcp__minimap__search-catalog'])
+    expect(JSON.stringify(calls)).not.toContain('geheim')
+    expect(read.end(exit)).toEqual({ kind: 'completed' })
+  })
+
   it('ein Werkzeug des Servers, das erst nach dem init dazukam, ist erlaubt', () => {
     const { write, read } = output(true)
     const use = { type: 'tool_use', id: 't1', name: INTERACTIONS_TOOL, input: {} }

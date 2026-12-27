@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { DEFAULT_WIDTH, MIN_WIDTH, maxWidthFor, stepWidth } from '../../frame/sidebar-width'
 import { useSidebarStore } from '../../stores/sidebar'
 
@@ -22,6 +23,7 @@ const sidebar = useSidebarStore()
 const panel = computed(() => (props.right ? sidebar.right : sidebar))
 const handle = ref<HTMLElement>()
 const dragging = ref(false)
+useShownSurface(() => (dragging.value ? {} : undefined))
 let startX = 0
 let startWidth = 0
 let moved = false

@@ -3,6 +3,7 @@
  * Der Gesprächsbaum als Mindmap (remote-control/71): Jeder Knoten ist ein Chat mit Titel, Kernaussage und Stand. Sie
  * wächst nach rechts und rollt in beide Richtungen. Ausgewählte Zweige werden zu einem Konzept und mit ihm zum Pull Request.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { Merge } from '@lucide/vue'
 import type { RemoteRow } from '../../../../../shared/remote'
@@ -13,14 +14,13 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import PhoneComposer from '../composer/PhoneComposer.vue'
 import { mindmap, NODE } from '../../sessions/mindmap'
-import { startProblemText } from '../../start/start-choice'
 import { nodesOf, pathTo, treeOf } from '../../sessions/tree'
 import BranchSpot from './BranchSpot.vue'
 import MapNode from './MapNode.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
-import ScreenNote from '../frame/ScreenNote.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
+import ScreenOver from '../frame/ScreenOver.vue'
+import StartProgress from '../start/StartProgress.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 /** Rand der Karte. */
@@ -34,7 +34,12 @@ const props = defineProps<{
   starting: boolean
   problem: StartProblem | undefined
 }>()
-const emit = defineEmits<{ back: []; open: [row: RemoteRow] }>()
+const emit = defineEmits<{
+  back: []
+  open: [row: RemoteRow]
+  /** Den gescheiterten Start wiederholen. */
+  retry: []
+}>()
 /** Der Gedanke oder Auftrag im Eingabefeld. */
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
@@ -106,14 +111,14 @@ const field = computed(() => {
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="(tree?.root ?? session).title" @back="$emit('back')">
+      <ScreenTop :title="(tree?.root ?? session).title" @back="$emit('back')">
         <span>{{ t.tree.chats(members.length) }}</span>
         <template v-if="picking" #end>
-          <button type="button" class="button cancel" @click="pick(false)">{{ t.cancel }}</button>
+          <UButton color="neutral" variant="ghost" @click="pick(false)">{{ t.cancel }}</UButton>
         </template>
-      </ScreenHeader>
+      </ScreenTop>
     </template>
-    <div ref="area" class="area" tabindex="0" role="region" :aria-label="t.tree.map" @focusin="show">
+    <div ref="area" class="area" data-canvas tabindex="0" role="region" :aria-label="t.tree.map" @focusin="show">
       <div class="map" :style="{ width: `${map.width}px`, height: `${map.height}px` }">
         <svg :width="map.width" :height="map.height" fill="none" aria-hidden="true">
           <path
@@ -135,12 +140,22 @@ const field = computed(() => {
         />
       </div>
     </div>
-    <button v-if="device.start && !picking" type="button" class="button merge" @click="pick(true)">
-      <Merge :size="18" aria-hidden="true" />{{ alone ? t.tree.concept(0) : t.tree.merge }}
-    </button>
+    <!-- Schwebt über der Karte, in Reichweite des Daumens. -->
+    <UButton
+      v-if="device.start && !picking"
+      class="absolute right-3 bottom-2 bg-default"
+      :icon="Merge"
+      color="neutral"
+      variant="outline"
+      @click="pick(true)"
+      >{{ alone ? t.tree.concept(0) : t.tree.merge }}</UButton
+    >
+    <ScreenOver>
+      <template #start
+        ><StartProgress docked :starting="starting" :problem="problem" @retry="$emit('retry')"
+      /></template>
+    </ScreenOver>
     <template #footer>
-      <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
-      <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
       <ScreenDock v-if="device.start">
         <PhoneComposer
           v-model="text"
@@ -161,23 +176,6 @@ const field = computed(() => {
 </template>
 
 <style scoped>
-.cancel {
-  padding-inline: 14px;
-  font-size: var(--text-m);
-}
-
-/* Schwebt über der Karte, in Reichweite des Daumens. */
-.merge {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  background: var(--surface);
-  border-color: var(--line-strong);
-}
-
 .area {
   display: flex;
   flex: 1;

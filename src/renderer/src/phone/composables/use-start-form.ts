@@ -34,7 +34,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
   const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))
   /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
   const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
-  const { images, attached } = useStartImages(form, offer, choice)
+  const { images, attached } = useStartImages(form, offer, choice, project)
   const ready = computed(() => online.value && !starting() && !!choice.value && !!prompt.value.trim())
   /** Der Auftrag, wie er dasteht; nichts, solange etwas fehlt. */
   const order = () => {

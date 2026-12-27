@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownReferences } from '../../sessions/shown-native-references'
 import { computed } from 'vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 import { entryInside, pathPlatformFor } from '../../../../shared/path-containment'
@@ -14,6 +16,7 @@ const props = defineProps<{
   references: NativeDraft['references']
   cwd?: string | undefined
 }>()
+useShownSurface(() => shownReferences(props.cwd, props.references))
 const messages = useMessages()
 const open = useOpenFile({ fromTerminal: true })
 const environment = useEnvironmentStore()

@@ -1,0 +1,37 @@
+# 156: Ein neuer Arbeitsordner für dieses Projekt ist in wenigen Sekunden bereit
+
+**What to build:** Beginnt eine Session in einem neuen Worktree von Minimap, nutzt er die vorhandenen Abhängigkeiten des Hauptordners, wenn sie passen. Nur wenn nicht, wird installiert.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Verwandt: 296 (Messung), 297 (lange Vorgänge), worktree-management/06
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Befund
+
+**Gemessen** (Umsetzung, 296): Prüfen 0,1 s, Anlegen 2 bis 3 s, Vorbereiten 33 bis 39 s. Das Vorbereiten ist `npm ci`, der Befehl, den der Nutzer für dieses Projekt erlaubt hat. Dazu belegt ein eigenes `node_modules` rund 1,4 GB; derzeit liegen zehn davon unter `~/Minimap.worktrees/`.
+
+`npm run worktree:add` verknüpft `node_modules` dagegen mit dem Hauptordner. Alle Worktrees unter `.claude/worktrees/` arbeiten schon so.
+
+## Vorschlag
+
+Ein kleines Skript im Projekt ersetzt den Befehl `npm ci`: Ist `package-lock.json` gleich der im Hauptordner und dort alles installiert, verknüpft es; sonst installiert es wie heute. Den erlaubten Befehl ändert der Nutzer am Rechner selbst.
+
+## Abnahmekriterien
+
+- [ ] Bei gleicher `package-lock.json` ist ein neuer Worktree in höchstens 5 s vorbereitet, sonst läuft `npm ci` wie heute.
+  - Prüfung: standard · Messung, dazu Test beider Wege
+- [ ] Entfernt Minimap einen solchen Worktree, bleibt `node_modules` im Hauptordner vollständig, auch bei erzwungenem Entfernen.
+  - Prüfung: critical · Test mit einem Klon, nie am echten Hauptordner
+- [ ] `npm ci` oder `npm install` in einem verknüpften Worktree ändert oder leert den Hauptordner nicht; ein geänderter `package-lock.json` führt zu einer eigenen Installation.
+  - Prüfung: critical · Test mit einem Klon
+- [ ] Vorhandene Worktrees bleiben, wie sie sind.
+  - Prüfung: standard · review
+
+## Comments
+
+- 27.12.2026, Projektleitung: Wartet auf die Antwort des Nutzers: eine gemeinsame Installation, wenn sie passt? Der Preis: Was ein Agent dort von Hand ändert, träfe alle verknüpften Worktrees; darum die beiden kritischen Kriterien.
+- 27.12.2026, Entscheidung des Nutzers: Ja, gemeinsame Installation, wenn sie passt. Freigegeben, nach dem Paket aus 287, 284, 293 und 299.

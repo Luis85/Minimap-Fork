@@ -134,6 +134,18 @@ describe('Stand des Boards mit Worktrees', () => {
     expect(merged.root).toBe('.scratch')
   })
 
+  it('sagt, was im Hauptordner oder in einem Worktree weggelassen ist (BOARD67-5)', () => {
+    const merged = (a: Partial<typeof main>, b: Partial<typeof main>) =>
+      mergeWorktreeSnapshots({ ...main, ...a }, [{ worktree, snapshot: { ...copy, ...b } }])
+    expect(merged({}, {})).not.toHaveProperty('truncated')
+    const [one, other] = [
+      { features: false, ticketsOf: ['a'] },
+      { features: true, ticketsOf: ['a', 'b'] }
+    ]
+    expect(merged({ truncated: one }, { truncated: other }).truncated).toEqual(other)
+    expect(merged({}, { truncated: one }).truncated).toEqual(one)
+  })
+
   it('nennt die Tickets aus einem Worktree, die im Hauptordner erledigt sind, für Blocked by (always-on-agents Q50)', () => {
     const [shown] = main.tickets
     const closed = { ...main, tickets: [{ ...shown!, status: 'resolved' }] }

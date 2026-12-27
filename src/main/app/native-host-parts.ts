@@ -12,6 +12,7 @@ import { checkoutOwners } from '../adapters/checkout-owners'
 import { electronShell } from '../adapters/electron/shell'
 import { ideaPublish } from '../adapters/git-cli/idea-publish'
 import { nativeIndex } from '../adapters/git-cli/native-index'
+import { workPublish } from '../adapters/git-cli/work-publish'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nativeClaudeOn } from './agent-api-host-parts'
@@ -21,6 +22,9 @@ import type { ReadBranches } from '../cli-calls'
 import type { HostPlatform } from '../ports/host-platform'
 import type { GitHubClient } from '../ports/github-client'
 import type { AppParts } from './app-parts'
+
+/** Neben dem Port der App (47831): Beide können zugleich laufen, etwa in zwei Profilen. */
+const SERVED_PORT = 47832
 
 export function nativeHostParts(
   platform: HostPlatform,
@@ -32,8 +36,12 @@ export function nativeHostParts(
   const claudeDir = (id: string) => (isFurtherAccount(id) ? (accounts.folderOf(id) ?? '') : platform.claudeDir())
   const files = { ...platform, claudeDir }
   return {
-    remote: (chat, log, invites) => remoteHost(chat, log, undefined, invites),
+    remote: (chat, devices, certificate, log, invites) =>
+      remoteHost(chat, devices, certificate, log, undefined, invites),
+    servedRemote: (folder) => (chat, devices, certificate, log, invites) =>
+      remoteHost(chat, devices, certificate, log, { folder, port: SERVED_PORT, served: true }, invites),
     ideaPublish: ideaPublish(platform, github),
+    workPublish: workPublish(platform, github),
     inventory: nativeInventory(files, environmentFiles),
     folderFacts: nativeFolderFactsReader(files, electronShell),
     extensions: nativeExtensions(files, environmentFiles),

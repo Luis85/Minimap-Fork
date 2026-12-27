@@ -9,36 +9,12 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <li>
-    <p class="row-meta">
-      <b>{{ comment.author }}</b><AgeWord v-if="comment.agoMs !== undefined" class="age" :ms="comment.agoMs" />
+  <li class="min-w-0 rounded-xl border border-default bg-elevated px-4 py-3">
+    <p class="m-0 flex flex-wrap gap-x-2.5 text-sm text-muted">
+      <b class="text-default">{{ comment.author }}</b><AgeWord v-if="comment.agoMs !== undefined" :ms="comment.agoMs" />
     </p>
-    <p v-if="comment.place" class="place">{{ comment.place }}</p>
-    <p class="body">{{ comment.body }}</p>
-    <p v-if="comment.cut" class="quiet">{{ t.pulls.cut }}</p>
+    <p v-if="comment.place" class="mt-1 mb-0 font-mono text-sm wrap-anywhere text-muted">{{ comment.place }}</p>
+    <p data-slot="comment-text" class="mt-1 mb-0 wrap-anywhere whitespace-pre-wrap">{{ comment.body }}</p>
+    <p v-if="comment.cut" class="mt-1 mb-0 text-sm text-muted">{{ t.pulls.cut }}</p>
   </li>
 </template>
-
-<style scoped>
-li {
-  padding: 12px 0;
-}
-
-li p {
-  margin: 0 0 6px;
-}
-
-b {
-  color: var(--text);
-}
-
-.place {
-  font: var(--text-m) / 1.4 var(--mono);
-  overflow-wrap: anywhere;
-}
-
-.body {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-</style>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /** Was an dieser Stelle des Gesprächs abzweigte: ein Bogen führt aus dem Verlauf zu jedem Zweig, wie in der Mindmap. */
 import type { RemoteRow } from '../../../../../shared/remote'
-import { sessionStatusWord, statusClass } from '../../../sessions/status'
+import { sessionStatusWord } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { chatLooks } from '../../state-looks'
+import StateWord from '../ui/StateWord.vue'
 
 defineProps<{ rows: readonly RemoteRow[] }>()
 defineEmits<{ open: [row: RemoteRow] }>()
@@ -14,9 +16,7 @@ const t = useRemoteText()
     <li v-for="row in rows" :key="row.id">
       <button type="button" class="chat-link" @click="$emit('open', row)">
         <span class="name">{{ row.title }}</span>
-        <span class="status-label" :class="statusClass(row.status)"
-          ><span class="status-dot" /><span class="status-word">{{ sessionStatusWord(row.status) }}</span></span
-        >
+        <StateWord :look="chatLooks[row.status]" :text="sessionStatusWord(row.status)" />
       </button>
     </li>
   </ul>

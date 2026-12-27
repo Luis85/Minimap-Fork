@@ -1,6 +1,7 @@
 /** Die Überwachung der Liste im stdio-Server `minimap` übersteht eine gescheiterte Meldung und eine gescheiterte Frage. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toldOperations } from '@src/main/adapters/agent-api-stdio/told-operations'
+import type { Offered } from '@src/shared/agent-api/door-list'
 import { echo } from '@tests/support/agent-api-example'
 
 // Die Fake-Timer von Vitest fassen `node:timers/promises` nicht an; so laufen die Pausen über den Timer, den sie fassen.
@@ -30,7 +31,7 @@ describe('toldOperations', () => {
     const ended = new AbortController()
     const changed = vi.fn(async () => {})
     const ask = vi
-      .fn<() => Promise<readonly string[] | undefined>>()
+      .fn<() => Promise<Offered>>()
       .mockResolvedValueOnce(['demo.echo'])
       .mockRejectedValueOnce(new Error('Tür weg'))
       .mockResolvedValueOnce([])

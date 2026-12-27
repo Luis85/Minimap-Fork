@@ -6,10 +6,17 @@
 import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
+import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
+import { missingRef, type FindScope, remoteMention, remoteMentionRefs } from './mentions'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
+import { startRefusal } from './start-refusal'
+import { startStep } from './start-steps'
 import { sessionHistorySchema } from '../contract/session-history'
+import { linkRef } from '../sessions/chat-links'
+import { whereSchema } from '../contract/events/where'
+import { MAX_NAME } from '../contract/values'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
 
@@ -18,9 +25,13 @@ export const remotePaths = {
   health: '/health',
   pair: '/pair',
   sessions: '/sessions',
+  /** Die eigenen Gruppen lesen; ändern geht an dieselbe Adresse. */
+  groups: '/groups',
   projects: '/projects',
   /** Alle Projekte zur Wahl lesen; ein geschlossenes öffnen geht an dieselbe Adresse. */
   switcher: '/switcher',
+  /** Was zum letzten Update der App zu sagen ist. */
+  update: '/update',
   pulls: '/pulls',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
   waiting: '/waiting',
@@ -32,11 +43,15 @@ export const remotePaths = {
   /** Wie ein Auftrag mit dieser Kennung ausging. */
   outcome: '/outcome',
   publish: '/publish',
+  /** Der Draft-PR aus den Änderungen eines Chats. */
+  publishWork: '/publish-work',
   handover: '/handover',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
-  agents: '/agents'
+  agents: '/agents',
+  /** Die Berichte der Projekte lesen (`./pages`); ob ihre Chats welche anlegen dürfen, geht an dieselbe Adresse. */
+  pages: '/pages'
 } as const
 
 /** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
@@ -44,22 +59,56 @@ export const remoteItems = {
   events: '/events/',
   chat: '/chat/',
   history: '/history/',
+  /** Angaben zu einem Chat (`./about`); `aboutAtOnce` wartet nicht auf das Kontingent. */
+  about: '/about/',
+  aboutAtOnce: '/about-at-once/',
   offer: '/offer/',
-  /** Wohin der Draft-PR einer Idee ginge. */
+  /** Wohin der Draft-PR eines Chats ginge. */
   place: '/place/',
+  /** Was aus den Änderungen eines Chats hineinkäme. */
+  work: '/work/',
   pull: '/pull/',
+  /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
+  pullAtOnce: '/pull-at-once/',
   pullSessions: '/pull-sessions/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
-  agent: '/agent/'
+  agent: '/agent/',
+  page: '/page/',
+  /** Eine eigene Seite eines Agenten in ihrem Rahmen (remote-control/144): Karte und Datei, ohne Zugang im Kopf. */
+  draft: '/draft/',
+  /** Ein Ticket, das ein Bericht nennt, wie `pageTicketPath` es schreibt. */
+  pageTicket: '/page-ticket/',
+  /** Ein gesendetes Bild, wie `imagePath` es schreibt (`./images`). */
+  image: '/image/',
+  /** Womit ein Chat verknüpft ist, zum Lesen, wie `linkedPath` es schreibt (`./about`). */
+  linked: '/linked/',
+  /** Einträge aus Minimap suchen, wie `findPath` es schreibt (`./mentions`). */
+  find: '/find/'
 } as const
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
 export const historyPath = (id: string, before: number): string => `${remoteItems.history}${id}/${before}`
 
+/** Das Bild `index` (ab 0) an der Nachricht, mit der der Auftrag `turn` begann. */
+export const imagePath = (id: string, turn: string, index: number): string =>
+  `${remoteItems.image}${id}/${turn}/${index}`
+
+/** Sucht im Projekt eines Chats oder in dem, wo einer beginnen soll. */
+export const findPath = (scope: FindScope, query: string): string => {
+  const [kind, id] = 'session' in scope ? ['session', scope.session] : ['project', scope.project]
+  return `${remoteItems.find}${kind}/${id}/${encodeURIComponent(query)}`
+}
+
 /** Die Kennung hinter `item`, wenn die Adresse dazu gehört. */
 export const idIn = (item: string, url: string): string | undefined =>
   url.startsWith(item) ? url.slice(item.length) : undefined
+
+/**
+ * Die Antwort (404) auf einen Weg, den `minimap serve --remote` nicht anbietet; die App schickt sie nie.
+ * Es geschah sicher nichts, und das Handy kann sagen, warum.
+ */
+export const NOT_SERVED = JSON.stringify({ reason: 'not-served' })
 
 /** Was der Strom der Änderungen beim Öffnen über das Gerät und den Rechner sagt. */
 export const remoteHeaders = {
@@ -69,67 +118,14 @@ export const remoteHeaders = {
   /** Ob der Rechner Pull Requests anbietet. */
   pulls: 'X-Minimap-Pulls',
   /** Ob er eine Inbox und ihre Agenten anbietet. */
-  inbox: 'X-Minimap-Inbox'
+  inbox: 'X-Minimap-Inbox',
+  /** Er läuft als `minimap serve --remote` und bietet weniger an (remote-control/146). */
+  served: 'X-Minimap-Served',
+  /** Die Fassung der Seite, die der Rechner jetzt ausliefert (remote-control/123). */
+  page: 'X-Minimap-Page'
 } as const
 
 const uuid = v.pipe(v.string(), v.uuid())
-const device = v.strictObject({
-  id: uuid,
-  name: v.string(),
-  until: v.number(),
-  control: v.boolean(),
-  start: v.boolean()
-})
-export const remoteSettings = v.strictObject({
-  enabled: v.boolean(),
-  inspect: v.optional(v.boolean()),
-  forget: v.optional(v.boolean()),
-  invite: v.optional(v.boolean()),
-  /** Schreibt den Entzug, der noch nicht gespeichert ist, und ändert sonst nichts; geht auch ohne laufende Freigabe. */
-  save: v.optional(v.boolean()),
-  /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht. */
-  device: v.optional(uuid),
-  control: v.optional(v.boolean()),
-  start: v.optional(v.boolean())
-})
-export type RemoteSettings = v.InferOutput<typeof remoteSettings>
-const remoteDetails = v.strictObject({
-  devices: v.array(device),
-  fingerprint: v.string(),
-  custom: v.boolean(),
-  firewall: v.picklist(['blocked', 'unknown', 'no-match']),
-  checked: v.boolean()
-})
-export type RemoteDetails = v.InferOutput<typeof remoteDetails>
-
-/**
- * Ein Entzug, der gilt, sich aber nicht speichern ließ: Nach einem Neustart gälte wieder, was in der Datei steht.
- * `removal-unsaved`: Das Gerät oder alle Geräte sind getrennt. `right-unsaved`: Nur ein Recht ist weg.
- */
-const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
-/**
- * In jeder Antwort der Freigabe: der Entzug, der noch nicht in der Datei steht, auch ein früherer und auch ohne laufende
- * Freigabe. Fehlt er, ist alles gespeichert.
- */
-export const remotePending = { unsaved: v.optional(withdrawal) }
-/**
- * Wie es um das Einschalten mit der App steht (`remoteControlAutoStart`), solange die Freigabe aus ist: Sie wartet auf das
- * Netzwerk, oder der Grund, aus dem sie nicht begann. Fehlt, sobald jemand selbst ein- oder ausschaltet.
- */
-const remoteLaunch = v.picklist(['waiting', 'certificate', 'network', 'unbuilt', 'unavailable'])
-export type RemoteLaunch = v.InferOutput<typeof remoteLaunch>
-export const remoteLaunching = { launch: v.optional(remoteLaunch) }
-export const remoteInfo = v.strictObject({
-  ...remotePending,
-  url: v.string(),
-  code: v.string(),
-  remembered: v.boolean(),
-  details: v.optional(remoteDetails)
-})
-export type RemoteInfo = v.InferOutput<typeof remoteInfo>
-/** Die Antwort auf einen Entzug, der gilt, aber nicht gespeichert ist. */
-export const remoteUnsaved = v.strictObject({ ...remotePending, reason: withdrawal })
-export type RemoteUnsaved = v.InferOutput<typeof remoteUnsaved>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 /** So viele Zeichen nimmt der Rechner in einer Nachricht oder Antwort an. */
 export const MESSAGE_LIMIT = 4000
@@ -140,10 +136,32 @@ export const remoteCommand = v.strictObject({
   request: v.optional(v.pipe(v.string(), v.uuid())),
   prompt: text,
   images: remoteImages,
-  files: remoteFiles
+  files: remoteFiles,
+  mentions: remoteMentionRefs
 })
-export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
+/** `seen`: der Schritt eines Starts, den das Handy schon zeigt; beginnt der nächste, kommt die Antwort sofort. */
+export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()), seen: v.optional(startStep) })
+/** Eine Uhrzeit, `HH:MM` in 24 Stunden. */
+export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
+const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
+export const remoteTerminalKey = v.picklist([
+  'up',
+  'down',
+  'left',
+  'right',
+  'enter',
+  'escape',
+  'tab',
+  'backspace',
+  'interrupt'
+])
+export const remoteTerminalText = v.pipe(
+  v.string(),
+  v.nonEmpty(),
+  v.maxLength(1000),
+  v.check((value) => !/[\p{Cc}]/u.test(value))
+)
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
   v.strictObject({ ...target, decision: v.literal('interrupt'), runId: v.string() }),
@@ -156,37 +174,74 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('withdraw'), message: uuid }),
   /** Setzt pausierte Nachrichten fort. */
   v.strictObject({ ...target, decision: v.literal('go-on') }),
+  /** Weckt einen nativen Chat, sobald sich die Datei seines Projekts ändert, mit diesem festen Text; ohne `on` nicht mehr. */
+  v.strictObject({ ...target, decision: v.literal('wake'), on: v.optional(v.strictObject({ file: wakeFile, text })) }),
+  /** Weckt ihn jeden Tag um diese Uhrzeit des Rechners mit diesem Text (remote-control/139); ohne `on` nicht mehr. */
+  v.strictObject({ ...target, decision: v.literal('daily'), on: v.optional(v.strictObject({ time: wakeTime, text })) }),
+  /**
+   * Was sein Agent abonniert hat (remote-control/138): `end` beendet eines oder ohne `subscription` alle, `forbid` alle und
+   * nimmt ihm die Erlaubnis, `allow` gibt sie zurück.
+   */
+  v.strictObject({
+    ...target,
+    decision: v.literal('events'),
+    change: v.picklist(['allow', 'forbid', 'end']),
+    subscription: v.optional(v.pipe(v.string(), v.maxLength(100)))
+  }),
+  /** Löst eine Verknüpfung des Chats, gleich wer sie setzte (remote-control/238). */
+  v.strictObject({ ...target, decision: v.literal('unlink'), link: v.strictObject(linkRef) }),
+  /** Gibt genau diesem nativen Chat einen anderen Namen, auch während er arbeitet (remote-control/204). */
+  v.strictObject({ ...target, decision: v.literal('rename'), name: v.pipe(v.string(), v.maxLength(MAX_NAME)) }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
   v.strictObject({ ...target, decision: v.literal('archive') }),
+  /** Macht die Session zum Favoriten oder nimmt es zurück; hängt nicht am gezeigten Stand (remote-control/96). */
+  v.strictObject({ id: uuid, decision: v.literal('favorite'), on: v.boolean() }),
+  /** Stellt das Gespräch in der eigenen Reihenfolge direkt vor oder hinter ein anderes (remote-control/210). */
+  v.strictObject({ id: uuid, decision: v.literal('move'), beside: uuid, side: v.picklist(['before', 'after']) }),
   v.strictObject({
     ...target,
     decision: v.literal('key'),
-    key: v.picklist(['up', 'down', 'left', 'right', 'enter', 'escape', 'tab', 'backspace', 'interrupt'])
+    key: remoteTerminalKey
   }),
   v.strictObject({
     ...target,
     decision: v.literal('type'),
-    text: v.pipe(
-      v.string(),
-      v.nonEmpty(),
-      v.maxLength(1000),
-      v.check((value) => !/[\p{Cc}]/u.test(value))
-    )
+    text: remoteTerminalText
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>
+/** Was die Session selbst tun soll; Favorit und Platz sind nur Angaben der Übersicht. */
+export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' | 'move' }>
 
 /**
  * Warum eine Nachricht oder Aktion nicht ankam. `gone`: Session, Recht oder Verbindung ist weg. `closed`: Ihr Projekt
  * hat kein Fenster mehr. `changed`: Der Stand, auf den sie sich bezog, gilt nicht mehr. `busy`: Dort gibt gerade
  * jemand anderes etwas ein. `unsuited`: So etwas nimmt die Session gerade nicht an. `command`: So, wie der
  * Auftrag beginnt, läse der Anbieter ihn als Befehl. `handed`: Der Autopilot arbeitet in ihrem Pull Request. `failed`: Beim Übergeben scheiterte es.
+ * `no-file`: Die Datei, bei der er geweckt werden soll, fehlt im Projekt oder ist kein Text.
+ * `no-name`: Der neue Name ist leer. `no-item`: Einträge, die mitgehen sollten (`missing`), gibt es nicht mehr.
  */
 export const remoteRefused = v.object({
-  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'command', 'handed', 'failed'])
+  reason: v.picklist([
+    'gone',
+    'closed',
+    'changed',
+    'busy',
+    'unsuited',
+    'command',
+    'handed',
+    'failed',
+    'no-file',
+    'no-name',
+    'no-item'
+  ]),
+  missing: v.optional(v.array(missingRef))
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
-export type RemoteReceipt = { value: true } | { reason: RemoteInputRefusal }
+export type RemoteReceipt = { value: true } | v.InferOutput<typeof remoteRefused>
+/** Warum ein Terminal eine Eingabe nicht annahm; Autopilot, Weckruf, Name und Einträge gibt es nur an Chats der App. */
+export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item'>
+export type TerminalReceipt = { value: true } | { reason: TerminalRefusal }
 
 // Was der Rechner dem Handy zeigt. Die Handyseite liest es mit diesen Schemas; mehr Felder lässt sie fallen.
 const status = v.picklist(sessionStatuses)
@@ -203,7 +258,7 @@ const sessionState = {
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
 const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
-const requestKind = v.picklist(['question', 'command', 'file', 'tool'])
+const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages', 'links'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),
@@ -221,14 +276,24 @@ export const remoteRow = v.object({
   ),
   /** Die Anfrage, die gerade offen ist, in einer Zeile; nur für Geräte, die sie beantworten dürfen. */
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
+  /** So viele Nachrichten vom Handy warten noch; bei `needs-you` hängen sie fest (remote-control/245). */
+  waits: v.optional(v.number()),
+  /** Ein Favorit; er steht in der Übersicht oben. */
+  favorite: v.optional(v.literal(true)),
+  /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
+  group: v.optional(v.string()),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
+  /** Der Ordnername ihres Worktrees, nie sein Pfad; fehlt im Hauptordner (remote-control/237). */
+  worktree: v.optional(v.string()),
   /** Ein nativer Chat eines offenen Projekts: dessen Kennung (`RemoteProject`). Aus ihm lässt sich abzweigen. */
   projectId: v.optional(v.string()),
   /** Woraus er entstand, soweit das Handy es sieht: beim Abzweigen eines, beim Zusammenführen mehrere. */
   origins: v.optional(v.array(remoteOrigin)),
   /** Der wievielte seines Projekts er ist: Danach ordnet die Mindmap, damit sie beim Arbeiten nicht springt. */
   nth: v.optional(v.number()),
+  /** Ihr Platz in der eigenen Reihenfolge; kleiner steht weiter oben. Ein Zweig steht unter seinem Ursprung. */
+  rank: v.optional(v.number()),
   /** Der erste Satz seiner letzten Antwort. */
   gist: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
@@ -267,12 +332,29 @@ export const remoteHistory = v.object({
   entries: sessionHistorySchema,
   /** Wo in diesem Ausschnitt fertige Aufträge enden: `at` zählt wie `from`. Hier lässt sich abzweigen. */
   turns: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
+  /** Die Einträge des Aufrufs, auf dessen Freigabe der Chat gerade wartet; sie zählen wie `from` (remote-control/235). */
+  waits: v.optional(v.array(v.number())),
   /** Bei einem Zweig: Bis hierher ist der Verlauf der seines Vorgängers, ab hier sein eigener. */
-  own: v.optional(v.number())
+  own: v.optional(v.number()),
+  /** Berichte und Fragen, die sein Agent angelegt hat (remote-control/143): Die Karte steht nach dem Eintrag `at`. */
+  pages: v.optional(v.array(v.object({ at: v.number(), page: remotePageRow }))),
+  /** Was sein Agent in einem Auftrag anlegte oder änderte (remote-control/254); der Auftrag endet nach dem Eintrag `at`. */
+  made: v.optional(v.array(v.object({ at: v.number(), pages: v.array(remotePageRow) }))),
+  /** Nachrichten, deren Bilder der Rechner noch zeigen kann (remote-control/227): der Eintrag und sein Auftrag. */
+  pictures: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
+  /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */
+  arrived: v.optional(v.array(v.string()))
 })
 export type RemoteHistory = v.InferOutput<typeof remoteHistory>
 
-export const endingReasons = ['rate-limited', 'signed-out', 'step-limit', 'context-full', 'server-crashed'] as const
+export const endingReasons = [
+  'rate-limited',
+  'signed-out',
+  'step-limit',
+  'context-full',
+  'output-limit',
+  'server-crashed'
+] as const
 
 /** `reason` nur, wo sich daraus etwas tun lässt. `unknown`: Die Verbindung zum Anbieter riss ab. */
 const remoteEnding = v.object({
@@ -281,15 +363,27 @@ const remoteEnding = v.object({
 })
 export type RemoteEnding = v.InferOutput<typeof remoteEnding>
 
-/** `fraction` nur aus gemeldeten Werten; ohne `current` der zuletzt bekannte Stand. `level` wie am Rechner (`contextView`). */
+/**
+ * Wie voll der Kontext ist. Anders als am Rechner nennt das Handy den Anteil auch, wenn er berechnet und nicht gemeldet
+ * ist (`estimated`, remote-control/241). Ohne `current` der zuletzt bekannte Stand; `level` wie dort (`contextView`).
+ */
 const remoteContext = v.object({
   used: v.number(),
   limit: v.number(),
-  fraction: v.optional(v.number()),
+  fraction: v.number(),
+  estimated: v.optional(v.literal(true)),
   current: v.boolean(),
   level: v.picklist([0, 1, 2, 3])
 })
 export type RemoteContext = v.InferOutput<typeof remoteContext>
+
+/**
+ * Warum wartende Nachrichten pausieren (remote-control/244, 251). `failed`: Zwei Läufe scheiterten nacheinander.
+ * `blocked`: Der Chat nimmt sie gerade nicht an; sobald er es wieder kann, geht es von selbst weiter. `missing`: Ein
+ * Eintrag, der mitgehen soll, ist nicht mehr da.
+ */
+const remotePause = v.picklist(['failed', 'blocked', 'missing'])
+export type RemotePause = v.InferOutput<typeof remotePause>
 
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */
 const remoteWaiting = v.object({
@@ -298,10 +392,12 @@ const remoteWaiting = v.object({
       id: v.string(),
       text: v.string(),
       images: v.optional(v.number()),
-      files: v.optional(v.array(v.string()))
+      files: v.optional(v.array(v.string())),
+      mentions: v.optional(v.array(v.object({ ...remoteMention.entries, gone: v.optional(v.literal(true)) })))
     })
   ),
   paused: v.optional(v.literal(true)),
+  why: v.optional(remotePause),
   unclear: v.optional(v.literal(true))
 })
 export type RemoteQueued = v.InferOutput<typeof remoteWaiting>
@@ -313,6 +409,39 @@ export const remoteView = v.object({
   /** Der Anbieter nimmt im Lauf nichts an; eine Nachricht wartet am Rechner auf sein Ende. */
   queues: v.optional(v.literal(true)),
   waiting: v.optional(remoteWaiting),
+  /**
+   * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines
+   * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
+   */
+  wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
+  /** Die tägliche Uhrzeit, zu der Minimap ihn weckt (139); `halted` wie bei `events`. */
+  daily: v.optional(v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run'])) })),
+  /**
+   * Was der Agent dieses Chats abonniert hat (remote-control/138); fehlt, solange er nie durfte. `day`: Die Tagesgrenze ist
+   * erreicht, bis ein Mensch schreibt oder sie abläuft. `run`: wie bei `wake`.
+   */
+  events: v.optional(
+    v.object({
+      allowed: v.boolean(),
+      halted: v.optional(v.picklist(['day', 'run'])),
+      /** Seine offene Wiedervorlage (139). */
+      again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),
+      items: v.array(
+        v.object({
+          id: v.string(),
+          event: v.optional(v.string()),
+          where: v.optional(whereSchema),
+          file: v.optional(v.string()),
+          /** Ein Abo auf eine Verknüpfung oder alle (239); `hears` sind die Ziele, die es gerade hört. */
+          links: v.optional(v.union([v.literal('all'), v.object(linkRef)])),
+          only: v.optional(v.array(v.string())),
+          hears: v.optional(v.array(v.object(linkRef))),
+          once: v.boolean(),
+          until: v.number()
+        })
+      )
+    })
+  ),
   /** Die nächste Nachricht beginnt einen neuen Lauf; dafür braucht ein Gerät das Recht zu starten. */
   restarts: v.optional(v.literal(true)),
   // Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest.
@@ -328,6 +457,8 @@ export const remoteView = v.object({
   runMs: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Wie der letzte Auftrag eines nativen Chats endete, wenn nicht mit einer Antwort. */
   ending: v.optional(remoteEnding),
+  /** Im letzten Auftrag lehnte Minimap eine Rückfrage ab, weil die Freigabe am Server geendet hatte (151). */
+  unanswered: v.optional(v.literal(true)),
   requests: v.optional(v.array(remoteRequest)),
   /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
   allowsAll: v.optional(v.boolean()),
@@ -402,6 +533,7 @@ export const remoteStart = v.strictObject({
   prompt: text,
   images: remoteImages,
   files: remoteFiles,
+  mentions: remoteMentionRefs,
   /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
   source: v.optional(v.strictObject({ session: uuid, parts: handoverParts })),
   /** Zweigt aus diesem Chat ab oder führt mehrere zusammen (remote-control/67, 68); das Gespräch liest der Rechner. */
@@ -411,38 +543,6 @@ export const remoteStart = v.strictObject({
 })
 export type RemoteStart = v.InferOutput<typeof remoteStart>
 
-/**
- * Warum keine Session begann. `changed`: Anbieter, Modell, Aufwand oder Berechtigung stehen nicht mehr zur Wahl.
- * `busy`: Im Ordner schreibt schon jemand. `setup`: Die Befehle des neuen Worktrees brauchen eine Zustimmung am Rechner.
- * `no-pull`: Den Pull Request gibt es nicht mehr. `no-worktree`: Sein Branch liegt hier in keinem
- * Worktree und kommt aus einem Fork. `handed`: Der Pull Request ist beim Autopiloten, oder der fragt nicht mehr dasselbe.
- * `diverged`: Der Worktree lässt sich nicht auf den Stand von GitHub bringen.
- * `empty`, `too-large`, `no-history`: Aus der Session, die der neue Chat fortsetzt, entsteht keine erste Nachricht.
- */
-const startRefusal = v.object({
-  reason: v.picklist([
-    'right',
-    'closed',
-    'changed',
-    'signed-out',
-    'unavailable',
-    'busy',
-    'setup',
-    'worktree',
-    'failed',
-    'empty',
-    'too-large',
-    'no-history',
-    'no-pull',
-    'no-worktree',
-    'handed',
-    'diverged',
-    'github'
-  ]),
-  /** Der Branch eines Worktrees, der dabei entstand und bleibt. */
-  worktree: v.optional(v.string())
-})
-export type RemoteStartRefusal = v.InferOutput<typeof startRefusal>
 export const remoteStarted = v.union([
   /** `unlinked`: Die Session läuft, ließ sich aber nicht mit ihrem Pull Request verknüpfen. */
   v.object({ row: remoteRow, unlinked: v.optional(v.literal(true)) }),

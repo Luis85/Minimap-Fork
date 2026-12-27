@@ -29,6 +29,10 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       sessionChoices: profile.sessionChoices,
       boardConfig: profile.boardConfig,
       recentItems: profile.recents.items,
+      sessionFavorites: profile.sessionFavorites,
+      chatGroups: profile.chatGroups,
+      chatOrder: profile.chatOrder,
+      chatWakes: profile.chatWakes,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},
@@ -51,6 +55,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
         interactionStore: () => ({})
       },
       agentProvider: {},
+      // Remote Control liest das Kontingent erst, wenn ein Chat danach fragt (remote-control/221).
+      providers: { quota: {} },
       // Der Dienst der Prompttexte kommt aus dem Zusammenbau (cli-aufrufe/17); die Route hört nur zu.
       // Die Prompttexte ohne Abweichungen; Studio und Workflow-Assistent lesen sie beim Aufruf (cli-aufrufe/22).
       prompts: { onChanged: () => () => {}, filled: catalogueTexts('de') },
@@ -78,6 +84,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       appFiles: { file: (name: string) => `/profil/${name}` },
       claudeReady: {},
       opener: {},
+      // Den Auflöser der Dienste gibt es hier nicht; die Läufe melden sich nur an (workflow-board/77).
+      connectWorkflowRuns: () => {},
       // Melden sich beim Zusammenbau an (Tickets 62, 58): Meldung neuer Fakten und erledigter Versände.
       workContexts: { onFacts: () => ({ dispose() {} }), onSettled: () => ({ dispose() {} }) },
       // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus, auch die standardmäßig aus (erweiterungen/32).

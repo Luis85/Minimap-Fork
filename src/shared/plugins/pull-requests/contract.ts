@@ -1,10 +1,13 @@
 /**
- * Die Daten der Kern-Erweiterung `pull-requests` samt ihrem Vertrag, für Haupt, Preload und
+ * Die Daten der Kern-Erweiterung `pull-requests` samt ihrem Vertrag und ihren Operationen der Agenten-API (git/14), für Haupt, Preload und
  * `src/shared/contract/index.ts`. Getrennt von `./index.ts`, damit die Schemas nicht im Einstieg der Oberfläche
  * landen (`npm run budget`).
  */
 import { pullRequests } from '../../contract/pull-requests'
-import { withContract } from '../define'
+import { definePlugin, withContract } from '../define'
 import { pullRequestsPlugin } from './index'
+import { pullRequestOperations } from './operations'
 
-export const pullRequestsWithContract = withContract(pullRequestsPlugin, { pullRequests })
+const plugin = definePlugin({ ...pullRequestsPlugin, operations: pullRequestOperations })
+
+export const pullRequestsWithContract = withContract(plugin, { pullRequests })

@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/project-session-persistence"
-base: "feature/remote-pr-stack"
+base: "feature/inbox-git"
 worktree: ".claude/worktrees/feature-project-session-persistence"
 created_at: "2026-12-26T13:21:00.335Z"
 updated_at: "2026-12-26T13:27:05.825Z"

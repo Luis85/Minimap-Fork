@@ -11,3 +11,6 @@ export function nativeName(title: string | undefined, firstPrompt: string | unde
       ?.slice(0, 100)
   )
 }
+
+/** Ein gewünschter Name, wie er gespeichert wird: eine Zeile, Leerraum zusammengezogen (remote-control/204, 127). */
+export const chatName = (wanted: string): string => wanted.replace(/\s+/gu, ' ').trim()

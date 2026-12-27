@@ -9,6 +9,7 @@ import { appMenuCommands } from '@src/shared/app-menu-commands'
 import { contract } from '@src/shared/contract'
 import { createApi, type Transport } from '@src/shared/contract/client'
 import { git } from '@src/shared/contract/git'
+import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
 import { worktrees } from '@src/shared/contract/worktrees'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
@@ -44,15 +45,9 @@ describe('Worktrees als Kern-Erweiterung (erweiterungen/08)', () => {
 
   it('Anlegen, Vorbereiten, Diff, Ansicht und die Liste der Worktrees bleiben im Bereich Git (feste Erweiterung)', () => {
     // Die Ansicht (`worktreeDetails`) liest auch die Prüfung eines Tickets, auch ohne die Erweiterung.
-    const core = [
-      'watchWorktrees',
-      'worktrees',
-      'worktreeDiff',
-      'worktreeDetails',
-      'prepareWorktree',
-      'discardIncomplete'
-    ]
+    const core = ['worktreeDiff', 'worktreeDetails', 'prepareWorktree', 'discardIncomplete']
     for (const name of core) expect(git).toHaveProperty(name)
+    expect(gitWorktreeOperations.map(({ id }) => id)).toContain('git.watch-worktrees')
   })
 
   it('bringt keinen Ribbon-Bereich mit: Die Worktrees stehen als Gruppe unter Arbeitsstände (M15, Ticket 74)', () => {

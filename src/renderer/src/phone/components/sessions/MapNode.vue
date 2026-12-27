@@ -3,10 +3,11 @@
 import { computed } from 'vue'
 import { Check, GitPullRequest } from '@lucide/vue'
 import type { RemoteRow } from '../../../../../shared/remote'
-import { statusClass } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullNumber } from '../../pulls/pull-words'
 import { stateWord, waitingText } from '../../sessions/row-words'
+import { chatLooks } from '../../state-looks'
+import StateWord from '../ui/StateWord.vue'
 
 const props = defineProps<{
   row: RemoteRow
@@ -28,97 +29,27 @@ const stated = computed(() => !pull.value || props.row.status !== 'free')
 <template>
   <button
     type="button"
-    class="node"
-    :class="{ lit: picked ?? here }"
+    data-slot="node"
+    class="node absolute m-4 flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-solid bg-elevated px-3 py-2 text-left text-default"
+    :class="(picked ?? here) ? 'border-primary' : 'border-default'"
     :aria-current="here || undefined"
     :aria-pressed="picked"
     @click="$emit('tap')"
   >
-    <span class="title">{{ row.title }}</span>
-    <span v-if="core" class="core">{{ core }}</span>
-    <span class="state">
-      <span v-if="stated" class="status-label" :class="statusClass(row.status)"
-        ><span class="status-dot" /><span class="status-word">{{ stateWord(row, t) }}</span></span
+    <span class="line-clamp-2 text-sm leading-tight font-semibold wrap-anywhere text-highlighted">{{ row.title }}</span>
+    <span v-if="core" class="line-clamp-2 text-xs leading-tight wrap-anywhere text-muted">{{ core }}</span>
+    <span class="mt-auto flex items-center justify-between gap-2 text-xs whitespace-nowrap">
+      <StateWord v-if="stated" class="text-xs" :look="chatLooks[row.status]" :text="stateWord(row, t)" />
+      <span v-if="pull" class="inline-flex items-center gap-1"
+        ><GitPullRequest class="size-3.5" aria-hidden="true" />{{ pull }}</span
       >
-      <span v-if="pull" class="pull"><GitPullRequest :size="14" aria-hidden="true" />{{ pull }}</span>
-      <span v-if="picked !== undefined" class="tick"><Check v-if="picked" :size="14" aria-hidden="true" /></span>
+      <span
+        v-if="picked !== undefined"
+        class="grid size-5 flex-none place-items-center rounded-full border border-solid"
+        :class="picked ? 'border-primary bg-primary text-inverted' : 'border-accented'"
+        ><Check v-if="picked" class="size-3.5" aria-hidden="true"
+      /></span>
     </span>
-    <span v-for="title in from" :key="title" class="visually-hidden">{{ t.tree.from(title) }}</span>
+    <span v-for="title in from" :key="title" class="sr-only">{{ t.tree.from(title) }}</span>
   </button>
 </template>
-
-<style scoped>
-.node {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 16px;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  color: var(--text);
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-l);
-  cursor: pointer;
-}
-
-.lit {
-  background: var(--selected);
-  border-color: var(--accent);
-}
-
-.title,
-.core {
-  display: -webkit-box;
-  overflow: hidden;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.title {
-  font-size: var(--text-m);
-  font-weight: 650;
-}
-
-.core {
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.state {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-  font-size: var(--text-s);
-  white-space: nowrap;
-}
-
-.pull {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-}
-
-.tick {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  margin: -2px -4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-round);
-}
-
-.lit .tick {
-  color: var(--base);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-</style>
