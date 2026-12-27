@@ -1,9 +1,11 @@
 <script setup lang="ts">
-/** Zeilen zum letzten Update der App (remote-control/122): ob es scheiterte, was seitdem läuft und was ein neues anhält. */
-import { shallowRef } from 'vue'
-import type { RemoteUpdate } from '../../../../../shared/remote/update'
+/**
+ * Das letzte Update der App (remote-control/122): ob es scheiterte, was seitdem läuft und was ein neues anhält. Steht ganz
+ * unten: Kommt es dazu, verschiebt es nichts (remote-control/287).
+ */
 import { readUpdate } from '../../api/update'
 import { useConnection } from '../../composables/use-connection'
+import { useKnown } from '../../composables/use-known'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRepeat } from '../../composables/use-repeat'
 import FactRow from '../ui/FactRow.vue'
@@ -11,21 +13,26 @@ import FactRow from '../ui/FactRow.vue'
 const EVERY_MS = 30_000
 const t = useRemoteText()
 const { send, paired } = useConnection()
-const news = shallowRef<RemoteUpdate>({})
+const known = useKnown()
 useRepeat(
   () => paired.value,
   () => EVERY_MS,
   async () => {
     const answer = await readUpdate(send)
-    if (!('reason' in answer)) news.value = answer
+    if (!('reason' in answer)) known.update = answer
   }
 )
 </script>
 
 <template>
-  <template v-if="news.failed">
-    <FactRow :name="t.update.last"><b class="font-semibold text-default">{{ t.update.failed }}</b></FactRow>
-    <FactRow :name="t.update.running">{{ news.failed.running.slice(0, 10) }}</FactRow>
-  </template>
-  <FactRow v-if="news.held" :name="t.update.held">{{ t.update.reason[news.held] }}</FactRow>
+  <dl
+    v-if="known.update.failed || known.update.held"
+    class="mx-3 mt-5 mb-0 grid gap-3 rounded-xl border border-default bg-elevated px-4 py-3"
+  >
+    <template v-if="known.update.failed">
+      <FactRow :name="t.update.last"><b class="font-semibold text-default">{{ t.update.failed }}</b></FactRow>
+      <FactRow :name="t.update.running">{{ known.update.failed.running.slice(0, 10) }}</FactRow>
+    </template>
+    <FactRow v-if="known.update.held" :name="t.update.held">{{ t.update.reason[known.update.held] }}</FactRow>
+  </dl>
 </template>

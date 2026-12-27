@@ -263,6 +263,7 @@ export const remote = {
   },
   newSession: 'New session',
   newChat: 'New chat',
+  newChatIn: (project: string): string => `New chat in ${project}`,
   newIdea: 'New idea',
   /** Überschrift über den Vorgaben dieses Geräts. */
   newChats: 'New chats',
@@ -271,11 +272,12 @@ export const remote = {
   folders: {
     main: sessionStart.mainFolder,
     worktree: 'New worktree',
-    pull: 'Pull request worktree',
     idea: 'Idea with draft PR'
   },
   /** Im Arbeitsordner arbeitet schon jemand. */
   sharedFolder: (folder: string): string => `${folder} · shared`,
+  /** Steht vor dem Senden da, wenn der neue Chat dort begänne. */
+  crowded: 'Someone is already working in the main folder.',
   provider: 'Provider',
   providerState: { 'signed-out': 'not signed in', unavailable: 'unavailable' },
   noProvider: 'No provider enabled',

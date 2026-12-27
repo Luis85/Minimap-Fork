@@ -119,5 +119,6 @@ it('behält das gewählte Projekt zwischen Sessions und Backlog und beginnt dari
   await openTab(page, 'Backlog')
   expect(page.findAll('[data-slot=row-title]').map((item) => item.text())).toEqual(['Druck'])
   await openTab(page, 'Chats')
-  expect(page.get<HTMLSelectElement>('.dock select[aria-label="Projekt"]').element.value).toBe(other)
+  expect(page.find('.dock select[aria-label="Projekt"]').exists()).toBe(false)
+  expect(page.get('.dock textarea').attributes('placeholder')).toBe('Neuer Chat in shop')
 })
