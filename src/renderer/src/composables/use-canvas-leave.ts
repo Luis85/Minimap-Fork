@@ -92,6 +92,11 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     if (choice !== 'discard' || !isNow(stand)) return false
     const atWindow = request?.window ?? false
     if (request?.window && stand[0]) shared.set(request.asking, stand[0])
+    return discardInCurrentView(fromField, atWindow)
+  }
+
+  /** Nach einem Neuaufbau entscheidet die jetzt sichtbare Ansicht, ob sie die Antwort übernehmen kann. */
+  function discardInCurrentView(fromField: boolean, atWindow: boolean): boolean {
     if (pane !== undefined && (fromField || !detached)) {
       const current = canvasSlots.current(pane)
       if (current?.owner !== confirmLeave) return !edit.hasUnsaved() && !!current?.info?.(canvas, atWindow)
@@ -100,17 +105,17 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     return true
   }
 
+  /** Der Melder gehört genau einem Ablauf. Ein eigenes Textfeld lässt sich über diesen Weg nie verwerfen. */
+  function takeWindowAnswer(request?: GuardRequest): boolean {
+    const doc = canvas.doc.value
+    if (!request?.window || !doc || shared.get(request.asking) !== doc) return false
+    return takeDiscard(canvas, true)
+  }
+
   async function confirmLeave(request?: GuardRequest): Promise<boolean> {
     if (request?.window) approved = undefined
     if (isDropped() || !usable()) return true
-    // Der Melder gehört genau einem Ablauf. Ein eigenes Textfeld lässt sich über diesen Weg nie verwerfen.
-    if (
-      request?.window &&
-      canvas.doc.value &&
-      shared.get(request.asking) === canvas.doc.value &&
-      takeDiscard(canvas, true)
-    )
-      return true
+    if (takeWindowAnswer(request)) return true
     const fromField = !detached
     for (;;) {
       const writing = closing ?? writeAll()

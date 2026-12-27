@@ -81,6 +81,7 @@ const environments = useEnvironmentStore()
 const environment = computed(() => environments.environment)
 const t = useStartMessages()
 const view = computed(() => appView(environment.value))
+const shownEnvironment = computed(() => (view.value === 'environment' ? environment.value : undefined))
 // Vor dem ersten Whiteboard antwortet der Client selbst mit Ja. Diese Zustimmung gilt nur für die leere
 // Startseite. Ein anderes Fenster kann noch gefragt werden, wenn hier schon die erste Zeichnung entsteht.
 function followEarlyReload() {
@@ -99,11 +100,14 @@ function followEarlyReload() {
 }
 // Claude Code wird im Hintergrund geprüft; keine Ansicht wartet darauf (app-rahmen/32).
 const startup = useStartupStore()
+const shownProblem = computed(() => (startup.troubleshooting ? startup.problem : undefined))
 // Die Rückfrage beim Beenden kann jedes Fenster treffen, auch die Startseite (app-rahmen/27).
 const quitQuestion = shallowRef<QuitQuestion>()
 const moving = useSandboxMoving()
 const dialogs = useDialogsStore()
 const whiteboard = useWhiteboardStore()
+// Die geladene Rückfrage bleibt auf der Startseite auch nach dem Schließen des Whiteboards zuständig.
+const showStartQuestions = computed(() => view.value !== 'environment' && (whiteboard.shown || questionsLoaded.value))
 const overlays = useOverlaysStore()
 // Das Whiteboard liegt im Stapel. Ein Dialog darüber steht oft in der App; er sperrt selbst, was unter ihm liegt.
 const locked = computed(() => whiteboard.blocking && overlays.stack.filter(({ kind }) => kind === 'dialog').length < 2)
@@ -153,7 +157,7 @@ const { rows, retry } = useWindowStart()
   <!-- Die Titelzeile über jeder Ansicht (app-rahmen/28); darunter rollt nur die Ansicht. -->
   <!-- `data-claude`: der Stand der Prüfung, für die E2E (app-rahmen/32). -->
   <div class="app-frame" :data-claude="startup.claude?.state">
-    <TitleBar v-if="view === 'environment' && environment" :environment="environment" />
+    <TitleBar v-if="shownEnvironment" :environment="shownEnvironment" />
     <TitleBarShell v-else />
     <GitRequirement
       v-if="view !== 'loading'"
@@ -164,19 +168,19 @@ const { rows, retry } = useWindowStart()
     <!-- `lined`: die eine Linie unter der Titelzeile, in jeder Ansicht über die ganze Breite (app-rahmen/67). -->
     <div class="app-view lined" :class="{ fixed: view === 'environment' }" :inert="locked">
       <StartupChecklist v-if="view === 'loading'" :label="t.environment.app.opening" :rows="rows" :retry="retry" />
-      <EnvironmentView v-else-if="view === 'environment' && environment" :environment="environment" />
+      <EnvironmentView v-else-if="shownEnvironment" :environment="shownEnvironment" />
       <StartPage v-else :initial-steps="rows" />
     </div>
   </div>
   <BackgroundStatus :inert="locked" />
   <!-- Nach der App im Dokument: Beim Schließen ist sie schon wieder bedienbar, wenn der Fokus zurückkehrt. -->
-  <StartQuestions v-if="view !== 'environment' && (whiteboard.shown || questionsLoaded)">
+  <StartQuestions v-if="showStartQuestions">
     <WhiteboardHost v-if="whiteboard.shown" />
   </StartQuestions>
   <WhiteboardHost v-else-if="whiteboard.shown" />
   <ClaudeTroubleshootDialog
-    v-if="startup.troubleshooting && startup.problem"
-    :problem="startup.problem"
+    v-if="shownProblem"
+    :problem="shownProblem"
     :checking="startup.checking"
     @retry="startup.recheck()"
     @close="startup.closeTroubleshooting()"

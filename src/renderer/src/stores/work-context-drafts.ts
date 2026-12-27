@@ -278,6 +278,17 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return Promise.race([saveOpen(), late]).finally(() => clearTimeout(timer))
   }
 
+  /** Nur die jetzt offenen Entwürfe in der jetzt bekannten Fassung kommen zum Verwerfen infrage. */
+  function draftsAtQuestion() {
+    const asked = drafts.value
+    const open = new Map<string, DiscardAnswer>()
+    for (const id of unsaved.value) {
+      const draft = asked[id]
+      if (draft) open.set(id, { draft, known: known.get(draft.id) ?? null })
+    }
+    return { asked, open }
+  }
+
   /** Vor dem Schließen und Beenden: sichern, sonst fragen. Verwerfen gilt erst mit dem Ende des Fensters. */
   async function confirmLeave(revoke: () => void = () => {}, acknowledge: () => void = () => {}): Promise<boolean> {
     revokeLeave = undefined
@@ -291,12 +302,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       if (saved) continue
       // Die Rückfrage dieses Fensters steht; der Hauptprozess fragt nicht zusätzlich.
       acknowledge()
-      const asked = drafts.value
-      const open = new Map<string, DiscardAnswer>()
-      for (const id of unsaved.value) {
-        const draft = asked[id]
-        if (draft) open.set(id, { draft, known: known.get(draft.id) ?? null })
-      }
+      const { asked, open } = draftsAtQuestion()
       const text = m().workContexts.draft
       const choice = await editing.ask({
         message: text.leaveUnsaved,

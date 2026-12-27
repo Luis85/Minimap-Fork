@@ -83,6 +83,47 @@ it.each([
   }
   let live = mount()
   const first = live.canvas
+  function mountAgain() {
+    if (how === 'fremd' || how === 'andere Quelle ohne Änderung') {
+      live = mount('anderer Bereich')
+      live.canvas.receive(state(doc(node('a')), 'h'))
+      if (how === 'fremd') live.canvas.apply(patch('a', { x: 10 }))
+      expect(live.canvas).not.toBe(first)
+    } else {
+      live = mount()
+      expect(live.canvas).toBe(first)
+    }
+  }
+
+  function changeBeforeAnswer() {
+    if (how === 'Neuaufbau während Frage') {
+      live.stop()
+      live = mount()
+      expect(live.canvas).toBe(first)
+    }
+    if (how === 'weiter' || how === 'während Frage weiter') live.canvas.apply(patch('a', { x: 42 }))
+    if (how === 'Text') {
+      live.edit.begin('a')
+      live.edit.draft.value = 'neu'
+      live.edit.typed()
+    }
+  }
+
+  function checkRevocation() {
+    if (how === 'nach Freigabe zeichnen' || how === 'nach Freigabe tippen') {
+      if (how === 'nach Freigabe zeichnen') live.canvas.apply(patch('a', { x: 65 }))
+      else {
+        live.edit.begin('a')
+        live.edit.draft.value = 'später'
+        live.edit.typed()
+      }
+      expect(api.app.answerLeave.mock.calls.map(([reply]) => reply)).toEqual([
+        { requestId: 1, allowed: true },
+        { requestId: 1, allowed: false }
+      ])
+    }
+  }
+
   first.receive(state(doc(node('a')), 'h'))
   first.apply(patch('a', { x: 10 }))
   if (how === 'späteres Nein')
@@ -101,48 +142,19 @@ it.each([
     live.stop()
     await settle()
     await w.view.navigate({ type: 'front-tab', tab })
-    if (how === 'fremd' || how === 'andere Quelle ohne Änderung') {
-      live = mount('anderer Bereich')
-      live.canvas.receive(state(doc(node('a')), 'h'))
-      if (how === 'fremd') live.canvas.apply(patch('a', { x: 10 }))
-      expect(live.canvas).not.toBe(first)
-    } else {
-      live = mount()
-      expect(live.canvas).toBe(first)
-    }
+    mountAgain()
   }
   await vi.advanceTimersByTimeAsync(1_000)
   const question = w.editing.asking!
   expect(question.choices.map((c) => c.id)).toEqual(['discard', 'cancel'])
-  if (how === 'Neuaufbau während Frage') {
-    live.stop()
-    live = mount()
-    expect(live.canvas).toBe(first)
-  }
-  if (how === 'weiter' || how === 'während Frage weiter') live.canvas.apply(patch('a', { x: 42 }))
-  if (how === 'Text') {
-    live.edit.begin('a')
-    live.edit.draft.value = 'neu'
-    live.edit.typed()
-  }
+  changeBeforeAnswer()
   question.resolve(how === 'abbrechen' ? 'cancel' : 'discard')
   await settle()
   const result = way === 'Tab' ? await closing : api.app.answerLeave.mock.calls.at(-1)?.[0].allowed
   expect(w.editing.asking).toBeUndefined()
   expect(result).toBe(closes)
   if (closes) {
-    if (how === 'nach Freigabe zeichnen' || how === 'nach Freigabe tippen') {
-      if (how === 'nach Freigabe zeichnen') live.canvas.apply(patch('a', { x: 65 }))
-      else {
-        live.edit.begin('a')
-        live.edit.draft.value = 'später'
-        live.edit.typed()
-      }
-      expect(api.app.answerLeave.mock.calls.map(([reply]) => reply)).toEqual([
-        { requestId: 1, allowed: true },
-        { requestId: 1, allowed: false }
-      ])
-    }
+    checkRevocation()
     if (way === 'Tab') {
       expect(w.viewTabs.paneOfFile(path)).toBeUndefined()
       live.stop()
