@@ -86,7 +86,7 @@ export function nativeAccess(
     const { sessionId } = item.snapshot
     steering.add(item)
     try {
-      const answer = await item.steer({ sessionId, runId: state.runId, text: prompt })
+      const answer = await item.steer({ sessionId, runId, text: prompt })
       // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
       if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
       if (!available()) return { reason: 'gone' }
