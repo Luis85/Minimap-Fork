@@ -2,7 +2,7 @@
  * Phase 3 des Zusammenbaus: die Fenster mit ihrem Verzeichnis, die Agenten-API dahinter und das Öffnen von Ordnern
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
-import { historyInEnvironment, lookupSession } from '../../sessions'
+import { lookupSession, nativeHistory, terminalHistory } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
@@ -149,33 +149,34 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     {
       endpoint: base.mcpEndpoint,
       sessionReaders: {
+        list: (root) => late.get('sessions').environmentList(root),
+        onList: (root, notify) => late.get('sessions').onList(root, notify),
+        overviews: () => late.get('sessions').sessionOverviews(),
+        native: () => late.get('nativeSessions'),
+        files,
         commands: {
           start: (...args) => late.get('sessionCommands').start(...args),
           edit: (...args) => late.get('sessionCommands').edit(...args)
         },
         register: core.sessionRegister,
         lookup: (root, id) =>
-          lookupSession(core.sessionRegister, late.get('nativeSessions').overview, late.get('sessions'), root, id),
+          lookupSession(
+            core.sessionRegister,
+            late.get('nativeSessions').overview,
+            late.get('sessions'),
+            root,
+            id,
+            (error) => log.error('sessions:list', error)
+          ),
         hidden: () => late.get('sessions').hiddenSessionIds(),
         async refresh(root) {
           late.get('nativeSessions').overview.list(root)
           await late.get('sessions').environmentSessions(root)
         },
-        async history(root, id, kind) {
-          const list = late.get('sessions')
-          const native = late.get('nativeSessions')
-          if (kind === 'native' && 'reason' in native.find(root, id)) return []
-          const result = await historyInEnvironment(
-            {
-              native: kind === 'native' ? native : undefined,
-              cwdInEnvironment: list.cwdInEnvironment,
-              historyOf: list.sessionHistory
-            },
-            root,
-            id
-          )
-          return 'value' in result ? result.value : []
-        }
+        history: (root, id, kind) =>
+          kind === 'native'
+            ? nativeHistory(late.get('nativeSessions'), late.get('sessions'), root, id)
+            : terminalHistory(late.get('sessions'), root, id)
       },
       sessionTokens: base.sessionTokens,
       clientTokenFile,

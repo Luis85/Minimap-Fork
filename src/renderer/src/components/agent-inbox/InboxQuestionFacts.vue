@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { InboxReference } from '../../agent-inbox/threads'
-import { useMessages } from '../../composables/use-i18n'
+import MarkdownView from '../preview/MarkdownView.vue'
+import { renderMessageMarkdown } from '../../preview/markdown-message'
+import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import InboxReferences from './InboxReferences.vue'
 
 const props = defineProps<{ question?: InboxMessage['question']; references: InboxReference[] }>()
@@ -12,8 +14,14 @@ const description = computed(() =>
     { label: t.value.inbox.questions.reason, text: props.question?.reason },
     { label: t.value.inbox.questions.recommendation, text: props.question?.recommendation },
     { label: t.value.inbox.questions.impact, text: props.question?.impact },
-    { label: t.value.inbox.questions.waiting, text: props.question?.waiting?.join(', ') }
-  ].filter(({ text }) => Boolean(text))
+    { label: t.value.inbox.questions.waiting, text: props.question?.waiting?.join(', '), plain: true }
+  ]
+    .filter(({ text }) => Boolean(text))
+    .map(({ label, text, plain }) => ({
+      label,
+      text,
+      html: plain ? undefined : renderMessageMarkdown(text ?? '', currentLanguage())
+    }))
 )
 const detailsVisible = computed(() => Boolean(description.value.length || props.references.length))
 </script>
@@ -22,7 +30,11 @@ const detailsVisible = computed(() => Boolean(description.value.length || props.
   <dl v-if="detailsVisible">
     <template v-for="fact in description" :key="fact.label">
       <dt>{{ fact.label }}</dt>
-      <dd>{{ fact.text }}</dd>
+      <dd>
+        <MarkdownView v-if="fact.html" :context="{ profile: 'inbox' }" :html="fact.html" /><template v-else>{{
+          fact.text
+        }}</template>
+      </dd>
     </template>
     <template v-if="references.length">
       <dt>{{ t.inbox.questions.references }}</dt>
@@ -40,6 +52,12 @@ dl {
 }
 dt {
   color: var(--muted);
+}
+dd :deep(.markdown-view > :first-child) {
+  margin-top: 0;
+}
+dd :deep(.markdown-view > :last-child) {
+  margin-bottom: 0;
 }
 dd {
   margin: 0;

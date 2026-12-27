@@ -162,10 +162,12 @@ flowchart LR
   ES --> SB["Port: Schlüsselbund (geplant)"]
 ```
 
-- Einstellungen sind eine eigene Schicht des Kerns (Nutzer, 24.12.2026; prüft: niemand).
+- Einstellungen sind eine eigene Schicht des Kerns, `src/main/settings/layer.ts`; Dateinamen und Fassungen kennt nur ihr Adapter (Nutzer, 24.12.2026; prüft: `tests/lint/einstellungsschicht.test.ts`).
 - Jede Erweiterung, Kern wie Nutzer, übergibt ihre Einstellungen als Definitionen; Seite, Suche, Prüfung und Speichern entstehen daraus (Nutzer, 24.12.2026, Vorbild Obsidian ab 1.13; prüft: niemand).
-- Definitionen sind reine Daten in einem Format (Nutzer, 24.12.2026; prüft: niemand).
-- Der Kern prüft jeden Wert bei jedem Schreiben und meldet jede Änderung (Plan Zielarchitektur, Vorschlag; prüft: niemand).
+- Definitionen sind reine Daten in einem Format, `src/shared/setting-definitions/` (Nutzer, 24.12.2026; prüft: der Typ und `tests/unit/shared/setting-definitions/definition.test.ts`).
+- Der Kern prüft jeden Wert bei jedem Schreiben und Lesen und meldet jede Änderung als `setting.changed` (Plan Zielarchitektur, A14; prüft: `tests/unit/main/settings/layer.test.ts`).
+- Mehrere Prozesse dürfen die Werte im Profil schreiben: Ihre Dateien stehen in `SHARED_FILES` (`src/main/ports/app-data.ts`) und sind vom Lesen bis zum Schreiben gesperrt. Werte, die Rechte tragen, liest die Schicht immer frisch (app-rahmen/118; prüft: `tests/unit/main/settings/layer.two-processes.test.ts` und `layer.test.ts`).
+- Was Rechte trägt, schreibt nur der Besitzer, liegt immer im Profil und gilt unlesbar mit seinem strengsten Wert (Nutzer, 24.12.2026; prüft: `tests/unit/main/settings/rights.test.ts` und `tests/unit/shared/setting-definitions/rights.test.ts`).
 - Eine Einstellung hat genau eine Ablage ([ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md); prüft: niemand).
 
 **Sessions**
@@ -207,7 +209,7 @@ flowchart LR
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
-| Einstellungen als Schicht, deklarativ je Erweiterung | Schema, Schreiber und Port für `settings.json` stehen; zwei Formate und zwei Ablagen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
+| Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen, noch ohne Schlüssel und nicht im Zusammenbau; die Schlüssel in `settings.json` und die Einstellungen der Nutzer-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 und 118 gebaut; app-rahmen/119 bis 123, 133 bis 140 |
 
 ### Offen
 
@@ -251,6 +253,8 @@ Der Zusammenbau erstellt nach der Einzelinstanzprüfung einmal das Register in `
 Ab API 1.9 lesen `sessions.list`, `sessions.get`, `sessions.read` und `sessions.watch` ab Stufe `see` die Umgebung des Aufrufers. Die Liste sortiert nach stabiler Kennung. Der Cursor ist die letzte gelieferte Kennung und gilt mit denselben Filtern. Der Strom liefert den Stand und danach je Änderung den betroffenen Eintrag. Der gemeinsame Strom des Tors prüft den Zugriff weiter und erneuert bei Rückstand den Stand.
 
 Der Verlauf kommt über `historyInEnvironment` aus dem nativen Gespräch oder dem Transkript der aktuellen Anbieterkennung. `limit` begrenzt die letzten Beiträge, `length` die Länge je Beitrag. `more` meldet ausgelassene ältere Beiträge und `truncated` gekürzten Text. Für Shells und fehlende Verläufe gilt `no-history`. Kein Handler liest den Bildschirm.
+
+Der Port [HarnessRuntime](../src/main/ports/harness-runtime.ts) bindet den Lauf an den Anbieter der Session und überwacht die Zeitgrenze. Das Fenster und externe Clients nutzen mit `control` dieselben Operationen für neue Nachrichten (`sessions.send`), Lenken (`sessions.steer`), Unterbrechen (`sessions.interrupt`) und Antworten (`sessions.answer`). Die Laufkennung schützt vor einer Antwort an einen späteren Lauf. Unterbrechen erreicht den laufenden Adapter auch dann, wenn dessen Fähigkeiten gerade nicht abrufbar sind. Mit `see` liefert `sessions.timeline` die Ereignisse nach der angeforderten Folgenummer und die offenen Rückfragen mit ihren zulässigen Antworten.
 
 ## Kernteile im laufenden System
 
