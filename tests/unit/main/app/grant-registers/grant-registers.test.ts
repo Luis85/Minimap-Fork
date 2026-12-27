@@ -83,8 +83,10 @@ describe('Erteilen und Erweitern nimmt jedes Register nur vom Besitzer an', () =
     const { gate, ran } = gateOver(operation)
     for (const caller of [ownAgent, ownRun, codex])
       expect(await gate.answer({ operation: operation.id, caller, input: {} })).toEqual({ reason: 'human-only' })
-    // Ein gekoppeltes Gerät erreicht nur die Operationen seines eigenen Eingangs (E149).
-    expect(await gate.answer({ operation: operation.id, caller: device, input: {} })).toEqual({ reason: 'no-access' })
+    // Ein Gerät erreicht nur seinen eigenen Eingang (E149); an dieser Tür schließt es schon der Typ aus.
+    expect(await gate.answer({ operation: operation.id, caller: device as never, input: {} })).toEqual({
+      reason: 'no-access'
+    })
     expect(deviceOperations).not.toContain(operation.id)
     const { call } = gate.forExtension('demo')
     expect(await call(operation.id, {}, { environment: U })).toEqual({ reason: 'human-only' })
