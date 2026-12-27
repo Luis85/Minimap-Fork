@@ -55,7 +55,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `bbd39ddff0` (Pakete 05, 06, 07, 08 und 12 samt sessions/73, 80, 81, E323 bis E328; CI läuft; offen ist die Behebung zu `git.diff` aus 08) |
+| Umbau (#369) | `pr-369/stand-m3` | `6e4f1d95e7` (Pakete 05, 06, 07, 08, 12 und die Inbox, E323 bis E328; Typprüfung mit 6 GB, weil sie in der CI an 4 GB abbrach; CI läuft; offen ist die Behebung zu `git.diff` aus 08) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
