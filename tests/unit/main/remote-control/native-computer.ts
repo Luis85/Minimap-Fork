@@ -119,6 +119,7 @@ export function nativeComputer({
     devices: stock.devices,
     operations,
     contributed: {
+      extensionOf: () => 'pull-requests',
       operations: [pullRequestsList, pullRequestsInspect],
       instructionsFor: () => [],
       onChange: () => ({ dispose() {} }),
