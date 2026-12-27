@@ -109,7 +109,7 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     await tick()
     await tick()
     expect(kinds()).toEqual(['label-added'])
-    expect(read).toHaveBeenLastCalledWith(root, { repository, highest: 1, open: [1] }, [])
+    expect(read).toHaveBeenLastCalledWith(root, { repository, highest: 1, open: [1], comments: new Set() }, [])
   })
 
   it('räumt höchstens einmal am Tag auf, auch über einen Neustart, und nur nach einem gelungenen Lesen', async () => {

@@ -50,7 +50,7 @@ async function only(entry: object) {
 }
 
 describe('Stand der Pull Requests von GitHub', () => {
-  it('braucht im Takt eine Anfrage, ohne Titel, Beschreibung und Kommentare', async () => {
+  it('braucht im Takt eine Anfrage, ohne Titel und Texte', async () => {
     const closed = page([row(3, { state: 'MERGED' })])
     const ask = asking(listed(7, { open: page([row(4), row(7)]), closed }))
     const reply = await readPulls(ask, repository, { repository, highest: 4, open: [4] })
@@ -60,7 +60,7 @@ describe('Stand der Pull Requests von GitHub', () => {
     })
     const args = ask.mock.calls[0]?.[0] ?? []
     expect(args).toEqual(expect.arrayContaining(['owner=org', 'name=demo', 'open=true', 'closed=true']))
-    expect(args.at(-1)).not.toMatch(/\b(title|body|comments)\b/)
+    expect(args.at(-1)).not.toMatch(/\b(title|body\w*)\b/)
   })
 
   it('nennt je Label, wann es zuletzt gesetzt wurde', async () => {

@@ -94,3 +94,9 @@ Jede Stufe ist für sich nützlich und kann ein eigener Push sein.
   - **Erste rote Prüfung:** meldet sich je Commit einmal und nur, solange andere noch laufen. Sind beim Lesen schon alle beendet, kommt nur „Prüfungen beendet“. Abgebrochene und übersprungene Prüfungen zählen nicht als rot. Bei 5 Minuten Abstand kommt sie also bis zu 5 Minuten später.
   - **Label:** Entfernt und zwischen zwei Lesungen neu gesetzt meldet nur „Label gesetzt“, wie bisher.
   - **Eigenes:** `gh pr close`, `gh pr ready --undo` und `gh pr edit` des Chats wecken ihn nicht; eine rote Prüfung nach dem eigenen Push schon.
+- 27.12.2026, Umsetzung: Stufe 2 gebaut, örtlich geprüft: `pull-requests.conflict-changed` (`arisen`, `resolved`), `comment-added` und `review-requested`.
+  - **Konflikt:** Solange GitHub „unbekannt“ meldet, gilt der vorige Stand weiter, es entsteht kein Ereignis.
+  - **Kommentar:** auch Anmerkungen im Code. Text und Person liest Minimap nicht für das Ereignis; es nennt nur `writer` oder `outsider`. Bots und alle, deren Schreibrecht GitHub nicht bestätigt, gelten als `outsider`. Hat das eigene Konto selbst kein Schreibrecht, sagt GitHub nichts über andere, dann gelten alle so.
+  - **Fremde:** Ohne `author: "outsider"` im Filter zählen nur Kommentare von jemandem mit Schreibrecht. Für Fremde fragt der Chat ein eigenes Mal, auch wenn er schon abonnieren darf. Ein Autopilot mit diesem Filter ist ungültig und lässt sich weder veröffentlichen noch einschalten.
+  - **Eigenes:** `gh pr comment` und `gh pr review` des Chats wecken ihn nicht; jeder eigene Kommentar erklärt genau einen.
+  - **Verbrauch, an GitHub gemessen** (28 offene Pull Requests, 27.12.2026): 6 statt 4 Punkte je Lesen, bei 5 Minuten Abstand 24 Punkte je Stunde mehr, von 5000. Dazu ein Punkt je Lesen mit neuen Kommentaren von Mitwirkenden. Ohne Abo und ohne Autopilot entsteht keine Anfrage.

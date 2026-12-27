@@ -4,7 +4,7 @@
  * Grund sagt dem Agenten, was er ändern muss.
  */
 import * as v from 'valibot'
-import { lacksBranch } from '../../../shared/workflows/required-filter'
+import { hearsOutsiders, lacksBranch } from '../../../shared/workflows/required-filter'
 import { filterFits } from '../../../shared/contract/events/fits-where'
 import type { StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { Refused } from '../../../shared/file-problem'
@@ -89,7 +89,8 @@ function triggerFor(
 ): EventTrigger | Refusal {
   const raw = given ?? ownTrigger(definition)
   if (!raw || !isCoreName(raw.event) || !accepts(raw.event)) return refuse('unknown-event')
-  if (!filterFits(raw.event, raw.where) || lacksBranch({ kind: 'event', ...raw })) return refuse('invalid-filter')
+  if (!filterFits(raw.event, raw.where) || lacksBranch({ kind: 'event', ...raw }) || hearsOutsiders(raw))
+    return refuse('invalid-filter')
   const parsed = v.safeParse(triggerSchema, { kind: 'event', ...raw })
   if (!parsed.success || parsed.output.kind !== 'event') return refuse('invalid-inputs')
   if (!fitsInputs(parsed.output, startFields(definition))) return refuse('invalid-inputs')

@@ -13,6 +13,8 @@ const passed = { ...pull, result: 'passed' }
 const ASKED = 'Diesen Chat wecken, wenn die Prüfungen von #372 beendet sind?'
 const on372 = { event: checks, where: { number: '372' } }
 
+const comment = 'pull-requests.comment-added'
+
 describe('Erlaubnis', () => {
   it('fragt den Menschen einmal je Chat; ein Nein gilt für den Auftrag', async () => {
     const { subscribe, decide, asked, agent, mine } = await wokenChat()
@@ -183,6 +185,45 @@ describe('Wecken', () => {
   })
 })
 
+describe('Kommentare (remote-control/236)', () => {
+  const outsiders = { event: comment, where: { number: '372', author: 'outsider' } }
+
+  it('weckt nur bei Kommentaren von jemandem mit Schreibrecht und sagt es in der Frage', async () => {
+    const { subscribe, asked, decide, publish, finish, prompts } = await wokenChat()
+    const done = subscribe({ event: comment, where: { number: '372' } })
+    await vi.waitFor(() => expect(asked()).toHaveLength(1))
+    expect(asked()[0]?.subject).toBe(
+      'Diesen Chat wecken, wenn #372 einen neuen Kommentar bekommt (Von jemandem mit Schreibrecht)?'
+    )
+    await decide('approve')
+    await done
+    publish(comment, { ...pull, author: 'outsider' })
+    await finish()
+    expect(prompts()).toEqual([])
+  })
+
+  it('fragt für Kommentare Fremder noch einmal, auch wenn der Chat schon abonnieren darf', async () => {
+    const { subscribed, subscribe, asked, decide, publish, finish, prompts } = await wokenChat()
+    await subscribed({ event: comment, where: { number: '372' } })
+    const refused = subscribe(outsiders)
+    await vi.waitFor(() => expect(asked()[0]?.subject).toContain('(Von Fremden)'))
+    await decide('deny')
+    expect(await refused).toEqual({ reason: 'declined' })
+    publish(comment, { ...pull, author: 'outsider' })
+    await finish()
+    expect(prompts()).toEqual([])
+  })
+
+  it('weckt nach diesem Ja auch durch Fremde und fragt nicht wieder', async () => {
+    const { subscribed, publish, finish, prompts } = await wokenChat()
+    await subscribed(outsiders, { ...outsiders, where: { ...outsiders.where, number: '371' } }, { event: comment })
+    publish(comment, { ...pull, author: 'outsider' })
+    await finish()
+    expect(prompts()).toHaveLength(1)
+    expect(prompts()[0]).toContain('author "outsider"')
+  })
+})
+
 describe('Eigenes', () => {
   it('weckt nicht durch den eigenen Lauf, wohl aber durch einen fremden', async () => {
     const { subscribed, publish, finish, pass, prompts, mine } = await wokenChat()
@@ -249,6 +290,18 @@ describe('Eigenes', () => {
     publish(event, { ...pull, ...(event.endsWith('label-removed') && { label: 'fastlane' }) })
     await finish()
     expect(prompts()).toHaveLength(times)
+  })
+
+  it('weckt nicht durch den eigenen Kommentar, wohl aber durch die Antwort darauf', async () => {
+    const { subscribed, publish, tool, finish, pass, prompts } = await wokenChat()
+    await subscribed({ event: comment, where: { number: '372' } })
+    tool({ actionId: 'a', action: 'command', target: 'gh pr comment 372 --body Fertig', status: 'completed' })
+    publish(comment, { ...pull, author: 'writer' })
+    await finish()
+    expect(prompts()).toEqual([])
+    publish(comment, { ...pull, author: 'writer' })
+    await pass()
+    expect(prompts()).toHaveLength(1)
   })
 
   it('weckt mit dem Ergebnis der Prüfungen nach dem eigenen Push', async () => {

@@ -29,6 +29,7 @@ const woken = v.array(v.object({ id: v.string(), at: v.number() }))
 const eventWakes = v.object({
   environment: absolutePathSchema,
   allowed: v.boolean(),
+  outsiders: v.optional(v.boolean()),
   items: v.array(subscription),
   news: v.array(
     v.object({

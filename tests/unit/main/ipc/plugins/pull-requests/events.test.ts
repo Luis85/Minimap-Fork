@@ -169,6 +169,24 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     expect(events.names().filter((name) => name.startsWith('pull-requests.'))).toHaveLength(4)
   })
 
+  it('meldet Kommentar, angefragtes Review und Konflikt ohne Text und Namen (remote-control/236)', async () => {
+    const { contributions, world, events, activate, route, watched } = setUp()
+    contributions.environmentOpened(root)
+    world.reply = pullsRead([pull(1, { conflict: false, comments: [{ id: 'alt', at: 1 }] })])
+    activate()
+    await settled()
+    const comments = [{ id: 'neu', at: 2, writer: true }]
+    world.reply = pullsRead([pull(1, { conflict: true, comments, reviewRequests: [{ id: 'r', at: 2 }] })])
+    await route.call(pullRequests.readNow, undefined, fakePage(1))
+    expect(watched.mock.lastCall?.[1]).toMatchObject({ comments: new Set(['alt']) })
+    const ids = { environment: root, number: '1', branch: 'feature/1', base: 'main', commit: 'a'.repeat(40) }
+    const [asked, comment, conflict] = events.events.filter(({ name }) => name.startsWith('pull-requests.'))
+    expect(asked).toMatchObject({ name: 'pull-requests.review-requested' })
+    expect(asked?.payload).toEqual(ids)
+    expect(comment?.payload).toEqual({ ...ids, author: 'writer' })
+    expect(conflict?.payload).toEqual({ ...ids, conflict: 'arisen' })
+  })
+
   it('eine Synchronisierung von Hand meldet die Änderung, der nächste Durchgang nicht noch einmal', async () => {
     const { contributions, world, events, activate, route, watched } = setUp()
     contributions.environmentOpened(root)

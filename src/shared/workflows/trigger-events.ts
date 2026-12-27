@@ -22,6 +22,7 @@ import { matchesWhere, type WhereData } from '../contract/events/where'
 import { labelKey } from '../pr-labels'
 import { watchedEntry } from '../environment/watch-scope'
 import { asObject } from '../util/as-object'
+import { heardFrom } from './required-filter'
 import { pullOriginSchema, type PullOrigin } from './pull-origin'
 import type { ObservedWait, Trigger } from './triggers'
 
@@ -133,7 +134,8 @@ function filesChanged(environment: string, path: string): Wake[] {
 }
 
 /** Auch ein ausdrücklich gesetzter Filter darf die eigene Umgebung nur einschränken. */
-function eventWakes(name: string, own: WhereData, environment: string): Wake[] {
+function eventWakes(name: string, given: WhereData, environment: string): Wake[] {
+  const own = heardFrom(name, given) ?? given
   if (name.startsWith('ext.')) return [{ name, where: own, project: environment }]
   if (!carriesEnvironment(name)) return [{ name, where: own }]
   const filter = own[ENVIRONMENT_FIELD]

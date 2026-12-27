@@ -54,6 +54,8 @@ export interface EventWakes {
   environment: AbsolutePath
   /** Der Mensch hat zugestimmt; `false`, seit er es entzog. */
   allowed: boolean
+  /** Das Ja galt ausdrücklich auch für Kommentare Fremder (236). */
+  outsiders?: boolean | undefined
   items: Subscription[]
   news: WakeNews[]
   again?: Again | undefined

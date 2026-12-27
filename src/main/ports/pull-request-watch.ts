@@ -7,6 +7,15 @@ type BranchName = v.InferOutput<typeof branchName>
 type Commit = v.InferOutput<typeof commitHash>
 type Verdict = (typeof REVIEW_VERDICTS)[number]
 
+/** Ein Kommentar oder eine angefragte Review, nur als Kennung und Zeit. */
+export interface PullNote {
+  id: string
+  /** In Millisekunden seit 1970. */
+  at: number
+  /** Ein Kommentar von jemandem, der im Repository schreiben darf; nur für neue bekannt. */
+  writer?: boolean
+}
+
 /** Ein Pull Request, soweit die Ereignisse ihn brauchen (workflows/71): ohne Titel, Beschreibung und Kommentare. */
 export interface WatchedPull {
   number: number
@@ -28,6 +37,11 @@ export interface WatchedPull {
   failing: boolean
   /** Abgegebene Reviews mit ihrem Commit, die älteste zuerst; eine verworfene hat kein Urteil mehr. */
   reviews: { id: string; verdict: Verdict | null; commit: string | null }[]
+  /** Die jüngsten Kommentare, auch die im Code, und die jüngsten Bitten um ein Review. */
+  comments: PullNote[]
+  reviewRequests: PullNote[]
+  /** Ein Konflikt mit dem Zielbranch; `null`, solange GitHub es noch nicht weiß. */
+  conflict: boolean | null
   /** Die GitHub-Logins der Zugewiesenen (workflows/74); `null`, wenn sie sich nicht vollständig lesen ließen. */
   assignees: string[] | null
   /** Wann er angelegt wurde, in Millisekunden seit 1970. */
@@ -41,6 +55,8 @@ export interface KnownPulls {
   highest: number
   /** Die Nummern, die offen waren, und geschlossene, auf die noch ein Autopilot wartet: Sie werden einzeln gelesen. */
   open: number[]
+  /** Die Kommentare, die schon bekannt sind; ohne sie gilt keiner als neu. */
+  comments?: ReadonlySet<string> | undefined
 }
 
 /** Ein Branch auf GitHub, auf dessen Commits jemand hört (remote-control/236), mit seinem zuletzt gelesenen Kopf. */

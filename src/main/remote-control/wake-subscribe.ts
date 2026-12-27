@@ -20,7 +20,7 @@ import { scheduleQuestion, subscribeQuestion } from '../../shared/remote/event-l
 import { chatName } from '../../shared/sessions/native-name'
 import { filterFits } from '../../shared/contract/events/fits-where'
 import type { WhereData } from '../../shared/contract/events/where'
-import { missingFilter } from '../../shared/workflows/required-filter'
+import { hearsOutsiders, heardFrom, missingFilter } from '../../shared/workflows/required-filter'
 import { isCoreName } from '../../shared/workflows/trigger-events'
 import type { EventWakes, SubscribedTo } from '../ports/chat-wakes'
 import type { NativeSessions } from '../sessions'
@@ -47,6 +47,11 @@ interface SubscribeOrder extends OwnChat {
 type Missing = { reason: 'no-own-chat' | 'unavailable' }
 /** Ein Chat, den es gibt, mit seinem Stand. */
 type Found = { item: NativeItem; wakes: Wakes }
+/** Was der Mensch liest; `outsiders`: Es geht auch um Kommentare Fremder (236). */
+interface Question {
+  subject: string
+  outsiders?: boolean
+}
 /** Warum die Erlaubnis fehlt. */
 type Denied = Extract<SubscribeRefusal & ScheduleRefusal, 'declined' | 'pending' | 'not-allowed' | 'unavailable'>
 type Listed = { subscription: string; once: boolean; until: string } & (
@@ -105,7 +110,8 @@ export function agentWakes(
     if (event !== undefined) {
       if (!isCoreName(event) || !events?.accepts(event)) return 'unknown-event'
       if (!filterFits(event, where)) return 'invalid-filter'
-      return missingFilter(event, where) ?? { event, ...(where && { where }) }
+      const heard = heardFrom(event, where)
+      return missingFilter(event, where) ?? { event, ...(heard && { where: heard }) }
     }
     const path = withinProject(environment, file ?? '')
     const seen = path && (await markOf(files, environment, path))
@@ -113,13 +119,25 @@ export function agentWakes(
     return path && seen ? { file: path, seen } : 'no-file'
   }
 
-  /** Fragt einmal je Chat; ein zweiter Aufruf wartet auf dieselbe Antwort. */
-  async function permission(item: NativeItem, wakes: Wakes, subject: string): Promise<'approved' | Denied> {
+  /**
+   * Fragt einmal je Chat; ein zweiter Aufruf wartet auf dieselbe Antwort. Kommentare Fremder deckt das erste Ja nur, wenn
+   * die Frage sie nannte, sonst fragt es dafür noch einmal.
+   */
+  async function permission(
+    item: NativeItem,
+    wakes: Wakes,
+    { subject, outsiders }: Question
+  ): Promise<'approved' | Denied> {
     const kept = wakes.store.of(item.snapshot.sessionId)?.events
-    if (kept) return kept.allowed ? 'approved' : 'not-allowed'
+    if (kept && !kept.allowed) return 'not-allowed'
+    if (kept && (!outsiders || kept.outsiders)) return 'approved'
     return ask(item, subject, () => {
       const now = running()
-      return !!now && 'value' in now.setEvents(item, { ...eventsOf({ item, wakes: now }), allowed: true })
+      return (
+        !!now &&
+        'value' in
+          now.setEvents(item, { ...eventsOf({ item, wakes: now }), allowed: true, ...(outsiders && { outsiders }) })
+      )
     })
   }
 
@@ -127,15 +145,17 @@ export function agentWakes(
   async function allowed(
     order: OwnChat,
     { item, wakes }: Found,
-    subject: string
+    question: Question
   ): Promise<(Found & { kept: EventWakes }) | { reason: Denied | Missing['reason'] }> {
-    const answer = await permission(item, wakes, subject)
+    const answer = await permission(item, wakes, question)
     if (answer !== 'approved') return { reason: answer }
     // Während der Rückfrage kann die Freigabe geendet haben oder die Erlaubnis wieder weg sein.
     const now = chatOf(order)
     if ('reason' in now) return now
     const kept = eventsOf(now)
-    return kept.allowed ? { ...now, kept } : { reason: 'not-allowed' as const }
+    if (!kept.allowed) return { reason: 'not-allowed' }
+    // Der Mensch sagte eben Ja zu einer anderen Frage, die noch offen war.
+    return question.outsiders && !kept.outsiders ? { reason: 'pending' } : { ...now, kept }
   }
 
   return {
@@ -144,7 +164,10 @@ export function agentWakes(
       if ('reason' in chat) return chat
       const to = await targetOf(order)
       if (typeof to === 'string') return { reason: to }
-      const now = await allowed(order, chat, subscribeQuestion(to, processLanguage()))
+      const now = await allowed(order, chat, {
+        subject: subscribeQuestion(to, processLanguage()),
+        outsiders: 'event' in to && hearsOutsiders(to)
+      })
       if ('reason' in now) return now
       const { kept } = now
       const same = kept.items.find((one) => keyOf(one.to) === keyOf(to))
@@ -193,7 +216,7 @@ export function agentWakes(
       if (minutes > LATEST_MINUTES) return { reason: 'too-late' }
       if (eventsOf(chat).again) return { reason: 'already-scheduled' }
       const line = chatName(reason)
-      const now = await allowed(order, chat, scheduleQuestion(minutes, line, processLanguage()))
+      const now = await allowed(order, chat, { subject: scheduleQuestion(minutes, line, processLanguage()) })
       if ('reason' in now) return now
       const { kept } = now
       if (kept.again) return { reason: 'already-scheduled' }

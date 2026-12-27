@@ -6,7 +6,7 @@ import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import { takesExisting } from '../../../shared/workflows/autopilots/existing'
-import { lacksBranch } from '../../../shared/workflows/required-filter'
+import { hearsOutsiders, lacksBranch } from '../../../shared/workflows/required-filter'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { sameJson } from '../../../shared/interactions/canonical-json'
@@ -105,7 +105,13 @@ export function createTriggers(parts: Parts) {
     const doc = await parts.library.version({ id, version })
     if ('reason' in doc || doc.file !== file || (await verifier.outdated({ id, version }))) return { reason: 'changed' }
     const trigger = triggerOf(doc.definition)
-    if (!trigger || trigger.kind === 'manual' || unwatchedPath(trigger) || lacksBranch(trigger))
+    if (
+      !trigger ||
+      trigger.kind === 'manual' ||
+      unwatchedPath(trigger) ||
+      lacksBranch(trigger) ||
+      hearsOutsiders(trigger)
+    )
       return { reason: 'invalidDefinition' }
     if (input.existing && !takesExisting(trigger)) return { reason: 'invalidDefinition' }
     if (!(await verifier.acyclic(doc.definition, state.entries))) return { reason: 'loop' }
