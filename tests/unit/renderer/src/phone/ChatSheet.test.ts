@@ -191,7 +191,7 @@ it.each([
 describe('Arbeitsstand (remote-control/237)', () => {
   const pull = { ...{ id: 'p', number: 12, title: 'CSV-Export', project: 'minimap', stage: null }, blockers: [] }
   const row = { ...pull, draft: false, review: false, blocked: false }
-  const view = { description: 'Listen', author: 'kim', assignees: [], branch: 'csv', base: 'main' }
+  const view = { description: 'Listen', author: 'kim', assignees: [], branch: 'csv', base: 'main', tickets: [] }
   const shows = (work: RemoteAbout['work']) => {
     if (work?.pull) computer.pullViews.set(work.pull.id, { row: work.pull, view })
     const about = { ...fresh, work }

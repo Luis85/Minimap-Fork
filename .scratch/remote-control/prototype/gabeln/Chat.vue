@@ -111,7 +111,7 @@ function beantworte(): void {
       <RequestCard
         v-if="chat.frage"
         v-model="wahl"
-        :request="{ kind: 'question', subject: chat.frage.text, choices: chat.frage.wahl }"
+        :request="{ subject: chat.frage.text, choices: chat.frage.wahl }"
       />
       <p v-if="chat.status === 'running'" class="arbeitet status-running">
         <span class="status-dot" /><span class="status-word">Arbeitet</span>

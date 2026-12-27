@@ -96,7 +96,7 @@ describe('das Menü am Plus', () => {
   })
 
   it('nennt den Grund, wo nur Text geht, und lässt das Einfügen weg, wo der Browser es nicht kann', async () => {
-    vi.spyOn(navigator.clipboard, 'read', 'get' as never).mockReturnValue(undefined as never)
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({} as Clipboard)
     const view = composer()
     await view.get(add).trigger('click', { detail: 1 })
     expect(words(view)).toEqual(['Foto oder Datei'])
