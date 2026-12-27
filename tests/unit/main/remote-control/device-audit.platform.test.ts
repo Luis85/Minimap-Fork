@@ -147,8 +147,10 @@ it('fasst hundert Überschreitungen der Grenze zu einer einzigen Zeile zusammen'
     expect(answer).toEqual({ reason: n < 30 ? 'stale' : 'rate-limited' })
   }
   const saved = await lines()
-  expect(saved).toHaveLength(31)
-  expect(saved.at(-1)).toEqual(row(id, 'sessions.send', sessionId, 'rate-limited'))
+  expect(saved).toEqual([
+    { ...row(id, 'sessions.send', sessionId, 'stale'), count: 30 },
+    { ...row(id, 'sessions.send', sessionId, 'rate-limited'), count: 100 }
+  ])
 })
 
 it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen', 'Freigabe ausgeschaltet'])(
